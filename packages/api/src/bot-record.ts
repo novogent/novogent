@@ -7,7 +7,7 @@ import { defaultAvatar } from "@novogent/avatar";
 import { hexHue, oklchHex } from "@novogent/tokens";
 
 import { botImagePath } from "./bot-image";
-import { botAvatarSchema, type Bot, type BotAvatar } from "./schemas/bots";
+import { botAvatarSchema, isNamedAfter, plainName, type Bot, type BotAvatar } from "./schemas/bots";
 
 // What Novogent adds to a Hermes profile lives where Hermes Bot Mode keeps it, so every app that
 // reads Bot Mode sees the same Bot: the name and colour in ui_meta['hermes-bots'] ({title, color}),
@@ -15,7 +15,8 @@ import { botAvatarSchema, type Bot, type BotAvatar } from "./schemas/bots";
 // ({hue, template, avatar}). What a Bot is for is the
 // profile's description, which Hermes also uses to route board tasks. A Bot made by chat carries
 // `setup: "chat"` there until its next edit: it names itself through the profile's display name
-// (the plugin's `set_up_bot`), which then wins over the title it was made with. The picture a Bot
+// (the plugin's `set_up_bot`), which then wins over the title it was made with. That edit leaves
+// `provisional: true` until the profile, made as "new-bot", is renamed after the Bot. The picture a Bot
 // wears is the profile's own avatar asset; ui_meta['novogent'].image stamps when Novogent last set it,
 // so the address clients load it from changes with it.
 
@@ -87,6 +88,20 @@ export async function botNames(
   return new Map((await freshBots(hub, ids)).map((bot) => [bot.id, bot.name]));
 }
 
+/** The name the Bot's profile still has to take: it chose one in chat after the profile was made. */
+export function nameToTake(profile: Pick<HermesProfile, "name" | "ui_meta">): string | null {
+  const meta = record(profile.ui_meta);
+  if (record(meta?.[NOVOGENT_KEY])?.provisional !== true) return null;
+  const name = text(record(meta?.[BOT_MODE_KEY])?.title);
+  return plainName(name, 1) && !isNamedAfter(profile.name, name) ? name : null;
+}
+
+/** The record without the mark `nameToTake` reads, once the profile has its name. */
+export function namedRecords(profile: HermesProfile | null) {
+  const { provisional: _done, ...own } = record(record(profile?.ui_meta)?.[NOVOGENT_KEY]) ?? {};
+  return { [NOVOGENT_KEY]: own };
+}
+
 /** The look the Bot wears, or the one its id picks when nobody chose one. */
 function avatarOf(stored: unknown, id: string): BotAvatar {
   const own = botAvatarSchema.safeParse(stored);
@@ -124,7 +139,7 @@ export function lookRecords(
   const botMode = record(meta?.[BOT_MODE_KEY]) ?? {};
   const own = record(meta?.[NOVOGENT_KEY]) ?? {};
   // An edit names the Bot here, so a name it gave itself in chat no longer wins.
-  const { template: _template, setup: _setup, image: stamp, ...ownRest } = own;
+  const { template: _template, setup, image: stamp, ...ownRest } = own;
   const image = look.image === undefined ? stamp : look.image;
   const avatar = look.avatar ?? botAvatarSchema.safeParse(own.avatar).data;
   return {
@@ -136,6 +151,7 @@ export function lookRecords(
     },
     [NOVOGENT_KEY]: {
       ...ownRest,
+      ...(setup === "chat" ? { provisional: true } : {}),
       hue: look.hue,
       ...(look.template ? { template: look.template } : {}),
       ...(look.avatar ? { avatar: look.avatar } : {}),

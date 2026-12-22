@@ -1012,6 +1012,38 @@ if (resolve(status.hermes_home) !== devHome) fail(`api host serves ${status.herm
 if (!status.profiles.includes(profile)) fail(`api host does not list ${profile}`);
 console.log(`api host: hermes ${status.version}, profiles ${status.profiles.join(", ")}`);
 
+// A Bot at rest takes another profile name: its Bot Chat goes with it, the other Bots answer
+// meanwhile, and the record Hermes keeps of the old name does not stop later listings.
+{
+  const old = `contract-${randomBytes(3).toString("hex")}`;
+  const next = `${old}-named`;
+  await profiles.createProfile(hub, { name: old, description: "Contract probe", soul: "" });
+  let named = old;
+  try {
+    const chat = await hub.bot(old).openBotChat();
+    const moving = profiles.renameProfile(hub, old, next);
+    const during = await hub.discover();
+    const proof = during.profiles.find((row) => row.profile.name === old)?.proof;
+    if (!during.profiles.some((row) => row.profile.name === profile))
+      fail("another Bot is missing while one is renamed");
+    await moving;
+    named = next;
+    const after = (await hub.discover([old])).profiles;
+    const row = after.find((each) => each.profile.name === next);
+    if (!row || after.some((each) => each.profile.name === old))
+      fail(`renamed, Hermes lists ${after.map((each) => each.profile.name).join()}`);
+    if (!proof || row?.proof !== proof || !row.previousNames.includes(old))
+      fail("a renamed Bot cannot be proven to be the same Bot");
+    if ((await hub.bot(next).openBotChat()).storedSessionId !== chat.storedSessionId)
+      fail("a renamed Bot opened another Bot Chat");
+    console.log(`rename: ${old} -> ${next} with its Bot Chat`);
+  } finally {
+    await profiles.deleteProfile(hub, named);
+  }
+  // The record of the old name outlives the Bot, and a company that knew it must still be served.
+  await hub.discover([old]);
+}
+
 // The diagnostics file's Hermes part: the setup summary, with keys only as set or not set.
 const dump = await hermesStatus
   .readDump(hub)

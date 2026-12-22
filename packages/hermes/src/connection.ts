@@ -1305,6 +1305,11 @@ export class BotConnection {
     this.listeners.clear();
   }
 
+  /** Aborts once the profile's name no longer leads to this Bot, so a stream of it can end. */
+  get retired(): AbortSignal {
+    return this.lifetime.signal;
+  }
+
   private requireActive(): void {
     if (this.lifetime.signal.aborted) throw new NoSuchBot("The profile binding was removed");
   }

@@ -101,6 +101,25 @@ test("the company roster groups namesakes by verified installation and preserves
   await assert.rejects(company.resolve("ada"), reason("unknown"));
 });
 
+test("a call for a Bot whose profile is being renamed waits for it and reaches the same Bot", async (t) => {
+  const { company, first, a } = await setup(t);
+  const roster = await first.discover();
+  t.mock.method(first, "settled", async (name: string) => {
+    assert.equal(name, "ada");
+    first.discover = async () => ({
+      ...roster,
+      profiles: roster.profiles.map((row) =>
+        row.profile.name === "ada"
+          ? { ...row, profile: { ...row.profile, name: "scout" }, previousNames: ["ada"] }
+          : row,
+      ),
+    });
+    return true;
+  });
+  assert.equal(await company.resolve(a), first);
+  assert.equal(botIdOf(first, "scout"), a);
+});
+
 test("reconnect checks the installation and a missing home cannot empty the roster or borrow its peer", async (t) => {
   const { company, first, second, id, a, b, list } = await setup(t);
   const original = first.bot("ada");

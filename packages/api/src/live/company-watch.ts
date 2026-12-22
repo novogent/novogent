@@ -42,7 +42,7 @@ export function companyWatch(source: CompanySource): WatchSources {
       try {
         for await (const event of streamFrom<ChatEvent>(
           (listener) => live.observe(listener),
-          signal,
+          AbortSignal.any([signal, connection.retired]),
           live.snapshot(),
         )) {
           if (signal.aborted || !target.hub.isCurrent(connection)) return;

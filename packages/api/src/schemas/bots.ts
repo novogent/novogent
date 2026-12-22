@@ -76,6 +76,46 @@ export const newProfileNameSchema = profileNameSchema.refine(
   },
 );
 
+/** Letters NFKD leaves whole: the dotless i, and a few that are not accented forms. */
+const FOLD: Record<string, string> = { ı: "i", ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ł: "l" };
+
+/** A typed name as Hermes takes one: lower-case letters and digits with dashes; empty when none is left. */
+export const plainName = (name: string, max: number): string =>
+  name
+    .toLocaleLowerCase("en")
+    .replace(/[ıøæœßđł]/g, (ch) => FOLD[ch] ?? ch)
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .replace(/['’]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, max)
+    .replace(/-+$/, "");
+
+/**
+ * The local profile name for a display name. "Zoë's Helper" becomes "zoes-helper" and
+ * "Işık" becomes "isik". A taken or reserved name gets "-2", "-3" and so on.
+ */
+export function profileNameFor(name: string, takenProfiles: Iterable<string>): string {
+  const taken = new Set(takenProfiles);
+  const base = plainName(name, 40) || "bot";
+  if (!taken.has(base) && newProfileNameSchema.safeParse(base).success) return base;
+  for (let n = 2; n <= taken.size + 2; n += 1) {
+    const candidate = `${base}-${n}`;
+    if (!taken.has(candidate)) return newProfileNameSchema.parse(candidate);
+  }
+  throw new Error("No free profile name");
+}
+
+/** Whether the profile name is the one a Bot of this display name gets, numbered or not. */
+export function isNamedAfter(profile: string, name: string): boolean {
+  const base = plainName(name, 40);
+  return (
+    profile === base ||
+    (profile.startsWith(`${base}-`) && /^\d+$/.test(profile.slice(base.length + 1)))
+  );
+}
+
 export const BOT_NAME_MAX = 40;
 export const BOT_ROLE_MAX = 80;
 /** Instructions are a page or two; Hermes reads the whole SOUL into every turn. */

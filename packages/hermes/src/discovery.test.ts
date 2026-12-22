@@ -61,6 +61,28 @@ test("the record Hermes keeps of a renamed profile does not read as an unfinishe
   assert.equal(gone.profiles.length, 1, "deleted under its later name");
 });
 
+test("while a Bot is renamed the others stay listed, and it answers under its old name", async (t) => {
+  const { home, dir, list } = await setup(t);
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(() => hub.close());
+  let listed = list("ada");
+  t.mock.method(hub.bot("default"), "call", async () => listed);
+  const names = async () => (await hub.listBots()).map(({ name }) => name);
+  assert.equal(await hub.settled("ada"), false);
+  const old = hub.bot("ada");
+  let waited: Promise<boolean> | undefined;
+  await hub.rename("ada", "bora", async () => {
+    assert.ok(old.retired.aborted);
+    waited = hub.settled("ada");
+    assert.throws(() => hub.bot("ada"), /being renamed/);
+    await rename(dir("ada"), dir("bora"));
+    listed = list("bora", ["ada"]);
+    assert.deepEqual(await names(), ["default", "ada"]);
+  });
+  assert.equal(await waited, true);
+  assert.deepEqual(await names(), ["default", "bora"]);
+});
+
 test("a replacement retires the old handle even if the gateway never listed the gap", async (t) => {
   const { home, dir, list } = await setup(t);
   const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });

@@ -6,7 +6,7 @@ import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type HermesProfile } from "@novogent/hermes";
 import { hexHue } from "@novogent/tokens";
 
-import { hueHex, lookRecords, setupRecords, toBot } from "./bot-record";
+import { hueHex, lookRecords, namedRecords, nameToTake, setupRecords, toBot } from "./bot-record";
 import { bindingOf, botIdOf } from "./company/identity";
 import { bindTestProfiles } from "./company/identity.fixtures";
 
@@ -158,6 +158,13 @@ test("a Bot made by chat is setting up until it names itself, and an edit names 
 
   const edited = lookRecords(made, { name: "Rover", hue: 30, template: null });
   assert.equal(edited.novogent?.setup, undefined, "an edit drops the mark");
+  assert.equal(nameToTake(made), null, "a Bot still setting up keeps its first profile name");
+  assert.equal(nameToTake({ name: "new-bot", ui_meta: edited }), "Rover");
+  assert.equal(nameToTake({ name: "rover-2", ui_meta: edited }), null);
+  const again = lookRecords({ ...made, ui_meta: edited }, { name: "Kai", hue: 3, template: null });
+  assert.equal(nameToTake({ name: "new-bot", ui_meta: again }), "Kai", "a later edit keeps it due");
+  const settled = namedRecords({ ...made, ui_meta: edited });
+  assert.equal(nameToTake({ name: "new-bot", ui_meta: { ...edited, ...settled } }), null);
   const after = toBot(bound({ ...made, display_name: "Scout", ui_meta: edited }));
   assert.equal(after.name, "Rover");
   assert.equal(

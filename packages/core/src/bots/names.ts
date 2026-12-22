@@ -1,4 +1,6 @@
-import { BOT_NAME_MAX, newProfileNameSchema } from "@novogent/api/schemas/bots";
+import { BOT_NAME_MAX } from "@novogent/api/schemas/bots";
+
+export { plainName, profileNameFor } from "@novogent/api/schemas/bots";
 
 /** Names the empty name field suggests, in turn, leaving out names a Bot here already has. */
 export const NAME_SUGGESTIONS = [
@@ -27,37 +29,6 @@ export function freeNames(taken: Iterable<string>): readonly string[] {
 export function suggestName(names: readonly string[], taken: Iterable<string>): string {
   const used = new Set([...taken].map(key));
   return names.find((name) => !used.has(key(name))) ?? names[0] ?? "";
-}
-
-/** Letters NFKD leaves whole: the dotless i, and a few that are not accented forms. */
-const FOLD: Record<string, string> = { ı: "i", ø: "o", æ: "ae", œ: "oe", ß: "ss", đ: "d", ł: "l" };
-
-/** A typed name as Hermes takes one: lower-case letters and digits with dashes; empty when none is left. */
-export const plainName = (name: string, max: number): string =>
-  name
-    .toLocaleLowerCase("en")
-    .replace(/[ıøæœßđł]/g, (ch) => FOLD[ch] ?? ch)
-    .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
-    .replace(/['’]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, max)
-    .replace(/-+$/, "");
-
-/**
- * The local profile name for a display name. "Zoë's Helper" becomes "zoes-helper" and
- * "Işık" becomes "isik". A taken or reserved name gets "-2", "-3" and so on.
- */
-export function profileNameFor(name: string, takenProfiles: Iterable<string>): string {
-  const taken = new Set(takenProfiles);
-  const base = plainName(name, 40) || "bot";
-  if (!taken.has(base) && newProfileNameSchema.safeParse(base).success) return base;
-  for (let n = 2; n <= taken.size + 2; n += 1) {
-    const candidate = `${base}-${n}`;
-    if (!taken.has(candidate)) return newProfileNameSchema.parse(candidate);
-  }
-  throw new Error("No free profile name");
 }
 
 /** Why a typed name cannot be used, or null when it can. */

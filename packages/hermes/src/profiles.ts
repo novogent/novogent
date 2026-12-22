@@ -425,6 +425,28 @@ export async function deleteProfile(hub: HermesHub, name: string): Promise<void>
 }
 
 /**
+ * Moves a Bot to another profile name with its chats, memory, skills and routines. Hermes stops
+ * serving the old name first and puts it back when the move fails. The Bot must be at rest.
+ */
+export async function renameProfile(hub: HermesHub, name: string, to: string): Promise<void> {
+  assertProfileName(name);
+  assertProfileName(to);
+  if (name === "default") throw new ProfileRefused("The main Bot's profile keeps its name");
+  await hub.rename(name, to, async () => {
+    await hub.api
+      .request("PATCH", `/api/profiles/${name}`, {
+        body: { new_name: to },
+        schema: okSchema,
+        timeoutMs: LONG_MS,
+      })
+      .catch((error: unknown) => {
+        const reason = refusal(error);
+        throw reason ? new ProfileRefused(reason, { cause: error }) : error;
+      });
+  });
+}
+
+/**
  * Runs `run` in a fresh folder under the system's temporary folder, removed afterwards: Hermes
  * reads and writes profile archives and distributions by path on this machine.
  */

@@ -245,6 +245,7 @@ export const botsRouter = {
       }
       const hub = target.hub;
       hub.prefer(target.bot.profile.name);
+      const { retired } = companyBot(hub, botId);
       const live = botLive(hub, botId, topic);
       await live.start().catch((error: unknown) => {
         // The stream is already open, past the check that looks for a lost chat again.
@@ -262,7 +263,8 @@ export const botsRouter = {
             releaseNote?.();
           };
         },
-        signal,
+        // A renamed Bot goes on under another connection: the stream ends and the client opens it again.
+        signal ? AbortSignal.any([signal, retired]) : retired,
         [...live.snapshot().map((event) => seal.event(event)), ...initial],
       );
     }),

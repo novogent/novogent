@@ -14,8 +14,9 @@ import {
   type Topic,
 } from "@novogent/hermes";
 
-import { toBot } from "../bot-record";
+import { nameToTake, toBot } from "../bot-record";
 import { readBoard } from "../company/board";
+import { takeProfileName } from "../company/profile-name";
 import { reviewOf } from "../company/reports";
 import type { BoardCard } from "../schemas/board";
 import type { ReviewKind } from "../schemas/reports";
@@ -44,6 +45,9 @@ const CALL_TIMEOUT_MS = 15_000;
 /** The first listing may wait for Hermes's gateway to start. */
 const LIST_TIMEOUT_MS = 90_000;
 const EMIT_DELAY_MS = 100;
+/** A Bot's profile is renamed after its name once it rested this long; a refused try waits longer. */
+const RENAME_REST_MS = 3_000;
+const RENAME_AGAIN_MS = 300_000;
 /** A running turn with no word for this long, while Hermes lists the Bot Chat at rest, is over. */
 const QUIET_TURN_MS = 20_000;
 /**
@@ -101,6 +105,9 @@ interface Entry {
   staleAt: number;
   sessions: ActiveSession[];
   reachable: boolean;
+  /** Its profile is being renamed, or may be tried again from then on (ms). */
+  renaming: boolean;
+  renameAt: number;
   release: (() => void)[];
 }
 
@@ -452,14 +459,17 @@ export class RosterWatch {
       const entry: Entry = {
         id: row.botId,
         listed: row,
-        profile: null,
+        // A renamed Bot keeps what the list showed until its own row is read.
+        profile: known?.profile ?? null,
         readAt: 0,
-        chat: freshLane(null),
+        chat: { ...freshLane(null), last: known?.chat.last ?? null },
         people: new Map(),
         stale: true,
         staleAt: 0,
         sessions: [],
         reachable: true,
+        renaming: false,
+        renameAt: 0,
         release: [],
       };
       this.entries.set(row.botId, entry);
@@ -472,6 +482,7 @@ export class RosterWatch {
   }
 
   private async poll(entry: Entry, now: number): Promise<void> {
+    if (entry.renaming) return;
     const reread = entry.stale || now - entry.readAt >= PROFILE_EVERY_MS;
     try {
       const bot = this.hub.bot(entry.listed.profile.name);
@@ -500,9 +511,52 @@ export class RosterWatch {
       }
       entry.reachable = true;
       for (const lane of lanesOf(entry)) this.startLive(entry, lane);
+      if (entry.profile && nameToTake(entry.profile) && now >= entry.renameAt)
+        void this.takeName(entry);
     } catch {
       entry.reachable = false;
     }
+  }
+
+  private atRest(entry: Entry): boolean {
+    return (
+      this.entries.get(entry.id) === entry &&
+      !atWork(entry.profile?.worker_session, Date.now()) &&
+      entry.sessions.every((session) => session.status === "idle") &&
+      lanesOf(entry).every(
+        ({ live }) => !live.running && !live.asks.size && ![...live.helpers.values()].some(Boolean),
+      )
+    );
+  }
+
+  /** Gives a Bot that named itself in chat the profile name that goes with it, between its turns. */
+  private async takeName(entry: Entry): Promise<void> {
+    if (!this.atRest(entry)) return;
+    entry.renameAt = Number.POSITIVE_INFINITY;
+    const profile = entry.listed.profile.name;
+    let renamed = false;
+    try {
+      await new Promise((resolve) => setTimeout(resolve, RENAME_REST_MS));
+      const bot = this.hub.bot(profile);
+      entry.sessions = await activeSessions(bot);
+      const { running, queued } = await bot.queueState();
+      if (running || queued.length || !this.atRest(entry)) {
+        entry.renameAt = 0;
+        return;
+      }
+      renamed = await takeProfileName(this.hub, profile, () => {
+        entry.renaming = this.atRest(entry);
+        return entry.renaming;
+      });
+    } catch (error) {
+      // @allow-console: nobody asked for this rename, so the server log is where its failure shows.
+      console.error(`The profile ${profile} keeps its name for now:`, error);
+    } finally {
+      // The entry of a renamed Bot is replaced by the next listing, and its old name leads nowhere.
+      entry.renaming = renamed;
+      if (entry.renameAt) entry.renameAt = Date.now() + RENAME_AGAIN_MS;
+    }
+    if (renamed) await this.refresh();
   }
 
   /**

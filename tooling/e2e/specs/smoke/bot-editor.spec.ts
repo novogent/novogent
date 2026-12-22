@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Locator, Page } from "@playwright/test";
 
@@ -460,12 +460,22 @@ test("a Bot made by chat asks what it should do, sets itself up and its next tur
     await expect(page.getByRole("log").locator('article[aria-busy="true"]')).toHaveCount(0, {
       timeout: 60_000,
     });
+    const renamed = join(devHermesHome, "profiles", `scout-${tag}`);
+    await expect
+      .poll(() => existsSync(renamed) && !existsSync(profile), {
+        message: "its profile takes the name too, once it rests",
+        timeout: 120_000,
+      })
+      .toBe(true);
     await composer.fill(`What do you sign with? [[scenario: recall ${word}]]`);
     await composer.press("Enter");
     await expect(
       replies.filter({ hasText: `I remember: You are ${name}. You sign every note with ${word}.` }),
-      "the next turn speaks as the new Bot",
+      "the next turn speaks as the new Bot, in the chat that stayed open",
     ).toBeVisible({ timeout: 120_000 });
+    await expect(replies.filter({ hasText: `I am ${name} now` })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe(`/bots/${id}`);
+    expect(readFileSync(join(renamed, "cron", "jobs.json"), "utf8")).toContain(`${name} digest`);
 
     await page.locator('[data-event="setup"] a').click(ACT);
     await expect(page.locator("main h1")).toHaveText(name, { timeout: 60_000 });

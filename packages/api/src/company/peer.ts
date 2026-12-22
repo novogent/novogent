@@ -436,6 +436,9 @@ export class PeerHost {
         yield { kind: "mediaWrite", target, channel, index };
         return;
       }
+      // The company learns the new name of a Bot being renamed from this answer, so it waits for it.
+      if (command.kind === "roster")
+        for (const name of command.expected) await this.hub.settled(name);
       const home = await this.hub.discover(
         command.kind === "probe" ||
           command.kind === "counts" ||
@@ -568,7 +571,7 @@ export class PeerHost {
           void live.refreshInfo();
           for await (const event of streamFrom<ChatEvent>(
             (listener) => live.subscribe(listener),
-            signal,
+            AbortSignal.any([signal, connection.retired]),
             live.snapshot(),
           )) {
             if (event.type === "lookout") continue;

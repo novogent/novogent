@@ -260,6 +260,15 @@ export interface RoutineHook {
 const description = (profile: string, jobId: string) =>
   `Starts routine ${jobId} of ${profile} (Novogent)`;
 
+/** Whether a webhook address someone may already use carries the Bot's profile name. */
+export async function hasHooks(hub: HermesHub, profile: string): Promise<boolean> {
+  const { subscriptions } = await hub.api.request("GET", "/api/webhooks", {
+    profile: ROOT,
+    schema: subscriptionsSchema,
+  });
+  return subscriptions.some((row) => row.description?.endsWith(` of ${profile} (Novogent)`));
+}
+
 /** The webhook of a Bot's routine, or null when it has none. */
 export async function readHook(
   hub: HermesHub,

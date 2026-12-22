@@ -19,6 +19,7 @@ import {
   bindPrimary,
   bindingOf,
   directoryOf,
+  discoverBots,
   installationOf,
   verifyTargets,
 } from "./identity";
@@ -171,12 +172,14 @@ export class CompanyHermes {
     if (!hub && this.remotes.has(before.installationId)) throw new BindingError("unsupported");
     if (!hub) throw new BindingError("unreachable");
     if (installationOf(hub) !== before.installationId) throw new BindingError("mismatch");
-    await verifyTargets(hub);
+    const target = (await verifyTargets(hub)).find((bot) => bot.botId === botId);
+    // A Bot whose profile is being renamed answers again under its new name in a few seconds.
+    if (target && (await hub.settled(target.profile.name))) await discoverBots(hub);
     const current = await activeBinding(this.db, botId);
     if (this.closed || (!before.primary && this.companions.get(before.installationId) !== hub))
       throw new BindingError("unreachable");
     if (
-      current.bindingId !== before.bindingId ||
+      current.installationId !== before.installationId ||
       bindingOf(hub, botId).bindingId !== current.bindingId
     )
       throw new BindingError("changed");
@@ -196,9 +199,8 @@ export class CompanyHermes {
     const { bots } = await directoryOf(this.db).refresh(binding.installationId, home, home.signal);
     if (this.closed || this.remote(binding.installationId, candidate) !== home)
       throw new BindingError("unreachable");
-    const bot = bots.find(
-      (candidate) => candidate.botId === botId && candidate.bindingId === binding.bindingId,
-    );
+    // The read above may have found the profile renamed, which gives the same Bot a new binding.
+    const bot = bots.find((candidate) => candidate.botId === botId);
     if (!bot) throw new BindingError("changed");
     const verify = async (): Promise<BoundProfile> => {
       const current = await this.remoteBinding(botId, candidate);
