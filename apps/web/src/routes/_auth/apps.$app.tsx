@@ -56,6 +56,10 @@ function AppScreen() {
         <ListSkeleton label={t("common.loading")} rows={3} />
       ) : list.isError ? (
         <LoadError message={t("apps.loadError")} onRetry={() => void list.refetch()} />
+      ) : app && !app.access.opens ? (
+        <EmptyState id="app-closed" title={t("apps.closed.title")}>
+          {t("apps.closed.body")}
+        </EmptyState>
       ) : app ? (
         <>
           {app.pages.length > 0 ? (

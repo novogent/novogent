@@ -4,6 +4,7 @@ import type { Database } from "@novogent/db";
 import { session } from "@novogent/db/schema/auth";
 import { eq } from "drizzle-orm";
 
+import { opens, readAudience } from "./audience";
 import { appDesk } from "./desk";
 
 // The address an app's page loads from (ADR-028): a version and a grant the server signed for one
@@ -62,12 +63,13 @@ export function appFrameUrl(
   return `${PREFIX}${encodeURIComponent(version)}/${grant}.${encodeURIComponent(session)}/`;
 }
 
-async function signedIn(db: Database, id: string, now: number): Promise<boolean> {
+/** The person whose sign-in `id` is, while it lasts. */
+async function signedIn(db: Database, id: string, now: number): Promise<string | null> {
   const [row] = await db
-    .select({ expiresAt: session.expiresAt })
+    .select({ userId: session.userId, expiresAt: session.expiresAt })
     .from(session)
     .where(eq(session.id, id));
-  return row !== undefined && row.expiresAt.getTime() > now;
+  return row && row.expiresAt.getTime() > now ? row.userId : null;
 }
 
 function grantHolds(key: Buffer, scope: string, grant: string, now: number): boolean {
@@ -149,7 +151,7 @@ const plain = (status: number, text: string) =>
 
 /**
  * Serves a file of an app's version to its frame: the grant in the address signs it, for as long as
- * the person it was given to stays signed in. A path with no
+ * the person it was given to stays signed in and the app stays open to them. A path with no
  * file and no extension is the app's own address, answered with its `index.html`.
  */
 export async function serveAppFrame(
@@ -178,14 +180,16 @@ export async function serveAppFrame(
     return plain(400, "Bad address.");
   }
   const now = deps.now ?? Date.now();
-  if (
-    !grantHolds(deps.key, assetScope(version, viewer), `${end}.${mac}`, now) ||
-    !(await signedIn(deps.db, viewer, now))
-  )
-    return plain(403, "This address has expired. Open the app again.");
+  const userId = grantHolds(deps.key, assetScope(version, viewer), `${end}.${mac}`, now)
+    ? await signedIn(deps.db, viewer, now)
+    : null;
+  if (!userId) return plain(403, "This address has expired. Open the app again.");
   const desk = appDesk(deps.db);
   const row = await desk.version(version);
   if (!row || row.removed) return plain(404, "This version of the app is gone.");
+  const audience = await readAudience(deps.db, row.name);
+  if (!opens(audience, { userId, owner: false, shared: false }))
+    return plain(404, "This app is not open to you.");
   const named = path === "" ? "index.html" : path;
   const file =
     row.files[named] ?? (/\.[a-z0-9]+$/i.test(named) ? undefined : row.files["index.html"]);

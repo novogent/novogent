@@ -50,11 +50,12 @@ export async function readMenu(db: Database, userId: string): Promise<MenuState>
   };
 }
 
-async function verifyItems(db: Database, layout: MenuLayout) {
+async function verifyItems(db: Database, userId: string, layout: MenuLayout) {
   const ids = layout.flatMap((group) => group.items);
   const available = new Set<string>(MENU_PAGES);
   if (ids.some((id) => id.startsWith("app:")))
-    for (const app of await appDesk(db).list()) available.add(`app:${app.name}`);
+    for (const app of await appDesk(db).list({ userId, owner: false, shared: false }))
+      available.add(`app:${app.name}`);
   if (ids.some((id) => id.startsWith("view:")))
     for (const view of await viewDesk(db).list()) available.add(`view:${view.name}`);
   if (ids.some((id) => !available.has(id)))
@@ -70,7 +71,7 @@ export async function changeMenu(
   actor: CallerActor,
   input: { revision: number; layout?: MenuLayout | null },
 ): Promise<MenuState> {
-  if (input.layout) await verifyItems(db, input.layout);
+  if (input.layout) await verifyItems(db, userId, input.layout);
   const next = await db.transaction(
     async (tx) => {
       const stored = await saved(tx, userId);

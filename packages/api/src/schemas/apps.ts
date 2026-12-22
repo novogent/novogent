@@ -13,6 +13,7 @@ import {
 } from "./app-path.ts";
 import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { isFolderPath } from "./folder-path.ts";
+import { participantSchema } from "./shared.ts";
 import { viewDataProblem } from "./views.ts";
 
 // Company apps (ADR-028): a web project a Bot builds in the working folder and publishes, opened from
@@ -255,8 +256,48 @@ export const appSummarySchema = z.object({
   /** The server part Hermes runs for the app; null for an app with none. */
   backend: z.object({ files: z.number().int().min(1), bytes: z.number().int().min(0) }).nullable(),
   problems: z.array(appBuildProblemSchema),
+  /** Who the app is open to, and what the reader may do with it. */
+  access: z.object({
+    /** The reader opens it. False only for an owner, who manages an app closed to them. */
+    opens: z.boolean(),
+    /** The reader publishes its next version and puts an earlier one back. */
+    publishes: z.boolean(),
+    removes: z.boolean(),
+    /** The reader decides who it is open to. */
+    decides: z.boolean(),
+    everyone: z.boolean(),
+    /** How many people it was opened to by name, besides its person. */
+    people: z.number().int().min(0),
+    /** Whose app it is; null once their account is gone. */
+    person: participantSchema.nullable(),
+  }),
 });
 export type AppSummary = z.infer<typeof appSummarySchema>;
+
+/** Who an app is open to: its person and either everyone or the people chosen by name. */
+export const appAudienceSchema = z.object({
+  person: participantSchema.nullable(),
+  everyone: z.boolean(),
+  people: z.array(participantSchema),
+});
+export type AppAudience = z.infer<typeof appAudienceSchema>;
+
+/** The audience with everyone it could be opened to, its person left out. */
+export const appAudienceStateSchema = appAudienceSchema.extend({
+  choices: z.array(participantSchema),
+});
+export type AppAudienceState = z.infer<typeof appAudienceStateSchema>;
+
+const audienceChoice = z.strictObject({
+  everyone: z.boolean(),
+  people: z.array(z.string().min(1).max(200)).max(1_000),
+});
+export const setAppAudienceInputSchema = z.strictObject({
+  name: appNameSchema,
+  /** The audience on the screen; the change is refused when it has moved on since. */
+  seen: audienceChoice,
+  next: audienceChoice,
+});
 
 /** When each version of an app took over, oldest first; a removal is a version too. */
 export const appHistorySchema = z.array(

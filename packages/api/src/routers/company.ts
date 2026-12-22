@@ -251,6 +251,7 @@ export const companyRouter = {
             "hermesSetting",
             "view",
             "app",
+            "appAudience",
             "appRecord",
           ]),
         }),
@@ -360,6 +361,10 @@ export const companyRouter = {
         const desk = appDesk(context.db);
         desk.settled();
         await desk.syncBackend(await context.hermes(), undone.name);
+        return { subject: undone.subject };
+      }
+      if (undone.subject === "appAudience") {
+        appDesk(context.db).settled();
         return { subject: undone.subject };
       }
       if (undone.subject === "appRecord") {

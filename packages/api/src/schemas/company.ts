@@ -253,6 +253,16 @@ export type ViewValues = z.infer<typeof viewValuesSchema>;
 export const appValuesSchema = z.object({ version: z.string(), title: z.string() });
 export type AppValues = z.infer<typeof appValuesSchema>;
 
+/** Who an app is open to, as the change log records it, by account id. */
+export const appAudienceValuesSchema = z.object({
+  /** The person the app belongs to, who asked for it; null once their account is gone. */
+  person: z.string().nullable(),
+  everyone: z.boolean(),
+  /** The people it was opened to by name, besides its person. */
+  people: z.array(z.string()),
+});
+export type AppAudienceValues = z.infer<typeof appAudienceValuesSchema>;
+
 /** A record an app keeps, as the change log records it: its data, which an undo writes back. */
 export const appRecordValuesSchema = z.object({ data: z.unknown() });
 export type AppRecordValues = z.infer<typeof appRecordValuesSchema>;
@@ -430,6 +440,15 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     name: z.string(),
     before: appValuesSchema.nullable(),
     after: appValuesSchema.nullable(),
+  }),
+  /** Who an app is open to. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("appAudience"),
+    app: z.string(),
+    everyone: z.boolean(),
+    /** The names of the people who open it after the change, as far as their accounts exist. */
+    people: z.array(z.string()),
   }),
   /** A record of an app written or removed; its data stays in the log and is not listed. */
   z.object({

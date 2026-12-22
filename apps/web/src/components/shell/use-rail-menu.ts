@@ -18,7 +18,12 @@ export function useRailMenu() {
   const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta });
   const views = useQuery({ ...orpc.views.list.queryOptions(), meta });
   const entries = useMemo(
-    () => railEntries(apps.data ?? [], views.data ?? []),
+    // An owner's list also holds apps closed to them, which they manage under Apps and never open.
+    () =>
+      railEntries(
+        (apps.data ?? []).filter((app) => app.access.opens),
+        views.data ?? [],
+      ),
     [apps.data, views.data],
   );
 

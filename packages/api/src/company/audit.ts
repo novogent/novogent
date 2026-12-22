@@ -18,12 +18,14 @@ import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { AppNotFound, restoreAppIn } from "../apps/desk";
+import { APP_AUDIENCE, writeAudienceIn } from "../apps/audience";
 import { recordPlace, writeRecordIn } from "../apps/records";
 import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
   botRightsSchema,
   chatReachSchema,
+  appAudienceValuesSchema,
   appRecordValuesSchema,
   appValuesSchema,
   goalValuesSchema,
@@ -87,6 +89,8 @@ const memberValues = (value: unknown) => memberValuesSchema.nullable().catch(nul
 const ownerValues = (value: unknown) => ownerValuesSchema.nullable().catch(null).parse(value);
 const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).parse(value);
 const appValues = (value: unknown) => appValuesSchema.nullable().catch(null).parse(value);
+const audienceValues = (value: unknown) =>
+  appAudienceValuesSchema.catch({ person: null, everyone: false, people: [] }).parse(value);
 const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(null).parse(value);
 const handOverValues = z.object({ from: z.string(), to: z.string() });
 const accessValues = (value: unknown): BotRights =>
@@ -118,6 +122,11 @@ async function personNames(
     }
     if (entry.subject === BOT_ACCESS) {
       ids.add(accessOfRecord(entry.subjectId).userId);
+      continue;
+    }
+    if (entry.subject === APP_AUDIENCE) {
+      const { person, people } = audienceValues(entry.after);
+      for (const id of [...(person ? [person] : []), ...people]) ids.add(id);
       continue;
     }
     if (entry.subject === "budget") {
@@ -345,6 +354,18 @@ export async function listAudit(
           before: appValues(entry.before),
           after: appValues(entry.after),
         };
+      case APP_AUDIENCE: {
+        const { person, everyone, people: opened } = audienceValues(entry.after);
+        return {
+          ...base,
+          subject: "appAudience",
+          app: entry.subjectId,
+          everyone,
+          people: [...(person ? [person] : []), ...opened].flatMap(
+            (id) => people.get(`person:${id}`) ?? [],
+          ),
+        };
+      }
       case "appRecord": {
         const place = recordPlace(entry.subjectId);
         return {
@@ -440,6 +461,7 @@ export type UndoneChange =
   | { subject: "botReach"; botId: string }
   | { subject: "view" }
   | { subject: "app"; name: string }
+  | { subject: "appAudience" }
   | { subject: "appRecord" };
 
 /**
@@ -455,7 +477,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       // Who may do what is an owner's own decision, on their own device (ADR-029).
       if (
         actor.kind === "bot" &&
-        ["owner", BOT_ACCESS, BOT_LINK, BOT_REACH].includes(entry.subject)
+        ["owner", BOT_ACCESS, BOT_LINK, BOT_REACH, APP_AUDIENCE].includes(entry.subject)
       )
         throw new ORPCError("FORBIDDEN", {
           message: "Only an owner on their own device does this.",
@@ -560,6 +582,13 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "app", name: entry.subjectId };
+      }
+      if (entry.subject === APP_AUDIENCE) {
+        const back = audienceValues(entry.before);
+        // Everyone it named is gone, so there is nothing to put back.
+        if (!(await writeAudienceIn(tx, actor, entry.subjectId, back, { undoes: entry.id })))
+          throw new NotUndoable(id);
+        return { subject: "appAudience" };
       }
       if (entry.subject === "appRecord") {
         const before = recordValues(entry.before);

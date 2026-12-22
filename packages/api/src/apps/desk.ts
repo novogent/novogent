@@ -25,13 +25,26 @@ import { locateProfile } from "../company/profile-dispatch";
 import { type Actor, type Tx } from "@novogent/db/audit";
 import {
   APP_MANIFEST,
+  type AppAudienceState,
   type AppBuildProblem,
   type AppHistory,
   type AppManifest,
   type AppProblem,
   type AppSummary,
 } from "../schemas/apps";
-import type { AppValues } from "../schemas/company";
+import type { AppAudienceValues, AppValues } from "../schemas/company";
+import {
+  decides,
+  knows,
+  opens,
+  publishes,
+  readAudience,
+  readAudiences,
+  removes,
+  sameAudience,
+  writeAudienceIn,
+  type AppViewer,
+} from "./audience";
 import { AppRefused } from "./refusal";
 
 export { AppRefused } from "./refusal";
@@ -48,6 +61,16 @@ export class AppNotFound extends Error {
 /** A publish that would change the code Hermes runs for an app, asked for by someone not an owner. */
 export class AppNeedsOwner extends Error {
   override name = "AppNeedsOwner";
+}
+
+/** What the caller asks of an app is for its person or an owner; the message says whose it is to do. */
+export class AppNotTheirs extends Error {
+  override name = "AppNotTheirs";
+}
+
+/** The audience moved on since the screen that changes it was drawn. */
+export class AudienceMoved extends Error {
+  override name = "AudienceMoved";
 }
 
 /** A call to the server part of an app that has none. */
@@ -289,7 +312,13 @@ async function publication(source: CompanySource, actor: Actor, folder: string, 
   return { ...files, bot, selected, main: main.id };
 }
 
-const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
+const summaryOf = (
+  row: VersionRow,
+  by: AppSummary["by"],
+  audience: AppAudienceValues,
+  viewer: AppViewer,
+  names: ReadonlyMap<string, string>,
+): AppSummary => {
   const files = Object.values(row.files);
   const backend = Object.values(row.backend);
   return {
@@ -322,6 +351,17 @@ const summaryOf = (row: VersionRow, by: AppSummary["by"]): AppSummary => {
           }
         : null,
     problems: row.problems,
+    access: {
+      opens: opens(audience, viewer),
+      publishes: publishes(audience, viewer),
+      removes: removes(audience, viewer),
+      decides: decides(audience, viewer),
+      everyone: audience.everyone,
+      people: audience.people.length,
+      person: audience.person
+        ? { id: audience.person, name: names.get(audience.person) ?? "" }
+        : null,
+    },
   };
 };
 
@@ -337,11 +377,15 @@ export class AppDesk extends CompanyDesk {
     super(options.now);
   }
 
-  private async people(rows: readonly { actorKind: string; actorId: string | null }[]) {
+  private async people(
+    rows: readonly { actorKind: string; actorId: string | null }[],
+    more: readonly (string | null)[] = [],
+  ) {
     const ids = [
-      ...new Set(
-        rows.flatMap((row) => (row.actorKind === "person" && row.actorId ? [row.actorId] : [])),
-      ),
+      ...new Set([
+        ...rows.flatMap((row) => (row.actorKind === "person" && row.actorId ? [row.actorId] : [])),
+        ...more.flatMap((id) => id ?? []),
+      ]),
     ];
     if (ids.length === 0) return new Map<string, string>();
     const found = await this.db
@@ -367,18 +411,24 @@ export class AppDesk extends CompanyDesk {
     };
   }
 
-  /** Every published app as it stands, by title. */
-  async list(): Promise<AppSummary[]> {
+  /** Every published app the viewer knows of, by title. */
+  async list(viewer: AppViewer): Promise<AppSummary[]> {
     const rows = await this.db
       .select()
       .from(appVersion)
       .orderBy(asc(appVersion.name), desc(appVersion.at), desc(appVersion.id));
     const current = new Map<string, VersionRow>();
     for (const row of rows) if (!current.has(row.name)) current.set(row.name, row);
-    const live = [...current.values()].filter((row) => !row.removed);
-    const names = await this.people(live);
+    const audienceOf = await readAudiences(this.db);
+    const live = [...current.values()].filter(
+      (row) => !row.removed && knows(audienceOf(row.name), viewer),
+    );
+    const names = await this.people(
+      live,
+      live.map((row) => audienceOf(row.name).person),
+    );
     return live
-      .map((row) => summaryOf(row, this.byOf(row, names)))
+      .map((row) => summaryOf(row, this.byOf(row, names), audienceOf(row.name), viewer, names))
       .sort((a, b) => a.title.localeCompare(b.title));
   }
 
@@ -388,15 +438,79 @@ export class AppDesk extends CompanyDesk {
     return row && !row.removed ? row : null;
   }
 
-  /** One app as it stands. */
-  async summary(name: string): Promise<AppSummary> {
-    const row = await this.current(name);
-    if (!row) throw new AppNotFound(name);
-    return summaryOf(row, this.byOf(row, await this.people([row])));
+  /**
+   * The current version and audience of `name` when they pass `may`. An app the viewer may not
+   * know of reads as one that was never published.
+   */
+  private async known(
+    name: string,
+    viewer: AppViewer,
+    may: (audience: AppAudienceValues, viewer: AppViewer) => boolean = knows,
+  ) {
+    const [row, audience] = await Promise.all([this.current(name), readAudience(this.db, name)]);
+    if (!row || !knows(audience, viewer)) throw new AppNotFound(name);
+    if (!may(audience, viewer))
+      throw new AppNotTheirs(
+        opens(audience, viewer)
+          ? "Only the person this app belongs to, or an owner, does this."
+          : "This app is not open to you. Open it to yourself first, under who can open it.",
+      );
+    return { row, audience };
   }
 
-  /** When each version of `name` took over, oldest first; empty for an app never published. */
-  async history(name: string): Promise<AppHistory> {
+  /** The current version of `name`, for a viewer the app is open to. */
+  async opened(name: string, viewer: AppViewer): Promise<VersionRow> {
+    return (await this.known(name, viewer, opens)).row;
+  }
+
+  /** One app as it stands. */
+  async summary(name: string, viewer: AppViewer): Promise<AppSummary> {
+    const { row, audience } = await this.known(name, viewer);
+    const names = await this.people([row], [audience.person]);
+    return summaryOf(row, this.byOf(row, names), audience, viewer, names);
+  }
+
+  /** Who `name` is open to and who it could be, for whoever decides it. */
+  async audience(name: string, viewer: AppViewer): Promise<AppAudienceState> {
+    const { audience } = await this.known(name, viewer, decides);
+    const all = await this.db
+      .select({ id: user.id, name: user.name })
+      .from(user)
+      .orderBy(asc(user.name), asc(user.id));
+    return {
+      person: all.find((one) => one.id === audience.person) ?? null,
+      everyone: audience.everyone,
+      people: all.filter((one) => audience.people.includes(one.id)),
+      choices: all.filter((one) => one.id !== audience.person),
+    };
+  }
+
+  /** Changes who `name` is open to, when it still stands as the screen that asks showed it. */
+  async setAudience(
+    actor: Actor,
+    name: string,
+    viewer: AppViewer,
+    seen: Pick<AppAudienceValues, "everyone" | "people">,
+    next: Pick<AppAudienceValues, "everyone" | "people">,
+  ): Promise<AppAudienceState> {
+    await this.known(name, viewer, decides);
+    const entry = await this.db.transaction(
+      async (tx) => {
+        const audience = await readAudience(tx, name);
+        if (!decides(audience, viewer)) throw new AppNotFound(name);
+        const { person } = audience;
+        if (!sameAudience(audience, { person, ...seen })) throw new AudienceMoved(name);
+        return writeAudienceIn(tx, actor, name, { person, ...next }, { now: this.now() });
+      },
+      { behavior: "immediate" },
+    );
+    if (entry) this.changed();
+    return this.audience(name, viewer);
+  }
+
+  /** When each version of `name` took over, oldest first. */
+  async history(name: string, viewer: AppViewer): Promise<AppHistory> {
+    await this.known(name, viewer);
     const rows = await this.db
       .select({
         id: appVersion.id,
@@ -444,14 +558,17 @@ export class AppDesk extends CompanyDesk {
    * Publishes the app in `folderPath`: its manifest and its build become the app's next version.
    * The same manifest and build as the current version add nothing. `callable` names the actions
    * an app may run, which the manifest's `actions` are checked against. A publish that changes the
-   * server part needs `owner`, and Hermes runs the new part before the version is kept.
+   * server part needs an owner, and Hermes runs the new part before the version is kept. A new app
+   * is open to the person the call is for and nobody else; a name once taken stays its person's,
+   * because its records do.
    */
   async publish(
     source: CompanySource,
     actor: Actor,
     folderPath: string,
     callable: readonly string[],
-    { owner = false, home }: { owner?: boolean; home?: string } = {},
+    viewer: AppViewer,
+    home?: string,
   ): Promise<{ app: AppSummary; changed: boolean }> {
     const { manifest, built, server, bot, selected, main } = await publication(
       source,
@@ -459,6 +576,16 @@ export class AppDesk extends CompanyDesk {
       folderPath,
       home,
     );
+    const mayPublish = async (db: Pick<Database, "select">) => {
+      const audience = await readAudience(db, manifest.name);
+      if (!(await latestRow(db, manifest.name)) || publishes(audience, viewer)) return;
+      throw new AppNotTheirs(
+        opens(audience, viewer)
+          ? "Only the person this app belongs to, or an owner, publishes a new version of it."
+          : `The name ${manifest.name} belongs to an app that is not open to this person. Choose another name.`,
+      );
+    };
+    await mayPublish(this.db);
     const index = built.find((file) => file.path === "index.html")?.bytes.toString("utf8") ?? "";
     const iconFound = iconMask(manifest.icon) !== null;
     const blobs = new Map<string, Buffer>();
@@ -474,7 +601,7 @@ export class AppDesk extends CompanyDesk {
     const current = await this.current(manifest.name);
     const digest = backendDigest(backend);
     const newBackend = digest !== backendDigest(current?.backend ?? {});
-    if (newBackend && !owner)
+    if (newBackend && !viewer.owner)
       throw new AppNeedsOwner(
         "Only an owner's own message publishes or changes an app's server part, since Hermes runs its code. " +
           "Ask an owner to ask you for it, or publish the app without the change to its backend folder.",
@@ -510,6 +637,7 @@ export class AppDesk extends CompanyDesk {
     };
     const entry = await this.db.transaction(
       async (tx) => {
+        await mayPublish(tx);
         const latest = await latestRow(tx, manifest.name);
         if ((latest && !latest.removed ? latest.id : undefined) !== current?.id)
           throw new ORPCError("CONFLICT");
@@ -524,12 +652,28 @@ export class AppDesk extends CompanyDesk {
         for (const [hash, bytes] of blobs)
           if (!known.has(hash))
             await tx.insert(appFile).values({ hash, size: bytes.byteLength, bytes });
-        return writeAppIn(tx, actor, manifest.name, content, { now: this.now() });
+        const written = await writeAppIn(tx, actor, manifest.name, content, { now: this.now() });
+        if (!latest)
+          await writeAudienceIn(
+            tx,
+            actor,
+            manifest.name,
+            { person: viewer.userId, everyone: false, people: [] },
+            { partOf: written, now: this.now() },
+          );
+        return written;
       },
       { behavior: "immediate" },
     );
     if (entry) this.changed();
-    return { app: await this.summary(manifest.name), changed: entry !== null };
+    const row = await this.current(manifest.name);
+    if (!row) throw new AppNotFound(manifest.name);
+    const audience = await readAudience(this.db, manifest.name);
+    const names = await this.people([row], [audience.person]);
+    return {
+      app: summaryOf(row, this.byOf(row, names), audience, viewer, names),
+      changed: entry !== null,
+    };
   }
 
   private async uninstall(hub: HermesHub, name: string): Promise<void> {
@@ -652,9 +796,8 @@ export class AppDesk extends CompanyDesk {
    * Takes an app off the rail and its server part out of Hermes; its records stay, and an undo
    * brings the version back.
    */
-  async remove(hub: HermesHub, actor: Actor, name: string): Promise<void> {
-    const row = await this.current(name);
-    if (!row) throw new AppNotFound(name);
+  async remove(hub: HermesHub, actor: Actor, name: string, viewer: AppViewer): Promise<void> {
+    const { row } = await this.known(name, viewer, removes);
     if (Object.keys(row.backend).length > 0) await this.uninstall(hub, name);
     await this.db.transaction(
       async (tx) => {
@@ -694,9 +837,8 @@ export class AppDesk extends CompanyDesk {
   }
 
   /** What went wrong while people used the current version of `name`, the latest first. */
-  async problems(name: string): Promise<AppProblem[]> {
-    const row = await this.current(name);
-    if (!row) throw new AppNotFound(name);
+  async problems(name: string, viewer: AppViewer): Promise<AppProblem[]> {
+    const row = await this.opened(name, viewer);
     const rows = await this.db
       .select()
       .from(appProblem)

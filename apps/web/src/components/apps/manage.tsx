@@ -4,7 +4,7 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, TriangleAlert } from "lucide-react";
+import { ChevronRight, Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { useRosterWords } from "@/components/roster/words";
@@ -15,6 +15,7 @@ import { useBotNames } from "@/lib/use-bot-names";
 import { orpc } from "@/utils/orpc";
 
 import { AppIcon } from "./app-icon";
+import { AppSharing } from "./sharing";
 
 /** The published apps as rows of one card, each opening its page here with `?app=`. */
 export function AppList({ apps, current }: { apps: AppSummary[]; current: string | null }) {
@@ -56,6 +57,12 @@ export function AppList({ apps, current }: { apps: AppSummary[]; current: string
                   className="size-4 shrink-0 text-warning"
                 />
               ) : null}
+              {app.access.opens ? null : (
+                <Lock
+                  aria-label={t("apps.sharing.closedToYou")}
+                  className="size-4 shrink-0 text-ink-3"
+                />
+              )}
               {wide ? null : (
                 <ChevronRight
                   aria-hidden
@@ -171,11 +178,13 @@ export function AppDetail({ app }: { app: AppSummary }) {
   const locale = useFrameLocale();
   const history = useQuery({
     ...orpc.apps.history.queryOptions({ input: { name: app.name } }),
+    enabled: app.access.opens,
     meta: { ownErrorState: true },
   });
   const versions = history.data?.filter((version) => !version.removed).length;
   return (
     <div className="flex min-w-0 flex-col gap-4">
+      <AppSharing app={app} />
       <div className="card flex flex-col px-4 py-1.5">
         <dl className="flex flex-col [&>div]:flex [&>div]:flex-col [&>div]:gap-1 [&>div]:py-2.5 [&>div:not(:first-child)]:separator-t">
           <Fact label={t("apps.facts.bot")}>
@@ -227,7 +236,7 @@ export function AppDetail({ app }: { app: AppSummary }) {
           {versions && versions > 1 ? ` · ${t("apps.versions", { count: versions })}` : null}
         </p>
       </div>
-      <Problems app={app} />
+      {app.access.opens ? <Problems app={app} /> : null}
     </div>
   );
 }

@@ -18,6 +18,8 @@ Copy the template folder whole into a folder of the working folder, such as `app
 
 Publish from your own machine's working folder. App names are company-wide. Updating an existing name creates a version that records its source machine. An owner can publish a server part from that folder. It runs on the main machine and sees only its local keys.
 
+A new app is open only to the person who asked for it. They open it to chosen people or to everyone themselves, under "Who opens it" on the app's page in Apps (`/company/apps?app=<name>`); you cannot do it for them, so tell them where it is. `apps.list` gives each app's `access`: whom it is open to and whether this person may publish it (`publishes`). While an app is not open to everyone, only its person publishes it, or an owner it was opened to. `FORBIDDEN` on a publish means the name belongs to somebody else's app: use another name.
+
 A publish copies the manifest and the build into Novogent, so changing the folder afterwards changes nothing people see until the next publish. Publishing the same build again adds nothing.
 
 ## The manifest

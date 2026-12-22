@@ -3,12 +3,22 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageActionNames, runPageAction } from "../bot-calls";
-import { appDesk, AppHasNoBackend, AppNeedsOwner, AppNotFound, AppRefused } from "../apps/desk";
+import { opens, readAudience, viewerOf } from "../apps/audience";
+import {
+  appDesk,
+  AppHasNoBackend,
+  AppNeedsOwner,
+  AppNotFound,
+  AppNotTheirs,
+  AppRefused,
+  AudienceMoved,
+} from "../apps/desk";
 import { appFrameUrl, bridgeGrant, bridgeGrantHolds, workspaceFrameKey } from "../apps/frame";
 import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/records";
 import type { Context } from "../context";
-import { protectedProcedure, signedInProcedure } from "../index";
+import { protectedProcedure, signedInProcedure, type Caller } from "../index";
 import {
+  appAudienceStateSchema,
   appBackendAnswerSchema,
   appBackendInputSchema,
   appCallInputSchema,
@@ -26,25 +36,28 @@ import {
   publishedAppSchema,
   putAppRecordInputSchema,
   reportAppProblemsInputSchema,
+  setAppAudienceInputSchema,
 } from "../schemas/apps";
 import { botsRouter } from "./bots";
 
 // Company apps (ADR-028): web projects Bots publish from the working folder, opened from the rail in
-// a frame that reaches the company only through `apps.call`, as the person looking at it. Every
-// person and Bot may publish, change and remove one, since each change is an audit entry an owner
-// can undo; nobody approves a publish. A server part is the exception: Hermes runs its code with the
+// a frame that reaches the company only through `apps.call`, as the person looking at it. An app is
+// open to the person who asked for it until they or an owner open it to others, and every procedure
+// here asks `apps/audience.ts` before it answers. Each change is an audit entry an owner can undo;
+// nobody approves a publish. A server part is the exception: Hermes runs its code with the
 // installation's authority, so only an owner's own message publishes or changes one.
 
 const named = z.object({ name: appNameSchema });
 
-/** A new publication or a new sign-in invalidates every earlier frame's authority. */
-async function frameVersion(context: Context, app: string, grant: string) {
+/** A new publication, a new sign-in or a closed app ends every earlier frame's authority. */
+async function frameVersion(context: Context & Caller, app: string, grant: string) {
   const row = await appDesk(context.db).current(app);
   if (
     !row ||
     context.bot ||
     !context.session ||
-    !bridgeGrantHolds(workspaceFrameKey(context), row, context.session, grant)
+    !bridgeGrantHolds(workspaceFrameKey(context), row, context.session, grant) ||
+    !opens(await readAudience(context.db, app), viewerOf(context))
   )
     throw new ORPCError("FORBIDDEN", { message: "Open the app again." });
   return row;
@@ -57,14 +70,25 @@ async function published<T>(work: () => Promise<T>): Promise<T> {
   } catch (error) {
     if (error instanceof AppNotFound)
       throw new ORPCError("NOT_FOUND", { message: "No app by that name is published." });
+    if (error instanceof AppNotTheirs) throw new ORPCError("FORBIDDEN", { message: error.message });
     throw error;
   }
 }
 
-/** Runs a records call, answering its refusals with codes a page and a Bot read. */
-async function recorded<T>(work: () => Promise<T>): Promise<T> {
+/**
+ * Runs a records call on an app that is open to the caller, answering its refusals with codes a
+ * page and a Bot read.
+ */
+async function recorded<T>(
+  context: Context & Caller,
+  app: string,
+  work: (desk: RecordDesk) => Promise<T>,
+): Promise<T> {
   try {
-    return await published(work);
+    return await published(async () => {
+      await appDesk(context.db).opened(app, viewerOf(context));
+      return work(new RecordDesk(context.db));
+    });
   } catch (error) {
     if (error instanceof RecordNotFound)
       throw new ORPCError("NOT_FOUND", { message: "No record by that id." });
@@ -85,30 +109,70 @@ const declared = (actions: readonly string[], action: string) =>
     pattern.endsWith(".*") ? action.startsWith(pattern.slice(0, -1)) : pattern === action,
   );
 
-const records = (context: Context) => new RecordDesk(context.db);
-
 export const appsRouter = {
-  /** Every published app as it stands, by title: what the rail shows. */
+  /**
+   * The published apps open to the caller, by title: what the menu shows. An owner is also told of
+   * those closed to them (`access.opens` false), which they manage and do not read.
+   */
   list: protectedProcedure
     .output(z.array(appSummarySchema))
-    .handler(({ context }) => appDesk(context.db).list()),
+    .handler(({ context }) => appDesk(context.db).list(viewerOf(context))),
 
   /** One app as it stands, with what it may call, reach and keep. */
   get: protectedProcedure
     .input(named)
     .output(appSummarySchema)
-    .handler(({ context, input }) => published(() => appDesk(context.db).summary(input.name))),
+    .handler(({ context, input }) =>
+      published(() => appDesk(context.db).summary(input.name, viewerOf(context))),
+    ),
 
   /** When each version of an app took over, oldest first, and who published it. */
   history: protectedProcedure
     .input(named)
     .output(appHistorySchema)
-    .handler(({ context, input }) => appDesk(context.db).history(input.name)),
+    .handler(({ context, input }) =>
+      published(() => appDesk(context.db).history(input.name, viewerOf(context))),
+    ),
+
+  /** Who the app is open to and everyone it could be opened to, for its person and the owners. */
+  audience: protectedProcedure
+    .input(named)
+    .output(appAudienceStateSchema)
+    .handler(({ context, input }) =>
+      published(() => appDesk(context.db).audience(input.name, viewerOf(context))),
+    ),
+
+  /**
+   * Opens the app to everyone or to chosen people, or closes it again. Its person or an owner does
+   * it on their own device: a Bot steered by a text it read must not hand a private app around.
+   */
+  setAudience: signedInProcedure
+    .input(setAppAudienceInputSchema)
+    .output(appAudienceStateSchema)
+    .handler(async ({ context, input }) => {
+      try {
+        return await published(() =>
+          appDesk(context.db).setAudience(
+            context.actor,
+            input.name,
+            viewerOf(context),
+            input.seen,
+            input.next,
+          ),
+        );
+      } catch (error) {
+        if (error instanceof AudienceMoved)
+          throw new ORPCError("CONFLICT", {
+            message: "Someone changed this since. Read it again.",
+          });
+        throw error;
+      }
+    }),
 
   /**
    * Publishes the app whose folder in the working folder holds `novogent-app.json` and its built
-   * pages: they become the app's next version, on the rail of every person. What the build gets
-   * wrong without stopping it comes back as `problems`. A new or changed server part is published
+   * pages: they become the app's next version. A new app is open to the person who asked for it and
+   * nobody else. What the build gets wrong without stopping it comes back as `problems`. A new or changed server part is published
    * only while an owner's own message asks for it, and only once Hermes runs it.
    */
   publish: protectedProcedure
@@ -121,12 +185,13 @@ export const appsRouter = {
           context.actor,
           input.folder,
           pageActionNames(),
-          { owner: context.person?.superadmin === true, home: input.home },
+          viewerOf(context),
+          input.home,
         );
       } catch (error) {
         if (error instanceof AppRefused)
           throw new ORPCError("BAD_REQUEST", { message: error.message });
-        if (error instanceof AppNeedsOwner)
+        if (error instanceof AppNeedsOwner || error instanceof AppNotTheirs)
           throw new ORPCError("FORBIDDEN", { message: error.message });
         if (error instanceof folder.FolderUnavailable)
           throw new ORPCError("SERVICE_UNAVAILABLE", {
@@ -146,8 +211,9 @@ export const appsRouter = {
     .handler(async ({ context, input }) => {
       const desk = appDesk(context.db);
       const hub = await context.hermes();
-      await published(() => desk.remove(hub, context.actor, input.name));
-      return desk.list();
+      const viewer = viewerOf(context);
+      await published(() => desk.remove(hub, context.actor, input.name, viewer));
+      return desk.list(viewer);
     }),
 
   /**
@@ -165,8 +231,9 @@ export const appsRouter = {
           ? undefined
           : (await frameVersion(context, input.app, input.grant)).id;
       try {
-        return await published(async () =>
-          appDesk(context.db).callBackend(
+        return await published(async () => {
+          await appDesk(context.db).opened(input.app, viewerOf(context));
+          return appDesk(context.db).callBackend(
             await context.hermes(),
             input.app,
             { method: input.method, path: input.path, query: input.query, body: input.body },
@@ -177,8 +244,8 @@ export const appsRouter = {
               bot: context.actor.kind === "bot" ? context.actor.id : null,
             },
             version,
-          ),
-        );
+          );
+        });
       } catch (error) {
         if (error instanceof AppHasNoBackend)
           throw new ORPCError("NOT_FOUND", { message: "The app has no server part." });
@@ -192,15 +259,16 @@ export const appsRouter = {
   problems: protectedProcedure
     .input(named)
     .output(z.array(appProblemSchema))
-    .handler(({ context, input }) => published(() => appDesk(context.db).problems(input.name))),
+    .handler(({ context, input }) =>
+      published(() => appDesk(context.db).problems(input.name, viewerOf(context))),
+    ),
 
   /** The address a person's screen opens the app's current version at, signed for a day. */
   open: signedInProcedure
     .input(named)
     .output(openAppSchema)
     .handler(async ({ context, input }) => {
-      const row = await appDesk(context.db).current(input.name);
-      if (!row) throw new ORPCError("NOT_FOUND", { message: "No app by that name is published." });
+      const row = await published(() => appDesk(context.db).opened(input.name, viewerOf(context)));
       return {
         version: row.id,
         grant: bridgeGrant(workspaceFrameKey(context), row, context.session),
@@ -261,13 +329,13 @@ export const appsRouter = {
     list: protectedProcedure
       .input(appRecordsInputSchema)
       .output(appRecordsPageSchema)
-      .handler(({ context, input }) => recorded(() => records(context).list(input))),
+      .handler(({ context, input }) => recorded(context, input.app, (desk) => desk.list(input))),
 
     /** One record with its revision, which a write can be made against. */
     get: protectedProcedure
       .input(appRecordInputSchema)
       .output(appRecordSchema)
-      .handler(({ context, input }) => recorded(() => records(context).get(input))),
+      .handler(({ context, input }) => recorded(context, input.app, (desk) => desk.get(input))),
 
     /**
      * Writes a record of an app's collection, made with a fresh id when it has none; the data must
@@ -277,14 +345,16 @@ export const appsRouter = {
     put: protectedProcedure
       .input(putAppRecordInputSchema)
       .output(appRecordSchema)
-      .handler(({ context, input }) => recorded(() => records(context).put(context.actor, input))),
+      .handler(({ context, input }) =>
+        recorded(context, input.app, (desk) => desk.put(context.actor, input)),
+      ),
 
     /** Removes a record; the change log keeps it, and an undo brings it back. */
     remove: protectedProcedure
       .input(appRecordInputSchema)
       .output(z.object({ removed: z.literal(true) }))
       .handler(async ({ context, input }) => {
-        await recorded(() => records(context).remove(context.actor, input));
+        await recorded(context, input.app, (desk) => desk.remove(context.actor, input));
         return { removed: true as const };
       }),
   },

@@ -35,7 +35,7 @@ const SETTING_CHARS = 60;
 
 /** The words of a change in the log: the sentence that says who changed what, and its values. */
 export function useChangeLines() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const botName = useBotNames();
   const money = useMoney();
   const number = useGoalNumber();
@@ -140,6 +140,12 @@ export function useChangeLines() {
         ? t("company.changes.app", { name, app })
         : t("company.changes.appRemoved", { name, app });
     }
+    if (entry.subject === "appAudience") {
+      const app = appTitle(entry.app);
+      if (entry.undoes) return t("company.changes.appAudienceUndo", { name, app });
+      if (entry.everyone) return t("company.changes.appAudienceEveryone", { name, app });
+      return t("company.changes.appAudience", { name, app });
+    }
     if (entry.subject === "appRecord") {
       return t(`company.changes.appRecord.${entry.undoes ? "undo" : entry.kind}`, {
         name,
@@ -217,6 +223,8 @@ export function useChangeLines() {
       entry.subject === "botLink"
     )
       return "";
+    if (entry.subject === "appAudience")
+      return entry.everyone ? "" : new Intl.ListFormat(i18n.language).format(entry.people);
     if (entry.subject === "sharedConversation")
       return [...entry.people, ...entry.botIds.map(botName)].join(" · ");
     if (entry.subject === "botAccess")
@@ -310,7 +318,11 @@ export function useUndoChange() {
       } else if (result.subject === "view") {
         void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
         toast(t("company.changes.undoneViewToast"));
-      } else if (result.subject === "app" || result.subject === "appRecord") {
+      } else if (
+        result.subject === "app" ||
+        result.subject === "appAudience" ||
+        result.subject === "appRecord"
+      ) {
         void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
         toast(t("company.changes.undoneAppToast"));
       } else if (result.subject === "botAccess" || result.subject === "botLink") {

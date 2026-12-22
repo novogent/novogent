@@ -971,6 +971,9 @@ export const company = {
     appCreated: "{{name}} published the app {{app}}",
     appRemoved: "{{name}} removed the app {{app}}",
     appUndo: "{{name}} put the app {{app}} back as it was",
+    appAudience: "{{name}} changed who opens the app {{app}}",
+    appAudienceEveryone: "{{name}} opened the app {{app}} to everyone",
+    appAudienceUndo: "{{name}} put back who opens the app {{app}}",
     appRecord: {
       created: "{{name}} added a record to {{collection}} in {{app}}",
       changed: "{{name}} changed a record in {{collection}} in {{app}}",

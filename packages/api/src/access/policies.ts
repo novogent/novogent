@@ -43,6 +43,9 @@ const talk = bot("talk");
 const assign = bot("assign");
 const see = bot("see");
 
+/** An app's procedures ask `apps/audience.ts`; a prompt asks for `message` on its Bot as well. */
+const opened = filtered("the people the app is open to");
+
 const OWN_RECORD = "the person's own records only";
 const BY_BOT = "the Bot of each record";
 const NAMED_IN = "the conversation that named the file";
@@ -99,18 +102,20 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     undoSkillChange: manage,
   },
   apps: {
-    list: account,
-    get: account,
-    history: account,
-    publish: account,
-    remove: account,
-    backend: account,
-    problems: account,
-    open: account,
-    call: account,
-    prompt: filtered("the Bot that made the app"),
-    report: account,
-    records: { list: account, get: account, put: account, remove: account },
+    list: opened,
+    get: opened,
+    history: opened,
+    audience: opened,
+    setAudience: opened,
+    publish: opened,
+    remove: opened,
+    backend: opened,
+    problems: opened,
+    open: opened,
+    call: opened,
+    prompt: opened,
+    report: opened,
+    records: { list: opened, get: opened, put: opened, remove: opened },
   },
   bots: {
     list: filtered("the caller's visible Bots"),

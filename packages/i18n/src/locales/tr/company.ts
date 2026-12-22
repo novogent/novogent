@@ -977,6 +977,9 @@ export const company: Catalog["company"] = {
     appCreated: "{{name}}, {{app}} uygulamasını yayımladı",
     appRemoved: "{{name}}, {{app}} uygulamasını kaldırdı",
     appUndo: "{{name}}, {{app}} uygulamasını önceki haline döndürdü",
+    appAudience: "{{name}}, {{app}} uygulamasını kimlerin açacağını değiştirdi",
+    appAudienceEveryone: "{{name}}, {{app}} uygulamasını herkese açtı",
+    appAudienceUndo: "{{name}}, {{app}} uygulamasını kimlerin açacağını önceki haline döndürdü",
     appRecord: {
       created: "{{name}}, {{app}} içinde {{collection}} listesine bir kayıt ekledi",
       changed: "{{name}}, {{app}} içinde {{collection}} listesindeki bir kaydı değiştirdi",

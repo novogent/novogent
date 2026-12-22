@@ -23,7 +23,7 @@ export const Route = createFileRoute("/_auth/company/apps")({
   component: AppsScreen,
 });
 
-const SUBJECTS = ["app", "appRecord"] as const;
+const SUBJECTS = ["app", "appAudience", "appRecord"] as const;
 
 /**
  * The company's apps (ADR-028): what Bots published, where each comes from, what it may reach and
@@ -52,17 +52,18 @@ function AppsScreen() {
     onError: () => toast.error(t("apps.removeFailed")),
   });
 
-  const openLink = (app: AppSummary) => (
-    <Link
-      to="/apps/$app"
-      params={{ app: app.name }}
-      data-action="open-app"
-      className={buttonVariants({ variant: "primary" })}
-    >
-      <ArrowUpRight aria-hidden />
-      {t("apps.open")}
-    </Link>
-  );
+  const openLink = (app: AppSummary) =>
+    app.access.opens ? (
+      <Link
+        to="/apps/$app"
+        params={{ app: app.name }}
+        data-action="open-app"
+        className={buttonVariants({ variant: "primary" })}
+      >
+        <ArrowUpRight aria-hidden />
+        {t("apps.open")}
+      </Link>
+    ) : null;
 
   // A phone opens an app's facts as their own page, with Open beside the title and Remove in its bar.
   if (!wide && open) {
@@ -73,15 +74,17 @@ function AppsScreen() {
         back={{ to: "/company/apps" }}
         aside={openLink(open)}
         actions={
-          <IconButton
-            variant="raised"
-            label={t("apps.remove")}
-            data-action="remove-app"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(open)}
-          >
-            <Trash2 aria-hidden />
-          </IconButton>
+          open.access.removes ? (
+            <IconButton
+              variant="raised"
+              label={t("apps.remove")}
+              data-action="remove-app"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(open)}
+            >
+              <Trash2 aria-hidden />
+            </IconButton>
+          ) : null
         }
       >
         <AppDetail app={open} />
@@ -130,16 +133,18 @@ function AppsScreen() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  data-action="remove-app"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(open)}
-                  icon={<Trash2 aria-hidden />}
-                >
-                  {t("apps.remove")}
-                </Button>
+                {open.access.removes ? (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    data-action="remove-app"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(open)}
+                    icon={<Trash2 aria-hidden />}
+                  >
+                    {t("apps.remove")}
+                  </Button>
+                ) : null}
                 {openLink(open)}
               </div>
             </div>

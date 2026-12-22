@@ -97,7 +97,7 @@ test("a policy that reads a Bot from the input names a field the input requires"
 test("a procedure whose policy leaves the filtering to its handler consults the caller", () => {
   // Helpers that take the whole context and read its access, or the signed-in person, themselves.
   const filters =
-    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|roomFor|activeRoom|searchRoster|readReadiness|download)\(context|context\.enrollment\./;
+    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|viewerOf|frameVersion|recorded|roomFor|activeRoom|searchRoster|readReadiness|download)\(context|context\.enrollment\./;
   const unread = registered(appRouter, ACCESS_POLICIES).filter(
     ({ policy, procedure }) =>
       policy?.rule === "filtered" && !filters.test(String(procedure["~orpc"].handler)),
@@ -110,7 +110,6 @@ test("a procedure whose policy leaves the filtering to its handler consults the 
 
 /** What names a Bot to every account on purpose: who made a thing the whole company uses. */
 const NAMES_A_BOT = [
-  /^apps\./,
   /^views\.(list|save|remove)$/,
   /^templates\.company$/, // the template's own Bots, which are no Bots of the company
   /^company\.policy$/, // the review Bot, in the rules every Bot and person works under
@@ -125,7 +124,7 @@ test("no answer every account reads names a Bot, except the maker of a shared th
     const pattern = JSON.stringify(COMPANY_BOT_ID.source).slice(1, -1);
     return shape.includes(pattern) || /"(by|botId)":\{/.test(shape) ? [name] : [];
   });
-  assert.ok(names.includes("apps.list"), "the search finds an answer that names a Bot");
+  assert.ok(names.includes("views.list"), "the search finds an answer that names a Bot");
   assert.deepEqual(
     names.filter((name) => !NAMES_A_BOT.some((known) => known.test(name))),
     [],

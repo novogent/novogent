@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
+import { user } from "./auth";
 import { ACTOR_KINDS } from "./company";
 import { versionColumns } from "./versions";
 
@@ -76,6 +77,34 @@ export const appVersion = sqliteTable(
     actorId: text("actor_id"),
   },
   (table) => [index("app_version_name_at_idx").on(table.name, table.at)],
+);
+
+/**
+ * Who an app is open to. It starts with the person who asked for it. An app with no row is open to
+ * nobody until an owner opens it. The row outlives a removal, so the name and its records stay
+ * theirs. Every change is an audit entry with its undo.
+ */
+export const appAccess = sqliteTable("app_access", {
+  app: text("app").primaryKey(),
+  /** The person the app belongs to; null once their account is gone or when nobody asked for it. */
+  userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+  /** Open to every account of the company. */
+  everyone: integer("everyone", { mode: "boolean" }).default(false).notNull(),
+});
+
+/** The people an app was opened to by name, besides its person. An app open to everyone may keep them. */
+export const appReader = sqliteTable(
+  "app_reader",
+  {
+    app: text("app").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.app, table.userId] }),
+    index("app_reader_user_idx").on(table.userId),
+  ],
 );
 
 /** The content of a published file, kept once however many versions hold it. */
