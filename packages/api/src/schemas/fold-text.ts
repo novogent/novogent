@@ -13,11 +13,40 @@ const QUOTES: Record<string, string> = {
   "»": '"',
 };
 
+/** Letters people type for one another that no accent rule joins. */
+const LETTERS: Record<string, string> = {
+  ı: "i",
+  ß: "ss",
+  ł: "l",
+  đ: "d",
+  ø: "o",
+  ɓ: "b",
+  ɗ: "d",
+  ƙ: "k",
+  ƴ: "y",
+  // Arabic, Persian and Urdu keyboards write one letter with different characters.
+  ة: "ه",
+  ى: "ي",
+  ی: "ي",
+  ک: "ك",
+  ہ: "ه",
+  "\u0640": "",
+};
+
+/**
+ * Accents, Arabic vowel signs and Hebrew points, which people leave out. A vowel sign of Hindi or a
+ * voicing mark of Japanese makes another letter, so those stay.
+ */
+const ACCENTS = /[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670]/g;
+
 /** One character as matching sees it; may be empty (a lone accent) or longer (ß, İ). */
 function fold(char: string): string {
   if (QUOTES[char]) return QUOTES[char];
   if (/\s/.test(char)) return " ";
-  return char.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("en").replace(/ı/g, "i");
+  const plain = char.normalize("NFD").replace(ACCENTS, "").normalize("NFC");
+  // A capital İ leaves its dot behind when it turns small.
+  const small = plain.toLocaleLowerCase("en").replace(ACCENTS, "");
+  return LETTERS[small] ?? small;
 }
 
 /** The folded text and, for each folded character, the index of the original character it came from. */

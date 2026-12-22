@@ -1,6 +1,6 @@
 import { maskOf, type IconList } from "@novogent/api/schemas/icons";
 import { findIn } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
+import { useLanguage, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { Select } from "@novogent/ui/components/select";
@@ -31,13 +31,13 @@ export function TopicIconSheet() {
 }
 
 function Picker({ botId, topic }: NonNullable<ReturnType<typeof useIconTarget>>) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const name = useTopicName()(topic);
   const actions = useTopicActions(botId);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const [walked, setWalked] = useState<string | null>(null);
-  const language = (i18n.resolvedLanguage ?? i18n.language).startsWith("tr") ? "tr" : "en";
+  const language = useLanguage();
   // The set changes only with the server's version, which reloads the page.
   const list = useQuery({
     ...orpc.topics.icons.queryOptions({ input: { language } }),

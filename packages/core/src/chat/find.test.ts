@@ -11,6 +11,14 @@ test("matching ignores case, accents and typographic quotes, and a line break is
   assert.deepEqual(findIn("anything", "   "), []);
 });
 
+test("matching joins the spellings of a script and keeps the marks that make another letter", () => {
+  assert.equal(findIn("مَكْتبة", "مكتبه").length, 1);
+  assert.equal(findIn("إعدادات", "اعدادات").length, 1);
+  assert.equal(findIn("Łódź, Đà Nẵng, ƙofa", "da nang").length, 1);
+  assert.equal(findIn("की", "का").length, 0);
+  assert.equal(findIn("がく", "かく").length, 0);
+});
+
 test("offsets point into the original text", () => {
   const text = "Café au lait";
   const [hit] = findIn(text, "au");
