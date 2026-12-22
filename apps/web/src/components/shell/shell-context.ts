@@ -65,6 +65,8 @@ export interface ShellState {
   keyboardMove: boolean;
   /** At least 900 px wide: the rail and, on the chat pages, the sidebar sit beside the pane. */
   wide: boolean;
+  /** Where a chat's side panel is drawn, on the island's ground beside the page; null when narrow. */
+  side: HTMLElement | null;
   /** Which Bots the list shows: all, those working, or those waiting for the person. */
   listFilter: RosterFilter;
   setListFilter: (filter: RosterFilter) => void;

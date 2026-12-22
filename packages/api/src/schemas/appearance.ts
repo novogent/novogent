@@ -18,7 +18,7 @@ export const LIST_WIDTH = { min: 240, max: 440, usual: 340 } as const;
  * The side panel beside a chat, in CSS pixels: its narrowest, widest and usual width. A file it
  * reads fits the width it has. The room beside the thread can hold it narrower than `max`.
  */
-export const PANEL_WIDTH = { min: 280, max: 1200, usual: 320 } as const;
+export const PANEL_WIDTH = { min: 280, max: 1200, usual: 440 } as const;
 
 /** A language as a two- or three-letter code (`tr`, `en`). */
 export const languageCodeSchema = z.string().regex(/^[a-z]{2,3}$/);

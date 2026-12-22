@@ -140,6 +140,7 @@ export function Shell({ children }: { children: ReactNode }) {
     [speechSetting, appLanguage, update],
   );
   const [card, setCard] = useState<HTMLDivElement | null>(null);
+  const [side, setSide] = useState<HTMLDivElement | null>(null);
   const keyboardMove = useBotKeys(roster, layout, selectedId);
   const wide = useWide();
   const tabs = useTabPage();
@@ -195,6 +196,7 @@ export function Shell({ children }: { children: ReactNode }) {
       setNaming,
       keyboardMove,
       wide,
+      side,
       listFilter,
       setListFilter,
       panelWidth,
@@ -214,6 +216,7 @@ export function Shell({ children }: { children: ReactNode }) {
       naming,
       keyboardMove,
       wide,
+      side,
       listFilter,
       panelWidth,
       stepsOpen,
@@ -267,7 +270,7 @@ export function Shell({ children }: { children: ReactNode }) {
               ) : null}
               <div
                 className={cn(
-                  wide && "m-2 ms-0 flex min-h-0 flex-1 overflow-hidden rounded-3xl bg-bg",
+                  wide && "relative m-2 ms-0 flex min-h-0 flex-1 overflow-hidden rounded-3xl bg-bg",
                   trailing && "mt-0",
                 )}
               >
@@ -295,12 +298,13 @@ export function Shell({ children }: { children: ReactNode }) {
                       "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-bg [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_0.5rem)]",
                     wide &&
                       chats &&
-                      "scheme-panel my-2 me-2 rounded-2xl [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
+                      "scheme-panel my-2 me-2 rounded-2xl min-[1200px]:min-w-90 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
                   )}
                 >
                   {children}
                 </div>
               </div>
+                {wide ? <div ref={setSide} className="contents" /> : null}
             </div>
           </div>
         </ScrollRoot.Provider>

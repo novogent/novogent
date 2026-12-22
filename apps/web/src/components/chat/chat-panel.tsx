@@ -19,6 +19,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
+import { createPortal } from "react-dom";
 import {
   lazy,
   Suspense,
@@ -106,19 +107,21 @@ interface PanelProps {
 /**
  * The side panel beside a chat in the wide frame: the chat's info, what the Bot works on, its
  * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists, or an app
- * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It docks
- * beside the thread where the card has room and lies over it where it has not. Its start edge sets
+ * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It stands
+ * on the island's grey ground beside the chat's white panel, as the list of Bots does on its other
+ * side, and floats over the chat where the window has no room for both. Its start edge sets
  * its width, kept with the person; docked it leaves the thread at least 22.5rem. Dragged nearly
  * shut, the panel folds away and closes when the pointer lets go.
  */
 export function ChatPanel(props: PanelProps) {
   const { t } = useTranslation();
-  const { panelWidth } = useShell();
+  const { panelWidth, side } = useShell();
   const id = useId();
   const [closing, setClosing] = useState(false);
   const reader = useReader(props);
   const width = panelWidth.width ?? PANEL_WIDTH.usual;
-  return (
+  if (!side) return null;
+  return createPortal(
     <aside
       id={id}
       data-chat-panel={props.tab}
@@ -132,8 +135,8 @@ export function ChatPanel(props: PanelProps) {
         }
       }}
       className={cn(
-        "relative z-30 flex w-(--ng-panel-w) max-w-[calc(100%-22.5rem)] flex-none flex-col border-s border-line bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
-        "max-[1199px]:absolute max-[1199px]:inset-y-0 max-[1199px]:end-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:shadow-float",
+        "relative z-30 my-2 flex w-(--ng-panel-w) min-w-0 flex-initial flex-col bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
+        "max-[1199px]:absolute max-[1199px]:inset-y-2 max-[1199px]:end-2 max-[1199px]:my-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:rounded-2xl max-[1199px]:shadow-float",
         closing && "w-0 overflow-hidden",
       )}
     >
@@ -156,7 +159,8 @@ export function ChatPanel(props: PanelProps) {
         className="inset-y-0"
       />
       <PanelTabs {...props} reader={reader} />
-    </aside>
+    </aside>,
+    side,
   );
 }
 
@@ -357,16 +361,20 @@ function PanelTabs({
       <div
         {...drag}
         className={cn(
-          "flex h-12 flex-none items-center gap-1 px-2",
-          drag && "max-[899px]:touch-none",
+          "flex flex-none items-center gap-1",
+          // Beside the chat it is as high as the chat's header, that row's padding around its 44 px
+          // face, so the controls of both stand on one line.
+          drag
+            ? "h-12 px-2 max-[899px]:touch-none"
+            : "island-top:title-bar h-[calc(1.75rem+44px)] ps-3 pe-2",
         )}
       >
-        {/* Narrow, only the open tab shows its name beside its icon; from 40rem, room for every
-            name in either language, every tab does. Each tab is named by its label either way. */}
+        {/* Icons share the row evenly and the open one has its name beside it; a wide panel keeps
+            them together at its start. */}
         <div
           role="tablist"
           aria-label={t("chat.panel.label")}
-          className="@container flex min-w-0 flex-1 gap-0.5 rounded-full bg-fill-1 p-0.5"
+          className="me-auto flex max-w-120 min-w-0 flex-1 gap-0.5"
         >
           {PANEL_TABS.map((each) => {
             const Icon = ICONS[each];
@@ -388,16 +396,18 @@ function PanelTabs({
                   onTab(each);
                 }}
                 className={cn(
-                  "flex h-8 min-w-0 items-center justify-center gap-1.5 rounded-full px-2.5 text-footnote font-medium transition-colors duration-100 @min-[40rem]:flex-auto",
+                  "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 pointer-coarse:h-11",
                   open
-                    ? "flex-1 bg-elevated text-ink shadow-float"
-                    : "flex-none text-ink-2 hover:text-ink",
+                    ? "min-w-0 flex-initial bg-fill-2 px-4 text-ink"
+                    : "min-w-7 flex-1 text-ink-2 hover:bg-fill-1 hover:text-ink",
                 )}
               >
-                <Icon aria-hidden className="size-4 flex-none" strokeWidth={1.85} />
-                <span aria-hidden className={cn("truncate", !open && "hidden @min-[40rem]:block")}>
-                  {label[each]}
-                </span>
+                <Icon aria-hidden className="size-4.5 flex-none" strokeWidth={1.85} />
+                {open ? (
+                  <span aria-hidden className="truncate">
+                    {label[each]}
+                  </span>
+                ) : null}
               </button>
             );
           })}

@@ -368,17 +368,17 @@ test("the chat's side panel sizes at its start edge, keeps its width with the pe
     const panel = page.locator("aside[data-chat-panel]");
     const edge = panel.locator('[role="separator"][data-resizer]');
     const width = async () => Math.round((await panel.boundingBox())?.width ?? 0);
-    await expect(edge).toHaveAttribute("aria-valuenow", "320");
+    await expect(edge).toHaveAttribute("aria-valuenow", "440");
 
     // The panel sits at the window's end, so the left arrow widens it.
     const wider = saved(page);
     await edge.focus();
     for (let step = 0; step < 4; step += 1) await page.keyboard.press("ArrowLeft");
     await wider;
-    await expect(edge).toHaveAttribute("aria-valuenow", "384");
+    await expect(edge).toHaveAttribute("aria-valuenow", "504");
     await page.reload();
     await expect(panel).toBeVisible({ timeout: 60_000 });
-    await expect.poll(width).toBe(384);
+    await expect.poll(width).toBe(504);
 
     // Dragged nearly shut it folds away and closes as the pointer lets go, keeping its width.
     const box = await edge.boundingBox();
@@ -389,7 +389,7 @@ test("the chat's side panel sizes at its start edge, keeps its width with the pe
     await page.mouse.up();
     await expect(panel).toHaveCount(0);
     await tool.click();
-    await expect.poll(width).toBe(384);
+    await expect.poll(width).toBe(504);
 
     // End widens it only as far as it shows, leaving the thread its room, and keeps that width.
     const widest = saved(page);
@@ -397,14 +397,14 @@ test("the chat's side panel sizes at its start edge, keeps its width with the pe
     await page.keyboard.press("End");
     await widest;
     const shown = await width();
-    expect(shown).toBeGreaterThan(384);
+    expect(shown).toBeGreaterThan(504);
     expect(shown).toBeLessThan(1200);
     await expect(edge).toHaveAttribute("aria-valuenow", String(shown));
 
     const usual = saved(page);
     await edge.dblclick();
     await usual;
-    await expect(edge).toHaveAttribute("aria-valuenow", "320");
+    await expect(edge).toHaveAttribute("aria-valuenow", "440");
   } finally {
     await page.goto("about:blank");
     await resetAppearance(stack, cookies);
