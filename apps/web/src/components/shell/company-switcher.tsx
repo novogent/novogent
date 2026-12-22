@@ -76,6 +76,7 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
                   >
                     {name}
                   </span>
+                  {/* Keeps the name and the count apart in the text that voice control matches. */}{" "}
                   {headcount ? (
                     <span className="truncate text-caption text-ink/60 compact:text-footnote">
                       {headcount}
