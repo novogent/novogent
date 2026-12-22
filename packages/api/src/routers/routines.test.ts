@@ -460,6 +460,9 @@ async function namesakes(t: TestContext) {
         case "/api/cron/jobs/shared/pause":
           active = false;
           return input.schema.parse(current());
+        case "/api/cron/jobs/shared/resume":
+          active = true;
+          return input.schema.parse(current());
         case "/api/cron/jobs/shared":
           if (method === "DELETE") removed = true;
           return input.schema.parse(current());
@@ -526,6 +529,7 @@ test("the same job and run IDs on two homes retain their own results, history an
   assert.deepEqual(writes, [
     "Second PUT /api/cron/jobs/shared",
     "Second POST /api/cron/jobs/shared/pause",
+    "Second POST /api/cron/jobs/shared/resume",
     "Second POST /api/cron/jobs/shared/trigger",
     "Second DELETE /api/cron/jobs/shared",
     "Second DELETE /api/webhooks/default-shared",
@@ -535,7 +539,7 @@ test("the same job and run IDs on two homes retain their own results, history an
     [first.id],
   );
   await assert.rejects(call(routinesRouter.runNow, target, { context }), { code: "NOT_FOUND" });
-  assert.equal(writes.length, 5);
+  assert.equal(writes.length, 6);
 });
 
 test("an offline scheduler leaves the other home visible and never replays a run on reconnect", async (t) => {
