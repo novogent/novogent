@@ -23,6 +23,13 @@ test.use({ serviceWorkers: "allow" });
 const deviceSwitch = (page: Page) => page.locator('#notifications-device [role="switch"]');
 const note = (page: Page) => page.locator("#notifications-note");
 
+/** Whether a note is about one of these Bots: a routine of another Bot may end at any time. */
+const isAbout = (payload: unknown, ...bots: string[]): boolean =>
+  typeof payload === "object" &&
+  payload !== null &&
+  "tag" in payload &&
+  bots.some((bot) => payload.tag === `novogent-bot-${bot}`);
+
 async function openSettings(page: Page): Promise<void> {
   await page.goto("/settings/notifications");
   await expect(page.locator("#notifications-device, #notifications-unavailable")).toBeVisible({
@@ -88,6 +95,10 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     // A long reply in bora's chat; the person moves on to Settings while it is written, so the
     // server tells this browser when it ends.
     const before = service.received.length;
+    const arrived = () =>
+      service.received
+        .slice(before)
+        .filter((each) => isAbout(browser.open(each.body), fixtures.bora));
     await say(
       page,
       fixtures.bora,
@@ -95,9 +106,9 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     );
     await openSettings(page);
     await expect
-      .poll(() => service.received.length, { timeout: 120_000, message: "a push arrives" })
-      .toBeGreaterThan(before);
-    const push = service.received.at(-1);
+      .poll(() => arrived().length, { timeout: 120_000, message: "a push arrives" })
+      .toBeGreaterThan(0);
+    const push = arrived().at(-1);
     expect(push?.headers["content-encoding"]).toBe("aes128gcm");
     expect(push?.headers.ttl).toBe("86400");
     expect(push?.headers.urgency).toBe("high");
@@ -181,7 +192,10 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     storageState: await owner.session(),
   });
   const payloads = (service: typeof mine, keys: typeof myKeys, from: number) =>
-    service.received.slice(from).map((push) => keys.open(push.body) as Record<string, unknown>);
+    service.received
+      .slice(from)
+      .map((push) => keys.open(push.body) as Record<string, unknown>)
+      .filter((payload) => isAbout(payload, fixtures.ada, fixtures.bora));
   // A note goes to the browsers the person is at; both stay open on Settings, so both are.
   const send = (botId: string, text: string) =>
     rpc(stack, "bots/send", { botId, text }, cookies, 60_000);
@@ -286,7 +300,10 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
       payloads(mine, myKeys, next.mine).map((payload) => payload.tag),
       "bora, turned off, sent nothing",
     ).toEqual([`novogent-bot-${fixtures.ada}`]);
-    expect(theirs.received.length, "the browser turned off got nothing").toBe(next.theirs);
+    expect(
+      theirs.received.slice(next.theirs),
+      "the browser turned off got nothing, of any Bot",
+    ).toEqual([]);
 
     // This browser gets its own Bot choices, a copy of the person's, then hears no other Bot.
     await openSettings(page);
@@ -316,7 +333,10 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
       )
       .toBe(true);
     await page.waitForTimeout(3_000);
-    expect(mine.received.length, "ada is off on this browser alone").toBe(after);
+    expect(
+      mine.received.slice(after),
+      "ada is off on this browser alone, and so is every other Bot",
+    ).toEqual([]);
   } finally {
     await rpc(
       stack,

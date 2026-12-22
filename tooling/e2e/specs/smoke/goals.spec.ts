@@ -142,10 +142,15 @@ async function openGoals(page: Page, goalId?: string): Promise<void> {
 }
 
 async function say(page: Page, text: string): Promise<void> {
+  const replies = log(page).locator("article");
+  const before = await replies.count();
   await composer(page).fill(text);
   await composer(page).press("Enter");
   await expect(log(page).getByText(text, { exact: true }).last()).toBeVisible({ timeout: 30_000 });
+  // The turn's own reply, ended: a message sent while a turn closes is refused as not taken.
+  await expect.poll(() => replies.count(), { timeout: 120_000 }).toBeGreaterThan(before);
   await settled(page);
+  await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
 }
 
 test.beforeAll(async ({ stack, owner }) => {
