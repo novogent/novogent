@@ -38,11 +38,11 @@ import {
   budget,
   checkpoints,
   company,
+  compatibility,
   folder,
   groups,
   HermesHub,
   hermesHealth,
-  hermesSettings,
   hermesStatus,
   kanban,
   keys,
@@ -66,6 +66,7 @@ import {
   type TranscriptRow,
 } from "../src/index";
 import { reloadPlugins } from "../src/control";
+import { HERMES_TESTED_VERSION } from "../src/install";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
 
 const profile = process.argv[2] ?? "ada";
@@ -91,10 +92,14 @@ const fail = (message: string): never => {
 };
 
 console.log(`hermes ${hub.install.version ?? "?"} at ${hub.install.agentDir}`);
-if (hub.install.version !== hermesSettings.RULES_REVIEWED_AT)
+if (hub.install.version !== HERMES_TESTED_VERSION)
   fail(
-    `the settings rules were reviewed at Hermes ${hermesSettings.RULES_REVIEWED_AT}: review SETTING_RULES in packages/api/src/company/setting-actions.ts against this Hermes's settings (GET /api/config/schema), guard any that changes the approval rules, lets a Bot's commands out of their container or that the Novogent server runs on, then set RULES_REVIEWED_AT in packages/hermes/src/settings.ts to ${hub.install.version ?? "?"}`,
+    `Novogent was tested with Hermes ${HERMES_TESTED_VERSION}: review SETTING_RULES in packages/api/src/company/setting-actions.ts against this Hermes's settings (GET /api/config/schema), guard any that changes the approval rules, lets a Bot's commands out of their container or that the Novogent server runs on, then set HERMES_TESTED_VERSION in packages/hermes/src/install.ts to ${hub.install.version ?? "?"}`,
   );
+const served = await compatibility.checkCompatibility(hub);
+if (!served.checked || Object.keys(served.missing).length > 0)
+  fail(`compatibility: Hermes does not serve what Novogent lists: ${JSON.stringify(served)}`);
+console.log("compatibility: Hermes serves every call Novogent lists");
 const bots = await hub.listBots();
 console.log(`bots: ${bots.map((b) => b.name).join(", ")}`);
 if (!bots.some((b) => b.name === profile)) fail(`profile ${profile} not listed`);

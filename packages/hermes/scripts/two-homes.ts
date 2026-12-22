@@ -5,15 +5,8 @@ import { join } from "node:path";
 import { z } from "zod";
 
 import { developmentPair, type DevelopmentHome } from "@novogent/scripts/src/dev-hermes.mjs";
-import {
-  folder,
-  groups,
-  HermesHub,
-  hermesSettings,
-  NoSuchBot,
-  novogentPlugin,
-  plugins,
-} from "../src/index";
+import { folder, groups, HermesHub, NoSuchBot, novogentPlugin, plugins } from "../src/index";
+import { HERMES_TESTED_VERSION } from "../src/install";
 import { installIdSchema } from "../src/schemas";
 
 const { first, second } = await developmentPair();
@@ -27,7 +20,7 @@ const open = (fixture: DevelopmentHome) =>
 const file = `contract-${randomUUID()}.txt`;
 
 async function verify(hub: HermesHub, fixture: DevelopmentHome, marker: string) {
-  assert.equal(hub.install.version, hermesSettings.RULES_REVIEWED_AT);
+  assert.equal(hub.install.version, HERMES_TESTED_VERSION);
   const local = await hub.discover();
   for (const name of ["default", "ada", "bora"]) {
     assert.ok(

@@ -27,7 +27,7 @@ const HELPER_FIELDS = ["provider", "model", "base_url", "api_mode"] as const;
  * A guard keeps only a boundary someone else set: Hermes asks a person before its agent changes the
  * approval rules, a container holds the Bot's commands, and the server runs on its API host. A Bot
  * reaches every other setting through `hermes config set`, so it stays open here, recorded and undone.
- * Reviewed against each new Hermes's settings, as `hermesSettings.RULES_REVIEWED_AT` records.
+ * Reviewed against each new Hermes's settings, as `HERMES_TESTED_VERSION` records.
  */
 export const SETTING_RULES: readonly SettingRule[] = [
   {

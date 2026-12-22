@@ -47,6 +47,7 @@ export {
   type ChatExportFormat,
   type Topic,
 } from "./chats";
+export * as compatibility from "./compatibility";
 export {
   BotConnection,
   NoSuchBot,

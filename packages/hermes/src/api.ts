@@ -71,6 +71,9 @@ export class HermesApiError extends Error {
   }
 }
 
+/** The API host's own list of the routes it serves, the one path outside `/api/`. */
+export const ROUTE_LIST_PATH = "/openapi.json";
+
 const READY = /HERMES_BACKEND_READY port=(\d+)/;
 const DEFAULT_TIMEOUT_MS = 30_000;
 const STOP_TIMEOUT_MS = 10_000;
@@ -129,7 +132,8 @@ export class HermesApi {
       signal?: AbortSignal;
     } = {},
   ): Promise<Response> {
-    if (!path.startsWith("/api/")) throw new Error(`Not a Hermes API path: ${path}`);
+    if (!path.startsWith("/api/") && path !== ROUTE_LIST_PATH)
+      throw new Error(`Not a Hermes API path: ${path}`);
     const base = await this.start();
     const url = new URL(path, base);
     if (init.profile !== undefined) {

@@ -12,13 +12,6 @@ import { assertProfileName } from "./profile-name";
 // profile's file, replacing a list whole. Hermes builds the schema from its own defaults, so a
 // setting a later Hermes adds is listed here with no change to Novogent.
 
-/**
- * The Hermes version whose settings `SETTING_RULES` (packages/api/src/company/setting-actions.ts)
- * was last reviewed against. A setting a newer Hermes adds is open to `hermesSettings.set` until a
- * rule guards it, so `pnpm hermes:contract` fails on any other version until the list is reviewed.
- */
-export const RULES_REVIEWED_AT = "1.0.8";
-
 const fieldSchema = z.object({
   type: z.string().min(1),
   description: z.string().nullish(),

@@ -12,15 +12,18 @@ const checkSchema = z.object({
   /** Hermes can update itself in place here; otherwise what runs it does (an image, a package manager). */
   can_apply: z.boolean().nullish(),
   current_version: z.string().nullish(),
+  /** The version the update installs; none where Hermes follows a branch instead of releases. */
+  source_version: z.string().nullish(),
   behind: z.number().nullish(),
   /** Hermes's words when the update belongs to something else. */
   message: z.string().nullish(),
 });
 export type HermesUpdate = z.infer<typeof checkSchema>;
 
-/** Hermes checks its source (cached for a day), so this can take a few seconds. */
-export function readUpdate(hub: HermesHub): Promise<HermesUpdate> {
+/** Hermes checks its source (cached for a day, unless `fresh`), so this can take a few seconds. */
+export function readUpdate(hub: HermesHub, fresh = false): Promise<HermesUpdate> {
   return hub.api.request("GET", "/api/hermes/update/check", {
+    query: { force: fresh || undefined },
     schema: checkSchema,
     timeoutMs: 20_000,
   });
