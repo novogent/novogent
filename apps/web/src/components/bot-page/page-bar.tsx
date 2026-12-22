@@ -23,7 +23,7 @@ export function PageBar({
       data-scrolled={scrolled || undefined}
       className="island-top:title-bar sticky top-(--ng-page-top) z-20 scroll-edge pt-[env(safe-area-inset-top)]"
     >
-      <div className="relative mx-auto flex h-13 max-w-184 items-center justify-between px-1.5">
+      <div className="relative mx-auto flex h-(--ng-bar-h) max-w-184 items-center justify-between px-1.5">
         <div className="relative z-10 flex min-w-11 items-center">{leading}</div>
         <span
           aria-hidden

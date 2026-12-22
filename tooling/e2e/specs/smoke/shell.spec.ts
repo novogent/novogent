@@ -4,6 +4,7 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { resetAppearance, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
+import { choose } from "../../src/controls.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -14,7 +15,7 @@ const fixtures = useDevelopmentBots();
 
 const WIDE = { width: 1280, height: 800 };
 /** The desktop boards' window, wide enough for the list, a chat and a widened side panel. */
-const DESK = { width: 1440, height: 900 };
+const DESK = { width: 1600, height: 900 };
 const PHONE = { width: 390, height: 844 };
 
 const sidebar = (page: Page) => page.locator("aside#chat-list");
@@ -43,6 +44,18 @@ async function dragTo(page: Page, from: Locator, to: { x: number; y: number }): 
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 10, { steps: 4 });
   await page.mouse.move(to.x, to.y, { steps: 16 });
   await page.mouse.up();
+}
+
+/** Gives the owner a menu through the API; null is the standard one. */
+async function setMenu(
+  stack: Parameters<typeof rpc>[0],
+  cookies: Parameters<typeof rpc>[3],
+  layout: { title: string | null; items: string[] }[] | null,
+): Promise<void> {
+  const menu = await rpc(stack, "settings/menu", undefined, cookies);
+  if (typeof menu !== "object" || menu === null || !("revision" in menu))
+    throw new Error("The menu came without its revision.");
+  await rpc(stack, "settings/setMenu", { revision: menu.revision, layout }, cookies);
 }
 
 async function openWide(page: Page, path = "/", size = WIDE): Promise<void> {
@@ -478,7 +491,10 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await group.fill("Research");
   const item = page.locator('[data-menu-item="policy"]');
   await item.locator('[data-action="menu-show"]').press("Enter");
-  await item.locator('[data-action="menu-down"]').press("Enter");
+  await expect(item.locator('[data-action="menu-hide"]')).toBeFocused();
+  await item.locator('[data-action="menu-options"]').press("Enter");
+  await action(page, "menu-to-1").press("Enter");
+  await expect(item.locator('[data-action="menu-options"]')).toBeFocused();
   await expect(page.locator('[data-menu-group="1"] [data-menu-item="policy"]')).toBeVisible();
   await page.locator('[data-action="menu-save"]').click();
   await expect(policy).toBeVisible();
@@ -495,13 +511,15 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await more.click();
   await page.locator('[data-rail-more="/company/policy"]').click();
   await expect(page).toHaveURL(/\/company\/policy$/);
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await more.click();
-  await expect(
-    page.locator('[role="menu"][data-open] [data-rail-more="/company/policy"]'),
-  ).toHaveAttribute("aria-current", "page");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toHaveCount(0);
+  // The list stays open on the page, in view; closed, More marks the place.
+  const inMore = rail.locator('[data-rail-more="/company/policy"]');
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect(inMore).toHaveAttribute("aria-current", "page");
+  await expect(inMore).toBeInViewport({ ratio: 1 });
+  await expect(settings).toBeInViewport({ ratio: 1 });
+  await more.press("Enter");
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(inMore).toHaveCount(0);
 
   await page.setViewportSize({ width: WIDE.width, height: 1200 });
   await edit();
@@ -511,7 +529,8 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
 
   // In a short window the wheel reaches Settings at the foot and the workspace at the top.
   await page.setViewportSize({ width: WIDE.width, height: 220 });
-  await expect(rail.locator("[data-rail-pages] > *")).toHaveCount(2);
+  await expect(rail.locator('[data-rail-link="chats"]')).toHaveCount(1);
+  await expect(rail.locator("[data-rail-item]")).toHaveCount(0);
   await expect(settings).not.toBeInViewport({ ratio: 1 });
   await workspace.hover();
   await page.mouse.wheel(0, 600);
@@ -521,6 +540,152 @@ test("the wide frame: the rail opens pages, Ctrl+B folds the list to faces, Wait
   await workspace.click();
   await expect(card.locator('[data-action="sign-out"]')).toBeVisible();
   await page.keyboard.press("Escape");
+});
+
+test("pages and groups are dragged on the rail, out of More and into it, and in the menu's editor", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  await setMenu(stack, cookies, [
+    { title: null, items: ["waiting", "board", "routines"] },
+    { title: "Research", items: ["files", "goals"] },
+    { title: "Money", items: ["budget"] },
+  ]);
+  await openWide(page, `/bots/${fixtures.ada}`, { width: WIDE.width, height: 1200 });
+  const rail = page.locator("nav[data-rail]");
+  const railItem = (id: string) => rail.locator(`[data-rail-item="${id}"]`);
+  const more = rail.locator('[data-menu="rail-more"]');
+  const onRail = () =>
+    rail
+      .locator("[data-rail-item], [data-rail-group]")
+      .evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute("data-rail-item") ?? `# ${row.textContent}`),
+      );
+  /** The upper or lower quarter of what is under `at`, before or after which a drop lands. */
+  const edge = async (at: Locator, side: "before" | "after") => {
+    const box = await at.boundingBox();
+    if (!box) throw new Error("Nothing to drop on.");
+    return { x: box.x + box.width / 2, y: box.y + box.height * (side === "before" ? 0.25 : 0.75) };
+  };
+  const kept = () =>
+    page.waitForResponse((response) => response.url().includes("/rpc/settings/setMenu"));
+
+  // Within a group, then into another. The row's link does not open on the drop.
+  let done = kept();
+  await dragTo(page, railItem("waiting"), await edge(railItem("routines"), "after"));
+  expect((await done).ok()).toBe(true);
+  await expect
+    .poll(onRail)
+    .toEqual(["board", "routines", "waiting", "# Research", "files", "goals", "# Money", "budget"]);
+  await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
+  done = kept();
+  await dragTo(page, railItem("board"), await edge(railItem("goals"), "before"));
+  await done;
+  await expect
+    .poll(onRail)
+    .toEqual(["routines", "waiting", "# Research", "files", "board", "goals", "# Money", "budget"]);
+
+  // More opens without moving a pin. Out of its list onto the rail, and back onto More's row.
+  const pinned = await railItem("budget").boundingBox();
+  await more.click();
+  await expect(page.locator("[data-more-list]")).toBeVisible();
+  expect(await railItem("budget").boundingBox()).toEqual(pinned);
+  const policy = page.locator('[data-rail-more="/company/policy"]');
+  await expect(policy).toBeVisible();
+  done = kept();
+  await dragTo(page, policy, await edge(railItem("budget"), "after"));
+  await done;
+  await expect(more).toHaveAttribute("aria-expanded", "true");
+  await expect.poll(async () => (await onRail()).slice(-2)).toEqual(["budget", "policy"]);
+  done = kept();
+  await dragTo(page, railItem("waiting"), await edge(more, "before"));
+  await done;
+  await expect(railItem("waiting")).toHaveCount(0);
+
+  // A group goes with its pages, and the whole order is there after a reload.
+  done = kept();
+  await dragTo(
+    page,
+    rail.locator("[data-rail-group]", { hasText: "Money" }),
+    await edge(rail.locator("[data-rail-group]", { hasText: "Research" }), "before"),
+  );
+  await done;
+  const order = [
+    "routines",
+    "# Money",
+    "budget",
+    "policy",
+    "# Research",
+    "files",
+    "board",
+    "goals",
+  ];
+  await expect.poll(onRail).toEqual(order);
+  await page.reload();
+  await expect(railItem("policy")).toBeVisible({ timeout: 60_000 });
+  await expect.poll(onRail).toEqual(order);
+
+  // The server refuses a save: the rail goes back to the order it had.
+  await page.route("**/rpc/settings/setMenu", (route) => route.abort());
+  await dragTo(page, railItem("files"), await edge(railItem("routines"), "before"));
+  await expect(page.locator("[data-sonner-toast][data-type=error]")).toBeVisible();
+  await expect.poll(onRail).toEqual(order);
+  await page.unroute("**/rpc/settings/setMenu");
+
+  // The editor, from More's list: out of More into a group, a page dropped to start a group.
+  await more.click();
+  await rail.locator('[data-action="edit-menu"]').click();
+  const editor = page.locator("[data-menu-editor]");
+  const words = (id: string) => editor.locator(`[data-menu-item="${id}"] > span`).first();
+  const inGroup = (index: number) =>
+    editor
+      .locator(`[data-menu-group="${index}"] [data-menu-item]`)
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute("data-menu-item")));
+  await expect(editor).toBeVisible();
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+  }
+  await dragTo(page, words("waiting"), await edge(words("routines"), "before"));
+  await expect.poll(() => inGroup(0)).toEqual(["waiting", "routines"]);
+  await dragTo(page, words("goals"), await edge(editor.locator("[data-menu-more]"), "before"));
+  await expect(editor.locator('[data-menu-more] [data-menu-item="goals"]')).toBeVisible();
+  const add = editor.locator('[data-action="menu-add-group"]');
+  await add.scrollIntoViewIfNeeded();
+  await dragTo(page, words("board"), await edge(add, "before"));
+  await expect.poll(() => inGroup(3)).toEqual(["board"]);
+  const title = editor.locator('[data-menu-group="3"] input');
+  await expect(title).toBeFocused();
+  await title.fill("Work");
+  await dragTo(
+    page,
+    editor.locator('[data-menu-group="3"] [data-menu-grip]'),
+    await edge(editor.locator('[data-menu-group="2"]'), "before"),
+  );
+  await expect(editor.locator('[data-menu-group="2"] input')).toHaveValue("Work");
+  done = kept();
+  await page.locator('[data-action="menu-save"]').click();
+  await done;
+  await expect(editor).toHaveCount(0);
+  await expect
+    .poll(onRail)
+    .toEqual([
+      "waiting",
+      "routines",
+      "# Money",
+      "budget",
+      "policy",
+      "# Work",
+      "board",
+      "# Research",
+      "files",
+    ]);
+
+  // The next test starts from the standard menu.
+  await setMenu(stack, cookies, null);
 });
 
 test("the rail folds to its icons and the list to faces, each from its own button, apart and kept", async ({
@@ -538,7 +703,7 @@ test("the rail folds to its icons and the list to faces, each from its own butto
   // The rail's button folds it to icons; each row keeps its link, its name and a tooltip, and the
   // list stays as it was.
   const railKept = saved(page);
-  await rail.locator('[data-fold="page-rail"]').click();
+  await page.locator('[data-fold="page-rail"]').click();
   await expect(rail).toHaveAttribute("data-folded", "");
   await railKept;
   expect((await rail.boundingBox())?.width ?? open, "the folded rail is narrow").toBeLessThan(
@@ -575,6 +740,68 @@ test("the rail folds to its icons and the list to faces, each from its own butto
   await expect(rail).not.toHaveAttribute("data-folded", "");
   await expect(board.locator("span.truncate")).toBeVisible();
   await expect(sidebar(page)).toHaveAttribute("data-folded", "");
+
+  await page.goto("about:blank");
+  await resetAppearance(stack, cookies);
+});
+
+test("where the window's buttons stand at the start, the folded rail is narrower than their row and nothing slides under it", async ({
+  page,
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  await resetAppearance(stack, cookies);
+  // The overlay of the desktop app on a Mac, whose buttons stand at the window's start.
+  await page.addInitScript(() => {
+    const overlay = Object.assign(new EventTarget(), {
+      visible: true,
+      getTitlebarAreaRect: () => new DOMRect(90, 0, window.innerWidth - 90, 52),
+    });
+    Object.defineProperty(navigator, "windowControlsOverlay", { value: overlay });
+    // A browser has no title bar area, so its measures (`env(titlebar-area-*)`) are given here.
+    document.addEventListener("DOMContentLoaded", () => {
+      const measures = document.createElement("style");
+      measures.textContent =
+        ":root { --ng-titlebar-h: 52px !important; --ng-titlebar-start: 90px !important; --ng-titlebar-end: 0px !important; }";
+      document.head.append(measures);
+    });
+  });
+  await openWide(page, `/bots/${fixtures.ada}`);
+  const rail = page.locator("nav[data-rail]");
+  const row = page.locator("[data-frame-nav]");
+  const kept = saved(page);
+  await row.locator('[data-fold="page-rail"]').click();
+  await expect(rail).toHaveAttribute("data-folded", "");
+  await kept;
+  const box = async (target: Locator) => {
+    const found = await target.boundingBox();
+    if (!found) throw new Error("Nothing to measure.");
+    return found;
+  };
+  const [black, column, fold, face] = await Promise.all([
+    box(row),
+    box(rail),
+    box(sidebar(page).locator('[data-fold="chat-list"]')),
+    box(page.locator("header [data-chat-title]")),
+  ]);
+  expect(column.width, "the rail is narrower than the row over it").toBeLessThan(black.width);
+  expect(fold.x, "the list's head starts past the row").toBeGreaterThanOrEqual(black.width);
+  const foldRail = await box(row.locator('[data-fold="page-rail"]'));
+  const middle = (at: { y: number; height: number }) => at.y + at.height / 2;
+  expect(Math.abs(middle(fold) - middle(foldRail)), "the list's head is on the row").toBeLessThan(
+    2,
+  );
+  expect(Math.abs(middle(face) - middle(foldRail)), "the chat's name is on the row").toBeLessThan(
+    3,
+  );
+
+  await rail.locator('a[data-rail-link="/board"]').click();
+  await expect(sidebar(page)).toBeHidden();
+  expect(
+    (await box(page.locator("[data-pane]"))).y,
+    "a page alone in the island starts under the row",
+  ).toBeGreaterThanOrEqual(black.height - 1);
 
   await page.goto("about:blank");
   await resetAppearance(stack, cookies);
@@ -661,16 +888,14 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
   const marker = `topic ${Date.now().toString(36)}`;
   await openWide(page, `/bots/${fixtures.ada}`);
   const topics = page.locator('[data-menu="topics"]');
+  const list = page.locator("[data-topics-panel]");
   const openTopics = async () => {
     await topics.click();
-    await expect(page.getByRole("menu")).toBeVisible();
+    await expect(list).toBeVisible();
   };
   await openTopics();
-  await expect(page.locator('[role="menuitem"][data-topic="main"]')).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  await action(page, "new-topic").click();
+  await expect(list.locator('a[data-topic="main"]')).toHaveAttribute("aria-current", "page");
+  await list.locator('[data-action="new-topic"]').click();
   await expect(page).toHaveURL(/\?topic=/, { timeout: 30_000 });
   const topic = new URL(page.url()).searchParams.get("topic") ?? "";
   expect(topic).not.toBe("");
@@ -691,22 +916,28 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
       timeout: 30_000,
     });
     await openTopics();
-    await page.locator('[role="menuitem"][data-topic="main"]').click();
+    await list.locator('a[data-topic="main"]').click();
+    await expect(list).toHaveCount(0);
     await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("log").getByText(marker, { exact: true })).toHaveCount(0);
 
-    // Renamed from the Topics menu, in place of the pill; the chat's title then names it.
+    // Renamed on its row in the Topics panel; the chat's title then names it.
     await openTopics();
-    await page.locator(`[role="menuitem"][data-topic="${topic}"]`).click();
+    await list.locator(`a[data-topic="${topic}"]`).click();
     await expect(page).toHaveURL(new RegExp(`topic=${topic}`));
     await openTopics();
+    await list.locator(`a[data-topic="${topic}"]`).hover();
+    await list.locator(`[data-topic-menu="${topic}"]`).click();
     await action(page, "rename-topic").click();
     const field = page.locator(`input[data-topic-title="${topic}"]`);
     await expect(field).toBeFocused();
     await field.fill(marker);
     await field.press("Enter");
     await expect(page.locator("[data-chat-title]")).toHaveText(marker, { timeout: 30_000 });
+    await expect(list, "a rename keeps the panel open").toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
 
     // The header: how much the Bot thinks in the chat menu, and the details button for the side
     // panel with the topics.
@@ -719,7 +950,7 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     const panel = page.locator("aside[data-chat-panel]");
     await expect(panel).toBeVisible({ timeout: 30_000 });
     await panel.locator('[data-panel-tab="topics"]').click();
-    await expect(panel.locator(`a[data-panel-topic="${topic}"]`)).toContainText(marker);
+    await expect(panel.locator(`a[data-topic="${topic}"]`)).toContainText(marker);
     await panel.locator("[data-close-panel]").click();
     await expect(panel).toHaveCount(0);
 
@@ -750,8 +981,8 @@ test("a topic opens from the Topics menu, answers apart, and is renamed, archive
     await expect(page.locator("[data-chat-title]")).not.toHaveText(marker);
     await expect(sidebar(page).locator(`[data-row-topic="${topic}"]`)).toHaveCount(0);
     await openTopics();
-    await action(page, "archived-topics").click();
-    await page.locator(`[role="menuitem"][data-archived-topic="${topic}"]`).click();
+    await list.locator('[data-action="archived-topics"]').click();
+    await list.locator(`[data-archived-topic="${topic}"]`).click();
     await expect(page).toHaveURL(new RegExp(`topic=${topic}`), { timeout: 30_000 });
     await expect(page.locator("[data-chat-title]")).toHaveText(marker);
   } finally {
@@ -838,7 +1069,7 @@ test("a Bot's topics open from its row without its chat, and on a phone from the
     await phoneRow.locator(`[data-row-topic="${topic}"]`).click();
     await expect(page).toHaveURL(new RegExp(`topic=${topic}`));
     await page.locator('[data-menu="topics"]').click();
-    const sheet = page.getByRole("dialog");
+    const sheet = page.locator("dialog[open]");
     await expect(sheet.locator(`a[data-topic="${topic}"]`)).toHaveAttribute("aria-current", "page");
     await scan();
     await sheet.locator('a[data-topic="main"]').click();
@@ -847,6 +1078,101 @@ test("a Bot's topics open from its row without its chat, and on a phone from the
   } finally {
     for (const topic of made)
       await rpc(stack, "topics/archive", { botId: fixtures.bora, topic, archived: true }, cookies);
+  }
+});
+
+test("pinned topics are put in order by dragging and from the menu, and a topic wears the icon it was given", async ({
+  page,
+  owner,
+  stack,
+}, info) => {
+  const { cookies } = await owner.session();
+  const stamp = Date.now().toString(36);
+  const made: string[] = [];
+  const shot = async (name: string) =>
+    info.attach(name, { body: await page.screenshot(), contentType: "image/png" });
+  try {
+    for (const at of [1, 2, 3]) {
+      const { id } = (await rpc(
+        stack,
+        "topics/create",
+        { botId: fixtures.bora, title: `Order ${at} ${stamp}` },
+        cookies,
+      )) as { id: string };
+      made.push(id);
+      await rpc(stack, "topics/pin", { botId: fixtures.bora, topic: id, pinned: true }, cookies);
+    }
+    const [one, two, three] = made as [string, string, string];
+    await rpc(stack, "topics/order", { botId: fixtures.bora, topics: made }, cookies);
+
+    await openWide(page, `/bots/${fixtures.bora}`);
+    const row = sidebar(page).locator(`[data-roster-item="${fixtures.bora}"]`);
+    const links = row.locator("[data-row-topic]");
+    const order = () =>
+      links.evaluateAll((all) => all.map((each) => each.getAttribute("data-row-topic")));
+    await expect.poll(order, { timeout: 30_000 }).toEqual([one, two, three]);
+
+    // A pointer drags the first under the last, and the release opens nothing.
+    const from = await row.locator(`[data-row-topic="${one}"]`).boundingBox();
+    const to = await row.locator(`[data-row-topic="${three}"]`).boundingBox();
+    if (!from || !to) throw new Error("the topics have no place on the screen");
+    await page.mouse.move(from.x + 40, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(from.x + 40, from.y + from.height / 2 + 12, { steps: 4 });
+    await page.mouse.move(to.x + 40, to.y + to.height / 2 + 4, { steps: 12 });
+    await shot("order-dragging");
+    await page.mouse.up();
+    await expect.poll(order).toEqual([two, three, one]);
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.bora}$`));
+
+    // The menu does the same, and the order outlives the page.
+    // The Bot may have other pinned topics after these, so only the first one's end is certain.
+    await row.locator(`[data-topic-menu="${two}"]`).press("Enter");
+    await expect(action(page, "topic-up")).toHaveAttribute("aria-disabled", "true");
+    await page.keyboard.press("Escape");
+    await row.locator(`[data-topic-menu="${one}"]`).press("Enter");
+    await action(page, "topic-up").click();
+    await expect.poll(order).toEqual([two, one, three]);
+    await page.reload();
+    await expect.poll(order, { timeout: 30_000 }).toEqual([two, one, three]);
+
+    await row.locator(`[data-topic-menu="${one}"]`).press("Enter");
+    await action(page, "topic-icon").click();
+    const sheet = page.locator("dialog[open]");
+    // The first icon alone takes Tab; the arrows walk the rest.
+    await expect(sheet.locator("[data-topic-icon]").first()).toBeVisible({ timeout: 30_000 });
+    await sheet.locator('[data-topic-icon][tabindex="0"]').press("ArrowRight");
+    await expect(sheet.locator("[data-topic-icon]").nth(1)).toBeFocused();
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await scanAccessibility(page);
+      expect(found, describeViolations(found)).toEqual([]);
+      await shot(`topic-icons-${colorScheme}`);
+    }
+    await choose(page, sheet.locator('[data-action="icon-category"]'), "animals");
+    await expect(sheet.locator('[data-topic-icon="paw-print"]')).toBeVisible();
+    await expect(sheet.locator("[data-icon-category]")).toHaveCount(1);
+    await shot("topic-icons-category");
+    await sheet.getByRole("searchbox").fill("rocket");
+    await sheet.locator('[data-topic-icon="rocket"]').click();
+    await expect(sheet).toHaveCount(0);
+    const link = row.locator(`[data-row-topic="${one}"]`);
+    await expect(row.locator('[data-stop-icon="rocket"]')).toBeVisible();
+    await expect(link).toBeFocused();
+    await link.click();
+    await expect(link).toHaveAttribute("aria-current", "page");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await shot(`topic-icon-row-${colorScheme}`);
+    }
+    await page.locator('[data-menu="topics"]').click();
+    await expect(page.locator('[data-topics-panel] [data-stop-icon="rocket"]')).toBeVisible();
+    await shot("topic-icon-panel");
+  } finally {
+    for (const topic of made) {
+      await rpc(stack, "topics/pin", { botId: fixtures.bora, topic, pinned: false }, cookies);
+      await rpc(stack, "topics/archive", { botId: fixtures.bora, topic, archived: true }, cookies);
+    }
   }
 });
 
@@ -862,7 +1188,7 @@ test("a Bot's page opens from the Topics menu and from the Bots page, and its co
   await page.emulateMedia({ colorScheme: null });
 
   await page.locator('[data-menu="topics"]').click();
-  await action(page, "bot-page").click();
+  await page.locator('[data-topics-panel] [data-action="bot-page"]').click();
   await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}/about$`));
 
   // In the wide frame a card on the Bots page chooses bora for the summary beside the cards; its

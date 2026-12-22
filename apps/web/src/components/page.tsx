@@ -93,7 +93,10 @@ export function Page({
           className="island-top:title-bar sticky top-(--ng-page-top) z-20 scroll-edge pt-[env(safe-area-inset-top)]"
         >
           <div
-            className={cn("relative mx-auto flex h-13 items-center px-4 min-[900px]:px-6", frame)}
+            className={cn(
+              "relative mx-auto flex h-(--ng-bar-h) items-center px-4 min-[900px]:px-6",
+              frame,
+            )}
           >
             {tabPage ? <MenuButton /> : showBack ? <BackButton fallback={back} /> : null}
             {field && !wide ? (
@@ -132,7 +135,7 @@ export function Page({
         <div
           className={cn(
             "flex flex-wrap items-end justify-between gap-x-4 gap-y-3 px-1 pt-2 min-[900px]:px-0",
-            bar ? null : "pt-9",
+            bar ? null : "pt-(--ng-page-lead)",
             lead ? "pb-3" : "pb-4 min-[900px]:pb-5",
           )}
         >

@@ -7,6 +7,9 @@ import { cn } from "@novogent/ui/lib/utils";
  */
 export function chatDisc(wide: boolean): string {
   return wide
-    ? cn(iconButtonVariants({ variant: "filled", size: "lg" }), "compact:size-10")
+    ? cn(
+        iconButtonVariants({ variant: "filled", size: "lg" }),
+        "compact:size-10 island-top:size-(--ng-bar-control)",
+      )
     : iconButtonVariants({ variant: "raised", size: "lg" });
 }

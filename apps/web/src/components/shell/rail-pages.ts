@@ -24,6 +24,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+/** What a page is for, in the order More lists them. */
+const PAGE_SECTIONS = ["daily", "manage", "guide", "build"] as const;
+type PageSection = (typeof PAGE_SECTIONS)[number];
+
 /** A page the rail opens: a button while the rail has room for it, a row of More after that. */
 export type RailPage = {
   to:
@@ -48,30 +52,71 @@ export type RailPage = {
     | "/company/usage";
   icon: LucideIcon;
   label: string;
+  section: PageSection;
   /** Only the page itself is on it, not the pages under it. */
   exact?: boolean;
 };
 
 const byId: Record<MenuPage, RailPage> = {
-  waiting: { to: "/waiting", icon: Inbox, label: "shell.forYou.title" },
-  bots: { to: "/bots", icon: LayoutGrid, label: "roster.allBots", exact: true },
-  board: { to: "/board", icon: SquareKanban, label: "shell.board" },
-  routines: { to: "/routines", icon: CalendarClock, label: "shell.rail.routines" },
-  files: { to: "/files", icon: FolderOpen, label: "shell.files" },
-  workspace: { to: "/company", icon: PanelsTopLeft, label: "shell.company" },
-  decisions: { to: "/company/decisions", icon: Gavel, label: "company.decisions.title" },
-  goals: { to: "/company/goals", icon: Goal, label: "company.goals.title" },
-  organization: { to: "/company/organization", icon: Network, label: "company.organization.title" },
-  reports: { to: "/company/reports", icon: NotebookText, label: "company.reports.title" },
-  budget: { to: "/company/budget", icon: ChartPie, label: "company.budget.title" },
-  policy: { to: "/company/policy", icon: ScrollText, label: "company.policy.title" },
-  rules: { to: "/company/rules", icon: NotebookPen, label: "rules.title" },
-  memory: { to: "/company/memory", icon: BookOpen, label: "memory.company.title" },
-  views: { to: "/company/views", icon: PanelTop, label: "views.title" },
-  apps: { to: "/company/apps", icon: Shapes, label: "apps.title" },
-  plan: { to: "/company/plan", icon: ClipboardList, label: "plan.title" },
-  templates: { to: "/company/templates", icon: GalleryVerticalEnd, label: "plan.templates.title" },
-  usage: { to: "/company/usage", icon: Gauge, label: "company.usage.title" },
+  waiting: { to: "/waiting", section: "daily", icon: Inbox, label: "shell.forYou.title" },
+  bots: { to: "/bots", section: "daily", icon: LayoutGrid, label: "roster.allBots", exact: true },
+  board: { to: "/board", section: "daily", icon: SquareKanban, label: "shell.board" },
+  routines: {
+    to: "/routines",
+    section: "daily",
+    icon: CalendarClock,
+    label: "shell.rail.routines",
+  },
+  files: { to: "/files", section: "daily", icon: FolderOpen, label: "shell.files" },
+  workspace: { to: "/company", section: "daily", icon: PanelsTopLeft, label: "shell.company" },
+  decisions: {
+    to: "/company/decisions",
+    section: "manage",
+    icon: Gavel,
+    label: "company.decisions.title",
+  },
+  goals: { to: "/company/goals", section: "manage", icon: Goal, label: "company.goals.title" },
+  organization: {
+    to: "/company/organization",
+    section: "manage",
+    icon: Network,
+    label: "company.organization.title",
+  },
+  reports: {
+    to: "/company/reports",
+    section: "manage",
+    icon: NotebookText,
+    label: "company.reports.title",
+  },
+  budget: {
+    to: "/company/budget",
+    section: "manage",
+    icon: ChartPie,
+    label: "company.budget.title",
+  },
+  policy: {
+    to: "/company/policy",
+    section: "guide",
+    icon: ScrollText,
+    label: "company.policy.title",
+  },
+  rules: { to: "/company/rules", section: "guide", icon: NotebookPen, label: "rules.title" },
+  memory: {
+    to: "/company/memory",
+    section: "guide",
+    icon: BookOpen,
+    label: "memory.company.title",
+  },
+  views: { to: "/company/views", section: "build", icon: PanelTop, label: "views.title" },
+  apps: { to: "/company/apps", section: "build", icon: Shapes, label: "apps.title" },
+  plan: { to: "/company/plan", section: "build", icon: ClipboardList, label: "plan.title" },
+  templates: {
+    to: "/company/templates",
+    section: "build",
+    icon: GalleryVerticalEnd,
+    label: "plan.templates.title",
+  },
+  usage: { to: "/company/usage", section: "manage", icon: Gauge, label: "company.usage.title" },
 };
 const RAIL_PAGES = MENU_PAGES.map((id) => ({ ...byId[id], id }));
 
@@ -114,7 +159,7 @@ export function railAppPage(pages: RailApp["pages"], page: string): string | nul
 
 type RailView = Pick<ViewSummary, "name" | "title">;
 export type RailEntry =
-  | { kind: "page"; id: string; to: RailPage["to"]; label: string; icon: LucideIcon }
+  | ({ kind: "page"; id: string } & RailPage)
   | { kind: "app"; id: string; to: string; app: RailApp }
   | { kind: "view"; id: string; to: string; view: RailView };
 
@@ -138,7 +183,15 @@ export function railEntries(apps: readonly RailApp[], views: readonly RailView[]
   ];
 }
 
-/** The items a person pinned, in order. Never strand a group label or separate an app from its pages. */
+/** A page on the rail and the one after it in its group, on the rail or not. */
+type RailRow = { entry: RailEntry; next: string | null };
+/** A group's rows on the rail, with its place in the layout. */
+export type RailGroup = { index: number; title: string | null; rows: RailRow[] };
+
+/**
+ * The items a person pinned, in order, by group. Never strand a group label or separate an app from
+ * its pages. `full` says that no other row fits.
+ */
 export function railLayout(
   entries: readonly RailEntry[],
   layout: MenuLayout,
@@ -147,26 +200,78 @@ export function railLayout(
   folded: boolean,
 ) {
   const rest = new Map(entries.map((entry) => [entry.id, entry]));
-  const rows: { title: string | null; entry: RailEntry }[] = [];
-  for (const group of layout) {
-    let title = folded ? null : group.title;
-    for (const id of group.items) {
+  const groups: RailGroup[] = [];
+  for (const [index, group] of layout.entries()) {
+    const title = folded ? null : group.title;
+    const rows: RailRow[] = [];
+    for (const [at, id] of group.items.entries()) {
       const entry = rest.get(id);
       if (!entry) continue;
       const pages = entry.kind === "app" && open === entry.app.name ? entry.app.pages.length : 0;
-      const cost = 1 + pages + (title ? 1 : 0);
+      const cost = 1 + pages + (title && rows.length === 0 ? 1 : 0);
       if (room < cost) {
         room = 0;
         break;
       }
       room -= cost;
-      rows.push({ title, entry });
+      rows.push({ entry, next: group.items[at + 1] ?? null });
       rest.delete(id);
-      title = null;
     }
+    if (rows.length > 0) groups.push({ index, title, rows });
   }
   const more = [...rest.values()];
-  return { rows, more };
+  return { groups, more, full: room < 1 };
+}
+
+/** A titled part of More: pages of one purpose, the apps or the views. */
+export type MoreSection = { id: PageSection | "apps" | "views"; entries: RailEntry[] };
+
+/** The words over each part of More. */
+export const MORE_TITLES: Record<MoreSection["id"], string> = {
+  daily: "shell.rail.sections.daily",
+  manage: "shell.rail.sections.manage",
+  guide: "shell.rail.sections.guide",
+  build: "shell.rail.sections.build",
+  apps: "shell.rail.apps",
+  views: "views.title",
+};
+
+/** More's entries by what they are for. */
+export function moreSections(more: readonly RailEntry[]): MoreSection[] {
+  return [
+    ...PAGE_SECTIONS.map((id) => ({
+      id,
+      entries: more.filter((entry) => entry.kind === "page" && entry.section === id),
+    })),
+    { id: "apps" as const, entries: more.filter((entry) => entry.kind === "app") },
+    { id: "views" as const, entries: more.filter((entry) => entry.kind === "view") },
+  ].filter((section) => section.entries.length > 0);
+}
+
+/** More up to this many rows stays one column. */
+const ONE_COLUMN = 8;
+
+/**
+ * More's parts for the folded rail's menu, split in reading order into one column, or two of the most
+ * even height once the list is long. `open` is the app whose pages stand under it.
+ */
+export function moreColumns(more: readonly RailEntry[], open: string | null): MoreSection[][] {
+  const sections = moreSections(more);
+  // A section is as tall as its rows and its title.
+  const height = (part: readonly MoreSection[]) =>
+    part
+      .flatMap((section) => section.entries)
+      .reduce(
+        (sum, entry) =>
+          sum + 1 + (entry.kind === "app" && entry.to === open ? entry.app.pages.length : 0),
+        part.length,
+      );
+  if (sections.length < 2 || height(sections) - sections.length <= ONE_COLUMN) return [sections];
+  let best = 1;
+  const taller = (at: number) =>
+    Math.max(height(sections.slice(0, at)), height(sections.slice(at)));
+  for (let at = 2; at < sections.length; at++) if (taller(at) < taller(best)) best = at;
+  return [sections.slice(0, best), sections.slice(best)];
 }
 
 /**

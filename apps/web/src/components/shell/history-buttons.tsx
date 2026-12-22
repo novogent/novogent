@@ -1,7 +1,7 @@
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useCanGoBack, useRouter } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 /** A round button on the rail's black outside its rows; the caller gives its size. */
@@ -28,12 +28,18 @@ function useCanGoForward(): boolean {
 }
 
 /**
- * Back and forward through the pages, at the end of the page rail's top row, each disabled when
- * there is nowhere to go; the folded rail holds them as a pair of 24 px buttons under its top row,
- * one over the other under a finger. The desktop app and an installed web app have no browser
+ * Back and forward through the pages, after the fold button on the frame's first row, each disabled
+ * when there is nowhere to go; where that row has no room for them the folded rail holds them as a
+ * pair of 24 px buttons, one over the other under a finger. The desktop app and an installed web app have no browser
  * controls, so these are the only way back there.
  */
-export function HistoryButtons({ folded = false }: { folded?: boolean }) {
+export function HistoryButtons({
+  folded = false,
+  className,
+}: {
+  folded?: boolean;
+  className?: string | undefined;
+}) {
   const { t } = useTranslation();
   const router = useRouter();
   const canGoBack = useCanGoBack();
@@ -46,6 +52,7 @@ export function HistoryButtons({ folded = false }: { folded?: boolean }) {
       className={cn(
         "flex flex-none items-center",
         folded ? "justify-center pointer-coarse:flex-col" : "gap-0.5",
+        className,
       )}
     >
       <button
@@ -56,7 +63,7 @@ export function HistoryButtons({ folded = false }: { folded?: boolean }) {
         onClick={() => router.history.back()}
         className={cn(RAIL_CONTROL, size)}
       >
-        <ChevronLeft className={icon} strokeWidth={1.8} aria-hidden />
+        <ArrowLeft className={icon} strokeWidth={1.85} aria-hidden />
       </button>
       <button
         type="button"
@@ -66,7 +73,7 @@ export function HistoryButtons({ folded = false }: { folded?: boolean }) {
         onClick={() => router.history.forward()}
         className={cn(RAIL_CONTROL, size)}
       >
-        <ChevronRight className={icon} strokeWidth={1.8} aria-hidden />
+        <ArrowRight className={icon} strokeWidth={1.85} aria-hidden />
       </button>
     </div>
   );

@@ -87,8 +87,8 @@ export interface RowTopicsChip {
  * last moved, and a line that says what it is doing, what it waits for behind a lime tag, or what
  * was last said, with a dot at the end while something is unread. Roomy rows are the phone's,
  * compact rows the sidebar's. The row opens the chat; the face, a button laid over the link, says
- * what the Bot is doing now, and a chip at the end of line 2 opens its topics under it. The open
- * chat's row has a pill behind its words alone, so the grey ground of its topics stays around it.
+ * what the Bot is doing now, and a chip at the end of line 2 opens its topics under it.
+ * The list draws the open chat's ground, one for its row and its topics (list.tsx).
  */
 export function RosterRowView({
   row,
@@ -134,16 +134,10 @@ export function RosterRowView({
         setMenu(true);
       }}
     >
-      {selected ? (
-        <span
-          aria-hidden
-          className="absolute inset-y-0.75 start-[calc(var(--words)-0.75rem)] end-1 animate-fade rounded-xl bg-lifted motion-reduce:animate-none"
-        />
-      ) : null}
       {topics?.open ? (
         <span
           aria-hidden
-          className="absolute start-(--rail) bottom-0 w-0.5 -translate-x-1/2 bg-line-strong"
+          className="absolute start-(--rail) bottom-0 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 bg-line-strong"
           style={{ top: `calc(50% + ${faceSize / 2 + 3}px)` }}
         />
       ) : null}
@@ -156,7 +150,7 @@ export function RosterRowView({
         data-roster-link={row.id}
         {...press}
         className={cn(
-          "relative flex w-full items-center text-left transition-colors duration-150 select-none [-webkit-touch-callout:none]",
+          "relative flex w-full items-center text-start transition-colors duration-150 select-none [-webkit-touch-callout:none]",
           ROW_LINK[density],
           roomy && machine?.status && "py-2",
           roomy ? "group-hover/row:bg-fill-1 active:bg-fill-2" : "active:bg-fill-2",
@@ -228,7 +222,7 @@ export function RosterRowView({
       <FacePeek
         row={row}
         size={faceSize}
-        className="absolute top-1/2 left-3 -translate-y-1/2"
+        className="absolute top-1/2 start-3 -translate-y-1/2"
         badge={<PresenceDot face={row.face} density={density} />}
       />
       {topics ? (

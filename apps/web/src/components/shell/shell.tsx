@@ -42,6 +42,7 @@ import { NotificationsLayer } from "@/components/notifications/layer";
 import { PageProofsLayer } from "@/components/page-proofs/layer";
 import { PaletteLayer } from "@/components/palette/layer";
 import { applePlatform } from "@/components/palette/state";
+import { useIconTarget } from "@/components/topics/icon-target";
 import { useAccountAppearance } from "@/components/settings/account-appearance";
 import { useLanguage } from "@/components/settings/preferences";
 import { client } from "@/utils/orpc";
@@ -50,6 +51,7 @@ import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
 
 import { browserStorage, useOnline, usePageVisible, useWide } from "./browser";
 import { useChatPage } from "./chat-page";
+import { FrameNav } from "./frame-nav";
 import { MenuDrawer } from "./menu-drawer";
 import { Rail } from "./rail";
 import { ScrollRoot } from "./scroll-root";
@@ -71,11 +73,13 @@ import { WindowMenuButton } from "./title-bar";
  * window's edges in the page's own theme, which holds the list of Bots and the chat's white panel
  * on the chat pages and the routed page elsewhere, the list kept mounted but hidden. The pane is always the same element, so
  * crossing 900 px or leaving the chats never remounts what is open in it, and the section being
- * named and the folded sections live here, above both. In the desktop app the rail's top row is
- * the window's title bar, with a row over the island where the window's buttons stand at its end
- * (src/lib/title-bar.ts). Where they stand at its start, the island reaches the window's top, and
- * the frame's ground over it and the top rows of its columns (`island-top:title-bar`) are the
- * title bar too.
+ * named and the folded sections live here, above both. The fold button, back and forward, the
+ * list's head and the open page's bar share one line, the frame's first row (frame-nav.tsx). In the
+ * desktop app that row is the window's title bar, with a row over the island where the window's
+ * buttons stand at its end (src/lib/title-bar.ts). Where they stand at its start they are on the
+ * same line, the island reaches the window's top, and the frame's ground over it and the top rows
+ * of its columns (`island-top:title-bar`) are the title bar too; the folded rail is narrower than
+ * those buttons, so there the row's black steps out over the island's corner.
  */
 export function Shell({ children }: { children: ReactNode }) {
   const params = useParams({ strict: false });
@@ -160,10 +164,15 @@ export function Shell({ children }: { children: ReactNode }) {
   useFoldKey("foldList", wide && chats, folded, setFolded);
   useFoldKey("foldRail", wide, railFolded, setRailFolded);
   // Window buttons at the end of the row (Windows, most of Linux) need a title bar over the island;
-  // at its start (a Mac) they sit in the rail's top row and the island reaches the window's top.
+  // at its start (a Mac) they sit in the frame's first row and the island reaches the window's top.
   const { overlay, leading } = useTitleBar();
   const trailing = wide && overlay && !leading;
   const islandTop = wide && overlay && leading;
+  // With the rail folded, its width alone holds the fold button; a Mac's window buttons reach past
+  // it, and back and forward stay beside them unless the list is folded to its faces too.
+  const notched = islandTop && railFolded;
+  const faces = chats && folded;
+  const railHistory = railFolded && !trailing && (!notched || faces);
 
   // Every face in the frame wears its Bot's look, or its picture, as the roster has it.
   const looks = useMemo(
@@ -235,14 +244,39 @@ export function Shell({ children }: { children: ReactNode }) {
           <div
             data-island-top={islandTop ? "" : undefined}
             className={cn(
-              "flex",
-              wide ? "h-dvh overflow-hidden bg-frame" : "min-h-pane bg-bg",
+              // On its side, a phone's camera and round corners take room from both edges.
+              "flex pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]",
+              wide ? "relative h-dvh overflow-hidden bg-frame" : "min-h-pane bg-bg",
               // The room over the island: its 8 px gap, or the title bar that holds trailing buttons.
-              trailing ? "[--ng-frame-top:var(--ng-titlebar-h)]" : "[--ng-frame-top:0.5rem]",
+              trailing
+                ? "[--ng-frame-top:var(--ng-titlebar-h)] [--ng-nav-h:max(3.25rem,var(--ng-titlebar-h))]"
+                : islandTop
+                  ? // The first row is the system's title bar: every bar on it is that high, less the
+                    // gaps over it, and its round buttons fit the lowest of them.
+                    "[--ng-frame-top:0.25rem] [--ng-nav-h:var(--ng-titlebar-h)] [--ng-bar-control:min(2.04rem,calc(var(--ng-titlebar-h)_-_1.25rem))]"
+                  : "[--ng-frame-top:0.5rem] [--ng-nav-h:4.25rem]",
+              railFolded ? "[--ng-rail-w:3.5rem]" : "[--ng-rail-w:18rem]",
+              wide && NAV_WIDTH[railHistory ? (notched ? "faces" : "rail") : "full"],
+              // How far the row's black, or its buttons, reach over the island.
+              railFolded && !railHistory
+                ? "[--ng-notch:calc(var(--ng-nav-w)_-_var(--ng-rail-w))]"
+                : "[--ng-notch:0px]",
+              // Folded to faces, the list starts under that black and ends the panel's gap past it.
+              notched && faces
+                ? "[--ng-faces-top:calc(var(--ng-nav-h)_-_0.25rem)] [--ng-faces-w:calc(var(--ng-nav-w)_-_var(--ng-rail-w)_+_0.5rem)]"
+                : "[--ng-faces-top:0px] [--ng-faces-w:4.75rem]",
             )}
           >
-            {wide ? <Rail folded={railFolded} onFold={setRailFolded} /> : null}
-            {/* Always the second child, the island the third inside it and the card the second
+            {wide ? (
+              <FrameNav
+                folded={railFolded}
+                onFold={setRailFolded}
+                history={!railHistory}
+                notch={notched ? (faces ? "faces" : "full") : null}
+              />
+            ) : null}
+            {wide ? <Rail folded={railFolded} history={railHistory} /> : null}
+            {/* Always the third child, the island the third inside it and the card the second
                   inside that, so the open page keeps its place when the frame comes and goes. */}
             <div
               className={cn(
@@ -258,13 +292,17 @@ export function Shell({ children }: { children: ReactNode }) {
                 <div
                   aria-hidden
                   className={cn(
-                    "island-top:title-bar absolute inset-x-0 top-0",
-                    chats ? "h-[calc(var(--ng-frame-top)+0.5rem)]" : "h-(--ng-frame-top)",
+                    "island-top:title-bar absolute start-(--ng-notch) end-0 top-0",
+                    chats
+                      ? "h-[calc(var(--ng-frame-top)+0.25rem)]"
+                      : notched
+                        ? "h-(--ng-nav-h)"
+                        : "h-(--ng-frame-top)",
                   )}
                 />
               ) : null}
               {trailing ? (
-                <div className="title-bar scheme-dark flex h-(--ng-titlebar-h) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink">
+                <div className="title-bar scheme-dark ms-(--ng-notch) flex h-(--ng-titlebar-h) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink">
                   <WindowMenuButton />
                 </div>
               ) : null}
@@ -272,6 +310,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 className={cn(
                   wide && "relative m-2 ms-0 flex min-h-0 flex-1 overflow-hidden rounded-3xl bg-bg",
                   trailing && "mt-0",
+                  islandTop && "mt-(--ng-frame-top)",
                 )}
               >
                 {wide ? (
@@ -281,11 +320,13 @@ export function Shell({ children }: { children: ReactNode }) {
                     onFold={setFolded}
                     width={listWidth ?? LIST_WIDTH.usual}
                     onResize={setListWidth}
-                    // Folded, the column keeps 72 px of faces. Open, it leaves the panel at
+                    // Folded, the column keeps the faces. Open, it leaves the panel at
                     // least 28rem.
                     className={cn(
                       "flex-none",
-                      folded ? "w-19" : "w-(--ng-list-w) max-w-[max(15rem,calc(100vw-32.25rem))]",
+                      folded
+                        ? "w-(--ng-faces-w)"
+                        : "w-(--ng-list-w) max-w-[max(15rem,calc(100vw-28.75rem-var(--ng-rail-w)))]",
                     )}
                   />
                 ) : null}
@@ -296,15 +337,38 @@ export function Shell({ children }: { children: ReactNode }) {
                   className={cn(
                     wide &&
                       "relative min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-bg [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_0.5rem)]",
+                    // A page alone in the island: its bar on the frame's first row, or the whole
+                    // page under that row where its black covers the island's corner.
+                    wide &&
+                      !chats &&
+                      (notched
+                        ? "mt-[calc(var(--ng-nav-h)_-_0.25rem)] [--ng-page-lead:0.5rem] [--ng-pane-h:calc(100dvh_-_var(--ng-nav-h)_-_0.5rem)]"
+                        : !trailing &&
+                          (islandTop
+                            ? "[--ng-bar-h:calc(var(--ng-titlebar-h)_-_0.5rem)]"
+                            : "[--ng-bar-h:4rem]")),
                     wide &&
                       chats &&
-                      "scheme-panel my-2 me-2 rounded-2xl min-[1200px]:min-w-90 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
+                      "scheme-panel my-2 me-2 rounded-2xl [--ng-bar-h:3rem] min-[1200px]:min-w-90 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
+                    chats &&
+                      islandTop &&
+                      "mt-1 [--ng-bar-h:calc(var(--ng-titlebar-h)_-_1rem)] [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.25rem)]",
                   )}
                 >
                   {children}
                 </div>
+                {wide ? (
+                  <div
+                    ref={setSide}
+                    className={cn(
+                      "contents",
+                      islandTop
+                        ? "[--ng-bar-h:calc(var(--ng-titlebar-h)_-_1rem)]"
+                        : "[--ng-bar-h:3rem]",
+                    )}
+                  />
+                ) : null}
               </div>
-                {wide ? <div ref={setSide} className="contents" /> : null}
             </div>
           </div>
         </ScrollRoot.Provider>
@@ -320,9 +384,33 @@ export function Shell({ children }: { children: ReactNode }) {
         <PaletteLayer />
         <NotificationsLayer roster={roster} />
         <PageProofsLayer />
+        <TopicIconLayer />
       </BotLooks.Provider>
     </ShellContext.Provider>
   );
+}
+
+/**
+ * How far the frame's first row reaches: the window's buttons (or the rail's inset), then the fold
+ * button with back and forward, or alone in the rail's width, or alone up to the faces' gap.
+ */
+const NAV_WIDTH = {
+  full: "[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_7rem))] pointer-coarse:[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_9.625rem))]",
+  rail: "[--ng-nav-w:var(--ng-rail-w)]",
+  faces: "[--ng-nav-w:max(7.75rem,calc(var(--ng-titlebar-start)_+_2.25rem))]",
+};
+
+const TopicIconSheet = lazy(async () => ({
+  default: (await import("@/components/topics/icon-sheet")).TopicIconSheet,
+}));
+
+/** The sheet for a topic's icon, loaded when a topic's menu first asks for it. */
+function TopicIconLayer() {
+  return useIconTarget() ? (
+    <Suspense fallback={null}>
+      <TopicIconSheet />
+    </Suspense>
+  ) : null;
 }
 
 const MenuEditor = lazy(async () => ({ default: (await import("./menu-editor")).MenuEditor }));

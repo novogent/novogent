@@ -124,7 +124,7 @@ function Person({ close }: { close: () => void }) {
           {line ? <span className="truncate text-footnote text-ink-2">{line}</span> : null}
           <span className="sr-only">{t("settings.profile.title")}</span>
         </span>
-        <ChevronRight className="size-4 flex-none text-ink-2 rtl:-scale-x-100" aria-hidden />
+        <ChevronRight className="size-4 flex-none text-ink-2" aria-hidden />
       </Link>
       <section
         aria-label={t("settings.appearance.title")}

@@ -28,7 +28,7 @@ async function openGive(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.locator("[data-give-task]").click();
-  const sheet = page.getByRole("dialog");
+  const sheet = page.locator("dialog[open]");
   await expect(sheet.locator('textarea[name="task"]')).toBeVisible();
   return sheet;
 }
@@ -113,8 +113,9 @@ test("the menu at a tab page's start opens every page the rail has, and closes o
   await expect(open).toHaveAttribute("aria-expanded", "true");
   await expect(menu.locator('[data-rail-link="/company/policy"]')).toHaveCount(0);
   await menu.locator('[data-menu="rail-more"]').click();
-  await expect(page.locator('[data-rail-more="/company/policy"]')).toBeVisible();
-  await page.keyboard.press("Escape");
+  await expect(menu.locator('[data-rail-more="/company/policy"]')).toBeVisible();
+  await menu.locator('[data-menu="rail-more"]').click();
+  await expect(menu.locator('[data-rail-more="/company/policy"]')).toHaveCount(0);
   await expect(menu).toBeVisible();
   await capture("menu", async (each) => {
     await each.goto("/");
@@ -176,7 +177,7 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
   await capture("give-task", async (each) => {
     await each.goto("/");
     await each.locator("[data-give-task]").click();
-    await expect(each.getByRole("dialog").locator('textarea[name="task"]')).toBeVisible();
+    await expect(each.locator("dialog[open]").locator('textarea[name="task"]')).toBeVisible();
   });
 
   // Now: a task on the board for bora, titled by the first line, the rest its body.
@@ -195,7 +196,7 @@ test("Give a task needs words, then hands the task to the Bot picked, now or eve
   await expect(sheet.locator('[data-give-sent="card"]')).toBeVisible({ timeout: 60_000 });
   await sheet.locator('a[href^="/board/"]').click();
   await expect(page).toHaveURL(/\/board\/[\w-]+$/);
-  await expect(page.getByRole("dialog")).toBeHidden();
+  await expect(page.locator("dialog[open]")).toBeHidden();
   const cardId = new URL(page.url()).pathname.split("/").at(-1) ?? "";
   cards.push(cardId);
   const card = await rpc(stack, "board/card", { id: cardId }, cookies, 60_000);

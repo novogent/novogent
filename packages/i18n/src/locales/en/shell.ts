@@ -96,6 +96,12 @@ export const shell = {
     chats: "Chats",
     routines: "Routines",
     more: "More",
+    sections: {
+      daily: "Day to day",
+      manage: "Management",
+      guide: "Guide your Bots",
+      build: "Build your workspace",
+    },
     apps: "Apps",
     account: "Account and workspace",
     fold: "Collapse the menu",
@@ -104,7 +110,8 @@ export const shell = {
   badge: {
     waiting_one: "{{count}} thing waiting for you",
     waiting_other: "{{count}} things waiting for you",
-    unread: "Unread replies",
+    unread_one: "Unread replies in {{count}} chat",
+    unread_other: "Unread replies in {{count}} chats",
   },
   companies: {
     title: "Workspaces",

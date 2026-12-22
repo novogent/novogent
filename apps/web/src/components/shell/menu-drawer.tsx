@@ -33,6 +33,7 @@ export function MenuDrawer() {
   return (
     <dialog
       ref={ref}
+      data-menu-drawer
       aria-label={t("shell.menu.title")}
       onClose={(event) => {
         // A sheet opened inside the drawer also reports its close here.
@@ -42,7 +43,7 @@ export function MenuDrawer() {
       onClickCapture={(event) => {
         if (event.target instanceof Element && event.target.closest("a[href]")) setMenuOpen(false);
       }}
-      className="m-0 h-dvh max-h-none w-[min(18rem,85vw)] max-w-none overflow-hidden rounded-e-3xl border-0 bg-frame p-0 pt-(--ng-inset-top) pb-[env(safe-area-inset-bottom)] text-ink shadow-float outline-none backdrop:bg-scrim open:animate-menu"
+      className="m-0 h-dvh max-h-none w-[calc(min(18rem,85vw)+env(safe-area-inset-left))] max-w-none overflow-hidden rounded-e-3xl border-0 bg-frame p-0 pt-(--ng-inset-top) pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] text-ink shadow-float outline-none backdrop:bg-scrim open:animate-menu"
     >
       <PopupLayer.Provider value={ref}>{open ? <Rail place="drawer" /> : null}</PopupLayer.Provider>
     </dialog>

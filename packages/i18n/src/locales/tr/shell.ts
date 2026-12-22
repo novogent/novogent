@@ -98,6 +98,12 @@ export const shell: Catalog["shell"] = {
     chats: "Sohbetler",
     routines: "Rutinler",
     more: "Daha fazla",
+    sections: {
+      daily: "Günlük iş",
+      manage: "Yönetim",
+      guide: "Bot'ları yönlendir",
+      build: "Çalışma alanını kur",
+    },
     apps: "Uygulamalar",
     account: "Hesap ve çalışma alanı",
     fold: "Menüyü daralt",
@@ -106,7 +112,8 @@ export const shell: Catalog["shell"] = {
   badge: {
     waiting_one: "Seni bekleyen {{count}} iş var",
     waiting_other: "Seni bekleyen {{count}} iş var",
-    unread: "Okunmamış yanıtlar var",
+    unread_one: "{{count}} sohbette okunmamış yanıt var",
+    unread_other: "{{count}} sohbette okunmamış yanıt var",
   },
   companies: {
     title: "Çalışma alanları",

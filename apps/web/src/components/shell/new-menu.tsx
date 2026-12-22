@@ -1,5 +1,6 @@
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants } from "@novogent/ui/components/button";
+import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
@@ -20,7 +21,10 @@ const Menu = deferPopup("menu", () =>
 export function NewMenu() {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const button = iconButtonVariants({ variant: "primary", size: "lg" });
+  const button = cn(
+    iconButtonVariants({ variant: "primary", size: "lg" }),
+    "island-top:size-(--ng-bar-control)",
+  );
   const icon = <Plus strokeWidth={2} aria-hidden />;
 
   const only = roster.rows.length === 1 && roster.rows[0]?.can.share ? roster.rows[0].id : null;

@@ -2,14 +2,15 @@ import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import type { ComponentProps } from "react";
 
+import { RAIL_COUNT } from "./rail-item";
 import { useShell } from "./shell-context";
 
 /** What waits in the chats: things only the person can do ("Waiting for you"), and unread replies. */
-function useChatsNews(): { waiting: number; unread: boolean } {
+function useChatsNews(): { waiting: number; unread: number } {
   const { roster, groups, access } = useShell();
   return {
     waiting: roster.waiting.length + access.requests.filter((request) => !request.allowed).length,
-    unread: roster.unreadCount > 0 || groups.unread.size > 0,
+    unread: roster.unreadCount + groups.unread.size,
   };
 }
 
@@ -62,11 +63,41 @@ export function ChatsBadge({ waiting: counted = true }: { waiting?: boolean }) {
   );
 }
 
-/** What `ChatsBadge` shows, in words for assistive technology. */
+/**
+ * What waits behind a row of the rail, one look for all of them: at the row's end, or on its icon's
+ * corner where the folded rail shows no more (then in a relative box around the icon).
+ */
+export function RailCount({
+  count,
+  corner = false,
+  ...props
+}: Omit<ComponentProps<"span">, "className" | "children"> & { count: number; corner?: boolean }) {
+  if (count === 0) return null;
+  return corner ? (
+    <CountPill
+      count={count}
+      className="absolute -end-2.5 -top-1.5 animate-pop ring-2 ring-frame"
+      {...props}
+    />
+  ) : (
+    <span aria-hidden data-count className={RAIL_COUNT} {...props}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
+
+/** `RailCount` of the chats with unread replies; `ChatsBadgeWords` says it. */
+export function ChatsCount({ corner = false }: { corner?: boolean }) {
+  return <RailCount count={useChatsNews().unread} corner={corner} data-chats-badge="unread" />;
+}
+
+/** What `ChatsBadge` and `ChatsCount` show, in words for assistive technology. */
 export function ChatsBadgeWords({ waiting: counted = true }: { waiting?: boolean }) {
   const { t } = useTranslation();
   const { waiting, unread } = useChatsNews();
   if (counted && waiting > 0)
     return <span className="sr-only">{t("shell.badge.waiting", { count: waiting })}</span>;
-  return unread ? <span className="sr-only">{t("shell.badge.unread")}</span> : null;
+  return unread ? (
+    <span className="sr-only">{t("shell.badge.unread", { count: unread })}</span>
+  ) : null;
 }

@@ -37,13 +37,13 @@ export function RoomHeader({
       data-scrolled={scrolled || undefined}
       className="island-top:title-bar relative z-10 shrink-0 scroll-edge"
     >
-      <div className="mx-auto flex h-14 max-w-184 items-center gap-1 px-2 sm:px-4">
+      <div className="mx-auto flex h-14 max-w-184 min-[900px]:h-(--ng-bar-h) items-center gap-1 px-2 sm:px-4">
         {showBack ? <BackButton fallback={{ to: "/" }} /> : null}
         <button
           type="button"
           id="group-title"
           onClick={onOpenSheet}
-          className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl pr-2 text-left"
+          className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-xl pe-2 text-start min-[900px]:flex-initial island-top:min-h-0"
         >
           <FaceRow
             size={34}
@@ -64,7 +64,14 @@ export function RoomHeader({
             </span>
           </span>
         </button>
-        <IconButton id="group-menu" onClick={onOpenSheet} label={t("groups.sheet.open")}>
+        {/* Wide, the room between the name and the menu moves the desktop app's window. */}
+        <span aria-hidden className="hidden min-w-6 flex-1 min-[900px]:block" />
+        <IconButton
+          id="group-menu"
+          onClick={onOpenSheet}
+          label={t("groups.sheet.open")}
+          className="island-top:size-(--ng-bar-control)"
+        >
           <Ellipsis aria-hidden />
         </IconButton>
       </div>

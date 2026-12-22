@@ -38,9 +38,14 @@ export function useRailMenu() {
   };
 }
 
-export function useMenuChanges(revision: number, close: () => void) {
+/**
+ * Saves and undoes the person's menu. A save shows at once and goes back if the server refuses it;
+ * `close` runs once a change is in, or when the menu it was made on is no longer the current one.
+ */
+export function useMenuChanges(close?: () => void) {
   const { t } = useTranslation();
   const cache = useQueryClient();
+  const queryKey = orpc.settings.menu.queryKey();
   const undo = useMutation({
     mutationFn: (revision: number) => client.settings.undoMenu({ revision }),
     onSuccess: (next) => {
@@ -52,30 +57,39 @@ export function useMenuChanges(revision: number, close: () => void) {
   const save = useMutation({
     mutationFn: (input: { revision: number; layout: MenuLayout | null }) =>
       client.settings.setMenu(input),
+    onMutate: async ({ layout }) => {
+      await cache.cancelQueries({ queryKey });
+      const before = cache.getQueryData(queryKey);
+      if (before && layout) cache.setQueryData(queryKey, { ...before, layout });
+      return before;
+    },
     onSuccess: (next) => {
       updated(next);
       toast.success(t("menuEditor.saved"), {
         action: { label: t("menuEditor.undo"), onClick: () => undo.mutate(next.revision) },
       });
     },
-    onError: failed,
+    onError: (error, _input, before) => {
+      if (before) cache.setQueryData(queryKey, before);
+      failed(error);
+    },
   });
 
   function updated(next: MenuState) {
-    cache.setQueryData(orpc.settings.menu.queryKey(), next);
-    close();
+    cache.setQueryData(queryKey, next);
+    close?.();
   }
 
   function failed(error: unknown) {
     const conflict = error instanceof ORPCError && error.code === "CONFLICT";
-    if (conflict) close();
-    void cache.invalidateQueries({ queryKey: orpc.settings.menu.queryKey() });
+    if (conflict) close?.();
+    void cache.invalidateQueries({ queryKey });
     toast.error(t(conflict ? "menuEditor.conflict" : "menuEditor.failed"));
   }
 
   return {
-    onSave: (layout: MenuLayout | null) => save.mutate({ revision, layout }),
-    onUndo: () => undo.mutate(revision),
+    save: (revision: number, layout: MenuLayout | null) => save.mutate({ revision, layout }),
+    undo: (revision: number) => undo.mutate(revision),
     busy: save.isPending || undo.isPending,
   };
 }

@@ -137,15 +137,15 @@ test("a phone's chat has the Bot's topics, routines, panel and what to start und
   await page.screenshot({ path: info.outputPath("chat-bar-add.png") });
   await page.locator('[data-action="give-task"]').click();
   await expect(
-    page.getByRole("dialog").locator(`[data-give-who="${fixtures.ada}"] input`),
+    page.locator("dialog[open]").locator(`[data-give-who="${fixtures.ada}"] input`),
   ).toBeChecked();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   await item("add").click();
   await page.locator('[data-action="new-routine"]').click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("dialog[open]")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
   await item("add").click();
   await page.locator('[data-action="new-topic"]').click();
   await expect(page).toHaveURL(/[?]topic=/, { timeout: 30_000 });
@@ -158,6 +158,43 @@ test("a phone's chat has the Bot's topics, routines, panel and what to start und
   } finally {
     await rpc(stack, "topics/archive", { botId: fixtures.ada, topic, archived: true }, cookies);
   }
+});
+
+test("a phone's chat and its sheets stay clear of the home indicator and the camera", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await page.goto(`/bots/${fixtures.ada}`);
+  // Without it an iPhone reports every inset as 0.
+  await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+    "content",
+    /viewport-fit=cover/,
+  );
+  const cdp = await page.context().newCDPSession(page);
+  const bar = page.locator("[data-chat-bar]");
+  await expect(bar).toBeVisible({ timeout: 60_000 });
+
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { bottom: 34 } });
+  await expect
+    .poll(async () => {
+      const box = await bar.boundingBox();
+      return box ? PHONE.height - (box.y + box.height) : null;
+    })
+    .toBe(34);
+
+  // On its side the camera takes the left edge.
+  await page.setViewportSize({ width: PHONE.height, height: PHONE.width });
+  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
+    insets: { left: 47, right: 47, bottom: 21 },
+  });
+  await expect.poll(async () => (await bar.boundingBox())?.x ?? 0).toBeGreaterThanOrEqual(47);
+  await bar.locator('[data-chat-bar-item="routines"]').click();
+  await expect
+    .poll(
+      async () => (await page.locator("[data-chat-drawer] [role=tablist]").boundingBox())?.x ?? 0,
+      { timeout: 30_000 },
+    )
+    .toBeGreaterThanOrEqual(47);
 });
 
 test("the phone home lists the Bots, the main Bot first and then the newest conversation, and opens a chat by keyboard", async ({

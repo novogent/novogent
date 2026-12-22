@@ -4,8 +4,8 @@ import { z } from "zod";
 import { FRAME_GROUND, oklchToRgb, toHex } from "./icon.ts";
 
 /**
- * The window's buttons' height, in window pixels at any zoom: the page rail's top row is 3.25rem
- * and grows to it when small text or a zoom shrinks a rem.
+ * The window's buttons' height, in window pixels at any zoom: the page draws its first
+ * row as high (`env(titlebar-area-height)`), so the system's buttons stand centred in it.
  */
 export const TITLE_BAR_HEIGHT = 52;
 

@@ -1,6 +1,11 @@
 import { CollisionPriority, CollisionType, type CollisionDetector } from "@dnd-kit/abstract";
 import { defaultCollisionDetection } from "@dnd-kit/collision";
-import { Accessibility, PointerActivationConstraints } from "@dnd-kit/dom";
+import {
+  Accessibility,
+  Feedback,
+  PointerActivationConstraints,
+  type defaultPreset,
+} from "@dnd-kit/dom";
 import { DOMRectangle } from "@dnd-kit/dom/utilities";
 import {
   DragDropProvider,
@@ -18,6 +23,7 @@ import { createContext, useContext, useRef, type MouseEvent, type ReactNode } fr
 // and the library's English announcements stay off; a screen says what happened in its own words.
 
 type Data = Record<string, unknown>;
+type Plugins = (typeof defaultPreset)["plugins"];
 
 /** How a finger starts a drag: by holding the item, or not at all, when its menu moves it. */
 export type TouchDrag = "hold" | "off";
@@ -39,6 +45,17 @@ const sensorFor = (touch: TouchDrag) =>
 const SENSORS: Record<TouchDrag, ReturnType<typeof sensorFor>[]> = {
   hold: [sensorFor("hold")],
   off: [sensorFor("off")],
+};
+
+/** How a dropped item lands: it slides to its place, or the list shows it there at once. */
+type Landing = "slide" | "cut";
+
+const PLUGINS: Record<Landing, (defaults: Plugins) => Plugins> = {
+  slide: (defaults) => defaults.filter((plugin) => plugin !== Accessibility),
+  cut: (defaults) => [
+    ...defaults.filter((plugin) => plugin !== Accessibility && plugin !== Feedback),
+    Feedback.configure({ dropAnimation: null }),
+  ],
 };
 
 /** A finished drag: the item, what it was dropped on, and for a sorted item its old and new place. */
@@ -71,25 +88,28 @@ const draggingOf = (source: { id: unknown; type?: unknown; data?: Data | null })
 
 /**
  * Lets the items inside be dragged; `onDrop` gets every drag that was not cancelled, and `onActive`
- * says when one starts and ends.
+ * says when one starts and ends. Where a drop moves the item to another list, `landing` is `cut`:
+ * the slide would first carry it back to the list it left.
  */
 export function DragArea({
   children,
   onDrop,
   onActive,
   touch = "hold",
+  landing = "slide",
 }: {
   children: ReactNode;
   onDrop: (drop: Drop) => void;
   onActive?: (active: boolean) => void;
   touch?: TouchDrag;
+  landing?: Landing;
 }) {
   const dragged = useRef(false);
   return (
     <Dragged.Provider value={dragged}>
       <DragDropProvider
         sensors={SENSORS[touch]}
-        plugins={(defaults) => defaults.filter((plugin) => plugin !== Accessibility)}
+        plugins={PLUGINS[landing]}
         onDragStart={() => {
           dragged.current = true;
           onActive?.(true);
@@ -126,29 +146,43 @@ function useClickGuard() {
 
 /**
  * An element that can be dragged as a whole. It is its own handle, since the library starts no drag
- * from a link or button inside a draggable that is not its handle.
+ * from a link or button inside a draggable that is not its handle. With `grip`, only the element
+ * that takes `gripRef` starts the drag, for an item that holds a text field.
  */
 export function useDragItem<E extends HTMLElement>({
   id,
   type,
   data,
   disabled = false,
+  grip = false,
 }: {
   id: string;
   type: string;
   data?: Data;
   disabled?: boolean;
+  grip?: boolean;
 }) {
   const ref = useRef<E>(null);
-  const { isDragging } = useDraggable({ id, type, data, element: ref, handle: ref, disabled });
-  return { ref, isDragging, onClickCapture: useClickGuard() };
+  const gripRef = useRef<HTMLSpanElement>(null);
+  const handle = grip ? gripRef : ref;
+  const { isDragging } = useDraggable({ id, type, data, element: ref, handle, disabled });
+  return { ref, gripRef, isDragging, onClickCapture: useClickGuard() };
 }
 
 /** A place things can be dropped on; `accept` says which. */
-export function useDropPlace({ id, accept }: { id: string; accept: (item: Dragging) => boolean }) {
+export function useDropPlace({
+  id,
+  data,
+  accept,
+}: {
+  id: string;
+  data?: Data;
+  accept: (item: Dragging) => boolean;
+}) {
   const { source } = useDragOperation();
   const { ref, isDropTarget } = useDroppable({
     id,
+    data,
     accept: (draggable) => accept(draggingOf(draggable)),
   });
   return { ref, over: isDropTarget, dragging: source ? draggingOf(source) : null };

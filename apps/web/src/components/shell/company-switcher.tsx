@@ -8,7 +8,7 @@ import { deferPopup } from "@/components/deferred-popup";
 import { NovogentMark } from "@/components/novogent-mark";
 import { useDesktopCompanies } from "@/lib/desktop";
 
-import { CountPill } from "./chats-badge";
+import { RailCount } from "./chats-badge";
 import { useRailPlace } from "./rail-item";
 
 const AccountCard = deferPopup("dialog", () =>
@@ -78,12 +78,7 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
             <span className="sr-only">{label}</span>
             <span aria-hidden className="relative flex-none">
               {picture}
-              {elsewhere > 0 ? (
-                <CountPill
-                  count={elsewhere}
-                  className="absolute -end-1.5 -top-1.5 ring-2 ring-frame"
-                />
-              ) : null}
+              {folded ? <RailCount count={elsewhere} corner /> : null}
             </span>
             {folded ? null : (
               <>
@@ -102,6 +97,7 @@ export function CompanyHead({ drawer }: { drawer: boolean }) {
                     </span>
                   ) : null}
                 </span>
+                <RailCount count={elsewhere} />
                 <ChevronsUpDown
                   aria-hidden
                   strokeWidth={1.8}
