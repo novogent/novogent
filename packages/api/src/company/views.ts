@@ -12,8 +12,8 @@ import type {
   ViewValues,
   ViewVersion,
 } from "../schemas/views";
-import { CompanyDesk } from "./desk";
-import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
+import { CompanyDesk, writeVersion, type VersionOptions } from "./desk";
+import { type Actor, type Tx } from "@novogent/db/audit";
 
 // Views (ADR-025): pages a Bot registers once, so every Bot draws a reply's data the same way. A
 // reply carries only its data, in a ```view <name> fence, so it draws as written whatever changes
@@ -37,9 +37,6 @@ const sameContent = (a: ViewContent, b: ViewContent) =>
   a.template === b.template &&
   JSON.stringify(a.schema) === JSON.stringify(b.schema) &&
   JSON.stringify(a.sample) === JSON.stringify(b.sample);
-
-const valuesOf = (row: ViewRow | undefined): ViewValues | null =>
-  row && !row.removed ? { version: row.id, title: row.title } : null;
 
 const versionOf = (row: ViewRow): ViewVersion => ({
   id: row.id,
@@ -71,38 +68,28 @@ export async function writeViewIn(
   actor: Actor,
   name: string,
   next: ViewContent | null,
-  { undoes = null, now = Date.now() }: { undoes?: string | null; now?: number } = {},
+  options: VersionOptions = {},
 ): Promise<string | null> {
   const previous = await latestRow(tx, name);
-  const before = valuesOf(previous);
-  if (next === null && !before) return null;
-  if (next && before && previous && sameContent(previous, next)) return null;
-  const content = next ?? previous;
-  if (!content) return null;
-  const at = await entryMoment(tx, now);
-  const id = newId();
-  await tx.insert(chatView).values({
-    id,
-    name,
-    at,
-    removed: next === null,
-    title: content.title,
-    use: content.use,
-    template: content.template,
-    schema: content.schema,
-    sample: content.sample,
-    actorKind: actor.kind,
-    actorId: actor.id,
-  });
-  return recordChange(tx, {
+  const change = {
     actor,
-    at,
-    subject: "view",
-    subjectId: name,
-    before,
-    after: next === null ? null : { version: id, title: next.title },
-    undoes,
-  });
+    subject: "view" as const,
+    name,
+    id: newId(),
+    previous,
+    next,
+    same: sameContent,
+  };
+  return writeVersion(tx, change, options, (row, content) =>
+    tx.insert(chatView).values({
+      ...row,
+      title: content.title,
+      use: content.use,
+      template: content.template,
+      schema: content.schema,
+      sample: content.sample,
+    }),
+  );
 }
 
 /**

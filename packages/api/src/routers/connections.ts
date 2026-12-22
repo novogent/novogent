@@ -51,14 +51,20 @@ function trustedReturn(context: Context, origin: string | undefined): string | n
   return wanted;
 }
 
+/** The Bot's connections and its sign-ins still open; `servers` is null when they are unavailable. */
+async function listed(context: Context, botId: string, signal: AbortSignal | undefined) {
+  const reply = await runConnectionAction(context, botId, { op: "list" }, signal);
+  if (reply.op !== "list") throw new BindingError("mismatch");
+  return reply;
+}
+
 export const connectionsRouter = {
   /** The connections Novogent offers by name and the connections this Bot has. */
   overview: protectedProcedure
     .input(botInput)
     .output(connectionsOverviewSchema)
     .handler(async ({ context, input, signal }) => {
-      const reply = await runConnectionAction(context, input.botId, { op: "list" }, signal);
-      if (reply.op !== "list") throw new BindingError("mismatch");
+      const reply = await listed(context, input.botId, signal);
       if (!reply.servers) return { available: false as const };
       return {
         available: true as const,
@@ -83,8 +89,7 @@ export const connectionsRouter = {
       ]),
     )
     .handler(async ({ context, input, signal }) => {
-      const reply = await runConnectionAction(context, input.botId, { op: "list" }, signal);
-      if (reply.op !== "list") throw new BindingError("mismatch");
+      const reply = await listed(context, input.botId, signal);
       if (!reply.servers) return { available: false as const };
       return {
         available: true as const,

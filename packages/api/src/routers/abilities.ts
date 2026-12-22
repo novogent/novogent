@@ -1,4 +1,5 @@
-import { skills, skillWriting } from "@novogent/hermes";
+import type { Actor } from "@novogent/db/audit";
+import { skills, skillWriting, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -7,6 +8,7 @@ import { activeBinding } from "../company/bindings";
 import { runSkillAction } from "../company/ability-dispatch";
 import { canonicalSkill, changeUse, readersFor, shareWith } from "../company/skill-sharing";
 import { changeKnowledge, publishCompany } from "../company/delivery";
+import type { CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
 import { recentSkillChanges, recordSkill, undoSkill } from "../company/skills";
 
@@ -68,6 +70,31 @@ function onSkill<T>(errors: SkillErrors, change: () => Promise<T>) {
     if (error instanceof skillWriting.SkillRefused)
       throw errors.SKILL_REFUSED({ message: error.message });
     throw error;
+  });
+}
+
+/** The Bot's profile and its skill as it is now, to change it. */
+async function skillToChange(context: CompanySource, botId: string, name: string) {
+  const target = await locateProfile(context, botId);
+  const { detail } = await runSkillAction(context, botId, { op: "read", name });
+  return { bot: target.bot, detail };
+}
+
+/** Writes a company skill at its owner, for every Bot that uses it, and records the change. */
+function changeCompanySkill(
+  context: CompanySource & { actor: Exclude<Actor, { kind: "system" }> },
+  { name, version }: { name: string; version: string },
+  write: (
+    hub: HermesHub,
+    profile: string,
+    guard: { place: "company"; actor: "bot" | "person"; version: string },
+  ) => Promise<skillWriting.SkillStep>,
+) {
+  return changeKnowledge(context, async () => {
+    const { hub, profile } = await canonicalSkill(context, name, version);
+    const { actor } = context;
+    const step = await write(hub, profile, { place: "company", actor: actor.kind, version });
+    return { step, undo: await recordSkill(context.db, hub, actor, name, step) };
   });
 }
 
@@ -152,29 +179,22 @@ export const abilitiesRouter = {
     .handler(({ context, input, errors }) =>
       onSkill(errors, async () => {
         const { botId, ...written } = input;
-        const { name } = written;
-        const actor = context.actor.kind;
-        const target = await locateProfile(context, botId);
-        const { detail } = await runSkillAction(context, botId, { op: "read", name });
+        const { bot, detail } = await skillToChange(context, botId, input.name);
         if (
           written.description !== detail.description &&
           written.description.length > SKILL_DESCRIPTION_MAX
         )
           throw new ORPCError("BAD_REQUEST");
-        if (detail.place === "company")
-          return changeKnowledge(context, async () => {
-            const { hub, profile } = await canonicalSkill(context, name, detail.version);
-            const step = await skillWriting.saveSkill(hub, profile, written, {
-              place: "company",
-              actor,
-              version: detail.version,
-            });
-            const undo = await recordSkill(context.db, hub, context.actor, name, step);
-            return { undo };
-          });
-        const { step } = await runSkillAction(context, botId, { op: "save", actor, ...written });
-        const undo = await recordSkill(context.db, target.bot, context.actor, name, step);
-        return { undo };
+        if (detail.place === "company") {
+          const { undo } = await changeCompanySkill(context, detail, (hub, profile, guard) =>
+            skillWriting.saveSkill(hub, profile, written, guard),
+          );
+          return { undo };
+        }
+        const { actor } = context;
+        const action = { op: "save" as const, actor: actor.kind, ...written };
+        const { step } = await runSkillAction(context, botId, action);
+        return { undo: await recordSkill(context.db, bot, actor, input.name, step) };
       }),
     ),
 
@@ -185,25 +205,21 @@ export const abilitiesRouter = {
     .errors(skillErrors)
     .handler(({ context, input, errors }) =>
       onSkill(errors, async () => {
-        const { botId, ...written } = input;
-        const { name } = written;
-        const actor = context.actor.kind;
-        const target = await locateProfile(context, botId);
-        const { detail } = await runSkillAction(context, botId, { op: "read", name });
-
-        if (detail.place === "company")
-          return changeKnowledge(context, async () => {
-            const { hub, profile } = await canonicalSkill(context, name, detail.version);
-            const step = await skillWriting.removeSkill(hub, profile, name, {
-              place: "company",
-              actor,
-              version: detail.version,
-            });
-            const undo = await recordSkill(context.db, hub, context.actor, name, step);
-            return { undo: step.before?.back ? undo : null };
-          });
-        const { step } = await runSkillAction(context, botId, { op: "remove", actor, ...written });
-        const undo = await recordSkill(context.db, target.bot, context.actor, name, step);
+        const { botId, name } = input;
+        const { bot, detail } = await skillToChange(context, botId, name);
+        if (detail.place === "company") {
+          const { step, undo } = await changeCompanySkill(context, detail, (hub, profile, guard) =>
+            skillWriting.removeSkill(hub, profile, name, guard),
+          );
+          return { undo: step.before?.back ? undo : null };
+        }
+        const { actor } = context;
+        const { step } = await runSkillAction(context, botId, {
+          op: "remove",
+          actor: actor.kind,
+          name,
+        });
+        const undo = await recordSkill(context.db, bot, actor, name, step);
         return { undo: step.before?.back ? undo : null };
       }),
     ),

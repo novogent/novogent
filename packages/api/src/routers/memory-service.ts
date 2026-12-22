@@ -157,6 +157,20 @@ async function withMemory<T>(
   }
 }
 
+/** Changes one fact of a memory the caller may open, once the fact proves to be that memory's. */
+async function onFact<T>(
+  context: Parameters<typeof openable>[0],
+  input: { memory: string; id: string },
+  off: () => Error,
+  change: (memory: MemoryService) => Promise<T>,
+): Promise<T> {
+  const ref = await openable(context, input.memory);
+  return withMemory(context, off, async (memory) => {
+    await factOf(memory, ref, input.id, context.person?.id ?? "");
+    return change(memory);
+  });
+}
+
 /** Facts for a screen, with the name of a person a Bot's fact is about. */
 async function toLearned(db: Database, facts: MemoryFact[]): Promise<LearnedFact[]> {
   const about = new Map<string, string>();
@@ -634,29 +648,25 @@ export const memoryServiceProcedures = {
     .input(factInput.extend({ text: learnedFactTextSchema }))
     .output(written)
     .errors(memoryOff)
-    .handler(async ({ context, input, errors }) => {
-      const ref = await openable(context, input.memory);
-      return withMemory(context, errors.MEMORY_OFF, async (memory) => {
-        await factOf(memory, ref, input.id, context.person?.id ?? "");
+    .handler(({ context, input, errors }) =>
+      onFact(context, input, errors.MEMORY_OFF, async (memory) => {
         const write = await memory.update(null, { id: null }, input.id, input.text);
         const change = await recordMemoryWrite(context.db, context.actor, write);
         return { id: write.id, change };
-      });
-    }),
+      }),
+    ),
 
   /** Forgets a fact; its change can be undone from the memory's history. */
   forgetFact: protectedProcedure
     .input(factInput)
     .output(z.object({ change: z.string() }))
     .errors(memoryOff)
-    .handler(async ({ context, input, errors }) => {
-      const ref = await openable(context, input.memory);
-      return withMemory(context, errors.MEMORY_OFF, async (memory) => {
-        await factOf(memory, ref, input.id, context.person?.id ?? "");
+    .handler(({ context, input, errors }) =>
+      onFact(context, input, errors.MEMORY_OFF, async (memory) => {
         const write = await memory.forget(null, { id: null }, input.id);
         return { change: await recordMemoryWrite(context.db, context.actor, write) };
-      });
-    }),
+      }),
+    ),
 
   /** The latest changes to one memory, by people and Bots, newest first. */
   changes: protectedProcedure

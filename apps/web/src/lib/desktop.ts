@@ -601,43 +601,16 @@ function useDesktopDecisions(
         )
       )
         continue;
-      if (view.kind === "review") {
+      if (view.kind === "review" || view.kind === "takeover") {
+        const about = { botId: view.bot, botName: botName(view.bot), decisionId: view.id };
         const text = noteText(
-          {
-            kind: "review",
-            botId: view.bot,
-            botName: botName(view.bot),
-            decisionId: view.id,
-            title: view.title ?? "",
-          },
+          view.kind === "review"
+            ? { kind: "review", ...about, title: view.title ?? "" }
+            : { kind: "takeover", ...about, step: view.title ?? "" },
           (key, values) => t(key, values ?? {}),
           { hideContent: choices.hideContent },
         );
-        // Opening it goes to the Bot's chat, where its card takes the verdicts.
-        if (text)
-          bridge.notify({
-            botId: view.bot,
-            topic: view.topic,
-            eventId: view.id,
-            title: text.title,
-            body: text.body,
-            silent,
-          });
-        continue;
-      }
-      if (view.kind === "takeover") {
-        const text = noteText(
-          {
-            kind: "takeover",
-            botId: view.bot,
-            botName: botName(view.bot),
-            decisionId: view.id,
-            step: view.title ?? "",
-          },
-          (key, values) => t(key, values ?? {}),
-          { hideContent: choices.hideContent },
-        );
-        // Opening it goes to the Bot's chat, where its card takes the computer over.
+        // Opening it goes to the Bot's chat, whose card takes the verdicts or the computer over.
         if (text)
           bridge.notify({
             botId: view.bot,

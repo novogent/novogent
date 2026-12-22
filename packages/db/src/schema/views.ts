@@ -1,9 +1,7 @@
-import { sql } from "drizzle-orm";
-import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { ACTOR_KINDS } from "./company";
-
-const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
+import { versionColumns } from "./versions";
 
 /**
  * Every version of a view a Bot registered for replies: the page it draws (an HTML template that
@@ -14,11 +12,7 @@ const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 export const chatView = sqliteTable(
   "chat_view",
   {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
-    removed: integer("removed", { mode: "boolean" }).default(false).notNull(),
-    title: text("title").notNull(),
+    ...versionColumns(),
     /** When a Bot should use the view, in a line every Bot's prompt lists. */
     use: text("use").notNull(),
     template: text("template").notNull(),

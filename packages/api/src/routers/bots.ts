@@ -67,16 +67,18 @@ const stopped = {
   ...AUDIENCE_ERROR,
 } as const;
 
+interface TurnErrors {
+  BUDGET_STOPPED: (options: { data: { by: BudgetStopper } }) => Error;
+  PAUSED: () => Error;
+  NOT_KEPT_APART: () => Error;
+  AUDIENCE_CHANGED: () => Error;
+}
+
 /** Refuses a message too when other people read the topic now than its writer saw (`audience`). */
 async function refuseStopped(
   context: CompanySource,
   { botId, topic, audience }: { botId: string; topic?: string | null; audience?: string },
-  errors: {
-    BUDGET_STOPPED: (options: { data: { by: BudgetStopper } }) => Error;
-    PAUSED: () => Error;
-    NOT_KEPT_APART: () => Error;
-    AUDIENCE_CHANGED: () => Error;
-  },
+  errors: TurnErrors,
 ): Promise<void> {
   const desk = budgetDesk(context);
   if (await desk.isPaused(botId)) throw errors.PAUSED();
@@ -86,6 +88,18 @@ async function refuseStopped(
     throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
   });
   if (!(await sameAudience(context.db, topic, audience))) throw errors.AUDIENCE_CHANGED();
+}
+
+/** Everything that keeps a message a person wrote from starting or joining a turn. */
+async function refuseMessage(
+  context: Parameters<typeof refuseOwnerCommand>[0] & CompanySource,
+  input: Parameters<typeof refuseOwnerCommand>[1] & Parameters<typeof refuseStopped>[1],
+  text: string,
+  errors: TurnErrors,
+): Promise<void> {
+  refuseUnavailableCommand(text);
+  await refuseOwnerCommand(context, input, text);
+  await refuseStopped(context, input, errors);
 }
 
 /** How Hermes names the person writing a turn (ADR-026). */
@@ -257,9 +271,7 @@ export const botsRouter = {
         (text.length > PREVIEW_PROMPT_MAX || input.images?.length || files.length || input.note)
       )
         throw new ORPCError("BAD_REQUEST", { message: "A preview sends a short prompt only." });
-      refuseUnavailableCommand(text);
-      await refuseOwnerCommand(context, input, text);
-      await refuseStopped(context, input, errors);
+      await refuseMessage(context, input, text, errors);
       const { botId, note, audience: _, ...fields } = input;
       const sender = context.session.user;
       const body = input.hidden
@@ -395,9 +407,7 @@ export const botsRouter = {
     .output(z.object({ accepted: z.boolean() }))
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      refuseUnavailableCommand(input.text);
-      await refuseOwnerCommand(context, input, input.text);
-      await refuseStopped(context, input, errors);
+      await refuseMessage(context, input, input.text, errors);
       const { botId, audience: _, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "resend",
@@ -442,9 +452,7 @@ export const botsRouter = {
     .output(requeuedSchema)
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      refuseUnavailableCommand(input.text);
-      await refuseOwnerCommand(context, input, input.text);
-      await refuseStopped(context, input, errors);
+      await refuseMessage(context, input, input.text, errors);
       const { botId, audience: _, ...fields } = input;
       const reply = await runMessage(context, botId, {
         op: "requeue",

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { ACTOR_KINDS } from "./company";
+import { versionColumns } from "./versions";
 
 // Company apps (ADR-028): web projects Bots build in the working folder and publish, opened from the
 // rail in an isolated frame. Each publish adds a version holding the built files, so the folder's
@@ -40,11 +41,7 @@ export interface StoredAppProblem {
 export const appVersion = sqliteTable(
   "app_version",
   {
-    id: text("id").primaryKey(),
-    name: text("name").notNull(),
-    at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
-    removed: integer("removed", { mode: "boolean" }).default(false).notNull(),
-    title: text("title").notNull(),
+    ...versionColumns(),
     description: text("description").notNull(),
     /** A Lucide icon's name, drawn on the rail. */
     icon: text("icon").notNull(),

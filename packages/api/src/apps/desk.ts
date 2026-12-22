@@ -16,13 +16,13 @@ import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { unpackSource } from "../company/app-source-actions";
 import { iconMask } from "../company/page-styles";
-import { CompanyDesk } from "../company/desk";
+import { CompanyDesk, writeVersion, type VersionOptions } from "../company/desk";
 import { installationOf, verifyTargets } from "../company/identity";
 import { runAppSourceAction } from "../company/ability-dispatch";
 import { activeBinding } from "../company/bindings";
 import { companyHomes, type CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
-import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
+import { type Actor, type Tx } from "@novogent/db/audit";
 import {
   APP_MANIFEST,
   type AppBuildProblem,
@@ -143,9 +143,6 @@ const backendDigest = (backend: Record<string, StoredAppFile>) =>
     ),
   );
 
-const valuesOf = (row: VersionRow | undefined): AppValues | null =>
-  row && !row.removed ? { version: row.id, title: row.title } : null;
-
 async function latestRow(
   tx: Pick<Database, "select">,
   name: string,
@@ -168,47 +165,37 @@ export async function writeAppIn(
   actor: Actor,
   name: string,
   next: VersionContent | null,
-  { undoes = null, now = Date.now() }: { undoes?: string | null; now?: number } = {},
+  options: VersionOptions = {},
 ): Promise<string | null> {
   const previous = await latestRow(tx, name);
-  const before = valuesOf(previous);
-  if (next === null && !before) return null;
-  if (next && before && previous && sameContent(previous, next)) return null;
-  const content = next ?? previous;
-  if (!content) return null;
-  const at = await entryMoment(tx, now);
-  const id = newId();
-  await tx.insert(appVersion).values({
-    id,
-    name,
-    at,
-    removed: next === null,
-    title: content.title,
-    description: content.description,
-    icon: content.icon,
-    pages: content.pages,
-    bot: content.bot,
-    sourceInstallationId: content.sourceInstallationId,
-    backendInstallationId: content.backendInstallationId,
-    folder: content.folder,
-    actions: content.actions,
-    network: content.network,
-    collections: content.collections,
-    files: content.files,
-    backend: content.backend,
-    problems: content.problems,
-    actorKind: actor.kind,
-    actorId: actor.id,
-  });
-  return recordChange(tx, {
+  const change = {
     actor,
-    at,
-    subject: "app",
-    subjectId: name,
-    before,
-    after: next === null ? null : { version: id, title: next.title },
-    undoes,
-  });
+    subject: "app" as const,
+    name,
+    id: newId(),
+    previous,
+    next,
+    same: sameContent,
+  };
+  return writeVersion(tx, change, options, (row, content) =>
+    tx.insert(appVersion).values({
+      ...row,
+      title: content.title,
+      description: content.description,
+      icon: content.icon,
+      pages: content.pages,
+      bot: content.bot,
+      sourceInstallationId: content.sourceInstallationId,
+      backendInstallationId: content.backendInstallationId,
+      folder: content.folder,
+      actions: content.actions,
+      network: content.network,
+      collections: content.collections,
+      files: content.files,
+      backend: content.backend,
+      problems: content.problems,
+    }),
+  );
 }
 
 /**
