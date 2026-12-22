@@ -234,6 +234,33 @@ test("the owner moves one Bot's commands to a ready place, and that Bot's chats 
   assert.deepEqual(reattached, ["ada"]);
 });
 
+test("a Bot moves commands from this machine into a container and never out of one", async () => {
+  const { hub, chosen, reattached } = placesHub("ready");
+  const move = (place: string, session: Session | null = null) =>
+    call(
+      appRouter.computer.setCommandPlace,
+      { botId, place },
+      {
+        context: {
+          ...context(session, hub),
+          ...(session ? {} : { bot: { profile: botId, person: person(true).user } }),
+        },
+      },
+    );
+  const own = (error: unknown) =>
+    error instanceof ORPCError &&
+    error.code === "NEEDS_OWN_DEVICE" &&
+    error.message.includes(`/bots/${botId}/computer`);
+  await assert.rejects(move("ssh"), own);
+  await move("docker");
+  assert.equal(chosen.get("ada"), "docker");
+  await assert.rejects(move("local"), own);
+  assert.equal(chosen.get("ada"), "docker");
+  assert.deepEqual(reattached, ["ada"]);
+  await move("local", person(true));
+  assert.equal(chosen.get("ada"), "local");
+});
+
 test("a computer in the place the commands leave is turned off before they move", async () => {
   const { hub, chosen, screen } = placesHub("ready");
   const asOwner = { context: context(person(true), hub) };

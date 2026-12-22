@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
+import { ChannelOwner } from "./channel-owner";
 import { InlineConfirm } from "./confirm";
 import { CHANNEL_NAMES, CheckChannel, OpenLink, SetupHero, StatusPill } from "./parts";
 import { People } from "./people";
@@ -72,7 +73,24 @@ export function Connected({
       </div>
       <CheckChannel botId={botId} channel={channelId} name={name} />
       {overview.canManage && !(channelId === "whatsapp" && channel.mode === "self") ? (
-        <People botId={botId} name={name} platform={channelId} access={access} allowed={allowed} />
+        <>
+          <People
+            botId={botId}
+            name={name}
+            platform={channelId}
+            access={access}
+            allowed={allowed}
+          />
+          {channel.shared ? null : (
+            <ChannelOwner
+              botId={botId}
+              name={name}
+              platform={channelId}
+              platformName={channelName}
+              owners={overview.owners[channelId] ?? []}
+            />
+          )}
+        </>
       ) : null}
       {overview.canManage && !channel.shared ? (
         <div className="mt-10 w-full">

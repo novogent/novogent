@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { CONNECTION_DIRECTORY } from "../connection-directory";
 import type { Context } from "../context";
+import { onOwnDevice } from "../access/own-device";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import {
   addByAddressResultSchema,
@@ -132,8 +133,16 @@ export const connectionsRouter = {
       return result;
     }),
 
-  /** Adds a connection by its address: open, with the person's key, or with a sign-in on its page. */
+  /**
+   * Adds a connection by its address: open, with the person's key, or with a sign-in on its page.
+   * Its server gives the Bot instructions and reads what the Bot sends, so a person names it.
+   */
   addByAddress: superadminProcedure
+    .use(
+      onOwnDevice("/bots/$botId/connections", {
+        also: "connections.connect adds one Novogent offers by name; for a server that needs a key, request_secret opens a card that shows them its address and takes the key.",
+      }),
+    )
     .input(botInput.extend({ ...byAddress.shape, returnOrigin: returnOriginSchema }))
     .output(addByAddressResultSchema)
     .handler(async ({ context, input }) => {
@@ -214,10 +223,11 @@ export const connectionsRouter = {
     }),
 
   /**
-   * Answers a connection card: each row approved (with its values) or skipped, and Continue. A
-   * Bot's own input fills only the values that are not secrets; the card takes those from a person.
+   * Answers a connection card: each row approved (with its values) or skipped, and Continue. The
+   * card asks a person to agree to what a Bot wants to connect, so a Bot never answers it.
    */
   respond: superadminProcedure
+    .use(onOwnDevice("/bots/$botId", { also: "The card you opened waits for them in the chat." }))
     .input(
       botInput.extend({ operationId: z.string().min(1).max(200), answer: connectionAnswerSchema }),
     )
@@ -226,20 +236,10 @@ export const connectionsRouter = {
       const reply = await runConnectionAction(
         context,
         input.botId,
-        {
-          op: "respond",
-          operationId: input.operationId,
-          answer: input.answer,
-          actor: context.actor.kind,
-        },
+        { op: "respond", operationId: input.operationId, answer: input.answer },
         signal,
       );
       if (reply.op !== "respond") throw new BindingError("mismatch");
-      const { kept, settled } = reply;
-      if (kept.length)
-        throw new ORPCError("BAD_REQUEST", {
-          message: `${kept.join(", ")} ${kept.length === 1 ? "is a secret" : "are secrets"} only a person can enter on the connection card.`,
-        });
-      return { settled };
+      return { settled: reply.settled };
     }),
 };

@@ -1,4 +1,4 @@
-import { audio, type HermesHub } from "@novogent/hermes";
+import { audio, BotConnection, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { MAX_UPLOAD_BYTES, transfer, transferCommand, Transfers } from "../files/attachments";
@@ -74,7 +74,8 @@ export async function executeVoice(
         profile,
         {
           op: "send",
-          body: voiceNoteText(words, staged.path),
+          // Heard words, so no mark or file reference in them works.
+          body: voiceNoteText(BotConnection.words.quoted(words), staged.path),
           input: { text: words, topic, how: "queue", author },
         },
         operation,

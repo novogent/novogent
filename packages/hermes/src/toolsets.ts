@@ -248,7 +248,13 @@ export async function setUpToolset(
   api: Api,
   profile: string,
   setup: ToolsetSetup,
-  choice: { service: string; values: Readonly<Record<string, string>>; turnOn: boolean },
+  choice: {
+    service: string;
+    values: Readonly<Record<string, string>>;
+    turnOn: boolean;
+    /** Saved values removed before the new ones are written. */
+    forget?: readonly string[];
+  },
 ): Promise<{ on: boolean; ready: boolean; settingUp: boolean }> {
   const service = setup.services.find((each) => each.name === choice.service);
   if (!service) throw new ServiceUnknown();
@@ -257,6 +263,12 @@ export async function setUpToolset(
   const unknown = keys.filter((key) => !service.fields.some((field) => field.key === key));
   if (unknown.length > 0) throw new ServiceValueUnknown(unknown);
   const path = `/api/tools/toolsets/${encodeURIComponent(setup.name)}`;
+  for (const key of choice.forget ?? [])
+    await api
+      .request("DELETE", "/api/env", { profile, body: { key }, schema: z.unknown() })
+      .catch((error: unknown) => {
+        if (!(error instanceof HermesApiError && error.status === 404)) throw error;
+      });
   if (keys.length > 0) {
     try {
       await api.request("PUT", `${path}/env`, {

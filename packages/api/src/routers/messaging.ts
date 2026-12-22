@@ -1,8 +1,12 @@
+import type { Actor } from "@novogent/db/audit";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { onOwnDevice, ownDevice } from "../access/own-device";
 import { runMessagingAction, runScanAction } from "../company/ability-dispatch";
 import { requestsChanged } from "../company/access-requests";
+import { NotKeptApart, requireApart } from "../company/apart";
+import { recordChannelOwners } from "../company/audit";
 import { BindingError } from "../company/bindings";
 import {
   changeChannel,
@@ -47,6 +51,29 @@ import { secretRefusal } from "../schemas/secret";
 // the person who runs the installation decides. Every signed-in person sees how channels stand.
 
 const botInputSchema = z.object({ botId: botIdSchema });
+
+const letsIn = superadminProcedure.errors({
+  NOT_KEPT_APART: {
+    status: 503,
+    message:
+      "The Bot's Hermes did not confirm that it keeps people's chats apart, so nothing changed. " +
+      "Try again in a minute.",
+  },
+});
+
+/**
+ * Before anyone from outside reaches the Bot: its notes and its search of past chats, which know
+ * nobody's name, are off for everyone. Nothing turns them on again, so this comes after everything
+ * that can still refuse the change.
+ */
+const beforeOutsiders = (context: CompanySource, botId: string) =>
+  requireApart(context, botId, { outsiders: true });
+
+const orNotKeptApart =
+  (errors: { NOT_KEPT_APART: () => Error }) =>
+  (error: unknown): never => {
+    throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
+  };
 
 export { toChannel, toPlatform, refusedField, toCheck } from "../company/messaging-actions";
 
@@ -132,6 +159,75 @@ export async function companySetups(
   }
 }
 
+/**
+ * Saves a change of one platform at the Bot's host, and records who was named or removed there as
+ * somebody who decides. `ownersChanged` is false when the platform's lists said so already.
+ */
+export async function changePlatform(
+  context: CompanySource & { actor: Actor },
+  input: z.output<typeof platformSaveInputSchema>,
+  undoes: string | null = null,
+  signal?: AbortSignal,
+): Promise<{ result: PlatformSaveResult; ownersChanged: boolean }> {
+  const { botId, ...change } = input;
+  const save = async (apart: boolean) => {
+    const reply = await runMessagingAction(
+      context,
+      botId,
+      {
+        op: "savePlatform",
+        // Whatever is not a signed-in person is held to what a Bot may set.
+        actor: context.actor.kind === "person" ? "person" : "bot",
+        apart,
+        ...change,
+      },
+      signal,
+    );
+    if (reply.op !== "savePlatform") throw new BindingError("mismatch");
+    return reply.result;
+  };
+  const saved = await changeChannel(
+    context.db,
+    { botId, platform: input.platform },
+    platformIdentity(change),
+    async () => {
+      // The Bot's host first refuses what it does not take, and says whether anybody gets in.
+      const first = await save(false);
+      if (!("status" in first) || first.status !== "letsIn") return first;
+      await beforeOutsiders(context, botId);
+      return save(true);
+    },
+    (result) =>
+      "status" in result || !result.ok
+        ? "refused"
+        : result.restart === "needed"
+          ? "uncertain"
+          : "applied",
+  );
+  if (!("status" in saved)) {
+    if (!saved.ok) return { result: saved, ownersChanged: false };
+    const { owners = [], ...result } = saved;
+    if (owners.length > 0)
+      await recordChannelOwners(context.db, context.actor, input, owners, undoes);
+    return { result, ownersChanged: owners.length > 0 };
+  }
+  if (saved.status === "letsIn") throw new BindingError("mismatch");
+  if (saved.status === "notListed")
+    throw new ORPCError("BAD_REQUEST", { message: "Not set up from its fields" });
+  if (saved.status === "ownDevice")
+    throw ownDevice(
+      `/bots/${botId}/messaging`,
+      "You remove only a credential, where you post and how you answer.",
+    );
+  if (!saved.keys.every((key) => Object.hasOwn(input.values, key)))
+    throw new BindingError("mismatch");
+  throw new ORPCError("BAD_REQUEST", {
+    message:
+      `${secretRefusal(saved.keys.map((key) => `values.${key}`))} Here that covers the ` +
+      "address a credential is sent to and who is let in, too.",
+  });
+}
+
 export const messagingRouter = {
   /** How the Bot's Telegram and WhatsApp stand, and whether messaging runs for it. */
   overview: protectedProcedure
@@ -161,11 +257,15 @@ export const messagingRouter = {
       return companySetups(context, input.botId, input.watching, signal);
     }),
 
-  /** The Bot's host keeps the Telegram setup alive after it returns a fresh code. */
-  telegramStart: superadminProcedure
+  /**
+   * The Bot's host keeps the Telegram setup alive after it returns a fresh code, and connects the
+   * app by itself, so the Bot keeps its people apart from here on, a setup nobody finishes included.
+   */
+  telegramStart: letsIn
     .input(telegramStartInputSchema)
     .output(telegramStartResultSchema)
-    .handler(async ({ input, context, signal }) => {
+    .handler(async ({ input, context, errors, signal }) => {
+      await beforeOutsiders(context, input.botId).catch(orNotKeptApart(errors));
       const reply = await runScanAction(
         context,
         input.botId,
@@ -190,15 +290,16 @@ export const messagingRouter = {
    * Links a Telegram bot the person already has. The token goes to Hermes only: it is never
    * logged, stored here or sent back.
    */
-  telegramLink: superadminProcedure
+  telegramLink: letsIn
     .input(telegramLinkInputSchema)
     .output(telegramLinkResultSchema)
-    .handler(async ({ input, context, signal }) => {
+    .handler(async ({ input, context, errors, signal }) => {
       return changeChannel(
         context.db,
         { botId: input.botId, platform: "telegram" },
         telegramIdentity(input.token),
         async () => {
+          await beforeOutsiders(context, input.botId);
           const reply = await runMessagingAction(
             context,
             input.botId,
@@ -210,14 +311,18 @@ export const messagingRouter = {
         },
         (result) =>
           !result.ok ? "refused" : result.restart === "needed" ? "uncertain" : "applied",
-      );
+      ).catch(orNotKeptApart(errors));
     }),
 
-  /** Shows a WhatsApp code for the Bot and sees the link through. */
-  whatsAppStart: superadminProcedure
+  /**
+   * Shows a WhatsApp code for the Bot and sees the link through. As with `telegramStart`, the Bot
+   * keeps its people apart from here on, a link nobody finishes included.
+   */
+  whatsAppStart: letsIn
     .input(whatsAppStartInputSchema)
     .output(whatsAppLinkSchema)
-    .handler(async ({ input, context, signal }) => {
+    .handler(async ({ input, context, errors, signal }) => {
+      await beforeOutsiders(context, input.botId).catch(orNotKeptApart(errors));
       const result = await runScanAction(
         context,
         input.botId,
@@ -283,46 +388,20 @@ export const messagingRouter = {
    * Saves one platform's settings or turns it on or off, for this Bot only. Values go to Hermes
    * and never come back. Turning a platform off restarts messaging when the running gateway would
    * otherwise keep answering there; any other change that needs a restart is left to the owner.
-   * A Bot's own input sets only what is not a secret; a secret's value comes from a person.
+   * A change of the address a saved credential is sent to is refused until it gives that credential
+   * again or removes it. A Bot's own input sets only where it posts and how it answers;
+   * credentials, addresses and who is let in come from a person. For Telegram and WhatsApp it takes
+   * only `owner`, who runs every command there and answers the steps that wait for approval, and
+   * `removeOwner`, who no longer does; the change log records both.
    */
-  savePlatform: superadminProcedure
+  savePlatform: letsIn
     .input(platformSaveInputSchema)
     .output(platformSaveResultSchema)
-    .handler(async ({ input, context, signal }): Promise<PlatformSaveResult> => {
-      const { botId, ...change } = input;
-      const result = await changeChannel(
-        context.db,
-        { botId, platform: input.platform },
-        platformIdentity(change),
-        async () => {
-          const reply = await runMessagingAction(
-            context,
-            botId,
-            {
-              op: "savePlatform",
-              actor: context.actor.kind,
-              ...change,
-            },
-            signal,
-          );
-          if (reply.op !== "savePlatform") throw new BindingError("mismatch");
-          return reply.result;
-        },
-        (result) =>
-          "status" in result || !result.ok
-            ? "refused"
-            : result.restart === "needed"
-              ? "uncertain"
-              : "applied",
+    .handler(async ({ input, context, errors, signal }): Promise<PlatformSaveResult> => {
+      const { result } = await changePlatform(context, input, null, signal).catch(
+        orNotKeptApart(errors),
       );
-      if (!("status" in result)) return result;
-      if (result.status === "notListed")
-        throw new ORPCError("BAD_REQUEST", { message: "Not set up from its fields" });
-      if (!result.keys.every((key) => Object.hasOwn(input.values, key)))
-        throw new BindingError("mismatch");
-      throw new ORPCError("BAD_REQUEST", {
-        message: secretRefusal(result.keys.map((key) => `values.${key}`)),
-      });
+      return result;
     }),
 
   /** Starts the Bot's messaging when Hermes reports it stopped; waits for it to come up. */
@@ -368,12 +447,17 @@ export const messagingRouter = {
       };
     }),
 
-  /** Lets someone in; they can message the Bot at once. `ok: false` when the request ran out. */
-  allow: superadminProcedure
+  /**
+   * Lets someone in; they can message the Bot at once. `ok: false` when the request ran out. Who
+   * writes to the Bot from outside cannot talk it into this: an owner does it on their own device.
+   */
+  allow: letsIn
+    .use(onOwnDevice("/bots/$botId/messaging"))
     .input(requestInputSchema)
     .output(allowResultSchema)
-    .handler(async ({ input, context, signal }) => {
+    .handler(async ({ input, context, errors, signal }) => {
       const { botId, ...request } = input;
+      await beforeOutsiders(context, botId).catch(orNotKeptApart(errors));
       const reply = await runMessagingAction(context, botId, { op: "allow", ...request }, signal);
       if (reply.op !== "allow") throw new BindingError("mismatch");
       if (reply.ok) requestsChanged(context.db);
@@ -392,7 +476,10 @@ export const messagingRouter = {
       return { ok: true as const };
     }),
 
-  /** Stops letting someone in on one platform; they would have to ask again. */
+  /**
+   * Stops letting someone in on one platform; they would have to ask again. If they decided there,
+   * they no longer do, which the change log records.
+   */
   revoke: superadminProcedure
     .input(revokeInputSchema)
     .output(allowResultSchema)
@@ -400,6 +487,8 @@ export const messagingRouter = {
       const { botId, ...person } = input;
       const reply = await runMessagingAction(context, botId, { op: "revoke", ...person }, signal);
       if (reply.op !== "revoke") throw new BindingError("mismatch");
+      if (reply.owners)
+        await recordChannelOwners(context.db, context.actor, input, reply.owners, null);
       if (reply.ok) requestsChanged(context.db);
       return { ok: reply.ok };
     }),

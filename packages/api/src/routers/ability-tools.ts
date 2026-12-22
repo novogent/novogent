@@ -1,9 +1,13 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { ownDevice } from "../access/own-device";
 import { runToolAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
+import { callerPlaceAway } from "../company/command-place";
+import { namesAddress } from "../company/saved-address";
 import { catalogQuery, installAction, installState, toolToggle } from "../company/tool-actions";
+import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
 import {
   botPluginSchema,
@@ -45,6 +49,37 @@ function ownedFamily(name: string, refuse: (owner: string) => Error): void {
   if (Object.hasOwn(SET_UP_WITH, name) && owner) throw refuse(owner);
 }
 
+/** Refuses a Bot whose own commands run apart from the server: what it installs would run on it. */
+async function mayInstall(context: Context, botId: string, signal?: AbortSignal): Promise<void> {
+  if (await callerPlaceAway(context, signal))
+    throw ownDevice(
+      `/bots/${botId}/abilities`,
+      "Your commands run apart from the server, and this installs a program on it.",
+    );
+}
+
+/**
+ * `mayInstall` for a Bot that turns a tool family on or picks a service in it, when that starts
+ * Hermes's install: a service says whether it still needs one, and turning a family on installs
+ * what it needs while none of its services is ready.
+ */
+async function mayTurnOn(
+  context: Context,
+  choice: { botId: string; name: string; turnOn: boolean; service?: string },
+  signal?: AbortSignal,
+): Promise<void> {
+  if (!context.bot) return;
+  const { botId, name, turnOn, service } = choice;
+  const reply = await runToolAction(context, botId, { op: "toolSetup", name }, signal);
+  if (reply.op !== "toolSetup") throw new BindingError("mismatch");
+  const { services } = reply.setup;
+  const waiting = services.filter((each) => each.state === "install");
+  const starts =
+    waiting.some((each) => each.name === service) ||
+    (turnOn && waiting.length > 0 && !services.some((each) => each.state === "ready"));
+  if (starts) await mayInstall(context, botId, signal);
+}
+
 export const abilityToolsRouter = {
   /** The Bot's tool families, on or off, and whether the caller may turn each on. */
   tools: protectedProcedure
@@ -82,7 +117,8 @@ export const abilityToolsRouter = {
 
   /**
    * Picks a service, writes its values and turns the family on when requested. A key spends the
-   * company's money, so it is the owner's. A Bot asks a person for secrets with request_secret.
+   * company's money, so it is the owner's. A Bot asks a person with request_secret for secrets and
+   * for the address of a service: Hermes sends a saved key to whatever address stands beside it.
    */
   setUpTool: superadminProcedure
     .input(botInput.extend(toolSetUpInputSchema.shape))
@@ -93,6 +129,7 @@ export const abilityToolsRouter = {
         errors.SET_UP_ELSEWHERE({ message: `Set ${input.name} up with ${owner}.` }),
       );
       const { botId, ...choice } = input;
+      await mayTurnOn(context, input, signal);
       const reply = await runToolAction(
         context,
         botId,
@@ -108,10 +145,15 @@ export const abilityToolsRouter = {
       switch (outcome.status) {
         case "done":
           return outcome.result;
-        case "secret":
+        case "secret": {
+          const refusal = secretRefusal(outcome.keys.map((key) => `values.${key}`));
+          const address = outcome.keys.some((key) => namesAddress(key, input.values[key]));
           throw new ORPCError("BAD_REQUEST", {
-            message: secretRefusal(outcome.keys.map((key) => `values.${key}`)),
+            message: address
+              ? `${refusal} A service's address comes from the person like its key.`
+              : refusal,
           });
+        }
         case "unknownService":
           throw errors.SERVICE_UNKNOWN({
             message: `No service ${input.service}. Read abilities.toolSetup for the names.`,
@@ -129,11 +171,16 @@ export const abilityToolsRouter = {
       }
     }),
 
-  /** Turns one tool family on or off; one may install its program on the machine. */
+  /**
+   * Turns one tool family on or off; one may install its program on the machine, which a Bot whose
+   * own commands run elsewhere leaves to an owner.
+   */
   setTool: superadminProcedure
     .input(botInput.extend({ name: toolNameSchema, on: z.boolean() }))
     .output(toolToggle)
     .handler(async ({ context, input, signal }) => {
+      if (input.on)
+        await mayTurnOn(context, { botId: input.botId, name: input.name, turnOn: true }, signal);
       const reply = await runToolAction(
         context,
         input.botId,
@@ -250,11 +297,15 @@ export const abilityToolsRouter = {
       return reply.plugins;
     }),
 
-  /** Installs a catalog plugin into this Bot and turns it on if Hermes's scan permits it. */
+  /**
+   * Installs a catalog plugin into this Bot and turns it on if Hermes's scan permits it. A plugin
+   * runs on the server itself, so a Bot whose own commands run elsewhere leaves it to an owner.
+   */
   pluginInstall: superadminProcedure
     .input(pluginInput)
     .output(z.object({ job: z.string() }))
     .handler(async ({ context, input, signal }) => {
+      await mayInstall(context, input.botId, signal);
       const reply = await runToolAction(
         context,
         input.botId,

@@ -37,11 +37,20 @@ export function rowNeed(target: ConnectionTarget, local: boolean): ConnectionRow
   return "approve";
 }
 
-const ENDED: readonly ConnectionTarget["state"][] = ["connected", "skipped", "failed", "expired"];
-
-/** Whether every row is settled, so the card can fold into its receipt. */
+/**
+ * Whether every row is settled, so the card can fold into its receipt. Hermes keeps a row that
+ * failed or expired open until it is `resolved`, and the Bot's turn waits for it.
+ */
 export function isOperationDone(operation: ConnectionOperation): boolean {
-  return operation.settled || operation.targets.every((target) => ENDED.includes(target.state));
+  return (
+    operation.settled ||
+    operation.targets.every(
+      ({ state, resolved }) =>
+        state === "connected" ||
+        state === "skipped" ||
+        (resolved && (state === "failed" || state === "expired")),
+    )
+  );
 }
 
 /**

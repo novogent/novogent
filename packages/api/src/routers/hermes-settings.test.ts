@@ -19,7 +19,7 @@ import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context, ServerContext } from "../context";
 import { companyRouter } from "./company";
-import { SETTING_RULES, settingRefusal } from "../company/setting-actions";
+import { BOT_SETTINGS, SETTING_RULES, settingRefusal } from "../company/setting-actions";
 import { hermesSettingsRouter } from "./hermes-settings";
 import { appRouter } from "./index";
 
@@ -45,9 +45,10 @@ const fields = {
   timezone: { type: "select", description: "IANA timezone", category: "general", options: ["UTC", "Europe/Istanbul"], clearable: true },
   "approvals.mode": { type: "select", options: ["manual", "smart", "off"], category: "security" },
   model: { type: "string", description: "Default model", category: "general" },
+  hooks_auto_accept: { type: "boolean", description: "Hooks Auto Accept", category: "general" },
   "auxiliary.vision.api_key": { type: "string", description: "Auxiliary → Vision → Api Key", category: "auxiliary" },
 };
-const defaults = { compression: { threshold: 0.5, enabled: true }, timezone: "", approvals: { mode: "manual" }, model: "", auxiliary: { vision: { api_key: "" } } };
+const defaults = { compression: { threshold: 0.5, enabled: true }, timezone: "", approvals: { mode: "manual" }, model: "", hooks_auto_accept: false, auxiliary: { vision: { api_key: "" } } };
 const configs = { default: structuredClone(defaults), ada: structuredClone(defaults) };
 configs.ada.auxiliary.vision.api_key = "held-value";
 const merge = (base, over) => {
@@ -203,7 +204,7 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
       },
     ),
     (error: unknown) =>
-      error instanceof ToolRefusal && /Member is not an owner/.test(error.message),
+      error instanceof ToolRefusal && /"Member" is not an owner/.test(error.message),
   );
   const done = await runAction(
     server(),
@@ -224,6 +225,62 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
   assert.deepEqual(log.entries[0]?.actor, { kind: "bot", id: botId, name: botId });
 });
 
+test("a Bot sets only the listed settings, and undoes no other one", async () => {
+  const closed = [
+    "agent.disabled_toolsets",
+    "auxiliary.approval.model",
+    "browser.executable_path",
+    "gateway.allow_all_users",
+    "gateway.profile_routes",
+    "hooks",
+    "memory.memory_enabled",
+    "plugins.host.launcher",
+    "proxy.enabled",
+    "security.redact_secrets",
+    "skills.inline_shell",
+    "terminal.cwd",
+    "terminal.docker_image",
+    "terminal.docker_mount_cwd_to_workspace",
+    "a_later_hermes.unknown_switch",
+  ];
+  for (const key of closed) {
+    assert.match(settingRefusal(key, "bot") ?? "", /not a Bot's to change/, key);
+    assert.equal(settingRefusal(key, "person"), null, key);
+  }
+  // A listed section still gives way to the rule of a setting inside it.
+  assert.equal(settingRefusal("display.show_reasoning", "bot"), null);
+  assert.match(settingRefusal("display.busy_input_mode", "bot") ?? "", /bots\.setBusyInput/);
+  for (const key of BOT_SETTINGS) assert.equal(settingRefusal(key, "bot"), null, key);
+
+  const { owner } = await people();
+  const asOwner = { context: as(owner) };
+  const caller = { profile: botId, person: owner.user };
+  const hooks = { botId, key: "hooks_auto_accept", value: true };
+  await call(hermesSettingsRouter.set, hooks, asOwner);
+  const [change] = await settingChanges(owner);
+  assert.ok(change);
+  await assert.rejects(
+    runAction(server(), caller, {
+      action: "hermesSettings.set",
+      input: { ...hooks, value: false },
+    }),
+    (error: unknown) => error instanceof ToolRefusal && /not a Bot's to change/.test(error.message),
+  );
+  await assert.rejects(
+    runAction(server(), caller, { action: "company.undo", input: { id: change.id } }),
+    (error: unknown) => error instanceof ToolRefusal && /NOT_UNDOABLE/.test(error.message),
+  );
+  assert.equal(writes().length, 1, "only the owner's own change was written");
+  const read = (context: Context) =>
+    call(hermesSettingsRouter.list, { botId, within: "hooks_auto_accept" }, { context });
+  assert.equal((await read(as(owner))).settings[0]?.refused, null);
+  const shown = await runAction(server(), caller, {
+    action: "hermesSettings.list",
+    input: { botId, within: "hooks_auto_accept" },
+  });
+  assert.match(JSON.stringify(shown.result), /not a Bot's to change/);
+});
+
 test("an owner lists the settings with Hermes's types and values, a secret's value never shown", async () => {
   const { owner, member } = await people();
   await assert.rejects(
@@ -240,6 +297,7 @@ test("an owner lists the settings with Hermes's types and values, a secret's val
     { name: "timezone", count: 1 },
     { name: "approvals", count: 1 },
     { name: "model", count: 1 },
+    { name: "hooks_auto_accept", count: 1 },
     { name: "auxiliary", count: 1 },
   ]);
   const [key] = listed.settings;
@@ -442,9 +500,8 @@ test("each owned setting names the action that changes it, and each guard says w
     "skills.index_desc_limit",
   ])
     assert.ok(guarded.includes(key), `${key} is guarded`);
-  // A Bot changes these through `hermes config set` anyway, so the action takes them, recorded.
   for (const key of ["security.redact_secrets", "hooks", "proxy.enabled"])
-    assert.equal(settingRefusal(key), null, `${key} is open`);
+    assert.equal(settingRefusal(key, "person"), null, `${key} is open to a person`);
   for (const rule of SETTING_RULES)
     if ("guarded" in rule) assert.ok(rule.guarded.length > 20, `${rule.keys[0]} says why`);
 });

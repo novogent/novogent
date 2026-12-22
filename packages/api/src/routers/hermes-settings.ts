@@ -39,7 +39,13 @@ export async function changeHermesSetting(
   const result = await run(
     context,
     setting.botId,
-    { op: "set", key: setting.key, value: value.data },
+    // Whatever is not a signed-in person is held to a Bot's settings.
+    {
+      op: "set",
+      actor: actor.kind === "person" ? "person" : "bot",
+      key: setting.key,
+      value: value.data,
+    },
     signal,
   );
   if (result.op === "refused") throw new hermesSettings.SettingRefused(result.reason);
@@ -57,7 +63,12 @@ export const hermesSettingsRouter = {
     .input(settingsListInputSchema)
     .output(settingsListSchema)
     .handler(async ({ context, input, signal }) => {
-      const result = await run(context, input.botId, { op: "list", within: input.within }, signal);
+      const result = await run(
+        context,
+        input.botId,
+        { op: "list", actor: context.actor.kind, within: input.within },
+        signal,
+      );
       if (result.op !== "list") throw new BindingError("mismatch");
       return result.list;
     }),
@@ -65,6 +76,7 @@ export const hermesSettingsRouter = {
   /**
    * Sets one setting of a Bot's Hermes config to a value of the type Hermes's schema names, and
    * records the change in the change log with the value before it. Says when the change applies.
+   * A Bot sets only what `BOT_SETTINGS` lists, and an undo it asks for is held to the same list.
    */
   set: superadminProcedure
     .input(settingSetInputSchema)

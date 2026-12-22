@@ -294,22 +294,201 @@ export class ChannelValueRefused extends Error {
   }
 }
 
+/**
+ * The Hermes commands someone let in by a messaging app may run, by Hermes's own names: the ones
+ * that act on the conversation they are in. Hermes adds `/help` and `/whoami`. Approving a step is
+ * not among them, so a step that waits for approval there waits for an admin.
+ */
+export const SENDER_COMMANDS: readonly string[] = [
+  // What Telegram sends when a person opens the chat; Hermes answers nothing to it.
+  "start",
+  "new",
+  "goal",
+  "goal-add",
+  "btw",
+  "bg",
+  "stop",
+  "queue",
+  "steer",
+  "retry",
+  "undo",
+  "compress",
+  "loop",
+  "plan",
+  "review",
+  "status",
+  "context",
+  "agents",
+];
+
+const idList = z
+  .union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))])
+  .nullish()
+  .transform((listed) =>
+    (Array.isArray(listed) ? listed.map(String) : String(listed ?? "").split(","))
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+const accessSchema = z.object({
+  allow_admin_from: idList,
+  group_allow_admin_from: idList,
+  user_allowed_commands: idList,
+  group_user_allowed_commands: idList,
+});
+const accessBlock = z.looseObject({ extra: z.record(z.string(), z.unknown()).nullish() });
+const accessConfig = z.looseObject({
+  platforms: z.record(z.string(), z.unknown()).nullish().catch(null),
+});
+
+/**
+ * Stands on an admin list where no person is known. Hermes lets everybody run every command while
+ * that list is empty. A sender can choose its id on some platforms, so this one is not guessable.
+ */
+const NO_ADMIN = "nobody-";
+
+/** The lists the profile holds for a platform now. */
+function listsOf(config: z.infer<typeof accessConfig>, platform: string) {
+  // Hermes reads a platform's block at the top level too, under what `platforms` says.
+  const blocks = [config[platform], config.platforms?.[platform]].flatMap((block) => {
+    const read = accessBlock.safeParse(block);
+    return read.success ? [read.data, read.data.extra ?? {}] : [];
+  });
+  return accessSchema.parse(Object.assign({}, ...blocks));
+}
+
+/** Everybody known who may run every command, in direct messages or in groups. */
+const ownersIn = (
+  lists: Pick<z.infer<typeof accessSchema>, "allow_admin_from" | "group_allow_admin_from">,
+) =>
+  [...new Set([...lists.allow_admin_from, ...lists.group_allow_admin_from])].filter(
+    (id) => !id.startsWith(NO_ADMIN),
+  );
+
+/** Somebody, by the platform's own id, who now may run every command there, or no longer may. */
+export interface OwnerChange {
+  id: string;
+  named: boolean;
+}
+
+/** Who may run every command on each of `platforms`, in direct messages or in groups. */
+export async function readOwners(
+  hub: HermesHub,
+  profile: string,
+  platforms: readonly string[],
+): Promise<Record<string, string[]>> {
+  const config = await hub.api.request("GET", "/api/config", { profile, schema: accessConfig });
+  return Object.fromEntries(
+    platforms.flatMap((platform) => {
+      const known = ownersIn(listsOf(config, platform));
+      return known.length > 0 ? [[platform, known]] : [];
+    }),
+  );
+}
+
+/**
+ * Takes the right to run every command from somebody a platform lets in no more; answers what
+ * changed, which is nothing when they did not have it.
+ */
+export async function dropOwner(
+  hub: HermesHub,
+  profile: string,
+  platform: string,
+  userId: string,
+): Promise<OwnerChange[]> {
+  // WhatsApp lists a person by their number and lets them in by an address that starts with it.
+  const id = platform === "whatsapp" ? userId.replace(/[:@].*$/, "") : userId;
+  const owners = (await readOwners(hub, profile, [platform]))[platform] ?? [];
+  return owners.includes(id) ? limitSenders(hub, profile, platform, undefined, id) : [];
+}
+
+/**
+ * Limits the Hermes commands of the people a platform lets in to `SENDER_COMMANDS`, in direct
+ * messages and in groups; `owner` is the platform's own id of somebody who may run them all, and
+ * `removed` of somebody who no longer may. Lists already on the profile stay. Hermes reads them from
+ * the config file alone, so this goes before the platform is turned on. Answers which of the two
+ * the lists did not already say.
+ */
+export async function limitSenders(
+  hub: HermesHub,
+  profile: string,
+  platform: string,
+  owner?: string,
+  removed?: string,
+): Promise<OwnerChange[]> {
+  if (!PLATFORM_ID.test(platform)) throw new Error(`Not a messaging platform id: ${platform}`);
+  // Hermes checks the commands of Novogent's own chats under this name.
+  if (platform === "local") return [];
+  const config = await hub.api.request("GET", "/api/config", { profile, schema: accessConfig });
+  const kept = listsOf(config, platform);
+  const admins = (listed: string[]) => {
+    const known = listed.filter((id) => !id.startsWith(NO_ADMIN) && id !== removed);
+    if (owner && !known.includes(owner)) known.push(owner);
+    if (known.length > 0) return known;
+    const nobody = listed.filter((id) => id.startsWith(NO_ADMIN));
+    return nobody.length > 0 ? nobody : [`${NO_ADMIN}${randomUUID()}`];
+  };
+  const commands = (listed: string[]) => (listed.length > 0 ? listed : [...SENDER_COMMANDS]);
+  const limits = {
+    allow_admin_from: admins(kept.allow_admin_from),
+    group_allow_admin_from: admins(kept.group_allow_admin_from),
+    user_allowed_commands: commands(kept.user_allowed_commands),
+    group_user_allowed_commands: commands(kept.group_user_allowed_commands),
+  };
+  if (JSON.stringify(limits) === JSON.stringify(kept)) return [];
+  await hub.api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { platforms: { [platform]: { extra: limits } } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+  const [before, after] = [ownersIn(kept), ownersIn(limits)];
+  return [...new Set([owner, removed])].flatMap((id) =>
+    id !== undefined && before.includes(id) !== after.includes(id)
+      ? [{ id, named: after.includes(id) }]
+      : [],
+  );
+}
+
+/**
+ * `limitSenders` for every platform that is on for the profile already. An administrator's locked
+ * configuration stays as it is: only they can write it.
+ */
+export async function limitAllSenders(hub: HermesHub, profile: string): Promise<void> {
+  try {
+    for (const { id, enabled } of await readPlatforms(hub, profile))
+      if (enabled) await limitSenders(hub, profile, id);
+  } catch (error) {
+    if (!refusedWith(error, 409) || !error.managed) throw error;
+  }
+}
+
 const updatedSchema = z.object({ ok: z.literal(true), hot_served: z.boolean().nullish() });
 
 /**
  * Writes a platform's switch and settings into the profile; `enabled` left out keeps it as it is.
  * Values go to Hermes only; Hermes logs the names of the keys it wrote, never their values.
  * `hotServed` is true when the running gateway picked the change up by itself, so no restart is
- * needed.
+ * needed. The people it lets in are limited first (`limitSenders`); `owner` is the platform's own id
+ * of somebody who runs every command there and answers the steps that wait for approval, and
+ * `removeOwner` of somebody who no longer does. `owners` is what that changed.
  */
 export async function savePlatform(
   hub: HermesHub,
   profile: string,
   platform: string,
-  change: { enabled?: boolean; env?: Record<string, string>; clear?: readonly string[] },
-): Promise<{ hotServed: boolean }> {
+  change: {
+    enabled?: boolean;
+    env?: Record<string, string>;
+    clear?: readonly string[];
+    owner?: string;
+    removeOwner?: string;
+  },
+): Promise<{ hotServed: boolean; owners: OwnerChange[] }> {
   if (!PLATFORM_ID.test(platform)) throw new Error(`Not a messaging platform id: ${platform}`);
   try {
+    const owners =
+      change.enabled === false
+        ? []
+        : await limitSenders(hub, profile, platform, change.owner, change.removeOwner);
     const result = await hub.api.request("PUT", `/api/messaging/platforms/${platform}`, {
       profile,
       body: {
@@ -321,7 +500,7 @@ export async function savePlatform(
       schema: updatedSchema,
       timeoutMs: SLOW_MS,
     });
-    return { hotServed: result.hot_served === true };
+    return { hotServed: result.hot_served === true, owners };
   } catch (error) {
     // A managed Hermes refuses every write the same way, whatever the values: not theirs to fix.
     if (refusedWith(error, 400, 409) && !error.managed)
@@ -372,9 +551,11 @@ const START_WAIT_MS = 20_000;
 /**
  * Asks Hermes to start the profile's messaging gateway and waits until it reports running. False
  * when it never came up. Hermes answers 409 when the shared gateway already serves the profile.
+ * The people its platforms let in are limited first (`limitAllSenders`).
  */
 export async function startGateway(hub: HermesHub, profile: string): Promise<boolean> {
   assertProfileName(profile);
+  await limitAllSenders(hub, profile);
   try {
     await hub.api.request("POST", "/api/gateway/start", { profile, schema: actionSchema });
   } catch (error) {
@@ -392,8 +573,13 @@ export async function startGateway(hub: HermesHub, profile: string): Promise<boo
   return false;
 }
 
-/** Restarts the messaging gateway now; Hermes interrupts work in progress to do it. */
+/**
+ * Restarts the messaging gateway now; Hermes interrupts work in progress to do it. The people its
+ * platforms let in are limited first (`limitAllSenders`), those of a platform on for long included.
+ * A platform turned off stops answering only here, so a limit Hermes does not save holds nothing up.
+ */
 export async function restartGateway(hub: HermesHub, profile: string): Promise<void> {
+  await limitAllSenders(hub, profile).catch(() => undefined);
   await hub.api.request("POST", "/api/gateway/restart", {
     profile,
     schema: z.object({ ok: z.literal(true) }),
@@ -733,6 +919,7 @@ export class TelegramSetups {
   ): Promise<number | null> {
     let result: z.infer<typeof telegramAppliedSchema>;
     try {
+      await limitSenders(this.hub, profile, "telegram", owner);
       result = await this.hub.api.request("POST", `${telegramPath(record.id)}/apply`, {
         profile,
         body: { allowed_user_ids: [owner], profile },
@@ -1106,6 +1293,9 @@ export class WhatsAppLinks {
     if (!record?.id) return;
     let result: z.infer<typeof restartSchema>;
     try {
+      // In their own WhatsApp the linked account is the person who set it up.
+      const owner = record.mode === "self-chat" ? record.account?.phone : null;
+      await limitSenders(this.hub, profile, "whatsapp", owner ?? undefined);
       result = await this.hub.api.request("POST", `${whatsappPath(record.id)}/apply`, {
         profile,
         body: { profile },

@@ -2,6 +2,7 @@ import { platformName, type AccessRequestsState, type ShownRequest } from "@novo
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
+import { ORPCError } from "@orpc/client";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -80,7 +81,14 @@ export function RequestCard({
         name={person}
         meta={[values.platform, time(request.at, Date.now())].join(" · ")}
         kind="permission"
-        text={t("messaging.request.wants", values)}
+        text={
+          <>
+            {t("messaging.request.wants", values)}
+            <span className="mt-1 block text-footnote text-ink-2">
+              {t("messaging.request.effect", values)}
+            </span>
+          </>
+        }
         actions={
           <>
             <Button
@@ -126,8 +134,11 @@ export function useRequestAnswer(
       const result = await access.allow(request);
       if (result === "gone") toast(t("messaging.request.gone", values));
       else refreshPeople();
-    } catch {
-      toast.error(t("messaging.request.allowFailed", values));
+    } catch (error) {
+      const kept = error instanceof ORPCError && error.code === "NOT_KEPT_APART";
+      toast.error(
+        t(kept ? "messaging.request.notKeptApart" : "messaging.request.allowFailed", values),
+      );
     } finally {
       setBusy(false);
     }
@@ -205,6 +216,9 @@ function CompactRequest({
             <span className="block truncate text-footnote font-semibold">{person}</span>
             <span className="block truncate text-caption text-ink-2">
               {t("messaging.request.asking", { name: bot.name })}
+            </span>
+            <span className="mt-0.5 block text-caption text-pretty text-ink-2">
+              {t("messaging.request.effect", values)}
             </span>
           </span>
           <Button

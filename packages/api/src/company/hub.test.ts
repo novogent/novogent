@@ -6,6 +6,8 @@ import { HermesApiError } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import { z } from "zod";
 
+import { testPerson } from "../access/access.fixtures";
+import { authorityOf, recordAuthority } from "../access/authority";
 import { hubRouter } from "../routers/hub";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { readBoard } from "./hub";
@@ -178,7 +180,6 @@ test("an answer comments in the person's name and sends the card back; a card th
   assert.deepEqual(await answer("t-ask", "The blue one."), { id: "t-ask" });
   const writes = requests.filter((each) => each.method !== "GET");
   assert.deepEqual(writes, [
-    { method: "POST", path: "/api/plugins/novogent/cards/t-ask/unfollow", body: undefined },
     {
       method: "POST",
       path: "/api/plugins/kanban/tasks/t-ask/comments",
@@ -191,7 +192,7 @@ test("an answer comments in the person's name and sends the card back; a card th
   await assert.rejects(answer("t-gone", "Hello"), { code: "NOT_FOUND" });
   assert.equal(
     requests.filter((each) => each.method !== "GET").length,
-    3,
+    2,
     "a refused answer writes nothing",
   );
 });
@@ -254,6 +255,46 @@ test("a card Hermes gave up on, one in a block loop and one held after a sign-in
       [path("t-held"), "ready"],
     ],
   );
+});
+
+test("an owner's answer leaves a card with the person it ran for, and one whose person lost the Bot stays", async (t) => {
+  const { db, installations, owner } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  await bindTestProfiles(db, hub, ["default", "ada"]);
+  const ada = botIdOf(hub, "ada");
+  await testPerson(db, "member", { on: [ada] });
+  await testPerson(db, "left");
+  const context = {
+    db,
+    installations,
+    hermes: installations.resolve,
+    session: owner,
+    trustedOrigins: [],
+  };
+  const created_at = Math.ceil(Date.now() / 1000);
+  const failed = (id: string) => ({ ...card(id, "blocked", null), created_at });
+  const { api, requests } = board([failed("t-again"), failed("t-words"), failed("t-left")], {
+    "t-again": [{ kind: "gave_up", payload: { error: "Stopped" }, created_at: 1_800_000_000 }],
+  });
+  hub.api.request = api.request;
+  await call(hubRouter.board, undefined, { context });
+  const runsFor = (cardId: string) => authorityOf(db, { kind: "card", cardId });
+  for (const [cardId, person] of [
+    ["t-again", "member"],
+    ["t-words", "member"],
+    ["t-left", "left"],
+  ] as const)
+    await recordAuthority(db, { kind: "card", cardId }, person);
+  const answer = (id: string, text: string) =>
+    call(hubRouter.answerCard, { id, text }, { context });
+  await answer("t-again", "");
+  assert.equal(await runsFor("t-again"), "member");
+  await answer("t-words", "The blue one.");
+  assert.equal(await runsFor("t-words"), "member", "an owner's words lend no owner's rights");
+  requests.length = 0;
+  await assert.rejects(answer("t-left", "Go on."), { code: "CARD_WITHDRAWN", status: 409 });
+  assert.equal(await runsFor("t-left"), "left");
+  assert.ok(requests.every(({ method }) => method === "GET"));
 });
 
 test("the Hub keeps namesake cards and workers distinct and answers on a surviving home", async (t) => {
@@ -319,7 +360,6 @@ test("the Hub keeps namesake cards and workers distinct and answers on a survivi
   assert.deepEqual(
     remote.requests.filter(({ method }) => method !== "GET"),
     [
-      { method: "POST", path: "/api/plugins/novogent/cards/t-ask/unfollow", body: undefined },
       {
         method: "POST",
         path: "/api/plugins/kanban/tasks/t-ask/comments",

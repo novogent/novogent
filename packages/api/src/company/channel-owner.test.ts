@@ -7,6 +7,7 @@ import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
 import { messagingRouter } from "../routers/messaging";
+import { KEPT_APART_CONFIG } from "./apart.fixtures";
 import {
   changeChannel,
   observeWhatsApp,
@@ -48,6 +49,7 @@ test("two homes racing for the same Telegram account cannot both enable it", asy
     [second, remote],
   ] as const) {
     hub.api.request = async (method, path, input) => {
+      if (path === "/api/config") return input.schema.parse(KEPT_APART_CONFIG);
       assert.equal(method, "PUT");
       assert.equal(path, "/api/messaging/platforms/telegram");
       writes.push(id);
@@ -79,12 +81,18 @@ test("a lost reply keeps both accounts reserved until the owning Bot confirms a 
   const { db, first, second, local, remote, as } = await company(t);
   let lost = false;
   let writes = 0;
-  first.api.request = async (_method, _path, input) => {
+  const reads: Record<string, unknown> = {
+    "/api/config": KEPT_APART_CONFIG,
+    "/api/messaging/platforms": { platforms: [] },
+  };
+  first.api.request = async (_method, path, input) => {
+    if (reads[path]) return input.schema.parse(reads[path]);
     writes++;
     if (lost) throw new Error("Lost acknowledgement");
     return input.schema.parse({ ok: true, hot_served: true });
   };
-  second.api.request = async (_method, _path, input) => {
+  second.api.request = async (_method, path, input) => {
+    if (reads[path]) return input.schema.parse(reads[path]);
     writes++;
     return input.schema.parse({ ok: true, hot_served: true });
   };
@@ -172,6 +180,7 @@ test("a WhatsApp scan on the second home stops before apply if the first already
     [second, remote],
   ] as const) {
     hub.api.request = async (method, path, input) => {
+      if (path === "/api/config") return input.schema.parse(KEPT_APART_CONFIG);
       if (method === "DELETE") return input.schema.parse(null);
       if (path.endsWith("/start"))
         return input.schema.parse({ pairing_id: "wa", status: "connected", account_phone: phone });

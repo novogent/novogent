@@ -1,5 +1,6 @@
 import { eventIterator } from "@orpc/server";
 import { z } from "zod";
+import { onOwnDevice } from "../access/own-device";
 import { followMaking } from "../bot-making";
 import { changeInstructions, recordInstructions } from "../company/instructions";
 import { conversationFor } from "../company/conversations";
@@ -14,6 +15,7 @@ import {
   makeBot,
   provisionBot,
   exportBot,
+  reviewArrival,
 } from "../company/provision";
 import { installationChoiceSchema } from "../schemas/enrollment";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -37,6 +39,21 @@ import {
 const botInput = z.object({ botId: botIdSchema });
 
 const destination = { home: installationChoiceSchema, profileName: newProfileNameSchema };
+
+/** Names every file a Bot from elsewhere brings, as `reviewCopy` or `reviewFile` showed them. */
+const arrivalDigest = z.string().regex(/^[0-9a-f]{64}$/);
+const botFile = z.file().max(BOT_FILE_MAX_BYTES);
+const arrivalSchema = z.object({
+  digest: arrivalDigest,
+  /** The files that tell the Bot who it is and how it works. */
+  instructions: z.array(z.object({ file: z.string(), text: z.string() })),
+  skills: z.array(z.object({ name: z.string(), description: z.string() })),
+  /** Every file that comes in, by its path in the profile. */
+  files: z.array(z.string()),
+});
+/** Whether a call says that somebody read what the Bot brings. */
+const vouches = (input: unknown) =>
+  typeof input === "object" && input !== null && Reflect.get(input, "reviewed") !== undefined;
 
 export const botAdminRouter = {
   /** One Bot with what it is told and the technical facts its page lists under Details. */
@@ -88,23 +105,45 @@ export const botAdminRouter = {
       );
     }),
 
+  /** What a copy of this Bot brings to another computer: its instructions, skills and files. */
+  reviewCopy: superadminProcedure
+    .input(botInput)
+    .output(arrivalSchema)
+    .handler(({ context, input, signal }) =>
+      reviewArrival(context, { botId: input.botId }, signal),
+    ),
+
+  /** What a Bot file brings: its instructions, skills and files. Nothing of it is kept. */
+  reviewFile: superadminProcedure
+    .input(z.object({ file: botFile }))
+    .output(arrivalSchema)
+    .handler(async ({ context, input }) =>
+      reviewArrival(context, { bytes: new Uint8Array(await input.file.arrayBuffer()) }),
+    ),
+
   /**
    * Makes a copy of a Bot under a new name and colour: its instructions and how it answers, its look
-   * and picture, settings and know-how, not its memory, chat or messaging channels.
+   * and picture, settings and know-how, not its memory, chat or messaging channels. Another computer
+   * may have written what its Bot brings, so a copy from there needs `reviewed`: the digest of what
+   * an owner read with `reviewCopy`. A Bot that vouched for that text would be judging it itself.
    */
   duplicate: superadminProcedure
+    .use(onOwnDevice("/bots/$botId", { when: vouches }))
     .input(
-      botDraftSchema.pick({ name: true, hue: true }).extend({ botId: botIdSchema, ...destination }),
+      botDraftSchema
+        .pick({ name: true, hue: true })
+        .extend({ botId: botIdSchema, ...destination, reviewed: arrivalDigest.optional() }),
     )
     .output(botSavedSchema)
-    .handler(({ context, input }) => {
-      const { home, profileName, ...draft } = input;
-      return provisionBot(context, { home, profileName }, { mode: "duplicate", draft }).then(
-        async (saved) => {
-          await ruleDesk(context.db).copyBot(context.actor, draft.botId, saved.bot.id);
-          return saved;
-        },
+    .handler(async ({ context, input }) => {
+      const { home, profileName, reviewed, ...draft } = input;
+      const saved = await provisionBot(
+        context,
+        { home, profileName },
+        { mode: "duplicate", draft, reviewed },
       );
+      await ruleDesk(context.db).copyBot(context.actor, draft.botId, saved.bot.id);
+      return saved;
     }),
 
   /**
@@ -174,13 +213,16 @@ export const botAdminRouter = {
       };
     }),
 
-  /** Brings in a Bot file under `profileName`, with the name and colour it was exported with. */
+  /**
+   * Brings in a Bot file under `profileName`, with the name and colour it was exported with, once an
+   * owner read what it brings: `reviewed` is the digest `reviewFile` gave for the same file.
+   */
   import: superadminProcedure
-    .input(z.object({ ...destination, file: z.file().max(BOT_FILE_MAX_BYTES) }))
+    .input(z.object({ ...destination, file: botFile, reviewed: arrivalDigest.optional() }))
     .output(botSavedSchema)
     .handler(async ({ context, input }): Promise<BotSaved> => {
       const bytes = new Uint8Array(await input.file.arrayBuffer());
-      return provisionBot(context, input, { mode: "import", bytes });
+      return provisionBot(context, input, { mode: "import", bytes, reviewed: input.reviewed });
     }),
 
   /**

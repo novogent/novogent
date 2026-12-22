@@ -8,6 +8,7 @@ import { call } from "@orpc/server";
 import { testPerson } from "../access/access.fixtures";
 import { runAction } from "../bot-calls";
 import { messagingRouter } from "../routers/messaging";
+import { KEPT_APART_CONFIG } from "./apart.fixtures";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { scanAction } from "./scan-actions";
 
@@ -19,6 +20,7 @@ function codesFor(hub: HermesHub) {
   const started: unknown[] = [];
   hub.api.request = async (method, path, input) => {
     if (method === "DELETE") return input.schema.parse(null);
+    if (path === "/api/config") return input.schema.parse(KEPT_APART_CONFIG);
     if (path === "/api/messaging/platforms") return input.schema.parse({ platforms: [] });
     if (path === "/api/messaging/telegram/onboarding/start") {
       return input.schema.parse({ pairing_id: "tg", deep_link: link, qr_payload: telegram });
@@ -102,7 +104,8 @@ test("the scan action cannot redirect a setup or return the contents of a failed
   const [, remote] = await roster();
   assert.ok(remote);
   const marker = randomUUID();
-  second.api.request = async () => {
+  second.api.request = async (_method, path, { schema }) => {
+    if (path === "/api/config") return schema.parse(KEPT_APART_CONFIG);
     throw new Error(marker);
   };
   const context = {

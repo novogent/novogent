@@ -2,6 +2,8 @@ export const messaging = {
   title: "Messaging",
   intro: "Text {{name}} from Telegram, WhatsApp or another messaging app, with the same memory.",
   loadError: "Couldn’t load messaging. Check that Hermes is running, then try again.",
+  notKeptApart:
+    "Nothing was turned on. The computer this Bot runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   accountConflict:
     "Another Bot may already use this account, or someone is changing the connection. Check the other Bot’s channels before linking it here.",
   changed: "The channel may have changed. Check its current settings before making another change.",
@@ -84,6 +86,19 @@ export const messaging = {
     saving: "Saving…",
     saved: "{{platform}} saved.",
     failed: "Couldn’t save. Check that Hermes is running, then try again.",
+  },
+  owner: {
+    title: "Who decides on {{platform}}",
+    note: "People {{name}} answers on {{platform}} can only talk to it. When {{name}} needs a step approved there, the step waits until you name somebody here. They can approve steps and run every command.",
+    linked: "Whoever linked Telegram with the code can already.",
+    field: "Their user ID on {{platform}}",
+    phone: "Their phone number",
+    phoneHint: "With the country code.",
+    add: "Let them decide",
+    added: "{{id}} now decides on {{platform}}.",
+    removed: "{{id}} no longer decides on {{platform}}.",
+    removeNamed: "Remove {{id}}",
+    removeFailed: "Couldn’t remove {{id}}. Try again.",
   },
   cancel: "Cancel",
   done: "Done",
@@ -246,6 +261,10 @@ export const messaging = {
     allowed: "{{person}} can message {{name}}",
     allowFailed: "Couldn’t let {{person}} in. Try again.",
     gone: "{{person}}’s request ran out. They can write to {{name}} again to ask.",
+    effect:
+      "If you allow it, {{person}} talks to {{name}} too. The Bot’s notes and its search of past chats are then off for everyone.",
+    notKeptApart:
+      "Nobody was let in. The computer {{name}} runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   },
   person: {
     telegram: "Telegram user {{id}}",

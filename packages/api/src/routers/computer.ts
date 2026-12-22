@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { ownDevice } from "../access/own-device";
 import { mayWatch } from "../access/reach";
 import { runComputerAction } from "../company/ability-dispatch";
 import { screenOwner, type ComputerAction, type ComputerResult } from "../company/computer-actions";
@@ -233,7 +234,8 @@ export const computerRouter = {
   /**
    * Runs the Bot's commands in another ready place from its next command on, in this Bot's own
    * settings only. A chat busy with a turn moves once that turn ends. A computer that runs in the
-   * place the commands leave is turned off first.
+   * place the commands leave is turned off first. A Bot moves them only from this machine into a
+   * container; any other move is an owner's, on their own device.
    */
   setCommandPlace: superadminProcedure
     .input(botInput.extend({ place: commandPlaceNameSchema }))
@@ -247,10 +249,15 @@ export const computerRouter = {
       const result = await runComputerAction(
         context,
         input.botId,
-        { op: "places", place: input.place },
+        { op: "move", place: input.place, actor: context.actor.kind },
         signal,
       );
       if (result.op === "refused") {
+        if (result.reason === "own_device")
+          throw ownDevice(
+            `/bots/${input.botId}/computer`,
+            "You move a Bot's commands only from this machine into a container.",
+          );
         if (result.reason === "not_ready") throw errors.PLACE_NOT_READY();
         if (result.reason === "starting") throw errors.COMPUTER_STARTING();
         if (result.reason === "unknown")
@@ -258,7 +265,7 @@ export const computerRouter = {
             data: { reason: `Unknown terminal backend: '${input.place}'` },
           });
       }
-      if (result.op !== "places") throw new BindingError("mismatch");
+      if (result.op !== "move") throw new BindingError("mismatch");
       return result.places;
     }),
 

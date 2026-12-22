@@ -23,11 +23,10 @@ export type SettingRule =
 const HELPER_FIELDS = ["provider", "model", "base_url", "api_mode"] as const;
 
 /**
- * Each rule names whole sections or single settings by dotted key; a guard wins over an owner.
- * A guard keeps only a boundary someone else set: Hermes asks a person before its agent changes the
- * approval rules, a container holds the Bot's commands, and the server runs on its API host. A Bot
- * reaches every other setting through `hermes config set`, so it stays open here, recorded and undone.
- * Reviewed against each new Hermes's settings, as `HERMES_TESTED_VERSION` records.
+ * What nobody sets here, by whole sections or single settings; a guard wins over an owner. A guard
+ * keeps a boundary: the approval rules, the container that holds the Bot's commands, the API host
+ * the server runs on. A Bot is held to `BOT_SETTINGS` besides. Reviewed against each new Hermes's
+ * settings, as `HERMES_TESTED_VERSION` records.
  */
 export const SETTING_RULES: readonly SettingRule[] = [
   {
@@ -110,6 +109,75 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { owner: "passwords.setSource", keys: ["secrets", "vault"] },
 ];
 
+/**
+ * The only settings a Bot sets, by whole sections or single settings: how much it reads, keeps and
+ * shows, and how long it works. Add one only when no value of it runs a program, names an address
+ * or a path, lets anyone in, or loosens what holds a Bot; Hermes's schema tells none of that.
+ */
+export const BOT_SETTINGS: readonly string[] = [
+  "timezone",
+  "compression",
+  "prompt_caching",
+  "tool_output",
+  "display",
+  "streaming",
+  "human_delay",
+  "goals",
+  "loops",
+  "vision",
+  "context.memory_trim",
+  "context_file_max_chars",
+  "context_file_read_timeout",
+  "file_read_max_chars",
+  "memory.memory_char_limit",
+  "memory.user_char_limit",
+  "memory.nudge_interval",
+  "agent.max_turns",
+  "agent.budget_warning_ratio",
+  "agent.run_budget_seconds",
+  "agent.gateway_timeout",
+  "agent.gateway_timeout_warning",
+  "agent.gateway_notify_interval",
+  "agent.api_max_retries",
+  "agent.service_tier",
+  "agent.fast_auto_seconds",
+  "agent.text_verbosity",
+  "agent.image_input_mode",
+  "agent.audio_input_mode",
+  "agent.video_input_mode",
+  "agent.verify_on_stop",
+  "agent.verify_guidance",
+  "agent.max_verify_nudges",
+  "agent.clarify_timeout",
+  "browser.inactivity_timeout",
+  "browser.command_timeout",
+  "browser.dialog_policy",
+  "browser.dialog_timeout_s",
+  "terminal.timeout",
+  "web.extract_char_limit",
+  "web.cache_enabled",
+  "web.cache_ttl_minutes",
+  "checkpoints.max_snapshots",
+  "checkpoints.max_total_size_mb",
+  "checkpoints.max_file_size_mb",
+  "checkpoints.retention_days",
+  "delegation.max_iterations",
+  "delegation.max_summary_chars",
+  "delegation.child_timeout_seconds",
+  "delegation.max_concurrent_children",
+  "delegation.reasoning_effort",
+  "curator.enabled",
+  "curator.interval_hours",
+  "curator.stale_after_days",
+  "curator.archive_after_days",
+  "auxiliary.title_generation.enabled",
+  "auxiliary.title_generation.language",
+  "kanban.failure_limit",
+  "kanban.max_in_progress",
+  "kanban.max_in_progress_per_profile",
+  "tools.tool_search",
+];
+
 // The last part of a key that holds a secret, names the variable that holds one, or lists
 // environment values; Hermes keeps an UPPER_SNAKE name in the profile's .env, not in config.yaml.
 const SECRET_PART =
@@ -130,8 +198,12 @@ const holdsSecret = (key: string): boolean => {
 const covers = (rule: SettingRule, key: string) =>
   rule.keys.some((keys) => hermesSettings.settingWithin(key, keys));
 
-/** Why `set` refuses `key`, naming what changes it instead; null when `set` takes it. */
-export function settingRefusal(key: string): string | null {
+/** Who sets a setting: a person, or a Bot, which `BOT_SETTINGS` holds to a list. */
+const settingActor = z.enum(["person", "bot"]);
+export type SettingActor = z.infer<typeof settingActor>;
+
+/** Why `set` refuses `key` for `actor`, naming what changes it instead; null when `set` takes it. */
+export function settingRefusal(key: string, actor: SettingActor): string | null {
   const guard = SETTING_RULES.find((rule) => "guarded" in rule && covers(rule, key));
   if (guard && "guarded" in guard) return `${key} is guarded: ${guard.guarded}`;
   const owned = SETTING_RULES.find((rule) => "owner" in rule && covers(rule, key));
@@ -142,13 +214,22 @@ export function settingRefusal(key: string): string | null {
       `${key} holds a secret or an environment value: save it with the action that owns it ` +
       "(passwords.addKey for a key the Bot's commands read), asking the person with request_secret."
     );
+  if (
+    actor === "bot" &&
+    !BOT_SETTINGS.some((allowed) => hermesSettings.settingWithin(key, allowed))
+  )
+    return (
+      `${key} is not a Bot's to change, whoever asked: it can decide what a Bot runs, reaches or ` +
+      "lets in. Look for an action that covers what the person wants, or a page under the Bot's " +
+      "page or Settings in Novogent. If there is none, say that Novogent does not change it."
+    );
   return null;
 }
 
 /** The most choices a listed setting shows; a longer list (time zones) is left to Hermes's check. */
 const OPTIONS_SHOWN = 40;
 
-function view(setting: hermesSettings.HermesSetting): HermesSettingView {
+function view(setting: hermesSettings.HermesSetting, actor: SettingActor): HermesSettingView {
   const options =
     setting.options && setting.options.length <= OPTIONS_SHOWN ? setting.options : null;
   return {
@@ -160,13 +241,22 @@ function view(setting: hermesSettings.HermesSetting): HermesSettingView {
     value: holdsSecret(setting.key)
       ? null
       : (settingValueSchema.safeParse(setting.value).data ?? null),
-    refused: settingRefusal(setting.key),
+    refused: settingRefusal(setting.key, actor),
   };
 }
 
 export const settingAction = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("list"), within: settingKeySchema.optional() }),
-  z.strictObject({ op: z.literal("set"), key: settingKeySchema, value: settingValueSchema }),
+  z.strictObject({
+    op: z.literal("list"),
+    actor: settingActor,
+    within: settingKeySchema.optional(),
+  }),
+  z.strictObject({
+    op: z.literal("set"),
+    actor: settingActor,
+    key: settingKeySchema,
+    value: settingValueSchema,
+  }),
 ]);
 export type SettingAction = z.infer<typeof settingAction>;
 export const settingResult = z.discriminatedUnion("op", [
@@ -187,7 +277,7 @@ export async function applySetting(
   action: SettingAction,
 ): Promise<z.output<typeof settingResult>> {
   if (action.op === "set") {
-    const reason = settingRefusal(action.key);
+    const reason = settingRefusal(action.key, action.actor);
     if (reason) return { op: "refused", reason };
   }
   const settings = await hermesSettings.readSettings(hub.api, profile);
@@ -197,13 +287,15 @@ export async function applySetting(
       const section = key.split(".")[0] ?? key;
       counts.set(section, (counts.get(section) ?? 0) + 1);
     }
-    const { within } = action;
+    const { within, actor } = action;
     return {
       op: "list",
       list: {
         sections: [...counts].map(([name, count]) => ({ name, count })),
         settings: within
-          ? settings.filter((each) => hermesSettings.settingWithin(each.key, within)).map(view)
+          ? settings
+              .filter((each) => hermesSettings.settingWithin(each.key, within))
+              .map((each) => view(each, actor))
           : [],
       },
     };

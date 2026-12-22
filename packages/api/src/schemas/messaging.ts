@@ -84,6 +84,11 @@ export const messagingOverviewSchema = z.object({
   channels: z.object({ telegram: channelSchema, whatsapp: channelSchema }),
   /** Every other messaging platform Hermes offers the Bot, in Hermes's order. */
   platforms: z.array(platformSchema),
+  /**
+   * Who may run every command and approve the steps that wait, by platform, each by the platform's
+   * own id. The superadmin's only: everyone else gets none.
+   */
+  owners: z.record(platformIdSchema, z.array(z.string())),
 });
 export type MessagingOverview = z.infer<typeof messagingOverviewSchema>;
 
@@ -215,6 +220,13 @@ export const platformSaveInputSchema = z.object({
       .refine((values) => Object.keys(values).length <= 64),
   ).default({}),
   clear: z.array(settingKeySchema).max(64).default([]),
+  /**
+   * The platform's own id of somebody who may run every command there and answers the steps that
+   * wait for approval. Marked as a secret because only a person names them, never a Bot.
+   */
+  owner: secret(z.string().trim().min(1).max(200)).optional(),
+  /** The id of somebody who no longer may. */
+  removeOwner: secret(z.string().trim().min(1).max(200)).optional(),
 });
 
 /** `field`: the setting Hermes's refusal concerns, when it can be told; null for the whole form. */

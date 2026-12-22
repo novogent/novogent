@@ -1,9 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { z } from "zod";
+
 import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
-import { TelegramSetups, WhatsAppLinks } from "./messaging";
+import {
+  dropOwner,
+  limitSenders,
+  readOwners,
+  restartGateway,
+  savePlatform,
+  TelegramSetups,
+  WhatsAppLinks,
+} from "./messaging";
 
 // Saving a Telegram bot or a WhatsApp link against Hermes 1.0.7's answers to the apply routes: its
 // write guard refuses a managed install with a 409 of its own, which is final, while its other 409
@@ -12,16 +22,23 @@ import { TelegramSetups, WhatsAppLinks } from "./messaging";
 type Answer = { body: unknown } | { refuse: HermesApiError };
 
 /** An API host that answers each route from its list in turn, keeping the last, and logs each call. */
-function fakeHub(routes: Record<string, Answer[]>) {
+function fakeHub(given: Record<string, Answer[]>) {
+  const routes: Record<string, Answer[]> = {
+    "GET /api/config": [{ body: {} }],
+    "PUT /api/config": [{ body: { ok: true } }],
+    ...given,
+  };
   const calls: string[] = [];
+  const configs: unknown[] = [];
   const api = {
     request: async (
       method: string,
       path: string,
-      options: { schema: { parse: (value: unknown) => unknown } },
+      options: { body?: unknown; schema: { parse: (value: unknown) => unknown } },
     ) => {
       const key = `${method} ${path}`;
       calls.push(key);
+      if (key === "PUT /api/config") configs.push(options.body);
       const answers = routes[key] ?? [];
       const answer = answers.length > 1 ? answers.shift() : answers[0];
       if (!answer) throw new HermesApiError("Not Found", 404, { detail: "Not Found" });
@@ -30,8 +47,114 @@ function fakeHub(routes: Record<string, Answer[]>) {
     },
   };
   const applies = () => calls.filter((call) => call.endsWith("/apply")).length;
-  return { hub: { api } as unknown as HermesHub, applies };
+  return { hub: { api } as unknown as HermesHub, applies, calls, configs };
 }
+
+const writtenLimits = z.object({
+  config: z.object({
+    platforms: z.record(
+      z.string(),
+      z.object({
+        extra: z.strictObject({
+          allow_admin_from: z.array(z.string()),
+          group_allow_admin_from: z.array(z.string()),
+          user_allowed_commands: z.array(z.string()),
+          group_user_allowed_commands: z.array(z.string()),
+        }),
+      }),
+    ),
+  }),
+});
+
+test("a platform's people are kept to ordinary commands before it is turned on", async () => {
+  const { hub, calls, configs } = fakeHub({
+    "PUT /api/messaging/platforms/slack": [{ body: { ok: true } }],
+  });
+  await savePlatform(hub, "ada", "slack", { enabled: true });
+  assert.deepEqual(calls, [
+    "GET /api/config",
+    "PUT /api/config",
+    "PUT /api/messaging/platforms/slack",
+  ]);
+  const extra = writtenLimits.parse(configs[0]).config.platforms.slack?.extra;
+  assert.ok(extra);
+  for (const admins of [extra.allow_admin_from, extra.group_allow_admin_from]) {
+    assert.equal(admins.length, 1, "without an admin Hermes lets everybody run everything");
+    assert.match(admins[0] ?? "", /^nobody-/);
+  }
+  for (const commands of [extra.user_allowed_commands, extra.group_user_allowed_commands]) {
+    assert.ok(commands.includes("new") && commands.includes("stop"));
+    for (const name of ["approvals", "approve", "yolo", "kanban", "pause", "model", "restart"])
+      assert.ok(!commands.includes(name), name);
+  }
+  const refused = fakeHub({
+    "PUT /api/config": [{ refuse: new HermesApiError("refused", 500, { detail: "no" }) }],
+    "PUT /api/messaging/platforms/slack": [{ body: { ok: true } }],
+  });
+  await assert.rejects(savePlatform(refused.hub, "ada", "slack", { enabled: true }));
+  assert.ok(!refused.calls.includes("PUT /api/messaging/platforms/slack"));
+});
+
+test("an operator's own lists stay, a known owner joins them, and turning off writes none", async () => {
+  const lists = {
+    allow_admin_from: "42, 43",
+    group_allow_admin_from: [42],
+    user_allowed_commands: ["status"],
+    group_user_allowed_commands: ["status"],
+  };
+  const config = { body: { slack: lists, platforms: { slack: { extra: { mode: "x" } } } } };
+  const { hub, calls, configs } = fakeHub({
+    "GET /api/config": [config],
+    "PUT /api/messaging/platforms/slack": [{ body: { ok: true } }],
+  });
+  await savePlatform(hub, "ada", "slack", { enabled: false });
+  assert.deepEqual(calls.splice(0), ["PUT /api/messaging/platforms/slack"]);
+  await savePlatform(hub, "ada", "slack", { owner: "44" });
+  assert.deepEqual(writtenLimits.parse(configs[0]).config.platforms.slack?.extra, {
+    allow_admin_from: ["42", "43", "44"],
+    group_allow_admin_from: ["42", "44"],
+    user_allowed_commands: ["status"],
+    group_user_allowed_commands: ["status"],
+  });
+  await limitSenders(hub, "ada", "local");
+  assert.equal(configs.length, 1);
+  assert.deepEqual(await readOwners(hub, "ada", ["slack", "discord"]), { slack: ["42", "43"] });
+  await savePlatform(hub, "ada", "slack", { removeOwner: "42" });
+  const left = writtenLimits.parse(configs[1]).config.platforms.slack?.extra;
+  assert.deepEqual(left?.allow_admin_from, ["43"]);
+  assert.match(String(left?.group_allow_admin_from), /^nobody-/, "an empty list lets everybody");
+  assert.deepEqual(await dropOwner(hub, "ada", "slack", "99"), []);
+  assert.deepEqual(await dropOwner(hub, "ada", "slack", "43"), [{ id: "43", named: false }]);
+  assert.equal(configs.length, 3, "somebody who was not named changes nothing");
+});
+
+test("a restart limits the people of the platforms that are on before Hermes reads them again", async () => {
+  const card = { configured: true, gateway_running: true };
+  const { hub, calls, configs } = fakeHub({
+    "GET /api/messaging/platforms": [
+      {
+        body: {
+          platforms: [
+            { ...card, id: "slack", enabled: true },
+            { ...card, id: "discord", enabled: false },
+          ],
+        },
+      },
+    ],
+    "POST /api/gateway/restart": [{ body: { ok: true } }],
+  });
+  await restartGateway(hub, "ada");
+  assert.deepEqual(calls, [
+    "GET /api/messaging/platforms",
+    "GET /api/config",
+    "PUT /api/config",
+    "POST /api/gateway/restart",
+  ]);
+  assert.deepEqual(Object.keys(writtenLimits.parse(configs[0]).config.platforms), ["slack"]);
+  const unread = fakeHub({ "POST /api/gateway/restart": [{ body: { ok: true } }] });
+  await restartGateway(unread.hub, "ada");
+  assert.ok(unread.calls.includes("POST /api/gateway/restart"), "a channel turned off still stops");
+});
 
 const settled = async <T>(read: () => T, done: (value: T) => boolean): Promise<T> => {
   const end = Date.now() + 5_000;
@@ -123,6 +246,11 @@ test("a managed Hermes's refusal to save a Telegram bot is final; a bot not read
   assert.equal(done?.phase, "done");
   assert.equal(done?.restart, "started");
   assert.equal(notReady.applies(), 2);
+  assert.deepEqual(
+    writtenLimits.parse(notReady.configs[0]).config.platforms.telegram?.extra.allow_admin_from,
+    ["4242"],
+    "the person who made the bot runs every command",
+  );
 });
 
 test("a WhatsApp link an administrator's lock refuses is not saved; one still connecting is applied again", async (t) => {

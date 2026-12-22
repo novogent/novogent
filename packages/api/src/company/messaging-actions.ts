@@ -20,6 +20,7 @@ import {
   type Platform,
 } from "../schemas/messaging";
 import { BindingError } from "./bindings";
+import { namesAddress } from "./saved-address";
 
 const request = requestInputSchema.omit({ botId: true }).strict();
 export const messagingAction = z.discriminatedUnion("op", [
@@ -42,6 +43,8 @@ export const messagingAction = z.discriminatedUnion("op", [
     .extend({
       op: z.literal("savePlatform"),
       actor: z.enum(["person", "bot"]),
+      /** The company confirmed that the Bot keeps its people apart, for a change that lets some in. */
+      apart: z.boolean().default(false),
     }),
   z.strictObject({ op: z.literal("startGateway") }),
   z.strictObject({ op: z.literal("restartGateway") }),
@@ -53,23 +56,36 @@ export const messagingAction = z.discriminatedUnion("op", [
     .omit({ botId: true })
     .strict()
     .extend({ op: z.literal("revoke") }),
+  z.strictObject({ op: z.literal("limitSenders") }),
 ]);
 export type MessagingAction = z.infer<typeof messagingAction>;
 
 const pending = z.array(accessRequestSchema.omit({ botId: true }).strict());
 const visibleOverview = messagingOverviewSchema
   .strict()
-  .refine(({ canManage, platforms }) =>
-    platforms.every(({ fields }) =>
-      canManage
-        ? fields.every((field) => field.value === null || (field.list && !field.secret))
-        : fields.length === 0,
-    ),
+  .refine(
+    ({ canManage, platforms, owners }) =>
+      (canManage || Object.keys(owners).length === 0) &&
+      platforms.every(({ fields }) =>
+        canManage
+          ? fields.every((field) => field.value === null || (field.list && !field.secret))
+          : fields.length === 0,
+      ),
   );
+/** Who may run every command there since the change and could not before, or the other way round. */
+const ownerChanges = z
+  .array(z.strictObject({ id: revokeInputSchema.shape.userId, named: z.boolean() }))
+  .min(1)
+  .optional();
+const [savedSchema, refusedSchema] = platformSaveResultSchema.options;
 const saveResult = z.union([
-  platformSaveResultSchema,
+  savedSchema.strict().extend({ owners: ownerChanges }),
+  refusedSchema,
   z.strictObject({ status: z.literal("secret"), keys: platformSaveInputSchema.shape.clear }),
+  z.strictObject({ status: z.literal("ownDevice") }),
   z.strictObject({ status: z.literal("notListed") }),
+  /** Nothing was written: the change lets people in, and `apart` did not say they are kept apart. */
+  z.strictObject({ status: z.literal("letsIn") }),
 ]);
 export const messagingResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("overview"), overview: visibleOverview }),
@@ -87,7 +103,8 @@ export const messagingResult = z.discriminatedUnion("op", [
   }),
   z.strictObject({ op: z.literal("allow"), ok: z.boolean() }),
   z.strictObject({ op: z.literal("dismiss") }),
-  z.strictObject({ op: z.literal("revoke"), ok: z.boolean() }),
+  z.strictObject({ op: z.literal("revoke"), ok: z.boolean(), owners: ownerChanges }),
+  z.strictObject({ op: z.literal("limitSenders") }),
 ]);
 export type MessagingResult = z.infer<typeof messagingResult>;
 
@@ -155,6 +172,19 @@ const NOT_LISTED = new Set([
   "msgraph_webhook",
   "api_server",
 ]);
+
+const isChannel = (platform: string): boolean =>
+  messaging.CHANNELS.some((channel) => channel === platform);
+
+/**
+ * Platforms whose sender proves nothing: anyone takes an IRC nickname, and on ntfy everyone who
+ * knows the topic is the same sender. Whoever is let in is let in for all of them, so Novogent
+ * neither sets one up nor lets anyone in on it; one that is on can still be turned off.
+ */
+const UNPROVEN_SENDERS = new Set(["irc", "ntfy"]);
+
+/** The credentials A2A knows a caller by; with none, every program on this computer starts turns. */
+const A2A_TOKENS = ["A2A_BEARER_TOKEN", "A2A_PEER_TOKENS"] as const;
 
 /** An address only when it is a web page, so a page never links anything else Hermes reports. */
 const webAddress = (value: string | null): string | null => {
@@ -254,23 +284,79 @@ export function toCheck(check: messaging.ChannelCheck): ChannelCheck {
   }
 }
 
+/** What a Bot fills itself: where it posts, what it is called there and how it answers. */
+const BOT_FIELD =
+  /_(HOME_CHANNEL(_NAME|_THREAD_ID)?|HOME_ADDRESS|NICKNAME|AGENT_NAME|REPLY_MODE|REPLY_TO_MODE|REPLY_IN_THREAD|REQUIRE_MENTION|AUTO_THREAD|MARKDOWN)$/;
+
 /**
- * The settings among `keys` a Bot may not fill: those Hermes declares a password, and any it does
- * not declare, whose secrecy cannot be told. A list or a home channel stays the Bot's to set.
+ * Why a Bot's change is refused; null for one it may make. It fills only `BOT_FIELD`'s settings that
+ * Hermes declares and calls no password: any other holds a credential, the address it is sent to, a
+ * program or a path on the server, or who is let in. It removes those and a credential, which only
+ * takes access away; without a list or a policy, a platform could let more people in.
  */
-async function botSecrets(
+async function botRefusal(
   hub: HermesHub,
   profile: string,
   platform: string,
   keys: readonly string[],
-): Promise<string[]> {
-  if (keys.length === 0) return [];
-  const fields = await messaging.readPlatforms(hub, profile).then(
-    (all) => all.find((each) => each.id === platform)?.fields ?? [],
-    () => [],
+  clear: readonly string[],
+): Promise<Extract<z.infer<typeof saveResult>, { status: "secret" | "ownDevice" }> | null> {
+  if (keys.length + clear.length === 0) return null;
+  const report = await reportOf(hub, profile, platform).catch(() => null);
+  const declared = new Map(report?.fields.map((field) => [field.key, field]));
+  const kept = keys.filter((key) => declared.get(key)?.secret !== false || !BOT_FIELD.test(key));
+  if (kept.length) return { status: "secret", keys: kept };
+  const mayClear = (key: string) => declared.get(key)?.secret === true || BOT_FIELD.test(key);
+  return clear.every(mayClear) ? null : { status: "ownDevice" };
+}
+
+const reportOf = async (hub: HermesHub, profile: string, platform: string) =>
+  (await messaging.readPlatforms(hub, profile)).find((each) => each.id === platform) ?? null;
+
+/** Whether `key` says where the platform's credentials are sent; a home channel can hold a link. */
+const isAddress = (key: string, value?: string) => !BOT_FIELD.test(key) && namesAddress(key, value);
+
+/**
+ * The saved credentials a change would send to another address than the one they were typed for:
+ * Hermes keeps each setting apart and signs in at the new address with the old credential.
+ */
+function outdatedSecrets(
+  fields: readonly messaging.PlatformField[],
+  values: Readonly<Record<string, string>>,
+  clear: readonly string[],
+): messaging.PlatformField[] {
+  const changed = [...Object.keys(values), ...clear];
+  const moved = fields.some(
+    ({ key, secret }) => !secret && changed.includes(key) && isAddress(key, values[key]),
   );
-  const open = new Set(fields.filter((field) => !field.secret).map((field) => field.key));
-  return keys.filter((key) => !open.has(key));
+  return moved
+    ? fields.filter(({ key, secret, set }) => secret && set && !changed.includes(key))
+    : [];
+}
+
+/**
+ * Whether a change can leave somebody outside talking to the Bot: it turns the platform on, or
+ * changes who gets in or how it signs in on one that is on afterwards. A setting a Bot may fill and
+ * a removed credential let nobody in.
+ */
+function letsIn(
+  { values, clear, enabled }: Extract<MessagingAction, { op: "savePlatform" }>,
+  report: messaging.PlatformReport | null,
+): boolean {
+  if (enabled !== undefined) return enabled;
+  const fields = report?.fields ?? [];
+  const isSecret = (key: string) => fields.some((field) => field.key === key && field.secret);
+  const opening = [...Object.keys(values), ...clear.filter((key) => !isSecret(key))];
+  if (opening.every((key) => BOT_FIELD.test(key))) return false;
+  if (!report || report.enabled) return true;
+  // Hermes turns a platform on by itself once it has all it requires, unless a switch says off;
+  // one that has all of it and is off was switched off.
+  return (
+    !report.configured &&
+    fields.every(
+      ({ key, required, set }) => !required || values[key] || (set && !clear.includes(key)),
+    )
+  );
 }
 
 async function overview(hub: HermesHub, bot: BotConnection, canManage: boolean) {
@@ -284,8 +370,10 @@ async function overview(hub: HermesHub, bot: BotConnection, canManage: boolean) 
   const telegram = toChannel("telegram", reports.telegram, gateway, memory);
   const whatsapp = toChannel("whatsapp", reports.whatsapp, gateway, memory);
   const others = platforms
-    .filter((platform) => !NOT_LISTED.has(platform.id))
-    .map((platform) => toPlatform(platform, gateway, canManage));
+    .filter(({ id, enabled }) => !NOT_LISTED.has(id) && (enabled || !UNPROVEN_SENDERS.has(id)))
+    .map((platform) =>
+      toPlatform(platform, gateway, canManage && !UNPROVEN_SENDERS.has(platform.id)),
+    );
   const setups = hub.channelSetups;
   const tg = setups.telegram.get(profile);
   const wa = setups.whatsapp.get(profile);
@@ -302,6 +390,12 @@ async function overview(hub: HermesHub, bot: BotConnection, canManage: boolean) 
     restartNeeded: saved > restarted && settling,
     channels: { telegram, whatsapp },
     platforms: others,
+    owners: canManage
+      ? await messaging.readOwners(hub, profile, [
+          ...messaging.CHANNELS,
+          ...others.map(({ id }) => id),
+        ])
+      : {},
   };
 }
 
@@ -326,36 +420,72 @@ async function savePlatform(
   action: Extract<MessagingAction, { op: "savePlatform" }>,
   lifetime?: AbortSignal,
 ): Promise<z.infer<typeof saveResult>> {
-  const { platform, values, clear, enabled } = action;
-  if (NOT_LISTED.has(platform)) return { status: "notListed" };
+  const { platform, values, clear, enabled, owner, removeOwner } = action;
   const keys = Object.keys(values);
+  // A pasted Telegram token and a WhatsApp number of the Bot's own name nobody by themselves.
+  const namesOwner =
+    (owner !== undefined || removeOwner !== undefined) &&
+    enabled === undefined &&
+    keys.length + clear.length === 0;
+  if (NOT_LISTED.has(platform) && !(namesOwner && isChannel(platform)))
+    return { status: "notListed" };
+  if (UNPROVEN_SENDERS.has(platform) && (enabled !== false || keys.length || clear.length))
+    return { status: "notListed" };
   if (action.actor === "bot") {
-    const kept = await botSecrets(hub, bot.profile, platform, keys);
-    if (kept.length) return { status: "secret", keys: kept };
+    if (owner !== undefined || removeOwner !== undefined) return { status: "ownDevice" };
+    const refused = await botRefusal(hub, bot.profile, platform, keys, clear);
+    if (refused) return refused;
   }
+  const a2a = platform === "a2a" && enabled !== false;
+  const judged = (key: string) =>
+    isAddress(key, values[key]) || (enabled === undefined && !BOT_FIELD.test(key));
+  const report =
+    a2a || [...keys, ...clear].some(judged) ? await reportOf(hub, bot.profile, platform) : null;
+  const fields = report?.fields ?? [];
+  const known = A2A_TOKENS.some(
+    (key) => values[key] || (!clear.includes(key) && fields.some((f) => f.key === key && f.set)),
+  );
+  if (a2a && !known && (enabled ?? report?.enabled))
+    return {
+      ok: false,
+      field: A2A_TOKENS[0],
+      message:
+        "A2A needs a token before it is on: without one, any program on the Bot's computer can give it work.",
+    };
+  const outdated = outdatedSecrets(fields, values, clear);
+  if (outdated[0])
+    return {
+      ok: false,
+      field: outdated[0].key,
+      message:
+        `Saved for the address before this change: ${outdated.map(({ label }) => label).join(", ")}. ` +
+        "Give each again with the new address, or remove it.",
+    };
+  if (!action.apart && letsIn(action, report)) return { status: "letsIn" };
   requireCurrent(hub, bot, lifetime);
   try {
-    const { hotServed } = await messaging.savePlatform(hub, bot.profile, platform, {
+    const { hotServed, owners } = await messaging.savePlatform(hub, bot.profile, platform, {
       enabled,
       env: values,
       clear,
+      ...(owner === undefined ? {} : { owner }),
+      ...(removeOwner === undefined ? {} : { removeOwner }),
     });
-    if (enabled === false && !hotServed) await restart(hub, bot, lifetime);
-    return saved(bot, hotServed || enabled === false);
+    // What takes something away holds at once, not from the next restart.
+    const takes = enabled === false || removeOwner !== undefined;
+    if (takes && !hotServed) await restart(hub, bot, lifetime);
+    return { ...saved(bot, hotServed || takes), ...(owners.length > 0 ? { owners } : {}) };
   } catch (error) {
     if (!(error instanceof messaging.ChannelValueRefused)) throw error;
     requireCurrent(hub, bot, lifetime);
-    const fields = await messaging.readPlatforms(hub, bot.profile).then(
-      (all) => all.find((row) => row.id === platform)?.fields ?? [],
-      () => [],
-    );
+    const current = report ?? (await reportOf(hub, bot.profile, platform).catch(() => null));
     // A provider can quote a submitted credential in its refusal.
     const message = Object.values(values)
       .sort((a, b) => b.length - a.length)
       .reduce((text, value) => text.replaceAll(value, "[value]"), error.detail);
     return {
       ok: false,
-      field: refusedField(error.detail, [...keys, ...clear], fields),
+      field: refusedField(error.detail, [...keys, ...clear], current?.fields ?? []),
       message,
     };
   }
@@ -398,7 +528,11 @@ export async function executeMessaging(
         const lists = await pairing.readPairing(hub, profile);
         const waiting = pairing
           .pairingWatch(hub)
-          .withoutDismissed(lists.pending.filter((row) => row.profile === profile))
+          .withoutDismissed(
+            lists.pending.filter(
+              (row) => row.profile === profile && !UNPROVEN_SENDERS.has(row.platform),
+            ),
+          )
           .map(({ platform, requestId, userName, userId, at }) => ({
             platform,
             requestId,
@@ -411,6 +545,7 @@ export async function executeMessaging(
           : { op, pending: waiting, allowed: lists.approved };
       }
       case "allow":
+        if (UNPROVEN_SENDERS.has(action.platform)) return { op, ok: false };
         return { op, ok: await pairing.approve(hub, profile, action.platform, action.requestId) };
       case "dismiss":
         pairing.pairingWatch(hub).dismiss({
@@ -419,8 +554,17 @@ export async function executeMessaging(
           requestId: action.requestId,
         });
         return { op };
-      case "revoke":
-        return { op, ok: await pairing.revoke(hub, profile, action.platform, action.userId) };
+      case "revoke": {
+        const { platform, userId } = action;
+        const owners = await messaging.dropOwner(hub, profile, platform, userId);
+        const ok = await pairing.revoke(hub, profile, platform, userId);
+        if (owners.length === 0) return { op, ok };
+        await restart(hub, bot, lifetime);
+        return { op, ok, owners };
+      }
+      case "limitSenders":
+        await messaging.limitAllSenders(hub, profile);
+        return { op };
     }
   } catch (error) {
     if (op === "telegramLink" && error instanceof messaging.ChannelValueRefused) {

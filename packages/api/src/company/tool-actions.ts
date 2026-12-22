@@ -27,6 +27,7 @@ import {
   toolSetUpResultSchema,
   toolSetupSchema,
 } from "../schemas/abilities";
+import { namesAddress } from "./saved-address";
 
 export const catalogQuery = z.string().trim().min(1).max(100);
 export const installAction = z.string().min(1).max(400);
@@ -92,6 +93,22 @@ export const toolResult = z.discriminatedUnion("op", [
 ]);
 export type ToolResult = z.infer<typeof toolResult>;
 
+/**
+ * The saved secrets that would go to the new `addresses`: the service's `own`, and those of the
+ * vendor's other services in the family, because Hermes reads FIRECRAWL_API_KEY and
+ * FIRECRAWL_API_URL together whichever of the two services is chosen.
+ */
+function outdatedSecrets(setup: toolsets.ToolsetSetup, chosen: string, addresses: string[]) {
+  const vendors = addresses.map((key) => `${key.split("_", 1)[0]}_`);
+  return setup.services.flatMap(({ name, fields }) =>
+    fields.flatMap(({ key, secret, set }) => {
+      const own = name === chosen;
+      const together = own ? addresses.length > 0 : vendors.some((each) => key.startsWith(each));
+      return secret && set && together ? [{ key, own }] : [];
+    }),
+  );
+}
+
 /** Read the selected profile's password flags again before sending any values to Hermes. */
 async function configure(
   hub: HermesHub,
@@ -101,9 +118,25 @@ async function configure(
   const setup = await toolsets.readToolsetSetup(hub.api, profile, action.name);
   const keys = Object.keys(action.values);
   const secrets = toolsets.secretKeys(setup, action.service, keys);
-  if (action.actor === "bot" && secrets.length) return { status: "secret", keys: secrets };
+  const addresses = keys.filter((key) => namesAddress(key, action.values[key]));
+  if (action.actor === "bot") {
+    const personal = [...new Set([...secrets, ...addresses])];
+    if (personal.length) return { status: "secret", keys: personal };
+  }
+  const outdated = outdatedSecrets(setup, action.service, addresses).filter(
+    ({ key }) => !keys.includes(key),
+  );
+  const own = outdated.filter((field) => field.own);
+  if (own.length)
+    return {
+      status: "refused",
+      detail: `Saved for the address before this change: ${own.map(({ key }) => key).join(", ")}. Give each again with the new address.`,
+    };
   try {
-    const result = await toolsets.setUpToolset(hub.api, profile, setup, action);
+    const result = await toolsets.setUpToolset(hub.api, profile, setup, {
+      ...action,
+      forget: [...new Set(outdated.map(({ key }) => key))],
+    });
     if (keys.length) await accounts.reloadKeys(hub);
     return { status: "done", result };
   } catch (error) {

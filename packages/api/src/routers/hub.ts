@@ -19,7 +19,7 @@ export const hubRouter = {
   answerCard: signedInProcedure
     .input(answerCardInputSchema)
     .output(blockedCardSchema.pick({ id: true }))
-    .errors({ CARD_MOVED: { status: 409 } })
+    .errors({ CARD_MOVED: { status: 409 }, CARD_WITHDRAWN: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
       try {
         return await answerCard(context, input, context.session.user);

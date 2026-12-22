@@ -38,7 +38,12 @@ export const computerAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("screen"), change: screenChange }),
   z.strictObject({ op: z.literal("still") }),
   z.strictObject({ op: z.literal("settings"), on: z.boolean().optional() }),
-  z.strictObject({ op: z.literal("places"), place: commandPlaceNameSchema.optional() }),
+  z.strictObject({ op: z.literal("places") }),
+  z.strictObject({
+    op: z.literal("move"),
+    place: commandPlaceNameSchema,
+    actor: z.enum(["person", "bot"]),
+  }),
   z.strictObject({ op: z.literal("answer"), owner, password: setupPasswordSchema.nullable() }),
 ]);
 export type ComputerAction = z.infer<typeof computerAction>;
@@ -47,6 +52,7 @@ export const computerResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("still"), still: computerStillSchema }),
   z.strictObject({ op: z.literal("settings"), settings: computerSettingsSchema }),
   z.strictObject({ op: z.literal("places"), places: commandPlacesSchema }),
+  z.strictObject({ op: z.literal("move"), places: commandPlacesSchema }),
   z.strictObject({ op: z.literal("answer"), answered: z.boolean() }),
   z.strictObject({
     op: z.literal("refused"),
@@ -57,11 +63,23 @@ export const computerResult = z.discriminatedUnion("op", [
       "unavailable",
       "starting",
       "not_ready",
+      "own_device",
       "unknown",
     ]),
   }),
 ]);
 export type ComputerResult = z.infer<typeof computerResult>;
+
+/** Hermes's own places that hold a Bot's commands apart from this machine and every other one. */
+const CONTAINED = new Set(["docker", "modal", "daytona"]);
+
+/**
+ * Whether a Bot may move commands from `active` to `target`: only from this machine into a
+ * container. The place is what holds a Bot whose outside reading went wrong, so an owner alone
+ * takes one out, changes it for another, or names a server or a plugin's place.
+ */
+const botMayMove = (active: string | undefined, target: string) =>
+  active === target || (active === "local" && CONTAINED.has(target));
 
 /** Hermes's places for a Bot's commands, with the one it uses marked `active`. */
 function placesOf(
@@ -277,7 +295,12 @@ export async function executeComputer(
       }
       case "places": {
         const { backends } = await terminalBackends.listBackends(hub.api, profile);
-        if (!input.place) return { op, places: placesOf(backends) };
+        return { op, places: placesOf(backends) };
+      }
+      case "move": {
+        const { active, backends } = await terminalBackends.listBackends(hub.api, profile);
+        if (input.actor === "bot" && !botMayMove(active, input.place))
+          return { op: "refused", reason: "own_device" };
         const target = backends.find((backend) => backend.name === input.place);
         if (!target) return { op: "refused", reason: "unknown" };
         if (!target.active) {

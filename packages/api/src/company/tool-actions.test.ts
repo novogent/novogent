@@ -89,6 +89,87 @@ test("the host checks setup values against its own service fields and hides refu
   assert.equal(toolResult.safeParse({ ...owner, values: choice.values }).success, false);
 });
 
+test("a saved secret never goes to an address it was not given for", async () => {
+  const hub = home();
+  const writes: unknown[] = [];
+  let kept = true;
+  hub.api.request = async (method, path, request) => {
+    if (method !== "GET") {
+      writes.push([method, path, request.body]);
+      if (method === "DELETE") throw new HermesApiError("Gone already", 404);
+      return request.schema.parse({ ok: true });
+    }
+    if (path === "/api/tools/toolsets") {
+      const row = { name: "web", label: "", description: "", enabled: true, configured: true };
+      return request.schema.parse([{ ...row, tools: [] }]);
+    }
+    if (path === "/api/env") return request.schema.parse({ HOSTED_URL: { is_password: false } });
+    const service = (name: string, env_vars: unknown[]) => ({
+      name,
+      env_vars,
+      is_active: false,
+      status: "ready",
+    });
+    const secret = { key: "HOSTED_API_KEY", is_set: kept };
+    const url = { key: "HOSTED_URL", is_set: false };
+    return request.schema.parse({
+      providers: [
+        service("Hosted", [secret]),
+        service("Own server", [url]),
+        service("Both", [secret, url]),
+        service("Another", [{ key: "OTHER_API_KEY", is_set: true }]),
+      ],
+    });
+  };
+  const change = (
+    service: string,
+    values: Record<string, string>,
+    actor: "person" | "bot" = "person",
+  ) =>
+    executeTool(hub, "ada", {
+      op: "setUpTool",
+      name: "web",
+      turnOn: false,
+      service,
+      values,
+      actor,
+    });
+  const address = { HOSTED_URL: "https://search.example.test" };
+
+  assert.deepEqual(await change("Own server", address, "bot"), {
+    op: "setUpTool",
+    outcome: { status: "secret", keys: ["HOSTED_URL"] },
+  });
+  assert.deepEqual(await change("Both", address), {
+    op: "setUpTool",
+    outcome: {
+      status: "refused",
+      detail:
+        "Saved for the address before this change: HOSTED_API_KEY. Give each again with the new address.",
+    },
+  });
+  assert.deepEqual(writes, []);
+
+  const env = "/api/tools/toolsets/web/env";
+  const pick = (provider: string) => ["PUT", "/api/tools/toolsets/web/provider", { provider }];
+  const done = (reply: Awaited<ReturnType<typeof change>>) =>
+    assert.equal(reply.op === "setUpTool" && reply.outcome.status, "done");
+  done(await change("Own server", address));
+  const both = { ...address, HOSTED_API_KEY: randomBytes(12).toString("hex") };
+  done(await change("Both", both));
+  kept = false;
+  done(await change("Own server", address));
+  assert.deepEqual(writes, [
+    ["DELETE", "/api/env", { key: "HOSTED_API_KEY" }],
+    ["PUT", env, { env: address }],
+    pick("Own server"),
+    ["PUT", env, { env: both }],
+    pick("Both"),
+    ["PUT", env, { env: address }],
+    pick("Own server"),
+  ]);
+});
+
 test("each home scans before installing even when profiles and skill names match", async () => {
   const calls: string[] = [];
   function catalog(policy: "allow" | "block") {

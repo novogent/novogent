@@ -6,6 +6,7 @@ import { ORPCError } from "@orpc/server";
 import { and, eq } from "drizzle-orm";
 
 import type { Channel } from "../schemas/messaging";
+import { NotKeptApart } from "./apart";
 import { activeBinding } from "./bindings";
 
 // Only identifiers declared by the corresponding Hermes platform. A token, a bridge URL,
@@ -125,6 +126,7 @@ export async function observeWhatsApp<T extends { channels: { whatsapp: Channel 
 /**
  * Reserve before dispatch. A rejected edit releases only its new reservation. A confirmed switch
  * or disconnect releases only the rows seen before the call. A lost acknowledgement keeps both.
+ * `write` throws NotKeptApart only before it connects anything, which is a rejected edit as well.
  */
 export async function changeChannel<T>(
   db: Database,
@@ -169,7 +171,11 @@ export async function changeChannel<T>(
         }
       }
     }
-    const reply = await write();
+    const reply = await write().catch(async (error: unknown) => {
+      if (error instanceof NotKeptApart && created)
+        await db.delete(channelOwner).where(unchanged(created));
+      throw error;
+    });
     const result = outcome(reply);
     if (result === "refused" && created) {
       await db.delete(channelOwner).where(unchanged(created));

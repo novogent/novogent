@@ -10,7 +10,8 @@
 // topic's file snapshot is read and restored. The session search finds a Bot Chat message by its
 // words and a topic by its title, each named as its chat, and the Bot Chat and a topic export as
 // files. A Bot's log, its settings problems and the last security audit read through Hermes, and
-// so does where it runs commands, which a reattached chat takes up.
+// so does where it runs commands, which a reattached chat takes up. Hermes's own readers of
+// commands, references and a messaging sender's rights are compared with Novogent's (readers.ts).
 // Run from the repository root:
 //   pnpm hermes:contract [profile]
 import { execFileSync } from "node:child_process";
@@ -68,6 +69,7 @@ import {
 import { reloadPlugins } from "../src/control";
 import { HERMES_TESTED_VERSION } from "../src/install";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
+import { readerProblems } from "./readers";
 
 const profile = process.argv[2] ?? "ada";
 const fixture = developmentHome("primary", profile);
@@ -100,6 +102,9 @@ const served = await compatibility.checkCompatibility(hub);
 if (!served.checked || Object.keys(served.missing).length > 0)
   fail(`compatibility: Hermes does not serve what Novogent lists: ${JSON.stringify(served)}`);
 console.log("compatibility: Hermes serves every call Novogent lists");
+const misread = await readerProblems(hub.install);
+if (misread.length > 0) fail(`readers: this Hermes ${misread.join("; ")}`);
+console.log("readers: Hermes reads commands, references and a sender's rights as Novogent does");
 const bots = await hub.listBots();
 console.log(`bots: ${bots.map((b) => b.name).join(", ")}`);
 if (!bots.some((b) => b.name === profile)) fail(`profile ${profile} not listed`);

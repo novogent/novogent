@@ -618,7 +618,7 @@ test("a built-in skill is not rewritten, a locked one not by a Bot, and only the
   await assert.rejects(
     call(
       appRouter.abilities.shareSkill,
-      { botId: ada, name: "from-hub", with: [botIdOf(hub, "bora")] },
+      { botId: ada, name: "from-hub", version, with: [botIdOf(hub, "bora")] },
       member,
     ),
     refusedWith("FORBIDDEN"),
@@ -912,9 +912,18 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
       error.message.includes("values.BROWSERBASE_API_KEY is a secret") &&
       !error.message.includes(fakeKey),
   );
+  await assert.rejects(
+    call(
+      appRouter.abilities.setUpTool,
+      { ...choice, values: { FIRECRAWL_API_URL: "https://firecrawl.example.test" } },
+      { context: asBot(bot.hub) },
+    ),
+    (error: unknown) =>
+      error instanceof ORPCError && error.message.includes("values.FIRECRAWL_API_URL"),
+  );
   assert.ok(
     !bot.requests().some((r) => r.key.startsWith("PUT")),
-    "a Bot's secret value never reaches Hermes",
+    "neither a Bot's secret value nor its address for one reaches Hermes",
   );
   assert.deepEqual(
     await call(

@@ -724,6 +724,9 @@ function OpenRequest({ request, titled }: { request: ShownRequest; titled: boole
         <p className="mt-1.5 max-w-155 text-subhead text-pretty break-words compact:text-title">
           {t("shell.forYou.request.body", values)}
         </p>
+        <p className="mt-1.5 max-w-155 text-footnote text-pretty break-words text-ink-2">
+          {t("messaging.request.effect", values)}
+        </p>
         <Buttons>
           <Button data-not-now onClick={() => access.notNow(request)} className={ASK_BUTTON}>
             {t("messaging.request.notNow")}

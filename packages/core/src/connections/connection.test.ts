@@ -59,6 +59,12 @@ test("settled rows say how they ended", () => {
     true,
   );
   assert.equal(isOperationDone(operation([target({ state: "waiting" })])), false);
+  for (const state of ["failed", "expired"] as const) {
+    const ended = target({ state });
+    assert.equal(isOperationDone(operation([ended])), false, "the Bot still waits for the row");
+    assert.equal(isOperationDone(operation([{ ...ended, resolved: true }])), true);
+    assert.equal(isOperationDone({ ...operation([ended]), settled: true }), true);
+  }
 });
 
 test("a row the person answered is connecting until it ends, so the card is not finished under it", () => {

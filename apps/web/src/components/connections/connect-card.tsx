@@ -1,3 +1,4 @@
+import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/connections";
 import {
   isConnecting,
@@ -182,6 +183,30 @@ function Row({
     waiting: t("connections.card.waiting"),
   };
   const secure = isSecureReturn(window.location);
+  // What the connection contacts or runs is what the person approves; the Bot picks only the title.
+  const address = target.kind === "connection" && !state[need] ? target.description : "";
+  const control =
+    need === "sign-in" && target.signInUrl ? (
+      <a
+        href={target.signInUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonVariants({ variant: "primary", size: "sm" })}
+      >
+        {t("connections.card.signIn")}
+      </a>
+    ) : need === "connections-page" ? (
+      <Link
+        to="/bots/$botId/connections"
+        params={{ botId }}
+        search={{ connection: target.name }}
+        className={buttonVariants({ size: "sm" })}
+      >
+        {t("connections.card.connectionsPage")}
+      </Link>
+    ) : need === "approve" ? (
+      <RowButtons sending={sending} onAnswer={onAnswer} />
+    ) : null;
 
   return (
     <li className="rounded-lg bg-fill-1 px-3 py-2">
@@ -195,32 +220,24 @@ function Row({
             >
               {state[need]}
             </span>
-          ) : target.description ? (
+          ) : target.description && !address ? (
             <span className="block truncate text-footnote text-ink-2">{target.description}</span>
           ) : null}
         </span>
-        {need === "sign-in" && target.signInUrl ? (
-          <a
-            href={target.signInUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={buttonVariants({ variant: "primary", size: "sm" })}
-          >
-            {t("connections.card.signIn")}
-          </a>
-        ) : need === "connections-page" ? (
-          <Link
-            to="/bots/$botId/connections"
-            params={{ botId }}
-            search={{ connection: target.name }}
-            className={buttonVariants({ size: "sm" })}
-          >
-            {t("connections.card.connectionsPage")}
-          </Link>
-        ) : need === "approve" ? (
-          <RowButtons sending={sending} onAnswer={onAnswer} />
-        ) : null}
+        {address ? null : control}
       </div>
+      {address ? (
+        <>
+          <p
+            dir="ltr"
+            data-connection-address
+            className="pb-1 text-footnote break-all whitespace-pre-wrap text-ink-2 select-text"
+          >
+            {writtenOut(address)}
+          </p>
+          {control ? <div className="flex justify-end pt-1 pb-1">{control}</div> : null}
+        </>
+      ) : null}
       {need === "values" ? (
         <form
           className="space-y-3 pt-2 pb-1"

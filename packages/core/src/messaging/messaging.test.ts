@@ -43,6 +43,7 @@ const overview = (
   restartNeeded: false,
   channels: { telegram: { ...off, ...telegram }, whatsapp: { ...off, ...whatsapp } },
   platforms,
+  owners: {},
 });
 const slack = (state: Platform["state"]): Platform => ({
   id: "slack",

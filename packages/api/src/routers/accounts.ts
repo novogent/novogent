@@ -1,3 +1,4 @@
+import { onOwnDevice } from "../access/own-device";
 import { protectedProcedure, superadminProcedure } from "../index";
 import { accountActions } from "../company/account-actions";
 import { runModelCommand } from "../company/model-dispatch";
@@ -168,8 +169,16 @@ export const accountsRouter = {
       return runModelCommand(context, accountActions.probeServer, input, signal, errors);
     }),
 
-  /** Saves a model server in Hermes; its models become a service every Bot can think with. */
+  /**
+   * Saves a model server in Hermes; its models become a service every Bot can think with. Whoever
+   * runs that server reads what the Bots send it, so an owner names it on their own device.
+   */
   saveServer: superadminProcedure
+    .use(
+      onOwnDevice("/settings/models", {
+        also: "For a server that needs a key, request_secret opens a card that shows them its address and takes the key.",
+      }),
+    )
     .input(accountActions.saveServer.input)
     .output(accountActions.saveServer.output)
     .errors({ SERVER_UNREACHABLE: { status: 422 }, SERVER_NO_MODELS: { status: 422 } })

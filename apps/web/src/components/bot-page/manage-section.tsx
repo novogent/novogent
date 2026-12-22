@@ -11,6 +11,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { ArrivalSheet, type Arrival } from "@/components/bot-editor/arrival-review";
 import { ShareTemplateSheet } from "@/components/bot-editor/share-template";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Section } from "@/components/page";
@@ -40,6 +41,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
   const canDelete = !bot.isDefault && bot.profileName !== "default";
   const [exporting, setExporting] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [arrival, setArrival] = useState<Arrival | null>(null);
   const [sharing, setSharing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const hue = hueForBot(bot);
@@ -60,8 +62,23 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
     }
   };
 
-  const duplicate = async () => {
+  /** Another computer wrote this Bot, so its text is read here before a copy of it runs here. */
+  const reviewed = source && homeOf(source) !== "primary" && homeOf(source) !== choice.home;
+  const review = async () => {
     if (!sourceReady || !choice.available || copying) return;
+    setCopying(true);
+    try {
+      setArrival(await client.botAdmin.reviewCopy({ botId: bot.id }));
+    } catch {
+      toast.error(t("botEditor.duplicateFailed", { name: bot.name }));
+    } finally {
+      setCopying(false);
+    }
+  };
+
+  const duplicate = async (digest?: string) => {
+    if (!sourceReady || !choice.available || copying) return;
+    setArrival(null);
     setCopying(true);
     try {
       let copyName = t("botEditor.copyName", { name: bot.name });
@@ -78,6 +95,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
         home: choice.home,
         botId: bot.id,
         ...placement,
+        ...(digest ? { reviewed: digest } : {}),
       });
       pending.clear();
       toast.success(t("botEditor.duplicated", { name: saved.bot.name }), {
@@ -153,7 +171,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
           title={name ? t("botEditor.duplicate", { name }) : t("botEditor.duplicateBot")}
           trailing={copying ? <Spinner className="size-4 text-ink-2" /> : undefined}
           disabled={copying || !sourceReady || !choice.available}
-          onClick={() => void duplicate()}
+          onClick={() => void (reviewed ? review() : duplicate())}
         />
       </ListGroup>
       {!canDelete ? null : (
@@ -166,6 +184,12 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
         </ListGroup>
       )}
 
+      <ArrivalSheet
+        name={bot.name}
+        arrival={arrival}
+        onClose={() => setArrival(null)}
+        onAccept={(digest) => void duplicate(digest)}
+      />
       <ShareTemplateSheet
         open={sharing}
         onOpenChange={setSharing}

@@ -38,29 +38,6 @@ export function companionCard(card: ConnectionOperation): ConnectionOperation {
   };
 }
 
-/**
- * The values of a connection card's answer a Bot may not fill, as `row: KEY`: those Hermes declares
- * a secret, and any the card does not declare, whose secrecy cannot be told.
- */
-async function cardSecrets(
-  bot: HermesBot,
-  operationId: string,
-  targets: readonly { name: string; values?: Record<string, string> | undefined }[],
-): Promise<string[]> {
-  const filled = targets.filter((target) => Object.keys(target.values ?? {}).length > 0);
-  if (filled.length === 0) return [];
-  const card = await connections.connectionStatus(bot, operationId).catch(() => null);
-  return filled.flatMap((target) => {
-    const row = card?.targets.find((each) => each.name === target.name);
-    const open = new Set(
-      (row?.fields ?? []).filter((field) => !field.secret).map((field) => field.key),
-    );
-    return Object.keys(target.values ?? {})
-      .filter((key) => !open.has(key))
-      .map((key) => `${target.name}: ${key}`);
-  });
-}
-
 /** The page the service sends the browser back to; it hands the return to `finishSignIn`. */
 const returnUrl = (origin: string, connection: string) =>
   `${origin.replace(/\/$/, "")}/connection-return/${encodeURIComponent(connection)}`;
@@ -159,12 +136,7 @@ export const connectionAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("enable"), connection, enabled: z.boolean() }),
   z.strictObject({ op: z.literal("remove"), connection }),
   z.strictObject({ op: z.literal("operation"), operationId }),
-  z.strictObject({
-    op: z.literal("respond"),
-    operationId,
-    answer: connectionAnswerSchema,
-    actor: z.enum(["bot", "person"]),
-  }),
+  z.strictObject({ op: z.literal("respond"), operationId, answer: connectionAnswerSchema }),
 ]);
 export type ConnectionAction = z.infer<typeof connectionAction>;
 
@@ -187,7 +159,7 @@ export const connectionResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("enable"), enabled: z.boolean() }),
   z.strictObject({ op: z.literal("remove"), removed: z.boolean() }),
   z.strictObject({ op: z.literal("operation"), card: connectionOperationSchema.nullable() }),
-  z.strictObject({ op: z.literal("respond"), settled: z.boolean(), kept: z.array(z.string()) }),
+  z.strictObject({ op: z.literal("respond"), settled: z.boolean() }),
 ]);
 export type ConnectionResult = z.infer<typeof connectionResult>;
 
@@ -306,11 +278,6 @@ export async function executeConnection(
         return { op, card };
       }
       case "respond": {
-        const kept =
-          input.actor === "bot"
-            ? await cardSecrets(bot, input.operationId, input.answer.targets)
-            : [];
-        if (kept.length) return { op, settled: false, kept };
         const result = await connections.respondConnection(bot, input.operationId, {
           finish: input.answer.finish,
           targets: input.answer.targets.map((target) => ({
@@ -319,7 +286,7 @@ export async function executeConnection(
             ...(target.values ? { env: target.values } : {}),
           })),
         });
-        return { op, settled: result.settled, kept };
+        return { op, settled: result.settled };
       }
     }
   } catch (error) {

@@ -51,7 +51,31 @@ const targetSchema = z.object({
     .nullish(),
   display: z.string().nullish(),
   description: z.string().nullish(),
+  /** What an MCP row contacts (`remote`) or runs on the server (`stdio`). */
+  launch: z
+    .object({
+      kind: z.string(),
+      target: z.string(),
+      previous_target: z.string().nullish(),
+    })
+    .nullish(),
 });
+type RawTarget = z.infer<typeof targetSchema>;
+
+/**
+ * An MCP server the Bot would add that is not a plain web address: a program it starts on the
+ * server, or one Hermes says nothing about. Novogent adds connections by their address only, so an
+ * answer never approves such a row. The card shows it as one to connect on the Connections page and
+ * leaves it open, because Hermes holds the Bot's turn until a person answers every row.
+ */
+const notOffered = (target: RawTarget): boolean =>
+  target.kind === "connection" && target.action === "add" && target.launch?.kind !== "remote";
+
+/** What the row contacts or runs, with what it replaces after it; the Bot picks only the title. */
+const aboutOf = ({ launch, description }: RawTarget): string => {
+  if (!launch) return description ?? "";
+  return launch.previous_target ? `${launch.target} ← ${launch.previous_target}` : launch.target;
+};
 
 const operationSchema = z.object({
   op_id: z.string(),
@@ -79,6 +103,7 @@ export interface ConnectionTarget {
   /** Values the person types to add it; each secret one is masked. */
   fields: { key: string; required: boolean; secret: boolean; prompt: string }[];
   title: string;
+  /** What an MCP row contacts or runs, shown whole, or Hermes's words on any other row. */
   description: string;
 }
 
@@ -111,10 +136,10 @@ export function readConnectionOperation(payload: unknown): ConnectionOperation |
     targets: operation.targets.map((target) => ({
       name: target.name,
       kind: target.kind,
-      action: target.action,
+      action: notOffered(target) ? "connect" : target.action,
       state: target.state,
       resolved: target.resolved ?? false,
-      signInUrl: target.connect_url ?? null,
+      signInUrl: notOffered(target) ? null : (target.connect_url ?? null),
       fields: (target.required_env ?? []).map((field) => ({
         key: field.name,
         required: field.required,
@@ -122,7 +147,7 @@ export function readConnectionOperation(payload: unknown): ConnectionOperation |
         prompt: field.prompt ?? field.name,
       })),
       title: target.display ?? target.name,
-      description: target.description ?? "",
+      description: aboutOf(target),
     })),
     suggested: operation.display?.suggested ?? [],
   };
@@ -139,36 +164,56 @@ async function sessionOwner(bot: BotConnection) {
   return { type: "session", session_id: await bot.botChatSessionId() };
 }
 
+const readStatus = async (bot: BotConnection, operationId: string) =>
+  bot.call(
+    "connectors.operation.status",
+    { owner: await sessionOwner(bot), op_id: operationId },
+    z.unknown(),
+  );
+
 /** The current snapshot of an operation open on the Bot Chat, or null when Hermes has none. */
 export async function connectionStatus(
   bot: BotConnection,
   operationId: string,
 ): Promise<ConnectionOperation | null> {
-  const raw = await bot.call(
-    "connectors.operation.status",
-    { owner: await sessionOwner(bot), op_id: operationId },
-    z.unknown(),
-  );
-  return readConnectionOperation(raw);
+  return readConnectionOperation(await readStatus(bot, operationId));
 }
 
-/** Answers the card. Values typed for a row go to Hermes in the answer and are never logged. */
+/**
+ * Answers the card. Values typed for a row go to Hermes in the answer and are never logged. The
+ * rows are read again first: only one the card offers is approved, and every open row it does not
+ * offer is skipped with the first answer, so none keeps the Bot waiting.
+ */
 export async function respondConnection(
   bot: BotConnection,
   operationId: string,
   answer: ConnectionAnswer,
 ): Promise<{ settled: boolean }> {
+  const rows = operationSchema.parse(await readStatus(bot, operationId)).targets;
+  const offered = new Set(rows.filter((row) => !notOffered(row)).map((row) => row.name));
+  const answered = new Set(answer.targets.map((target) => target.name));
+  const left = rows.filter(
+    (row) => row.state === "waiting" && notOffered(row) && !answered.has(row.name),
+  );
   const result = await bot.call(
     "connection.respond",
     {
       owner: await sessionOwner(bot),
       op_id: operationId,
       result: {
-        targets: answer.targets.map((target) => ({
-          name: target.name,
-          status: target.approved ? "approved" : "skipped",
-          ...(target.env && Object.keys(target.env).length ? { env: target.env } : {}),
-        })),
+        targets: [
+          ...answer.targets.map((target) => {
+            const approved = target.approved && offered.has(target.name);
+            return {
+              name: target.name,
+              status: approved ? "approved" : "skipped",
+              ...(approved && target.env && Object.keys(target.env).length
+                ? { env: target.env }
+                : {}),
+            };
+          }),
+          ...left.map((row) => ({ name: row.name, status: "skipped" })),
+        ],
         ...(answer.finish ? { settled_by: "continue" } : {}),
       },
     },

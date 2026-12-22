@@ -7,6 +7,7 @@ import {
 import { AccessTargetNotFound } from "@novogent/auth/bot-access";
 import { z } from "zod";
 
+import { onOwnDevice } from "../access/own-device";
 import { publicProcedure, superadminProcedure } from "../index";
 import {
   createdInvitationSchema,
@@ -26,18 +27,15 @@ export const invitationsRouter = {
     .handler(({ context }) => listInvitations(context.db, { limit: LIST_LIMIT })),
 
   /**
-   * A new invitation link for one person; its token is returned here and nowhere else. The Bots it
-   * gives are a change of access, which an owner makes on their own device (ADR-029).
+   * A new invitation link for one person; its token is returned here and nowhere else. Whoever
+   * holds the token opens an account, so an owner makes it on their own device and no Bot reads it.
    */
   create: superadminProcedure
+    .use(onOwnDevice("/invitations"))
     .input(createInvitationInputSchema)
     .output(createdInvitationSchema)
-    .errors({ NOT_FOUND: {}, FORBIDDEN: {} })
+    .errors({ NOT_FOUND: {} })
     .handler(async ({ context, input, errors }) => {
-      if (context.bot && input.bots.length > 0)
-        throw errors.FORBIDDEN({
-          message: "Only an owner gives access to a Bot, in Organization.",
-        });
       try {
         return await createInvitation(context.db, { createdBy: context.person.id, ...input });
       } catch (error) {

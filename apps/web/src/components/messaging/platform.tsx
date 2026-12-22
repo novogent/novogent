@@ -12,6 +12,7 @@ import { ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
+import { ChannelOwner } from "./channel-owner";
 import {
   channelIssue,
   CheckChannel,
@@ -30,12 +31,15 @@ import { People } from "./people";
 export function PlatformScreen({
   bot,
   platform,
+  owners,
   canManage,
   access,
   allowed,
 }: {
   bot: ScreenBot;
   platform: Platform;
+  /** Who decides there, by the platform's own ids. */
+  owners: readonly string[];
   canManage: boolean;
   access: AccessRequestsState;
   allowed: AllowedPerson[];
@@ -88,6 +92,15 @@ export function PlatformScreen({
           platform={platform.id}
           access={access}
           allowed={allowed}
+        />
+      ) : null}
+      {canManage && !platform.shared && platform.fields.length > 0 && platform.state !== "off" ? (
+        <ChannelOwner
+          botId={bot.id}
+          name={bot.name}
+          platform={platform.id}
+          platformName={platform.name}
+          owners={owners}
         />
       ) : null}
     </div>

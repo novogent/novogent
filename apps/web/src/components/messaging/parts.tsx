@@ -45,6 +45,8 @@ export function channelIssue(error: unknown, account = false) {
   switch (errorCode(error)) {
     case "CONFLICT":
       return account ? "messaging.accountConflict" : "messaging.changed";
+    case "NOT_KEPT_APART":
+      return "messaging.notKeptApart";
     case "SERVICE_UNAVAILABLE":
     case "BAD_GATEWAY":
     case "GATEWAY_TIMEOUT":

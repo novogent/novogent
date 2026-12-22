@@ -2,6 +2,7 @@ import { kanban } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
+import { authorityOf } from "../access/authority";
 import { seesCard } from "../access/filters";
 import type { Person } from "../context";
 import type { BlockedCard, HubBoard } from "../schemas/hub";
@@ -16,8 +17,10 @@ import {
   registerCard,
   withCompanyCard,
 } from "./company-board";
+import { cardPerson } from "./decisions";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
+import { cardStands } from "./standing-work";
 
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
@@ -115,7 +118,8 @@ export async function readBoard(source: CompanySource): Promise<HubBoard> {
 /**
  * Answers a card waiting on a person: the answer becomes a comment in the person's name, which the
  * card's worker reads when it wakes, and Hermes sends the card back to where it left off. A failed
- * card is tried again with or without words; any other needs them.
+ * card is tried again with or without words; any other needs them. The card goes on for the person
+ * it ran for, so an owner's answer lends it no owner's rights.
  */
 export async function answerCard(
   source: CompanySource & { access: Access },
@@ -123,7 +127,8 @@ export async function answerCard(
   author: Person,
 ): Promise<{ id: string }> {
   return withCompanyCard(source, input.id, async (home, id) => {
-    if (!seesCard(source.access, await companyCard(source, input.id))) throw new CardGone(input.id);
+    const view = await companyCard(source, input.id);
+    if (!seesCard(source.access, view)) throw new CardGone(input.id);
     const read = await onBoard(source, home, { op: "readCardDetail", id });
     if (read.op !== "readCardDetail") throw new BindingError("mismatch");
     const detail = boardValue(read.outcome);
@@ -133,8 +138,19 @@ export async function answerCard(
     const wait = kanban.waitsOnPerson(card, detail.events);
     if (!wait) throw new CardRefused(input.id);
     if (!input.text && wait.stuck !== "failed") throw new ORPCError("BAD_REQUEST");
-    await handTo(source, home, { id: input.id, cardId: id }, author.id);
+    const { botId } = view;
+    // Its own code, because the card still waits: whoever answers moves it on the board to take it over.
+    if (botId && !(await cardStands(source.db, { installationId: home.id, cardId: id }, botId)))
+      throw new ORPCError("CARD_WITHDRAWN", {
+        status: 409,
+        message:
+          "The person this task is for may no longer give its Bot work. Move it to Up next on the board to take it over.",
+      });
     if (input.text) {
+      // The worker reads the words as its instructions, so they may narrow whose rights it has.
+      const runsFor = (await authorityOf(source.db, { kind: "card", cardId: input.id })) ?? null;
+      const next = botId ? await cardPerson(source, botId, runsFor, author.id) : runsFor;
+      if (next !== runsFor) await handTo(source, home, { id: input.id, cardId: id }, next);
       const comment = await onBoard(source, home, {
         op: "comment",
         id,

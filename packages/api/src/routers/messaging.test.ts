@@ -13,6 +13,8 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { testGrant } from "../access/access.fixtures";
+import { runAction } from "../bot-calls";
+import { KEPT_APART_CONFIG } from "../company/apart.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -90,7 +92,11 @@ afterEach(() => {
 async function fakeHermes(routes: Routes) {
   const log = join(dir, `requests-${(logs += 1)}.jsonl`);
   writeFileSync(log, "");
-  process.env.HERMES_FAKE_ROUTES = JSON.stringify(routes);
+  process.env.HERMES_FAKE_ROUTES = JSON.stringify({
+    "GET /api/config": { body: KEPT_APART_CONFIG },
+    "PUT /api/config": { body: { ok: true } },
+    ...routes,
+  });
   process.env.HERMES_FAKE_LOG = log;
   const hub = new HermesHub({ install: { bin, agentDir: dir } });
   hubs.push(hub);
@@ -304,6 +310,7 @@ test("the overview says how each channel stands, in Novogent's words and without
         ],
       },
     ],
+    owners: {},
   });
   assert.doesNotMatch(JSON.stringify(overview), /1234|redacted|\.env/);
   const asMember = await call(
@@ -534,7 +541,8 @@ test("another platform is saved for its Bot only, and a change the gateway did n
     { botId: bora, platform: "slack", enabled: false },
     as,
   );
-  assert.deepEqual(requests().at(-2)?.body, {
+  const saves = requests().filter((r) => r.key === "PUT /api/messaging/platforms/slack");
+  assert.deepEqual(saves.at(-1)?.body, {
     enabled: false,
     env: {},
     clear_env: [],
@@ -552,6 +560,166 @@ test("another platform is saved for its Bot only, and a change the gateway did n
     refusedWith("BAD_REQUEST"),
   );
   assert.equal(requests().length, before, "Telegram is saved through its own setup only");
+});
+
+test("nobody from outside is let in while Hermes does not keep the Bot's people apart", async () => {
+  const owner = await signUp();
+  const saved = { body: { ok: true, hot_served: true } };
+  const { hub, requests, bora } = await fakeHermes({
+    "GET /api/config": { status: 503, body: { detail: "Not now" } },
+    "PUT /api/messaging/platforms/slack": saved,
+  });
+  const as = { context: context(owner, hub) };
+  const { messaging } = appRouter;
+  const token = `123456789:${randomBytes(24).toString("base64url")}`;
+  const slack = { botId: bora, platform: "slack" };
+  const openings = [
+    () => call(messaging.telegramStart, { botId: bora, name: "Bora" }, as),
+    () => call(messaging.telegramLink, { botId: bora, token }, as),
+    () => call(messaging.whatsAppStart, { botId: bora, mode: "spare" }, as),
+    () => call(messaging.savePlatform, { ...slack, enabled: true }, as),
+    () => call(messaging.allow, { ...slack, requestId: "0123456789abcdef" }, as),
+  ];
+  for (const open of openings) await assert.rejects(open, refusedWith("NOT_KEPT_APART"));
+  assert.deepEqual([...new Set(requests().map((r) => r.key))], ["GET /api/config"]);
+  assert.deepEqual(await call(messaging.savePlatform, { ...slack, enabled: false }, as), {
+    ok: true,
+    restart: "none",
+  });
+});
+
+test("only a change that is made and lets somebody in turns the Bot's notes off", async () => {
+  const owner = await signUp();
+  const token = () => `123456789:${randomBytes(24).toString("base64url")}`;
+  const a2a = { key: "A2A_BEARER_TOKEN", is_set: false, is_password: true };
+  const { hub, requests, bora, main } = await fakeHermes({
+    "GET /api/config": [
+      { when: { profile: "default" }, body: KEPT_APART_CONFIG },
+      { status: 503, body: { detail: "Not now" } },
+    ],
+    "GET /api/messaging/platforms": {
+      body: { platforms: [platform("a2a", { env_vars: [a2a] })] },
+    },
+    "PUT /api/messaging/platforms/telegram": { body: { ok: true, hot_served: true } },
+  });
+  const as = { context: context(owner, hub) };
+  const { messaging } = appRouter;
+  const read = () => requests().filter((r) => r.query.profile === "bora" && r.key.includes("conf"));
+  const taken = token();
+  assert.ok((await call(messaging.telegramLink, { botId: main, token: taken }, as)).ok);
+  const link = (value: string) => call(messaging.telegramLink, { botId: bora, token: value }, as);
+  const turnOn = (platform: string) =>
+    call(messaging.savePlatform, { botId: bora, platform, enabled: true }, as);
+
+  await assert.rejects(link("not a token"), refusedWith("BAD_REQUEST"));
+  await assert.rejects(link(taken), refusedWith("CONFLICT"));
+  await assert.rejects(turnOn("irc"), refusedWith("BAD_REQUEST"));
+  const bare = await turnOn("a2a");
+  assert.ok(!bare.ok && bare.field === "A2A_BEARER_TOKEN");
+  assert.deepEqual(read(), [], "none of these gets as far as the Bot's memory settings");
+
+  const other = `987654321:${randomBytes(24).toString("base64url")}`;
+  await assert.rejects(link(other), refusedWith("NOT_KEPT_APART"));
+  const again = await call(messaging.telegramLink, { botId: main, token: other }, as);
+  assert.ok(again.ok, "a link that was not made holds the account for nobody");
+});
+
+test("an owner names who runs every command in an app, on a Telegram already linked too", async () => {
+  const owner = await signUp();
+  const { hub, requests, bora } = await fakeHermes({
+    "PUT /api/messaging/platforms/telegram": { body: { ok: true, hot_served: true } },
+  });
+  const saved = await call(
+    appRouter.messaging.savePlatform,
+    { botId: bora, platform: "telegram", owner: "4242" },
+    { context: context(owner, hub) },
+  );
+  assert.deepEqual(saved, { ok: true, restart: "none" });
+  const limits = requests().find((r) => r.key === "PUT /api/config")?.body;
+  assert.match(JSON.stringify(limits), /"telegram":\{"extra":\{"allow_admin_from":\["4242"\]/);
+});
+
+/** A Hermes that keeps the lists Novogent writes for Telegram, unlike the stand-in's fixed answers. */
+async function withLists() {
+  const { hub, bora } = await fakeHermes({});
+  const lists: { now: unknown } = { now: {} };
+  const written = z.object({
+    config: z.object({ platforms: z.object({ telegram: z.object({ extra: z.unknown() }) }) }),
+  });
+  hub.api.request = async (method, path, input) => {
+    if (path === "/api/config" && method === "PUT")
+      lists.now = written.parse(input.body).config.platforms.telegram.extra;
+    if (path === "/api/config" && method === "GET")
+      return input.schema.parse({ platforms: { telegram: { extra: lists.now } } });
+    return input.schema.parse({ ok: true, hot_served: true, gateway_running: true });
+  };
+  const channel = { botId: bora, platform: "telegram" };
+  const named = async (session: Session) => {
+    const as = { context: context(session, hub) };
+    const { entries } = await call(appRouter.company.audit, { subjects: ["channelOwner"] }, as);
+    return entries.flatMap((entry) => (entry.subject === "channelOwner" ? [entry] : []));
+  };
+  return { hub, channel, lists, named };
+}
+
+test("naming who decides on a channel, and letting them in no more, is recorded and undone", async () => {
+  const owner = await signUp();
+  const { hub, channel, lists, named } = await withLists();
+  const as = { context: context(owner, hub) };
+  const save = () => call(appRouter.messaging.savePlatform, { ...channel, owner: "42:42" }, as);
+  await save();
+  await save();
+  const [added, ...others] = await named(owner);
+  assert.deepEqual(others, [], "a name already there records nothing");
+  assert.ok(added);
+  assert.deepEqual(
+    [added.botId, added.platform, added.userId, added.before.named, added.after.named],
+    [channel.botId, "telegram", "42:42", false, true],
+  );
+  assert.equal(added.actor.id, owner.user.id);
+  const undo = (id: string) => call(appRouter.company.undo, { id }, as);
+  assert.deepEqual(await undo(added.id), { subject: "channelOwner" });
+  assert.doesNotMatch(JSON.stringify(lists.now), /42:42/);
+  assert.equal((await named(owner))[0]?.undoes, added.id);
+
+  await save();
+  await call(appRouter.messaging.revoke, { ...channel, userId: "42:42" }, as);
+  const [dropped] = await named(owner);
+  assert.equal(dropped?.after.named, false);
+  assert.ok(dropped);
+  await undo(dropped.id);
+  assert.match(JSON.stringify(lists.now), /42:42/);
+});
+
+test("only an owner undoes who decides on a channel, and not once the lists moved on", async () => {
+  const { owner, member } = await ownerAndMember();
+  const { hub, channel, lists, named } = await withLists();
+  const as = { context: context(owner, hub) };
+  await call(appRouter.messaging.savePlatform, { ...channel, owner: "4242" }, as);
+  const [added] = await named(owner);
+  assert.ok(added);
+  await testGrant(store.db, owner.user.id, channel.botId, "message");
+  await assert.rejects(named(member), refusedWith("FORBIDDEN"));
+  await assert.rejects(
+    call(appRouter.company.undo, { id: added.id }, { context: context(member, hub) }),
+    refusedWith("FORBIDDEN"),
+  );
+  await assert.rejects(
+    runAction(
+      as.context,
+      { profile: channel.botId, person: owner.user },
+      { action: "company.undo", input: { id: added.id } },
+    ),
+    /own device/,
+  );
+  assert.match(JSON.stringify(lists.now), /4242/);
+  // Somebody edits Hermes's config by hand.
+  lists.now = {};
+  await assert.rejects(
+    call(appRouter.company.undo, { id: added.id }, as),
+    refusedWith("NOT_UNDOABLE"),
+  );
+  assert.equal((await named(owner)).length, 1);
 });
 
 test("a refused change names the setting Hermes's words point at", async () => {

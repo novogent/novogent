@@ -5,6 +5,8 @@ export const messaging: Catalog["messaging"] = {
   intro:
     "{{name}} Bot’una Telegram’dan, WhatsApp’tan ya da başka bir mesajlaşma uygulamasından yaz; aynı hafızayla cevap verir.",
   loadError: "Mesajlaşma yüklenemedi. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
+  notKeptApart:
+    "Hiçbir şey açılmadı. Bu Bot’un çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   accountConflict:
     "Bu hesabı başka bir Bot kullanıyor olabilir veya biri bağlantıyı değiştiriyor. Hesabı buraya bağlamadan önce diğer Bot’un kanallarını kontrol et.",
   changed: "Kanal değişmiş olabilir. Yeni bir değişiklik yapmadan önce güncel ayarları kontrol et.",
@@ -89,6 +91,19 @@ export const messaging: Catalog["messaging"] = {
     saving: "Kaydediliyor…",
     saved: "{{platform}} kaydedildi.",
     failed: "Kaydedilemedi. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
+  },
+  owner: {
+    title: "{{platform}} üzerinde kim karar verir",
+    note: "{{name}} Bot’unun {{platform}} üzerinde cevap verdiği kişiler onunla yalnızca konuşabilir. {{name}} orada bir adım için onay isterse, sen burada birini belirleyene kadar o adım bekler. Belirlediğin kişi adımları onaylayabilir ve her komutu çalıştırabilir.",
+    linked: "Telegram’ı kodla bağlayan kişi bunu zaten yapabilir.",
+    field: "{{platform}} kullanıcı kimliği",
+    phone: "Telefon numarası",
+    phoneHint: "Ülke koduyla birlikte.",
+    add: "Karar verebilsin",
+    added: "{{platform}} üzerinde artık {{id}} karar veriyor.",
+    removed: "{{id}} artık {{platform}} üzerinde karar vermiyor.",
+    removeNamed: "Kaldır: {{id}}",
+    removeFailed: "{{id}} kaldırılamadı. Yeniden dene.",
   },
   cancel: "Vazgeç",
   done: "Tamam",
@@ -255,6 +270,10 @@ export const messaging: Catalog["messaging"] = {
     allowed: "{{person}} artık {{name}} Bot’una yazabilir",
     allowFailed: "{{person}} için izin verilemedi. Tekrar dene.",
     gone: "{{person}} kişisinin isteğinin süresi doldu. Sormak için {{name}} Bot’una yeniden yazabilir.",
+    effect:
+      "İzin verirsen {{person}} de {{name}} Bot’uyla konuşur. O zaman Bot’un notları ve eski sohbetlerde arama yapması herkes için kapanır.",
+    notKeptApart:
+      "Kimseye izin verilmedi. {{name}} Bot’unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   },
   person: {
     telegram: "Telegram kullanıcısı {{id}}",
