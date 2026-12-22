@@ -3,7 +3,7 @@ export const security = {
   loadFailed: "This couldn’t be loaded. Try again.",
   confirm: {
     title: "Confirm it’s you",
-    body: "For your security, sign in again before you manage your passkeys, password and devices.",
+    body: "For your security, sign in again before you continue.",
     passkey: "Confirm with a passkey",
     password: "Password",
     submit: "Confirm with password",

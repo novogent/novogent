@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 
 import type { GenericEndpointContext } from "@better-auth/core";
-import { BASE_ERROR_CODES } from "@better-auth/core/error";
 import { getAuthenticatorName, passkey } from "@better-auth/passkey";
 import type { Database } from "@novogent/db";
 import { generateId, type BetterAuthPlugin } from "better-auth";
@@ -15,6 +14,7 @@ import z from "zod";
 
 import { admit, checkAdmission, type Admission } from "./access";
 import { recordInvitee } from "./invitations";
+import { requireRecentSignIn } from "./recent-sign-in";
 
 /** How long a passkey sign-up may take from the form to the finished passkey prompt. */
 const SIGN_UP_TICKET_LIFETIME_MS = 10 * 60 * 1000;
@@ -114,11 +114,7 @@ export function passkeys(
           // when registration requires a session; a stolen old session cannot add its own key.
           matcher: (ctx) => ctx.path === "/passkey/generate-register-options",
           handler: createAuthMiddleware(async (ctx) => {
-            const session = await getSessionFromCtx(ctx);
-            if (!session) return;
-            const freshAge = ctx.context.sessionConfig.freshAge * 1000;
-            if (freshAge !== 0 && Date.now() - session.session.createdAt.getTime() >= freshAge)
-              throw APIError.from("FORBIDDEN", BASE_ERROR_CODES.SESSION_NOT_FRESH);
+            requireRecentSignIn(ctx, await getSessionFromCtx(ctx));
           }),
         },
         {

@@ -5,7 +5,7 @@ export const security: Catalog["security"] = {
   loadFailed: "Bu yüklenemedi. Tekrar dene.",
   confirm: {
     title: "Sen olduğunu doğrula",
-    body: "Güvenliğin için geçiş anahtarlarını, parolanı ve cihazlarını yönetmeden önce yeniden giriş yap.",
+    body: "Güvenliğin için devam etmeden önce yeniden giriş yap.",
     passkey: "Geçiş anahtarıyla doğrula",
     password: "Parola",
     submit: "Parolayla doğrula",

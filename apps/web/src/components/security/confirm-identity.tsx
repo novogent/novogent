@@ -17,7 +17,15 @@ import { AUTH_KEY } from "./queries";
  * devices: better-auth allows those only for a recent sign-in. The new sign-in replaces the old
  * one, which is then closed, so the device list does not show this device twice.
  */
-export function ConfirmIdentity({ email, oldToken }: { email: string; oldToken: string | null }) {
+export function ConfirmIdentity({
+  email,
+  oldToken,
+  onConfirmed,
+}: {
+  email: string;
+  oldToken: string | null;
+  onConfirmed?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
   const [passkeys] = useState(passkeysWorkHere);
@@ -31,6 +39,7 @@ export function ConfirmIdentity({ email, oldToken }: { email: string; oldToken: 
     await syncDevice(noteLanguageOf(i18n.language), t("notifications.settings.unknownDevice"));
     if (oldToken) await authClient.revokeSession({ token: oldToken }).catch(() => undefined);
     await queryClient.invalidateQueries({ queryKey: AUTH_KEY });
+    onConfirmed?.();
   };
 
   const run = async (signIn: () => Promise<{ error: object | null }>) => {

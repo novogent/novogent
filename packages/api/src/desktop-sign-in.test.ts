@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type AuthConfig } from "@novogent/auth";
 import { DESKTOP_CLIENT_ID } from "@novogent/auth/codes";
+import { deviceCode, session } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import z from "zod";
 
@@ -158,4 +159,26 @@ test("only the desktop app may ask, and only a signed-in person may approve", as
   const code = await askForCode(desktop);
   const anonymous = await new Window().call("/device/approve", { userCode: code.user_code });
   assert.equal(anonymous.status, 401);
+});
+
+test("a sign-in that is not recent approves no desktop, which would get a recent one", async () => {
+  const browser = await ownerBrowser();
+  const desktop = new Window(DESKTOP_AGENT);
+  const code = await askForCode(desktop);
+  await browser.call(`/device?user_code=${code.user_code}`);
+  await store.db.update(session).set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+  const refused = await browser.call("/device/approve", { userCode: code.user_code });
+  assert.equal(refused.status, 403);
+  assert.equal(refused.json.code, "SESSION_NOT_FRESH");
+  assert.equal((await poll(desktop, code.device_code)).json.error, "authorization_pending");
+});
+
+test("a code request stores nothing its caller wrote, and clears codes long expired", async () => {
+  const desktop = new Window(DESKTOP_AGENT);
+  await askForCode(desktop);
+  await store.db.update(deviceCode).set({ expiresAt: new Date(Date.now() - 2 * 60 * 60 * 1000) });
+  const padded = { client_id: DESKTOP_CLIENT_ID, scope: "x".repeat(1000) };
+  assert.equal((await desktop.call("/device/code", padded)).status, 400);
+  await askForCode(desktop);
+  assert.equal((await store.db.select().from(deviceCode)).length, 1);
 });

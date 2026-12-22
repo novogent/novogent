@@ -9,7 +9,9 @@ import { type ReactNode, useState } from "react";
 import { AuthForm } from "@/components/auth-form";
 import { formatUserCode } from "@/components/desktop-sign-in";
 import Loader from "@/components/loader";
+import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { authClient } from "@/lib/auth-client";
+import { errorCodeOf } from "@/lib/errors";
 
 /** A desktop sign-in code with its dash and spaces taken out, or nothing usable. */
 const normalizeCode = (raw: string): string | null => {
@@ -35,7 +37,7 @@ class DeviceRefusal extends Error {
 
 const refusalOf = (error: object): DeviceRefusal => {
   const code: unknown = Reflect.get(error, "error");
-  return new DeviceRefusal(typeof code === "string" ? code : undefined);
+  return new DeviceRefusal(typeof code === "string" ? code : errorCodeOf(error));
 };
 
 type Outcome = "approved" | "denied" | "invalid" | "expired" | "used";
@@ -77,7 +79,16 @@ function DeviceScreen() {
     );
   }
   if (!userCode) return <EnterCode />;
-  return <Approval key={userCode} userCode={userCode} name={session.data.user.name} />;
+  const { user, session: current } = session.data;
+  return (
+    <Approval
+      key={userCode}
+      userCode={userCode}
+      name={user.name}
+      email={user.email}
+      token={current.token}
+    />
+  );
 }
 
 function Page({ children }: { children: ReactNode }) {
@@ -91,7 +102,17 @@ function Page({ children }: { children: ReactNode }) {
   );
 }
 
-function Approval({ userCode, name }: { userCode: string; name: string }) {
+function Approval({
+  userCode,
+  name,
+  email,
+  token,
+}: {
+  userCode: string;
+  name: string;
+  email: string;
+  token: string;
+}) {
   const { t } = useTranslation();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   // Reading the code while signed in ties it to this account, which approving requires.
@@ -143,6 +164,14 @@ function Approval({ userCode, name }: { userCode: string; name: string }) {
       </Page>
     );
   }
+  // Approving gives the desktop a new sign-in, so it takes a recent one here; the person then
+  // presses Approve again.
+  if (answer.error instanceof DeviceRefusal && answer.error.code === "SESSION_NOT_FRESH")
+    return (
+      <Page>
+        <ConfirmIdentity email={email} oldToken={token} onConfirmed={() => answer.reset()} />
+      </Page>
+    );
   if (check.isError || answer.isError) {
     return (
       <Page>
