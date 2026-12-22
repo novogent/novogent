@@ -93,7 +93,7 @@ function Picker({ botId, topic }: NonNullable<ReturnType<typeof useIconTarget>>)
         ) : undefined
       }
     >
-      <div className="sticky top-0 z-10 -mx-1 -mt-1 flex flex-col gap-2 bg-elevated px-1 pt-1 pb-3 min-[900px]:flex-row">
+      <div className="sticky -top-1 z-10 -mx-1 -mt-1 flex flex-col gap-2 bg-elevated px-1 pt-1 pb-3 min-[900px]:flex-row">
         <SearchField
           label={t("topics.findIcon")}
           value={query}
@@ -113,7 +113,7 @@ function Picker({ botId, topic }: NonNullable<ReturnType<typeof useIconTarget>>)
             { value: ALL, label: t("topics.allIcons") },
             ...(list.data ?? []).map(({ id, name: label }) => ({ value: id, label })),
           ]}
-          className="min-[900px]:w-56"
+          className="min-h-11 compact:min-h-10 min-[900px]:w-56"
         />
       </div>
       <p role="status" className={none ? "pt-1 text-footnote text-ink-2" : "sr-only"}>
