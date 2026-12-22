@@ -51,6 +51,13 @@ export function singleHomeStore(file: string) {
 
 const quote = (name: string) => (/^[a-z_][a-z0-9_]*$/i.test(name) ? `"${name}"` : uncertain());
 
+/**
+ * Columns the shipped builds have and a later migration drops, as `table.column`. Any other column
+ * the new schema lacks stops the transfer. A person's time zone comes from their device again when
+ * they next open Novogent.
+ */
+const dropped = new Set(["notification_setting.time_zone"]);
+
 export class ExternalMemory extends Error {}
 
 function copyRows(source: DatabaseSync, db: DatabaseSync, origin: Origin) {
@@ -77,6 +84,7 @@ function copyRows(source: DatabaseSync, db: DatabaseSync, origin: Origin) {
     const columns = source
       .prepare(`PRAGMA table_info(${table})`)
       .all()
+      .filter((row) => !dropped.has(`${name}.${String(row.name)}`))
       .map((row) => quote(String(row.name)));
     const fields = columns.join(",");
     const query = `SELECT ${fields} FROM ${table} ORDER BY rowid`;

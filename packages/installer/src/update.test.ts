@@ -404,6 +404,8 @@ async function singleHome(t: TestContext) {
   const old = new DatabaseSync(layout.database);
   old.exec(`
     INSERT INTO user(id,name,email) VALUES ('owner','Owner','owner@example.invalid');
+    INSERT INTO notification_setting(user_id,quiet_start,quiet_end,time_zone)
+      VALUES ('owner',1320,420,'Europe/Istanbul');
     INSERT INTO org_member(id,reports_to) VALUES ('bot:sales','bot:default');
     INSERT INTO budget_rule(id,team,limit_cents,warn_percent) VALUES ('team:bot:sales','bot:sales',400,50);
     INSERT INTO audit_entry(id,actor_kind,actor_id,subject,subject_id,after)
@@ -433,6 +435,7 @@ test("update transfers a single-home company and keeps its original database, ID
   const db = new DatabaseSync(layout.database, { readOnly: true });
   t.after(() => db.close());
   assert.equal(db.prepare("SELECT id FROM user").get()?.id, "owner");
+  assert.equal(db.prepare("SELECT quiet_start FROM notification_setting").get()?.quiet_start, 1320);
   assert.equal(db.prepare("SELECT bot_id FROM bot_action").get()?.bot_id, sales);
   assert.equal(db.prepare("SELECT id FROM budget_rule").get()?.id, `team:bot:${sales}`);
   assert.equal(db.prepare("SELECT reports_to FROM org_member").get()?.reports_to, `bot:${main}`);
