@@ -11,7 +11,7 @@ The installed `developer-guide/programmatic-integration.md` carries a generated 
 | Answered by an older handler | Reachable with an attach ticket, but Hermes has made no owner decision for it (`decision: undecided`); treat `-32601` as "not available here" and name a fallback. |
 | Refused (`-32601`) | Not available on the shared gateway; use the documented replacement (`session.resume` and `session.detach` instead of `session.activate` and `session.close`). |
 
-Methods Novogent calls, with their status in the installed docs at Hermes 1.0.7:
+Methods Novogent calls, with their status in the installed docs at Hermes 1.0.8:
 
 | Method | Status | Caller |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ Methods Novogent calls, with their status in the installed docs at Hermes 1.0.7:
 | `session.export` | Served | `exportChat` (`bots.export`): a chat as a file in `md`, `html` or `json`, with `redact` hiding the secrets Hermes recognizes everywhere in it, the title too; Hermes writes nothing on its machine and refuses with `export_too_large` or `not_found`, which Novogent names as too large or empty, and a blank result is empty too |
 | `prompt.btw` | Served | `aside`, a side question a person asks; `sideAnswer`, one the server asks for itself (the lookout's check and explanations), which resolves with the `btw.complete` whose `question` is its exact text and never reaches the chat; `null` when that `text` starts `error:` |
 | `prompt.background` | Served | `background` (`bots.background`): a request the Bot does on its own agent beside the chat; returns the `bg_` task id, sends nothing while it runs, and answers with `background.complete` (`text` starting `error:` when it failed); Hermes reads the `@file:` references in its text and takes pictures in `attachments`. Its session is stored as a topic of the profile |
-| `prompt.replace_queued`, `prompt.steer_queued` | Refused (Novogent chats) | Not called: Hermes serves them only for a queued row whose session's stored source is interactive (`cli`, `tui`, `gui`, `desktop`, `acp`), and the gateway stores Novogent's chats as `local`, so both answer `unsupported_control`. `bots.editQueued` and `bots.sendQueuedNow` compose `prompt.cancel` with a queued `prompt.submit` or `session.steer`; the contract requires the refusal, so it fails when Hermes starts serving them |
+| `prompt.replace_queued`, `prompt.steer_queued` | Refused (a person's message) | Not called: Hermes serves them only for a queued row of plain text, and a person's message also carries its author (`turn_author`), so both answer `unsupported_control`. `bots.editQueued` and `bots.sendQueuedNow` compose `prompt.cancel` with a queued `prompt.submit` or `session.steer`; the contract requires the refusal, so it fails when Hermes starts serving them |
 | `session.interrupt`, `subagent.interrupt` | Served | `interrupt` (with the Bot Chat's `execution_generation`, kept from the resume snapshot and event stamps, read again and retried once on `stale_generation`), `interruptHelper` |
 | `message.react` | Served | `react` |
 | `process.list`, `process.kill` | Served | `runningProcesses` (exited commands, which Hermes still lists, left out), `killProcess` |

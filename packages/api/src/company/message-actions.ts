@@ -241,9 +241,9 @@ async function deliver(
 /**
  * Takes the person's own queued message out of Hermes's queue and sends it again `how` says, with
  * `text` in place of its own when given. Hermes's own `prompt.replace_queued` and
- * `prompt.steer_queued` refuse every Novogent chat (`unsupported_control`, Hermes 1.0.7): it serves
- * them only to chats whose stored source is a local app's, and its gateway labels a chat `local`
- * after its first turn. The take-back comes first, so the message never runs twice.
+ * `prompt.steer_queued` refuse a person's message (`unsupported_control`, Hermes 1.0.8): they serve
+ * only a row of plain text, and this one also carries its author. The take-back comes first, so the
+ * message never runs twice.
  */
 async function sendAgain(
   hub: HermesHub,

@@ -45,6 +45,7 @@ import {
   hermesSettings,
   hermesStatus,
   kanban,
+  keys,
   learning,
   novogentPlugin,
   NoSuchBot,
@@ -247,10 +248,13 @@ if (!(await bot.cancelQueued(queuedId))) fail("prompt.cancel did not take the qu
 await waitFor("the queue to empty", async () => (await pendingOf()).length === 0);
 if (!(await bot.queueState()).running) fail("taking a queued message back stopped the turn");
 // Editing a queued message and sending one into the turn now are composed from prompt.cancel, a
-// queued submit and a steer: Hermes 1.0.5 serves prompt.replace_queued only for a session whose
-// stored source is interactive, and the gateway stores Novogent's chats as `local`. When this
-// refusal stops, the dedicated verbs take over (BotConnection.cancelQueued's callers in the API).
-const toEdit = await bot.send("contract edit me", { queued: true });
+// queued submit and a steer: Hermes serves prompt.replace_queued only for a row of plain text, and a
+// person's message also carries its author. When this refusal stops, the dedicated verbs take over
+// (BotConnection.cancelQueued's callers in the API).
+const toEdit = await bot.send("contract edit me", {
+  queued: true,
+  author: { id: "person:contract", name: "Contract" },
+});
 const toEditId = toEdit.admissionId ?? "";
 await waitFor("the queue to list the message to edit", async () =>
   (await pendingOf()).some((entry) => entry.id === toEditId),
@@ -272,7 +276,7 @@ const replaced = await bot
       `${String(error)} ${JSON.stringify((error as { data?: unknown }).data ?? "")}`,
   );
 if (!replaced.includes("unsupported_control"))
-  fail(`prompt.replace_queued now answers a Novogent chat (${replaced}); use it for an edit`);
+  fail(`prompt.replace_queued now answers a person's message (${replaced}); use it for an edit`);
 if (!(await bot.cancelQueued(toEditId))) fail("the message to edit was not taken back");
 const edited = await bot.send("contract edited", { queued: true });
 await waitFor("the queue to list the edit alone", async () => {

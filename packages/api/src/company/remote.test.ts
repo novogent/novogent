@@ -7,6 +7,7 @@ import { test } from "node:test";
 
 import { createTestDatabase } from "@novogent/db/testing";
 import { authoredSubmission, HermesHub } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { AsyncIteratorClass, createRouterClient } from "@orpc/server";
 
 import { NOVOGENT_VERSION } from "../version";
@@ -29,7 +30,7 @@ const session: PeerSession = {
   connection: randomUUID(),
   version: NOVOGENT_VERSION,
   installation: "a".repeat(32),
-  hermes: "1.0.7",
+  hermes: HERMES_MIN_VERSION,
 };
 
 const bot: BoundProfile = {
@@ -370,7 +371,7 @@ test("a foreign, superseded or malformed stream cannot replace a live roster", a
       e.stamp.installation = "b".repeat(32);
     },
     (e) => {
-      e.stamp.hermes = "1.0.8";
+      e.stamp.hermes = "99.0.0";
     },
     (e) => {
       if (e.result.kind === "roster") e.result.roster.identity = "f".repeat(32);

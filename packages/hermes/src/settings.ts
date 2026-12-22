@@ -17,7 +17,7 @@ import { assertProfileName } from "./profile-name";
  * was last reviewed against. A setting a newer Hermes adds is open to `hermesSettings.set` until a
  * rule guards it, so `pnpm hermes:contract` fails on any other version until the list is reviewed.
  */
-export const RULES_REVIEWED_AT = "1.0.7";
+export const RULES_REVIEWED_AT = "1.0.8";
 
 const fieldSchema = z.object({
   type: z.string().min(1),

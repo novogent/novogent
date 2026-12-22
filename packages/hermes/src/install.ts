@@ -37,7 +37,7 @@ export interface HermesEnv {
  * The oldest Hermes this Novogent works with: the version `pnpm hermes:contract` last passed against.
  * The installer refuses an older one and offers Hermes's own update.
  */
-export const HERMES_MIN_VERSION = "1.0.7";
+export const HERMES_MIN_VERSION = "1.0.8";
 
 /** What `hermes --version` reports about an installation. */
 export interface HermesVersionInfo {

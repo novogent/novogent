@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { HermesHub } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import type { CaptureRequest } from "@novogent/installer/backup";
 import { createRouterClient } from "@orpc/server";
 
@@ -20,7 +21,7 @@ const session: PeerSession = {
   company: randomUUID(),
   connection: randomUUID(),
   installation: "a".repeat(32),
-  hermes: "1.0.7",
+  hermes: HERMES_MIN_VERSION,
   version: NOVOGENT_VERSION,
 };
 const request: CaptureRequest = {
@@ -79,7 +80,7 @@ test("pairing cannot export a home or take its mark, and marks detect workspace 
     { ...request, company: randomUUID() },
     { ...request, home: { ...home, identity: "b".repeat(32) } },
     { ...request, home: { ...home, primary: true, version: null } },
-    { ...request, home: { ...home, version: "1.0.8" } },
+    { ...request, home: { ...home, version: "99.0.0" } },
   ]) {
     await assert.rejects(remote.capture(invalid, file, signal), { reason: "mismatch" });
     await assert.rejects(

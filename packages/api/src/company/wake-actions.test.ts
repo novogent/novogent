@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { HermesHub } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import type { Wakefulness } from "@novogent/installer/keep-awake";
 
 import { BindingError } from "./bindings";
@@ -18,7 +19,7 @@ async function machine(t: TestContext, busy: () => Promise<boolean>) {
     assert.equal(path, "/api/status");
     reads++;
     return request.schema.parse({
-      version: "1.0.7",
+      version: HERMES_MIN_VERSION,
       gateway_running: true,
       gateway_busy: await busy(),
     });

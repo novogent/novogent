@@ -6,6 +6,7 @@ import { test, type TestContext } from "node:test";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, type DiscoveredHome } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { call } from "@orpc/server";
 
 import { testPerson } from "../access/access.fixtures";
@@ -17,7 +18,7 @@ import { BindingError } from "./bindings";
 import { botIdOf, installationOf } from "./identity";
 import { CompanyHermes } from "./installations";
 
-function home(key: string, version = "1.0.7") {
+function home(key: string, version = HERMES_MIN_VERSION) {
   const hub = new HermesHub({
     install: { home: key, bin: "unused", agentDir: "unused", version },
   });
