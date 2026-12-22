@@ -1,0 +1,23 @@
+{
+  "title": "Phần mềm",
+  "promise": "Phát triển, kiểm thử và sửa lỗi phần mềm cho bạn",
+  "purpose": "Mã nguồn, kiểm thử và phát hành",
+  "keeps": {
+    "projects": "Dự án phần mềm và các cột mốc, trong records/projects và records/milestones",
+    "code": "Mã nguồn trong projects/ và các bài kiểm thử"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Kho mã nguồn",
+      "use": "Đọc mã nguồn và làm việc trên các nhánh"
+    }
+  },
+  "routines": {
+    "milestones-due": "Cột mốc có nguy cơ trễ"
+  },
+  "firstTask": "Chạy thử từng dự án và ghi lại tình trạng",
+  "records": {
+    "projects": "Dự án phần mềm",
+    "milestones": "Cột mốc"
+  }
+}

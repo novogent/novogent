@@ -1,0 +1,53 @@
+import type { Translated } from "../../translation";
+
+export const finance: Translated = {
+  name: "Công việc và tài chính",
+  icons: {
+    "armenian-dram": "Đồng dram Armenia, đơn vị tiền tệ, ngoại tệ, tỷ giá, AMD",
+    "azerbaijani-manat": "Đồng manat Azerbaijan, đơn vị tiền tệ, ngoại tệ, tỷ giá, AZN",
+    "bangladeshi-taka": "Đồng taka Bangladesh, đơn vị tiền tệ, ngoại tệ, tỷ giá, BDT",
+    banknote: "Tờ tiền, tiền giấy, tiền mặt, thanh toán, lương, tài chính",
+    "banknote-arrow-down":
+      "Tờ tiền có mũi tên xuống, rút tiền, chi tiêu, khoản chi, hoàn tiền, giảm",
+    "banknote-arrow-up": "Tờ tiền có mũi tên lên, nạp tiền, thu nhập, doanh thu, tăng",
+    "banknote-check": "Tờ tiền có dấu tích, đã thanh toán, đã nhận tiền, đã trả, thu tiền",
+    "banknote-x": "Tờ tiền có dấu X, thanh toán thất bại, chưa trả, bị từ chối",
+    "belarusian-ruble": "Đồng rúp Belarus, đơn vị tiền tệ, ngoại tệ, tỷ giá, BYN",
+    bitcoin: "Bitcoin, tiền mã hóa, tiền ảo, tiền điện tử, crypto, blockchain, đầu tư, BTC",
+    briefcase: "Cặp công sở, cặp táp, công việc, đi làm, sự nghiệp, văn phòng, tuyển dụng",
+    "briefcase-business": "Cặp tài liệu, công việc, doanh nghiệp, kinh doanh, văn phòng, họp",
+    "briefcase-plus": "Cặp công sở có dấu cộng, việc mới, thêm công việc, khách hàng mới",
+    "circle-dollar-sign": "Đô la trong vòng tròn, tiền, đồng xu, chi phí, thanh toán",
+    "circle-dollar-sign-off":
+      "Đô la trong vòng tròn gạch chéo, miễn phí, không mất tiền, không tính phí, 0 đồng",
+    coins: "Đồng xu, tiền xu, tiền lẻ, tiền mặt, tiết kiệm, tài chính",
+    "credit-card": "Thẻ tín dụng, thẻ ngân hàng, thẻ thanh toán, ATM, Visa, quẹt thẻ, mua sắm",
+    currency: "Tiền tệ, ngoại tệ, đổi tiền, tỷ giá, tài chính",
+    "dollar-sign": "Ký hiệu đô la, USD, tiền, giá, ngoại tệ, chi phí",
+    "emirati-dirham":
+      "Đồng dirham UAE, đơn vị tiền tệ, Dubai, Các Tiểu vương quốc Ả Rập Thống nhất, ngoại tệ, AED",
+    euro: "Euro, đồng Euro, EUR, châu Âu, ngoại tệ, tỷ giá",
+    gem: "Đá quý, kim cương, ngọc, trang sức, cao cấp, VIP",
+    "georgian-lari": "Đồng lari Gruzia, đơn vị tiền tệ, Georgia, ngoại tệ, tỷ giá, GEL",
+    "hand-coins": "Bàn tay và đồng xu, trả tiền, nhận lương, tiền thưởng, tiết kiệm, cho vay",
+    handshake: "Bắt tay, hợp tác, thỏa thuận, đối tác, ký kết, giao kèo",
+    "indian-rupee": "Đồng rupee Ấn Độ, đơn vị tiền tệ, ngoại tệ, tỷ giá, INR",
+    "japanese-yen": "Đồng yên Nhật, đơn vị tiền tệ, Nhật Bản, ngoại tệ, tỷ giá, JPY",
+    "kazakh-tenge": "Đồng tenge Kazakhstan, đơn vị tiền tệ, ngoại tệ, tỷ giá, KZT",
+    "nepali-rupee": "Đồng rupee Nepal, đơn vị tiền tệ, ngoại tệ, tỷ giá, NPR",
+    nfc: "NFC, không tiếp xúc, thanh toán không chạm, chạm thẻ, quẹt thẻ",
+    "nigerian-naira": "Đồng naira Nigeria, đơn vị tiền tệ, ngoại tệ, tỷ giá, NGN",
+    "philippine-peso": "Đồng peso Philippines, đơn vị tiền tệ, ngoại tệ, tỷ giá, PHP",
+    "piggy-bank": "Heo đất, lợn đất, ống heo, tiết kiệm, để dành, ngân sách",
+    "pound-sterling": "Đồng bảng Anh, đơn vị tiền tệ, nước Anh, ngoại tệ, GBP",
+    "russian-ruble": "Đồng rúp Nga, đơn vị tiền tệ, nước Nga, ngoại tệ, tỷ giá, RUB",
+    "saudi-riyal": "Đồng riyal Ả Rập Xê Út, đơn vị tiền tệ, Saudi, ngoại tệ, SAR",
+    "smartphone-nfc":
+      "Điện thoại NFC, thanh toán di động, thanh toán không chạm, chạm để trả tiền, ví điện tử",
+    "turkish-lira": "Đồng lira Thổ Nhĩ Kỳ, đơn vị tiền tệ, ngoại tệ, tỷ giá, TRY",
+    vault: "Két sắt, két bạc, hầm bạc, cất giữ an toàn, đồ quý giá, ngân hàng",
+    wallet: "Ví tiền, bóp tiền, ngân sách, chi tiêu, thanh toán",
+    "wallet-cards": "Ví đựng thẻ, thẻ ngân hàng, thẻ tín dụng, thẻ ghi nợ, thanh toán",
+    "wallet-minimal": "Ví tiền đơn giản, bóp tiền, ngân sách, chi tiêu, thanh toán",
+  },
+};

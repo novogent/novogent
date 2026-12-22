@@ -1,0 +1,31 @@
+{
+  "title": "マーケティング",
+  "promise": "集客を担当し、効果のあった施策を示す",
+  "purpose": "キャンペーン、コンテンツ、SNSの投稿",
+  "keeps": {
+    "campaigns": "広告キャンペーンの予算と結果（records/campaigns、records/ads）",
+    "content": "アイデアから公開までのコンテンツカレンダー（records/content）",
+    "posts": "SNSの投稿とその承認（records/posts）"
+  },
+  "accounts": {
+    "ads": {
+      "name": "広告アカウント",
+      "use": "結果を確認し、計画の範囲で予算を変更します"
+    },
+    "social": {
+      "name": "SNSアカウント",
+      "use": "承認済みの投稿を公開し、返信を確認します"
+    }
+  },
+  "routines": {
+    "ads-pace": "予算から外れているキャンペーン",
+    "content-due": "期限の近いコンテンツと投稿"
+  },
+  "firstTask": "来月のコンテンツカレンダーを書いて",
+  "records": {
+    "campaigns": "広告キャンペーン",
+    "ads": "毎日の広告の結果",
+    "content": "記事とページ",
+    "posts": "SNSの投稿"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "리서치",
+  "promise": "필요한 정보를 찾고 확인해 줘요",
+  "purpose": "조사와 사실 확인",
+  "keeps": {
+    "findings": "조사 결과와 출처 (research/)"
+  },
+  "routines": {
+    "watch": "이번 주에 달라진 점"
+  },
+  "firstTask": "가장 가까운 경쟁사 세 곳을 정리해 줘"
+}

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "通話",
+  startLabel: "{{name}}と通話",
+  heading: "{{name}}との通話",
+  back: "通話に戻る",
+  onCall: "通話中",
+  status: {
+    connecting: "接続中…",
+    listening: "聞いています",
+    transcribing: "考え中",
+    thinking: "考え中",
+    speaking: "話しています",
+    waiting: "{{name}}が画面での対応を待っています",
+    ended: "通話が終了しました",
+    muted: "ミュート中",
+  },
+  you: "自分",
+  spokenMark: "通話での発言",
+  doneTalking: "話し終わった",
+  mute: "ミュート",
+  typeInstead: "文字で入力",
+  end: "通話を終了",
+  openChat: "チャットを開く",
+  tryAgain: "再試行",
+  chooseVoice: "声を選択",
+  turnByTurn: "交互に話す",
+  problems: {
+    notSetUp: "{{name}}はまだ聞いたり話したりできません。声を選ぶと話せるようになります。",
+    notHeard: "聞き取れませんでした。もう一度話してください。",
+    notSent: "{{name}}に届きませんでした。もう一度話してください。",
+    notSpoken: "読み上げられませんでした。内容はチャットで確認できます。",
+    replyFailed: "{{name}}は答えられませんでした。もう一度話すか、通話を終了してください。",
+    liveFailed: "{{name}}のライブ音声が止まりました。もう一度試すか、交互に話してください。",
+  },
+};

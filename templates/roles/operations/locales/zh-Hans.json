@@ -1,0 +1,24 @@
+{
+  "title": "运营",
+  "promise": "让库存和订单顺畅运转",
+  "purpose": "库存、订单和供应商",
+  "keeps": {
+    "stock": "库存数量和补货线，存放在 records/products",
+    "orders": "从下单到送达的订单，存放在 records/orders",
+    "suppliers": "采购和供应商"
+  },
+  "accounts": {
+    "shop": {
+      "name": "店铺或订单系统",
+      "use": "读取订单和库存，并将订单标记为已发货"
+    }
+  },
+  "routines": {
+    "stock-orders": "低库存和延误订单"
+  },
+  "firstTask": "清点库存并设定补货线",
+  "records": {
+    "products": "商品",
+    "orders": "订单"
+  }
+}

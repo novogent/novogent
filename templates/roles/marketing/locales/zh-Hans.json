@@ -1,0 +1,31 @@
+{
+  "title": "营销",
+  "promise": "带来客户，并告诉你哪些做法有效",
+  "purpose": "广告、内容和社交媒体",
+  "keeps": {
+    "campaigns": "广告系列及其预算和效果，存放在 records/campaigns 和 records/ads",
+    "content": "从构思到发布的内容日历，存放在 records/content",
+    "posts": "社交媒体帖子及其批准情况，存放在 records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "广告账户",
+      "use": "读取投放效果，并在计划内调整预算"
+    },
+    "social": {
+      "name": "社交媒体账号",
+      "use": "发布已批准的帖子并读取回复"
+    }
+  },
+  "routines": {
+    "ads-pace": "偏离预算的广告系列",
+    "content-due": "临近发布的内容和帖子"
+  },
+  "firstTask": "写出下个月的内容日历",
+  "records": {
+    "campaigns": "广告系列",
+    "ads": "每日广告效果",
+    "content": "文章和网页",
+    "posts": "社交媒体帖子"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Hỗ trợ khách hàng",
+  "promise": "Trả lời khách hàng tận tình và nhanh chóng",
+  "purpose": "Câu hỏi và vấn đề của khách hàng",
+  "keeps": {
+    "questions": "Câu hỏi của khách hàng, từ lúc nhận đến khi giải quyết xong, trong records/tickets",
+    "answers": "Câu trả lời dành cho khách hàng, trong company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Nơi khách hàng nhắn: email, chat hoặc hộp thư cửa hàng",
+      "use": "Đọc và trả lời câu hỏi"
+    }
+  },
+  "routines": {
+    "tickets-due": "Khách hàng đang chờ",
+    "top-questions": "Khách hàng hay hỏi gì"
+  },
+  "firstTask": "Viết câu trả lời cho mười câu hỏi thường gặp nhất",
+  "records": {
+    "tickets": "Câu hỏi của khách hàng"
+  }
+}

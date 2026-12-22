@@ -1,0 +1,61 @@
+import type { Translated } from "../../translation";
+
+export const account: Translated = {
+  name: "Tài khoản và quyền truy cập",
+  icons: {
+    "badge-exclamation-point": "Huy hiệu có dấu chấm than, cảnh báo, chú ý, sự cố, an toàn",
+    ban: "Biển cấm, cấm, chặn, dừng lại, hủy, không được phép",
+    bookmark: "Dấu trang, bookmark, lưu lại, yêu thích, đọc sau, đánh dấu",
+    "bookmark-check": "Dấu trang có dấu tích, đã lưu, đã thêm vào yêu thích, xong",
+    "bookmark-minus": "Dấu trang có dấu trừ, bỏ lưu, xóa khỏi yêu thích, bỏ đánh dấu",
+    "bookmark-off": "Dấu trang gạch chéo, chưa lưu, không yêu thích, bỏ đánh dấu",
+    "bookmark-plus": "Dấu trang có dấu cộng, thêm vào yêu thích, lưu lại, đọc sau",
+    "bookmark-x": "Dấu trang có dấu X, xóa dấu trang, bỏ yêu thích, hủy lưu",
+    "circle-user": "Người dùng trong vòng tròn, hồ sơ, tài khoản, ảnh đại diện, avatar",
+    "circle-user-round": "Người dùng tròn trong vòng tròn, hồ sơ, tài khoản, ảnh đại diện, avatar",
+    cog: "Bánh răng, cài đặt, cơ khí, máy móc, hệ thống",
+    "file-user":
+      "Tệp có người dùng, sơ yếu lý lịch, CV, hồ sơ xin việc, đơn ứng tuyển, hồ sơ nhân sự",
+    flag: "Lá cờ, đánh dấu, cột mốc, quan trọng, báo cáo vi phạm, quốc gia",
+    "flag-off": "Lá cờ gạch chéo, bỏ đánh dấu, gỡ cờ, không quan trọng",
+    "folder-user": "Thư mục có người dùng, thư mục cá nhân, hồ sơ khách hàng, hồ sơ nhân viên",
+    "log-in": "Đăng nhập, vào, truy cập, tài khoản, login",
+    "log-out": "Đăng xuất, thoát, rời khỏi, tài khoản, logout",
+    settings: "Cài đặt, thiết lập, tùy chọn, cấu hình, bánh răng, setting",
+    "settings-2": "Cài đặt dạng thanh trượt, tùy chọn, bộ lọc, điều chỉnh",
+    "sliders-horizontal": "Thanh trượt ngang, cài đặt, bộ lọc, điều chỉnh, tùy chỉnh",
+    "sliders-vertical": "Thanh trượt dọc, cài đặt, chỉnh âm, bàn mixer, điều chỉnh",
+    "square-arrow-right-enter": "Mũi tên phải đi vào ô vuông, đăng nhập, tham gia, vào trong",
+    "square-arrow-right-exit": "Mũi tên phải đi ra khỏi ô vuông, đăng xuất, thoát, ra ngoài",
+    "square-user": "Người dùng trong ô vuông, hồ sơ, tài khoản, ảnh thẻ, ảnh đại diện",
+    "square-user-round": "Người dùng tròn trong ô vuông, hồ sơ, tài khoản, ảnh thẻ, ảnh đại diện",
+    user: "Người dùng, cá nhân, hồ sơ, tài khoản, khách hàng, user",
+    "user-check": "Người dùng có dấu tích, đang theo dõi, đã duyệt thành viên, đã chấp nhận",
+    "user-cog": "Người dùng có bánh răng, cài đặt tài khoản, hồ sơ, quản lý người dùng",
+    "user-exclamation-point":
+      "Người dùng có dấu chấm than, tài khoản đáng ngờ, bị báo cáo, sự cố tài khoản",
+    "user-minus": "Người dùng có dấu trừ, xóa thành viên, bỏ theo dõi, hủy kết bạn",
+    "user-pen": "Người dùng có cây bút, sửa hồ sơ, chỉnh sửa thông tin, tài khoản",
+    "user-plus": "Người dùng có dấu cộng, thêm người, mời, kết bạn, theo dõi, thành viên mới",
+    "user-question-mark": "Người dùng có dấu hỏi, người lạ, ẩn danh, chưa xác minh",
+    "user-round": "Người dùng tròn, cá nhân, hồ sơ, tài khoản, khách hàng",
+    "user-round-check":
+      "Người dùng tròn có dấu tích, đang theo dõi, đã duyệt thành viên, đã chấp nhận",
+    "user-round-cog": "Người dùng tròn có bánh răng, cài đặt tài khoản, hồ sơ, quản lý người dùng",
+    "user-round-exclamation-point":
+      "Người dùng tròn có dấu chấm than, tài khoản đáng ngờ, cảnh báo, sự cố tài khoản",
+    "user-round-minus": "Người dùng tròn có dấu trừ, xóa thành viên, bỏ theo dõi, hủy kết bạn",
+    "user-round-pen": "Người dùng tròn có cây bút, sửa hồ sơ, chỉnh sửa thông tin, tài khoản",
+    "user-round-plus":
+      "Người dùng tròn có dấu cộng, thêm người, mời, kết bạn, theo dõi, thành viên mới",
+    "user-round-question-mark": "Người dùng tròn có dấu hỏi, người lạ, ẩn danh, là ai",
+    "user-round-search": "Người dùng tròn có kính lúp, tìm người, tìm ứng viên, tuyển dụng",
+    "user-round-star":
+      "Người dùng tròn có ngôi sao, thành viên nổi bật, quản trị viên, VIP, người đứng đầu",
+    "user-round-x": "Người dùng tròn có dấu X, xóa thành viên, chặn, bị từ chối",
+    "user-search": "Người dùng có kính lúp, tìm người, tìm ứng viên, tuyển dụng",
+    "user-star": "Người dùng có ngôi sao, thành viên nổi bật, quản trị viên, VIP, người đứng đầu",
+    "user-x": "Người dùng có dấu X, xóa thành viên, chặn, bị từ chối",
+    "venetian-mask": "Mặt nạ hóa trang, mặt nạ, lễ hội, ẩn danh, bí mật, vũ hội",
+  },
+};

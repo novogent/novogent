@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}}がコマンドを実行しようとしています",
+    folder: "{{name}}がフォルダの中を見ようとしています",
+    folderWrite: "{{name}}がフォルダ内のファイルを変更しようとしています",
+    site: "{{name}}が{{host}}にアクセスしようとしています",
+    screen: "{{name}}が自分のコンピューターを使おうとしています",
+    reason: "理由: {{reason}}",
+    once: "許可",
+    session: "このチャットで許可",
+    always: "常に許可",
+    deny: "許可しない",
+    denyWithReason: "許可せずに理由を伝える",
+    reasonLabel: "{{name}}に代わりに何をしてほしいですか？",
+    reasonPlaceholder: "任意",
+    sendDeny: "許可しない",
+    showMore: "さらに表示",
+    showLess: "表示を減らす",
+    more: "その他の選択肢",
+  },
+  question: {
+    from: "{{name}}からの質問",
+    several: "いくつかの質問",
+    step: "質問 {{current}}/{{total}}",
+    suggests: "{{name}}のおすすめ",
+    write: "別の回答を書く",
+    typeAnswer: "回答を入力",
+    send: "送信",
+    skip: "スキップ",
+  },
+  secret: {
+    title: "{{name}}がキーを必要としています",
+    field: "キー",
+    note: "{{name}}の設定に保存され、このチャットには残りません。",
+    save: "保存",
+    waitsForOwner:
+      "{{name}}にキーやログイン情報を渡せるのはオーナーだけです。オーナーに追加を頼むか、「今はしない」を選んでそのまま続けてください。",
+  },
+  request: {
+    title: "{{name}}がキーまたはパスワードを必要としています",
+    note: "保管先に直接送られます。{{name}}には見えず、このチャットにも残りません。",
+    goesTo: "送信先: {{hosts}}",
+    says: "{{name}}からの説明: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "ボットのツールが使うサービスをセットアップします",
+      },
+      accounts: {
+        addKey: "モデルサービスにキーを追加します",
+        probeServer: "モデルサーバーをアドレスで確認します",
+        saveServer: "すべてのボットで使うモデルサーバーを保存します",
+      },
+      backups: {
+        restore: "このNovogentの内容をすべてバックアップに置き換えて再起動します",
+        setS3: "バックアップのアップロード先ストレージを設定します",
+      },
+      computer: {
+        answerSetup: "コンピューターのセットアップにサーバーのパスワードを渡します",
+      },
+      connections: {
+        addByAddress: "アドレスを使ってボットに連携を追加します",
+      },
+      memory: {
+        addLinkedSpace: "別のコンピューターのメモリをリンクします",
+        connect: "メモリをサービスに接続します",
+      },
+      messaging: {
+        savePlatform: "ボット用にメッセージアプリをセットアップします",
+        telegramLink: "Telegramボットをボットと連携します",
+      },
+      passwords: {
+        add: "ボットの保管庫にログイン情報または支払い用カードを保存します",
+        addKey: "ボットのコマンドが読み取れるキーを保存します",
+        replaceKey: "ボットが持っているキーを置き換えます",
+        unlock: "パスワードマネージャーのロックを解除します",
+      },
+      remoteAccess: {
+        change: "外部からNovogentにアクセスする方法を変更します",
+      },
+      routines: {
+        saveHook: "ルーティンのWebhookとシークレットを設定します",
+      },
+      voice: {
+        choose: "すべてのボットの音声サービスを設定します",
+      },
+    },
+    refused: "受け付けられませんでした。理由は{{name}}が説明します。",
+    saved: "保存しました",
+    savedLine: "{{name}}には設定できたことだけが伝わり、内容は伝わりません。",
+    answered: "入力済み",
+    answeredLine: "{{name}}は必要なものをすでに受け取っています。",
+    forbidden: "入力できるのはオーナーだけです",
+    forbiddenLine:
+      "Novogent全体の設定が変わります。オーナーにこのチャットを開いてもらってください。",
+    failed: "送信できませんでした。もう一度お試しください。",
+  },
+  scan: {
+    title: "{{name}}がコードの読み取りを求めています",
+    for: {
+      messaging: {
+        telegramStart: "{{bot}}専用のTelegramボットを作成します",
+        whatsAppStart: "WhatsAppを{{bot}}と連携します",
+      },
+    },
+    show: "コードを表示",
+    note: "コードはこの画面にだけ表示されます。{{name}}には見えません。",
+    forbidden: "読み取れるのはオーナーだけです",
+    forbiddenLine:
+      "メッセージアプリをボットと連携します。オーナーにこのチャットを開いてもらってください。",
+    ownerAtIt: "オーナーがコードを読み取っています。",
+    failed: "開始できませんでした。もう一度お試しください。",
+  },
+  sudo: {
+    title: "{{name}}がコンピューターのパスワードを必要としています",
+    field: "パスワード",
+    note: "このコマンドにだけ使われ、このチャットには残りません。",
+  },
+  unlock: {
+    title: "{{name}}が{{what}}のパスワードを必要としています",
+    field: "パスワード",
+    note: "一時的にロックを解除します。このチャットには残りません。",
+  },
+  code: {
+    title: "{{site}}の認証コードを入力",
+    titlePlain: "認証コードを入力",
+    field: "認証コード",
+    hint: "認証アプリ、SMS、メールで届くコードです。",
+    note: "サイトに直接送られ、このチャットには残りません。",
+    enter: "送信",
+  },
+  login: {
+    title: "{{site}}のログイン情報を保存",
+    identifier: "メールアドレスまたはユーザー名",
+    password: "パスワード",
+    note: "{{name}}の保管庫に保存され、このチャットには残りません。",
+    save: "保存",
+  },
+  notNow: "今はしない",
+  sending: "送信中…",
+  failed: "回答が{{name}}に届きませんでした。もう一度お試しください。",
+  receipt: {
+    once: "許可しました",
+    session: "このチャットで許可しました",
+    always: "常に許可",
+    deny: "許可しませんでした",
+    answered: "回答済み",
+    missed: "質問に回答がありませんでした",
+    instead: "代わりにメッセージを送信しました",
+    declined: "スキップしました",
+    value: "送信しました",
+    expired: "時間切れになりました",
+  },
+  done: {
+    undo: "元に戻す",
+    sent: "回答を送信しました。",
+    sentWith: "回答を送信しました: {{answer}}",
+    back: "取り消しました",
+    ran: "すでに実行されたため、取り消せません。",
+    askAgain: "{{name}}に伝わり、もう一度質問が届きます。",
+    mayRun: "進めてよいと{{name}}に伝わります。",
+    forgot: "次回は{{name}}がもう一度確認します。",
+    failed: "取り消せませんでした。もう一度お試しください。",
+    gone: "この回答はもう取り消せません。",
+  },
+  stopAsking: {
+    action: "このチャットでは確認しない",
+    done: "{{name}}はこのチャットでは事前に確認しません。",
+    chip: "確認なし",
+    everywhereBody:
+      "{{name}}は事前に確認しない設定です。このチャットだけでなく、ボット全体に適用されています。",
+    resume: "事前の確認に戻す",
+    failed: "変更できませんでした。もう一度お試しください。",
+  },
+};

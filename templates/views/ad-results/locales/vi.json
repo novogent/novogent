@@ -1,0 +1,19 @@
+{
+  "title": "Kết quả quảng cáo",
+  "promise": "Mỗi chiến dịch đã chi và thu về bao nhiêu",
+  "use": "Kết quả các chiến dịch quảng cáo trong một kỳ: chi tiêu, doanh số và hiệu quả theo từng chiến dịch",
+  "page": {
+    "return": "doanh số so với chi tiêu",
+    "spent": "Đã chi",
+    "sales": "Doanh số",
+    "orders": "Lượt chuyển đổi"
+  },
+  "sample": {
+    "period": "1–7 tháng 12",
+    "a": "Khuyến mãi mùa đông",
+    "b": "Hàng mới về",
+    "c": "Gợi ý quà tặng",
+    "search": "Tìm kiếm",
+    "social": "Mạng xã hội"
+  }
+}

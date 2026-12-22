@@ -42,6 +42,13 @@ const catalogs: Loaders<typeof english> = {
   nl: () => import("./locales/nl").then((module) => module.nl),
   pl: () => import("./locales/pl").then((module) => module.pl),
   id: () => import("./locales/id").then((module) => module.id),
+  ja: () => import("./locales/ja").then((module) => module.ja),
+  ko: () => import("./locales/ko").then((module) => module.ko),
+  "zh-Hans": () => import("./locales/zh-Hans").then((module) => module.zhHans),
+  ru: () => import("./locales/ru").then((module) => module.ru),
+  uk: () => import("./locales/uk").then((module) => module.uk),
+  vi: () => import("./locales/vi").then((module) => module.vi),
+  hi: () => import("./locales/hi").then((module) => module.hi),
 };
 
 /** The avatar editor's words, the `avatar.*` keys; `addAvatarWords` adds them to the screen's. */
@@ -60,6 +67,13 @@ const avatarWords: Loaders<typeof avatar> = {
   nl: () => import("./locales/nl/avatar").then((module) => module.avatar),
   pl: () => import("./locales/pl/avatar").then((module) => module.avatar),
   id: () => import("./locales/id/avatar").then((module) => module.avatar),
+  ja: () => import("./locales/ja/avatar").then((module) => module.avatar),
+  ko: () => import("./locales/ko/avatar").then((module) => module.avatar),
+  "zh-Hans": () => import("./locales/zh-Hans/avatar").then((module) => module.avatar),
+  ru: () => import("./locales/ru/avatar").then((module) => module.avatar),
+  uk: () => import("./locales/uk/avatar").then((module) => module.avatar),
+  vi: () => import("./locales/vi/avatar").then((module) => module.avatar),
+  hi: () => import("./locales/hi/avatar").then((module) => module.avatar),
 };
 
 /** The English words, which hold every key there is. */

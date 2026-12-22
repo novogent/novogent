@@ -1,0 +1,22 @@
+{
+  "title": "销售",
+  "promise": "跟进每一条销售线索",
+  "purpose": "销售线索、报价和跟进",
+  "keeps": {
+    "leads": "销售线索和各自的下一步，存放在 records/leads",
+    "offers": "报价和跟进，直到成交或流失"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "接收客户咨询的邮箱",
+      "use": "读取新的咨询并起草回复"
+    }
+  },
+  "routines": {
+    "leads-due": "待跟进的销售线索"
+  },
+  "firstTask": "列出所有跟进中的销售线索",
+  "records": {
+    "leads": "销售线索"
+  }
+}

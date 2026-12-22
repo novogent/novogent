@@ -1,0 +1,23 @@
+{
+  "title": "软件",
+  "promise": "开发、测试并修复你的软件",
+  "purpose": "代码、测试和发布",
+  "keeps": {
+    "projects": "软件项目及其里程碑，存放在 records/projects 和 records/milestones",
+    "code": "projects/ 中的代码及其测试"
+  },
+  "accounts": {
+    "repository": {
+      "name": "代码仓库",
+      "use": "读取代码并在分支上工作"
+    }
+  },
+  "routines": {
+    "milestones-due": "有风险的里程碑"
+  },
+  "firstTask": "把每个项目都运行起来，并记录现状",
+  "records": {
+    "projects": "软件项目",
+    "milestones": "里程碑"
+  }
+}

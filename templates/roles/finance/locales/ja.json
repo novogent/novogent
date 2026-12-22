@@ -1,0 +1,28 @@
+{
+  "title": "経理",
+  "promise": "いつ、いくらのお金が動くかを把握",
+  "purpose": "請求、支払い、現金の管理",
+  "keeps": {
+    "invoices": "発行した請求書と未入金の額（records/invoices）",
+    "bills": "支払う請求書と支払期日（records/bills）",
+    "rates": "価格と時間単価（records/rates）"
+  },
+  "accounts": {
+    "books": {
+      "name": "会計ソフトまたは銀行の明細データ",
+      "use": "入出金を確認します。お金は動かしません"
+    }
+  },
+  "routines": {
+    "money-due": "期日の近い入出金",
+    "unbilled": "未請求の仕事"
+  },
+  "firstTask": "まだ受け取っていないお金と、支払うお金を一覧にして",
+  "records": {
+    "clients": "取引先",
+    "invoices": "請求書",
+    "bills": "支払う請求書",
+    "time": "作業時間",
+    "rates": "時間単価"
+  }
+}

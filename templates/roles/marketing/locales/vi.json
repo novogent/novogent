@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Thu hút khách hàng và cho thấy cách nào hiệu quả",
+  "purpose": "Chiến dịch, nội dung và bài đăng mạng xã hội",
+  "keeps": {
+    "campaigns": "Chiến dịch quảng cáo, ngân sách và kết quả, trong records/campaigns và records/ads",
+    "content": "Lịch nội dung, từ ý tưởng đến khi đăng, trong records/content",
+    "posts": "Bài đăng mạng xã hội và việc duyệt bài, trong records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Tài khoản quảng cáo",
+      "use": "Đọc kết quả và điều chỉnh ngân sách theo kế hoạch"
+    },
+    "social": {
+      "name": "Tài khoản mạng xã hội",
+      "use": "Đăng bài đã duyệt và đọc bình luận"
+    }
+  },
+  "routines": {
+    "ads-pace": "Chiến dịch lệch ngân sách",
+    "content-due": "Nội dung và bài đăng đến hạn"
+  },
+  "firstTask": "Viết lịch nội dung tháng sau",
+  "records": {
+    "campaigns": "Chiến dịch quảng cáo",
+    "ads": "Kết quả quảng cáo hằng ngày",
+    "content": "Bài viết và trang web",
+    "posts": "Bài đăng mạng xã hội"
+  }
+}

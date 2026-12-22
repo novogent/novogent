@@ -14,6 +14,13 @@ export const languages = [
   "nl",
   "pl",
   "id",
+  "ja",
+  "ko",
+  "zh-Hans",
+  "ru",
+  "uk",
+  "vi",
+  "hi",
 ] as const;
 export type Language = (typeof languages)[number];
 

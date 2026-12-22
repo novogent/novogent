@@ -1,0 +1,22 @@
+{
+  "title": "Dòng tiền",
+  "promise": "Tiền đã vào, tiền đã ra và khoản sắp đến hạn",
+  "use": "Tiền của công ty trong một kỳ: số dư, tiền vào, tiền ra và khoản sắp đến hạn",
+  "page": {
+    "balance": "Số dư",
+    "in": "Tiền vào",
+    "out": "Tiền ra",
+    "due": "Đến hạn"
+  },
+  "sample": {
+    "period": "Tháng 12",
+    "w1": "Tuần 1",
+    "w2": "Tuần 2",
+    "w3": "Tuần 3",
+    "w4": "Tuần 4",
+    "a": "Hóa đơn, Khách sạn Bayview",
+    "aday": "Thứ Sáu",
+    "b": "Tiền thuê mặt bằng",
+    "bday": "1 tháng 1"
+  }
+}

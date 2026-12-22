@@ -1,0 +1,23 @@
+{
+  "title": "カスタマーサポート",
+  "promise": "顧客の質問に丁寧にすばやく回答",
+  "purpose": "顧客の質問と困りごと",
+  "keeps": {
+    "questions": "受付から解決までの顧客の質問（records/tickets）",
+    "answers": "顧客への回答集（company/answers.md）"
+  },
+  "accounts": {
+    "channel": {
+      "name": "顧客からの問い合わせ窓口: メール、チャット、ショップの受信箱",
+      "use": "質問を読んで回答します"
+    }
+  },
+  "routines": {
+    "tickets-due": "回答待ちの顧客",
+    "top-questions": "顧客からよく寄せられる質問"
+  },
+  "firstTask": "よくある質問トップ10への回答を書いて",
+  "records": {
+    "tickets": "顧客の質問"
+  }
+}

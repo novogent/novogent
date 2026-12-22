@@ -1,0 +1,12 @@
+{
+  "title": "Nghiên cứu",
+  "promise": "Tìm và kiểm chứng thông tin cho bạn",
+  "purpose": "Nghiên cứu và kiểm chứng thông tin",
+  "keeps": {
+    "findings": "Kết quả nghiên cứu và nguồn, trong research/"
+  },
+  "routines": {
+    "watch": "Tuần này có gì thay đổi"
+  },
+  "firstTask": "Mô tả ba đối thủ cạnh tranh sát nhất của chúng tôi"
+}

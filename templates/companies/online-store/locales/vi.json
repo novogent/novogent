@@ -1,0 +1,69 @@
+{
+  "title": "Cửa hàng trực tuyến",
+  "promise": "Đơn hàng, tồn kho và khách hàng của cửa hàng được chăm lo mỗi ngày",
+  "fits": "Cửa hàng bán hàng trên mạng, qua trang web riêng hoặc sàn thương mại điện tử: hàng tự làm, hàng nhập hoặc hàng do nhà cung cấp gửi thẳng.",
+  "main": {
+    "keeps": {
+      "whole": "Toàn bộ cửa hàng: mục tiêu, kế hoạch và những việc cần đến chủ sở hữu",
+      "suppliers": "Trao đổi với nhà cung cấp và đối tác"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Tồn kho, đơn hàng và giao hàng",
+      "keeps": {
+        "stock": "Số lượng tồn kho, mức tồn tối thiểu và việc nhập hàng",
+        "orders": "Đơn hàng từ lúc đặt đến lúc giao, và hàng trả lại"
+      }
+    },
+    "marketing": {
+      "when": "Khi tháng nào cửa hàng cũng chi cho quảng cáo, hoặc đăng bài hơn hai lần mỗi tuần"
+    },
+    "finance": {
+      "when": "Khi có hơn mười hóa đơn nhà cung cấp mỗi tháng, hoặc đến ngày mùng 5 chủ sở hữu vẫn chưa biết lợi nhuận tháng trước",
+      "keeps": {
+        "money": "Hóa đơn nhà cung cấp, tiền sàn chuyển về và kết quả của tháng"
+      },
+      "firstTask": "Ghi lại thu nhập và chi phí tháng trước"
+    },
+    "catalog": {
+      "purpose": "Trang sản phẩm",
+      "when": "Khi có hơn ba mươi trang sản phẩm, hoặc một câu hỏi về sản phẩm lặp lại năm lần mỗi tuần",
+      "keeps": {
+        "pages": "Trang sản phẩm và giọng điệu của cửa hàng"
+      },
+      "firstTask": "Chấm điểm mọi trang sản phẩm và viết lại trang yếu nhất"
+    }
+  },
+  "goals": {
+    "sales": "Doanh số tháng này",
+    "shipped": "Đơn hàng gửi đúng hạn",
+    "answered": "Câu hỏi được trả lời đúng hạn"
+  },
+  "policy": {
+    "act": "Việc hằng ngày của cửa hàng theo đúng quy tắc: trả lời khách hàng, chỉnh số lượng tồn kho, nhập thêm hàng trong hạn mức, đổi sản phẩm lỗi, viết trang sản phẩm và bài đăng.",
+    "record": "Hoàn tiền, nhập hàng, cam kết giao hàng mới, thay đổi trang sản phẩm đang hiển thị.",
+    "refunds": "Hoàn tiền vượt mức quy tắc của cửa hàng cho phép, hoặc ngoài thời hạn đổi trả.",
+    "prices": "Thay đổi giá, khuyến mãi hoặc phí giao hàng.",
+    "claims": "Khẳng định về sức khỏe, độ an toàn hoặc thành phần mà nhà cung cấp chưa xác nhận bằng văn bản.",
+    "suppliers": "Nhà cung cấp mới, hoặc thỏa thuận với nhà cung cấp."
+  },
+  "routines": {
+    "brief": "Bản tin sáng",
+    "goals": "Số liệu mục tiêu",
+    "sync": "Lấy đơn hàng và tồn kho của cửa hàng",
+    "stock": "Hàng sắp hết và đơn hàng trễ",
+    "tickets": "Khách hàng đang chờ",
+    "questions": "Khách hàng hay hỏi gì",
+    "pace": "Chiến dịch lệch ngân sách",
+    "content": "Nội dung và bài đăng đến hạn",
+    "money": "Hóa đơn đến hạn",
+    "review": "Tổng kết đội hằng tháng"
+  },
+  "groups": {
+    "shop": "Đội cửa hàng"
+  },
+  "records": {
+    "bills": "Hóa đơn cần trả"
+  }
+}

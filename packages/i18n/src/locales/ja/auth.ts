@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "ログイン",
+  signOut: "ログアウト",
+  welcomeBack: "おかえりなさい",
+  signInHint: "初めての場合は、Novogentをセットアップした人に招待リンクを送ってもらってください。",
+  ownerTitle: "Novogentをセットアップ",
+  ownerIntro: "最初のメンバーとして、このワークスペースの管理や、ほかの人の招待ができます。",
+  ownerCode: "セットアップコード",
+  ownerCodeHint:
+    "インストールの最後に表示されたコードです。コンテナの場合はNOVOGENT_OWNER_CODEの値です。",
+  ownerCodeMissing: "セットアップコードを入力してください",
+  invitedTitle: "招待が届いています",
+  invitedIntro: "アカウントを作成すると、このワークスペースのボットと一緒に仕事ができます。",
+  createAccount: "アカウントを作成",
+  toSignIn: "ログイン画面へ",
+  unreachable: "現在、Novogentに接続できません。",
+  name: "名前",
+  email: "メールアドレス",
+  password: "パスワード",
+  submitting: "処理中…",
+  invalidEmail: "有効なメールアドレスを入力してください",
+  shortName: "2文字以上で入力してください",
+  shortPassword: "8文字以上で入力してください",
+  signInWithPasskey: "パスキーでログイン",
+  signInWithPassword: "パスワードでログイン",
+  orPassword: "またはメールアドレスとパスワードでログイン",
+  passkeyWaiting: "パスキーを待っています…",
+  createAccountWithPasskey: "パスキーでアカウントを作成",
+  createAccountWithPassword: "パスワードでアカウントを作成",
+  usePasswordInstead: "パスワードを使う",
+  usePasskeyInstead: "パスキーを使う",
+  passkeyNotHere:
+    "このアドレスではパスキーを使えないため、このアカウントではパスワードを使います。",
+};

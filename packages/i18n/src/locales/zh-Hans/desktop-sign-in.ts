@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "用浏览器登录",
+  withBrowserHint: "浏览器中可以使用通行密钥。",
+  starting: "正在打开浏览器…",
+  waitingTitle: "请在浏览器中继续",
+  waitingBody: "在浏览器中登录并批准这个验证码，这个窗口会自动登录。",
+  code: "验证码",
+  openAgain: "重新打开浏览器",
+  cancel: "取消",
+  denied: "这次登录已在浏览器中被拒绝。",
+  expired: "验证码在批准前已过期。",
+  failed: "登录未能开始，请检查网络后重试。",
+  tryAgain: "重试",
+  approval: {
+    title: "登录桌面应用",
+    signInFirst: "请先在这里登录，然后批准桌面应用显示的验证码。",
+    body: "Novogent 桌面应用请求以 {{name}} 的身份登录。请先确认你的桌面应用此刻显示的是同一个验证码，再批准。",
+    approve: "批准",
+    deny: "拒绝",
+    working: "正在保存…",
+    approved: "桌面应用已登录。可以关闭这个页面了。",
+    denied: "已拒绝。桌面应用不会登录。",
+    invalid: "这个验证码无效，请在桌面应用中重新开始。",
+    expired: "这个验证码已过期，请在桌面应用中重新开始。",
+    used: "这个验证码已经用过了。如有需要，请在桌面应用中重新开始。",
+    enterCode: "桌面应用中的验证码",
+    continue: "继续",
+    loadFailed: "验证码检查失败，请重试。",
+  },
+};

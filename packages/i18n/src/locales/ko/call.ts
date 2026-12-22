@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "통화하기",
+  startLabel: "{{name}} 봇과 통화하기",
+  heading: "{{name}} 통화",
+  back: "통화로 돌아가기",
+  onCall: "통화 중",
+  status: {
+    connecting: "연결 중…",
+    listening: "듣는 중",
+    transcribing: "생각 중",
+    thinking: "생각 중",
+    speaking: "말하는 중",
+    waiting: "화면에서 {{name}} 봇의 요청을 확인하세요",
+    ended: "통화 종료됨",
+    muted: "음소거됨",
+  },
+  you: "나",
+  spokenMark: "통화에서 한 말",
+  doneTalking: "말하기 완료",
+  mute: "음소거",
+  typeInstead: "글로 입력",
+  end: "통화 종료",
+  openChat: "채팅 열기",
+  tryAgain: "다시 시도",
+  chooseVoice: "음성 선택",
+  turnByTurn: "번갈아 말하기",
+  problems: {
+    notSetUp: "{{name}} 봇은 아직 듣거나 말할 수 없어요. 통화하려면 음성을 고르세요.",
+    notHeard: "잘 알아듣지 못했어요. 다시 말해 주세요.",
+    notSent: "{{name}} 봇에게 말이 전달되지 않았어요. 다시 말해 주세요.",
+    notSpoken: "소리 내어 읽지 못했어요. 내용은 채팅에 있어요.",
+    replyFailed: "{{name}} 봇이 답변하지 못했어요. 다시 말하거나 통화를 종료하세요.",
+    liveFailed: "{{name}} 봇의 실시간 음성이 끊겼어요. 다시 시도하거나 번갈아 말하기로 바꾸세요.",
+  },
+};

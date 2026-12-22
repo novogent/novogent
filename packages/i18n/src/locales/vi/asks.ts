@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} muốn chạy một lệnh",
+    folder: "{{name}} muốn xem một thư mục",
+    folderWrite: "{{name}} muốn thay đổi tệp trong một thư mục",
+    site: "{{name}} muốn truy cập {{host}}",
+    screen: "{{name}} muốn dùng máy tính riêng",
+    reason: "Lý do: {{reason}}",
+    once: "Cho phép",
+    session: "Cho phép trong đoạn chat này",
+    always: "Luôn cho phép",
+    deny: "Không cho phép",
+    denyWithReason: "Không cho phép và nói lý do",
+    reasonLabel: "{{name}} nên làm gì thay vào đó?",
+    reasonPlaceholder: "Không bắt buộc",
+    sendDeny: "Không cho phép",
+    showMore: "Xem thêm",
+    showLess: "Thu gọn",
+    more: "Lựa chọn khác",
+  },
+  question: {
+    from: "Câu hỏi từ {{name}}",
+    several: "Vài câu hỏi",
+    step: "Câu {{current}}/{{total}}",
+    suggests: "{{name}} đề xuất",
+    write: "Viết câu trả lời khác",
+    typeAnswer: "Nhập câu trả lời",
+    send: "Gửi",
+    skip: "Bỏ qua",
+  },
+  secret: {
+    title: "{{name}} cần một khóa",
+    field: "Khóa",
+    note: "Được giữ trong cài đặt của {{name}}, không bao giờ nằm trong đoạn chat này.",
+    save: "Lưu",
+    waitsForOwner:
+      "Chỉ chủ sở hữu mới giao khóa hoặc thông tin đăng nhập cho {{name}} giữ được. Hãy nhờ chủ sở hữu thêm, hoặc nhấn “Để sau” để tiếp tục mà không cần.",
+  },
+  request: {
+    title: "{{name}} cần một khóa hoặc mật khẩu",
+    note: "Được chuyển thẳng đến nơi lưu giữ. {{name}} không bao giờ thấy và đoạn chat này cũng không ghi lại.",
+    goesTo: "Gửi đến {{hosts}}",
+    says: "{{name}} nói: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Thiết lập dịch vụ mà một công cụ của Bot sử dụng",
+      },
+      accounts: {
+        addKey: "Thêm khóa cho một dịch vụ mô hình",
+        probeServer: "Kiểm tra máy chủ mô hình theo địa chỉ",
+        saveServer: "Lưu một máy chủ mô hình cho mọi Bot",
+      },
+      backups: {
+        restore: "Thay toàn bộ dữ liệu của Novogent này bằng một bản sao lưu rồi khởi động lại",
+        setS3: "Đặt kho lưu trữ để tải bản sao lưu lên",
+      },
+      computer: {
+        answerSetup: "Cung cấp mật khẩu máy chủ để thiết lập máy tính",
+      },
+      connections: {
+        addByAddress: "Thêm kết nối cho Bot theo địa chỉ",
+      },
+      memory: {
+        addLinkedSpace: "Liên kết một không gian bộ nhớ từ máy tính khác",
+        connect: "Kết nối bộ nhớ với một dịch vụ",
+      },
+      messaging: {
+        savePlatform: "Thiết lập một ứng dụng nhắn tin cho Bot",
+        telegramLink: "Liên kết một bot Telegram với Bot",
+      },
+      passwords: {
+        add: "Lưu thông tin đăng nhập hoặc thẻ thanh toán vào kho mật khẩu của Bot",
+        addKey: "Lưu một khóa mà các lệnh của Bot đọc được",
+        replaceKey: "Thay một khóa Bot đang giữ",
+        unlock: "Mở khóa một trình quản lý mật khẩu",
+      },
+      remoteAccess: {
+        change: "Thay đổi cách truy cập Novogent từ bên ngoài",
+      },
+      routines: {
+        saveHook: "Đặt webhook và khóa bí mật cho một việc định kỳ",
+      },
+      voice: {
+        choose: "Đặt dịch vụ giọng nói cho mọi Bot",
+      },
+    },
+    refused: "Không được chấp nhận. {{name}} sẽ cho biết lý do.",
+    saved: "Đã lưu",
+    savedLine: "{{name}} được báo là đã có, nhưng không thấy nội dung.",
+    answered: "Đã được cung cấp",
+    answeredLine: "{{name}} đã nhận được thứ cần ở đây.",
+    forbidden: "Chỉ chủ sở hữu mới cung cấp được",
+    forbiddenLine:
+      "Việc này thay đổi cài đặt chung của cả Novogent. Hãy nhờ chủ sở hữu mở đoạn chat này.",
+    failed: "Chưa gửi được. Hãy thử lại.",
+  },
+  scan: {
+    title: "{{name}} nhờ bạn quét một mã",
+    for: {
+      messaging: {
+        telegramStart: "Tạo bot Telegram riêng cho {{bot}}",
+        whatsAppStart: "Liên kết WhatsApp với {{bot}}",
+      },
+    },
+    show: "Hiện mã",
+    note: "Mã chỉ hiện trên màn hình của bạn. {{name}} không bao giờ thấy mã này.",
+    forbidden: "Chỉ chủ sở hữu mới quét được mã này",
+    forbiddenLine:
+      "Việc này liên kết một ứng dụng nhắn tin với Bot. Hãy nhờ chủ sở hữu mở đoạn chat này.",
+    ownerAtIt: "Một chủ sở hữu đang quét mã.",
+    failed: "Không bắt đầu được. Hãy thử lại.",
+  },
+  sudo: {
+    title: "{{name}} cần mật khẩu của máy tính",
+    field: "Mật khẩu",
+    note: "Chỉ dùng cho lệnh này, không bao giờ nằm trong đoạn chat.",
+  },
+  unlock: {
+    title: "{{name}} cần mật khẩu của {{what}}",
+    field: "Mật khẩu",
+    note: "Chỉ mở khóa tạm thời, không lưu trong đoạn chat này.",
+  },
+  code: {
+    title: "Nhập mã cho {{site}}",
+    titlePlain: "Nhập mã",
+    field: "Mã",
+    hint: "Lấy từ ứng dụng xác thực, tin nhắn SMS hoặc email.",
+    note: "Được gửi thẳng đến trang web, không bao giờ nằm trong đoạn chat này.",
+    enter: "Nhập",
+  },
+  login: {
+    title: "Lưu thông tin đăng nhập cho {{site}}",
+    identifier: "Email hoặc tên đăng nhập",
+    password: "Mật khẩu",
+    note: "Được giữ trong kho mật khẩu của {{name}}, không bao giờ nằm trong đoạn chat này.",
+    save: "Lưu",
+  },
+  notNow: "Để sau",
+  sending: "Đang gửi…",
+  failed: "Câu trả lời chưa đến được {{name}}. Hãy thử lại.",
+  receipt: {
+    once: "Đã cho phép",
+    session: "Đã cho phép trong đoạn chat này",
+    always: "Luôn cho phép",
+    deny: "Không cho phép",
+    answered: "Đã trả lời",
+    missed: "Đã hỏi bạn, chưa có câu trả lời",
+    instead: "Bạn đã nhắn thay vì trả lời",
+    declined: "Đã bỏ qua",
+    value: "Đã gửi",
+    expired: "Đã hết thời gian chờ",
+  },
+  done: {
+    undo: "Hoàn tác",
+    sent: "Đã gửi câu trả lời.",
+    sentWith: "Đã gửi câu trả lời: {{answer}}",
+    back: "Đã rút lại",
+    ran: "Việc này đã chạy rồi nên không rút lại được.",
+    askAgain: "{{name}} sẽ được báo và hỏi lại.",
+    mayRun: "{{name}} sẽ được báo là cứ làm tiếp.",
+    forgot: "Lần sau {{name}} sẽ hỏi lại.",
+    failed: "Không rút lại được. Hãy thử lại.",
+    gone: "Không rút lại được câu trả lời này nữa.",
+  },
+  stopAsking: {
+    action: "Đừng hỏi trước trong đoạn chat này nữa",
+    done: "{{name}} sẽ không hỏi trước trong đoạn chat này.",
+    chip: "Không hỏi trước",
+    everywhereBody:
+      "{{name}} không bao giờ hỏi trước. Đây là cài đặt chung của Bot, không phải riêng đoạn chat này.",
+    resume: "Hỏi trước trở lại",
+    failed: "Chưa thay đổi được. Hãy thử lại.",
+  },
+};

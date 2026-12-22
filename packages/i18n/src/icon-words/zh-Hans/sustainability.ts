@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "可持续发展",
+  icons: {
+    dam: "水坝, 大坝, 水电站, 水库, 水力发电",
+    flower: "花朵, 花, 春天, 鲜花, 植物, 花店",
+    "flower-2": "带茎的花, 花, 郁金香, 春天, 小红花, 花园",
+    "house-plug": "房屋插头, 家庭用电, 能源, 省电, 智能家居",
+    leaf: "叶子, 树叶, 环保, 有机, 植物, 秋天",
+    "leafy-green": "绿叶菜, 青菜, 白菜, 生菜, 蔬菜, 沙拉",
+    recycle: "循环利用, 回收, 可回收, 环保, 垃圾分类",
+    "solar-panel": "太阳能板, 光伏, 太阳能, 发电, 清洁能源",
+    sprout: "幼苗, 发芽, 嫩芽, 成长, 种植, 环保",
+    sun: "太阳, 晴天, 天气, 夏天, 亮度, 浅色模式",
+    tractor: "拖拉机, 农业, 种地, 农民, 农场, 收割",
+    "trash-leaf": "垃圾桶叶子, 厨余垃圾, 湿垃圾, 堆肥, 垃圾分类",
+    "tree-deciduous": "阔叶树, 树, 大树, 树木, 公园, 森林",
+    "tree-palm": "棕榈树, 椰子树, 海岛, 度假, 沙滩, 夏天",
+    "tree-pine": "松树, 圣诞树, 森林, 树, 冬天",
+    trees: "树林, 森林, 树木, 公园, 绿化",
+    "utility-pole": "电线杆, 电线, 输电线, 供电, 电网",
+    vegan: "纯素, 素食, 吃素, 植物基, 健康饮食",
+    "waves-arrow-down": "波浪向下箭头, 退潮, 水位下降, 低潮",
+    "waves-arrow-up": "波浪向上箭头, 涨潮, 水位上升, 满潮, 洪水",
+    "waves-horizontal": "波浪, 水, 大海, 海浪, 游泳",
+    wind: "风, 刮风, 大风, 天气, 空气",
+    "wind-arrow-down": "气流向下箭头, 风力减弱, 风, 气压",
+    "wind-arrow-up": "气流向上箭头, 风力增强, 风, 阵风, 气压",
+  },
+};

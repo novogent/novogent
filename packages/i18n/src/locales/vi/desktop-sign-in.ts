@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Đăng nhập bằng trình duyệt",
+  withBrowserHint: "Trình duyệt có thể dùng khóa truy cập của bạn.",
+  starting: "Đang mở trình duyệt…",
+  waitingTitle: "Tiếp tục trong trình duyệt",
+  waitingBody: "Đăng nhập ở đó rồi xác nhận mã này. Cửa sổ này sẽ tự đăng nhập.",
+  code: "Mã",
+  openAgain: "Mở lại trình duyệt",
+  cancel: "Hủy",
+  denied: "Yêu cầu đăng nhập đã bị từ chối trong trình duyệt.",
+  expired: "Mã đã hết hạn trước khi được xác nhận.",
+  failed: "Không bắt đầu đăng nhập được. Hãy kiểm tra kết nối rồi thử lại.",
+  tryAgain: "Thử lại",
+  approval: {
+    title: "Đăng nhập vào ứng dụng trên máy tính",
+    signInFirst: "Đăng nhập ở đây trước. Sau đó xác nhận mã mà ứng dụng trên máy tính đang hiện.",
+    body: "Ứng dụng Novogent trên máy tính muốn đăng nhập bằng tài khoản {{name}}. Chỉ cho phép nếu ứng dụng của bạn đang hiện đúng mã này.",
+    approve: "Cho phép",
+    deny: "Từ chối",
+    working: "Đang lưu…",
+    approved: "Ứng dụng trên máy tính đã đăng nhập. Bạn có thể đóng trang này.",
+    denied: "Đã từ chối. Ứng dụng trên máy tính vẫn chưa đăng nhập.",
+    invalid: "Mã này không dùng được. Hãy bắt đầu lại trong ứng dụng trên máy tính.",
+    expired: "Mã này đã hết hạn. Hãy bắt đầu lại trong ứng dụng trên máy tính.",
+    used: "Mã này đã được dùng. Nếu cần, hãy bắt đầu lại trong ứng dụng trên máy tính.",
+    enterCode: "Mã trong ứng dụng trên máy tính",
+    continue: "Tiếp tục",
+    loadFailed: "Không kiểm tra được mã. Hãy thử lại.",
+  },
+};

@@ -1,0 +1,12 @@
+{
+  "title": "リサーチャー",
+  "promise": "知りたいことを調べ、事実を確認",
+  "purpose": "リサーチと事実確認",
+  "keeps": {
+    "findings": "調査結果と出典（research/）"
+  },
+  "routines": {
+    "watch": "今週の変化"
+  },
+  "firstTask": "主な競合3社についてまとめて"
+}

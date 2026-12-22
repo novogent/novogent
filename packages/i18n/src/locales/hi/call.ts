@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "कॉल करें",
+  startLabel: "{{name}} को कॉल करें",
+  heading: "{{name}} के साथ कॉल",
+  back: "कॉल पर वापस जाएँ",
+  onCall: "कॉल जारी",
+  status: {
+    connecting: "कनेक्ट हो रहा है…",
+    listening: "सुनना जारी",
+    transcribing: "सोच-विचार जारी",
+    thinking: "सोच-विचार जारी",
+    speaking: "बोलना जारी",
+    waiting: "{{name}} को स्क्रीन पर आपका इंतज़ार है",
+    ended: "कॉल खत्म हुई",
+    muted: "म्यूट है",
+  },
+  you: "आप",
+  spokenMark: "कॉल पर कहा गया",
+  doneTalking: "बात पूरी हुई",
+  mute: "म्यूट करें",
+  typeInstead: "लिखकर बात करें",
+  end: "कॉल खत्म करें",
+  openChat: "चैट खोलें",
+  tryAgain: "फिर से कोशिश करें",
+  chooseVoice: "आवाज़ चुनें",
+  turnByTurn: "बारी-बारी से बात करें",
+  problems: {
+    notSetUp: "{{name}} के लिए सुनने और बोलने की सुविधा अभी सेट अप नहीं है। बात करने के लिए आवाज़ चुनें।",
+    notHeard: "बात समझ नहीं आई। फिर से बोलें।",
+    notSent: "आपकी बात {{name}} तक नहीं पहुँची। फिर से बोलें।",
+    notSpoken: "यह बोलकर नहीं सुनाया जा सका। पूरी बात चैट में लिखी है।",
+    replyFailed: "{{name}} का जवाब नहीं आ पाया। फिर से बोलें या कॉल खत्म करें।",
+    liveFailed: "{{name}} की लाइव आवाज़ बंद हो गई। फिर से कोशिश करें या बारी-बारी से बात करें।",
+  },
+};

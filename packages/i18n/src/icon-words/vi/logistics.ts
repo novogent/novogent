@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Kho vận",
+  icons: {
+    barcode: "Mã vạch, barcode, sản phẩm, quét mã, thu ngân, tồn kho",
+    boxes: "Nhiều khối hộp, thùng hàng, tồn kho, kho hàng, sản phẩm",
+    "boxes-linked": "Các khối hộp liên kết, blockchain, chuỗi khối, chuỗi cung ứng, mô-đun",
+    "briefcase-conveyor-belt": "Băng chuyền hành lý, vali, sân bay, lấy hành lý, du lịch",
+    container: "Container, công-te-nơ, vận chuyển, hàng hóa, xuất khẩu, hải quan",
+    "door-closed-package": "Hàng để trước cửa, giao tận nhà, giao hàng, shipper, bưu kiện",
+    forklift: "Xe nâng, xe nâng hàng, kho hàng, bốc xếp, công nghiệp",
+    package: "Kiện hàng, gói hàng, bưu kiện, giao hàng, đơn hàng, sản phẩm",
+    "package-2": "Thùng hàng, thùng các-tông, bưu kiện, giao hàng, kho hàng",
+    "package-arrow-bend-up-left":
+      "Kiện hàng có mũi tên quay lại, trả hàng, hoàn hàng, đổi trả, hoàn tiền",
+    "package-check": "Kiện hàng có dấu tích, đã giao hàng, đơn hoàn tất, đã nhận hàng",
+    "package-minus": "Kiện hàng có dấu trừ, bớt sản phẩm, xuất kho, trừ tồn kho",
+    "package-open": "Kiện hàng đang mở, mở hộp, khui hàng, đập hộp, đã nhận hàng, hộp rỗng",
+    "package-pen": "Kiện hàng có cây bút, sửa đơn hàng, ghi nhãn, thông tin sản phẩm",
+    "package-plus": "Kiện hàng có dấu cộng, thêm sản phẩm, nhập kho, đơn hàng mới",
+    "package-question-mark": "Kiện hàng có dấu hỏi, thất lạc hàng, hàng ở đâu, không rõ",
+    "package-search": "Kiện hàng có kính lúp, tra cứu đơn hàng, theo dõi vận đơn, tìm sản phẩm",
+    route: "Tuyến đường, lộ trình, chỉ đường, hành trình, điểm dừng, bản đồ",
+    "route-arrow-right": "Tuyến đường có mũi tên phải, một chiều, lộ trình, chỉ đường",
+    "route-off": "Tuyến đường gạch chéo, không có đường đi, xóa lộ trình, đường đóng",
+    "scan-barcode": "Quét mã vạch, scan barcode, sản phẩm, thu ngân, tồn kho",
+    "ship-cargo": "Tàu chở hàng, tàu container, xuất khẩu, nhập khẩu, cảng, vận tải biển",
+    trailer: "Rơ moóc, xe kéo, xe đầu kéo, chở hàng, vận tải",
+    truck: "Xe tải, giao hàng, vận chuyển, chở hàng, ship hàng",
+    "truck-electric": "Xe tải điện, giao hàng xanh, sạc điện, vận chuyển",
+    van: "Xe van, xe tải nhỏ, xe 16 chỗ, xe đưa đón, giao hàng",
+    warehouse: "Nhà kho, kho hàng, tồn kho, kho bãi, lưu kho",
+  },
+};

@@ -21,6 +21,13 @@ export const iconWords: Partial<Record<Language, () => Promise<Record<string, Tr
   nl: () => import("./icon-words/nl").then((module) => module.iconWords),
   pl: () => import("./icon-words/pl").then((module) => module.iconWords),
   id: () => import("./icon-words/id").then((module) => module.iconWords),
+  ja: () => import("./icon-words/ja").then((module) => module.iconWords),
+  ko: () => import("./icon-words/ko").then((module) => module.iconWords),
+  "zh-Hans": () => import("./icon-words/zh-Hans").then((module) => module.iconWords),
+  ru: () => import("./icon-words/ru").then((module) => module.iconWords),
+  uk: () => import("./icon-words/uk").then((module) => module.iconWords),
+  vi: () => import("./icon-words/vi").then((module) => module.iconWords),
+  hi: () => import("./icon-words/hi").then((module) => module.iconWords),
 };
 
 /**

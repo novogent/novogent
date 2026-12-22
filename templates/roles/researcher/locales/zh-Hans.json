@@ -1,0 +1,12 @@
+{
+  "title": "调研",
+  "promise": "帮你查找和核实信息",
+  "purpose": "调研和事实核查",
+  "keeps": {
+    "findings": "调研结果及其来源，存放在 research/"
+  },
+  "routines": {
+    "watch": "本周有什么变化"
+  },
+  "firstTask": "介绍与我们最接近的三个竞争对手"
+}

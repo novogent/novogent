@@ -1,0 +1,17 @@
+{
+  "title": "Tồn kho",
+  "promise": "Mặt hàng nào sắp hết trước",
+  "use": "Số lượng tồn kho của sản phẩm so với mức tồn tối thiểu, ít nhất xếp trước",
+  "page": {
+    "low": "mặt hàng cần nhập thêm",
+    "of": "tối thiểu"
+  },
+  "sample": {
+    "at": "Hôm nay, 08:00",
+    "a": "Tạp dề vải lanh",
+    "b": "Khay gỗ sồi",
+    "c": "Cốc gốm",
+    "d": "Khăn ăn cotton",
+    "anote": "Thứ Sáu về thêm 40"
+  }
+}

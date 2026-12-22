@@ -1,0 +1,23 @@
+{
+  "title": "ソフトウェア開発",
+  "promise": "ソフトウェアの開発、テスト、修正を担当",
+  "purpose": "コード、テスト、リリース",
+  "keeps": {
+    "projects": "開発プロジェクトとマイルストーン（records/projects、records/milestones）",
+    "code": "projects/にあるコードとそのテスト"
+  },
+  "accounts": {
+    "repository": {
+      "name": "コードのリポジトリ",
+      "use": "コードを読み、ブランチで作業します"
+    }
+  },
+  "routines": {
+    "milestones-due": "遅れそうなマイルストーン"
+  },
+  "firstTask": "各プロジェクトを動かしてみて、状態を記録して",
+  "records": {
+    "projects": "開発プロジェクト",
+    "milestones": "マイルストーン"
+  }
+}

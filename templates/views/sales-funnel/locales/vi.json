@@ -1,0 +1,22 @@
+{
+  "title": "Phễu bán hàng",
+  "promise": "Mỗi bước có bao nhiêu khách hàng tiềm năng",
+  "use": "Khách hàng tiềm năng đang ở bước nào, bao nhiêu người thành khách hàng và nên ưu tiên ai trước",
+  "page": {
+    "won": "khách hàng tiềm năng đã mua",
+    "next": "Tiếp theo"
+  },
+  "sample": {
+    "period": "Tháng 12",
+    "new": "Mới",
+    "talk": "Đang trao đổi",
+    "offer": "Đã gửi báo giá",
+    "won": "Đã chốt",
+    "a": "Khách sạn Bayview",
+    "astep": "Gọi về báo giá",
+    "b": "Nha khoa Oak Street",
+    "bstep": "Gửi bảng giá",
+    "today": "Hôm nay",
+    "friday": "Thứ Sáu"
+  }
+}

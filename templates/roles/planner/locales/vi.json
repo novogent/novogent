@@ -1,0 +1,18 @@
+{
+  "title": "Kế hoạch",
+  "promise": "Biến một tuần bận rộn thành kế hoạch rõ ràng",
+  "purpose": "Kế hoạch, lịch và việc cần làm",
+  "keeps": {
+    "week": "Kế hoạch tuần, trong plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Lịch",
+      "use": "Đọc lịch họp và thời gian trống"
+    }
+  },
+  "routines": {
+    "week-plan": "Kế hoạch tuần"
+  },
+  "firstTask": "Lên kế hoạch tuần này"
+}

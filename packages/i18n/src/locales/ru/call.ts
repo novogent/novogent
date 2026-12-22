@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Позвонить",
+  startLabel: "Позвонить боту {{name}}",
+  heading: "Звонок боту {{name}}",
+  back: "Вернуться к звонку",
+  onCall: "Идёт звонок",
+  status: {
+    connecting: "Подключение…",
+    listening: "Слушает",
+    transcribing: "Думает",
+    thinking: "Думает",
+    speaking: "Говорит",
+    waiting: "{{name}} ждёт вас на экране",
+    ended: "Звонок завершён",
+    muted: "Микрофон выключен",
+  },
+  you: "Вы",
+  spokenMark: "Сказано во время звонка",
+  doneTalking: "У меня всё",
+  mute: "Выключить микрофон",
+  typeInstead: "Написать текстом",
+  end: "Завершить звонок",
+  openChat: "Открыть чат",
+  tryAgain: "Повторить",
+  chooseVoice: "Выбрать голос",
+  turnByTurn: "Говорить по очереди",
+  problems: {
+    notSetUp: "{{name}} пока не слышит и не говорит. Чтобы поговорить, выберите голос.",
+    notHeard: "Не удалось разобрать слова. Скажите ещё раз.",
+    notSent: "Ваши слова не дошли до бота {{name}}. Скажите ещё раз.",
+    notSpoken: "Не удалось произнести ответ вслух. Он есть в чате.",
+    replyFailed: "Бот {{name}} не смог ответить. Скажите ещё раз или завершите звонок.",
+    liveFailed: "Живой голос бота {{name}} прервался. Попробуйте ещё раз или говорите по очереди.",
+  },
+};

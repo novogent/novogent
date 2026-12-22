@@ -1,0 +1,22 @@
+{
+  "title": "Bán hàng",
+  "promise": "Theo sát từng khách hàng tiềm năng",
+  "purpose": "Khách hàng tiềm năng, báo giá và theo sát khách",
+  "keeps": {
+    "leads": "Khách hàng tiềm năng và bước tiếp theo với từng người, trong records/leads",
+    "offers": "Báo giá và việc theo sát khách, đến khi chốt được hoặc mất khách"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Hộp thư nhận yêu cầu của khách hàng tiềm năng",
+      "use": "Đọc yêu cầu mới và soạn nháp câu trả lời"
+    }
+  },
+  "routines": {
+    "leads-due": "Khách hàng tiềm năng cần liên hệ"
+  },
+  "firstTask": "Liệt kê mọi khách hàng tiềm năng đang theo",
+  "records": {
+    "leads": "Khách hàng tiềm năng"
+  }
+}

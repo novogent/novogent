@@ -1,0 +1,20 @@
+{
+  "title": "Câu hỏi của khách hàng",
+  "promise": "Khách hàng đã hỏi gì và ai còn đang chờ",
+  "use": "Câu hỏi của khách hàng trong một kỳ: đã giải quyết, đang mở, trễ và những chủ đề được hỏi nhiều nhất",
+  "page": {
+    "solved": "câu hỏi đã giải quyết",
+    "open": "Đang mở",
+    "late": "Trễ",
+    "answer": "Thời gian trả lời",
+    "topics": "Hỏi nhiều nhất"
+  },
+  "sample": {
+    "period": "Tuần này",
+    "answer": "2 giờ",
+    "a": "Đơn hàng của tôi đâu?",
+    "acause": "Email theo dõi đơn gửi trễ một ngày",
+    "b": "Đổi trả",
+    "c": "Kích cỡ"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "プランナー",
+  "promise": "忙しい1週間をわかりやすい計画に",
+  "purpose": "計画、予定、やること",
+  "keeps": {
+    "week": "1週間の計画（plans/）"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "カレンダー",
+      "use": "会議と空き時間を確認します"
+    }
+  },
+  "routines": {
+    "week-plan": "1週間の計画"
+  },
+  "firstTask": "今週の計画を立てて"
+}

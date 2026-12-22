@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "브라우저로 로그인",
+  withBrowserHint: "브라우저에서는 패스키를 쓸 수 있어요.",
+  starting: "브라우저 여는 중…",
+  waitingTitle: "브라우저에서 계속하세요",
+  waitingBody: "브라우저에서 로그인하고 이 코드를 승인하세요. 이 창은 자동으로 로그인돼요.",
+  code: "코드",
+  openAgain: "브라우저 다시 열기",
+  cancel: "취소",
+  denied: "브라우저에서 로그인을 거절했어요.",
+  expired: "승인하기 전에 코드가 만료됐어요.",
+  failed: "로그인을 시작하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+  tryAgain: "다시 시도",
+  approval: {
+    title: "데스크톱 앱 로그인",
+    signInFirst: "먼저 여기에서 로그인하세요. 그런 다음 데스크톱 앱에 표시된 코드를 승인하세요.",
+    body: "Novogent 데스크톱 앱이 {{name}} 계정으로 로그인하려고 해요. 지금 내 데스크톱 앱에 똑같은 코드가 보일 때만 승인하세요.",
+    approve: "승인",
+    deny: "거절",
+    working: "저장 중…",
+    approved: "데스크톱 앱에 로그인했어요. 이 페이지는 닫아도 돼요.",
+    denied: "거절했어요. 데스크톱 앱은 로그인되지 않아요.",
+    invalid: "쓸 수 없는 코드예요. 데스크톱 앱에서 다시 시작해 주세요.",
+    expired: "만료된 코드예요. 데스크톱 앱에서 다시 시작해 주세요.",
+    used: "이미 사용한 코드예요. 필요하면 데스크톱 앱에서 다시 시작해 주세요.",
+    enterCode: "데스크톱 앱에 표시된 코드",
+    continue: "계속",
+    loadFailed: "코드를 확인하지 못했어요. 다시 시도해 주세요.",
+  },
+};

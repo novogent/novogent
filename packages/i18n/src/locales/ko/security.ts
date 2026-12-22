@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "로그인과 보안",
+  loadFailed: "불러오지 못했어요. 다시 시도해 주세요.",
+  confirm: {
+    title: "본인 확인",
+    body: "안전을 위해 계속하기 전에 다시 로그인하세요.",
+    passkey: "패스키로 확인",
+    password: "비밀번호",
+    submit: "비밀번호로 확인",
+    working: "확인 중…",
+  },
+  passkeys: {
+    title: "패스키",
+    footer:
+      "패스키를 쓰면 지문, 얼굴이나 기기 PIN으로 로그인할 수 있어요. 이 워크스페이스의 기본 주소에서만 쓸 수 있어요.",
+    unnamed: "패스키",
+    added: "{{date}} 추가됨",
+    empty: "아직 패스키가 없어요",
+    add: "패스키 추가",
+    adding: "패스키 기다리는 중…",
+    remove: "제거",
+    lastWayIn: "하나뿐인 패스키를 제거하려면 먼저 비밀번호나 다른 패스키를 추가하세요.",
+    notHere: "이 창이나 이 주소에서는 패스키를 쓸 수 없어요.",
+  },
+  password: {
+    title: "비밀번호",
+    footer: "데스크톱 앱처럼 패스키를 쓸 수 없는 곳에서는 비밀번호로 로그인하세요.",
+    isSet: "설정됨",
+    none: "없음",
+    setUp: "예비 비밀번호 설정",
+    change: "비밀번호 변경",
+    current: "현재 비밀번호",
+    new: "새 비밀번호",
+    save: "비밀번호 저장",
+    saving: "저장 중…",
+    saved: "비밀번호를 저장했어요.",
+    changed: "비밀번호를 변경했어요. 다른 기기에서는 모두 로그아웃됐어요.",
+    cancel: "취소",
+  },
+  devices: {
+    title: "기기",
+    footer: "로그아웃한 기기에서는 다시 로그인해야 쓸 수 있어요.",
+    thisDevice: "이 기기",
+    lastActive: "마지막 사용: {{time}}",
+    desktop: "Novogent 데스크톱 앱",
+    unknown: "알 수 없는 기기",
+    signOut: "로그아웃",
+    signOutOthers: "다른 모든 기기에서 로그아웃",
+  },
+};

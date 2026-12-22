@@ -1,0 +1,28 @@
+{
+  "title": "Tài chính",
+  "promise": "Biết khoản nào cần thu, cần trả và khi nào",
+  "purpose": "Hóa đơn, khoản phải trả và dòng tiền",
+  "keeps": {
+    "invoices": "Hóa đơn đã xuất và số tiền khách hàng còn nợ, trong records/invoices",
+    "bills": "Hóa đơn cần trả và ngày đến hạn, trong records/bills",
+    "rates": "Giá và đơn giá theo giờ, trong records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Phần mềm kế toán hoặc sao kê ngân hàng",
+      "use": "Đọc các khoản thu chi; không bao giờ chuyển tiền"
+    }
+  },
+  "routines": {
+    "money-due": "Các khoản đến hạn",
+    "unbilled": "Việc chưa xuất hóa đơn"
+  },
+  "firstTask": "Liệt kê các khoản cần thu và cần trả",
+  "records": {
+    "clients": "Khách hàng",
+    "invoices": "Hóa đơn",
+    "bills": "Hóa đơn cần trả",
+    "time": "Giờ làm việc",
+    "rates": "Đơn giá theo giờ"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "计划",
+  "promise": "把忙碌的一周变成清楚的计划",
+  "purpose": "计划、日程和待办",
+  "keeps": {
+    "week": "每周计划，存放在 plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "日历",
+      "use": "读取会议和空闲时间"
+    }
+  },
+  "routines": {
+    "week-plan": "每周计划"
+  },
+  "firstTask": "安排这一周"
+}

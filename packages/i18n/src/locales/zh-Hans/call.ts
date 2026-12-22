@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "通话",
+  startLabel: "和 {{name}} 通话",
+  heading: "和 {{name}} 通话",
+  back: "返回通话",
+  onCall: "通话中",
+  status: {
+    connecting: "正在连接…",
+    listening: "聆听中",
+    transcribing: "思考中",
+    thinking: "思考中",
+    speaking: "说话中",
+    waiting: "{{name}} 需要你在屏幕上处理",
+    ended: "通话已结束",
+    muted: "已静音",
+  },
+  you: "你",
+  spokenMark: "通话中说的",
+  doneTalking: "我说完了",
+  mute: "静音",
+  typeInstead: "改用打字",
+  end: "挂断",
+  openChat: "打开聊天",
+  tryAgain: "重试",
+  chooseVoice: "选择声音",
+  turnByTurn: "一问一答",
+  problems: {
+    notSetUp: "{{name}} 还不能听和说，选择一个声音后就能通话。",
+    notHeard: "没听清，请再说一遍。",
+    notSent: "这句话没有传给 {{name}}，请再说一遍。",
+    notSpoken: "无法朗读这段内容，可以在聊天中查看文字。",
+    replyFailed: "{{name}} 没能回答。请再说一遍，或挂断通话。",
+    liveFailed: "{{name}} 的实时语音中断了。请重试，或改用一问一答。",
+  },
+};

@@ -1,0 +1,23 @@
+{
+  "title": "고객 지원",
+  "promise": "고객에게 친절하고 빠르게 답해요",
+  "purpose": "고객 문의와 문제",
+  "keeps": {
+    "questions": "접수부터 해결까지의 고객 문의 (records/tickets)",
+    "answers": "고객에게 보내는 답변 (company/answers.md)"
+  },
+  "accounts": {
+    "channel": {
+      "name": "고객이 문의하는 곳: 이메일, 채팅, 쇼핑몰 문의함",
+      "use": "문의를 읽고 답해요"
+    }
+  },
+  "routines": {
+    "tickets-due": "답변을 기다리는 고객",
+    "top-questions": "고객이 자주 묻는 내용"
+  },
+  "firstTask": "가장 자주 묻는 질문 10개의 답변 써 줘",
+  "records": {
+    "tickets": "고객 문의"
+  }
+}

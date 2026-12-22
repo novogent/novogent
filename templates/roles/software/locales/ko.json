@@ -1,0 +1,23 @@
+{
+  "title": "소프트웨어",
+  "promise": "소프트웨어를 개발하고, 테스트하고, 고쳐요",
+  "purpose": "코드, 테스트, 릴리스",
+  "keeps": {
+    "projects": "소프트웨어 프로젝트와 마일스톤 (records/projects, records/milestones)",
+    "code": "projects/ 폴더의 코드와 테스트"
+  },
+  "accounts": {
+    "repository": {
+      "name": "코드 저장소",
+      "use": "코드를 읽고 브랜치에서 작업해요"
+    }
+  },
+  "routines": {
+    "milestones-due": "지연 위험이 있는 마일스톤"
+  },
+  "firstTask": "프로젝트를 하나씩 실행해 보고 상태를 기록해 줘",
+  "records": {
+    "projects": "소프트웨어 프로젝트",
+    "milestones": "마일스톤"
+  }
+}

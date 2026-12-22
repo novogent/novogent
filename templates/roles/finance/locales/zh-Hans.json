@@ -1,0 +1,28 @@
+{
+  "title": "财务",
+  "promise": "每笔欠款和到期日都清楚",
+  "purpose": "账单、付款和现金",
+  "keeps": {
+    "invoices": "开出的账单和客户的未付款项，存放在 records/invoices",
+    "bills": "待付账单及其到期日，存放在 records/bills",
+    "rates": "价格和每小时费率，存放在 records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "记账软件或银行流水",
+      "use": "读取收付款记录，绝不转账"
+    }
+  },
+  "routines": {
+    "money-due": "到期款项",
+    "unbilled": "未开账单的工作"
+  },
+  "firstTask": "列出别人欠我们的和我们欠别人的款项",
+  "records": {
+    "clients": "客户",
+    "invoices": "账单",
+    "bills": "待付账单",
+    "time": "工时",
+    "rates": "每小时费率"
+  }
+}

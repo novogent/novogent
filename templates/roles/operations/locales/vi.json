@@ -1,0 +1,24 @@
+{
+  "title": "Vận hành",
+  "promise": "Giữ cho kho và đơn hàng luôn thông suốt",
+  "purpose": "Tồn kho, đơn hàng và nhà cung cấp",
+  "keeps": {
+    "stock": "Số lượng tồn kho và mức tồn tối thiểu, trong records/products",
+    "orders": "Đơn hàng từ lúc đặt đến lúc giao, trong records/orders",
+    "suppliers": "Nhập hàng và nhà cung cấp"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Cửa hàng hoặc hệ thống đơn hàng",
+      "use": "Đọc đơn hàng và tồn kho, đánh dấu đơn đã gửi"
+    }
+  },
+  "routines": {
+    "stock-orders": "Hàng sắp hết và đơn hàng trễ"
+  },
+  "firstTask": "Kiểm kho và đặt mức tồn tối thiểu",
+  "records": {
+    "products": "Sản phẩm",
+    "orders": "Đơn hàng"
+  }
+}

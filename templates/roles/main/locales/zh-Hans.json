@@ -1,0 +1,9 @@
+{
+  "title": "主 Bot",
+  "promise": "帮你处理日常任务，并协调其他 Bot",
+  "purpose": "处理你的任务，需要时请其他 Bot 帮忙",
+  "keeps": {
+    "open": "你直接交给我的任务",
+    "plan": "company/plan 中的工作区方案（如果有）"
+  }
+}

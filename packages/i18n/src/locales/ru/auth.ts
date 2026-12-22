@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Войти",
+  signOut: "Выйти",
+  welcomeBack: "С возвращением",
+  signInHint: "Впервые здесь? Попросите ссылку-приглашение у того, кто установил Novogent.",
+  ownerTitle: "Настройка Novogent",
+  ownerIntro:
+    "Здесь пока никого, кроме вас. Вы можете управлять этим рабочим пространством и приглашать других.",
+  ownerCode: "Код настройки",
+  ownerCodeHint:
+    "Код, показанный в конце установки. В контейнере это значение NOVOGENT_OWNER_CODE.",
+  ownerCodeMissing: "Введите код настройки",
+  invitedTitle: "Вас пригласили",
+  invitedIntro: "Создайте аккаунт, чтобы работать с ботами этого пространства.",
+  createAccount: "Создать аккаунт",
+  toSignIn: "Перейти ко входу",
+  unreachable: "Сейчас нет связи с Novogent.",
+  name: "Имя",
+  email: "Электронная почта",
+  password: "Пароль",
+  submitting: "Подождите…",
+  invalidEmail: "Проверьте адрес электронной почты",
+  shortName: "Не меньше 2 символов",
+  shortPassword: "Не меньше 8 символов",
+  signInWithPasskey: "Войти по ключу доступа",
+  signInWithPassword: "Войти по паролю",
+  orPassword: "Или войдите по почте и паролю",
+  passkeyWaiting: "Ожидание ключа доступа…",
+  createAccountWithPasskey: "Создать аккаунт с ключом доступа",
+  createAccountWithPassword: "Создать аккаунт с паролем",
+  usePasswordInstead: "Использовать пароль",
+  usePasskeyInstead: "Использовать ключ доступа",
+  passkeyNotHere: "По этому адресу ключи доступа не работают, поэтому у аккаунта будет пароль.",
+};

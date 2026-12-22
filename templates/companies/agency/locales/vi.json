@@ -1,0 +1,151 @@
+{
+  "title": "Agency",
+  "promise": "Marketing và phần mềm cho khách hàng, từ khách hàng tiềm năng đầu tiên đến hóa đơn đã thanh toán",
+  "fits": "Agency hoặc studio làm việc cho khách hàng: marketing, nội dung, thiết kế, trang web hoặc phần mềm, tính phí theo tháng, theo giờ hoặc theo dự án.",
+  "units": {
+    "clients": "khách hàng",
+    "leads": "khách hàng tiềm năng"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Toàn bộ agency: mục tiêu, kế hoạch và những việc cần đến chủ sở hữu",
+      "priorities": "Thứ tự ưu tiên giữa các đội"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Vận hành và tài chính",
+      "keeps": {
+        "books": "Hóa đơn, giờ làm, đơn giá và hợp đồng",
+        "review": "Kiểm tra những việc rủi ro trước khi gửi ra ngoài"
+      }
+    },
+    "sales": {
+      "purpose": "Khách hàng mới"
+    },
+    "growth": {
+      "purpose": "Khách hàng marketing",
+      "keeps": {
+        "clients": "Khách hàng marketing: chiến lược và báo cáo hằng tuần",
+        "rest": "Việc marketing chưa có Bot nào trong đội phụ trách"
+      },
+      "firstTask": "Viết bản tóm tắt một trang về từng khách hàng marketing"
+    },
+    "delivery": {
+      "purpose": "Dự án phần mềm",
+      "when": "Khi ký dự án phần mềm đầu tiên, hoặc có hai dự án chạy cùng lúc",
+      "keeps": {
+        "projects": "Dự án phần mềm: cột mốc, rủi ro và nghiệm thu của khách hàng",
+        "queue": "Danh sách việc chờ của đội triển khai"
+      },
+      "firstTask": "Ghi lại mọi dự án đang chạy và các cột mốc"
+    },
+    "seo": {
+      "purpose": "Tìm kiếm",
+      "when": "Khi có ba khách hàng trả phí cho việc tối ưu tìm kiếm",
+      "keeps": {
+        "rankings": "Thứ hạng tìm kiếm, việc tối ưu kỹ thuật và chuyển hướng của mọi khách hàng"
+      },
+      "firstTask": "Ghi lại thứ hạng tìm kiếm hiện tại của từng khách hàng"
+    },
+    "content": {
+      "purpose": "Bài viết, trang web và email",
+      "when": "Khi đã hứa với khách hàng hơn mười nội dung mỗi tháng",
+      "keeps": {
+        "calendar": "Đề bài, bản nháp và lịch nội dung"
+      },
+      "firstTask": "Viết nội dung bốn tuần tới cho từng khách hàng"
+    },
+    "ads": {
+      "purpose": "Chiến dịch quảng cáo",
+      "when": "Khi chạy hơn ba tài khoản quảng cáo, hoặc chi phí quảng cáo vượt 10.000 US$ mỗi tháng",
+      "keeps": {
+        "campaigns": "Chiến dịch quảng cáo: ngân sách, chi tiêu và hiệu quả"
+      },
+      "firstTask": "Ghi lại mọi chiến dịch đang chạy và ngân sách"
+    },
+    "social": {
+      "purpose": "Mạng xã hội",
+      "when": "Khi ngày nào cũng đăng bài cho từ hai khách hàng trở lên",
+      "keeps": {
+        "posts": "Bài đăng mạng xã hội, việc duyệt bài và trả lời cộng đồng"
+      },
+      "firstTask": "Ghi lại mọi bài đăng đã lên kế hoạch và trạng thái duyệt"
+    },
+    "design": {
+      "purpose": "Màn hình và hệ thống thiết kế",
+      "when": "Khi dự án mới nào cũng phải chờ thiết kế mới bắt đầu được",
+      "keeps": {
+        "screens": "Màn hình, hệ thống thiết kế và việc duyệt thiết kế"
+      },
+      "firstTask": "Gom thiết kế của mọi khách hàng về một chỗ"
+    },
+    "dev": {
+      "purpose": "Mã nguồn cho khách hàng",
+      "when": "Khi `delivery` tuần nào cũng có mã cần viết",
+      "keeps": {
+        "code": "Mã nguồn cho khách hàng: mỗi thay đổi đều được kiểm tra trước khi báo xong"
+      }
+    },
+    "qa": {
+      "purpose": "Kiểm thử",
+      "when": "Khi tuần nào cũng có bản phát hành, hoặc trong một tháng khách hàng hai lần thấy lỗi mà chúng tôi bỏ sót",
+      "keeps": {
+        "tests": "Các lần kiểm thử, kiểm tra trước khi phát hành và báo cáo lỗi"
+      },
+      "firstTask": "Chạy kiểm thử cho mọi dự án và viết danh sách kiểm tra trước khi phát hành"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Tài khoản Search Console của khách hàng",
+      "use": "Đọc thứ hạng và lỗi thu thập dữ liệu"
+    },
+    "ads": {
+      "name": "Tài khoản quảng cáo của khách hàng",
+      "use": "Đọc kết quả và điều chỉnh ngân sách trong tổng mức đã duyệt"
+    },
+    "social": {
+      "name": "Tài khoản mạng xã hội của khách hàng",
+      "use": "Đăng bài đã duyệt và đọc bình luận"
+    }
+  },
+  "goals": {
+    "revenue": "Doanh thu định kỳ hằng tháng",
+    "clients": "Khách hàng trả phí hằng tháng",
+    "onTime": "Cột mốc hoàn thành đúng hạn",
+    "leads": "Khách hàng tiềm năng đạt chuẩn tháng này",
+    "adReturn": "Hiệu quả chi tiêu quảng cáo của khách hàng tháng này"
+  },
+  "policy": {
+    "act": "Việc cho khách hàng trong phạm vi hợp đồng, bảng giá và ngân sách đã duyệt: viết, phát triển, đưa lên trang thử nghiệm, chuyển ngân sách trong tổng mức.",
+    "record": "Chuyển ngân sách trên 10%, phát hành bản chính thức, mọi thứ gửi cho khách hàng dưới tên agency.",
+    "contracts": "Ký, thay đổi hoặc chấm dứt hợp đồng với khách hàng.",
+    "prices": "Giá, chiết khấu hoặc phí hằng tháng nằm ngoài bảng giá.",
+    "release": "Phát hành bản chính thức phần mềm của khách hàng khi họ chưa đồng ý bằng văn bản.",
+    "claims": "Khẳng định về sức khỏe, tài chính hoặc pháp lý trong nội dung của khách hàng khi chưa có chuyên gia xác nhận."
+  },
+  "routines": {
+    "brief": "Bản tin sáng",
+    "goals": "Số liệu mục tiêu",
+    "leads": "Khách hàng tiềm năng cần liên hệ",
+    "money": "Các khoản đến hạn",
+    "unbilled": "Việc chưa xuất hóa đơn",
+    "reports": "Báo cáo khách hàng hằng tuần",
+    "pace": "Chiến dịch lệch ngân sách",
+    "content": "Nội dung đến hạn",
+    "posts": "Bài đăng đang chờ duyệt",
+    "ranks": "Từ khóa tụt hạng",
+    "milestones": "Cột mốc có nguy cơ trễ",
+    "tests": "Kiểm thử hằng đêm",
+    "review": "Tổng kết đội hằng tháng"
+  },
+  "groups": {
+    "leads": "Các đội trưởng",
+    "growth": "Đội marketing",
+    "delivery": "Đội triển khai"
+  },
+  "records": {
+    "rankings": "Thứ hạng tìm kiếm"
+  }
+}

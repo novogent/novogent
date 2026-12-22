@@ -1,0 +1,23 @@
+{
+  "title": "客服",
+  "promise": "回复客户又快又亲切",
+  "purpose": "客户的问题和困难",
+  "keeps": {
+    "questions": "从收到到解决的客户问题，存放在 records/tickets",
+    "answers": "给客户的标准回答，存放在 company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "客户联系你的地方：邮箱、聊天或店铺收件箱",
+      "use": "读取问题并回答"
+    }
+  },
+  "routines": {
+    "tickets-due": "等待回复的客户",
+    "top-questions": "客户都在问什么"
+  },
+  "firstTask": "为最常见的十个问题写好回答",
+  "records": {
+    "tickets": "客户问题"
+  }
+}

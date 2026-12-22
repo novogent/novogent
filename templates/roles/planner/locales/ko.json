@@ -1,0 +1,18 @@
+{
+  "title": "일정 관리",
+  "promise": "바쁜 한 주를 계획으로 정리해요",
+  "purpose": "계획, 일정, 할 일",
+  "keeps": {
+    "week": "이번 주 계획 (plans/)"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "캘린더",
+      "use": "회의와 빈 시간을 읽어요"
+    }
+  },
+  "routines": {
+    "week-plan": "이번 주 계획"
+  },
+  "firstTask": "이번 주 계획 짜 줘"
+}

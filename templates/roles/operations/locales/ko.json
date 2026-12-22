@@ -1,0 +1,24 @@
+{
+  "title": "운영",
+  "promise": "재고와 주문이 막힘없이 돌아가게 해요",
+  "purpose": "재고, 주문, 공급업체",
+  "keeps": {
+    "stock": "재고 수량과 재주문 기준 (records/products)",
+    "orders": "접수부터 배송 완료까지의 주문 (records/orders)",
+    "suppliers": "매입과 공급업체"
+  },
+  "accounts": {
+    "shop": {
+      "name": "쇼핑몰이나 주문 시스템",
+      "use": "주문과 재고를 읽고 발송한 주문을 표시해요"
+    }
+  },
+  "routines": {
+    "stock-orders": "부족한 재고와 늦어진 주문"
+  },
+  "firstTask": "재고를 세고 재주문 기준을 정해 줘",
+  "records": {
+    "products": "상품",
+    "orders": "주문"
+  }
+}

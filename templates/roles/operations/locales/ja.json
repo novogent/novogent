@@ -1,0 +1,24 @@
+{
+  "title": "業務管理",
+  "promise": "在庫と注文を滞りなく管理",
+  "purpose": "在庫、注文、仕入先",
+  "keeps": {
+    "stock": "在庫数と発注の基準数（records/products）",
+    "orders": "受注から配達までの注文（records/orders）",
+    "suppliers": "仕入れと仕入先"
+  },
+  "accounts": {
+    "shop": {
+      "name": "ショップまたは受注システム",
+      "use": "注文と在庫を確認し、発送済みにします"
+    }
+  },
+  "routines": {
+    "stock-orders": "在庫不足と遅れている注文"
+  },
+  "firstTask": "在庫を数えて、発注の基準数を決めて",
+  "records": {
+    "products": "商品",
+    "orders": "注文"
+  }
+}

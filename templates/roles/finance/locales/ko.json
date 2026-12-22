@@ -1,0 +1,28 @@
+{
+  "title": "재무",
+  "promise": "받을 돈과 낼 돈을 날짜까지 챙겨요",
+  "purpose": "청구서, 지출, 현금",
+  "keeps": {
+    "invoices": "발행한 청구서와 고객 미수금 (records/invoices)",
+    "bills": "낼 청구서와 납부일 (records/bills)",
+    "rates": "가격과 시간당 단가 (records/rates)"
+  },
+  "accounts": {
+    "books": {
+      "name": "회계 프로그램이나 은행 거래 내역 파일",
+      "use": "입출금 내역을 읽기만 하고 송금은 하지 않아요"
+    }
+  },
+  "routines": {
+    "money-due": "받을 돈과 낼 돈",
+    "unbilled": "아직 청구하지 않은 일"
+  },
+  "firstTask": "받을 돈과 낼 돈을 목록으로 정리해 줘",
+  "records": {
+    "clients": "고객사",
+    "invoices": "청구서",
+    "bills": "낼 청구서",
+    "time": "작업 시간",
+    "rates": "시간당 단가"
+  }
+}

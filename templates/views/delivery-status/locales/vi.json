@@ -1,0 +1,26 @@
+{
+  "title": "Tình trạng dự án",
+  "promise": "Dự án nào đúng hạn, dự án nào không",
+  "use": "Các dự án đang chạy cùng cột mốc tiếp theo, ngày đến hạn và có đúng hạn hay không",
+  "page": {
+    "ontime": "dự án đúng hạn",
+    "on-track": "Đúng hạn",
+    "at-risk": "Có nguy cơ trễ",
+    "late": "Trễ"
+  },
+  "sample": {
+    "at": "Thứ Hai, 14 tháng 12",
+    "a": "Cổng khách hàng",
+    "aclient": "Atlas Logistics",
+    "amile": "Gửi bản beta cho khách hàng",
+    "adue": "Thứ Sáu",
+    "anote": "Đang chờ tài khoản thử nghiệm",
+    "b": "Ứng dụng đặt món",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Đưa lên kho ứng dụng",
+    "bdue": "18 tháng 12",
+    "c": "Trang web của công ty",
+    "cmile": "Bản nháp đầu tiên",
+    "cdue": "8 tháng 1"
+  }
+}

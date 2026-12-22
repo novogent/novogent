@@ -1,0 +1,31 @@
+{
+  "title": "마케팅",
+  "promise": "고객을 모으고 무엇이 효과 있었는지 보여 줘요",
+  "purpose": "캠페인, 콘텐츠, 소셜 게시물",
+  "keeps": {
+    "campaigns": "광고 캠페인의 예산과 결과 (records/campaigns, records/ads)",
+    "content": "아이디어부터 게시까지의 콘텐츠 캘린더 (records/content)",
+    "posts": "소셜 게시물과 승인 (records/posts)"
+  },
+  "accounts": {
+    "ads": {
+      "name": "광고 계정",
+      "use": "결과를 읽고 계획 안에서 예산을 변경해요"
+    },
+    "social": {
+      "name": "소셜 계정",
+      "use": "승인된 게시물을 올리고 답글을 읽어요"
+    }
+  },
+  "routines": {
+    "ads-pace": "예산에서 벗어난 캠페인",
+    "content-due": "마감이 다가온 콘텐츠와 게시물"
+  },
+  "firstTask": "다음 달 콘텐츠 캘린더 짜 줘",
+  "records": {
+    "campaigns": "광고 캠페인",
+    "ads": "일별 광고 결과",
+    "content": "글과 페이지",
+    "posts": "소셜 게시물"
+  }
+}
