@@ -1,4 +1,4 @@
-import { mkdir, rename } from "node:fs/promises";
+import { access, mkdir, rename } from "node:fs/promises";
 import { join } from "node:path";
 
 import { z } from "zod";
@@ -77,6 +77,7 @@ async function setAside(folder: string): Promise<void> {
   const aside = join(folder, "set-aside", new Date().toISOString().replace(/[:.]/g, "-"));
   for (const file of FILES) {
     try {
+      await access(join(folder, file));
       await mkdir(aside, { recursive: true });
       await rename(join(folder, file), join(aside, file));
     } catch (error) {
