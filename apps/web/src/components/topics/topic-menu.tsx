@@ -1,12 +1,16 @@
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
-import { Archive, Pencil, Pin, PinOff } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Pencil, Pin, PinOff, Shapes } from "lucide-react";
 
 import { MenuItem } from "@/components/shell/menu";
 
-import { useKeeps, useTopicActions } from "./use-topics";
+import { chooseTopicIcon } from "./icon-target";
+import { useKeeps, usePinOrder, useTopicActions } from "./use-topics";
 
-/** Rename, pin or unpin, and archive: what a topic's menus offer whoever keeps it. */
+/**
+ * What a topic's menus offer: a pinned one's place among the pinned, which is everyone's own, and
+ * for whoever keeps the topic its name, icon, pin and archive.
+ */
 export function TopicMenuItems({
   botId,
   topic,
@@ -21,11 +25,50 @@ export function TopicMenuItems({
 }) {
   const { t } = useTranslation();
   const actions = useTopicActions(botId);
-  if (!useKeeps()(topic)) return null;
+  const keeps = useKeeps()(topic);
+  const { pins, place } = usePinOrder(botId);
+  const at = topic.pinned ? pins.indexOf(topic.id) : -1;
+  const moves =
+    at >= 0 && pins.length > 1
+      ? [
+          {
+            action: "topic-up",
+            icon: <ArrowUp aria-hidden />,
+            to: pins[at - 1],
+            label: t("topics.moveUp"),
+          },
+          {
+            action: "topic-down",
+            icon: <ArrowDown aria-hidden />,
+            to: pins[at + 1],
+            label: t("topics.moveDown"),
+          },
+        ].map(({ action, icon, to, label }) => (
+          <MenuItem
+            key={action}
+            data-action={action}
+            icon={icon}
+            disabled={to === undefined}
+            onClick={() => {
+              if (to !== undefined) place(topic.id, to);
+            }}
+          >
+            {label}
+          </MenuItem>
+        ))
+      : null;
+  if (!keeps) return moves;
   return (
     <>
       <MenuItem data-action="rename-topic" icon={<Pencil aria-hidden />} onClick={onRename}>
         {t("topics.rename")}
+      </MenuItem>
+      <MenuItem
+        data-action="topic-icon"
+        icon={<Shapes aria-hidden />}
+        onClick={() => chooseTopicIcon({ botId, topic })}
+      >
+        {t("topics.icon")}
       </MenuItem>
       <MenuItem
         data-action="pin-topic"
@@ -34,6 +77,7 @@ export function TopicMenuItems({
       >
         {topic.pinned ? t("topics.unpin") : t("topics.pin")}
       </MenuItem>
+      {moves}
       <MenuItem
         data-action="archive-topic"
         icon={<Archive aria-hidden />}

@@ -180,6 +180,9 @@ export class ProfileWriteConflict extends Error {
 
 // ── Search ──────────────────────────────────────────────────────────────────
 
+/** SQLite's flag, which some rows carry as 0 or 1. */
+const archivedSchema = z.union([z.boolean(), z.number()]).nullish();
+
 const searchSchema = z.object({
   results: z.array(
     z.object({
@@ -191,6 +194,20 @@ const searchSchema = z.object({
       role: z.string().nullish(),
       last_active: z.number().nullish(),
       session_started: z.number().nullish(),
+      archived: archivedSchema,
+    }),
+  ),
+});
+
+const recentSchema = z.object({
+  sessions: z.array(
+    z.object({
+      id: z.string(),
+      title: z.string().nullish(),
+      source: z.string().nullish(),
+      last_active: z.number().nullish(),
+      started_at: z.number().nullish(),
+      archived: archivedSchema,
     }),
   ),
 });
@@ -205,25 +222,62 @@ export interface ChatSearchHit {
   at: number | null;
 }
 
+/** A titled topic a search may be for. */
+export interface TitledTopic {
+  topic: { id: string; title: string };
+  archived: boolean;
+  /** Seconds since the epoch, when Hermes knows it. */
+  at: number | null;
+}
+
+export interface ChatSearch {
+  hits: ChatSearchHit[];
+  topics: TitledTopic[];
+}
+
 /**
  * Full-text search of one Bot's Bot Chat and topics through the HTTP API (`GET /api/sessions/search`),
- * one passage per chat. Routine runs, messaging chats and group seats are left out.
+ * one passage per chat, and the topics whose titles are left for the caller to match: the latest
+ * hundred, archived ones too, and older ones Hermes found. Hermes compares titles with SQL `LIKE`,
+ * which misses "İzin" for "izin". Routine runs, messaging chats and group seats are left out.
  */
 export async function searchChats(
   api: Pick<HermesApi, "request">,
   profile: string,
   query: string,
-): Promise<ChatSearchHit[]> {
-  const { results } = await api.request("GET", "/api/sessions/search", {
-    profile,
-    // The sources a person's chats are made from, so Hermes spends its limit on them alone. It is
-    // Hermes's highest, because the chats of the Bot's other people are taken out only afterwards.
-    query: { q: query, limit: 100, sources: [...PERSON_SOURCES].join(",") },
-    schema: searchSchema,
-  });
-  return results.flatMap((row): ChatSearchHit[] => {
+): Promise<ChatSearch> {
+  // The sources a person's chats are made from, so Hermes spends its limit on them alone. It is
+  // Hermes's highest, because the chats of the Bot's other people are taken out only afterwards.
+  const scope = { limit: 100, sources: [...PERSON_SOURCES].join(",") };
+  const [{ results }, { sessions }] = await Promise.all([
+    api.request("GET", "/api/sessions/search", {
+      profile,
+      query: { q: query, ...scope },
+      schema: searchSchema,
+    }),
+    api.request("GET", "/api/sessions", {
+      profile,
+      query: { ...scope, archived: "include", order: "recent" },
+      schema: recentSchema,
+    }),
+  ]);
+  const topics = new Map<string, TitledTopic>();
+  for (const row of [...sessions, ...results]) {
+    const id = row.id ?? ("session_id" in row ? row.session_id : null);
+    const title = row.title?.trim();
+    if (!id || !title || topics.has(id) || PERSON_CHAT_TITLE.test(title)) continue;
+    if (!isTopicRow({ id, title, source: row.source })) continue;
+    const started = "started_at" in row ? row.started_at : null;
+    topics.set(id, {
+      topic: { id, title },
+      archived: Boolean(row.archived),
+      at: row.last_active ?? started ?? null,
+    });
+  }
+  const hits = results.flatMap((row): ChatSearchHit[] => {
     const id = row.id ?? row.session_id;
-    if (!row.snippet || !id) return [];
+    // A row without a role matched by its id or title, and its snippet is only the chat's start.
+    if (!row.snippet || !row.role || !id) return [];
     const botChat = row.title === BOT_CHAT_TITLE;
     if (!botChat && !isTopicRow({ id, title: row.title, source: row.source })) return [];
     return [
@@ -235,4 +289,5 @@ export async function searchChats(
       },
     ];
   });
+  return { hits, topics: [...topics.values()] };
 }

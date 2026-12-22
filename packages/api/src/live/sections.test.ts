@@ -33,8 +33,9 @@ function gateway(hub: HermesHub, marker: string) {
     value: {
       request: async (method: string, path: string, input: { profile: string }) => {
         assert.equal(method, "GET");
-        assert.equal(path, "/api/sessions/search");
         assert.equal(input.profile, "default");
+        if (path === "/api/sessions") return { sessions: [] };
+        assert.equal(path, "/api/sessions/search");
         return {
           results: [
             {

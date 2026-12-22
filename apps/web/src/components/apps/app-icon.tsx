@@ -1,7 +1,7 @@
 import { cn } from "@novogent/ui/lib/utils";
 
 /**
- * A company app's Lucide icon, drawn from the SVG the server sends as a mask over a rect of the
+ * A Lucide icon a person or a Bot chose, for a company app or a topic, drawn from the SVG the server sends as a mask over a rect of the
  * current colour. It is an `svg` itself, so every rule that colours or sizes a row's drawn icons
  * (`[&_svg]:…`, such as the current rail row's ink) reaches it too.
  */

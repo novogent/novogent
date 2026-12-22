@@ -5,6 +5,8 @@ import { createRequire } from "node:module";
 import { FRAME_COLORS, fontStack, PAGE_FONTS } from "@novogent/tokens/page";
 import { compile } from "tailwindcss";
 
+import { maskOf } from "../schemas/icons";
+
 // The stylesheet of a page a Bot wrote (ADR-025): the Tailwind classes and the icons it names, and
 // nothing else. The server compiles it, so a phone runs no compiler and a page waits on no CDN; the
 // page's file or template stays as the Bot wrote it.
@@ -89,7 +91,7 @@ interface IconSet {
 let icons: IconSet | null = null;
 
 /** An icon's drawing, by its name in the Lucide set or a name it had before; null when none has it. */
-function iconBody(name: string): string | null {
+export function iconBody(name: string): string | null {
   icons ??= JSON.parse(sheet("@iconify-json/lucide/icons.json")) as IconSet;
   const own = Object.hasOwn(icons.icons, name) ? icons.icons[name] : undefined;
   if (own) return own.body;
@@ -100,9 +102,7 @@ function iconBody(name: string): string | null {
 /** A Lucide icon as an SVG `data:` address a screen masks with its ink; null for a name Lucide lacks. */
 export function iconMask(name: string): string | null {
   const body = iconBody(name);
-  if (!body) return null;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${body}</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}`;
+  return body && maskOf(body);
 }
 
 const ICON =

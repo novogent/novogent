@@ -12,6 +12,7 @@ export const PALETTE_SECTIONS = [
   "recent",
   "suggested",
   "bots",
+  "topics",
   "pages",
   "commands",
   "routines",
@@ -239,7 +240,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   }
 }
 
-/** An entry in words, ready to rank: a command, a Bot, a routine or a found passage. */
+/** An entry in words, ready to rank: a command, a Bot, a topic, a routine or a found passage. */
 export interface PaletteEntry extends Rankable {
   id: string;
   section: Exclude<PaletteSection, "recent" | "suggested">;
@@ -253,6 +254,7 @@ export const PALETTE_LIMITS: Readonly<Record<PaletteSection, number>> = {
   recent: 5,
   suggested: 6,
   bots: 5,
+  topics: 6,
   pages: 4,
   commands: 6,
   routines: 5,

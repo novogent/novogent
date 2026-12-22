@@ -100,6 +100,7 @@ const entry = (
 const entries: PaletteEntry[] = [
   entry("chat:ada", "bots", "ada"),
   entry("chat:bora", "bots", "bora"),
+  entry("topic:bora:t1", "topics", "İzin planı", { subtitle: "bora" }),
   entry("page:settings", "pages", "Settings", { suggested: 1 }),
   entry("new-bot", "commands", "New Bot", { suggested: 0 }),
   entry("bot:ada:routines", "commands", "ada’s routines"),
@@ -142,6 +143,9 @@ test("a query shows each section's matches in the palette's order, and found pas
     routine.map((section) => section.section),
     ["routines", "messages"],
   );
+  const [topics] = paletteResults(prepareRankable(entries), "izin", []);
+  assert.equal(topics?.section, "topics");
+  assert.deepEqual(topics?.items[0]?.marks, [[0, 4]]);
 });
 
 test("the highlight stays on its entry while the list changes, and arrows wrap", () => {

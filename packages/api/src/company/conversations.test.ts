@@ -145,6 +145,39 @@ test("a copied reference to somebody else's conversation reads as none and reach
   );
 });
 
+test("a person's pinned topics keep their order and icons, and nobody else's are changed", async () => {
+  await grantSoleOwner(store.db);
+  const own = { context: contextOf(deniz) };
+  const made: string[] = [];
+  for (const title of ["One", "Two", "Three"])
+    made.push((await call(appRouter.topics.create, { botId: ada, title }, own)).id);
+  const [one, two, three] = made;
+  assert.ok(one && two && three);
+  for (const row of rows) row.pinned = row.id !== three;
+  await call(appRouter.topics.setIcon, { botId: ada, topic: two, icon: "rocket" }, own);
+  const mert = { context: contextOf(await joins()) };
+  await assert.rejects(
+    call(appRouter.topics.setIcon, { botId: ada, topic: two, icon: "no-such-icon" }, own),
+    { code: "BAD_REQUEST" },
+  );
+  await assert.rejects(
+    call(appRouter.topics.setIcon, { botId: ada, topic: two, icon: null }, mert),
+    missing,
+  );
+  await call(appRouter.topics.order, { botId: ada, topics: [one, two] }, mert);
+  // An unpinned topic stays under the pinned ones wherever the order names it.
+  await call(appRouter.topics.order, { botId: ada, topics: [three, two, one] }, own);
+  const listed = await call(appRouter.topics.list, { botId: ada }, own);
+  assert.deepEqual(
+    listed.map(({ id, icon }) => [id, icon?.name]),
+    [
+      [two, "rocket"],
+      [one, undefined],
+      [three, undefined],
+    ],
+  );
+});
+
 test("the same topic title gives two people two topics, and each reads the title they gave", async () => {
   await grantSoleOwner(store.db);
   const context = contextOf(deniz);

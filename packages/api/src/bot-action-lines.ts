@@ -140,7 +140,7 @@ export const ACTION_LINES: {
     },
   },
   topics: {
-    about: "A Bot's topics (side chats): list, create, rename, archive, pin.",
+    about: "A Bot's topics (side chats): list, create, rename, archive, pin, order, icons.",
     actions: {
       list: "List a Bot's topics (side chats).",
       create: "Start a new topic with a Bot.",
@@ -148,6 +148,10 @@ export const ACTION_LINES: {
       rename: "Rename a topic.",
       archive: "Archive a topic, or bring an archived one back.",
       pin: "Pin a topic to the top of the list, or unpin it.",
+      icons:
+        "List every icon a topic can have. It is long; a Lucide name works without reading it.",
+      setIcon: "Give a topic an icon by its Lucide name, or take it away.",
+      order: "Put the person's pinned topics with a Bot in their order.",
     },
   },
   capabilities: {

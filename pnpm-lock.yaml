@@ -793,6 +793,9 @@ importers:
       '@novogent/memory':
         specifier: workspace:*
         version: link:../memory
+      '@novogent/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@novogent/tokens':
         specifier: workspace:*
         version: link:../tokens

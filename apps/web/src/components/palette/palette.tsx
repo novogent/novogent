@@ -14,6 +14,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Check, RotateCw, Search } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 
+import { AppIcon } from "@/components/apps/app-icon";
 import { BotFace } from "@/components/bot-face";
 import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { EmptyState } from "@/components/states";
@@ -142,7 +143,7 @@ function PaletteBody() {
       .flatMap((section) => section.items)
       .find((item) => item.entry.id === id)?.entry;
     if (!entry || entry.target.kind === "retry") return;
-    // A found passage counts as a visit to its Bot.
+    // A found topic or passage counts as a visit to its Bot.
     rememberRecent(entry.target.kind === "chat" ? `chat:${entry.target.botId}` : entry.id);
     closeLayer();
     run(entry.target);
@@ -181,7 +182,7 @@ function PaletteBody() {
           <span className="sr-only">{t("palette.label")}</span>
           <Search
             aria-hidden
-            className="pointer-events-none absolute left-3 size-4.5 text-ink-3 min-[900px]:left-1 min-[900px]:size-5"
+            className="pointer-events-none absolute start-3 size-4.5 text-ink-3 min-[900px]:start-1 min-[900px]:size-5"
             strokeWidth={2}
           />
           <input
@@ -201,7 +202,7 @@ function PaletteBody() {
             onKeyDown={onKeyDown}
             className={cn(
               fieldClass,
-              "h-10 pr-3 pl-9.5 min-[900px]:h-14 min-[900px]:rounded-none min-[900px]:bg-transparent min-[900px]:pl-9 min-[900px]:focus-visible:ring-0",
+              "h-10 pe-3 ps-9.5 min-[900px]:h-14 min-[900px]:rounded-none min-[900px]:bg-transparent min-[900px]:ps-9 min-[900px]:focus-visible:ring-0",
             )}
           />
         </label>
@@ -394,6 +395,9 @@ function Row({
       <LeadView lead={entry.lead} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
+          {entry.iconMask ? (
+            <AppIcon mask={entry.iconMask} className="size-4 self-center text-ink-2" />
+          ) : null}
           <span className="min-w-0 flex-1 truncate text-subhead font-medium text-ink">
             {markedPieces(entry.title, item.marks).map((piece, index) =>
               piece.match ? (
@@ -409,10 +413,8 @@ function Row({
             ) : null}
           </span>
           <MachineLabel machine={entry.machine} inline />
-          {entry.passage?.time ? (
-            <span className="flex-none text-caption text-ink-2 tabular-nums">
-              {entry.passage.time}
-            </span>
+          {entry.time ? (
+            <span className="flex-none text-caption text-ink-2 tabular-nums">{entry.time}</span>
           ) : null}
         </span>
         {entry.passage ? (

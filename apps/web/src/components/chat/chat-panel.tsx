@@ -1,25 +1,12 @@
 import { PANEL_WIDTH } from "@novogent/api/schemas/appearance";
 import type { AskFirstState, ChatInfo } from "@novogent/api/schemas/chat";
 import type { ChatPin } from "@novogent/api/schemas/pins";
-import type { Topic } from "@novogent/api/schemas/topics";
 import type { TimelineEntry } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { Button, IconButton } from "@novogent/ui/components/button";
+import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
-import {
-  Activity,
-  AlarmClock,
-  ArchiveRestore,
-  ChevronDown,
-  Folder,
-  Info,
-  MessagesSquare,
-  Pin,
-  Plus,
-  X,
-} from "lucide-react";
-import { createPortal } from "react-dom";
+import { useNavigate } from "@tanstack/react-router";
+import { Activity, AlarmClock, Folder, Info, Pin, X } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -32,14 +19,13 @@ import {
   type PointerEvent as ReactPointerEvent,
   type RefObject,
 } from "react";
+import { createPortal } from "react-dom";
 
-import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { EdgeResizer } from "@/components/shell/edge-resizer";
 import { useShell } from "@/components/shell/shell-context";
-import { ListSkeleton, LoadError } from "@/components/states";
-import { StopMark, stopOf, TopicsIcon } from "@/components/topics/rail";
-import { useTopicActions, useTopicName, useTopics } from "@/components/topics/use-topics";
+import { TopicsIcon } from "@/components/topics/rail";
+import { TopicsList } from "@/components/topics/topics-list";
 import { useBackdropPress } from "@/lib/backdrop-press";
 import { inOwnLayer, useModalWhileMounted } from "@/lib/use-modal";
 
@@ -135,7 +121,7 @@ export function ChatPanel(props: PanelProps) {
         }
       }}
       className={cn(
-        "scheme-panel relative z-30 my-2 me-2 flex w-(--ng-panel-w) min-w-0 flex-initial flex-col rounded-2xl bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
+        "scheme-panel relative z-30 my-2 me-2 flex island-top:mt-1 w-(--ng-panel-w) min-w-0 flex-initial flex-col rounded-2xl bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
         "max-[1199px]:absolute max-[1199px]:inset-y-2 max-[1199px]:end-2 max-[1199px]:m-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:shadow-float",
         closing && "w-0 overflow-hidden",
       )}
@@ -345,6 +331,7 @@ function PanelTabs({
   drag,
 }: PanelProps & { reader: Reader; drag?: DragDown }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const label: Record<PanelTab, string> = {
     info: t("chat.panel.info"),
     work: t("chat.panel.work"),
@@ -363,11 +350,11 @@ function PanelTabs({
         {...drag}
         className={cn(
           "flex flex-none items-center gap-1",
-          // Beside the chat it is as high as the chat's header, that row's padding around its 44 px
-          // face, so the controls of both stand on one line.
+          // Beside the chat it is as high as the chat's header, so the controls of both stand on
+          // one line.
           drag
             ? "h-12 px-2 max-[899px]:touch-none"
-            : "island-top:title-bar h-[calc(1.75rem+44px)] ps-3 pe-2",
+            : "island-top:title-bar h-(--ng-bar-h) ps-3 pe-2",
         )}
       >
         {/* Icons share the row evenly and the open one has its name beside it; a wide panel keeps
@@ -375,7 +362,10 @@ function PanelTabs({
         <div
           role="tablist"
           aria-label={t("chat.panel.label")}
-          className="me-auto flex max-w-120 min-w-0 flex-1 gap-0.5"
+          className={cn(
+            "me-auto flex max-w-120 min-w-0 flex-1 gap-0.5",
+            !drag && "justify-between",
+          )}
         >
           {PANEL_TABS.map((each) => {
             const Icon = ICONS[each];
@@ -397,10 +387,14 @@ function PanelTabs({
                   onTab(each);
                 }}
                 className={cn(
-                  "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 pointer-coarse:h-11",
+                  "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 pointer-coarse:h-11 island-top:h-(--ng-bar-control)",
                   open
                     ? "min-w-0 flex-initial bg-fill-2 px-4 text-ink"
-                    : "min-w-7 flex-1 text-ink-2 hover:bg-fill-1 hover:text-ink",
+                    : cn(
+                        "min-w-7 text-ink-2 hover:bg-fill-1 hover:text-ink",
+                        // Beside the chat the gaps between them move the desktop app's window.
+                        drag ? "flex-1" : "flex-[0_1_2.5rem]",
+                      ),
                 )}
               >
                 <Icon aria-hidden className="size-4.5 flex-none" strokeWidth={1.85} />
@@ -491,7 +485,14 @@ function PanelTabs({
               version={version}
             />
           ) : tab === "topics" ? (
-            <TopicsList botId={botId} topic={topic} onNewTopic={onNewTopic} />
+            <TopicsList
+              botId={botId}
+              topic={topic}
+              onNewTopic={onNewTopic}
+              onGo={(id) =>
+                void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: id } })
+              }
+            />
           ) : (
             <PinsList
               name={name}
@@ -505,120 +506,5 @@ function PanelTabs({
         </div>
       </div>
     </>
-  );
-}
-
-const row =
-  "flex min-h-10 items-center gap-2.5 rounded-lg px-2.5 text-subhead text-ink-2 transition-colors duration-100 hover:bg-fill-1 hover:text-ink aria-[current=page]:bg-fill-2 aria-[current=page]:font-medium aria-[current=page]:text-ink";
-
-/** The Bot Chat and every topic, a new one, and the archived ones to bring back. */
-function TopicsList({
-  botId,
-  topic,
-  onNewTopic,
-}: {
-  botId: string;
-  topic: string | null;
-  onNewTopic: () => void;
-}) {
-  const { t } = useTranslation();
-  const words = useRosterWords();
-  const name = useTopicName();
-  const topics = useTopics(botId);
-  const [showArchived, setShowArchived] = useState(false);
-  const archived = useTopics(botId, { archived: true, enabled: showArchived });
-  const now = Date.now();
-  return (
-    <div className="flex flex-col gap-px px-2 pt-1">
-      <button
-        type="button"
-        onClick={onNewTopic}
-        className={cn(row, "font-medium text-accent hover:text-accent")}
-      >
-        <Plus className="size-4 flex-none" strokeWidth={2} aria-hidden />
-        {t("topics.new")}
-      </button>
-      <Link
-        to="/bots/$botId"
-        params={{ botId }}
-        search={{}}
-        aria-current={topic === null ? "page" : undefined}
-        className={row}
-      >
-        <MessagesSquare className="size-4 flex-none" strokeWidth={1.85} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">{t("topics.main")}</span>
-      </Link>
-      {topics.isError ? (
-        <LoadError message={t("topics.loadFailed")} onRetry={() => void topics.refetch()} />
-      ) : null}
-      {(topics.data ?? []).map((each) => (
-        <Link
-          key={each.id}
-          to="/bots/$botId"
-          params={{ botId }}
-          search={{ topic: each.id }}
-          data-panel-topic={each.id}
-          aria-current={each.id === topic ? "page" : undefined}
-          className={row}
-        >
-          <span className="grid size-4 flex-none place-items-center">
-            <StopMark kind={stopOf(each, each.id === topic)} />
-          </span>
-          <span className="min-w-0 flex-1 truncate">{name(each)}</span>
-          {each.running || each.at ? (
-            <span className="flex-none text-caption font-normal text-ink-2 tabular-nums">
-              {each.running ? t("topics.working") : words.time(each.at ?? now, now)}
-            </span>
-          ) : null}
-        </Link>
-      ))}
-      <Button
-        variant="quiet"
-        size="sm"
-        aria-expanded={showArchived}
-        onClick={() => setShowArchived(!showArchived)}
-        className="mt-3 gap-1.5 self-start px-2.5"
-      >
-        {t("topics.archived")}
-        <ChevronDown
-          className={cn("transition-transform duration-150", showArchived && "rotate-180")}
-          strokeWidth={2}
-          aria-hidden
-        />
-      </Button>
-      {showArchived ? (
-        archived.data === undefined ? (
-          <ListSkeleton rows={2} />
-        ) : archived.data.length === 0 ? (
-          <p className="px-2.5 py-2 text-footnote text-ink-2">{t("topics.noArchived")}</p>
-        ) : (
-          archived.data.map((each) => <ArchivedRow key={each.id} botId={botId} topic={each} />)
-        )
-      ) : null}
-    </div>
-  );
-}
-
-function ArchivedRow({ botId, topic }: { botId: string; topic: Topic }) {
-  const { t } = useTranslation();
-  const name = useTopicName();
-  const actions = useTopicActions(botId);
-  const [busy, setBusy] = useState(false);
-  return (
-    <div className="flex min-h-10 items-center gap-2.5 px-2.5 text-subhead text-ink-2">
-      <span className="min-w-0 flex-1 truncate">{name(topic)}</span>
-      <IconButton
-        disabled={busy}
-        data-restore-topic={topic.id}
-        label={t("topics.restore", { name: name(topic) })}
-        size="sm"
-        onClick={() => {
-          setBusy(true);
-          void actions.archive(topic, false).finally(() => setBusy(false));
-        }}
-      >
-        <ArchiveRestore strokeWidth={1.85} aria-hidden />
-      </IconButton>
-    </div>
   );
 }

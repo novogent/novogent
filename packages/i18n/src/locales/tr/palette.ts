@@ -4,13 +4,14 @@ export const palette: Catalog["palette"] = {
   open: "Ara ve komutlar",
   openWithKeys: "Ara ve komutlar ({{keys}})",
   label: "Ara ya da bir komut çalıştır",
-  placeholder: "Bot, sohbet ve rutin ara",
+  placeholder: "Bot, konu, sohbet ve rutin ara",
   cancel: "Vazgeç",
   results: "Sonuçlar",
   sections: {
     recent: "Son açılanlar",
     suggested: "Önerilenler",
     bots: "Bot’lar",
+    topics: "Konular",
     pages: "Sayfalar",
     commands: "Komutlar",
     routines: "Rutinler",
@@ -94,6 +95,7 @@ export const palette: Catalog["palette"] = {
     done: "Bir kez çalıştı",
     line: "{{bot}} · {{when}}",
   },
+  archivedTopic: "{{bot}} · Arşivde",
   loading: {
     bots: "Bot’lar yükleniyor…",
     routines: "Rutinler yükleniyor…",

@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
-/** A Bot's topics as the server lists them, pinned first, then the most recent. */
+/** A Bot's topics as the server lists them, pinned first in the person's order, then the most recent. */
 export function useTopics(
   botId: string,
   options: { archived?: boolean; enabled?: boolean; staleTime?: number } = {},
@@ -85,7 +85,7 @@ export function useBranchTopic(
 }
 
 /**
- * What can be done to one of a Bot's topics, wherever it is shown: rename it, pin it, archive it
+ * What can be done to one of a Bot's topics, wherever it is shown: rename it, give it an icon, pin it, archive it
  * with an undo (leaving it for the Bot Chat when it is open) and bring it back. Failures say so.
  */
 export function useTopicActions(botId: string) {
@@ -110,6 +110,10 @@ export function useTopicActions(botId: string) {
       client.topics
         .pin({ botId, topic: topic.id, pinned: !topic.pinned })
         .then(() => void refresh(botId), failed);
+    const setIcon = (topic: Topic, icon: string | null) =>
+      client.topics
+        .setIcon({ botId, topic: topic.id, icon })
+        .then(() => void refresh(botId), failed);
     /** Resolves true once the topic is archived or back, false after a failure it reported. */
     const archive = (topic: Topic, archived: boolean): Promise<boolean> =>
       client.topics.archive({ botId, topic: topic.id, archived }).then(
@@ -128,8 +132,44 @@ export function useTopicActions(botId: string) {
           return false;
         },
       );
-    return { rename, pin, archive };
+    return { rename, setIcon, pin, archive };
   }, [botId, refresh, failed, navigate, open, name, t]);
+}
+
+/**
+ * The person's own order of a Bot's pinned topics, by id. `place` puts one where another stands, at
+ * once on the screen and then on the server, whose order comes back when it refuses.
+ */
+export function usePinOrder(botId: string) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const refresh = useRefreshTopics();
+  const topics = useTopics(botId, { enabled: false }).data;
+  return useMemo(() => {
+    const pins = (topics ?? []).flatMap((topic) => (topic.pinned ? [topic.id] : []));
+    const place = (topic: string, at: string) => {
+      const to = pins.indexOf(at);
+      if (to < 0 || !pins.includes(topic)) return;
+      const order = pins.filter((id) => id !== topic);
+      order.splice(to, 0, topic);
+      const key = orpc.topics.list.queryKey({ input: { botId } });
+      void queryClient.cancelQueries({ queryKey: key });
+      queryClient.setQueryData(key, (listed) => {
+        const byId = new Map(listed?.map((each) => [each.id, each]));
+        return (
+          listed && [
+            ...order.flatMap((id) => byId.get(id) ?? []),
+            ...listed.filter((each) => !order.includes(each.id)),
+          ]
+        );
+      });
+      void client.topics
+        .order({ botId, topics: order })
+        .catch(() => toast.error(t("topics.failed")))
+        .finally(() => void refresh(botId));
+    };
+    return { pins, place };
+  }, [botId, topics, queryClient, refresh, t]);
 }
 
 /** A Bot's topic by its id once the list has it; null in the main chat and for an archived topic. */

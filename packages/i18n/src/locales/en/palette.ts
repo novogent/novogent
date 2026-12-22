@@ -2,13 +2,14 @@ export const palette = {
   open: "Search and run",
   openWithKeys: "Search and run ({{keys}})",
   label: "Search or run a command",
-  placeholder: "Search Bots, chats and routines",
+  placeholder: "Search Bots, topics, chats and routines",
   cancel: "Cancel",
   results: "Results",
   sections: {
     recent: "Recent",
     suggested: "Suggested",
     bots: "Bots",
+    topics: "Topics",
     pages: "Pages",
     commands: "Commands",
     routines: "Routines",
@@ -26,8 +27,8 @@ export const palette = {
     invitations: "People",
     company: "Workspace",
     policy: "Operating policy",
-    changes: "Change log",
     rules: "Working rules",
+    changes: "Change log",
   },
   pageWords: {
     home: "home start roster chats",
@@ -92,6 +93,7 @@ export const palette = {
     done: "Ran once",
     line: "{{bot}} · {{when}}",
   },
+  archivedTopic: "{{bot}} · Archived",
   loading: {
     bots: "Loading Bots…",
     routines: "Loading routines…",

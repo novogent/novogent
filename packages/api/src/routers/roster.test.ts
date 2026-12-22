@@ -7,6 +7,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 
+import { titleHas } from "../company/filing";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -107,6 +108,12 @@ test("inputs out of bounds are refused before Hermes is reached", async () => {
     call(appRouter.roster.sections.rename, { id: "a section", name: "Clients" }, signedIn),
     refused("BAD_REQUEST"),
   );
+});
+
+test("a topic's title is found by its words in any order, case and accent", () => {
+  assert.ok(titleHas("İzin planı", "izin"));
+  assert.ok(titleHas("Işık ve ŞEMA", "sema  isik"));
+  assert.ok(!titleHas("İzin planı", "izin bütçe"));
 });
 
 test("a search passage reads as pieces, the searched words marked and Hermes's edges tidied", () => {

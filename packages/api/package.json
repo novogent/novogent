@@ -17,6 +17,7 @@
     "@novogent/avatar": "workspace:*",
     "@novogent/db": "workspace:*",
     "@novogent/hermes": "workspace:*",
+    "@novogent/i18n": "workspace:*",
     "@novogent/installer": "workspace:*",
     "@novogent/memory": "workspace:*",
     "@novogent/tokens": "workspace:*",

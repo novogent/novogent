@@ -9,10 +9,12 @@ import {
 } from "@novogent/hermes";
 import { z } from "zod";
 
+import { foldText } from "../schemas/fold-text";
 import {
   chatMatchSchema,
   rosterSearchInputSchema,
   sectionSchema,
+  topicMatchSchema,
   type Section,
 } from "../schemas/roster";
 
@@ -33,6 +35,13 @@ export const rosterResult = z.discriminatedUnion("op", [
         topic: chatMatchSchema.shape.topic,
         snippet: z.string(),
         role: z.enum(["user", "assistant"]).nullable(),
+        at: z.number().nullable(),
+      }),
+    ),
+    topics: z.array(
+      z.strictObject({
+        topic: topicMatchSchema.shape.topic,
+        archived: z.boolean(),
         at: z.number().nullable(),
       }),
     ),
@@ -64,13 +73,27 @@ export function sameSection(a: Section | null, b: Section | null) {
   return a?.id === b?.id && a?.name === b?.name;
 }
 
+/** Whether a title has every word of the query, whatever its case and accents. */
+export function titleHas(title: string, query: string): boolean {
+  const { folded } = foldText(title);
+  return foldText(query)
+    .folded.split(" ")
+    .every((word) => folded.includes(word));
+}
+
 export async function rosterOperation(
   hub: HermesHub,
   name: string,
   action: RosterAction,
 ): Promise<z.infer<typeof rosterResult>> {
-  if (action.op === "search")
-    return { op: "search", hits: await searchChats(hub.api, name, action.query) };
+  if (action.op === "search") {
+    const { hits, topics } = await searchChats(hub.api, name, action.query);
+    return {
+      op: "search",
+      hits,
+      topics: topics.filter(({ topic }) => titleHas(topic.title, action.query)),
+    };
+  }
   try {
     const { look } = await profiles.configureProfile(hub, name, {
       uiMeta(row) {

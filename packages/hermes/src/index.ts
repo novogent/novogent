@@ -9,7 +9,9 @@ export {
   sectionListRecords,
   sectionPlacement,
   type ActiveSession,
+  type ChatSearch,
   type ChatSearchHit,
+  type TitledTopic,
   type RosterProfile,
   type SectionRef,
 } from "./activity";

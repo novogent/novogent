@@ -8,11 +8,14 @@ import { useEffect, useRef, useState } from "react";
 import { useBotRights } from "@/components/bot-page/rights";
 import { deferPopup } from "@/components/deferred-popup";
 import { useShell } from "@/components/shell/shell-context";
-import { RailStop, SharedMark, stopOf } from "@/components/topics/rail";
+import { TopicFilter, useTopicFilter } from "@/components/topics/filter";
+import { TopicDrag, useTopicSort } from "@/components/topics/order";
+import { PinMark, RailStop, SharedMark, stopOf } from "@/components/topics/rail";
 import { TopicRenameField } from "@/components/topics/rename-field";
 import {
   useKeeps,
   useOpenTopic,
+  usePinOrder,
   useStartTopic,
   useTopicName,
 } from "@/components/topics/use-topics";
@@ -21,6 +24,9 @@ import { useLongPress } from "./use-long-press";
 import { useRosterWords } from "./words";
 
 const SHOWN = 3;
+/** What the first press for more shows, and what each one after it adds. */
+const OPENED = 10;
+const STEP = 20;
 
 const TopicMenu = deferPopup("menu", () =>
   import("@/components/topics/row-topic-menu-popup").then((module) => module.RowTopicMenuPopup),
@@ -34,8 +40,8 @@ const FOOT =
 
 /**
  * A Bot's topics under its row: stops on a rail that starts at the Bot's face (`--rail`, `--words`
- * from the row), the pinned and most recent three with the open one, the rest on request, and a new
- * one at the end. A topic opens beside the main chat; its "…", a right click or a held finger
+ * from the row), the pinned and most recent three with the open one, more on request, a step at a
+ * time under a field that finds the others, and a new one at the end. A topic opens beside the main chat; its "…", a right click or a held finger
  * renames, pins or archives it.
  */
 export function RowTopics({
@@ -53,11 +59,16 @@ export function RowTopics({
   const open = useOpenTopic();
   const start = useStartTopic(botId);
   const talks = useBotRights(botId).may("message");
-  const [all, setAll] = useState(false);
+  const [room, setRoom] = useState(SHOWN);
+  const more = room > SHOWN;
+  const filter = useTopicFilter(topics);
+  const { pins } = usePinOrder(botId);
   const [renaming, setRenaming] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
-  const shown = all ? topics : topics.filter((topic, at) => at < SHOWN || topic.id === open);
-  const hidden = topics.length - shown.length;
+  const shown = filter.shown.filter(
+    (topic, at) => at < room || (topic.id === open && !filter.words),
+  );
+  const hidden = filter.shown.length - shown.length;
 
   // The field takes the focus with it when it goes; the topic it named gets it back.
   const renamed = useRef<string | null>(null);
@@ -79,17 +90,31 @@ export function RowTopics({
       aria-label={t("topics.listOf", { name: botName })}
       className="animate-fade pb-1 motion-reduce:animate-none"
     >
-      {shown.map((topic) => (
-        <TopicRow
-          key={topic.id}
-          botId={botId}
-          topic={topic}
-          current={topic.id === open}
-          renaming={renaming === topic.id}
-          onRename={(on) => setRenaming(on ? topic.id : null)}
-        />
-      ))}
-      <li className={talks || hidden > 0 || all ? ROW : "hidden"}>
+      {more && filter.offered ? (
+        <li className="relative py-1 ps-[calc(var(--words)-0.75rem)] pe-1">
+          <span
+            aria-hidden
+            className="absolute inset-y-0 start-(--rail) w-0.5 -translate-x-1/2 rtl:translate-x-1/2 bg-line-strong"
+          />
+          <TopicFilter filter={filter} />
+        </li>
+      ) : null}
+      <TopicDrag botId={botId} shown={shown}>
+        {shown.map((topic, index) => (
+          <TopicRow
+            key={topic.id}
+            botId={botId}
+            topic={topic}
+            index={index}
+            current={topic.id === open}
+            movable={topic.pinned && pins.length > 1}
+            sortable={!filter.words}
+            renaming={renaming === topic.id}
+            onRename={(on) => setRenaming(on ? topic.id : null)}
+          />
+        ))}
+      </TopicDrag>
+      <li className={talks || hidden > 0 || more ? ROW : "hidden"}>
         <RailStop kind={talks ? "new" : "plain"} end />
         <span className={cn(PILL, "flex justify-between")}>
           {talks ? (
@@ -103,21 +128,25 @@ export function RowTopics({
               {t("topics.new")}
             </button>
           ) : null}
-          {hidden > 0 || (all && topics.length > SHOWN) ? (
+          {hidden > 0 || (more && topics.length > SHOWN) ? (
             <button
               type="button"
               data-row-more-topics={botId}
-              aria-expanded={all}
-              onClick={() => setAll(!all)}
+              aria-expanded={more}
+              onClick={() => {
+                if (hidden > 0) return setRoom(more ? room + STEP : OPENED);
+                setRoom(SHOWN);
+                filter.setQuery("");
+              }}
               className={cn(FOOT, "gap-1 pe-2")}
             >
-              {all ? t("topics.showLess") : t("topics.showMore", { count: hidden })}
+              {hidden > 0 ? t("topics.showMore", { count: hidden }) : t("topics.showLess")}
               <ChevronDown
                 aria-hidden
                 strokeWidth={2.4}
                 className={cn(
                   "size-3.5 transition-transform duration-150 motion-reduce:transition-none",
-                  all && "rotate-180",
+                  hidden === 0 && "rotate-180",
                 )}
               />
             </button>
@@ -131,13 +160,21 @@ export function RowTopics({
 function TopicRow({
   botId,
   topic,
+  index,
   current,
+  movable,
+  sortable,
   renaming,
   onRename,
 }: {
   botId: string;
   topic: Topic;
+  index: number;
   current: boolean;
+  /** One of several pinned topics, which the person puts in their own order. */
+  movable: boolean;
+  /** The list is drawn in order, so a place in it can be dropped on. */
+  sortable: boolean;
   renaming: boolean;
   onRename: (on: boolean) => void;
 }) {
@@ -146,14 +183,16 @@ function TopicRow({
   const { roster } = useShell();
   const label = useTopicName()(topic);
   const keeps = useKeeps()(topic);
+  const offers = keeps || movable;
+  const sort = useTopicSort<HTMLLIElement>(topic, index, movable && sortable);
   const [menu, setMenu] = useState(false);
   const press = useLongPress(() => {
-    if (keeps) setMenu(true);
+    if (offers) setMenu(true);
   });
-  const stop = <RailStop kind={stopOf(topic, current)} />;
+  const stop = <RailStop kind={stopOf(topic, current)} icon={topic.icon} />;
   if (renaming)
     return (
-      <li className={ROW}>
+      <li ref={sort.ref} className={ROW}>
         {stop}
         <span className={cn(PILL, "flex items-center pe-1")}>
           <TopicRenameField
@@ -172,11 +211,13 @@ function TopicRow({
       : null;
   return (
     <li
-      className={cn(ROW, "group/topic")}
+      ref={sort.ref}
+      onClickCapture={sort.onClickCapture}
+      className={cn(ROW, "group/topic", sort.isDragging && "rounded-lg bg-elevated shadow-float")}
       onContextMenu={(event) => {
         event.preventDefault();
         event.stopPropagation();
-        if (keeps) setMenu(true);
+        if (offers) setMenu(true);
       }}
     >
       {stop}
@@ -184,6 +225,7 @@ function TopicRow({
         to="/bots/$botId"
         params={{ botId }}
         search={{ topic: topic.id }}
+        ref={sort.handleRef}
         data-row-topic={topic.id}
         aria-current={current ? "page" : undefined}
         title={label}
@@ -202,6 +244,7 @@ function TopicRow({
       >
         <span className="flex min-w-0 flex-1 items-center gap-1.5">
           <span className="truncate">{label}</span>
+          <PinMark topic={topic} />
           <SharedMark topic={topic} />
         </span>
         {time ? (
@@ -217,7 +260,7 @@ function TopicRow({
           </span>
         ) : null}
       </Link>
-      {!keeps ? null : (
+      {!offers ? null : (
         <TopicMenu
           botId={botId}
           topic={topic}

@@ -4,7 +4,7 @@ import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { Archive, ArchiveRestore, ChevronDown, Ellipsis, Plus } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotRights } from "@/components/bot-page/rights";
@@ -14,10 +14,11 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
-import { RailStop, SharedMark, stopOf } from "./rail";
+import { TopicFilter, useTopicFilter } from "./filter";
+import { PinMark, RailStop, SharedMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
-import { useKeeps, useTopicActions, useTopicName, useTopics } from "./use-topics";
+import { useKeeps, usePinOrder, useTopicActions, useTopicName, useTopics } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
 const LINK =
@@ -26,7 +27,7 @@ const LINK =
 /**
  * A phone's list of a chat's topics: the main chat with the Bot's face, then every topic with its
  * last reply as stops on one rail, each with its "…", a new one from the head and the archived ones
- * at the foot.
+ * at the foot. A long list has a field over it that narrows both.
  */
 export function TopicsSheet({
   botId,
@@ -57,7 +58,12 @@ export function TopicsSheet({
   const talks = useBotRights(botId).may("message");
   const name = useTopicName();
   const row = roster.rows.find((each) => each.id === botId);
-  const list = topics.data ?? [];
+  const filter = useTopicFilter(topics.data ?? []);
+  const { shown: list, setQuery } = filter;
+  useEffect(() => {
+    if (!open) setQuery("");
+  }, [open, setQuery]);
+  const put = archived.data?.filter(filter.keeps);
   const close = () => onOpenChange(false);
   return (
     <Sheet
@@ -79,12 +85,13 @@ export function TopicsSheet({
         ) : undefined
       }
     >
+      <TopicFilter filter={filter} className="pb-3" />
       <ul aria-label={t("topics.listOf", { name: botName })} className="-mx-1 [--rail:2rem]">
         <li className={talks ? ROW : "hidden"}>
           {list.length > 0 ? (
             <span
               aria-hidden
-              className="absolute start-(--rail) top-[calc(50%+25px)] bottom-0 w-0.5 -translate-x-1/2 bg-line-strong"
+              className="absolute start-(--rail) top-[calc(50%+25px)] bottom-0 w-0.5 -translate-x-1/2 rtl:translate-x-1/2 bg-line-strong"
             />
           ) : null}
           <span aria-hidden className="absolute start-(--rail) top-1/2 -translate-1/2">
@@ -125,9 +132,7 @@ export function TopicsSheet({
       >
         <Archive aria-hidden className="size-5 flex-none" strokeWidth={1.85} />
         <span className="flex-1">{t("topics.archived")}</span>
-        {archived.data?.length ? (
-          <span className="tabular-nums">{archived.data.length}</span>
-        ) : null}
+        {put?.length ? <span className="tabular-nums">{put.length}</span> : null}
         <ChevronDown
           aria-hidden
           className={cn(
@@ -138,13 +143,15 @@ export function TopicsSheet({
       </button>
       {!showArchived ? null : archived.isError ? (
         <LoadError message={t("topics.loadFailed")} onRetry={() => void archived.refetch()} />
-      ) : archived.data === undefined ? (
+      ) : put === undefined ? (
         <ListSkeleton rows={2} />
-      ) : archived.data.length === 0 ? (
-        <p className="ps-16 text-footnote text-ink-2">{t("topics.noArchived")}</p>
+      ) : put.length === 0 ? (
+        <p className="ps-16 text-footnote text-ink-2">
+          {filter.words ? t("topics.noneFound", { query: filter.words }) : t("topics.noArchived")}
+        </p>
       ) : (
         <ul aria-label={t("topics.archived")}>
-          {archived.data.map((topic) => (
+          {put.map((topic) => (
             <li key={topic.id} className="flex h-12 items-center gap-2 ps-16">
               <span className="min-w-0 flex-1 truncate text-body">{name(topic)}</span>
               <IconButton
@@ -183,11 +190,13 @@ function TopicRow({
 }) {
   const { t } = useTranslation();
   const label = useTopicName()(topic);
-  const keeps = useKeeps();
+  const keeps = useKeeps()(topic);
+  const { pins } = usePinOrder(botId);
+  const offers = keeps || (topic.pinned && pins.length > 1);
   const [renaming, setRenaming] = useState(false);
   return (
     <li className={ROW}>
-      <RailStop kind={stopOf(topic, current)} end={last} />
+      <RailStop kind={stopOf(topic, current)} icon={topic.icon} end={last} />
       {renaming ? (
         <span className="relative ms-13.5 flex min-w-0 flex-1 pe-3">
           <TopicRenameField
@@ -208,7 +217,7 @@ function TopicRow({
             onGo={onClose}
             className="pe-12"
           />
-          {!keeps(topic) ? null : (
+          {!offers ? null : (
             <Menu>
               <MenuTrigger
                 data-topic-menu={topic.id}
@@ -271,6 +280,7 @@ function TopicLink({
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="flex min-w-0 items-center gap-1.5 text-body leading-5.25 font-medium">
           <span className="truncate">{name(topic)}</span>
+          {topic ? <PinMark topic={topic} /> : null}
           {topic ? <SharedMark topic={topic} /> : null}
         </span>
         {line ? <span className="truncate text-footnote text-ink-2">{line}</span> : null}

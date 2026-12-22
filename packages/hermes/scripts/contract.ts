@@ -649,11 +649,15 @@ console.log(`learning: "${note}" waited for approval and Hermes's /memory reject
 // Chat by the note just sent and the archived topic by the words only its title has.
 const noteWord = note.slice(note.lastIndexOf(" ") + 1);
 const inBotChat = await searchChats(hub.api, profile, noteWord);
-if (!inBotChat.some((hit) => hit.topic === null && hit.snippet.includes(`>>>${noteWord}`)))
+if (!inBotChat.hits.some((hit) => hit.topic === null && hit.snippet.includes(`>>>${noteWord}`)))
   fail(`the search did not find "${noteWord}" in the Bot Chat: ${JSON.stringify(inBotChat)}`);
 const titleWord = topicName.slice(topicName.lastIndexOf(" ") + 1);
 const byTitle = await searchChats(hub.api, profile, titleWord);
-if (!byTitle.some((hit) => hit.topic?.id === topic.id && hit.topic.title === renamed))
+if (
+  !byTitle.topics.some(
+    (each) => each.topic.id === topic.id && each.topic.title === renamed && each.archived,
+  )
+)
   fail(`the search did not find topic ${topic.id} by its title: ${JSON.stringify(byTitle)}`);
 console.log(`search: the Bot Chat by "${noteWord}", topic ${topic.id} by "${titleWord}"`);
 

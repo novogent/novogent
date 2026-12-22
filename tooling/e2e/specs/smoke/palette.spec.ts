@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Locator, Page } from "@playwright/test";
 
+import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { resetAppearance, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -159,6 +160,106 @@ test("a Bot Chat and its topic each answer a search, and the topic's passage ope
       { botId: fixtures.ada, topic: topic.id, archived: true },
       cookies,
     );
+  }
+});
+
+test("a topic is found by its title alone, archived or not, and a long list of topics narrows by name", async ({
+  page,
+  owner,
+  stack,
+}, info) => {
+  const cookies = await cookiesOf(owner);
+  const mark = tag();
+  const made: string[] = [];
+  const archive = (topic: string) =>
+    rpc(stack, "topics/archive", { botId: fixtures.ada, topic, archived: true }, cookies);
+  try {
+    for (let at = 0; at < 9; at++) {
+      const title = at === 0 ? `İzin ${mark}` : `Konu ${at} ${mark}`;
+      const topic = (await rpc(
+        stack,
+        "topics/create",
+        { botId: fixtures.ada, title },
+        cookies,
+      )) as { id: string };
+      made.push(topic.id);
+    }
+    const [leave = "", second = ""] = made;
+
+    // On a phone the sheet's field narrows the topics, and says when none is left.
+    await page.setViewportSize(PHONE);
+    await page.goto(`/bots/${fixtures.ada}`);
+    await page.locator('[data-chat-bar-item="topics"]').click();
+    const sheet = page.locator("dialog[open]");
+    await expect(sheet.locator(`[data-topic="${second}"]`)).toBeVisible({ timeout: 60_000 });
+    const filter = sheet.locator('[data-topic-filter] input[type="search"]');
+    await filter.fill("izin");
+    await expect(sheet.locator(`[data-topic="${leave}"]`)).toBeVisible();
+    await expect(sheet.locator(`[data-topic="${second}"]`)).toHaveCount(0);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const scanned = await scanAccessibility(page);
+      expect(scanned, describeViolations(scanned)).toEqual([]);
+    }
+    await filter.fill(`none${mark}`);
+    await expect(sheet.locator("[data-topic-filter] [role=status]")).toContainText(`none${mark}`);
+    await page.keyboard.press("Escape");
+    await expect(filter, "Escape clears the words and keeps the sheet").toHaveValue("");
+
+    // The Bot's row in the wide list: three topics, then more under a field that finds the rest.
+    await page.emulateMedia({ colorScheme: null });
+    await page.setViewportSize(WIDE);
+    await page.goto(`/bots/${fixtures.ada}`);
+    const more = page.locator(`[data-row-more-topics="${fixtures.ada}"]`).filter({ visible: true });
+    await more.click({ timeout: 60_000 });
+    const row = page.locator("ul:has([data-topic-filter])").filter({ visible: true });
+    await row.locator('input[type="search"]').fill(`izin ${mark}`);
+    await expect(row.locator("[data-row-topic]")).toHaveCount(1);
+    await expect(row.locator(`[data-row-topic="${leave}"]`)).toBeVisible();
+    await page.screenshot({ path: info.outputPath("row-filter.png") });
+    await row.locator('input[type="search"]').fill("");
+    await page.screenshot({ path: info.outputPath("row-more.png") });
+
+    // The header's Topics opens a panel with the same field; Enter opens the first match, and the
+    // track beside it opens the side panel at the routines.
+    await page.locator('[data-menu="topics"]').click();
+    const panel = page.locator("[data-topics-panel]");
+    const wideFilter = panel.locator('input[type="search"]');
+    await expect(wideFilter).toBeFocused({ timeout: 30_000 });
+    await page.screenshot({ path: info.outputPath("topics-all.png") });
+    await wideFilter.fill(`izin ${mark}`);
+    await expect(panel.locator(`a[data-topic="${second}"]`)).toHaveCount(0);
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const scanned = await scanAccessibility(page);
+      expect(scanned, describeViolations(scanned)).toEqual([]);
+      await page.screenshot({ path: info.outputPath(`topics-${colorScheme}.png`) });
+    }
+    await wideFilter.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`topic=${leave}`));
+    await expect(panel).toHaveCount(0);
+    const routines = page.locator('[data-tool="routines"]');
+    await routines.click();
+    await expect(page.locator('aside[data-chat-panel="routines"]')).toBeVisible();
+    await expect(routines).toHaveAttribute("aria-pressed", "true");
+    await page.screenshot({ path: info.outputPath("chat-track.png") });
+    await routines.click();
+    await page.emulateMedia({ colorScheme: null });
+
+    await archive(leave);
+    made.shift();
+    await openHome(page);
+    await openPalette(page);
+    await field(page).fill(`izin ${mark}`);
+    const found = option(page, `topic:${fixtures.ada}:${leave}`);
+    await expect(found.locator("mark").first()).toHaveText(`İzin ${mark}`, {
+      timeout: 90_000,
+    });
+    await expect(option(page, `message:${fixtures.ada}:${leave}`)).toHaveCount(0);
+    await found.click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}\\?.*topic=${leave}`));
+  } finally {
+    for (const topic of made) await archive(topic);
   }
 });
 
@@ -417,6 +518,8 @@ test("Ctrl+N makes a Bot, Ctrl+/ lists every shortcut, and Stop ends a Bot's rep
   await page.setViewportSize(WIDE);
   await page.goto(`/bots/${fixtures.ada}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
+  // The frame offers a new Bot once the roster said the person may make one; the keys do too.
+  await expect(page.locator('[data-menu="new"]')).toBeVisible();
   await composer(page).focus();
   await page.keyboard.press("Control+n");
   await expect(page).toHaveURL(/\/bots\/new$/);

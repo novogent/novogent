@@ -945,11 +945,7 @@ export function ChatScreen({
                 : null
             }
             onInfo={() => openPanel("info")}
-            details={
-              docked
-                ? { open: panel !== null, onToggle: () => setPanel(panel ? null : "info") }
-                : undefined
-            }
+            details={docked ? { tab: panel, onTab: setPanel } : undefined}
             onOpenBeside={onOpenBeside}
             onClose={pane?.onClose}
             actions={voice.callButton}

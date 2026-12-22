@@ -6,12 +6,14 @@ import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
+  AlarmClock,
   Columns2,
   Copy,
   Download,
   Ellipsis,
   Info,
   Monitor,
+  PanelRight,
   Pin,
   Search,
   Share,
@@ -37,7 +39,12 @@ import { useTopic, useTopicName } from "@/components/topics/use-topics";
 
 import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
+import type { PanelTab } from "./panel-state";
 import { ThinkingSub } from "./thinking-sub";
+
+/** A button of the wide header's track; the one whose panel is open is lifted. */
+const TRACK_ITEM =
+  "pressable flex h-8.5 min-w-10 island-top:h-[calc(var(--ng-bar-control)-0.25rem)] flex-none items-center justify-center gap-2 rounded-full text-subhead font-medium text-ink-2 hover:text-ink aria-pressed:bg-elevated aria-pressed:text-ink aria-pressed:shadow-float data-popup-open:bg-elevated data-popup-open:text-ink data-popup-open:shadow-float [&_svg]:size-4.5";
 
 /** The dot before the Bot's status line: green while it works, amber while it waits for someone. */
 const STATUS_DOT: Record<BotFaceState, string> = {
@@ -55,8 +62,8 @@ const STATUS_DOT: Record<BotFaceState, string> = {
 
 /**
  * The chat's header: the Bot's face, name and what it is doing (in a topic, the topic's name over
- * the Bot's and what it is doing), then the call, its topics (a phone has them in `ChatBar`), its
- * details and the chat menu. Wide, it heads the chat's white panel over a line; on a phone it
+ * the Bot's and what it is doing), then the call, one track with its topics, its routines and the
+ * side panel (a phone has them in `ChatBar`), and the chat menu. Wide, it heads the chat's white panel; on a phone it
  * stands on the grey ground with Back and round white buttons.
  */
 export function ChatHeader({
@@ -119,8 +126,8 @@ export function ChatHeader({
   onExport: () => void;
   onShare: (() => void) | null;
   onInfo: () => void;
-  /** The side panel beside a wide chat, its button pressed while it shows. */
-  details?: { open: boolean; onToggle: () => void } | undefined;
+  /** The side panel beside a wide chat: the tab it shows, null while closed. */
+  details?: { tab: PanelTab | null; onTab: (tab: PanelTab | null) => void } | undefined;
   /** Opens another Bot's chat beside this one; absent where the screen has no room for two. */
   onOpenBeside?: (() => void) | undefined;
   /** Closes this chat when it sits beside another. */
@@ -212,82 +219,115 @@ export function ChatHeader({
     </Menu>
   );
 
+  const statusLine = (
+    <span
+      className={cn(
+        "flex min-w-0 items-center gap-1.5",
+        // The name keeps its room; the status beside it gives way first.
+        wide && "shrink-[999]",
+        wide ? "text-footnote" : "text-caption",
+      )}
+    >
+      <span aria-hidden className={cn("size-1.75 flex-none rounded-full", STATUS_DOT[faceState])} />
+      <span className={cn("truncate", working ? "text-shimmer" : "text-ink-2")} aria-live="polite">
+        {line}
+      </span>
+    </span>
+  );
+
   return (
     <header
       data-scrolled={(!wide && scrolled) || undefined}
-      className={cn(
-        "island-top:title-bar relative z-10 shrink-0",
-        wide ? "hairline-b" : "scroll-edge",
-      )}
+      className={cn("island-top:title-bar relative z-10 shrink-0", !wide && "scroll-edge")}
     >
       <div
         className={cn(
           "flex items-center",
-          wide ? "gap-3 py-3.5 ps-5 pe-4" : "mx-auto h-13 max-w-184 gap-2.5 px-4",
+          wide ? "h-(--ng-bar-h) gap-2 ps-4 pe-2" : "mx-auto h-13 max-w-184 gap-2.5 px-4",
         )}
       >
         {showBack ? <BackButton destination={{ to: "/" }} /> : null}
         <Link
           to="/bots/$botId/about"
           params={{ botId }}
-          className="pressable flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-2xl pe-2"
+          className={cn(
+            "pressable flex min-h-11 min-w-0 items-center gap-2.5 rounded-2xl pe-2 island-top:min-h-0",
+            // Wide, only the face and the name: the rest of the row moves the desktop app's window.
+            !wide && "flex-1",
+          )}
         >
           <BotFace
             botId={botId}
             hue={hue}
-            size={wide ? 44 : 40}
+            size={wide ? 32 : 40}
             state={faceState}
             playing={playing}
             featured
           />
-          <span className="min-w-0">
+          <span className={cn("min-w-0", wide && "flex items-baseline")}>
             <span
               data-chat-title
               className={cn(
                 "block truncate font-heading text-body leading-5",
-                wide && "compact:text-title",
+                wide && "min-w-0 compact:text-title",
               )}
             >
               {title}
             </span>
-            <span
-              className={cn(
-                "flex min-w-0 items-center gap-1.5",
-                wide ? "text-footnote compact:text-subhead" : "text-caption",
-              )}
-            >
-              <span
-                aria-hidden
-                className={cn("size-1.75 flex-none rounded-full", STATUS_DOT[faceState])}
-              />
-              <span
-                className={cn("truncate", working ? "text-shimmer" : "text-ink-2")}
-                aria-live="polite"
-              >
-                {line}
-              </span>
-            </span>
+            {wide ? null : statusLine}
             <span className="sr-only">{t("chat.openBot")}</span>
           </span>
         </Link>
+        {wide ? statusLine : null}
+        {wide ? <span aria-hidden className="min-w-6 flex-1" /> : null}
         {actions}
-        {wide ? <TopicsButton botId={botId} botName={name} topic={topic} /> : null}
-        {details ? (
-          <button
-            type="button"
-            data-tool="panel"
-            aria-pressed={details.open}
-            aria-label={t(details.open ? "chat.panel.hide" : "chat.panel.show")}
-            title={t(details.open ? "chat.panel.hide" : "chat.panel.show")}
-            onClick={details.onToggle}
-            className={cn(disc, "aria-pressed:bg-ink aria-pressed:text-elevated")}
+        {wide ? (
+          <div
+            data-chat-track
+            className="flex flex-none items-center rounded-full bg-fill-2 p-0.75 island-top:p-0.5"
           >
-            <Info aria-hidden strokeWidth={1.85} />
-          </button>
+            <TopicsButton
+              botId={botId}
+              botName={name}
+              topic={topic}
+              className={cn(TRACK_ITEM, "ps-3 pe-3.5 text-ink")}
+            />
+            {details ? (
+              <>
+                <button
+                  type="button"
+                  data-tool="routines"
+                  aria-pressed={details.tab === "routines"}
+                  aria-label={t("chat.panel.routines")}
+                  title={t("chat.panel.routines")}
+                  onClick={() => details.onTab(details.tab === "routines" ? null : "routines")}
+                  className={TRACK_ITEM}
+                >
+                  <AlarmClock aria-hidden strokeWidth={1.85} />
+                </button>
+                <button
+                  type="button"
+                  data-tool="panel"
+                  aria-pressed={details.tab !== null && details.tab !== "routines"}
+                  aria-label={t(details.tab ? "chat.panel.hide" : "chat.panel.show")}
+                  title={t(details.tab ? "chat.panel.hide" : "chat.panel.show")}
+                  onClick={() => details.onTab(details.tab ? null : "info")}
+                  className={TRACK_ITEM}
+                >
+                  <PanelRight aria-hidden strokeWidth={1.85} />
+                </button>
+              </>
+            ) : null}
+          </div>
         ) : null}
         {menu}
         {onClose ? (
-          <IconButton data-close-beside onClick={onClose} label={t("chat.beside.close", { name })}>
+          <IconButton
+            data-close-beside
+            onClick={onClose}
+            label={t("chat.beside.close", { name })}
+            className="island-top:size-(--ng-bar-control)"
+          >
             <X aria-hidden />
           </IconButton>
         ) : null}

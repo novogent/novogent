@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./catalog": "./src/catalog.ts",
+    "./icon-categories": "./src/icon-categories.ts",
     "./fallback-app": "./src/locales/en/app.ts"
   },
   "scripts": {

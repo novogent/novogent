@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { drawnIconSchema } from "./icons";
 import { audienceSchema } from "./shared";
 import { TOPIC_ID_PATTERN, TOPIC_TITLE_MAX } from "./topic-id";
 
@@ -23,6 +24,8 @@ export const topicSchema = z.object({
   running: z.boolean(),
   pinned: z.boolean(),
   archived: z.boolean(),
+  /** The icon whoever keeps it chose; absent while it has none. */
+  icon: drawnIconSchema.optional(),
   /** Who reads it, when it was started with other people; absent for a person's own topic. */
   audience: audienceSchema.optional(),
 });

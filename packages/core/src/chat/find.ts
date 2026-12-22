@@ -1,42 +1,12 @@
+import { foldText } from "@novogent/api/schemas/fold-text";
+
+export { foldText };
+
 /**
  * Find in chat. Matching ignores case, accents and typographic quotes, and a line break counts as
  * a space; partial words match. Offsets always refer to the original text, so a client can mark
  * the words where they are shown.
  */
-
-const QUOTES: Record<string, string> = {
-  "‘": "'",
-  "’": "'",
-  "‚": "'",
-  "‛": "'",
-  "“": '"',
-  "”": '"',
-  "„": '"',
-  "«": '"',
-  "»": '"',
-};
-
-/** One character as matching sees it; may be empty (a lone accent) or longer (ß, İ). */
-function fold(char: string): string {
-  if (QUOTES[char]) return QUOTES[char];
-  if (/\s/.test(char)) return " ";
-  return char.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("en").replace(/ı/g, "i");
-}
-
-/** The folded text and, for each folded character, the index of the original character it came from. */
-export function foldText(text: string): { folded: string; origin: number[] } {
-  let folded = "";
-  const origin: number[] = [];
-  let index = 0;
-  for (const char of text) {
-    const out = fold(char);
-    for (let i = 0; i < out.length; i++) origin.push(index);
-    folded += out;
-    index += char.length;
-  }
-  origin.push(text.length);
-  return { folded, origin };
-}
 
 /** Every place `query` occurs in `text`, as [start, end) offsets into `text`. */
 export function findIn(text: string, query: string): [number, number][] {

@@ -3,11 +3,12 @@ import { companyRoster } from "../live/company-roster";
 import { activeBinding, BindingError } from "../company/bindings";
 import { rosterReaders, type CompanySource } from "../company/installations";
 import { conversationFor } from "../company/conversations";
+import { rosterOperation } from "../company/filing";
 import { RemoteHome } from "../company/remote";
+import { readTopicIcons } from "../company/topic-looks";
 import {
   ProfileWriteConflict,
   ProfileWritesUnavailable,
-  searchChats,
   type ChatSearchHit,
 } from "@novogent/hermes";
 import { choosePrimary } from "@novogent/auth/bot-access";
@@ -29,6 +30,7 @@ import {
   sectionUndoSchema,
   type ChatMatch,
   type SnippetPart,
+  type TopicMatch,
 } from "../schemas/roster";
 import { sectionIdSchema } from "../schemas/section-id";
 
@@ -72,29 +74,31 @@ export function snippetParts(raw: string): SnippetPart[] {
   return parts;
 }
 
+const toMs = (seconds: number | null) => (seconds === null ? null : Math.round(seconds * 1000));
+
 function toChatMatch(botId: string, hit: ChatSearchHit): ChatMatch {
   return {
     botId,
     topic: hit.topic,
     from: hit.role === "user" ? "you" : hit.role === "assistant" ? "bot" : "unknown",
     parts: snippetParts(hit.snippet),
-    at: hit.at === null ? null : Math.round(hit.at * 1000),
+    at: toMs(hit.at),
   };
 }
 
 /**
- * The passages from the person's own chats, each named as they know the chat. A topic nobody is
+ * The finds from the person's own chats, each named as they know the chat. A topic nobody is
  * recorded for is looked at once more, because it can be from before anyone else came.
  */
-async function ownHits(
+async function ownHits<Hit extends { topic: ChatSearchHit["topic"] }>(
   source: CompanySource,
   botId: string,
   userId: string,
   mayAlone: boolean,
-  hits: readonly ChatSearchHit[],
-): Promise<ChatSearchHit[]> {
+  hits: readonly Hit[],
+): Promise<(Omit<Hit, "topic"> & Pick<ChatSearchHit, "topic">)[]> {
   const held = (await readConversations(source.db, userId)).get(botId);
-  const own: ChatSearchHit[] = [];
+  const own: (Omit<Hit, "topic"> & Pick<ChatSearchHit, "topic">)[] = [];
   for (const hit of hits) {
     const { topic } = hit;
     if (!topic) {
@@ -123,10 +127,11 @@ async function searchRoster(
   signal?: AbortSignal,
 ) {
   const { person } = context.access;
-  if (!person) return { matches: [], partial: false };
+  if (!person) return { topics: [], matches: [], partial: false };
   const userId = person.id;
   const sources = await rosterReaders(context);
   const hits: ChatMatch[] = [];
+  const topics: TopicMatch[] = [];
   let partial = false;
   const controller = new AbortController();
   const running = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
@@ -140,10 +145,7 @@ async function searchRoster(
           const result =
             home instanceof RemoteHome
               ? await home.filing(bot, { op: "search", query }, running)
-              : ({
-                  op: "search",
-                  hits: await searchChats(home.api, bot.profile.name, query),
-                } as const);
+              : await rosterOperation(home, bot.profile.name, { op: "search", query });
           if (
             result.op !== "search" ||
             (await activeBinding(context.db, bot.botId)).bindingId !== bot.bindingId
@@ -151,7 +153,24 @@ async function searchRoster(
             throw new BindingError("changed");
           const mayAlone = context.access.may(bot.botId, "message");
           const own = await ownHits(context, bot.botId, userId, mayAlone, result.hits);
-          if (!running.aborted) hits.push(...own.map((hit) => toChatMatch(bot.botId, hit)));
+          const titled = await ownHits(context, bot.botId, userId, mayAlone, result.topics);
+          const icons = await readTopicIcons(
+            context.db,
+            bot.botId,
+            titled.flatMap(({ topic }) => (topic ? [topic.id] : [])),
+          );
+          if (running.aborted) return;
+          hits.push(...own.map((hit) => toChatMatch(bot.botId, hit)));
+          for (const { topic, archived, at } of titled) {
+            const icon = topic && icons.get(topic.id);
+            if (topic?.title)
+              topics.push({
+                botId: bot.botId,
+                topic: { id: topic.id, title: topic.title, ...(icon ? { icon } : {}) },
+                archived,
+                at: toMs(at),
+              });
+          }
         } catch {
           partial = true;
         }
@@ -181,8 +200,9 @@ async function searchRoster(
     controller.abort();
   }
   signal?.throwIfAborted();
-  const matches = hits.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, ROSTER_SEARCH_MAX);
-  return { matches, partial };
+  const latest = <Found extends { at: number | null }>(found: Found[]) =>
+    found.sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, ROSTER_SEARCH_MAX);
+  return { topics: latest(topics), matches: latest(hits), partial };
 }
 
 export const rosterRouter = {

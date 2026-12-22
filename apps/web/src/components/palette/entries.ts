@@ -16,6 +16,7 @@ import {
   type Say,
   type TextSize,
   type Theme,
+  languageName,
 } from "@novogent/core";
 import { languages, useTranslation } from "@novogent/i18n";
 import { hueForBot, type BotFaceState } from "@novogent/tokens";
@@ -73,13 +74,16 @@ export interface WebEntry extends PaletteEntry {
   current?: boolean;
   /** The combination that also runs it, shown on devices with a keyboard. */
   keys?: string;
+  /** The drawing of the icon the topic it opens was given, before its name. */
+  iconMask?: string | undefined;
+  /** When the chat it opens last moved. */
+  time?: string | null;
   /** A found passage, its searched words marked. */
   /** A found passage, with the name of the chat it is in. */
   passage?: {
     chat: string;
     from: "you" | "bot" | "unknown";
     parts: SnippetPart[];
-    time: string | null;
   };
 }
 
@@ -98,8 +102,8 @@ const PAGE_ICONS: Record<PalettePage, LucideIcon> = {
   invitations: Users,
   company: Building2,
   policy: ScrollText,
-  changes: History,
   rules: NotebookPen,
+  changes: History,
 };
 
 const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {
@@ -131,7 +135,7 @@ function useSettled(value: string, ms: number): string {
 /**
  * Every entry the palette can show for `query`, folded for ranking, and how each searched source
  * stands. Pages, commands and Bots are known at once; routines come from `routines.all` and
- * passages from `roster.search`, each with its own loading and error state.
+ * topics and passages from `roster.search`, whose loading and error state the messages show.
  */
 export function usePaletteEntries({
   open,
@@ -289,7 +293,7 @@ export function usePaletteEntries({
         case "language":
           return {
             ...base,
-            title: target.language === "tr" ? t("settings.language.tr") : t("settings.language.en"),
+            title: languageName(target.language, target.language),
             subtitle: t("settings.language.title"),
             keywords: t("palette.languageWords"),
             lead: { kind: "icon", icon: Languages, hue: null },
@@ -360,15 +364,41 @@ export function usePaletteEntries({
             chat: chatName(match.topic),
             from: match.from,
             parts: match.parts,
-            time: match.at === null ? null : rosterWords.time(match.at, roster.now),
           },
+          time: match.at === null ? null : rosterWords.time(match.at, roster.now),
         },
       ];
     });
   }, [current, messages.data, byId, rosterWords, roster.now, chatName]);
 
+  const topicEntries = useMemo((): WebEntry[] => {
+    if (!current) return [];
+    return (messages.data?.topics ?? []).flatMap(({ botId, topic, archived, at }) => {
+      const row = byId.get(botId);
+      if (!row) return [];
+      return [
+        {
+          id: `topic:${botId}:${topic.id}`,
+          section: "topics",
+          title: topic.title,
+          subtitle: archived ? t("palette.archivedTopic", { bot: row.bot.name }) : row.bot.name,
+          target: { kind: "chat", botId, topic: topic.id },
+          lead: { kind: "face", botId, hue: hueForBot(row.bot), state: row.face },
+          iconMask: topic.icon?.mask,
+          time: at === null ? null : rosterWords.time(at, roster.now),
+        },
+      ];
+    });
+  }, [current, messages.data, byId, rosterWords, roster.now, t]);
+
   const entries = useMemo((): WebEntry[] => {
-    const all = [...botEntries, ...commandEntries, ...routineEntries, ...messageEntries];
+    const all = [
+      ...botEntries,
+      ...topicEntries,
+      ...commandEntries,
+      ...routineEntries,
+      ...messageEntries,
+    ];
     if (!machines.size) return all;
     return all.map((entry) => {
       if (!("botId" in entry.target)) return entry;
@@ -380,7 +410,7 @@ export function usePaletteEntries({
         keywords: [entry.keywords, machine.label].filter(Boolean).join(" "),
       };
     });
-  }, [botEntries, commandEntries, routineEntries, messageEntries, machines]);
+  }, [botEntries, topicEntries, commandEntries, routineEntries, messageEntries, machines]);
   const prepared = useMemo(() => prepareRankable(entries), [entries]);
 
   const states: Partial<Record<PaletteSection, SourceState>> = {

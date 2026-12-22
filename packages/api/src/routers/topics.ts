@@ -1,5 +1,7 @@
 import { NoSuchTopic, titlesMatch } from "@novogent/hermes";
-import { holderOf, titleTopic } from "@novogent/auth/conversations";
+import { languages } from "@novogent/i18n/catalog";
+import { ORPCError } from "@orpc/server";
+import { holderOf, readConversationsWith, titleTopic } from "@novogent/auth/conversations";
 import { readSharedOne } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
 import { z } from "zod";
@@ -14,8 +16,12 @@ import {
   topicsFor,
 } from "../company/conversations";
 import { openShared, PersonNotAllowed, toAudience } from "../company/shared";
+import { iconList } from "../company/icon-list";
+import { iconMask } from "../company/page-styles";
+import { withLooks, writeTopicIcon, writeTopicOrder } from "../company/topic-looks";
 import { protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
+import { iconListSchema, iconNameSchema } from "../schemas/icons";
 import { pickedPeopleSchema } from "../schemas/shared";
 import { topicIdSchema, topicSchema, topicTitleSchema, type Topic } from "../schemas/topics";
 
@@ -44,14 +50,17 @@ const CREATE_TRIES = 3;
  * in with others, each a Hermes session of the Bot's profile. Nobody else's is listed or named. The chat procedures of `bots` take a `topic` to act in one of them.
  */
 export const topicsRouter = {
-  /** The caller's topics, pinned ones first, then the most recent; `archived` lists the archived ones. */
+  /** The caller's topics, pinned ones first in their own order, then the most recent; `archived` lists the archived ones. */
   list: protectedProcedure
     .input(botInput.extend({ archived: z.boolean().default(false) }))
     .output(z.array(topicSchema))
     .handler(async ({ context, input, signal }) => {
-      if (!context.access.person) return [];
-      const rows = await listTopicRows(context, input.botId, input.archived, signal);
-      return topicsFor(context, input.botId, rows);
+      const { person } = context.access;
+      if (!person) return [];
+      const { botId, archived } = input;
+      const rows = await listTopicRows(context, botId, archived, signal);
+      const own = await topicsFor(context, botId, rows);
+      return withLooks(context.db, { userId: person.id, botId }, own);
     }),
 
   /**
@@ -196,5 +205,38 @@ export const topicsRouter = {
       );
       if (reply.kind !== "topic" || reply.result.op !== "pin") throw new BindingError("mismatch");
       return changed(reply.result.outcome);
+    }),
+
+  /** The icons a topic can wear, by category, each with its words in `language`. */
+  icons: protectedProcedure
+    .input(z.object({ language: z.enum(languages) }))
+    .output(iconListSchema)
+    .handler(({ input }) => iconList(input.language)),
+
+  /** Gives a topic an icon everyone who reads it sees; null takes it away. */
+  setIcon: protectedProcedure
+    .input(topicInput.extend({ icon: iconNameSchema.nullable() }))
+    .output(ok)
+    .handler(async ({ context, input }) => {
+      const { botId, topic, icon } = input;
+      if (icon !== null && !iconMask(icon))
+        throw new ORPCError("BAD_REQUEST", { message: "No icon has this name." });
+      await requireTopic(context, botId, topic);
+      await writeTopicIcon(context.db, { botId, topic }, icon);
+      return { ok: true };
+    }),
+
+  /** Keeps the caller's own order of the Bot's pinned topics; what is not theirs is left out. */
+  order: protectedProcedure
+    .input(botInput.extend({ topics: z.array(topicIdSchema).max(500) }))
+    .output(ok)
+    .handler(async ({ context, input }) => {
+      const { id: userId } = context.access.requirePerson();
+      const held = await readConversationsWith(context.db, userId, input.botId);
+      const own = [...new Set(input.topics)].filter(
+        (topic) => held.topics.has(topic) || held.shared.has(topic),
+      );
+      await writeTopicOrder(context.db, { userId, botId: input.botId }, own);
+      return { ok: true };
     }),
 };

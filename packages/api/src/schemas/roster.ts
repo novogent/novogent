@@ -6,6 +6,7 @@ import { askSchema } from "./chat";
 import { botRightsSchema } from "./company";
 import { reviewKindSchema } from "./reports";
 import { sectionIdSchema } from "./section-id.ts";
+import { drawnIconSchema } from "./icons";
 import { topicIdSchema } from "./topics";
 
 /** What a Bot is doing in its Bot Chat right now, for the roster's live line. */
@@ -159,11 +160,27 @@ export const chatMatchSchema = z.object({
 });
 export type ChatMatch = z.infer<typeof chatMatchSchema>;
 
+/** A topic whose title has the searched words. */
+export const topicMatchSchema = z.object({
+  botId: botIdSchema,
+  topic: z.object({
+    id: topicIdSchema,
+    title: z.string(),
+    icon: drawnIconSchema.optional(),
+  }),
+  archived: z.boolean(),
+  /** When it last moved (ms), when Hermes says. */
+  at: z.number().nullable(),
+});
+export type TopicMatch = z.infer<typeof topicMatchSchema>;
+
 /** The most chats one search answers with; a person narrows the words to reach older ones. */
 export const ROSTER_SEARCH_MAX = 50;
 
 export const rosterSearchSchema = z.object({
-  /** The chats with the most recent activity first. */
+  /** The topics found by title, the most recent activity first. */
+  topics: z.array(topicMatchSchema).max(ROSTER_SEARCH_MAX),
+  /** The chats a passage was found in, the most recent activity first. */
   matches: z.array(chatMatchSchema).max(ROSTER_SEARCH_MAX),
   /** True when some Bots could not be searched. */
   partial: z.boolean(),
