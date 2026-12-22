@@ -339,7 +339,7 @@ test("set checks Hermes's type, records the value before and after, and the chan
     before: "",
     after: "Europe/Istanbul",
     changed: true,
-    applies: "nextSession",
+    applies: "messagingRestart",
   });
   assert.equal((await set("Europe/Istanbul")).changed, false);
 
