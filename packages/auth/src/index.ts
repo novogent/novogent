@@ -22,6 +22,24 @@ const CLIENT_ADDRESS = "x-novogent-client-address";
  */
 export type CookieSecurity = "secure" | "plain";
 
+/** What better-auth serves and no Novogent client asks for; each would only be one more way in. */
+const UNUSED_PATHS = [
+  "/account-info",
+  "/change-email",
+  "/delete-user",
+  "/get-access-token",
+  "/link-social",
+  "/refresh-token",
+  "/request-password-reset",
+  "/reset-password",
+  "/send-verification-email",
+  "/sign-in/social",
+  "/unlink-account",
+  "/update-session",
+  "/verify-email",
+  "/verify-password",
+];
+
 export function createAuth(
   env: AuthConfig,
   database: Database,
@@ -37,6 +55,7 @@ export function createAuth(
     trustedOrigins: trustedOriginsFor(env),
     rateLimit: { enabled: env.NODE_ENV === "production", customStorage: signInLimits(database) },
     emailAndPassword: { enabled: true },
+    disabledPaths: UNUSED_PATHS,
     user: {
       additionalFields: {
         // Set on the installation's owners: its first account, and each person an owner made one

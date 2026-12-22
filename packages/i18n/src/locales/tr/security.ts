@@ -38,6 +38,7 @@ export const security: Catalog["security"] = {
     save: "Parolayı kaydet",
     saving: "Kaydediliyor…",
     saved: "Parola kaydedildi.",
+    changed: "Parola değişti. Diğer cihazlarının oturumu kapatıldı.",
     cancel: "Vazgeç",
   },
   devices: {

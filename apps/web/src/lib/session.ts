@@ -45,5 +45,6 @@ export function returnTo(value: unknown): string | undefined {
   }
   if (url.origin !== ORIGIN || url.pathname === "/login") return undefined;
   const path = url.pathname + url.search + url.hash;
-  return path === "/" ? undefined : path;
+  // The parser folds `/.//host` into `//host`, which a browser would read as another site.
+  return path === "/" || path.startsWith("//") ? undefined : path;
 }

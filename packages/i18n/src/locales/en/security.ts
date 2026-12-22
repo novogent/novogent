@@ -34,6 +34,7 @@ export const security = {
     save: "Save password",
     saving: "Saving…",
     saved: "Password saved.",
+    changed: "Password changed. Your other devices are signed out.",
     cancel: "Cancel",
   },
   devices: {

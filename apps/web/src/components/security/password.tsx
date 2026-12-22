@@ -22,18 +22,25 @@ export function PasswordSection({ email }: { email: string }) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<"set" | "changed" | null>(null);
 
   const save = useMutation({
     mutationFn: () =>
       hasPassword.data
-        ? unwrap(authClient.changePassword({ currentPassword: current, newPassword: next }))
+        ? // Whoever knew the old password may still be signed in somewhere.
+          unwrap(
+            authClient.changePassword({
+              currentPassword: current,
+              newPassword: next,
+              revokeOtherSessions: true,
+            }),
+          )
         : setFallbackPassword(next),
     onSuccess: async () => {
       setOpen(false);
       setCurrent("");
       setNext("");
-      setSaved(true);
+      setSaved(hasPassword.data ? "changed" : "set");
       await queryClient.invalidateQueries({ queryKey: AUTH_KEY });
     },
   });
@@ -65,7 +72,7 @@ export function PasswordSection({ email }: { email: string }) {
           <ButtonRow
             id="password-open"
             onClick={() => {
-              setSaved(false);
+              setSaved(null);
               save.reset();
               setOpen(true);
             }}
@@ -76,7 +83,7 @@ export function PasswordSection({ email }: { email: string }) {
       </ListGroup>
       {saved ? (
         <p role="status" className="px-4 text-footnote text-ink-2">
-          {t("security.password.saved")}
+          {t(saved === "changed" ? "security.password.changed" : "security.password.saved")}
         </p>
       ) : null}
       {open ? (
