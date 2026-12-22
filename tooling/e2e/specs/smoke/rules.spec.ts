@@ -233,7 +233,6 @@ test("a rule reaches a Bot's turn, and somebody else's for everyone waits for th
         scope: "company",
         title: `Letters ${tag}`,
         text: "Changed",
-        reason: null,
       },
       member,
     );
