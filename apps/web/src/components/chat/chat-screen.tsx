@@ -64,6 +64,7 @@ import {
   useTopic,
 } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
+import { deviceStorage } from "@/lib/device-storage";
 import { client, orpc } from "@/utils/orpc";
 
 import "./chat.css";
@@ -122,15 +123,7 @@ const ExportSheet = lazy(() =>
  */
 const WINDOW = 40;
 
-const drafts = draftStore(typeof window === "undefined" ? null : safeStorage());
-
-function safeStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
+const drafts = draftStore(typeof window === "undefined" ? null : deviceStorage());
 
 /**
  * A Bot's chat, its Bot Chat or one of its topics: the conversation, its live work, what it waits

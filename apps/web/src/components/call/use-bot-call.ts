@@ -18,19 +18,12 @@ import { stopReading } from "@/components/voice/read-aloud";
 import { pauseVoiceNotes } from "@/components/voice/voice-note";
 import { VoicePlayer } from "@/components/voice/voice-player";
 import { VoiceWire } from "@/components/voice/voice-wire";
+import { deviceStorage } from "@/lib/device-storage";
 import { client, orpc } from "@/utils/orpc";
 
 import { LiveCall, LiveFailed, liveHistory } from "./live-call";
 import { MicEar } from "./mic-ear";
 import { CallSounds } from "./sounds";
-
-function safeStorage(): Storage | null {
-  try {
-    return window.localStorage;
-  } catch {
-    return null;
-  }
-}
 
 /** Call actions Chromium's media session offers that the DOM types do not list yet. */
 type CallAction = MediaSessionAction | "hangup" | "togglemicrophone";
@@ -53,7 +46,7 @@ const NO_HEARING: LiveHearing = {
 };
 
 /** The messages said on a call, marked on this device. */
-export const spoken = spokenLog(typeof window === "undefined" ? null : safeStorage());
+export const spoken = spokenLog(typeof window === "undefined" ? null : deviceStorage());
 
 /**
  * A call with one Bot on the web: the call itself from `packages/core`, with a few soft cues, on

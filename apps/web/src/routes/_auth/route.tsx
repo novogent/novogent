@@ -1,9 +1,14 @@
+import { keepStorageFor } from "@novogent/core";
 import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
 
 import { WhatsNewOnUpdate } from "@/components/settings/whats-new";
 import { Shell } from "@/components/shell/shell";
 import { useShownPath } from "@/components/shell/shown-path";
+import { deviceStorage } from "@/lib/device-storage";
 import { returnTo, sessionQuery } from "@/lib/session";
+
+/** The person whose pages this document holds in memory. */
+let shownTo: string | null = null;
 
 export const Route = createFileRoute("/_auth")({
   component: AuthLayout,
@@ -23,6 +28,13 @@ export const Route = createFileRoute("/_auth")({
       const back = returnTo(location.href);
       throw redirect({ to: "/login", search: back ? { redirect: back } : {} });
     }
+    // Somebody else signed in, here or in another tab: a new document holds nothing of the last one.
+    if (shownTo !== null && shownTo !== session.user.id) {
+      window.location.replace(location.href);
+      await new Promise(() => undefined);
+    }
+    shownTo = session.user.id;
+    keepStorageFor(deviceStorage(), session.user.id);
   },
 });
 

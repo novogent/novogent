@@ -5,6 +5,7 @@ export * from "./live-feed.ts";
 export * from "./live-socket.ts";
 export * from "./bots";
 export * from "./roster";
+export * from "./person-storage.ts";
 export * from "./react/use-roster";
 export * from "./connections";
 export * from "./knowledge";
