@@ -102,6 +102,12 @@ export const accounts: Catalog["accounts"] = {
     month: "Bu ay",
     family: "{{family}}, {{period}}",
     left: "%{{left}} kaldı",
+    used: "%{{used}} kullanıldı",
+  },
+  limits: {
+    title: "Abonelik sınırları",
+    reading: "Sınırlar okunuyor…",
+    readAt: "Son okuma {{time}}",
   },
   backups: {
     title: "Yedek modeller",

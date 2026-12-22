@@ -1,4 +1,4 @@
-import type { PlanWindow } from "@novogent/api/schemas/accounts";
+import type { PlanAccount, PlanWindow, Service } from "@novogent/api/schemas/accounts";
 
 // How much of a subscription plan is left, said briefly: "Plenty left this week · resets Tue",
 // "12% left · resets 5 PM", "All used". The words come from each client's catalog; this module
@@ -71,4 +71,50 @@ export function planSummary(windows: readonly PlanWindow[], now = new Date()): P
     period: level === "low" || level === "empty" ? null : tightest.period,
     reset: tightest.resetsAt ? resetWhen(tightest.resetsAt, now) : null,
   };
+}
+
+/** One signed-in account's limits, as every place that lists them shows it. */
+export interface PlanMeter {
+  /** Its place among the service's accounts from 1, or null when the service has one. */
+  account: number | null;
+  state: PlanAccount["state"];
+  windows: PlanWindow[];
+  /** When an account at its limit is back. */
+  backAt: Date | null;
+  /** Set when the windows are an older reading, because a newer one cannot be had. */
+  readAt: Date | null;
+}
+
+type Planned = Pick<
+  Service,
+  "kind" | "plan" | "planAccounts" | "planLast" | "restingUntil" | "expiredSignIn"
+>;
+
+/**
+ * The limits of a service, one meter per account. A signed-in account always has one, so that one
+ * that reports nothing says so; a key or a server has one only when its limits are known.
+ */
+export function planMeters(service: Planned): PlanMeter[] {
+  if (service.planAccounts.length > 0) {
+    return service.planAccounts.map(({ state, windows, resetsAt }, index) => ({
+      account: index + 1,
+      state,
+      windows,
+      backAt: resetsAt,
+      readAt: null,
+    }));
+  }
+  const last = service.plan.length > 0 ? null : service.planLast;
+  const windows = last?.windows ?? service.plan;
+  const state = service.expiredSignIn
+    ? "unavailable"
+    : service.restingUntil
+      ? "limited"
+      : windows.length > 0
+        ? "ready"
+        : "unknown";
+  if (service.kind !== "account" && state === "unknown") return [];
+  return [
+    { account: null, state, windows, backAt: service.restingUntil, readAt: last?.readAt ?? null },
+  ];
 }

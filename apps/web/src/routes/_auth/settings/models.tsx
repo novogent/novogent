@@ -30,7 +30,8 @@ import {
   useModelHome,
 } from "@/components/settings/model-home";
 import { ModelPicker } from "@/components/settings/model-picker";
-import { PlanLine, useBackAt, useResetText } from "@/components/settings/plan-line";
+import { PlanLimits } from "@/components/settings/plan-limits";
+import { useBackAt, useResetText } from "@/components/settings/plan-line";
 import { ServiceSheet } from "@/components/settings/service-sheet";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -169,6 +170,7 @@ function Models() {
                 onChange={() => setPicking(true)}
                 onOpen={setOpened}
               />
+              <PlanLimits home={home} />
               <div className="grid items-start gap-6 @2xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] @2xl:gap-4">
                 <div className="space-y-6 @2xl:space-y-4">
                   <ListGroup
@@ -479,15 +481,13 @@ function ServiceRow({ service, onOpen }: { service: Service; onOpen: () => void 
           : service.kind === "local"
             ? t("accounts.detail.local")
             : t("accounts.detail.other");
-  // Its limit shows in the state at the row's end, so the line under the name keeps the plan.
+  // Its plan stands in the limits above the list, so the line under the name says how it connects.
   const subtitle = service.expiredSignIn ? (
     <span className="text-warning">
       {service.expiredSignIn.account
         ? t("accounts.expired.row", { account: service.expiredSignIn.account })
         : t("accounts.expired.rowAnonymous")}
     </span>
-  ) : service.plan.length > 0 ? (
-    <PlanLine plan={service.plan} restingUntil={null} />
   ) : (
     detail
   );

@@ -12,6 +12,7 @@ import { cn } from "@novogent/ui/lib/utils";
 import { SpendBars } from "@/components/company/budget";
 import { Page } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
+import { PlanLimits } from "@/components/settings/plan-limits";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
@@ -45,6 +46,8 @@ function UsageScreen() {
       intro={t("company.usage.intro")}
       back={{ to: "/company/budget" }}
     >
+      {/* What is left now, which the period below does not change. */}
+      <PlanLimits />
       <nav aria-label={t("company.usage.period")} className="flex gap-1 rounded-lg bg-fill-1 p-1">
         {USAGE_WINDOWS.map((window) => (
           <Link

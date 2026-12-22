@@ -35,6 +35,8 @@ const usageSchema = z.object({
       }),
     )
     .nullish(),
+  /** The last good reading of one account after a refresh failed, sent apart from live windows. */
+  last_known: z.object({ windows: z.array(usageWindowSchema), as_of: z.string() }).nullish(),
 });
 export type HermesUsage = z.infer<typeof usageSchema>;
 
@@ -692,7 +694,10 @@ async function followMainModels(hub: HermesHub, profile: string): Promise<void> 
 export const CLAUDE_PLAN = "claude-subscription-directsdk-experimental";
 
 /** Names Novogent shows in place of a technical one: product names, the same in every language. */
-const SERVICE_NAMES: Record<string, string> = { [CLAUDE_PLAN]: "Claude Pro/Max" };
+const SERVICE_NAMES: Record<string, string> = {
+  [CLAUDE_PLAN]: "Claude Pro/Max",
+  "openai-codex": "ChatGPT",
+};
 
 /** The name Novogent shows for a service Hermes names `name`. */
 export const serviceName = (id: string, name: string): string => SERVICE_NAMES[id] ?? name;

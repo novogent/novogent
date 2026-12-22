@@ -15,6 +15,7 @@ import {
   defaultModelOf,
   keyEnding,
   planAccountsOf,
+  planLastOf,
   planOf,
   restingModelsOf,
   restingUntil,
@@ -613,6 +614,10 @@ test("plans with several accounts answer with the roomiest; rests that passed ar
     [60],
   );
   assert.deepEqual(planOf(undefined), []);
+  assert.equal(
+    planOf({ windows: [{ label: "Rolling window", used_percent: 5 }] })[0]?.period,
+    "session",
+  );
   assert.deepEqual(
     planAccountsOf({
       accounts: [
@@ -626,6 +631,17 @@ test("plans with several accounts answer with the roomiest; rests that passed ar
     ],
   );
   assert.deepEqual(planAccountsOf({ accounts: [{ state: "ready", windows: [] }] }), []);
+  const stale = {
+    windows: [],
+    last_known: {
+      windows: [{ label: "Weekly", used_percent: 40, scope: "account" }],
+      as_of: "2026-10-15T08:00:00+00:00",
+    },
+  };
+  assert.deepEqual(planOf(stale), []);
+  assert.equal(planLastOf(stale)?.windows[0]?.left, 60);
+  assert.equal(planLastOf(stale)?.readAt.toISOString(), "2026-10-15T08:00:00.000Z");
+  assert.equal(planLastOf({ windows: [] }), null);
   const now = Date.parse("2026-10-15T09:00:00Z");
   assert.equal(
     restingUntil({ scope: "account", resets_at: "2026-10-15T17:00:00+00:00" }, now)?.toISOString(),

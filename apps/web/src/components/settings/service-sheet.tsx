@@ -169,6 +169,13 @@ function PlanSection({ service }: { service: Service }) {
           </ol>
         ) : service.plan.length > 0 ? (
           <PlanWindows windows={service.plan} />
+        ) : service.planLast ? (
+          <>
+            <p className="text-footnote text-ink-2">
+              {t("accounts.limits.readAt", { time: backAt(service.planLast.readAt) })}
+            </p>
+            <PlanWindows windows={service.planLast.windows} />
+          </>
         ) : service.restingUntil || service.expiredSignIn ? null : (
           <p className="text-footnote text-pretty text-ink-2">
             {t("accounts.service.planNone", { name: service.name })}

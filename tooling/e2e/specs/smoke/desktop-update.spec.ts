@@ -4,7 +4,7 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { expect, test } from "../../src/test.ts";
 
 // The desktop app's update offer: while an update waits, a blue download button stands on the rail
-// before the Spend ring (on the phone home's bar in a narrow window) and opens a sheet whose
+// before the search (on the phone home's bar in a narrow window) and opens a sheet whose
 // "Update now" installs it; Settings shows the version with "Check now". The window is a browser
 // page with a stand-in for the desktop preload that reports a fixed update status and records the
 // install and the check; apps/desktop owns the update itself. Elements are found by data
@@ -102,11 +102,11 @@ const calls = (page: Page, which: "install" | "check") =>
   }, which);
 
 const rail = (page: Page) => page.locator("nav[data-rail]");
-const spendRing = (page: Page) => rail(page).locator('a[data-rail-link="/company/budget"]');
+const search = (page: Page) => rail(page).locator("[data-palette-open]");
 const headerButton = (page: Page) => page.locator("header [data-update-open]");
 const sheet = (page: Page) => page.locator("dialog[open] [data-update-sheet]");
 
-test("an update that waits stands before the Spend ring and installs from its sheet", async ({
+test("an update that waits stands before the search and installs from its sheet", async ({
   page,
   capture,
 }) => {
@@ -115,19 +115,19 @@ test("an update that waits stands before the Spend ring and installs from its sh
   await page.goto("/");
   const button = rail(page).locator("[data-update-open]");
   await expect(button).toBeVisible({ timeout: 60_000 });
-  await expect(spendRing(page)).toBeVisible({ timeout: 30_000 });
+  await expect(search(page)).toBeVisible({ timeout: 30_000 });
   await expect(button, "named with the version it installs").toHaveAttribute(
     "aria-label",
     /9\.9\.9/,
   );
   const before = await rail(page).evaluate((nav) => {
     const update = nav.querySelector("[data-update-open]");
-    const spend = nav.querySelector('a[data-rail-link="/company/budget"]');
-    return update && spend
-      ? Boolean(update.compareDocumentPosition(spend) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const palette = nav.querySelector("[data-palette-open]");
+    return update && palette
+      ? Boolean(update.compareDocumentPosition(palette) & Node.DOCUMENT_POSITION_FOLLOWING)
       : null;
   });
-  expect(before, "the update button comes before the Spend ring").toBe(true);
+  expect(before, "the update button comes before the search").toBe(true);
 
   // Keyboard only: the button opens the sheet, which names the version and lives outside the rail.
   await button.focus();
@@ -165,7 +165,7 @@ test("with nothing offered no update button shows, and Settings checks the chann
   await asDesktop(page, IDLE);
   await page.setViewportSize(WIDE);
   await page.goto("/");
-  await expect(spendRing(page)).toBeVisible({ timeout: 60_000 });
+  await expect(search(page)).toBeVisible({ timeout: 60_000 });
   await expect(rail(page).locator("[data-update-open]")).toHaveCount(0);
 
   await page.setViewportSize(PHONE);

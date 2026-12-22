@@ -37,14 +37,14 @@ export function useBackAt() {
 }
 
 /** A small bar of what is left; it turns warm once the plan runs low. */
-function Gauge({ left, wide = false }: { left: number; wide?: boolean }) {
+export function Gauge({ left, className = "w-6" }: { left: number; className?: string }) {
   const { t } = useTranslation();
   const warm = left < PLAN_LOW_BELOW;
   return (
     <span
       role="img"
       aria-label={t("accounts.plan.gauge", { left })}
-      className={`relative h-1.5 shrink-0 overflow-hidden rounded-full bg-fill-3 ${wide ? "w-full" : "w-6"}`}
+      className={`relative block h-1.5 shrink-0 overflow-hidden rounded-full bg-fill-3 ${className}`}
     >
       <span
         className={`absolute inset-y-0 left-0 rounded-full ${warm ? "bg-warning" : "bg-success"}`}
@@ -94,37 +94,52 @@ export function PlanLine({
   );
 }
 
-/** Each window of a plan with its own bar: "This week", "Opus, this week", "API key quota". */
-export function PlanWindows({ windows }: { windows: PlanWindow[] }) {
+/** A window's name: "This week", "Opus, this week", or Hermes's own label. */
+export function useWindowName() {
   const { t } = useTranslation();
-  const resetText = useResetText();
-  const now = new Date();
-  const nameOf = (w: PlanWindow) => {
+  return (w: PlanWindow) => {
     const period = w.period ? t(`accounts.window.${w.period}`) : w.label;
     if (!w.family) return period;
     return w.period ? t("accounts.window.family", { family: w.family, period }) : w.family;
   };
+}
+
+/**
+ * Each window of a plan ("This week", "Opus, this week", "API key quota"): what is left over a bar
+ * of it, then what is used and when it starts again.
+ */
+export function PlanWindows({
+  windows,
+  className = "space-y-3",
+}: {
+  windows: PlanWindow[];
+  className?: string;
+}) {
+  const { t } = useTranslation();
+  const resetText = useResetText();
+  const now = new Date();
+  const nameOf = useWindowName();
   return (
-    <ul className="space-y-3">
-      {windows.map((w, index) => {
-        const left = t("accounts.window.left", { left: w.left });
-        return (
-          <li key={`${w.label}-${index}`} className="space-y-1.5">
-            <div className="flex items-baseline gap-2 text-footnote">
-              <span className="min-w-0 flex-1 truncate font-medium">{nameOf(w)}</span>
-              <span className="shrink-0 text-ink-2 tabular-nums">
-                {w.resetsAt
-                  ? t("accounts.plan.line", {
-                      lead: left,
-                      reset: resetText(resetWhen(w.resetsAt, now)),
-                    })
-                  : left}
+    <ul className={className}>
+      {windows.map((w, index) => (
+        <li key={`${w.label}-${index}`} className="min-w-0 space-y-1">
+          <div className="flex items-baseline gap-2 text-footnote">
+            <span className="min-w-0 flex-1 truncate">{nameOf(w)}</span>
+            <span className="shrink-0 font-medium tabular-nums">
+              {t("accounts.window.left", { left: w.left })}
+            </span>
+          </div>
+          <Gauge left={w.left} className="w-full" />
+          <div className="flex items-baseline justify-between gap-2 text-caption text-ink-2 tabular-nums">
+            <span>{t("accounts.window.used", { used: 100 - w.left })}</span>
+            {w.resetsAt ? (
+              <span className="truncate first-letter:uppercase">
+                {resetText(resetWhen(w.resetsAt, now))}
               </span>
-            </div>
-            <Gauge left={w.left} wide />
-          </li>
-        );
-      })}
+            ) : null}
+          </div>
+        </li>
+      ))}
     </ul>
   );
 }

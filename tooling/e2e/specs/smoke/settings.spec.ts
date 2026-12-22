@@ -8,6 +8,7 @@ import {
   signIn,
   signUp,
 } from "../../src/account.ts";
+import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { unreached, type Capture } from "../../src/capture.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
 import { checkModelHomes } from "../../src/model-homes.ts";
@@ -369,14 +370,90 @@ test("the models screen lists the services; the default model, a backup, a disco
 
   unreached(
     info,
-    "models-plan-gauge",
-    "a plan gauge shows only when the server's machine holds a subscription sign-in Hermes can read, so it is not asserted; the mapping is tested in packages/api and packages/core",
-  );
-  unreached(
-    info,
     "models-pictures",
     "the development Hermes has no picture service set up, so the switch is hidden; it appears once a service that draws is connected",
   );
+});
+
+/**
+ * The fake model's service answers as a plan with a session and a week. The development Hermes
+ * holds no subscription; the mapping from Hermes's answer is tested in packages/api.
+ */
+const onSubscription = (each: Page) =>
+  each.route(OVERVIEW, async (route) => {
+    const response = await route.fetch();
+    const body: unknown = await response.json();
+    const overview = isRecord(body) && isRecord(body.json) ? body.json : null;
+    const services = Array.isArray(overview?.services) ? overview.services : [];
+    const at = services.findIndex((each) => isRecord(each) && each.id === "novogent-fake");
+    const service: unknown = services[at];
+    if (!isRecord(service)) return route.fulfill({ response });
+    const window = (period: string, left: number, hours: number) => ({
+      period,
+      family: null,
+      label: period,
+      left,
+      resetsAt: new Date(Date.now() + hours * 3_600_000).toISOString(),
+    });
+    service.plan = [window("session", 62, 3), window("week", 12, 80)];
+    const meta = isRecord(body) && Array.isArray(body.meta) ? body.meta : [];
+    await answer(route, overview, [
+      ...meta,
+      [1, "services", at, "plan", 0, "resetsAt"],
+      [1, "services", at, "plan", 1, "resetsAt"],
+    ]);
+  });
+
+test("a plan's used and remaining limits show in Models, in Usage and in the workspace panel, which opens them", async ({
+  page,
+  capture,
+}) => {
+  const meter = (within: Page | ReturnType<Page["locator"]>) =>
+    within.locator('[data-plan-limits] [data-plan-service="novogent-fake"]');
+  const scan = async () => {
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await scanAccessibility(page);
+      expect(found, describeViolations(found)).toEqual([]);
+    }
+  };
+  await onSubscription(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/company/usage");
+  await expect(meter(page)).toContainText("62", { timeout: 60_000 });
+
+  await expect(page.locator("nav[data-rail] [data-palette-open]")).toBeVisible();
+  await page.locator('[data-menu="company-switcher"]').click();
+  const panel = page.locator("[data-account-card]");
+  await expect(meter(panel), "one row an account, with its tightest window").toHaveCount(1);
+  await expect(meter(panel)).toContainText("12");
+  await expect(meter(panel)).not.toContainText("62");
+  await scan();
+  await meter(panel).locator("a").focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/settings\/models\?service=novogent-fake$/);
+  await expect(panel).toHaveCount(0);
+  await expect(dialog(page).locator("#service-disconnect")).toBeVisible({ timeout: 30_000 });
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const figure of ["62", "38", "12", "88"])
+    await expect(meter(page.locator("main"))).toContainText(figure);
+  await scan();
+  await capture("models-plan-limits", async (each) => {
+    await onSubscription(each);
+    await openModels(each);
+    await expect(meter(each)).toBeVisible();
+  });
+  await capture("workspace-plan-limits", async (each) => {
+    await onSubscription(each);
+    await each.goto("/");
+    if ((each.viewportSize()?.width ?? 0) < 900)
+      await each.locator("header [data-menu-open]").click();
+    await each.locator('[data-menu="company-switcher"]').click();
+    await expect(meter(each.locator("[data-account-card]"))).toBeVisible();
+  });
 });
 
 /**

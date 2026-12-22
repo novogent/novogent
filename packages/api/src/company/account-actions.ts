@@ -57,9 +57,9 @@ const date = (value: string | null | undefined): Date | null => {
   return Number.isNaN(at.getTime()) ? null : at;
 };
 
-/** The period a Hermes window label names ("Session", "Current week", "This month", "Today"). */
+/** The period a Hermes window label names ("Session", "Rolling window", "Current week", "This month", "Today"). */
 function periodOf(label: string): PlanWindow["period"] {
-  if (/session|\b\d+\s*-?\s*h(ours?)?\b/i.test(label)) return "session";
+  if (/session|rolling|\b\d+\s*-?\s*h(ours?)?\b/i.test(label)) return "session";
   if (/week/i.test(label)) return "week";
   if (/month/i.test(label)) return "month";
   if (/\bday\b|daily|today/i.test(label)) return "day";
@@ -119,6 +119,13 @@ export function planAccountsOf(usage: accounts.HermesUsage | null | undefined): 
   }));
 }
 
+/** The dated reading Hermes keeps while it cannot refresh a plan; never mixed with live windows. */
+export function planLastOf(usage: accounts.HermesUsage | null | undefined): Service["planLast"] {
+  const readAt = date(usage?.last_known?.as_of);
+  const windows = windowsOf(usage?.last_known?.windows);
+  return readAt && windows.length > 0 ? { windows, readAt } : null;
+}
+
 /** The models of a service resting at their own limit, soonest back first. */
 export function restingModelsOf(limit: accounts.HermesLimit | null | undefined, now: number) {
   if (limit?.scope !== "models") return [];
@@ -169,6 +176,7 @@ export function toServices(found: accounts.HermesAccounts, now = Date.now()): Se
         models: row.models,
         plan: planOf(row.usage),
         planAccounts: planAccountsOf(row.usage),
+        planLast: planLastOf(row.usage),
         restingUntil: restingUntil(row.limit, now),
         restingModels: restingModelsOf(row.limit, now),
         keyEnding: null,

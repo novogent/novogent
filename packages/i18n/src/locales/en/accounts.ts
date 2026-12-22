@@ -99,6 +99,12 @@ export const accounts = {
     month: "This month",
     family: "{{family}}, {{period}}",
     left: "{{left}}% left",
+    used: "{{used}}% used",
+  },
+  limits: {
+    title: "Subscription limits",
+    reading: "Reading limits…",
+    readAt: "Last read {{time}}",
   },
   backups: {
     title: "Backup models",

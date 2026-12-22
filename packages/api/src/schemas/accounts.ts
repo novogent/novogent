@@ -58,6 +58,8 @@ export const serviceSchema = z.object({
   plan: z.array(planWindowSchema),
   /** Each account's own plan once the service has several; empty with one. */
   planAccounts: z.array(planAccountSchema),
+  /** The last reading of the plan and when it was taken, while a newer one cannot be had. */
+  planLast: z.object({ windows: z.array(planWindowSchema), readAt: z.date() }).nullable(),
   /** Set while the whole service is at its limit: when it is back. */
   restingUntil: z.date().nullable(),
   /** Models of the service resting at their own limit, each with when it is back. */

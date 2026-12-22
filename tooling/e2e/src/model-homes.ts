@@ -19,6 +19,7 @@ function accounts(id: string, name: string) {
         models: [model],
         plan: [],
         planAccounts: [],
+        planLast: null,
         restingUntil: null,
         restingModels: [],
         keyEnding: null,

@@ -12,6 +12,7 @@ import { useMemberTitle } from "@/components/company/headcount";
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { PersonMark } from "@/components/person-mark";
 import { LanguageChoice, TextSizeSlider, ThemeChoice } from "@/components/settings/look";
+import { PlanLimitsPanel } from "@/components/settings/plan-limits";
 import { useTheme } from "@/components/theme-provider";
 import { authClient } from "@/lib/auth-client";
 import type { DesktopCompany } from "@/lib/desktop";
@@ -20,8 +21,8 @@ import { leaveSession } from "@/lib/sign-out";
 import { WorkspaceList } from "./workspace-list";
 
 /**
- * The workspace button's panel, in the frame's black: the desktop app's workspaces, then the
- * person on a card in the page's own theme. It hangs under the button, which stays in view. On the
+ * The workspace button's panel, in the frame's black: the desktop app's workspaces, what is
+ * left of the connected plans, then the person on a card in the page's own theme. It hangs under the button, which stays in view. On the
  * phone it is a sheet, which can use the full width even when the drawer covers part of it.
  */
 export function AccountPopup({
@@ -43,6 +44,7 @@ export function AccountPopup({
     <div data-account-card="" className="flex min-h-0 flex-col">
       {head && !drawer ? <div className="flex-none px-2 pt-1 pb-2.5">{head}</div> : null}
       {companies ? <WorkspaceList companies={companies} close={close} /> : null}
+      <PlanLimitsPanel close={close} />
       <Person close={close} />
     </div>
   );

@@ -66,7 +66,7 @@ test("Pause all holds every Bot until someone resumes, shown on the Budget page,
     await expect(notice(each)).toBeVisible({ timeout: 60_000 });
   });
 
-  // The menu's rail marks the pause over the spend and opens the Budget page.
+  // The menu's rail marks the pause and opens the Budget page.
   await page.goto("/company");
   await page.locator("header [data-menu-open]").click();
   const paused = page.locator('dialog[open] [data-rail-link="paused"]');

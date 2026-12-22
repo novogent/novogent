@@ -10,7 +10,7 @@ import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/sc
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 
 import { fitOf, intentFor, nextStep, offerOf, progressOf, timeLeftOf } from "./local-models.ts";
-import { planSummary, resetWhen } from "./plan-usage.ts";
+import { planMeters, planSummary, resetWhen } from "./plan-usage.ts";
 import {
   parseLanguage,
   parseTextSize,
@@ -76,6 +76,34 @@ test("appearance saves go one at a time, so the account ends at the last choice"
   await Promise.resolve();
   await Promise.resolve();
   assert.deepEqual(answered, sent);
+});
+
+test("every signed-in account has a meter, and a key only once its limits are known", () => {
+  const week = { period: "week" as const, family: null, label: "", left: 60, resetsAt: null };
+  const service = {
+    kind: "account" as const,
+    plan: [],
+    planAccounts: [],
+    planLast: null,
+    restingUntil: null,
+    expiredSignIn: null,
+  };
+  const readAt = new Date(2026, 9, 15, 8, 0);
+  assert.equal(planMeters(service)[0]?.state, "unknown");
+  assert.deepEqual(planMeters({ ...service, kind: "key" }), []);
+  assert.equal(planMeters({ ...service, kind: "key", plan: [week] })[0]?.state, "ready");
+  const old = planMeters({ ...service, planLast: { windows: [week], readAt } })[0];
+  assert.deepEqual([old?.windows.length, old?.readAt], [1, readAt]);
+  const pool = { state: "limited" as const, windows: [week], resetsAt: readAt };
+  assert.deepEqual(
+    planMeters({ ...service, plan: [week], planAccounts: [pool, { ...pool, state: "ready" }] }).map(
+      (meter) => [meter.account, meter.state],
+    ),
+    [
+      [1, "limited"],
+      [2, "ready"],
+    ],
+  );
 });
 
 test("the plan line leads with the tightest window and drops the period once it is low", () => {

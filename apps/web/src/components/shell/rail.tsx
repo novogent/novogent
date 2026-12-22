@@ -77,7 +77,7 @@ function Divider({ className }: { className?: string }) {
  * 232 px: a top row with its fold button and back and forward at its end (the window's title bar
  * in the desktop app, where a Mac's window buttons sit at its start), the workspace and account button,
  * Chats and as many pins as fit. More holds the rest. The foot holds pending updates, a pause in
- * effect, this month's spend, search and Settings. Folded, it keeps the same rows as icons with
+ * effect, search and Settings. Folded, it keeps the same rows as icons with
  * tooltips. The phone drawer shows every pin and scrolls on short screens. Its page bar has search.
  */
 export function Rail({
@@ -290,7 +290,6 @@ export function Rail({
         <div className={cn("flex flex-none flex-col", iconOnly ? "gap-1" : "gap-px")}>
           {drawer ? null : <UpdateButton size="rail" />}
           <PausedRow place={at} />
-          <SpendRing place={at} />
           {drawer ? null : <PaletteButton size="rail" />}
           {/* People and help live in Settings, so it stays lit on the people page. */}
           <Link
@@ -434,7 +433,7 @@ function useLastChat(path: string): ChatPlace | null {
 }
 
 /**
- * While the company is paused, "Work paused" over the spend with the pause in the warning colour;
+ * While the company is paused, "Work paused" at the foot with the pause in the warning colour;
  * it opens the Budget page, whose notice resumes.
  */
 function PausedRow({ place }: { place: RailPlace }) {
@@ -455,99 +454,6 @@ function PausedRow({ place }: { place: RailPlace }) {
     >
       <CirclePause className={cn(RAIL_ICON, "text-warning")} strokeWidth={1.8} aria-hidden />
       <span className={railName(place)}>{t("company.pause.rail")}</span>
-    </Link>
-  );
-}
-
-/**
- * This month's spend against the company's budget as a ring, the amount beside it over the
- * budget; it opens the Budget page. The ring is lime, amber past the budget's warning and red at
- * its limit; without a company budget it stays empty and only the amount shows. Folded, the ring
- * stands alone and its tooltip says the amount.
- */
-function SpendRing({ place }: { place: RailPlace }) {
-  const { t, i18n } = useTranslation();
-  const drawer = place === "drawer";
-  const folded = place === "folded";
-  const budget = useQuery({
-    ...orpc.budget.state.queryOptions(),
-    staleTime: 60_000,
-    meta: { ownErrorState: true },
-  });
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  const money = useMemo(
-    () => new Intl.NumberFormat(language, { style: "currency", currency: "USD" }),
-    [language],
-  );
-  if (!budget.data) return null;
-  const spent = budget.data.spent;
-  const rule = budget.data.rules.find((each) => each.botId === null);
-  const limit = rule ? rule.limitCents / 100 : null;
-  const share = limit ? Math.min(1, spent / limit) : 0;
-  const tone =
-    limit && spent >= limit
-      ? "text-danger"
-      : rule && share * 100 >= rule.warnPercent
-        ? "text-warning"
-        : "text-highlight";
-  const label = limit
-    ? t("shell.rail.spentOf", { spent: money.format(spent), limit: money.format(limit) })
-    : t("shell.rail.spent", { spent: money.format(spent) });
-  const radius = 12;
-  const around = 2 * Math.PI * radius;
-  return (
-    <Link
-      to="/company/budget"
-      activeOptions={RAIL_LINK_ACTIVE}
-      data-rail-link="/company/budget"
-      title={folded ? label : undefined}
-      className={cn(
-        "pressable flex flex-none items-center gap-3 rounded-xl hover:bg-fill-2",
-        drawer
-          ? "h-12 px-2"
-          : folded
-            ? "size-11.5 self-center justify-center rounded-full"
-            : "h-11.5 px-2.5",
-      )}
-    >
-      <svg
-        viewBox="0 0 32 32"
-        className={cn("flex-none -rotate-90", drawer ? "size-7" : "size-6")}
-        aria-hidden
-      >
-        <circle cx="16" cy="16" r={radius} fill="none" strokeWidth="4" className="stroke-fill-3" />
-        {limit ? (
-          <circle
-            cx="16"
-            cy="16"
-            r={radius}
-            fill="none"
-            strokeWidth="4"
-            strokeLinecap="round"
-            stroke="currentColor"
-            strokeDasharray={`${share * around} ${around}`}
-            className={tone}
-          />
-        ) : null}
-      </svg>
-      {folded ? null : (
-        <span aria-hidden className="min-w-0">
-          <span
-            className={cn(
-              "block truncate font-heading font-medium tabular-nums",
-              drawer ? "text-subhead leading-5" : "text-body leading-4.5",
-            )}
-          >
-            {money.format(spent)}
-          </span>
-          <span className="block truncate text-caption text-ink/60 compact:text-footnote">
-            {limit
-              ? t("shell.rail.spendOf", { limit: money.format(limit) })
-              : t("shell.rail.thisMonth")}
-          </span>
-        </span>
-      )}
-      <span className="sr-only">{label}</span>
     </Link>
   );
 }
