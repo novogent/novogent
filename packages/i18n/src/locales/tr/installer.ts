@@ -242,6 +242,9 @@ export const installer: Catalog["installer"] = {
         "tailscale serve başarısız oldu. Tailnet için HTTPS'in Tailscale yönetim panelinde açılması gerekebilir; sudo olmadan çalışması için Tailscale bir kez şunu ister: sudo tailscale set --operator=$USER",
     },
     proxy: {
+      address:
+        "Proxy bilgisayarının IP adresi (Novogent ziyaretçinin kim olduğunu yalnız ondan öğrenir)",
+      invalidAddress: "192.168.1.10 gibi bir IP adresi ver.",
       label: "Kendi alan adım ve ters proxy",
       hint: "Bu makinenin önündeki Caddy, nginx, Traefik ya da başka bir proxy",
       url: "İnsanların açacağı adres",

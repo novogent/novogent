@@ -38,6 +38,7 @@ async function signUp(host: string): Promise<string[]> {
         password: randomBytes(18).toString("base64url"),
       }),
     }),
+    "192.168.1.30",
   );
   assert.equal(response.status, 200, await response.clone().text());
   return response.headers.getSetCookie();

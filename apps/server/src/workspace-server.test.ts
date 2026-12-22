@@ -224,6 +224,13 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     Array.from({ length: 4 }, () => post(port, host, signupPath, "", {})),
   );
   assert.deepEqual(burst.map((result) => result.status).sort(), [403, 403, 403, 429]);
+  // Behind the tunnel each visitor has an allowance of its own, which no header it writes renews.
+  const visitors = await Promise.all(
+    ["203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.4"].map((invented) =>
+      post(port, host, signupPath, "", {}, { "x-forwarded-for": `${invented}, 198.51.100.7` }),
+    ),
+  );
+  assert.deepEqual(visitors.map((result) => result.status).sort(), [403, 403, 403, 429]);
   const second = await signUp(child, code);
   assert.equal(second.status, 200);
   assert.ok(second.cookie && second.cookie !== primary.cookie);

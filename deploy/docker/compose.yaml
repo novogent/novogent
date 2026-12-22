@@ -19,6 +19,9 @@ services:
       # The first account's sign-up needs it; when empty, Novogent makes one in the volume
       # (/opt/data/.novogent/owner-code).
       NOVOGENT_OWNER_CODE: ${NOVOGENT_OWNER_CODE:-}
+      # Whose word about a visitor's address counts: Docker's own networks, where the tunnel and the
+      # published port arrive from. Set it empty when people reach the port with no proxy before it.
+      TRUSTED_PROXIES: ${NOVOGENT_TRUSTED_PROXIES-172.16.0.0/12}
       # Files the Bots write belong to this host user (Hermes remaps its user at start).
       HERMES_UID: ${HERMES_UID:-10000}
       HERMES_GID: ${HERMES_GID:-10000}

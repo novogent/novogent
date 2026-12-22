@@ -31,11 +31,12 @@ const hermesEnv = (state: InstallState) => ({
 export function writeServerEnv(
   layout: Layout,
   state: InstallState,
-  plan: Pick<AccessPlan, "host" | "url" | "trusted">,
+  plan: Pick<AccessPlan, "host" | "url" | "trusted" | "proxyAddress">,
 ) {
   writeEnvFile(layout.env, {
     PORT: String(state.port),
     HOST: plan.host,
+    TRUSTED_PROXIES: plan.proxyAddress,
     NOVOGENT_URL: plan.url,
     TRUSTED_ORIGINS: plan.trusted.join(","),
     NOVOGENT_WORKSPACE: state.workspace,
@@ -70,10 +71,14 @@ export function trustedOrigins(configured: string | undefined, url: string, port
 }
 
 /** Puts another way of access into the server's settings and keeps the rest of them as they are. */
-export function writeAccessEnv(layout: Layout, plan: Pick<AccessPlan, "host" | "url" | "trusted">) {
+export function writeAccessEnv(
+  layout: Layout,
+  plan: Pick<AccessPlan, "host" | "url" | "trusted" | "proxyAddress">,
+) {
   writeEnvFile(layout.env, {
     ...readEnvFile(layout.env),
     HOST: plan.host,
+    TRUSTED_PROXIES: plan.proxyAddress,
     NOVOGENT_URL: plan.url,
     TRUSTED_ORIGINS: plan.trusted.join(","),
   });

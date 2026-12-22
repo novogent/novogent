@@ -243,6 +243,8 @@ export const installer = {
         "tailscale serve failed. HTTPS may need turning on for the tailnet in Tailscale's admin console, and without sudo Tailscale needs once: sudo tailscale set --operator=$USER",
     },
     proxy: {
+      address: "The proxy machine's IP address (Novogent believes only it about who is visiting)",
+      invalidAddress: "Give an IP address, such as 192.168.1.10.",
       label: "My own domain and reverse proxy",
       hint: "Caddy, nginx, Traefik or another proxy in front of this machine",
       url: "The address people open",

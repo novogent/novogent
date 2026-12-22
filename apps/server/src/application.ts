@@ -35,6 +35,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import type { WorkspaceManager } from "@novogent/api/context";
+import { clientAddress, trustedProxies } from "./client-address";
 import { workspaceContext } from "./context";
 import { liveSocketRoute } from "./live-socket";
 import { screenRoute } from "./screen-relay";
@@ -108,7 +109,13 @@ export async function workspaceApplication(
       }),
     );
 
-    app.on(["POST", "GET"], "/api/auth/*", async (c) => signIn.handler(c.req.raw));
+    const proxies = trustedProxies(ENV.TRUSTED_PROXIES);
+    app.on(["POST", "GET"], "/api/auth/*", async (c) =>
+      signIn.handler(
+        c.req.raw,
+        clientAddress(c.req.raw.headers, getConnInfo(c).remote.address, proxies),
+      ),
+    );
 
     // What an installer, a container's health check or a proxy asks to learn the server is up.
     app.get("/api/health", (c) => c.json({ ok: true, version: NOVOGENT_VERSION }));

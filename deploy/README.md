@@ -97,15 +97,16 @@ Open `http://localhost:5831/login`, enter the owner code from `.env` and create 
 
 Settings, in `deploy/docker/.env`:
 
-| Setting                    | Meaning                                                                                                                                                      |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NOVOGENT_URL`             | The address people open, such as `https://novogent.example.com`; default `http://localhost:5831`                                                             |
-| `NOVOGENT_OWNER_CODE`      | The code the first account's sign-up needs                                                                                                                   |
-| `NOVOGENT_BIND`            | Where the port is published; default `127.0.0.1`, so only a tunnel or a proxy on this machine reaches it. `0.0.0.0` publishes it on every interface          |
-| `NOVOGENT_PORT`            | The published port; default `5831`                                                                                                                           |
-| `HERMES_UID`, `HERMES_GID` | The host user that owns the files in the volume; default `10000`                                                                                             |
-| `HERMES_IMAGE`             | The Hermes image to build on; default `nousresearch/hermes-agent:v1.0.8-desktop`, whose Bots have a screen of their own. The plain tag is about 1 GB smaller |
-| `TUNNEL_TOKEN`             | The Cloudflare Tunnel token, for the `tunnel` profile                                                                                                        |
+| Setting                    | Meaning                                                                                                                                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NOVOGENT_URL`             | The address people open, such as `https://novogent.example.com`; default `http://localhost:5831`                                                                                                                                                        |
+| `NOVOGENT_OWNER_CODE`      | The code the first account's sign-up needs                                                                                                                                                                                                              |
+| `NOVOGENT_BIND`            | Where the port is published; default `127.0.0.1`, so only a tunnel or a proxy on this machine reaches it. `0.0.0.0` publishes it on every interface                                                                                                     |
+| `NOVOGENT_TRUSTED_PROXIES` | The addresses and ranges of proxies that name each visitor, for the sign-in limit; default `172.16.0.0/12`, Docker's own networks. Set it empty when you publish the port with `NOVOGENT_BIND=0.0.0.0` and no proxy, or a visitor could pose as another |
+| `NOVOGENT_PORT`            | The published port; default `5831`                                                                                                                                                                                                                      |
+| `HERMES_UID`, `HERMES_GID` | The host user that owns the files in the volume; default `10000`                                                                                                                                                                                        |
+| `HERMES_IMAGE`             | The Hermes image to build on; default `nousresearch/hermes-agent:v1.0.8-desktop`, whose Bots have a screen of their own. The plain tag is about 1 GB smaller                                                                                            |
+| `TUNNEL_TOKEN`             | The Cloudflare Tunnel token, for the `tunnel` profile                                                                                                                                                                                                   |
 
 With a Cloudflare Tunnel: create a tunnel in the Cloudflare dashboard (Zero Trust, Networks, Tunnels), add a public hostname whose service is `http://novogent:5831`, put its token in `TUNNEL_TOKEN` and the hostname in `NOVOGENT_URL` (`https://...`), then run `docker compose --profile tunnel up -d --build`.
 

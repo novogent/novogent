@@ -165,6 +165,9 @@ function addressesAfter(status: Installed, choice: AccessChoice | null): string[
   }
 }
 
+/** The problems their own field shows; any other is told above the button. */
+const FIELD_PROBLEMS = ["hostname", "token", "proxyUrl", "proxyAddress"] as const;
+
 function Change({ status }: { status: Installed }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -175,6 +178,7 @@ function Change({ status }: { status: Installed }) {
   const [token, setToken] = useState("");
   const [proxyUrl, setProxyUrl] = useState(status.kind === "proxy" ? status.url : "");
   const [remote, setRemote] = useState(false);
+  const [proxyAddress, setProxyAddress] = useState("");
   const [phase, setPhase] = useState<Phase>({ name: "form", problem: null, stopped: false });
   const running = useRef<AbortController | null>(null);
 
@@ -196,7 +200,9 @@ function Change({ status }: { status: Installed }) {
       case "tailscale":
         return status.tailscale === "ready" ? { kind } : null;
       case "proxy":
-        return proxyUrl.trim() ? { kind, url: proxyUrl, remote } : null;
+        return proxyUrl.trim() && (!remote || proxyAddress.trim())
+          ? { kind, url: proxyUrl, remote: remote ? proxyAddress : null }
+          : null;
     }
   })();
   const next = addressesAfter(status, choice);
@@ -295,7 +301,7 @@ function Change({ status }: { status: Installed }) {
   };
 
   const problem = phase.problem;
-  const fieldProblem = (field: "hostname" | "token" | "proxyUrl") =>
+  const fieldProblem = (field: (typeof FIELD_PROBLEMS)[number]) =>
     problem === field ? t(`settings.remoteAccess.problems.${field}`) : null;
 
   return (
@@ -416,11 +422,32 @@ function Change({ status }: { status: Installed }) {
                 }
               />
             </ListGroup>
+            {remote ? (
+              <Field
+                label={t("settings.remoteAccess.proxyAddress")}
+                hint={t("settings.remoteAccess.proxyAddressHint")}
+                error={fieldProblem("proxyAddress")}
+              >
+                {({ id, describedBy, invalid }) => (
+                  <Input
+                    id={id}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={proxyAddress}
+                    maxLength={64}
+                    onChange={(event) => setProxyAddress(event.target.value)}
+                    aria-describedby={describedBy}
+                    aria-invalid={invalid || undefined}
+                  />
+                )}
+              </Field>
+            ) : null}
           </>
         ) : null}
 
         {phase.stopped ? <Notice>{t("settings.remoteAccess.stopped")}</Notice> : null}
-        {problem && problem !== "hostname" && problem !== "token" && problem !== "proxyUrl" ? (
+        {problem && !FIELD_PROBLEMS.some((field) => field === problem) ? (
           <Notice
             tone="danger"
             icon={<CircleAlert />}

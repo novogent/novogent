@@ -413,6 +413,9 @@ export const settings: Catalog["settings"] = {
     proxyUrlHint: "https://novogent.ornek.com gibi.",
     remoteProxy: "Proxy başka bir bilgisayarda çalışıyor",
     remoteProxyHint: "O zaman Novogent yalnız bu bilgisayarda değil, ağda dinler.",
+    proxyAddress: "Proxy bilgisayarının IP adresi",
+    proxyAddressHint:
+      "192.168.1.10 gibi. Novogent giriş denemelerini ziyaretçi başına sınırlar ve ziyaretçinin kim olduğunu yalnız bu adresten öğrenir.",
     leaving:
       "Bu sayfanın adresi olan {{address}} değişiklikten sonra çalışmaz. Sonra {{next}} adresini aç; bu bilgisayar http://localhost:{{port}} adresini her zaman açar.",
     passkeys:
@@ -453,6 +456,7 @@ export const settings: Catalog["settings"] = {
       hostname: "novogent.ornek.com gibi bir adres ver, https:// olmadan.",
       token: "Bu bir tünel token’ına benzemiyor.",
       proxyUrl: "https://novogent.ornek.com gibi tam bir adres ver.",
+      proxyAddress: "192.168.1.10 gibi bir IP adresi ver.",
       noLanAddress: "Bu bilgisayarın yerel ağ adresi yok.",
       download:
         "cloudflared indirilemedi. Bu bilgisayarın internet bağlantısını denetle ve tekrar dene.",

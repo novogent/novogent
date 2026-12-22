@@ -12,6 +12,8 @@ services:
     environment:
       - SERVICE_URL_NOVOGENT_5831
       - NOVOGENT_URL=${SERVICE_URL_NOVOGENT_5831}
+      # Coolify's proxy reaches Novogent over Docker's networks and names each visitor's address.
+      - TRUSTED_PROXIES=10.0.0.0/8,172.16.0.0/12
       - NOVOGENT_OWNER_CODE=${SERVICE_PASSWORD_OWNER}
     volumes:
       - novogent-data:/opt/data

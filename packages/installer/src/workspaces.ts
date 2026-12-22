@@ -232,6 +232,7 @@ export function workspaceSettings(layout: Layout, record: WorkspaceEntry, primar
   return {
     PORT: state.port,
     HOST: env.HOST === "0.0.0.0" ? "0.0.0.0" : "127.0.0.1",
+    TRUSTED_PROXIES: env.TRUSTED_PROXIES,
     NOVOGENT_HOOK_PORT: hookPortFor(state.port),
     NOVOGENT_HOME: layout.home,
     NOVOGENT_WORKSPACE: state.workspace,

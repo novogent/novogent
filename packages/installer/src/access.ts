@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { isIP } from "node:net";
 import { hostname } from "node:os";
 import { join } from "node:path";
 
@@ -27,8 +28,8 @@ export interface AccessFlags {
   access?: string;
   hostname?: string;
   url?: string;
-  /** The reverse proxy runs on another machine, so the server listens beyond loopback. */
-  remoteProxy?: boolean;
+  /** The address of a reverse proxy on another machine; the server then listens beyond loopback. */
+  remoteProxy?: string;
   overwriteDns?: boolean;
 }
 
@@ -39,7 +40,8 @@ export type AccessChoice =
   | { kind: "cloudflare"; hostname: string; overwriteDns?: boolean }
   | { kind: "cloudflare-token"; hostname: string; token: string }
   | { kind: "tailscale" }
-  | { kind: "proxy"; url: string; remote: boolean };
+  /** `remote`: the proxy's own address when it runs on another machine. */
+  | { kind: "proxy"; url: string; remote: string | null };
 
 /** What the server's environment and the tunnel's service become for a way of access. */
 export interface AccessPlan {
@@ -50,6 +52,8 @@ export interface AccessPlan {
   url: string;
   /** More addresses the server answers at. */
   trusted: string[];
+  /** `TRUSTED_PROXIES`: the proxy on another machine that names each visitor. */
+  proxyAddress?: string;
   /** The connector's command line, when the access needs one running. */
   connector: string[] | null;
   /** The reverse proxy's settings, written to `folder`, for the person to put in their proxy. */
@@ -62,6 +66,7 @@ export type AccessProblem =
   | "hostname"
   | "token"
   | "proxyUrl"
+  | "proxyAddress"
   | "noLanAddress"
   | "download"
   | "signIn"
@@ -251,16 +256,19 @@ export async function planAccess(choice: AccessChoice, context: AccessRun): Prom
     case "proxy": {
       const url = originOf(choice.url);
       if (!url) throw new AccessError("proxyUrl");
+      const proxyAddress = choice.remote?.trim();
+      if (proxyAddress !== undefined && !isIP(proxyAddress)) throw new AccessError("proxyAddress");
       checkHost(new URL(url).hostname);
       const folder = join(layout.home, "proxy");
       mkdirSync(folder, { recursive: true });
-      const target = choice.remote ? `<this-machine-address>:${port}` : `127.0.0.1:${port}`;
+      const target = proxyAddress ? `<this-machine-address>:${port}` : `127.0.0.1:${port}`;
       const host = new URL(url).host;
       writeFileSync(join(folder, "Caddyfile"), caddyfile(host, target));
       writeFileSync(join(folder, "nginx.conf"), nginxConf(host, target));
       return {
         access: { kind: "proxy", url },
-        host: choice.remote ? "0.0.0.0" : "127.0.0.1",
+        host: proxyAddress ? "0.0.0.0" : "127.0.0.1",
+        ...(proxyAddress ? { proxyAddress } : {}),
         url,
         trusted: [local],
         connector: null,
@@ -362,7 +370,15 @@ async function askChoice(
         placeholder: "https://novogent.example.com",
         validate: (text) => (originOf(text) ? undefined : t("access.proxy.invalid")),
       });
-      const remote = flags.remoteProxy ?? (await ui.confirm(t("access.proxy.remote"), false));
+      const remote =
+        flags.remoteProxy ??
+        ((await ui.confirm(t("access.proxy.remote"), false))
+          ? await ui.text(t("access.proxy.address"), {
+              placeholder: "192.168.1.10",
+              validate: (text) =>
+                isIP(text.trim()) ? undefined : t("access.proxy.invalidAddress"),
+            })
+          : null);
       return { kind, url, remote };
     }
   }
@@ -373,6 +389,7 @@ const PROBLEM_TEXT = {
   hostname: "access.invalidHostname",
   token: "access.cloudflareToken.invalid",
   proxyUrl: "access.proxy.invalid",
+  proxyAddress: "access.proxy.invalidAddress",
   noLanAddress: "access.lan.none",
   download: "access.cloudflare.downloadFailed",
   signIn: "access.cloudflare.loginFailed",

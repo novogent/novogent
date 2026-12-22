@@ -13,6 +13,9 @@ import { signInLimits } from "./rate-limit";
 
 export { trustedOriginsFor, type AuthConfig };
 
+/** Where `createSignIn` tells better-auth the caller's address; it replaces what a caller sends. */
+const CLIENT_ADDRESS = "x-novogent-client-address";
+
 /**
  * The cookies a sign-in sets: Secure, for every https address and for localhost, or plain, for an
  * http address on the local network, where a browser drops a Secure cookie and with it the session.
@@ -50,14 +53,16 @@ export function createAuth(
     // One server answers at several trusted addresses (localhost, a LAN name, a tunnel domain), each
     // with its own cookies and passkeys; a request naming any other host is answered as BETTER_AUTH_URL.
     baseURL: { allowedHosts: signInOriginsFor(env), fallback: env.BETTER_AUTH_URL },
-    advanced:
-      cookies === "secure"
+    advanced: {
+      ipAddress: { ipAddressHeaders: [CLIENT_ADDRESS] },
+      ...(cookies === "secure"
         ? { defaultCookieAttributes: { sameSite: "none", secure: true, httpOnly: true } }
         : {
             // SameSite=None needs Secure; the web app on such an address is the server's own site.
             useSecureCookies: false,
             defaultCookieAttributes: { sameSite: "lax", secure: false, httpOnly: true },
-          },
+          }),
+    },
     plugins: [
       expo(),
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
@@ -72,8 +77,8 @@ export type Session = Auth["$Infer"]["Session"];
 
 /** Sign-in for every address the server answers at, each with the cookies its browsers keep. */
 export interface SignIn {
-  /** Answers a request to `/api/auth/*`. */
-  handler(request: Request): Promise<Response>;
+  /** Answers a request to `/api/auth/*` from `address`, which its sign-in limits count by. */
+  handler(request: Request, address: string): Promise<Response>;
   /** The session the request's cookies carry, or null. */
   getSession(headers: Headers): Promise<Session | null>;
 }
@@ -90,7 +95,10 @@ export function createSignIn(env: AuthConfig, database: Database): SignIn {
   const authFor = (headers: Headers) =>
     hosts.has(headers.get("host")?.toLowerCase() ?? "") ? plain : secure;
   return {
-    handler: (request) => authFor(request.headers).handler(request),
+    handler: (request, address) => {
+      request.headers.set(CLIENT_ADDRESS, address);
+      return authFor(request.headers).handler(request);
+    },
     getSession: (headers) => authFor(headers).api.getSession({ headers }),
   };
 }

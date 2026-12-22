@@ -151,6 +151,8 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
       throw new Error("Duplicate workspace secret");
     const config: CoercedEnvSchema = {
       ...settings,
+      // The proxy in front of this server's one public port also carries every workspace's visitors.
+      TRUSTED_PROXIES: [env.TRUSTED_PROXIES, settings.TRUSTED_PROXIES].filter(Boolean).join(","),
       NODE_ENV: env.NODE_ENV,
       NOVOGENT_WEB_DIR: env.NOVOGENT_WEB_DIR,
       NOVOGENT_TEMPLATES_DIR: env.NOVOGENT_TEMPLATES_DIR,

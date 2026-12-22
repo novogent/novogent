@@ -63,8 +63,11 @@ export const accessChoiceSchema = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("proxy"),
     url: z.string().trim().min(1).max(500),
-    /** The proxy runs on another machine, so the server listens on the network. */
-    remote: z.boolean(),
+    /**
+     * The proxy's own IP address when it runs on another machine, null on this one. The server then
+     * listens on the network and believes only that address about who is visiting.
+     */
+    remote: z.string().trim().min(1).max(64).nullable(),
   }),
 ]);
 export type AccessChoice = z.infer<typeof accessChoiceSchema>;
@@ -76,6 +79,7 @@ export const accessProblemSchema = z.enum([
   "hostname",
   "token",
   "proxyUrl",
+  "proxyAddress",
   "noLanAddress",
   "download",
   "signIn",

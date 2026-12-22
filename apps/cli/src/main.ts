@@ -69,7 +69,7 @@ const options = {
   hostname: { type: "string" },
   name: { type: "string" },
   url: { type: "string" },
-  "remote-proxy": { type: "boolean" },
+  "remote-proxy": { type: "string" },
   "overwrite-dns": { type: "boolean" },
   "no-service": { type: "boolean" },
   "no-gateway-service": { type: "boolean" },

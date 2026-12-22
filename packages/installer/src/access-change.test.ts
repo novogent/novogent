@@ -50,7 +50,7 @@ test("a change to an own domain is saved and keeps the rest of the server's sett
   try {
     const { plan, addresses, restarts } = await changeAccess(
       home,
-      { kind: "proxy", url: "https://novogent.example.test/", remote: false },
+      { kind: "proxy", url: "https://novogent.example.test/", remote: null },
       quiet,
     );
     assert.equal(plan.url, "https://novogent.example.test");
@@ -68,6 +68,25 @@ test("a change to an own domain is saved and keeps the rest of the server's sett
       readFileSync(join(home, "proxy", "Caddyfile"), "utf8"),
       /reverse_proxy 127\.0\.0\.1:5841/,
     );
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test("a proxy on another machine is the one the server believes, until access changes", async () => {
+  const { home, layout } = installation();
+  try {
+    const url = "https://novogent.example.test";
+    await assert.rejects(
+      changeAccess(home, { kind: "proxy", url, remote: "proxy.example.test" }, quiet),
+      (error: unknown) => error instanceof AccessError && error.problem === "proxyAddress",
+    );
+    await changeAccess(home, { kind: "proxy", url, remote: "192.168.1.10" }, quiet);
+    const env = readEnvFile(layout.env);
+    assert.equal(env.HOST, "0.0.0.0");
+    assert.equal(env.TRUSTED_PROXIES, "192.168.1.10");
+    await changeAccess(home, { kind: "local" }, quiet);
+    assert.equal(readEnvFile(layout.env).TRUSTED_PROXIES, undefined);
   } finally {
     rmSync(home, { recursive: true, force: true });
   }

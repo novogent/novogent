@@ -415,6 +415,9 @@ export const settings = {
     proxyUrlHint: "Such as https://novogent.example.com.",
     remoteProxy: "The proxy runs on another computer",
     remoteProxyHint: "Then Novogent listens on the network, not only on this computer.",
+    proxyAddress: "The proxy computer’s IP address",
+    proxyAddressHint:
+      "Such as 192.168.1.10. Novogent limits sign-in attempts per visitor and learns who is visiting only from this address.",
     leaving:
       "This page’s address, {{address}}, stops working after the change. Open {{next}} afterwards; this computer always opens http://localhost:{{port}}.",
     passkeys:
@@ -455,6 +458,7 @@ export const settings = {
       hostname: "Give an address such as novogent.example.com, without https://.",
       token: "That doesn’t look like a tunnel token.",
       proxyUrl: "Give a full address, such as https://novogent.example.com.",
+      proxyAddress: "Give an IP address, such as 192.168.1.10.",
       noLanAddress: "This computer has no local network address.",
       download:
         "cloudflared couldn’t be downloaded. Check this computer’s internet connection and try again.",

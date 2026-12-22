@@ -119,7 +119,7 @@ test("the owner switches an installation to an own domain and learns where it an
   const seen = await events(
     await call(
       appRouter.remoteAccess.change,
-      { kind: "proxy", url: "https://novogent.example.test", remote: false },
+      { kind: "proxy", url: "https://novogent.example.test", remote: null },
       { context: context(session, home) },
     ),
   );

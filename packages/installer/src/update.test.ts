@@ -256,9 +256,9 @@ test("sibling access returns the shared port and refuses a hostname already in u
   assert.ok(saved);
   assert.equal(workspaceAddress(child, saved), local.addresses[0]);
   const url = "https://studio.example.test";
-  await changeAccess(home, { kind: "proxy", url, remote: false }, input);
+  await changeAccess(home, { kind: "proxy", url, remote: null }, input);
   await assert.rejects(
-    changeAccess(child.home, { kind: "proxy", url: url + ":8443", remote: false }, input),
+    changeAccess(child.home, { kind: "proxy", url: url + ":8443", remote: null }, input),
     (error: unknown) => error instanceof AccessError && error.problem === "addressUsed",
   );
   assert.equal(existsSync(join(child.home, "proxy")), false);
