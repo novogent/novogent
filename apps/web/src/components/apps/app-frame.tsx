@@ -51,14 +51,20 @@ function deviceStorage(key: string) {
  * A company app open (ADR-028) at one of its pages (`""` for its home): its page in a sandboxed
  * frame loaded from the server's signed address, never this app's origin, and the host that
  * answers the page's bridge as the person looking at it, with the theme of the place it sits in.
+ * `earlier` draws a version before the newest, which only reads. `onPage` keeps the app's moves
+ * between its pages where it is drawn; without it Novogent's address follows them.
  */
 export function AppFrame({
   app,
   page,
+  earlier = null,
+  onPage,
   className,
 }: {
   app: AppSummary;
   page: string;
+  earlier?: string | null;
+  onPage?: (page: string) => void;
   className?: string;
 }) {
   const { t } = useTranslation();
@@ -70,18 +76,16 @@ export function AppFrame({
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const theme = useFrameTheme(box);
+  const version = earlier ?? app.version;
+  const input = { name: app.name, version: earlier ?? undefined };
   const open = useQuery({
-    queryKey: [
-      ...orpc.apps.open.queryKey({ input: { name: app.name } }),
-      app.version,
-      session?.session.id,
-    ],
-    queryFn: () => client.apps.open({ name: app.name }),
+    queryKey: [...orpc.apps.open.queryKey({ input }), version, session?.session.id],
+    queryFn: () => client.apps.open(input),
     enabled: !!session,
     staleTime: OPEN_FOR_MS,
     meta: { ownErrorState: true },
   });
-  const opened = session && open.data?.version === app.version ? open.data : null;
+  const opened = session && open.data?.version === version ? open.data : null;
   // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
   const [start, setStart] = useState<{
     version: string;
@@ -94,6 +98,8 @@ export function AppFrame({
   // The host outlives a move between pages, so it starts from the page open when it is made.
   const pageRef = useRef(page);
   pageRef.current = page;
+  const onPageRef = useRef(onPage);
+  onPageRef.current = onPage;
 
   const frameKey =
     !open.isError && opened && start?.version === opened.version
@@ -116,14 +122,16 @@ export function AppFrame({
       page: pageRef.current,
       post,
       navigate: (to) => void router.history.push(to),
-      openPage: (next, replace) =>
+      openPage: (next, replace) => {
+        if (onPageRef.current) return onPageRef.current(next);
         void (next
           ? router.navigate({
               to: "/apps/$app/$",
               params: { app: app.name, _splat: next },
               replace,
             })
-          : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace })),
+          : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace }));
+      },
       storage: deviceStorage(storageKey(personId, app.name)),
       fonts: () => pageFontFaces(opened.fonts),
     });

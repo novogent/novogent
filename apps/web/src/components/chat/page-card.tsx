@@ -2,6 +2,7 @@ import type { AppPage, AppPageKind } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import {
   AlarmClock,
@@ -51,7 +52,11 @@ import {
 } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 
+import { AppIcon } from "@/components/apps/app-icon";
 import { useBotNames } from "@/lib/use-bot-names";
+import { orpc } from "@/utils/orpc";
+
+import { openBeside, panelApp, usePanelFile } from "./panel-file";
 
 const PAGES = {
   home: { title: "chat.pages.home", Icon: House },
@@ -117,20 +122,37 @@ const PAGES = {
   "bot-routine": { title: "chat.pages.routine", Icon: AlarmClock },
 } as const satisfies Record<AppPageKind, { title: string; Icon: LucideIcon }>;
 
-/** Opens the page inside the app; a modified click keeps the link's own behaviour (a new tab). */
-function useOpen(path: string) {
+/**
+ * Opens the page inside Novogent, a company app in the chat's panel where there is one; a modified
+ * click keeps the link's own behaviour (a new tab).
+ */
+function useOpen(page: AppPage) {
   const router = useRouter();
+  const beside = usePanelFile();
   return (event: MouseEvent<HTMLAnchorElement>) => {
+    const app = beside && panelApp(page);
+    if (app) return openBeside(event, beside, app);
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
-    router.history.push(path);
+    router.history.push(page.path);
   };
+}
+
+/** The app a card names, once the list that the menu keeps warm holds it. */
+function useLinkedApp(page: AppPage) {
+  const name = panelApp(page)?.name;
+  const apps = useQuery({
+    ...orpc.apps.list.queryOptions(),
+    enabled: name !== undefined,
+    meta: { ownErrorState: true },
+  });
+  return name === undefined ? undefined : apps.data?.find((app) => app.name === name);
 }
 
 /** A button-styled link that opens a page of the app, as a chat's event line ends. */
 export function PageButton({ page, children }: { page: AppPage; children: ReactNode }) {
-  const open = useOpen(page.path);
+  const open = useOpen(page);
   return (
     <a
       href={page.path}
@@ -146,7 +168,7 @@ export function PageButton({ page, children }: { page: AppPage; children: ReactN
 
 /** A link in a reply to a page of the app. */
 export function PageLink({ page, children }: { page: AppPage; children: ReactNode }) {
-  const open = useOpen(page.path);
+  const open = useOpen(page);
   return (
     <a
       href={page.path}
@@ -175,11 +197,12 @@ export function PageCard({
 }) {
   const { t } = useTranslation();
   const botName = useBotNames();
-  const open = useOpen(page.path);
+  const open = useOpen(page);
   const { title, Icon } = PAGES[page.kind];
+  const app = useLinkedApp(page);
   const bot = page.botId ? botName(page.botId) : null;
   // A Bot page's own title names the Bot ("What Ada remembers"); the others get it in front.
-  const named = t(title, { name: bot ?? "" });
+  const named = app?.title ?? t(title, { name: bot ?? "" });
   const name = bot && !named.includes(bot) ? `${bot} · ${named}` : named;
   return (
     <a
@@ -189,7 +212,11 @@ export function PageCard({
       className="pressable flex min-h-14 max-w-full items-center gap-3 rounded-xl bg-fill-1 py-2 pr-2 pl-3 no-underline"
     >
       <span className="grid size-8 flex-none place-items-center rounded-md bg-accent-soft text-accent">
-        <Icon aria-hidden className="size-4" strokeWidth={2} />
+        {app ? (
+          <AppIcon mask={app.iconMask} className="size-4" />
+        ) : (
+          <Icon aria-hidden className="size-4" strokeWidth={2} />
+        )}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-subhead font-medium text-ink">{name}</span>

@@ -345,11 +345,21 @@ export const publishedAppSchema = z.object({
 });
 
 const grant = z.string().min(1).max(64);
-const bridge = { app: appNameSchema, grant };
+/** An earlier version a screen shows; its page reads the app's records and changes nothing. */
+const earlierVersion = z.string().min(1).max(64).optional();
+const bridge = { app: appNameSchema, grant, version: earlierVersion };
+
+export const openAppInputSchema = z.object({ name: appNameSchema, version: earlierVersion });
+export const restoreAppInputSchema = z.object({
+  name: appNameSchema,
+  version: z.string().min(1).max(64).describe("The version's id, from apps.history"),
+});
 
 /** What a screen needs to open an app: the address of its page and what it shows. */
 export const openAppSchema = z.object({
   version: z.string(),
+  /** A version before the current one, which only reads. */
+  earlier: z.boolean(),
   /** The signed-in host keeps this grant. The sandbox only receives the static file URL. */
   grant,
   /** The frame's address on the server, relative to its origin; it holds for at least 12 hours. */
