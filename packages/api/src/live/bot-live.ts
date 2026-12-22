@@ -233,6 +233,11 @@ export class BotLive {
     return this.queue.find((item) => item.id === id);
   }
 
+  /** Every message waiting in the queue, the next one first. */
+  waiting(): readonly QueuedMessage[] {
+    return this.queue;
+  }
+
   /** Shows a background request on every app following the chat from the moment it is asked. */
   backgroundAsked(event: Omit<BackgroundEvent, "type" | "status">): void {
     this.apply({ type: "background", status: "running", ...event });

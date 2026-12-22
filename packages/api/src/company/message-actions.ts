@@ -36,6 +36,14 @@ export const messageAction = z.discriminatedUnion("op", [
     .pick({ topic: true, clientId: true, author: true, text: true })
     .extend({ op: z.literal("resend"), rowId: z.int().nonnegative() }),
   z.strictObject({ op: z.literal("stop"), topic }),
+  z.strictObject({
+    op: z.literal("withdraw"),
+    topic,
+    /** `person:<user id>`, as their messages name them. */
+    author: chatAuthor.shape.id,
+    /** Nobody else writes in this chat, so a message whose sender is unknown is theirs. */
+    own: z.boolean(),
+  }),
   z.strictObject({ op: z.literal("summarize"), topic }),
   z.strictObject({
     op: z.literal("background"),
@@ -55,6 +63,7 @@ export const messageResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("unqueue"), removed: z.boolean() }),
   z.strictObject({ op: z.literal("resend"), accepted: z.boolean() }),
   z.strictObject({ op: z.literal("stop"), stopped: z.boolean() }),
+  z.strictObject({ op: z.literal("withdraw"), taken: z.number().int().nonnegative() }),
   z.strictObject({ op: z.literal("summarize"), summarized: z.boolean() }),
   z.strictObject({ op: z.literal("background"), id: z.string() }),
   z.strictObject({ op: z.literal("dismissBackground"), dismissed: z.boolean() }),
@@ -328,6 +337,24 @@ async function performMessage(
         await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
       await bot.interrupt(topic);
       return { op, stopped: true };
+    }
+    case "withdraw": {
+      await live.start();
+      let taken = 0;
+      // The waiting messages first, or the next would start as the reply before it stops.
+      for (const { id } of live.waiting()) {
+        const sender = live.queuedAuthor(id);
+        if (sender === undefined ? !input.own : sender !== input.author) continue;
+        if (!(await bot.cancelQueued(id, topic))) continue;
+        live.forgetQueued(id);
+        taken += 1;
+      }
+      if (live.turnAuthor === input.author) {
+        for (const ask of live.openAsks())
+          await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
+        await bot.interrupt(topic);
+      }
+      return { op, taken };
     }
     case "summarize":
       return {

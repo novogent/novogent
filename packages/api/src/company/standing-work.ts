@@ -11,6 +11,7 @@ import type { BoardColumn } from "../schemas/board";
 import { runRoutineAction } from "./ability-dispatch";
 import { boardValue, companyBoard, onBoard } from "./company-board";
 import { companyHomes, type CompanySource } from "./installations";
+import { withdrawing } from "./withdrawn";
 
 // Work that waits or repeats runs with the rights of the person who set it (ADR-029). When that
 // person may no longer give the Bot work, Novogent parks the card and pauses the routine, because
@@ -106,12 +107,14 @@ export function followStandingWork(
   let passes: Promise<void> = Promise.resolve();
   let stopped = false;
   let said = "";
+  const withdraw = withdrawing(source);
   const pass = async () => {
-    const [whole, withdrawn] = [
+    const [messages, whole, withdrawn] = [
+      await withdraw().catch(String),
       await keepWhole(source).catch(String),
       await stopWithdrawn(source).catch(String),
     ];
-    const failed = [whole, withdrawn].filter((error) => error !== undefined).join(" ");
+    const failed = [messages, whole, withdrawn].filter((error) => error !== undefined).join(" ");
     if (failed && failed !== said) log(`company: withdrawn work is not all stopped (${failed})`);
     said = failed;
     if (failed) after(RETRY_MS);

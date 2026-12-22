@@ -32,10 +32,13 @@ import {
 import { messageId, retryMessage, type OutgoingMessage } from "../chat/message-id.ts";
 import { bySomeoneElse, type Reader } from "../chat/timeline";
 import { sendStopOf } from "../company/budget";
-import { isNotFound, keepLive } from "../live";
+import { isNotFound, isRefused, keepLive } from "../live";
 
 /** How long live events gather before the chat takes them together. */
 const LIVE_BATCH_MS = 80;
+
+/** The chat is gone, or this person may no longer read it: nothing of it stays on the screen. */
+const isClosed = (error: unknown) => isNotFound(error) || isRefused(error);
 
 export interface UseBotChatOptions {
   client: AppRouterClient;
@@ -210,7 +213,7 @@ export function useBotChat({
         setHistoryFailed(false);
         dispatch({ type: "history", items: page.items, cursor: page.cursor, readAt });
       } catch (error) {
-        if (!signal?.aborted && isNotFound(error)) markGone();
+        if (!signal?.aborted && isClosed(error)) markGone();
         else if (!signal?.aborted && read === latestRead.current) setHistoryFailed(true);
         throw error;
       }
@@ -266,7 +269,7 @@ export function useBotChat({
             if (takeHeard.current === apply) takeHeard.current = () => {};
           }
         } catch (error) {
-          if (!signal.aborted && isNotFound(error)) markGone();
+          if (!signal.aborted && isClosed(error)) markGone();
           throw error;
         }
       },
