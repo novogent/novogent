@@ -1,10 +1,12 @@
 import type { Database } from "@novogent/db";
 import type { Tx } from "@novogent/db/audit";
 import { user } from "@novogent/db/schema/auth";
+import { auditEntry } from "@novogent/db/schema/company";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { invitation } from "@novogent/db/schema/invitations";
 import { and, eq, isNotNull, min, ne } from "drizzle-orm";
 
+import { accessRecord, BOT_ACCESS } from "./bot-access";
 import { hasPart, readTopicParts } from "./shared-conversations";
 
 // Whose conversation each session of a Bot is (ADR-029). Hermes keeps one `Bot Chat` per profile
@@ -150,7 +152,8 @@ export async function titleTopic(
 /**
  * Until when a topic nobody is recorded for is surely this person's (ms): the moment another
  * account was made, for whoever holds the Bot's `Bot Chat`. Only one who was alone with the Bot
- * holds it, so what was opened before the others came is theirs. Zero for anyone else.
+ * holds it, so what was opened before the others came is theirs. In a company that came with several
+ * accounts already, it is the moment the server gave the holder the Bot. Zero for anyone else.
  */
 export async function aloneUntil(db: Reader, botId: string, userId: string): Promise<number> {
   if ((await holderOf(db, botId, BOT_CHAT)) !== userId) return 0;
@@ -158,5 +161,16 @@ export async function aloneUntil(db: Reader, botId: string, userId: string): Pro
     .select({ first: min(user.createdAt) })
     .from(user)
     .where(ne(user.id, userId));
-  return others?.first ? new Date(others.first).getTime() : Number.POSITIVE_INFINITY;
+  if (!others?.first) return Number.POSITIVE_INFINITY;
+  const [given] = await db
+    .select({ at: min(auditEntry.at) })
+    .from(auditEntry)
+    .where(
+      and(
+        eq(auditEntry.subject, BOT_ACCESS),
+        eq(auditEntry.subjectId, accessRecord(botId, userId)),
+        eq(auditEntry.actorKind, "system"),
+      ),
+    );
+  return Math.max(new Date(others.first).getTime(), given?.at ? new Date(given.at).getTime() : 0);
 }

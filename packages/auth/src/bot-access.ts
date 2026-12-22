@@ -380,6 +380,48 @@ export async function grantMaker(
 
 const SERVER: Actor = { kind: "system", id: null };
 
+/** What an account that is no owner's keeps on every Bot when a company had no rights per Bot. */
+const EARLIER_RIGHTS: BotRights = { ...ALL_RIGHTS, manage: false };
+
+/**
+ * Settles access in a company that comes from a version where every account used every Bot and read
+ * the same conversations: owners get every right, everyone else all but managing, and each Bot may
+ * write to each other one. The first owner keeps the `Bot Chat` and the topics opened until now,
+ * which they could read already; the others start conversations of their own.
+ */
+export async function grantEarlierAccounts(
+  db: Database,
+): Promise<{ owner: string | null; people: number }> {
+  const settled = await db.transaction(
+    async (tx) => {
+      const accounts = await tx
+        .select({ id: user.id, superadmin: user.superadmin })
+        .from(user)
+        .orderBy(user.createdAt, user.id);
+      const owner = accounts.find(({ superadmin }) => superadmin === true)?.id ?? null;
+      const people = accounts.length;
+      if (owner === null) return { owner, people };
+      const bots = [...(await readAccess(tx, null)).keys()];
+      for (const botId of bots) {
+        for (const { id: userId, superadmin } of accounts)
+          await writeAccessIn(
+            tx,
+            SERVER,
+            { userId, botId },
+            superadmin === true ? ALL_RIGHTS : EARLIER_RIGHTS,
+          );
+        await takeBotChatIn(tx, botId, owner);
+        for (const to of bots)
+          if (to !== botId) await writeLinkIn(tx, SERVER, { from: botId, to }, true);
+      }
+      return { owner, people };
+    },
+    { behavior: "immediate" },
+  );
+  accessChanged(db);
+  return settled;
+}
+
 /** The only account, while it is an owner's, and the active Bots nobody has decided on for it. */
 async function undecided(db: Reader): Promise<{ userId: string; botIds: string[] } | null> {
   const accounts = await db

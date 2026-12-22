@@ -5,6 +5,7 @@ import {
   AccessConflict,
   ALL_RIGHTS,
   followAccess,
+  grantEarlierAccounts,
   grantMaker,
   grantSoleOwner,
   NO_RIGHTS,
@@ -13,6 +14,8 @@ import {
   writeAccessIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
+import { aloneUntil, BOT_CHAT, holderOf } from "@novogent/auth/conversations";
+import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { sharedConversationPerson } from "@novogent/db/schema/shared";
 import { appAccess, appReader } from "@novogent/db/schema/apps";
@@ -45,6 +48,30 @@ const write = (userId: string, botId: string, next: BotRights, expected?: BotRig
     writeAccessIn(tx, owner, { userId, botId }, next, expected ? { expected } : {}),
   );
 const undo = (id: string) => undoChange(store.db, owner, id);
+
+test("a company that comes with several accounts keeps them all at work, and its first owner the chats", async () => {
+  await testPerson(store.db, "mert");
+  const early = new Date(Date.now() - 60_000);
+  await store.db.update(user).set({ createdAt: early });
+  await testPerson(store.db, "owner", { owner: true });
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const ada = botIdOf(hub, "ada");
+  const main = botIdOf(hub, "default");
+  const topicAt = Date.now();
+  assert.deepEqual(await grantEarlierAccounts(store.db), { owner: "owner", people: 2 });
+  assert.deepEqual(await rightsOf("owner", ada), ALL_RIGHTS);
+  assert.deepEqual(await rightsOf("mert", ada), { ...ALL_RIGHTS, manage: false });
+  assert.deepEqual(
+    (await readLinks(store.db)).map(({ from, to }) => [from, to]).sort(),
+    [
+      [ada, main],
+      [main, ada],
+    ].sort(),
+  );
+  assert.equal(await holderOf(store.db, ada, BOT_CHAT), "owner");
+  assert.ok((await aloneUntil(store.db, ada, "owner")) >= topicAt);
+  assert.equal(await aloneUntil(store.db, ada, "mert"), 0);
+});
 
 test("a company of one gets every Bot, a Bot taken away stays away, and a second account ends it", async () => {
   await testPerson(store.db, "owner", { owner: true });
