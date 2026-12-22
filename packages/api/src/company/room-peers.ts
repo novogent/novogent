@@ -25,6 +25,10 @@ type Peer = {
   verify: () => Promise<unknown>;
 };
 
+/** Only a deletion answers with this: a Bot that reads it goes on to delete the group. */
+const PEER_SILENT =
+  "Another computer in this group does not answer, and the group ends only with it. Delete the group again once that computer is back.";
+
 function refuse(error: unknown): never {
   if (groups.isRoomGone(error)) throw new ORPCError("NOT_FOUND");
   if (error instanceof groups.RoomRefusal) {
@@ -359,6 +363,25 @@ export async function revokeRoomPeers(
       }
       if (state.room.disbanded_at == null) {
         if (state.driver_status?.working !== false) throw error;
+        // A turn its peer never took cannot confirm Stop; Hermes drops one only when that peer answers.
+        const peers = new Set(
+          room.members.flatMap((seat) => (seat.target?.kind === "peer" ? [seat.member_id] : [])),
+        );
+        for (const turn of state.driver_status.pending_actions ?? []) {
+          const { kind, member_id, task_id, execution_generation } = turn;
+          if (kind !== "retry" || !member_id || !peers.has(member_id)) continue;
+          if (!task_id || execution_generation == null) continue;
+          try {
+            await groups.discardTask(hub, room.room_id, {
+              member_id,
+              task_id,
+              execution_generation,
+            });
+          } catch (refused) {
+            // The turn stays, and the disband below says whether the room may still end.
+            if (!(refused instanceof groups.RoomRefusal)) throw refused;
+          }
+        }
         await groups.disbandRoom(hub, room.room_id);
       }
     }
@@ -366,6 +389,11 @@ export async function revokeRoomPeers(
     if (times)
       for (const key of times.keys()) if (key.startsWith(room.room_id + "/")) times.delete(key);
   } catch (error) {
+    if (
+      error instanceof groups.RoomRefusal &&
+      (error.reason === "peer_unreachable" || error.reason === "room_stop_pending")
+    )
+      throw new ORPCError("SERVICE_UNAVAILABLE", { message: PEER_SILENT });
     refuse(error);
   }
 }

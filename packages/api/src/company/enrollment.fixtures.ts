@@ -10,6 +10,7 @@ import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { createRouterClient } from "@orpc/server";
 
 import { NOVOGENT_VERSION } from "../version";
+import { enrolledKey, pairingKeys, type MachineEntry } from "./handshake";
 import { bindTestProfiles } from "./identity.fixtures";
 import { CompanyHermes, companyBots } from "./installations";
 import { PeerHost, peerRouter, type PeerSession } from "./peer";
@@ -17,6 +18,8 @@ import { RemoteHome } from "./remote";
 
 const secret = () => randomBytes(32).toString("base64url");
 const identity = "b".repeat(32);
+
+type Said = Pick<MachineEntry, "address" | "replacement"> & { credential: string; grant?: string };
 
 export async function enrollmentFixture(t: TestContext) {
   const store = createTestDatabase();
@@ -69,6 +72,13 @@ export async function enrollmentFixture(t: TestContext) {
     assert.ok(grant);
     return grant;
   };
+  /** Enters as a machine that proved `credential`, and `grant` while pairing. */
+  const enter = (home: RemoteHome, { credential, grant, ...said }: Said) =>
+    authority.accept(home, {
+      ...said,
+      key: enrolledKey(credential),
+      pairing: grant === undefined ? undefined : pairingKeys(grant).id,
+    });
   let contacts = 0;
   second.discover = async () => {
     contacts++;
@@ -99,6 +109,7 @@ export async function enrollmentFixture(t: TestContext) {
     owner,
     installations,
     authority,
+    enter,
     connect,
     issue,
     machines,

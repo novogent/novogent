@@ -103,12 +103,50 @@ function proofIn(body: unknown): SignUpProof {
   };
 }
 
+const NAME_MAX = 100;
+
+/**
+ * How the server's own notes in a chat open. `labelName` in packages/hermes shows a person of such
+ * a name as "Member", so nobody gets one; `sign-up.test.ts` in packages/api holds the two together.
+ */
+const SERVER_MARK =
+  /^(?:Novogent (?:decision|answer|secret|scan|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
+
+/** Characters a chat's label drops from a name, which would otherwise hide a mark's beginning. */
+const UNSHOWN = /[\p{Cs}\p{Co}\p{Cn}[\]|@~\s]+/gu;
+
+/**
+ * An account's name on one line. Bots read it inside their instructions, where a line break or
+ * hidden text would let it pass for one; better-auth stores any text it is given. The two joiners
+ * stay, because names in several scripts are spelled with them.
+ */
+function nameOf(value: unknown): string {
+  const name =
+    typeof value === "string"
+      ? value
+          .replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ")
+          .replace(/\s+/gu, " ")
+          .trim()
+      : "";
+  if (!/[^\u200c\u200d]/u.test(name) || name.length > NAME_MAX)
+    throw APIError.from("BAD_REQUEST", {
+      code: "NAME_INVALID",
+      message: `A name has 1 to ${NAME_MAX} characters`,
+    });
+  if (SERVER_MARK.test(name.replace(UNSHOWN, " ").trim()))
+    throw APIError.from("BAD_REQUEST", {
+      code: "NAME_INVALID",
+      message: "This name reads as one of Novogent's own notes",
+    });
+  return name;
+}
+
 /**
  * The sign-up rules of an installation: the first account becomes an owner, and every later
  * account needs a pending invitation, which the sign-up uses up. The request hook refuses early,
- * before the password is hashed or the email looked up; the user hook is the rule itself and runs
- * for every account better-auth creates. `admitted` holds the ids of accounts the passkey sign-up
- * (passkeys.ts) already admitted; the user hook lets each of those through once.
+ * before the password is hashed, the email looked up or a passkey made; the user hook is the rule
+ * itself and runs for every account better-auth creates. `admitted` holds the ids of accounts the
+ * passkey sign-up (passkeys.ts) already admitted; the user hook lets each of those through once.
  */
 export function accessRules(
   database: Database,
@@ -118,8 +156,9 @@ export function accessRules(
   return {
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
-        if (ctx.path !== "/sign-up/email") return;
-        await checkAdmission(database, proofIn(ctx.body), ownerCode);
+        const byEmail = ctx.path === "/sign-up/email";
+        if (byEmail) await checkAdmission(database, proofIn(ctx.body), ownerCode);
+        if (byEmail || ctx.path === "/sign-up/passkey") nameOf(ctx.body?.name);
       }),
     },
     databaseHooks: {
@@ -127,7 +166,7 @@ export function accessRules(
         create: {
           before: async (account, ctx) => {
             // A sign-up's picture would skip the check settings.setPicture makes.
-            const fresh = { ...account, image: null };
+            const fresh = { ...account, name: nameOf(account.name), image: null };
             if (admitted.delete(account.id)) return { data: fresh };
             const admission = await checkAdmission(database, proofIn(ctx?.body), ownerCode);
             const superadmin = await admit(database, admission);
@@ -149,7 +188,9 @@ export function accessRules(
                 code: "PICTURE_THROUGH_SETTINGS",
                 message: "A picture changes through settings.setPicture only",
               });
-            return { data: fields };
+            return {
+              data: fields.name === undefined ? fields : { ...fields, name: nameOf(fields.name) },
+            };
           },
         },
       },

@@ -59,11 +59,25 @@ import {
 
 const destination = ({ profile, proof }: BoundProfile) => ({ name: profile.name, proof });
 
+/**
+ * How long after a person's message the computer it was sent to may act for them. The computer says
+ * itself which turn runs, so this is the one end it cannot put off; it covers a queue and a long turn.
+ */
+const TURN_GRANT_MS = 12 * 60 * 60 * 1000;
+
+interface TurnGrant {
+  binding: string;
+  sessions: Promise<string[]>;
+  until: number;
+  /** The chat's sessions once the computer named this message's turn as running there. */
+  ran: string[] | null;
+}
+
 /** A socket is already authenticated at this boundary. Closing it invalidates every pending reply. */
 export class RemoteHome {
   private readonly lifetime = new AbortController();
   private busyInput = false;
-  private readonly turns = new Map<string, { binding: string; sessions: Promise<string[]> }>();
+  private readonly turns = new Map<string, TurnGrant>();
   private active = 0;
   private capturing = false;
   readonly session: PeerSession;
@@ -692,7 +706,7 @@ export class RemoteHome {
   async importProfile(
     bot: BoundProfile,
     bytes: Uint8Array,
-    fields: { name: string; key: string; mode: "duplicate" | "import" },
+    fields: { name: string; key: string; mode: "duplicate" | "import"; place?: string },
   ) {
     return transferBytes(bytes, fields, async (part) => {
       const result = await this.request(
@@ -778,7 +792,12 @@ export class RemoteHome {
   ) {
     const submission = authoredSubmission(author, operation);
     const sessions = Promise.withResolvers<string[]>();
-    this.turns.set(submission, { binding: bot.bindingId, sessions: sessions.promise });
+    this.turns.set(submission, {
+      binding: bot.bindingId,
+      sessions: sessions.promise,
+      until: Date.now() + TURN_GRANT_MS,
+      ran: null,
+    });
     if (this.turns.size > 512) {
       const oldest = this.turns.keys().next();
       if (!oldest.done) this.turns.delete(oldest.value);
@@ -802,9 +821,25 @@ export class RemoteHome {
     if (result.kind !== "turn" || result.session !== session) throw new BindingError("mismatch");
     if (!result.submission) return null;
     const grant = this.turns.get(result.submission);
-    if (!grant || grant.binding !== bot.bindingId || !(await grant.sessions).includes(session))
-      return null;
+    if (!grant || grant.binding !== bot.bindingId) return null;
+    const sessions = await grant.sessions;
+    // Read again: the grant may have ended while its session was on the way.
+    if (!sessions.includes(session) || this.turns.get(result.submission) !== grant) return null;
     this.signal.throwIfAborted();
+    if (Date.now() >= grant.until) {
+      this.turns.delete(result.submission);
+      return null;
+    }
+    grant.ran = sessions;
+    // One turn runs in a chat at a time, so whichever ran there before has ended. A message still
+    // queued behind this one never ran and keeps its grant.
+    for (const [submission, other] of this.turns)
+      if (
+        other !== grant &&
+        other.binding === grant.binding &&
+        other.ran?.some((id) => sessions.includes(id))
+      )
+        this.turns.delete(submission);
     return result.submission;
   }
 

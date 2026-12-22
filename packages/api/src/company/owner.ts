@@ -1,5 +1,7 @@
 import { user } from "@novogent/db/schema/auth";
-import { eq } from "drizzle-orm";
+import { invitation } from "@novogent/db/schema/invitations";
+import { templateShare } from "@novogent/db/schema/templates";
+import { and, eq, isNull } from "drizzle-orm";
 
 import type { OwnerValues } from "../schemas/company";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
@@ -24,7 +26,8 @@ export class LastOwner extends Error {
 
 /**
  * Makes `userId` an owner (a superadmin) or a member again, with the audit entry, inside the
- * caller's transaction. The installation always keeps one owner.
+ * caller's transaction. The installation always keeps one owner. The links only an owner gives out,
+ * open invitations and shared Bots, end with it; making the person an owner again opens none.
  */
 export async function writeOwnerIn(
   tx: Tx,
@@ -49,6 +52,23 @@ export async function writeOwnerIn(
     .update(user)
     .set({ superadmin: owner ? true : null })
     .where(eq(user.id, userId));
+  if (!owner) {
+    const at = new Date(now);
+    await tx
+      .update(invitation)
+      .set({ revokedAt: at })
+      .where(
+        and(
+          eq(invitation.createdBy, userId),
+          isNull(invitation.usedAt),
+          isNull(invitation.revokedAt),
+        ),
+      );
+    await tx
+      .update(templateShare)
+      .set({ stoppedAt: at })
+      .where(and(eq(templateShare.sharedBy, userId), isNull(templateShare.stoppedAt)));
+  }
   return recordChange(tx, {
     actor,
     at: await entryMoment(tx, now),

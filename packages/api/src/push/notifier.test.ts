@@ -44,7 +44,8 @@ afterEach(() => {
   for (const store of stores.splice(0)) store.close();
 });
 
-function setup(options: { realPush?: boolean } = {}) {
+/** `answers` holds back what a device's push service says until it resolves. */
+function setup(options: { realPush?: boolean; answers?: (device: string) => Promise<void> } = {}) {
   const store = createTestDatabase();
   stores.push(store);
   const devices = new Map<string, string>();
@@ -71,6 +72,7 @@ function setup(options: { realPush?: boolean } = {}) {
       : {
           deliver: async (device, payload, push) => {
             sent.push({ device: device.id, payload: JSON.parse(payload), ...push });
+            await options.answers?.(device.id);
             return { status, gone: status === 404 || status === 410 };
           },
         }),
@@ -475,6 +477,52 @@ test("a report that arrives after its tab's goodbye is dropped, so a closed tab 
   assert.deepEqual(s.to(), [], "an older report does not replace a newer one");
 });
 
+test("a push address that never answers holds up nobody else, and its own notes keep their order", async () => {
+  let slow = "";
+  const answered = Promise.withResolvers<void>();
+  const s = setup({
+    answers: async (device) => {
+      if (device === slow) await answered.promise;
+    },
+  });
+  const [me, other] = [await s.person("Me"), await s.person("Other")];
+  slow = await s.device(me);
+  const phone = await s.device(other);
+  for (let count = 0; count < 12; count++)
+    await s.notifier.hear({
+      kind: "note",
+      fact: {
+        kind: "routine",
+        botId: ada,
+        botName: "ADA",
+        routineId: `routine-${count}`,
+        routine: "Prices",
+        text: "Done",
+      },
+    });
+  assert.equal(s.to().filter((device) => device === phone).length, 12);
+  assert.equal(s.to().filter((device) => device === slow).length, 1);
+  answered.resolve();
+  await s.notifier.idle();
+  const hrefs = s.sent
+    .filter(({ device }) => device === slow)
+    .map(({ payload }) => String(payload.href).split("-").at(-1));
+  assert.deepEqual(hrefs, ["0", "4", "5", "6", "7", "8", "9", "10", "11"]);
+});
+
+test("a note that waited behind a slow push is not sent once its device is turned off", async () => {
+  const answered = Promise.withResolvers<void>();
+  const s = setup({ answers: () => answered.promise });
+  const me = await s.person("Me");
+  const phone = await s.device(me);
+  await s.notifier.hear(reply(ada));
+  await s.notifier.hear(reply(bora));
+  await s.notifier.setDevice(me, phone, { enabled: false });
+  answered.resolve();
+  await s.notifier.idle();
+  assert.equal(s.sent.length, 1);
+});
+
 test("a note hidden by a chat on screen is told once that tab goes quiet without a goodbye", async () => {
   const s = setup();
   const me = await s.person("Me");
@@ -851,6 +899,46 @@ test("a person changes only their own devices", async () => {
     known: false,
     enabled: false,
   });
+});
+
+test("a note about a rule names no Bot and reaches only whoever it is for", async () => {
+  const s = setup();
+  const owner = await s.person("Owner");
+  await s.store.db.update(user).set({ superadmin: true }).where(eq(user.id, owner));
+  const member = await s.person("Member");
+  const [ownersPhone, membersPhone] = [await s.device(owner), await s.device(member)];
+  const about = { botId: "", botName: "" } as const;
+  await s.hear({
+    kind: "ask",
+    key: "d1",
+    fact: {
+      ...about,
+      kind: "rule",
+      decisionId: "d1",
+      title: "Prices",
+      person: "Member",
+      scope: "company",
+      change: "changed",
+      forOwner: true,
+    },
+  });
+  assert.deepEqual(s.to(), [ownersPhone]);
+  await s.hear({
+    kind: "note",
+    fact: {
+      ...about,
+      kind: "ruleSettled",
+      forUser: member,
+      title: "Prices",
+      outcome: "undo",
+      note: null,
+    },
+  });
+  await s.hear({
+    kind: "note",
+    fact: { ...about, kind: "rulesWaiting", count: 2, forOwner: true },
+  });
+  assert.deepEqual(s.to(), [ownersPhone, membersPhone, ownersPhone]);
 });
 
 test("a request for the owner is told to the owner only", async () => {

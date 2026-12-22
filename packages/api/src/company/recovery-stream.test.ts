@@ -14,6 +14,7 @@ import { CHUNK_BYTES, digest } from "../files/attachments";
 import { NOVOGENT_VERSION } from "../version";
 import { BindingError } from "./bindings";
 import { PeerHost, peerDeadline, peerRequest, peerRouter, type PeerSession } from "./peer";
+import { KEEP_FREE_BYTES } from "@novogent/installer/backup";
 import { captureChunk, CaptureStream, receiveCapture } from "./recovery-stream";
 import { RemoteHome } from "./remote";
 
@@ -144,6 +145,35 @@ test("an acknowledgement must match the waiting operation, connection and byte c
   controller.abort();
   await assert.rejects(next, { name: "AbortError" });
   assert.throws(() => sender.acknowledge(session.connection, ack), BindingError);
+});
+
+test("an archive that would fill the server's disk stops there and leaves nothing behind", async (t) => {
+  const { file, signal } = await fixture(t);
+  const part = Buffer.alloc(CHUNK_BYTES, 7);
+  const data = part.toString("base64");
+  const receive = (chunks: number, spare: number) => {
+    let left = KEEP_FREE_BYTES + spare;
+    return receiveCapture(
+      file,
+      signal,
+      async (write) => {
+        for (let index = 0; index < chunks; index++) {
+          await write({ data, offset: index * CHUNK_BYTES });
+          left -= CHUNK_BYTES;
+        }
+        const all = Buffer.concat(Array.from({ length: chunks }, () => part));
+        return { kind: "capture", size: all.length, hash: digest(all) };
+      },
+      async () => left,
+    );
+  };
+  // The archive holds the part once more, and so what another machine sent before it.
+  await assert.rejects(receive(2, 4 * CHUNK_BYTES - 1), { reason: "mismatch" });
+  await assert.rejects(stat(file), { code: "ENOENT" });
+  await writeFile(file + ".other", part);
+  await assert.rejects(receive(2, 5 * CHUNK_BYTES - 1), { reason: "mismatch" });
+  await receive(2, 5 * CHUNK_BYTES);
+  assert.equal((await stat(file)).size, 2 * CHUNK_BYTES);
 });
 
 test("reject truncated, corrupt or trailing frames and remove only the partial output", async (t) => {

@@ -4,6 +4,7 @@ import { accessFor } from "@novogent/api/access/access";
 import { APP_FRAME_ROUTE, serveAppFrame, workspaceFrameKey } from "@novogent/api/apps/frame";
 import { BACKUP_FILE_ROUTE, serveBackup } from "@novogent/api/backups/files";
 import { scheduleBackups } from "@novogent/api/backups/job";
+import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
@@ -265,11 +266,13 @@ export async function workspaceApplication(
       plugins,
       signIn,
       ENV.BETTER_AUTH_URL,
+      proxies,
     );
     const awake = keepAwakeDesk(db, hermes, { log });
     let push: ReturnType<typeof startPush> | undefined;
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
+    let stopLimiting: (() => void) | undefined;
 
     return {
       env: ENV,
@@ -278,13 +281,12 @@ export async function workspaceApplication(
       upgrade,
       start(port: number) {
         company = startCompany({
-          db,
-          installations,
-          hermes,
+          ...serverContext,
           port,
           takeChannel: ENV.NOVOGENT_TAKE_CHANNEL ?? false,
           log,
         });
+        stopLimiting = limitEverySender({ db, installations, hermes }, log);
         push = startPush(services);
         keepingAwake = awake.start().catch((error: unknown) => log(`keep awake: ${String(error)}`));
         if (ENV.NOVOGENT_HOME) stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
@@ -292,6 +294,7 @@ export async function workspaceApplication(
       async close() {
         installations.drain();
         stopBackups?.();
+        stopLimiting?.();
         const notifier = await push;
         notifier?.stop();
         await Promise.all([keepingAwake, notifier?.idle()]);

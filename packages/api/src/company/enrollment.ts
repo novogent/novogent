@@ -1,7 +1,8 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
+import { randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
 import type { Session } from "@novogent/auth";
 import { grantSoleOwner } from "@novogent/auth/bot-access";
+import { deleteShared } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
 import { session, user } from "@novogent/db/schema/auth";
 import { decision, operatingPolicy } from "@novogent/db/schema/company";
@@ -14,38 +15,28 @@ import {
   hermesTrustEvent,
 } from "@novogent/db/schema/installations";
 import { orgMember } from "@novogent/db/schema/organization";
-import {
-  companionKey,
-  replacementProofSchema,
-  type ReplacementProof,
-} from "@novogent/installer/companion-config";
+import { sharedConversation, sharedConversationBot } from "@novogent/db/schema/shared";
+import { groups } from "@novogent/hermes";
+import type { ReplacementProof } from "@novogent/installer/companion-config";
 import { ORPCError } from "@orpc/server";
 import { and, eq, gt, inArray, isNull, or } from "drizzle-orm";
-import { z } from "zod";
 
-import {
-  machineLabel,
-  type Machine,
-  type MachineAction,
-  type PairingRequest,
-} from "../schemas/enrollment";
+import { groupLive, groupsWatch } from "../live/group-live";
+import type { Machine, MachineAction, PairingRequest } from "../schemas/enrollment";
 import { BindingError, registerPeer } from "./bindings";
 import { hostTarget } from "./callbacks";
-import type { CompanyHermes } from "./installations";
+import { enrolledKey, pairingKeys, type Greeting, type MachineEntry } from "./handshake";
+import type { CompanyHermes, CompanySource } from "./installations";
 import type { Tx } from "@novogent/db/audit";
 import type { RemoteHome } from "./remote";
+import { revokeRoomPeers } from "./room-peers";
 
-export const machineProof = z
-  .strictObject({
-    address: machineLabel,
-    credential: companionKey,
-    grant: companionKey.optional(),
-    replacement: replacementProofSchema.optional(),
-  })
-  .refine(({ replacement, grant }) => !replacement || grant !== undefined);
-type Proof = z.infer<typeof machineProof>;
 type Actor = { person: string; session: string };
 type Grant = {
+  /** What both ends prove while pairing. The code itself is never kept. */
+  key: string;
+  /** The key the code would leave behind as a credential, which a person has seen on a screen. */
+  seen: string;
   actor: Actor;
   company: string;
   request: PairingRequest;
@@ -56,7 +47,8 @@ type Grant = {
 type Link = { home: RemoteHome; capabilities: Machine["capabilities"] };
 type Action = typeof hermesTrustEvent.$inferInsert.action;
 
-const digest = (value: string) => createHash("sha256").update(value).digest("hex");
+const sameKey = (left: string, right: string) =>
+  left.length === right.length && timingSafeEqual(Buffer.from(left), Buffer.from(right));
 const actorOf = (owner: Session): Actor => ({ person: owner.user.id, session: owner.session.id });
 
 async function requireOwner(db: Database | Tx, actor: Actor) {
@@ -209,7 +201,7 @@ async function retire(tx: Tx, id: string) {
   await tx.update(hermesInstallation).set({ revokedAt: now }).where(eq(hermesInstallation.id, id));
 }
 
-/** The server keeps only digests. Sign-out, rotation and a server restart all cancel pending proof. */
+/** The server keeps no code and no credential, only the keys made from them. Sign-out, rotation and a server restart all cancel pending proof. */
 export class Enrollment {
   private readonly grants = new Map<string, Grant>();
   private readonly rotating = new Map<string, string>();
@@ -228,13 +220,13 @@ export class Enrollment {
   }
 
   private invalidate(id?: string, owner?: string) {
-    for (const [hash, grant] of this.grants) {
+    for (const [name, grant] of this.grants) {
       if (
         grant.expiresAt <= Date.now() ||
         grant.actor.person === owner ||
         (id && "id" in grant.request && grant.request.id === id)
       )
-        this.grants.delete(hash);
+        this.grants.delete(name);
     }
   }
 
@@ -280,7 +272,10 @@ export class Enrollment {
     if (this.closed) throw new BindingError("unreachable");
     const secret = randomBytes(32).toString("base64url");
     const expiresAt = Date.now() + 5 * 60_000;
-    this.grants.set(digest(secret), {
+    const { id: name, key } = pairingKeys(secret);
+    this.grants.set(name, {
+      key,
+      seen: enrolledKey(secret),
       actor,
       company,
       request,
@@ -291,49 +286,56 @@ export class Enrollment {
     return { code: company + "." + secret, expiresAt };
   }
 
-  private async resume(db: Database | Tx, home: RemoteHome, hash: string) {
-    const [existing] = await db
-      .select({ id: hermesInstallation.id })
+  /** The home an installation connects as while its key stands, and that key. */
+  private async enrolled(db: Database | Tx, installation: string) {
+    const [row] = await db
+      .select({ id: hermesInstallation.id, key: hermesPeer.credentialDigest })
       .from(hermesInstallation)
+      .innerJoin(hermesPeer, eq(hermesPeer.installationId, hermesInstallation.id))
       .where(
         and(
-          eq(hermesInstallation.identity, home.session.installation),
+          eq(hermesInstallation.identity, installation),
+          eq(hermesInstallation.primary, false),
+          eq(hermesPeer.paused, false),
           isNull(hermesInstallation.revokedAt),
         ),
       );
-    if (!existing) throw new BindingError("unknown");
-    const { peer } = await activePeer(db, existing.id);
-    if (
-      !peer.credentialDigest ||
-      peer.paused ||
-      peer.credentialDigest.length !== hash.length ||
-      !timingSafeEqual(Buffer.from(peer.credentialDigest), Buffer.from(hash))
-    )
-      throw new BindingError("mismatch");
-    return existing.id;
+    return row?.key ? { id: row.id, key: row.key } : null;
   }
 
-  /** Probe only after validating authority. Recheck it atomically after the network round trip. */
-  async accept(home: RemoteHome, proof: Proof) {
-    const key = proof.grant && digest(proof.grant);
-    const grant = key ? this.grants.get(key) : undefined;
-    const hash = digest(proof.credential);
+  private async resume(db: Database | Tx, home: RemoteHome, key: string) {
+    const found = await this.enrolled(db, home.session.installation);
+    if (!found || !sameKey(found.key, key)) throw new BindingError("mismatch");
+    return found.id;
+  }
+
+  private standing(pairing: string, installation: string) {
+    const grant = this.grants.get(pairing);
+    return grant && !grant.used && !grant.revoked.has(installation) && grant.expiresAt > Date.now()
+      ? grant
+      : undefined;
+  }
+
+  /** The key a greeting has to prove, or null when nothing here lets that machine in. */
+  async keyFor({ installation, pairing }: Pick<Greeting, "installation" | "pairing">) {
+    if (this.closed) return null;
+    if (pairing !== undefined) return this.standing(pairing, installation)?.key ?? null;
+    return (await this.enrolled(this.db, installation))?.key ?? null;
+  }
+
+  /**
+   * Takes in a machine that proved the key `keyFor` named. Probe only after validating authority.
+   * Recheck it atomically after the network round trip.
+   */
+  async accept(home: RemoteHome, { address, replacement, key: hash, pairing: key }: MachineEntry) {
     const { company, installation } = home.session;
+    const grant = key === undefined ? undefined : this.standing(key, installation);
     let consumed = false;
     this.checking.add(home);
     try {
-      const parsed = machineProof.safeParse(proof);
-      if (this.closed || proof.credential === proof.grant || !parsed.success)
-        throw new BindingError("mismatch");
-      const { replacement, address } = parsed.data;
-      if (key) {
-        if (
-          !grant ||
-          grant.used ||
-          grant.revoked.has(installation) ||
-          grant.company !== company ||
-          grant.expiresAt <= Date.now()
-        )
+      if (this.closed || (replacement && key === undefined)) throw new BindingError("mismatch");
+      if (key !== undefined) {
+        if (!grant || grant.company !== company || sameKey(grant.seen, hash))
           throw new BindingError("mismatch");
         grant.used = true;
         consumed = true;
@@ -523,32 +525,119 @@ export class Enrollment {
         return { ok: false };
       }
     }
-    const identity = await this.db.transaction(
+    if (action === "revoke" || action === "disconnect") {
+      await this.cut(actor, id, action);
+      const rooms = await this.stopGroups(id);
+      if (action === "disconnect") return { ok: true };
+      await this.db.transaction(
+        async (tx) => {
+          await requireOwner(tx, actor);
+          await activePeer(tx, id);
+          await retire(tx, id);
+          await audit(tx, actor, action, id);
+        },
+        { behavior: "immediate" },
+      );
+      this.rotating.delete(id);
+      await this.deleteGroups(rooms);
+      return { ok: true };
+    }
+    await this.db.transaction(
       async (tx) => {
         await requireOwner(tx, actor);
-        const row = await activePeer(tx, id);
-        if (action === "revoke") await retire(tx, id);
-        const changes =
-          input.action === "rename"
-            ? { label: input.label }
-            : action === "revoke"
-              ? { credentialDigest: null, paused: true }
-              : { paused: action === "disconnect" };
-        await tx.update(hermesPeer).set(changes).where(eq(hermesPeer.installationId, id));
+        await activePeer(tx, id);
+        await tx
+          .update(hermesPeer)
+          .set(input.action === "rename" ? { label: input.label } : { paused: false })
+          .where(eq(hermesPeer.installationId, id));
         await audit(tx, actor, action, id);
-        return row.identity;
       },
       { behavior: "immediate" },
     );
-    if (action === "revoke" || action === "disconnect") {
-      this.invalidate(id);
-      // A general-purpose grant issued before removal cannot silently enroll the same home again.
-      if (action === "revoke") {
-        this.rotating.delete(id);
-        for (const grant of this.grants.values()) grant.revoked.add(identity);
-      }
-      await this.drop(id);
-    }
     return { ok: true };
+  }
+
+  /**
+   * Ends a machine's trust and its link before anything that may refuse: its own Bots can open the
+   * decisions a removal waits for, and must not stay connected by it.
+   */
+  private async cut(actor: Actor, id: string, action: "revoke" | "disconnect") {
+    const { identity, peer } = await this.db.transaction(
+      async (tx) => {
+        await requireOwner(tx, actor);
+        const row = await activePeer(tx, id);
+        await tx
+          .update(hermesPeer)
+          .set({ paused: true, ...(action === "revoke" ? { credentialDigest: null } : {}) })
+          .where(eq(hermesPeer.installationId, id));
+        if (!row.peer.paused) await audit(tx, actor, "disconnect", id);
+        return row;
+      },
+      { behavior: "immediate" },
+    );
+    this.invalidate(id);
+    if (action === "revoke") {
+      // Until the removal is finished the machine can be paired again, never with its old key.
+      if (peer.credentialDigest) this.rotating.set(id, peer.credentialDigest);
+      // A general-purpose grant issued before removal cannot silently enroll the same home again.
+      for (const grant of this.grants.values()) grant.revoked.add(identity);
+    }
+    await this.drop(id);
+  }
+
+  /**
+   * Stops the rounds of every group with a Bot of the machine. Hermes sends a round's turns to the
+   * machine itself, so closing Novogent's link does not end them.
+   */
+  private async stopGroups(id: string): Promise<groups.HermesRoom[]> {
+    const [seated] = await this.db
+      .select({ id: sharedConversation.id })
+      .from(sharedConversation)
+      .innerJoin(
+        sharedConversationBot,
+        eq(sharedConversationBot.conversation, sharedConversation.id),
+      )
+      .innerJoin(botBinding, eq(botBinding.botId, sharedConversationBot.botId))
+      .where(and(eq(sharedConversation.kind, "group"), eq(botBinding.installationId, id)))
+      .limit(1);
+    if (!seated) return [];
+    try {
+      const hub = await this.company.resolve();
+      const rooms = (await groups.listRooms(hub)).filter((room) =>
+        room.members.some(({ target }) => target?.kind === "peer" && target.peer_id === id),
+      );
+      const stopped = await Promise.allSettled(
+        rooms.map((room) => groups.stopRoom(hub, room.room_id)),
+      );
+      if (stopped.some(({ status }) => status === "rejected"))
+        throw new BindingError("unreachable");
+      return rooms;
+    } catch {
+      throw new ORPCError("SERVICE_UNAVAILABLE");
+    }
+  }
+
+  /**
+   * Deletes the groups a removed machine's Bots sat in, which open for nobody any more. Hermes ends
+   * a room only with a peer that answers, so one it refuses stays stopped and never holds up a
+   * removal.
+   */
+  private async deleteGroups(rooms: groups.HermesRoom[]) {
+    if (!rooms.length) return;
+    const { db, company } = this;
+    const source: CompanySource = { db, installations: company, hermes: company.resolve };
+    try {
+      const hub = await company.resolve();
+      await Promise.allSettled(
+        rooms.map(async (room) => {
+          await revokeRoomPeers(source, hub, room);
+          await deleteShared(db, room.room_id);
+          groupLive(hub, room.room_id, source).close();
+        }),
+      );
+      void groupsWatch(hub, db).refresh();
+    } catch {
+      // The machine is removed; its groups stay stopped.
+    }
   }
 }

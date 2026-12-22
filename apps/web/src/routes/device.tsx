@@ -4,7 +4,7 @@ import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { AuthForm } from "@/components/auth-form";
 import { formatUserCode } from "@/components/desktop-sign-in";
@@ -202,17 +202,7 @@ function Approval({
           {formatUserCode(userCode)}
         </output>
       </p>
-      <Button
-        variant="primary"
-        size="lg"
-        name="approve"
-        busy={answer.isPending}
-        onClick={() => answer.mutate(true)}
-      >
-        {answer.isPending
-          ? t("desktopSignIn.approval.working")
-          : t("desktopSignIn.approval.approve")}
-      </Button>
+      <ApproveButton busy={answer.isPending} onApprove={() => answer.mutate(true)} />
       <Button
         size="lg"
         name="deny"
@@ -222,6 +212,50 @@ function Approval({
         {t("desktopSignIn.approval.deny")}
       </Button>
     </Page>
+  );
+}
+
+/** How long the window is in front before Approve takes a press. */
+const APPROVE_REST_MS = 1000;
+
+/**
+ * Approve, which takes no press in the first moment this window is in front: a click another page
+ * asked for just before it opened or uncovered this one would otherwise land here. A window under
+ * another one still counts as visible, so only its focus tells.
+ */
+function ApproveButton({ busy, onApprove }: { busy: boolean; onApprove: () => void }) {
+  const { t } = useTranslation();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const rest = () => {
+      clearTimeout(timer);
+      setReady(false);
+      if (!document.hidden && document.hasFocus())
+        timer = setTimeout(() => setReady(true), APPROVE_REST_MS);
+    };
+    rest();
+    document.addEventListener("visibilitychange", rest);
+    window.addEventListener("focus", rest);
+    window.addEventListener("blur", rest);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", rest);
+      window.removeEventListener("focus", rest);
+      window.removeEventListener("blur", rest);
+    };
+  }, []);
+  return (
+    <Button
+      variant="primary"
+      size="lg"
+      name="approve"
+      disabled={!ready}
+      busy={busy}
+      onClick={onApprove}
+    >
+      {busy ? t("desktopSignIn.approval.working") : t("desktopSignIn.approval.approve")}
+    </Button>
   );
 }
 

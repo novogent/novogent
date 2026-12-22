@@ -1,17 +1,19 @@
 import { companionRelay } from "./plugin-routes";
 import { once } from "node:events";
 
-import { PeerHost, peerRouter, peerSessionSchema } from "@novogent/api/company/peer";
+import { greetCompany } from "@novogent/api/company/handshake";
+import { PeerHost, peerRouter } from "@novogent/api/company/peer";
 import type { HermesHub } from "@novogent/hermes";
 import {
   companionOrigin,
   type CompanionConfig,
   type ReplacementProof,
 } from "@novogent/installer/companion-config";
-import { RPCHandler } from "@orpc/server/ws";
+import { RPCHandler } from "@orpc/server/websocket";
 import { WebSocket } from "ws";
 
-import { challengeSchema, destinationFor, PEER_LIMIT, PEER_PATH, readFrame } from "./peer-socket";
+import { PEER_LIMIT, PEER_PATH, readFrame, SealedSocket } from "./peer-socket";
+import { failureText } from "./request-gate";
 
 function endpoint(origin: string) {
   const url = new URL(PEER_PATH, companionOrigin.parse(origin));
@@ -19,7 +21,10 @@ function endpoint(origin: string) {
   return url;
 }
 
-/** One outbound channel. A TLS redirect must never take a grant to a different address. */
+/**
+ * One outbound channel, which serves nothing before the company proved the key of this machine or
+ * of its pairing code. A TLS redirect must never take the handshake to a different address.
+ */
 export async function connectCompanion(
   config: CompanionConfig,
   hub: HermesHub,
@@ -52,23 +57,20 @@ export async function connectCompanion(
   const closed = disconnected.then(() => relay?.closed());
   const deadline = AbortSignal.any([signal, lifetime.signal, AbortSignal.timeout(20_000)]);
   try {
-    const [data, binary] = await once(socket, "message", { signal: deadline });
-    const challenge = challengeSchema.safeParse(
-      !binary && Buffer.isBuffer(data) ? readFrame(data.toString()) : null,
-    );
-    if (
-      !challenge.success ||
-      challenge.data.destination !== destinationFor(config.company, challenge.data.connection)
-    )
-      throw new Error("Unrecognized company");
-    const { version, connection } = challenge.data;
-    const session = peerSessionSchema.parse({
-      version,
-      connection,
-      company: config.company,
-      installation: identity,
-      hermes: hub.install.version,
+    const { version: hermes } = hub.install;
+    if (!hermes) throw new Error("Hermes has no version");
+    const { greeting, enter } = greetCompany(config.company, identity, config.credential, grant);
+    await once(socket, "open", { signal: deadline });
+    const answer = once(socket, "message", { signal: deadline });
+    socket.send(JSON.stringify(greeting));
+    const [data, binary] = await answer;
+    const entered = enter(!binary && Buffer.isBuffer(data) ? readFrame(data.toString()) : null, {
+      hermes,
+      address: config.address,
+      replacement,
     });
+    if (!entered) throw new Error("Unrecognized company");
+    const { session, entry, frames } = entered;
     const ready = Promise.withResolvers<void>();
     const admitted = Promise.withResolvers<boolean>();
     lifetime.signal.addEventListener("abort", () => admitted.resolve(false), { once: true });
@@ -77,14 +79,18 @@ export async function connectCompanion(
       confirm: (active) => (active ? admitted.resolve(true) : ready.resolve()),
     });
     const handler = new RPCHandler(peerRouter);
-    await handler.upgrade(socket, { context: { host, session, lifetime: lifetime.signal, relay } });
+    const context = { host, session, lifetime: lifetime.signal, relay };
+    const sealed = new SealedSocket(socket, frames);
+    sealed.addEventListener("message", (event) => {
+      if (!(event instanceof MessageEvent)) return;
+      // The company already has a failed call's error. `upgrade` would let it end this process.
+      handler.message(sealed, event.data, { context }).catch((error: unknown) => {
+        console.error(failureText(error));
+      });
+    });
+    sealed.addEventListener("close", () => handler.close(sealed));
     deadline.throwIfAborted();
-    socket.send(
-      JSON.stringify({
-        session,
-        proof: { address: config.address, credential: config.credential, grant, replacement },
-      }),
-    );
+    socket.send(JSON.stringify(entry));
     const cancel = () => ready.reject(new Error("Pairing interrupted"));
     deadline.addEventListener("abort", cancel, { once: true });
     try {

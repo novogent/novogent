@@ -1,8 +1,9 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { user } from "@novogent/db/schema/auth";
 import { invitation, type InvitedBot } from "@novogent/db/schema/invitations";
-import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
 
 import { AccessTargetNotFound, grantInvited, readAccess } from "./bot-access";
 import type { AccessErrorCode } from "./codes";
@@ -107,7 +108,10 @@ export async function createInvitation(
   };
 }
 
-/** The newest invitations first, with the account each used one created. */
+/**
+ * The newest invitations first, with the account each used one created. One whose maker is no owner
+ * any more lets nobody in, so it reads as revoked.
+ */
 export async function listInvitations(
   database: Database,
   input: { limit: number; now?: Date },
@@ -119,6 +123,7 @@ export async function listInvitations(
       label: true,
       bots: true,
       primaryBot: true,
+      createdBy: true,
       createdAt: true,
       expiresAt: true,
       usedAt: true,
@@ -128,12 +133,17 @@ export async function listInvitations(
     orderBy: { createdAt: "desc" },
     limit: input.limit,
   });
+  const inviting = new Set((await owners(database)).map(({ id }) => id));
+  const standing = (row: (typeof rows)[number]): InvitationStatus => {
+    const status = statusOf(row, now);
+    return status === "pending" && !inviting.has(row.createdBy) ? "revoked" : status;
+  };
   return rows.map((row) => ({
     id: row.id,
     label: row.label,
     bots: row.bots,
     primaryBot: row.primaryBot,
-    status: statusOf(row, now),
+    status: standing(row),
     createdAt: row.createdAt,
     expiresAt: row.expiresAt,
     usedAt: row.usedAt,
@@ -148,7 +158,14 @@ async function invitationOf(database: Database, token: string) {
   if (!parts) return null;
   const [, id = "", secret = ""] = parts;
   const row = await database.query.invitation.findFirst({
-    columns: { id: true, secretHash: true, expiresAt: true, usedAt: true, revokedAt: true },
+    columns: {
+      id: true,
+      secretHash: true,
+      createdBy: true,
+      expiresAt: true,
+      usedAt: true,
+      revokedAt: true,
+    },
     where: { id },
   });
   const stored = row ? Buffer.from(row.secretHash, "hex") : null;
@@ -156,6 +173,14 @@ async function invitationOf(database: Database, token: string) {
   return row && stored?.length === presented.length && timingSafeEqual(stored, presented)
     ? row
     : null;
+}
+
+/** Whoever invites people must still be an owner when the link is used, not only when it was made. */
+const owners = (database: Database) =>
+  database.select({ id: user.id }).from(user).where(eq(user.superadmin, true));
+
+async function madeByOwner(database: Database, { createdBy }: { createdBy: string }) {
+  return (await owners(database)).some(({ id }) => id === createdBy);
 }
 
 /**
@@ -171,6 +196,7 @@ export async function checkInvitation(
   if (!row) return { ok: false, code: "INVITATION_INVALID" };
   const status = statusOf(row, now);
   if (status !== "pending") return { ok: false, code: codeFor[status] };
+  if (!(await madeByOwner(database, row))) return { ok: false, code: codeFor.revoked };
   return { ok: true, id: row.id, expiresAt: row.expiresAt };
 }
 
@@ -197,17 +223,19 @@ export async function claimInvitation(
         isNull(invitation.usedAt),
         isNull(invitation.revokedAt),
         gt(invitation.expiresAt, now),
+        inArray(invitation.createdBy, owners(database)),
       ),
     )
     .returning({ id: invitation.id });
   if (claimed.length === 1) return { ok: true };
   const row = await database.query.invitation.findFirst({
-    columns: { expiresAt: true, usedAt: true, revokedAt: true },
+    columns: { createdBy: true, expiresAt: true, usedAt: true, revokedAt: true },
     where: { id },
   });
   if (!row) return { ok: false, code: "INVITATION_INVALID" };
   const status = statusOf(row, now);
-  return { ok: false, code: status === "pending" ? "INVITATION_USED" : codeFor[status] };
+  if (status !== "pending") return { ok: false, code: codeFor[status] };
+  return { ok: false, code: (await madeByOwner(database, row)) ? codeFor.used : codeFor.revoked };
 }
 
 /**

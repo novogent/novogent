@@ -349,6 +349,50 @@ test("matching local sessions cannot borrow a submission from another binding or
   }
 });
 
+test("another computer names a person's turn while it can run, and not after the next one or half a day", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const author = { id: "person:test", name: "Owner" };
+  const sent: string[] = [];
+  let running: string | null = null;
+  const remote = home(async function* ({ stamp }, command) {
+    if (command.kind === "submit") {
+      sent.push(authoredSubmission(command.author, stamp.operation));
+      const { target } = command;
+      yield {
+        stamp,
+        result: {
+          kind: "submit",
+          target,
+          session: "s1",
+          stored: "stored",
+          queued: false,
+          admission: null,
+        },
+      };
+    } else if (command.kind === "turn") {
+      const { target, session: chat } = command;
+      yield { stamp, result: { kind: "turn", target, session: chat, submission: running } };
+    }
+  });
+  const named = (index: number, chat = "s1") => {
+    running = sent[index] ?? assert.fail("Nothing was sent.");
+    return remote.submission(bot, chat);
+  };
+  try {
+    await remote.submit(bot, author, "First", null);
+    await remote.submit(bot, author, "Queued behind it", null);
+    assert.equal(await named(0), sent[0]);
+    assert.equal(await named(0, "stored"), sent[0], "a turn is named as often as it asks");
+    assert.equal(await named(1, "stored"), sent[1], "the queued message runs next");
+    assert.equal(await named(0), null, "the first turn has ended");
+    assert.equal(await named(1), sent[1]);
+    t.mock.timers.tick(12 * 60 * 60 * 1000);
+    assert.equal(await named(1), null, "asking again kept no grant alive");
+  } finally {
+    remote.close();
+  }
+});
+
 test("incompatible peers cannot dispatch a call", () => {
   assert.throws(
     () => home(() => assert.fail("unexpected call"), { ...session, hermes: "0.1.0" }),

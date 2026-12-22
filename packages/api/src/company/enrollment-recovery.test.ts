@@ -11,7 +11,7 @@ const credential = () => randomBytes(32).toString("base64url");
 
 async function paired(t: TestContext) {
   const fixture = await enrollmentFixture(t);
-  const { db, authority, connect, issue, second, installations } = fixture;
+  const { db, authority, enter, connect, issue, second, installations } = fixture;
   const { identity } = await second.discover();
   const profiles = [
     { name: "default", proof: "1:2:3" },
@@ -27,7 +27,7 @@ async function paired(t: TestContext) {
   });
   const old = { address: "Studio", credential: credential() };
   const predecessor = connect();
-  const id = await authority.accept(predecessor, { ...old, grant: await issue() });
+  const id = await enter(predecessor, { ...old, grant: await issue() });
   await installations.attachRemote(predecessor, id, () => authority.admit(id, predecessor));
   assert.ok(await authority.admitted(id, predecessor));
   const history = () => db.select().from(botBinding).where(eq(botBinding.installationId, id));
@@ -56,6 +56,7 @@ test("a rotated recovery changes the address and binding intervals and waits for
     fresh,
     issue,
     authority,
+    enter,
     connect,
     installations,
     machines,
@@ -72,7 +73,7 @@ test("a rotated recovery changes the address and binding intervals and waits for
     replacement: { id, bindings: [...replacement.bindings].reverse() },
   };
   const pairing = connect();
-  assert.equal(await authority.accept(pairing, request), id);
+  assert.equal(await enter(pairing, request), id);
   assert.equal(await authority.admitted(id, pairing), false);
   assert.equal((await machines())[1]?.address, fresh.address);
   assert.equal((await machines())[1]?.state, "pending");
@@ -100,9 +101,9 @@ test("a rotated recovery changes the address and binding intervals and waits for
     );
   }
   pairing.close();
-  await assert.rejects(authority.accept(connect(), request));
-  await assert.rejects(authority.accept(connect(), old));
-  await assert.rejects(authority.accept(connect(), { ...fresh, replacement }));
+  await assert.rejects(enter(connect(), request));
+  await assert.rejects(enter(connect(), old));
+  await assert.rejects(enter(connect(), { ...fresh, replacement }));
   const [a, b] = replacement.bindings;
   assert.ok(a && b);
   for (const bindings of [
@@ -110,7 +111,7 @@ test("a rotated recovery changes the address and binding intervals and waits for
     [a, { ...b, previous: b.proof, proof: "3:3:4" }],
   ]) {
     await assert.rejects(
-      authority.accept(connect(), {
+      enter(connect(), {
         ...fresh,
         credential: credential(),
         replacement: { id, bindings },
@@ -121,14 +122,14 @@ test("a rotated recovery changes the address and binding intervals and waits for
   const retry = connect();
   const next = { ...fresh, credential: credential() };
   const retryRequest = { ...next, replacement, grant: await issue(id) };
-  assert.equal(await authority.accept(retry, retryRequest), id);
+  assert.equal(await enter(retry, retryRequest), id);
   assert.equal(await authority.admitted(id, retry), false);
   assert.deepEqual(await history(), rows);
   retry.close();
-  await assert.rejects(authority.accept(connect(), retryRequest));
-  await assert.rejects(authority.accept(connect(), fresh));
+  await assert.rejects(enter(connect(), retryRequest));
+  await assert.rejects(enter(connect(), fresh));
   const resumed = connect();
-  assert.equal(await authority.accept(resumed, next), id);
+  assert.equal(await enter(resumed, next), id);
   assert.equal(await authority.admitted(id, resumed), false);
   await installations.attachRemote(resumed, id, () => authority.admit(id, resumed));
   assert.ok(await authority.admitted(id, resumed));
@@ -140,7 +141,7 @@ test("a rotated recovery changes the address and binding intervals and waits for
 });
 
 test("incomplete, stale, swapped and duplicate proofs leave every interval unchanged", async (t) => {
-  const { original, history, id, replacement, fresh, authority, connect, issue } = await paired(t);
+  const { original, history, id, replacement, fresh, enter, connect, issue } = await paired(t);
   const [a, b] = replacement.bindings;
   assert.ok(a && b);
   for (const bindings of [
@@ -161,9 +162,7 @@ test("incomplete, stale, swapped and duplicate proofs leave every interval uncha
     ],
   ]) {
     const grant = await issue(id);
-    await assert.rejects(
-      authority.accept(connect(), { ...fresh, grant, replacement: { id, bindings } }),
-    );
+    await assert.rejects(enter(connect(), { ...fresh, grant, replacement: { id, bindings } }));
     assert.deepEqual(await history(), original);
   }
 });
@@ -177,6 +176,7 @@ test("only the owner's current rotation of this company and installation can rep
     replacement,
     fresh,
     authority,
+    enter,
     connect,
     issue,
     owner,
@@ -188,38 +188,32 @@ test("only the owner's current rotation of this company and installation can rep
     probes++;
     return discover();
   };
-  await assert.rejects(authority.accept(connect(), { ...old, replacement }));
+  await assert.rejects(enter(connect(), { ...old, replacement }));
+  await assert.rejects(enter(connect(), { ...fresh, replacement, grant: await issue() }));
+  await assert.rejects(enter(connect(), { ...old, replacement, grant: await issue(id) }));
   await assert.rejects(
-    authority.accept(connect(), { ...fresh, replacement, grant: await issue() }),
-  );
-  await assert.rejects(
-    authority.accept(connect(), { ...old, replacement, grant: await issue(id) }),
-  );
-  await assert.rejects(
-    authority.accept(connect(), {
+    enter(connect(), {
       ...fresh,
       replacement: { ...replacement, id: randomUUID() },
       grant: await issue(id),
     }),
   );
   await assert.rejects(
-    authority.accept(connect(undefined, randomUUID()), {
+    enter(connect(undefined, randomUUID()), {
       ...fresh,
       replacement,
       grant: await issue(id),
     }),
   );
   await assert.rejects(
-    authority.accept(connect("c".repeat(32)), { ...fresh, replacement, grant: await issue(id) }),
+    enter(connect("c".repeat(32)), { ...fresh, replacement, grant: await issue(id) }),
   );
   assert.equal(probes, 0);
   assert.deepEqual(await history(), original);
   const grant = await issue(id);
   await authority.manage(owner, { id, action: "revoke" });
-  await assert.rejects(authority.accept(connect(), { ...fresh, replacement, grant }));
-  await assert.rejects(
-    authority.accept(connect(), { ...fresh, replacement, grant: await issue() }),
-  );
+  await assert.rejects(enter(connect(), { ...fresh, replacement, grant }));
+  await assert.rejects(enter(connect(), { ...fresh, replacement, grant: await issue() }));
   const rows = await history();
   assert.equal(rows.length, 2);
   assert.ok(rows.every((row) => row.retiredAt));

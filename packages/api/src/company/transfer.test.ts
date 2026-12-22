@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
+import { checkInvitation, createInvitation } from "@novogent/auth/invitations";
 import { user } from "@novogent/db/schema/auth";
+import { templateShare } from "@novogent/db/schema/templates";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import type { HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
@@ -261,6 +263,33 @@ test("each reference needs a distinct live destination before any setting can ch
       [null, target("team")],
     ],
   );
+});
+
+test("the links an owner gave out end when they become a member, and only theirs", async () => {
+  await to.db.transaction((tx) => writeOwnerIn(tx, owner, "u2", true));
+  const invited = await Promise.all(
+    ["u1", "u2"].map((createdBy) => createInvitation(to.db, { createdBy })),
+  );
+  await to.db.insert(templateShare).values(
+    ["u1", "u2"].map((sharedBy) => ({
+      id: sharedBy,
+      tokenHash: sharedBy,
+      botId: "b~" + "1".repeat(32),
+      files: [],
+      parts: { instructions: true, skills: [], routines: [] },
+      sharedBy,
+    })),
+  );
+  const open = async () => {
+    const checks = await Promise.all(invited.map(({ token }) => checkInvitation(to.db, token)));
+    const shares = await to.db.select().from(templateShare).orderBy(templateShare.id);
+    return [...checks.map(({ ok }) => ok), ...shares.map(({ stoppedAt }) => stoppedAt === null)];
+  };
+  assert.deepEqual(await open(), [true, true, true, true]);
+  await to.db.transaction((tx) => writeOwnerIn(tx, owner, "u2", false));
+  assert.deepEqual(await open(), [true, false, true, false]);
+  await to.db.transaction((tx) => writeOwnerIn(tx, owner, "u2", true));
+  assert.deepEqual(await open(), [true, false, true, false], "being an owner again opens none");
 });
 
 test("an owner makes another person an owner, steps down, and the change log puts both back", async () => {

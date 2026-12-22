@@ -101,6 +101,8 @@ export class NotificationsError extends Error {
 export const MAX_DEVICES = 24;
 /** A question is worth an hour to a phone that is away; a finished reply or a decision, a day. */
 const TTL_S = { ask: 60 * 60, note: 24 * 60 * 60 };
+/** Notes that wait for a device whose last push has no answer yet; past it the oldest is dropped. */
+const MAX_WAITING = 8;
 const SWEEP_MS = 15_000;
 const KEY_ROW = "vapid";
 
@@ -125,6 +127,18 @@ interface Hidden extends Held {
 interface Notice {
   fact: NoteFact;
   id: string;
+}
+
+/** A note on its way to somebody, and the same note as one device gets it. */
+interface Waiting {
+  notice: Notice;
+  userId: string;
+  ask: boolean;
+}
+interface Parcel {
+  device: typeof notificationDevice.$inferSelect;
+  payload: string;
+  options: PushOptions;
 }
 
 /** Repeated text is not an event identifier. Two hosts may issue identical row and run IDs. */
@@ -205,6 +219,14 @@ const shownIn = (fact: NoteFact) =>
     ? fact.botId
     : "";
 
+/** What a note may tell without a Bot: the company's or a team's budget, and working rules. */
+const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
+  "budget",
+  "rule",
+  "rulesWaiting",
+  "ruleSettled",
+]);
+
 /** Where opening the note goes: the page of what it is about, a reply's own place in its chat. */
 const hrefOf = (fact: NoteFact) => {
   switch (fact.kind) {
@@ -252,6 +274,8 @@ export class Notifier {
   private watcher: { stop(): void } | null = null;
   private starting: Promise<void> | null = null;
   private queue: Promise<void> = Promise.resolve();
+  /** The devices a push is on its way to, by id, each with the notes that wait behind it. */
+  private readonly lanes = new Map<string, { waiting: Waiting[]; empty: Promise<void> }>();
   private readonly sweep: ReturnType<typeof setInterval>;
   private stopped = false;
 
@@ -288,8 +312,9 @@ export class Notifier {
   }
 
   /** Resolves once every note already on its way has been handed to its device. */
-  idle(): Promise<void> {
-    return this.queue;
+  async idle(): Promise<void> {
+    await this.queue;
+    await Promise.all(Array.from(this.lanes.values(), (lane) => lane.empty));
   }
 
   // ── The person's choices ──────────────────────────────────────────────────
@@ -839,20 +864,66 @@ export class Notifier {
     if (mine.size === 0) this.hidden.delete(userId);
   }
 
+  /**
+   * Hands a note to each device's own lane. The queue never waits for a push address, which a
+   * member names and which may answer slowly or not at all.
+   */
   private async send(notice: Notice, userId: string, to: string[], ask: boolean): Promise<void> {
-    if (to.length === 0 || this.stopped) return;
+    for (const parcel of await this.pack({ notice, userId, ask }, to)) {
+      const { id } = parcel.device;
+      const lane = this.lanes.get(id);
+      if (!lane) {
+        const waiting: Waiting[] = [];
+        this.lanes.set(id, { waiting, empty: this.drain(parcel, waiting) });
+        continue;
+      }
+      lane.waiting.push({ notice, userId, ask });
+      if (lane.waiting.length > MAX_WAITING) lane.waiting.shift();
+    }
+  }
+
+  /** Delivers one device's notes in order. One that waited is packed again, as it stands now. */
+  private async drain(first: Parcel, waiting: Waiting[]): Promise<void> {
+    const { id } = first.device;
+    let parcel: Parcel | undefined = first;
+    for (;;) {
+      if (parcel) {
+        const { device, payload, options } = parcel;
+        try {
+          const result = await this.deliver(device, payload, options).catch(() => ({
+            status: 0,
+            gone: false,
+          }));
+          await this.afterSend(device, result);
+        } catch {
+          this.options.log?.("notifications: could not record what became of a push");
+        }
+      }
+      const next = waiting.shift();
+      if (!next) break;
+      [parcel] = await this.pack(next, [id]).catch(() => {
+        this.options.log?.("notifications: could not prepare a note that waited");
+        return [];
+      });
+    }
+    this.lanes.delete(id);
+  }
+
+  /** A note as each of the devices gets it, for those that may still hear it. */
+  private async pack({ notice, userId, ask }: Waiting, to: string[]): Promise<Parcel[]> {
+    if (to.length === 0 || this.stopped) return [];
     const { fact } = notice;
     const { db } = this.options;
     if (fact.botId) {
       try {
         await activeBinding(db, fact.botId);
       } catch (error) {
-        if (error instanceof BindingError) return;
+        if (error instanceof BindingError) return [];
         throw error;
       }
-    } else if (fact.kind !== "budget") return;
+    } else if (!OF_NO_BOT.has(fact.kind)) return [];
     // Read as the note leaves, so one held or queued before the access ended is never sent.
-    if (!(await this.hears(userId, fact))) return;
+    if (!(await this.hears(userId, fact))) return [];
     const setting = await this.settingOf(userId);
     if (!this.options.deliver) await this.vapid();
     const at = this.now();
@@ -867,48 +938,51 @@ export class Notifier {
           inArray(notificationDevice.id, to),
         ),
       );
-    if (this.stopped) return;
+    if (this.stopped) return [];
     const silent = inQuietHours(setting.quietHours, at);
-    await Promise.all(
-      devices.map(async ({ device }) => {
-        const text = await this.options.compose(fact, device.language, {
-          hideContent: setting.hideContent,
-        });
-        if (!text) return;
-        const decision = fact.kind === "decision" || fact.kind === "rule" ? fact.decisionId : null;
-        const payload = JSON.stringify({
-          title: text.title,
-          body: text.body,
-          tag: tagOf(fact),
-          href: hrefOf(fact),
-          id: createHash("sha256")
-            .update(device.id)
-            .update("\0")
-            .update(notice.id)
-            .digest("base64url"),
-          device: device.id,
-          at,
-          ...(ask ? { ask: true } : {}),
-          ...(silent ? { silent: true } : {}),
-          // The service worker answers from a button without opening the app.
-          ...(decision && text.actions?.length
-            ? {
-                decision,
-                actions: text.actions.map((action) => ({
-                  action: action.id,
-                  title: action.label,
-                })),
-              }
-            : {}),
-        });
-        // Every note is about something the person set going: worth waking a phone for.
-        const result = await this.deliver(device, payload, {
-          ttl: ask && !decision ? TTL_S.ask : TTL_S.note,
-          urgency: "high",
-        }).catch(() => ({ status: 0, gone: false }));
-        await this.afterSend(device, result);
-      }),
+    const { hideContent } = setting;
+    const notes = await Promise.all(
+      devices.map(async ({ device }) => ({
+        device,
+        text: await this.options.compose(fact, device.language, { hideContent }),
+      })),
     );
+    if (this.stopped) return [];
+    return notes.flatMap(({ device, text }) => {
+      if (!text) return [];
+      const decision = fact.kind === "decision" || fact.kind === "rule" ? fact.decisionId : null;
+      const payload = JSON.stringify({
+        title: text.title,
+        body: text.body,
+        tag: tagOf(fact),
+        href: hrefOf(fact),
+        id: createHash("sha256")
+          .update(device.id)
+          .update("\0")
+          .update(notice.id)
+          .digest("base64url"),
+        device: device.id,
+        at,
+        ...(ask ? { ask: true } : {}),
+        ...(silent ? { silent: true } : {}),
+        // The service worker answers from a button without opening the app.
+        ...(decision && text.actions?.length
+          ? {
+              decision,
+              actions: text.actions.map((action) => ({
+                action: action.id,
+                title: action.label,
+              })),
+            }
+          : {}),
+      });
+      // Every note is about something the person set going: worth waking a phone for.
+      const options: PushOptions = {
+        ttl: ask && !decision ? TTL_S.ask : TTL_S.note,
+        urgency: "high",
+      };
+      return [{ device, payload, options }];
+    });
   }
 
   /** A device the push service says is gone, or that refuses this installation's key, is forgotten. */

@@ -69,6 +69,9 @@ async function fixture(t: TestContext) {
     pendingStop: false,
     stopCalls: 0,
     waiting: false,
+    unreachable: false,
+    /** The peer never took its turn, and whether it answers when asked to drop it. */
+    untaken: null as null | "answers" | "silent",
     supported: true,
   };
   const marker = randomUUID();
@@ -156,11 +159,37 @@ async function fixture(t: TestContext) {
       control.waiting = false;
       return schema.parse({
         room: control.disbanded ? { ...room, disbanded_at: 5 } : room,
-        driver_status: { working, peer_routes: [route] },
+        driver_status: {
+          working,
+          peer_routes: [route],
+          pending_actions: control.untaken
+            ? [
+                { kind: "retry", member_id: member, task_id: "t1", execution_generation: 2 },
+                {
+                  kind: "retry",
+                  member_id: roomMemberId(a.id),
+                  task_id: "t2",
+                  execution_generation: 1,
+                },
+              ]
+            : [],
+        },
       });
+    }
+    if (method === "groups.discard") {
+      assert.deepEqual(params, {
+        room_id: input.roomId,
+        member_id: member,
+        task_id: "t1",
+        execution_generation: 2,
+      });
+      if (control.untaken === "silent") throw new groups.RoomRefusal("peer_unreachable", null);
+      control.untaken = null;
+      return schema.parse({ discarded: true });
     }
     if (method === "groups.disband") {
       control.stopCalls++;
+      if (control.untaken) throw new groups.RoomRefusal("room_stop_pending", null);
       if (control.pendingStop && control.stopCalls === 1) {
         control.waiting = true;
         throw new groups.RoomRefusal("room_stop_pending", null);
@@ -172,6 +201,7 @@ async function fixture(t: TestContext) {
       });
     }
     assert.equal(method, "groups.peer.register");
+    if (control.unreachable) throw new groups.RoomRefusal("peer_unreachable", null);
     assert.ok(params.grant === lastGrant);
     assert.equal(params.member_id, member);
     assert.equal(params.target_url, catalog.endpoint.url);
@@ -265,6 +295,28 @@ test("an explicit pending Stop lets the owner finish disbanding once work settle
   await disband();
   assert.equal(control.stopCalls, 2);
   assert.equal(control.disbanded, true);
+});
+
+test("a turn its peer never took is dropped so the group ends, and a silent peer keeps the group", async (t) => {
+  const { create, control, disband } = await fixture(t);
+  await create();
+  control.untaken = "silent";
+  await assert.rejects(disband(), { code: "SERVICE_UNAVAILABLE", message: /does not answer/ });
+  assert.equal(control.disbanded, false);
+  control.untaken = "answers";
+  await disband();
+  assert.equal(control.disbanded, true);
+});
+
+test("a peer out of reach refuses a new group or its use without a word about deleting it", async (t) => {
+  const { create, control, verify } = await fixture(t);
+  control.unreachable = true;
+  const plain = (error: unknown) =>
+    error instanceof ORPCError &&
+    error.code === "SERVICE_UNAVAILABLE" &&
+    !/delete/i.test(error.message);
+  await assert.rejects(create(), plain);
+  await assert.rejects(verify(), plain);
 });
 
 test("only a confirmed disband revokes an invitation arriving after teardown", async (t) => {

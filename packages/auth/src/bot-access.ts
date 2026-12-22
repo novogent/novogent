@@ -7,7 +7,7 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
 import type { InvitedBot } from "@novogent/db/schema/invitations";
-import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 
 // Who may work with which Bot (ADR-029). Every grant is written here, with its audit entry, so the
 // first owner's sign-up, an invitation and the owner's own edits cannot follow different rules.
@@ -125,11 +125,12 @@ export async function severalPeople(db: Reader): Promise<boolean> {
 }
 
 /**
- * Whether more than one person puts words in front of the Bot: talks with it, alone or with others,
- * or gives it work. Managing alone does not.
+ * Whether more than one person has ever put words in front of the Bot: talks or talked with it,
+ * alone or with others, or gives or gave it work. Managing alone does not. Somebody whose access
+ * ended still counts, because what they told the Bot stays in its Hermes.
  */
 export async function workedWithBySeveral(db: Reader, botId: string): Promise<boolean> {
-  const rows = await db
+  const now = await db
     .select({ userId: botAccess.userId })
     .from(botAccess)
     .where(
@@ -139,7 +140,24 @@ export async function workedWithBySeveral(db: Reader, botId: string): Promise<bo
       ),
     )
     .limit(2);
-  return rows.length > 1;
+  if (now.length > 1) return true;
+  const record = accessRecord(botId, "");
+  const gave = (right: BotRight) => sql`json_extract(${auditEntry.after}, ${`$.${right}`})`;
+  // The end of access and of the account itself removes the grant and leaves its audit entries.
+  const ever = await db
+    .selectDistinct({ record: auditEntry.subjectId })
+    .from(auditEntry)
+    .where(
+      and(
+        eq(auditEntry.subject, BOT_ACCESS),
+        // An exact prefix: a user id may hold `_`, which LIKE reads as any character.
+        sql`substr(${auditEntry.subjectId}, 1, ${record.length}) = ${record}`,
+        or(gave("message"), gave("share"), gave("assign")),
+      ),
+    );
+  const people = new Set(ever.map((entry) => accessOfRecord(entry.record).userId));
+  for (const { userId } of now) people.add(userId);
+  return people.size > 1;
 }
 
 /** The Bot the person's home opens on, while they may still talk to it. */

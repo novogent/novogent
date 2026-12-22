@@ -7,6 +7,7 @@ import { passkey as passkeyTable, user } from "@novogent/db/schema/auth";
 
 import { createAuth, type AuthConfig } from "@novogent/auth";
 import { createInvitation, revokeInvitation } from "@novogent/auth/invitations";
+import { eq } from "drizzle-orm";
 import z from "zod";
 
 // Passkey sign-up and sign-in through better-auth's own HTTP handler, the one the server mounts at
@@ -336,6 +337,22 @@ test("starting a passkey sign-up uses nothing up; an abandoned one leaves no acc
     (await new Browser().signUp({ ...person(), invitation: created.token })).status,
     200,
   );
+});
+
+test("a name of hidden characters is refused before the passkey prompt and uses nothing up", async () => {
+  const first = await ownerAccount();
+  const created = await createInvitation(store.db, { createdBy: first.id });
+  const invited = { ...person(), invitation: created.token };
+  const refused = await new Browser().call("/sign-up/passkey", {
+    body: { ...invited, name: "\u200b\u2060" },
+  });
+  assert.deepEqual([refused.status, refused.json.code], [400, "NAME_INVALID"]);
+  assert.equal((await new Browser().signUp({ ...invited, name: "Ada\nLovelace" })).status, 200);
+  const [row] = await store.db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.email, invited.email));
+  assert.equal(row?.name, "Ada Lovelace");
 });
 
 test("an invitation revoked during the passkey prompt creates no account", async () => {

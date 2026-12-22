@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
 import type { BigIntStats } from "node:fs";
-import { lstat, open, unlink } from "node:fs/promises";
+import { lstat, open, readdir, statfs, unlink } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
-import type { CaptureRequest } from "@novogent/installer/backup";
+import { KEEP_FREE_BYTES, type CaptureRequest } from "@novogent/installer/backup";
 import { z } from "zod";
 
 import { chunks, dataChunk, fileSummary } from "../files/downloads";
@@ -93,13 +94,35 @@ async function sameFile(file: string, created: BigIntStats) {
   return current?.dev === created.dev && current.ino === created.ino;
 }
 
-/** The local filename stays on the company server. Commit only after a clean stream end. */
+async function freeBytes(file: string) {
+  const disk = await statfs(file);
+  return disk.bavail * disk.bsize;
+}
+
+/** What the other files beside this one hold. */
+async function besideBytes(file: string) {
+  let bytes = 0;
+  for (const name of await readdir(dirname(file))) {
+    const beside = await lstat(join(dirname(file), name));
+    if (beside.isFile()) bytes += beside.size;
+  }
+  return bytes;
+}
+
+/**
+ * The local filename stays on the company server. Commit only after a clean stream end. The machine
+ * decides how much it sends and names no size first, so each chunk checks what the disk has left.
+ * The backup writes everything in this file's folder once more into its archive, so that has to fit
+ * as well.
+ */
 export async function receiveCapture(
   file: string,
   signal: AbortSignal,
   run: (write: CaptureSink) => Promise<End>,
+  free = freeBytes,
 ): Promise<void> {
   signal.throwIfAborted();
+  const reserve = KEEP_FREE_BYTES + (await besideBytes(file));
   const output = await open(file, "wx", 0o600);
   let created: BigIntStats | undefined;
   try {
@@ -110,6 +133,8 @@ export async function receiveCapture(
       signal.throwIfAborted();
       const bytes = Buffer.from(data, "base64");
       if (offset !== size || !bytes.length || bytes.toString("base64") !== data)
+        throw new BindingError("mismatch");
+      if ((await free(file)) - bytes.length < reserve + size + bytes.length)
         throw new BindingError("mismatch");
       await output.writeFile(bytes, { signal });
       hash.update(bytes);

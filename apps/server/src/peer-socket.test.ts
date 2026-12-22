@@ -6,7 +6,7 @@ import { existsSync, watch } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { botBinding, hermesPeer } from "@novogent/db/schema/installations";
+import { hermesPeer } from "@novogent/db/schema/installations";
 import { decision, companyAppearance } from "@novogent/db/schema/company";
 import { z } from "zod";
 import assert from "node:assert/strict";
@@ -14,12 +14,17 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { test, type TestContext } from "node:test";
+import { setTimeout as delay } from "node:timers/promises";
 
 import { enrollmentFixture } from "@novogent/api/company/enrollment.fixtures";
-import { WebSocket } from "ws";
+import { enrolledKey, greetCompany, pairingKeys } from "@novogent/api/company/handshake";
+import { WebSocket, WebSocketServer } from "ws";
 
 import { connectCompanion } from "./companion-link";
 import { PEER_PATH, peerUpgrade } from "./peer-socket";
+
+/** The company's address as a proxy on its computer serves it. */
+const PUBLIC_HOST = "company.example";
 
 async function setup(t: TestContext) {
   const fixture = await enrollmentFixture(t);
@@ -37,7 +42,7 @@ async function setup(t: TestContext) {
         markdown: () => ({ html: [], previews: [], pictures: [], widgets: [], views: [] }),
         viewNamed: async () => null,
       },
-      new Set(),
+      new Set([`https://${PUBLIC_HOST}`]),
     ),
   );
   server.listen(0, "127.0.0.1");
@@ -59,15 +64,222 @@ async function setup(t: TestContext) {
     address: "studio",
   };
   const { identity } = await fixture.second.discover();
-  const connect = (grant?: string, company = config.company) =>
-    connectCompanion({ ...config, company }, fixture.second, identity, abort.signal, grant);
-  return { ...fixture, origin, connect };
+  const connect = (grant?: string, change: Partial<typeof config> = {}) =>
+    connectCompanion({ ...config, ...change }, fixture.second, identity, abort.signal, grant);
+  return { ...fixture, origin, config, connect, identity };
 }
+
+const peerAddress = (origin: string) => origin.replace("http:", "ws:") + PEER_PATH;
+
+/** A server between a machine and its company, which keeps what both say. */
+async function eavesdropper(t: TestContext, company: string) {
+  const server = new WebSocketServer({ port: 0, host: "127.0.0.1" });
+  await once(server, "listening");
+  t.after(() => {
+    for (const socket of server.clients) socket.terminate();
+    server.close();
+  });
+  const { port } = z.object({ port: z.number() }).parse(server.address());
+  const heard = { machine: [] as string[], company: [] as string[] };
+  let answer: string | undefined;
+  const repeat = { machine: () => {}, company: () => {} };
+  server.on("connection", (machine) => {
+    heard.machine.length = 0;
+    if (answer !== undefined) {
+      machine.on("message", (data) => {
+        heard.machine.push(String(data));
+        if (heard.machine.length === 1) machine.send(answer ?? "");
+      });
+      return;
+    }
+    const upstream = new WebSocket(peerAddress(company));
+    const open = once(upstream, "open");
+    machine.on("message", async (data, binary) => {
+      heard.machine.push(String(data));
+      await open;
+      repeat.machine = () => upstream.send(data, { binary });
+      repeat.machine();
+    });
+    upstream.on("message", (data, binary) => {
+      heard.company.push(String(data));
+      repeat.company = () => machine.send(data, { binary });
+      repeat.company();
+    });
+    machine.once("close", () => upstream.terminate());
+    upstream.once("close", () => machine.terminate());
+  });
+  return {
+    origin: `http://127.0.0.1:${port}`,
+    heard,
+    /** Sends the last frame of one end on once more. */
+    repeat,
+    /** From here on it is alone and answers every machine with `recorded`. */
+    replay: (recorded: string) => {
+      answer = recorded;
+    },
+  };
+}
+
+test("neither end's recorded handshake opens another connection, and no secret crosses", async (t) => {
+  const { origin, config, issue, connect, machines } = await setup(t);
+  const between = await eavesdropper(t, origin);
+  const code = await issue();
+  const paired = await connect(code, { origin: between.origin });
+  paired.close();
+  await paired.closed;
+  const pairing = JSON.stringify(between.heard);
+  const keys = [code, config.credential, enrolledKey(config.credential), pairingKeys(code).key];
+  for (const value of keys) assert.ok(!pairing.includes(value));
+
+  between.heard.company.length = 0;
+  const link = await connect(undefined, { origin: between.origin });
+  const [welcome] = between.heard.company;
+  const said = between.heard.machine.slice(0, 2);
+  assert.ok(welcome && said.length === 2);
+  assert.ok(!JSON.stringify(between.heard).includes(enrolledKey(config.credential)));
+  link.close();
+  await link.closed;
+
+  between.replay(welcome);
+  await assert.rejects(connect(undefined, { origin: between.origin }));
+  assert.equal(between.heard.machine.length, 1, "the machine said nothing after its greeting");
+  await assert.rejects(connect(await issue(), { origin: between.origin }));
+  assert.equal(between.heard.machine.length, 1);
+
+  const machine = new WebSocket(peerAddress(origin));
+  await once(machine, "open");
+  const closed = once(machine, "close");
+  const [greeting, entry] = said;
+  assert.ok(greeting && entry);
+  machine.send(greeting);
+  await once(machine, "message");
+  machine.send(entry);
+  await closed;
+  assert.equal((await machines())[1]?.state, "offline");
+});
+
+test("whoever relays a live link can neither read its frames nor add one", async (t) => {
+  const { origin, issue, connect, machines, authority, owner } = await setup(t);
+  const between = await eavesdropper(t, origin);
+  const paired = await connect(await issue());
+  paired.close();
+  await paired.closed;
+  const id = (await machines())[1]?.id;
+  assert.ok(id);
+  for (const end of ["company", "machine"] as const) {
+    between.heard.company.length = 0;
+    const link = await connect(undefined, { origin: between.origin });
+    assert.ok((await authority.manage(owner, { id, action: "test" })).ok, "the relay passes calls");
+    const [, ...calls] = between.heard.company;
+    const [, , ...answers] = between.heard.machine;
+    assert.ok(calls.length && answers.length);
+    const session = z.object({ connection: z.string() });
+    const { connection } = session.parse(JSON.parse(between.heard.company[0] ?? ""));
+    for (const frame of [...calls, ...answers]) assert.ok(!frame.includes(connection));
+    between.repeat[end]();
+    await link.closed;
+    while ((await machines())[1]?.state !== "offline") await delay(10);
+  }
+});
+
+test("a wrong code or credential is refused and uses nothing up", async (t) => {
+  const { connect, issue, machines } = await setup(t);
+  const other = randomBytes(32).toString("base64url");
+  const code = await issue();
+  await assert.rejects(connect(other));
+  await assert.rejects(connect());
+  assert.equal((await machines()).length, 1);
+  const paired = await connect(code);
+  paired.close();
+  await paired.closed;
+  await assert.rejects(connect(undefined, { credential: other }));
+  const link = await connect();
+  assert.equal((await machines())[1]?.state, "pending");
+  link.close();
+  await link.closed;
+});
+
+test(
+  "idle strangers make room for a machine and are closed after a few seconds",
+  { timeout: 15_000 },
+  async (t) => {
+    const { origin, connect, issue } = await setup(t);
+    const idle = await Promise.all(
+      Array.from({ length: 40 }, async () => {
+        const socket = new WebSocket(peerAddress(origin));
+        socket.on("error", () => undefined);
+        const closed = once(socket, "close");
+        await once(socket, "open");
+        return { closed };
+      }),
+    );
+    const link = await connect(await issue());
+    await Promise.all(idle.map(({ closed }) => closed));
+    assert.equal(link.signal.aborted, false, "a proven machine outlives the strangers");
+    link.close();
+    await link.closed;
+  },
+);
+
+test("a machine that only names itself holds one place, and an IPv6 network holds eight", async (t) => {
+  const { origin, connect, issue, config, identity, machines } = await setup(t);
+  const paired = await connect(await issue());
+  paired.close();
+  await paired.closed;
+  /** Opens a socket from every address and answers how many the company still holds. */
+  const flood = async (addresses: string[], greets: boolean) => {
+    const sockets = await Promise.all(
+      addresses.map(async (address) => {
+        const headers = {
+          Host: PUBLIC_HOST,
+          "X-Forwarded-Proto": "https",
+          "X-Forwarded-For": address,
+        };
+        const socket = new WebSocket(peerAddress(origin), { headers });
+        socket.on("error", () => undefined);
+        const settled = Promise.race([
+          once(socket, "message"),
+          once(socket, "close"),
+          ...(greets ? [] : [delay(500)]),
+        ]);
+        await once(socket, "open");
+        const { greeting } = greetCompany(config.company, identity, config.credential);
+        if (greets) socket.send(JSON.stringify(greeting));
+        await settled;
+        return socket;
+      }),
+    );
+    await delay(100);
+    return sockets.filter(({ readyState }) => readyState === WebSocket.OPEN);
+  };
+  const many = (address: (index: number) => string) =>
+    Array.from({ length: 40 }, (_, i) => address(i));
+  const named = await flood(
+    many((i) => `192.0.2.${i + 1}`),
+    true,
+  );
+  assert.equal(named.length, 1);
+  const network = await flood(
+    many((i) => `2001:db8::${i + 1}:0:0:1`),
+    false,
+  );
+  assert.equal(network.length, 8);
+  const apart = await flood(
+    many((i) => `2001:db8:0:${i + 1}::1`),
+    false,
+  );
+  assert.equal(apart.length, 40);
+  const link = await connect();
+  assert.equal((await machines())[1]?.state, "pending");
+  link.close();
+  await link.closed;
+  for (const socket of [...named, ...network, ...apart]) socket.terminate();
+});
 
 test("a companion proves its company before enrollment and loses the live socket on revocation", async (t) => {
   const { connect, issue, owner, machines, authority } = await setup(t);
   const code = await issue();
-  await assert.rejects(connect(code, randomUUID()));
+  await assert.rejects(connect(code, { company: randomUUID() }));
   const link = await connect(code);
   const row = (await machines())[1];
   assert.ok(row);
@@ -214,20 +426,7 @@ test(
         .object({ ok: z.literal(true), result: z.object({ allowed: z.boolean() }) })
         .parse(await response.json()).result.allowed;
     };
-    second.bot("default").listTopics = async () => [
-      {
-        id: "s1",
-        title: "Decision",
-        preview: null,
-        lastReply: null,
-        at: null,
-        messages: 0,
-        running: true,
-        pinned: false,
-        archived: false,
-        startedAt: null,
-      },
-    ];
+    second.bot("default").topicOf = async (session) => (session === "s1" ? session : null);
     const valid = { title: "Shared a decision", level: 2 };
     assert.equal(
       (await submit(first, "record_decision", valid, { person: owner.user.id })).status,
@@ -246,16 +445,8 @@ test(
     });
     assert.equal(change.status, 422);
     assert.equal((await db.select().from(companyAppearance)).length, 0);
-    assert.equal((await submit(first, "record_decision", valid)).status, 200);
-    const rows = await db.select().from(decision);
-    assert.equal(rows.length, 1);
-    const binding = (await db.select().from(botBinding)).find(
-      (item) => item.installationId === machine.id,
-    );
-    assert.ok(binding);
-    assert.equal(rows[0]?.botId, binding.botId);
-    assert.equal(rows[0]?.actorKind, "bot");
-    assert.equal(rows[0]?.topic, "s1");
+    // Nobody stands behind this turn, so it records nothing for the company to act on.
+    assert.equal((await submit(first, "record_decision", valid)).status, 422);
     const workspace = async (root: string) =>
       z
         .object({ shared: z.boolean() })
@@ -308,7 +499,7 @@ test(
       (await submit({ ...again, token: first.token }, "record_decision", valid)).status,
       401,
     );
-    assert.equal((await db.select().from(decision)).length, 1);
+    assert.equal((await db.select().from(decision)).length, 0);
     await manage("disconnect");
     await again.link.closed;
     assert.equal(existsSync(file), false);
@@ -317,7 +508,7 @@ test(
 
 test("browser origins, company cookies, untrusted proxies and query strings cannot open a peer channel", async (t) => {
   const { origin } = await setup(t);
-  const target = origin.replace("http:", "ws:") + PEER_PATH;
+  const target = peerAddress(origin);
   for (const options of [
     { origin },
     { headers: { Cookie: "" } },

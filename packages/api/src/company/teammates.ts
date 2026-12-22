@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 import { teammateReceipt } from "@novogent/db/schema/installations";
 import { relayDigest } from "./teammate-message";
-import { teammates } from "@novogent/hermes";
+import { BotConnection, teammates } from "@novogent/hermes";
 import { z } from "zod";
 
 import { companyDirectory, type CompanySource } from "./installations";
@@ -13,6 +13,7 @@ import { budgetDesk } from "./budget";
 import { locateProfile } from "./profile-dispatch";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { ToolRefusal } from "./desk";
+import { shownName } from "./organization";
 import { noReach } from "./origin";
 
 /** `ask_teammate`: a question from a topic or across installations. */
@@ -90,9 +91,9 @@ export async function askTeammate(
     .filter((bot) => bot.id !== botId && may.has(bot.id))
     .map((bot) =>
       bots.some((other) => other.id !== bot.id && other.profileName === bot.profileName)
-        ? `${bot.name} (@${bot.id})`
+        ? `${shownName(bot.name)} (@${bot.id})`
         : bot.name !== bot.profileName
-          ? `${bot.name} (@${bot.profileName})`
+          ? `${shownName(bot.name)} (@${bot.profileName})`
           : `@${bot.profileName}`,
     );
   const [target] = matches;
@@ -120,7 +121,7 @@ export async function askTeammate(
   }
   if (!countAsk(source.db, JSON.stringify([botId, session, target.id]), now))
     throw new ToolRefusal(
-      `You already asked ${target.name} ${REPEAT_LIMIT} times from this chat in the last half hour. ` +
+      `You already asked ${shownName(target.name)} ${REPEAT_LIMIT} times from this chat in the last half hour. ` +
         "Put further results or corrections in your own work (on a card, its completion summary) " +
         "and ask again only with a new question.",
     );
@@ -135,7 +136,10 @@ export async function askTeammate(
     : teammates.deliveryId();
   const delivery = {
     id,
-    message: `Message from ${handle}${across ? ` [${id}]` : ""} (@${profile}): ${args.message}`,
+    // Cleaned here, where the receipt takes its digest, so it stays the digest of what goes out.
+    message: BotConnection.words.relayed(
+      `Message from ${handle}${across ? ` [${id}]` : ""} (@${profile}): ${args.message}`,
+    ),
     from: { profile, handle },
   };
   let recorded = false;
@@ -148,7 +152,7 @@ export async function askTeammate(
         throw new ToolRefusal("This conversation is on hold.");
       await requireApart(source, target.id).catch(() => {
         throw new ToolRefusal(
-          `${target.name} can't take a message right now. Carry on without it.`,
+          `${shownName(target.name)} can't take a message right now. Carry on without it.`,
         );
       });
       if (across && !recorded) {
@@ -175,7 +179,7 @@ export async function askTeammate(
       timeoutMs,
     },
   );
-  const name = target.name;
+  const name = shownName(target.name);
   switch (answer.status) {
     case "answered":
       return { teammate: target.id, reply: answer.reply };

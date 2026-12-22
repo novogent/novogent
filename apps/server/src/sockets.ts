@@ -5,6 +5,7 @@ import type { Duplex } from "node:stream";
 import type { SignIn } from "@novogent/auth";
 import { WebSocketServer, type WebSocket } from "ws";
 
+import type { TrustedProxies } from "./client-address";
 import { PEER_PATH, peerUpgrade } from "./peer-socket";
 
 // The sockets a browser opens on the server, each under its own path: the gate every one of them
@@ -78,9 +79,10 @@ export function socketUpgrade(
   plugins: PluginServices,
   signIn: SignIn,
   url: string,
+  proxies: TrustedProxies,
 ) {
   const origins = new Set(plugins.server.trustedOrigins);
-  const acceptPeer = peerUpgrade(plugins, new Set([...origins, url]));
+  const acceptPeer = peerUpgrade(plugins, new Set([...origins, url]), proxies);
   const sockets = new WebSocketServer({
     noServer: true,
     maxPayload: BROWSER_MAX_PAYLOAD,
