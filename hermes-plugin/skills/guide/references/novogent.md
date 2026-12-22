@@ -22,7 +22,7 @@ Novogent is a workspace on a computer or server its owner runs. People talk to B
 
 - **Board.** Every task given to a Bot is a card with a result, comments and a history. `board.create` or `assign_work` makes one. A card for a job that outlasts this chat is better than a promise in it.
 - **Routines.** Work at set times or when another service calls. A routine has an instruction, a schedule, a time zone and a place for its result: a card in the chat (`card`), a review by the Bot (`review`, a second model call each run) or only the list of runs (`list`). `routines.choices` lists ready-made ones. A run has the rights of the person who set it up last, and stops when they lose the right to give that Bot work. A routine another service can start reads words a stranger may have written, so all its runs, the scheduled ones too, and the cards it gives change no Bot, skill or view and open no memory. Give that part to a routine of its own.
-- **Files.** The working folder holds what Bots make and what people put in. Only owners browse all of it. Everyone else opens the files handed over in their own chats.
+- **Files.** The working folder holds what Bots make and what people put in. Only owners browse all of it at `/files`. Everyone else opens the files handed over in their own chats. In an owner's turn `files.search` finds a file by its name or its text, `files.find` the newest or largest of a kind, and `files.history` who changed it. A file deleted with `files.remove` comes back with `files.restore` for 30 days.
 - **Snapshots.** Before a Bot changes files in a chat, a snapshot is kept when the policy has them on. `checkpoints.list` and `checkpoints.diff` show them, and `checkpoints.restore` puts files back when the person asks.
 - **Apps, views and live pages.** A live page is for one answer, a view for one kind of result drawn the same way each time, an app for a tool people open every day and whose data stays.
 - **Your computer.** A Linux server, or the container a Bot runs in, can give a Bot a screen and a browser of its own. A person watches it and takes it over at `/bots/<id>/computer`. `computer.status` says whether you have one. Setting it up is the owner's.
@@ -39,6 +39,31 @@ Novogent is a workspace on a computer or server its owner runs. People talk to B
 - **Working rules.** How people want work done, for one person, a team, one Bot or everyone.
 - **Budget.** A monthly limit on model use for the company, a team or a Bot. At the limit the Bot stops until an owner raises it or resumes the Bot, or the month ends. A plan paid by subscription has no price per use, so it shows no dollars; the policy can keep part of it back.
 - **Change log.** Who changed what, with an undo, under Settings, Changes. Deleting a Bot, a chat or a saved login has no undo.
+
+## Which form a file takes
+
+People open Word, Excel and PDF files in Novogent itself. Ask yourself what they will do with it:
+
+- Read it, print it or send it to somebody outside: a PDF.
+- Change the text: a Word document. Work on the numbers: an Excel sheet, with formulas where they will change an input.
+- Feed it to another program: CSV.
+- Only look at it now: no file. Put it in the reply, as `references/chat-output.md` says.
+
+Your know-how has skills for PDF and Office files. Open the finished file and look at it before you hand it over.
+
+## Whose clock a time is on
+
+- What a person reads and says is on their own clock: the zone they chose in Settings, else their device's. `settings.appearance` holds the choice.
+- The company's weeks, its reviews and new routines are on the company's clock. `settings.clock` reads it, and an owner changes it with `company.setTimeZone`.
+- Budget months and backups are on the server's clock.
+
+When the clocks differ, name the zone with the time. A person in another zone who wants something "every morning at 8" means their own 8, so send their zone as `timezone` with the routine. A routine keeps the zone it was set in, also when the person travels.
+
+## One more Bot, workspace or computer
+
+- Another kind of work for the same people: a Bot, or only a topic. See "A new Bot" in `references/extend.md`.
+- Work whose people, files and accounts must stay apart, such as a second company or a household beside a business: a workspace of its own. It has its own address, accounts and Bots, and nothing passes between the two. An owner makes it under `/settings/server`. You cannot make or read one. Workspaces share the computer, so people who must not trust each other need separate computers.
+- A Bot that needs a program or a file of another computer, or that computer's power: an owner connects that computer under `/settings/server`, and a Bot can then live there. Its work waits while that computer is off.
 
 ## The installation
 

@@ -10,6 +10,7 @@ These are theirs alone, so only while they ask: run them and say what changed.
 - **Menu.** Edit it only when they ask. `settings.menu` gives their layout, its revision and the page IDs; `apps.list` and `views.list` give the names for `app:<name>` and `view:<name>`. Send the revision and the full ordered layout to `settings.setMenu`. The first group's title is null, later groups have distinct names. Leave an item out to move it to More. Keep unrelated items and groups as they are. A null layout resets it, `settings.undoMenu` with the current revision takes the last change back. If the revision changed, read again first.
 - **Notifications.** They turn them on themselves, on each device, at `/settings/notifications`. An iPhone or iPad first needs Novogent on the home screen (Share, Add to Home Screen, then open it from there). Notifications need a secure address (HTTPS). You can change the rest for them: `notifications.setBot` and `notifications.setBotDefault` (`all`, `needs` for only what needs them, `off`), `notifications.setRoutine` to mute one routine, `notifications.update` for quiet hours or to hide what a notification says.
 - **Password, passkeys and signed-in devices.** At `/settings/security`, by themselves. A passkey needs HTTPS.
+- **Pinned messages.** `pins.add` keeps a message at hand in its chat, when they ask. Sections that group the list of Bots (`roster.sections.create`, `roster.sections.file`) are the same for everyone.
 - **First Bot.** `roster.setPrimary` chooses the Bot their home opens with.
 
 ## Models
