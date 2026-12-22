@@ -136,6 +136,20 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
     await each.goto(`/company/apps?app=${TOOL}`);
     await expect(each.locator("#app-ask-today")).toBeVisible({ timeout: 60_000 });
   });
+  // It starts open to its person only; opened to everyone in the sheet, the row and the server agree.
+  await page.locator("#app-sharing").click();
+  const sharing = page.locator(`[data-app-sharing="${TOOL}"]`);
+  const everyone = sharing.locator('label:has(input[type="radio"][value="everyone"])');
+  await everyone.click();
+  await expect(everyone.locator("input")).toBeChecked();
+  await expect
+    .poll(async () => {
+      const audience = await rpc(stack, "apps/audience", { name: TOOL }, cookies);
+      return (audience as { everyone: boolean }).everyone;
+    })
+    .toBe(true);
+  await page.keyboard.press("Escape");
+  await expect(sharing).toHaveCount(0, { timeout: 30_000 });
   await page.locator("#app-ask-limits").click();
   const limits = page.locator(`[data-app-ask-limits="${TOOL}"]`);
   await limits.locator('input[name="person"]').fill("0");
