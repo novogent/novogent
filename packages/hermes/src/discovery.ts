@@ -1,9 +1,10 @@
 import { lstat, readFile, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import type { z } from "zod";
+import { parse as parseYaml } from "yaml";
+import { z } from "zod";
 
 import { hermesRoot, profileFolder, type HermesInstall } from "./install";
-import { assertProfileName } from "./profile-name";
+import { assertProfileName, PROFILE_NAME } from "./profile-name";
 import { installIdSchema, type profilesListSchema, type HermesProfile } from "./schemas";
 
 export interface DiscoveredProfile {
@@ -18,14 +19,16 @@ export interface DiscoveredHome {
 }
 
 // A gateway can keep a deleted profile in its roster until the multiplexer rescans.
-// Only a finished Hermes deletion permits ignoring that stale row.
-async function deleted(root: string, name: string) {
+// Only a finished Hermes deletion permits ignoring that stale row, or a rename: Hermes leaves the
+// old name's record unfinished for good once the directory has moved, which `moved` tells.
+async function deleted(root: string, name: string, moved?: (name: string) => Promise<boolean>) {
   if (name === "default") return false;
   assertProfileName(name);
   const marker = join(root, "profiles", ".deleted", name);
   try {
     if ((await realpath(marker)) !== marker) throw new Error("Invalid Hermes deletion record");
     if ((await readFile(marker, "utf8")).trim() === "deleted") return true;
+    if (await moved?.(name)) return true;
     throw new Error("Unfinished Hermes profile deletion");
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return false;
@@ -35,8 +38,12 @@ async function deleted(root: string, name: string) {
 
 // A Hermes rename moves the directory. A clone can copy previous_names and every file in it.
 // Reject links and filesystems without an observable directory identity.
-export async function profileDirectory(root: string, profile: string) {
-  if (await deleted(root, profile)) return null;
+export async function profileDirectory(
+  root: string,
+  profile: string,
+  moved?: (name: string) => Promise<boolean>,
+) {
+  if (await deleted(root, profile, moved)) return null;
   const path = profileFolder({ home: root }, profile);
   if ((await realpath(path)) !== path) throw new Error("Inconsistent Hermes profile directory");
   const stat = await lstat(path, { bigint: true });
@@ -44,6 +51,19 @@ export async function profileDirectory(root: string, profile: string) {
     throw new Error("Cannot verify the Hermes profile directory");
   }
   return { path, proof: `${stat.dev}:${stat.ino}:${stat.birthtimeNs}` };
+}
+
+const historySchema = z.object({ previous_names: z.array(z.string()).nullish() }).nullish();
+
+/** The names Hermes records a profile had before; its shared gateway leaves them off the roster. */
+async function namesBefore(root: string, profile: string): Promise<string[]> {
+  try {
+    const text = await readFile(join(root, "profiles", profile, "profile.yaml"), "utf8");
+    return historySchema.parse(parseYaml(text))?.previous_names ?? [];
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw error;
+  }
 }
 
 /** Only an intact roster from the configured root can retire a missing profile. */
@@ -58,17 +78,31 @@ export async function verifyHome(
   const names = new Set<string>();
   const proofs = new Set<string>();
   const profiles: DiscoveredProfile[] = [];
-  for (const { path, previous_names, ...profile } of listing.profiles) {
+  const history = new Map<string, string[]>();
+  for (const { name, previous_names } of listing.profiles) {
+    // A renamed profile appears under a name nobody expected; the others need no file read.
+    const read = name !== "default" && !expectedNames.includes(name);
+    history.set(name, [...previous_names, ...(read ? await namesBefore(root, name) : [])]);
+  }
+  const renamed = new Set([...history.values()].flat());
+  const moved = async (name: string) => {
+    const present = await readdir(join(root, "profiles"));
+    if (present.includes(name)) return false;
+    if (renamed.has(name)) return true;
+    // A directory the roster lacks may be the moved one. With none, it was deleted under a later name.
+    return !present.some((each) => PROFILE_NAME.test(each) && !history.has(each));
+  };
+  for (const { path, previous_names: _listed, ...profile } of listing.profiles) {
     if (profile.is_default !== (profile.name === "default") || names.has(profile.name))
       throw new Error("Inconsistent Hermes profile roster");
     names.add(profile.name);
-    const directory = await profileDirectory(root, profile.name);
+    const directory = await profileDirectory(root, profile.name, moved);
     if (!directory) continue;
     const { path: expected, proof } = directory;
     if ((await realpath(path)) !== expected) throw new Error("Inconsistent Hermes profile roster");
     if (proofs.has(proof)) throw new Error("Ambiguous Hermes profile directory");
     proofs.add(proof);
-    profiles.push({ profile, previousNames: previous_names, proof });
+    profiles.push({ profile, previousNames: history.get(profile.name) ?? [], proof });
   }
   if (!names.has("default")) throw new Error("Incomplete Hermes profile roster");
   // Hermes omits siblings on a directory read error. A partial response cannot close bindings.
@@ -76,7 +110,7 @@ export async function verifyHome(
   if (missing.length) {
     const present = new Set(await readdir(join(root, "profiles")));
     for (const name of missing)
-      if (!(await deleted(root, name)) && present.has(name))
+      if (!(await deleted(root, name, moved)) && present.has(name))
         throw new Error("Incomplete Hermes profile roster");
   }
   return { identity, profiles };

@@ -39,6 +39,28 @@ test("a rename keeps directory proof while a namesake receives different proof",
   assert.notEqual(before.profiles[1]?.proof, replacement.profiles[1]?.proof);
 });
 
+test("the record Hermes keeps of a renamed profile does not read as an unfinished deletion", async (t) => {
+  const { home, dir, list } = await setup(t);
+  await mkdir(dir(".deleted"));
+  await writeFile(join(dir(".deleted"), "ada"), "incomplete\n");
+  await rename(dir("ada"), dir("bora"));
+  // The shared gateway answers without the history, which Hermes keeps in the profile's own file.
+  const only = list("bora");
+  await assert.rejects(
+    verifyHome({ home }, { ...only, profiles: only.profiles.slice(0, 1) }, ["ada"]),
+    /Unfinished/,
+    "the moved directory is not listed yet, so its Bot is not given up",
+  );
+  await writeFile(join(dir("bora"), "profile.yaml"), "previous_names:\n  - ada\n");
+  const after = await verifyHome({ home }, only, ["ada"]);
+  assert.deepEqual(after.profiles[1]?.previousNames, ["ada"]);
+  await rm(dir("bora"), { recursive: true });
+  const gone = await verifyHome({ home }, { ...only, profiles: only.profiles.slice(0, 1) }, [
+    "ada",
+  ]);
+  assert.equal(gone.profiles.length, 1, "deleted under its later name");
+});
+
 test("a replacement retires the old handle even if the gateway never listed the gap", async (t) => {
   const { home, dir, list } = await setup(t);
   const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
