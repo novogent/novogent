@@ -106,7 +106,7 @@ const search = (page: Page) => rail(page).locator("[data-palette-open]");
 const headerButton = (page: Page) => page.locator("header [data-update-open]");
 const sheet = (page: Page) => page.locator("dialog[open] [data-update-sheet]");
 
-test("an update that waits stands before the search and installs from its sheet", async ({
+test("an update that waits stands at the rail's foot, before More, and installs from its sheet", async ({
   page,
   capture,
 }) => {
@@ -122,12 +122,12 @@ test("an update that waits stands before the search and installs from its sheet"
   );
   const before = await rail(page).evaluate((nav) => {
     const update = nav.querySelector("[data-update-open]");
-    const palette = nav.querySelector("[data-palette-open]");
-    return update && palette
-      ? Boolean(update.compareDocumentPosition(palette) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const more = nav.querySelector('[data-menu="rail-more"]');
+    return update && more
+      ? Boolean(update.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING)
       : null;
   });
-  expect(before, "the update button comes before the search").toBe(true);
+  expect(before, "the update button comes before More").toBe(true);
 
   // Keyboard only: the button opens the sheet, which names the version and lives outside the rail.
   await button.focus();
