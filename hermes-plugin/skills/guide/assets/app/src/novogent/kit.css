@@ -14,15 +14,25 @@
   body {
     font-family: var(--font-sans);
   }
-  /* Code reads from the left whatever the text around it does. */
-  :is(code, pre) {
+  /* Code and key combinations read from the left whatever the text around them does. */
+  :is(code, pre, kbd) {
     direction: ltr;
     unicode-bidi: isolate;
   }
-  /* An arrow along the line points the other way where the line starts at the right. */
-  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):dir(
-    rtl
-  ) {
+  /* An arrow along the line, or a drawing of the page's columns, mirrors with the page. */
+  :is(
+    .lucide-chevron-left,
+    .lucide-chevron-right,
+    .lucide-chevrons-left,
+    .lucide-chevrons-right,
+    .lucide-arrow-left,
+    .lucide-arrow-right,
+    .lucide-panel-left,
+    .lucide-panel-right,
+    .lucide-send,
+    .lucide-reply,
+    .lucide-undo-2
+  ):dir(rtl) {
     scale: -1 1;
   }
 }

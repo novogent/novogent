@@ -30,7 +30,7 @@ Bot, Chat, Group, Topic, Routine, Task, Board, Card, Goal, Decision, Rule, Budge
 - Text in a variable cannot be inflected: phrase the sentence so a name or a number stands in its base form.
 - Prefer the short word on buttons, tabs and menu items. They are drawn at 390 px.
 - Use the punctuation of the language: its quotation marks, its question mark, its spacing. No emoji and no em dash.
-- Write a language read from the right as plain text, with no direction marks. The page sets the direction, and isolates code.
+- Write a language read from the right as plain text, with no direction marks. The page sets the direction, and isolates code. Its layout is mirrored, so where the English says a thing is on the left, that language says on the right (`roster.home`, `desktop`, `settings`).
 
 ## When English changes
 
