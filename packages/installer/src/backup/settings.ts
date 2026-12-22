@@ -40,6 +40,8 @@ export const backupSettingsSchema = z.object({
     .refine(isSchedule, "A cron pattern that runs")
     .default(DEFAULT_SCHEDULE),
   keep: z.number().int().min(1).max(MAX_KEEP),
+  /** The most room the backups of one place take, in bytes; null for no limit. */
+  maxBytes: z.number().int().positive().nullable().default(null),
   /** A folder on this computer each backup is also copied into: another disk, a synced folder. */
   folder: z.string().nullable(),
   s3: s3TargetSchema.nullable(),
@@ -52,6 +54,7 @@ const NONE: BackupSettings = {
   recipient: null,
   schedule: DEFAULT_SCHEDULE,
   keep: DEFAULT_KEEP,
+  maxBytes: null,
   folder: null,
   s3: null,
   last: null,

@@ -123,7 +123,10 @@ test("the owner sets when backups run with any cron pattern and how many each pl
   await expect(save).toBeDisabled(ACT);
 
   const keep = page.locator("#backup-keep");
-  await keep.locator("input").fill("45", ACT);
+  await keep.locator("input").first().fill("45", ACT);
+  await keep.locator("input").last().fill("0", ACT);
+  await expect(keep.locator('button[type="submit"]')).toBeDisabled(ACT);
+  await keep.locator("input").last().fill("200", ACT);
   await keep.locator('button[type="submit"]').click(ACT);
   await expect(keep.locator('button[type="submit"]')).toBeDisabled(ACT);
 
@@ -131,10 +134,12 @@ test("the owner sets when backups run with any cron pattern and how many each pl
   const status = (await rpc(stack, "backups/status", undefined, cookies)) as {
     schedule?: string;
     keep?: number;
+    maxBytes?: number | null;
     next?: string | null;
   };
   expect(status.schedule).toBe("30 2 * * 1-5");
   expect(status.keep).toBe(45);
+  expect(status.maxBytes).toBe(200 * 1024 ** 3);
   expect(new Date(status.next ?? 0).getMinutes()).toBe(30);
 });
 

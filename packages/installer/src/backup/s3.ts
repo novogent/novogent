@@ -103,13 +103,19 @@ export async function uploadToS3(target: S3Target, file: string, name: string): 
   }
 }
 
+/** An object or file of a place backups are kept in, by its name there. */
+export interface StoredFile {
+  name: string;
+  size: number;
+}
+
 /**
- * The object names under the prefix, without it, every page of the listing: a listing returns at
+ * The objects under the prefix, named without it, every page of the listing: a listing returns at
  * most 1000, and a place may keep more backups than that.
  */
-export async function listS3(target: S3Target): Promise<string[]> {
+export async function listS3(target: S3Target): Promise<StoredFile[]> {
   const aws = client(target);
-  const names: string[] = [];
+  const files: StoredFile[] = [];
   let token: string | null = null;
   do {
     const query = `?list-type=2&prefix=${encodeURIComponent(target.prefix)}${
@@ -119,15 +125,17 @@ export async function listS3(target: S3Target): Promise<string[]> {
       method: "GET",
     });
     const text = await answer.text();
-    for (const match of text.matchAll(/<Key>([^<]+)<\/Key>/g)) {
-      const key = (match[1] ?? "").replaceAll("&amp;", "&");
-      if (key.startsWith(target.prefix)) names.push(key.slice(target.prefix.length));
+    for (const [, entry = ""] of text.matchAll(/<Contents>(.*?)<\/Contents>/gs)) {
+      const key = (/<Key>([^<]+)<\/Key>/.exec(entry)?.[1] ?? "").replaceAll("&amp;", "&");
+      const size = Number(/<Size>(\d+)<\/Size>/.exec(entry)?.[1] ?? 0);
+      if (key && key.startsWith(target.prefix))
+        files.push({ name: key.slice(target.prefix.length), size });
     }
     token = /<IsTruncated>true<\/IsTruncated>/.test(text)
       ? (/<NextContinuationToken>([^<]+)<\/NextContinuationToken>/.exec(text)?.[1] ?? null)
       : null;
   } while (token);
-  return names;
+  return files;
 }
 
 /**

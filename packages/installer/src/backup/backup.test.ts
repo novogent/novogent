@@ -598,8 +598,30 @@ test("retention keeps the newest backups and the last few taken before a restore
     "novogent-backup-2026-12-09-120000-before-restore.age",
     "novogent-backup-2026-12-11-040000-partial.age",
     "notes.txt",
+  ].map((name) => ({ name, size: 10 }));
+  assert.deepEqual(beyondKeep(names, { keep: 2, maxBytes: null }), [
+    "novogent-backup-2026-12-08-040000.age",
+  ]);
+});
+
+test("a limit on room deletes partial backups first, then the oldest, and never the newest", () => {
+  const backup = (day: string, kind = "") => ({
+    name: `novogent-backup-2026-12-${day}-040000${kind}.age`,
+    size: 10,
+  });
+  const stored = [
+    backup("08"),
+    backup("09"),
+    backup("10"),
+    backup("11", "-partial"),
+    backup("12", "-partial"),
   ];
-  assert.deepEqual(beyondKeep(names, 2), ["novogent-backup-2026-12-08-040000.age"]);
+  const names = (...kept: (typeof stored)[number][]) => kept.map(({ name }) => name);
+  const [first, second, , partial] = stored;
+  assert.ok(first && second && partial);
+  assert.deepEqual(beyondKeep(stored, { keep: 7, maxBytes: 50 }), []);
+  assert.deepEqual(beyondKeep(stored, { keep: 7, maxBytes: 30 }), names(partial, first));
+  assert.deepEqual(beyondKeep(stored, { keep: 7, maxBytes: 1 }), names(partial, first, second));
 });
 
 /**
@@ -643,7 +665,9 @@ async function fakeBucket(t: TestContext, page = 1000) {
       const more = from + page < keys.length;
       const contents = keys
         .slice(from, from + page)
-        .map((k) => `<Contents><Key>${k}</Key></Contents>`)
+        .map(
+          (k) => `<Contents><Key>${k}</Key><Size>${objects.get(k)?.byteLength}</Size></Contents>`,
+        )
         .join("");
       const rest = more
         ? `<IsTruncated>true</IsTruncated><NextContinuationToken>${from + page}</NextContinuationToken>`
@@ -680,12 +704,14 @@ test("a backup goes to S3 storage under its prefix, and refused keys say why", a
     bucket.objects.get("novogent/novogent-backup-2026-12-10-040000.age")?.toString(),
     "sealed",
   );
-  assert.deepEqual(await listS3(target), ["novogent-backup-2026-12-10-040000.age"]);
+  assert.deepEqual(await listS3(target), [
+    { name: "novogent-backup-2026-12-10-040000.age", size: 6 },
+  ]);
   // A listing longer than one page is read to its end.
   for (const hour of ["05", "06", "07", "08"])
     bucket.objects.set(`novogent/novogent-backup-2026-12-10-${hour}0000.age`, Buffer.from(hour));
   assert.equal((await listS3(target)).length, 5);
-  for (const name of await listS3(target)) await deleteFromS3(target, name);
+  for (const { name } of await listS3(target)) await deleteFromS3(target, name);
   assert.equal(bucket.objects.size, 0);
 
   await assert.rejects(

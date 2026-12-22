@@ -21,6 +21,10 @@ const SHORTCUTS = Object.entries(BACKUP_SCHEDULE_SHORTCUTS) as [
   string,
 ][];
 
+/** The limit as the field shows it, in whole gigabytes; empty for none. */
+const inGb = (bytes: number | null) =>
+  bytes === null ? "" : String(Math.max(1, Math.round(bytes / GB)));
+
 /** The text once the owner stopped typing for a moment, so the preview asks once per pause. */
 function useSettled(value: string): string {
   const [settled, setSettled] = useState(value);
@@ -144,16 +148,20 @@ export function SchedulePlace({ status }: { status: BackupStatus }) {
   );
 }
 
-/** How many backups each place keeps: any whole number up to the bound, the oldest going first. */
+const GB = 1024 ** 3;
+
+/** How many backups each place keeps and the most room they take, the oldest going first. */
 export function KeepPlace({ status }: { status: BackupStatus }) {
   const { t } = useTranslation();
   const update = useStatusUpdate();
   const [keep, setKeep] = useState(String(status.keep));
+  const [room, setRoom] = useState(inGb(status.maxBytes));
   const save = useMutation(
     orpc.backups.setKeep.mutationOptions({
       onSuccess: (next) => {
         update(next);
         setKeep(String(next.keep));
+        setRoom(inGb(next.maxBytes));
       },
       onError: () => toast.error(t("settings.loadError")),
     }),
@@ -161,6 +169,16 @@ export function KeepPlace({ status }: { status: BackupStatus }) {
   const typed = keep.trim();
   const parsed = /^\d+$/.test(typed) ? backupKeepSchema.safeParse(Number(typed)) : null;
   const value = parsed?.success ? parsed.data : null;
+  const typedRoom = room.trim();
+  const roomValid = typedRoom === "" || /^[1-9]\d*$/.test(typedRoom);
+  // An untouched field sends what is set, which a Bot may have set to a part of a gigabyte.
+  const maxBytes =
+    typedRoom === inGb(status.maxBytes)
+      ? status.maxBytes
+      : typedRoom === ""
+        ? null
+        : Number(typedRoom) * GB;
+  const changed = value !== status.keep || maxBytes !== status.maxBytes;
   return (
     <section aria-labelledby="backup-keep-title" className="space-y-3">
       <h2 id="backup-keep-title" className="px-4 text-footnote font-semibold text-ink-2">
@@ -171,7 +189,7 @@ export function KeepPlace({ status }: { status: BackupStatus }) {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (value !== null) save.mutate({ keep: value });
+          if (value !== null && roomValid) save.mutate({ keep: value, maxBytes });
         }}
       >
         <TextInput
@@ -188,7 +206,17 @@ export function KeepPlace({ status }: { status: BackupStatus }) {
           maxLength={5}
           onChange={(event) => setKeep(event.target.value)}
         />
-        <Button type="submit" disabled={value === null || value === status.keep || save.isPending}>
+        <TextInput
+          label={t("settings.backups.keep.roomLabel")}
+          hint={t("settings.backups.keep.roomHint")}
+          error={roomValid ? null : t("settings.backups.keep.roomInvalid")}
+          inputMode="numeric"
+          className="tabular-nums"
+          value={room}
+          maxLength={6}
+          onChange={(event) => setRoom(event.target.value)}
+        />
+        <Button type="submit" disabled={value === null || !roomValid || !changed || save.isPending}>
           {t("settings.backups.keep.save")}
         </Button>
       </form>

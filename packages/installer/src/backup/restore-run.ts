@@ -161,7 +161,7 @@ export async function restorableBackups(
     }
   if (settings.s3)
     try {
-      const names = await listS3(settings.s3);
+      const names = (await listS3(settings.s3)).map(({ name }) => name);
       found.push(...names.filter(isBackupName).map((name) => listed("s3", name, null)));
     } catch {
       unread.push("s3");

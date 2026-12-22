@@ -1,33 +1,66 @@
-import { copyFileSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { copyFileSync, readdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { BackupError } from "./errors";
 import { isBackupName, makeBackup, sidecarOf, type BackupStep, type FindPeer } from "./make";
-import { deleteFromS3, listS3, uploadToS3 } from "./s3";
+import { deleteFromS3, listS3, uploadToS3, type StoredFile } from "./s3";
 import { backupProblemSchema, type LastBackup } from "./schemas";
-import { backupFiles, changeBackupSettings, readBackupSettings } from "./settings";
+import {
+  backupFiles,
+  changeBackupSettings,
+  readBackupSettings,
+  type BackupSettings,
+} from "./settings";
 
 /** Backups a restore took first are kept apart from the others, this many of them. */
 const KEEP_BEFORE_RESTORE = 3;
 
-/** The backups among `names` past the newest `keep`, and past the newest few taken before a restore. */
-export function beyondKeep(names: readonly string[], keep: number): string[] {
-  const backups = names.filter(isBackupName).toSorted().toReversed();
+type Retention = Pick<BackupSettings, "keep" | "maxBytes">;
+
+/**
+ * The backups of one place to delete: those past the newest `keep` and past the newest few taken
+ * before a restore, then the oldest until the rest fit in `maxBytes`, partial ones first. The newest
+ * of each kind stays whatever its size.
+ */
+export function beyondKeep(stored: readonly StoredFile[], { keep, maxBytes }: Retention): string[] {
+  const sizes = new Map(stored.map(({ name, size }) => [name, size]));
+  const backups = [...sizes.keys()].filter(isBackupName).toSorted().toReversed();
   // A run with a missing machine must never evict a complete recovery point, even on S3.
   const scheduled = backups.filter((name) => !name.endsWith("-before-restore.age"));
   const regular = scheduled.filter((name) => !name.endsWith("-partial.age"));
   const partial = scheduled.filter((name) => name.endsWith("-partial.age"));
   const beforeRestore = backups.filter((name) => name.endsWith("-before-restore.age"));
-  return [
+  const undo = beforeRestore.filter((name) => !name.includes("-partial-"));
+  const partialUndo = beforeRestore.filter((name) => name.includes("-partial-"));
+  const gone = [
     ...regular.slice(keep),
     ...partial.slice(keep),
-    ...beforeRestore.filter((n) => !n.includes("-partial-")).slice(KEEP_BEFORE_RESTORE),
-    ...beforeRestore.filter((n) => n.includes("-partial-")).slice(KEEP_BEFORE_RESTORE),
+    ...undo.slice(KEEP_BEFORE_RESTORE),
+    ...partialUndo.slice(KEEP_BEFORE_RESTORE),
   ];
+  if (maxBytes === null) return gone;
+  const past = new Set(gone);
+  let total = 0;
+  for (const name of backups) if (!past.has(name)) total += sizes.get(name) ?? 0;
+  const spare = (...kinds: string[][]) =>
+    kinds
+      .flatMap((kind) => kind.slice(1))
+      .filter((name) => !past.has(name))
+      .toSorted();
+  for (const name of [...spare(partial, partialUndo), ...spare(regular, undo)]) {
+    if (total <= maxBytes) break;
+    total -= sizes.get(name) ?? 0;
+    gone.push(name);
+  }
+  return gone;
 }
 
-function pruneFolder(folder: string, keep: number): void {
-  for (const name of beyondKeep(readdirSync(folder), keep)) {
+function pruneFolder(folder: string, retention: Retention): void {
+  const stored = readdirSync(folder).map((name) => ({
+    name,
+    size: statSync(join(folder, name), { throwIfNoEntry: false })?.size ?? 0,
+  }));
+  for (const name of beyondKeep(stored, retention)) {
     const file = join(folder, name);
     rmSync(file, { force: true });
     rmSync(sidecarOf(file), { force: true });
@@ -35,12 +68,12 @@ function pruneFolder(folder: string, keep: number): void {
 }
 
 /** Copies into an existing folder only: a backup disk that is not mounted fails the copy. */
-function copyToFolder(file: string, name: string, folder: string, keep: number): void {
+function copyToFolder(file: string, name: string, folder: string, retention: Retention): void {
   const target = join(folder, name);
   copyFileSync(file, `${target}.part`);
   renameSync(`${target}.part`, target);
   copyFileSync(sidecarOf(file), sidecarOf(target));
-  pruneFolder(folder, keep);
+  pruneFolder(folder, retention);
 }
 
 export interface BackupRun {
@@ -52,7 +85,7 @@ export interface BackupRun {
 /**
  * Makes a backup with the installation's settings and records how it went: it keeps the newest
  * backups on this computer, then copies the new one into the folder and the S3 storage the owner
- * set, each keeping as many. A copy that fails leaves the backup itself in place.
+ * set, each keeping as many within the same room. A copy that fails leaves the backup itself in place.
  */
 export async function runBackup(
   home: string,
@@ -88,12 +121,12 @@ export async function runBackup(
   }
 
   const notes: string[] = [];
-  pruneFolder(backupFiles(home).folder, settings.keep);
+  pruneFolder(backupFiles(home).folder, settings);
   let folder: LastBackup["folder"] = null;
   if (settings.folder) {
     options.step?.("folder");
     try {
-      copyToFolder(made.file, made.name, settings.folder, settings.keep);
+      copyToFolder(made.file, made.name, settings.folder, settings);
       folder = "copied";
     } catch (error) {
       folder = "failed";
@@ -105,7 +138,7 @@ export async function runBackup(
     options.step?.("s3");
     try {
       await uploadToS3(settings.s3, made.file, made.name);
-      for (const name of beyondKeep(await listS3(settings.s3), settings.keep))
+      for (const name of beyondKeep(await listS3(settings.s3), settings))
         await deleteFromS3(settings.s3, name);
       s3 = "copied";
     } catch (error) {

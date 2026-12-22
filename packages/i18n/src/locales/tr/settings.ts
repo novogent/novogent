@@ -242,6 +242,10 @@ export const settings: Catalog["settings"] = {
     keep: {
       title: "Sakla",
       label: "Her yerin tuttuğu yedek sayısı",
+      roomLabel: "Her yerde en çok kaplayacakları alan (GB)",
+      roomHint:
+        "Sınır istemiyorsan boş bırak. Önce en eskiler silinir, en yenisi daha büyük olsa da kalır.",
+      roomInvalid: "GB olarak bir tam sayı yaz ya da boş bırak.",
       hint: "Yeni bir yedek alınınca en eskisi silinir.",
       invalid: "1 ile {{max}} arasında bir tam sayı yaz.",
       save: "Kaydet",

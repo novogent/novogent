@@ -241,6 +241,10 @@ export const settings = {
     keep: {
       title: "Keep",
       label: "Backups each place keeps",
+      roomLabel: "Most room they take in each place, in GB",
+      roomHint:
+        "Leave it empty for no limit. The oldest go first, and the newest stays even when it is larger.",
+      roomInvalid: "Enter a whole number of GB, or leave it empty.",
       hint: "The oldest one goes when a new one is made.",
       invalid: "Enter a whole number from 1 to {{max}}.",
       save: "Save",
