@@ -112,6 +112,7 @@ export * as novogentPlugin from "./novogent-plugin";
 export * as plugins from "./plugins";
 export { changesFromMetadata, readInlineDiff, type FileChange, type FileChanges } from "./changes";
 export * as memory from "./memory";
+export * as appModel from "./app-model";
 export * as memoryModel from "./memory-model";
 export * as skillCache from "./skill-cache";
 export * as skillWriting from "./skill-writing";

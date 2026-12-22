@@ -20,12 +20,14 @@ import { z } from "zod";
 
 import { AppNotFound, restoreAppIn } from "../apps/desk";
 import { APP_AUDIENCE, writeAudienceIn } from "../apps/audience";
+import { APP_ASK_LIMITS, DEFAULT_ASK_LIMITS, writeAskLimitsIn } from "../apps/ask-limits";
 import { recordPlace, writeRecordIn } from "../apps/records";
 import { budgetValuesSchema, type BudgetScope } from "../schemas/budget";
 import {
   AUDIT_SUBJECTS,
   botRightsSchema,
   chatReachSchema,
+  appAskLimitsSchema,
   appAudienceValuesSchema,
   appRecordValuesSchema,
   appValuesSchema,
@@ -92,6 +94,7 @@ const viewValues = (value: unknown) => viewValuesSchema.nullable().catch(null).p
 const appValues = (value: unknown) => appValuesSchema.nullable().catch(null).parse(value);
 const audienceValues = (value: unknown) =>
   appAudienceValuesSchema.catch({ person: null, everyone: false, people: [] }).parse(value);
+const askLimits = (value: unknown) => appAskLimitsSchema.catch(DEFAULT_ASK_LIMITS).parse(value);
 const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(null).parse(value);
 const handOverValues = z.object({ from: z.string(), to: z.string() });
 const accessValues = (value: unknown): BotRights =>
@@ -377,6 +380,13 @@ export async function listAudit(
           ),
         };
       }
+      case APP_ASK_LIMITS:
+        return {
+          ...base,
+          subject: "appAskLimits",
+          app: entry.subjectId,
+          ...askLimits(entry.after),
+        };
       case "appRecord": {
         const place = recordPlace(entry.subjectId);
         return {
@@ -474,6 +484,7 @@ export type UndoneChange =
   | { subject: "view" }
   | { subject: "app"; name: string }
   | { subject: "appAudience" }
+  | { subject: "appAskLimits" }
   | { subject: "appRecord"; app: string; collection: string };
 
 /**
@@ -489,9 +500,15 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       // Who may do what is an owner's own decision, on their own device (ADR-029).
       if (
         actor.kind === "bot" &&
-        ["owner", BOT_ACCESS, BOT_LINK, RESTORED_ACCESS, BOT_REACH, APP_AUDIENCE].includes(
-          entry.subject,
-        )
+        [
+          "owner",
+          BOT_ACCESS,
+          BOT_LINK,
+          RESTORED_ACCESS,
+          BOT_REACH,
+          APP_AUDIENCE,
+          APP_ASK_LIMITS,
+        ].includes(entry.subject)
       )
         throw new ORPCError("FORBIDDEN", {
           message: "Only an owner on their own device does this.",
@@ -609,6 +626,12 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         if (!(await writeAudienceIn(tx, actor, entry.subjectId, back, { undoes: entry.id })))
           throw new NotUndoable(id);
         return { subject: "appAudience" };
+      }
+      if (entry.subject === APP_ASK_LIMITS) {
+        await writeAskLimitsIn(tx, actor, entry.subjectId, askLimits(entry.before), {
+          undoes: entry.id,
+        });
+        return { subject: "appAskLimits" };
       }
       if (entry.subject === "appRecord") {
         const before = recordValues(entry.before);

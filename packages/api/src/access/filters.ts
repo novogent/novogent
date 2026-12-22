@@ -277,6 +277,7 @@ function monthFor(access: Access, month: BudgetMonth): BudgetMonth {
         access.seesMember(team.lead) && team.bots.every((botId: string) => access.sees(botId)),
     ),
     memorySpent: 0,
+    appsSpent: 0,
     spent: bots.reduce((sum, { spent }) => sum + spent, 0),
   };
 }

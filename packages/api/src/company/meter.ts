@@ -1,5 +1,6 @@
 import type { Database } from "@novogent/db";
 import { budgetReading, budgetRule, COMPANY_BUDGET } from "@novogent/db/schema/budget";
+import { appAskUsage } from "@novogent/db/schema/apps";
 import { memoryUsage } from "@novogent/db/schema/memory";
 import { eq, gte } from "drizzle-orm";
 
@@ -20,17 +21,32 @@ export function readings(
 
 export const cents = (dollars: number) => Math.round(dollars * 100);
 
-export async function memorySpend(db: Reader, month: string) {
-  const rows = await db
-    .select({ day: memoryUsage.day, cost: memoryUsage.cost })
-    .from(memoryUsage)
-    .where(gte(memoryUsage.day, `${month}-01`));
-  return rows.reduce((sum, row) => (row.day.startsWith(`${month}-`) ? sum + row.cost : sum), 0);
+/** What a month's calls outside the Bots' own work cost: the memory service's and apps' pages'. */
+export interface MeteredSpend {
+  memory: number;
+  apps: number;
 }
 
-// A retired Bot's charge stays with the company. Memory belongs to no individual Bot.
-export function companyTotal(spends: ReadonlyMap<string, MonthSpend>, memory: number) {
-  let total = memory;
+export async function meteredSpend(db: Reader, month: string): Promise<MeteredSpend> {
+  const from = `${month}-01`;
+  const [memory, apps] = await Promise.all([
+    db
+      .select({ day: memoryUsage.day, cost: memoryUsage.cost })
+      .from(memoryUsage)
+      .where(gte(memoryUsage.day, from)),
+    db
+      .select({ day: appAskUsage.day, cost: appAskUsage.cost })
+      .from(appAskUsage)
+      .where(gte(appAskUsage.day, from)),
+  ]);
+  const sum = (rows: { day: string; cost: number }[]) =>
+    rows.reduce((total, row) => (row.day.startsWith(`${month}-`) ? total + row.cost : total), 0);
+  return { memory: sum(memory), apps: sum(apps) };
+}
+
+// A retired Bot's charge stays with the company. Memory and apps belong to no individual Bot.
+export function companyTotal(spends: ReadonlyMap<string, MonthSpend>, metered: MeteredSpend) {
+  let total = metered.memory + metered.apps;
   for (const spend of spends.values()) total += spend.total;
   return total;
 }
@@ -43,11 +59,12 @@ export async function currentSpend(db: Reader, month: string) {
     const baseline = row.month === month ? row.baseline : row.latest;
     spends.set(stored.botId, monthSpend(month, row.latest, baseline));
   }
-  const memory = await memorySpend(db, month);
-  return { spends, memory, total: companyTotal(spends, memory) };
+  const metered = await meteredSpend(db, month);
+  return { spends, metered, total: companyTotal(spends, metered) };
 }
 
-export async function memoryHold(db: Reader) {
+/** Why the company starts no model call of its own now: work is paused, or its budget is spent. */
+export async function companyHold(db: Reader) {
   if ((await latestPause(db))?.paused) return "paused";
   const [rule] = await db.select().from(budgetRule).where(eq(budgetRule.id, COMPANY_BUDGET));
   if (!rule) return null;

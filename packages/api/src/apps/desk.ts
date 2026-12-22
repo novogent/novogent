@@ -26,6 +26,7 @@ import { locateProfile } from "../company/profile-dispatch";
 import { type Actor, type Tx } from "@novogent/db/audit";
 import {
   APP_MANIFEST,
+  type AppAskState,
   type AppAudienceState,
   type AppBuildProblem,
   type AppHistory,
@@ -33,7 +34,7 @@ import {
   type AppProblem,
   type AppSummary,
 } from "../schemas/apps";
-import type { AppAudienceValues, AppValues } from "../schemas/company";
+import type { AppAskLimits, AppAudienceValues, AppValues } from "../schemas/company";
 import {
   decides,
   knows,
@@ -46,6 +47,7 @@ import {
   writeAudienceIn,
   type AppViewer,
 } from "./audience";
+import { askedToday, readAskLimits, writeAskLimitsIn } from "./ask-limits";
 import { PAGE_STYLES, pageProblems } from "./page";
 import { AppRefused } from "./refusal";
 
@@ -136,6 +138,7 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     a.folder,
     a.actions,
     a.network,
+    a.ask,
     a.collections,
     a.files,
     a.backend,
@@ -151,6 +154,7 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     b.folder,
     b.actions,
     b.network,
+    b.ask,
     b.collections,
     b.files,
     b.backend,
@@ -215,6 +219,7 @@ export async function writeAppIn(
       folder: content.folder,
       actions: content.actions,
       network: content.network,
+      ask: content.ask,
       collections: content.collections,
       files: content.files,
       backend: content.backend,
@@ -342,6 +347,7 @@ const summaryOf = (
     by,
     actions: row.actions,
     network: row.network,
+    ask: row.ask,
     collections: Object.entries(row.collections).map(([name, collection]) => ({
       name,
       schema: collection.schema !== null,
@@ -521,6 +527,26 @@ export class AppDesk extends CompanyDesk {
     return this.audience(name, viewer);
   }
 
+  /** What the app may spend a day on its page's model calls, and what it spent today. */
+  async asking(name: string, viewer: AppViewer): Promise<AppAskState> {
+    await this.known(name, viewer);
+    const [limits, today] = await Promise.all([
+      readAskLimits(this.db, name),
+      askedToday(this.db, name, null, this.now()),
+    ]);
+    return { ...limits, today: today.all };
+  }
+
+  async setAskLimits(actor: Actor, name: string, viewer: AppViewer, next: AppAskLimits) {
+    await this.known(name, viewer);
+    const entry = await this.db.transaction(
+      (tx) => writeAskLimitsIn(tx, actor, name, next, { now: this.now() }),
+      { behavior: "immediate" },
+    );
+    if (entry) this.changed();
+    return this.asking(name, viewer);
+  }
+
   /** When each version of `name` took over, oldest first. */
   async history(name: string, viewer: AppViewer): Promise<AppHistory> {
     await this.known(name, viewer);
@@ -659,6 +685,7 @@ export class AppDesk extends CompanyDesk {
       folder: folderPath,
       actions: manifest.actions,
       network: manifest.network,
+      ask: manifest.ask,
       collections: Object.fromEntries(
         Object.entries(manifest.collections).map(([name, collection]) => [
           name,

@@ -148,6 +148,14 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
                 detail={numbers.cost(usage.memory.cost)}
               />
             ) : null}
+            {usage.apps.calls > 0 ? (
+              <Row
+                id="usage-apps"
+                title={t("company.usage.apps")}
+                subtitle={tokens(usage.apps)}
+                detail={numbers.cost(usage.apps.cost)}
+              />
+            ) : null}
           </ListGroup>
         </>
       ) : (

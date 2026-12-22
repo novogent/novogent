@@ -2,7 +2,7 @@ import { installationChoiceSchema } from "./enrollment.ts";
 import { z } from "zod";
 
 import { botIdSchema } from "@novogent/api/schemas/bots";
-import { ACTOR_KINDS } from "@novogent/api/schemas/company";
+import { ACTOR_KINDS, appAskLimitsSchema } from "@novogent/api/schemas/company";
 import { PAGE_FONTS } from "@novogent/tokens/page";
 
 import {
@@ -58,6 +58,13 @@ export const APP_PROBLEMS_PER_REPORT = 10;
  */
 export const APP_PROMPT_MAX = 440;
 export const APP_PROMPT_GAP_MS = 1_000;
+
+/** The longest question a page asks a model, in characters. */
+export const APP_ASK_MAX = 32_000;
+/** The JSON Schema a page wants an answer in. */
+export const askSchemaSchema = z
+  .record(z.string(), z.unknown())
+  .refine((value) => JSON.stringify(value).length <= 16 * 1024, "At most 16 KB of JSON Schema");
 
 export const appNameSchema = z
   .string()
@@ -190,6 +197,8 @@ export const appManifestSchema = z
       .optional(),
     actions: z.array(appActionPatternSchema).max(APP_ACTIONS_MAX).default([]),
     network: z.array(appOriginSchema).max(APP_NETWORK_MAX).default([]),
+    /** Whether the page asks a model with `novogent.ask`; each call costs what a Bot's does. */
+    ask: z.boolean().default(false),
     collections: z
       .record(
         appCollectionSchema,
@@ -262,6 +271,8 @@ export const appSummarySchema = z.object({
   by: actorSchema,
   actions: z.array(z.string()),
   network: z.array(z.string()),
+  /** Its page may ask the model of its Bot, within the app's daily limits. */
+  ask: z.boolean(),
   collections: z.array(z.object({ name: z.string(), schema: z.boolean() })),
   files: z.number().int().min(0),
   bytes: z.number().int().min(0),
@@ -299,6 +310,18 @@ export const appAudienceStateSchema = appAudienceSchema.extend({
   choices: z.array(participantSchema),
 });
 export type AppAudienceState = z.infer<typeof appAudienceStateSchema>;
+
+export const setAppAskLimitsInputSchema = z.strictObject({
+  name: appNameSchema,
+  ...appAskLimitsSchema.shape,
+});
+
+/** What an app may spend a day on the model calls its page asks for, and what it spent today. */
+export const appAskStateSchema = z.object({
+  ...appAskLimitsSchema.shape,
+  today: z.object({ calls: z.number().int().min(0), cost: z.number().min(0) }),
+});
+export type AppAskState = z.infer<typeof appAskStateSchema>;
 
 const audienceChoice = z.strictObject({
   everyone: z.boolean(),
@@ -422,6 +445,14 @@ export const appRecordSchema = z.object({
   by: authorSchema.refine(validAuthor),
 });
 export type AppRecord = z.infer<typeof appRecordSchema>;
+
+export const appAskInputSchema = z.object({
+  ...bridge,
+  prompt: z.string().trim().min(1).max(APP_ASK_MAX),
+  schema: askSchemaSchema.optional(),
+});
+/** `data` is the answer read as JSON, for a question that gave a schema. */
+export const appAskAnswerSchema = z.object({ text: z.string(), data: z.unknown().optional() });
 
 const recordPlace = { app: appNameSchema, collection: appCollectionSchema };
 

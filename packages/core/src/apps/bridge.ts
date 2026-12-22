@@ -2,6 +2,7 @@ import {
   APP_COLLECTIONS_MAX,
   APP_PROMPT_GAP_MS,
   APP_PROMPT_MAX,
+  appAskInputSchema,
   appBackendInputSchema,
   appPagePathSchema,
   type OpenApp,
@@ -28,6 +29,8 @@ export type AppMessage =
       body: unknown;
     }
   | { type: "novogent:send"; id: number; prompt: string }
+  /** The page asks the model of the app's Bot and waits for its answer. */
+  | { type: "novogent:ask"; id: number; prompt: string; schema: unknown }
   /** The page follows a collection's records from now on, or no longer with `on` false. */
   | { type: "novogent:watch"; collection: string; on: boolean }
   | { type: "novogent:navigate"; to: string }
@@ -72,6 +75,10 @@ export function readAppMessage(data: unknown): AppMessage | null {
     case "novogent:send":
       return counted && typeof value.prompt === "string"
         ? { type: value.type, id: id as number, prompt: value.prompt }
+        : null;
+    case "novogent:ask":
+      return counted && typeof value.prompt === "string"
+        ? { type: value.type, id: id as number, prompt: value.prompt, schema: value.schema }
         : null;
     case "novogent:watch":
       return typeof value.collection === "string"
@@ -286,6 +293,30 @@ export function createAppHost({
     }
   };
 
+  const ask = async (message: Extract<AppMessage, { type: "novogent:ask" }>) => {
+    const { id } = message;
+    const request = appAskInputSchema.safeParse({
+      ...bridge,
+      prompt: message.prompt,
+      schema: message.schema ?? undefined,
+    });
+    if (!request.success) {
+      const issue = request.error.issues[0];
+      return fail(id, "BAD_REQUEST", `${issue?.path.join(".")}: ${issue?.message}`);
+    }
+    try {
+      const { text, data } = await client.apps.ask(request.data);
+      post({ type: "novogent:result", id, ok: true, value: request.data.schema ? data : text });
+    } catch (error) {
+      const code =
+        isRecord(error) && typeof error.code === "string" ? error.code : "INTERNAL_SERVER_ERROR";
+      const text = error instanceof Error ? error.message : String(error);
+      // A limit is the app working as set, not a fault for its Bot to fix.
+      if (code !== "TOO_MANY_REQUESTS") problem("call", `ask: ${code} ${text}`);
+      fail(id, code, text);
+    }
+  };
+
   const send = async (id: number, prompt: string) => {
     const text = prompt.trim();
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
@@ -333,6 +364,9 @@ export function createAppHost({
           return;
         case "novogent:send":
           void send(message.id, message.prompt);
+          return;
+        case "novogent:ask":
+          void ask(message);
           return;
         case "novogent:watch":
           // A manifest names at most this many, so a page cannot grow the set without end.

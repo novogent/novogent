@@ -150,6 +150,11 @@ export function useChangeLines() {
       if (entry.everyone) return t("company.changes.appAudienceEveryone", { name, app });
       return t("company.changes.appAudience", { name, app });
     }
+    if (entry.subject === "appAskLimits")
+      return t(`company.changes.appAskLimits${entry.undoes ? "Undo" : ""}`, {
+        name,
+        app: appTitle(entry.app),
+      });
     if (entry.subject === "appRecord") {
       return t(`company.changes.appRecord.${entry.undoes ? "undo" : entry.kind}`, {
         name,
@@ -229,6 +234,11 @@ export function useChangeLines() {
       return "";
     if (entry.subject === "restoredAccess")
       return entry.undoes ? "" : t("company.changes.restoredDetail");
+    if (entry.subject === "appAskLimits")
+      return t("apps.asking.limitsAre", {
+        person: money(entry.personCents),
+        app: money(entry.appCents),
+      });
     if (entry.subject === "appAudience")
       return entry.everyone ? "" : new Intl.ListFormat(i18n.language).format(entry.people);
     if (entry.subject === "sharedConversation")
@@ -327,6 +337,7 @@ export function useUndoChange() {
       } else if (
         result.subject === "app" ||
         result.subject === "appAudience" ||
+        result.subject === "appAskLimits" ||
         result.subject === "appRecord"
       ) {
         void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });

@@ -253,6 +253,7 @@ export const companyRouter = {
             "view",
             "app",
             "appAudience",
+            "appAskLimits",
             "appRecord",
           ]),
         }),
@@ -365,7 +366,7 @@ export const companyRouter = {
         await desk.syncBackend(await context.hermes(), undone.name);
         return { subject: undone.subject };
       }
-      if (undone.subject === "appAudience") {
+      if (undone.subject === "appAudience" || undone.subject === "appAskLimits") {
         appDesk(context.db).settled();
         return { subject: undone.subject };
       }

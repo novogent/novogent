@@ -263,6 +263,13 @@ export const appAudienceValuesSchema = z.object({
 });
 export type AppAudienceValues = z.infer<typeof appAudienceValuesSchema>;
 
+/** What an app's page may spend a day on model calls, in US cents. */
+export const appAskLimitsSchema = z.object({
+  personCents: z.number().int().min(0).max(100_000),
+  appCents: z.number().int().min(0).max(1_000_000),
+});
+export type AppAskLimits = z.infer<typeof appAskLimitsSchema>;
+
 /** A record an app keeps, as the change log records it: its data, which an undo writes back. */
 export const appRecordValuesSchema = z.object({ data: z.unknown() });
 export type AppRecordValues = z.infer<typeof appRecordValuesSchema>;
@@ -456,6 +463,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     everyone: z.boolean(),
     /** The names of the people who open it after the change, as far as their accounts exist. */
     people: z.array(z.string()),
+  }),
+  /** What an app may spend a day on the model calls its page asks for, after the change. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("appAskLimits"),
+    app: z.string(),
+    ...appAskLimitsSchema.shape,
   }),
   /** A record of an app written or removed; its data stays in the log and is not listed. */
   z.object({

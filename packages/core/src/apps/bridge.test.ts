@@ -235,3 +235,61 @@ test("a page hears only the collections it follows, and the stream is let go wit
   host.receive({ type: "novogent:watch", collection: "notes", on: false });
   assert.equal(heard, null);
 });
+
+test("a question reaches the server with the frame's grant, and a used-up day is no fault of the app", async () => {
+  const posted: AppHostMessage[] = [];
+  const asked: unknown[] = [];
+  const reports: unknown[] = [];
+  const host = createAppHost({
+    client: {
+      apps: {
+        ask: async (input: { prompt: string }) => {
+          asked.push(input);
+          if (input.prompt === "again")
+            throw Object.assign(new Error("Used up"), { code: "TOO_MANY_REQUESTS" });
+          return { text: '{"mood":"good"}', data: { mood: "good" } };
+        },
+        report: async (input: unknown) => {
+          reports.push(input);
+          return { ok: true as const };
+        },
+      },
+    } as unknown as Parameters<typeof createAppHost>[0]["client"],
+    app: {
+      grant,
+      name: "notes",
+      title: "Notes",
+      version: "app-1",
+      earlier: false,
+      url: "/app-frame/app-1/x/",
+      bot: "b~0123456789abcdef0123456789abcdef",
+      fonts: [],
+    },
+    person: { id: "u1", name: "Deniz" },
+    locale: "tr",
+    page: "",
+    post: (message) => posted.push(message),
+    navigate: () => undefined,
+    openPage: () => undefined,
+    storage: { read: () => ({}), write: () => undefined },
+    fonts: async () => [],
+    followRecords: () => () => undefined,
+  });
+  const schema = { type: "object" };
+  host.receive({ type: "novogent:ready" });
+  host.receive({ type: "novogent:ask", id: 1, prompt: "How is it?", schema });
+  host.receive({ type: "novogent:ask", id: 2, prompt: "again" });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(asked[0], { app: "notes", grant, prompt: "How is it?", schema });
+  assert.deepEqual(posted, [
+    { type: "novogent:result", id: 1, ok: true, value: { mood: "good" } },
+    {
+      type: "novogent:result",
+      id: 2,
+      ok: false,
+      error: { code: "TOO_MANY_REQUESTS", message: "Used up" },
+    },
+  ]);
+  host.close();
+  assert.deepEqual(reports, []);
+});

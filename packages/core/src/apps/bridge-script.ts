@@ -74,6 +74,7 @@ function follow(c,on){ready.then(function(){post({type:"novogent:watch",collecti
 ${HTML_TAG}
 window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
+ask:function(p,o){return ask({type:"novogent:ask",prompt:String(p==null?"":p),schema:o&&o.schema});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},
 openPage:function(p,o){p=bare(p);if(turn(p))post({type:"novogent:page",page:p,replace:!!(o&&o.replace)});},
 onPage:function(f){paged.push(f);return function(){paged=paged.filter(function(g){return g!==f;});};},

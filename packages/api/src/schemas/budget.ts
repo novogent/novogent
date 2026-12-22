@@ -91,6 +91,7 @@ const budgetMonthSchema = z.object({
   bots: z.array(botSpendSchema),
   teams: z.array(budgetTeamSchema),
   memorySpent: z.number().nonnegative(),
+  appsSpent: z.number().nonnegative(),
   spent: z.number().nonnegative(),
   /** The budgets that told people they neared their limit in the month. */
   warned: z.array(z.object(scope)),
@@ -177,6 +178,8 @@ export const usageHistorySchema = z.object({
   byBot: z.array(usageLineSchema.extend({ botId: botIdSchema })),
   /** The memory service's own model calls, which no Bot makes (ADR-026). */
   memory: usageLineSchema,
+  /** The model calls apps' pages asked for, which no Bot makes either (ADR-028). */
+  apps: usageLineSchema,
   /** Some calls cost nothing to Hermes: a plan that includes them, or a model without a price. */
   unpriced: z.boolean(),
   /** Bots whose usage Hermes could not give. */

@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { blob, index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { blob, index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "./auth";
 import { ACTOR_KINDS } from "./company";
@@ -58,6 +58,8 @@ export const appVersion = sqliteTable(
     actions: text("actions", { mode: "json" }).$type<string[]>().default([]).notNull(),
     /** The origins outside the company the app's page may reach. */
     network: text("network", { mode: "json" }).$type<string[]>().default([]).notNull(),
+    /** Whether the app's page may ask a model (`novogent.ask`), within the app's daily limits. */
+    ask: integer("ask", { mode: "boolean" }).default(false).notNull(),
     collections: text("collections", { mode: "json" })
       .$type<Record<string, StoredAppCollection>>()
       .default({})
@@ -104,6 +106,47 @@ export const appReader = sqliteTable(
   (table) => [
     primaryKey({ columns: [table.app, table.userId] }),
     index("app_reader_user_idx").on(table.userId),
+  ],
+);
+
+/**
+ * What an app's page may spend a day on the model calls it asks for, in US cents, where an owner
+ * chose other limits than the default. Every change is an audit entry with its undo.
+ */
+export const appAskLimit = sqliteTable("app_ask_limit", {
+  app: text("app").primaryKey(),
+  /** The most one person's use of the app may spend a day. */
+  personCents: integer("person_cents").notNull(),
+  /** The most the app may spend a day, whoever uses it. */
+  appCents: integer("app_cents").notNull(),
+});
+
+/**
+ * What the model calls of apps' pages used, summed per local day (`2026-12-09`), app, person, Bot,
+ * model service and model. A call is counted on the row with an empty service and model before it
+ * runs and moves to its model's row with its cost once it answered. `cost` is Hermes's estimate in
+ * US dollars.
+ */
+export const appAskUsage = sqliteTable(
+  "app_ask_usage",
+  {
+    day: text("day").notNull(),
+    app: text("app").notNull(),
+    userId: text("user_id").notNull(),
+    bot: text("bot").notNull(),
+    service: text("service").notNull(),
+    model: text("model").notNull(),
+    calls: integer("calls").default(0).notNull(),
+    inputTokens: integer("input_tokens").default(0).notNull(),
+    outputTokens: integer("output_tokens").default(0).notNull(),
+    cacheReadTokens: integer("cache_read_tokens").default(0).notNull(),
+    reasoningTokens: integer("reasoning_tokens").default(0).notNull(),
+    cost: real("cost").default(0).notNull(),
+  },
+  (table) => [
+    primaryKey({
+      columns: [table.day, table.app, table.userId, table.bot, table.service, table.model],
+    }),
   ],
 );
 

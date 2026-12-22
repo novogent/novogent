@@ -736,6 +736,8 @@ export const ACTION_LINES: {
       get: "Read one app: who published it, its actions, outside addresses, files, server part and problems.",
       history: "List an app's versions.",
       audience: "Read who an app is open to.",
+      asking: "What an app may spend a day on its page's model calls, and what it spent today.",
+      setAskLimits: "Change what an app may spend a day on model calls, on an owner's own device.",
       setAudience: "Open an app to other people or close it, on the person's own device.",
       publish:
         "Publish an app, or a new version of one, from one HTML file or from its folder in the working folder.",
@@ -746,6 +748,7 @@ export const ACTION_LINES: {
       open: "Open an app on a person's screen.",
       call: "Run an action for an app's page on a person's screen.",
       prompt: "Send a prompt from an open app to its own Bot.",
+      ask: "Answer a question an open app's page asks its Bot's model.",
       report: "Report errors an app's page met on a person's screen.",
       records: {
         list: "List the records an app keeps in one collection, such as its customers or orders.",

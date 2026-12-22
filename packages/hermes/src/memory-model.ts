@@ -18,14 +18,14 @@ export interface ModelRoute {
 const count = z.number().int().nonnegative().catch(0);
 
 /** What one call used, with Hermes's cost estimate; null when Hermes has no price for the model. */
-const usageSchema = z.object({
+export const modelCallUsageSchema = z.object({
   input_tokens: count,
   output_tokens: count,
   cache_read_tokens: count,
   reasoning_tokens: count,
   cost_usd: z.number().nonnegative().nullable(),
 });
-export type ModelCallUsage = z.infer<typeof usageSchema>;
+export type ModelCallUsage = z.infer<typeof modelCallUsageSchema>;
 
 /** An OpenAI chat completion; the server hands it to the memory service as it came. */
 const completionSchema = z.looseObject({
@@ -71,7 +71,7 @@ export function chat(
 ): Promise<{ completion: ChatCompletion; usage: ModelCallUsage }> {
   return api.request("POST", `/api/plugins/${PLUGIN}/memory-model/chat`, {
     body: { provider: route.service, model: route.model, request },
-    schema: z.object({ completion: completionSchema, usage: usageSchema }),
+    schema: z.object({ completion: completionSchema, usage: modelCallUsageSchema }),
     timeoutMs: CALL_TIMEOUT_MS,
   });
 }
@@ -118,7 +118,7 @@ export function embed(
       ...(options.dimensions ? { dimensions: options.dimensions } : {}),
       ...(options.encodingFormat ? { encoding_format: options.encodingFormat } : {}),
     },
-    schema: z.object({ embeddings: embeddingsSchema, usage: usageSchema }),
+    schema: z.object({ embeddings: embeddingsSchema, usage: modelCallUsageSchema }),
     timeoutMs: CALL_TIMEOUT_MS,
   });
 }

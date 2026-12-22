@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { budgetFor } from "../access/filters";
+import { appUsageOver } from "../apps/ask-limits";
 import { BindingError } from "../company/bindings";
 import { companyDirectory, type CompanySource } from "../company/installations";
 import { budgetDesk } from "../company/budget";
@@ -34,7 +35,7 @@ export const budgetRouter = {
 
   /**
    * The company's cost, tokens and model calls over the last 7, 30 or 90 days from Hermes's own
-   * accounting and the memory service's metered calls, per day, model service, model and Bot.
+   * accounting and the metered calls of the memory service and of apps' pages, per day, model service, model and Bot.
    * A member reads the Bots they see, summed without the rest.
    */
   usage: protectedProcedure
@@ -42,8 +43,13 @@ export const budgetRouter = {
     .output(usageHistorySchema)
     .handler(async ({ context, input }) => {
       const { access, db } = context;
-      const memory = access.owner ? await memoryUsageOver(db, input.days) : [];
-      return companyUsage(context, input.days, Date.now(), memory, (id) => access.sees(id));
+      const metered = access.owner
+        ? {
+            memory: await memoryUsageOver(db, input.days),
+            apps: await appUsageOver(db, input.days),
+          }
+        : undefined;
+      return companyUsage(context, input.days, Date.now(), metered, (id) => access.sees(id));
     }),
 
   /**

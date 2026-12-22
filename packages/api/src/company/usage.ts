@@ -76,8 +76,8 @@ export function localDay(now: number, back: number): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 }
 
-/** One local day, service and model of the memory service's own model calls (ADR-026). */
-export interface MemoryUsageRow {
+/** One local day, service and model of calls Novogent meters itself: memory's (ADR-026), apps' (ADR-028). */
+export interface MeteredUsageRow {
   day: string;
   service: string;
   model: string;
@@ -85,14 +85,17 @@ export interface MemoryUsageRow {
 }
 
 /**
- * The usage over the last `days` of every Bot that `counts`, with the memory service's model calls (`memory`), summed
- * per day, model service, model and Bot.
+ * The usage over the last `days` of every Bot that `counts`, with the model calls of the memory
+ * service and of apps' pages (`metered`), summed per day, model service, model and Bot.
  */
 export async function companyUsage(
   context: CompanySource,
   days: UsageWindow,
   now = Date.now(),
-  memory: readonly MemoryUsageRow[] = [],
+  metered: { memory: readonly MeteredUsageRow[]; apps: readonly MeteredUsageRow[] } = {
+    memory: [],
+    apps: [],
+  },
   counts: (botId: string) => boolean = () => true,
 ): Promise<UsageHistory> {
   const [read, names] = await Promise.all([
@@ -140,10 +143,13 @@ export async function companyUsage(
     }
     if (bot.calls > 0 || tokensOf(bot) > 0) byBot.push(bot);
   }
-  const memoryTotal = empty();
-  for (const row of memory) {
+  const sums = { memory: empty(), apps: empty() };
+  const lines = (["memory", "apps"] as const).flatMap((of) =>
+    metered[of].map((row) => ({ ...row, sum: sums[of] })),
+  );
+  for (const row of lines) {
     add(total, row.line);
-    add(memoryTotal, row.line);
+    add(row.sum, row.line);
     const service = byService.get(row.service) ?? empty();
     add(service, row.line);
     byService.set(row.service, service);
@@ -168,7 +174,7 @@ export async function companyUsage(
       .sort(biggestFirst),
     byModel: [...byModel.values()].sort(biggestFirst),
     byBot: byBot.sort(biggestFirst),
-    memory: memoryTotal,
+    ...sums,
     unpriced,
     missing,
   };

@@ -20,7 +20,14 @@ import { activeBinding, BindingError } from "./bindings";
 import { controlBudget, type BotPlan, type BudgetAction } from "./budget-actions";
 import { readPolicy } from "./policy";
 import { companyDirectory, type CompanySource } from "./installations";
-import { cents, companyTotal, currentSpend, memorySpend, readings } from "./meter";
+import {
+  cents,
+  companyTotal,
+  currentSpend,
+  meteredSpend,
+  readings,
+  type MeteredSpend,
+} from "./meter";
 import { latestPause, recordPause, rootPauses, type PauseTarget, type RootState } from "./pause";
 import { companySpend } from "./usage";
 import { notifierFor } from "../push/notifier";
@@ -287,7 +294,7 @@ export class BudgetDesk extends CompanyDesk {
   private queued: Promise<void> | null = null;
   private stopped = true;
   private missing = new Set<string>();
-  private lastMemory = 0;
+  private lastMetered = 0;
   private readonly plans = new Map<string, { at: number; plan: BotPlan | null }>();
   private readonly receipts = new Map<
     string,
@@ -459,7 +466,7 @@ export class BudgetDesk extends CompanyDesk {
   /** The budgets, spend and stops, as the Budget screen shows them, and the month before. */
   async state(): Promise<Omit<BudgetState, "canEdit">> {
     const month = monthOf(this.now());
-    const [rules, { spends, memory }, stops, warnedRows, lines, pause] = await Promise.all([
+    const [rules, { spends, metered }, stops, warnedRows, lines, pause] = await Promise.all([
       this.db.select().from(budgetRule).orderBy(asc(budgetRule.id)),
       currentSpend(this.db, month),
       activeStops(this.db),
@@ -488,7 +495,7 @@ export class BudgetDesk extends CompanyDesk {
       })),
       ...(await this.spendView(
         spends,
-        memory,
+        metered,
         stops.filter((row) => row.botId && confirmed.has(row.botId)),
         lines,
         rules,
@@ -529,8 +536,8 @@ export class BudgetDesk extends CompanyDesk {
       const kept = storedSpend(stored.previous);
       if (stored.month === month && kept?.month === before) spends.set(stored.botId, kept.spend);
     }
-    const memory = await memorySpend(this.db, before);
-    if (spends.size === 0 && memory === 0) return null;
+    const metered = await meteredSpend(this.db, before);
+    if (spends.size === 0 && metered.memory + metered.apps === 0) return null;
     const [rules, stops, warnedRows] = await Promise.all([
       this.rulesAt(monthStart(month)),
       this.db
@@ -549,7 +556,7 @@ export class BudgetDesk extends CompanyDesk {
       rules: rules.map((rule) => ({ ...rule.scope, ...rule.values })),
       ...(await this.spendView(
         spends,
-        memory,
+        metered,
         stops,
         lines,
         rules.map((rule) => rule.scope),
@@ -591,11 +598,11 @@ export class BudgetDesk extends CompanyDesk {
    */
   private async spendView(
     spends: ReadonlyMap<string, MonthSpend>,
-    memory: number,
+    metered: MeteredSpend,
     stops: readonly Pick<EventRow, "ruleId" | "botId" | "data">[],
     lines: ReadonlyMap<string, string | null>,
     rules: readonly { team: string | null }[],
-  ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent" | "memorySpent">> {
+  ): Promise<Pick<BudgetMonth, "bots" | "teams" | "spent" | "memorySpent" | "appsSpent">> {
     const stopper = new Map<
       string,
       { by: BudgetStopper; team: string | null; plan: PlanStop | null }
@@ -629,8 +636,9 @@ export class BudgetDesk extends CompanyDesk {
         bots,
         rules.flatMap((rule) => (rule.team === null ? [] : [rule.team])),
       ),
-      memorySpent: memory,
-      spent: companyTotal(spends, memory),
+      memorySpent: metered.memory,
+      appsSpent: metered.apps,
+      spent: companyTotal(spends, metered),
     };
   }
 
@@ -800,9 +808,10 @@ export class BudgetDesk extends CompanyDesk {
     const at = this.now();
     const month = monthOf(at);
     const rules = await this.db.select().from(budgetRule);
-    const { spends, total, memory } = await currentSpend(this.db, month);
-    if (memory !== this.lastMemory) this.changed();
-    this.lastMemory = memory;
+    const { spends, total, metered } = await currentSpend(this.db, month);
+    const meteredTotal = metered.memory + metered.apps;
+    if (meteredTotal !== this.lastMetered) this.changed();
+    this.lastMetered = meteredTotal;
     const bots = await hermes.bots();
     const lines = await reportingLines(this.db);
     const system: Actor = { kind: "system", id: null };

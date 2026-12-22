@@ -55,13 +55,13 @@ class EmbeddingCall(BaseModel):
     encoding_format: Optional[str] = Field(default=None, pattern="^(float|base64)$")
 
 
-def _client(provider: str, model: str):
+def _client(provider: str, model: Optional[str]):
     from agent.auxiliary_client import resolve_provider_client
 
     client, resolved = resolve_provider_client(provider, model)
     if client is None:
         raise HTTPException(409, f"Hermes has no sign-in for {provider}.")
-    return client, resolved or model
+    return client, resolved or model or ""
 
 
 def _plain(value: Any) -> Any:
@@ -87,7 +87,7 @@ def _accounting(raw_usage: Any, model: str, provider: str, base_url: Optional[st
         amount = estimate_usage_cost(model, usage, provider=provider, base_url=base_url).amount_usd
         cost = float(amount) if amount is not None else None
     except Exception:  # pricing is a nicety: an unknown model costs the record its estimate only
-        logger.debug("memory model: no price for %s", model, exc_info=True)
+        logger.debug("model call: no price for %s", model, exc_info=True)
     return {
         "input_tokens": usage.input_tokens,
         "output_tokens": usage.output_tokens,
@@ -147,7 +147,7 @@ def _failed(provider: str, error: Exception, sent: dict) -> HTTPException:
     named = sorted(key for key in sent if re.search(rf"\b{re.escape(key)}\b", str(error)))
     # The provider's message may quote the request, so only its identifiers, what it refused and the
     # names of the call's own fields it mentions are logged.
-    logger.warning("memory model: %s refused a call: %s (status %s, refused %s, code %s, param %s, names %s)",
+    logger.warning("model call: %s refused a call: %s (status %s, refused %s, code %s, param %s, names %s)",
                    provider, type(error).__name__, status, _refused_part(error),
                    _short(getattr(error, "code", None)), _short(getattr(error, "param", None)),
                    ",".join(named) or "none")
@@ -178,32 +178,40 @@ def _format_kept(kwargs: dict, provider: str, model: str, base_url: Optional[str
     return kwargs if "response_format" in kept else {k: v for k, v in kwargs.items() if k != "response_format"}
 
 
-def _create(client: Any, provider: str, model: str, kwargs: dict, base_url: Optional[str]) -> Any:
+def _create(client: Any, provider: str, model: str, kwargs: dict, base_url: Optional[str],
+            timeout: float) -> Any:
     """One chat call. A provider that refuses the output format (DeepSeek takes no `json_schema`)
     answers it again without one, the schema still in the prompt, as Hermes's own calls do; Hermes
     remembers the refusal, so the next call goes without it from the start."""
     from agent.auxiliary_structured_output import remember_structured_output_rejection
 
     try:
-        return client.chat.completions.create(model=model, timeout=CALL_TIMEOUT_S, **kwargs)
+        return client.chat.completions.create(model=model, timeout=timeout, **kwargs)
     except Exception as error:
         status = getattr(error, "status_code", None)
         if ("response_format" not in kwargs or status not in (400, 422)
                 or _refused_part(error) != "output format"):
             raise
-        logger.info("memory model: %s refused the output format of %s; asking again without it",
+        logger.info("model call: %s refused the output format of %s; asking again without it",
                     provider, model)
         rejected = {**kwargs, "model": model}
         kwargs = {k: v for k, v in kwargs.items() if k != "response_format"}
-        answer = client.chat.completions.create(model=model, timeout=CALL_TIMEOUT_S, **kwargs)
+        answer = client.chat.completions.create(model=model, timeout=timeout, **kwargs)
         remember_structured_output_rejection(provider, base_url, rejected, error)
         return answer
 
 
 @router.post("/chat")
 def chat(call: ChatCall) -> dict:
-    client, model = _client(call.provider, call.model)
-    kwargs = {key: call.request[key] for key in CHAT_FIELDS if key in call.request}
+    return complete(call.provider, call.model, call.request)
+
+
+def complete(provider: str, model: Optional[str], request: dict[str, Any],
+             timeout: float = CALL_TIMEOUT_S) -> dict:
+    """One OpenAI-shaped chat request on a service Hermes holds, with what it used. An app's page
+    asks through it too (`app_model`)."""
+    client, model = _client(provider, model)
+    kwargs = {key: request[key] for key in CHAT_FIELDS if key in request}
     if not isinstance(kwargs.get("messages"), list) or not kwargs["messages"]:
         raise HTTPException(422, "A chat call needs its messages.")
     effort = kwargs.pop("reasoning_effort", None)
@@ -213,16 +221,16 @@ def chat(call: ChatCall) -> dict:
     if instruction:
         kwargs["messages"] = _instructed(kwargs["messages"], instruction)
     base_url = str(getattr(client, "base_url", "") or "") or None
-    kwargs = _format_kept(_capped(kwargs, model), call.provider, model, base_url)
+    kwargs = _format_kept(_capped(kwargs, model), provider, model, base_url)
     try:
-        answer = _create(client, call.provider, model, kwargs, base_url)
+        answer = _create(client, provider, model, kwargs, base_url, timeout)
     except HTTPException:
         raise
     except Exception as error:
-        raise _failed(call.provider, error, kwargs) from error
+        raise _failed(provider, error, kwargs) from error
     body = _plain(answer)
     served = str(body.get("model") or model)
-    usage = _accounting(getattr(answer, "usage", None), served, call.provider, base_url)
+    usage = _accounting(getattr(answer, "usage", None), served, provider, base_url)
     body.setdefault("id", f"chatcmpl-{uuid.uuid4().hex}")
     body.setdefault("object", "chat.completion")
     body.setdefault("created", int(time.time()))

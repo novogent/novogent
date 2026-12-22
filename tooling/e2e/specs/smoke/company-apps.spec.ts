@@ -2,14 +2,17 @@ import { randomBytes } from "node:crypto";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { rpc } from "../../src/account.ts";
+import { developmentBots, rpc } from "../../src/account.ts";
+import { settleChat } from "../../src/chat.ts";
 import { workingFolder } from "../../src/files.ts";
 import { expect, test } from "../../src/test.ts";
 
 // Company apps (ADR-028) on the development Hermes: an app built in the working folder is published
 // through the API, opens at its own page in a frame with an opaque origin, moves between its pages
 // from the rail and from inside without a reload, writes a record through the bridge as the person
-// using it, and is listed and removed on the Company apps page. Elements are found by id and data
+// using it, and is listed and removed on the Company apps page. An app of one page opens beside the
+// chat from its card, follows its records, asks its Bot's model within a daily limit and goes back
+// to an earlier version. Elements are found by id and data
 // attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
@@ -47,7 +50,103 @@ document.body.dataset.load = String(Math.random());
 document.getElementById("deeper").addEventListener("click", () => novogent.openPage("archive/7"));
 novogent.ready.then(draw);`;
 
-test.afterAll(() => rmSync(join(workingFolder(), FOLDER), { recursive: true, force: true }));
+const TOOL = `smoke-tool-${randomBytes(3).toString("hex")}`;
+const TOOL_FILE = `apps/${TOOL}.html`;
+const toolPage = (edition: string) => `<!doctype html><html><head><meta charset="utf-8">
+<title>Smoke tool</title>
+<script type="application/json" id="novogent-app">${JSON.stringify({
+  name: TOOL,
+  title: "Smoke tool",
+  ask: true,
+  collections: { notes: {} },
+})}</script></head>
+<body><p id="edition">${edition}</p><p id="count"></p>
+<button id="ask" type="button">Ask</button><p id="answer"></p>
+<button id="shape" type="button">Ask for JSON</button><p id="shaped"></p>
+<script>
+const at = (id) => document.getElementById(id);
+novogent.records("notes").watch((page) => { at("count").textContent = String(page.records.length); });
+const answer = (id, call) => call.then((value) => { at(id).textContent = JSON.stringify(value); },
+  (error) => { at(id).textContent = error.code; });
+at("ask").onclick = () => answer("answer", novogent.ask("Summarize this"));
+at("shape").onclick = () => answer("shaped", novogent.ask("Sort this", { schema: { type: "object" } }));
+</script></body></html>`;
+
+test.afterAll(() => {
+  rmSync(join(workingFolder(), FOLDER), { recursive: true, force: true });
+  rmSync(join(workingFolder(), TOOL_FILE), { force: true });
+});
+
+test("an app of one page opens beside the chat, follows its records, asks a model within its limit and goes back a version", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  mkdirSync(join(workingFolder(), "apps"), { recursive: true });
+  const { cookies } = await owner.session();
+  const publish = async (edition: string) => {
+    writeFileSync(join(workingFolder(), TOOL_FILE), toolPage(edition));
+    return (await rpc(stack, "apps/publish", { page: TOOL_FILE }, cookies)) as {
+      app: { version: string };
+    };
+  };
+  const first = await publish("one");
+  const { ada } = await developmentBots(stack, owner);
+
+  const start = page.viewportSize();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await settleChat(page, ada);
+  await page
+    .locator("#composer")
+    .fill(`Show it ${randomBytes(4).toString("hex")} [[scenario: page /apps/${TOOL}]]`);
+  await page.locator("#composer").press("Enter");
+  await page.locator(`a[data-page-card][href="/apps/${TOOL}"]`).last().click({ timeout: 60_000 });
+  const panel = page.locator(`[data-panel-app="${TOOL}"]`);
+  const frame = panel.locator(`[data-app-frame="${TOOL}"] iframe`).contentFrame();
+  await expect(frame.locator("#edition")).toHaveText("one", { timeout: 60_000 });
+  await expect(page, "the chat stays open").toHaveURL(new RegExp(`/bots/${ada}$`));
+
+  // A record written elsewhere reaches the open page.
+  await expect(frame.locator("#count")).toHaveText("0");
+  await rpc(stack, "apps/records/put", { app: TOOL, collection: "notes", data: { n: 1 } }, cookies);
+  await expect(frame.locator("#count")).toHaveText("1", { timeout: 15_000 });
+
+  // The development model answers every call without tools with the same words, which are no JSON.
+  await frame.locator("#ask").click();
+  await expect(frame.locator("#answer")).toHaveText('"Fake summary"', { timeout: 60_000 });
+  await frame.locator("#shape").click();
+  await expect(frame.locator("#shaped")).toHaveText("BAD_GATEWAY", { timeout: 60_000 });
+
+  // A new version takes over in the panel; an earlier one opens to read and can be put back.
+  await publish("two");
+  await expect(frame.locator("#edition")).toHaveText("two", { timeout: 30_000 });
+  await panel.locator('[data-action="app-versions"]').click();
+  await page.locator(`[data-app-version="${first.app.version}"]`).click();
+  await expect(frame.locator("#edition")).toHaveText("one", { timeout: 30_000 });
+  await panel.locator('[data-action="restore-version"]').click();
+  await expect(panel.locator("[data-earlier-version]")).toHaveCount(0, { timeout: 30_000 });
+  await expect(frame.locator("#edition")).toHaveText("one", { timeout: 30_000 });
+  if (start) await page.setViewportSize(start);
+
+  // The Apps page tells today's calls and lets an owner set the limit; at 0 the page is refused.
+  await page.goto(`/company/apps?app=${TOOL}`);
+  await expect(page.locator("#app-ask-today")).toBeVisible({ timeout: 60_000 });
+  await capture("apps-asking", async (each) => {
+    await each.goto(`/company/apps?app=${TOOL}`);
+    await expect(each.locator("#app-ask-today")).toBeVisible({ timeout: 60_000 });
+  });
+  await page.locator("#app-ask-limits").click();
+  const limits = page.locator(`[data-app-ask-limits="${TOOL}"]`);
+  await limits.locator('input[name="person"]').fill("0");
+  await limits.locator('button[type="submit"]').click();
+  await expect(limits).toHaveCount(0, { timeout: 30_000 });
+  await page.goto(`/apps/${TOOL}`);
+  const full = page.locator(`[data-app-frame="${TOOL}"] iframe`).contentFrame();
+  await full.locator("#ask").click({ timeout: 60_000 });
+  await expect(full.locator("#answer")).toHaveText("TOO_MANY_REQUESTS", { timeout: 30_000 });
+  await rpc(stack, "apps/remove", { name: TOOL }, cookies);
+});
 
 test("an app published from the working folder opens in its frame, keeps records and is removed on its page", async ({
   page,

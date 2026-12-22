@@ -162,7 +162,7 @@ test("the memory service's own calls join the total, their service and model, an
   };
   const memory = [{ day: "2026-12-03", service: "openrouter", model: "embed-small", line }];
   const without = await companyUsage(context, 7, NOW);
-  const usage = await companyUsage(context, 7, NOW, memory);
+  const usage = await companyUsage(context, 7, NOW, { memory, apps: [] });
   assert.equal(usage.total.calls, without.total.calls + 2);
   assert.deepEqual(usage.memory, line);
   assert.equal(usage.byService.find((each) => each.service === "openrouter")?.calls, 4);

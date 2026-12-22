@@ -481,6 +481,7 @@ export const company: Catalog["company"] = {
     byModel: "Modele göre",
     byBot: "Bot'a göre",
     memory: "Bellek",
+    apps: "Uygulamalar",
     unknownService: "Adsız hizmet",
     unknownModel: "Adsız model",
     empty: "Bu dönemde model kullanılmadı.",
@@ -516,6 +517,7 @@ export const company: Catalog["company"] = {
     authority:
       "Bağlı makineler her model veya araç çağrısı için yeniden izin alır. İzin yalnızca o çağrı için geçerlidir. Başlamış işler ek maliyet yaratabilir.",
     memorySpent: "Bellek için harcanan {{amount}} toplama dahil.",
+    appsSpent: "Uygulamaların modele sorduğu sorular için harcanan {{amount}} toplama dahil.",
     stopPending: "{{bot}} için durdurma onayı bekleniyor.",
     stopFailed: "{{bot}} için durdurma doğrulanamadı. Yeni işler engelleniyor.",
     resumePending: "{{bot}} için devam onayı bekleniyor.",
@@ -986,6 +988,9 @@ export const company: Catalog["company"] = {
     appAudience: "{{name}}, {{app}} uygulamasını kimlerin açacağını değiştirdi",
     appAudienceEveryone: "{{name}}, {{app}} uygulamasını herkese açtı",
     appAudienceUndo: "{{name}}, {{app}} uygulamasını kimlerin açacağını önceki haline döndürdü",
+    appAskLimits: "{{name}}, {{app}} uygulamasının bir günde harcayabileceği tutarı değiştirdi",
+    appAskLimitsUndo:
+      "{{name}}, {{app}} uygulamasının günlük harcama sınırını önceki haline döndürdü",
     appRecord: {
       created: "{{name}}, {{app}} içinde {{collection}} listesine bir kayıt ekledi",
       changed: "{{name}}, {{app}} içinde {{collection}} listesindeki bir kaydı değiştirdi",

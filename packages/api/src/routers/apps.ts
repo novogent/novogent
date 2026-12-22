@@ -3,6 +3,7 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageActionNames, runPageAction } from "../bot-calls";
+import { askModel, AskRefused } from "../apps/ask";
 import { opens, readAudience, viewerOf } from "../apps/audience";
 import {
   appDesk,
@@ -18,6 +19,9 @@ import { RecordDesk, RecordMoved, RecordNotFound, RecordRefused } from "../apps/
 import type { Context } from "../context";
 import { protectedProcedure, signedInProcedure, type Caller } from "../index";
 import {
+  appAskAnswerSchema,
+  appAskInputSchema,
+  appAskStateSchema,
   appAudienceStateSchema,
   appBackendAnswerSchema,
   appBackendInputSchema,
@@ -38,6 +42,7 @@ import {
   putAppRecordInputSchema,
   reportAppProblemsInputSchema,
   restoreAppInputSchema,
+  setAppAskLimitsInputSchema,
   setAppAudienceInputSchema,
 } from "../schemas/apps";
 import { botsRouter } from "./bots";
@@ -81,6 +86,13 @@ const readsOnly = () =>
   new ORPCError("FORBIDDEN", {
     message: "This is an earlier version, which only shows its records. Go back to it to use it.",
   });
+
+const ASK_CODES = {
+  limit: "TOO_MANY_REQUESTS",
+  held: "SERVICE_UNAVAILABLE",
+  unavailable: "SERVICE_UNAVAILABLE",
+  answer: "BAD_GATEWAY",
+} as const;
 
 /** Runs `work`, answering an app that is not published as `NOT_FOUND`. */
 async function published<T>(work: () => Promise<T>): Promise<T> {
@@ -187,6 +199,24 @@ export const appsRouter = {
         throw error;
       }
     }),
+
+  /** What an app may spend a day on the model calls its page asks for, and what it spent today. */
+  asking: signedInProcedure
+    .input(named)
+    .output(appAskStateSchema)
+    .handler(({ context, input }) =>
+      published(() => appDesk(context.db).asking(input.name, viewerOf(context))),
+    ),
+
+  /** Changes those limits. Only an owner does, on their own device: a Bot never raises its own spend. */
+  setAskLimits: signedInProcedure
+    .input(setAppAskLimitsInputSchema)
+    .output(appAskStateSchema)
+    .handler(({ context, input: { name, ...limits } }) =>
+      published(() =>
+        appDesk(context.db).setAskLimits(context.actor, name, viewerOf(context), limits),
+      ),
+    ),
 
   /**
    * Publishes an app from the working folder as its next version: a folder that holds
@@ -370,6 +400,33 @@ export const appsRouter = {
         { context, signal, path: ["bots", "send"] },
       );
       return { ok: true as const };
+    }),
+
+  /**
+   * Answers a question of the app's page with the model of its Bot: no tools, no memory and none of
+   * the Bot's conversations. Whoever opens the app may ask, within its daily limits.
+   */
+  ask: signedInProcedure
+    .input(appAskInputSchema)
+    .output(appAskAnswerSchema)
+    .handler(async ({ context, input }) => {
+      const { row, earlier } = await frameVersion(context, input);
+      if (earlier) throw readsOnly();
+      if (!row.ask)
+        throw new ORPCError("FORBIDDEN", {
+          message: 'The app\'s manifest does not say "ask": true.',
+        });
+      try {
+        return await askModel(
+          context,
+          { app: row.name, userId: context.session.user.id, bot: row.bot },
+          { title: row.title, prompt: input.prompt, schema: input.schema },
+        );
+      } catch (error) {
+        if (error instanceof AskRefused)
+          throw new ORPCError(ASK_CODES[error.reason], { message: error.message });
+        throw error;
+      }
     }),
 
   /** Keeps what went wrong while a person used a version, for its Bot to read with `apps.problems`. */

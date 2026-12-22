@@ -3,6 +3,7 @@ import type { TemplateAction, TemplateResult } from "./template-actions";
 import type { WakeAction, WakeResult } from "./wake-actions";
 
 import type { HealthAction, HealthResult } from "./health-actions";
+import type { AppAskAction, AppAskResult } from "./app-ask-actions";
 import type { AppSourceAction, AppSourceResult } from "./app-source-actions";
 
 import type { BoardAction, BoardResult } from "./board-actions";
@@ -212,6 +213,17 @@ export async function runAppSourceAction(
   const reply = await atBot(source, id, { kind: "appSource", action }, signal);
   if (reply.kind !== "appSource" || reply.result.op !== action.op)
     throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runAppAskAction(
+  source: CompanySource,
+  id: string,
+  action: AppAskAction,
+  signal?: AbortSignal,
+): Promise<AppAskResult> {
+  const reply = await atBot(source, id, { kind: "appAsk", action }, signal);
+  if (reply.kind !== "appAsk") throw new BindingError("mismatch");
   return reply.result;
 }
 

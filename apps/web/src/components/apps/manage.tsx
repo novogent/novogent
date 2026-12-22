@@ -15,6 +15,7 @@ import { useBotNames } from "@/lib/use-bot-names";
 import { orpc } from "@/utils/orpc";
 
 import { AppIcon } from "./app-icon";
+import { AppAsking } from "./asking";
 import { AppSharing } from "./sharing";
 
 /** The published apps as rows of one card, each opening its page here with `?app=`. */
@@ -185,6 +186,7 @@ export function AppDetail({ app }: { app: AppSummary }) {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <AppSharing app={app} />
+      {app.ask ? <AppAsking app={app} /> : null}
       <div className="card flex flex-col px-4 py-1.5">
         <dl className="flex flex-col [&>div]:flex [&>div]:flex-col [&>div]:gap-1 [&>div]:py-2.5 [&>div:not(:first-child)]:separator-t">
           <Fact label={t("apps.facts.bot")}>

@@ -78,6 +78,13 @@ interface Novogent {
   ): Promise<T>;
   /** Hands a short request to the app's Bot as a hidden turn; at most one a second. */
   send(prompt: string): Promise<null>;
+  /**
+   * Asks the model of the app's Bot one question and resolves to its answer as text, or, with a JSON
+   * Schema, to the parsed answer that meets it. The manifest says `"ask": true`. Each call costs
+   * money and counts toward the app's daily limits: past one it rejects with TOO_MANY_REQUESTS.
+   */
+  ask(prompt: string): Promise<string>;
+  ask<T>(prompt: string, options: { schema: Record<string, unknown> }): Promise<T>;
   /** Opens a Novogent page, such as "/board". */
   navigate(path: string): void;
   storage: {

@@ -7,8 +7,8 @@ import { HONCHO_DIMENSIONS } from "@novogent/installer/honcho";
 import { eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { memoryHold } from "../company/meter";
-import { localDay, type MemoryUsageRow } from "../company/usage";
+import { companyHold } from "../company/meter";
+import { localDay, type MeteredUsageRow } from "../company/usage";
 
 // The models the memory service works with (ADR-026). Honcho's OpenAI client is pointed at
 // `MEMORY_MODEL_BASE` on this server with the row's key; each call runs on the model the company
@@ -87,7 +87,7 @@ export async function tryEmbeddingModel(
   api: Pick<HermesApi, "request">,
   route: memoryModel.ModelRoute,
 ): Promise<EmbeddingTrial> {
-  if (await memoryHold(db)) return "refused";
+  if (await companyHold(db)) return "refused";
   let answer: Awaited<ReturnType<typeof memoryModel.embed>>;
   try {
     answer = await memoryModel.embed(api, route, "Novogent memory", {
@@ -145,7 +145,7 @@ export async function memoryUsageOver(
   db: Pick<Database, "select">,
   days: number,
   now = Date.now(),
-): Promise<MemoryUsageRow[]> {
+): Promise<MeteredUsageRow[]> {
   const rows = await db
     .select()
     .from(memoryUsage)
@@ -303,7 +303,7 @@ export async function handleMemoryModelCall(
       `No ${options.kind} model is picked for memory in Novogent.`,
       "server_error",
     );
-  const hold = await memoryHold(options.db);
+  const hold = await companyHold(options.db);
   if (hold === "paused") return failure(503, "Company work is paused.", "server_error");
   if (hold === "limit") return failure(429, "The company reached its budget.", "rate_limit_error");
   const json: unknown = await request.json().catch(() => null);
