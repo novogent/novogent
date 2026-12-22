@@ -103,7 +103,7 @@ const places: Record<string, BotPlace> = {
 const service = (honcho: Honcho, linked: LinkedMemorySpace[] = []) =>
   new MemoryService(
     { company: honcho, private: honcho, linked },
-    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "nearest" },
+    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "nearest", several: false },
     async () => [],
     async (profile) => places[profile] ?? { teams: [], below: [] },
   );

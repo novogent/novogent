@@ -1008,6 +1008,8 @@ export function ChatScreen({
                 <ErrorNote text={t("chat.sendFailed")} />
               ) : chat.error === "not_taken" ? (
                 <ErrorNote text={t("chat.notTaken", { name })} />
+              ) : chat.error === "not_kept_apart" ? (
+                <ErrorNote text={t("chat.notKeptApart", { name })} />
               ) : chat.error && chat.error !== "paused" && !chat.error.startsWith("budget_") ? (
                 <ErrorNote text={t("chat.failed", { name })} detail={chat.error} />
               ) : null}

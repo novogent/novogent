@@ -1,4 +1,11 @@
-import { HermesApiError, NoSuchBot, learning, memory, type HermesHub } from "@novogent/hermes";
+import {
+  apart,
+  HermesApiError,
+  NoSuchBot,
+  learning,
+  memory,
+  type HermesHub,
+} from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -36,6 +43,7 @@ export const memoryAction = z.discriminatedUnion("op", [
     apply: z.boolean(),
   }),
   z.strictObject({ op: z.literal("sessions") }),
+  z.strictObject({ op: z.literal("keepApart") }),
 ]);
 export type MemoryAction = z.infer<typeof memoryAction>;
 
@@ -80,6 +88,7 @@ export const memoryResult = z.discriminatedUnion("op", [
     op: z.literal("sessions"),
     sessions: z.array(session.strict()).max(sessionLimit),
   }),
+  z.strictObject({ op: z.literal("keepApart"), kept: z.literal(true) }),
 ]);
 export type MemoryResult = z.infer<typeof memoryResult>;
 
@@ -127,13 +136,20 @@ async function applyMemory(
       await memory.forgetAllMemory(hub, profile);
       return { op, forgotten: true };
     case "learning": {
-      const [settings, pending] = await Promise.all([
+      const [settings, pending, keptApart] = await Promise.all([
         learning.learningSettings(hub.api, profile),
         learning.pendingWrites(hub.install, profile),
+        apart.isKeptApart(hub.api, profile),
       ]);
-      return { op, review: { settings, pending } };
+      return { op, review: { settings, pending, keptApart } };
     }
+    case "keepApart":
+      await apart.keepApart(hub, profile);
+      return { op, kept: true };
     case "setLearning":
+      // Hermes's review reads a conversation and writes for everyone's, so it stays off here.
+      if (action.change.review && (await apart.isKeptApart(hub.api, profile)))
+        throw new ORPCError("CONFLICT");
       await learning.setLearningSettings(hub.api, profile, action.change);
       return { op, settings: await learning.learningSettings(hub.api, profile) };
     case "answerWrite":
@@ -183,6 +199,7 @@ export async function executeMemory(
       if (error instanceof learning.PendingWriteRefused) return { op, outcome: "WRITE_REFUSED" };
       if (error instanceof learning.PendingWriteBusy) return { op, outcome: "BOT_BUSY" };
     }
+    if (error instanceof ORPCError) throw error;
     // A host error may quote the submitted note or a pending write.
     if (error instanceof NoSuchBot) throw new ORPCError("NOT_FOUND");
     if (error instanceof HermesApiError)

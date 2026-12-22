@@ -122,6 +122,9 @@ async function fixture(t: TestContext, interrupt = false) {
   };
 }
 
+/** A turn no person is known for. */
+const nobody = (profile: string) => ({ caller: async () => ({ profile, person: null }) });
+
 test("the saved keeper is a company Bot, even when another profile took its name", async (t) => {
   const { context, hub, names, home, configured, reviews, result, keeper, input, create } =
     await fixture(t);
@@ -145,7 +148,13 @@ test("the saved keeper is a company Bot, even when another profile took its name
   const replacement = botIdOf(hub, name);
   assert.notEqual(replacement, keeper);
   await assert.rejects(
-    runMemoryTool(context, replacement, { name: "memory_sessions", args: {} }, { id: null }),
+    runMemoryTool(
+      context,
+      replacement,
+      { name: "memory_sessions", args: {} },
+      { id: null },
+      nobody(replacement),
+    ),
     ToolRefusal,
   );
   await connectMemory(context, "u1", input, create);
@@ -236,8 +245,8 @@ test("session sync and review separate equal local IDs and map the teammate auth
       author: { id: "bot:default", is_bot: true },
     },
   });
-  await runMemoryOp(context, ada, call, "s1");
-  await runMemoryOp(context, ada, call, "s1");
+  await runMemoryOp(context, ada, call, "s1", nobody(ada));
+  await runMemoryOp(context, ada, call, "s1", nobody(ada));
   assert.equal(messages.length, 1);
   assert.ok(messages[0]?.path.endsWith(`/sessions/${sessionOf(`${ada}:s1`)}/messages`));
   assert.deepEqual(messages[0]?.body, {
@@ -255,13 +264,14 @@ test("session sync and review separate equal local IDs and map the teammate auth
       author: { id: `bot:${sender}`, is_bot: true },
     },
   });
-  await runMemoryOp(context, ada, impostor, "s1");
+  await runMemoryOp(context, ada, impostor, "s1", nobody(ada));
   assert.match(JSON.stringify(messages[1]?.body), /"peer_id":"guest-[0-9a-f]{8}"/);
   const review = await runMemoryTool(
     context,
     keeper,
     { name: "memory_sessions", args: {} },
     { id: null },
+    nobody(keeper),
   );
   assert.deepEqual(
     review.sessions,
@@ -284,6 +294,7 @@ test("session sync and review separate equal local IDs and map the teammate auth
         keeper,
         { name: "memory_save", args: { memory, fact: "Forbidden" } },
         { id: null },
+        nobody(keeper),
       ),
       ToolRefusal,
     );

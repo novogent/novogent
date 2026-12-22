@@ -8,6 +8,8 @@ provider loads it by file path from the synthetic namespace Hermes loads provide
 import hashlib
 import json
 import re
+import sys
+import types
 import urllib.error
 import urllib.request
 from contextvars import ContextVar
@@ -18,8 +20,10 @@ CHANNEL_FILE = "server.json"
 TIMEOUT_S = 15
 _DECISIONS = frozenset({"record_decision", "escalate", "ask_review"})
 _decision = ContextVar("novogent_decision", default=None)
-# The session, turn and routine or card of the tool call that runs (turns.py sets it).
-CALL = ContextVar("novogent_call", default=(None, None, None))
+# The session, turn and routine or card of the tool call that runs (turns.py sets it). The memory
+# provider has its own copy of this module, so the variable lives where every copy finds the same one.
+_shared = sys.modules.setdefault("novogent_shared", types.ModuleType("novogent_shared"))
+CALL = vars(_shared).setdefault("CALL", ContextVar("novogent_call", default=(None, None, None)))
 
 UNREACHABLE = (
     "Novogent's server cannot be reached right now, so nothing was recorded. Carry on with the "

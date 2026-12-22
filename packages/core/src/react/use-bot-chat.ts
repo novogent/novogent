@@ -19,6 +19,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import {
   chatReducer,
   initialChatState,
+  notKeptApart,
   notTakenSend,
   rowReactions,
   type ChatAction,
@@ -299,6 +300,7 @@ export function useBotChat({
           type: "sendFailed",
           id,
           ...(stoppedBy ? { stoppedBy } : notTakenSend(error) ? { notTaken: true as const } : {}),
+          ...(notKeptApart(error) ? { notKeptApart: true as const } : {}),
         });
       }
     },

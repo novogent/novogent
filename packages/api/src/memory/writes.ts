@@ -3,7 +3,14 @@ import { randomBytes } from "node:crypto";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
-import type { FactState, MemoryService, MemoryWrite } from "@novogent/memory";
+import { severalPeople } from "@novogent/auth/bot-access";
+import {
+  peerOf,
+  PERSON_PEER,
+  type FactState,
+  type MemoryService,
+  type MemoryWrite,
+} from "@novogent/memory";
 import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -124,32 +131,56 @@ export async function undoMemoryWrite(
 }
 
 // An exact prefix: a memory key may hold `_`, which LIKE reads as any character.
+/** Whom the fact a write changed is about, as the memory service names them. */
+const observed = sql<string>`coalesce(json_extract(${auditEntry.after}, '$.observed'), json_extract(${auditEntry.before}, '$.observed'))`;
+
+/**
+ * Leaves out writes about a person other than the reader. `reader` is null while one person has an
+ * account here, who then reads all of them.
+ */
+const readableBy = (reader: string | null) =>
+  reader === null
+    ? undefined
+    : sql`(${observed} is null or substr(${observed}, 1, ${PERSON_PEER.length}) <> ${PERSON_PEER} or ${observed} = ${peerOf({ kind: "person", userId: reader })})`;
+
+/** The person whose lists leave out what is about others; null while there is only one. */
+export const readerOf = async (db: Database, userId: string | null): Promise<string | null> =>
+  (await severalPeople(db)) ? (userId ?? "") : null;
+
 const inMemory = (memory: string) =>
   sql`substr(${auditEntry.subjectId}, 1, ${memory.length + 1}) = ${`${memory}|`}`;
 
-/** The memory a recorded write changed, or null when no memory write has that id. */
+/** The memory a recorded write changed, or null when `reader` may open no memory write by that id. */
 export async function memoryOfEntry(
   db: Pick<Database, "select">,
   entryId: string,
+  reader: string | null,
 ): Promise<string | null> {
   const [entry] = await db
     .select({ subjectId: auditEntry.subjectId })
     .from(auditEntry)
-    .where(and(eq(auditEntry.id, entryId), eq(auditEntry.subject, MEMORY_SUBJECT)))
+    .where(
+      and(eq(auditEntry.id, entryId), eq(auditEntry.subject, MEMORY_SUBJECT), readableBy(reader)),
+    )
     .limit(1);
   return entry ? entry.subjectId.slice(0, entry.subjectId.indexOf("|")) : null;
 }
 
 /**
  * The memory writes made since `since` to the memories `readable` names, by key and in every memory
- * when it is null, counted, and the newest of them with who made it; null when there is none.
+ * when it is null, counted, and the newest of them with who made it; null when there is none. What
+ * is about a person other than `reader` is left out.
  */
 export async function memoryChangesSince(
   db: Database,
   readable: readonly string[] | null,
   since: number,
+  reader: string | null,
 ) {
-  const seen = readable ? (or(...readable.map(inMemory)) ?? sql`0`) : undefined;
+  const seen = and(
+    readable ? (or(...readable.map(inMemory)) ?? sql`0`) : undefined,
+    readableBy(reader),
+  );
   const [today] = await db
     .select({ changes: count() })
     .from(auditEntry)
@@ -161,17 +192,22 @@ export async function memoryChangesSince(
     .orderBy(...newestFirst)
     .limit(1);
   const memory = newest ? newest.subjectId.slice(0, newest.subjectId.indexOf("|")) : null;
-  const latest = memory ? await recentMemoryWrites(db, memory, 1) : [];
+  const latest = memory ? await recentMemoryWrites(db, memory, 1, reader) : [];
   return { today: today?.changes ?? 0, latest: latest[0] ?? null };
 }
 
 /** The latest recorded writes to one memory, newest first, with who made them. */
-export async function recentMemoryWrites(db: Database, memory: string, limit: number) {
+export async function recentMemoryWrites(
+  db: Database,
+  memory: string,
+  limit: number,
+  reader: string | null,
+) {
   const rows = await db
     .select({ entry: auditEntry, name: user.name })
     .from(auditEntry)
     .leftJoin(user, and(eq(auditEntry.actorKind, "person"), eq(user.id, auditEntry.actorId)))
-    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), inMemory(memory)))
+    .where(and(eq(auditEntry.subject, MEMORY_SUBJECT), inMemory(memory), readableBy(reader)))
     .orderBy(...newestFirst)
     .limit(limit);
   const latest = new Map<string, string>();

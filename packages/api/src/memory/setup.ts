@@ -15,6 +15,7 @@ import { eq } from "drizzle-orm";
 import { freshBots } from "../bot-record";
 import { BindingError } from "../company/bindings";
 import { profileName } from "../company/identity";
+import { REVIEW_PROMPT } from "./review";
 import { directoryParts, type CompanySource } from "../company/installations";
 import { runProfile } from "../company/profile-dispatch";
 import type { makeBot } from "../company/provision";
@@ -65,9 +66,6 @@ async function changeMemory<T>(source: CompanySource, run: () => Promise<T>): Pr
 export const KEEPER_SOUL = `You are the company's memory keeper. You do not do the company's work: you keep what the company and its Bots remember correct, current and short, so every Bot recalls the right facts at the right moment.
 
 Novogent gives you the memory keys, your review steps and your rules at the start of every conversation, as the installed version has them. What the company writes here adds to them.`;
-
-const REVIEW_PROMPT =
-  "Run your memory review now: go through the conversations since your last review and keep the company's memory correct, current and short, as your instructions describe.";
 
 export class MemoryNotReachable extends Error {
   override name = "MemoryNotReachable";

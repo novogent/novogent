@@ -844,6 +844,8 @@ export const company: Catalog["company"] = {
       link: "{{from}}, {{to}} Bot'una yazabilir",
     },
     ownerManages: "Sahipler bütün Bot'ları yönetir.",
+    keepsApart:
+      "Bir Bot ile ikinci bir kişi çalışmaya başlayınca Bot sohbetlerini birbirinden ayrı tutar: kendi notları ve eski sohbetlerde araması kapanır ve kapalı kalır.",
     title: "Kim hangi Bot'la çalışıyor",
     intro:
       "Şemadaki bağlılık erişim vermez. Kimin hangi Bot'u kullanacağını ve hangi Bot'ların birbirine yazabileceğini buradan seç.",

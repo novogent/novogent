@@ -9,6 +9,7 @@ import {
   MemoryChangeNotUndoable,
   memoryChangesSince,
   memoryOfEntry,
+  readerOf,
   recentMemoryWrites,
   recordMemoryWrite,
   undoMemoryWrite,
@@ -56,14 +57,14 @@ test("an edit is undone to the text it replaced, and only a fact's latest change
   assert.deepEqual(await undoMemoryWrite(store.db, memory, person, edited), { memory: "company" });
   assert.deepEqual(memory.calls, ["remove c2", "restore Invoices go out on Fridays."]);
 
-  const changes = await recentMemoryWrites(store.db, "company", 10);
+  const changes = await recentMemoryWrites(store.db, "company", 10, null);
   assert.equal(changes.length, 3);
   assert.equal(changes[0]?.after, "Invoices go out on Fridays.");
   assert.equal(changes[0]?.undoable, true);
   assert.equal(changes[1]?.undone, true);
   assert.equal(changes[2]?.actor.id, bot.id);
   assert.equal(changes[2]?.actor.name, bot.id);
-  assert.equal(await memoryOfEntry(store.db, edited), "company");
+  assert.equal(await memoryOfEntry(store.db, edited, null), "company");
   // The company's own audit list keeps to its records; memory has its own history.
   assert.deepEqual((await listAudit(store.db, { limit: 10 })).entries, []);
 });
@@ -83,7 +84,7 @@ test("a forgotten fact comes back, and a memory's history holds none of another'
 
   await undoMemoryWrite(store.db, memory, person, forgotten);
   assert.deepEqual(memory.calls, ["restore Ada drafts the newsletter."]);
-  const changes = await recentMemoryWrites(store.db, "person:a_b", 10);
+  const changes = await recentMemoryWrites(store.db, "person:a_b", 10, null);
   assert.deepEqual(
     changes.map((change) => [change.before, change.after]),
     [
@@ -105,12 +106,36 @@ test("the same fact ID in another workspace cannot join a Bot's audit history", 
     before: null,
     after: fact("shared", "A company note"),
   });
-  assert.equal(await memoryOfEntry(store.db, local), key);
-  assert.equal(await memoryOfEntry(store.db, shared), "company");
+  assert.equal(await memoryOfEntry(store.db, local, null), key);
+  assert.equal(await memoryOfEntry(store.db, shared, null), "company");
   assert.deepEqual(
-    (await recentMemoryWrites(store.db, key, 10)).map((entry) => entry.id),
+    (await recentMemoryWrites(store.db, key, 10, null)).map((entry) => entry.id),
     [local],
   );
+});
+
+test("once several people have accounts, a change about one of them is listed to them alone", async () => {
+  const start = Date.now() - 1000;
+  const key = `bot:${bot.id}`;
+  const about = await recordMemoryWrite(store.db, bot, {
+    memory: key,
+    before: null,
+    after: { id: "e1", text: "Ece is leaving.", observer: key, observed: "person-u2" },
+  });
+  await recordMemoryWrite(store.db, bot, {
+    memory: key,
+    before: null,
+    after: fact("s1", "Shared."),
+  });
+  assert.equal(await readerOf(store.db, "u1"), null, "one person reads all of it");
+  await store.db.insert(user).values({ id: "u2", name: "Ece", email: "ece@example.test" });
+  const owner = await readerOf(store.db, "u1");
+  const ece = await readerOf(store.db, "u2");
+  assert.equal(await memoryOfEntry(store.db, about, owner), null);
+  assert.equal(await memoryOfEntry(store.db, about, ece), key);
+  assert.equal((await recentMemoryWrites(store.db, key, 10, owner)).length, 1);
+  assert.equal((await recentMemoryWrites(store.db, key, 10, ece)).length, 2);
+  assert.equal((await memoryChangesSince(store.db, null, start, owner)).today, 1);
 });
 
 test("today's memory changes count only the memories the viewer may open", async () => {
@@ -126,13 +151,13 @@ test("today's memory changes count only the memories the viewer may open", async
     after: fact("p1", "Deniz prefers mornings."),
   });
 
-  const other = await memoryChangesSince(store.db, ["company", "person:u2"], start);
+  const other = await memoryChangesSince(store.db, ["company", "person:u2"], start, null);
   assert.equal(other.today, 1);
   assert.equal(other.latest?.after, "Invoices go out on Fridays.");
-  const own = await memoryChangesSince(store.db, ["company", "person:u1"], start);
+  const own = await memoryChangesSince(store.db, ["company", "person:u1"], start, null);
   assert.equal(own.today, 2);
   assert.equal(own.latest?.after, "Deniz prefers mornings.");
-  const owner = await memoryChangesSince(store.db, null, start);
+  const owner = await memoryChangesSince(store.db, null, start, null);
   assert.equal(owner.today, 2);
-  assert.equal((await memoryChangesSince(store.db, [], start)).today, 0);
+  assert.equal((await memoryChangesSince(store.db, [], start, null)).today, 0);
 });

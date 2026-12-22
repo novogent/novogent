@@ -1,3 +1,4 @@
+import { severalPeople } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
@@ -140,9 +141,10 @@ const services = new WeakMap<
  * already made in Honcho are remembered across calls.
  */
 export async function memoryOf(context: CompanySource): Promise<MemoryService | null> {
-  const [row, spaces] = await Promise.all([
+  const [row, spaces, several] = await Promise.all([
     readMemoryRow(context.db),
     readMemorySpaces(context.db),
+    severalPeople(context.db),
   ]);
   if (!row?.enabled) return null;
   const own = ownSpaces(spaces);
@@ -153,6 +155,7 @@ export async function memoryOf(context: CompanySource): Promise<MemoryService | 
     row.memoryBot,
     row.recallTokens,
     row.teamLearning,
+    several,
     spaces.map((space) => [space.id, space.kind, space.workspace, space.key, space.label]),
   ]);
   const known = services.get(context.db);
@@ -172,6 +175,7 @@ export async function memoryOf(context: CompanySource): Promise<MemoryService | 
       memoryBot: row.memoryBot,
       recallTokens: row.recallTokens,
       teamLearning: row.teamLearning,
+      several,
     },
     sessionsFrom(context, row.memoryBot),
     placesFrom(context),

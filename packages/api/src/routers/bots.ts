@@ -8,6 +8,7 @@ import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
 import { visibleBots, type CompanySource } from "../company/installations";
+import { NotKeptApart, requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { chatHistoryRouter } from "./chat-history";
 import { chatAnswersRouter } from "./chat-answers";
@@ -58,6 +59,8 @@ function refuseUnavailableCommand(text: string): void {
 const stopped = {
   BUDGET_STOPPED: { status: 409, data: z.object({ by: budgetStopperSchema }) },
   ...PAUSED_ERROR,
+  /** Several people work with the Bot, and its Hermes did not confirm it keeps them apart. */
+  NOT_KEPT_APART: { status: 503 },
 } as const;
 
 async function refuseStopped(
@@ -66,12 +69,16 @@ async function refuseStopped(
   errors: {
     BUDGET_STOPPED: (options: { data: { by: BudgetStopper } }) => Error;
     PAUSED: () => Error;
+    NOT_KEPT_APART: () => Error;
   },
 ): Promise<void> {
   const desk = budgetDesk(context);
   if (await desk.isPaused(botId)) throw errors.PAUSED();
   const by = await desk.stoppedBy(botId);
   if (by) throw errors.BUDGET_STOPPED({ data: { by } });
+  await requireApart(context, botId).catch((error: unknown) => {
+    throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
+  });
 }
 
 /** How Hermes names the person writing a turn (ADR-026). */

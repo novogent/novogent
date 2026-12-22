@@ -67,6 +67,7 @@ import {
   MemoryChangeNotUndoable,
   memoryChangesSince,
   memoryOfEntry,
+  readerOf,
   recentMemoryWrites,
   recordMemoryWrite,
   undoMemoryWrite,
@@ -129,8 +130,7 @@ async function openable(
   const { person, access } = context;
   const ref = parseMemoryKey(key);
   if (!ref) throw new ORPCError("NOT_FOUND");
-  if (ref.kind === "person" && ref.userId !== person?.id && person?.superadmin !== true)
-    throw new ORPCError("NOT_FOUND");
+  if (ref.kind === "person" && ref.userId !== person?.id) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "bot" && !access.owner) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "team" && !access.owner && !leads(access, ref.lead))
     throw new ORPCError("NOT_FOUND");
@@ -194,10 +194,20 @@ async function toLearned(db: Database, facts: MemoryFact[]): Promise<LearnedFact
   });
 }
 
-/** The fact, when it is one of this memory's own; a fact of another memory reads as missing. */
-async function factOf(memory: MemoryService, ref: MemoryRef, id: string): Promise<void> {
+/** The fact, when it is this memory's and not about someone else; any other reads as missing. */
+async function factOf(
+  memory: MemoryService,
+  ref: MemoryRef,
+  id: string,
+  reader: string,
+): Promise<void> {
   const found = await memory.factMemory(id);
-  if (!found || memoryKey(found.ref) !== memoryKey(ref)) throw new ORPCError("NOT_FOUND");
+  if (
+    !found ||
+    memoryKey(found.ref) !== memoryKey(ref) ||
+    !memory.opens(reader, found.conclusion.observed_id)
+  )
+    throw new ORPCError("NOT_FOUND");
 }
 
 /** The models as the settings screen shows them, with what Honcho is set up with to reach them. */
@@ -290,15 +300,16 @@ export const memoryServiceProcedures = {
         member.kind === "bot" ? [{ kind: "bot", profile: member.ref }] : [],
       );
       const teams = chart.teams.map((lead): MemoryRef => ({ kind: "team", lead }));
+      const reader = context.person?.id ?? null;
       const [company, teamNotes, peopleNotes, botNotes] = await withMemory(
         context,
         errors.MEMORY_OFF,
         (memory) =>
           Promise.all([
-            memory.noteCount([{ kind: "company" }]),
-            memory.noteCount(teams),
-            memory.noteCount(people),
-            memory.noteCount(bots),
+            memory.noteCount([{ kind: "company" }], reader),
+            memory.noteCount(teams, reader),
+            memory.noteCount(people, reader),
+            memory.noteCount(bots, reader),
           ]),
       );
       return {
@@ -312,6 +323,7 @@ export const memoryServiceProcedures = {
           context.db,
           readableMemories(context.access, chart.teams),
           input.since,
+          await readerOf(context.db, reader),
         ),
       };
     }),
@@ -553,7 +565,7 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
-        const page = await memory.list(ref, input.page, PAGE_SIZE);
+        const page = await memory.list(ref, input.page, PAGE_SIZE, context.person?.id ?? null);
         return { facts: await toLearned(context.db, page.facts), pages: page.pages };
       });
     }),
@@ -625,7 +637,7 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
-        await factOf(memory, ref, input.id);
+        await factOf(memory, ref, input.id, context.person?.id ?? "");
         const write = await memory.update(null, { id: null }, input.id, input.text);
         const change = await recordMemoryWrite(context.db, context.actor, write);
         return { id: write.id, change };
@@ -640,7 +652,7 @@ export const memoryServiceProcedures = {
     .handler(async ({ context, input, errors }) => {
       const ref = await openable(context, input.memory);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {
-        await factOf(memory, ref, input.id);
+        await factOf(memory, ref, input.id, context.person?.id ?? "");
         const write = await memory.forget(null, { id: null }, input.id);
         return { change: await recordMemoryWrite(context.db, context.actor, write) };
       });
@@ -652,7 +664,8 @@ export const memoryServiceProcedures = {
     .output(z.object({ changes: z.array(memoryChangeSchema) }))
     .handler(async ({ context, input }) => {
       const ref = await openable(context, input.memory);
-      return { changes: await recentMemoryWrites(context.db, memoryKey(ref), 50) };
+      const reader = await readerOf(context.db, context.person?.id ?? null);
+      return { changes: await recentMemoryWrites(context.db, memoryKey(ref), 50, reader) };
     }),
 
   /** Undoes a fact's latest change, as a change of its own. */
@@ -661,7 +674,8 @@ export const memoryServiceProcedures = {
     .output(z.object({ memory: memoryKeySchema }))
     .errors({ ...memoryOff, CHANGE_NOT_UNDOABLE: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
-      const key = await memoryOfEntry(context.db, input.id);
+      const reader = await readerOf(context.db, context.person?.id ?? null);
+      const key = await memoryOfEntry(context.db, input.id, reader);
       if (!key) throw new ORPCError("NOT_FOUND");
       await openable(context, key);
       return withMemory(context, errors.MEMORY_OFF, async (memory) => {

@@ -8,6 +8,7 @@ import {
   refOfPeer,
   sessionOf,
   type MemoryRef,
+  PERSON_PEER,
   type TurnAuthor,
 } from "./names.ts";
 import { KEEPER_STEPS } from "./keeper.ts";
@@ -25,11 +26,31 @@ import {
 // before a turn, the turns Honcho learns from, and the memory Bot's review. The Honcho client is
 // the only way out; callers record writes and own the audit trail.
 
+/**
+ * Whom a turn is for: one person, in a conversation or a routine of theirs; a board card, which
+ * everyone who may give the Bot work reads; the memory Bot's own daily review; or nobody the server
+ * knows.
+ */
+export type Behind =
+  | { kind: "person"; userId: string; owner: boolean }
+  | { kind: "work" }
+  | { kind: "review" }
+  | { kind: "nobody" };
+
 /** The session a Bot's call comes from, as the provider names it. */
 export interface CallSession {
   /** Hermes's session id. */
   id: string | null;
   title?: string | null;
+  /** Absent for a turn whose person is not known. */
+  behind?: Behind;
+}
+
+/** The person a session is private to; null in a group and when no person is known. */
+function privateTo(session: CallSession): { peer: string; owner: boolean } | null {
+  if (groupOfTitle(session.title) || session.behind?.kind !== "person") return null;
+  const { userId, owner } = session.behind;
+  return { peer: peerOf({ kind: "person", userId }), owner };
 }
 
 /** A Bot's session with turns since a moment, as Hermes lists it; the memory Bot reviews these. */
@@ -95,6 +116,11 @@ export interface MemoryPolicy {
   /** The recall budget in tokens. */
   recallTokens: number;
   teamLearning: TeamLearning;
+  /**
+   * More than one person has an account here. What one person told a Bot then stays about that
+   * person: no memory others read takes it, and no other person's turn is given it.
+   */
+  several: boolean;
 }
 
 /** A team as a Bot reads it: its lead's member key and the lead's name for the Bot. */
@@ -184,7 +210,7 @@ const SEARCH_MAX = 30;
  * `SESSION_OBSERVERS_LIMIT`): the Bot and, in a group chat, the group take two.
  */
 const LEARNING_TEAMS_MAX = 8;
-/** How a learning team or group sits in a session: it learns about everyone, nobody about it. */
+/** How a Bot, a team or a group sits in a session: it learns about everyone, nobody about it. */
 const LEARNS = { observe_me: false, observe_others: true } as const;
 const IDLE = { observe_me: false, observe_others: false } as const;
 /** A hand-over moves facts this many at a time (Honcho makes at most 100 in one call). */
@@ -259,10 +285,23 @@ const learnsOfOthers = (ref: MemoryRef) =>
 
 /**
  * Honcho's filter for the notes the pages of these memories list, all of one kind of page: every
- * note each keeps, or only what each keeps about itself.
+ * note each keeps, or only what each keeps about itself. With a `reader`, notes about another
+ * person are left out.
  */
-function notesOf(peers: readonly string[], ofOthers: boolean): Record<string, unknown> {
-  if (ofOthers) return { observer_id: peers.length === 1 ? peers[0] : { in: peers } };
+function notesOf(
+  peers: readonly string[],
+  ofOthers: boolean,
+  reader: string | null,
+): Record<string, unknown> {
+  if (ofOthers)
+    return {
+      observer_id: peers.length === 1 ? peers[0] : { in: peers },
+      ...(reader === null
+        ? {}
+        : {
+            OR: [{ observed_id: reader }, { NOT: [{ observed_id: { contains: PERSON_PEER } }] }],
+          }),
+    };
   const own = peers.map((peer) => ({ observer_id: peer, observed_id: peer }));
   return own.length === 1 ? own[0]! : { OR: own };
 }
@@ -337,6 +376,40 @@ export class MemoryService {
     return profile === this.policy.memoryBot;
   }
 
+  /**
+   * Whether this is the memory Bot at its own work, which reaches every memory. Once several people
+   * have accounts that is its review alone: in any other turn it is a Bot like the others, so nobody
+   * reads through it what they may not open.
+   */
+  private keeps(profile: string, session: CallSession): boolean {
+    return this.isKeeper(profile) && (!this.policy.several || session.behind?.kind === "review");
+  }
+
+  /** The person whose pages and lists leave out what is about others; null while there is one. */
+  private readerPeer(userId: string | null): string | null {
+    return this.policy.several ? peerOf({ kind: "person", userId: userId ?? "" }) : null;
+  }
+
+  /**
+   * Refuses to put the words of a conversation in a memory other people read. Honcho's own facts
+   * about the person writing need no such write.
+   */
+  private refuseSpreading(session: CallSession, ref: MemoryRef): void {
+    if (!this.policy.several || session.behind?.kind === "work") return;
+    if (groupOfTitle(session.title)) {
+      if (ref.kind === "group") return;
+      throw new MemoryRefusal(
+        "What is said in this group stays with it: save it to group. A person adds what others should know on the Memory page.",
+      );
+    }
+    if (ref.kind === "bot" && session.behind?.kind === "person") return;
+    throw new MemoryRefusal(
+      session.behind?.kind === "person"
+        ? "This conversation is private to the person writing, so save it to own, which keeps it for them alone. They add what others should know on the Memory page."
+        : "Nobody's request stands behind this turn, so nothing from it is saved. Carry on without saving.",
+    );
+  }
+
   /** The Bot's place in the chart; a chart that cannot be read leaves it in no team. */
   private async placeOf(profile: string): Promise<BotPlace> {
     return this.places(profile).catch(() => NOWHERE);
@@ -400,6 +473,12 @@ export class MemoryService {
     return parseMemoryKey(name);
   }
 
+  /** A person's own memory is theirs alone once others have accounts, for the memory Bot too. */
+  private refusePersonal(ref: MemoryRef): void {
+    if (this.policy.several && ref.kind === "person")
+      throw new MemoryRefusal("A person's memory is theirs alone; no Bot reads or writes it.");
+  }
+
   /**
    * The memory a Bot named to write in: own, team, group, company or the key of one of its teams;
    * the memory Bot writes any memory. Refuses one the Bot may not write, naming those it may.
@@ -408,7 +487,14 @@ export class MemoryService {
     const place = await this.placeOf(profile);
     const ref = this.named(profile, session, place, name);
     const mine = this.readable(profile, session, place).map((each) => memoryKey(each.ref));
-    if (ref && (mine.includes(memoryKey(ref)) || this.isKeeper(profile))) return ref;
+    if (ref && this.keeps(profile, session)) {
+      this.refusePersonal(ref);
+      return ref;
+    }
+    if (ref && mine.includes(memoryKey(ref))) {
+      this.refuseSpreading(session, ref);
+      return ref;
+    }
     if (ref?.kind === "team" && place.below.some((team) => team.lead === ref.lead))
       throw new MemoryRefusal(
         "You read the teams under you but do not write their memory; tell the one who leads that team, or save it to a team of your own.",
@@ -435,11 +521,11 @@ export class MemoryService {
     }
     const ref = this.named(profile, session, place, name);
     const allowed = [...this.readable(profile, session, place).map((each) => each.ref), ...below];
-    if (
-      ref &&
-      (allowed.some((each) => memoryKey(each) === memoryKey(ref)) || this.isKeeper(profile))
-    )
+    if (ref && this.keeps(profile, session)) {
+      this.refusePersonal(ref);
       return [ref];
+    }
+    if (ref && allowed.some((each) => memoryKey(each) === memoryKey(ref))) return [ref];
     const yours = this.choices(profile, session, place, true);
     throw new MemoryRefusal(
       ref
@@ -496,16 +582,20 @@ export class MemoryService {
       observed: string;
       honcho: Honcho;
     }[] = [];
+    const room = groupOfTitle(session.title);
+    // What a Bot or a team knows of a writer came from that person's own conversations, so a group
+    // does not hear it. Another Bot's messages may carry the words of whoever asked it.
+    const alone = !this.policy.several || (!room && !author?.is_bot);
     if (author && !this.isKeeper(profile)) {
       const name = author.name?.trim() || "the person writing";
       const writer = authorPeer(author);
-      sources.push({
-        title: `What you know about ${name}`,
-        observer: own,
-        observed: writer,
-        honcho: local,
-      });
-      const room = groupOfTitle(session.title);
+      if (alone)
+        sources.push({
+          title: `What you know about ${name}`,
+          observer: own,
+          observed: writer,
+          honcho: local,
+        });
       if (room)
         sources.push({
           title: `What this group learned about ${name}`,
@@ -514,7 +604,7 @@ export class MemoryService {
           honcho: local,
         });
       // What each team learned of the writer from its other Bots' conversations.
-      for (const team of place.teams)
+      for (const team of alone ? place.teams : [])
         sources.push({
           title: `What ${teamPhrase(profile, team)} learned about ${name}`,
           observer: peerOf({ kind: "team", lead: team.lead }),
@@ -533,7 +623,7 @@ export class MemoryService {
       });
     }
     // A linked workspace is another installation's private memory; the CEO reads its facts only.
-    for (const space of this.spaces.linked) {
+    for (const space of this.linkedFor(session)) {
       const refs = await this.refsOfLinked(space).catch(() => []);
       const honcho = space.honcho.within(RECALL_TIMEOUT_MS);
       for (const ref of refs) {
@@ -562,6 +652,11 @@ export class MemoryService {
       })),
     );
     return formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN);
+  }
+
+  /** The linked workspaces a turn may read: an owner linked them, so only an owner's own turns. */
+  private linkedFor(session: CallSession): readonly LinkedMemorySpace[] {
+    return !this.policy.several || privateTo(session)?.owner ? this.spaces.linked : [];
   }
 
   /** The teams that learn from the Bot's conversations, by the company's setting, nearest first. */
@@ -594,8 +689,11 @@ export class MemoryService {
 
   /**
    * Hands a finished turn to Honcho, which learns from it: the Bot, the group in a group chat, and
-   * the teams the company lets learn. The memory Bot's own turns are not kept; a turn without an
-   * author keeps only the Bot's side.
+   * the teams the company lets learn. Nobody learns about the Bot from its own replies: they repeat
+   * what the person said, and what a Bot knows of itself reaches everyone who talks with it. The
+   * memory Bot's own turns are not kept, nor is another Bot's message once several people have
+   * accounts, since it may carry the words of whoever asked that Bot; a turn without an author keeps
+   * only the Bot's side.
    */
   async syncTurn(input: {
     profile: string;
@@ -609,6 +707,7 @@ export class MemoryService {
     const writer = input.author ? authorPeer(input.author) : null;
     const name = sessionOf(input.session.id);
     const room = groupOfTitle(input.session.title);
+    if (this.policy.several && input.author?.is_bot && !room) return;
     // Each member answers in its own copy of the room; the group learns from every copy.
     const group = room ? peerOf({ kind: "group", roomId: room }) : null;
     const learners = await this.learners(input.profile);
@@ -618,11 +717,13 @@ export class MemoryService {
       const learning = this.observing.get(name);
       if (!this.known.has(key) || learning?.join() !== learners.join()) {
         await honcho.ensureSession(name, {
-          [bot]: { observe_me: true, observe_others: true },
+          [bot]: LEARNS,
           ...(writer ? { [writer]: { observe_me: true, observe_others: false } } : {}),
           ...(group ? { [group]: LEARNS } : {}),
           ...Object.fromEntries(learners.map((peer) => [peer, LEARNS])),
         });
+        // A session made before keeps the setting it has, which may still learn about the Bot.
+        await honcho.setSessionPeer(name, bot, LEARNS);
         await this.observe(name, learners);
         if (this.known.size >= KNOWN_MAX) this.known.clear();
         this.known.add(key);
@@ -646,23 +747,32 @@ export class MemoryService {
     memory: string,
   ): Promise<MemoryFact[]> {
     const refs = await this.readTargets(profile, session, memory);
+    const person = privateTo(session)?.peer;
     return available(async () => {
+      const own = memoryKey({ kind: "bot", profile });
+      const pairs = refs.flatMap((ref) => [
+        { ref, observed: peerOf(ref) },
+        // What the Bot saved for the person writing is kept about them.
+        ...(person && memoryKey(ref) === own ? [{ ref, observed: person }] : []),
+      ]);
       const local = await Promise.all(
-        refs.map(async (ref) => {
+        pairs.map(async ({ ref, observed }) => {
           const peer = peerOf(ref);
           const facts = await this.honchoOf(ref).queryConclusions({
             query: query.slice(0, 2000),
             topK: SEARCH_PER_MEMORY,
             observer: peer,
-            observed: peer,
+            observed,
           });
-          return facts.map((each) => toFact(each, memoryKey(ref), null));
+          return facts.map((each) =>
+            toFact(each, memoryKey(ref), observed === peer ? null : observed),
+          );
         }),
       );
       const linked: MemoryFact[][] = [];
       if (memory === "all") {
         const spaces = await Promise.all(
-          this.spaces.linked.map(async (space) => ({
+          this.linkedFor(session).map(async (space) => ({
             space,
             refs: await this.refsOfLinked(space).catch(() => []),
           })),
@@ -674,24 +784,35 @@ export class MemoryService {
     });
   }
 
-  /** Saves a fact to a memory as the memory's own. */
-  async save(ref: MemoryRef, fact: string): Promise<MemoryWrite & { id: string }> {
+  /**
+   * Saves a fact to a memory as the memory's own. What a Bot saves for itself in a person's
+   * conversation is kept about that person, so only their turns are given it.
+   */
+  async save(
+    ref: MemoryRef,
+    fact: string,
+    session?: CallSession,
+  ): Promise<MemoryWrite & { id: string }> {
     const text = fact.trim();
     if (!text) throw new MemoryRefusal("The fact is empty.");
     if (text.length > FACT_MAX)
       throw new MemoryRefusal(`A fact is at most ${FACT_MAX} characters.`);
     const peer = peerOf(ref);
+    const observed = (ref.kind === "bot" && session && privateTo(session)?.peer) || peer;
     const honcho = this.honchoOf(ref);
     const [created] = await available(async () => {
       await honcho.ensurePeer(peer);
-      return honcho.createConclusions([{ content: text, observer_id: peer, observed_id: peer }]);
+      if (observed !== peer) await honcho.ensurePeer(observed);
+      return honcho.createConclusions([
+        { content: text, observer_id: peer, observed_id: observed },
+      ]);
     });
     if (!created) throw new MemoryUnavailable("Honcho saved nothing");
     return {
       id: created.id,
       memory: memoryKey(ref),
       before: null,
-      after: { id: created.id, text, observer: peer, observed: peer },
+      after: { id: created.id, text, observer: peer, observed },
     };
   }
 
@@ -708,8 +829,13 @@ export class MemoryService {
   /** The fact and its memory, when the Bot may write that memory; a person (null) may write any. */
   private async writable(profile: string | null, session: CallSession, id: string) {
     const found = await this.factMemory(id);
-    if (!found) throw new MemoryRefusal("No fact has that id; search again for its current id.");
-    if (profile !== null) await this.writeTarget(profile, session, memoryKey(found.ref));
+    const unknown = new MemoryRefusal("No fact has that id; search again for its current id.");
+    if (!found) throw unknown;
+    if (profile === null) return found;
+    await this.writeTarget(profile, session, memoryKey(found.ref));
+    // A private turn changes what is about its person; the memory Bot and a card what is shared.
+    const { observer_id: observer, observed_id: observed } = found.conclusion;
+    if (this.policy.several && observed !== (privateTo(session)?.peer ?? observer)) throw unknown;
     return found;
   }
 
@@ -748,6 +874,12 @@ export class MemoryService {
     const { ref, conclusion } = await this.writable(profile, session, id);
     await available(() => this.honchoOf(ref).deleteConclusion(conclusion.id));
     return { memory: memoryKey(ref), before: stateOf(conclusion), after: null };
+  }
+
+  /** Whether `reader` may open a fact about `observed`: about themselves, or about no person. */
+  opens(reader: string | null, observed: string): boolean {
+    const peer = this.readerPeer(reader);
+    return peer === null || observed === peer || !observed.startsWith(PERSON_PEER);
   }
 
   /** Removes a local fact for an undo; one already gone is not an error. */
@@ -790,18 +922,30 @@ export class MemoryService {
         ? [{ kind: "bot" as const, profile }]
         : await this.readTargets(profile, session, memory);
     if (!ref) throw new MemoryRefusal("Name the memory to ask.");
-    return available(() => this.honchoOf(ref).chat(peerOf(ref), question.slice(0, 4000), {}));
+    const target = ref.kind === "bot" ? privateTo(session)?.peer : undefined;
+    const asked = question.slice(0, 4000);
+    if (!this.policy.several || ref.kind === "company" || ref.kind === "group")
+      return available(() => this.honchoOf(ref).chat(peerOf(ref), asked, target ? { target } : {}));
+    // To answer, Honcho reads the messages of every session the memory's owner is in, whoever wrote
+    // them, unless one session is named.
+    if (!target || !session.id)
+      throw new MemoryRefusal("That memory holds several people's words; use memory_search on it.");
+    return available(() =>
+      this.honchoOf(ref).chat(peerOf(ref), asked, { target, session: sessionOf(session.id!) }),
+    );
   }
 
   /**
    * Sessions with turns after `after`, for the memory Bot's review, each with the teams of its Bot
-   * nearest first, so the review files what it finds in the right team's memory.
+   * nearest first, so the review files what it finds in the right team's memory. None once several
+   * people have accounts: a conversation belongs to the people in it.
    */
   async sessionsSince(
     profile: string,
     after: Date,
   ): Promise<(ActiveSession & { teams: string[] })[]> {
     if (!this.isKeeper(profile)) throw new MemoryRefusal("Only the memory Bot reviews sessions.");
+    if (this.policy.several) return [];
     const found = (await this.sessions(after)).filter((each) => each.profile !== profile);
     const teams = new Map<string, string[]>();
     for (const bot of new Set(found.map((each) => each.profile)))
@@ -816,6 +960,10 @@ export class MemoryService {
   async readSession(profile: string, session: string, page: number) {
     if (!this.isKeeper(profile))
       throw new MemoryRefusal("Only the memory Bot reads other sessions.");
+    if (this.policy.several)
+      throw new MemoryRefusal(
+        "Several people work here, so a conversation belongs to the people in it. Review the memories themselves.",
+      );
     const honcho = this.spaces.private;
     return available(async () => {
       const [summary, messages] = await Promise.all([
@@ -885,13 +1033,12 @@ export class MemoryService {
 
   /**
    * A page of a memory's facts for the screens, newest first; a Bot's and a team's include what
-   * they learned of others.
+   * they learned of others, without what is about a person other than the `reader`.
    */
-  async list(ref: MemoryRef, page: number, size: number) {
+  async list(ref: MemoryRef, page: number, size: number, reader: string | null) {
     const peer = peerOf(ref);
-    const found = await available(() =>
-      this.honchoOf(ref).listConclusions(notesOf([peer], learnsOfOthers(ref)), page, size),
-    );
+    const filter = notesOf([peer], learnsOfOthers(ref), this.readerPeer(reader));
+    const found = await available(() => this.honchoOf(ref).listConclusions(filter, page, size));
     return {
       facts: found.items.map((each) =>
         toFact(each, memoryKey(ref), each.observed_id === peer ? null : each.observed_id),
@@ -901,11 +1048,18 @@ export class MemoryService {
     };
   }
 
+  /** Whether a memory holds any fact, whomever it is about. */
+  async holdsAny(ref: MemoryRef): Promise<boolean> {
+    const filter = notesOf([peerOf(ref)], learnsOfOthers(ref), null);
+    return (await available(() => this.honchoOf(ref).countConclusions(filter))) > 0;
+  }
+
   /**
    * How many notes these memories hold together, as their pages count them: one Honcho count per
    * workspace and kind of page, so no note is read. No memories count none, with no call.
    */
-  async noteCount(refs: readonly MemoryRef[]): Promise<number> {
+  async noteCount(refs: readonly MemoryRef[], reader: string | null): Promise<number> {
+    const seenBy = this.readerPeer(reader);
     const groups = new Map<string, { honcho: Honcho; ofOthers: boolean; peers: Set<string> }>();
     for (const ref of refs) {
       const honcho = this.honchoOf(ref);
@@ -918,7 +1072,7 @@ export class MemoryService {
     const totals = await available(() =>
       Promise.all(
         [...groups.values()].map((group) =>
-          group.honcho.countConclusions(notesOf([...group.peers], group.ofOthers)),
+          group.honcho.countConclusions(notesOf([...group.peers], group.ofOthers, seenBy)),
         ),
       ),
     );

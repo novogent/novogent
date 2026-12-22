@@ -12,6 +12,7 @@ import {
   roomEligibility,
 } from "../company/room-peers";
 import type { Access } from "../access/access";
+import { requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
 import { inRoom, roomFor } from "../company/rooms";
 import { personProcedure, protectedProcedure } from "../index";
@@ -59,6 +60,9 @@ async function activeRoom(
     const id = seatBotId(seat);
     if (!id || !(await budget.canStart(id)))
       throw new ORPCError("PRECONDITION_FAILED", { message: "A group member is unavailable." });
+    await requireApart(source, id).catch(() => {
+      throw new ORPCError("PRECONDITION_FAILED", { message: "A group member is unavailable." });
+    });
   }
   await verifyRoomPeers(source, hub, state);
   return state;

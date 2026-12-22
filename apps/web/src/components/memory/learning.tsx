@@ -126,8 +126,8 @@ export function LearningControls({ botId, name }: { botId: string; name: string 
       },
     }),
   );
-  const settings = query.data?.settings;
-  if (!settings) return null;
+  if (!query.data) return null;
+  const { settings, keptApart } = query.data;
   return (
     <ListGroup
       title={
@@ -137,23 +137,32 @@ export function LearningControls({ botId, name }: { botId: string; name: string 
         </span>
       }
     >
-      {SWITCHES.map(({ key, label, hint }) => (
+      {keptApart ? (
         <Row
-          key={key}
           wrap
-          title={t(label, { name })}
-          subtitle={<span id={`learning-${key}-hint`}>{t(hint, { name })}</span>}
-          trailing={
-            <Switch
-              checked={settings[key]}
-              label={t(label, { name })}
-              describedBy={`learning-${key}-hint`}
-              busy={change.isPending && change.variables?.change[key] !== undefined}
-              onCheckedChange={(on) => change.mutate({ botId, change: { [key]: on } })}
-            />
-          }
+          title={t("memory.learning.keptApart")}
+          subtitle={<span data-kept-apart>{t("memory.learning.keptApartHint", { name })}</span>}
         />
-      ))}
+      ) : null}
+      {SWITCHES.filter(({ key }) => !keptApart || key === "askSkills").map(
+        ({ key, label, hint }) => (
+          <Row
+            key={key}
+            wrap
+            title={t(label, { name })}
+            subtitle={<span id={`learning-${key}-hint`}>{t(hint, { name })}</span>}
+            trailing={
+              <Switch
+                checked={settings[key]}
+                label={t(label, { name })}
+                describedBy={`learning-${key}-hint`}
+                busy={change.isPending && change.variables?.change[key] !== undefined}
+                onCheckedChange={(on) => change.mutate({ botId, change: { [key]: on } })}
+              />
+            }
+          />
+        ),
+      )}
     </ListGroup>
   );
 }

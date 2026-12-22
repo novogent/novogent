@@ -1,8 +1,10 @@
 import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
+import { requireApart } from "./apart";
 import { currentAuthority } from "./delivery";
 import { confirmedSubmission, tieTurn, turnPerson } from "./turn";
 import {
+  mayTeach,
   messageArgs,
   messageReach,
   noteMessage,
@@ -106,6 +108,7 @@ const toolCall = z.discriminatedUnion("name", [
   }),
   z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("note_message"), args: messageArgs }),
+  z.object({ name: z.literal("may_teach"), args: z.strictObject({}) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -368,7 +371,15 @@ async function executeCall(
     case "tool":
       return { result: await runTool(server, bot, call.value, session, origin, input) };
     case "memory":
-      return runMemoryOp(server, bot, call.value, session.id, asking);
+      return runMemoryOp(server, bot, call.value, session.id, {
+        caller: async () => {
+          const person = await asking();
+          return person || !input.run
+            ? { profile: bot, person }
+            : turnCaller(server, bot, input, origin.proof);
+        },
+        run: input.run,
+      });
     case "actions":
       await recordActions(server.db, bot, call.value);
       return {};
@@ -517,6 +528,8 @@ async function runTool(
         return { allowed: false };
       if (run && !(await runStands(options, profile, run)))
         return { allowed: false, withdrawn: true };
+      // A routine or a card starts in Hermes, past the check a message gets before it is sent.
+      if (run) await requireApart(options, profile);
       // A turn that could not be tied yet stays untied, and then acts for nobody.
       if (call.args.acts && chat && turn)
         await tieTurn(options.db, { botId: profile, session: chat, turn }, proof).catch(() => {});
@@ -526,6 +539,8 @@ async function runTool(
       return noteWork(options, await caller(), call.args);
     case "note_message":
       return noteMessage(options, await caller(), call.args);
+    case "may_teach":
+      return mayTeach(options, await caller());
     case "memory_search":
     case "memory_save":
     case "memory_update":
@@ -534,7 +549,10 @@ async function runTool(
     case "memory_sessions":
     case "memory_read_session":
     case "memory_consolidate":
-      return runMemoryTool(options, profile, call, session);
+      return runMemoryTool(options, profile, call, session, {
+        caller,
+        run: input.run,
+      });
     case "record_decision":
       return desk.record(profile, { ...call.args, ...(await origin(call.args.card_id)) });
     case "escalate":

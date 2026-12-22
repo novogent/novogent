@@ -21,6 +21,12 @@ ACTING = frozenset({
     "find_precedent",
     "cronjob_manage",
     "kanban_create",
+    "skill_manage",
+    "memory_search",
+    "memory_save",
+    "memory_update",
+    "memory_forget",
+    "memory_ask",
 })
 
 

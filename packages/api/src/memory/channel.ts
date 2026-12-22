@@ -15,6 +15,7 @@ import {
   memoryKey,
   parseMemoryKey,
   refOfPeer,
+  type Behind,
   type CallSession,
   type TurnAuthor,
 } from "@novogent/memory";
@@ -22,6 +23,10 @@ import { z } from "zod";
 
 import { ToolRefusal } from "../company/desk";
 
+import type { Run } from "../company/callbacks";
+import type { BotCaller } from "../context";
+import { isMemoryReview } from "./review";
+import { currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
 import { botSession, memoryOf, verifyMemoryTarget } from "./runtime";
 import { recordMemoryWrite } from "./writes";
@@ -130,6 +135,34 @@ type MemoryToolCall = z.infer<(typeof memoryToolCalls)[number]>;
 /** How far back the memory Bot's review looks when it does not say. */
 const REVIEW_DAYS = 1;
 
+/** Whose words the turn carries, as the server knows it: `caller` is never what the model wrote. */
+async function behindOf(
+  options: Options,
+  botId: string,
+  { caller: read, run }: TurnBehind,
+): Promise<Behind> {
+  if (await isMemoryReview(options, botId, run)) return { kind: "review" };
+  // A turn whose person cannot be read is nobody's.
+  const caller = await read().catch(() => null);
+  if (caller?.person)
+    return {
+      kind: "person",
+      userId: caller.person.id,
+      owner: caller.person.superadmin === true,
+    };
+  if (run?.kind === "card") return { kind: "work" };
+  const person = caller?.work ? await currentPerson(options, caller.work.userId) : null;
+  return person
+    ? { kind: "person", userId: person.id, owner: person.superadmin === true }
+    : { kind: "nobody" };
+}
+
+/** How the server learns whom the turn is for, and the routine or card Hermes started it for. */
+export interface TurnBehind {
+  caller: () => Promise<BotCaller>;
+  run?: Run | null | undefined;
+}
+
 /** A session title is not proof of membership in the owner's room. */
 async function checkedSession(
   options: Options,
@@ -153,7 +186,7 @@ async function checkedSession(
     )
   )
     return session;
-  return { id: session.id, title: null };
+  return { ...session, title: null };
 }
 
 async function connected(options: Options) {
@@ -168,12 +201,14 @@ export async function runMemoryTool(
   options: Options,
   botId: string,
   call: MemoryToolCall,
-  raw: CallSession,
+  raw: Pick<CallSession, "id" | "title">,
+  turn: TurnBehind,
 ): Promise<Record<string, unknown>> {
   const memory = await connected(options);
   const session = await checkedSession(options, botId, {
     ...raw,
     id: raw.id ? botSession(botId, raw.id) : null,
+    behind: await behindOf(options, botId, turn),
   });
   const actor = { kind: "bot" as const, id: botId };
   try {
@@ -195,7 +230,7 @@ export async function runMemoryTool(
       }
       case "memory_save": {
         const ref = await memory.writeTarget(botId, session, call.args.memory);
-        const write = await memory.save(ref, call.args.fact);
+        const write = await memory.save(ref, call.args.fact, session);
         await recordMemoryWrite(options.db, actor, write);
         return { saved: true, id: write.id, memory: write.memory };
       }
@@ -336,16 +371,19 @@ export async function runMemoryOp(
   botId: string,
   call: MemoryOp,
   sessionId: string | null,
-  caller?: () => Promise<{ id: string } | null>,
+  turn: TurnBehind,
 ): Promise<Record<string, unknown>> {
   const memory = await memoryOf(options);
   if (!memory) return { context: "" };
   try {
+    const behind = await behindOf(options, botId, turn);
     const session = await checkedSession(options, botId, {
       id: sessionId ? botSession(botId, sessionId) : null,
       title: "session_title" in call.args ? (call.args.session_title ?? null) : null,
+      behind,
     });
-    const author =
+    const caller = async () => (await turn.caller()).person;
+    const named =
       "author" in call.args
         ? await turnAuthor(
             options,
@@ -355,6 +393,10 @@ export async function runMemoryOp(
             caller,
           )
         : null;
+    // A routine's turn names no writer; it recalls for the person it runs for.
+    const author =
+      named ??
+      (call.op === "recall" && behind.kind === "person" ? { id: `person:${behind.userId}` } : null);
     switch (call.op) {
       case "cards":
         return {
@@ -382,11 +424,13 @@ export async function runMemoryOp(
         return {};
       case "mirror":
         // A note the Bot added to Hermes's built-in memory also becomes a fact of its own memory,
-        // so other Bots' searches and the memory Bot see it. The note itself stays Hermes's, edited
-        // on the built-in memory screen, so neither a record nor a replace or remove follows here.
+        // so the memory service holds it too, kept about the person the turn is for. The note itself
+        // stays Hermes's, edited on the built-in memory screen, so neither a record nor a replace or
+        // remove follows here.
         if (call.args.action === "add" && call.args.content.trim())
           await once(options, botId, call.args.event_id, async () => {
-            await memory.save({ kind: "bot", profile: botId }, call.args.content);
+            const own = await memory.writeTarget(botId, session, "own");
+            await memory.save(own, call.args.content, session);
           });
         return {};
     }

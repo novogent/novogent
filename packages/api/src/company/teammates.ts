@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { companyDirectory, type CompanySource } from "./installations";
 import { runTeammateAction } from "./ability-dispatch";
+import { requireApart } from "./apart";
 import { budgetDesk } from "./budget";
 import { locateProfile } from "./profile-dispatch";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
@@ -139,6 +140,11 @@ export async function askTeammate(
       await Promise.all([from.verify(), to.verify()]);
       if (!(await budget.canStart(botId)) || !(await budget.canStart(target.id)))
         throw new ToolRefusal("This conversation is on hold.");
+      await requireApart(source, target.id).catch(() => {
+        throw new ToolRefusal(
+          `${target.name} can't take a message right now. Carry on without it.`,
+        );
+      });
       if (across && !recorded) {
         await source.db
           .insert(teammateReceipt)

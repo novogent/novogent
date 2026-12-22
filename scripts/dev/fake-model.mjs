@@ -49,6 +49,8 @@
 //              ("[[scenario: message bora|Any news?]]") and repeats what the tool answered
 //   ask        asks the Bot after the scenario with the plugin's ask_teammate
 //              ("[[scenario: ask bora|Any news?]]") and repeats what the tool answered
+//   call       calls the tool after the scenario with the JSON after it ("[[scenario: call
+//              session_search|{"query":"news"}]]") and repeats what the tool answered
 //   edit       reads, then rewrites the file named after the scenario ("[[scenario: edit
 //              notes/a.md]]"), so Hermes snapshots its folder first, and says it is done
 //   voice-note says the words after the scenario with text_to_speech ("[[scenario: voice-note
@@ -761,6 +763,13 @@ function scenario(
       return [
         { tool: "message_agent", args: { target, message: message || "Any news?" } },
         { text: `Hermes says: ${results.at(-1) ?? "nothing"}` },
+      ];
+    }
+    case "call": {
+      const [tool = "", ...json] = (arg ?? "").split("|");
+      return [
+        { tool: tool.trim(), args: JSON.parse(json.join("|") || "{}") },
+        { text: `The tool says: ${results.at(-1) ?? "nothing"}` },
       ];
     }
     case "ask": {

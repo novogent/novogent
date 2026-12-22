@@ -280,7 +280,14 @@ export type ChatAction =
    */
   | { type: "rewound"; rowId: number; id: string; text: string; at: number }
   /** A send failed; `notTaken` when the reply declined it, `text` when it went with new words. */
-  | { type: "sendFailed"; id: string; stoppedBy?: SendStop; notTaken?: true; text?: string }
+  | {
+      type: "sendFailed";
+      id: string;
+      stoppedBy?: SendStop;
+      notTaken?: true;
+      notKeptApart?: true;
+      text?: string;
+    }
   /** The person takes a failed or queued message back (to edit it, or to drop it). */
   | { type: "withdraw"; id: string }
   /** A queued message is being taken back (as `how` says), or the attempt failed and it stays (null). */
@@ -518,11 +525,19 @@ function heardReaction(
 const SEND_ERRORS = new Set([
   "send_failed",
   "not_taken",
+  "not_kept_apart",
   "paused",
   "budget_bot",
   "budget_team",
   "budget_company",
 ]);
+
+/**
+ * The server's `NOT_KEPT_APART`: several people work with the Bot and its Hermes did not confirm that
+ * it keeps their conversations apart, so the message was not sent.
+ */
+export const notKeptApart = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && "code" in error && error.code === "NOT_KEPT_APART";
 
 /**
  * The server's `NOT_TAKEN`: the running reply declined a message meant to change or join it (it
@@ -613,11 +628,13 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           ...state,
           error: action.notTaken
             ? "not_taken"
-            : action.stoppedBy === "paused"
-              ? "paused"
-              : action.stoppedBy
-                ? `budget_${action.stoppedBy}`
-                : "send_failed",
+            : action.notKeptApart
+              ? "not_kept_apart"
+              : action.stoppedBy === "paused"
+                ? "paused"
+                : action.stoppedBy
+                  ? `budget_${action.stoppedBy}`
+                  : "send_failed",
           pending: state.pending.map((message): PendingMessage => {
             if (message.id !== action.id) return message;
             // A queued message whose change failed after it left the queue is in it no more.

@@ -12,6 +12,7 @@ import { askerOf, authorityOf, recordAuthority, recordNewAuthority } from "../ac
 import type { BotCaller, ServerContext } from "../context";
 import { profileNameSchema } from "../schemas/bots";
 import { runRoutineAction } from "./ability-dispatch";
+import { requireApart } from "./apart";
 import { activeBinding } from "./bindings";
 import type { Run } from "./callbacks";
 import { companyCard, workerCardId } from "./company-board";
@@ -151,6 +152,18 @@ async function neighbour(db: Database, botId: string, profile: string): Promise<
   return found?.botId ?? null;
 }
 
+/** Lets a Bot several people work with change a skill, which they all get, for one who manages it. */
+export async function mayTeach(
+  source: ServerContext,
+  caller: BotCaller,
+): Promise<{ allowed: true }> {
+  const access = await turnAccess(source, caller);
+  if (!access.unasked && access.may(caller.profile, "manage")) return { allowed: true };
+  throw new ToolRefusal(
+    "Several people work with you, and a skill reaches all of them, so only someone who manages you has you change one. Do the task without saving it as a skill.",
+  );
+}
+
 /** What the plugin asks before Hermes's own `message_agent` sends to profiles of the Bot's home. */
 export const messageArgs = z.strictObject({ to: z.array(profileNameSchema).min(1).max(8) });
 
@@ -164,6 +177,9 @@ export async function noteMessage(
   for (const profile of to) {
     const target = await neighbour(source.db, caller.profile, profile);
     if (!target || !reach.has(target)) throw noReach(profile);
+    await requireApart(source, target).catch(() => {
+      throw new ToolRefusal(`${profile} can't take a message right now. Carry on without it.`);
+    });
   }
   return { allowed: true };
 }

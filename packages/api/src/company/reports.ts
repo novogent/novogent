@@ -71,7 +71,7 @@ export const REVIEWS: readonly {
     prompt: [
       MARK.nightly_review,
       "Look back over today's work in the company and turn what was learned into skills, so every later session starts with it.",
-      "1. Read today's conversations with session_search and today's cards on the Kanban board.",
+      "1. Read today's cards on the Kanban board, and today's conversations with session_search if you may use it.",
       "2. Find the lessons: a way of doing a task that worked, a mistake not to repeat, a fact about the company the Bots kept needing.",
       "3. Write each lesson into a skill with skill_manage: patch the skill it belongs to, or create one with a clear name and description. A skill you create goes into the company's know-how, which every Bot of the company reads, so write it for any of them.",
       '4. Publish a short report with the publish_report tool with kind "nightly_review": the lessons, and each skill you wrote or changed. If the day taught nothing new, publish one line saying so.',

@@ -282,6 +282,7 @@ export function AccessSheet({
       )}
     >
       <div data-access-sheet={member.key} className="space-y-5 pt-1">
+        <p className="text-footnote text-pretty text-ink-2">{t("company.access.keepsApart")}</p>
         {others.length >= SEARCH_FROM ? (
           <SearchField label={t("company.access.search")} value={query} onChange={setQuery} />
         ) : null}

@@ -840,6 +840,8 @@ export const company = {
       link: "{{from}} may write to {{to}}",
     },
     ownerManages: "Owners manage every Bot.",
+    keepsApart:
+      "Once a second person works with a Bot, it keeps their chats apart: its own notes and its search of past chats turn off, and stay off.",
     title: "Who works with which Bot",
     intro:
       "Reporting lines give no access. Choose here which Bots each person uses, and which Bots may write to each other.",

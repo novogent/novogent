@@ -368,7 +368,12 @@ export class Honcho {
   async chat(
     peer: string,
     query: string,
-    options: { target?: string; scope?: string; reasoningLevel?: "minimal" | "low" | "medium" },
+    options: {
+      target?: string;
+      /** Reads the messages of this session alone, not of every session `peer` is in. */
+      session?: string;
+      reasoningLevel?: "minimal" | "low" | "medium";
+    },
   ): Promise<string> {
     const answer = await this.call(
       "POST",
@@ -376,7 +381,7 @@ export class Honcho {
       {
         query,
         ...(options.target ? { target: options.target } : {}),
-        ...(options.scope ? { scope: options.scope } : {}),
+        ...(options.session ? { session_id: options.session } : {}),
         reasoning_level: options.reasoningLevel ?? "low",
       },
       z.object({ content: z.string().nullish() }),

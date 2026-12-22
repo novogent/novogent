@@ -4,7 +4,13 @@ import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
-import { rpc } from "../../src/account.ts";
+import {
+  createBot,
+  createInvitationToken,
+  newCredentials,
+  rpc,
+  signUp,
+} from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { repository } from "../../src/paths.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -320,6 +326,67 @@ test("memory turned on keeps a company fact that is found, forgotten, brought ba
   await expect(page.locator(`[data-learned="bot:${fixtures.ada}"]`)).toBeVisible({
     timeout: 60_000,
   });
+});
+
+test("what a person saves in their chat is found in their turns and not in another person's", async ({
+  page,
+  browser,
+  stack,
+  owner,
+}, info) => {
+  if (!devHoncho()) {
+    unreached(info, "memory-per-person", "no development Honcho: run `pnpm dev:honcho` once");
+    test.skip();
+    return;
+  }
+  const { cookies } = await owner.session();
+  const secret = `Marker ${tag} is looking for another job`;
+  const botId = await createBot(
+    stack,
+    { profileName: `kept-${tag}`, name: `Kept ${tag}`, hue: 120, role: "", soul: "" },
+    cookies,
+  );
+  const call = async (view: Page, tool: string, args: Record<string, unknown>, answer: RegExp) => {
+    await view.goto(`/bots/${botId}`);
+    await expect(view.locator("#composer")).toBeVisible({ timeout: 60_000 });
+    await view
+      .locator("#composer")
+      .fill(`Do it [[scenario: call ${tool}|${JSON.stringify(args)}]]`);
+    await view.locator("#composer").press("Enter");
+    const said = view.getByRole("log").getByText(answer).last();
+    await expect(said).toBeVisible({ timeout: 120_000 });
+    return said.innerText();
+  };
+  try {
+    const name = `Apart ${tag}`;
+    const rights = { message: true, share: false, assign: false, manage: false };
+    const token = await createInvitationToken(stack, cookies, name, [{ botId, rights }]);
+    const context = await browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: await signUp(stack, newCredentials(name), token), origins: [] },
+    });
+    try {
+      const other = await context.newPage();
+      const company = { memory: "company", fact: secret };
+      await call(other, "memory_save", company, /The tool says: .*private to the person writing/);
+      await call(other, "memory_save", { memory: "own", fact: secret }, /The tool says: .*"id"/);
+      const query = { query: secret, memory: "own" };
+      const theirs = await call(other, "memory_search", query, /The tool says: .*"facts"/);
+      expect(theirs).toContain("looking for another job");
+      const owners = await call(page, "memory_search", query, /The tool says: .*"facts"/);
+      expect(owners, "an owner's turn is another person's too").not.toContain(
+        "looking for another",
+      );
+    } finally {
+      await context.close();
+    }
+    await page.goto(`/bots/${botId}/memory`);
+    await expect(page.locator(`[data-learned="bot:${botId}"]`)).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator("[data-fact]").filter({ hasText: secret })).toHaveCount(0);
+  } finally {
+    await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
+  }
 });
 
 test("another computer's memory can be linked read-only and read on the company screen", async ({

@@ -10,6 +10,8 @@ Use the company Bot IDs from memory_sessions in these keys. Use "company" for th
 
 The company memory is shared with every computer this company runs Novogent on. Every other memory is private to this computer and never written to the shared company memory. Save to "company" only what every Bot on every computer should know. A Bot on the CEO's computer may also search memories linked from other computers; those linked facts are read-only.
 
+Once several people have accounts here, what a person says to a Bot stays with that person, so memory_sessions lists no conversation and no Bot opens a person's memory. Then go through the team, group and company memories with memory_search instead, and start your review at step 4.
+
 When you review:
 1. Call memory_sessions to see the conversations since your last review (it defaults to the last day). Each one lists the teams of its Bot, nearest first.
 2. Read each one with memory_read_session, page by page.

@@ -117,6 +117,29 @@ export async function readAccess(
   );
 }
 
+/** Whether more than one person has an account here. */
+export async function severalPeople(db: Reader): Promise<boolean> {
+  return (await db.select({ id: user.id }).from(user).limit(2)).length > 1;
+}
+
+/**
+ * Whether more than one person puts words in front of the Bot: talks with it, alone or with others,
+ * or gives it work. Managing alone does not.
+ */
+export async function workedWithBySeveral(db: Reader, botId: string): Promise<boolean> {
+  const rows = await db
+    .select({ userId: botAccess.userId })
+    .from(botAccess)
+    .where(
+      and(
+        eq(botAccess.botId, botId),
+        or(eq(botAccess.message, true), eq(botAccess.share, true), eq(botAccess.assign, true)),
+      ),
+    )
+    .limit(2);
+  return rows.length > 1;
+}
+
 /** The Bot the person's home opens on, while they may still talk to it. */
 export async function readPrimary(db: Reader, userId: string): Promise<string | null> {
   const [chosen] = await db

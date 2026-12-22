@@ -82,6 +82,9 @@ export const memory: Catalog["memory"] = {
     busy: "{{name}} şu an yanıt veriyor. Bitirince tekrar dene.",
     answerFailed: "Olmadı. Yeniden dene.",
     changeFailed: "Bu değiştirilemedi. Yeniden dene.",
+    keptApart: "Sohbetler birbirinden ayrı",
+    keptApartHint:
+      "{{name}} ile birden fazla kişi çalışıyor. Kimse bir başkasının söylediğini duymasın diye Bot'un kendi notları, eski sohbetlerde araması ve sohbetten sonra dönüp bakması kapalı. Eski notları bilgisayarında, kullanılmadan duruyor.",
   },
   learned: {
     title: {

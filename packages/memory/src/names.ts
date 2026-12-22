@@ -32,6 +32,9 @@ function honchoName(prefix: string, raw: string): string {
   return `${prefix}-${raw.replace(/[^A-Za-z0-9-]/g, "-").slice(0, 100)}-${digest(raw)}`;
 }
 
+/** What the name of every person's peer, and of no other memory's, starts with. */
+export const PERSON_PEER = "person-";
+
 /** The Honcho peer a memory is about, and that keeps it. */
 export function peerOf(ref: MemoryRef): string {
   switch (ref.kind) {

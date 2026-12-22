@@ -10,6 +10,7 @@ import {
 import type { Database } from "@novogent/db";
 import type { Tx } from "@novogent/db/audit";
 
+import { requireApart } from "../company/apart";
 import { signedInOwnerProcedure, superadminProcedure } from "../index";
 import {
   accessStateSchema,
@@ -50,11 +51,14 @@ export const botAccessRouter = {
     .input(setAccessInputSchema)
     .output(accessStateSchema)
     .errors(ERRORS)
-    .handler(({ context, input: { userId, botId, rights, expected }, errors }) =>
-      change(context.db, errors, (tx) =>
+    .handler(async ({ context, input: { userId, botId, rights, expected }, errors }) => {
+      const next = await change(context.db, errors, (tx) =>
         writeAccessIn(tx, context.actor, { userId, botId }, rights, { expected }),
-      ),
-    ),
+      );
+      // Ahead of the second person's first message, which waits for it and is refused without it.
+      void requireApart(context, botId).catch(() => undefined);
+      return next;
+    }),
 
   /** Lets one Bot write to another, or stops it; the other direction stays as it is. */
   setLink: signedInOwnerProcedure

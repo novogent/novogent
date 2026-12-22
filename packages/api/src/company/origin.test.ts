@@ -230,6 +230,12 @@ test("a Bot writes only over its own link and only for a person who may talk wit
   const asked = await tool("ask_teammate", { teammate: bora, message: "?" }, mert);
   assert.equal(asked.ok, false);
   await testGrant(store.db, "mert", bora, "message");
+  assert.equal(
+    await write(mert, "bora"),
+    false,
+    "Bora's Hermes did not say it keeps two people apart",
+  );
+  await testGrant(store.db, "olga", bora);
   assert.equal(await write(mert, "bora"), true);
   await link(ada, bora, false);
   assert.equal(await write(mert, "bora"), false);

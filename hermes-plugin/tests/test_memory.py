@@ -15,6 +15,7 @@ from uuid import UUID
 
 from agent.memory_manager import MemoryManager
 from hermes_constants import reset_hermes_home_override, set_hermes_home_override
+from registrations import module
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
 
@@ -27,6 +28,7 @@ def load_memory():
 
 
 memory = load_memory()
+turns = module("turns")
 TOKEN = "A" * 43
 BOT_TOOLS = ["memory_search", "memory_save", "memory_update", "memory_forget", "memory_ask"]
 KEEPER_TOOLS = ["memory_sessions", "memory_read_session", "memory_consolidate"]
@@ -258,6 +260,16 @@ class MemoryTest(unittest.TestCase):
             },
         )
         self.assertEqual(server.to("/plugin/tools/memory_ask")[0]["timeout"], memory.ASK_TIMEOUT_S)
+
+    def test_a_tool_call_names_the_turn_the_plugin_bound_it_to(self):
+        server = Server({"/plugin/tools/memory_save": {"ok": True, "result": {}}})
+        provider = self.provider(server)
+        turns.tool_call(
+            "memory_save", {"fact": "x", "memory": "own"},
+            lambda args: provider.handle_tool_call("memory_save", args),
+            session_id="s1", turn_id="t1",
+        )
+        self.assertEqual(server.to("/plugin/tools/memory_save")[0]["body"]["turn"], "t1")
 
     def test_a_tool_says_memory_is_unavailable_when_the_server_does_not_answer(self):
         answer = json.loads(self.provider(unreachable).handle_tool_call("memory_save", {"fact": "x", "memory": "own"}))

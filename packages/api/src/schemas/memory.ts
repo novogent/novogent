@@ -69,6 +69,11 @@ export type PendingWrite = z.infer<typeof pendingWriteSchema>;
 export const learningSchema = z.object({
   settings: learningSettingsSchema,
   pending: z.array(pendingWriteSchema),
+  /**
+   * Several people work with the Bot, so Hermes's own memory, its search of past chats and its
+   * review after a turn are off.
+   */
+  keptApart: z.boolean(),
 });
 export type Learning = z.infer<typeof learningSchema>;
 

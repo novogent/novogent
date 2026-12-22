@@ -38,8 +38,8 @@ const teamRule = (lead: string) => ruleIdOf({ botId: null, team: lead });
 async function remembers(context: Context, lead: string): Promise<boolean> {
   const memory = await memoryOf(context);
   if (!memory) return false;
-  const page = await memory.list({ kind: "team", lead }, 1, 1).catch(() => null);
-  return (page?.total ?? 0) > 0;
+  const holds = await memory.holdsAny({ kind: "team", lead }).catch(() => null);
+  return holds ?? false;
 }
 
 /**

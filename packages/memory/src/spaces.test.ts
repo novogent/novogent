@@ -72,7 +72,12 @@ function fakeSpace(workspace: string, peers: string[] = []) {
 const ADA = `b~${"a".repeat(32)}`;
 const REMOTE = `b~${"b".repeat(32)}`;
 const KEEPER = `b~${"c".repeat(32)}`;
-const policy = { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off" } as const;
+const policy = {
+  memoryBot: KEEPER,
+  recallTokens: 1200,
+  teamLearning: "off",
+  several: false,
+} as const;
 const session = { id: "s1", title: "Bot Chat" };
 
 function service(
