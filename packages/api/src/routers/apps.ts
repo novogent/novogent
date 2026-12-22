@@ -31,11 +31,13 @@ import {
   appRecordsInputSchema,
   appRecordsPageSchema,
   appSummarySchema,
+  openAppInputSchema,
   openAppSchema,
   publishAppInputSchema,
   publishedAppSchema,
   putAppRecordInputSchema,
   reportAppProblemsInputSchema,
+  restoreAppInputSchema,
   setAppAudienceInputSchema,
 } from "../schemas/apps";
 import { botsRouter } from "./bots";
@@ -49,19 +51,36 @@ import { botsRouter } from "./bots";
 
 const named = z.object({ name: appNameSchema });
 
-/** A new publication, a new sign-in or a closed app ends every earlier frame's authority. */
-async function frameVersion(context: Context & Caller, app: string, grant: string) {
-  const row = await appDesk(context.db).current(app);
+/**
+ * The version a frame's grant was given for. A new publication, a new sign-in or a closed app ends
+ * every earlier frame's authority; `version` names an earlier one a screen shows on purpose.
+ */
+async function frameVersion(
+  context: Context & Caller,
+  { app, grant, version }: { app: string; grant: string; version?: string },
+) {
+  const desk = appDesk(context.db);
+  const current = await desk.current(app);
+  const row = version && version !== current?.id ? await desk.version(version) : current;
   if (
+    !current ||
     !row ||
+    row.name !== app ||
+    row.removed ||
     context.bot ||
     !context.session ||
     !bridgeGrantHolds(workspaceFrameKey(context), row, context.session, grant) ||
     !opens(await readAudience(context.db, app), viewerOf(context))
   )
     throw new ORPCError("FORBIDDEN", { message: "Open the app again." });
-  return row;
+  return { row, earlier: row.id !== current.id };
 }
+
+/** An earlier version shows the records of today: its page may be too old to write them. */
+const readsOnly = () =>
+  new ORPCError("FORBIDDEN", {
+    message: "This is an earlier version, which only shows its records. Go back to it to use it.",
+  });
 
 /** Runs `work`, answering an app that is not published as `NOT_FOUND`. */
 async function published<T>(work: () => Promise<T>): Promise<T> {
@@ -203,6 +222,33 @@ export const appsRouter = {
     }),
 
   /**
+   * Puts an earlier version of an app back as its newest one; the versions between stay. The rules of
+   * a publish hold: who may, and an owner's own message for a change to the server part.
+   */
+  restore: protectedProcedure
+    .input(restoreAppInputSchema)
+    .output(publishedAppSchema)
+    .handler(async ({ context, input }) => {
+      try {
+        return await published(() =>
+          appDesk(context.db).restore(
+            context,
+            context.actor,
+            input.name,
+            input.version,
+            viewerOf(context),
+          ),
+        );
+      } catch (error) {
+        if (error instanceof AppRefused)
+          throw new ORPCError("BAD_REQUEST", { message: error.message });
+        if (error instanceof AppNeedsOwner)
+          throw new ORPCError("FORBIDDEN", { message: error.message });
+        throw error;
+      }
+    }),
+
+  /**
    * Takes an app off the rail and its server part out of Hermes; its records stay, and the change
    * log brings it back.
    */
@@ -230,7 +276,10 @@ export const appsRouter = {
       const version =
         input.grant === undefined
           ? undefined
-          : (await frameVersion(context, input.app, input.grant)).id;
+          : await frameVersion(context, { ...input, grant: input.grant }).then((frame) => {
+              if (frame.earlier) throw readsOnly();
+              return frame.row.id;
+            });
       try {
         return await published(async () => {
           await appDesk(context.db).opened(input.app, viewerOf(context));
@@ -264,15 +313,19 @@ export const appsRouter = {
       published(() => appDesk(context.db).problems(input.name, viewerOf(context))),
     ),
 
-  /** The address a person's screen opens the app's current version at, signed for a day. */
+  /**
+   * The address a person's screen opens the app at, signed for a day: its current version, or an
+   * earlier one to look at.
+   */
   open: signedInProcedure
-    .input(named)
+    .input(openAppInputSchema)
     .output(openAppSchema)
     .handler(async ({ context, input }) => {
       const desk = appDesk(context.db);
-      const row = await published(() => desk.opened(input.name, viewerOf(context)));
+      const row = await published(() => desk.opened(input.name, viewerOf(context), input.version));
       return {
         version: row.id,
+        earlier: input.version !== undefined && (await desk.current(input.name))?.id !== row.id,
         grant: bridgeGrant(workspaceFrameKey(context), row, context.session),
         url: appFrameUrl(workspaceFrameKey(context), row.id, context.session.session.id),
         title: row.title,
@@ -289,7 +342,9 @@ export const appsRouter = {
     .input(appCallInputSchema)
     .output(z.object({ result: z.unknown() }))
     .handler(async ({ context, input }) => {
-      const row = await frameVersion(context, input.app, input.grant);
+      const { row, earlier } = await frameVersion(context, input);
+      if (earlier && !["apps.records.list", "apps.records.get"].includes(input.action))
+        throw readsOnly();
       const own = input.action.startsWith("apps.records.");
       if (!own && !declared(row.actions, input.action))
         throw new ORPCError("FORBIDDEN", {
@@ -306,7 +361,8 @@ export const appsRouter = {
     .input(appPromptInputSchema)
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input, signal }) => {
-      const row = await frameVersion(context, input.app, input.grant);
+      const { row, earlier } = await frameVersion(context, input);
+      if (earlier) throw readsOnly();
       context.access.require(row.bot, "message");
       await call(
         botsRouter.send,
@@ -321,8 +377,8 @@ export const appsRouter = {
     .input(reportAppProblemsInputSchema)
     .output(z.object({ ok: z.literal(true) }))
     .handler(async ({ context, input }) => {
-      const row = await frameVersion(context, input.app, input.grant);
-      if (row.id !== input.version) throw new ORPCError("FORBIDDEN");
+      // An earlier version's page is only looked at, so what it cannot do is no problem of the app.
+      if ((await frameVersion(context, input)).earlier) return { ok: true as const };
       await published(() => appDesk(context.db).report(input.version, input.problems));
       return { ok: true as const };
     }),

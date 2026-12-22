@@ -1,0 +1,129 @@
+import assert from "node:assert/strict";
+import { copyFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test, type TestContext } from "node:test";
+
+import { createTestDatabase } from "@novogent/db/testing";
+
+import { closeEndedAccess } from "./restored-access.ts";
+
+function company(t: TestContext, setUp = "") {
+  const store = createTestDatabase();
+  const source = store.url.slice("file:".length);
+  const file = `${source}.company`;
+  copyFileSync(source, file);
+  const db = new DatabaseSync(file);
+  t.after(() => {
+    db.close();
+    store.close();
+  });
+  db.exec(setUp);
+  return { db, file };
+}
+
+const people = `
+  INSERT INTO user (id, name, email, email_verified, superadmin, updated_at) VALUES
+    ('ece', 'Ece', 'ece@example.test', 1, 1, 1), ('mert', 'Mert', 'mert@example.test', 1, 0, 1);`;
+const before = `${people}
+  INSERT INTO bot_access (user_id, bot_id, can_message, can_share, can_assign, can_manage) VALUES
+    ('ece', 'b~1', 1, 1, 1, 1), ('mert', 'b~1', 1, 1, 0, 0), ('mert', 'b~2', 1, 0, 1, 0);
+  INSERT INTO primary_bot (user_id, bot_id) VALUES ('mert', 'b~1');
+  INSERT INTO bot_link (from_bot, to_bot) VALUES ('b~1', 'b~2'), ('b~2', 'b~1');
+  INSERT INTO shared_conversation (id, kind, created_by) VALUES ('topic', 'topic', 'ece');
+  INSERT INTO shared_conversation_person (conversation, user_id) VALUES
+    ('topic', 'ece'), ('topic', 'mert');
+  INSERT INTO app_access (app, user_id, everyone) VALUES ('orders', 'ece', 1), ('leads', 'ece', 0);
+  INSERT INTO app_reader (app, user_id) VALUES ('leads', 'mert');`;
+
+const grants = (db: DatabaseSync) =>
+  db
+    .prepare(`SELECT user_id || ' ' || bot_id || ' ' || can_message || can_share || can_assign
+      || can_manage AS line FROM bot_access ORDER BY line`)
+    .all()
+    .map(({ line }) => line);
+const apps = (db: DatabaseSync) =>
+  db
+    .prepare(`SELECT app || everyone || coalesce((SELECT group_concat(user_id) FROM app_reader AS r
+      WHERE r.app = a.app), '') AS line FROM app_access AS a ORDER BY line`)
+    .all()
+    .map(({ line }) => line);
+const parts = (db: DatabaseSync) =>
+  db
+    .prepare("SELECT user_id FROM shared_conversation_person WHERE ended_at IS NULL")
+    .all()
+    .map(({ user_id }) => user_id);
+
+test("a restore gives back no access that ended after its backup, and records what it closed", (t) => {
+  const saved = company(t, before);
+  const live = company(
+    t,
+    `${before}
+    DELETE FROM bot_access WHERE user_id = 'mert' AND bot_id = 'b~1';
+    UPDATE bot_access SET can_assign = 0, can_manage = 1 WHERE user_id = 'mert';
+    DELETE FROM bot_link WHERE from_bot = 'b~2';
+    UPDATE shared_conversation_person SET ended_at = 5 WHERE user_id = 'mert';
+    UPDATE app_access SET everyone = 0;
+    INSERT INTO app_reader (app, user_id) VALUES ('orders', 'mert');
+    DELETE FROM app_reader WHERE app = 'leads';
+    INSERT INTO bot_reach (bot_id, computer, accounts, files) VALUES ('b~1', 0, 1, 1);`,
+  );
+  closeEndedAccess(saved.file, live.file);
+  assert.deepEqual(grants(saved.db), ["ece b~1 1111", "mert b~2 1000"]);
+  assert.deepEqual(apps(saved.db), ["leads0", "orders0mert"]);
+  assert.equal(saved.db.prepare("SELECT 1 FROM primary_bot").get(), undefined);
+  assert.deepEqual(
+    saved.db
+      .prepare("SELECT from_bot FROM bot_link")
+      .all()
+      .map(({ from_bot }) => from_bot),
+    ["b~1"],
+  );
+  assert.deepEqual(parts(saved.db), ["ece"]);
+  assert.equal(saved.db.prepare("SELECT computer FROM bot_reach").get()?.computer, 0);
+  const entries = saved.db
+    .prepare("SELECT subject, subject_id AS id, actor_kind AS actor FROM audit_entry ORDER BY at")
+    .all()
+    .map(({ subject, id, actor }) => `${subject} ${id} ${actor}`);
+  assert.deepEqual(entries, [
+    "botAccess b~1:mert system",
+    "botAccess b~2:mert system",
+    "botLink b~2:b~1 system",
+    "appAudience orders system",
+    "appAudience leads system",
+  ]);
+  closeEndedAccess(saved.file, live.file);
+  assert.equal(saved.db.prepare("SELECT count(*) AS n FROM audit_entry").get()?.n, 5);
+});
+
+test("on a new computer only the owners keep their Bots, and one entry holds what was closed", (t) => {
+  const saved = company(t, before);
+  // The account that opened the new computer to restore there is nobody of the company.
+  const opened = `INSERT INTO user (id, name, email, email_verified, superadmin, updated_at)
+    VALUES ('new', 'Ece', 'ece@example.test', 1, 1, 1);`;
+  closeEndedAccess(saved.file, company(t, opened).file);
+  const closed = (db: DatabaseSync) => {
+    assert.deepEqual(grants(db), ["ece b~1 1111"]);
+    assert.deepEqual(apps(db), ["leads0", "orders0"]);
+    assert.deepEqual(parts(db), [], "nobody writes there until everyone is back");
+    assert.equal(db.prepare("SELECT 1 FROM bot_link").get(), undefined);
+    const entries = db.prepare("SELECT subject, before FROM audit_entry").all();
+    assert.deepEqual(
+      entries.map(({ subject }) => subject),
+      ["restoredAccess"],
+    );
+    const held = JSON.parse(String(entries[0]?.before));
+    assert.deepEqual(
+      Object.values(held).map((rows) => (rows as unknown[]).length),
+      [2, 1, 2, 2, 2],
+    );
+  };
+  closed(saved.db);
+  // The same backup again, before the owner gave anything back.
+  const again = company(t, before);
+  closeEndedAccess(again.file, saved.file);
+  closed(again.db);
+
+  const alone = company(t, `${before} DELETE FROM user WHERE id = 'mert';`);
+  closeEndedAccess(alone.file, company(t).file);
+  assert.equal(alone.db.prepare("SELECT count(*) AS n FROM bot_link").get()?.n, 2);
+});

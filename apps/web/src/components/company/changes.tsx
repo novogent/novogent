@@ -111,6 +111,10 @@ export function useChangeLines() {
         ? t("company.changes.link", names)
         : t("company.changes.linkRemoved", names);
     }
+    if (entry.subject === "restoredAccess")
+      return entry.undoes
+        ? t("company.changes.restoredUndo", { name, count: entry.people })
+        : t("company.changes.restored", { count: entry.people });
     if (entry.subject === "botReach")
       return t(entry.undoes ? "company.changes.reachUndo" : "company.changes.reach", {
         name,
@@ -223,6 +227,8 @@ export function useChangeLines() {
       entry.subject === "botLink"
     )
       return "";
+    if (entry.subject === "restoredAccess")
+      return entry.undoes ? "" : t("company.changes.restoredDetail");
     if (entry.subject === "appAudience")
       return entry.everyone ? "" : new Intl.ListFormat(i18n.language).format(entry.people);
     if (entry.subject === "sharedConversation")
@@ -325,6 +331,9 @@ export function useUndoChange() {
       ) {
         void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
         toast(t("company.changes.undoneAppToast"));
+      } else if (result.subject === "restoredAccess") {
+        void queryClient.invalidateQueries();
+        toast(t("company.changes.undoneRestoredToast"));
       } else if (result.subject === "botAccess" || result.subject === "botLink") {
         // The person looking may have lost or regained a Bot, which every screen can show.
         void queryClient.invalidateQueries();

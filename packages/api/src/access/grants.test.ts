@@ -14,6 +14,10 @@ import {
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { sharedConversationPerson } from "@novogent/db/schema/shared";
+import { appAccess, appReader } from "@novogent/db/schema/apps";
+import { auditEntry } from "@novogent/db/schema/company";
+import { openSharedIn, readSharedOne } from "@novogent/auth/shared-conversations";
 import { HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
@@ -85,6 +89,56 @@ test("an edit over a newer one is refused, and an undo puts back only its own gr
   await assert.rejects(undo(mert.id), NotUndoable);
   stop();
   assert.equal(heard, 0, "whoever commits the change tells the followers");
+});
+
+test("one undo gives back what a restore closed, except what an owner decided since", async () => {
+  await testPerson(store.db, "owner", { owner: true });
+  await testPerson(store.db, "mert");
+  await testPerson(store.db, "ece");
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  await write("owner", ada, ALL_RIGHTS);
+  await store.db.transaction((tx) =>
+    openSharedIn(tx, owner, {
+      id: "topic",
+      kind: "topic",
+      createdBy: "owner",
+      botIds: [ada],
+      people: ["mert", "ece"],
+    }),
+  );
+  await store.db.insert(appAccess).values({ app: "leads", userId: "owner" });
+  const at = new Date(Date.now() + 1);
+  await store.db.update(sharedConversationPerson).set({ endedAt: at });
+  const people = ["owner", "mert", "ece"];
+  await store.db.insert(auditEntry).values({
+    id: "closed",
+    at,
+    actorKind: "system",
+    subject: "restoredAccess",
+    subjectId: "company",
+    before: {
+      grants: ["mert", "ece"].map((userId) => ({ userId, botId: ada, rights: ALL_RIGHTS })),
+      primaries: [{ userId: "mert", botId: ada }],
+      links: [{ from: ada, to: bora }],
+      parts: people.map((userId) => ({ conversation: "topic", userId })),
+      apps: [{ app: "leads", everyone: false, people: ["mert"] }],
+    },
+    after: null,
+  });
+  // An owner settled one of them by hand first.
+  const talk = { ...NO_RIGHTS, message: true };
+  await write("ece", ada, talk);
+  await assert.rejects(undoChange(store.db, { kind: "bot", id: ada }, "closed"));
+  assert.deepEqual(await undo("closed"), { subject: "restoredAccess" });
+  assert.deepEqual(await rightsOf("mert", ada), ALL_RIGHTS);
+  assert.deepEqual(await rightsOf("ece", ada), talk);
+  assert.deepEqual(await readLinks(store.db), [{ from: ada, to: bora }]);
+  assert.deepEqual(await store.db.select().from(appReader), [{ app: "leads", userId: "mert" }]);
+  const readers = (await readSharedOne(store.db, "topic"))?.people.map(({ id }) => id);
+  assert.deepEqual(readers, ["mert", "owner"]);
+  const [latest] = (await listAudit(store.db, { limit: 1 })).entries;
+  assert.ok(latest?.subject === "restoredAccess" && latest.people === 2 && !latest.undoable);
 });
 
 test("a link is one direction between two Bots, stays apart from the chart and is undone alone", async () => {

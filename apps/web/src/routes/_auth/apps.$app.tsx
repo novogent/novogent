@@ -7,6 +7,7 @@ import { createFileRoute, Link, useNavigate, useParams } from "@tanstack/react-r
 import { Info } from "lucide-react";
 
 import { AppFrame } from "@/components/apps/app-frame";
+import { AppVersions, EarlierVersion, useShownVersion } from "@/components/apps/versions";
 import { Page } from "@/components/page";
 import { railAppPage } from "@/components/shell/rail-pages";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -30,6 +31,7 @@ function AppScreen() {
   const page = appPagePathSchema.safeParse(splat.replace(/\/+$/, "")).data ?? "";
   const list = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
   const app = list.data?.find((entry) => entry.name === name);
+  const { earlier, show } = useShownVersion(app);
   const about = app ? t("apps.about", { app: app.title }) : "";
   return (
     <Page
@@ -39,16 +41,21 @@ function AppScreen() {
       fill
       actions={
         app ? (
-          <Link
-            to="/company/apps"
-            search={{ app: app.name }}
-            aria-label={about}
-            title={about}
-            data-action="app-about"
-            className={iconButtonVariants({ variant: "raised", size: "lg" })}
-          >
-            <Info aria-hidden />
-          </Link>
+          <>
+            {app.access.opens ? (
+              <AppVersions app={app} earlier={earlier} onShow={show} size="lg" />
+            ) : null}
+            <Link
+              to="/company/apps"
+              search={{ app: app.name }}
+              aria-label={about}
+              title={about}
+              data-action="app-about"
+              className={iconButtonVariants({ variant: "raised", size: "lg" })}
+            >
+              <Info aria-hidden />
+            </Link>
+          </>
         ) : null
       }
     >
@@ -79,7 +86,12 @@ function AppScreen() {
               className="mb-3 flex-none min-[900px]:hidden"
             />
           ) : null}
-          <AppFrame app={app} page={page} className="flex-1" />
+          {earlier ? (
+            <div className="mb-3 flex-none">
+              <EarlierVersion app={app} version={earlier} onNewest={() => show(null)} />
+            </div>
+          ) : null}
+          <AppFrame app={app} page={page} earlier={earlier} className="flex-1" />
         </>
       ) : (
         <EmptyState id="app-missing" title={t("apps.missing.title")}>

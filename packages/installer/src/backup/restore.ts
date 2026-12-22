@@ -1,4 +1,5 @@
 import { recoveryLedger, resetRestoredTrust, checkLiveTrust } from "./ledger";
+import { closeEndedAccess } from "./restored-access";
 import {
   chmodSync,
   copyFileSync,
@@ -309,6 +310,7 @@ export async function restoreOpened(
     copyFileSync(part(PARTS.database), next);
     chmodSync(next, 0o600);
     resetRestoredTrust(next, manifest.primary, proofs);
+    closeEndedAccess(next, database);
     for (const suffix of ["-wal", "-shm", "-journal"]) omit(database + suffix);
     const secret = target(layout.secret);
     copyFileSync(part(PARTS.secret), secret);

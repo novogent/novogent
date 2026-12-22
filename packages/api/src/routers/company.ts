@@ -245,6 +245,7 @@ export const companyRouter = {
             "owner",
             "botAccess",
             "botLink",
+            "restoredAccess",
             "botReach",
             "instructions",
             "skill",
@@ -343,7 +344,8 @@ export const companyRouter = {
       if (
         undone.subject === "owner" ||
         undone.subject === "botAccess" ||
-        undone.subject === "botLink"
+        undone.subject === "botLink" ||
+        undone.subject === "restoredAccess"
       ) {
         accessChanged(context.db);
         return { subject: undone.subject };

@@ -10,6 +10,7 @@ import {
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { BOT_REACH, FULL_REACH, writeReachIn } from "@novogent/auth/bot-reach";
+import { closedAccessOf, reopenRestoredIn, RESTORED_ACCESS } from "@novogent/auth/restored-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -302,6 +303,16 @@ export async function listAudit(
           ...linkOfRecord(entry.subjectId),
           allowed: linkValues.safeParse(entry.after).data?.allowed === true,
         };
+      case RESTORED_ACCESS: {
+        const closed = closedAccessOf(entry.before ?? entry.after);
+        return {
+          ...base,
+          // Access given back is taken away again person by person.
+          undoable: base.undoable && entry.undoes === null,
+          subject: "restoredAccess",
+          people: new Set(closed?.grants.map(({ userId }) => userId)).size,
+        };
+      }
       case BOT_REACH:
         return {
           ...base,
@@ -458,6 +469,7 @@ export type UndoneChange =
   | { subject: "owner" }
   | { subject: "botAccess" }
   | { subject: "botLink" }
+  | { subject: "restoredAccess" }
   | { subject: "botReach"; botId: string }
   | { subject: "view" }
   | { subject: "app"; name: string }
@@ -477,7 +489,9 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       // Who may do what is an owner's own decision, on their own device (ADR-029).
       if (
         actor.kind === "bot" &&
-        ["owner", BOT_ACCESS, BOT_LINK, BOT_REACH, APP_AUDIENCE].includes(entry.subject)
+        ["owner", BOT_ACCESS, BOT_LINK, RESTORED_ACCESS, BOT_REACH, APP_AUDIENCE].includes(
+          entry.subject,
+        )
       )
         throw new ORPCError("FORBIDDEN", {
           message: "Only an owner on their own device does this.",
@@ -552,6 +566,12 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "botLink" };
+      }
+      if (entry.subject === RESTORED_ACCESS) {
+        const closed = closedAccessOf(entry.before);
+        if (!closed) throw new NotUndoable(id);
+        await reopenRestoredIn(tx, actor, entry, closed);
+        return { subject: "restoredAccess" };
       }
       if (entry.subject === BOT_REACH) {
         const back = chatReachSchema.safeParse(entry.before);

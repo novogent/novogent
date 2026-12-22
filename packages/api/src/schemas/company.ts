@@ -407,6 +407,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     to: z.string(),
     allowed: z.boolean(),
   }),
+  /** The access a restore on a new computer closed until an owner gives it back. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("restoredAccess"),
+    /** How many people lost Bots. */
+    people: z.number().int().nonnegative(),
+  }),
   /** What a Bot may use in conversations. */
   z.object({
     ...auditEntryBase,

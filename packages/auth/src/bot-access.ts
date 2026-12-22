@@ -44,7 +44,7 @@ export interface BotLink {
   from: string;
   to: string;
 }
-const linkRecord = ({ from, to }: BotLink) => `${from}:${to}`;
+export const linkRecord = ({ from, to }: BotLink) => `${from}:${to}`;
 
 export function linkOfRecord(record: string): BotLink {
   const cut = record.indexOf(":");

@@ -1,0 +1,221 @@
+import { randomBytes } from "node:crypto";
+import { lstatSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+
+const RIGHTS = ["message", "share", "assign", "manage"] as const;
+const PARTS = ["computer", "accounts", "files"] as const;
+type Row = Record<string, unknown>;
+type Rights = Record<(typeof RIGHTS)[number], boolean>;
+
+const flags = <Name extends string>(names: readonly Name[], of: (name: Name) => boolean) =>
+  Object.fromEntries(names.map((name) => [name, of(name)])) as Record<Name, boolean>;
+
+/**
+ * Closes, in the isolated copy a restore puts in place, access to Bots that ended after the backup
+ * was made. What the company being replaced still gives stays, and each closed right or link is an
+ * audit entry of its own. On a computer that does not hold that company nobody can tell what ended,
+ * so only the owners keep their Bots, and one entry gives everything back at once.
+ */
+export function closeEndedAccess(restoredFile: string, liveFile: string): void {
+  for (const file of [restoredFile, liveFile])
+    if (!lstatSync(file).isFile()) throw new Error("A company database is missing");
+  const db = new DatabaseSync(restoredFile);
+  try {
+    db.exec("PRAGMA trusted_schema = OFF; PRAGMA foreign_keys = ON");
+    db.prepare("ATTACH DATABASE ? AS live").run(liveFile);
+    db.exec("BEGIN IMMEDIATE");
+    if (holdsCompany(db)) closeEndedSince(db);
+    else closeUnconfirmed(db);
+    keepPartsOff(db);
+    db.exec(`DELETE FROM main.primary_bot WHERE NOT EXISTS (
+      SELECT 1 FROM main.bot_access AS a WHERE a.user_id = primary_bot.user_id
+        AND a.bot_id = primary_bot.bot_id AND a.can_message = 1)`);
+    db.exec("COMMIT");
+  } finally {
+    // Closing a connection with an uncommitted transaction rolls every change back.
+    db.close();
+  }
+}
+
+/**
+ * Whether the replaced database can say what ended: it has this company's accounts, and its own
+ * access is not still closed by an earlier restore. A new computer has only the account that
+ * opened it.
+ */
+function holdsCompany(db: DatabaseSync): boolean {
+  const shared = db.prepare("SELECT 1 FROM main.user JOIN live.user USING (id) LIMIT 1").get();
+  const last = db
+    .prepare(`SELECT undoes FROM live.audit_entry WHERE subject = 'restoredAccess'
+      ORDER BY at DESC, rowid DESC LIMIT 1`)
+    .get();
+  return shared !== undefined && (last === undefined || last.undoes !== null);
+}
+
+/** Writes the server's audit entries, each later than any the backup holds. */
+function recorder(db: DatabaseSync) {
+  const last = db.prepare("SELECT coalesce(max(at), 0) AS at FROM main.audit_entry").get()?.at;
+  const entry = db.prepare(`INSERT INTO main.audit_entry
+    (id, at, actor_kind, actor_id, subject, subject_id, before, after)
+    VALUES (?, ?, 'system', NULL, ?, ?, ?, ?)`);
+  let at = Math.max(Date.now(), Number(last) + 1);
+  return (subject: string, id: string, before: object, after: object | null) => {
+    const key = randomBytes(12).toString("base64url");
+    entry.run(key, at, subject, id, JSON.stringify(before), JSON.stringify(after));
+    at += 1;
+  };
+}
+
+const grantsOf = (db: DatabaseSync) =>
+  (db.prepare("SELECT * FROM main.bot_access").all() as Row[]).map((row) => ({
+    userId: String(row.user_id),
+    botId: String(row.bot_id),
+    rights: flags(RIGHTS, (right) => row[`can_${right}`] === 1),
+  }));
+const linksOf = (db: DatabaseSync) =>
+  (db.prepare("SELECT from_bot, to_bot FROM main.bot_link").all() as Row[]).map((row) => ({
+    from: String(row.from_bot),
+    to: String(row.to_bot),
+  }));
+const partsOf = (db: DatabaseSync) =>
+  (
+    db
+      .prepare(`SELECT conversation, user_id FROM main.shared_conversation_person
+        WHERE ended_at IS NULL`)
+      .all() as Row[]
+  ).map((row) => ({ conversation: String(row.conversation), userId: String(row.user_id) }));
+
+/** Who each app is open to beside its own person, as an `appAudience` entry words it. */
+function audiencesOf(db: DatabaseSync, schema: "main" | "live") {
+  const readers = db.prepare(
+    `SELECT user_id FROM ${schema}.app_reader WHERE app = ? ORDER BY user_id`,
+  );
+  return (db.prepare(`SELECT * FROM ${schema}.app_access`).all() as Row[]).map((row) => ({
+    app: String(row.app),
+    person: row.user_id === null ? null : String(row.user_id),
+    everyone: row.everyone === 1,
+    people: readers.all(String(row.app)).map(({ user_id }) => String(user_id)),
+  }));
+}
+
+function writer(db: DatabaseSync) {
+  const set = db.prepare(`UPDATE main.bot_access
+    SET can_message = ?, can_share = ?, can_assign = ?, can_manage = ?, updated_at = ?
+    WHERE user_id = ? AND bot_id = ?`);
+  const drop = db.prepare("DELETE FROM main.bot_access WHERE user_id = ? AND bot_id = ?");
+  const unlink = db.prepare("DELETE FROM main.bot_link WHERE from_bot = ? AND to_bot = ?");
+  const audience = db.prepare("UPDATE main.app_access SET everyone = ? WHERE app = ?");
+  const noReaders = db.prepare("DELETE FROM main.app_reader WHERE app = ?");
+  const reader = db.prepare("INSERT INTO main.app_reader (app, user_id) VALUES (?, ?)");
+  const end = db.prepare(`UPDATE main.shared_conversation_person SET ended_at = ?
+    WHERE conversation = ? AND user_id = ?`);
+  const now = Date.now();
+  return {
+    grant(userId: string, botId: string, rights: Rights) {
+      if (RIGHTS.some((right) => rights[right]))
+        set.run(...RIGHTS.map((right) => Number(rights[right])), now, userId, botId);
+      else drop.run(userId, botId);
+    },
+    openApp(app: string, everyone: boolean, people: readonly string[]) {
+      audience.run(Number(everyone), app);
+      noReaders.run(app);
+      for (const userId of people) reader.run(app, userId);
+    },
+    unlink: (from: string, to: string) => void unlink.run(from, to),
+    endPart: (conversation: string, userId: string) => void end.run(now, conversation, userId),
+  };
+}
+
+/** A person out of a shared conversation stays out, so an ended part has no entry to undo. */
+function closeEndedSince(db: DatabaseSync): void {
+  const record = recorder(db);
+  const write = writer(db);
+  const grantNow = db.prepare("SELECT * FROM live.bot_access WHERE user_id = ? AND bot_id = ?");
+  for (const { userId, botId, rights: before } of grantsOf(db)) {
+    const live = grantNow.get(userId, botId) as Row | undefined;
+    const after = flags(RIGHTS, (right) => before[right] && live?.[`can_${right}`] === 1);
+    if (RIGHTS.every((right) => before[right] === after[right])) continue;
+    write.grant(userId, botId, after);
+    record("botAccess", `${botId}:${userId}`, before, after);
+  }
+  const linkNow = db.prepare("SELECT 1 FROM live.bot_link WHERE from_bot = ? AND to_bot = ?");
+  for (const { from, to } of linksOf(db)) {
+    if (linkNow.get(from, to)) continue;
+    write.unlink(from, to);
+    record("botLink", `${from}:${to}`, { allowed: true }, { allowed: false });
+  }
+  const partNow = db.prepare(`SELECT 1 FROM live.shared_conversation_person
+    WHERE conversation = ? AND user_id = ? AND ended_at IS NULL`);
+  for (const { conversation, userId } of partsOf(db))
+    if (!partNow.get(conversation, userId)) write.endPart(conversation, userId);
+
+  const accounts = new Set(
+    (db.prepare("SELECT id FROM main.user").all() as Row[]).map(({ id }) => String(id)),
+  );
+  const openNow = new Map(audiencesOf(db, "live").map((each) => [each.app, each]));
+  for (const { app, ...then } of audiencesOf(db, "main")) {
+    const live = openNow.get(app);
+    const opens = (of: typeof then | undefined, userId: string) =>
+      of !== undefined && (of.everyone || of.person === userId || of.people.includes(userId));
+    const everyone = then.everyone && live?.everyone === true;
+    // While everyone may open it, only a name both hold still means a choice.
+    const people = everyone
+      ? then.people.filter((id) => live?.people.includes(id))
+      : [...new Set([...then.people, ...(live?.people ?? [])])]
+          .filter((id) => accounts.has(id) && id !== then.person)
+          .filter((id) => opens(then, id) && opens(live, id))
+          .sort();
+    if (everyone === then.everyone && people.join() === then.people.join()) continue;
+    write.openApp(app, everyone, people);
+    record("appAudience", app, then, { ...then, everyone, people });
+  }
+}
+
+/**
+ * A shared conversation closes to all its readers, owners too: whoever stayed could write in it for
+ * fewer people than would come back. `reopenRestoredIn` in packages/auth puts all of it back.
+ */
+function closeUnconfirmed(db: DatabaseSync): void {
+  const people = db.prepare("SELECT id, superadmin FROM main.user").all();
+  if (people.length < 2) return;
+  const owners = new Set(people.flatMap(({ id, superadmin }) => (superadmin === 1 ? [id] : [])));
+  const grants = grantsOf(db).filter(({ userId }) => !owners.has(userId));
+  const primaries = (db.prepare("SELECT user_id, bot_id FROM main.primary_bot").all() as Row[])
+    .map((row) => ({ userId: String(row.user_id), botId: String(row.bot_id) }))
+    .filter(({ userId }) => !owners.has(userId));
+  const links = linksOf(db);
+  const all = partsOf(db);
+  const open = new Set(
+    all.flatMap(({ conversation, userId }) => (owners.has(userId) ? [] : [conversation])),
+  );
+  const parts = all.filter(({ conversation }) => open.has(conversation));
+  // An app stays open to its own person, whose content it is.
+  const apps = audiencesOf(db, "main").flatMap(({ app, everyone, people }) =>
+    everyone || people.some((id) => !owners.has(id)) ? [{ app, everyone, people }] : [],
+  );
+  if (grants.length + links.length + parts.length + apps.length === 0) return;
+  const write = writer(db);
+  const none = flags(RIGHTS, () => false);
+  for (const { userId, botId } of grants) write.grant(userId, botId, none);
+  for (const { from, to } of links) write.unlink(from, to);
+  for (const { conversation, userId } of parts) write.endPart(conversation, userId);
+  for (const { app, people: named } of apps)
+    write.openApp(
+      app,
+      false,
+      named.filter((id) => owners.has(id)),
+    );
+  recorder(db)("restoredAccess", "company", { grants, primaries, links, parts, apps }, null);
+}
+
+/** No row means nobody turned a part off, so a part turned off since is read from the live one. */
+function keepPartsOff(db: DatabaseSync): void {
+  const reachThen = db.prepare("SELECT * FROM main.bot_reach WHERE bot_id = ?");
+  const setReach = db.prepare(`INSERT INTO main.bot_reach (bot_id, computer, accounts, files)
+    VALUES (?, ?, ?, ?) ON CONFLICT (bot_id) DO UPDATE
+    SET computer = excluded.computer, accounts = excluded.accounts, files = excluded.files`);
+  for (const live of db.prepare("SELECT * FROM live.bot_reach").all() as Row[]) {
+    const saved = reachThen.get(String(live.bot_id)) as Row | undefined;
+    const on = PARTS.map((part) => Number(live[part] === 1 && saved?.[part] !== 0));
+    setReach.run(String(live.bot_id), ...on);
+  }
+}

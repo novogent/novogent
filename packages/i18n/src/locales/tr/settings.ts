@@ -278,7 +278,7 @@ export const settings: Catalog["settings"] = {
     restore: {
       title: "Geri yükleme",
       footer:
-        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme çalışma alanındaki verileri değiştirir ve herkesin oturumunu kapatır.",
+        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme çalışma alanındaki verileri değiştirir ve herkesin oturumunu kapatır. Yedekten sonra birinden alınan bir Bot ona geri dönmez. Yeni bir bilgisayarda başta yalnızca sahipler Bot'larını korur. Organizasyon sayfasındaki “Şemadaki son değişiklikler” altında geri alırsan herkesinki tek seferde döner.",
       pairing:
         "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve çalışma alanından alacağın yeni bir eşleştirme kodunu kullan.",
       start: "Bir yedeği geri yükle",

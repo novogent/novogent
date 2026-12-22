@@ -93,7 +93,7 @@ import { copyText } from "./use-copy";
 import { useFollowEnd } from "./use-follow-end";
 import { useShowRow } from "./use-show-row";
 import { usePaneId } from "./pane";
-import { PanelFileContext, panelFileName, type PanelFile } from "./panel-file";
+import { PanelFileContext, panelFileName, type PanelFile, type PanelItem } from "./panel-file";
 import { ChatRunsContext, PanelRunContext, type PanelRun } from "./panel-run";
 import { useChatPanel, type PanelTab } from "./panel-state";
 import { snapshotKeys, SnapshotsContext, type Snapshots } from "./restore";
@@ -197,7 +197,7 @@ export function ChatScreen({
   // it. A closed panel opens on Work, which lists what the Bot handed over.
   const [panelFile, setPanelFile] = useState<{
     chat: string;
-    file: PanelFile;
+    file: PanelItem;
     from: HTMLElement | null;
   } | null>(null);
   const openFile = panelFile?.chat === draftKey ? panelFile : null;
@@ -214,9 +214,10 @@ export function ChatScreen({
   // with the message while the box still opens with its quote.
   const [carriedAt, setCarriedAt] = useState<{ chat: string; id: string } | null>(null);
   const showFile = useCallback(
-    (file: PanelFile | null) => {
+    (file: PanelItem | null) => {
       if (file === null) return setPanelFile(null);
-      if (viewerOf(panelFileName(file)) === "image") return setPicture({ chat: draftKey, file });
+      if (file.kind !== "app" && viewerOf(panelFileName(file)) === "image")
+        return setPicture({ chat: draftKey, file });
       const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setPanelRun(null);
       setPanelFile({ chat: draftKey, file, from });

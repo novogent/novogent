@@ -278,7 +278,7 @@ export const settings = {
     restore: {
       title: "Restore",
       footer:
-        "Novogent backs up this server first so you can undo the restore. Restoring replaces workspace data and signs everyone out.",
+        "Novogent backs up this server first so you can undo the restore. Restoring replaces workspace data and signs everyone out. A Bot taken from someone after the backup stays taken from them. On a new computer only owners keep their Bots at first. Undo under “Recent changes to the chart” in Organization gives everyone theirs back at once.",
       pairing:
         "On each paired computer, open the Novogent desktop app. Use that computer’s own archive from the restored backup and a new pairing code from the workspace.",
       start: "Restore a backup",
