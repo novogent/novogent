@@ -141,6 +141,8 @@ async function treeDigest(root: string, hermes: boolean) {
               "runtime",
               join("novogent", "server.json"),
               join("novogent", "api-hosts"),
+              // Hermes touches it while a client is connected, and Novogent's server is one.
+              join("state", "dashboard_clients.heartbeat"),
             ].includes(file) ||
             (relative.endsWith("cron") &&
               (name === "ticker_heartbeat" || name === "ticker_last_success")) ||

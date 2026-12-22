@@ -332,6 +332,18 @@ test("a gateway heartbeat cannot hide a new message in the same WAL", async (t) 
   }
 });
 
+test("a connected client's mark in the Hermes home is no change, and any other state file is", async (t) => {
+  const sample = installation(t, "client-mark");
+  const state = join(sample.hermes, "state");
+  mkdirSync(state, { recursive: true });
+  const mark = () => recoveryMark(sample.hermes, sample.workspace);
+  const before = await mark();
+  writeFileSync(join(state, "dashboard_clients.heartbeat"), "1");
+  assert.equal(await mark(), before);
+  writeFileSync(join(state, "other.json"), "{}");
+  assert.notEqual(await mark(), before);
+});
+
 test("a missing or malformed manifest never leaves decrypted data behind", async (t) => {
   const company = installation(t, "invalid");
   const { key, recipient } = await makeRecoveryKey();
