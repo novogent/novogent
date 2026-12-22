@@ -216,8 +216,9 @@ export async function searchChats(
 ): Promise<ChatSearchHit[]> {
   const { results } = await api.request("GET", "/api/sessions/search", {
     profile,
-    // The sources a person's chats are made from, so Hermes spends its limit on them alone.
-    query: { q: query, limit: 25, sources: [...PERSON_SOURCES].join(",") },
+    // The sources a person's chats are made from, so Hermes spends its limit on them alone. It is
+    // Hermes's highest, because the chats of the Bot's other people are taken out only afterwards.
+    query: { q: query, limit: 100, sources: [...PERSON_SOURCES].join(",") },
     schema: searchSchema,
   });
   return results.flatMap((row): ChatSearchHit[] => {

@@ -38,14 +38,20 @@ export interface Held {
   rooms: ReadonlySet<string>;
 }
 
-/** Work as the caller reads it: a chat or a group that is not theirs is a chat without a title. */
+/**
+ * Work as the caller reads it: a chat or a group that is not theirs is a chat without a title, and
+ * a task or a routine has its name for whoever may give the Bot work.
+ */
 function workOf(
   work: RosterWork,
+  mayGive: boolean,
   own: (session: string | undefined) => boolean,
   inRoom: (groupId: string | null) => boolean,
 ): RosterWork {
   if (work.kind === "group" && !inRoom(work.groupId))
     return { ...work, kind: "chat", title: null, groupId: null };
+  if (work.kind === "task") return mayGive ? work : { ...work, title: null, card: null };
+  if (work.kind === "routine") return mayGive ? work : { ...work, title: null };
   if (work.kind !== "chat") return work;
   const { session, ...shown } = work;
   return own(session) ? shown : { ...shown, title: null };
@@ -71,7 +77,9 @@ function rowFor(access: Access, row: SharedRosterBot, { alone, by, rooms }: Held
     ...shown,
     live: mine?.live ?? RESTING,
     last: mine?.last ?? null,
-    elsewhere: row.elsewhere.map((work) => workOf(work, own, inRoom)),
+    elsewhere: row.elsewhere.map((work) =>
+      workOf(work, access.may(row.bot.id, "assign"), own, inRoom),
+    ),
   };
 }
 
