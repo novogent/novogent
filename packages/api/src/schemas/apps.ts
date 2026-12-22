@@ -13,7 +13,7 @@ import {
 } from "./app-path.ts";
 import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { isFolderPath } from "./folder-path.ts";
-import { participantSchema } from "./shared.ts";
+import { participantSchema } from "./participant.ts";
 import { viewDataProblem } from "./views.ts";
 
 // Company apps (ADR-028): a web project a Bot builds in the working folder and publishes, opened from

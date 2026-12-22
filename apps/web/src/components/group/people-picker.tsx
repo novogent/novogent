@@ -1,5 +1,5 @@
 import { personId } from "@novogent/api/schemas/person";
-import type { Participant } from "@novogent/api/schemas/shared";
+import type { Participant } from "@novogent/api/schemas/participant";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Check } from "lucide-react";

@@ -6,7 +6,8 @@ import { z } from "zod";
 import { peopleFor, takesPart } from "../company/shared";
 import { protectedProcedure, signedInProcedure } from "../index";
 import { groupLive, groupsWatch } from "../live/group-live";
-import { participantSchema, pickedBotsSchema, sharedIdSchema } from "../schemas/shared";
+import { participantSchema } from "../schemas/participant";
+import { pickedBotsSchema, sharedIdSchema } from "../schemas/shared";
 
 const ok = z.object({ ok: z.boolean() });
 

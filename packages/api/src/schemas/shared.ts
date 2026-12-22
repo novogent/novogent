@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
+import { participantSchema } from "./participant.ts";
 import { TOPIC_ID_PATTERN } from "./topic-id";
 
 /** A conversation with chosen participants: a group's id, or a shared topic's session. */
@@ -9,9 +10,6 @@ export const sharedIdSchema = z.union([
   z.string().regex(GROUP_ID_PATTERN),
   z.string().regex(TOPIC_ID_PATTERN),
 ]);
-
-export const participantSchema = z.object({ id: z.string(), name: z.string() });
-export type Participant = z.infer<typeof participantSchema>;
 
 /** Who reads a conversation now. */
 export const audienceSchema = z.object({
