@@ -22,7 +22,7 @@ export function RosterSkeleton({ density }: { density: Density }) {
           key={width}
           className={cn(
             "flex items-center",
-            roomy ? "gap-3.5 py-2.5 pr-5 pl-5" : "gap-2.5 px-2 py-2",
+            roomy ? "gap-3.5 py-2.5 pe-5 ps-5" : "gap-2.5 px-2 py-2",
           )}
         >
           <Skeleton className={cn("flex-none rounded-face", roomy ? "size-12" : "size-10")} />

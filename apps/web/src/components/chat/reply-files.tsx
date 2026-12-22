@@ -107,7 +107,7 @@ export function FileCard({ file, botId }: { file: Deliverable; botId: string }) 
         aria-busy={download.isPending || undefined}
         disabled={download.isPending}
         onClick={save}
-        className="pressable flex min-h-14 w-full max-w-sm items-center gap-3 rounded-xl bg-fill-1 py-2 pr-3 pl-2 text-left ring-[0.5px] ring-line"
+        className="pressable flex min-h-14 w-full max-w-sm items-center gap-3 rounded-xl bg-fill-1 py-2 pe-3 ps-2 text-start ring-[0.5px] ring-line"
       >
         {body}
         <span className="grid size-8 flex-none place-items-center text-ink-2">{busy}</span>
@@ -116,11 +116,11 @@ export function FileCard({ file, botId }: { file: Deliverable; botId: string }) 
   const panelFile: PanelFile = folderPath
     ? { kind: "folder", path: folderPath }
     : { kind: "chat", door: "deliverable", path: file.path, name: file.name, size: file.size };
-  const open = "pressable flex min-w-0 flex-1 items-center gap-3 rounded-lg text-left";
+  const open = "pressable flex min-w-0 flex-1 items-center gap-3 rounded-lg text-start";
   const card = (
     <div
       data-file={file.name}
-      className="flex min-h-14 w-full max-w-sm items-center gap-1 rounded-xl bg-fill-1 py-2 pr-1.5 pl-2 ring-[0.5px] ring-line"
+      className="flex min-h-14 w-full max-w-sm items-center gap-1 rounded-xl bg-fill-1 py-2 pe-1.5 ps-2 ring-[0.5px] ring-line"
     >
       {folderPath ? (
         <Link

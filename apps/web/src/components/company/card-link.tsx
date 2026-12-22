@@ -14,7 +14,7 @@ export function CompanyCardLink({ cardId }: { cardId: string }) {
     >
       <SquareKanban aria-hidden className="size-4.5 shrink-0 text-ink-2" />
       <span className="min-w-0 flex-1 truncate">{t("company.reports.card", { id: cardId })}</span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3 rtl:-scale-x-100" />
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3" />
     </Link>
   );
 }

@@ -14,4 +14,15 @@
   body {
     font-family: var(--font-sans);
   }
+  /* Code reads from the left whatever the text around it does. */
+  :is(code, pre) {
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+  /* An arrow along the line points the other way where the line starts at the right. */
+  :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):dir(
+    rtl
+  ) {
+    scale: -1 1;
+  }
 }

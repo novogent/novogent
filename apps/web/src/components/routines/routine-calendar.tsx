@@ -125,7 +125,7 @@ export function RoutineCalendar({
           label={t(`routines.calendar.previous.${span}`)}
           onClick={() => onMove({ day: stepSpan(day, span, -1) })}
         >
-          <ChevronLeft className="rtl:rotate-180" aria-hidden />
+          <ChevronLeft aria-hidden />
         </IconButton>
         <h2
           aria-live="polite"
@@ -138,7 +138,7 @@ export function RoutineCalendar({
           label={t(`routines.calendar.next.${span}`)}
           onClick={() => onMove({ day: stepSpan(day, span, 1) })}
         >
-          <ChevronRight className="rtl:rotate-180" aria-hidden />
+          <ChevronRight aria-hidden />
         </IconButton>
       </div>
       {showsToday ? null : (
@@ -311,7 +311,7 @@ function DayRuns({
             <span className="block truncate text-body font-medium">{nameOf(routine)}</span>
             <span className="block truncate text-footnote text-ink-2">{detail}</span>
           </span>
-          <ChevronRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden />
+          <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
         </Link>
       </li>
     );

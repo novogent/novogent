@@ -257,7 +257,7 @@ function BotChoices({ bots }: { bots: Bot[] }) {
                 <span className="block truncate text-footnote text-ink-2">{bot.description}</span>
               ) : null}
             </span>
-            <ChevronRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden />
+            <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
           </Link>
         </li>
       ))}

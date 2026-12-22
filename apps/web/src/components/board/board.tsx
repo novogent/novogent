@@ -340,9 +340,13 @@ function useOpenAtWork(ready: boolean) {
     opened.current = true;
     const first = row.querySelector("li")?.closest("section");
     if (!first) return;
-    const start = first.getBoundingClientRect().left - row.getBoundingClientRect().left;
+    const { direction, paddingInlineStart } = getComputedStyle(row);
+    const [from, to] = [row.getBoundingClientRect(), first.getBoundingClientRect()];
+    const rtl = direction === "rtl";
+    const start = rtl ? from.right - to.right : to.left - from.left;
     const visible = start >= 0 && start + first.offsetWidth <= row.clientWidth;
-    if (!visible) row.scrollLeft += start - Number.parseFloat(getComputedStyle(row).paddingLeft);
+    const by = start - Number.parseFloat(paddingInlineStart);
+    if (!visible) row.scrollLeft += rtl ? -by : by;
   });
   return ref;
 }

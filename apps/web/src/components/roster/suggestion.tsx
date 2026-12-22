@@ -66,10 +66,7 @@ export function Suggestion({ density }: { density: Density }) {
       </span>
       <span
         aria-hidden
-        className={cn(
-          "absolute flex -space-x-2",
-          roomy ? "right-12 bottom-3" : "right-9 bottom-2.5",
-        )}
+        className={cn("absolute flex -space-x-2", roomy ? "end-12 bottom-3" : "end-9 bottom-2.5")}
       >
         {faces.map((row) => (
           <BotFace key={row.id} botId={row.id} hue={hueForBot(row.bot)} size={roomy ? 28 : 20} />
@@ -78,8 +75,8 @@ export function Suggestion({ density }: { density: Density }) {
     </>
   );
   const card = cn(
-    "pressable relative block w-full text-left transition-colors hover:bg-fill-1",
-    roomy ? "py-4 pr-32 pl-4" : "py-3 pr-24 pl-3",
+    "pressable relative block w-full text-start transition-colors hover:bg-fill-1",
+    roomy ? "py-4 pe-32 ps-4" : "py-3 pe-24 ps-3",
   );
 
   return (
@@ -98,10 +95,7 @@ export function Suggestion({ density }: { density: Density }) {
           size="sm"
           label={t("roster.suggestion.dismiss")}
           onClick={dismiss}
-          className={cn(
-            "absolute",
-            roomy ? "top-2 right-2" : "top-1 right-1 size-7 [&_svg]:size-3.5",
-          )}
+          className={cn("absolute", roomy ? "top-2 end-2" : "top-1 end-1 size-7 [&_svg]:size-3.5")}
         >
           <X strokeWidth={2.25} aria-hidden />
         </IconButton>

@@ -699,7 +699,7 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
           className="pressable mx-3 inline-flex h-10 items-center gap-1.5 self-start rounded-full bg-fill-1 px-4 text-subhead font-medium hover:bg-fill-2 compact:text-body pointer-coarse:h-11 [&_svg]:size-4"
         >
           {t("company.decisions.seeOriginal")}
-          <ArrowRight aria-hidden className="rtl:-scale-x-100" />
+          <ArrowRight aria-hidden />
         </Link>
       ) : null}
     </article>

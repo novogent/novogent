@@ -369,7 +369,7 @@ function FactCard({ memory, fact }: { memory: string; fact: LearnedFact }) {
         onClick={() => setEditing(true)}
         disabled={forgetting}
         data-fact
-        className="block min-h-12 w-full rounded-xl py-3 ps-4 pe-13 text-left text-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere] transition-colors duration-150 active:bg-fill-2 [@media(hover:hover)]:hover:bg-fill-2"
+        className="block min-h-12 w-full rounded-xl py-3 ps-4 pe-13 text-start text-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere] transition-colors duration-150 active:bg-fill-2 [@media(hover:hover)]:hover:bg-fill-2"
       >
         {fact.about ? (
           <span className="mb-0.5 block text-footnote text-ink-2">

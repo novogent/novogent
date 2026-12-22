@@ -131,7 +131,7 @@ function TreeNode({
           >
             <ChevronRight
               aria-hidden
-              className={cn("size-3.5 transition-transform rtl:-scale-x-100", open && "rotate-90")}
+              className={cn("size-3.5 transition-transform", open && "rotate-90 rtl:-rotate-90")}
               strokeWidth={2}
             />
           </button>
@@ -277,8 +277,8 @@ export function FolderPane({
                 <ChevronRight
                   aria-hidden
                   className={cn(
-                    "mx-0.75 size-4.5 flex-none transition-transform rtl:-scale-x-100",
-                    openMore && "rotate-90",
+                    "mx-0.75 size-4.5 flex-none transition-transform",
+                    openMore && "rotate-90 rtl:-rotate-90",
                   )}
                   strokeWidth={1.8}
                 />

@@ -86,7 +86,7 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
   return (
     <div
       data-event={event.event}
-      className="flex min-h-11 max-w-full items-center gap-3 rounded-xl bg-fill-1 py-1.5 pr-1.5 pl-2"
+      className="flex min-h-11 max-w-full items-center gap-3 rounded-xl bg-fill-1 py-1.5 pe-1.5 ps-2"
     >
       <span className="grid size-8 flex-none place-items-center rounded-md bg-accent-soft text-accent">
         <Icon aria-hidden className="size-4" strokeWidth={2} />

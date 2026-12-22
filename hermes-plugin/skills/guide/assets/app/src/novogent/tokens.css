@@ -342,6 +342,30 @@
   --ng-accent-ink: oklch(0.179 0.006 286);
 }
 
+/*
+ * What a language changes. Roundo draws no Cyrillic, Arabic, Indic or East Asian script and lacks
+ * letters of Vietnamese, Hausa and Yoruba, so there titles take the text face whole rather than mix two in a
+ * word. Joined and Asian scripts take no tracking: it breaks the joins and crowds the characters.
+ */
+:root {
+  --ng-font-heading:
+    "Roundo Variable", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+    sans-serif;
+  --ng-tracking: 1;
+  /* 1 where a line starts at the left, -1 where it starts at the right; for motion along it. */
+  --ng-dir: 1;
+}
+:root:lang(am, ar, fa, ha, he, hi, ja, ko, ru, uk, ur, vi, yo, zh) {
+  --ng-font-heading:
+    "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+:root:lang(am, ar, fa, he, hi, ja, ko, ur, zh) {
+  --ng-tracking: 0;
+}
+:root:dir(rtl) {
+  --ng-dir: -1;
+}
+
 /* The density for one-off sizes the shared components do not carry: `h-11 compact:h-8`. */
 @custom-variant compact {
   @media (min-width: 900px) and (pointer: fine) {
@@ -353,9 +377,7 @@
   --font-sans:
     "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   /* Page and sheet titles; Roundo has no ₺, which Inter draws. */
-  --font-heading:
-    "Roundo Variable", "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
-    sans-serif;
+  --font-heading: var(--ng-font-heading);
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
   /* The app sets type in two weights only, 400 and 500, so a semibold reads as the medium. */
   --font-weight-semibold: 500;
@@ -414,30 +436,30 @@
   --text-caption--letter-spacing: 0em;
   --text-footnote: var(--ng-text-footnote);
   --text-footnote--line-height: var(--ng-lh-footnote);
-  --text-footnote--letter-spacing: -0.003em;
+  --text-footnote--letter-spacing: calc(-0.003em * var(--ng-tracking));
   --text-subhead: var(--ng-text-subhead);
   --text-subhead--line-height: var(--ng-lh-subhead);
-  --text-subhead--letter-spacing: -0.009em;
+  --text-subhead--letter-spacing: calc(-0.009em * var(--ng-tracking));
   --text-body: var(--ng-text-body);
   --text-body--line-height: var(--ng-lh-body);
-  --text-body--letter-spacing: -0.011em;
+  --text-body--letter-spacing: calc(-0.011em * var(--ng-tracking));
   --text-title: var(--ng-text-title);
   --text-title--line-height: var(--ng-lh-title);
-  --text-title--letter-spacing: -0.015em;
+  --text-title--letter-spacing: calc(-0.015em * var(--ng-tracking));
   --text-title--font-weight: 500;
   /* A sheet's, a dialog's or a detail pane's title, between a card's `title` and a page's `large`. */
   --text-headline: var(--ng-text-headline);
   --text-headline--line-height: var(--ng-lh-headline);
-  --text-headline--letter-spacing: -0.02em;
+  --text-headline--letter-spacing: calc(-0.02em * var(--ng-tracking));
   --text-headline--font-weight: 500;
   --text-large: var(--ng-text-large);
   --text-large--line-height: var(--ng-lh-large);
-  --text-large--letter-spacing: -0.02em;
+  --text-large--letter-spacing: calc(-0.02em * var(--ng-tracking));
   --text-large--font-weight: 500;
   /* The one figure a summary card leads with (the month's spend), in Roundo at its regular weight. */
   --text-figure: var(--ng-text-figure);
   --text-figure--line-height: var(--ng-lh-figure);
-  --text-figure--letter-spacing: -0.03em;
+  --text-figure--letter-spacing: calc(-0.03em * var(--ng-tracking));
   --text-figure--font-weight: 400;
   /* A phone tab's name under its icon; the tab bar shows on phones only, so it has one size. */
   --text-tab: 0.625rem;
@@ -495,13 +517,13 @@
 /* The phone's menu, from the start edge. */
 @keyframes ng-menu {
   from {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100% * var(--ng-dir)));
   }
 }
 /* A wide window's drawer, from the end edge. */
 @keyframes ng-panel {
   from {
-    transform: translateX(calc(100% + 8px));
+    transform: translateX(calc((100% + 8px) * var(--ng-dir)));
   }
 }
 @keyframes ng-pop {
@@ -532,7 +554,7 @@
     font-feature-settings: "cv11", "ss01";
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    letter-spacing: -0.011em;
+    letter-spacing: calc(-0.011em * var(--ng-tracking));
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
   }

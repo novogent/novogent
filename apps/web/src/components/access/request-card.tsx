@@ -72,7 +72,7 @@ export function RequestCard({
         face={
           <span className="relative block">
             <BotFace botId={request.botId} hue={bot.hue} size={40} state="waiting" />
-            <span className="absolute -right-1 -bottom-0.5">
+            <span className="absolute -end-1 -bottom-0.5">
               <PlatformBadge platform={request.platform} size={17} />
             </span>
           </span>
@@ -184,7 +184,7 @@ function CompactRequest({
           size={28}
           state={request.allowed ? "done" : "waiting"}
         />
-        <span className="absolute -right-1 -bottom-0.5">
+        <span className="absolute -end-1 -bottom-0.5">
           <PlatformBadge platform={request.platform} size={14} />
         </span>
       </span>
@@ -222,7 +222,7 @@ function CompactRequest({
             data-not-now
             onClick={() => access.notNow(request)}
             label={t("messaging.request.notNow")}
-            className="-mr-1"
+            className="-me-1"
           >
             <X strokeWidth={2.25} aria-hidden />
           </IconButton>

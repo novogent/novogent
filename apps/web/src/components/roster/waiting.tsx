@@ -83,7 +83,7 @@ export function WaitingBotLink({
       <Link
         to="/bots/$botId"
         params={{ botId: card.bot.id }}
-        className="pressable flex items-center gap-2.5 rounded-2xl bg-elevated p-2.5 text-left shadow-card transition-colors duration-150 hover:bg-elevated-hover"
+        className="pressable flex items-center gap-2.5 rounded-2xl bg-elevated p-2.5 text-start shadow-card transition-colors duration-150 hover:bg-elevated-hover"
       >
         <BotFace botId={card.bot.id} hue={hueForBot(card.bot)} size={28} state="waiting" />
         <span className="min-w-0 flex-1">

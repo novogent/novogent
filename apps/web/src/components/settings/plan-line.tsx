@@ -47,7 +47,7 @@ export function Gauge({ left, className = "w-6" }: { left: number; className?: s
       className={`relative block h-1.5 shrink-0 overflow-hidden rounded-full bg-fill-3 ${className}`}
     >
       <span
-        className={`absolute inset-y-0 left-0 rounded-full ${warm ? "bg-warning" : "bg-success"}`}
+        className={`absolute inset-y-0 start-0 rounded-full ${warm ? "bg-warning" : "bg-success"}`}
         style={{ width: `${Math.max(4, left)}%` }}
       />
     </span>

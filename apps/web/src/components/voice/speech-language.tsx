@@ -86,7 +86,7 @@ export function CallLanguage({
           </span>
         </span>
       )}
-      className="pressable h-11 shrink-0 gap-1 rounded-full bg-elevated pr-2.5 pl-3 text-footnote font-semibold text-ink shadow-card hover:bg-elevated-hover data-popup-open:bg-elevated-hover"
+      className="pressable h-11 shrink-0 gap-1 rounded-full bg-elevated pe-2.5 ps-3 text-footnote font-semibold text-ink shadow-card hover:bg-elevated-hover data-popup-open:bg-elevated-hover"
     />
   );
 }

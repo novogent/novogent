@@ -702,7 +702,7 @@ function PolicyForm({
                   className="self-end text-ink-2"
                 >
                   {t("company.policy.next", { title: groupTitle(nextGroup) })}
-                  <ChevronRight aria-hidden className="rtl:-scale-x-100" />
+                  <ChevronRight aria-hidden />
                 </Button>
               ) : null}
             </div>

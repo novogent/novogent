@@ -226,7 +226,7 @@ function ConnectionsScreen() {
           search={{}}
           className={cn(buttonVariants({ variant: "accent" }), "-ms-3 mb-3")}
         >
-          <ChevronLeft className="rtl:rotate-180" aria-hidden />
+          <ChevronLeft aria-hidden />
           {t("connections.title")}
         </Link>
       ) : null}

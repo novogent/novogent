@@ -4,6 +4,8 @@ import { useTranslation } from "@novogent/i18n";
 import { Input } from "@novogent/ui/components/field";
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
+import { lineKey } from "@/lib/arrow-keys";
+
 /**
  * A labelled part of a form, its label set like the shared field's. `labelFor` ties the label to
  * one control; a group names itself. The form spaces one part from the next.
@@ -65,10 +67,11 @@ export function Choices<T extends string | number>({
     options.findIndex((o) => o.value === value),
   );
   const move = (event: KeyboardEvent, at: number) => {
+    const key = lineKey(event);
     const step =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
+      key === "ArrowRight" || key === "ArrowDown"
         ? 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+        : key === "ArrowLeft" || key === "ArrowUp"
           ? -1
           : 0;
     if (!step) return;

@@ -123,7 +123,7 @@ function renderBlock(block: Block, key: number): ReactNode {
   switch (block.t) {
     case "p":
       return (
-        <p key={key} className="break-words">
+        <p key={key} className="break-words [unicode-bidi:plaintext]">
           {block.c.map(renderInline)}
         </p>
       );
@@ -134,7 +134,7 @@ function renderBlock(block: Block, key: number): ReactNode {
           key={key}
           role="heading"
           aria-level={Math.min(block.level + 1, 6)}
-          className={`${size} break-words`}
+          className={`${size} break-words [unicode-bidi:plaintext]`}
         >
           {block.c.map(renderInline)}
         </p>
@@ -146,7 +146,8 @@ function renderBlock(block: Block, key: number): ReactNode {
       return (
         <blockquote
           key={key}
-          className="flex flex-col gap-3 border-l-2 border-line-strong pl-3 text-ink-2"
+          dir="auto"
+          className="flex flex-col gap-3 border-s-2 border-line-strong ps-3 text-ink-2"
         >
           {block.c.map(renderBlock)}
         </blockquote>
@@ -156,7 +157,7 @@ function renderBlock(block: Block, key: number): ReactNode {
         <li
           key={index}
           // A task's box stands for its bullet; a numbered task keeps its number.
-          className={`pl-1 marker:text-ink-3 marker:tabular-nums ${!block.ordered && item.checked !== null ? "list-none" : ""}`}
+          className={`ps-1 marker:text-ink-3 marker:tabular-nums ${!block.ordered && item.checked !== null ? "list-none" : ""}`}
         >
           {/* A task's box and its text share a row, the box centred on the text's first line. */}
           <div className="inline-flex w-full gap-2 align-top">
@@ -166,11 +167,16 @@ function renderBlock(block: Block, key: number): ReactNode {
         </li>
       ));
       return block.ordered ? (
-        <ol key={key} start={block.start} className="flex list-decimal flex-col gap-1 pl-6">
+        <ol
+          key={key}
+          dir="auto"
+          start={block.start}
+          className="flex list-decimal flex-col gap-1 ps-6"
+        >
           {items}
         </ol>
       ) : (
-        <ul key={key} className="flex list-disc flex-col gap-1 pl-6">
+        <ul key={key} dir="auto" className="flex list-disc flex-col gap-1 ps-6">
           {items}
         </ul>
       );
@@ -211,7 +217,7 @@ function renderBlock(block: Block, key: number): ReactNode {
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-3.5 py-2 font-medium select-none [&::-webkit-details-marker]:hidden">
             <ChevronRight
               aria-hidden
-              className="size-4 flex-none text-ink-2 transition-transform duration-200 group-open:rotate-90 motion-reduce:transition-none"
+              className="size-4 flex-none text-ink-2 transition-transform duration-200 group-open:rotate-90 rtl:group-open:-rotate-90 motion-reduce:transition-none"
             />
             <span className="min-w-0 break-words">{block.summary.map(renderInline)}</span>
           </summary>
@@ -274,7 +280,7 @@ function NoteRef({ n }: { n: number }) {
   const { t } = useTranslation();
   const id = noteId(useContext(NoteScope), n);
   return (
-    <sup className="ml-px">
+    <sup className="ms-px">
       <a
         href={`#${id}`}
         onClick={(event) => jump(event, id)}
@@ -294,13 +300,13 @@ function NotesBlock({ items }: { items: Extract<Block, { t: "notes" }>["items"] 
   const scope = useContext(NoteScope);
   return (
     <section aria-label={t("chat.notes.label")} className="hairline-t pt-3">
-      <ol className="flex list-decimal flex-col gap-1 pl-6 text-footnote text-ink-2 marker:tabular-nums">
+      <ol className="flex list-decimal flex-col gap-1 ps-6 text-footnote text-ink-2 marker:tabular-nums">
         {items.map((item) => (
           <li
             key={item.n}
             id={noteId(scope, item.n)}
             tabIndex={-1}
-            className="rounded-sm pl-1 break-words outline-offset-2"
+            className="rounded-sm ps-1 break-words outline-offset-2"
           >
             {item.c.map(renderInline)}
           </li>
@@ -381,7 +387,7 @@ function TableBlock({ table }: { table: Extract<Block, { t: "table" }> }) {
         tabIndex={0}
         className="max-w-full overflow-x-auto rounded-xl ring-[0.5px] ring-line-strong"
       >
-        <table className="w-full border-collapse text-subhead tabular-nums">
+        <table dir="auto" className="w-full border-collapse text-subhead tabular-nums">
           <thead className="bg-fill-1">
             <tr>
               {table.head.map((cell, index) => (
@@ -447,7 +453,7 @@ export function CodeBlock({ lang, code }: { lang: string; code: string }) {
   const shown = useHighlighted(lang, code);
   return (
     <div className="overflow-hidden rounded-xl bg-sunken ring-[0.5px] ring-line-strong">
-      <div className="flex h-9 items-center justify-between pr-1 pl-4">
+      <div className="flex h-9 items-center justify-between pe-1 ps-4">
         <span className="font-mono text-caption text-ink-2">{lang}</span>
         <Button
           variant="quiet"

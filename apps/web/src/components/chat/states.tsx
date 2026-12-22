@@ -91,7 +91,7 @@ export function ChatSkeleton() {
     <SkeletonGroup label={t("chat.loading")} className="flex flex-col gap-6 pt-6">
       {[0, 1, 2].map((index) => (
         <div key={index} className="flex flex-col gap-3">
-          <Skeleton className="h-10 w-2/5 self-end rounded-xl rounded-br-sm" />
+          <Skeleton className="h-10 w-2/5 self-end rounded-xl rounded-ee-sm" />
           <Skeleton className="h-4 w-4/5" />
           <Skeleton className="h-4 w-3/5" />
         </div>

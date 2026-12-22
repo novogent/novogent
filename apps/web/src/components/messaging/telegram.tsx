@@ -184,7 +184,10 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="mt-6 animate-fade card p-4 text-left">
+    <form
+      onSubmit={(event) => void submit(event)}
+      className="mt-6 animate-fade card p-4 text-start"
+    >
       <label htmlFor={field} className="block text-subhead font-medium text-ink">
         {t("messaging.telegram.tokenLabel")}
       </label>
@@ -286,7 +289,7 @@ function Waiting({
         ) : null
       ) : (
         <>
-          <div className="text-left">
+          <div className="text-start">
             <LinkSteps app="telegram" phone={phone} name={name} />
           </div>
           <div className="mt-6">

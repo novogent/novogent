@@ -32,7 +32,7 @@ export function BotDetailsSection({ details }: { details: BotDetails }) {
             className="flex min-h-12 items-center gap-3 px-4 py-2 not-first:separator-t"
           >
             <dt className="shrink-0 text-subhead text-ink-2">{label}</dt>
-            <dd className="min-w-0 flex-1 truncate text-right font-mono text-footnote select-text">
+            <dd className="min-w-0 flex-1 truncate text-end font-mono text-footnote select-text">
               {value}
             </dd>
           </div>

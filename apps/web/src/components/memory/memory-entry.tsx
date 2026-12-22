@@ -59,7 +59,7 @@ export function MemoryEntryCard(props: MemoryEntryCardProps) {
         type="button"
         onClick={onEdit}
         data-memory-entry
-        className="block min-h-12 w-full rounded-xl py-3 ps-4 pe-13 text-left text-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere] transition-colors duration-150 active:bg-fill-2 [@media(hover:hover)]:hover:bg-fill-2"
+        className="block min-h-12 w-full rounded-xl py-3 ps-4 pe-13 text-start text-body whitespace-pre-wrap text-ink [overflow-wrap:anywhere] transition-colors duration-150 active:bg-fill-2 [@media(hover:hover)]:hover:bg-fill-2"
       >
         {entry.text}
       </button>

@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { BotFace, type FacePlay } from "@/components/bot-face";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
+import { lineKey } from "@/lib/arrow-keys";
 import { useAvatarEngine } from "@/lib/avatar-engine";
 import { useBackdropPress } from "@/lib/backdrop-press";
 
@@ -265,7 +266,7 @@ function SectionTabs({
       Home: 0,
       End: last,
     };
-    const target = SECTIONS[to[event.key] ?? -1];
+    const target = SECTIONS[to[lineKey(event)] ?? -1];
     if (!target) return;
     event.preventDefault();
     onSection(target);

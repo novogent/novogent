@@ -68,7 +68,7 @@ export function PlatformScreen({
         <Notice className="mt-6">{t("messaging.shared", { channel: platform.name })}</Notice>
       ) : null}
       {live ? <CheckChannel botId={bot.id} channel={platform.id} name={bot.name} /> : null}
-      <div className="mt-8 w-full space-y-6 text-left">
+      <div className="mt-8 w-full space-y-6 text-start">
         <PlatformRows botId={bot.id} platform={platform} canManage={canManage} />
         {canManage && !platform.shared ? (
           <PlatformSettings key={fieldsKey(platform)} botId={bot.id} platform={platform} />

@@ -97,7 +97,7 @@ function Intro({ bot, overview, setups }: Omit<SetupScreenProps, "connected">) {
                       sibling?.focus();
                     }
                   }}
-                  className="flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors select-none not-first:separator-t hover:bg-fill-1"
+                  className="flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-start transition-colors select-none not-first:separator-t hover:bg-fill-1"
                 >
                   <span
                     className={`grid size-9 flex-none place-items-center rounded-full transition-colors duration-200 ${on ? "bg-accent text-accent-ink" : "bg-accent-soft text-ink"}`}
@@ -197,7 +197,7 @@ function Linking({
         <p className="mt-3 animate-fade text-footnote text-ink-2">{t("messaging.code.slow")}</p>
       ) : null}
       {!expired ? (
-        <div className="text-left">
+        <div className="text-start">
           <LinkSteps app="whatsapp" />
         </div>
       ) : null}

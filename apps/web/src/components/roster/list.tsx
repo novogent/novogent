@@ -330,7 +330,7 @@ function FacesList({
                 size={40}
                 state={item.row.face}
               />
-              {item.row.unread ? <UnreadMark className="right-0.5 bottom-0.5 ring-bg" /> : null}
+              {item.row.unread ? <UnreadMark className="end-0.5 bottom-0.5 ring-bg" /> : null}
             </Link>
           </li>
         ) : item.kind === "group" ? (
@@ -355,7 +355,7 @@ function FacesList({
                   state: item.row.face === "idle" ? "idle" : item.row.face,
                 }))}
               />
-              {item.row.unread ? <UnreadMark className="right-0.5 bottom-0.5 ring-bg" /> : null}
+              {item.row.unread ? <UnreadMark className="end-0.5 bottom-0.5 ring-bg" /> : null}
             </Link>
           </li>
         ) : null,

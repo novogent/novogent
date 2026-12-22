@@ -305,7 +305,7 @@ function Choice({
       data-model-option
       disabled={busy}
       onClick={onPick}
-      className="flex min-h-12 w-full items-center gap-2 py-2 pr-3 pl-4 text-left not-first:separator-t hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
+      className="flex min-h-12 w-full items-center gap-2 py-2 pe-3 ps-4 text-start not-first:separator-t hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:cursor-default"
     >
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn("min-w-0 truncate text-body", selected && "font-medium")}>

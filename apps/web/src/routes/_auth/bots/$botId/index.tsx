@@ -191,7 +191,7 @@ function BesideChooser({
             >
               <BotFace botId={bot.id} hue={hueForBot(bot)} size={40} />
               <span className="min-w-0 flex-1 truncate text-body font-medium">{bot.name}</span>
-              <ChevronRight className="size-5 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden />
+              <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden />
             </button>
           </li>
         ))}

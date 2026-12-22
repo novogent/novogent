@@ -43,7 +43,7 @@ export function BackButton({
       title={t("common.back")}
       className={cn(iconButtonVariants({ variant: "raised", size: "lg" }), "z-10", className)}
     >
-      <ChevronLeft className="rtl:rotate-180" strokeWidth={2} aria-hidden />
+      <ChevronLeft strokeWidth={2} aria-hidden />
     </Link>
   );
 }

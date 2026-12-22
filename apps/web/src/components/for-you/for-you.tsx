@@ -445,13 +445,7 @@ function RowText({
 }
 
 function RowChevron() {
-  return (
-    <ChevronRight
-      aria-hidden
-      className="size-4.5 shrink-0 text-ink-3 rtl:-scale-x-100"
-      strokeWidth={2}
-    />
-  );
+  return <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-3" strokeWidth={2} />;
 }
 
 /**

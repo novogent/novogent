@@ -86,7 +86,7 @@ export function ConnectStep({ state }: { state: SetupState }) {
         {t("onboarding.connect.checking")}
       </p>
     ) : check ? (
-      <Notice tone="danger" className="mt-4 animate-fade text-left">
+      <Notice tone="danger" className="mt-4 animate-fade text-start">
         {check.kind === "unreachable"
           ? t("onboarding.connect.unreachable")
           : check.name

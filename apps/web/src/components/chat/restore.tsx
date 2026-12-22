@@ -245,7 +245,7 @@ function FileDifference({
       aria-label={file.path}
       className="overflow-hidden rounded-xl ring-[0.5px] ring-line-strong ring-inset"
     >
-      <div className="flex items-center gap-3 bg-fill-1 py-1.5 pr-1.5 pl-3">
+      <div className="flex items-center gap-3 bg-fill-1 py-1.5 pe-1.5 ps-3">
         <p
           id={named}
           dir="ltr"

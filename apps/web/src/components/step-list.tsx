@@ -16,7 +16,7 @@ export function StepList({
   className?: string;
 }) {
   return (
-    <ol className={cn("text-left", className)}>
+    <ol className={cn("text-start", className)}>
       {steps.map(({ id, label, state }) => (
         <li
           key={id}

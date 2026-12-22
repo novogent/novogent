@@ -43,7 +43,7 @@ export function TodayWork({ density }: { density: Density }) {
       to="/board"
       data-today-work
       className={cn(
-        "pressable flex items-center gap-3 bg-elevated text-left shadow-card transition-colors duration-150 hover:bg-elevated-hover",
+        "pressable flex items-center gap-3 bg-elevated text-start shadow-card transition-colors duration-150 hover:bg-elevated-hover",
         roomy
           ? "mx-4 mb-4 rounded-3xl py-3.5 ps-3.5 pe-4"
           : "mx-4 mb-3.5 rounded-3xl py-3 ps-3 pe-3.5",

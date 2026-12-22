@@ -51,7 +51,7 @@ export function HandedRow({ file, bot }: { file: HandedFile; bot: Bot | undefine
     </>
   );
   return (
-    <li data-handed={file.name} className="flex min-h-16 items-center gap-1 py-2 pr-2 pl-3.5">
+    <li data-handed={file.name} className="flex min-h-16 items-center gap-1 py-2 pe-2 ps-3.5">
       {file.folderPath ? (
         <Link
           to="/files/view"

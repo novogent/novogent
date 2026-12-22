@@ -99,7 +99,7 @@ export function AnswerStyleFields({
             {face}
             <p
               key={style.tone}
-              className="animate-pop origin-bottom-left rounded-xl rounded-bl-md bg-fill-2 px-3.5 py-2 text-subhead"
+              className="animate-pop origin-bottom-left rtl:origin-bottom-right rounded-xl rounded-es-md bg-fill-2 px-3.5 py-2 text-subhead"
             >
               {t(`botEditor.samples.${style.tone}`)}
             </p>

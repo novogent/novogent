@@ -505,7 +505,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         }}
       >
         {editing ? (
-          <div className="flex items-center gap-2 self-start rounded-full bg-accent-soft py-1 pr-1 pl-3 text-footnote text-accent">
+          <div className="flex items-center gap-2 self-start rounded-full bg-accent-soft py-1 pe-1 ps-3 text-footnote text-accent">
             <Pencil aria-hidden className="size-3.5" />
             {t("chat.composer.editing")}
             <button
@@ -558,7 +558,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                   onClick={() => remove(item.key)}
                   aria-label={t("chat.composer.remove", { name: item.file.name })}
                   title={t("chat.composer.remove", { name: item.file.name })}
-                  className="absolute -top-1.5 -right-1.5 grid size-5.5 place-items-center rounded-full bg-ink text-bg ring-2 ring-elevated"
+                  className="absolute -top-1.5 -end-1.5 grid size-5.5 place-items-center rounded-full bg-ink text-bg ring-2 ring-elevated"
                 >
                   <X aria-hidden className="size-3" />
                 </button>

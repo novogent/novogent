@@ -161,7 +161,7 @@ export function MoveSheet({
                 type="button"
                 data-move-up
                 onClick={() => setAt(parentOf(at))}
-                className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-body"
+                className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body"
               >
                 <CornerLeftUp aria-hidden className="size-5 text-ink-2" strokeWidth={1.85} />
                 {t("files.moveUp")}
@@ -175,7 +175,7 @@ export function MoveSheet({
                 data-move-into={entry.path}
                 aria-label={t("files.moveInto", { name: entry.name })}
                 onClick={() => setAt(entry.path)}
-                className="flex min-h-13 w-full items-center gap-3 px-4 text-left text-body"
+                className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body"
               >
                 <Folder aria-hidden className="size-5 flex-none text-accent" strokeWidth={1.85} />
                 <span className="min-w-0 flex-1 truncate">{entry.name}</span>

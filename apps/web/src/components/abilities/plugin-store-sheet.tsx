@@ -185,7 +185,7 @@ function PluginDetail({
     <div className="pb-1">
       <Button
         variant="accent"
-        icon={<ChevronLeft aria-hidden className="rtl:rotate-180" />}
+        icon={<ChevronLeft aria-hidden />}
         onClick={onBack}
         className="-ms-3 mb-3"
       >

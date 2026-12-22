@@ -117,7 +117,7 @@ export function SetupHero({
   return (
     <div className="relative mx-auto w-fit">
       <BotFace botId={botId} hue={hue} size={size} state={state} />
-      <span className="absolute -right-1.5 -bottom-1 animate-pop">
+      <span className="absolute -end-1.5 -bottom-1 animate-pop">
         <PlatformBadge platform={platform} size={Math.round(size * 0.36)} />
       </span>
     </div>

@@ -86,7 +86,7 @@ export const DiagramView = memo(function DiagramView({ source }: { source: strin
       data-diagram={picture ? "drawn" : "source"}
       className="m-0 overflow-hidden rounded-xl bg-sunken ring-[0.5px] ring-line-strong"
     >
-      <figcaption className="flex h-9 items-center justify-between gap-2 pr-1 pl-4">
+      <figcaption className="flex h-9 items-center justify-between gap-2 pe-1 ps-4">
         <span className="flex items-center gap-1.5 text-caption text-ink-2">
           <Workflow aria-hidden className="size-3.5" />
           {t("chat.diagram.label")}

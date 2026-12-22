@@ -151,10 +151,7 @@ export function PlanLimits({ home }: { home?: string }) {
                 className="flex min-h-12 items-center gap-2 px-4 pt-2.5 pb-2 hover:bg-fill-1 focus-visible:-outline-offset-2"
               >
                 <MeterHead limits={limits} meter={meter} />
-                <ChevronRight
-                  aria-hidden
-                  className="-me-1 size-4 flex-none text-ink-3 rtl:-scale-x-100"
-                />
+                <ChevronRight aria-hidden className="-me-1 size-4 flex-none text-ink-3" />
               </Link>
               {meter.windows.length > 0 ? (
                 <div className="px-4 pt-1 pb-4">

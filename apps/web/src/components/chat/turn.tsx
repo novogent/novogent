@@ -93,7 +93,7 @@ export const TurnView = memo(function TurnView({
                 {group.streaming ? (
                   <span
                     aria-hidden
-                    className="ml-1 inline-block size-[0.5em] animate-pulse rounded-full bg-accent align-middle"
+                    className="ms-1 inline-block size-[0.5em] animate-pulse rounded-full bg-accent align-middle"
                   />
                 ) : null}
                 {group.files?.length ? (

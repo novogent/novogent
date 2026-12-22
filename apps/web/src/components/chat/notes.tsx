@@ -151,7 +151,7 @@ export function AsideCard({
           to="/bots/$botId"
           params={{ botId }}
           search={{ topic: aside.id }}
-          className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "mt-2 -ml-2")}
+          className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "mt-2 -ms-2")}
         >
           {t("chat.aside.open")}
         </Link>

@@ -247,7 +247,7 @@ function Gallery({
               type="button"
               data-preset={key}
               onClick={() => onPick({ page: "preset", key })}
-              className="pressable flex h-full min-h-31 w-full flex-col items-start rounded-xl bg-fill-1 p-4 text-left hover:bg-fill-2"
+              className="pressable flex h-full min-h-31 w-full flex-col items-start rounded-xl bg-fill-1 p-4 text-start hover:bg-fill-2"
             >
               <Glyph preset={key} size={36} />
               <span className="mt-3 block text-subhead font-semibold text-balance">
@@ -264,7 +264,7 @@ function Gallery({
             type="button"
             data-preset="own"
             onClick={() => onPick({ page: "own" })}
-            className="pressable flex min-h-16 w-full items-center gap-3 rounded-xl p-4 text-left ring-1 ring-line-strong ring-inset hover:bg-fill-1"
+            className="pressable flex min-h-16 w-full items-center gap-3 rounded-xl p-4 text-start ring-1 ring-line-strong ring-inset hover:bg-fill-1"
           >
             <Glyph preset="own" size={36} />
             <span className="min-w-0 flex-1">

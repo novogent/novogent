@@ -101,7 +101,7 @@ function PlatformRow({
         params={{ botId }}
         search={search}
         {...("channel" in search ? { "data-channel": id } : { "data-platform": id })}
-        className="flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 active:bg-fill-2"
+        className="flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-start transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 active:bg-fill-2"
       >
         <span className="relative">
           <span className="grid size-9 place-items-center rounded-md bg-accent-soft text-ink">

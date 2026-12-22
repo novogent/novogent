@@ -50,7 +50,7 @@ export function TemplateGrid({
           type="button"
           name="by-chat"
           onClick={onChat}
-          className="pressable mb-5 flex w-full animate-rise items-center gap-3.5 card p-4 text-left hover:bg-elevated-hover"
+          className="pressable mb-5 flex w-full animate-rise items-center gap-3.5 card p-4 text-start hover:bg-elevated-hover"
         >
           <span
             aria-hidden
@@ -95,7 +95,7 @@ export function TemplateGrid({
               <button
                 type="button"
                 onClick={() => onPick(role)}
-                className="pressable relative flex h-full w-full flex-col items-start overflow-hidden card p-4 text-left hover:bg-elevated-hover"
+                className="pressable relative flex h-full w-full flex-col items-start overflow-hidden card p-4 text-start hover:bg-elevated-hover"
               >
                 <BotFace
                   botId={profileNameFor(suggestName(role.names, takenNames), takenProfiles)}
@@ -114,7 +114,7 @@ export function TemplateGrid({
       <button
         type="button"
         onClick={onScratch}
-        className="pressable mt-4 flex w-full animate-rise items-center gap-3.5 rounded-xl px-2 py-2 text-left hover:bg-fill-1 [animation-delay:300ms]"
+        className="pressable mt-4 flex w-full animate-rise items-center gap-3.5 rounded-xl px-2 py-2 text-start hover:bg-fill-1 [animation-delay:300ms]"
       >
         <span
           aria-hidden

@@ -74,7 +74,7 @@ function FilterMenu<T extends string>({
         data-filter={id}
         aria-label={`${label}: ${chosen?.label ?? ""}`}
         className={cn(
-          "pressable flex h-11 max-w-56 flex-none items-center gap-1.5 rounded-full pr-2.5 pl-3 text-footnote font-medium compact:h-10 compact:text-subhead",
+          "pressable flex h-11 max-w-56 flex-none items-center gap-1.5 rounded-full pe-2.5 ps-3 text-footnote font-medium compact:h-10 compact:text-subhead",
           active
             ? "bg-accent text-accent-ink hover:bg-accent-hover"
             : "bg-elevated text-ink shadow-card hover:bg-elevated-hover data-popup-open:bg-elevated-hover",

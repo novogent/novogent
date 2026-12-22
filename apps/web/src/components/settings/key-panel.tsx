@@ -115,12 +115,12 @@ export function KeyPanel({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              className="pr-12 font-mono"
+              className="pe-12 font-mono"
             />
             <IconButton
               onClick={() => setReveal((r) => !r)}
               label={reveal ? t("accounts.key.hide") : t("accounts.key.show")}
-              className="absolute top-0.5 right-0.5"
+              className="absolute top-0.5 end-0.5"
             >
               {reveal ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
             </IconButton>

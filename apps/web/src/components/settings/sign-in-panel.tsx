@@ -115,7 +115,7 @@ export function SignInPanel({
           <span role="status" className="min-w-0 truncate text-ink-2">
             {t("accounts.signIn.waiting")}
           </span>
-          <span className="ml-auto shrink-0 text-ink-2 tabular-nums">
+          <span className="ms-auto shrink-0 text-ink-2 tabular-nums">
             {t("accounts.signIn.expires", { time: clock(left) })}
           </span>
         </div>
@@ -334,7 +334,7 @@ function PageSignIn({ signIn, name, url }: { signIn: SignIn; name: string; url: 
         <span role="status" className="min-w-0 truncate text-ink-2">
           {t("accounts.signIn.waiting")}
         </span>
-        <span className="ml-auto shrink-0 text-ink-2 tabular-nums">
+        <span className="ms-auto shrink-0 text-ink-2 tabular-nums">
           {t("accounts.signIn.expires", { time: clock(left) })}
         </span>
       </div>

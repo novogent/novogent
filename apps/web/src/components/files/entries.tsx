@@ -100,7 +100,7 @@ function CornerFace({ bot, size }: { bot: Bot; size: number }) {
       botId={bot.id}
       hue={hueForBot(bot)}
       size={size}
-      className="absolute -right-1.25 -bottom-1.25"
+      className="absolute -end-1.25 -bottom-1.25"
     />
   );
 }
@@ -276,7 +276,7 @@ export function ListHead({ showFolder }: { showFolder: boolean }) {
     <div
       aria-hidden
       className={cn(
-        "hidden h-8.5 items-center gap-2.5 pr-3 pl-2 text-caption text-ink-3 compact:text-footnote @min-[34rem]:grid",
+        "hidden h-8.5 items-center gap-2.5 pe-3 ps-2 text-caption text-ink-3 compact:text-footnote @min-[34rem]:grid",
         listColumns(showFolder),
       )}
     >
@@ -315,7 +315,7 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
           checked={checked}
           onChange={(on) => handlers.onPick(entry, on)}
           className={cn(
-            "absolute top-1/2 left-5 z-10 -translate-y-1/2 pointer-coarse:left-3.5 @min-[34rem]:left-2.25 @min-[34rem]:pointer-coarse:left-0.75",
+            "absolute top-1/2 start-5 z-10 -translate-y-1/2 pointer-coarse:start-3.5 @min-[34rem]:start-2.25 @min-[34rem]:pointer-coarse:start-0.75",
             picked.size === 0 &&
               "opacity-0 group-hover/row:opacity-100 has-focus-visible:opacity-100 pointer-coarse:hidden",
           )}
@@ -329,8 +329,8 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
         aria-current={selected ? "true" : undefined}
         onClick={(event) => previewClick(event, entry, handlers.onPreview)}
         className={cn(
-          "flex min-h-16 items-center gap-3 rounded-xl py-2 pr-14 pl-3.5 outline-none hover:bg-fill-1 focus-visible:bg-fill-1",
-          "@min-[34rem]:grid @min-[34rem]:min-h-13 @min-[34rem]:gap-2.5 @min-[34rem]:py-1.5 @min-[34rem]:pr-3 @min-[34rem]:pl-2 @min-[34rem]:pointer-coarse:pr-14",
+          "flex min-h-16 items-center gap-3 rounded-xl py-2 pe-14 ps-3.5 outline-none hover:bg-fill-1 focus-visible:bg-fill-1",
+          "@min-[34rem]:grid @min-[34rem]:min-h-13 @min-[34rem]:gap-2.5 @min-[34rem]:py-1.5 @min-[34rem]:pe-3 @min-[34rem]:ps-2 @min-[34rem]:pointer-coarse:pe-14",
           listColumns(Boolean(showFolder)),
           selected && "bg-fill-1 ring-[1.5px] ring-ink ring-inset",
           checked && !selected && "bg-accent-soft hover:bg-accent-soft",
@@ -405,8 +405,8 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
         handlers={handlers}
         size="md"
         className={cn(
-          "absolute top-1/2 right-2 -translate-y-1/2",
-          "@min-[34rem]:right-2.5 @min-[34rem]:opacity-0 @min-[34rem]:group-focus-within/row:opacity-100 @min-[34rem]:group-hover/row:opacity-100 @min-[34rem]:data-popup-open:opacity-100 @min-[34rem]:pointer-coarse:opacity-100",
+          "absolute top-1/2 end-2 -translate-y-1/2",
+          "@min-[34rem]:end-2.5 @min-[34rem]:opacity-0 @min-[34rem]:group-focus-within/row:opacity-100 @min-[34rem]:group-hover/row:opacity-100 @min-[34rem]:data-popup-open:opacity-100 @min-[34rem]:pointer-coarse:opacity-100",
         )}
       />
     </li>
@@ -445,7 +445,7 @@ export function EntryTile({
           checked={checked}
           onChange={(on) => handlers.onPick(entry, on)}
           className={cn(
-            "absolute top-2.5 left-2.5 z-10",
+            "absolute top-2.5 start-2.5 z-10",
             picked.size === 0 &&
               "opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100 pointer-coarse:hidden",
           )}
@@ -515,7 +515,7 @@ export function EntryTile({
         entry={entry}
         handlers={handlers}
         className={cn(
-          "glass absolute top-2.5 right-2.5",
+          "glass absolute top-2.5 end-2.5",
           "pointer-fine:opacity-0 pointer-fine:group-focus-within/tile:opacity-100 pointer-fine:group-hover/tile:opacity-100 pointer-fine:data-popup-open:opacity-100",
         )}
       />

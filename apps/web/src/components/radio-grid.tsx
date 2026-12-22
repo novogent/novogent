@@ -1,5 +1,7 @@
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 
+import { lineKey } from "@/lib/arrow-keys";
+
 /**
  * A radio group of buttons with one tab stop: arrows move the choice, Home and End jump to the ends.
  * `label` names an option whose rendering carries no words.
@@ -29,12 +31,13 @@ export function RadioGrid<T extends string | number>({
   const reachable = Math.max(0, chosen);
   const move = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const last = options.length - 1;
+    const key = lineKey(event);
     const next =
-      event.key === "ArrowRight" || event.key === "ArrowDown"
+      key === "ArrowRight" || key === "ArrowDown"
         ? index === last
           ? 0
           : index + 1
-        : event.key === "ArrowLeft" || event.key === "ArrowUp"
+        : key === "ArrowLeft" || key === "ArrowUp"
           ? index === 0
             ? last
             : index - 1

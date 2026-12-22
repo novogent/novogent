@@ -85,7 +85,7 @@ export function GroupRowView({
         aria-current={selected ? "page" : undefined}
         data-roster-group={group.id}
         className={cn(
-          "relative flex w-full items-center text-left transition-colors duration-150 select-none [-webkit-touch-callout:none]",
+          "relative flex w-full items-center text-start transition-colors duration-150 select-none [-webkit-touch-callout:none]",
           ROW_LINK[density],
           roomy ? "hover:bg-fill-1 active:bg-fill-2" : "active:bg-fill-2",
           !roomy && !selected && "hover:bg-fill-1/50",

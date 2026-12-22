@@ -422,7 +422,7 @@ function TileButton({
         <span className="truncate text-footnote font-medium compact:text-subhead">{value}</span>
         <span className="line-clamp-2 text-caption text-ink-2 compact:text-footnote">{note}</span>
       </span>
-      <ChevronRight className="size-4 shrink-0 text-ink-3 rtl:rotate-180" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
     </button>
   );
 }

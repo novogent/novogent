@@ -62,7 +62,7 @@ export function LocalModelRow({
             <span className={`rounded-full px-2 py-0.5 font-medium ${FIT_TONE[fit]}`}>
               {fit === "fits" ? (
                 <Check
-                  className="mr-0.5 inline size-3 -translate-y-px"
+                  className="me-0.5 inline size-3 -translate-y-px"
                   strokeWidth={3}
                   aria-hidden
                 />
@@ -203,7 +203,7 @@ export function Progress({
         className="h-1.5 overflow-hidden rounded-full bg-fill-2"
       >
         <div
-          className={`h-full origin-left rounded-full transition-transform duration-500 ease-out ${paused ? "bg-ink-3" : "bg-accent"}`}
+          className={`h-full origin-left rtl:origin-right rounded-full transition-transform duration-500 ease-out ${paused ? "bg-ink-3" : "bg-accent"}`}
           style={{ transform: `scaleX(${fraction ?? 0.03})` }}
         />
       </div>

@@ -45,7 +45,7 @@ export function People({
   const unavailable = access.status === "unreachable";
   if (pending.length === 0 && people.length === 0 && !unavailable) return null;
   return (
-    <div className="mt-8 w-full space-y-6 text-left">
+    <div className="mt-8 w-full space-y-6 text-start">
       {unavailable ? <RequestsUnavailable name={name} /> : null}
       {pending.length > 0 ? (
         <section aria-labelledby={waitingTitle} className="space-y-2">

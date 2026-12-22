@@ -174,7 +174,7 @@ function Tile({ tile, bot }: { tile: BotTile; bot: Bot }) {
         {view.live ? (
           <span
             aria-hidden
-            className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-bg"
+            className="absolute -end-0.5 -bottom-0.5 size-2.5 rounded-full bg-success ring-2 ring-bg"
           />
         ) : null}
       </span>

@@ -48,7 +48,7 @@ export function WaitingNote({
           {t("onboarding.waiting.body")}
         </p>
         {todo.length ? (
-          <ul className="ng-onboarding-rise mt-6 w-full max-w-96 space-y-2 card px-4 py-3 text-left">
+          <ul className="ng-onboarding-rise mt-6 w-full max-w-96 space-y-2 card px-4 py-3 text-start">
             {todo.map((item) => (
               <li key={item.key} className="flex items-start gap-2.5 text-subhead">
                 <Circle

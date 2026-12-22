@@ -127,7 +127,7 @@ function Body({
 
 // Drawn: a 48 px row, 12 px in before a tile (16 px without one) and 14 px from the end.
 const ROW =
-  "flex min-h-12 w-full items-center gap-3 ps-4 pe-3.5 py-2 text-left compact:min-h-11 has-[>[data-tile]]:ps-3";
+  "flex min-h-12 w-full items-center gap-3 ps-4 pe-3.5 py-2 text-start compact:min-h-11 has-[>[data-tile]]:ps-3";
 const PRESSABLE = `${ROW} transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 active:bg-fill-2`;
 
 /** The row's box, taller with a 12 px start in a `lg` group so its larger tile sits square. */

@@ -150,7 +150,7 @@ export function BotFiles({
                 </span>
               </span>
               {entry.folder ? (
-                <ChevronRight aria-hidden className="size-4 flex-none text-ink-3 rtl:rotate-180" />
+                <ChevronRight aria-hidden className="size-4 flex-none text-ink-3" />
               ) : null}
             </>
           );
@@ -195,7 +195,7 @@ export function BotFiles({
             label={t("chat.botFiles.up", { folder: parentLabel })}
             size="sm"
           >
-            <ChevronLeft aria-hidden className="rtl:rotate-180" strokeWidth={2} />
+            <ChevronLeft aria-hidden strokeWidth={2} />
           </IconButton>
         ) : null}
         <h3

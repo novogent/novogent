@@ -22,7 +22,7 @@ export function PersonBubble({
   return (
     <p
       className={cn(
-        "max-w-[min(80vw,36rem)] min-w-0 animate-pop origin-bottom-right rounded-3xl rounded-ee-sm px-3.5 py-2.5 text-body break-words whitespace-pre-wrap select-text",
+        "max-w-[min(80vw,36rem)] min-w-0 animate-pop origin-bottom-right rounded-3xl [unicode-bidi:plaintext] rtl:origin-bottom-left rounded-ee-sm px-3.5 py-2.5 text-body break-words whitespace-pre-wrap select-text",
         waiting ? "text-ink ring-[1.5px] ring-ink-3 ring-inset" : "bubble",
         failed && "ring-2 ring-danger ring-offset-2 ring-offset-bg",
         className,

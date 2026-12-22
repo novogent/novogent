@@ -290,7 +290,7 @@ function ScanBody({
               className="mt-4"
             />
           ) : null}
-          <div className="text-left">
+          <div className="text-start">
             <LinkSteps app={view.app} phone={phone} name={name} />
           </div>
           {telegram && view.link ? (

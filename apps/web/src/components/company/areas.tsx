@@ -404,7 +404,7 @@ export function CompanyAreaTiles() {
                   aria-hidden
                   className="grid size-8 flex-none place-items-center rounded-full bg-fill-1"
                 >
-                  <ChevronRight className="size-4 rtl:-scale-x-100" strokeWidth={1.8} />
+                  <ChevronRight className="size-4" strokeWidth={1.8} />
                 </span>
               </Link>
             </li>

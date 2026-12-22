@@ -40,13 +40,13 @@ export function WeekCard({ botId, name }: { botId: string; name: string }) {
             <span className="text-title tabular-nums">
               {new Intl.NumberFormat(language).format(summary.messages)}
             </span>
-            <span className="ml-1.5 text-subhead text-ink-2">
+            <span className="ms-1.5 text-subhead text-ink-2">
               {t("botPage.week.messages", { count: summary.messages })}
             </span>
           </p>
           {summary.month ? (
             <p
-              className="shrink-0 text-right"
+              className="shrink-0 text-end"
               title={summary.month.estimated ? t("botPage.week.estimate") : undefined}
             >
               <span className="block text-subhead font-medium tabular-nums">

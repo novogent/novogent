@@ -72,7 +72,7 @@ export const WorkLine = memo(function WorkLine({
               aria-expanded={listed}
               aria-controls={listId}
               onClick={() => setLiveOpen(!listed)}
-              className="flex min-h-9 w-full items-center gap-2 text-left"
+              className="flex min-h-9 w-full items-center gap-2 text-start"
             >
               {line}
               <span className="shrink-0 text-caption text-ink-3 tabular-nums">
@@ -113,7 +113,7 @@ export const WorkLine = memo(function WorkLine({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => setOpen((value) => !value)}
-        className="flex min-h-9 max-w-full items-center gap-2.5 text-left text-footnote"
+        className="flex min-h-9 max-w-full items-center gap-2.5 text-start text-footnote"
       >
         <span
           aria-hidden
@@ -249,7 +249,7 @@ function StepList({
               </span>
             </span>
             {step.asked ? (
-              <ul className="mt-1 ml-6.5 flex flex-col gap-0.5 text-footnote text-ink-2 select-text">
+              <ul className="mt-1 ms-6.5 flex flex-col gap-0.5 text-footnote text-ink-2 select-text">
                 {step.asked.answers.map((answer) => (
                   <li key={answer.question}>
                     {answer.question} ·{" "}

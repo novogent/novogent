@@ -216,7 +216,7 @@ function FileHistory({ path }: { path: string }) {
                   author: commit.author,
                   when: words.time(commit.at, Date.now()),
                 })}
-                <span className="ml-2 font-mono text-ink-3 select-text">
+                <span className="ms-2 font-mono text-ink-3 select-text">
                   {commit.hash.slice(0, 7)}
                 </span>
               </p>
@@ -569,7 +569,7 @@ export function FilePane({
         }}
         className="inset-y-0"
       />
-      <div className="flex flex-none items-center gap-2.5 pt-3.5 pr-3 pb-3 pl-4">
+      <div className="flex flex-none items-center gap-2.5 pt-3.5 pe-3 pb-3 ps-4">
         <FileTile name={entry.name} folder={false} size="md" />
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-subhead font-semibold compact:text-title">{entry.name}</h2>

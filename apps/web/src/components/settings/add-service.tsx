@@ -146,7 +146,7 @@ export function WayCard({
         aria-expanded={open}
         aria-controls={id}
         onClick={onToggle}
-        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left focus-visible:-outline-offset-2"
+        className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-start focus-visible:-outline-offset-2"
       >
         <Tile>{icon}</Tile>
         <span className="min-w-0 flex-1">

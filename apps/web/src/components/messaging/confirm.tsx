@@ -65,7 +65,7 @@ export function InlineConfirm({
         event.stopPropagation();
         close();
       }}
-      className={`animate-fade rounded-2xl p-5 text-left ${tone === "danger" ? "bg-danger-soft" : "bg-fill-1"}`}
+      className={`animate-fade rounded-2xl p-5 text-start ${tone === "danger" ? "bg-danger-soft" : "bg-fill-1"}`}
     >
       <h3 className="text-body font-semibold">{title}</h3>
       <div className="mt-1 text-subhead text-pretty text-ink-2">{body}</div>

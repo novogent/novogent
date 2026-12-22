@@ -83,10 +83,10 @@ export function SectionHead({
             if (!event.defaultPrevented) layout.setFolded(block.id, !folded);
           }}
           className={cn(
-            "flex w-full items-center gap-2 text-left transition-colors duration-150 select-none [-webkit-touch-callout:none]",
+            "flex w-full items-center gap-2 text-start transition-colors duration-150 select-none [-webkit-touch-callout:none]",
             roomy
-              ? "min-h-11 pr-14 pl-5 active:bg-fill-1"
-              : "min-h-8 rounded-lg pr-11 pl-4 hover:bg-fill-1 focus-visible:-outline-offset-2 active:bg-fill-2",
+              ? "min-h-11 pe-14 ps-5 active:bg-fill-1"
+              : "min-h-8 rounded-lg pe-11 ps-4 hover:bg-fill-1 focus-visible:-outline-offset-2 active:bg-fill-2",
             menu && "bg-fill-2",
           )}
         >
@@ -131,7 +131,7 @@ export function SectionHead({
             aria-hidden
             className={cn(
               "size-4 flex-none text-ink-3 transition-transform duration-200 ease-out",
-              !folded && "rotate-90",
+              !folded && "rotate-90 rtl:-rotate-90",
             )}
             strokeWidth={2.25}
           />
@@ -154,7 +154,7 @@ export function SectionHead({
               "absolute bottom-0",
               "opacity-0 transition-opacity duration-150 group-hover/row:opacity-100 focus-visible:opacity-100 data-popup-open:opacity-100",
               "pointer-coarse:pointer-events-none",
-              roomy ? "right-3 size-11" : "right-1.5",
+              roomy ? "end-3 size-11" : "end-1.5",
             ),
             children: <Ellipsis strokeWidth={2} aria-hidden />,
           }}

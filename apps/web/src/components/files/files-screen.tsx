@@ -22,6 +22,7 @@ import { useWorkTitle } from "@/components/board/work-switch";
 import { Page } from "@/components/page";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { lineKey } from "@/lib/arrow-keys";
 import { inOwnLayer } from "@/lib/use-modal";
 import { orpc } from "@/utils/orpc";
 
@@ -102,7 +103,7 @@ function Breadcrumbs({
             <li key={to} className="flex min-w-0 items-center">
               <ChevronRight
                 aria-hidden
-                className="size-3.5 flex-none text-ink-3 rtl:-scale-x-100"
+                className="size-3.5 flex-none text-ink-3"
                 strokeWidth={1.8}
               />
               {index === parts.length - 1 ? (
@@ -202,13 +203,14 @@ function walkEntries(
     view === "grid"
       ? { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -columns, ArrowDown: columns }
       : { ArrowUp: -1, ArrowDown: 1 };
+  const key = lineKey(event);
   const to =
     event.key === "Home"
       ? 0
       : event.key === "End"
         ? links.length - 1
-        : event.key in steps
-          ? at + (steps[event.key] ?? 0)
+        : key in steps
+          ? at + (steps[key] ?? 0)
           : null;
   if (to === null || to < 0 || to >= links.length) return;
   event.preventDefault();

@@ -197,7 +197,7 @@ function Address({ path }: { path: string }) {
   const address = addressOf(path);
   return (
     <div>
-      <div className="flex items-center gap-2 rounded-lg bg-fill-2 py-1 pr-1 pl-3">
+      <div className="flex items-center gap-2 rounded-lg bg-fill-2 py-1 pe-1 ps-3">
         <code
           data-hook-address
           className="min-w-0 flex-1 truncate font-mono text-footnote"
@@ -268,7 +268,7 @@ function SecretPanel({
       <p className="mt-0.5 text-footnote text-pretty text-ink-2">
         {t("routines.hook.secret.body")}
       </p>
-      <div className="mt-2 flex items-center gap-2 rounded-lg bg-bg py-1 pr-1 pl-3">
+      <div className="mt-2 flex items-center gap-2 rounded-lg bg-bg py-1 pe-1 ps-3">
         <code
           data-hook-secret
           className="min-w-0 flex-1 truncate font-mono text-footnote"

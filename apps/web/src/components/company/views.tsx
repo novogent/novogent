@@ -60,12 +60,7 @@ function ViewRows({
                   {about}
                 </span>
               </span>
-              {wide ? null : (
-                <ChevronRight
-                  aria-hidden
-                  className="size-4.5 shrink-0 text-ink-3 rtl:-scale-x-100"
-                />
-              )}
+              {wide ? null : <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-3" />}
             </Link>
           </li>
         ))}

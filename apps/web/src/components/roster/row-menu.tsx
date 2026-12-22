@@ -50,7 +50,7 @@ export function RowMenu({
           "pointer-coarse:pointer-events-none",
           above
             ? "end-2.5 top-1.5 size-6 before:hidden"
-            : cn("top-1/2 -translate-y-1/2", roomy ? "right-3 size-9" : "right-2 size-8"),
+            : cn("top-1/2 -translate-y-1/2", roomy ? "end-3 size-9" : "end-2 size-8"),
         ),
         children: <Ellipsis strokeWidth={2} aria-hidden />,
       }}

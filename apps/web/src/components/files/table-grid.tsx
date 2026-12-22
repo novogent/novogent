@@ -63,7 +63,7 @@ export function TableGrid({
               role="row"
               aria-rowindex={item.index + 2}
               {...{ [`data-${kind}-row`]: item.index }}
-              className="absolute left-0 flex hairline-b"
+              className="absolute start-0 flex hairline-b"
               style={{ height: ROW, width, transform: `translateY(${item.start}px)` }}
             >
               {Array.from({ length: columns }, (_, column) => (

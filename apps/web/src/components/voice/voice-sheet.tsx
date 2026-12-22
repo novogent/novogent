@@ -205,7 +205,7 @@ function VoiceChoices({ botId, name }: { botId: string; name: string }) {
                 aria-expanded={
                   option.needs === "key" || keyFor === option.id ? keyFor === option.id : undefined
                 }
-                className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-left transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:hover:bg-transparent"
+                className="flex min-h-15 w-full items-center gap-3 px-4 py-2.5 text-start transition-colors select-none hover:bg-fill-2 focus-visible:-outline-offset-2 disabled:hover:bg-transparent"
               >
                 <span className="min-w-0 flex-1">
                   <span className="block text-body">{t(`voice.sheet.options.${option.id}`)}</span>
@@ -349,13 +349,13 @@ function KeyForm({
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
-              className="bg-elevated pr-12 font-mono"
+              className="bg-elevated pe-12 font-mono"
             />
             <IconButton
               onClick={() => setReveal((on) => !on)}
               label={reveal ? t("voice.sheet.hideKey") : t("voice.sheet.showKey")}
               size="md"
-              className="absolute top-1/2 right-1 -translate-y-1/2"
+              className="absolute top-1/2 end-1 -translate-y-1/2"
             >
               {reveal ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
             </IconButton>

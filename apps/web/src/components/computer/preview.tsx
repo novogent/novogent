@@ -55,7 +55,7 @@ export function ComputerPreview({
       {/* The state is the page's heading too, so the tag is for the eye only. */}
       <span
         aria-hidden
-        className="glass pointer-events-none absolute bottom-2.5 left-2.5 flex h-7 max-w-[calc(100%-20px)] items-center gap-1.5 rounded-full px-2.5 text-caption font-medium"
+        className="glass pointer-events-none absolute bottom-2.5 start-2.5 flex h-7 max-w-[calc(100%-20px)] items-center gap-1.5 rounded-full px-2.5 text-caption font-medium"
       >
         {status.running ? (
           <span
@@ -82,7 +82,7 @@ export function ComputerPreview({
           title={t("computer.preview.open", { name })}
           className="pressable absolute inset-0 rounded-lg"
         >
-          <span className="glass absolute top-2.5 right-2.5 grid size-8 place-items-center rounded-full">
+          <span className="glass absolute top-2.5 end-2.5 grid size-8 place-items-center rounded-full">
             <Maximize2 className="size-3.5" aria-hidden />
           </span>
         </button>

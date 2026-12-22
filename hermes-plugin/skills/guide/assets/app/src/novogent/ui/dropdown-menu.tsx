@@ -110,7 +110,7 @@ function DropdownMenuSubTrigger({
       {...props}
     >
       <span className="min-w-0 flex-1 truncate">{children}</span>
-      <ChevronRightIcon className="size-4 rtl:-scale-x-100" />
+      <ChevronRightIcon className="size-4" />
     </MenuPrimitive.SubmenuTrigger>
   );
 }

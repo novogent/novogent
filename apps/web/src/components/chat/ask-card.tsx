@@ -259,7 +259,7 @@ function ApprovalBody({
                 disabled={busy !== null}
                 className={cn(
                   iconButtonVariants({ variant: "filled", size: "md" }),
-                  "self-center min-[640px]:mr-auto",
+                  "self-center min-[640px]:me-auto",
                 )}
               >
                 <Ellipsis aria-hidden />

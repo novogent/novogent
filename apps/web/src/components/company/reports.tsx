@@ -471,7 +471,7 @@ function WeekScorecard({
           disabled={!older}
           onClick={() => older && setChosen(older.weekStart)}
         >
-          <ChevronLeft aria-hidden className="rtl:-scale-x-100" />
+          <ChevronLeft aria-hidden />
         </IconButton>
         <IconButton
           variant="filled"
@@ -479,7 +479,7 @@ function WeekScorecard({
           disabled={!newer}
           onClick={() => newer && setChosen(newer.weekStart)}
         >
-          <ChevronRight aria-hidden className="rtl:-scale-x-100" />
+          <ChevronRight aria-hidden />
         </IconButton>
       </div>
       {tiles}

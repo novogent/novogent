@@ -212,7 +212,7 @@ export function PageCard({
       href={page.path}
       onClick={open}
       data-page-card={page.kind}
-      className="pressable flex min-h-14 max-w-full items-center gap-3 rounded-xl bg-fill-1 py-2 pr-2 pl-3 no-underline"
+      className="pressable flex min-h-14 max-w-full items-center gap-3 rounded-xl bg-fill-1 py-2 pe-2 ps-3 no-underline"
     >
       <span className="grid size-8 flex-none place-items-center rounded-md bg-accent-soft text-accent">
         {app ? (

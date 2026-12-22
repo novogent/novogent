@@ -314,10 +314,7 @@ function GoalRow({ goal, current, wide }: { goal: GoalView; current: boolean; wi
           </span>
         )}
         {wide ? null : (
-          <ChevronRight
-            aria-hidden
-            className="size-4.5 shrink-0 self-center text-ink-3 rtl:-scale-x-100"
-          />
+          <ChevronRight aria-hidden className="size-4.5 shrink-0 self-center text-ink-3" />
         )}
       </span>
       <Meter share={share} className={cn("h-1.5", wide ? "mt-2" : "me-7 mt-2.5")} />
@@ -621,7 +618,7 @@ function Readings({ goal }: { goal: GoalView }) {
           style={{ left: `${shape.last.x}%`, top: `${shape.last.y}%` }}
         />
       </div>
-      <p aria-hidden className={cn("mt-1.5 flex justify-between gap-3", label)}>
+      <p aria-hidden dir="ltr" className={cn("mt-1.5 flex justify-between gap-3", label)}>
         <span>{day.format(first.at)}</span>
         <span>{day.format(last.at)}</span>
       </p>

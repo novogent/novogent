@@ -31,7 +31,7 @@ export function StepFrame({
     <main className="relative mx-auto flex min-h-pane w-full max-w-120 flex-col px-5 pb-[max(env(safe-area-inset-bottom),24px)]">
       <div className="flex h-14 items-center justify-end pt-[env(safe-area-inset-top)]">
         {onSkip ? (
-          <Button variant="quiet" name="skip" onClick={onSkip} className="-mr-4">
+          <Button variant="quiet" name="skip" onClick={onSkip} className="-me-4">
             {t("onboarding.skip")}
           </Button>
         ) : null}

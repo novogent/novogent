@@ -161,7 +161,7 @@ export function DateField({
             label={t("common.date.previousMonth")}
             onClick={() => setFocus(addMonths(focus, -1))}
           >
-            <ChevronLeft aria-hidden className="rtl:rotate-180" strokeWidth={2} />
+            <ChevronLeft aria-hidden strokeWidth={2} />
           </IconButton>
           <p
             id={titleId}
@@ -174,7 +174,7 @@ export function DateField({
             label={t("common.date.nextMonth")}
             onClick={() => setFocus(addMonths(focus, 1))}
           >
-            <ChevronRight aria-hidden className="rtl:rotate-180" strokeWidth={2} />
+            <ChevronRight aria-hidden strokeWidth={2} />
           </IconButton>
         </div>
         <div ref={grid} role="grid" aria-labelledby={titleId} onKeyDown={onKeyDown}>

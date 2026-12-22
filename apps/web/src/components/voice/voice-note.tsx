@@ -119,7 +119,7 @@ export function VoiceNote({
       role="group"
       aria-label={t("voice.note.label")}
       data-voice-note={phase}
-      className={`inline-flex h-14 w-64 max-w-full items-center gap-2.5 rounded-xl pr-4 pl-1.5 ${mine ? "bg-accent-soft" : "bg-fill-1"}`}
+      className={`inline-flex h-14 w-64 max-w-full items-center gap-2.5 rounded-xl pe-4 ps-1.5 ${mine ? "bg-accent-soft" : "bg-fill-1"}`}
     >
       <IconButton
         variant="primary"
@@ -145,7 +145,7 @@ export function VoiceNote({
           />
         ))}
       </span>
-      <span className="w-9 shrink-0 text-right text-footnote text-ink-2 tabular-nums">{shown}</span>
+      <span className="w-9 shrink-0 text-end text-footnote text-ink-2 tabular-nums">{shown}</span>
     </div>
   );
 }

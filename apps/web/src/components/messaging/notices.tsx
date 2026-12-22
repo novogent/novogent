@@ -133,7 +133,7 @@ function TitledNotice({
   children: ReactNode;
 }) {
   return (
-    <Notice tone="warning" icon={icon} role="status" className="animate-fade text-left">
+    <Notice tone="warning" icon={icon} role="status" className="animate-fade text-start">
       <p className="font-semibold">{title}</p>
       <div className="text-footnote text-ink-2">{children}</div>
     </Notice>

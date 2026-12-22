@@ -34,7 +34,7 @@ export function LinkTag({ direction, name }: { direction: LinkDirection; name: s
       data-link={direction}
       className="absolute -top-2.5 end-3 flex h-5 items-center gap-1 rounded-full bg-accent px-2 text-caption text-accent-ink"
     >
-      <Icon aria-hidden className="size-3 rtl:-scale-x-100" strokeWidth={2.4} />
+      <Icon aria-hidden className="size-3" strokeWidth={2.4} />
       <span aria-hidden>{t(`company.access.tag.${direction}`)}</span>
       <span className="sr-only">{t(`company.access.tagFull.${direction}`, { name })}</span>
     </span>

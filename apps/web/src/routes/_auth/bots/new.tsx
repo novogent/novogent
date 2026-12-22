@@ -201,7 +201,7 @@ function NewBotScreen() {
               }
               disabled={making !== null}
               icon={<ChevronLeft strokeWidth={2} aria-hidden />}
-              className="ml-1 gap-0.5 ps-1 pe-3 disabled:opacity-0 [&_svg]:size-5.5"
+              className="ms-1 gap-0.5 ps-1 pe-3 disabled:opacity-0 [&_svg]:size-5.5"
             >
               {t("botEditor.backToTemplates")}
             </Button>
