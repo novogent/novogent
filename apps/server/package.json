@@ -10,7 +10,7 @@
     "dev": "tsx watch src/index.ts",
     "start": "node dist/index.mjs",
     "env:generate": "varlock codegen",
-    "auth:generate": "varlock run -- pnpm dlx auth@latest generate --config src/auth-schema.ts --output ../../packages/db/src/schema/auth.ts --yes"
+    "auth:generate": "varlock run -- pnpm dlx auth@1.7.22 generate --config src/auth-schema.ts --output ../../packages/db/src/schema/auth.ts --yes"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.8",

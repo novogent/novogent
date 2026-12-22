@@ -12,3 +12,8 @@
 **/.env.*
 !**/.env.schema
 **/*.log
+**/*.db
+**/*.db-*
+.mcp.json
+tmp
+apps/desktop/release
