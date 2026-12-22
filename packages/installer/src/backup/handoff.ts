@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync, watch } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 
@@ -87,12 +87,13 @@ export function listenForBackup(home: string, peer: FindPeer) {
     }
     if (alive(input.pid)) writeAtomic(result(input.id), JSON.stringify(reply), 0o600);
   };
-  const watcher = watch(root, { persistent: false }, () => void take().catch(() => undefined));
+  // A file watcher is not enough: macOS drops events while many files change, and the request
+  // would then wait for nobody. Looking at one path four times a second costs next to nothing.
+  const poll = setInterval(() => void take().catch(() => undefined), 250).unref();
   const stop = () => {
-    watcher.close();
+    clearInterval(poll);
     if (existsSync(owner) && ready.parse(read(owner)).server === server) rmSync(owner);
   };
-  watcher.on("error", stop);
   writeAtomic(owner, JSON.stringify({ server, pid: process.pid }), 0o600);
   return stop;
 }
