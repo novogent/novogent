@@ -496,7 +496,8 @@ function frontSlot(): Slot {
 
 /** The company whose window the person used last is the one in front, and its language the menus'. */
 function markFront(slot: Slot): void {
-  if (!companyOf(slot.id)) return;
+  // While the app quits, the system focuses whichever window closes last, which the person did not.
+  if (quitting || !companyOf(slot.id)) return;
   if (slot.language) speak(slot.language);
   if (settings.read().front === slot.id) return;
   settings.update({ front: slot.id });
