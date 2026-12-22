@@ -5,15 +5,15 @@ import { user } from "./auth";
 
 const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
-/** Whom a working rule is for: everyone's work, one team's, or one person's own. */
-export const RULE_SCOPES = ["company", "team", "person"] as const;
+/** Whom a working rule is for: everyone's work, one team's, one Bot's, or one person's own. */
+export const RULE_SCOPES = ["company", "team", "bot", "person"] as const;
 
 /** What a rule says. With `readWhen` it is a guide a Bot opens for that work; without, always told. */
 export interface RuleText {
   title: string;
   readWhen: string | null;
   text: string;
-  /** Nothing narrower loosens it; only an owner writes one. */
+  /** Nothing narrower loosens it; whoever answers for the scope writes one. Never a person's own. */
   binding: boolean;
 }
 
@@ -28,6 +28,8 @@ export const workRule = sqliteTable(
     scope: text("scope", { enum: RULE_SCOPES }).notNull(),
     /** The lead of the team it is for, by member key; null for the other scopes. */
     team: text("team"),
+    /** The Bot it is for, by company ID; null for the other scopes. */
+    botId: text("bot_id"),
     /** The person it belongs to, whose account takes it along; null for the other scopes. */
     userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
     /** What applies now; null once removed while the removal still waits to be seen. */
@@ -45,5 +47,6 @@ export const workRule = sqliteTable(
   (table) => [
     index("work_rule_scope_idx").on(table.scope, table.team),
     index("work_rule_user_idx").on(table.userId),
+    index("work_rule_bot_idx").on(table.botId),
   ],
 );

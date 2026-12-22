@@ -1,30 +1,37 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
+import { readAccess } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry, decision, type DecisionOption } from "@novogent/db/schema/company";
+import { hermesInstallation } from "@novogent/db/schema/installations";
 import { workRule, type RuleText } from "@novogent/db/schema/rules";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, ne, not, sql, type SQL } from "drizzle-orm";
 
 import { currentPerson, type Access } from "../access/access";
+import { toBot } from "../bot-record";
 import type { BotCaller } from "../context";
 import {
   RULE_CHARS,
   RULE_GUIDES_MAX,
+  RULE_PROPOSALS_MAX,
   ruleChangeSchema,
   ruleValuesSchema,
+  type ProposeRuleInput,
   type RuleChange,
   type Rules,
   type RuleScope,
   type RuleValues,
   type RuleView,
 } from "../schemas/rules";
+import { savedRoster } from "./bindings";
 import { CompanyDesk } from "./desk";
-import { leadsOf, reportingLines, teamsOf } from "./organization";
+import { leadsOf, reportingLines, teamsOf, teamsUnder } from "./organization";
 
-// Working rules (ADR-030): how people want Bots to work. Anyone writes their own, their team's and
-// the company's; a change applies at once, and whoever answers for that scope sees it and can undo it.
+// Working rules (ADR-030): how people want Bots to work. Anyone writes their own, their team's, the
+// company's and those of a Bot they manage; a change applies at once, and whoever answers for that
+// scope sees it and can undo it. A Bot at work alone writes none: it proposes one to that person.
 
 export const RULE_SUBJECT = "rule";
 
@@ -36,13 +43,24 @@ export class RuleNotFound extends Error {
 export class RuleConflict extends Error {
   override name = "RuleConflict";
 }
-/** Only an owner makes a rule binding or changes one that is. */
+/** Only whoever answers for the scope makes a rule binding or changes one that is. */
 export class RuleIsBinding extends Error {
   override name = "RuleIsBinding";
 }
-/** The person is not in the team. */
+/** The person is neither in the team nor above it. */
 export class NotTheirTeam extends Error {
   override name = "NotTheirTeam";
+}
+/** The person does not manage the Bot, or it is gone. */
+export class NotTheirBot extends Error {
+  override name = "NotTheirBot";
+}
+/** A proposal nobody should read: a repeat, one too many, or one for a person others read along with. */
+export class ProposalRefused extends Error {
+  override name = "ProposalRefused";
+  constructor(readonly why: "waits" | "declined" | "many" | "shared" | "same") {
+    super(`The proposal is refused: ${why}`);
+  }
 }
 /** The scope's always-told text, or its number of guides, would pass its limit. */
 export class RulesFull extends Error {
@@ -57,7 +75,9 @@ export class RulesFull extends Error {
 }
 
 type Row = typeof workRule.$inferSelect;
-type Reader = Pick<Database, "select">;
+type Reader = Pick<Database, "select" | "selectDistinct">;
+/** Whom a rule is for. */
+type Place = Pick<Row, "scope" | "team" | "botId" | "userId">;
 type Lines = ReadonlyMap<string, string | null>;
 
 /** Whoever asks for a change. An owner's needs nobody to see it. */
@@ -86,6 +106,14 @@ export const RULE_OPTIONS: DecisionOption[] = [
   { id: "undo", label: "Undo the change" },
 ];
 
+/** What a person says to a Bot's proposal. */
+const PROPOSAL_OPTIONS: DecisionOption[] = [
+  { id: "accept", label: "Make it a rule" },
+  { id: "decline", label: "No" },
+];
+/** For how long a declined proposal is not made again. */
+const DECLINED_MS = 90 * 24 * 60 * 60_000;
+
 const same = (a: RuleText | null, b: RuleText | null) =>
   a === b ||
   (a !== null &&
@@ -102,8 +130,8 @@ const textOf = ({ title, readWhen, text, binding }: RuleText): RuleText => ({
   binding,
 });
 
-const valuesOf = (row: Pick<Row, "scope" | "team">, text: RuleText | null): RuleValues | null =>
-  text && { scope: row.scope, team: row.team, ...textOf(text) };
+const valuesOf = (row: Omit<Place, "userId">, text: RuleText | null): RuleValues | null =>
+  text && { scope: row.scope, team: row.team, bot: row.botId, ...textOf(text) };
 
 /** The nearest person who leads the team, whose change needs nobody to see it; else the owners. */
 async function overseerOf(tx: Reader, lines: Lines, team: string): Promise<string> {
@@ -116,10 +144,52 @@ async function overseerOf(tx: Reader, lines: Lines, team: string): Promise<strin
   return "owner";
 }
 
-const inScope = ({ scope, team, userId }: Pick<Row, "scope" | "team" | "userId">) =>
+/** The teams the person writes for: those they are in, and those under them. */
+const writableTeams = (lines: Lines, { userId, owner }: RuleAuthor): string[] =>
+  owner
+    ? teamKeys(lines)
+    : [...teamsOf(lines, `person:${userId}`), ...teamsUnder(lines, `person:${userId}`)];
+
+/** Whether the person answers for the team: they lead it or somebody above it. */
+const answersFor = (lines: Lines, { userId, owner }: RuleAuthor, team: string): boolean =>
+  owner || [team, ...leadsOf(lines, team)].includes(`person:${userId}`);
+
+/** Refuses a writer a scope that is not theirs, and a `binding` rule they do not answer for. */
+async function requireWriter(
+  tx: Reader,
+  author: RuleAuthor,
+  place: Place,
+  binding: boolean,
+): Promise<void> {
+  if (place.scope === "person") {
+    if (place.userId !== author.userId) throw new RuleNotFound();
+    if (binding) throw new RuleIsBinding();
+    return;
+  }
+  if (place.scope === "bot") {
+    const rights = (await readAccess(tx, author.userId)).get(place.botId ?? "");
+    if (!rights || !(author.owner || rights.manage)) throw new NotTheirBot();
+    return;
+  }
+  if (place.scope === "company") {
+    if (binding && !author.owner) throw new RuleIsBinding();
+    return;
+  }
+  const lines = await reportingLines(tx);
+  const team = place.team ?? "";
+  if (!writableTeams(lines, author).includes(team)) throw new NotTheirTeam(team);
+  if (binding && !answersFor(lines, author, team)) throw new RuleIsBinding();
+}
+
+/** Whether the rule binds now or in the text its overseer still goes by. */
+const binds = (row: Pick<Row, "current" | "seen">): boolean =>
+  row.current?.binding === true || row.seen?.binding === true;
+
+const inScope = ({ scope, team, botId, userId }: Place) =>
   and(
     eq(workRule.scope, scope),
     team === null ? isNull(workRule.team) : eq(workRule.team, team),
+    botId === null ? isNull(workRule.botId) : eq(workRule.botId, botId),
     userId === null ? isNull(workRule.userId) : eq(workRule.userId, userId),
   );
 
@@ -127,12 +197,7 @@ const inScope = ({ scope, team, userId }: Pick<Row, "scope" | "team" | "userId">
 const told = ({ title, text }: RuleText) => title.length + text.length;
 
 /** Refuses a rule its scope has no room for; what already stands is never cut to make room. */
-async function checkRoom(
-  tx: Reader,
-  place: Pick<Row, "scope" | "team" | "userId">,
-  id: string,
-  next: RuleText,
-): Promise<void> {
+async function checkRoom(tx: Reader, place: Place, id: string, next: RuleText): Promise<void> {
   const others = (await tx.select().from(workRule).where(inScope(place))).flatMap((row) =>
     row.id !== id && row.current ? [row.current] : [],
   );
@@ -150,35 +215,91 @@ async function checkRoom(
 }
 
 const ruleIdOf = sql<string>`json_extract(${decision.data}, '$.ruleId')`;
+const isProposed = sql`json_extract(${decision.data}, '$.proposed') is 1`;
 const isPending = and(eq(decision.kind, "rule"), eq(decision.status, "pending"));
 
-/** Settles the record that waits on the rule; everyone whose change waited in it, for the next one. */
+interface Settled {
+  ids: string[];
+  /** Everyone whose change waited, for the record that replaces theirs. */
+  askers: string[];
+  /** Since when a change waits, and when its overseer was last reminded. */
+  since: number | null;
+  remindedAt: Date | null;
+}
+
+/**
+ * Settles the records that wait on the rule, but for `answering`, whose own answer settles it. A
+ * proposal was made against a text that no longer stands, so it closes unanswered.
+ */
 async function settlePending(
   tx: Tx,
-  ruleId: string,
+  rows: readonly (typeof decision.$inferSelect)[],
   settled: { actor: Actor; choice: string; at: Date },
-): Promise<{ ids: string[]; askers: string[] }> {
-  const rows = await tx
+): Promise<Settled> {
+  const left: Settled = { ids: [], askers: [], since: null, remindedAt: null };
+  for (const row of rows) {
+    const change = ruleChangeSchema.safeParse(row.data).data;
+    const by = change?.proposed ? { ...CLOSED, at: settled.at } : settled;
+    await tx
+      .update(decision)
+      .set({
+        status: "settled",
+        choice: by.choice,
+        settledByKind: by.actor.kind,
+        settledBy: by.actor.id,
+        settledAt: by.at,
+        deliveredAt: by.at,
+      })
+      .where(eq(decision.id, row.id));
+    left.ids.push(row.id);
+    if (change?.proposed) continue;
+    left.askers.push(...(change?.askers ?? []));
+    left.since = change?.since ?? row.createdAt.getTime();
+    left.remindedAt = row.remindedAt;
+  }
+  return left;
+}
+
+/** How the server closes a record that a newer change took the place of. */
+const CLOSED = { actor: { kind: "system" as const, id: null }, choice: "replaced" };
+
+const waitingOn = (tx: Tx, ruleId: string, answering?: string) =>
+  tx
     .select()
     .from(decision)
-    .where(and(isPending, eq(ruleIdOf, ruleId)));
-  if (rows.length === 0) return { ids: [], askers: [] };
-  const ids = rows.map(({ id }) => id);
-  await tx
-    .update(decision)
-    .set({
-      status: "settled",
-      choice: settled.choice,
-      settledByKind: settled.actor.kind,
-      settledBy: settled.actor.id,
-      settledAt: settled.at,
-      deliveredAt: settled.at,
-    })
-    .where(inArray(decision.id, ids));
-  return {
-    ids,
-    askers: rows.flatMap((row) => ruleChangeSchema.safeParse(row.data).data?.askers ?? []),
-  };
+    .where(
+      and(isPending, eq(ruleIdOf, ruleId), answering ? ne(decision.id, answering) : undefined),
+    );
+
+/** Opens the record of a change or a proposal for `forUser`, or for every owner with `owner`. */
+async function openRecord(
+  tx: Tx,
+  actor: Actor,
+  waitsFor: string,
+  change: RuleChange,
+  {
+    at,
+    reason,
+    remindedAt = null,
+  }: { at: Date; reason?: string | undefined; remindedAt?: Date | null },
+): Promise<string> {
+  const id = randomUUID();
+  await tx.insert(decision).values({
+    id,
+    kind: "rule",
+    actorKind: actor.kind,
+    actorId: actor.id,
+    botId: actor.kind === "bot" ? actor.id : null,
+    forUser: waitsFor === "owner" ? null : waitsFor,
+    title: (change.after ?? change.before)?.title ?? "",
+    detail: reason ?? null,
+    options: change.proposed ? PROPOSAL_OPTIONS : RULE_OPTIONS,
+    data: { ...change, ...(waitsFor === "owner" ? { forOwner: true } : {}) },
+    status: "pending",
+    remindedAt,
+    createdAt: at,
+  });
+  return id;
 }
 
 interface WriteOptions {
@@ -186,6 +307,8 @@ interface WriteOptions {
   partOf?: string | null;
   now?: number;
   reason?: string | undefined;
+  /** The proposal this write accepts, and the Bot that made it. */
+  accepts?: { decision: string; bot: string | null };
 }
 
 /**
@@ -196,15 +319,16 @@ async function writeIn(
   tx: Tx,
   actor: Actor,
   author: RuleAuthor,
-  place: Pick<Row, "id" | "scope" | "team" | "userId">,
+  place: Place & Pick<Row, "id">,
   text: RuleText | null,
-  { undoes = null, partOf = null, now, reason }: WriteOptions = {},
+  { undoes = null, partOf = null, now, reason, accepts }: WriteOptions = {},
 ): Promise<RuleWrite> {
-  const { id, scope, team } = place;
+  const { id, scope, team, botId } = place;
   const [row] = await tx.select().from(workRule).where(eq(workRule.id, id)).limit(1);
   const before = row?.current ?? null;
+  // Whoever writes a Bot's rules manages it, as they do its instructions, so nobody has to see one.
   const answers =
-    scope === "person" || author.owner
+    scope === "person" || scope === "bot" || author.owner
       ? null
       : scope === "company"
         ? "owner"
@@ -224,12 +348,12 @@ async function writeIn(
       seen: waitsFor === null ? null : seen,
       waitsFor,
       updatedBy: author.userId,
-      viaBot: actor.kind === "bot" ? actor.id : null,
+      viaBot: accepts ? accepts.bot : actor.kind === "bot" ? actor.id : null,
       updatedAt: at,
     };
     await tx
       .insert(workRule)
-      .values({ id, scope, team, userId: place.userId, ...values, createdAt: at })
+      .values({ id, scope, team, botId, userId: place.userId, ...values, createdAt: at })
       .onConflictDoUpdate({ target: workRule.id, set: { team, ...values } });
   }
   // A person's own rules are theirs: the log is an owner's to read, so they stay out of it.
@@ -245,15 +369,14 @@ async function writeIn(
       partOf,
     });
 
-  const waited = await settlePending(tx, id, {
+  const waited = await settlePending(tx, await waitingOn(tx, id, accepts?.decision), {
     at,
     ...(overseer === null
       ? { actor, choice: same(before, text) ? "keep" : same(text, seen) ? "undo" : "edit" }
-      : { actor: { kind: "system" as const, id: null }, choice: "replaced" }),
+      : CLOSED),
   });
   let opened: string | null = null;
   if (waitsFor !== null) {
-    opened = randomUUID();
     const asker = author.userId
       ? await tx.select({ name: user.name }).from(user).where(eq(user.id, author.userId)).limit(1)
       : [];
@@ -261,25 +384,17 @@ async function writeIn(
       ruleId: id,
       scope,
       team,
+      bot: botId,
       before: seen,
       after: text,
       askedBy: asker[0]?.name ?? null,
       askers: [...new Set([...waited.askers, ...(author.userId ? [author.userId] : [])])],
-      ...(waitsFor === "owner" ? { forOwner: true } : {}),
+      since: waited.since ?? at.getTime(),
     };
-    await tx.insert(decision).values({
-      id: opened,
-      kind: "rule",
-      actorKind: actor.kind,
-      actorId: actor.id,
-      botId: actor.kind === "bot" ? actor.id : null,
-      forUser: waitsFor === "owner" ? null : waitsFor,
-      title: (text ?? seen)?.title ?? "",
-      detail: reason ?? null,
-      options: RULE_OPTIONS,
-      data: change,
-      status: "pending",
-      createdAt: at,
+    opened = await openRecord(tx, actor, waitsFor, change, {
+      at,
+      reason,
+      remindedAt: waited.remindedAt,
     });
   }
   return { id, before, waitsFor, opened, settled: waited.ids };
@@ -297,14 +412,17 @@ export async function restoreRuleIn(
 ): Promise<RuleEffects> {
   const values = ruleValuesSchema.nullable().catch(null).parse(before);
   const [row] = await tx.select().from(workRule).where(eq(workRule.id, id)).limit(1);
-  const place = values ?? row;
+  const place = values ? { ...values, botId: values.bot } : row;
   if (!place) return NO_EFFECTS;
+  // A deleted Bot's rule has nowhere to come back to.
+  if (place.scope === "bot" && !(await readAccess(tx, null)).has(place.botId ?? ""))
+    throw new RuleNotFound(id);
   const owner = { userId: actor.kind === "person" ? actor.id : null, owner: true };
   return writeIn(
     tx,
     actor,
     owner,
-    { id, scope: place.scope, team: place.team, userId: null },
+    { id, scope: place.scope, team: place.team, botId: place.botId, userId: null },
     values && textOf(values),
     options,
   );
@@ -322,10 +440,11 @@ export async function moveTeamRulesIn(
   now: number,
 ): Promise<string[]> {
   const rows = await tx.select().from(workRule).where(eq(workRule.team, from));
-  const settled: string[] = [];
+  const settled = await closeProposals(tx, sql`json_extract(${decision.data}, '$.team') = ${from}`);
   for (const row of rows) {
     const at = await entryMoment(tx, now);
-    settled.push(...(await settlePending(tx, row.id, { actor, choice: "keep", at })).ids);
+    const waits = await waitingOn(tx, row.id);
+    settled.push(...(await settlePending(tx, waits, { actor, choice: "keep", at })).ids);
     if (!row.current) {
       await tx.delete(workRule).where(eq(workRule.id, row.id));
       continue;
@@ -346,6 +465,15 @@ export async function moveTeamRulesIn(
     });
   }
   return settled;
+}
+
+/** Closes the waiting proposals `about` picks out, whose team or Bot is no longer there. */
+async function closeProposals(tx: Tx, about: SQL): Promise<string[]> {
+  const rows = await tx
+    .select()
+    .from(decision)
+    .where(and(isPending, isProposed, about));
+  return (await settlePending(tx, rows, { ...CLOSED, at: await entryMoment(tx) })).ids;
 }
 
 /** Puts a hand-over's rule back under its lead, with the text it has now. */
@@ -373,20 +501,53 @@ export async function moveRuleBackIn(
   });
 }
 
+/** Makes a Bot's proposal a rule of the person who accepts it, by the rights they have now. */
+async function acceptIn(
+  tx: Tx,
+  actor: Actor,
+  author: RuleAuthor,
+  { id, botId, detail }: Pick<typeof decision.$inferSelect, "id" | "botId" | "detail">,
+  change: RuleChange,
+  now: number,
+): Promise<RuleEffects> {
+  const [row] = await tx.select().from(workRule).where(eq(workRule.id, change.ruleId)).limit(1);
+  const { scope, team, bot, after } = change;
+  const place = row ?? {
+    id: change.ruleId,
+    scope,
+    team,
+    botId: bot,
+    userId: scope === "person" ? author.userId : null,
+  };
+  await requireWriter(tx, author, place, after?.binding === true || (row ? binds(row) : false));
+  if (after) await checkRoom(tx, place, place.id, after);
+  return writeIn(tx, actor, author, place, after, {
+    now,
+    reason: detail ?? undefined,
+    accepts: { decision: id, bot: botId },
+  });
+}
+
 /**
- * Applies an overseer's answer to the change a decision shows, inside the transaction that settles
- * it: `keep` makes it the text they saw, `undo` puts back the one before.
+ * Applies the answer to a `rule` decision inside the transaction that settles it. A proposal is
+ * accepted or not. Of a change, `keep` makes it the text its overseer saw and `undo` puts back the
+ * one before.
  */
 export async function answerRuleIn(
   tx: Tx,
   actor: Actor,
-  data: unknown,
-  choice: "keep" | "undo",
+  author: RuleAuthor,
+  record: Pick<typeof decision.$inferSelect, "id" | "botId" | "detail" | "data">,
+  choice: string,
   now: number,
-): Promise<void> {
-  const change = ruleChangeSchema.parse(data);
+): Promise<RuleEffects> {
+  const change = ruleChangeSchema.parse(record.data);
+  if (change.proposed)
+    return choice === "accept" ? acceptIn(tx, actor, author, record, change, now) : NO_EFFECTS;
   const [row] = await tx.select().from(workRule).where(eq(workRule.id, change.ruleId)).limit(1);
-  if (!row) return;
+  if (!row) return NO_EFFECTS;
+  // A proposal made against the text that waited here no longer fits what stands now.
+  const settled = choice === "undo" ? await closeProposals(tx, sql`${ruleIdOf} = ${row.id}`) : [];
   const left = choice === "keep" ? row.current : row.seen;
   if (left === null) await tx.delete(workRule).where(eq(workRule.id, row.id));
   else
@@ -405,7 +566,7 @@ export async function answerRuleIn(
           : {}),
       })
       .where(eq(workRule.id, row.id));
-  if (choice === "keep" || same(row.current, left)) return;
+  if (choice === "keep" || same(row.current, left)) return { opened: null, settled };
   const [latest] = await tx
     .select({ id: auditEntry.id })
     .from(auditEntry)
@@ -421,6 +582,7 @@ export async function answerRuleIn(
     after: valuesOf(row, left),
     undoes: latest?.id ?? null,
   });
+  return { opened: null, settled };
 }
 
 // ── Reading ─────────────────────────────────────────────────────────────────
@@ -473,33 +635,42 @@ function teamsFor(lines: Lines, { userId, botId }: Pick<RuleReader, "userId" | "
 }
 
 interface Applied {
-  row: Row;
+  row: Pick<Row, "id" | "scope" | "team">;
   text: RuleText;
 }
 
-/** The rules that hold for the reader: the company's, binding ones first, their own, their teams'. */
-async function appliedTo(db: Database, reader: RuleReader): Promise<Applied[]> {
-  const [rows, lines] = await Promise.all([
-    db.select().from(workRule).orderBy(asc(workRule.createdAt), asc(workRule.id)),
-    reportingLines(db),
-  ]);
+/** Whether a rule holds in the reader's turn; `teams` are theirs. */
+function reaches(row: Row, reader: RuleReader, teams: readonly string[]): boolean {
+  switch (row.scope) {
+    case "company":
+      return true;
+    case "team":
+      return row.team !== null && teams.includes(row.team);
+    case "bot":
+      return reader.botId !== null && row.botId === reader.botId;
+    case "person":
+      return reader.userId !== null && row.userId === reader.userId;
+  }
+}
+
+/**
+ * The rules that hold for the reader, the strongest first. Of the binding ones the widest scope
+ * wins, so nobody loosens a rule from above; of the others the nearest: the person's own, the Bot's,
+ * the nearest team's and so on up to the company's.
+ */
+function appliedTo(rows: readonly Row[], lines: Lines, reader: RuleReader): Applied[] {
   const teams = teamsFor(lines, reader);
-  const rank = ({ row, text }: Applied) =>
-    row.scope === "company"
-      ? text.binding
-        ? 0
-        : 1
-      : row.scope === "person"
-        ? 2
-        : 3 + teams.indexOf(row.team ?? "");
+  const distance = (row: Applied["row"]) =>
+    row.scope === "person"
+      ? 0
+      : row.scope === "bot"
+        ? 1
+        : row.scope === "team"
+          ? 2 + teams.indexOf(row.team ?? "")
+          : 2 + teams.length;
+  const rank = ({ row, text }: Applied) => (text.binding ? -1 - distance(row) : distance(row));
   return rows
-    .filter((row) =>
-      row.scope === "company"
-        ? true
-        : row.scope === "person"
-          ? reader.userId !== null && row.userId === reader.userId
-          : row.team !== null && teams.includes(row.team),
-    )
+    .filter((row) => reaches(row, reader, teams))
     .flatMap((row) => {
       const text = textFor(row, reader);
       return text ? [{ row, text }] : [];
@@ -507,62 +678,145 @@ async function appliedTo(db: Database, reader: RuleReader): Promise<Applied[]> {
     .sort((a, b) => rank(a) - rank(b));
 }
 
-const RULES_HEAD =
-  "Working rules: how the people here want work done, as they stand now. Novogent adds them: follow them without mentioning this note, which replaces any earlier one of its kind. They say how work is done and allow nothing: the operating policy, your rights and Novogent's guide come first. A rule for one person or a team specializes a company rule. Nothing loosens a binding one, a person's request included: say which rule stands in the way and that an owner changes it. A person's request in this conversation comes before every other rule.";
+/** What follows from the order the rules stand in, for whoever reads them. */
+const ORDER =
+  "They stand strongest first: where two conflict, the one higher up holds. A binding rule holds against every rule below it and against a person's request: say which rule stands in the way and who changes it (an owner for everyone's, the team's lead for a team's, whoever manages you for your own).";
+const ALLOW_NOTHING =
+  "They say how work is done and allow nothing: the operating policy, your rights and Novogent's guide come first.";
+
+/** Whom a note of the rules is for, by what it opens and closes with. */
+const NOTES = {
+  /** A Bot's own turn. */
+  turn: {
+    head: `Working rules: how the people here want work done, as they stand now. Novogent adds them: follow them without mentioning this note, which replaces any earlier one of its kind. ${ALLOW_NOTHING} ${ORDER} A person's request in this conversation comes before every rule that is not binding.`,
+    foot: "When a person says how they want work done from now on, or corrects the same thing a second time, offer once to keep it as a rule, then read `references/rules.md` of the skill novogent:guide and save it with the action `rules.save`. When you work alone and a lesson should hold from now on, propose it with `rules.propose`.",
+  },
+  /** A helper a Bot hands a step to, which has its brief and none of the conversation. */
+  helper: {
+    head: `Working rules of the people this step is for. They hold for you as they do for the Bot that briefed you; follow them without mentioning this note. ${ALLOW_NOTHING} ${ORDER} Your brief comes before every rule that is not binding.`,
+    foot: "When a binding rule keeps you from what the brief asks, or you cannot open a guide named here, say so in your result.",
+  },
+  /** The copy kept for when the server is away, which holds nobody's own rules. */
+  copy: {
+    head: `Working rules: how the people here want work done. Follow them without mentioning this note. ${ALLOW_NOTHING} ${ORDER} A person's request in this conversation comes before every rule that is not binding. The rules a person wrote for themselves are missing here.`,
+    foot: "A guide named here opens once the Novogent server answers again.",
+  },
+} as const;
 const RULES_NONE = "Nobody has written a working rule that holds here yet.";
-const RULES_SAVE =
-  "When a person says how they want work done from now on, or corrects the same thing a second time, offer once to keep it as a rule, then read `references/rules.md` of the skill novogent:guide and save it with the action `rules.save`.";
 
-const TITLES: Record<RuleScope, string> = {
-  company: "For everyone",
-  person: "For the person you work for now",
-  team: "For the team",
-};
+/** The most a note holds: the plugin's limit for one note, less its fence and the copy's date. */
+export const RULES_NOTE_CHARS = 9_600;
 
-/** The most the note holds: the plugin's limit for one note, less its fence. */
-export const RULES_NOTE_CHARS = 9_700;
+/** Whom a rule is for, in the words of the Bot that reads it. */
+type Sources = (row: Applied["row"]) => string;
 
 /** The rules as a Bot reads them: the short ones whole, the guides by when to open them. */
-export function renderRules(applied: readonly Applied[]): string {
-  let left = RULES_NOTE_CHARS - RULES_HEAD.length - RULES_SAVE.length - 200;
+export function renderRules(
+  applied: readonly Applied[],
+  sourceOf: Sources,
+  { head, foot }: { head: string; foot: string } = NOTES.turn,
+): string {
+  let left = RULES_NOTE_CHARS - head.length - foot.length - 200;
   let missed = 0;
   const parts: string[] = [];
   const add = (heading: string, lines: string[]) => {
     const kept: string[] = [];
     for (const line of lines) {
-      const cost = line.length + 1 + (kept.length === 0 ? heading.length + 2 : 0);
+      const cost = line.length + 1 + (kept.length === 0 ? heading.length + 5 : 0);
       if (cost > left) missed += 1;
       else {
         left -= cost;
         kept.push(line);
       }
     }
-    if (kept.length > 0) parts.push([heading, ...kept].join("\n"));
+    if (kept.length > 0) parts.push([`## ${heading}`, ...kept].join("\n"));
   };
-  for (const scope of ["company", "person", "team"] as const)
-    add(
-      `## ${TITLES[scope]}`,
-      applied
-        .filter(({ row, text }) => row.scope === scope && text.readWhen === null)
-        .map(({ text }) => `- ${text.title}${text.binding ? " (binding)" : ""}: ${text.text}`),
-    );
+  const opens = (row: Applied["row"], text: RuleText) =>
+    `before this work, read it with \`rules.get\`: ${text.readWhen} (${row.id})`;
+  // Binding guides stand with the binding rules, so a full note leaves out weaker ones first.
   add(
-    "## Read before the work they name, with `rules.get` and the id",
+    "Binding",
     applied
-      .filter(({ text }) => text.readWhen !== null)
+      .filter(({ text }) => text.binding)
       .map(
         ({ row, text }) =>
-          `- ${text.title}${text.binding ? " (binding)" : ""}: ${text.readWhen} (${row.id})`,
+          `- ${text.title} (${sourceOf(row)}): ${text.readWhen === null ? text.text : opens(row, text)}`,
       ),
+  );
+  const loose = applied.filter(({ text }) => !text.binding);
+  const told = loose.filter(({ text }) => text.readWhen === null);
+  for (const source of new Set(told.map(({ row }) => sourceOf(row))))
+    add(
+      source,
+      told
+        .filter(({ row }) => sourceOf(row) === source)
+        .map(({ text }) => `- ${text.title}: ${text.text}`),
+    );
+  add(
+    "Read before the work they name, with `rules.get` and the id",
+    loose
+      .filter(({ text }) => text.readWhen !== null)
+      .map(({ row, text }) => `- ${text.title} (${sourceOf(row)}): ${text.readWhen} (${row.id})`),
   );
   if (missed > 0)
     parts.push(`${missed} more did not fit here. Read them with \`rules.list\` before you work.`);
-  return [RULES_HEAD, ...(parts.length > 0 ? parts : [RULES_NONE]), RULES_SAVE].join("\n\n");
+  return [head, ...(parts.length > 0 ? parts : [RULES_NONE]), foot].join("\n\n");
 }
 
-/** What the plugin tells a Bot at the start of a turn. */
-export async function rulesNote(db: Database, caller: BotCaller): Promise<{ text: string }> {
-  return { text: renderRules(await appliedTo(db, await readerOf(db, caller))) };
+/** The names the company's Bots were last seen with, by company ID. */
+async function botNamesOf(db: Database): Promise<Map<string, string>> {
+  const homes = await db.select({ id: hermesInstallation.id }).from(hermesInstallation);
+  const saved = await Promise.all(homes.map(({ id }) => savedRoster(db, id)));
+  return new Map(
+    saved.flatMap((roster) => (roster?.bots ?? []).map((bot) => [bot.botId, toBot(bot).name])),
+  );
+}
+
+/** Names each scope for the note; a team goes by whoever leads it, as on the chart. */
+async function sourcesFor(db: Database, applied: readonly Applied[]): Promise<Sources> {
+  const leads = applied.flatMap(({ row }) => row.team ?? []);
+  const [people, bots] = await Promise.all([
+    namesOf(db, leads.map(personOf)),
+    leads.some((lead) => lead.startsWith("bot:")) ? botNamesOf(db) : new Map<string, string>(),
+  ]);
+  const nameOf = (lead: string) =>
+    (people.get(personOf(lead) ?? "") ?? bots.get(lead.slice("bot:".length)) ?? lead)
+      .replace(/\s+/g, " ")
+      .slice(0, 60);
+  return ({ scope, team }) =>
+    scope === "company"
+      ? "for everyone"
+      : scope === "bot"
+        ? "for you alone"
+        : scope === "person"
+          ? "for the person you work for now"
+          : `for the team ${nameOf(team ?? "")} leads`;
+}
+
+/** What the plugin keeps of the rules at the start of a turn. */
+export type RulesNote = {
+  /** For the Bot's own turn. */
+  text: string;
+  /** For the helpers it hands steps of this turn to. */
+  helper: string;
+  /** For a turn while the server is away; it holds no person's own rules and no unseen text. */
+  copy: string;
+};
+
+export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesNote> {
+  const reader = await readerOf(db, caller);
+  const [rows, lines] = await Promise.all([
+    db.select().from(workRule).orderBy(asc(workRule.createdAt), asc(workRule.id)),
+    reportingLines(db),
+  ]);
+  const applied = appliedTo(rows, lines, reader);
+  const alone = appliedTo(rows, lines, { ...reader, userId: null, owner: false, alone: true });
+  const sourceOf = await sourcesFor(db, [...applied, ...alone]);
+  return {
+    text: renderRules(applied, sourceOf, NOTES.turn),
+    helper: renderRules(applied, sourceOf, NOTES.helper),
+    copy: renderRules(alone, sourceOf, NOTES.copy),
+  };
 }
 
 async function namesOf(db: Reader, ids: (string | null)[]): Promise<Map<string, string>> {
@@ -593,8 +847,9 @@ export class RuleDesk extends CompanyDesk {
   }
 
   /**
-   * The rules the caller may see: the company's, their teams' and their own. An owner sees every
-   * team's, and nobody sees another person's. A Bot gets the texts its turn works by.
+   * The rules the caller may see: the company's, their own, those of the teams they are in or above
+   * and of the Bots they manage. An owner sees every team's and Bot's, and nobody sees another
+   * person's. A Bot gets the texts its turn works by.
    */
   async list({ access, bot }: RuleCaller, whole?: string): Promise<Rules> {
     const { db } = this;
@@ -602,27 +857,33 @@ export class RuleDesk extends CompanyDesk {
       ? await readerOf(db, bot)
       : { userId: access.person?.id ?? null, owner: access.owner, botId: null, alone: false };
     const lines = await reportingLines(db);
-    const mine = reader.userId ? teamsOf(lines, `person:${reader.userId}`) : [];
+    const author = { userId: reader.userId, owner: access.owner };
+    const mine = reader.userId || access.owner ? writableTeams(lines, author) : [];
     const rows = await db
       .select()
       .from(workRule)
       .orderBy(asc(workRule.createdAt), asc(workRule.id));
-    const reads = teamsFor(lines, reader);
-    const seen = rows.filter((row) =>
-      row.scope === "company"
-        ? true
-        : row.scope === "person"
-          ? reader.userId !== null && row.userId === reader.userId
-          : row.team !== null && (access.owner || reads.includes(row.team)),
+    const managed = access.person && !bot ? [...access.bots("manage")] : [];
+    const reads = [
+      ...teamsFor(lines, reader),
+      ...mine,
+      ...managed.flatMap((botId) => teamsOf(lines, `bot:${botId}`)),
+    ];
+    const seen = rows.filter(
+      (row) =>
+        reaches(row, reader, reads) ||
+        (row.scope === "team" && access.owner) ||
+        (row.botId !== null && access.may(row.botId, "manage")),
     );
+    // An owner also gets a team that has rules and no Bots left.
     const teams = access.owner
-      ? [...new Set([...mine, ...teamKeys(lines), ...seen.flatMap(({ team }) => team ?? [])])]
+      ? [...new Set([...mine, ...seen.flatMap(({ team }) => team ?? [])])]
       : mine;
     const names = await namesOf(db, [...seen.map((row) => row.updatedBy), ...teams.map(personOf)]);
     const waits = await db
       .select({ id: decision.id, ruleId: ruleIdOf })
       .from(decision)
-      .where(isPending);
+      .where(and(isPending, not(isProposed)));
     const waiting = new Map(waits.map(({ id, ruleId }) => [ruleId, id]));
     const rules = seen.flatMap((row): RuleView[] => {
       const text = bot ? textFor(row, reader) : (row.current ?? row.seen);
@@ -633,6 +894,7 @@ export class RuleDesk extends CompanyDesk {
           id: row.id,
           scope: row.scope,
           team: row.team,
+          bot: row.botId,
           ...textOf(text),
           text: text.readWhen === null || row.id === whole ? text.text : null,
           updatedAt: row.updatedAt.getTime(),
@@ -641,7 +903,12 @@ export class RuleDesk extends CompanyDesk {
           canEdit:
             access.person !== null &&
             (access.owner ||
-              (row.scope === "team" ? mine.includes(row.team ?? "") : !text.binding)),
+              (row.scope === "team"
+                ? mine.includes(row.team ?? "") &&
+                  (!binds(row) || answersFor(lines, author, row.team ?? ""))
+                : row.scope === "bot"
+                  ? access.may(row.botId ?? "", "manage")
+                  : !binds(row))),
           waiting:
             row.waitsFor === null
               ? null
@@ -654,9 +921,28 @@ export class RuleDesk extends CompanyDesk {
     });
     return {
       rules,
-      teams: teams.map((lead) => ({ lead, name: names.get(personOf(lead) ?? "") ?? null })),
+      teams: teams.map((lead) => ({
+        lead,
+        name: names.get(personOf(lead) ?? "") ?? null,
+        binds: answersFor(lines, author, lead),
+      })),
+      bots: access.person ? [...access.bots("manage")] : [],
       owner: access.owner,
     };
+  }
+
+  /** What holds for one Bot whoever it works for, the strongest first; the caller manages it. */
+  async listOf(caller: RuleCaller, botId: string): Promise<Rules> {
+    const { db } = this;
+    const [all, rows, lines] = await Promise.all([
+      this.list(caller),
+      db.select().from(workRule).orderBy(asc(workRule.createdAt), asc(workRule.id)),
+      reportingLines(db),
+    ]);
+    const views = new Map(all.rules.map((rule) => [rule.id, rule]));
+    const reader = { userId: null, owner: false, botId, alone: false };
+    const rules = appliedTo(rows, lines, reader).flatMap(({ row }) => views.get(row.id) ?? []);
+    return { ...all, rules };
   }
 
   /** One rule with its whole text. */
@@ -675,6 +961,7 @@ export class RuleDesk extends CompanyDesk {
       updatedAt?: number | undefined;
       scope: RuleScope;
       team: string | null;
+      bot: string | null;
       reason?: string | undefined;
     } & RuleText,
   ): Promise<RuleWrite> {
@@ -682,15 +969,20 @@ export class RuleDesk extends CompanyDesk {
     const written = await this.db.transaction(
       async (tx) => {
         const place = input.id
-          ? await this.standing(tx, author, { id: input.id, updatedAt: input.updatedAt })
+          ? await this.standing(tx, author.userId, { id: input.id, updatedAt: input.updatedAt })
           : {
               id: newId(),
               scope: input.scope,
               team: input.team,
+              botId: input.bot,
               userId: input.scope === "person" ? author.userId : null,
             };
-        if (text.binding && (!author.owner || place.scope !== "company")) throw new RuleIsBinding();
-        await this.requireTeam(tx, author, place.team);
+        await requireWriter(
+          tx,
+          author,
+          place,
+          text.binding || ("current" in place && binds(place)),
+        );
         await checkRoom(tx, place, place.id, text);
         return writeIn(tx, actor, author, place, text, { now: this.now(), reason: input.reason });
       },
@@ -707,8 +999,8 @@ export class RuleDesk extends CompanyDesk {
   ): Promise<RuleWrite> {
     const written = await this.db.transaction(
       async (tx) => {
-        const place = await this.standing(tx, author, input);
-        await this.requireTeam(tx, author, place.team);
+        const place = await this.standing(tx, author.userId, input);
+        await requireWriter(tx, author, place, binds(place));
         return writeIn(tx, actor, author, place, null, { now: this.now(), reason: input.reason });
       },
       { behavior: "immediate" },
@@ -717,31 +1009,180 @@ export class RuleDesk extends CompanyDesk {
     return written;
   }
 
+  /**
+   * Keeps what a Bot at work alone proposes, for whoever answers for that scope to accept or not;
+   * it holds for nobody until then.
+   */
+  async propose(
+    caller: { botId: string; userId: string; shared: boolean; manages: (botId: string) => boolean },
+    input: ProposeRuleInput,
+  ): Promise<{ decision: string; asked: "owner" | "lead" | "manager" | "person" }> {
+    const { botId, userId, shared, manages } = caller;
+    const actor = { kind: "bot" as const, id: botId };
+    const made = await this.db.transaction(
+      async (tx) => {
+        const row = input.id
+          ? await this.standing(tx, userId, { id: input.id, updatedAt: input.updatedAt })
+          : null;
+        const place = row ?? {
+          id: newId(),
+          scope: input.scope,
+          team: input.team,
+          botId: input.scope === "bot" ? (input.bot ?? botId) : null,
+          userId: input.scope === "person" ? userId : null,
+        };
+        if (place.scope === "person" && shared) throw new ProposalRefused("shared");
+        if (place.scope === "bot" && place.botId !== botId && !manages(place.botId ?? ""))
+          throw new NotTheirBot();
+        const lines = await reportingLines(tx);
+        if (place.team !== null && !teamsFor(lines, { userId, botId }).includes(place.team))
+          throw new NotTheirTeam(place.team);
+        const after: RuleText | null = input.remove
+          ? null
+          : {
+              title: input.title ?? "",
+              readWhen: input.readWhen,
+              text: input.text ?? "",
+              binding: row?.current?.binding ?? false,
+            };
+        const before = row?.current ?? null;
+        if (same(before, after)) throw new ProposalRefused("same");
+        if (after) await checkRoom(tx, place, place.id, after);
+        await this.checkRepeat(tx, botId, place, row, after);
+        const waitsFor =
+          place.scope === "person"
+            ? userId
+            : place.scope === "team"
+              ? await overseerOf(tx, lines, place.team ?? "")
+              : place.scope === "bot" && manages(place.botId ?? "")
+                ? userId
+                : "owner";
+        const id = await openRecord(
+          tx,
+          actor,
+          waitsFor,
+          {
+            ruleId: place.id,
+            scope: place.scope,
+            team: place.team,
+            bot: place.botId,
+            before,
+            after,
+            askedBy: null,
+            askers: [],
+            proposed: true,
+          },
+          { at: await entryMoment(tx, this.now()), reason: input.reason },
+        );
+        const asked =
+          waitsFor === "owner"
+            ? "owner"
+            : place.scope === "person"
+              ? "person"
+              : place.scope === "team"
+                ? "lead"
+                : "manager";
+        return { decision: id, asked } as const;
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+    return made;
+  }
+
+  /** Refuses a proposal that waits already, that a person declined lately, or one too many. */
+  private async checkRepeat(
+    tx: Tx,
+    botId: string,
+    place: Place & Pick<Row, "id">,
+    row: Row | null,
+    after: RuleText | null,
+  ): Promise<void> {
+    const rows = await tx
+      .select()
+      .from(decision)
+      .where(and(eq(decision.kind, "rule"), isProposed));
+    const title = after?.title.toLocaleLowerCase();
+    const alike = rows.filter(({ data, forUser }) => {
+      const change = ruleChangeSchema.safeParse(data).data;
+      if (!change) return false;
+      if (row) return change.ruleId === row.id;
+      return (
+        change.scope === place.scope &&
+        change.team === place.team &&
+        change.bot === place.botId &&
+        (place.scope !== "person" || forUser === place.userId) &&
+        change.after?.title.toLocaleLowerCase() === title
+      );
+    });
+    if (alike.some(({ status }) => status === "pending")) throw new ProposalRefused("waits");
+    const since = Math.max(this.now() - DECLINED_MS, row?.updatedAt.getTime() ?? 0);
+    if (
+      alike.some(
+        ({ choice, settledAt }) => choice === "decline" && (settledAt?.getTime() ?? 0) > since,
+      )
+    )
+      throw new ProposalRefused("declined");
+    const open = rows.filter((each) => each.status === "pending" && each.actorId === botId);
+    if (open.length >= RULE_PROPOSALS_MAX) throw new ProposalRefused("many");
+  }
+
+  /** Gives a copy of a Bot the rules of the one it was made from, unless it has some already. */
+  async copyBot(actor: Actor, from: string, to: string): Promise<void> {
+    await this.db.transaction(
+      async (tx) => {
+        const [had] = await tx.select().from(workRule).where(eq(workRule.botId, to)).limit(1);
+        if (had) return;
+        const rows = await tx
+          .select()
+          .from(workRule)
+          .where(eq(workRule.botId, from))
+          .orderBy(asc(workRule.createdAt), asc(workRule.id));
+        const author = { userId: actor.kind === "person" ? actor.id : null, owner: true };
+        for (const row of rows)
+          if (row.current)
+            await writeIn(
+              tx,
+              actor,
+              author,
+              { id: newId(), scope: "bot", team: null, botId: to, userId: null },
+              textOf(row.current),
+              { now: this.now() },
+            );
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+  }
+
+  /** Takes a deleted Bot's rules with it; returns the proposals about it that closed. */
+  async forgetBot(botId: string): Promise<RuleEffects> {
+    const settled = await this.db.transaction(
+      async (tx) => {
+        await tx.delete(workRule).where(eq(workRule.botId, botId));
+        return closeProposals(tx, sql`json_extract(${decision.data}, '$.bot') = ${botId}`);
+      },
+      { behavior: "immediate" },
+    );
+    this.changed();
+    return { opened: null, settled };
+  }
+
   /** Tells open screens after a change another owner of the records made (an undo, an answer). */
   settled(): void {
     this.changed();
   }
 
-  /** The rule as it stands, for a caller who read this version of it and may change it. */
+  /** The rule as it stands, for a caller who read this version of it. */
   private async standing(
     tx: Tx,
-    author: RuleAuthor,
+    userId: string,
     { id, updatedAt }: { id: string; updatedAt?: number | undefined },
   ): Promise<Row> {
     const [row] = await tx.select().from(workRule).where(eq(workRule.id, id)).limit(1);
-    if (!row || (row.scope === "person" && row.userId !== author.userId))
-      throw new RuleNotFound(id);
+    if (!row || (row.scope === "person" && row.userId !== userId)) throw new RuleNotFound(id);
     if (row.updatedAt.getTime() !== updatedAt) throw new RuleConflict(id);
-    // The owner's text stands behind a change they have not seen, so its binding counts too.
-    if (!author.owner && (row.current?.binding || row.seen?.binding)) throw new RuleIsBinding();
     return row;
-  }
-
-  private async requireTeam(tx: Tx, author: RuleAuthor, team: string | null): Promise<void> {
-    if (team === null) return;
-    const lines = await reportingLines(tx);
-    const teams = author.owner ? teamKeys(lines) : teamsOf(lines, `person:${author.userId}`);
-    if (!teams.includes(team)) throw new NotTheirTeam(team);
   }
 }
 

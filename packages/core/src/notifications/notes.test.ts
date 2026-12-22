@@ -45,6 +45,10 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.rule.added": "New rule “{{title}}”",
   "notifications.note.rule.changed": "Changed the rule “{{title}}”",
   "notifications.note.rule.removed": "Removed the rule “{{title}}”",
+  "notifications.note.rule.proposed": "Suggests a rule: “{{title}}”",
+  "notifications.note.ruleAccept": "Accept",
+  "notifications.note.ruleDecline": "Decline",
+  "notifications.note.rulesWaiting": "{{count}} rules still wait for your answer",
   "notifications.note.ruleKeep": "Keep",
   "notifications.note.ruleUndo": "Undo",
   "notifications.note.ruleSettled.keep": "Your change to “{{title}}” stays.",
@@ -72,7 +76,7 @@ const ENGLISH: Record<NoteKey, string> = {
 };
 
 const t: NoteTranslate = (key, values = {}) =>
-  ENGLISH[key].replace(/\{\{(\w+)\}\}/g, (_match, name: string) => values[name] ?? "");
+  ENGLISH[key].replace(/\{\{(\w+)\}\}/g, (_match, name: string) => String(values[name] ?? ""));
 
 const reply = (text: string): NoteFact => ({ kind: "reply", botId: "ada", botName: "Ada", text });
 const asking = (ask: Ask): NoteFact => ({ kind: "ask", botId: "ada", botName: "Ada", ask });

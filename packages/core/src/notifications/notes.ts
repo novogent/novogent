@@ -38,6 +38,10 @@ export type NoteKey =
   | "notifications.note.rule.added"
   | "notifications.note.rule.changed"
   | "notifications.note.rule.removed"
+  | "notifications.note.rule.proposed"
+  | "notifications.note.ruleAccept"
+  | "notifications.note.ruleDecline"
+  | "notifications.note.rulesWaiting"
   | "notifications.note.ruleKeep"
   | "notifications.note.ruleUndo"
   | "notifications.note.ruleSettled.keep"
@@ -59,7 +63,7 @@ export type NoteKey =
   | "notifications.note.teamBudgetStopped";
 
 /** Looks a note string up in the device's language, filling its `{{values}}`. */
-export type NoteTranslate = (key: NoteKey, values?: Record<string, string>) => string;
+export type NoteTranslate = (key: NoteKey, values?: Record<string, string | number>) => string;
 
 /** A note as a device shows it, with the answer buttons it offers. */
 export interface NoteText {
@@ -196,11 +200,22 @@ export function noteText(
         ...(hideContent
           ? {}
           : {
-              actions: [
-                { id: "keep", label: t("notifications.note.ruleKeep") },
-                { id: "undo", label: t("notifications.note.ruleUndo") },
-              ],
+              actions:
+                fact.change === "proposed"
+                  ? [
+                      { id: "accept", label: t("notifications.note.ruleAccept") },
+                      { id: "decline", label: t("notifications.note.ruleDecline") },
+                    ]
+                  : [
+                      { id: "keep", label: t("notifications.note.ruleKeep") },
+                      { id: "undo", label: t("notifications.note.ruleUndo") },
+                    ],
             }),
+      };
+    case "rulesWaiting":
+      return {
+        title: t("notifications.note.ruleTitle"),
+        body: t("notifications.note.rulesWaiting", { count: fact.count }),
       };
     case "ruleSettled":
       return {

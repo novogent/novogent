@@ -6,11 +6,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { NotebookPen, Plus } from "lucide-react";
 import { useState } from "react";
 
-import { useTeamName } from "@/components/company/rule-change";
+import { useRulePlace } from "@/components/company/rule-change";
 import { RuleSheet } from "@/components/company/rule-sheet";
 import { IconDisc } from "@/components/icon-disc";
 import { Page } from "@/components/page";
-import { ButtonRow, ListGroup } from "@/components/settings/list";
+import { RuleRow } from "@/components/company/rules-row";
+import { ListGroup } from "@/components/settings/list";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, Loaded } from "@/components/states";
 import { orpc } from "@/utils/orpc";
@@ -18,8 +19,8 @@ import { orpc } from "@/utils/orpc";
 export const Route = createFileRoute("/_auth/company/rules")({ component: RulesScreen });
 
 /**
- * How people want their Bots to work (ADR-030): the person's own rules, their teams' and the ones
- * for everyone, each opening in a sheet to change or take away.
+ * How people want their Bots to work (ADR-030): the person's own rules, those of the Bots they
+ * manage, their teams' and the ones for everyone, each opening in a sheet to change or take away.
  */
 function RulesScreen() {
   const { t } = useTranslation();
@@ -88,39 +89,31 @@ function RulesScreen() {
 
 function RuleGroups({ data, onOpen }: { data: Rules; onOpen: (rule: RuleView) => void }) {
   const { t } = useTranslation();
-  const teamName = useTeamName();
-  const of = (scope: RuleView["scope"], team: string | null = null) =>
-    data.rules.filter((rule) => rule.scope === scope && rule.team === team);
-  const teams = [...new Set(data.rules.flatMap(({ team }) => team ?? []))];
-  const groups = [
-    { key: "person", title: t("rules.groups.person"), rules: of("person") },
-    ...teams.map((team) => ({ key: team, title: teamName(team), rules: of("team", team) })),
-    { key: "company", title: t("rules.groups.company"), rules: of("company") },
-  ].filter(({ rules }) => rules.length > 0);
-  return groups.map(({ key, title, rules }) => (
+  const placeOf = useRulePlace();
+  // The order in which they hold when two conflict, which the last group's footer explains.
+  const groups = (["person", "bot", "team", "company"] as const).flatMap((scope) => {
+    const rules = data.rules.filter((rule) => rule.scope === scope);
+    return [...new Set(rules.map(placeOf))].map((title) => ({
+      key: `${scope}:${title}`,
+      scope,
+      title: scope === "person" || scope === "company" ? t(`rules.groups.${scope}`) : title,
+      rules: rules.filter((rule) => placeOf(rule) === title),
+    }));
+  });
+  return groups.map(({ key, scope, title, rules }, index) => (
     <ListGroup
       key={key}
       title={title}
-      footer={key === "person" ? t("rules.groups.personFooter") : undefined}
+      footer={
+        groups.length > 1 && index === groups.length - 1
+          ? t("rules.groups.order")
+          : scope === "person"
+            ? t("rules.groups.personFooter")
+            : undefined
+      }
     >
       {rules.map((rule) => (
-        <ButtonRow
-          key={rule.id}
-          id={rule.id}
-          chevron
-          title={rule.title}
-          subtitle={
-            rule.readWhen ? t("rules.readWhen", { when: rule.readWhen }) : (rule.text ?? undefined)
-          }
-          detail={
-            rule.waiting
-              ? t(rule.waiting.removal ? "rules.waitingRemoval" : "rules.waiting")
-              : rule.binding
-                ? t("rules.binding")
-                : undefined
-          }
-          onClick={() => onOpen(rule)}
-        />
+        <RuleRow key={rule.id} rule={rule} onOpen={onOpen} />
       ))}
     </ListGroup>
   ));

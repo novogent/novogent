@@ -11,6 +11,7 @@ import type { HubBoard } from "../schemas/hub";
 import type { NoteFact } from "../schemas/notifications";
 import type { Organization } from "../schemas/organization";
 import type { Scorecard } from "../schemas/reports";
+import { ruleChangeSchema } from "../schemas/rules";
 import {
   RESTING,
   type CallerRoster,
@@ -216,9 +217,12 @@ export function seesDecision(
   const forOwner =
     typeof data === "object" && data !== null && "forOwner" in data && data.forOwner === true;
   if (forOwner && access.owner) return true;
-  // A changed rule is for whoever answers for it, and for an owner who opens it from the rules.
-  if (decision.kind === "rule")
-    return access.owner || (decision.forUser !== null && decision.forUser === viewer);
+  // A changed rule is for whoever answers for it, and for an owner who opens it from the rules. One
+  // a Bot proposes for a person's own work is that person's alone.
+  if (decision.kind === "rule") {
+    const own = ruleChangeSchema.safeParse(data).data?.scope === "person";
+    return (access.owner && !own) || (decision.forUser !== null && decision.forUser === viewer);
+  }
   if (decision.bot === null || (decision.forUser && decision.forUser !== viewer)) return false;
   return decision.cardId ? access.may(decision.bot, "assign") : worksWith(access, decision.bot);
 }
@@ -236,7 +240,7 @@ export const seesRaised = (
  */
 export function hearsOf(access: Access, fact: NoteFact, main: string | null): boolean {
   if (fact.kind === "decision" && fact.forOwner && access.owner) return true;
-  if (fact.kind === "rule")
+  if (fact.kind === "rule" || fact.kind === "rulesWaiting")
     return fact.forOwner ? access.owner : fact.forUser === access.person?.id;
   if ("forUser" in fact && fact.forUser !== access.person?.id) return false;
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;

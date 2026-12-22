@@ -4,6 +4,8 @@ import { followMaking } from "../bot-making";
 import { changeInstructions, recordInstructions } from "../company/instructions";
 import { conversationFor } from "../company/conversations";
 import { BindingError } from "../company/bindings";
+import { decisionDesk } from "../company/decisions";
+import { ruleDesk } from "../company/rules";
 import { runProfile, showProfile } from "../company/profile-dispatch";
 import { editDraft } from "../company/profile-actions";
 import {
@@ -97,7 +99,12 @@ export const botAdminRouter = {
     .output(botSavedSchema)
     .handler(({ context, input }) => {
       const { home, profileName, ...draft } = input;
-      return provisionBot(context, { home, profileName }, { mode: "duplicate", draft });
+      return provisionBot(context, { home, profileName }, { mode: "duplicate", draft }).then(
+        async (saved) => {
+          await ruleDesk(context.db).copyBot(context.actor, draft.botId, saved.bot.id);
+          return saved;
+        },
+      );
     }),
 
   /**
@@ -152,6 +159,7 @@ export const botAdminRouter = {
     .output(z.object({ deleted: z.boolean() }))
     .handler(async ({ context, input, signal }) => {
       await runProfile(context, input.botId, { op: "delete" }, signal);
+      decisionDesk(context).ruleChanged(await ruleDesk(context.db).forgetBot(input.botId));
       return { deleted: true };
     }),
 

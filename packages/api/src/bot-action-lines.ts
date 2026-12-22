@@ -718,11 +718,13 @@ export const ACTION_LINES: {
   },
   rules: {
     about:
-      "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, for a team or for one person. List them, read a guide's text, save or remove one.",
+      "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, a team, one Bot or one person. List them, read a guide's text, save, propose or remove one.",
     actions: {
-      list: "List the working rules that hold: the company's, the person's teams' and their own.",
+      list: "List the working rules that hold: the company's, the person's teams', yours and their own.",
       get: "Read one working rule or guide with its whole text.",
-      save: "Save a working rule or guide, or change one: how the person, their team or everyone wants work done.",
+      save: "Save a working rule or guide, or change one: how the person, their team or everyone wants work done, or how one Bot works.",
+      propose:
+        "Propose a working rule, a change of one or its removal from a routine or a card, for a person to accept.",
       remove: "Remove a working rule.",
     },
   },
@@ -807,6 +809,7 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "plans.apply": "references/plan.md",
   "templates.addBot": "references/bot.md",
   "rules.save": "references/rules.md",
+  "rules.propose": "references/rules.md",
   "rules.remove": "references/rules.md",
   "views.save": "references/views.md",
   "apps.publish": "references/apps.md",

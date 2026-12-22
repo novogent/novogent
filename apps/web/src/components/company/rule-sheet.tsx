@@ -20,19 +20,19 @@ import { useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useTeamName } from "@/components/company/rule-change";
+import { useRulePlace, useTeamName } from "@/components/company/rule-change";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 /** What stopped a save, in the person's words. */
-function useRuleError() {
+export function useRuleError() {
   const { t } = useTranslation();
   return (error: unknown): string => {
     const code = (error as { code?: unknown } | null)?.code;
     if (code === "CONFLICT" || code === "NOT_FOUND") return t("rules.conflict");
-    if (code === "FORBIDDEN") return t("rules.form.locked");
+    if (code === "FORBIDDEN") return t("rules.form.refused");
     if (code === "RULES_FULL" && isDefinedError(error as Error)) {
       const { data } = error as unknown as {
         data: { of: "chars" | "guides"; used: number; max: number };
@@ -43,16 +43,19 @@ function useRuleError() {
   };
 }
 
-/** One rule in a sheet: a new one, one to change, or one to read when only an owner changes it. */
+/** One rule in a sheet: a new one, one to change, or one to read when somebody else answers for it. */
 export function RuleSheet({
   rule,
   rules,
+  bot,
   open,
   onOpenChange,
 }: {
   /** The rule the sheet opened on; null for a new one. */
   rule: RuleView | null;
   rules: Rules;
+  /** The Bot a new rule is for, on that Bot's own page; without it the person chooses whom it is for. */
+  bot?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -73,7 +76,7 @@ export function RuleSheet({
       title={t(rule === null ? "rules.add" : rule.canEdit ? "rules.edit" : "rules.view")}
     >
       {rule === null ? (
-        <RuleForm rule={null} rules={rules} onDone={() => onOpenChange(false)} />
+        <RuleForm rule={null} rules={rules} bot={bot} onDone={() => onOpenChange(false)} />
       ) : whole.data ? (
         <RuleForm
           key={whole.data.id}
@@ -93,21 +96,25 @@ export function RuleSheet({
 function RuleForm({
   rule: read,
   rules,
+  bot: preset,
   onDone,
 }: {
   rule: RuleView | null;
   rules: Rules;
+  bot?: string | undefined;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const botName = useBotNames();
   const teamName = useTeamName();
+  const placeOf = useRulePlace();
   const words = useRosterWords();
   const errorText = useRuleError();
   // The version this form opened on; a save answers for that one.
   const [rule] = useState(read);
-  const [scope, setScope] = useState<RuleScope>(rule?.scope ?? "person");
+  const [scope, setScope] = useState<RuleScope>(rule?.scope ?? (preset ? "bot" : "person"));
+  const [bot, setBot] = useState<string | null>(rule?.bot ?? preset ?? rules.bots[0] ?? null);
   const [team, setTeam] = useState<string | null>(rule?.team ?? rules.teams[0]?.lead ?? null);
   const [title, setTitle] = useState(rule?.title ?? "");
   const [forWork, setForWork] = useState(rule?.readWhen != null);
@@ -120,7 +127,17 @@ function RuleForm({
     void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
     void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
   };
-  const place = { scope, team: scope === "team" ? team : null };
+  const place = {
+    scope,
+    team: scope === "team" ? team : null,
+    bot: scope === "bot" ? bot : null,
+  };
+  const mayBind =
+    scope === "company"
+      ? rules.owner
+      : scope === "team"
+        ? rules.teams.some((each) => each.lead === team && each.binds)
+        : scope === "bot";
   const told = ({ told }: RuleSaved) =>
     t(told === "owner" ? "rules.savedOwner" : told === "lead" ? "rules.savedLead" : "rules.saved");
   const save = useMutation({
@@ -131,7 +148,7 @@ function RuleForm({
         title,
         readWhen: forWork ? readWhen : null,
         text,
-        binding: scope === "company" && binding,
+        binding: mayBind && binding,
       }),
     onSuccess: (saved) => {
       refresh();
@@ -164,8 +181,12 @@ function RuleForm({
   const failed = save.error ?? remove.error;
   const ready =
     title.trim() !== "" && text.trim() !== "" && (!forWork || readWhen.trim() !== "") && !busy;
-  const scopes: readonly RuleScope[] =
-    rules.teams.length > 0 ? ["person", "team", "company"] : ["person", "company"];
+  const scopes: readonly RuleScope[] = [
+    "person",
+    ...(rules.bots.length > 0 ? (["bot"] as const) : []),
+    ...(rules.teams.length > 0 ? (["team"] as const) : []),
+    "company",
+  ];
 
   return (
     <form
@@ -196,9 +217,7 @@ function RuleForm({
       ) : null}
       {rule ? (
         <p className="text-subhead text-ink-2">
-          {rule.scope === "team" && rule.team
-            ? teamName(rule.team)
-            : t(`rules.scope.${rule.scope}`)}
+          {placeOf(rule)}
           {" · "}
           {rule.viaBot
             ? t("rules.writtenVia", {
@@ -211,7 +230,7 @@ function RuleForm({
                 when: words.time(rule.updatedAt, Date.now()),
               })}
         </p>
-      ) : (
+      ) : preset ? null : (
         <div className="space-y-1.5">
           <p aria-hidden className="text-subhead font-medium">
             {t("rules.scope.label")}
@@ -244,6 +263,19 @@ function RuleForm({
               value={team}
               options={rules.teams.map(({ lead }) => ({ value: lead, label: teamName(lead) }))}
               onValueChange={setTeam}
+            />
+          )}
+        </Field>
+      ) : null}
+      {rule === null && !preset && scope === "bot" ? (
+        <Field label={t("rules.scope.pickBot")}>
+          {({ id }) => (
+            <Select
+              id={id}
+              name="rule-bot"
+              value={bot}
+              options={rules.bots.map((value) => ({ value, label: botName(value) }))}
+              onValueChange={setBot}
             />
           )}
         </Field>
@@ -310,12 +342,12 @@ function RuleForm({
           />
         )}
       </Field>
-      {rules.owner && scope === "company" ? (
+      {mayBind && !locked && scope !== "person" ? (
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="text-subhead font-medium">{t("rules.form.binding")}</p>
             <p id={bindingHint} className="text-footnote text-pretty text-ink-2">
-              {t("rules.form.bindingHint")}
+              {t(`rules.form.bindingHint.${scope}`)}
             </p>
           </div>
           <Switch
@@ -328,7 +360,9 @@ function RuleForm({
         </div>
       ) : null}
       {locked ? (
-        <p className="text-footnote text-pretty text-ink-2">{t("rules.form.locked")}</p>
+        <p className="text-footnote text-pretty text-ink-2">
+          {t(`rules.form.locked.${scope === "person" ? "company" : scope}`)}
+        </p>
       ) : (
         <>
           {failed ? <Notice tone="danger">{errorText(failed)}</Notice> : null}

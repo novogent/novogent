@@ -3,6 +3,7 @@ import { z } from "zod";
 import { botIdSchema } from "./bots";
 import type { Ask } from "./chat";
 import { routineIdSchema } from "./routines";
+import type { RuleScope } from "./rules";
 
 const base64url = (bytes: number) =>
   z
@@ -267,11 +268,21 @@ export type NoteFact =
       botName: "";
       decisionId: string;
       title: string;
-      /** Who asked for it. */
+      /** Who asked for it, or the Bot that proposes it. */
       person: string | null;
-      scope: "company" | "team";
-      change: "added" | "changed" | "removed";
-      /** The team's lead; an owner with `forOwner`. */
+      scope: RuleScope;
+      /** `proposed` holds for nobody until this person accepts it. */
+      change: "added" | "changed" | "removed" | "proposed";
+      /** Whoever answers for it; an owner with `forOwner`. */
+      forUser?: string;
+      forOwner?: true;
+    }
+  /** Rules that wait for the person since days, changed or proposed. */
+  | {
+      kind: "rulesWaiting";
+      botId: "";
+      botName: "";
+      count: number;
       forUser?: string;
       forOwner?: true;
     }
@@ -336,6 +347,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "takeover",
   "review",
   "rule",
+  "rulesWaiting",
   "budget",
   "routineFailed",
 ]);

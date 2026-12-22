@@ -250,7 +250,9 @@ export function useChangeLines() {
     if (entry.subject === "rule")
       return entry.team
         ? t("rules.scope.teamOf", { name: memberName(entry, entry.team) })
-        : t("rules.scope.company");
+        : entry.bot
+          ? t("rules.scope.onlyBot", { name: botName(entry.bot) })
+          : t("rules.scope.company");
     if (entry.subject === "restoredAccess")
       return entry.undoes ? "" : t("company.changes.restoredDetail");
     if (entry.subject === "appAskLimits")

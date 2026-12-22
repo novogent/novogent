@@ -31,7 +31,12 @@ export const notifications: Catalog["notifications"] = {
       added: "“{{title}}” kuralı eklendi",
       changed: "“{{title}}” kuralı değişti",
       removed: "“{{title}}” kuralı kaldırıldı",
+      proposed: "“{{title}}” kuralını öneriyor",
     },
+    ruleAccept: "Kabul et",
+    ruleDecline: "Reddet",
+    rulesWaiting_one: "{{count}} kural hâlâ yanıtını bekliyor",
+    rulesWaiting_other: "{{count}} kural hâlâ yanıtını bekliyor",
     ruleKeep: "Kalsın",
     ruleUndo: "Geri al",
     ruleSettled: {

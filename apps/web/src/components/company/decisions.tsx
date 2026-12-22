@@ -41,7 +41,8 @@ import { Markdown } from "@/components/chat/markdown";
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { refreshDecisionLists } from "@/components/company/live";
-import { ruleChange, RuleChangeText } from "@/components/company/rule-change";
+import { ruleAsker, ruleChange, RuleChangeText } from "@/components/company/rule-change";
+import { useRuleError } from "@/components/company/rule-sheet";
 import { useBotSection } from "@/components/for-you/ask-card";
 import { useRosterWords } from "@/components/roster/words";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -105,7 +106,12 @@ export function useDecisionWords() {
         ? t(`company.decisions.draft.${id}`)
         : view.kind === "takeover" && (id === "done" || id === "declined")
           ? t(`company.decisions.takeover.${id}`)
-          : view.kind === "rule" && (id === "keep" || id === "undo" || id === "edit")
+          : view.kind === "rule" &&
+              (id === "keep" ||
+                id === "undo" ||
+                id === "edit" ||
+                id === "accept" ||
+                id === "decline")
             ? t(`rules.decision.option.${id}`)
             : optionLabel(view, id);
     const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
@@ -160,11 +166,7 @@ export function useDecisionWords() {
     const line = (view: DecisionView): string => {
       // A changed rule comes from whoever asked for it, not from the Bot that wrote it down.
       const bot =
-        view.kind === "rule"
-          ? (ruleChange(view)?.askedBy ?? null)
-          : view.bot
-            ? botName(view.bot)
-            : null;
+        view.kind === "rule" ? ruleAsker(view, botName) : view.bot ? botName(view.bot) : null;
       const at = view.settledAt ?? view.createdAt;
       const chosen = option(view, view.choice) ?? "";
       const parts = (...items: (string | null)[]) => items.filter(Boolean).join(" · ");
@@ -639,7 +641,7 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
   const reasonId = useId();
   const bot =
     view.kind === "rule"
-      ? (ruleChange(view)?.askedBy ?? t("company.changes.someone"))
+      ? (ruleAsker(view, words.botName) ?? t("company.changes.someone"))
       : view.bot
         ? words.botName(view.bot)
         : "";
@@ -714,9 +716,11 @@ function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
   const bot = view.bot ? words.botName(view.bot) : null;
   const section = useBotSection(view.bot);
   const state = decisionState(view);
-  const asker = view.kind === "rule" ? (ruleChange(view)?.askedBy ?? null) : null;
+  const asker = ruleAsker(view, words.botName);
   const by = asker
-    ? t("rules.decision.by", { name: asker })
+    ? t(ruleChange(view)?.proposed ? "rules.decision.proposedBy" : "rules.decision.by", {
+        name: asker,
+      })
     : view.kind === "reversal" && bot
       ? t("company.decisions.reversalOf", { bot })
       : view.kind === "escalation" || view.kind === "draft"
@@ -920,7 +924,10 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
               option: optionLabel(view, view.silenceDefault) ?? "",
             })
           : view.kind === "rule"
-            ? t("rules.decision.hint", { name: bot })
+            ? t(
+                ruleChange(view)?.proposed ? "rules.decision.proposedHint" : "rules.decision.hint",
+                { name: bot },
+              )
             : t("company.decisions.answerHint", { bot })}
       </p>
       <label htmlFor={noteId} className="sr-only">
@@ -1135,6 +1142,7 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
 /** Answers an escalation as the signed-in person; a stale answer reads the decision again. */
 export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
   const { t } = useTranslation();
+  const ruleError = useRuleError();
   const queryClient = useQueryClient();
   const botName = useBotNames();
   return useMutation({
@@ -1148,7 +1156,17 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
       refreshDecisionLists(queryClient);
       if (answered.kind === "rule") {
         void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
-        toast(t(answered.choice === "undo" ? "rules.decision.undone" : "rules.decision.kept"));
+        toast(
+          answered.choice === "decline"
+            ? t("rules.decision.declined", { name: botName(answered.bot) })
+            : t(
+                answered.choice === "accept"
+                  ? "rules.decision.accepted"
+                  : answered.choice === "undo"
+                    ? "rules.decision.undone"
+                    : "rules.decision.kept",
+              ),
+        );
         return;
       }
       toast(
@@ -1162,10 +1180,13 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
     },
     onError: (error) => {
       void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
+      const code = error instanceof ORPCError ? error.code : null;
       toast.error(
-        error instanceof ORPCError && error.code === "ALREADY_SETTLED"
+        code === "ALREADY_SETTLED"
           ? t("company.decisions.alreadySettled")
-          : t("company.decisions.answerFailed"),
+          : code === "RULES_FULL"
+            ? ruleError(error)
+            : t("company.decisions.answerFailed"),
       );
     },
   });

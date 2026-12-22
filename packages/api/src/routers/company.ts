@@ -53,7 +53,8 @@ import {
 } from "../company/policy";
 import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
-import { ruleDesk } from "../company/rules";
+import { NotTheirBot, NotTheirTeam, ruleDesk, RuleIsBinding, RulesFull } from "../company/rules";
+import { rulesFullSchema } from "../schemas/rules";
 import { appDesk } from "../apps/desk";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -104,8 +105,17 @@ function refusal(
     ALREADY_SETTLED: () => Error;
     BAD_CHOICE: () => Error;
     NOT_REVERSIBLE: () => Error;
+    RULES_FULL: (options: { data: z.infer<typeof rulesFullSchema> }) => Error;
   },
 ): never {
+  if (error instanceof RulesFull)
+    throw errors.RULES_FULL({ data: { of: error.of, used: error.used, max: error.max } });
+  if (
+    error instanceof NotTheirBot ||
+    error instanceof NotTheirTeam ||
+    error instanceof RuleIsBinding
+  )
+    throw new ORPCError("FORBIDDEN", { message: "The person no longer answers for this rule." });
   if (error instanceof DecisionNotFound) throw errors.NOT_FOUND();
   if (error instanceof AlreadySettled) throw errors.ALREADY_SETTLED();
   if (error instanceof BadChoice) throw errors.BAD_CHOICE();
@@ -149,6 +159,7 @@ const DECISION_ERRORS = {
   ALREADY_SETTLED: { status: 409 },
   BAD_CHOICE: { status: 422 },
   NOT_REVERSIBLE: { status: 409 },
+  RULES_FULL: { status: 422, data: rulesFullSchema },
 } as const;
 const tooLong = { status: 422, data: z.object({ chars: z.number(), max: z.number() }) };
 
@@ -438,6 +449,7 @@ export const companyRouter = {
           input.notificationDevice
             ? { device: input.notificationDevice, sessionId: context.session?.session.id }
             : undefined,
+          context.person.id,
         )
         .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),

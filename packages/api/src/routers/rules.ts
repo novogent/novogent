@@ -3,7 +3,9 @@ import { z } from "zod";
 
 import { decisionDesk } from "../company/decisions";
 import {
+  NotTheirBot,
   NotTheirTeam,
+  ProposalRefused,
   RuleConflict,
   ruleDesk,
   RuleIsBinding,
@@ -13,35 +15,47 @@ import {
 } from "../company/rules";
 import { personProcedure, protectedProcedure } from "../index";
 import {
+  proposeRuleInputSchema,
   removeRuleInputSchema,
+  RULE_PROPOSALS_MAX,
   ruleInputSchema,
+  ruleProposedSchema,
   ruleSavedSchema,
+  rulesFullSchema,
+  rulesInputSchema,
   rulesSchema,
   ruleViewSchema,
   saveRuleInputSchema,
   type RuleSaved,
 } from "../schemas/rules";
 
-// Working rules (ADR-030): how people want Bots to work. Everyone writes the company's, their teams'
-// and their own; whoever answers for the scope sees another person's change and can undo it.
+// Working rules (ADR-030): how people want Bots to work. Everyone writes the company's, their teams',
+// their own and those of the Bots they manage; whoever answers for the scope sees another person's
+// change and can undo it.
 
 const ERRORS = {
   NOT_FOUND: {},
   RULES_FULL: {
     status: 422,
-    data: z.object({ of: z.enum(["chars", "guides"]), used: z.number(), max: z.number() }),
+    data: rulesFullSchema,
   },
 } as const;
+
+/** Why a proposal goes to nobody, for the Bot that made it. */
+const PROPOSAL_WORDS: Record<ProposalRefused["why"], string> = {
+  waits: "A proposal for this rule waits for a person's answer already. Go on with your work.",
+  declined: "A person declined this proposal lately. Do not make it again; go on with your work.",
+  many: `${RULE_PROPOSALS_MAX} of your proposals wait for a person already. Go on with your work.`,
+  shared: "Others read this conversation too, so propose no rule for one person here.",
+  same: "The rule says this already.",
+};
 
 /** A refusal of a save or a removal, in words the Bot that asked can act on. */
 function refusal(
   error: unknown,
   errors: {
     NOT_FOUND: () => Error;
-    RULES_FULL: (options: {
-      message: string;
-      data: { of: "chars" | "guides"; used: number; max: number };
-    }) => Error;
+    RULES_FULL: (options: { message: string; data: z.infer<typeof rulesFullSchema> }) => Error;
   },
 ): never {
   if (error instanceof RuleNotFound) throw errors.NOT_FOUND();
@@ -51,12 +65,19 @@ function refusal(
     });
   if (error instanceof RuleIsBinding)
     throw new ORPCError("FORBIDDEN", {
-      message: "Only an owner makes a company rule binding, or changes one that is.",
+      message:
+        "Only whoever answers for these rules makes one binding or changes one that is: an owner for the company's, its lead for a team's. A person's own rule is never binding.",
     });
   if (error instanceof NotTheirTeam)
     throw new ORPCError("FORBIDDEN", {
-      message: "The person is not in that team, so they write no rule for it.",
+      message: "The person is neither in that team nor above it, so they write no rule for it.",
     });
+  if (error instanceof NotTheirBot)
+    throw new ORPCError("FORBIDDEN", {
+      message: "Only someone who manages that Bot writes its rules.",
+    });
+  if (error instanceof ProposalRefused)
+    throw new ORPCError("CONFLICT", { message: PROPOSAL_WORDS[error.why] });
   if (error instanceof RulesFull)
     throw errors.RULES_FULL({
       message:
@@ -76,12 +97,18 @@ const saved = ({ id, before, waitsFor }: RuleWrite): RuleSaved => ({
 
 export const rulesRouter = {
   /**
-   * The rules the caller may read, each guide without its text: the company's, their teams' and
-   * their own; an owner reads every team's. A Bot reads the ones its turn works by.
+   * The rules the caller may read, each guide without its text: the company's, their teams', their
+   * own and those of the Bots they manage; an owner reads every team's and Bot's. A Bot reads the
+   * ones its turn works by. With `bot`, whoever manages that Bot reads what holds for it.
    */
   list: protectedProcedure
+    .input(rulesInputSchema)
     .output(rulesSchema)
-    .handler(({ context: { db, access, bot } }) => ruleDesk(db).list({ access, bot })),
+    .handler(({ context: { db, access, bot }, input }) => {
+      if (!input?.bot) return ruleDesk(db).list({ access, bot });
+      access.require(input.bot, "manage");
+      return ruleDesk(db).listOf({ access, bot }, input.bot);
+    }),
 
   get: protectedProcedure
     .input(ruleInputSchema)
@@ -109,6 +136,36 @@ export const rulesRouter = {
         .catch((error: unknown) => refusal(error, errors));
       decisionDesk(context).ruleChanged(written);
       return saved(written);
+    }),
+
+  /**
+   * Proposes a new rule, a new text for one or its removal, from work a Bot does alone: a routine or
+   * a card. It holds for nobody until a person accepts it. In a conversation the Bot asks there.
+   */
+  propose: protectedProcedure
+    .input(proposeRuleInputSchema)
+    .output(ruleProposedSchema)
+    .errors(ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      const { access, bot } = context;
+      if (!bot?.work || bot.person)
+        throw new ORPCError("FORBIDDEN", {
+          message:
+            "Only a Bot at work alone proposes a rule. Ask the person in this conversation, and save it when they say yes.",
+        });
+      const proposed = await ruleDesk(context.db)
+        .propose(
+          {
+            botId: bot.profile,
+            userId: bot.work.userId,
+            shared: bot.work.shared === true,
+            manages: (id) => access.may(id, "manage"),
+          },
+          input,
+        )
+        .catch((error: unknown) => refusal(error, errors));
+      decisionDesk(context).ruleProposed(proposed.decision);
+      return proposed;
     }),
 
   /** Takes a rule away, seen by the same person a change would be. */

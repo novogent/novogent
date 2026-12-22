@@ -13,7 +13,8 @@ import { expect, test } from "../../src/test.ts";
 
 // Working rules (ADR-030) on the development Hermes with the fake model: the owner writes a rule of
 // their own on the page, and a Bot's turn holds it; somebody else writes one for everyone, which the
-// owner's turns leave out until the owner has read it in the decisions and kept it. Elements are
+// owner's turns leave out until the owner has read it in the decisions and kept it. A Bot's own rule,
+// written on its page, reaches its routine, whose proposal the owner accepts. Elements are
 // found by id, name, value and data attributes, never by translated text.
 
 test.describe.configure({ timeout: 420_000 });
@@ -42,6 +43,104 @@ async function recall(page: Page, botId: string, word: string, answer: RegExp): 
   await expect(log(page).getByText(answer).last()).toBeVisible({ timeout: 120_000 });
   await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
 }
+
+test("a Bot's own rule reaches its routine, which proposes one the owner accepts", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const bot = await createBot(
+    stack,
+    { profileName: `own-${tag}`, name: `Own ${tag}`, hue: 200, role: "", soul: "" },
+    cookies,
+  );
+  /** Runs a routine with this instruction once and returns what the Bot wrote. */
+  const runOnce = async (name: string, instruction: string): Promise<string> => {
+    const { id } = (await rpc(
+      stack,
+      "routines/create",
+      {
+        botId: bot,
+        name,
+        when: { kind: "time", hour: 3, minute: 15, days: [1] },
+        timezone: "Europe/Istanbul",
+        from: { kind: "own", instruction },
+      },
+      cookies,
+      60_000,
+    )) as { id: string };
+    await rpc(stack, "routines/runNow", { botId: bot, routineId: id }, cookies, 60_000);
+    let output: string | null = null;
+    await expect
+      .poll(
+        async () => {
+          const runs = (await rpc(
+            stack,
+            "routines/recentRuns",
+            { botId: bot },
+            cookies,
+            60_000,
+          )) as { routineId: string; output: string | null }[];
+          output = runs.find(({ routineId }) => routineId === id)?.output ?? null;
+          return output !== null;
+        },
+        { timeout: 120_000 },
+      )
+      .toBe(true);
+    return output ?? "";
+  };
+  try {
+    await page.goto(`/bots/${bot}/about`);
+    await page.locator("#bot-rules").click();
+    await page.locator('[data-action="add-rule"]').click();
+    await form(page).locator('[name="rule-title"]').fill(`Totals ${tag}`);
+    await form(page).locator('[name="rule-text"]').fill(`Totals ${tag} are added twice`);
+    await form(page).locator('[data-action="save-rule"]').click();
+    await expect(form(page)).toHaveCount(0, { timeout: 30_000 });
+    await expect(row(page, `Totals ${tag}`)).toBeVisible();
+    await capture("bot-rules", async (each) => {
+      await each.goto(`/bots/${bot}/rules`);
+      await expect(row(each, `Totals ${tag}`)).toBeVisible({ timeout: 60_000 });
+    });
+    expect(await runOnce("Check", `Go [[scenario: recall totals ${tag}]]`)).toContain(
+      "are added twice",
+    );
+
+    const lesson = {
+      title: `Dates ${tag}`,
+      text: `Dates ${tag} are written in full`,
+      reason: "A customer misread one",
+      scope: "bot",
+    };
+    await runOnce(
+      "Learn",
+      `Go [[scenario: call run_novogent_action|${JSON.stringify({ action: "rules.propose", input: lesson })}]]`,
+    );
+    await page.goto("/company/decisions");
+    await page
+      .locator("main a", { hasText: `Dates ${tag}` })
+      .first()
+      .click();
+    const proposal = page.locator('main [data-rule-change="proposed"]');
+    await expect(proposal).toContainText(lesson.text, { timeout: 30_000 });
+    const proposalUrl = page.url();
+    await capture("rule-proposal", async (each) => {
+      await each.goto(proposalUrl);
+      await expect(each.locator('main [data-rule-change="proposed"]')).toBeVisible({
+        timeout: 60_000,
+      });
+    });
+    await page.locator("main #option-accept").click();
+    await expect(page.locator("main #decision-outcome")).toBeVisible({ timeout: 30_000 });
+    await page.goto(`/bots/${bot}/rules`);
+    await expect(row(page, lesson.title)).toBeVisible({ timeout: 60_000 });
+    await recall(page, bot, `dates ${tag}`, new RegExp(lesson.text));
+  } finally {
+    await rpc(stack, "botAdmin/delete", { botId: bot }, cookies, 300_000).catch(() => undefined);
+  }
+});
 
 test("a rule reaches a Bot's turn, and somebody else's for everyone waits for the owner's eyes", async ({
   page,
@@ -119,6 +218,35 @@ test("a rule reaches a Bot's turn, and somebody else's for everyone waits for th
     await page.locator("main #option-keep").click();
     await expect(page.locator("main #decision-outcome")).toBeVisible({ timeout: 30_000 });
     await recall(page, bot, `letters ${tag}`, new RegExp(SHARED));
+
+    // A change of it is one Undo away in the decision, which puts the text the owner saw back.
+    const list = (await rpc(stack, "rules/list", undefined, member)) as {
+      rules: { id: string; updatedAt: number }[];
+    };
+    const kept = list.rules.find(({ id }) => id === saved.id);
+    await rpc(
+      stack,
+      "rules/save",
+      {
+        id: saved.id,
+        updatedAt: kept?.updatedAt,
+        scope: "company",
+        title: `Letters ${tag}`,
+        text: "Changed",
+        reason: null,
+      },
+      member,
+    );
+    await openRules(page);
+    await row(page, `Letters ${tag}`).click();
+    await form(page).locator("#rule-waiting a").click();
+    await expect(page.locator('main [data-rule-change="changed"]')).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.locator("main #option-undo").click();
+    await expect(page.locator("main #decision-outcome")).toBeVisible({ timeout: 30_000 });
+    await openRules(page);
+    await expect(row(page, `Letters ${tag}`)).toContainText(SHARED);
 
     // Taking a rule away offers its return in the toast.
     await openRules(page);

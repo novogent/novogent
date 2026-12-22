@@ -1,5 +1,5 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
-import { ruleChangeSchema } from "@novogent/api/schemas/rules";
+import { ruleChangeSchema, type RuleView } from "@novogent/api/schemas/rules";
 import { memberOf } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
@@ -13,7 +13,18 @@ export function ruleChange(view: Pick<DecisionView, "kind" | "data">) {
   if (view.kind !== "rule") return null;
   const { data } = ruleChangeSchema.safeParse(view.data);
   if (!data) return null;
-  const kind = data.before === null ? "added" : data.after === null ? "removed" : "changed";
+  const { before, after, proposed } = data;
+  const kind = proposed
+    ? before === null
+      ? "proposed"
+      : after === null
+        ? "proposedRemoval"
+        : "proposedChange"
+    : before === null
+      ? "added"
+      : after === null
+        ? "removed"
+        : "changed";
   return { ...data, kind } as const;
 }
 
@@ -31,10 +42,33 @@ export function useTeamName() {
   };
 }
 
-/** A changed rule as whoever answers for it reads it: whom it is for, the text now and before. */
+/** Whom a rule is for, as its lists, its sheet and its decision name it. */
+export function useRulePlace() {
+  const { t } = useTranslation();
+  const botName = useBotNames();
+  const teamName = useTeamName();
+  return ({ scope, team, bot }: Pick<RuleView, "scope" | "team" | "bot">) =>
+    scope === "team" && team
+      ? teamName(team)
+      : scope === "bot" && bot
+        ? t("rules.scope.onlyBot", { name: botName(bot) })
+        : t(`rules.scope.${scope}`);
+}
+
+/** Who brought a rule's decision: whoever asked for the change, or the Bot that proposes it. */
+export function ruleAsker(
+  view: Pick<DecisionView, "kind" | "data" | "bot">,
+  botName: (id: string) => string,
+): string | null {
+  const change = ruleChange(view);
+  if (!change) return null;
+  return change.proposed && view.bot ? botName(view.bot) : change.askedBy;
+}
+
+/** A changed or proposed rule as whoever answers for it reads it: whom it is for and both texts. */
 export function RuleChangeText({ view, className }: { view: DecisionView; className?: string }) {
   const { t } = useTranslation();
-  const teamName = useTeamName();
+  const placeOf = useRulePlace();
   const change = ruleChange(view);
   if (!change) return null;
   const sides = [
@@ -44,7 +78,11 @@ export function RuleChangeText({ view, className }: { view: DecisionView; classN
   return (
     <div className={cn("flex flex-col gap-2", className)} data-rule-change={change.kind}>
       <p className="text-footnote text-ink-2">
-        {change.team ? teamName(change.team) : t("rules.decision.everyone")}
+        {change.scope === "company"
+          ? t("rules.decision.everyone")
+          : change.scope === "person"
+            ? t("rules.decision.onlyYou")
+            : placeOf(change)}
       </p>
       <dl className="rounded-2xl bg-fill-1 px-4 py-0.5">
         {sides.map(([side, text]) => (
@@ -54,7 +92,13 @@ export function RuleChangeText({ view, className }: { view: DecisionView; classN
             className="py-2.5 not-first:border-t not-first:border-line"
           >
             <dt className="text-caption text-ink-2 compact:text-footnote">
-              {t(`rules.decision.${side}`)}
+              {t(
+                change.proposed
+                  ? side === "after"
+                    ? "rules.decision.suggestion"
+                    : "rules.decision.current"
+                  : `rules.decision.${side}`,
+              )}
             </dt>
             <dd
               className={cn(

@@ -53,7 +53,7 @@ import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
 import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
 import { ruleValuesSchema } from "../schemas/rules";
-import { restoreRuleIn, RULE_SUBJECT, type RuleEffects } from "./rules";
+import { restoreRuleIn, RULE_SUBJECT, RuleNotFound, type RuleEffects } from "./rules";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
 
@@ -372,6 +372,7 @@ export async function listAudit(
           subject: "rule",
           title: rule?.title ?? "",
           team,
+          bot: rule?.bot ?? null,
           names: team && known ? { [team]: known } : {},
           kind: before === null ? "created" : after === null ? "removed" : "changed",
         };
@@ -641,6 +642,9 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (entry.subject === RULE_SUBJECT) {
         const effects = await restoreRuleIn(tx, actor, entry.subjectId, entry.before, {
           undoes: entry.id,
+        }).catch((error: unknown) => {
+          if (error instanceof RuleNotFound) throw new NotUndoable(id);
+          throw error;
         });
         return { subject: "rule", effects };
       }

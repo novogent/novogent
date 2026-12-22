@@ -122,6 +122,7 @@ const PAGES = {
   "bot-passwords": { title: "passwords.title", Icon: KeyRound },
   "bot-routines": { title: "routines.title", Icon: AlarmClock },
   "bot-routine": { title: "chat.pages.routine", Icon: AlarmClock },
+  "bot-rules": { title: "rules.title", Icon: NotebookPen },
 } as const satisfies Record<AppPageKind, { title: string; Icon: LucideIcon }>;
 
 /**

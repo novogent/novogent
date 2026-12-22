@@ -906,6 +906,9 @@ function endedSince(detail: kanban.CardDetail | null, since: Date): boolean {
   return ended !== undefined && ended.created_at >= Math.floor(since.getTime() / 1000);
 }
 
+/** When a rule that waits is first brought up again, and how often after that. */
+const RULE_REMIND_MS = 24 * 60 * 60_000;
+const RULE_REMIND_AGAIN_MS = 3 * RULE_REMIND_MS;
 /** Timers hold at most this long; a later deadline is looked at again when it fires. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const SWEEP_MS = 60_000;
@@ -957,6 +960,7 @@ export class DecisionDesk extends CompanyDesk {
     if (this.stopped) return;
     await this.settleDue();
     this.closeLater();
+    await this.remindOfRules();
     const owed = await this.db
       .select()
       .from(decision)
@@ -1405,7 +1409,10 @@ export class DecisionDesk extends CompanyDesk {
     input: { id: string; choice: string; note?: string },
     owner = false,
     registration?: { device: string; sessionId: string | undefined },
+    // The person a Bot answers for, whose rights an accepted rule needs.
+    userId: string | null = actor.kind === "person" ? actor.id : null,
   ): Promise<DecisionView> {
+    let effects: RuleEffects = { opened: null, settled: [] };
     const view = await this.settle(
       actor,
       input.id,
@@ -1420,8 +1427,7 @@ export class DecisionDesk extends CompanyDesk {
         if (!allowed) throw new BadChoice(input.choice);
         const answer = { choice: input.choice, note: input.note || null };
         if (row.kind !== "rule") return answer;
-        const choice = input.choice === "undo" ? "undo" : "keep";
-        await answerRuleIn(tx, actor, row.data, choice, this.now());
+        effects = await answerRuleIn(tx, actor, { userId, owner }, row, input.choice, this.now());
         // The people who asked hear of it in a note, so no Bot is woken for it.
         return { ...answer, deliveredAt: new Date(this.now()) };
       },
@@ -1429,6 +1435,7 @@ export class DecisionDesk extends CompanyDesk {
     );
     if (view.kind === "rule") {
       ruleDesk(this.db).settled();
+      this.ruleChanged(effects);
       void this.tellAskers(view.id);
     }
     return view;
@@ -1446,6 +1453,59 @@ export class DecisionDesk extends CompanyDesk {
     }
     this.changed();
     if (opened) void this.tell(opened);
+  }
+
+  /** Tells whoever answers for a proposed rule that it waits. */
+  ruleProposed(id: string): void {
+    this.changed();
+    void this.tell(id);
+  }
+
+  /**
+   * Reminds whoever has rules waiting for them, in one note for all of them. Until they answer, a
+   * change does not hold in their own work or in a turn nobody stands behind.
+   */
+  private async remindOfRules(): Promise<void> {
+    let notifier;
+    try {
+      notifier = notifierFor(this.db);
+    } catch {
+      return;
+    }
+    const rows = await this.db
+      .select()
+      .from(decision)
+      .where(and(eq(decision.kind, "rule"), eq(decision.status, "pending")));
+    const now = this.now();
+    const due = (row: Row) => {
+      if (row.remindedAt) return row.remindedAt.getTime() + RULE_REMIND_AGAIN_MS <= now;
+      const { since } = ruleChangeSchema.safeParse(row.data).data ?? {};
+      return (since ?? row.createdAt.getTime()) + RULE_REMIND_MS <= now;
+    };
+    for (const forUser of new Set(rows.filter(due).map((row) => row.forUser))) {
+      const waiting = rows.filter((row) => row.forUser === forUser);
+      // Marked first: a reminder lost to a restart is better than one sent every minute.
+      await this.db
+        .update(decision)
+        .set({ remindedAt: new Date(now) })
+        .where(
+          inArray(
+            decision.id,
+            waiting.map(({ id }) => id),
+          ),
+        );
+      await notifier.hear({
+        kind: "note",
+        eventId: `rules-waiting:${forUser ?? "owner"}:${now}`,
+        fact: {
+          kind: "rulesWaiting",
+          botId: "",
+          botName: "",
+          count: waiting.length,
+          ...(forUser ? { forUser } : { forOwner: true as const }),
+        },
+      });
+    }
   }
 
   /** Tells everyone whose change of a rule an owner or lead answered what became of it. */
@@ -1672,6 +1732,13 @@ export class DecisionDesk extends CompanyDesk {
     const view = await readDecision(this.db, id);
     const rule = view?.kind === "rule" ? ruleChangeSchema.safeParse(view.data).data : undefined;
     if (view && rule) {
+      const by = rule.proposed && view.bot ? view.bot : null;
+      const proposer =
+        by &&
+        ((await this.hermes()
+          .then((hub) => hub.botName(by))
+          .catch(() => null)) ||
+          by);
       await notifier.hear({
         kind: "ask",
         key: `decision:${id}`,
@@ -1682,9 +1749,15 @@ export class DecisionDesk extends CompanyDesk {
           botName: "",
           decisionId: id,
           title: view.title ?? "",
-          person: rule.askedBy,
-          scope: rule.team === null ? "company" : "team",
-          change: rule.before === null ? "added" : rule.after === null ? "removed" : "changed",
+          person: proposer ?? rule.askedBy,
+          scope: rule.scope,
+          change: rule.proposed
+            ? "proposed"
+            : rule.before === null
+              ? "added"
+              : rule.after === null
+                ? "removed"
+                : "changed",
           ...(view.forUser ? { forUser: view.forUser } : { forOwner: true as const }),
         },
       });

@@ -8,13 +8,18 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 
-import { testPerson } from "../access/access.fixtures";
-import type { Rules, RuleSaved } from "../schemas/rules";
+import { testGrant, testPerson } from "../access/access.fixtures";
+import { recordAuthority } from "../access/authority";
+import { startNotifications } from "../push/notifier";
+import type { NoteFact } from "../schemas/notifications";
+import type { RuleProposed, Rules, RuleSaved } from "../schemas/rules";
 import { undoChange } from "./audit";
+import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
-import { decisionDesk } from "./decisions";
+import { DecisionDesk, decisionDesk } from "./decisions";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { ruleDesk } from "./rules";
 
 // Working rules through the entry a Bot's tools use: who hears which rule, who has to see a change
 // and what their answer does. Hermes is one line here, whose message runs in a session.
@@ -43,8 +48,17 @@ const server = () => ({
 });
 
 let turns = 0;
-const tool = async (person: string, name: string, args: Record<string, unknown>) => {
-  const at = { session: `s-${person}`, turn: `t-${++turns}` };
+const tool = async (
+  person: string | null,
+  name: string,
+  args: Record<string, unknown>,
+  work?: Run,
+) => {
+  const at = {
+    session: `s-${person ?? "run"}`,
+    turn: `t-${++turns}`,
+    ...(work ? { run: work } : {}),
+  };
   const call = (name: string, args: Record<string, unknown>) =>
     executePlugin(
       {
@@ -57,25 +71,46 @@ const tool = async (person: string, name: string, args: Record<string, unknown>)
         signal: AbortSignal.timeout(10_000),
         // As a turn starts its message has no row, so only the starting proof names its writer.
         proof: async (starting) =>
-          name === "work_rules" && !starting ? null : `person:${person}/1`,
+          !person || (name === "work_rules" && !starting) ? null : `person:${person}/1`,
         files: () => assert.fail("No files"),
       },
       { route: { kind: "tool", name }, args, ...at },
     );
-  // The rules are asked for as the turn starts, before Hermes checks a first tool.
-  if (name !== "work_rules") await call("check_authority", { revision: null, acts: true });
+  // The rules are asked for as the turn starts, before Hermes checks a first tool. A run has no
+  // message to tie, and its check asks Hermes itself (origin.test.ts).
+  if (name !== "work_rules" && !work) await call("check_authority", { revision: null, acts: true });
   return call(name, args);
 };
-const run = async <T>(person: string, action: string, input: unknown): Promise<T> => {
-  const answer = await tool(person, "run_novogent_action", { action, input });
+const run = async <T>(
+  person: string | null,
+  action: string,
+  input: unknown,
+  work?: Run,
+): Promise<T> => {
+  const answer = await tool(person, "run_novogent_action", { action, input }, work);
   if (!answer.ok) throw new Error(answer.error);
   const { result } = answer.body as { result: { result?: T } & T };
   return result.result ?? result;
 };
-const note = async (person: string): Promise<string> => {
-  const answer = await tool(person, "work_rules", {});
+const notes = async (person: string | null, work?: Run) => {
+  const answer = await tool(person, "work_rules", {}, work);
   if (!answer.ok) throw new Error(answer.error);
-  return (answer.body as { result: { text: string } }).result.text;
+  return (answer.body as { result: { text: string; helper: string; copy: string } }).result;
+};
+const note = async (person: string | null, work?: Run) => (await notes(person, work)).text;
+/** A routine of `ada`'s that runs for `person`. */
+const routineOf = async (person: string): Promise<Run> => {
+  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: "abc123" }, person);
+  return { kind: "routine", id: "abc123" };
+};
+const inOrder = (text: string, ...words: string[]) => {
+  const at = words.map((word) => text.indexOf(word));
+  assert.ok(!at.includes(-1), text);
+  assert.deepEqual(
+    at,
+    at.toSorted((a, b) => a - b),
+    text,
+  );
 };
 const save = (person: string, input: Record<string, unknown>) =>
   run<RuleSaved>(person, "rules.save", { title: "Prices", text: "Leave VAT out.", ...input });
@@ -141,7 +176,7 @@ test("only an owner writes or changes a binding rule", async () => {
   const updatedAt = await versionOf(id);
   await assert.rejects(save("mert", { id, updatedAt, scope: "company" }), /owner/);
   await assert.rejects(run("mert", "rules.remove", { id, updatedAt }), /owner/);
-  assert.match(await note("mert"), /Prices \(binding\)/);
+  assert.match(await note("mert"), /## Binding\n- Prices \(for everyone\)/);
 });
 
 test("a team's rule goes to its members, and its lead answers for it", async () => {
@@ -156,7 +191,8 @@ test("a team's rule goes to its members, and its lead answers for it", async () 
   assert.match(await note("mert"), /VAT/);
   assert.doesNotMatch(await note("deniz"), /VAT/);
   assert.doesNotMatch(await note("selin"), /VAT/);
-  await assert.rejects(save("selin", { scope: "team", team }), /not in that team/);
+  await assert.rejects(save("selin", { scope: "team", team }), /neither in that team/);
+  await assert.rejects(save("mert", { scope: "team", team, binding: true }), /its lead/);
   const [record] = await pending();
   assert.equal(record?.forUser, "deniz");
   assert.ok(record);
@@ -166,10 +202,110 @@ test("a team's rule goes to its members, and its lead answers for it", async () 
   assert.equal((await save("deniz", { scope: "team", team, title: "Tone" })).told, null);
 });
 
+test("rules stand strongest first: binding from the top down, the others from the nearest up", async () => {
+  // Deniz leads Mert's team, and Mert leads Ada.
+  await store.db.insert(orgMember).values([
+    { id: "person:mert", reportsTo: "person:deniz" },
+    { id: `bot:${ada}`, reportsTo: "person:mert" },
+  ]);
+  await testGrant(store.db, "mert", ada, "message", "manage");
+  const of = (scope: string, title: string, more = {}) => ({ scope, title, text: "x", ...more });
+  await save("olga", of("company", "Everyone"));
+  await save("deniz", of("team", "Upper", { team: "person:deniz" }));
+  await save("mert", of("team", "Nearer", { team: "person:mert" }));
+  await save("mert", of("bot", "Bot's own", { bot: ada }));
+  await save("mert", of("person", "Mine"));
+  await save("mert", of("team", "Bound near", { team: "person:mert", binding: true }));
+  await save("deniz", of("team", "Bound high", { team: "person:deniz", binding: true }));
+  const text = await note("mert");
+  inOrder(text, "Bound high", "Bound near", "Mine", "Bot's own", "Nearer", "Upper", "Everyone");
+  assert.match(text, /## for the team deniz leads/);
+  // Somebody outside both teams still gets what holds for the Bot, and none of Mert's own.
+  const other = await notes("selin");
+  inOrder(other.text, "Bound high", "Bot's own", "Everyone");
+  assert.doesNotMatch(other.text, /Mine/);
+  // A lead above writes for a team below; the copy on disk holds nobody's own rules.
+  assert.equal((await save("deniz", of("team", "Down", { team: "person:mert" }))).told, "lead");
+  const { helper, copy } = await notes("mert");
+  assert.match(helper, /Mine/);
+  assert.doesNotMatch(copy, /- Mine/);
+});
+
+test("only whoever manages a Bot writes its rules, and they go with the Bot", async () => {
+  await testGrant(store.db, "mert", ada, "message");
+  await assert.rejects(save("mert", { scope: "bot", bot: ada }), /manages/);
+  await testGrant(store.db, "mert", ada, "message", "manage");
+  assert.equal((await save("mert", { scope: "bot", bot: ada })).told, null);
+  assert.match(await note("selin"), /## for you alone\n- Prices/);
+  assert.equal((await logged()).length, 1);
+  await ruleDesk(store.db).forgetBot(ada);
+  assert.equal((await store.db.select().from(workRule)).length, 0);
+});
+
+test("a routine follows its person's rules and proposes one, which holds once accepted", async () => {
+  await save("mert", { title: "Mine" });
+  const routine = await routineOf("mert");
+  assert.match(await note(null, routine), /Mine/);
+  const lesson = { title: "Check totals", text: "Add them twice.", reason: "One was wrong." };
+  const propose = (input: object) => run<RuleProposed>(null, "rules.propose", input, routine);
+  await assert.rejects(run("mert", "rules.propose", lesson), /alone/);
+  await assert.rejects(run(null, "rules.save", { ...lesson, scope: "company" }, routine));
+
+  const { decision: id, asked } = await propose({ ...lesson, scope: "company" });
+  assert.equal(asked, "owner");
+  assert.doesNotMatch(await note("mert"), /Check totals/);
+  await assert.rejects(propose({ ...lesson, scope: "company" }), /waits/);
+  await context().answer(person("olga"), { id, choice: "accept" }, true);
+  assert.match(await note("mert"), /Check totals: Add them twice/);
+
+  // One for the person's own work is asked of them and hidden from an owner; a no is kept.
+  const own = await propose({ ...lesson, scope: "person" });
+  assert.equal(own.asked, "person");
+  await assert.rejects(run("olga", "company.decision", { id: own.decision }));
+  await context().answer(person("mert"), { id: own.decision, choice: "decline" });
+  await assert.rejects(propose({ ...lesson, scope: "person" }), /declined/);
+});
+
+test("a rule nobody answers for is brought up again, once a day and then every three", async () => {
+  let now = Date.now();
+  const heard: NoteFact[] = [];
+  const notifier = startNotifications({
+    db: store.db,
+    compose: () => null,
+    log: () => undefined,
+  } as unknown as Parameters<typeof startNotifications>[0]);
+  notifier.hear = async (moment) => {
+    if (moment.kind === "note") heard.push(moment.fact);
+  };
+  await save("mert", { scope: "company" });
+  const desk = new DecisionDesk(store.db, server().hermes, { now: () => now });
+  const passes = async (hours: number) => {
+    now += hours * 60 * 60_000;
+    await desk.catchUp();
+    return heard.length;
+  };
+  try {
+    assert.equal(await passes(23), 0);
+    assert.equal(await passes(2), 1);
+    assert.equal(await passes(48), 1);
+    assert.equal(await passes(25), 2);
+    assert.deepEqual(heard[0], {
+      kind: "rulesWaiting",
+      botId: "",
+      botName: "",
+      count: 1,
+      forOwner: true,
+    });
+  } finally {
+    desk.stop();
+    notifier.stop();
+  }
+});
+
 test("a guide is named, not told, and a scope refuses more than it can hold", async () => {
   const { id } = await save("mert", { readWhen: "Before a quote", text: "Long steps." });
   const told = await note("mert");
-  assert.match(told, new RegExp(`Prices: Before a quote \\(${id}\\)`));
+  assert.match(told, new RegExp(`Prices \\(.+\\): Before a quote \\(${id}\\)`));
   assert.doesNotMatch(told, /Long steps/);
   assert.match(JSON.stringify(await run("mert", "rules.get", { id })), /Long steps/);
   await assert.rejects(save("mert", { text: "x".repeat(1_600) }), /1500 characters/);

@@ -123,7 +123,7 @@ export const decision = sqliteTable(
     /**
      * The person whose own conversation it came from. What the Bot wrote there is theirs, so nobody
      * else is shown it but an owner where only an owner may answer. Null for work and the company.
-     * On a `rule`, the team's lead who has to see it.
+     * On a `rule`, whoever has to see it, when that is not the owners.
      */
     forUser: text("for_user"),
     sourceEvent: text("source_event"),
@@ -154,6 +154,8 @@ export const decision = sqliteTable(
      * for a settled answer still to deliver, which the server delivers again after a restart.
      */
     deliveredAt: integer("delivered_at", { mode: "timestamp_ms" }),
+    /** When whoever answers was last reminded that it waits; only a `rule` has reminders. */
+    remindedAt: integer("reminded_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
   },
   (table) => [

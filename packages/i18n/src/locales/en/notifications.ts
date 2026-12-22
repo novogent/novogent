@@ -29,7 +29,12 @@ export const notifications = {
       added: "New rule “{{title}}”",
       changed: "Changed the rule “{{title}}”",
       removed: "Removed the rule “{{title}}”",
+      proposed: "Suggests a rule: “{{title}}”",
     },
+    ruleAccept: "Accept",
+    ruleDecline: "Decline",
+    rulesWaiting_one: "{{count}} rule still waits for your answer",
+    rulesWaiting_other: "{{count}} rules still wait for your answer",
     ruleKeep: "Keep",
     ruleUndo: "Undo",
     ruleSettled: {

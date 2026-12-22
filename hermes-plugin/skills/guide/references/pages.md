@@ -17,6 +17,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/bots/<id>/messaging`: Telegram, WhatsApp and its other messaging apps.
 - `/bots/<id>/passwords`: the logins and keys it uses.
 - `/bots/<id>/routines`: its routines. `/bots/<id>/routines/<routine>`: one routine with its runs.
+- `/bots/<id>/rules`: the working rules it follows, its own and those from its teams and everyone.
 - `/groups/<id>`: a group chat. `/groups/new`: make one.
 - `/board`: the Kanban board. `/board/<card>`: one card.
 - `/routines`: every Bot's routines.

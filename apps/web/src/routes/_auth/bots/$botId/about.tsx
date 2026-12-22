@@ -24,6 +24,8 @@ import { CompanyToolsNotice } from "@/components/company/tools-notice";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
 import { WeekCard } from "@/components/bot-page/week-card";
 import { ModelSheet } from "@/components/model/model-sheet";
+import { RulesRow } from "@/components/company/rules-row";
+import { ListGroup } from "@/components/settings/list";
 import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/$botId/about")({
@@ -131,7 +133,10 @@ function LoadedBotPage({
         <CompanyToolsNotice botId={bot.id} name={bot.name} />
 
         <WeekCard botId={botId} name={bot.name} />
-        <ActionsRow botId={botId} name={bot.name} />
+        <ListGroup>
+          <RulesRow botId={botId} name={bot.name} />
+          <ActionsRow botId={botId} name={bot.name} />
+        </ListGroup>
 
         <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />
         <BotDetailsSection details={details} />
