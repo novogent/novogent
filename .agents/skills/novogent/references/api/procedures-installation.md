@@ -44,7 +44,7 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `accounts.probeServer`, `saveServer` | superadmin | `address` or `baseUrl`, `model`, optional `apiKey` | the server's models and whether it is private; `SERVER_*` refusals | `probeServer`, `saveEndpoint` (`/api/providers/custom-endpoints`) |
 | `accounts.setPictures` | superadmin | `on` | `{ ok }`; `PICTURES_UNAVAILABLE` | `setPictures` for every Bot, the main Bot first |
 | `settings.server` | protected | none | Hermes version, health, background process, storage, apps, memory and disk pressure, data folder | `hermesStatus.readStatus` |
-| `settings.hermesUpdate` | superadmin | none | `{ available, command, behind }`; shown, never run | `hermesStatus.readUpdate` |
+| `settings.hermesUpdate` | superadmin | none | the installed version, whether a newer one is out (`target`) and Novogent was `tested` with it, what an untested installed one affects (`untested`), who updates it, whether an update runs | `hermesUpdater.readUpdate`, `compatibility.checkCompatibility` |
 | `settings.about` | protected | none | `{ novogentVersion }` | none |
 | `settings.whatsNew` | person | none | the running Novogent version and the newest one whose notes the signed-in person has read (null before their first visit); the notes themselves are each client's, from `RELEASES` in `packages/core` | `whats_new_seen` |
 | `settings.markWhatsNew` | person | `version` (`major.minor.patch`) | the same answer after recording `version` as read for the signed-in person, on every device | `whats_new_seen` |

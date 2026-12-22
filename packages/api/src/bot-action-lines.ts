@@ -335,7 +335,8 @@ export const ACTION_LINES: {
       server: "Read how the server and its Hermes are doing.",
       hermesReach: "Read whether the server reaches its Hermes.",
       repairHermes: "Repair the server's connection to Hermes.",
-      hermesUpdate: "Read whether a newer Hermes version exists and whether an update runs.",
+      hermesUpdate:
+        "Read whether a newer Hermes version exists, whether this Novogent was tested with it and whether an update runs.",
       updateHermes: "Update Hermes to its newest version.",
       stopWorkForHermesUpdate: "Stop the Bots' work so a waiting Hermes update goes ahead.",
       cancelHermesUpdate: "Cancel a Hermes update that waits.",

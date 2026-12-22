@@ -4,6 +4,7 @@ import { ORPCError } from "@orpc/server";
 import { repairable, repairFromServer, sharesRuntime } from "@novogent/installer/repair";
 
 import type { Context } from "./context";
+import { isTested, untestedHermes } from "./hermes-compatibility";
 import { installationHome } from "./hermes-repair";
 import { streamFrom } from "./live/stream";
 import type { HermesUpdateEvent, HermesUpdateInfo } from "./schemas/settings";
@@ -192,10 +193,16 @@ function fitter(hub: HermesHub, home: string, language: Language, tell: (event: 
   };
 }
 
+interface UpdateStart {
+  language: Language;
+  /** The person takes a Hermes this Novogent was not tested with. */
+  untested?: boolean;
+}
+
 async function run(
   context: UpdateContext,
   home: string,
-  language: Language,
+  options: UpdateStart,
   job: Update,
 ): Promise<void> {
   const tell = (event: HermesUpdateEvent) => {
@@ -208,10 +215,15 @@ async function run(
     if (installationHome(context.installation) !== home) {
       throw new Error("The installation changed before the update started.");
     }
-    end = await updateHermes(hub, tell, {
-      fit: fitter(hub, home, language, tell),
-      onAction: (actionId) => job.action.resolve({ hub, actionId }),
-    });
+    // Hermes installs its newest release, which may be out since the page last checked.
+    const offer = options.untested ? null : await hermesUpdater.readUpdate(hub, true);
+    end =
+      offer?.update_available && !isTested(offer.source_version)
+        ? { type: "failed", problem: "untested", message: null }
+        : await updateHermes(hub, tell, {
+            fit: fitter(hub, home, options.language, tell),
+            onAction: (actionId) => job.action.resolve({ hub, actionId }),
+          });
   } catch (error) {
     const words = error instanceof Error ? error.message : String(error);
     logError(`Updating Hermes failed: ${words}`);
@@ -228,7 +240,7 @@ async function run(
  */
 export async function* followUpdate(
   context: UpdateContext,
-  options: { language: Language; start: boolean },
+  options: UpdateStart & { start: boolean },
   signal: AbortSignal | undefined,
 ): AsyncGenerator<HermesUpdateEvent> {
   const home = installationHome(context.installation);
@@ -258,7 +270,7 @@ export async function* followUpdate(
     if (!current) {
       // Reserve before connecting, so concurrent starts and choices refer to this run.
       updates.set(home, job);
-      void run(context, home, options.language, job);
+      void run(context, home, options, job);
     }
     return () => job.listeners.delete(listener);
   }, signal);
@@ -300,9 +312,15 @@ export function cancelUpdate(context: UpdateContext): Promise<boolean> {
   return choose(context, hermesUpdater.cancelUpdate);
 }
 
-/** Whether a newer Hermes exists, who updates it and whether an update runs now. */
+/**
+ * Whether a newer Hermes exists, whether this Novogent was tested with it, who updates it, whether
+ * an update runs now, and what an installed Hermes newer than the tested ones breaks.
+ */
 export async function updateInfo(context: UpdateContext): Promise<HermesUpdateInfo> {
-  const found = await hermesUpdater.readUpdate(await context.hermes());
+  const hub = await context.hermes();
+  const found = await hermesUpdater.readUpdate(hub);
+  const current = found.current_version?.trim() || null;
+  const target = found.source_version?.trim() || null;
   const home = installationHome(context.installation);
   const installed = home ? repairable(home) : false;
   const way =
@@ -312,9 +330,12 @@ export async function updateInfo(context: UpdateContext): Promise<HermesUpdateIn
         ? "here"
         : "notInstalled";
   return {
-    current: found.current_version?.trim() || null,
+    current,
     available: found.update_available,
     behind: typeof found.behind === "number" && found.behind > 0 ? found.behind : null,
+    target,
+    tested: isTested(target),
+    untested: await untestedHermes(hub, current),
     way,
     hermesSays: way === "elsewhere" ? found.message?.trim() || null : null,
     updating: home !== undefined && updates.has(home),

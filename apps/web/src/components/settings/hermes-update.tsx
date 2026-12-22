@@ -37,7 +37,7 @@ function useHermesUpdate() {
   useEffect(() => () => controller.current?.abort(), []);
 
   const follow = useCallback(
-    async (start: boolean) => {
+    async (start: boolean, untested = false) => {
       if (controller.current) return;
       const own = new AbortController();
       controller.current = own;
@@ -47,7 +47,7 @@ function useHermesUpdate() {
       for (let first = true; ; first = false) {
         try {
           const stream = await client.settings.updateHermes(
-            { language, start: start && first },
+            { language, start: start && first, untested },
             { signal: own.signal },
           );
           for await (const event of stream) {
@@ -86,6 +86,9 @@ function useHermesUpdate() {
         void queryClient.invalidateQueries();
       } else if (end.type === "cancelled") setEnding({ kind: "cancelled" });
       else if (end.problem === "notInstalled") setEnding({ kind: "notInstalled" });
+      // A release newer than the page knew: the fresh check shows it with what taking it means.
+      else if (end.problem === "untested")
+        void queryClient.invalidateQueries({ queryKey: orpc.settings.hermesUpdate.key() });
       else setEnding({ kind: "failed", problem: end.problem, message: end.message });
     },
     [i18n, queryClient],
@@ -232,9 +235,37 @@ function UpdateEnding({ ending }: { ending: Ending }) {
   );
 }
 
+type Info = Awaited<ReturnType<typeof client.settings.hermesUpdate>>;
+
+/** An installed Hermes newer than this Novogent was tested with, and the parts it affects. */
+function AheadOfTested({
+  version,
+  found,
+}: {
+  version: string;
+  found: NonNullable<Info["untested"]>;
+}) {
+  const { t, i18n } = useTranslation();
+  const parts = new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" }).format(
+    found.affected.map(({ part }) => t(`settings.hermesUpdate.part.${part}`)),
+  );
+  return (
+    <NoteRow title={t("settings.hermesUpdate.ahead", { version })}>
+      <p
+        data-hermes-ahead={found.affected.length ? "affected" : found.checked ? "fine" : "unknown"}
+      >
+        {found.affected.length
+          ? t("settings.hermesUpdate.aheadAffected", { parts })
+          : t(`settings.hermesUpdate.${found.checked ? "aheadFine" : "aheadUnknown"}`)}
+      </p>
+    </NoteRow>
+  );
+}
+
 /**
  * Settings, Server: whether a newer Hermes exists and, for the company's owner, its update from
- * here, which waits for the Bots' work or stops it on request, then restarts Novogent on it.
+ * here, which waits for the Bots' work or stops it on request, then restarts Novogent on it. A
+ * version this Novogent was not tested with says so and is no ordinary update.
  */
 export function HermesUpdatePanel() {
   const { t } = useTranslation();
@@ -253,6 +284,7 @@ export function HermesUpdatePanel() {
 
   const found = info.data;
   const busy = update.running || update.ending?.kind === "restarting";
+  const untested = found?.available === true && !found.tested;
   const offer = found?.available === true && found.way === "here" && !busy && !found.risk?.length;
 
   return (
@@ -270,25 +302,39 @@ export function HermesUpdatePanel() {
             ? t("settings.server.checking")
             : info.isError
               ? t("settings.server.updateUnknown")
-              : info.data.available
-                ? info.data.behind
-                  ? t("settings.server.behind", { count: info.data.behind })
-                  : t("settings.server.updateAvailable")
-                : t("settings.server.upToDate")
+              : untested
+                ? info.data.target
+                  ? t("settings.hermesUpdate.untested", { version: info.data.target })
+                  : t("settings.hermesUpdate.untestedAny")
+                : info.data.available
+                  ? info.data.behind
+                    ? t("settings.server.behind", { count: info.data.behind })
+                    : t("settings.server.updateAvailable")
+                  : t("settings.server.upToDate")
         }
         trailing={
           offer ? (
             <Button
               id="hermes-update-start"
               size="sm"
-              variant="primary"
-              onClick={() => void follow(true)}
+              variant={untested ? "quiet" : "primary"}
+              onClick={() => void follow(true, untested)}
             >
-              {t("settings.hermesUpdate.start")}
+              {t(`settings.hermesUpdate.${untested ? "startUntested" : "start"}`)}
             </Button>
           ) : null
         }
       />
+      {untested && offer ? (
+        <li id="hermes-update-untested" className="px-4 py-3 not-first:separator-t">
+          <p className="text-footnote text-pretty text-ink-2">
+            {t("settings.hermesUpdate.untestedHint")}
+          </p>
+        </li>
+      ) : null}
+      {found?.untested && found.current ? (
+        <AheadOfTested version={found.current} found={found.untested} />
+      ) : null}
       {found?.risk?.length ? (
         <li className="px-4 py-3 not-first:separator-t">
           <MaintenanceWarning risk={found.risk} />

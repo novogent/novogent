@@ -80,6 +80,8 @@ export const readiness = {
     hermesUpdate: "A newer version is out.",
     hermesUpdating: "Updating now.",
     hermesUpdateElsewhere: "A newer version is out; what runs Hermes updates it.",
+    hermesUntested: "Up to date for this Novogent. A newer version is out but not tested yet.",
+    hermesAffects: "The installed version breaks parts of Novogent.",
     messagingNone: "None connected.",
     messagingConnected_one: "{{count}} app connected.",
     messagingConnected_other: "{{count}} apps connected.",

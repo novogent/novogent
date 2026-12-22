@@ -378,6 +378,19 @@ async function hermes(reads: Reads): Promise<Shape> {
   const version = info.current ? `Hermes ${info.current}` : "Hermes";
   if (info.updating)
     return { state: "attention", reason: "hermesUpdating", detail: `${version} is updating now.` };
+  if (info.untested?.affected.length)
+    return {
+      state: "attention",
+      reason: "hermesAffects",
+      detail: `${version} is newer than any this Novogent was tested with and no longer serves what these parts call: ${info.untested.affected.map(({ part, calls }) => `${part} (${calls.join(", ")})`).join("; ")}. A Novogent update that supports it fixes them; Novogent cannot take Hermes back.`,
+      fixes: [fix(null, "decision")],
+    };
+  if (info.available && !info.tested)
+    return {
+      state: "ready",
+      reason: "hermesUntested",
+      detail: `${version} works with this Novogent. ${info.target ? `Hermes ${info.target}` : "A newer Hermes"} is out, and this Novogent was not tested with it: do not propose it; a Novogent update brings the support. An owner who asks for it anyway hears that first (settings.updateHermes with untested).`,
+    };
   if (!info.available)
     return { state: "ready", reason: "hermesCurrent", detail: `${version} is the newest.` };
   const behind = info.behind ? ` (${info.behind} changes behind)` : "";

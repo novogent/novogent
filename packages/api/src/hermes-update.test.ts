@@ -239,7 +239,7 @@ test("starts, followers and choices stay with their installation and original up
   });
   const here = { installation: first, hermes: async () => a.hub };
   const there = { installation: second, hermes: async () => b.hub };
-  const options = { start: true, language: "en" } as const;
+  const options = { start: true, language: "en", untested: true } as const;
   const opening = Promise.withResolvers<HermesHub>();
   const owner = followUpdate({ ...here, hermes: () => opening.promise }, options, undefined);
   const initial = await owner.next();
@@ -301,6 +301,43 @@ test("starts, followers and choices stay with their installation and original up
   assert.equal((await replacement.next()).done, true);
 });
 
+test("a Hermes this Novogent was not tested with is offered as such and installs only when accepted", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "novogent-updates-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const { hub, calls } = hermes({
+    check: {
+      update_available: true,
+      can_apply: true,
+      current_version: "98.0.0",
+      source_version: "99.0.0",
+    },
+    start: { ok: false, message: "Hermes was asked" },
+  });
+  Object.assign(hub, { install: { bin: "", agentDir: root, version: "98.0.0" } });
+  const here = { installation: installation(join(root, "home")), hermes: async () => hub };
+  const info = await updateInfo(here);
+  assert.deepEqual([info.target, info.tested], ["99.0.0", false]);
+  assert.deepEqual(info.untested, { checked: false, affected: [] }, "nothing there to check");
+
+  const ending = async (untested?: boolean) => {
+    let last: HermesUpdateEvent | undefined;
+    for await (const event of followUpdate(
+      here,
+      { language: "en", start: true, untested },
+      undefined,
+    ))
+      last = event;
+    return last;
+  };
+  assert.deepEqual(await ending(), { type: "failed", problem: "untested", message: null });
+  assert.ok(!calls.some(({ path }) => path === "/api/hermes/update"), "Hermes was not asked");
+  assert.deepEqual(await ending(true), {
+    type: "failed",
+    problem: "refused",
+    message: "Hermes was asked",
+  });
+});
+
 let store: TestDatabase;
 let people: Record<"owner" | "member", Session>;
 beforeEach(async () => {
@@ -344,12 +381,21 @@ test("only the company's owner sees or starts an update", async () => {
 
 test("the owner learns who updates Hermes, and a server without an installation starts none", async () => {
   const here = context(true, {
-    check: { update_available: true, can_apply: true, current_version: "1.0.5", behind: 12 },
+    check: {
+      update_available: true,
+      can_apply: true,
+      current_version: "1.0.5",
+      source_version: "1.0.8",
+      behind: 12,
+    },
   });
   assert.deepEqual(await call(appRouter.settings.hermesUpdate, undefined, { context: here }), {
     current: "1.0.5",
     available: true,
     behind: 12,
+    target: "1.0.8",
+    tested: true,
+    untested: null,
     way: "notInstalled",
     hermesSays: null,
     updating: false,

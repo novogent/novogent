@@ -147,10 +147,22 @@ export const settingsRouter = {
 
   /**
    * Hermes's own update, step by step, ending with Novogent restarted on the new Hermes. With
-   * `start` it starts one when none runs; without, it only follows the one running.
+   * `start` it starts one when none runs; without, it only follows the one running. A Hermes this
+   * Novogent was not tested with is refused unless `untested` accepts it.
    */
   updateHermes: superadminProcedure
-    .input(z.object({ language: z.enum(["tr", "en"]), start: z.boolean() }))
+    .input(
+      z.object({
+        language: z.enum(["tr", "en"]),
+        start: z.boolean(),
+        untested: z
+          .boolean()
+          .optional()
+          .describe(
+            "Install a Hermes this Novogent was not tested with; only after an owner heard that and asked for it.",
+          ),
+      }),
+    )
     .output(eventIterator(hermesUpdateEventSchema))
     .handler(async function* ({ context, input, signal }) {
       if (input.start) await requireIndependent(context);

@@ -83,6 +83,8 @@ export const readiness: Catalog["readiness"] = {
     hermesUpdate: "Daha yeni bir sürüm çıktı.",
     hermesUpdating: "Şu an güncelleniyor.",
     hermesUpdateElsewhere: "Daha yeni bir sürüm çıktı; Hermes’i çalıştıran onu günceller.",
+    hermesUntested: "Bu Novogent için güncel. Daha yeni bir sürüm çıktı ama henüz denenmedi.",
+    hermesAffects: "Kurulu sürüm Novogent’in bazı bölümlerini bozuyor.",
     messagingNone: "Bağlı uygulama yok.",
     messagingConnected_one: "{{count}} uygulama bağlı.",
     messagingConnected_other: "{{count}} uygulama bağlı.",

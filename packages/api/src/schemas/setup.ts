@@ -103,6 +103,8 @@ export const READINESS_REASONS = [
   "hermesUpdate",
   "hermesUpdating",
   "hermesUpdateElsewhere",
+  "hermesUntested",
+  "hermesAffects",
   "messagingNone",
   "messagingConnected",
   "messagingProblem",

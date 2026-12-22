@@ -125,6 +125,9 @@ const newerHermes = {
   current: "1.0.5",
   available: true,
   behind: 3,
+  target: "1.0.6",
+  tested: true,
+  untested: null,
   way: "here",
   hermesSays: null,
   updating: false,
@@ -1108,6 +1111,41 @@ test("the owner updates Hermes from Settings: it waits for the Bots' work, which
   };
   await capture("server-hermes-update-waiting", openWaiting);
   await capture("server-hermes-update-failed", openFailed);
+});
+
+test("a Hermes this Novogent was not tested with is no ordinary update, and one already installed names what it affects", async ({
+  page,
+  capture,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const asked: unknown[] = [];
+  page.on("request", (request) => {
+    if (UPDATE_RUN.test(request.url())) asked.push(request.postDataJSON());
+  });
+  const open = async (each: Page) => {
+    await scriptUpdate(
+      each,
+      () => ({
+        ...newerHermes,
+        current: "1.0.9",
+        target: "1.1.0",
+        tested: false,
+        untested: { checked: true, affected: [{ part: "groups", calls: ["groups.send"] }] },
+      }),
+      () => [{ type: "failed", problem: "refused", message: "Not now." }],
+    );
+    await each.goto("/settings/server");
+    await expect(each.locator("#hermes-update-untested")).toBeVisible({ timeout: 60_000 });
+    await expect(each.locator('[data-hermes-ahead="affected"]')).toBeVisible();
+  };
+  await open(page);
+  await expect(page.getByText("1.1.0")).toBeVisible();
+  await page.locator("#hermes-update-start").click();
+  await expect.poll(() => asked.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(asked[0], "the press accepts the untested version").toMatchObject({
+    json: { start: true, untested: true },
+  });
+  await capture("server-hermes-untested", open);
 });
 
 test("the company's colour fills its tile on the rail for everyone, from a swatch or typed as hex or rgb, and only the owner picks it", async ({

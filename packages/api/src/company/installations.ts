@@ -8,6 +8,7 @@ import { compareVersions } from "@novogent/installer";
 import { and, eq, isNotNull, isNull, or } from "drizzle-orm";
 
 import { toBot } from "../bot-record";
+import { logUntested } from "../hermes-compatibility";
 import type { Bot, BusyInput } from "../schemas/bots";
 import { Enrollment } from "./enrollment";
 import type { RemoteHome } from "./remote";
@@ -71,6 +72,7 @@ export class CompanyHermes {
       if (primary) await bindPrimary(this.db, hub);
       else await bindCompanion(this.db, hub, id === undefined ? undefined : { id, signal });
       signal.throwIfAborted();
+      void logUntested(hub);
       return hub;
     } catch (error) {
       await hub.close();

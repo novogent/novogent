@@ -682,6 +682,37 @@ export const settings: Catalog["settings"] = {
   unknownMachine: "tanımlanamayan makine",
   hermesUpdate: {
     start: "Güncelle",
+    startUntested: "Yine de güncelle",
+    untested: "Hermes {{version}} çıktı, bu Novogent ile henüz denenmedi",
+    untestedAny: "Yeni bir Hermes çıktı, bu Novogent ile henüz denenmedi",
+    untestedHint:
+      "Denenmiş sürüm bir Novogent güncellemesiyle gelir. Hermes şimdi güncellenirse Novogent’in bazı bölümleri çalışmayabilir ve Novogent, Hermes’i eski sürümüne döndüremez.",
+    ahead: "Hermes {{version}}, bu Novogent’in denendiği sürümlerden yeni",
+    aheadFine:
+      "Novogent’in kullandığı her çağrı yerinde. Hermes’in davranışındaki bir değişiklik burada görünmez.",
+    aheadUnknown: "Novogent, kullandığı çağrıların yerinde olup olmadığına bakamadı.",
+    aheadAffected:
+      "Novogent güncellenene kadar şu bölümler çalışmayabilir: {{parts}}. Hermes, bunların kullandığı bir çağrıyı artık sunmuyor.",
+    part: {
+      connection: "Hermes bağlantısı",
+      plugin: "Novogent’in Hermes’teki eklentisi",
+      chat: "sohbet",
+      bots: "Botlar",
+      groups: "gruplar",
+      models: "modeller ve hesaplar",
+      connections: "bağlantılar",
+      passwords: "parolalar ve anahtarlar",
+      abilities: "yetenekler",
+      tasks: "görevler",
+      routines: "Rutinler",
+      memory: "bellek",
+      files: "dosyalar",
+      messaging: "mesajlaşma uygulamaları",
+      computer: "Botların bilgisayarı",
+      voice: "ses",
+      apps: "uygulamalar",
+      settings: "sunucu ayarları",
+    },
     starting: "Güncelleme başlıyor…",
     waiting:
       "{{names}} işini bitirene kadar bekleniyor. Hermes o zamana kadar hiçbir şeyi değiştirmez.",

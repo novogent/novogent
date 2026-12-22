@@ -40,6 +40,28 @@ const maintenanceRiskSchema = z
   .optional();
 export type MaintenanceRisk = NonNullable<z.infer<typeof maintenanceRiskSchema>>;
 
+/** The parts of Novogent a Hermes that dropped something Novogent calls can affect. */
+const HERMES_PARTS = [
+  "connection",
+  "plugin",
+  "chat",
+  "bots",
+  "groups",
+  "models",
+  "connections",
+  "passwords",
+  "abilities",
+  "tasks",
+  "routines",
+  "memory",
+  "files",
+  "messaging",
+  "computer",
+  "voice",
+  "apps",
+  "settings",
+] as const;
+
 export const hermesUpdateSchema = z.object({
   risk: maintenanceRiskSchema,
   /** The installed Hermes version, as Hermes names it. */
@@ -47,6 +69,21 @@ export const hermesUpdateSchema = z.object({
   available: z.boolean(),
   /** How many changes behind, when Hermes can count them. */
   behind: z.number().int().nullable(),
+  /** The version the update installs, when Hermes names it. */
+  target: z.string().nullable(),
+  /** This Novogent was tested with `target`; false also when Hermes names none. */
+  tested: z.boolean(),
+  /**
+   * What a check of the installed Hermes found when it is newer than any this Novogent was tested
+   * with, else null: the parts of Novogent that miss a call (technical names in `calls`), or
+   * `checked` false when Hermes gave nothing to check against.
+   */
+  untested: z
+    .object({
+      checked: z.boolean(),
+      affected: z.array(z.object({ part: z.enum(HERMES_PARTS), calls: z.array(z.string()) })),
+    })
+    .nullable(),
   /**
    * Who updates this Hermes: this server (`here`), what runs Hermes (`elsewhere`: a container image
    * or a package manager, in Hermes's words below), or nobody from here (`notInstalled`: a server
@@ -99,7 +136,8 @@ export const hermesUpdateEventSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("failed"),
-    problem: z.enum(["refused", "failed", "lost", "notInstalled"]),
+    /** `untested`: the newest Hermes is one this Novogent was not tested with, and nobody accepted that. */
+    problem: z.enum(["refused", "failed", "lost", "notInstalled", "untested"]),
     /** Hermes's own words on why (technical, English). */
     message: z.string().nullable(),
   }),
