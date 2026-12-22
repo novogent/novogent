@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { ACTOR_KINDS } from "@novogent/api/schemas/company";
+import { PAGE_FONTS } from "@novogent/tokens/page";
 
 import {
   APP_NAME_MAX,
@@ -122,6 +123,17 @@ export const appFolderSchema = z
   .max(512)
   .transform((path) => path.replace(/\/+$/, ""))
   .refine((path) => path !== "" && isFolderPath(path), "A folder inside the working folder");
+
+/** The largest page published as an app of its own. */
+export const APP_PAGE_MAX = 2 * 1024 * 1024;
+
+/** An HTML file of the working folder published as an app of one page. */
+export const appPageFileSchema = z
+  .string()
+  .trim()
+  .max(512)
+  .regex(/\.html?$/i, "An HTML file")
+  .refine(isFolderPath, "A file inside the working folder");
 
 /**
  * `novogent-app.json`: what an app is, where its build is and what it may reach. Unknown keys are
@@ -312,11 +324,19 @@ export const appHistorySchema = z.array(
 );
 export type AppHistory = z.infer<typeof appHistorySchema>;
 
-export const publishAppInputSchema = z.object({
-  home: installationChoiceSchema.optional(),
-  /** The app's folder inside the working folder, holding `novogent-app.json`. */
-  folder: appFolderSchema,
-});
+export const publishAppInputSchema = z
+  .strictObject({
+    home: installationChoiceSchema.optional(),
+    folder: appFolderSchema
+      .optional()
+      .describe("The app's folder in the working folder, holding novogent-app.json and its build."),
+    page: appPageFileSchema
+      .optional()
+      .describe("Or one HTML file in the working folder, published as an app with no build."),
+  })
+  .refine(({ folder, page }) => (folder === undefined) !== (page === undefined), {
+    message: "Name the app's folder or its page, one of the two",
+  });
 
 export const publishedAppSchema = z.object({
   app: appSummarySchema,
@@ -336,6 +356,8 @@ export const openAppSchema = z.object({
   url: z.string(),
   title: z.string(),
   bot: botIdSchema,
+  /** The fonts the host hands the page. */
+  fonts: z.array(z.enum(PAGE_FONTS.map(({ family }) => family))),
 });
 export type OpenApp = z.infer<typeof openAppSchema>;
 

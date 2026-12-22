@@ -170,10 +170,11 @@ export const appsRouter = {
     }),
 
   /**
-   * Publishes the app whose folder in the working folder holds `novogent-app.json` and its built
-   * pages: they become the app's next version. A new app is open to the person who asked for it and
-   * nobody else. What the build gets wrong without stopping it comes back as `problems`. A new or changed server part is published
-   * only while an owner's own message asks for it, and only once Hermes runs it.
+   * Publishes an app from the working folder as its next version: a folder that holds
+   * `novogent-app.json` and its built pages, or one HTML file with the files beside it that it names.
+   * A new app is open to the person who asked for it and nobody else. What the build gets wrong
+   * without stopping it comes back as `problems`. A new or changed server part is published only
+   * while an owner's own message asks for it, and only once Hermes runs it.
    */
   publish: protectedProcedure
     .input(publishAppInputSchema)
@@ -183,7 +184,7 @@ export const appsRouter = {
         return await appDesk(context.db).publish(
           context,
           context.actor,
-          input.folder,
+          input.page === undefined ? { folder: input.folder ?? "" } : { page: input.page },
           pageActionNames(),
           viewerOf(context),
           input.home,
@@ -268,13 +269,15 @@ export const appsRouter = {
     .input(named)
     .output(openAppSchema)
     .handler(async ({ context, input }) => {
-      const row = await published(() => appDesk(context.db).opened(input.name, viewerOf(context)));
+      const desk = appDesk(context.db);
+      const row = await published(() => desk.opened(input.name, viewerOf(context)));
       return {
         version: row.id,
         grant: bridgeGrant(workspaceFrameKey(context), row, context.session),
         url: appFrameUrl(workspaceFrameKey(context), row.id, context.session.session.id),
         title: row.title,
         bot: row.bot,
+        fonts: await desk.fonts(row),
       };
     }),
 

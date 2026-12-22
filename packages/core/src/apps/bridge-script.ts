@@ -1,3 +1,7 @@
+import { APP_PROMPT_MAX } from "@novogent/api/schemas/apps";
+
+import { HTML_TAG } from "../chat/html-tag.ts";
+
 /**
  * The bridge the server puts first in an app's page (ADR-028), apart from its host so the server
  * imports no client code. Storage a sandboxed frame lacks is kept in memory and mirrored to the
@@ -8,6 +12,8 @@
  * is `novogent.page` from the start too; a later one arrives through `onPage`, never a reload.
  * The web frame transfers its reply port only to its parent. Another document navigating this
  * window can neither post on that port nor receive its replies.
+ * A live page of a reply published as an app finds what the reply's frame gave it: `html`,
+ * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
 var D=document,R=D.documentElement,seq=0,waiting={},themed=[],paged=[],seen={},helloed,hello=null,port=null;
@@ -54,7 +60,8 @@ function rec(c){return {list:function(o){o=o||{};return call("apps.records.list"
 get:function(id){return call("apps.records.get",{collection:c,id:id});},
 put:function(data,o){o=o||{};return call("apps.records.put",{collection:c,id:o.id,data:data,revision:o.revision});},
 remove:function(id){return call("apps.records.remove",{collection:c,id:id});}};}
-window.novogent={ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
+${HTML_TAG}
+window.novogent={data:null,html:html,ready:ready,app:null,person:null,locale:navigator.language,scheme:"light",page:bare(start),call:call,records:rec,backend:backend,
 send:function(p){return ask({type:"novogent:send",prompt:String(p==null?"":p)});},
 navigate:function(to){post({type:"novogent:navigate",to:String(to)});},
 openPage:function(p,o){p=bare(p);if(turn(p))post({type:"novogent:page",page:p,replace:!!(o&&o.replace)});},
@@ -66,6 +73,10 @@ money:function(v,c){return nf({style:"currency",currency:c,trailingZeroDisplay:"
 percent:function(v,d){return nf({style:"percent",maximumFractionDigits:d==null?1:d}).format(v/100);},
 compact:function(v){return nf({notation:"compact",maximumFractionDigits:1}).format(v);},
 date:function(v){return new Intl.DateTimeFormat(window.novogent.locale,{dateStyle:"medium"}).format(new Date(v));}}};
+window.hermes={maxLength:${APP_PROMPT_MAX},send:function(p){return window.novogent.send(p).then(function(){return {ok:true};},function(e){
+return {ok:false,error:e.code==="TOO_MANY_REQUESTS"?"throttled":e.code==="BAD_REQUEST"?"invalid":"undelivered"};});}};
+D.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.target.closest("[data-hermes-send]"):null;
+if(el){e.preventDefault();window.hermes.send(el.getAttribute("data-hermes-send"));}});
 if(parent!==window){
 var channel=new MessageChannel();port=channel.port1;port.onmessage=receive;
 parent.postMessage({type:"novogent:ready"},"*",[channel.port2]);

@@ -4,11 +4,11 @@ import {
   frameAck,
   frameFonts,
   pageDocument,
-  pageFonts,
   readFrameMessage,
   type FrameAck,
   type FrameTheme,
 } from "@novogent/core";
+import { pageFonts } from "@novogent/tokens/page";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { pageFontFaces } from "@/lib/page-fonts";

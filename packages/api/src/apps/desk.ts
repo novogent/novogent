@@ -12,10 +12,11 @@ import {
   type StoredAppProblem,
 } from "@novogent/db/schema/apps";
 import { appBackends, type HermesHub } from "@novogent/hermes";
+import { pageFonts, type PageFontFamily } from "@novogent/tokens/page";
 import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { unpackSource } from "../company/app-source-actions";
-import { iconMask } from "../company/page-styles";
+import { iconMask, pageStyles } from "../company/page-styles";
 import { CompanyDesk, writeVersion, type VersionOptions } from "../company/desk";
 import { installationOf, verifyTargets } from "../company/identity";
 import { runAppSourceAction } from "../company/ability-dispatch";
@@ -45,6 +46,7 @@ import {
   writeAudienceIn,
   type AppViewer,
 } from "./audience";
+import { PAGE_STYLES, pageProblems } from "./page";
 import { AppRefused } from "./refusal";
 
 export { AppRefused } from "./refusal";
@@ -252,6 +254,9 @@ function rootedReferences(page: string): string[] {
   );
 }
 
+/** Where a publish reads an app: a folder with a manifest and a build, or one HTML file. */
+export type AppSource = { folder: string } | { page: string };
+
 /** What the build or the manifest gets wrong that does not stop the app from opening. */
 function buildProblems(
   manifest: AppManifest,
@@ -287,7 +292,7 @@ function buildProblems(
   return problems;
 }
 
-async function publication(source: CompanySource, actor: Actor, folder: string, home?: string) {
+async function publication(source: CompanySource, actor: Actor, from: AppSource, home?: string) {
   const homes = await companyHomes(source.db);
   const main = homes.find((row) => row.primary);
   if (!main) throw new ORPCError("SERVICE_UNAVAILABLE");
@@ -301,7 +306,7 @@ async function publication(source: CompanySource, actor: Actor, folder: string, 
     throw new AppRefused("A Bot can publish only from its own installation.");
   if (selected === main.id) await verifyTargets(await source.hermes());
   const id = publisher ?? target;
-  const build = await runAppSourceAction(source, id, { op: "pack", folder });
+  const build = await runAppSourceAction(source, id, { op: "pack", ...from });
   if (!build.ok && build.reason === "unavailable") throw new ORPCError("SERVICE_UNAVAILABLE");
   const files = unpackSource(build);
   const bot = files.manifest.bot ?? id;
@@ -551,12 +556,19 @@ export class AppDesk extends CompanyDesk {
     return row?.bytes ?? null;
   }
 
+  /** The font families the page of a version sets text in: an app built from the kit uses three. */
+  async fonts(row: VersionRow): Promise<PageFontFamily[]> {
+    const index = row.files["index.html"];
+    const page = row.files[PAGE_STYLES] && index ? await this.file(index.hash) : null;
+    return page ? pageFonts(page.toString("utf8")) : ["Inter", "Roundo", "Geist Mono"];
+  }
+
   /** The digest of the server part each app's Hermes plugin was last seen running. */
   private readonly running = new Map<string, string>();
 
   /**
-   * Publishes the app in `folderPath`: its manifest and its build become the app's next version.
-   * The same manifest and build as the current version add nothing. `callable` names the actions
+   * Publishes the app `from` names: its manifest and its build, or its one page with the files
+   * beside it, become the app's next version. The same manifest and build as the current version add nothing. `callable` names the actions
    * an app may run, which the manifest's `actions` are checked against. A publish that changes the
    * server part needs an owner, and Hermes runs the new part before the version is kept. A new app
    * is open to the person the call is for and nobody else; a name once taken stays its person's,
@@ -565,20 +577,33 @@ export class AppDesk extends CompanyDesk {
   async publish(
     source: CompanySource,
     actor: Actor,
-    folderPath: string,
+    from: AppSource,
     callable: readonly string[],
     viewer: AppViewer,
     home?: string,
   ): Promise<{ app: AppSummary; changed: boolean }> {
-    const { manifest, built, server, bot, selected, main } = await publication(
+    const { page, manifest, built, server, bot, selected, main } = await publication(
       source,
       actor,
-      folderPath,
+      from,
       home,
     );
+    const folderPath = "page" in from ? from.page : from.folder;
     const mayPublish = async (db: Pick<Database, "select">) => {
       const audience = await readAudience(db, manifest.name);
-      if (!(await latestRow(db, manifest.name)) || publishes(audience, viewer)) return;
+      const latest = await latestRow(db, manifest.name);
+      if (!latest) return;
+      if (publishes(audience, viewer)) {
+        // Two pages of one file name are two apps, and the second must not replace the first.
+        if (
+          page?.derived &&
+          (latest.folder !== folderPath || latest.sourceInstallationId !== selected)
+        )
+          throw new AppRefused(
+            `The name ${manifest.name} is taken by the app published from ${latest.folder}. Give this page a "name" of its own in its novogent-app block, or that name to replace the app.`,
+          );
+        return;
+      }
       throw new AppNotTheirs(
         opens(audience, viewer)
           ? "Only the person this app belongs to, or an owner, publishes a new version of it."
@@ -596,6 +621,7 @@ export class AppDesk extends CompanyDesk {
     };
     const files: Record<string, StoredAppFile> = {};
     for (const file of built) files[file.path] = keep(file.path, file.bytes);
+    if (page) files[PAGE_STYLES] = keep(PAGE_STYLES, Buffer.from(await pageStyles(index)));
     const backend: Record<string, StoredAppFile> = {};
     for (const file of server) backend[file.path] = keep(file.path, file.bytes);
     const current = await this.current(manifest.name);
@@ -633,7 +659,16 @@ export class AppDesk extends CompanyDesk {
       ),
       files,
       backend,
-      problems: buildProblems(manifest, index, iconFound ? manifest.icon : null, callable),
+      problems: page
+        ? [
+            ...pageProblems(index, new Set(built.map(({ path }) => path)), manifest.network).map(
+              (message) => ({ file: folderPath, message }),
+            ),
+            ...buildProblems(manifest, "", iconFound ? manifest.icon : null, callable).map(
+              ({ message }) => ({ file: folderPath, message }),
+            ),
+          ]
+        : buildProblems(manifest, index, iconFound ? manifest.icon : null, callable),
     };
     const entry = await this.db.transaction(
       async (tx) => {

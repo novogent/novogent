@@ -2,6 +2,7 @@ import { pageFindingsSchema, type PageFindings } from "@novogent/api/schemas/pag
 import { fontStack, PAGE_FONTS, type FrameColor, type PageFontFamily } from "@novogent/tokens/page";
 
 import { CHECK_SCRIPT } from "./frame-check.ts";
+import { HTML_TAG } from "./html-tag.ts";
 
 // A page a Bot wrote, drawn where it can never act as the person (ADR-025): a reply's live preview
 // or view and a page of the working folder. Every host (a web frame, a phone's web view) loads the
@@ -96,20 +97,6 @@ const SURFACE_CSS = [
   `body>[data-surface="card"]{box-sizing:border-box;padding:${px(PADDING)};}`,
   `html:has(>body[data-surface="canvas"],>body>[data-surface="canvas"]){background:var(--card);}`,
 ].join("");
-
-/**
- * The font families `page` sets text in, which its host sends it: Inter, and each one it names by
- * family or class. Code takes the mono font without naming it.
- */
-export function pageFonts(page: string): PageFontFamily[] {
-  return PAGE_FONTS.filter(
-    ({ role, family }) =>
-      family === SANS.family ||
-      page.includes(family) ||
-      new RegExp(`(?:\\b|--)font-${role}\\b`).test(page) ||
-      (role === "mono" && /<(?:code|kbd|pre|samp)\b/i.test(page)),
-  ).map(({ family }) => family);
-}
 
 /**
  * The width in pixels a page asks its card to stop at with `data-width`, so a widget about one
@@ -250,9 +237,7 @@ window.hermes={send:send,maxLength:${host.maxLength}};
 D.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.target.closest("[data-hermes-send]"):null;
 if(el){e.preventDefault();send(el.getAttribute("data-hermes-send"));}});
 function nf(o){try{return new Intl.NumberFormat(L,o);}catch(x){return new Intl.NumberFormat(undefined,o);}}
-function Html(t){this.text=t;}Html.prototype.toString=function(){return this.text;};
-function part(v){return v==null||v===false?"":Array.isArray(v)?v.map(part).join(""):v instanceof Html?v.text:String(v).replace(/[&<>"']/g,function(c){return "&#"+c.charCodeAt(0)+";";});}
-function html(s){var o=s[0];for(var i=1;i<s.length;i++)o+=part(arguments[i])+s[i];return new Html(o);}
+${HTML_TAG}
 window.novogent={data:${scriptJson(data)},locale:L,html:html,format:{
 number:function(v,d){return nf({maximumFractionDigits:d==null?2:d}).format(v);},
 money:function(v,c){return nf({style:"currency",currency:c,trailingZeroDisplay:"stripIfInteger"}).format(v);},

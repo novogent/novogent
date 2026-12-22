@@ -4,14 +4,17 @@ import { join } from "node:path";
 import { appBackends, folder, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import { besideFiles, pageManifest } from "../apps/page";
 import { AppRefused } from "../apps/refusal";
 import {
   APP_BACKEND_LIMITS,
   APP_BUILD_LIMITS,
   APP_MANIFEST,
   APP_MANIFEST_MAX,
+  APP_PAGE_MAX,
   appFolderSchema,
   appManifestSchema,
+  appPageFileSchema,
 } from "../schemas/apps";
 import { profileNameSchema } from "../schemas/bots";
 import { isFolderPath } from "../schemas/folder-path";
@@ -39,10 +42,10 @@ function safePath(path: string): boolean {
   );
 }
 
-export const appSourceAction = z.strictObject({
-  op: z.literal("pack"),
-  folder: appFolderSchema.refine(safePath),
-});
+export const appSourceAction = z.union([
+  z.strictObject({ op: z.literal("pack"), folder: appFolderSchema.refine(safePath) }),
+  z.strictObject({ op: z.literal("pack"), page: appPageFileSchema.refine(safePath) }),
+]);
 export type AppSourceAction = z.infer<typeof appSourceAction>;
 
 /** A server folder nested in the build would make its code part of the public site. */
@@ -96,6 +99,9 @@ function packedFiles(limits: folder.TreeLimits, skipped: RegExp) {
 
 // Only fixed codes and known field names cross the connection on a refusal.
 const reasonSchema = z.enum([
+  "missingPage",
+  "largePage",
+  "invalidPage",
   "missingManifest",
   "largeManifest",
   "invalidManifest",
@@ -114,6 +120,9 @@ const field = z.union([
   z.string().regex(/^pages\.[0-9]\.(?:path|title)$/),
 ]);
 const messages: Record<z.infer<typeof reasonSchema>, string> = {
+  missingPage: "The working folder has no page at that path.",
+  largePage: `A page may be ${APP_PAGE_MAX / 1024 / 1024} MB, and ${limitMessage("it with the files beside it", APP_BUILD_LIMITS)}`,
+  invalidPage: "The page's novogent-app block: check the JSON and its fields.",
   missingManifest: `The app folder has no ${APP_MANIFEST}. Write one first.`,
   largeManifest: `${APP_MANIFEST} exceeds ${APP_MANIFEST_MAX / 1024} KB.`,
   invalidManifest: `${APP_MANIFEST}: check the JSON and the manifest fields.`,
@@ -158,6 +167,8 @@ export const appSourceResult = z.discriminatedUnion("ok", [
     .strictObject({
       op: z.literal("pack"),
       ok: z.literal(true),
+      /** Set for an app of one page: whether its name came from the file's. */
+      page: z.strictObject({ derived: z.boolean() }).optional(),
       manifest: manifestSchema,
       built: packedFiles(APP_BUILD_LIMITS, SKIPPED),
       server: packedFiles(APP_BACKEND_LIMITS, SKIPPED_BACKEND),
@@ -196,6 +207,59 @@ async function packTree(
   return packed.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
 }
 
+/** An app of one page: the page as its `index.html`, with the files beside it that it names. */
+async function packPage(hub: HermesHub, path: string): Promise<AppSourceResult> {
+  try {
+    if (!hub.api.filesRoot) return refused("unavailable");
+    const root = await realpath(hub.api.filesRoot);
+    const bytes = await folder.readSmall(hub.api, path, APP_PAGE_MAX);
+    await direct(root, path);
+    const text = bytes.toString("utf8");
+    const said = pageManifest(text, path);
+    if (!said) return refused("invalidPage");
+    const parsed = manifestSchema.safeParse(said.manifest);
+    // One page has no build and no server part; a folder with a manifest has them.
+    const extra = (["build", "backend"] as const).find((key) => Object.hasOwn(said.manifest, key));
+    if (!parsed.success || extra) {
+      const location = field.safeParse(extra ?? parsed.error?.issues[0]?.path.join("."));
+      return { op: "pack", ok: false, reason: "invalidPage", field: location.data };
+    }
+    const built = [{ path: "index.html", base64: bytes.toString("base64") }];
+    const at = path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "";
+    let total = bytes.byteLength;
+    for (const name of besideFiles(text)) {
+      if (name === "index.html" || !safePath(name) || SKIPPED.test(name)) continue;
+      try {
+        const file = await folder.readSmall(hub.api, at + name, APP_BUILD_LIMITS.fileBytes);
+        await direct(root, at + name);
+        total += file.byteLength;
+        if (built.length >= APP_BUILD_LIMITS.files || total > APP_BUILD_LIMITS.totalBytes)
+          return refused("largePage");
+        built.push({ path: name, base64: file.toString("base64") });
+      } catch (error) {
+        // A file that is missing or out of bounds comes back among the publish's problems.
+        if (error instanceof folder.FolderUnavailable) throw error;
+      }
+    }
+    const result = appSourceResult.safeParse({
+      op: "pack",
+      ok: true,
+      page: { derived: said.derived },
+      manifest: parsed.data,
+      built: built.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0)),
+      server: [],
+    });
+    return result.success ? result.data : refused("invalidSource");
+  } catch (error) {
+    if (error instanceof folder.FolderUnavailable) return refused("unavailable");
+    if (error instanceof folder.FolderRefused) {
+      if (error.reason === "missing") return refused("missingPage");
+      if (error.reason === "too-large") return refused("largePage");
+    }
+    return refused("invalidSource");
+  }
+}
+
 /** The verified profile selects the installation. All its profiles share the working folder. */
 export async function executeAppSource(
   hub: HermesHub,
@@ -205,6 +269,7 @@ export async function executeAppSource(
   const request = appSourceAction.safeParse(action);
   if (!request.success || !profileNameSchema.safeParse(profile).success)
     return refused("invalidSource");
+  if ("page" in request.data) return packPage(hub, request.data.page);
   const source = request.data.folder;
   const path = `${source}/${APP_MANIFEST}`;
   let part: "Manifest" | "Build" | "Backend" = "Manifest";
@@ -257,6 +322,11 @@ export async function executeAppSource(
   }
 }
 
+const pageRefusal = (name: string) =>
+  name === "build" || name === "backend"
+    ? `An app of one page has no ${name}. Give it a folder with ${APP_MANIFEST} instead.`
+    : `The page's novogent-app block: check ${name}.`;
+
 /** Recheck the whole reply before deriving stored files or installing a server part. */
 export function unpackSource(result: unknown) {
   const parsed = appSourceResult.safeParse(result);
@@ -266,7 +336,9 @@ export function unpackSource(result: unknown) {
     const message =
       source.reason === "invalidManifest" && source.field
         ? `${APP_MANIFEST}: check ${source.field}.`
-        : messages[source.reason];
+        : source.reason === "invalidPage" && source.field
+          ? pageRefusal(source.field)
+          : messages[source.reason];
     throw new AppRefused(message);
   }
   const unpack = ({ path, base64 }: { path: string; base64: string }): folder.TreeFile => ({
@@ -274,6 +346,7 @@ export function unpackSource(result: unknown) {
     bytes: Buffer.from(base64, "base64"),
   });
   return {
+    page: source.page ?? null,
     manifest: source.manifest,
     built: source.built.map(unpack),
     server: source.server.map(unpack),

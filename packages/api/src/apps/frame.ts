@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 
 import { opens, readAudience } from "./audience";
 import { appDesk } from "./desk";
+import { PAGE_BASE, PAGE_STYLES } from "./page";
 
 // The address an app's page loads from (ADR-028): a version and a grant the server signed for one
 // sign-in, so the frame needs no cookie and a copied address ends with that sign-in, and a content policy that sandboxes the page wherever it opens. The page
@@ -213,5 +214,15 @@ export async function serveAppFrame(
     `<style>html{background:var(--background,Canvas);color:var(--foreground,CanvasText);` +
     `font-family:"Inter",system-ui,sans-serif;}</style>` +
     `<script>${deps.bridge.replace(/<\/(?=script)/gi, "<\\/")}</script>`;
-  return new Response(withHead(bytes.toString("utf8"), head), { status: 200, headers });
+  const page = bytes.toString("utf8");
+  if (!row.files[PAGE_STYLES]) return new Response(withHead(page, head), { status: 200, headers });
+  // A page a Bot wrote for a reply may be a fragment: it gets what the reply's frame gave it.
+  const styled =
+    `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${PAGE_BASE}</style>` +
+    `<link rel="stylesheet" href="${PAGE_STYLES}">`;
+  const whole = withHead(page.replace(/^\s*<!doctype[^>]*>/i, ""), head + styled);
+  return new Response(whole.replace(/^(?!<!doctype)/i, "<!doctype html>"), {
+    status: 200,
+    headers,
+  });
 }

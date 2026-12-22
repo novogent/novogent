@@ -126,7 +126,7 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
   const first = await desk.publish(
     { db: store.db, hermes: async () => hub },
     ada,
-    "apps/notes",
+    { folder: "apps/notes" },
     ["board.list"],
     asker,
   );
@@ -145,7 +145,7 @@ test("a publish keeps the build as a version, the same build adds nothing, and a
       await desk.publish(
         { db: store.db, hermes: async () => hub },
         ada,
-        "apps/notes",
+        { folder: "apps/notes" },
         ["board.list"],
         asker,
       )
@@ -188,7 +188,7 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
   const { app } = await desk.publish(
     { db: store.db, hermes: async () => hub },
     ada,
-    "apps/notes",
+    { folder: "apps/notes" },
     [],
     asker,
   );
@@ -210,7 +210,7 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
     desk.publish(
       { db: store.db, hermes: async () => hub },
       { kind: "bot", id: target },
-      "apps/notes",
+      { folder: "apps/notes" },
       [],
       asker,
     ),
@@ -222,7 +222,13 @@ test("the manifest names a company Bot, and a replacement profile never takes ov
 test("a folder without a manifest, a build or a manifest it can read is refused in words a Bot acts on", async () => {
   const desk = appDesk(store.db);
   await assert.rejects(
-    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [], ASKER),
+    desk.publish(
+      { db: store.db, hermes: async () => hub },
+      ada,
+      { folder: "apps/notes" },
+      [],
+      ASKER,
+    ),
     (error: unknown) => {
       assert.ok(error instanceof AppRefused);
       assert.match(error.message, /has no novogent-app\.json/);
@@ -231,7 +237,13 @@ test("a folder without a manifest, a build or a manifest it can read is refused 
   );
   write("apps/notes/novogent-app.json", JSON.stringify({ name: "notes", title: "Notes" }));
   await assert.rejects(
-    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [], ASKER),
+    desk.publish(
+      { db: store.db, hermes: async () => hub },
+      ada,
+      { folder: "apps/notes" },
+      [],
+      ASKER,
+    ),
     /does not exist/,
   );
   write(
@@ -239,7 +251,13 @@ test("a folder without a manifest, a build or a manifest it can read is refused 
     JSON.stringify({ name: "notes", title: "Notes", colour: 1 }),
   );
   await assert.rejects(
-    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [], ASKER),
+    desk.publish(
+      { db: store.db, hermes: async () => hub },
+      ada,
+      { folder: "apps/notes" },
+      [],
+      ASKER,
+    ),
     /novogent-app\.json: /,
   );
   // A page is a path below the app's address, never one that leaves it.
@@ -248,7 +266,13 @@ test("a folder without a manifest, a build or a manifest it can read is refused 
     JSON.stringify({ name: "notes", title: "Notes", pages: [{ path: "../board", title: "B" }] }),
   );
   await assert.rejects(
-    desk.publish({ db: store.db, hermes: async () => hub }, ada, "apps/notes", [], ASKER),
+    desk.publish(
+      { db: store.db, hermes: async () => hub },
+      ada,
+      { folder: "apps/notes" },
+      [],
+      ASKER,
+    ),
     /pages\.0\.path/,
   );
 });
@@ -258,7 +282,7 @@ test("a record written against an old revision is refused, and an undo puts the 
   await appDesk(store.db).publish(
     { db: store.db, hermes: async () => hub },
     ada,
-    "apps/notes",
+    { folder: "apps/notes" },
     [],
     ASKER,
   );
@@ -292,7 +316,7 @@ test("the frame serves its version with the bridge first in the page, and refuse
   const { app } = await appDesk(store.db).publish(
     { db: store.db, hermes: async () => hub },
     ada,
-    "apps/notes",
+    { folder: "apps/notes" },
     [],
     asked(person.id),
   );
@@ -326,7 +350,7 @@ test("an app's page runs only the actions its manifest names, and never one only
   await appDesk(store.db).publish(
     { db: store.db, hermes: async () => hub },
     ada,
-    "apps/notes",
+    { folder: "apps/notes" },
     [],
     asked(session.user.id),
   );
@@ -535,4 +559,52 @@ test("a new app is open to the person who asked for it alone, on every way to it
     call(apps.publish, { folder: "apps/notes" }, { context: other }),
     code("FORBIDDEN"),
   );
+});
+
+test("one HTML file is an app: its name, its styles and what it cannot load come from the page", async () => {
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id] });
+  const context: Context = {
+    session: null,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: async () => hub,
+    bot: { profile: ada.id, person: deniz.user },
+  };
+  const publish = (page: string) => call(appRouter.apps.publish, { page }, { context });
+  write("bots/ada/img/logo.svg", "<svg/>");
+  write(
+    "bots/ada/Aylık satış.html",
+    `<title>Aylık satış</title><script src="https://cdn.example.com/a.js"></script>
+     <main class="rounded-2xl p-5"><img src="img/logo.svg"><img src="img/gone.png"></main>`,
+  );
+  const { app } = await publish("bots/ada/Aylık satış.html");
+  assert.deepEqual([app.name, app.title, app.files], ["aylik-satis", "Aylık satış", 3]);
+  assert.equal(app.problems.length, 2);
+  assert.match(app.problems[0]?.message ?? "", /https:\/\/cdn\.example\.com/);
+  assert.match(app.problems[1]?.message ?? "", /img\/gone\.png/);
+
+  const row = await appDesk(store.db).current("aylik-satis");
+  assert.ok(row);
+  await store.db.insert(session).values(deniz.session);
+  const key = frameKeyOf("a server secret");
+  const page = await serveAppFrame(
+    new Request(`http://localhost${appFrameUrl(key, row.id, deniz.session.id)}`),
+    { db: store.db, key, bridge: "", ancestors: [] },
+  );
+  const html = await page.text();
+  assert.match(html, /^<!doctype html><html><head>/);
+  assert.match(html, /href="novogent-page\.css"/);
+  const styles = row.files["novogent-page.css"];
+  assert.ok(styles);
+  assert.match(String(await appDesk(store.db).file(styles.hash)), /\.rounded-2xl/);
+
+  // Another page of the same file name is another app, until it says it is this one.
+  write("reports/aylik-satis.html", "<title>Other</title>");
+  await assert.rejects(publish("reports/aylik-satis.html"), /is taken by the app published from/);
+  const block = (said: object) =>
+    `<script type="application/json" id="novogent-app">${JSON.stringify(said)}</script><p>Hi</p>`;
+  write("reports/aylik-satis.html", block({ name: "sales", title: "Sales" }));
+  assert.equal((await publish("reports/aylik-satis.html")).app.title, "Sales");
+  write("reports/aylik-satis.html", block({ name: "sales", backend: "server" }));
+  await assert.rejects(publish("reports/aylik-satis.html"), /has no backend/);
 });

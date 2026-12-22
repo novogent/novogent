@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { FRAME_COLORS } from "@novogent/tokens/page";
+import { FRAME_COLORS, pageFonts } from "@novogent/tokens/page";
 
-import { pageDocument, pageFonts, readFrameMessage, type FrameTheme } from "./frame.ts";
+import { pageDocument, readFrameMessage, type FrameTheme } from "./frame.ts";
 
 const theme: FrameTheme = {
   scheme: "dark",

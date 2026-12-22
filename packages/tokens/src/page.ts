@@ -61,3 +61,17 @@ export type PageFontFamily = (typeof PAGE_FONTS)[number]["family"];
 /** A page font's CSS value: the family, then what draws the letters it lacks. */
 export const fontStack = (font: (typeof PAGE_FONTS)[number]) =>
   `"${font.family}", ${font.fallback}`;
+
+/**
+ * The font families `page` sets text in, which its host sends it: Inter, and each one it names by
+ * family or class. Code takes the mono font without naming it.
+ */
+export function pageFonts(page: string): PageFontFamily[] {
+  return PAGE_FONTS.filter(
+    ({ role, family }) =>
+      family === PAGE_FONTS[0].family ||
+      page.includes(family) ||
+      new RegExp(`(?:\\b|--)font-${role}\\b`).test(page) ||
+      (role === "mono" && /<(?:code|kbd|pre|samp)\b/i.test(page)),
+  ).map(({ family }) => family);
+}

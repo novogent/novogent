@@ -125,8 +125,7 @@ export function AppFrame({
             })
           : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace })),
       storage: deviceStorage(storageKey(personId, app.name)),
-      // The fonts of Novogent's own screens, which the template's kit sets its text and titles in.
-      fonts: () => pageFontFaces(["Inter", "Roundo", "Geist Mono"]),
+      fonts: () => pageFontFaces(opened.fonts),
     });
     hostRef.current = host;
     // Accept one port from this sandbox. Keep both requests and replies on that document's port.
