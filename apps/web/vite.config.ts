@@ -3,7 +3,7 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { varlockVitePlugin } from "@varlock/vite-integration";
 import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
 import { PREFERENCE_KEYS } from "@novogent/core/preferences";
-import { fallbackLanguage, languages } from "@novogent/i18n/catalog";
+import { fallbackLanguage, languages, sourceLanguages } from "@novogent/i18n/languages";
 import { app as fallbackApp } from "@novogent/i18n/fallback-app";
 import react from "@vitejs/plugin-react";
 import { readFileSync, realpathSync } from "node:fs";
@@ -13,13 +13,24 @@ import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 import { ENV } from "./src/env.ts";
 
-const CATALOG_ENTRY = /packages\/i18n\/src\/locales\/([a-z]+)\/index\.ts$/;
+const CATALOG_ENTRY = /packages\/i18n\/src\/locales\/([\w-]+)\/index\.ts$/;
+const AVATAR_ENTRY = /packages\/i18n\/src\/locales\/([\w-]+)\/avatar\.ts$/;
+
+/** The language chunks the service worker keeps from the install on: the source languages'. */
+const translatedChunk = (url: string) => {
+  const language =
+    /(?:^|\/)(?:catalog|avatar-words)-([a-z]{2,3}(?:-(?:[A-Z]{2}|[A-Z][a-z]{3})(?=-))?)-/.exec(
+      url,
+    )?.[1];
+  return language !== undefined && !sourceLanguages.some((source) => source === language);
+};
 
 /**
  * Each language's catalog is a chunk of its own, named `catalog-<language>` so `pnpm perf:check`
  * can weigh the shell with one. The entry imports the active one before its first render, so the
  * page asks for it beside the shell: a script ahead of the entry picks the language the way
- * `main.tsx` does (the stored choice, else the browser's languages) and preloads that catalog.
+ * `main.tsx` does (the stored choice, else the browser's languages, as `nearestLanguage` compares
+ * them) and preloads that catalog, with the fallback's beside a translated language.
  */
 function catalogPreload(): Plugin {
   return {
@@ -37,7 +48,11 @@ function catalogPreload(): Plugin {
         const missing = languages.filter((language) => !catalogs[language]);
         if (missing.length > 0)
           throw new Error(`the build holds no catalog chunk for ${missing.join(", ")}`);
-        const pick = `var c=${JSON.stringify(catalogs)},h=function(l){return Object.prototype.hasOwnProperty.call(c,l)},l=null;try{l=localStorage.getItem(${JSON.stringify(PREFERENCE_KEYS.language)})}catch(e){}if(!h(l)){l=${JSON.stringify(fallbackLanguage)};for(var p=navigator.languages||[],i=0;i<p.length;i++){var b=String(p[i]).toLowerCase().split("-")[0];if(h(b)){l=b;break}}}var k=document.createElement("link");k.rel="modulepreload";k.crossOrigin="";k.href=c[l];document.head.appendChild(k)`;
+        const shapes = languages.map((language) => {
+          const { language: base, script, region } = new Intl.Locale(language).maximize();
+          return [language, `${base}-${script}`, region];
+        });
+        const pick = `var c=${JSON.stringify(catalogs)},s=${JSON.stringify(shapes)},h=function(l){return Object.prototype.hasOwnProperty.call(c,l)},l=null;try{l=localStorage.getItem(${JSON.stringify(PREFERENCE_KEYS.language)})}catch(e){}if(!h(l)){l=null;for(var p=navigator.languages||[],i=0;i<p.length&&!l;i++){try{var m=new Intl.Locale(p[i]).maximize(),n=s.filter(function(x){return x[1]===m.language+"-"+m.script}),e=n.filter(function(x){return x[2]===m.region})[0]||n[0];if(e)l=e[0]}catch(e){}}l=l||${JSON.stringify(fallbackLanguage)}}(${JSON.stringify(sourceLanguages)}.indexOf(l)<0?[l,${JSON.stringify(fallbackLanguage)}]:[l]).forEach(function(a){var k=document.createElement("link");k.rel="modulepreload";k.crossOrigin="";k.href=c[a];document.head.appendChild(k)})`;
         // Ahead of the stylesheet: an inline script after one waits for it to load.
         const charset = /<meta charset="UTF-8" \/>/;
         if (!charset.test(html)) throw new Error("index.html has no charset meta to follow");
@@ -257,7 +272,9 @@ export default defineConfig({
         // every route that neighbour serves (ADR-043 records the measurements).
         chunkFileNames: (chunk) => {
           const language = CATALOG_ENTRY.exec(chunk.facadeModuleId ?? "")?.[1];
-          return language ? `assets/catalog-${language}-[hash].js` : "assets/[name]-[hash].js";
+          if (language) return `assets/catalog-${language}-[hash].js`;
+          const avatar = AVATAR_ENTRY.exec(chunk.facadeModuleId ?? "")?.[1];
+          return avatar ? `assets/avatar-words-${avatar}-[hash].js` : "assets/[name]-[hash].js";
         },
         codeSplitting: {
           groups: [
@@ -318,9 +335,21 @@ export default defineConfig({
         navigateFallbackDenylist: OWN_NAVIGATIONS,
         manifestTransforms: [
           (entries) => ({
-            manifest: entries.filter((entry) => !renderers.lazy.has(entry.url.replace(/^\//, ""))),
+            manifest: entries.filter(
+              (entry) =>
+                !renderers.lazy.has(entry.url.replace(/^\//, "")) && !translatedChunk(entry.url),
+            ),
             warnings: [],
           }),
+        ],
+        // A person reads one language: the others stay out of the install, and the one they use is
+        // kept once it loaded, so the app opens offline in it.
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/(?:catalog|avatar-words)-/,
+            handler: "CacheFirst",
+            options: { cacheName: "languages", expiration: { maxEntries: 6 } },
+          },
         ],
       },
       manifest: {

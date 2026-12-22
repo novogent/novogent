@@ -3,6 +3,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 
+import { sourceLanguages } from "@novogent/i18n/languages";
+
 import { templateCatalog } from "./catalog";
 import { changeIssues, planChanges } from "./changes";
 import { planCost, planIssues } from "./check";
@@ -12,7 +14,7 @@ import { recordsProblems } from "./records";
 
 const catalog = templateCatalog();
 const command = join(catalog.root, "commands", "records.mjs");
-const LANGUAGES = ["en", "tr"] as const;
+const LANGUAGES = sourceLanguages;
 const words = (text: string) => text.match(/\{\{[\w.-]+\}\}|t:[\w.-]+/g) ?? [];
 
 /** The folder of every template, by its place in the catalog. */

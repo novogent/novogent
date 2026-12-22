@@ -38,8 +38,8 @@ export const notificationDevice = sqliteTable(
     endpoint: text("endpoint").notNull().unique(),
     p256dh: text("p256dh"),
     auth: text("auth"),
-    /** The language its notes are written in: the app's language on that device. */
-    language: text("language", { enum: ["tr", "en"] }).notNull(),
+    /** The language its notes are written in: the app's on that device, as `packages/i18n` codes it. */
+    language: text("language").notNull(),
     /** What the person sees for it in Settings, such as "Chrome on Android". */
     label: text("label").notNull(),
     /** False when the person turned this device off; it stays signed up for when they turn it on. */

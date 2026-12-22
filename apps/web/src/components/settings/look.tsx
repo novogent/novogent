@@ -1,5 +1,5 @@
-import { TEXT_SIZES, type TextSize, type Theme } from "@novogent/core";
-import { languages, useTranslation } from "@novogent/i18n";
+import { TEXT_SIZES, languageName, type TextSize, type Theme } from "@novogent/core";
+import { isBeta, languages, useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { Slider } from "@novogent/ui/components/slider";
@@ -108,7 +108,10 @@ export function LanguageChoice({ id, full = false }: { id?: string; full?: boole
       name="language"
       value={language}
       onValueChange={setLanguage}
-      options={languages.map((value) => ({ value, label: t(`settings.language.${value}`) }))}
+      options={languages.map((value) => {
+        const name = languageName(value, value);
+        return { value, label: isBeta(value) ? t("settings.language.beta", { name }) : name };
+      })}
       className={full ? "w-full rounded-full" : "w-52 shrink-0 rounded-full"}
     />
   );

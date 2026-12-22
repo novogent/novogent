@@ -13,7 +13,7 @@ import { exportedDeclarations, getLineAndColumn, parseFile } from "./parser";
  */
 export const LOCALES_DIR = "packages/i18n/src/locales";
 export const REFERENCE_LOCALE = "en";
-/** Novogent ships both languages from its first release. */
+/** The languages every change writes its texts in; `pnpm i18n` translates the others from them. */
 export const REQUIRED_LOCALES = ["en", "tr"] as const;
 
 export const localeDir = (locale: string): string => `${LOCALES_DIR}/${locale}`;
@@ -268,6 +268,8 @@ export const readLocale = (
 
 /** i18next plural and ordinal suffixes: `count` selects `key_one`, `key_other`, `key_ordinal_two`. */
 const PLURAL_SUFFIX = /_(?:ordinal_)?(?:zero|one|two|few|many|other)$/;
+
+export const isPluralKey = (key: string): boolean => PLURAL_SUFFIX.test(key);
 
 export type KeyResolution = "found" | "missing" | "group";
 

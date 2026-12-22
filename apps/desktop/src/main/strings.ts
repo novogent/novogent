@@ -1,4 +1,11 @@
-import { languages, loadFixedT, pickLanguage, type en, type Language } from "@novogent/i18n";
+import {
+  languages,
+  loadEnglish,
+  loadFixedT,
+  pickLanguage,
+  type en,
+  type Language,
+} from "@novogent/i18n";
 
 /** Dotted paths to the leaves of a catalog group. */
 type Leaves<T, P extends string = ""> = {
@@ -28,11 +35,14 @@ export function isLanguage(value: unknown): value is Language {
  * (`packages/i18n`), so menus and the tray speak the person's language.
  */
 export async function createStrings(language: Language): Promise<Strings> {
-  const { catalog, t: fixed } = await loadFixedT(language);
+  const [english, { t: fixed }] = await Promise.all([loadEnglish(), loadFixedT(language)]);
+  const setupKeys = Object.keys(english.desktop.setup) as (keyof typeof english.desktop.setup)[];
   return {
     language,
     t: (key, values) => fixed(`desktop.${key}`, values ?? {}),
-    setupStrings: () => ({ ...catalog.desktop.setup }),
+    // Key by key, so a text the language lacks arrives in English.
+    setupStrings: () =>
+      Object.fromEntries(setupKeys.map((key) => [key, fixed(`desktop.setup.${key}`)])),
   };
 }
 

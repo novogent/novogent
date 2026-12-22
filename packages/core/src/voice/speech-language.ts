@@ -47,12 +47,17 @@ export const SPEECH_LANGUAGES = [
   "zh",
 ] as const;
 
-/** The language a person speaks: their own choice, else the language the app shows them in. */
+/**
+ * The language a person speaks: their own choice, else the one the app shows them in, without its
+ * script or region (`pt-BR` is spoken `pt`), or detected where the speech services do not take it.
+ */
 export function speechLanguageOf(
   setting: SpeechLanguage | null | undefined,
   appLanguage: string,
 ): SpeechLanguage {
-  return setting ?? appLanguage;
+  if (setting) return setting;
+  const spoken = appLanguage.split("-")[0];
+  return SPEECH_LANGUAGES.find((code) => code === spoken) ?? "auto";
 }
 
 /**

@@ -1,6 +1,6 @@
 import type { MaintenanceRisk } from "@novogent/api/schemas/settings";
 import type { HermesRepairEvent } from "@novogent/api/schemas/settings";
-import { useTranslation } from "@novogent/i18n";
+import { pickLanguage, useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -80,7 +80,7 @@ export function useRepair() {
     setLines([]);
     setEnding(null);
     setRunning(true);
-    const language = (i18n.resolvedLanguage ?? i18n.language).startsWith("tr") ? "tr" : "en";
+    const language = pickLanguage([i18n.language]);
     let end: Ending | "done" = "failed";
     try {
       const stream = await client.settings.repairHermes({ language }, { signal: own.signal });

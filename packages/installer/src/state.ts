@@ -3,6 +3,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSy
 import { dirname } from "node:path";
 
 import { newOwnerCode } from "@novogent/auth/owner-code";
+import { languages } from "@novogent/i18n/languages";
 
 import { z } from "zod";
 
@@ -54,7 +55,7 @@ export type NodeChoice = z.infer<typeof nodeChoiceSchema>;
 export const installStateSchema = z.object({
   schema: z.literal(1),
   version: z.string(),
-  language: z.enum(["tr", "en"]),
+  language: z.enum(languages),
   port: z.number().int().min(1).max(65535),
   workspace: z.string().min(1),
   hermes: hermesChoiceSchema,

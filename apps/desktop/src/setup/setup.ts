@@ -5,6 +5,7 @@
  * and opens it.
  */
 import { MARK_PATHS } from "@novogent/avatar";
+import { directionOf } from "@novogent/i18n/languages";
 
 import { isInstallFlow } from "../shared/install.ts";
 import {
@@ -137,6 +138,7 @@ async function start(bridge: SetupBridge): Promise<void> {
   drawMark("mark");
   drawMark("installer-mark");
   document.documentElement.lang = state.language;
+  document.documentElement.dir = directionOf(state.language);
   document.title = t("title");
   element("label", HTMLLabelElement).textContent = t("label");
   element("hint", HTMLParagraphElement).textContent = t("hint");

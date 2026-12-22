@@ -71,6 +71,25 @@ describe("locale-parity", () => {
     ]);
   });
 
+  it("lets a language translated in batches lack keys, and refuses changed variables there", () => {
+    const written = {
+      ...english,
+      ...turkish(`{ placeholder: "{{name}} adlı Bot'a yaz", send: "Gönder" }`),
+    };
+    const spanish = (chat: string) => ({
+      "packages/i18n/src/locales/es/chat.ts": `export const chat = ${chat};\n`,
+      "packages/i18n/src/locales/es/index.ts": `import { chat } from "./chat";\n\nexport const es = { chat };\n`,
+    });
+    const run = (chat: string) =>
+      messages(
+        withTree({ ...written, ...spanish(chat) }, (root) =>
+          runCheckInTree(localeParity, root, EN_CHAT),
+        ),
+      );
+    expect(run(`{ placeholder: "Escribe a {{name}}", dropped: "Texto antiguo" }`)).toEqual([]);
+    expect(run(`{ placeholder: "Escribe" }`)).toHaveLength(1);
+  });
+
   it("refuses a group file the index leaves out", () => {
     const tree = {
       ...english,
@@ -118,9 +137,7 @@ describe("locale-parity", () => {
         runFiles: [EN_CHAT, TR_CHAT],
         repoRoot: tree.root,
       });
-      expect(messages(first)).toEqual([
-        `Locale tr has no catalog files in ${TR_DIR}; Novogent ships Turkish and English.`,
-      ]);
+      expect(messages(first)).toEqual([`Locale tr has no catalog files in ${TR_DIR}.`]);
       const second = runCheck(localeParity, {
         relativePath: TR_CHAT,
         content: "",

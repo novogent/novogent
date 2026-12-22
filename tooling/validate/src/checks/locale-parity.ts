@@ -7,6 +7,7 @@ import {
   groupFiles,
   indexGroups,
   interpolations,
+  isPluralKey,
   localeDir,
   readLocale,
   sourceFor,
@@ -19,10 +20,13 @@ import type { CheckDefinition, Violation } from "../types";
 /**
  * Check: Locale parity
  *
- * AGENTS.md "No literal UI text": Novogent ships Turkish and English from its first release, so
- * every language directory under `packages/i18n/src/locales/` holds the same keys. A key present in
- * one language only renders its key path, or falls back to English, for everyone using the other.
- * The `{{name}}` variables of a key must match too: a translation that drops one loses the value.
+ * AGENTS.md "No literal UI text": every change writes its texts in English and Turkish, so those
+ * two directories under `packages/i18n/src/locales/` hold the same keys. A key present in one of
+ * them only renders its key path for everyone using the other. Any other directory is a language
+ * translated in batches (`pnpm i18n`): it may lack keys, which show in English, and may still hold
+ * ones English dropped.
+ * The `{{name}}` variables of a key must match in every language: a translation that drops one loses
+ * the value. A plural form of a translated language may say its `count` in words.
  * Each language's `index.ts` must join every group file of its directory, or `catalog.ts` load the
  * file on its own (`import("./locales/en/avatar")`), because a group file neither of them names
  * passes the static checks but never reaches the app.
@@ -74,11 +78,7 @@ export const localeParity: CheckDefinition = {
       const dir = localeDir(locale);
       const catalog = readLocale(ctx.repoRoot, locale, current, source);
       if (!catalog) {
-        report(
-          dir,
-          1,
-          `Locale ${locale} has no catalog files in ${dir}; Novogent ships Turkish and English.`,
-        );
+        report(dir, 1, `Locale ${locale} has no catalog files in ${dir}.`);
         continue;
       }
       if (catalog.error || !catalog.complete) {
@@ -126,11 +126,14 @@ export const localeParity: CheckDefinition = {
       }
     }
 
-    const allKeys = new Set(catalogs.flatMap((catalog) => [...catalog.entries.keys()]));
-    for (const catalog of catalogs) {
+    const written = catalogs.filter(({ file }) =>
+      REQUIRED_LOCALES.some((locale) => file === localeDir(locale)),
+    );
+    const allKeys = new Set(written.flatMap((catalog) => [...catalog.entries.keys()]));
+    for (const catalog of written) {
       for (const key of [...allKeys].sort()) {
         if (catalog.entries.has(key)) continue;
-        const holders = catalogs
+        const holders = written
           .filter((other) => other.entries.has(key))
           .map((other) => other.entries.get(key)?.file ?? other.file);
         const parent = catalog.groups.get(key.split(".").slice(0, -1).join("."));
@@ -152,13 +155,19 @@ export const localeParity: CheckDefinition = {
         for (const other of others) {
           const translated = other.entries.get(key);
           if (!translated || translated.value === null) continue;
-          const actual = interpolations(translated.value).join(", ");
+          const inBatches = !written.includes(other);
+          const names = interpolations(translated.value);
+          const actual = names.join(", ");
           if (actual === expected) continue;
+          const wordy = [...names, "count"].sort().join(", ") === expected;
+          if (inBatches && wordy && isPluralKey(key)) continue;
           report(
             translated.file,
             translated.line,
             `"${key}" uses {{${actual || "none"}}} in ${translated.file} but {{${expected || "none"}}} in ${entry.file}.`,
-            "Use the same interpolation variables in every language.",
+            inBatches
+              ? "Run pnpm i18n prune: the text shows in English until it is translated again."
+              : "Use the same interpolation variables in every language.",
           );
         }
       }

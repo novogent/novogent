@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { languageCodeSchema } from "./appearance";
+import { interfaceLanguageSchema } from "./appearance";
 import { botIdSchema, botSchema } from "./bots";
 
 // What a new installation still needs before its people can work with Bots, read by the welcome
@@ -162,7 +162,7 @@ export type Readiness = z.infer<typeof readinessSchema>;
 export const WORKSPACE_PURPOSES = ["personal", "study", "freelance", "company", "custom"] as const;
 export type WorkspacePurpose = (typeof WORKSPACE_PURPOSES)[number];
 export const beginSetupInputSchema = z.object({
-  language: languageCodeSchema,
+  language: interfaceLanguageSchema,
   purpose: z.enum(WORKSPACE_PURPOSES),
 });
 

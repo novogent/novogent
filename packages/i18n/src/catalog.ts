@@ -1,62 +1,91 @@
-import i18next, { type TFunction } from "i18next";
+import i18next, { type Resource, type ResourceLanguage, type TFunction } from "i18next";
 
-import type { Catalog, Widen } from "./locales/en";
+import type { en as english } from "./locales/en";
 import type { avatar } from "./locales/en/avatar";
+import type { Translated, Widen } from "./translation";
+
+import {
+  fallbackLanguage,
+  isSourceLanguage,
+  type Language,
+  type SourceLanguage,
+} from "./languages";
 
 // The catalogs without React, for a Node process that speaks to a person and loads no renderer,
 // such as the installer (apps/cli).
 
-export const languages = ["tr", "en"] as const;
-export type Language = (typeof languages)[number];
-export const fallbackLanguage: Language = "en";
+export {
+  directionOf,
+  fallbackLanguage,
+  isBeta,
+  languages,
+  matchLanguage,
+  pickLanguage,
+  type Language,
+} from "./languages";
 
-// One chunk per language, so a client downloads only the catalog it shows.
-const catalogs: Record<Language, () => Promise<Catalog>> = {
+/** A source language's words are complete; a translated one's may lack some. */
+type Loaders<T> = {
+  [L in Language]: () => Promise<L extends SourceLanguage ? Widen<T> : Translated>;
+};
+
+// One chunk per language, so a client downloads only the catalogs it shows.
+const catalogs: Loaders<typeof english> = {
   en: () => import("./locales/en").then((module) => module.en),
   tr: () => import("./locales/tr").then((module) => module.tr),
 };
-
-/** Loads one language's catalog; each language is its own module chunk in a bundled client. */
-export function loadCatalog(language: Language): Promise<Catalog> {
-  return catalogs[language]();
-}
 
 /** The avatar editor's words, the `avatar.*` keys; `addAvatarWords` adds them to the screen's. */
 export type AvatarWords = Widen<typeof avatar>;
 
 // Apart from the rest, because the names of every skin are only read while a look is edited.
-export const avatarWords: Record<Language, () => Promise<AvatarWords>> = {
+const avatarWords: Loaders<typeof avatar> = {
   en: () => import("./locales/en/avatar").then((module) => module.avatar),
   tr: () => import("./locales/tr/avatar").then((module) => module.avatar),
 };
 
-/** One language's catalog and an i18next `t` fixed to it, for a process that renders no React. */
-export async function loadFixedT(language: Language): Promise<{ catalog: Catalog; t: TFunction }> {
-  const catalog = await loadCatalog(language);
-  const instance = i18next.createInstance();
-  await instance.init({
-    resources: { [language]: { translation: catalog } },
+/** The English words, which hold every key there is. */
+export const loadEnglish = catalogs.en;
+
+type Words = readonly (readonly [Language, ResourceLanguage])[];
+
+/** `language`'s words, and the fallback's beside a translated language, which may lack some. */
+const load = (
+  loaders: Record<Language, () => Promise<object>>,
+  language: Language,
+): Promise<Words> => {
+  const needed: Language[] = isSourceLanguage(language) ? [language] : [language, fallbackLanguage];
+  return Promise.all(needed.map(async (each) => [each, { ...(await loaders[each]()) }] as const));
+};
+
+/** The words the interface needs in `language`. */
+export const loadWords = (language: Language): Promise<Words> => load(catalogs, language);
+
+/** The words the avatar editor needs in `language`. */
+export const loadAvatarWords = (language: Language): Promise<Words> => load(avatarWords, language);
+
+/** What every i18next instance of Novogent starts from. */
+export async function initOptions(language: Language) {
+  const words = await loadWords(language);
+  const resources: Resource = Object.fromEntries(
+    words.map(([each, translation]) => [each, { translation }]),
+  );
+  return {
+    resources,
     lng: language,
-    fallbackLng: false,
-    interpolation: { escapeValue: false },
+    // A source language has every key (the `locale-parity` validator), so only a translated one
+    // reaches it; i18next also falls back for a plural form a translation lacks.
+    fallbackLng: fallbackLanguage,
+    interpolation: { escapeValue: false }, // React escapes output.
     returnNull: false,
-  });
-  return { catalog, t: instance.getFixedT(language) };
+  } as const;
 }
 
-/** The first supported language in the user's preferred list (e.g. navigator.languages), if any. */
-export function matchLanguage(preferred: readonly string[] = []): Language | null {
-  for (const tag of preferred) {
-    const base = tag.toLowerCase().split("-")[0];
-    const match = languages.find((l) => l === base);
-    if (match) return match;
-  }
-  return null;
-}
-
-/** The first supported language from the user's preferred list, else `fallbackLanguage`. */
-export function pickLanguage(preferred: readonly string[] = []): Language {
-  return matchLanguage(preferred) ?? fallbackLanguage;
+/** One language's `t`, for a process that renders no React. */
+export async function loadFixedT(language: Language): Promise<{ t: TFunction }> {
+  const instance = i18next.createInstance();
+  await instance.init(await initOptions(language));
+  return { t: instance.getFixedT(language) };
 }
 
 export type { Catalog, en } from "./locales/en";

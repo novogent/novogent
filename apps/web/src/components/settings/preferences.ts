@@ -8,6 +8,7 @@ import {
 } from "@novogent/core";
 import {
   changeLanguage,
+  directionOf,
   fallbackLanguage,
   languages,
   useTranslation,
@@ -70,6 +71,13 @@ export function storedLanguage(): Language | null {
   return parseLanguage(read(PREFERENCE_KEYS.language), languages);
 }
 
+/** Names the page's language and the way it is written, which fonts and layout follow. */
+export function showLanguage(language: Language): void {
+  const root = document.documentElement;
+  root.lang = language;
+  root.dir = directionOf(language);
+}
+
 const textSizeListeners = new Set<() => void>();
 let textSize: TextSize =
   typeof window === "undefined" ? "default" : parseTextSize(read(PREFERENCE_KEYS.textSize));
@@ -110,10 +118,12 @@ export function useLanguage(): [Language, (language: Language) => void] {
 
   const apply = useCallback(
     (language: Language) => {
-      document.documentElement.lang = language;
-      // A catalog that fails to download leaves this language on screen; the stored choice
+      // A catalog that fails to download leaves the old language on screen; the stored choice
       // still applies on the next open.
-      if (i18n.language !== language) changeLanguage(i18n, language).catch(() => undefined);
+      changeLanguage(i18n, language).then(
+        () => showLanguage(language),
+        () => undefined,
+      );
     },
     [i18n],
   );

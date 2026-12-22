@@ -1,4 +1,4 @@
-import { useTranslation } from "@novogent/i18n";
+import { directionOf, useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Maximize, Minus, Plus, X } from "lucide-react";
@@ -56,7 +56,7 @@ export function ChartCanvas({
   reveal: string | null;
   children: ReactNode;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
@@ -256,6 +256,8 @@ export function ChartCanvas({
           event.stopPropagation();
         }}
         onDragStart={(event) => event.preventDefault()}
+        // Panning and zooming count from the left in every language; the members keep their own way.
+        dir="ltr"
         className={cn(
           // Its height is the chart's at the zoom it opened at, so a zoom never moves the page,
           // and never more than leaves the page's title above it in view.
@@ -284,13 +286,13 @@ export function ChartCanvas({
           >
             <div
               ref={world}
-              className="absolute top-0 left-0 w-max origin-top-left"
+              className="absolute start-0 top-0 w-max origin-top-left"
               style={{
                 transform: `scale(${scale})`,
                 visibility: zoom === null ? "hidden" : undefined,
               }}
             >
-              {children}
+              <div dir={directionOf(i18n.language)}>{children}</div>
             </div>
           </div>
         </div>

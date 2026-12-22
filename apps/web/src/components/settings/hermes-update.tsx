@@ -1,6 +1,6 @@
 import { MaintenanceWarning } from "./hermes-offline";
 import type { HermesUpdateEvent } from "@novogent/api/schemas/settings";
-import { useTranslation } from "@novogent/i18n";
+import { pickLanguage, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -42,7 +42,7 @@ function useHermesUpdate() {
       const own = new AbortController();
       controller.current = own;
       setEnding(null);
-      const language = (i18n.resolvedLanguage ?? i18n.language).startsWith("tr") ? "tr" : "en";
+      const language = pickLanguage([i18n.language]);
       let end: Extract<HermesUpdateEvent, { type: "done" | "failed" | "cancelled" }> | null = null;
       for (let first = true; ; first = false) {
         try {

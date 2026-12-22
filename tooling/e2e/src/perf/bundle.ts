@@ -139,7 +139,8 @@ export function staticClosure(graph: ChunkGraph, roots: Iterable<string>): strin
   return [...seen].sort();
 }
 
-const CATALOG_CHUNK = /(?:^|\/)catalog-([a-z]+)-[^/]+\.js$/;
+const CATALOG_CHUNK =
+  /(?:^|\/)catalog-([a-z]{2,3}(?:-(?:[A-Z]{2}|[A-Z][a-z]{3})(?=-))?)-[^/]+\.js$/;
 
 /**
  * The chunks the heaviest language catalog adds over `shell`. A build without catalog chunks is

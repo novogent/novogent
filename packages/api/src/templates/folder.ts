@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import { isSourceLanguage } from "@novogent/i18n/languages";
 import type { z } from "zod";
 
 import {
@@ -86,7 +87,7 @@ export function jsonAt(folder: string, path: string): unknown {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The folder's texts in `language`, by dotted key. */
+/** The folder's texts in `language`, by dotted key; one a translated language lacks is English. */
 export function textsOf(folder: string, language: TemplateLanguage): Map<string, string> {
   const texts = new Map<string, string>();
   const walk = (value: unknown, path: string) => {
@@ -94,7 +95,9 @@ export function textsOf(folder: string, language: TemplateLanguage): Map<string,
     else if (isObject(value))
       for (const [key, inner] of Object.entries(value)) walk(inner, path ? `${path}.${key}` : key);
   };
-  walk(jsonAt(folder, `locales/${language}.json`), "");
+  if (!isSourceLanguage(language)) walk(jsonAt(folder, "locales/en.json"), "");
+  const own = `locales/${language}.json`;
+  if (isSourceLanguage(language) || textAt(folder, own) !== null) walk(jsonAt(folder, own), "");
   return texts;
 }
 

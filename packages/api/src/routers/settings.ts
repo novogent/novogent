@@ -8,6 +8,7 @@ import { userAppearance } from "@novogent/db/schema/appearance";
 import { user } from "@novogent/db/schema/auth";
 import { whatsNewSeen } from "@novogent/db/schema/whats-new";
 import { hermesStatus } from "@novogent/hermes";
+import { languages } from "@novogent/i18n/languages";
 import { serverLog } from "@novogent/installer/server-log";
 import { eventIterator, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -133,7 +134,7 @@ export const settingsRouter = {
    * already running is followed instead. The owner asking for it is the answer to its questions.
    */
   repairHermes: superadminProcedure
-    .input(z.object({ language: z.enum(["tr", "en"]) }))
+    .input(z.object({ language: z.enum(languages) }))
     .output(eventIterator(hermesRepairEventSchema))
     .handler(async function* ({ context, input, signal }) {
       if (!(await hermesReach(context)).repairing) await requireIndependent(context);
@@ -153,7 +154,7 @@ export const settingsRouter = {
   updateHermes: superadminProcedure
     .input(
       z.object({
-        language: z.enum(["tr", "en"]),
+        language: z.enum(languages),
         start: z.boolean(),
         untested: z
           .boolean()

@@ -1,5 +1,6 @@
 import type { NoteLanguage } from "@novogent/api/schemas/notifications";
 import { deviceLabel } from "@novogent/core";
+import { pickLanguage } from "@novogent/i18n";
 import { useSyncExternalStore } from "react";
 
 import { client } from "@/utils/orpc";
@@ -297,5 +298,4 @@ export async function syncDevice(language: NoteLanguage, label: string): Promise
 }
 
 /** The language notes are written in for this browser: the app's own. */
-export const noteLanguageOf = (language: string): NoteLanguage =>
-  language.startsWith("tr") ? "tr" : "en";
+export const noteLanguageOf = (language: string): NoteLanguage => pickLanguage([language]);

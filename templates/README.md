@@ -21,7 +21,7 @@ A folder's name is its `id`. The server reads the folder the context names (`tem
 
 | File                         | In            | What it is                                                                                                                                        |
 | ---------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `locales/en.json`, `tr.json` | all           | Every text a person reads, in both languages. The manifest names one as `t:goals.revenue`.                                                        |
+| `locales/en.json`, `tr.json` | all           | Every text a person reads, in both source languages; `pnpm i18n` adds the others. The manifest names one as `t:goals.revenue`.                    |
 | `instructions.md`            | role          | How the Bot works, after the opening Novogent writes ("You are Sophie, …"). English.                                                              |
 | `guide.md`                   | role, company | What the main Bot reads before it uses the template: when it fits, what to change, mistakes seen. English.                                        |
 | `bots/<id>.md`               | company       | One Bot's instructions, where the role's own are not enough. `bots/main.md` adds to the main Bot's.                                               |
@@ -57,4 +57,4 @@ Two kinds of text stay apart. What a person reads (titles, promises, what a Bot 
 
 Raise `version` when a role or a company changes in any way: an installation keeps the version it took, and a company template names each role with its version (`sales@1.0.0`). Set `needs` to the Novogent version whose format or command the template uses.
 
-`pnpm --filter @novogent/api test` reads every template in both languages, checks the starting and the full team as a plan, runs the records command over the settings and draws each view's sample against its schema. `pnpm dev:company <name> --template <id>` brings a company template into a development Hermes.
+`pnpm --filter @novogent/api test` reads every template in both source languages, checks the starting and the full team as a plan, runs the records command over the settings and draws each view's sample against its schema. `pnpm dev:company <name> --template <id>` brings a company template into a development Hermes.

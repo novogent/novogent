@@ -1,3 +1,4 @@
+import { languages } from "@novogent/i18n/languages";
 import { z } from "zod";
 
 import {
@@ -47,8 +48,8 @@ export const roleRefSchema = z
   .string()
   .regex(/^[a-z][a-z0-9-]{0,31}@\d+\.\d+\.\d+$/, "A role and its version, sales@1.0.0");
 
-/** A language Novogent ships; a template carries its own text in each. */
-export const templateLanguageSchema = z.enum(["en", "tr"]);
+/** A language Novogent ships; a template carries its own text in the source ones at least. */
+export const templateLanguageSchema = z.enum(languages);
 export type TemplateLanguage = z.infer<typeof templateLanguageSchema>;
 
 const line = (max: number) => z.string().trim().min(1).max(max);

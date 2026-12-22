@@ -46,6 +46,7 @@
     "work:ui": "node tooling/scripts/src/work-ui.mjs",
     "task:create": "node tooling/scripts/src/work-cli.mjs create --kind task",
     "plan:create": "node tooling/scripts/src/work-cli.mjs create --kind plan",
+    "i18n": "node tooling/scripts/src/i18n.mjs",
     "app-kit": "node tooling/scripts/src/app-kit.mjs",
     "app-kit:check": "node tooling/scripts/src/app-kit.mjs --check",
     "skills:check": "node tooling/scripts/src/check-skills.mjs",

@@ -38,7 +38,7 @@ Write one key per sentence in the group file under `packages/i18n/src/locales/en
 }
 ```
 
-`one` and `other` are the English categories, and Turkish uses the same two; a language added later may need `few` or `many`. A zero count is usually an empty state with its own key rather than a plural form. Never pluralize in code with a trailing "s".
+`one` and `other` are the English categories, and Turkish uses the same two; a translated language brings its own (`few`, `many`), which `pnpm i18n` asks for. A zero count is usually an empty state with its own key rather than a plural form. Never pluralize in code with a trailing "s".
 
 ## Locale formatting
 

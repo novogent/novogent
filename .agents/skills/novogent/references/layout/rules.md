@@ -16,7 +16,7 @@ Pick a small set of alignment edges and put everything on them. Use one project 
 
 ## Logical properties for anything that mirrors
 
-Novogent ships Turkish and English, both left to right, so a mirror check is hygiene, not a launch gate; write direction-dependent layout as leading and trailing anyway: `margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `text-align: start`. Reserve physical left and right for physical geometry such as safe-area insets. The mapping table and the RTL progression rules are in [grouping-and-alignment.md](grouping-and-alignment.md#logical-properties-for-anything-that-mirrors). In Tailwind that means `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start`.
+Novogent is also read in languages written from the right, so write direction-dependent layout as leading and trailing: `margin-inline-start`, `padding-inline-end`, `inset-inline-start`, `text-align: start`. Reserve physical left and right for physical geometry such as safe-area insets. The mapping table and the RTL progression rules are in [grouping-and-alignment.md](grouping-and-alignment.md#logical-properties-for-anything-that-mirrors). In Tailwind that means `ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-` and `text-start`; the `physical-direction` validator refuses the left and right forms.
 
 ## Order by importance
 

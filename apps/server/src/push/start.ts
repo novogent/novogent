@@ -2,7 +2,7 @@ import { startNotifications } from "@novogent/api/push/notifier";
 import { pushSubject } from "@novogent/api/push/web-push";
 import { trustedOriginsFor } from "@novogent/auth";
 import { noteText } from "@novogent/core/notifications";
-import { createI18n } from "@novogent/i18n";
+import { loadFixedT, pickLanguage, type Language } from "@novogent/i18n/catalog";
 
 import type { Services } from "../services";
 
@@ -12,13 +12,13 @@ import type { Services } from "../services";
  * Notes are written here, in each device's own language, from the same strings every client uses.
  */
 export async function startPush({ env: ENV, db, hermes, installations, log }: Services) {
-  const loaded = await Promise.all([createI18n("en"), createI18n("tr")]).catch((error: unknown) => {
-    log(`notifications: the note strings did not load (${String(error)})`);
-    return null;
-  });
-  if (!loaded) return;
-  const [en, tr] = loaded;
-  const words = { en, tr };
+  // Loaded with the first note in it: the server holds only the languages its people read.
+  const loaded = new Map<Language, ReturnType<typeof loadFixedT>>();
+  const wordsIn = (language: Language) => {
+    const words = loaded.get(language) ?? loadFixedT(language);
+    loaded.set(language, words);
+    return words;
+  };
   // Push services may contact the sender at the public address the installation serves people on.
   const subject = pushSubject([ENV.BETTER_AUTH_URL, ...trustedOriginsFor(ENV)]);
   if (!subject) {
@@ -30,11 +30,11 @@ export async function startPush({ env: ENV, db, hermes, installations, log }: Se
     db,
     hermes,
     installations,
-    compose: (fact, language, options) =>
-      noteText(fact, (key, values) => words[language].t(key, values ?? {}), {
-        ...options,
-        language,
-      }),
+    compose: async (fact, device, options) => {
+      const language = pickLanguage([device]);
+      const { t } = await wordsIn(language);
+      return noteText(fact, (key, values) => t(key, values ?? {}), { ...options, language });
+    },
     subject: subject ?? new URL(ENV.BETTER_AUTH_URL).origin,
     allowLoopback: ENV.NODE_ENV === "development",
     log,

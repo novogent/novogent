@@ -123,6 +123,10 @@ test("a typed number reads as the person's language writes it", () => {
   assert.equal(numberFrom("", "en"), null);
   assert.equal(numberFrom("ten", "en"), null);
   assert.equal(numberFrom("1e5", "en"), null);
+  assert.equal(numberFrom("1.234,5", "de"), 1_234.5);
+  assert.equal(numberFrom("١٬٢٣٤٫٥", "ar-EG"), 1_234.5, "a number typed with Arabic digits");
+  for (const language of ["fr", "pt-BR", "ru", "hi", "fa"])
+    assert.equal(numberFrom(numberText(1_234_567.5, language), language), 1_234_567.5, language);
   assert.equal(numberText(12.5, "tr"), "12,5");
   assert.equal(numberText(12.5, "en"), "12.5");
   assert.equal(numberFrom(numberText(1_200.75, "tr"), "tr"), 1_200.75);

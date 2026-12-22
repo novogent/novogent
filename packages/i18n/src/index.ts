@@ -3,12 +3,14 @@ import { initReactI18next, useTranslation } from "react-i18next";
 
 import type { Catalog } from "./locales/en";
 
-import { avatarWords, loadCatalog, pickLanguage, type Language } from "./catalog";
+import { initOptions, loadAvatarWords, loadWords, pickLanguage, type Language } from "./catalog";
 
 export {
+  directionOf,
   fallbackLanguage,
+  isBeta,
   languages,
-  loadCatalog,
+  loadEnglish,
   loadFixedT,
   matchLanguage,
   pickLanguage,
@@ -16,44 +18,34 @@ export {
 } from "./catalog";
 
 /**
- * Creates an i18n instance holding only `language`'s catalog. Every catalog has every key (the
- * `locale-parity` validator), so nothing falls back to a second language.
+ * Creates an i18n instance holding `language`'s catalog, and English beside a translated one,
+ * whose missing texts show in it.
  */
 export async function createI18n(language: Language): Promise<i18n> {
   const instance = i18next.createInstance();
-  await instance.use(initReactI18next).init({
-    resources: { [language]: { translation: await loadCatalog(language) } },
-    lng: language,
-    fallbackLng: false,
-    interpolation: { escapeValue: false }, // React escapes output.
-    returnNull: false,
-  });
+  await instance.use(initReactI18next).init(await initOptions(language));
   return instance;
 }
 
-/** Switches an instance to `language`, loading that catalog first when the instance lacks it. */
+/** Switches an instance to `language`, loading the catalogs it needs first. */
 export async function changeLanguage(instance: i18n, language: Language): Promise<void> {
-  if (!instance.hasResourceBundle(language, "translation")) {
-    instance.addResourceBundle(language, "translation", await loadCatalog(language));
-  }
+  for (const [each, words] of await loadWords(language))
+    if (!instance.hasResourceBundle(each, "translation"))
+      instance.addResourceBundle(each, "translation", words);
   await instance.changeLanguage(language);
 }
 
 /** Adds the avatar editor's words (`avatar.*`) in `language` to an instance, once. */
 export async function addAvatarWords(instance: i18n, language: Language): Promise<void> {
-  if (instance.getResource(language, "translation", "avatar") !== undefined) return;
-  instance.addResourceBundle(
-    language,
-    "translation",
-    { avatar: await avatarWords[language]() },
-    true,
-  );
+  for (const [each, avatar] of await loadAvatarWords(language))
+    if (instance.getResource(each, "translation", "avatar") === undefined)
+      instance.addResourceBundle(each, "translation", { avatar }, true);
 }
 
 /** The language the screen is in, for what the server writes in a person's language. */
 export function useLanguage(): Language {
   const { i18n } = useTranslation();
-  return pickLanguage([i18n.resolvedLanguage ?? i18n.language]);
+  return pickLanguage([i18n.language]);
 }
 
 export type { en } from "./locales/en";

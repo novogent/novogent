@@ -1,3 +1,4 @@
+import { languages } from "@novogent/i18n/languages";
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
@@ -31,7 +32,7 @@ export const deviceIdSchema = z
   .max(64)
   .regex(/^[A-Za-z0-9_-]+$/, "A device id");
 
-export const noteLanguageSchema = z.enum(["tr", "en"]);
+export const noteLanguageSchema = z.enum(languages);
 export type NoteLanguage = z.infer<typeof noteLanguageSchema>;
 
 /** Minutes after midnight. */

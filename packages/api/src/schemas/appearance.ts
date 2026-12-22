@@ -20,8 +20,13 @@ export const LIST_WIDTH = { min: 240, max: 440, usual: 340 } as const;
  */
 export const PANEL_WIDTH = { min: 280, max: 1200, usual: 440 } as const;
 
-/** A language as a two- or three-letter code (`tr`, `en`). */
-export const languageCodeSchema = z.string().regex(/^[a-z]{2,3}$/);
+/** A spoken language as a two- or three-letter code (`tr`, `en`). */
+const languageCodeSchema = z.string().regex(/^[a-z]{2,3}$/);
+
+/** An interface language, with the script or region that tells it apart (`tr`, `pt-BR`, `zh-Hans`). */
+export const interfaceLanguageSchema = z
+  .string()
+  .regex(/^[a-z]{2,3}(?:-[A-Z][a-z]{3})?(?:-[A-Z]{2})?$/);
 
 /** The language a person speaks to Bots, or `auto` to have each recording's language detected. */
 export const speechLanguageSchema = z.union([z.literal("auto"), languageCodeSchema]);
@@ -32,7 +37,7 @@ export const appearanceSchema = z.object({
   theme: z.enum(THEMES).nullable(),
   textSize: z.enum(TEXT_SIZES).nullable(),
   /** A language code; null follows the device's languages. Clients keep only the ones they ship. */
-  language: languageCodeSchema.nullable(),
+  language: interfaceLanguageSchema.nullable(),
   /** What they speak on calls and in recordings; null is the language the app shows them in. */
   speechLanguage: speechLanguageSchema.nullable(),
   /** The list of chats beside the page from 900 px: its width (null for the usual one) and folded to faces. */

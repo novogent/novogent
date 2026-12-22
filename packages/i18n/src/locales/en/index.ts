@@ -1,3 +1,5 @@
+import type { Widen } from "../../translation";
+
 import { app } from "./app";
 import { common } from "./common";
 import { bots } from "./bots";
@@ -48,7 +50,7 @@ import { readiness } from "./readiness";
 import { views } from "./views";
 import { rules } from "./rules";
 
-/** English catalog, one file per group. Every other language has exactly these keys (checked by TypeScript). */
+/** English catalog, one file per group. Turkish has exactly these keys, a translated language no others. */
 export const en = {
   app,
   common,
@@ -101,7 +103,5 @@ export const en = {
   rules,
 } as const;
 
-/** A catalog's keys with any words in them. */
-export type Widen<T> = { [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
-/** The shape every catalog must have. */
+/** The shape of a catalog that has every key. */
 export type Catalog = Widen<typeof en>;

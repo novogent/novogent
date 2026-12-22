@@ -137,8 +137,7 @@ export const settings: Catalog["settings"] = {
   },
   language: {
     title: "Dil",
-    tr: "Türkçe",
-    en: "English",
+    beta: "{{name}} (beta)",
   },
   signOut: "Çıkış yap",
   signingOut: "Çıkış yapılıyor…",

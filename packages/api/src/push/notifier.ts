@@ -44,12 +44,14 @@ import {
   type WebPushSubscription,
 } from "./web-push";
 
+type Note = { title: string; body: string; actions?: { id: string; label: string }[] };
+
 /** A note in a device's language, with its answer buttons; null when there is nothing to say. */
 export type ComposeNote = (
   fact: NoteFact,
-  language: NoteLanguage,
+  language: string,
   options: { hideContent: boolean },
-) => { title: string; body: string; actions?: { id: string; label: string }[] } | null;
+) => Note | null | Promise<Note | null>;
 
 /** A device as it is stored, for a transport to deliver to. */
 export interface StoredDevice {
@@ -59,7 +61,7 @@ export interface StoredDevice {
   endpoint: string;
   p256dh: string | null;
   auth: string | null;
-  language: NoteLanguage;
+  language: string;
   enabled: boolean;
 }
 
@@ -869,7 +871,7 @@ export class Notifier {
     const silent = inQuietHours(setting.quietHours, at);
     await Promise.all(
       devices.map(async ({ device }) => {
-        const text = this.options.compose(fact, device.language, {
+        const text = await this.options.compose(fact, device.language, {
           hideContent: setting.hideContent,
         });
         if (!text) return;

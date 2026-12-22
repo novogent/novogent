@@ -142,22 +142,43 @@ export function memberOf(key: string): { kind: "person" | "bot"; ref: string } |
     : { kind: "person", ref: key.slice(7) };
 }
 
+/** How `language` groups thousands and marks a decimal. */
+function numberMarks(language: string) {
+  const parts = new Intl.NumberFormat(language, { useGrouping: "always" }).formatToParts(12345.6);
+  const mark = (type: Intl.NumberFormatPartTypes, usual: string) =>
+    parts.find((part) => part.type === type)?.value ?? usual;
+  return { group: mark("group", ","), decimal: mark("decimal", ".") };
+}
+
+/** Zero in each script a keyboard may type digits in: Latin, Arabic, Persian, Devanagari. */
+const ZEROS = [0x30, 0x660, 0x6f0, 0x966];
+
+function latinDigit(typed: string): string | null {
+  const code = typed.codePointAt(0) ?? 0;
+  const zero = ZEROS.find((each) => code >= each && code < each + 10);
+  return zero === undefined ? null : String(code - zero);
+}
+
 /**
  * A number from what the person typed in their language, or null when it is not one. Turkish
  * groups thousands with a point and writes a decimal comma ("10.000", "12,5"); English the other
- * way round ("10,000", "12.5"). Groups must be three digits, so "1.5" in Turkish is refused.
+ * way round ("10,000", "12.5"). The last group must be three digits, so "1.5" in Turkish is
+ * refused; those before it may be two, as Hindi writes "12,34,567".
  */
 export function numberFrom(text: string, language: string): number | null {
-  const typed = text.trim().replace(/\s/g, "");
-  const [group, decimal] = language.startsWith("tr") ? [".", ","] : [",", "."];
-  const shape = new RegExp(`^-?(\\d{1,3}(\\${group}\\d{3})+|\\d+)(\\${decimal}\\d+)?$`);
-  if (!shape.test(typed)) return null;
-  const value = Number(typed.replaceAll(group, "").replace(decimal, "."));
+  const { group, decimal } = numberMarks(language);
+  // A space between groups (French, Russian) is dropped with every other one.
+  const typed = Array.from(text.replace(/\s/g, ""), (each) => {
+    if (each === group || each === "٬") return ",";
+    if (each === decimal || each === "٫") return ".";
+    return latinDigit(each) ?? each;
+  }).join("");
+  if (!/^-?(\d{1,3}(,\d{2,3})*,\d{3}|\d+)(\.\d+)?$/.test(typed)) return null;
+  const value = Number(typed.replaceAll(",", ""));
   return Number.isFinite(value) && Math.abs(value) <= 1e12 ? value : null;
 }
 
 /** A number as a field shows it for editing in the person's language, without grouping. */
 export function numberText(value: number, language: string): string {
-  const text = String(value);
-  return language.startsWith("tr") ? text.replace(".", ",") : text;
+  return String(value).replace(".", numberMarks(language).decimal);
 }

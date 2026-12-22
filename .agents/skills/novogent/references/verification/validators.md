@@ -12,7 +12,8 @@
 | `client-bundle-purity` | A client never pulls a server-only import into its bundle. | It reasons over import chains, not over the built bundle; a measured bundle is `pnpm perf:check`. |
 | `hardcoded-user-text` | Client markup holds no literal user-facing text ("No literal UI text"). | Text assembled from variables or produced outside markup needs a read; Bot-facing English text is exempt by rule. |
 | `translation-key-resolution` | Every statically resolvable translation key exists in the English catalog. | A key built at run time is not resolved; the other language is covered by `locale-parity`, not here. |
-| `locale-parity` | Every catalog key exists in both Turkish and English. | It compares key sets, not the quality or meaning of the translation. |
+| `locale-parity` | Every catalog key exists in both Turkish and English, and every language keeps a text's variables. | It compares key sets, not the quality or meaning of the translation, and lets a language translated in batches lack keys (`pnpm i18n status` names them). |
+| `physical-direction` | Client classes name logical sides, not left and right. | It reads class names: an inline `left` style and geometry computed in code are not covered. |
 | `design-token-bypass` | Client code outside the token owners uses no raw colour literal or palette utility class ("Design comes from the tokens"). | Spacing, radius and motion bypasses beyond its patterns remain judgment; inspect the rendered result for those. |
 | `banned-imports` | Refused packages and import paths stay out of the workspace. | It names imports, not behavior; a banned capability reimplemented locally passes. |
 

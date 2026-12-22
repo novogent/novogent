@@ -135,8 +135,7 @@ export const settings = {
   },
   language: {
     title: "Language",
-    tr: "Türkçe",
-    en: "English",
+    beta: "{{name}} (beta)",
   },
   signOut: "Sign out",
   signingOut: "Signing out…",
