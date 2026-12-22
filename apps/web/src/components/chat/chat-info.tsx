@@ -145,7 +145,7 @@ function Hinted({ hint, children }: { hint: string; children: ReactNode }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 rounded-xl bg-fill-1 px-4 py-3 in-[aside]:bg-elevated">
+    <div className="flex flex-col gap-0.5 rounded-xl bg-fill-1 px-4 py-3">
       <dt className="text-footnote text-ink-2">{label}</dt>
       <dd className="text-body">{children}</dd>
     </div>

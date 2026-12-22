@@ -107,9 +107,9 @@ interface PanelProps {
 /**
  * The side panel beside a chat in the wide frame: the chat's info, what the Bot works on, its
  * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists, or an app
- * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It stands
- * on the island's grey ground beside the chat's white panel, as the list of Bots does on its other
- * side, and floats over the chat where the window has no room for both. Its start edge sets
+ * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It is a
+ * white panel of its own on the island's grey ground, beside the chat's, and floats over the chat
+ * where the window has no room for both. Its start edge sets
  * its width, kept with the person; docked it leaves the thread at least 22.5rem. Dragged nearly
  * shut, the panel folds away and closes when the pointer lets go.
  */
@@ -135,8 +135,8 @@ export function ChatPanel(props: PanelProps) {
         }
       }}
       className={cn(
-        "relative z-30 my-2 flex w-(--ng-panel-w) min-w-0 flex-initial flex-col bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
-        "max-[1199px]:absolute max-[1199px]:inset-y-2 max-[1199px]:end-2 max-[1199px]:my-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:rounded-2xl max-[1199px]:shadow-float",
+        "scheme-panel relative z-30 my-2 me-2 flex w-(--ng-panel-w) min-w-0 flex-initial flex-col rounded-2xl bg-bg transition-[width] duration-200 ease-out [&:has(>[data-dragging])]:transition-none",
+        "max-[1199px]:absolute max-[1199px]:inset-y-2 max-[1199px]:end-2 max-[1199px]:m-0 max-[1199px]:max-w-[calc(100%-3rem)] max-[1199px]:shadow-float",
         closing && "w-0 overflow-hidden",
       )}
     >
@@ -421,7 +421,7 @@ function PanelTabs({
         role="tabpanel"
         tabIndex={-1}
         aria-label={label[tab]}
-        className="min-h-0 flex-1 overflow-y-auto pb-4 outline-none"
+        className="min-h-0 flex-1 overflow-y-auto rounded-b-2xl pb-4 outline-none"
       >
         {run ? (
           <Suspense
