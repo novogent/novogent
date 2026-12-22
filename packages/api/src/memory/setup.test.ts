@@ -8,6 +8,7 @@ import { test, type TestContext } from "node:test";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, NoSuchBot, routines, type HermesApiRequest } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { peerOf, sessionOf } from "@novogent/memory";
 
 import { ToolRefusal } from "../company/desk";
@@ -27,7 +28,7 @@ async function fixture(t: TestContext, interrupt = false) {
   const store = createTestDatabase();
   const home = await mkdtemp(join(tmpdir(), "novogent-memory-"));
   const hub = new HermesHub({
-    install: { home, agentDir: home, bin: join(home, "unused"), version: "1.0.7" },
+    install: { home, agentDir: home, bin: join(home, "unused"), version: HERMES_MIN_VERSION },
   });
   t.after(async () => {
     await hub.close();
@@ -170,7 +171,7 @@ test("resuming setup keeps one verified keeper and one primary review across hom
         home: companion,
         agentDir: companion,
         bin: join(companion, "unused"),
-        version: "1.0.7",
+        version: HERMES_MIN_VERSION,
       },
     });
     peer.discover = async () => ({

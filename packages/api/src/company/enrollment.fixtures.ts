@@ -6,6 +6,7 @@ import type { Session } from "@novogent/auth";
 import { session, user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { createRouterClient } from "@orpc/server";
 
 import { NOVOGENT_VERSION } from "../version";
@@ -44,7 +45,7 @@ export async function enrollmentFixture(t: TestContext) {
   const owner: Session = { user: { ...person, superadmin: true }, session: account };
   const hub = () =>
     new HermesHub({
-      install: { home: "unused", bin: "unused", agentDir: "unused", version: "1.0.7" },
+      install: { home: "unused", bin: "unused", agentDir: "unused", version: HERMES_MIN_VERSION },
     });
   const first = hub();
   const second = hub();
@@ -84,7 +85,7 @@ export async function enrollmentFixture(t: TestContext) {
       installation,
       connection: randomUUID(),
       version: NOVOGENT_VERSION,
-      hermes: "1.0.7",
+      hermes: HERMES_MIN_VERSION,
     };
     const lifetime = new AbortController();
     const client = createRouterClient(peerRouter, {
