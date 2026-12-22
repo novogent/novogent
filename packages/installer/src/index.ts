@@ -48,7 +48,7 @@ export { restoreAsked } from "./backup";
 export { onboard, type OnboardFlags, type OnboardResult } from "./onboard";
 export { repair, type RepairResult } from "./repair";
 export { relayLines } from "./run";
-export { pendingUpdate, update } from "./update";
+export { checkUpdate, pendingUpdate, update } from "./update";
 export { planOf, trustedOrigins } from "./server-env";
 export {
   ensureOwnerCode,

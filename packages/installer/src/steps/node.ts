@@ -102,6 +102,10 @@ export function writeLauncher(layout: Layout, choice: NodeChoice, hermesBin: str
   chmodSync(layout.node, 0o755);
 }
 
+/** The Node a server would run on now, Hermes's before the computer's own; nothing is written. */
+export const findNode = async (hermesBin: string): Promise<NodeChoice | null> =>
+  (await hermesNode(hermesBin)) ?? (await systemNode());
+
 /**
  * Settles the Node the server runs on: Hermes's, else one already on this computer, else the one
  * Hermes's package manager installs (`hermes pm install node`). Writes the launcher for it.
@@ -110,7 +114,7 @@ export async function settleNode(ui: Ui, layout: Layout, hermesBin: string): Pro
   const { t } = ui;
   let choice = await ui.task(
     t("node.looking"),
-    async () => (await hermesNode(hermesBin)) ?? (await systemNode()),
+    () => findNode(hermesBin),
     (found) => (found ? describeNode(ui, found) : t("node.looking")),
   );
   if (!choice) {

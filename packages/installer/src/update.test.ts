@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { trialMigrations } from "@novogent/db/migrate";
@@ -29,7 +29,8 @@ import { repair } from "./repair.ts";
 import { readInstallation, writeState, type InstallState } from "./state.ts";
 import { createTranslate } from "./strings.ts";
 import type { Ui } from "./ui.ts";
-import { pendingUpdate, update } from "./update.ts";
+import { honchoFiles } from "./steps/honcho.ts";
+import { checkUpdate, pendingUpdate, update } from "./update.ts";
 
 async function recordingUi() {
   const said: string[] = [];
@@ -216,6 +217,64 @@ test("a clean trial switches to the new version and keeps the database as it was
     ["kept"],
   );
 });
+
+/** Every file and link under the installation with its content, to show that nothing changed. */
+const filesIn = (home: string) =>
+  readdirSync(home, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && !/-(?:wal|shm)$/.test(entry.name))
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((file) => !file.startsWith(join(home, "backups")))
+    .sort()
+    .map((file) => [file, readFileSync(file, "base64")]);
+
+test("a check tries the database changes on a copy and leaves the installation as it was", async (t) => {
+  const clean = installation(
+    t,
+    'console.log(JSON.stringify({ applied: ["20261210000000_note"], problems: [] }));\n',
+  );
+  const before = filesIn(clean.home);
+  const { ui, said } = await recordingUi();
+  assert.equal(await checkUpdate(ui, clean.home, clean.nextRoot, false), 0, said.join("\n"));
+  assert.match(said.join("\n"), /1 database change applies cleanly/);
+  assert.match(said.join("\n"), /Nothing changed: Novogent 0\.0\.1 kept running/);
+  assert.deepEqual(filesIn(clean.home), before);
+  assert.equal(realpathSync(clean.layout.current), realpathSync(clean.oldRoot));
+
+  const broken = installation(t, 'console.error("no such table: missing"); process.exit(1);\n');
+  const refused = await recordingUi();
+  assert.equal(await checkUpdate(refused.ui, broken.home, broken.nextRoot, false), 1);
+  assert.match(refused.said.join("\n"), /no such table: missing/);
+  assert.equal(readInstallation(broken.layout)?.version, "0.0.1");
+});
+
+test(
+  "an update counts memory's database in the room it needs and stops before it starts",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const { home, layout, oldRoot, nextRoot } = installation(t, "");
+    const path = process.env.PATH;
+    t.after(() => {
+      process.env.PATH = path;
+    });
+    const tools = join(home, "tools");
+    mkdirSync(tools);
+    writeFileSync(
+      join(tools, "docker"),
+      '#!/bin/sh\ncase "$*" in\n  *pg_database_size*) echo 1125899906842624 ;;\n  *) echo api ;;\nesac\n',
+      { mode: 0o755 },
+    );
+    process.env.PATH = `${tools}${delimiter}${path ?? ""}`;
+    const { env } = honchoFiles(home);
+    mkdirSync(dirname(env), { recursive: true });
+    writeFileSync(env, "", { mode: 0o600 });
+    for (const run of [checkUpdate, update]) {
+      const { ui, said } = await recordingUi();
+      assert.equal(await run(ui, home, nextRoot, false), 1);
+      assert.match(said.join("\n"), /The update needs 107374\d+ MB free/);
+    }
+    assert.equal(realpathSync(layout.current), realpathSync(oldRoot));
+  },
+);
 
 /** A Hermes at `version`, which its own update brings to `after`. */
 function stubHermes(layout: Layout, version: string, after: string) {
@@ -469,6 +528,17 @@ test("update transfers a single-home company and keeps its original database, ID
   assert.equal(realpathSync(layout.current), realpathSync(nextRoot));
   assert.equal(await update(ui, home, nextRoot, false), 0);
   assert.deepEqual(recoveryLedger(layout.database), [primary]);
+});
+
+test("a check runs a single-home company's transfer on a copy, and the update still runs after it", async (t) => {
+  const { home, nextRoot, state } = await singleHome(t);
+  const before = [filesIn(home), filesIn(state.workspace)];
+  const { ui, said } = await recordingUi();
+  assert.equal(await checkUpdate(ui, home, nextRoot, false), 0, said.join("\n"));
+  assert.match(said.join("\n"), /Nothing shows who set 3 routines and cards/);
+  assert.match(said.join("\n"), /novogent rollback cannot undo it/);
+  assert.deepEqual([filesIn(home), filesIn(state.workspace)], before);
+  assert.equal(await update(ui, home, nextRoot, false), 0, said.join("\n"));
 });
 
 test("a failed launch can restore the same database and Bot directory", async (t) => {

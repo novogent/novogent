@@ -45,6 +45,8 @@ The first startup registers the existing company in place. Keep its database, se
 
 [workspaces.ts](../../../../../packages/installer/src/workspaces.ts) records additional workspaces in `workspaces.json`. Each private `workspaces/ws-<id>/` contains its own install record, secrets, database, working folder, Hermes home, gateway registry and backups. All resolve `current` to the same installed package. The public listener routes registered local names. Each extra workspace has a dedicated port for callbacks, remote access and health, with its own ports for webhooks and Honcho. Give each remote workspace a different hostname. A restart interrupts the whole installation.
 
+`novogent update --check` runs from the new package while the installed version keeps running. It installs the package, tries every database's changes and a single-home transfer on copies, says what the update would do and removes what it made. It does not try Hermes's own update or the new version's start. The room an update needs counts two copies of each database, the package and the size of each running Honcho's database with the 1 GB a dump leaves free; a disk that fills during that dump stops the update.
+
 Update takes a service lock and all backup locks, saves each database under the same build's undo folder, trials the migrations, switches once and checks each port. A rejected trial leaves the installation on its old build. A failed start restores all saved databases. Restore uses the selected workspace's settings and restarts the one service. A shared Hermes binary is updated at installation scope. The workspace repair checks its home and plugin without changing the shared executable.
 
 ### A companion for an existing company

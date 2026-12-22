@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 
 import {
   backupNow,
+  checkUpdate,
   Cancelled,
   chooseLanguage,
   connect,
@@ -81,6 +82,7 @@ const options = {
   tunnel: { type: "boolean" },
   quick: { type: "boolean" },
   purge: { type: "boolean" },
+  check: { type: "boolean" },
   "key-file": { type: "string" },
   stdin: { type: "boolean" },
   log: { type: "string" },
@@ -98,6 +100,7 @@ function help(t: Translate): string {
     ["start | stop | restart", t("help.control")],
     ["logs [-f] [--tunnel]", t("help.logs")],
     ["update [--hermes | --name <name>]", t("help.update")],
+    ["update --check [--hermes]", t("help.updateCheck")],
     ["rollback [--name <name>]", t("help.rollback")],
     ["backup", t("help.backup")],
     ["restore <file> [--key-file <path>]", t("help.restore")],
@@ -142,6 +145,11 @@ async function main(argv: string[]): Promise<number> {
   if (values.help || command === "help" || !isCommand(command)) {
     process.stdout.write(help(t));
     return isCommand(command) || command === "help" ? 0 : 2;
+  }
+  // A flag that promises to change nothing never runs a command that would.
+  if (values.check && (command !== "update" || values.name !== undefined)) {
+    process.stdout.write(help(t));
+    return 2;
   }
   const home = values.home ?? defaultHome();
   // A workspace uses the shared executable. Only the installation can replace or remove it.
@@ -230,7 +238,7 @@ async function main(argv: string[]): Promise<number> {
       case "logs":
         return await logs(ui, home, values.follow ?? false, values.tunnel ? "tunnel" : "server");
       case "update":
-        return await update(
+        return await (values.check ? checkUpdate : update)(
           ui,
           home,
           packageRoot(),

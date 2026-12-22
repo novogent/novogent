@@ -230,7 +230,7 @@ export interface MakeOptions {
 }
 
 /** What a copy of a SQLite database can take: the file and the writes not yet folded into it. */
-const databaseBytes = (file: string) =>
+export const databaseBytes = (file: string) =>
   [file, `${file}-wal`].reduce(
     (bytes, part) => bytes + (statSync(part, { throwIfNoEntry: false })?.size ?? 0),
     0,

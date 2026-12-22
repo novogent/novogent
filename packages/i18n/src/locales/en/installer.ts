@@ -75,6 +75,8 @@ export const installer = {
     logs: "Show the server's output; -f keeps following it, --tunnel shows the tunnel's",
     update:
       "Install this version and restart; updates Hermes first when this version needs it, or with --hermes",
+    updateCheck:
+      "Try the update on a copy of the data and say what it would do; the running version stays as it is",
     rollback: "Go back to the version installed before this one",
     connect: "Change how people reach Novogent",
     quick: "Open a temporary public address with no Cloudflare account, until Ctrl+C",
@@ -414,6 +416,19 @@ export const installer = {
     older_app:
       "This app carries {{version}}, older than the installed {{installed}}. Go back to an earlier version with Go back to the previous version, under This computer's Novogent in the menu.",
     busy: "A backup or a restore is running. Update once it ends.",
+    checkTitle: "Checking the update to Novogent {{version}}",
+    checkInstalled: "The new version's packages install",
+    checkBefore: "Before you update",
+    checkOneWay:
+      "This update gives Bots new identities, and novogent rollback cannot undo it once it has succeeded. Take a copy of this computer's disk first.",
+    checkHermes: "The update also brings Hermes to its newest version, which cannot be taken back.",
+    checkUntried:
+      "The check cannot try the start of the new version. If it does not start, the update puts this version back.",
+    checkDone:
+      "The update passes on a copy of your data. Nothing changed: Novogent {{version}} kept running. Run novogent update to install it.",
+    checkFailed: "The update would stop here. Nothing changed: Novogent {{version}} kept running.",
+    diskFilled:
+      "The disk filled up while memory's database was being saved. Free some space, then update again.",
     noRoom: "The update needs {{needed}} free on this disk, and it has {{free}}.",
     hermesNeeded:
       "This version needs Hermes {{min}} or newer, and {{version}} is installed. Hermes is updated once the new version has been tried on a copy of your data.",

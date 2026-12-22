@@ -435,6 +435,20 @@ function inDatabase(target: Project, tool: string, args: readonly string[]): str
 }
 
 /**
+ * What a dump of Honcho's database can take: the database's own size, whose indexes a dump leaves
+ * out; 0 when it does not run, and then nothing is dumped, or does not say.
+ */
+export async function honchoBytes(home: string): Promise<number> {
+  if ((await honchoRunning(home)) !== true) return 0;
+  const size = await run(
+    which("docker") ?? "docker",
+    inDatabase(project(home), "psql", ["-tAc", "SELECT pg_database_size(current_database())"]),
+    { timeoutMs: 30_000 },
+  );
+  return size.ok && /^\d+$/.test(size.stdout.trim()) ? Number(size.stdout.trim()) : 0;
+}
+
+/**
  * Writes Honcho's database to `file` in PostgreSQL's own format, read while Honcho runs. An aborted
  * `signal` ends the Docker client and the writing; Docker may let `pg_dump` run on in the container,
  * where it writes no file.

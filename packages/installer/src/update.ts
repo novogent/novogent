@@ -6,20 +6,19 @@ import {
   readdirSync,
   renameSync,
   rmSync,
-  statfsSync,
-  statSync,
 } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { HERMES_MIN_VERSION, HERMES_TESTED_VERSION } from "@novogent/hermes/install";
 import { z } from "zod";
 
+import { dumpLeavingRoom, freeBytes, KEEP_FREE_BYTES } from "./backup/archive";
 import { BackupError } from "./backup/errors";
-import { copyDatabase, databaseOf } from "./backup/make";
+import { copyDatabase, databaseBytes, databaseOf } from "./backup/make";
 import { holdRunning, holdService } from "./backup/running";
 import { backupFiles } from "./backup/settings";
 import { hermesVersion } from "./detect/hermes";
-import { compareVersions } from "./detect/system";
+import { compareVersions, MIN_NODE } from "./detect/system";
 import { waitForServer } from "./finish";
 import { sharedHermesWarning } from "./impact";
 import { layoutOf, packageParts, type Layout } from "./layout";
@@ -44,8 +43,8 @@ import {
   type Build,
 } from "./steps/app";
 import { updateHermes } from "./steps/hermes";
-import { dumpHoncho, honchoInstalled, honchoRunning } from "./steps/honcho";
-import { settleNode } from "./steps/node";
+import { dumpHoncho, honchoBytes, honchoInstalled, honchoRunning } from "./steps/honcho";
+import { describeNode, findNode, nodeIn, settleNode } from "./steps/node";
 import { serverService, servicesFor, type Services } from "./steps/service";
 import type { Ui } from "./ui";
 import { installedWorkspaces } from "./workspaces";
@@ -66,6 +65,8 @@ export function pendingUpdate(home: string, source: string): { from: string; to:
     return null;
   }
 }
+
+type Workspaces = ReturnType<typeof installedWorkspaces>;
 
 /** Room an update needs beside the database's two copies: the new version's own packages. */
 const VERSION_ROOM = 512 * 1024 * 1024;
@@ -100,14 +101,14 @@ const lastLines = (text: string) => text.trim().split("\n").slice(-5).join("\n")
  * update before anything switches.
  */
 async function checkTrial(
-  layout: Layout,
+  node: string,
   root: string,
   undo: ReturnType<typeof undoFiles>,
 ): Promise<Trial> {
   const parts = packageParts(root);
   const check = join(parts.server, "check-migrations.mjs");
   const started = Date.now();
-  const result = await run(layout.node, [check, undo.trial, parts.migrations], {
+  const result = await run(node, [check, undo.trial, parts.migrations], {
     timeoutMs: 30 * 60_000,
   });
   if (!result.ok) return { ok: false, problem: lastLines(result.stderr || result.stdout) };
@@ -129,9 +130,9 @@ const adoptedSchema = z.object({
 });
 
 /** Has the new version settle who may work with which Bot in the transferred company. */
-async function adopt(layout: Layout, root: string, trial: string, hermesRoot: string) {
+async function adopt(node: string, root: string, trial: string, hermesRoot: string) {
   const script = join(packageParts(root).server, "adopt-company.mjs");
-  const result = await run(layout.node, [script, trial, hermesRoot], { timeoutMs: 10 * 60_000 });
+  const result = await run(node, [script, trial, hermesRoot], { timeoutMs: 10 * 60_000 });
   if (!result.ok) throw new Error(lastLines(result.stderr || result.stdout));
   return adoptedSchema.parse(JSON.parse(result.stdout.trim().split("\n").at(-1) ?? ""));
 }
@@ -143,16 +144,70 @@ const transferProblem = (ui: Ui, error: unknown): string =>
     : `${ui.t("update.uncertain")}\n${error instanceof Error ? error.message : String(error)}`;
 
 async function tryMigrations(
-  layout: Layout,
+  node: string,
   root: string,
   undo: ReturnType<typeof undoFiles>,
 ): Promise<Trial> {
   copyFileSync(undo.database, undo.trial);
   try {
-    return await checkTrial(layout, root, undo);
+    return await checkTrial(node, root, undo);
   } finally {
     rmSync(undo.trial, { force: true });
   }
+}
+
+/** The migrations' trial as the person follows it; a package without one passes. */
+const tryDatabase = (ui: Ui, node: string, root: string, undo: ReturnType<typeof undoFiles>) =>
+  existsSync(join(packageParts(root).server, "check-migrations.mjs"))
+    ? ui.task(
+        ui.t("update.trying"),
+        () => tryMigrations(node, root, undo),
+        (result) =>
+          !result.ok
+            ? ui.t("update.trialFailed")
+            : result.applied > 0
+              ? ui.t("update.tried", { count: result.applied })
+              : ui.t("update.noChanges"),
+      )
+    : Promise.resolve<Trial>({ ok: true, applied: 0, ms: 0 });
+
+/** A single-home company brought into a fresh database, and what the new version settled in it. */
+interface Moved {
+  transfer: Transfer;
+  adopted: z.infer<typeof adoptedSchema>;
+}
+
+/** Brings a single-home company into a fresh database at `undo.trial` and checks it there. */
+const tryTransfer = (
+  ui: Ui,
+  layout: Layout,
+  state: InstallState,
+  node: string,
+  root: string,
+  undo: ReturnType<typeof undoFiles>,
+) =>
+  ui.task(
+    ui.t("update.transferring"),
+    async (): Promise<{ trial: Trial; moved?: Moved }> => {
+      const schema = await checkTrial(node, root, undo);
+      if (!schema.ok) return { trial: schema };
+      chmodSync(undo.trial, 0o600);
+      const transfer = await transferSingleHome(layout, state, databaseOf(layout), undo.trial);
+      const adopted = await adopt(node, root, undo.trial, transfer.root);
+      const verified = await checkTrial(node, root, undo);
+      return verified.ok ? { trial: schema, moved: { transfer, adopted } } : { trial: verified };
+    },
+    ({ trial }) => ui.t(trial.ok ? "update.transferred" : "update.trialFailed"),
+  );
+
+/** What the owner finds changed after a transfer. */
+function transferNotes({ t }: Ui, { transfer, adopted }: Moved): string[] {
+  const deleted = [...transfer.retired.keys()].sort().join(", ");
+  return [
+    ...(deleted ? [t("update.deletedBots", { names: deleted })] : []),
+    ...(adopted.people > 1 ? [t("update.severalPeople")] : []),
+    ...(adopted.unclaimed ? [t("update.unclaimed", { count: adopted.unclaimed })] : []),
+  ];
 }
 
 /** Puts the saved database back in place of the one the new version changed, journals and all. */
@@ -174,12 +229,39 @@ function pruneUndo(layout: Layout): void {
       rmSync(join(folder, name), { recursive: true, force: true });
 }
 
-function freeBytes(path: string): number | null {
+/**
+ * Whether the disk holds what the update writes: two copies of each database, the new version, and
+ * each Honcho's dump with the reserve a dump leaves free.
+ */
+async function hasRoom(ui: Ui, layout: Layout, workspaces: Workspaces): Promise<boolean> {
+  const companies = [
+    { home: layout.home, database: databaseOf(layout) },
+    ...workspaces.map(({ layout: child }) => ({ home: child.home, database: child.database })),
+  ];
+  let needed = VERSION_ROOM;
+  let memory = 0;
+  for (const { home, database } of companies) {
+    needed += 2 * databaseBytes(database);
+    memory += await honchoBytes(home);
+  }
+  if (memory > 0) needed += memory + KEEP_FREE_BYTES;
+  const free = freeBytes(layout.home);
+  if (free >= needed) return true;
+  ui.fail(ui.t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
+  return false;
+}
+
+/** Saves memory's database; a dump that fails or would fill the disk leaves no part behind. */
+async function saveMemory(home: string, file: string): Promise<void> {
   try {
-    const stats = statfsSync(path);
-    return stats.bavail * stats.bsize;
-  } catch {
-    return null;
+    await dumpLeavingRoom(
+      file,
+      () => freeBytes(dirname(file)),
+      (signal) => dumpHoncho(home, file, signal),
+    );
+  } catch (error) {
+    rmSync(file, { force: true });
+    throw error;
   }
 }
 
@@ -220,11 +302,35 @@ async function startAndCheck(
  * that stays too old stops the update before it changes Novogent. The previous version stays for
  * `novogent rollback`.
  */
-export async function update(
+export const update = (ui: Ui, home: string, source: string, withHermes: boolean) =>
+  withNewerBuild(ui, home, source, withHermes, switchVersion);
+
+/**
+ * Tries the update the package at `source` brings, on copies, while the installed version keeps
+ * running: the new version's packages, its database changes and a single-home company's transfer.
+ * It switches nothing, leaves Hermes alone and removes what it made. Hermes's own update and the new
+ * version's start are not tried.
+ */
+export const checkUpdate = (ui: Ui, home: string, source: string, withHermes: boolean) =>
+  withNewerBuild(ui, home, source, withHermes, rehearse);
+
+interface NewerBuild {
+  layout: Layout;
+  saved: InstallState;
+  source: string;
+  built: Build;
+  fromRoot: string | null;
+  withHermes: boolean;
+  workspaces: Workspaces;
+}
+
+/** Runs `work` for a newer build with the installation and its backups held; an older one is refused. */
+async function withNewerBuild(
   ui: Ui,
   home: string,
   source: string,
   withHermes: boolean,
+  work: (ui: Ui, build: NewerBuild) => Promise<number>,
 ): Promise<number> {
   const { t } = ui;
   const found = installed(ui, home);
@@ -263,7 +369,15 @@ export async function update(
       return 1;
     }
     for (const workspace of workspaces) lock(workspace.layout.home);
-    return await switchVersion(ui, layout, state, source, built, fromRoot, withHermes, workspaces);
+    return await work(ui, {
+      layout,
+      saved: state,
+      source,
+      built,
+      fromRoot,
+      withHermes,
+      workspaces,
+    });
   } catch (error) {
     if (!(error instanceof BackupError && error.problem === "busy")) throw error;
     ui.fail(t("update.busy"));
@@ -315,29 +429,92 @@ async function bringHermesUp(
   return { version };
 }
 
+async function rehearse(
+  ui: Ui,
+  { layout, saved, source, built, withHermes, workspaces }: NewerBuild,
+): Promise<number> {
+  const { t } = ui;
+  ui.intro(t("update.checkTitle", { version: built.version }));
+  if (!(await hasRoom(ui, layout, workspaces))) return 1;
+  const hermes = await planHermes(ui, layout, saved.hermes, withHermes);
+  if (!hermes) return 1;
+  const choice = await findNode(saved.hermes.bin);
+  if (!choice) {
+    ui.fail(t("node.missing", { min: MIN_NODE }));
+    return 1;
+  }
+  ui.info(describeNode(ui, choice));
+  const node = nodeIn(choice.folder);
+  const database = databaseOf(layout);
+  const single = existsSync(database) && singleHomeStore(database);
+  if (single && existsSync(undoFiles(layout, built.folder).database)) {
+    ui.fail(t("update.savedTransfer"));
+    return 1;
+  }
+  const version = join(layout.versions, built.folder);
+  const installedBefore = existsSync(version);
+  const undo = undoFiles(layout, `${built.folder}.check`);
+  let trial: Trial = { ok: true, applied: 0, ms: 0 };
+  let moved: Moved | undefined;
+  try {
+    const root = await ui.task(
+      t("app.installing"),
+      () => installVersion(layout, source, choice),
+      () => t("update.checkInstalled"),
+    );
+    rmSync(undo.root, { recursive: true, force: true });
+    mkdirSync(undo.root, { recursive: true, mode: 0o700 });
+    try {
+      if (single) ({ trial, moved } = await tryTransfer(ui, layout, saved, node, root, undo));
+      const others = [
+        ...(existsSync(database) && !single ? [database] : []),
+        ...workspaces.map((child) => child.layout.database),
+      ];
+      for (const file of others) {
+        if (!trial.ok) break;
+        await copyDatabase(file, undo.database);
+        chmodSync(undo.database, 0o600);
+        trial = await tryDatabase(ui, node, root, undo);
+        rmSync(undo.database, { force: true });
+      }
+    } catch (error) {
+      trial = {
+        ok: false,
+        problem: single
+          ? transferProblem(ui, error)
+          : error instanceof Error
+            ? error.message
+            : String(error),
+      };
+    }
+  } finally {
+    rmSync(undo.root, { recursive: true, force: true });
+    if (!installedBefore) rmSync(version, { recursive: true, force: true });
+  }
+  if (!trial.ok) {
+    ui.note(trial.problem, t("update.stoppedBy"));
+    ui.fail(t("update.checkFailed", { version: saved.version }));
+    return 1;
+  }
+  const notes = [
+    ...(moved ? [...transferNotes(ui, moved), t("update.checkOneWay")] : []),
+    ...(hermes.due ? [t("update.checkHermes")] : []),
+    t("update.checkUntried"),
+  ];
+  ui.note(notes.join("\n"), t("update.checkBefore"));
+  ui.outro(t("update.checkDone", { version: saved.version }));
+  return 0;
+}
+
 async function switchVersion(
   ui: Ui,
-  layout: Layout,
-  saved: InstallState,
-  source: string,
-  built: Build,
-  fromRoot: string | null,
-  withHermes: boolean,
-  workspaces: ReturnType<typeof installedWorkspaces>,
+  { layout, saved, source, built, fromRoot, withHermes, workspaces }: NewerBuild,
 ): Promise<number> {
   const { t } = ui;
   ui.intro(t("update.title"));
   const database = databaseOf(layout);
   const hasDatabase = existsSync(database);
-  const needed =
-    (hasDatabase ? 2 * statSync(database).size : 0) +
-    VERSION_ROOM +
-    workspaces.reduce((total, child) => total + 2 * statSync(child.layout.database).size, 0);
-  const free = freeBytes(layout.home);
-  if (free !== null && free < needed) {
-    ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
-    return 1;
-  }
+  if (!(await hasRoom(ui, layout, workspaces))) return 1;
   const hermes = await planHermes(ui, layout, saved.hermes, withHermes);
   if (!hermes) return 1;
   const withVersion = (version: string | null): InstallState => ({
@@ -383,27 +560,12 @@ async function switchVersion(
     );
   let trial: Trial = { ok: true, applied: 0, ms: 0 };
   let memorySaved = false;
-  let transfer: Transfer | undefined;
-  let adopted: z.infer<typeof adoptedSchema> | undefined;
+  let moved: Moved | undefined;
   let single = false;
   try {
     single = hasDatabase && singleHomeStore(database);
     if (single) {
-      trial = await ui.task(
-        t("update.transferring"),
-        async (): Promise<Trial> => {
-          const schema = await checkTrial(layout, root, undo);
-          if (!schema.ok) return schema;
-          chmodSync(undo.trial, 0o600);
-          const origin = await transferSingleHome(layout, state, database, undo.trial);
-          adopted = await adopt(layout, root, undo.trial, origin.root);
-          const verified = await checkTrial(layout, root, undo);
-          if (!verified.ok) return verified;
-          transfer = origin;
-          return schema;
-        },
-        (result) => (result.ok ? t("update.transferred") : t("update.trialFailed")),
-      );
+      ({ trial, moved } = await tryTransfer(ui, layout, state, layout.node, root, undo));
     } else if (hasDatabase) {
       await ui.task(
         t("update.saving"),
@@ -416,35 +578,22 @@ async function switchVersion(
       try {
         await ui.task(
           t("update.savingMemory"),
-          () => dumpHoncho(layout.home, undo.memory),
+          () => saveMemory(layout.home, undo.memory),
           () => t("update.memorySaved", { file: undo.memory }),
         );
         memorySaved = true;
-      } catch {
-        ui.warn(t("update.memoryNotSaved"));
+      } catch (error) {
+        if (error instanceof BackupError) trial = { ok: false, problem: t("update.diskFilled") };
+        else ui.warn(t("update.memoryNotSaved"));
       }
     }
-    if (
-      hasDatabase &&
-      !single &&
-      existsSync(join(packageParts(root).server, "check-migrations.mjs"))
-    )
-      trial = await ui.task(
-        t("update.trying"),
-        () => tryMigrations(layout, root, undo),
-        (result) =>
-          !result.ok
-            ? t("update.trialFailed")
-            : result.applied > 0
-              ? t("update.tried", { count: result.applied })
-              : t("update.noChanges"),
-      );
+    if (trial.ok && hasDatabase && !single) trial = await tryDatabase(ui, layout.node, root, undo);
     for (const child of siblings) {
       if (!trial.ok) break;
       mkdirSync(child.undo.root, { recursive: true, mode: 0o700 });
       await copyDatabase(child.layout.database, child.undo.database);
       chmodSync(child.undo.database, 0o600);
-      const result = await tryMigrations(layout, root, child.undo);
+      const result = await tryMigrations(layout.node, root, child.undo);
       if (!result.ok) {
         trial = result;
         break;
@@ -452,10 +601,11 @@ async function switchVersion(
       trial.ms += result.ms;
       if (honchoInstalled(child.layout.home) && (await honchoRunning(child.layout.home)) === true) {
         try {
-          await dumpHoncho(child.layout.home, child.undo.memory);
+          await saveMemory(child.layout.home, child.undo.memory);
           child.memorySaved = true;
-        } catch {
-          ui.warn(t("update.memoryNotSaved"));
+        } catch (error) {
+          if (error instanceof BackupError) trial = { ok: false, problem: t("update.diskFilled") };
+          else ui.warn(t("update.memoryNotSaved"));
         }
       }
     }
@@ -503,6 +653,7 @@ async function switchVersion(
     return 1;
   }
 
+  const transfer = moved?.transfer;
   const next: InstallState = {
     ...state,
     node,
@@ -589,12 +740,8 @@ async function switchVersion(
     if (memorySaved || !honchoInstalled(layout.home)) await refreshMemory(ui, layout, next);
     else ui.warn(t("update.memoryKept"));
   }
-  if (transfer) {
-    const deleted = [...transfer.retired.keys()].sort().join(", ");
-    if (deleted) ui.info(t("update.deletedBots", { names: deleted }));
-    if (adopted && adopted.people > 1) ui.warn(t("update.severalPeople"));
-    if (adopted?.unclaimed) ui.warn(t("update.unclaimed", { count: adopted.unclaimed }));
-  } else {
+  if (moved) for (const note of transferNotes(ui, moved)) ui.warn(note);
+  else {
     pruneVersions(layout);
     pruneUndo(layout);
   }

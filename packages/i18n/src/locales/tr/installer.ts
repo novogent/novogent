@@ -74,6 +74,8 @@ export const installer: Catalog["installer"] = {
     logs: "Sunucunun çıktısını gösterir; -f izlemeye devam eder, --tunnel tünelinkini gösterir",
     update:
       "Bu sürümü kurar ve yeniden başlatır; bu sürüm istiyorsa ya da --hermes ile önce Hermes'i günceller",
+    updateCheck:
+      "Güncellemeyi verilerin bir kopyasında dener ve ne yapacağını söyler; çalışan sürüm olduğu gibi kalır",
     rollback: "Bundan önce kurulan sürüme geri döner",
     connect: "İnsanların Novogent'e nasıl ulaşacağını değiştirir",
     quick: "Cloudflare hesabı olmadan, Ctrl+C'ye kadar geçici bir genel adres açar",
@@ -414,6 +416,20 @@ export const installer: Catalog["installer"] = {
     older_app:
       "Bu uygulama {{version}} sürümünü taşıyor, kurulu {{installed}} sürümünden eski. Önceki bir sürüme menüde Bu bilgisayardaki Novogent altından Önceki sürüme dön ile dön.",
     busy: "Bir yedekleme ya da geri yükleme sürüyor. Bitince güncelle.",
+    checkTitle: "Novogent {{version}} güncellemesi deneniyor",
+    checkInstalled: "Yeni sürümün paketleri kuruluyor",
+    checkBefore: "Güncellemeden önce",
+    checkOneWay:
+      "Bu güncelleme Bot'lara yeni kimlikler veriyor ve başarıyla bitince novogent rollback onu geri alamıyor. Önce bu bilgisayarın diskinin bir kopyasını al.",
+    checkHermes: "Güncelleme Hermes'i de en yeni sürümüne getiriyor ve bu geri alınamıyor.",
+    checkUntried:
+      "Deneme, yeni sürümün açılışını sınayamıyor. Yeni sürüm açılmazsa güncelleme bu sürümü geri koyar.",
+    checkDone:
+      "Güncelleme verilerinin bir kopyasında sorunsuz geçti. Hiçbir şey değişmedi, Novogent {{version}} çalışmayı sürdürdü. Kurmak için novogent update komutunu çalıştır.",
+    checkFailed:
+      "Güncelleme burada dururdu. Hiçbir şey değişmedi, Novogent {{version}} çalışmayı sürdürdü.",
+    diskFilled:
+      "Belleğin veritabanı kaydedilirken disk doldu. Biraz yer aç, sonra yeniden güncelle.",
     noRoom: "Güncelleme bu diskte {{needed}} boş yer istiyor, diskte {{free}} var.",
     hermesNeeded:
       "Bu sürüm Hermes {{min}} ya da daha yenisini istiyor, kurulu olan {{version}}. Yeni sürüm verilerinin bir kopyasında denendikten sonra Hermes güncellenecek.",
