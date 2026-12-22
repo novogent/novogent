@@ -18,7 +18,7 @@ The people who install Novogent are often not technical. Installation must be on
 - The name is `novogent` everywhere: the licensor, the npm package and the npm scope.
 - The server is distributed through the npm package `novogent`; the install command is `npx novogent onboard` and the update command `npx novogent update` (also one button in the app).
 - The installer is the only path that installs or updates Novogent and Hermes on a company's machine. It installs the server as a user service, enables Novogent's Hermes plugin, opens the browser to the founding Bot, sets up outside access and pairs a phone by QR.
-- The npm package `novogent` and the `@novogent` scope, both free on 2026-11-28, are reserved in phase 7, together with brand research for the name. Until then nothing is published.
+- The npm package `novogent` and the `@novogent` scope are reserved in phase 7, before any public text names the install command, together with brand research for the name. Until then nothing is published.
 - The iOS and Android apps are distributed through the stores (TestFlight and signed APKs during development); the desktop app as an installer with automatic updates.
 
 ## Alternatives and consequences

@@ -66,6 +66,7 @@ Methods Novogent calls, with their status in the installed docs at Hermes 1.0.8:
 | `display.install` | Older handler | Setting computers up, on a gateway connection of its own for the install's sudo prompt and log |
 | `groups.capabilities`, `groups.list`, `groups.create`, `groups.state`, `groups.log` | Served | Group chats on the main Bot's connection ([groups.ts](../../../../../packages/hermes/src/groups.ts)): `driver` says whether turns run, `seatable_profiles` whom a new room may seat |
 | `groups.send`, `groups.stop`, `groups.continue`, `groups.retry`, `groups.approve` | Served | A group's message (its `event_id` makes a retry the same message), Stop, Continue past Hermes's round limit, Try again, and a member's approval (`once` or `deny` only) |
+| `groups.discard` | Served, not exercised by the contract check | Drops a peer member's turn that never ran, when a group's deletion waits for it to stop; the peer's gateway must answer |
 | `groups.rename`, `groups.context`, `groups.disband` | Served | The group sheet: the name, who answers a message that names nobody and what the group is for (one record with the notes kept), delete |
 | `session.list` with the title `Group: <room id>`, `session.resume`, `session.transcript`, on a member's connection | Served | A member's own copy of a room: its live turn while it runs, and the steps behind each of its replies |
 
