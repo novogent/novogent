@@ -18,7 +18,7 @@ const fixtures = useDevelopmentBots();
 // it with the subscription's private key. No real push service and no real person is reached.
 
 // The test pages run the app's real service worker; captures cannot (the harness blocks them).
-test.use({ serviceWorkers: "allow" });
+test.use({ serviceWorkers: "allow", notificationOffer: true });
 
 const deviceSwitch = (page: Page) => page.locator('#notifications-device [role="switch"]');
 const note = (page: Page) => page.locator("#notifications-note");

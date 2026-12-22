@@ -15,7 +15,7 @@ export interface OfferBot {
 
 /**
  * "Get notified when a Bot finishes?", asked in the app's own words before the browser asks in
- * its own: a small card under the top of the pane, once, right after a reply lands. Allow asks the
+ * its own: a small card under the pane's bar, whose buttons stay free, once, right after a reply lands. Allow asks the
  * browser and signs up; Not now remembers the answer on this browser.
  */
 export function NotificationOffer({
@@ -43,12 +43,12 @@ export function NotificationOffer({
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--ng-inset-top)+12px)] z-50 flex justify-center px-4 min-[900px]:left-75">
+    <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--ng-inset-top)+var(--ng-bar-h)+20px)] z-50 flex justify-center px-4 min-[900px]:start-75">
       <section
         role="dialog"
         aria-modal="false"
         aria-labelledby={label}
-        className="glass pointer-events-auto flex w-full max-w-100 animate-pop items-center gap-3 rounded-2xl py-2.5 pr-2.5 pl-3 shadow-float"
+        className="glass pointer-events-auto flex w-full max-w-100 animate-pop items-center gap-3 rounded-2xl py-2.5 pe-2.5 ps-3 shadow-float"
       >
         <BotFace botId={bot.id} hue={hue} size={30} state="done" />
         <p id={label} className="min-w-0 flex-1 text-subhead font-medium text-balance">

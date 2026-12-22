@@ -9,6 +9,8 @@ export type Session = "signed-in" | "signed-out";
 
 interface TestFixtures {
   session: Session;
+  /** Whether the app may still offer notifications; otherwise the browser has said "Not now". */
+  notificationOffer: boolean;
   capture: Capture;
 }
 
@@ -66,11 +68,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     { scope: "worker" },
   ],
   session: ["signed-in", { option: true }],
+  notificationOffer: [false, { option: true }],
   baseURL: async ({ stack }, use) => {
     await use(stack.web);
   },
-  storageState: async ({ session, owner }, use) => {
-    await use(session === "signed-in" ? await owner.session() : { cookies: [], origins: [] });
+  storageState: async ({ session, notificationOffer, owner }, use) => {
+    const { cookies, origins } =
+      session === "signed-in" ? await owner.session() : { cookies: [], origins: [] };
+    await use({ cookies, origins: notificationOffer ? [] : origins });
   },
   page: async ({ page }, use) => {
     await use(page);
@@ -79,12 +84,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await page.unrouteAll({ behavior: "ignoreErrors" });
     await clearPasswords(page);
   },
-  capture: async ({ browser, session, owner, stack }, use, info) => {
+  capture: async ({ browser, storageState, stack }, use, info) => {
     await use(
       createCapture(browser, info, {
         baseURL: stack.web,
         serviceWorkers: "block",
-        storageState: session === "signed-in" ? await owner.session() : undefined,
+        storageState,
       }),
     );
   },

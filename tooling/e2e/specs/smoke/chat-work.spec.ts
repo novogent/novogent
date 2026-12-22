@@ -391,8 +391,6 @@ test("a reply's chart shows in place and its sheet is a card that downloads; a m
   await expect(panel.locator(`[data-panel-reader="${name}"]`)).toBeVisible();
   expect(await width(), "a picture never resizes the panel").toBe(before);
 
-  // On a phone the notification offer a landed reply brings lies over the header: Not now.
-  await page.addLocatorHandler(page.locator('button[name="later"]'), (later) => later.click());
   // On a phone the panel is a drawer from the bottom, and the card opens there. Escape goes back to
   // the tab, then closes the drawer, focus back on the card.
   await page.setViewportSize({ width: 390, height: 844 });

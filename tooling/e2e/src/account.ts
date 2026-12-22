@@ -16,7 +16,7 @@ export interface StateCookie {
 
 export interface StorageState {
   readonly cookies: StateCookie[];
-  readonly origins: [];
+  readonly origins: { origin: string; localStorage: { name: string; value: string }[] }[];
 }
 
 export interface Credentials {
@@ -464,7 +464,9 @@ export function createOwner(urls: StackUrls, credentials: Credentials): Owner {
       cookies = await signUp(urls, credentials);
     }
     await rpc(urls, "bots/list", undefined, cookies, 120_000);
-    return { cookies, origins: [] };
+    // "Not now" to the app's notification offer, which otherwise lands over a later test's page.
+    const answered = { name: "novogent:notifications:v2", value: "off" };
+    return { cookies, origins: [{ origin: urls.web, localStorage: [answered] }] };
   };
   const owner = {
     name: credentials.name,
