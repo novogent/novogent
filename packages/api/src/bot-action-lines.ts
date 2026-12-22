@@ -739,7 +739,6 @@ export const ACTION_LINES: {
       setAudience: "Open an app to other people or close it, on the person's own device.",
       publish:
         "Publish an app, or a new version of one, from one HTML file or from its folder in the working folder.",
-      restore: "Put an earlier version of an app back as its newest one.",
       remove: "Remove an app from the rail.",
       backend: "Call an app's server part, as the person you work for, to test it.",
       problems: "Read the errors people's screens met in an app's current version.",

@@ -166,12 +166,7 @@ export function createAppHost({
   fonts: () => Promise<PageFontFace[]>;
 }) {
   let theme: FrameTheme | null = null;
-  const bridge = {
-    app: app.name,
-    grant: app.grant,
-    // Named only on purpose: a page left open past a publish must be opened again.
-    ...(app.earlier ? { version: app.version } : {}),
-  };
+  const bridge = { app: app.name, grant: app.grant };
   let closed = false;
   const post = (message: AppHostMessage) => {
     if (!closed) deliver(message);

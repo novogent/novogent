@@ -109,7 +109,6 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setAudience: opened,
     publish: opened,
     remove: opened,
-    restore: opened,
     backend: opened,
     problems: opened,
     open: opened,

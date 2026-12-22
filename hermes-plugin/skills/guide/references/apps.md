@@ -34,8 +34,6 @@ Publish from your own machine's working folder. App names are company-wide. Upda
 
 A new app is open only to the person who asked for it. They open it to chosen people or to everyone themselves, under "Who opens it" on the app's page in Apps (`/company/apps?app=<name>`); you cannot do it for them, so tell them where it is. `apps.list` gives each app's `access`: whom it is open to and whether this person may publish it (`publishes`). While an app is not open to everyone, only its person publishes it, or an owner it was opened to. `FORBIDDEN` on a publish means the name belongs to somebody else's app: use another name.
 
-After a publish, link the app alone on its own line of the reply, such as `[Sales](/apps/sales)`. The link shows as a card that opens the app beside the chat, and each later publish shows there at once, so you can improve it while the person watches. `apps.history` lists the versions; the person looks at an earlier one beside the chat, and `apps.restore` with the version's id puts it back as the newest.
-
 A publish copies the manifest and the build into Novogent, so changing the folder afterwards changes nothing people see until the next publish. Publishing the same build again adds nothing.
 
 ## The manifest

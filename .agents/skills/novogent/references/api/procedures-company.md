@@ -17,7 +17,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `apps.list` / `.get` / `.history` / `.problems` | protected | app selection when needed | summaries, details, versions or problems | [apps](../../../../../packages/api/src/routers/apps.ts) |
 | `apps.audience` | protected | app name, asked by its person or an owner | who the app is open to and who it could be | [apps](../../../../../packages/api/src/routers/apps.ts) |
 | `apps.setAudience` | signed-in | app name, the audience seen and the one wanted | who the app is open to now | [apps](../../../../../packages/api/src/routers/apps.ts) |
-| `apps.publish` / `.restore` / `.remove` | protected | publish request, an app's earlier version or app name | publication or removal result | [apps](../../../../../packages/api/src/routers/apps.ts) |
+| `apps.publish` / `.remove` | protected | publish request or app name | publication or removal result | [apps](../../../../../packages/api/src/routers/apps.ts) |
 | `apps.open` / `.call` / `.prompt` / `.report` | signed-in | app name to open, then a frame grant with an action, a prompt or an error report | versioned frame grant, result or receipt | [apps](../../../../../packages/api/src/routers/apps.ts) |
 | `apps.backend` | protected | app, method, path, query and body | the server part's status and answer | [apps](../../../../../packages/api/src/routers/apps.ts) |
 | `apps.records.list` / `.get` / `.put` / `.remove` | protected | app, collection, record key or value as needed | records, one record or write result | [apps](../../../../../packages/api/src/routers/apps.ts) |

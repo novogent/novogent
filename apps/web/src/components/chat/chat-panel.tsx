@@ -44,7 +44,7 @@ import { useModalWhileMounted } from "@/lib/use-modal";
 
 import { BotFiles } from "./bot-files";
 import { ChatInfoList } from "./chat-info";
-import type { PanelItem } from "./panel-file";
+import type { PanelFile } from "./panel-file";
 import type { PanelRun } from "./panel-run";
 import { PANEL_TABS, type PanelTab } from "./panel-state";
 import { PinsList } from "./pins-list";
@@ -55,9 +55,6 @@ import { WorkPanel } from "./work-panel";
 // The readers load only when a file opens beside the chat, so the chat keeps its bytes.
 const PanelReader = lazy(() =>
   import("./panel-reader").then((module) => ({ default: module.PanelReader })),
-);
-const AppReader = lazy(() =>
-  import("./app-reader").then((module) => ({ default: module.AppReader })),
 );
 const RunReader = lazy(() =>
   import("./run-reader").then((module) => ({ default: module.RunReader })),
@@ -89,11 +86,11 @@ interface PanelProps {
   onShowPin: (rowId: number) => void;
   onUnpin: (pin: ChatPin) => void;
   entries: TimelineEntry[];
-  /** The file or app the panel shows over its tab, if one is open. */
-  file: PanelItem | null;
+  /** The file the panel reads over its tab, if one is open. */
+  file: PanelFile | null;
   /** What opened the file, where focus goes back when it closes. */
   from: HTMLElement | null;
-  onFile: (file: PanelItem | null) => void;
+  onFile: (file: PanelFile | null) => void;
   /** The routine run the panel reads over its tab, if one is open. */
   run: PanelRun | null;
   onRun: (run: PanelRun | null) => void;
@@ -105,8 +102,8 @@ interface PanelProps {
 
 /**
  * The side panel beside a chat in the wide frame: the chat's info, what the Bot works on, its
- * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists, or an app
- * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It docks
+ * routines and their runs, the Bot's own files, its topics and the pinned messages, one at a time. A file a chat names or a tab lists
+ * opens over the tab at the panel's own width and goes back to it, focus on what opened it. It docks
  * beside the thread where the card has room and lies over it where it has not. Its start edge sets
  * its width, kept with the person; docked it leaves the thread at least 22.5rem. Dragged nearly
  * shut, the panel folds away and closes when the pointer lets go.
@@ -420,17 +417,6 @@ function PanelTabs({
             <RunReader
               run={run}
               preview={preview}
-              backLabel={t("chat.panel.back", { tab: label[tab] })}
-              onBack={reader.close}
-            />
-          </Suspense>
-        ) : file?.kind === "app" ? (
-          <Suspense
-            fallback={<p className="px-4 text-footnote text-ink-3">{t("common.loading")}</p>}
-          >
-            <AppReader
-              key={`${file.name}/${file.page}`}
-              app={file}
               backLabel={t("chat.panel.back", { tab: label[tab] })}
               onBack={reader.close}
             />

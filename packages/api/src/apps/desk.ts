@@ -463,17 +463,9 @@ export class AppDesk extends CompanyDesk {
     return { row, audience };
   }
 
-  /** The current version of `name`, or the one asked for, for a viewer the app is open to. */
-  async opened(name: string, viewer: AppViewer, version?: string): Promise<VersionRow> {
-    const { row } = await this.known(name, viewer, opens);
-    return version === undefined || version === row.id ? row : this.earlier(name, version);
-  }
-
-  /** A version of `name` by its id, as long as it held a build. */
-  private async earlier(name: string, id: string): Promise<VersionRow> {
-    const row = await this.version(id);
-    if (!row || row.name !== name || row.removed) throw new AppNotFound(name);
-    return row;
+  /** The current version of `name`, for a viewer the app is open to. */
+  async opened(name: string, viewer: AppViewer): Promise<VersionRow> {
+    return (await this.known(name, viewer, opens)).row;
   }
 
   /** One app as it stands. */
@@ -719,52 +711,6 @@ export class AppDesk extends CompanyDesk {
     };
   }
 
-  /** Puts version `id` of `name` back as its newest version, under the rules of a publish. */
-  async restore(
-    source: CompanySource,
-    actor: Actor,
-    name: string,
-    id: string,
-    viewer: AppViewer,
-  ): Promise<{ app: AppSummary; changed: boolean }> {
-    const { row: current } = await this.known(name, viewer, publishes);
-    const back = await this.earlier(name, id);
-    const digest = backendDigest(back.backend);
-    if (digest !== backendDigest(current.backend)) {
-      if (!viewer.owner)
-        throw new AppNeedsOwner(
-          "That version has another server part, and Hermes runs its code, so only an owner puts it back.",
-        );
-      const main = (await companyHomes(source.db)).find((row) => row.primary);
-      const hub = await source.hermes();
-      if (!main || installationOf(hub) !== main.id) throw new ORPCError("SERVICE_UNAVAILABLE");
-      const files = await this.storedBackend(back);
-      if (files.length) await this.install(hub, name, back.title, digest, files);
-      else await this.uninstall(hub, name);
-    }
-    const entry = await this.db.transaction(
-      async (tx) => {
-        if (!publishes(await readAudience(tx, name), viewer)) throw new AppNotFound(name);
-        if ((await latestRow(tx, name))?.id !== current.id) throw new ORPCError("CONFLICT");
-        return writeAppIn(tx, actor, name, back, { now: this.now() });
-      },
-      { behavior: "immediate" },
-    );
-    if (entry) this.changed();
-    return { app: await this.summary(name, viewer), changed: entry !== null };
-  }
-
-  /** The stored files of a version's server part. */
-  private storedBackend(row: VersionRow): Promise<{ path: string; bytes: Buffer }[]> {
-    return Promise.all(
-      Object.entries(row.backend).map(async ([path, file]) => {
-        const bytes = await this.file(file.hash);
-        if (!bytes) throw new Error(`the stored copy of ${path} is missing`);
-        return { path, bytes };
-      }),
-    );
-  }
-
   private async uninstall(hub: HermesHub, name: string): Promise<void> {
     await appBackends.removeAppBackend(hub, name);
     this.running.delete(name);
@@ -794,8 +740,9 @@ export class AppDesk extends CompanyDesk {
    */
   async syncBackend(hub: HermesHub, name: string): Promise<void> {
     const row = await this.current(name);
+    const files = Object.entries(row?.backend ?? {});
     try {
-      if (!row || Object.keys(row.backend).length === 0) {
+      if (!row || files.length === 0) {
         await this.uninstall(hub, name);
         return;
       }
@@ -804,7 +751,14 @@ export class AppDesk extends CompanyDesk {
         this.running.set(name, digest);
         return;
       }
-      await this.install(hub, name, row.title, digest, await this.storedBackend(row));
+      const stored = await Promise.all(
+        files.map(async ([path, file]) => {
+          const bytes = await this.file(file.hash);
+          if (!bytes) throw new Error(`the stored copy of ${path} is missing`);
+          return { path, bytes };
+        }),
+      );
+      await this.install(hub, name, row.title, digest, stored);
     } catch (error) {
       // A removed app has no version to keep the problem on; its plugin goes at the next sync.
       if (!row) return;
