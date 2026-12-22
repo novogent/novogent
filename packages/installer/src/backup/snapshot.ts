@@ -77,9 +77,10 @@ export async function fileDigest(file: string) {
   return hash.digest("hex");
 }
 
-// Hermes writes gateway_heartbeats into state.db even when no session has changed.
-// Read the committed rows, including WAL writes, in a single read transaction.
-function stateDigest(path: string) {
+// Hermes writes gateway_heartbeats into state.db even when no session has changed, and its cron
+// ticker rewrites a database's file every minute without changing a row. Read the committed rows,
+// including WAL writes, in a single read transaction.
+function databaseDigest(path: string) {
   const db = new DatabaseSync(path, { readOnly: true });
   const digest = createHash("sha256");
   try {
@@ -152,7 +153,10 @@ async function treeDigest(root: string, hermes: boolean) {
           )
             continue;
           if (name === "gateway.heartbeat" && relative.split(sep).at(-1) === "state") continue;
-          if (name === "state.db-wal" && existsSync(join(path, "state.db"))) continue;
+          // Which processes hold a session now; a turn that changes anything is in state.db.
+          if (file.endsWith(join("runtime", "active_sessions.json"))) continue;
+          if (name.endsWith(".db-wal") && existsSync(join(path, name.slice(0, -"-wal".length))))
+            continue;
           if (
             name.endsWith(".db-wal") &&
             !lstatSync(join(root, file), { throwIfNoEntry: false })?.size
@@ -164,13 +168,18 @@ async function treeDigest(root: string, hermes: boolean) {
     } else if (stat.isSymbolicLink()) {
       hash.update("link:" + JSON.stringify(await readlink(path)));
     } else if (stat.isFile()) {
-      if (hermes && basename(path) === "state.db") hash.update(stateDigest(path));
-      else
-        hash.update(
-          hermes && !path.endsWith(".db-wal")
-            ? `${stat.ino}:${stat.size}:${stat.ctimeNs}:`
-            : await fileDigest(path),
-        );
+      const written = () => `${stat.ino}:${stat.size}:${stat.ctimeNs}:`;
+      if (hermes && basename(path) === "state.db") hash.update(databaseDigest(path));
+      else if (hermes && path.endsWith(".db")) {
+        // A plugin's file may carry the name without being a database this process can read.
+        let rows: string;
+        try {
+          rows = databaseDigest(path);
+        } catch {
+          rows = written();
+        }
+        hash.update(rows);
+      } else hash.update(hermes && !path.endsWith(".db-wal") ? written() : await fileDigest(path));
     } else if (!hermes) invalidBackup();
   }
   await visit("");

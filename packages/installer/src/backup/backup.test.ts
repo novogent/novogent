@@ -26,6 +26,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
@@ -376,6 +377,25 @@ test("a connected client's mark in the Hermes home is no change, and any other s
   assert.equal(await mark(), before);
   writeFileSync(join(state, "other.json"), "{}");
   assert.notEqual(await mark(), before);
+});
+
+test("a database Hermes rewrites without changing a row is no change, and a new row is", async (t) => {
+  const sample = installation(t, "idle-ticker");
+  const cron = join(sample.hermes, "cron");
+  mkdirSync(cron, { recursive: true });
+  const file = join(cron, "deliveries.db");
+  const db = new DatabaseSync(file);
+  try {
+    db.exec("CREATE TABLE deliveries(id INTEGER)");
+    const mark = () => recoveryMark(sample.hermes, sample.workspace);
+    const before = await mark();
+    utimesSync(file, new Date(1000), new Date(1000));
+    assert.equal(await mark(), before);
+    db.exec("INSERT INTO deliveries VALUES(1)");
+    assert.notEqual(await mark(), before);
+  } finally {
+    db.close();
+  }
 });
 
 test("a missing or malformed manifest never leaves decrypted data behind", async (t) => {
