@@ -8,13 +8,14 @@ import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
-import { useId, useMemo, useState, type Ref } from "react";
+import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { ActionsRow } from "@/components/actions/actions-row";
 import { BotDetailsSection } from "@/components/bot-page/details";
 import { BotHero } from "@/components/bot-page/hero";
 import { LookSection, SaveBar, useBotEdit } from "@/components/bot-page/look-section";
+import { useBotRights } from "@/components/bot-page/rights";
 import { ManageSection } from "@/components/bot-page/manage-section";
 import { BackButton } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
@@ -32,10 +33,25 @@ export const Route = createFileRoute("/_auth/bots/$botId/about")({
 /**
  * A Bot's page, the one place for everything about it: who it is, the way back to its one chat,
  * what else it can do (each feature's tile), its week, its look and behaviour edited in place,
- * its technical details and what is done with the Bot as a whole.
+ * its technical details and what is done with the Bot as a whole. Whoever sees the Bot without
+ * managing it gets who it is and what they may do with it.
  */
 function BotPageScreen() {
   const { botId } = Route.useParams();
+  const { row, may } = useBotRights(botId);
+  // An open page whose right was just taken stays, so an unsaved edit is not lost with it.
+  const [managed, setManaged] = useState<string | null>(null);
+  if (may("manage") && managed !== botId) setManaged(botId);
+  if (row && !may("manage") && managed !== botId)
+    return (
+      <PageFrame bot={row.bot}>
+        <BotTiles bot={row.bot} />
+      </PageFrame>
+    );
+  return <ManagedBotPage botId={botId} />;
+}
+
+function ManagedBotPage({ botId }: { botId: string }) {
   const { t } = useTranslation();
   const details = useQuery({
     ...orpc.botAdmin.get.queryOptions({ input: { botId } }),
@@ -94,18 +110,59 @@ function LoadedBotPage({
   details: BotDetails;
   takenNames: readonly string[];
 }) {
-  const { t } = useTranslation();
   const bot = details.bot;
   const botId = bot.id;
-  const hue = hueForBot(bot);
+  const owner = useBotRights(botId).may("owner");
   const [picking, setPicking] = useState(false);
-  const { title, scrolled, under } = usePageScroll<HTMLHeadingElement>();
   const edit = useBotEdit(details);
   const formId = useId();
   const others = useMemo(
     () => takenNames.filter((name) => name !== bot.name),
     [takenNames, bot.name],
   );
+  return (
+    <>
+      <PageFrame
+        bot={bot}
+        onModel={() => setPicking(true)}
+        foot={<SaveBar edit={edit} formId={formId} />}
+      >
+        <BotTiles bot={bot} />
+        <CompanyToolsNotice botId={bot.id} name={bot.name} />
+
+        <WeekCard botId={botId} name={bot.name} />
+        <ActionsRow botId={botId} name={bot.name} />
+
+        <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />
+        <BotDetailsSection details={details} />
+        {owner ? <ManageSection bot={bot} takenNames={takenNames} /> : null}
+      </PageFrame>
+      <ModelSheet
+        open={picking}
+        onOpenChange={setPicking}
+        bot={{ id: bot.id, name: bot.name, hue: hueForBot(bot) }}
+      />
+    </>
+  );
+}
+
+/** The page's bar, who the Bot is, the way to its chat for whoever has one, and what follows. */
+function PageFrame({
+  bot,
+  onModel,
+  foot,
+  children,
+}: {
+  bot: Bot;
+  onModel?: () => void;
+  foot?: ReactNode;
+  children: ReactNode;
+}) {
+  const { t } = useTranslation();
+  const botId = bot.id;
+  const { title, scrolled, under } = usePageScroll<HTMLHeadingElement>();
+  const talks = useBotRights(botId).may("message");
+  const hero = { bot, hue: hueForBot(bot), titleRef: title, onModel };
   return (
     <div className="relative min-h-pane bg-bg">
       <PageBar
@@ -116,57 +173,58 @@ function LoadedBotPage({
       />
 
       <main className="relative mx-auto w-full max-w-160 pt-2 pb-[max(40px,env(safe-area-inset-bottom))] min-[900px]:pt-8">
-        <LiveHero bot={bot} hue={hue} titleRef={title} onModel={() => setPicking(true)} />
+        {talks ? <LiveHero {...hero} /> : <RestingHero {...hero} />}
 
         <div className="mt-7 space-y-8 px-5">
-          <div className="flex justify-center">
-            <Link
-              to="/bots/$botId"
-              params={{ botId }}
-              className={cn(
-                buttonVariants({ variant: "primary", size: "lg" }),
-                "sm:w-auto sm:min-w-64",
-              )}
-            >
-              <MessageCircle className="size-4.5" strokeWidth={2} aria-hidden />
-              {t("botPage.chat")}
-            </Link>
-          </div>
-
-          <BotTiles bot={bot} />
-          <CompanyToolsNotice botId={bot.id} name={bot.name} />
-
-          <WeekCard botId={botId} name={bot.name} />
-          <ActionsRow botId={botId} name={bot.name} />
-
-          <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />
-          <BotDetailsSection details={details} />
-          <ManageSection bot={bot} takenNames={takenNames} />
+          {talks ? (
+            <div className="flex justify-center">
+              <Link
+                to="/bots/$botId"
+                params={{ botId }}
+                className={cn(
+                  buttonVariants({ variant: "primary", size: "lg" }),
+                  "sm:w-auto sm:min-w-64",
+                )}
+              >
+                <MessageCircle className="size-4.5" strokeWidth={2} aria-hidden />
+                {t("botPage.chat")}
+              </Link>
+            </div>
+          ) : null}
+          {children}
         </div>
-        <SaveBar edit={edit} formId={formId} />
+        {foot}
       </main>
-
-      <ModelSheet
-        open={picking}
-        onOpenChange={setPicking}
-        bot={{ id: bot.id, name: bot.name, hue }}
-      />
     </div>
   );
 }
 
-/** The hero with the Bot's live state from its Bot Chat and the model it uses now. */
-function LiveHero({
-  bot,
-  hue,
-  titleRef,
-  onModel,
-}: {
+interface HeroProps {
   bot: Bot;
   hue: number;
   titleRef: Ref<HTMLHeadingElement>;
-  onModel: () => void;
-}) {
+  onModel?: (() => void) | undefined;
+}
+
+/** The model the Bot uses now, read for whoever may change it. */
+function useBotModel({ bot, onModel }: HeroProps) {
+  const options = useQuery({
+    ...orpc.models.options.queryOptions({ input: { botId: bot.id } }),
+    enabled: onModel !== undefined,
+    meta: { ownErrorState: true },
+    retry: 1,
+  });
+  return { model: options.data?.current?.model ?? bot.model, modelPending: options.isPending };
+}
+
+/** The hero for a person without the Bot's chat, whose live state is not theirs to follow. */
+function RestingHero(props: HeroProps) {
+  return <BotHero {...props} {...useBotModel(props)} state="idle" />;
+}
+
+/** The hero with the Bot's live state from its Bot Chat and the model it uses now. */
+function LiveHero(props: HeroProps) {
+  const { bot } = props;
   const { t } = useTranslation();
   const chat = useBotChat({ client, botId: bot.id, pageSize: 1 });
   const step = chat.turn
@@ -175,22 +233,13 @@ function LiveHero({
   const kind = step ? toolKind(step.tool) : null;
   // The roster's live words, so the Bot says the same thing on both screens.
   const activity = kind ? t(`roster.doing.${kind}`) : step?.label;
-  const options = useQuery({
-    ...orpc.models.options.queryOptions({ input: { botId: bot.id } }),
-    meta: { ownErrorState: true },
-    retry: 1,
-  });
   return (
     <BotHero
-      bot={bot}
-      hue={hue}
+      {...props}
+      {...useBotModel(props)}
       // The reducer keeps "done" until the next turn; on this page a settled Bot is idle again.
       state={chat.state === "done" ? "idle" : chat.state}
       activity={activity}
-      model={options.data?.current?.model ?? bot.model}
-      modelPending={options.isPending}
-      titleRef={titleRef}
-      onModel={onModel}
     />
   );
 }

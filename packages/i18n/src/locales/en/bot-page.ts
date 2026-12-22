@@ -48,6 +48,13 @@ export const botPage = {
     skills: "Skills",
     none: "Not set",
   },
+  notGiven: {
+    title: "You can’t open this for {{name}}",
+    body: "An owner can give it to you in Organization.",
+    owner: "Only an owner opens this.",
+    change: "Only an owner can change this.",
+    lost: "You can’t change {{name}} anymore, so nothing was saved. An owner can give it back in Organization.",
+  },
   notFound: "This Bot isn’t here anymore.",
   notFoundBody: "It may have been deleted. Pick another Bot to keep going.",
   allBots: "All Bots",

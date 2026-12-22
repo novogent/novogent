@@ -7,7 +7,7 @@ The [API architecture](architecture.md) holds the builders these procedures name
 | `company.appearance` | protected | none | company appearance | [company](../../../../../packages/api/src/routers/company.ts) |
 | `company.setAppearance` / `.setLogo` / `.setName` | superadmin | appearance, logo or name | updated company presentation | [company](../../../../../packages/api/src/routers/company.ts) |
 | `organization.handOver` | superadmin | handover request | transfer result | [organization](../../../../../packages/api/src/routers/organization.ts) |
-| `actions.list` | protected | activity filters | activity feed | [actions](../../../../../packages/api/src/routers/actions.ts) |
+| `actions.list` | protected | activity filters | activity feed; `summary` is null for a call from a conversation the reader may not open | [actions](../../../../../packages/api/src/routers/actions.ts) |
 | `budget.pauseAll` / `.resumeAll` | superadmin | none | whether the company decision changed, with the actor recorded once per change | [budget](../../../../../packages/api/src/routers/budget.ts) |
 | `files.attachment` / `.page` / `.readText` / `.writeText` | superadmin, protected (`attachment`) | file reference or relative path, text and the revision returned by the company for a write | attachment, page, text with revision or the saved revision. A stale save returns `CONFLICT` | [files](../../../../../packages/api/src/routers/files.ts) |
 | `views.list` / `.history` / `.version` | protected | view or revision when needed | views, revisions or saved content | [views](../../../../../packages/api/src/routers/views.ts) |

@@ -51,6 +51,13 @@ export const botPage: Catalog["botPage"] = {
     skills: "Skill'ler",
     none: "Ayarlanmadı",
   },
+  notGiven: {
+    title: "{{name}} için bunu açamazsın",
+    body: "Bir sahip, ekip şemasından sana verebilir.",
+    owner: "Bunu yalnızca bir sahip açar.",
+    change: "Bunu yalnızca bir sahip değiştirebilir.",
+    lost: "{{name}} ayarlarını artık değiştiremezsin, bu yüzden hiçbir şey kaydedilmedi. Bir sahip bu hakkı ekip şemasından geri verebilir.",
+  },
   notFound: "Bu Bot artık burada değil.",
   notFoundBody: "Silinmiş olabilir. Devam etmek için başka bir Bot seç.",
   allBots: "Tüm Bot'lar",

@@ -4,6 +4,7 @@ import {
   botDraftFromDetails,
   botDraftReady,
   editedBotInput,
+  isRefused,
   type BotDraft,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -31,7 +32,7 @@ export function useBotEdit(details: BotDetails) {
   const original = useMemo(() => botDraftFromDetails(details, hueForBot(details.bot)), [details]);
   const [edited, setEdited] = useState<BotDraft | null>(null);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
   const draft = edited ?? original;
   const changed = edited !== null && botDraftChanged(edited, original);
   const ready = botDraftReady(draft, original);
@@ -39,7 +40,7 @@ export function useBotEdit(details: BotDetails) {
   const save = async () => {
     if (!changed || !ready || saving) return;
     setSaving(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const saved = await client.botAdmin.update({
         botId: details.bot.id,
@@ -52,8 +53,8 @@ export function useBotEdit(details: BotDetails) {
       }
       await queryClient.invalidateQueries();
       setEdited(null);
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(isRefused(error) ? "lost" : "failed");
     } finally {
       setSaving(false);
     }
@@ -61,7 +62,7 @@ export function useBotEdit(details: BotDetails) {
 
   const discard = () => {
     setEdited(null);
-    setFailed(false);
+    setFailed(null);
   };
 
   return { draft, original, change: setEdited, changed, ready, saving, failed, save, discard };
@@ -110,7 +111,9 @@ export function SaveBar({ edit, formId }: { edit: BotEdit; formId: string }) {
     <div className="sticky bottom-0 z-10 mt-6 animate-rise bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] px-5 pt-6 pb-4">
       {edit.failed ? (
         <Notice tone="danger" className="mb-3">
-          {t("botEditor.saveFailed")}
+          {edit.failed === "lost"
+            ? t("botPage.notGiven.lost", { name: edit.original.name })
+            : t("botEditor.saveFailed")}
         </Notice>
       ) : null}
       <div className="flex gap-2">

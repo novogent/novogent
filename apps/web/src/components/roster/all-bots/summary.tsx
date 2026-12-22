@@ -104,21 +104,23 @@ export function BotSummary({
           </IconButton>
         </div>
         <NowCard row={row} now={now} />
-        <Routines botId={row.id} />
-        <Abilities botId={row.id} />
+        {row.can.assign ? <Routines botId={row.id} /> : null}
+        {row.can.manage ? <Abilities botId={row.id} /> : null}
         {spend === null ? null : <Month spend={spend} companyCents={companyCents} />}
       </div>
       <div className="flex flex-none gap-2 px-5 pb-5">
-        <Link
-          to="/bots/$botId"
-          params={{ botId: row.id }}
-          className={cn(mainActionClass, "h-13 flex-1 justify-between ps-5 pe-2 [&>span]:size-9")}
-        >
-          {t("botPage.chat")}
-          <MainActionIcon>
-            <ArrowUpRight />
-          </MainActionIcon>
-        </Link>
+        {row.can.message ? (
+          <Link
+            to="/bots/$botId"
+            params={{ botId: row.id }}
+            className={cn(mainActionClass, "h-13 flex-1 justify-between ps-5 pe-2 [&>span]:size-9")}
+          >
+            {t("botPage.chat")}
+            <MainActionIcon>
+              <ArrowUpRight />
+            </MainActionIcon>
+          </Link>
+        ) : null}
         <Link
           to="/bots/$botId/about"
           params={{ botId: row.id }}

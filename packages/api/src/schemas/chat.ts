@@ -599,6 +599,34 @@ export const UNAVAILABLE_COMMANDS: ReadonlySet<string> = new Set([
   "model",
 ]);
 
+/**
+ * Hermes commands that act on the open conversation and nothing past it, for whoever may write in
+ * it. Every other command Hermes, a plugin or the Bot's own settings registers can change the Bot
+ * or its server (tools, approvals, memory, a shell line), so an owner runs it.
+ */
+export const CONVERSATION_COMMANDS: ReadonlySet<string> = new Set([
+  "goal",
+  "btw",
+  "background",
+  "bg",
+  "stop",
+  "queue",
+  "q",
+  "steer",
+  "retry",
+  "undo",
+  "compress",
+  "compact",
+  "loop",
+  "plan",
+  "review",
+  "focus",
+  "status",
+  "context",
+  "agents",
+  "help",
+]);
+
 /** The command a message starts with ("/new idea" is "new"), lower-cased; null for a message. */
 export function leadingCommand(text: string): string | null {
   return /^\/([a-z0-9][a-z0-9_-]{0,63})(?:\s|$)/i.exec(text.trim())?.[1]?.toLowerCase() ?? null;

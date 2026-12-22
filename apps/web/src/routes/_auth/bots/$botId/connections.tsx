@@ -9,6 +9,7 @@ import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BotGate, useBotRights } from "@/components/bot-page/rights";
 import { AddressForm } from "@/components/connections/address-form";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ConnectionDetail } from "@/components/connections/connection-detail";
@@ -27,8 +28,18 @@ export const Route = createFileRoute("/_auth/bots/$botId/connections")({
         : undefined,
     add: search.add === "address" ? "address" : undefined,
   }),
-  component: ConnectionsScreen,
+  component: ConnectionsRoute,
 });
+
+function ConnectionsRoute() {
+  const { botId } = Route.useParams();
+  const { t } = useTranslation();
+  return (
+    <BotGate botId={botId} need="manage" title={t("connections.title")}>
+      <ConnectionsScreen />
+    </BotGate>
+  );
+}
 
 function ConnectionsScreen() {
   const { botId } = Route.useParams();
@@ -37,6 +48,7 @@ function ConnectionsScreen() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { name, others } = useBotOf(botId);
+  const owner = useBotRights(botId).may("owner");
   const overview = useQuery({
     ...orpc.connections.overview.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
@@ -128,7 +140,7 @@ function ConnectionsScreen() {
     }
     if (!data) return <Notice>{t("connections.unavailable")}</Notice>;
 
-    if (search.add === "address") {
+    if (search.add === "address" && owner) {
       return (
         <AddressForm
           name={name}
@@ -160,6 +172,7 @@ function ConnectionsScreen() {
           connection={connection}
           entry={entry}
           own={own}
+          canChange={owner}
           attempt={flow.attempts[connection]}
           others={others}
           onConnect={(signIn) => void flow.connect(connection, signIn ? opening(connection) : null)}
@@ -180,6 +193,7 @@ function ConnectionsScreen() {
           description: t(`connections.about.${entry.name}`, { defaultValue: "" }),
         }))}
         own={data.connections}
+        canChange={owner}
         health={health}
         attempts={flow.attempts}
         onToggle={(connection, enabled) => toggle.mutate({ botId, connection, enabled })}

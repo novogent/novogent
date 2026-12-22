@@ -1,4 +1,4 @@
-import type { HermesHub } from "@novogent/hermes";
+import type { CommandsCatalog, HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { connectionLive } from "../live/bot-live";
@@ -30,6 +30,29 @@ export const controlFields = {
   setAskFirst: { on: z.boolean() },
 };
 
+/**
+ * What a slash name is to this Bot's Hermes: a `skill` puts know-how into the conversation, a
+ * `setting` is any other registered command, and an `unknown` name is only text.
+ */
+const commandKindSchema = z.enum(["skill", "setting", "unknown"]);
+export type CommandKind = z.infer<typeof commandKindSchema>;
+
+const slashKey = (name: string) => name.toLowerCase().replace(/^\//, "").replaceAll("_", "-");
+
+/** Hermes lists skills in `pairs` alone; what it registers itself also has an entry or a category. */
+export function commandKind(catalog: CommandsCatalog, name: string): CommandKind {
+  // Without the registry nothing tells a skill from a setting.
+  if (!catalog.commands) return "setting";
+  const key = slashKey(name);
+  const listed = (names: Iterable<string>) => [...names].some((each) => slashKey(each) === key);
+  const first = (pairs: readonly [string, string][] | null | undefined) =>
+    (pairs ?? []).map(([slashed]) => slashed);
+  if (listed(Object.keys(catalog.commands))) return "setting";
+  if (listed((catalog.categories ?? []).flatMap((category) => first(category.pairs))))
+    return "setting";
+  return listed(first(catalog.pairs)) ? "skill" : "unknown";
+}
+
 const topic = topicIdSchema.nullable();
 export const controlAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("react"), topic, ...controlFields.react }),
@@ -37,6 +60,7 @@ export const controlAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("processes"), topic }),
   z.strictObject({ op: z.literal("stopProcess"), topic, ...controlFields.stopProcess }),
   z.strictObject({ op: z.literal("commands"), topic }),
+  z.strictObject({ op: z.literal("commandKind"), topic, name: controlFields.command.name }),
   z.strictObject({ op: z.literal("command"), topic, ...controlFields.command }),
   z.strictObject({ op: z.literal("control"), topic, ...controlFields.control }),
   z.strictObject({ op: z.literal("askFirst"), topic }),
@@ -62,7 +86,11 @@ export const controlResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("stopHelper") }),
   z.strictObject({ op: z.literal("processes"), processes: processList }),
   z.strictObject({ op: z.literal("stopProcess"), stopped: z.boolean() }),
-  z.strictObject({ op: z.literal("commands"), commands: z.array(commandSchema.strict()) }),
+  z.strictObject({
+    op: z.literal("commands"),
+    commands: z.array(commandSchema.extend({ kind: commandKindSchema }).strict()),
+  }),
+  z.strictObject({ op: z.literal("commandKind"), kind: commandKindSchema }),
   z.strictObject({ op: z.literal("command"), outcome: commandReply.or(z.literal("unavailable")) }),
   z.strictObject({ op: z.literal("control") }),
   z.strictObject({ op: z.literal("askFirst"), state: askFirstStateSchema }),
@@ -106,7 +134,7 @@ export async function executeControl(
     case "commands": {
       const catalog = await bot.commands(topic);
       const seen = new Set<string>();
-      const commands: z.infer<typeof commandSchema>[] = [];
+      const commands: (z.infer<typeof commandSchema> & { kind: CommandKind })[] = [];
       for (const [slashed, description] of catalog.pairs ?? []) {
         const name = slashed.replace(/^\//, "");
         const meta = catalog.commands?.[slashed];
@@ -118,10 +146,13 @@ export async function executeControl(
           name,
           description: description.replace(/\s*\(usage:[^)]*\)\s*$/, ""),
           takesArgument: meta?.argument_mode != null || /\(usage:/.test(description),
+          kind: commandKind(catalog, name),
         });
       }
       return { op, commands };
     }
+    case "commandKind":
+      return { op, kind: commandKind(await bot.commands(topic), action.name) };
     case "command": {
       if (UNAVAILABLE_COMMANDS.has(action.name.toLowerCase()))
         return { op, outcome: "unavailable" };

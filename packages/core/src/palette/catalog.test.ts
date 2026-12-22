@@ -13,11 +13,13 @@ import {
 } from "./catalog.ts";
 import { prepareRankable } from "./rank.ts";
 
+const all = { message: true, assign: true, manage: true };
+
 const input = (over: Partial<PaletteCatalogInput> = {}): PaletteCatalogInput => ({
   bots: [
-    { id: "default", name: "Neo", chatBusy: false },
-    { id: "ada", name: "ada", chatBusy: true },
-    { id: "bora", name: "bora", chatBusy: false },
+    { id: "default", name: "Neo", chatBusy: false, can: all },
+    { id: "ada", name: "ada", chatBusy: true, can: all },
+    { id: "bora", name: "bora", chatBusy: false, can: all },
   ],
   currentBotId: null,
   superadmin: false,
@@ -37,6 +39,20 @@ test("the catalog offers a stop only for a Bot whose chat is busy, and invitatio
   assert.ok(!ids(items).includes("stop:bora"));
   assert.ok(!ids(items).includes("page:invitations"));
   assert.ok(ids(paletteCatalog(input({ superadmin: true }))).includes("page:invitations"));
+});
+
+test("a Bot's screens follow what the person may do with it", () => {
+  const screens = (can: Partial<typeof all>, superadmin = false) => {
+    const none = { message: false, assign: false, manage: false };
+    const bots = [{ id: "ada", name: "ada", chatBusy: true, can: { ...none, ...can } }];
+    return ids(paletteCatalog(input({ bots, superadmin })))
+      .filter((id) => /^(bot|stop):/.test(id))
+      .map((id) => id.replace("bot:ada:", ""));
+  };
+  assert.deepEqual(screens({ message: true }), ["stop:ada", "about"]);
+  assert.deepEqual(screens({ assign: true }), ["about", "routines", "newRoutine"]);
+  assert.deepEqual(screens({ manage: true }), ["about", "abilities", "connections"]);
+  assert.ok(screens({ manage: true }, true).includes("memory"));
 });
 
 test("keyboard help is offered only on a device with a keyboard", () => {
@@ -66,7 +82,7 @@ test("the Bot on screen leads the suggestions, stop first while its chat is busy
   ]);
   const boosted = items.filter((item) => (item.boost ?? 0) >= 12).map((item) => item.id);
   assert.ok(boosted.every((id) => id.includes("ada")));
-  assert.ok(boosted.includes("bot:ada:memory"));
+  assert.ok(boosted.includes("bot:ada:abilities"));
 });
 
 const entry = (

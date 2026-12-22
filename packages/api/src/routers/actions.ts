@@ -7,5 +7,7 @@ export const actionsRouter = {
   list: protectedProcedure
     .input(actionsInputSchema)
     .output(actionsPageSchema)
-    .handler(({ context, input }) => listActions(context.db, input)),
+    .handler(({ context, input }) =>
+      listActions(context.db, input, () => context.access.may(input.botId, "message")),
+    ),
 };

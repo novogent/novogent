@@ -12,5 +12,6 @@ export const actions: Catalog["actions"] = {
   loadFailed: "{{name}} için kayıtlar şu an yüklenemiyor.",
   error: "Başarısız",
   blocked: "Çalışmadan durduruldu",
+  private: "Başka birinin sohbetinde",
   earlier: "Öncekileri göster",
 };

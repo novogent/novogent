@@ -28,6 +28,7 @@ export function ConnectionDetail({
   connection,
   entry,
   own,
+  canChange,
   attempt,
   others,
   onConnect,
@@ -41,6 +42,8 @@ export function ConnectionDetail({
   connection: string;
   entry: CatalogConnection | undefined;
   own: BotConnection | undefined;
+  /** Whether the person connects services; without it the page shows and checks the connection. */
+  canChange: boolean;
   attempt: ConnectionAttempt | undefined;
   others: { id: string; name: string }[];
   onConnect: (signIn: boolean) => void;
@@ -83,6 +86,7 @@ export function ConnectionDetail({
           botId={botId}
           name={name}
           connection={own}
+          canChange={canChange}
           entry={entry}
           signingIn={attempt?.phase === "signing-in" || attempt?.phase === "blocked"}
           others={others}
@@ -90,6 +94,8 @@ export function ConnectionDetail({
           onToggle={onToggle}
           onRemove={onRemove}
         />
+      ) : !canChange ? (
+        <Notice>{t("botPage.notGiven.change")}</Notice>
       ) : entry ? (
         <ConnectForm
           entry={entry}
@@ -184,6 +190,7 @@ function Manage({
   botId,
   name,
   connection,
+  canChange,
   entry,
   signingIn,
   others,
@@ -194,6 +201,7 @@ function Manage({
   botId: string;
   name: string;
   connection: BotConnection;
+  canChange: boolean;
   entry: CatalogConnection | undefined;
   signingIn: boolean;
   others: { id: string; name: string }[];
@@ -223,6 +231,7 @@ function Manage({
           subtitle={t(CONNECTION_ROW_STATUS_KEYS[status])}
           trailing={
             <Switch
+              disabled={!canChange}
               checked={connection.enabled}
               onCheckedChange={onToggle}
               label={t("connections.switchLabel", { service: label, name })}
@@ -238,7 +247,7 @@ function Manage({
           disabled={check.isPending || !connection.enabled}
           onClick={() => check.mutate({ botId, connection: connection.name })}
         />
-        {connection.signIn === "browser" ? (
+        {canChange && connection.signIn === "browser" ? (
           <ButtonRow
             title={<span className="text-accent">{t("connections.detail.signInAgain")}</span>}
             disabled={signingIn}
@@ -256,7 +265,7 @@ function Manage({
               : null}
       </p>
 
-      {others.length > 0 ? (
+      {canChange && others.length > 0 ? (
         <div className="mt-8">
           <ListGroup
             title={t("connections.detail.alsoFor")}
@@ -269,9 +278,13 @@ function Manage({
         </div>
       ) : null}
 
-      <Button variant="quietDanger" size="lg" onClick={onRemove} className="mt-8">
-        {t("connections.detail.remove", { name })}
-      </Button>
+      {canChange ? (
+        <Button variant="quietDanger" size="lg" onClick={onRemove} className="mt-8">
+          {t("connections.detail.remove", { name })}
+        </Button>
+      ) : (
+        <p className="px-4 text-footnote text-ink-2">{t("botPage.notGiven.change")}</p>
+      )}
     </>
   );
 }

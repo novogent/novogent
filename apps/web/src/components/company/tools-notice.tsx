@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Building2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { Tile } from "@/components/settings/list";
 import { client, orpc } from "@/utils/orpc";
 
@@ -15,6 +16,7 @@ import { client, orpc } from "@/utils/orpc";
 export function CompanyToolsNotice({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const owner = useBotRights(botId).may("owner");
   const tools = useQuery({
     ...orpc.company.botTools.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
@@ -42,9 +44,11 @@ export function CompanyToolsNotice({ botId, name }: { botId: string; name: strin
         <h2 className="text-body text-pretty">{t("company.botTools.off", { name })}</h2>
         <p className="text-footnote text-pretty text-ink-2">{t("company.botTools.offDetail")}</p>
       </div>
-      <Button variant="primary" onClick={() => join.mutate()} busy={join.isPending}>
-        {t("company.botTools.turnOn")}
-      </Button>
+      {owner ? (
+        <Button variant="primary" onClick={() => join.mutate()} busy={join.isPending}>
+          {t("company.botTools.turnOn")}
+        </Button>
+      ) : null}
     </section>
   );
 }

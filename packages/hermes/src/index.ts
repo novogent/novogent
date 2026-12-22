@@ -79,6 +79,7 @@ export {
 export { assertProfileName, PROFILE_NAME } from "./profile-name";
 export { cacheOf, hermesProfileSchema, installIdSchema, readPending } from "./schemas";
 export type {
+  CommandsCatalog,
   HermesProcess,
   HermesProfile,
   LostPrompt,

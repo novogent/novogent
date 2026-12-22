@@ -8,6 +8,7 @@ import { Check } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -31,7 +32,8 @@ export function ComputerPage({ botId, watch = false }: { botId: string; watch?: 
   const [viewing, setViewing] = useState(watch);
   const computer = useComputer(botId, name);
   const { status } = computer;
-  const places = <CommandPlaces botId={botId} name={name} />;
+  const rights = useBotRights(botId);
+  const places = rights.may("manage") ? <CommandPlaces botId={botId} name={name} /> : null;
 
   const body = () => {
     if (status.isPending) return <ListSkeleton rows={2} />;
@@ -105,7 +107,9 @@ export function ComputerPage({ botId, watch = false }: { botId: string; watch?: 
             </p>
           ) : null}
         </div>
-        <BrowserSetting botId={botId} name={name} />
+        {rights.may("manage") ? (
+          <BrowserSetting botId={botId} name={name} canChange={rights.may("owner")} />
+        ) : null}
         {places}
         <Details status={data} />
         {viewing && data.running ? (
@@ -353,7 +357,15 @@ function ViewerFor({
 }
 
 /** Whether the Bot's browser opens on this computer; the switch flips at once and puts itself back on a refusal. */
-function BrowserSetting({ botId, name }: { botId: string; name: string }) {
+function BrowserSetting({
+  botId,
+  name,
+  canChange,
+}: {
+  botId: string;
+  name: string;
+  canChange: boolean;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const options = orpc.computer.settings.queryOptions({ input: { botId } });
@@ -371,7 +383,10 @@ function BrowserSetting({ botId, name }: { botId: string; name: string }) {
   );
   if (!settings.data) return null;
   return (
-    <ListGroup title={t("computer.settings.title")}>
+    <ListGroup
+      title={t("computer.settings.title")}
+      {...(canChange ? {} : { footer: t("botPage.notGiven.change") })}
+    >
       <Row
         wrap
         title={t("computer.settings.browserOnScreen", { name })}
@@ -383,6 +398,7 @@ function BrowserSetting({ botId, name }: { botId: string; name: string }) {
             checked={settings.data.browserOnScreen}
             label={t("computer.settings.browserOnScreen", { name })}
             describedBy="computer-browser-hint"
+            disabled={!canChange}
             busy={change.isPending}
             onCheckedChange={(on) => change.mutate({ botId, on })}
           />

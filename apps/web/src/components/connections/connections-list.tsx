@@ -29,6 +29,7 @@ export function ConnectionsList({
   name,
   catalog,
   own,
+  canChange,
   health,
   attempts,
   onToggle,
@@ -38,6 +39,8 @@ export function ConnectionsList({
   name: string;
   catalog: DescribedConnection[];
   own: BotConnection[];
+  /** Whether the person connects services; without it the list only shows what the Bot has. */
+  canChange: boolean;
   health: Record<string, ConnectionHealth | "checking" | undefined>;
   attempts: Record<string, ConnectionAttempt>;
   onToggle: (connection: string, enabled: boolean) => void;
@@ -45,7 +48,7 @@ export function ConnectionsList({
 }) {
   const { t, i18n } = useTranslation();
   const [query, setQuery] = useState("");
-  const arranged = arrangeConnections(catalog, own, query, i18n.language);
+  const arranged = arrangeConnections(canChange ? catalog : [], own, query, i18n.language);
   const nothing =
     query.trim() !== "" &&
     arranged.connected.length + arranged.everyday.length + arranged.developer.length === 0;
@@ -74,7 +77,10 @@ export function ConnectionsList({
       ) : null}
 
       {query.trim() === "" || arranged.connected.length > 0 ? (
-        <ListGroup title={t("connections.onBot", { name })}>
+        <ListGroup
+          title={t("connections.onBot", { name })}
+          {...(canChange ? {} : { footer: t("botPage.notGiven.change") })}
+        >
           {arranged.connected.length === 0 ? (
             <li className="px-4 py-5 text-subhead text-ink-2">
               {t("connections.noneOnBot", { name })}
@@ -88,6 +94,7 @@ export function ConnectionsList({
                 connection={connection}
                 health={health[connection.name]}
                 signingIn={isSigningIn(attempts[connection.name])}
+                canChange={canChange}
                 onToggle={(enabled) => onToggle(connection.name, enabled)}
               />
             ))
@@ -109,7 +116,7 @@ export function ConnectionsList({
         attempts={attempts}
         onConnect={onConnect}
         footer={
-          query.trim() === "" ? (
+          canChange && query.trim() === "" ? (
             <li className="not-first:separator-t">
               <Link
                 to="/bots/$botId/connections"
@@ -144,6 +151,7 @@ function ConnectedRow({
   connection,
   health,
   signingIn,
+  canChange,
   onToggle,
 }: {
   botId: string;
@@ -151,6 +159,7 @@ function ConnectedRow({
   connection: BotConnection;
   health: ConnectionHealth | "checking" | undefined;
   signingIn: boolean;
+  canChange: boolean;
   onToggle: (enabled: boolean) => void;
 }) {
   const { t } = useTranslation();
@@ -176,7 +185,7 @@ function ConnectedRow({
           </span>
         </span>
       </Link>
-      {connection.managed ? null : (
+      {connection.managed || !canChange ? null : (
         <Switch
           checked={connection.enabled}
           onCheckedChange={onToggle}

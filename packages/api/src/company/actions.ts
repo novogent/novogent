@@ -36,6 +36,9 @@ export const actionArgs = z.object({
           .max(24 * 60 * 60 * 1000),
         /** Milliseconds since the epoch, when the tool ran. */
         at: z.number().int().positive(),
+        /** The Hermes session it ran in, and whether a routine or a card started that turn. */
+        session: z.string().min(1).max(256).nullable().default(null),
+        unattended: z.boolean().default(false),
       }),
     )
     .min(1)
@@ -65,6 +68,8 @@ export async function recordActions(
       outcome: action.outcome,
       summary: action.summary,
       durationMs: action.duration_ms,
+      session: action.session,
+      unattended: action.unattended,
       at: new Date(Math.min(action.at, now)),
     })),
   );
@@ -81,10 +86,15 @@ function parseCursor(cursor: string | undefined): { at: Date; id: string } | nul
   return match ? { at: new Date(Number(match[1])), id: match[2] as string } : null;
 }
 
-/** A Bot's actions within the retention, newest first, one page at a time. */
+/**
+ * A Bot's actions within the retention, newest first, one page at a time. A summary repeats a few
+ * words of what a conversation is about, so `reads` decides it by the session the action ran in;
+ * a routine's and a card's are the Bot's own work.
+ */
 export async function listActions(
   db: Database,
   input: { botId: string; cursor?: string; limit: number },
+  reads: (session: string | null) => boolean,
   now = Date.now(),
 ): Promise<{ actions: BotAction[]; next: string | null }> {
   const after = parseCursor(input.cursor);
@@ -112,7 +122,7 @@ export async function listActions(
       id: row.id,
       tool: row.tool,
       outcome: row.outcome,
-      summary: row.summary,
+      summary: row.unattended || reads(row.session) ? row.summary : null,
       durationMs: row.durationMs,
       at: row.at,
     })),

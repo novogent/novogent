@@ -132,7 +132,7 @@ export function ChatNotGiven({ row }: { row: RosterRow }) {
         art={<BotFace botId={row.id} hue={hueForBot(row.bot)} size={64} />}
         title={t("chat.notGiven.title", { name: row.bot.name })}
         action={
-          row.can.manage ? (
+          row.can.manage || row.can.assign ? (
             <Link to="/bots/$botId/about" params={{ botId: row.id }} className={buttonVariants()}>
               {t("chat.notGiven.settings")}
             </Link>

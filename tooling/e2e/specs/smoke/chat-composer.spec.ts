@@ -125,7 +125,8 @@ test("/model opens the Bot's model sheet, and a command that would leave the Bot
   owner,
 }) => {
   await settleChat(page, fixtures.bora);
-  const sheet = page.getByRole("dialog");
+  // The offer to turn notifications on is a dialog of its own and can appear beside the sheet.
+  const sheet = page.locator("dialog[open]");
   await say(page, "/model");
   await expect(sheet).toBeVisible();
   await expect(composer(page), "the command is not sent").toHaveValue("");

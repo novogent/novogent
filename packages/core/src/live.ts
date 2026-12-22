@@ -7,6 +7,12 @@ const RECONNECT_MAX_MS = 15_000;
  */
 export const LIVE_SILENCE_MS = 20_000;
 
+/** The person may not do this, or no longer: the server refused it and changed nothing. */
+export const isRefused = (error: unknown): boolean =>
+  error instanceof Object &&
+  "code" in error &&
+  (error.code === "FORBIDDEN" || error.code === "NOT_FOUND");
+
 /** True for the API's answer that what a call names does not exist (a deleted Bot, group or topic). */
 export const isNotFound = (error: unknown): boolean =>
   typeof error === "object" &&

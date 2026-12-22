@@ -7,6 +7,7 @@ import { Plus, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { BotGate } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { AddPasswordForm } from "@/components/passwords/add-form";
 import { BotKeys } from "@/components/passwords/keys";
@@ -21,8 +22,18 @@ export const Route = createFileRoute("/_auth/bots/$botId/passwords")({
   validateSearch: (search: Record<string, unknown>): Search => ({
     add: search.add === true || search.add === "true" ? true : undefined,
   }),
-  component: PasswordsScreen,
+  component: PasswordsRoute,
 });
+
+function PasswordsRoute() {
+  const { botId } = Route.useParams();
+  const { t } = useTranslation();
+  return (
+    <BotGate botId={botId} need="owner" title={t("passwords.title")}>
+      <PasswordsScreen />
+    </BotGate>
+  );
+}
 
 function PasswordsScreen() {
   const { botId } = Route.useParams();

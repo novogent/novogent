@@ -48,6 +48,16 @@ export const BOT_SCREENS = [
 ] as const;
 export type BotScreen = (typeof BOT_SCREENS)[number];
 
+/** The right a Bot's screen asks for; its page opens for whoever sees the Bot. */
+const SCREEN_NEEDS: Record<Exclude<BotScreen, "about">, "assign" | "manage" | "owner"> = {
+  routines: "assign",
+  newRoutine: "assign",
+  memory: "owner",
+  abilities: "manage",
+  connections: "manage",
+  passwords: "owner",
+};
+
 /** What choosing an entry does. */
 export type PaletteTarget =
   | { kind: "page"; page: PalettePage }
@@ -86,9 +96,17 @@ export interface PaletteCommand {
   boost?: number;
 }
 
+export interface PaletteBot {
+  id: string;
+  name: string;
+  chatBusy: boolean;
+  /** What the person may do with it; a screen they may not open is left out. */
+  can: { message: boolean; assign: boolean; manage: boolean };
+}
+
 export interface PaletteCatalogInput {
   /** The Bots in roster order. `chatBusy`: its chat has a reply or a question open. */
-  bots: readonly { id: string; name: string; chatBusy: boolean }[];
+  bots: readonly PaletteBot[];
   /** The Bot whose chat or page is open; its commands rank first. */
   currentBotId: string | null;
   superadmin: boolean;
@@ -110,11 +128,12 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   let order = 0;
   const next = () => order++;
 
-  if (current?.chatBusy) {
+  if (current?.chatBusy && current.can.message) {
     items.push(stopItem(current, next()));
   }
   if (current) {
-    items.push(botItem(current, "about", next()), botItem(current, "routines", next()));
+    items.push(botItem(current, "about", next()));
+    if (opens(current, "routines")) items.push(botItem(current, "routines", next()));
   }
   items.push({
     id: "give-task",
@@ -150,12 +169,13 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   }
   for (const bot of input.bots) {
     if (bot.id === current?.id) continue;
-    if (bot.chatBusy) items.push(stopItem(bot));
-    items.push(botItem(bot, "about"), botItem(bot, "routines"));
+    if (bot.chatBusy && bot.can.message) items.push(stopItem(bot));
+    items.push(botItem(bot, "about"));
+    if (opens(bot, "routines")) items.push(botItem(bot, "routines"));
   }
   for (const bot of input.bots) {
     for (const screen of BOT_SCREENS) {
-      if (screen === "about" || screen === "routines") continue;
+      if (screen === "about" || screen === "routines" || !opens(bot, screen)) continue;
       items.push(botItem(bot, screen, undefined, bot.id === current?.id));
     }
   }
@@ -185,6 +205,11 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
   }
   items.push({ id: "sign-out", section: "commands", target: { kind: "signOut" } });
   return items;
+
+  function opens(bot: PaletteBot, screen: Exclude<BotScreen, "about">): boolean {
+    const need = SCREEN_NEEDS[screen];
+    return need === "owner" ? input.superadmin : bot.can[need];
+  }
 
   function botItem(
     bot: { id: string; name: string },

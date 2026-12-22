@@ -79,7 +79,7 @@ interface PanelProps {
   busy: boolean;
   info: ChatInfo;
   askFirst: AskFirstState | null;
-  onChangeModel: () => void;
+  onChangeModel?: (() => void) | undefined;
   onNewTopic: () => void;
   pins: ChatPin[];
   pinsFailed: boolean;

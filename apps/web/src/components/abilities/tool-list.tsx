@@ -160,7 +160,8 @@ function ToolRow({
   const description = family.key
     ? t(`abilities.families.${family.key}.description`)
     : fallbackToolDescription(family);
-  const locked = !family.on && !family.canTurnOn;
+  // Only an owner decides what a Bot can reach, whichever way the switch goes.
+  const locked = !family.canTurnOn;
   const noteId = `tool-${family.name}-note`;
   const note = locked
     ? t("abilities.tools.ownerOnly")

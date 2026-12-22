@@ -45,6 +45,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { ConnectCard } from "@/components/connections/connect-card";
 import type { FacePlay } from "@/components/bot-face";
 import { useChatVoice } from "@/components/call/chat-voice";
@@ -401,6 +402,7 @@ export function ChatScreen({
     meta: { ownErrorState: true },
   });
   const connections = useConnectionsNote(botId);
+  const manages = useBotRights(botId).may("manage");
   const commands = useQuery({
     ...orpc.bots.commands.queryOptions({ input: at }),
     enabled: chat.loaded,
@@ -689,6 +691,12 @@ export function ChatScreen({
           toast(t("chat.commands.needsText", { name: slash.name }));
           return;
         }
+        if (slash.name === "model" && !manages) {
+          toast(t("botPage.notGiven.title", { name }), {
+            description: t("botPage.notGiven.body"),
+          });
+          return;
+        }
         setDraft("");
         if (slash.name === "stop") {
           void chat.stop();
@@ -735,6 +743,8 @@ export function ChatScreen({
       setDraft,
       t,
       openModel,
+      manages,
+      name,
       stick,
       botId,
       topic,
@@ -882,7 +892,7 @@ export function ChatScreen({
             thinking={chat.info.thinking}
             onControl={chat.control}
             onAskFirst={setAskFirst}
-            onChangeModel={() => openModel()}
+            onChangeModel={manages ? () => openModel() : undefined}
             onFind={openFind}
             onPins={() => openPanel("pins")}
             pinCount={pins.pins.length}
@@ -1139,7 +1149,7 @@ export function ChatScreen({
             tab={panel}
             onTab={setPanel}
             onClose={() => setPanel(null)}
-            onChangeModel={() => openModel()}
+            onChangeModel={manages ? () => openModel() : undefined}
             {...panelProps}
           />
         </Suspense>
@@ -1150,10 +1160,14 @@ export function ChatScreen({
             tab={drawer}
             onTab={setDrawer}
             onClose={closeDrawer}
-            onChangeModel={() => {
-              closeDrawer();
-              openModel();
-            }}
+            onChangeModel={
+              manages
+                ? () => {
+                    closeDrawer();
+                    openModel();
+                  }
+                : undefined
+            }
             {...panelProps}
           />
         </Suspense>

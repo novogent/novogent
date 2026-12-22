@@ -107,7 +107,8 @@ export function ChatHeader({
   thinking: Thinking | undefined;
   onControl: (target: ControlTarget, action: ControlAction) => Promise<void>;
   onAskFirst: (on: boolean) => void;
-  onChangeModel: () => void;
+  /** Absent for a person who does not manage the Bot. */
+  onChangeModel?: (() => void) | undefined;
   onFind: () => void;
   onPins: () => void;
   /** How many messages the chat has pinned, shown beside its menu item. */
@@ -160,7 +161,14 @@ export function ChatHeader({
           </MenuItem>
         ) : null}
         <MenuSeparator />
-        <ThinkingSub botId={botId} name={name} thinking={thinking} onChangeModel={onChangeModel} />
+        {onChangeModel ? (
+          <ThinkingSub
+            botId={botId}
+            name={name}
+            thinking={thinking}
+            onChangeModel={onChangeModel}
+          />
+        ) : null}
         <MenuItem
           data-item="computer"
           onClick={() => void navigate({ to: "/bots/$botId/computer", params: { botId } })}

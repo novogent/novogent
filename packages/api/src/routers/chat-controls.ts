@@ -2,13 +2,63 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { BindingError } from "../company/bindings";
-import { controlFields, processList, reactionResult } from "../company/chat-controls";
+import {
+  controlFields,
+  processList,
+  reactionResult,
+  type CommandKind,
+} from "../company/chat-controls";
 import { runChat } from "../company/chat-dispatch";
 import { chatInput } from "../company/chat-input";
 import { protectedProcedure, signedInProcedure } from "../index";
-import { askFirstStateSchema, commandResultSchema, commandSchema } from "../schemas/chat";
+import type { Access } from "../access/access";
+import {
+  askFirstStateSchema,
+  commandResultSchema,
+  commandSchema,
+  CONVERSATION_COMMANDS,
+  leadingCommand,
+} from "../schemas/chat";
 
 const ok = z.object({ ok: z.boolean() });
+
+type Caller = Parameters<typeof runChat>[0] & { access: Access };
+
+const mayRun = (access: Access, name: string, kind: CommandKind) =>
+  access.owner || CONVERSATION_COMMANDS.has(name.toLowerCase()) || kind === "skill";
+
+const ownerRuns = () => new ORPCError("FORBIDDEN", { message: "Only an owner runs this command." });
+
+async function kindOf(
+  context: Caller,
+  chat: { botId: string; topic?: string | null | undefined },
+  name: string,
+  signal?: AbortSignal,
+): Promise<CommandKind> {
+  const reply = await runChat(
+    context,
+    chat.botId,
+    { kind: "control", action: { op: "commandKind", topic: chat.topic ?? null, name } },
+    signal,
+  );
+  if (reply.kind !== "control" || reply.result.op !== "commandKind")
+    throw new BindingError("mismatch");
+  return reply.result.kind;
+}
+
+/**
+ * Refuses a message that starts with a command only an owner runs, because Hermes runs a command
+ * it receives as a message too. A name Hermes does not know is a message like any other.
+ */
+export async function refuseOwnerCommand(
+  context: Caller,
+  chat: { botId: string; topic?: string | null | undefined },
+  text: string,
+): Promise<void> {
+  const name = leadingCommand(text);
+  if (!name || context.access.owner || CONVERSATION_COMMANDS.has(name)) return;
+  if ((await kindOf(context, chat, name)) === "setting") throw ownerRuns();
+}
 
 export const chatControlsRouter = {
   /**
@@ -90,7 +140,7 @@ export const chatControlsRouter = {
       return { ok: true };
     }),
 
-  /** Slash commands the Bot's Hermes offers in the chat, besides the chat's own. */
+  /** Slash commands the caller may run in the chat, besides the chat's own. */
   commands: protectedProcedure
     .input(chatInput)
     .output(z.array(commandSchema))
@@ -103,15 +153,25 @@ export const chatControlsRouter = {
       );
       if (reply.kind !== "control" || reply.result.op !== "commands")
         throw new BindingError("mismatch");
-      return reply.result.commands;
+      return reply.result.commands
+        .filter((each) => mayRun(context.access, each.name, each.kind))
+        .map(({ kind: _kind, ...command }) => command);
     }),
 
-  /** Runs a Hermes slash command. The client sends, shows or prefills what comes back. */
+  /**
+   * Runs a Hermes slash command. The client sends, shows or prefills what comes back. `FORBIDDEN`
+   * for one that reaches past the conversation, unless an owner asks.
+   */
   command: signedInProcedure
     .input(chatInput.extend(controlFields.command))
     .output(commandResultSchema)
     .handler(async ({ context, input, signal }) => {
       const { botId, topic, ...fields } = input;
+      if (
+        !mayRun(context.access, input.name, "setting") &&
+        (await kindOf(context, input, input.name, signal)) !== "skill"
+      )
+        throw ownerRuns();
       const reply = await runChat(
         context,
         botId,

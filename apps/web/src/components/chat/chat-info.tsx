@@ -18,7 +18,8 @@ interface InfoProps {
   name: string;
   info: ChatInfo;
   askFirst: AskFirstState | null;
-  onChangeModel: () => void;
+  /** Absent for a person who does not manage the Bot. */
+  onChangeModel?: (() => void) | undefined;
 }
 
 /**
@@ -45,9 +46,11 @@ export function ChatInfoList({
           <span className="break-all">
             {info.model ? prettyModel(info.model) : t("chat.info.unknown")}
           </span>
-          <Button variant="accent" size="sm" onClick={onChangeModel}>
-            {t("chat.info.change")}
-          </Button>
+          {onChangeModel ? (
+            <Button variant="accent" size="sm" onClick={onChangeModel}>
+              {t("chat.info.change")}
+            </Button>
+          ) : null}
         </span>
       </Row>
       <Row label={t("chat.info.thinking")}>{t(`chat.thinking.${info.thinking ?? "auto"}`)}</Row>

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { LayoutGrid, ShieldOff } from "lucide-react";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import {
   Menu,
   MenuContent,
@@ -93,14 +94,19 @@ export function AskFirstChip({
   );
 }
 
-/** The Bot's connections: whether a sign-in it started still waits, and how many are on. */
+/**
+ * The Bot's connections: whether a sign-in it started still waits, and how many are on. Null for
+ * whoever does not manage the Bot.
+ */
 export function useConnectionsNote(botId: string): { label: string; waiting: boolean } | null {
   const { t } = useTranslation();
+  const manages = useBotRights(botId).may("manage");
   const summary = useQuery({
     ...orpc.connections.summary.queryOptions({ input: { botId } }),
+    enabled: manages,
     meta: { ownErrorState: true },
   });
-  if (summary.isError || summary.data?.available === false) return null;
+  if (!manages || summary.isError || summary.data?.available === false) return null;
   const note = summary.data ? connectionsTileNote(summary.data) : null;
   return {
     label: note

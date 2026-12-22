@@ -95,8 +95,9 @@ import {
 import { makeBot, type Maker } from "../company/provision";
 
 // The company's memory service (ADR-026): turning it on and off, and the facts each memory keeps.
-// Everyone reads and changes the company's facts, whoever manages a Bot that Bot's, and a team's
-// lead the team's. Every change is recorded and can be undone.
+// Everyone reads and changes the company's facts, an owner a Bot's and a team's lead the team's. A
+// Bot learns its facts in its conversations, so managing it does not open them. Every change is
+// recorded and can be undone.
 
 const PAGE_SIZE = 30;
 
@@ -116,7 +117,6 @@ function readableMemories(access: Access, teams: readonly string[]): string[] | 
   return [
     "company",
     ...(access.person ? [memoryKey({ kind: "person", userId: access.person.id })] : []),
-    ...[...access.bots("manage")].map((profile) => memoryKey({ kind: "bot", profile })),
     ...teams.filter((lead) => leads(access, lead)).map((lead) => memoryKey({ kind: "team", lead })),
   ];
 }
@@ -131,7 +131,7 @@ async function openable(
   if (!ref) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "person" && ref.userId !== person?.id && person?.superadmin !== true)
     throw new ORPCError("NOT_FOUND");
-  if (ref.kind === "bot" && !access.may(ref.profile, "manage")) throw new ORPCError("NOT_FOUND");
+  if (ref.kind === "bot" && !access.owner) throw new ORPCError("NOT_FOUND");
   if (ref.kind === "team" && !access.owner && !leads(access, ref.lead))
     throw new ORPCError("NOT_FOUND");
   if (ref.kind === "group") await roomFor(context, await context.hermes(), ref.roomId);

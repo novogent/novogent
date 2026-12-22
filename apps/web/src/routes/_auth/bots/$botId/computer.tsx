@@ -1,5 +1,7 @@
+import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { BotGate } from "@/components/bot-page/rights";
 import { ComputerPage } from "@/components/computer/computer-page";
 
 type Search = { watch?: true };
@@ -15,5 +17,10 @@ export const Route = createFileRoute("/_auth/bots/$botId/computer")({
 function ComputerScreen() {
   const { botId } = Route.useParams();
   const { watch } = Route.useSearch();
-  return <ComputerPage botId={botId} watch={watch === true} />;
+  const { t } = useTranslation();
+  return (
+    <BotGate botId={botId} need="message" title={t("computer.title")}>
+      <ComputerPage botId={botId} watch={watch === true} />
+    </BotGate>
+  );
 }

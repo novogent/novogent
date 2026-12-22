@@ -22,6 +22,10 @@ export const botAction = sqliteTable(
     outcome: text("outcome", { enum: BOT_ACTION_OUTCOMES }).notNull(),
     summary: text("summary").notNull(),
     durationMs: integer("duration_ms").notNull(),
+    /** The Hermes session it ran in, which says who may read the summary; null when not named. */
+    session: text("session"),
+    /** A routine or a board card started the turn, not a person's message. */
+    unattended: integer("unattended", { mode: "boolean" }).default(false).notNull(),
     /** When the tool ran, as the plugin saw it. */
     at: integer("at", { mode: "timestamp_ms" }).default(now).notNull(),
   },

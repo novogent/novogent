@@ -5,6 +5,7 @@ import sys
 import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
 
@@ -56,6 +57,16 @@ class RecorderTest(unittest.TestCase):
         self.assertEqual(sent, [("ada", ["web_search", "send_message"]), ("bora", ["terminal"])])
         recorder.flush(1)
         self.assertEqual(len(sent), 2, "nothing is sent twice")
+
+    def test_a_record_names_its_session_and_whether_a_person_started_the_turn(self):
+        kept = []
+        company = importlib.import_module("novogent_plugin.company")
+        with mock.patch.object(actions._recorder, "add", lambda _profile, action: kept.append(action)), \
+                mock.patch.object(company, "_profile", return_value="ada"), \
+                mock.patch.object(actions.turns, "current_run", side_effect=[None, {"kind": "card", "id": "t_1"}]):
+            actions.record("web_search", {}, session_id="s1")
+            actions.record("web_search", {}, session_id="s2")
+        self.assertEqual([(each["session"], each["unattended"]) for each in kept], [("s1", False), ("s2", True)])
 
 
 if __name__ == "__main__":

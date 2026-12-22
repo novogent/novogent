@@ -30,7 +30,7 @@ import {
 import { botFolder } from "../schemas/files";
 import { splitNoteQuote } from "../schemas/lookout";
 import { personId } from "../schemas/person";
-import { chatControlsRouter } from "./chat-controls";
+import { chatControlsRouter, refuseOwnerCommand } from "./chat-controls";
 import {
   botInput,
   chatInput,
@@ -240,6 +240,7 @@ export const botsRouter = {
       )
         throw new ORPCError("BAD_REQUEST", { message: "A preview sends a short prompt only." });
       refuseUnavailableCommand(text);
+      await refuseOwnerCommand(context, input, text);
       await refuseStopped(context, input.botId, errors);
       const { botId, note, ...fields } = input;
       const sender = context.session.user;
@@ -377,6 +378,7 @@ export const botsRouter = {
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
+      await refuseOwnerCommand(context, input, input.text);
       await refuseStopped(context, input.botId, errors);
       const { botId, ...fields } = input;
       const reply = await runMessage(context, botId, {
@@ -423,6 +425,7 @@ export const botsRouter = {
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
       refuseUnavailableCommand(input.text);
+      await refuseOwnerCommand(context, input, input.text);
       await refuseStopped(context, input.botId, errors);
       const { botId, ...fields } = input;
       const reply = await runMessage(context, botId, {

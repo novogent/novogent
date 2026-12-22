@@ -47,6 +47,8 @@ function send(body: unknown, token = channel.token) {
   );
 }
 
+const anyone = () => true;
+
 const action = (tool: string, at: number, outcome = "ok") => ({
   tool,
   outcome,
@@ -72,7 +74,7 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
   assert.equal(sent.status, 200);
   await send({ profile: "ada", args: { actions: [action("todo", now)] } });
 
-  const first = await listActions(store.db, { botId: boraId, limit: 2 });
+  const first = await listActions(store.db, { botId: boraId, limit: 2 }, anyone);
   assert.deepEqual(
     first.actions.map((each) => [each.tool, each.outcome]),
     [
@@ -81,7 +83,11 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
     ],
   );
   assert.ok(first.next);
-  const second = await listActions(store.db, { botId: boraId, limit: 2, cursor: first.next });
+  const second = await listActions(
+    store.db,
+    { botId: boraId, limit: 2, cursor: first.next },
+    anyone,
+  );
   assert.deepEqual(
     second.actions.map((each) => each.tool),
     ["web_search"],
@@ -95,5 +101,24 @@ test("a batch without the channel's token, or with a call the plugin cannot make
   assert.equal((await send(batch, "another-token")).status, 401);
   assert.equal((await send({ profile: "bora", args: { actions: [] } })).status, 422);
   assert.equal((await send({ ...batch, profile: "../bora" })).status, 422);
-  assert.deepEqual((await listActions(store.db, { botId: boraId, limit: 10 })).actions, []);
+  assert.deepEqual((await listActions(store.db, { botId: boraId, limit: 10 }, anyone)).actions, []);
+});
+
+test("a conversation's summaries stay with whoever may open it; a routine's are the Bot's own work", async () => {
+  const now = Date.now();
+  const actions = [
+    { ...action("web_search", now - 2), session: "private-chat" },
+    { ...action("read_file", now - 1), session: "routine-run", unattended: true },
+    action("todo", now),
+  ];
+  assert.equal((await send({ profile: "bora", args: { actions } })).status, 200);
+  const page = await listActions(store.db, { botId: boraId, limit: 10 }, () => false);
+  assert.deepEqual(
+    page.actions.map((each) => [each.tool, each.summary]),
+    [
+      ["todo", null],
+      ["read_file", "read_file summary"],
+      ["web_search", null],
+    ],
+  );
 });

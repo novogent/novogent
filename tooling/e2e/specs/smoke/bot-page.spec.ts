@@ -362,7 +362,7 @@ test("instructions and a way of answering changed on the Bot page reach the Bot'
   };
   const id = await createBot(
     stack,
-    { profileName, name: `Soul ${tag}`, hue: 200, role: "", soul: "" },
+    { profileName, name: `Soul ${tag}`, hue: 200, role: "", soul: "Answer in one line." },
     cookies,
   );
   try {

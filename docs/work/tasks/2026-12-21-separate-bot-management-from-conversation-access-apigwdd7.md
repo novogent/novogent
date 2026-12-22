@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: high
 owner: null
 dependsOn:
@@ -27,6 +27,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-21T23:47:44.412Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-22T00:15:21.325Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-22T00:15:22.241Z
+    actor: claude-db49507c-cedd-402c-8828-2b1d105e029b
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Separate Bot management from conversation access
@@ -43,11 +61,11 @@ Enforce the distinction in server handlers, Bot actions, audit and undo, then re
 
 ## Acceptance criteria
 
-- [ ] A manager can save an allowed setting for the assigned Bot and reopen the saved value.
-- [ ] A member with messaging alone cannot change that setting from a direct request, a Bot action or a hidden screen.
-- [ ] Management alone cannot open a personal transcript, read secrets or stop another person's private turn.
-- [ ] A manager cannot grant access, alter their own authority through configuration or broaden it through import, clone or undo.
-- [ ] Changing an owner role takes effect on the next protected operation without granting personal history to the new owner.
+- [x] A manager can save an allowed setting for the assigned Bot and reopen the saved value.
+- [x] A member with messaging alone cannot change that setting from a direct request, a Bot action or a hidden screen.
+- [x] Management alone cannot open a personal transcript, read secrets or stop another person's private turn.
+- [x] A manager cannot grant access, alter their own authority through configuration or broaden it through import, clone or undo.
+- [x] Changing an owner role takes effect on the next protected operation without granting personal history to the new owner.
 
 ## Verification
 
@@ -55,7 +73,12 @@ Exercise the settings save from the real Bot page with distinct member and manag
 
 ## Evidence
 
-At `c52b74dd`, Bot administration has a dedicated router and `packages/api/src/company/owner.ts` protects the last owner.
+- Local runtime, isolated smoke stack on the development Hermes: `pnpm smoke management` passed. A manager session and a member session used the Bot's own pages: the manager saved a role and found it after a reload, saw no chat and no memory, and the member with messaging alone found the chat and no setting. An owner took the right while the page was open; the save was refused with the reason, the draft stayed and Hermes kept the earlier value.
+- API tests: `src/access/management.test.ts` calls the protected procedures directly as member, manager and owner. It covers a refused member save, a manager refused on history, stopping a turn, topics, passwords, the Bot's memory, connections, grants, copy, export, import and undo, a stale instructions undo (`NOT_UNDOABLE`), an owner role taken and given between two calls, and slash commands. With the access, actions, chat controls, Bot and knowledge tests: 44 of 44 passed.
+- A slash command that changes the Bot is refused to a member both as a command and as a sent message, because Hermes runs a command it receives as text.
+- The action log keeps the words of a call from a reader who may not open the conversation (`actions.test.ts`).
+- Static: check-types of api, web, e2e and server, lint, `pnpm validate`, `pnpm db:check` (migration `20261221234910_bot_action_session`), `pnpm skills:check`, `pnpm agents:check`. Plugin: `pnpm hermes:plugin` passed.
+- Open: a member can still ask the Bot itself to change its files with Hermes's own tools (terminal, skill writing). That belongs to the memory and conversation tasks. iOS and Android show no Bot rights.
 
 ## Notes
 

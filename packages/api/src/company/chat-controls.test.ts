@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { HermesHub } from "@novogent/hermes";
 
 import { connectionLive } from "../live/bot-live";
-import { controlAction, controlResult, executeControl } from "./chat-controls";
+import { commandKind, controlAction, controlResult, executeControl } from "./chat-controls";
 
 function home() {
   const hub = new HermesHub({
@@ -89,7 +89,7 @@ test("the host filters the command catalog and refuses a direct reset before dis
   };
   assert.deepEqual(await executeControl(hub, "ada", { op: "commands", topic: "topic" }), {
     op: "commands",
-    commands: [{ name: "find", description: "Find", takesArgument: true }],
+    commands: [{ name: "find", description: "Find", takesArgument: true, kind: "skill" }],
   });
   const command = { op: "command", topic: "topic", arg: " word " } as const;
   assert.deepEqual(await executeControl(hub, "ada", { ...command, name: "RESET" }), {
@@ -100,6 +100,21 @@ test("the host filters the command catalog and refuses a direct reset before dis
     op: "command",
     outcome: { action: "send", text: "Found", notice: "Result" },
   });
+});
+
+test("only a name Hermes registers nowhere else counts as a skill", () => {
+  const catalog = {
+    pairs: [
+      ["/tools", "Manage tools"],
+      ["/deploy", "exec: ./deploy.sh"],
+      ["/tone", "House tone"],
+    ] as [string, string][],
+    commands: { "/tools": {}, "/set-home": {} },
+    categories: [{ name: "User commands", pairs: [["/deploy", ""]] as [string, string][] }],
+  };
+  const kinds = ["TOOLS", "set_home", "deploy", "tone", "etc"].map((n) => commandKind(catalog, n));
+  assert.deepEqual(kinds, ["setting", "setting", "setting", "skill", "unknown"]);
+  assert.equal(commandKind({ pairs: catalog.pairs }, "tone"), "setting", "no registry to tell by");
 });
 
 test("helper cancellation, goal control and ask-first changes address the selected topic", async () => {

@@ -55,11 +55,12 @@ export function ActionsScreen({ botId }: { botId: string }) {
                   key={action.id}
                   id={`action-${action.id}`}
                   title={readableName(action.tool)}
-                  subtitle={
-                    action.outcome === "ok"
-                      ? action.summary
-                      : [t(`actions.${action.outcome}`), action.summary].filter(Boolean).join(" · ")
-                  }
+                  subtitle={[
+                    action.outcome === "ok" ? "" : t(`actions.${action.outcome}`),
+                    action.summary ?? t("actions.private"),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                   detail={format.time(action.at)}
                 />
               ))}

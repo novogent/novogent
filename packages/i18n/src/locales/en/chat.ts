@@ -65,7 +65,7 @@ export const chat = {
   notGiven: {
     title: "You don’t chat with {{name}}",
     body: "An owner can give you its chat in Organization.",
-    settings: "Open its settings",
+    settings: "Open its page",
   },
   notFound: {
     title: "This Bot isn’t here anymore",

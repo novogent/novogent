@@ -17,8 +17,8 @@ export const botActionSchema = z.object({
   /** Hermes's tool name, such as `send_message`; shown as words on the page. */
   tool: z.string(),
   outcome: actionOutcomeSchema,
-  /** The arguments in short, with secrets hidden. */
-  summary: z.string(),
+  /** The arguments in short, with secrets hidden; null for a conversation the reader may not open. */
+  summary: z.string().nullable(),
   durationMs: z.number().int().nonnegative(),
   at: z.date(),
 });

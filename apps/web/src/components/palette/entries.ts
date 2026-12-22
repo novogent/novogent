@@ -177,7 +177,12 @@ export function usePaletteEntries({
 
   const commandEntries = useMemo(() => {
     const catalog = paletteCatalog({
-      bots: rows.map((row) => ({ id: row.id, name: row.bot.name, chatBusy: chatBusy(row) })),
+      bots: rows.map((row) => ({
+        id: row.id,
+        name: row.bot.name,
+        chatBusy: chatBusy(row),
+        can: row.can,
+      })),
       currentBotId: selectedId,
       superadmin: access.data?.superadmin === true,
       keyboard,

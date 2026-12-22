@@ -5,6 +5,7 @@ import { Link } from "@tanstack/react-router";
 import { AlarmClock, Brain, SquareTerminal, Undo2, Users } from "lucide-react";
 import { memo } from "react";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { DecisionMadeLine } from "@/components/company/decisions";
 
 import { UserMessage } from "./message";
@@ -23,6 +24,41 @@ function writerKey(entry: TimelineEntry | undefined, reader: Reader | null): str
   if (entry?.kind !== "user") return null;
   if (!bySomeoneElse(entry.author, reader)) return "reader";
   return entry.author?.id ?? entry.author?.name ?? "someone";
+}
+
+/** What the Bot just learned; it opens the Bot's memory for an owner, who alone may read all of it. */
+function LearnedLine({ botId, text }: { botId: string; text: string }) {
+  const { t } = useTranslation();
+  const opens = useBotRights(botId).may("owner");
+  const line =
+    "flex max-w-full min-w-0 items-center gap-2 rounded-full px-3 py-1 text-footnote text-ink-2";
+  const words = (
+    <>
+      <Brain aria-hidden className="size-3.5 flex-none text-accent" />
+      <span className="flex-none font-medium">{t("chat.learned")}</span>
+      <span className="min-w-0 truncate" title={text}>
+        {text}
+      </span>
+    </>
+  );
+  return (
+    <p className="flex justify-center">
+      {opens ? (
+        <Link
+          to="/bots/$botId/memory"
+          params={{ botId }}
+          data-learned
+          className={`${line} transition-colors duration-100 hover:bg-fill-1 hover:text-ink`}
+        >
+          {words}
+        </Link>
+      ) : (
+        <span data-learned className={line}>
+          {words}
+        </span>
+      )}
+    </p>
+  );
 }
 
 /** Whether a Bot's reply in the run of replies that starts at `at` is still being written. */
@@ -205,22 +241,7 @@ export const Thread = memo(function Thread({
             );
           }
           case "learned":
-            return (
-              <p key={entry.id} className="flex justify-center">
-                <Link
-                  to="/bots/$botId/memory"
-                  params={{ botId: ctx.botId }}
-                  data-learned
-                  className="flex max-w-full min-w-0 items-center gap-2 rounded-full px-3 py-1 text-footnote text-ink-2 transition-colors duration-100 hover:bg-fill-1 hover:text-ink"
-                >
-                  <Brain aria-hidden className="size-3.5 flex-none text-accent" />
-                  <span className="flex-none font-medium">{t("chat.learned")}</span>
-                  <span className="min-w-0 truncate" title={entry.text}>
-                    {entry.text}
-                  </span>
-                </Link>
-              </p>
-            );
+            return <LearnedLine key={entry.id} botId={ctx.botId} text={entry.text} />;
           case "restore":
             return <RestoreLine key={entry.id} restore={entry.restore} />;
           case "compaction":

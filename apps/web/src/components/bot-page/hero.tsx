@@ -30,7 +30,8 @@ export function BotHero({
   model: string | null;
   modelPending: boolean;
   titleRef: Ref<HTMLHeadingElement>;
-  onModel: () => void;
+  /** Absent for a person who does not manage the Bot; the model is then not shown. */
+  onModel?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const busy = state === "thinking" || state === "working" || state === "waiting";
@@ -61,23 +62,25 @@ export function BotHero({
       >
         {busy ? (state === "working" && activity ? activity : stateWords) : role}
       </p>
-      <Button
-        size="sm"
-        onClick={onModel}
-        aria-label={
-          model ? t("botPage.model", { model: prettyModel(model) }) : t("botPage.chooseModel")
-        }
-        className="mt-3.5 max-w-full gap-1 ps-3.5 pe-2.5 text-ink-2 hover:text-ink"
-      >
-        {model ? (
-          <span className="truncate">{prettyModel(model)}</span>
-        ) : modelPending ? (
-          <span aria-hidden className="h-2.5 w-20 rounded-full bg-fill-3" />
-        ) : (
-          <span>{t("botPage.chooseModel")}</span>
-        )}
-        <ChevronDown className="text-ink-3" strokeWidth={2.25} aria-hidden />
-      </Button>
+      {onModel ? (
+        <Button
+          size="sm"
+          onClick={onModel}
+          aria-label={
+            model ? t("botPage.model", { model: prettyModel(model) }) : t("botPage.chooseModel")
+          }
+          className="mt-3.5 max-w-full gap-1 ps-3.5 pe-2.5 text-ink-2 hover:text-ink"
+        >
+          {model ? (
+            <span className="truncate">{prettyModel(model)}</span>
+          ) : modelPending ? (
+            <span aria-hidden className="h-2.5 w-20 rounded-full bg-fill-3" />
+          ) : (
+            <span>{t("botPage.chooseModel")}</span>
+          )}
+          <ChevronDown className="text-ink-3" strokeWidth={2.25} aria-hidden />
+        </Button>
+      ) : null}
     </section>
   );
 }

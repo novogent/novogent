@@ -10,5 +10,6 @@ export const actions = {
   loadFailed: "Can’t load what {{name}} did right now.",
   error: "Failed",
   blocked: "Stopped before it ran",
+  private: "In someone else’s conversation",
   earlier: "Show earlier",
 };

@@ -27,7 +27,7 @@ A company has any number of Bots, people and groups. Some installations will not
 
 **Read access across computers.** The superadmin may link another computer's private workspace to an installation with its label, workspace id and workspace-scoped key, as the CEO's installation does for every staff computer. A linked workspace is read-only to Novogent: recall and `memory_search` with `all` read its memory peers and label each fact with its source, and update or forget never touches it. A staff installation holds no key to the CEO's workspace or the CEO Bot's workspace, so Honcho refuses that access even if the installation asks. The admin key stays with the operator and is never stored by Novogent.
 
-**Who opens which memory.** The company's memory is everyone's to read, a person's is their own, a Bot's is for whoever manages that Bot, a team's for the person who leads it or manages the Bot that does, and a group's for whoever takes part in the group ([ADR-029](029-access-to-each-bot-per-person.md)). A memory the caller may not open answers like one that does not exist.
+**Who opens which memory.** The company's memory is everyone's to read, a person's is their own, a Bot's is an owner's, because it holds what the Bot learned in other people's conversations, a team's for the person who leads it or manages the Bot that does, and a group's for whoever takes part in the group ([ADR-029](029-access-to-each-bot-per-person.md)). A memory the caller may not open answers like one that does not exist.
 
 **What each memory is.**
 
