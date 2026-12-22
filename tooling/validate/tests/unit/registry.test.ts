@@ -80,6 +80,7 @@ describe("check registry", () => {
       "packages/hermes/src/connection.ts",
       "tooling/validate/src/checks/locale-parity.ts",
       "tooling/validate/tests/unit/runner.test.ts",
+      "hermes-plugin/skills/guide/SKILL.md",
     ];
     expect(
       checks.filter((check) => !candidates.some((path) => check.fileFilter(path))).map((c) => c.id),

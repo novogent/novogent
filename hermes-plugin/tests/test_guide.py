@@ -45,6 +45,8 @@ class GuideTest(unittest.TestCase):
         history = []
         told = self.turn(history)
         self.assertIn("# Working in Novogent", told)
+        around = len(told) - len(guide.read()[1])
+        self.assertLessEqual(around + guide.TEXT_MAX_CHARS, notes.NOTE_MAX_CHARS)
         self.assertLessEqual(len(told), notes.NOTE_MAX_CHARS)
         self.assertIsNone(self.turn(history))
         self.child = True

@@ -11,16 +11,19 @@ import { isEntryPoint, pass, readPayload, repositoryRoot } from "./hook-io.mjs";
 import { toRepositoryRelative } from "./write-guard.mjs";
 
 const ROOTS = ["apps/", "packages/", "tooling/"];
+/** The one text outside them with a check of its own (`guide-length`). */
+const GUIDE = "hermes-plugin/skills/guide/SKILL.md";
 const MAX_LINES = 40;
 export const VALIDATOR = "tooling/validate/src/cli.ts";
 
 export const isValidationTarget = (path) =>
-  typeof path === "string" &&
-  !path.startsWith("../") &&
-  // CSS carries token bypasses and a manifest carries forbidden dependencies, so both are checked too.
-  (/\.(ts|tsx|mts|css)$/.test(path) || /(^|\/)package\.json$/.test(path)) &&
-  !path.endsWith(".d.ts") &&
-  ROOTS.some((root) => path.startsWith(root));
+  path === GUIDE ||
+  (typeof path === "string" &&
+    !path.startsWith("../") &&
+    // CSS carries token bypasses and a manifest carries forbidden dependencies, so both are checked too.
+    (/\.(ts|tsx|mts|css)$/.test(path) || /(^|\/)package\.json$/.test(path)) &&
+    !path.endsWith(".d.ts") &&
+    ROOTS.some((root) => path.startsWith(root)));
 
 // Built rather than written as a literal: a control character inside a regex
 // literal is a lint error, and the validator colours its report.

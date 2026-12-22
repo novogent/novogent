@@ -54,6 +54,7 @@ describe("isValidationTarget", () => {
     "tooling/validate/src/cli.ts",
     "apps/web/src/index.css",
     "apps/web/package.json",
+    "hermes-plugin/skills/guide/SKILL.md",
   ])
     it(`validates ${path}`, () => strictEqual(isValidationTarget(path), true));
 

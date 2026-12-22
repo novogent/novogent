@@ -17,6 +17,9 @@ NAME = "guide"
 QUALIFIED = f"novogent:{NAME}"
 SKILL_MD = Path(__file__).resolve().parent / "skills" / NAME / "SKILL.md"
 TAG = "novogent-guide"
+# The room SKILL.md's text has in one note (notes.NOTE_MAX_CHARS) beside HEAD and the note's tag. The
+# `guide-length` validator reads this number.
+TEXT_MAX_CHARS = 9_780
 
 HEAD = (
     f"The skill {QUALIFIED}, Novogent's guide to your work in it. Follow it in this whole "
