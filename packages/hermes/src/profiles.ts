@@ -32,6 +32,8 @@ import { readText } from "./skill-files";
 
 const NOT_SERVED = -32601;
 const LONG_MS = 120_000;
+/** Hermes installs a new profile's default plugins before it answers, waiting 120 seconds at most. */
+const CREATE_MS = 150_000;
 
 const notServed = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error && error.code === NOT_SERVED;
@@ -81,14 +83,18 @@ export async function createProfile(
     mirror_credentials: true,
   };
   try {
-    await hub.bot("default").call("profiles.create", params, createdSchema);
+    await hub.bot("default").call("profiles.create", params, createdSchema, CREATE_MS);
   } catch (error) {
     if (!notServed(error)) {
       const reason = refusal(error);
       throw reason ? new ProfileRefused(reason, { cause: error }) : error;
     }
     await hub.api
-      .request("POST", "/api/profiles", { body: params, schema: createdSchema, timeoutMs: LONG_MS })
+      .request("POST", "/api/profiles", {
+        body: params,
+        schema: createdSchema,
+        timeoutMs: CREATE_MS,
+      })
       .catch((httpError: unknown) => {
         const reason = refusal(httpError);
         throw reason ? new ProfileRefused(reason, { cause: httpError }) : httpError;

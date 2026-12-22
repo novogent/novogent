@@ -1264,8 +1264,13 @@ export class BotConnection {
    * modules use this; the method must be confirmed as served (the
    * Novogent skill's hermes/gateway-methods.md).
    */
-  call<T>(method: string, params: Record<string, unknown>, schema: z.ZodType<T>): Promise<T> {
-    return this.request(method, params, schema);
+  call<T>(
+    method: string,
+    params: Record<string, unknown>,
+    schema: z.ZodType<T>,
+    timeoutMs?: number,
+  ): Promise<T> {
+    return this.request(method, params, schema, timeoutMs);
   }
 
   /** The Bot Chat's runtime session id, opening the chat first; for calls that name the session. */
