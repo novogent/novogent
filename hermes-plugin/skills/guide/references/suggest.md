@@ -45,22 +45,21 @@ On the yes, do all of it and report what is set. When it is free, private to the
 
 Tell an owner, in a chat they started or on a card with `raise_card`, never a member who cannot change it. `setup.readiness` reads most of these at once.
 
-| You notice                                                      | Suggest                                                                                                                                  |
-| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Backups are off, fail, or lie only on the same computer         | Turning them on, and a copy on another disk or in S3 storage. This one is worth a card.                                                  |
-| A Bot nears its budget well before the month ends               | A cheaper model for its routines, fewer runs or a check; a higher limit only after those                                                 |
-| One model service, and it went down or ran out of its quota     | A backup model (`accounts.setBackups`)                                                                                                   |
-| Costly model, simple repeated work                              | A cheaper model for that routine or Bot (`models.set`), with the last week's cost                                                        |
-| Private material they do not want to leave the computer         | A local model, with an honest word on speed and quality                                                                                  |
-| Bots ask for the same facts, or answer differently              | The company's memory                                                                                                                     |
-| People want to reach it outside the office                      | Remote access                                                                                                                            |
-| Someone shares their account with a colleague                   | An invitation, so each has their own chats and rights                                                                                    |
-| A Bot gets a second person while its commands run on the server | A container for its commands first. "Several people" in `references/settings.md` says why                                                |
-| A Bot often runs programs from outside, directly on the server  | A container for its commands (`computer.setCommandPlace`), once. Say that work which needs programs of the server may stop working there |
-| A connection asks for a sign-in again                           | Signing in again, with the page. Work that depends on it is waiting.                                                                     |
-| A newer Hermes that this Novogent was tested with               | The update, at a quiet hour. Say nothing of one that was not tested.                                                                     |
-| A routine fails three times, or nobody acts on its results      | Fixing it, another schedule, or removing it                                                                                              |
-| A person asks to approve every step, or asks why you ask        | The operating policy, with what would change                                                                                             |
+| You notice                                                      | Suggest                                                                                   |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Backups are off, fail, or lie only on the same computer         | Turning them on, and a copy on another disk or in S3 storage. This one is worth a card.   |
+| A Bot nears its budget well before the month ends               | A cheaper model for its routines, fewer runs or a check; a higher limit only after those  |
+| One model service, and it went down or ran out of its quota     | A backup model (`accounts.setBackups`)                                                    |
+| Costly model, simple repeated work                              | A cheaper model for that routine or Bot (`models.set`), with the last week's cost         |
+| Private material they do not want to leave the computer         | A local model, with an honest word on speed and quality                                   |
+| Bots ask for the same facts, or answer differently              | The company's memory                                                                      |
+| People want to reach it outside the office                      | Remote access                                                                             |
+| Someone shares their account with a colleague                   | An invitation, so each has their own chats and rights                                     |
+| A Bot gets a second person while its commands run on the server | A container for its commands first. "Several people" in `references/settings.md` says why |
+| A connection asks for a sign-in again                           | Signing in again, with the page. Work that depends on it is waiting.                      |
+| A newer Hermes that this Novogent was tested with               | The update, at a quiet hour. Say nothing of one that was not tested.                      |
+| A routine fails three times, or nobody acts on its results      | Fixing it, another schedule, or removing it                                               |
+| A person asks to approve every step, or asks why you ask        | The operating policy, with what would change                                              |
 
 ## Which Bot is worth having
 
