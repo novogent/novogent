@@ -7,7 +7,7 @@ import { directoryParts, type CompanySource as Options } from "../company/instal
 import { relayDigest, teammateMessage } from "../company/teammate-message";
 import { seatBotId } from "../live/group-live";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
-import { groups, NoSuchBot, unlabelled } from "@novogent/hermes";
+import { groups, NoSuchBot, ROOM_SOURCE, unlabelled } from "@novogent/hermes";
 import {
   groupOfTitle,
   MemoryRefusal,
@@ -26,9 +26,10 @@ import { ToolRefusal } from "../company/desk";
 import type { Run } from "../company/callbacks";
 import type { BotCaller } from "../context";
 import { isMemoryReview } from "./review";
-import { currentPerson } from "../access/access";
+import { accessOf, currentPerson } from "../access/access";
 import { readNote } from "../lookout/mark";
-import { botSession, memoryOf, verifyMemoryTarget } from "./runtime";
+import { runMemoryAction } from "../company/ability-dispatch";
+import { botSession, fromMessagingApp, memoryOf, verifyMemoryTarget } from "./runtime";
 import { recordMemoryWrite } from "./writes";
 
 // What Novogent's memory provider and the Bots' memory tools ask the server (ADR-026). The provider
@@ -135,28 +136,44 @@ type MemoryToolCall = z.infer<(typeof memoryToolCalls)[number]>;
 /** How far back the memory Bot's review looks when it does not say. */
 const REVIEW_DAYS = 1;
 
-/** Whose words the turn carries, as the server knows it: `caller` is never what the model wrote. */
+/** Where the Bot's session comes from, as Hermes holds it; null for one it does not hold. */
+async function sourceOf(options: Options, botId: string, session: string): Promise<string | null> {
+  const found = await runMemoryAction(options, botId, { op: "sessionSource", session });
+  return found.op === "sessionSource" ? found.source : null;
+}
+
+/**
+ * Whose words the turn carries, as the server knows it: `caller` is never what the model wrote. Only
+ * a turn of an owner's own is an owner's, which work that runs without them is not and neither is
+ * one on another computer. `sessionId` is Hermes's id of the conversation when what the turn may
+ * read or save hangs on it.
+ */
 async function behindOf(
   options: Options,
   botId: string,
   { caller: read, run }: TurnBehind,
+  sessionId: string | null,
 ): Promise<Behind> {
   if (await isMemoryReview(options, botId, run)) return { kind: "review" };
   // A turn whose person cannot be read is nobody's.
   const caller = await read().catch(() => null);
-  if (caller?.person)
-    return {
-      kind: "person",
-      userId: caller.person.id,
-      owner: caller.person.superadmin === true,
-    };
   // What one participant told the Bot alone stays out of a conversation others read, both ways.
-  if (caller?.work?.shared) return { kind: "nobody" };
-  if (run?.kind === "card") return { kind: "work" };
-  const person = caller?.work ? await currentPerson(options, caller.work.userId) : null;
-  return person
-    ? { kind: "person", userId: person.id, owner: person.superadmin === true }
-    : { kind: "nobody" };
+  if (caller?.work?.shared) return { kind: "shared" };
+  const person =
+    caller?.person ?? (caller?.work ? await currentPerson(options, caller.work.userId) : null);
+  // A card's worker writes what every Bot recalls, so somebody who may give work stands behind it.
+  if (person && !caller?.person && run?.kind === "card") return { kind: "work" };
+  if (caller && person) {
+    const access = await accessOf({ db: options.db, session: null, bot: caller }).catch(() => null);
+    return { kind: "person", userId: person.id, owner: access?.owner === true };
+  }
+  if (run || !sessionId) return { kind: "nobody" };
+  // A conversation Hermes cannot name now may be a guest's.
+  const guest = await sourceOf(options, botId, sessionId).then(
+    (source) => source === null || fromMessagingApp(source),
+    () => true,
+  );
+  return { kind: guest ? "guest" : "nobody" };
 }
 
 /** How the server learns whom the turn is for, and the routine or card Hermes started it for. */
@@ -165,14 +182,28 @@ export interface TurnBehind {
   run?: Run | null | undefined;
 }
 
-/** A session title is not proof of membership in the owner's room. */
+/**
+ * A session title is not proof of membership in the owner's room, nor of being the Bot's seat there:
+ * a person or Hermes itself can give a topic the same title, and a guest sits in no room.
+ */
 async function checkedSession(
   options: Options,
   botId: string,
-  session: CallSession,
+  sessionId: string | null,
+  title: string | null | undefined,
+  behind: Behind,
 ): Promise<CallSession> {
-  const roomId = groupOfTitle(session.title);
+  const id = sessionId ? botSession(botId, sessionId) : null;
+  const session = { id, title: title ?? null, behind };
+  const roomId = groupOfTitle(title);
   if (!roomId) return session;
+  if (!sessionId || behind.kind === "guest") return { ...session, title: null };
+  const source = await sourceOf(options, botId, sessionId).catch(() => {
+    throw new ToolRefusal(
+      "Novogent could not check this conversation with Hermes, so carry on without memory.",
+    );
+  });
+  if (source !== ROOM_SOURCE) return { ...session, title: null };
   const { installationId, primary } = await activeBinding(options.db, botId);
   const state = await groups.roomState(await options.hermes(), roomId).catch(() => null);
   if (
@@ -207,11 +238,8 @@ export async function runMemoryTool(
   turn: TurnBehind,
 ): Promise<Record<string, unknown>> {
   const memory = await connected(options);
-  const session = await checkedSession(options, botId, {
-    ...raw,
-    id: raw.id ? botSession(botId, raw.id) : null,
-    behind: await behindOf(options, botId, turn),
-  });
+  const behind = await behindOf(options, botId, turn, raw.id);
+  const session = await checkedSession(options, botId, raw.id, raw.title, behind);
   const actor = { kind: "bot" as const, id: botId };
   try {
     if ("memory" in call.args) {
@@ -252,7 +280,7 @@ export async function runMemoryTool(
         const since = call.args.since
           ? new Date(call.args.since)
           : new Date(Date.now() - REVIEW_DAYS * 86_400_000);
-        const sessions = await memory.sessionsSince(botId, since);
+        const sessions = await memory.sessionsSince(botId, session, since);
         return {
           sessions: sessions.map((each) => ({
             session: each.session,
@@ -265,7 +293,7 @@ export async function runMemoryTool(
         };
       }
       case "memory_read_session": {
-        const read = await memory.readSession(botId, call.args.session, call.args.page);
+        const read = await memory.readSession(botId, session, call.args.session, call.args.page);
         return {
           summary: read.summary,
           page: call.args.page,
@@ -378,12 +406,11 @@ export async function runMemoryOp(
   const memory = await memoryOf(options);
   if (!memory) return { context: "" };
   try {
-    const behind = await behindOf(options, botId, turn);
-    const session = await checkedSession(options, botId, {
-      id: sessionId ? botSession(botId, sessionId) : null,
-      title: "session_title" in call.args ? (call.args.session_title ?? null) : null,
-      behind,
-    });
+    // Neither the cards nor what Honcho learns from a turn depends on a guest being told apart.
+    const asks = call.op === "recall" || call.op === "mirror";
+    const behind = await behindOf(options, botId, turn, asks ? sessionId : null);
+    const title = "session_title" in call.args ? call.args.session_title : null;
+    const session = await checkedSession(options, botId, sessionId, title, behind);
     const from = await turn.caller().catch(() => null);
     if (from?.work?.shared && call.op !== "cards") return { context: "" };
     const caller = async () => (await turn.caller()).person;

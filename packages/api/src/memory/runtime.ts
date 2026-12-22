@@ -25,6 +25,8 @@ import {
   teamsOf,
   teamsUnder,
 } from "../company/organization";
+import type { Context } from "../context";
+import { refuseBotWrite } from "./writes";
 
 // The installation's memory while the server runs (ADR-026): the connection row, the service built
 // from it, and what the provider reads from the Hermes root. Every caller asks `memoryOf`, so a
@@ -74,6 +76,36 @@ export async function verifyMemoryTarget(source: CompanySource, ref: MemoryRef):
 /** Hermes session IDs can repeat across Bots. Review and sync must qualify them identically. */
 export const botSession = (botId: string, sessionId: string) => `${botId}:${sessionId}`;
 
+/**
+ * What Hermes calls a session that no messaging app brought; the app's own name is any other. Hermes
+ * writes `import`, `recovered` and `unknown` when it has no source, so those may be an app's too.
+ */
+const OWN_SOURCES: ReadonlySet<string> = new Set([
+  "",
+  "local",
+  "cli",
+  "tui",
+  "gui",
+  "desktop",
+  "codex",
+  "acp",
+  "oneshot",
+  "tool",
+  "gateway",
+  "kanban",
+  "cron",
+  "subagent",
+  "bot_room",
+  "a2a",
+  "api_server",
+  "webhook",
+  "msgraph_webhook",
+]);
+
+/** Whether a messaging app brought the session, whose writers have no account here. */
+export const fromMessagingApp = (source: string | null | undefined): boolean =>
+  !OWN_SOURCES.has((source ?? "").trim().toLowerCase());
+
 /** Sessions with turns since `after` across every Bot but the memory Bot, from Hermes's own lists. */
 function sessionsFrom(source: CompanySource, memoryBot: string | null): SessionSource {
   return async (after) => {
@@ -94,6 +126,7 @@ function sessionsFrom(source: CompanySource, memoryBot: string | null): SessionS
           title: row.title ?? null,
           lastActive: new Date(row.last_active * 1000),
           messages: row.message_count ?? 0,
+          guest: fromMessagingApp(row.source),
         });
       }
     }
@@ -137,10 +170,38 @@ const services = new WeakMap<
 >();
 
 /**
+ * The service for a Bot that runs a person's own actions once several people have accounts. Those
+ * writes name no session, so they would pass what the memory tools refuse from the same turn.
+ */
+class BotMemory extends MemoryService {
+  override async save(...[ref, fact, session]: Parameters<MemoryService["save"]>) {
+    if (!session) refuseBotWrite(ref);
+    return super.save(ref, fact, session);
+  }
+
+  override async update(...[profile, session, id, fact]: Parameters<MemoryService["update"]>) {
+    await this.refuseFact(profile, id);
+    return super.update(profile, session, id, fact);
+  }
+
+  override async forget(...[profile, session, id]: Parameters<MemoryService["forget"]>) {
+    await this.refuseFact(profile, id);
+    return super.forget(profile, session, id);
+  }
+
+  private async refuseFact(profile: string | null, id: string): Promise<void> {
+    const found = profile === null ? await this.factMemory(id) : null;
+    if (found) refuseBotWrite(found.ref);
+  }
+}
+
+/**
  * The memory service while memory is on, else null. One service per connection, so the sessions it
  * already made in Honcho are remembered across calls.
  */
-export async function memoryOf(context: CompanySource): Promise<MemoryService | null> {
+export async function memoryOf(
+  context: CompanySource & Pick<Context, "bot">,
+): Promise<MemoryService | null> {
   const [row, spaces, several] = await Promise.all([
     readMemoryRow(context.db),
     readMemorySpaces(context.db),
@@ -150,6 +211,7 @@ export async function memoryOf(context: CompanySource): Promise<MemoryService | 
   const own = ownSpaces(spaces);
   if (!own) return null;
   const linked = spaces.filter((space) => space.kind === "linked");
+  const Service = context.bot && several ? BotMemory : MemoryService;
   const signature = JSON.stringify([
     row.url,
     row.memoryBot,
@@ -159,9 +221,9 @@ export async function memoryOf(context: CompanySource): Promise<MemoryService | 
     spaces.map((space) => [space.id, space.kind, space.workspace, space.key, space.label]),
   ]);
   const known = services.get(context.db);
-  if (known?.signature === signature) return known.service;
+  if (Service === MemoryService && known?.signature === signature) return known.service;
   const address = (key: string) => ({ url: row.url, key });
-  const service = new MemoryService(
+  const service = new Service(
     {
       company: new Honcho(address(own.company.key), own.company.workspace),
       private: new Honcho(address(own.private.key), own.private.workspace),
@@ -180,7 +242,7 @@ export async function memoryOf(context: CompanySource): Promise<MemoryService | 
     sessionsFrom(context, row.memoryBot),
     placesFrom(context),
   );
-  services.set(context.db, { signature, service });
+  if (Service === MemoryService) services.set(context.db, { signature, service });
   return service;
 }
 

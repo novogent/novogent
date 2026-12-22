@@ -73,6 +73,30 @@ test("session lists return only review metadata for the selected Bot", async (t)
   await assert.rejects(executeMemory(second, "default", { op: "sessions" }), { code: "NOT_FOUND" });
 });
 
+test("where a session comes from is asked of the Bot's own home, by its whole id", async (t) => {
+  const { db, installations, connect, roster, second } = await enrollmentFixture(t);
+  await installations.attachRemote(connect());
+  const [first, other] = await roster();
+  assert.ok(first && other);
+  const context = { db, installations, hermes: installations.resolve };
+  for (const [hub, source] of [
+    [await installations.resolve(), "bot_room"],
+    [second, "telegram"],
+  ] as const)
+    hub.api.request = async (_method, path, input) => {
+      assert.equal(input.profile, "default");
+      // Hermes answers a beginning of the id as well.
+      if (!path.startsWith("/api/sessions/s1")) throw new HermesApiError("Session not found", 404);
+      return input.schema.parse({ id: "s1-long", source, title: "Private" });
+    };
+  const ask = async (botId: string, session: string) =>
+    runMemoryAction(context, botId, { op: "sessionSource", session });
+  assert.deepEqual(await ask(first.id, "s1-long"), { op: "sessionSource", source: "bot_room" });
+  assert.deepEqual(await ask(other.id, "s1-long"), { op: "sessionSource", source: "telegram" });
+  for (const unknown of ["s1", "s2"])
+    assert.deepEqual(await ask(other.id, unknown), { op: "sessionSource", source: null });
+});
+
 test("a companion's built-in notes, learning and pending write decisions belong only to its Bot", async (t) => {
   const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
   const home = await installations.attachRemote(connect());

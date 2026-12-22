@@ -1,7 +1,9 @@
 import type { Database } from "@novogent/db";
+import { readEnvFile } from "@novogent/installer";
 import {
   detectDocker,
   HonchoError,
+  honchoFiles,
   honchoInstalled,
   honchoSupported,
   setUpHoncho,
@@ -59,7 +61,12 @@ export async function memoryHost(
 export interface HostSetupInput {
   context: Pick<Context, "db" | "installation" | "serverPort">;
   /** Turns memory on with the Honcho that answers; returns the Bots that kept built-in memory. */
-  turnOn: (url: string, key: string) => Promise<{ failed: string[] }>;
+  turnOn: (honcho: {
+    url: string;
+    adminKey: string;
+    /** What that Honcho signs its keys with. */
+    secret: string;
+  }) => Promise<{ failed: string[] }>;
 }
 
 /** Sets Honcho up and turns memory on, telling each step; it ends with `done` or `failed`. */
@@ -86,7 +93,8 @@ async function runSetup({ context, turnOn }: HostSetupInput, tell: Listener): Pr
     if (!honcho) return tell({ type: "failed", problem: "failed" });
     connecting = true;
     tell({ type: "step", step: "connect" });
-    const { failed } = await turnOn(honcho.url, honcho.adminKey);
+    const secret = readEnvFile(honchoFiles(home).env).HONCHO_JWT_SECRET ?? "";
+    const { failed } = await turnOn({ ...honcho, secret });
     tell({ type: "done", failed });
   } catch (error) {
     // @allow-console

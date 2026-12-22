@@ -8,7 +8,9 @@ import { formatCards } from "./recall.ts";
 import {
   MemoryRefusal,
   MemoryService,
+  type Behind,
   type BotPlace,
+  type CallSession,
   type LinkedMemorySpace,
   type MemoryWrite,
 } from "./service.ts";
@@ -86,6 +88,7 @@ const CEM = `b~${"c".repeat(32)}`;
 const KEEPER = `b~${"d".repeat(32)}`;
 const SOLO = `b~${"e".repeat(32)}`;
 const ZED = `b~${"f".repeat(32)}`;
+const DENIZ: Behind = { kind: "person", userId: "u1", owner: true };
 
 /** Cem reports to Ada, a Bot, who reports to Deniz, a person; Bora's team is under Cem. */
 const places: Record<string, BotPlace> = {
@@ -119,7 +122,7 @@ test("a team's memory is named by its lead and reads back as the same team", () 
 
 test("a Bot writes its own teams, reads the teams under it, and is told which memories are its own", async () => {
   const memory = service(fakeHoncho().honcho);
-  const session = { id: "s1", title: "Bot Chat" };
+  const session: CallSession = { id: "s1", title: "Bot Chat", behind: DENIZ };
 
   assert.deepEqual(await memory.writeTarget(CEM, session, "team"), {
     kind: "team",
@@ -160,14 +163,14 @@ test("recall reads each team nearest first, with its key, and what the team lear
   ]);
   const text = await service(fake.honcho).recall(
     CEM,
-    { id: "s1", title: "Bot Chat" },
+    { id: "s1", title: "Bot Chat", behind: DENIZ },
     "When do invoices go out?",
     { id: "person:u2", name: "Ece" },
   );
   assert.ok(
-    text.includes(`The team @ada leads (team:bot:${ADA}):\n- Invoices go out on Fridays. [t1]`),
+    text.includes(`The team @ada leads (team:bot:${ADA}):\n- "Invoices go out on Fridays." [t1]`),
   );
-  assert.match(text, /What the team you lead learned about Ece:\n- Deniz prefers short reports\./);
+  assert.match(text, /What the team you lead learned about Ece:\n- "Deniz prefers short reports\./);
 });
 
 test("a hand-over moves a team's facts, its own and what it learned of others, and records each move", async () => {
@@ -227,7 +230,7 @@ test("cards take a line from each memory in turn, so a far one still shows", () 
     400,
   );
   assert.ok(text.length <= 400);
-  assert.match(text, /The company:\n- Sells ceramics\./);
+  assert.match(text, /The company:\n- "Sells ceramics\."/);
 });
 
 test("a group learns from each member's copy of the room, and a member recalls what it learned of the writer", async () => {
@@ -249,7 +252,7 @@ test("a group learns from each member's copy of the room, and a member recalls w
   const [made] = fake.sessions;
   assert.deepEqual(made?.peers?.[group], { observe_me: false, observe_others: true });
   assert.equal(made?.scopes, undefined, "no scope: leaving one deletes what it learned");
-  assert.match(text, /What this group learned about Ece:\n- Ece wants totals in euros\. \[g1\]/);
+  assert.match(text, /What this group learned about Ece:\n- "Ece wants totals in euros\." \[g1\]/);
   const own = await memory.recall(SOLO, { id: "s1", title: "Bot Chat" }, "What currency?", ece);
   assert.doesNotMatch(own, /this group/);
 });

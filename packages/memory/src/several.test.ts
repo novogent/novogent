@@ -130,7 +130,7 @@ test("the memory Bot reaches shared memories in its own review only, and no conv
   await assert.rejects(memory.search(KEEPER, review, "ece", "person:ece"), MemoryRefusal);
   await assert.rejects(memory.search(KEEPER, chat(of("mert")), "ships", other), MemoryRefusal);
   await assert.rejects(memory.search(KEEPER, chat({ kind: "nobody" }), "x", other), MemoryRefusal);
-  assert.deepEqual(await memory.sessionsSince(KEEPER, new Date(0)), []);
+  assert.deepEqual(await memory.sessionsSince(KEEPER, review, new Date(0)), []);
 });
 
 test("another Bot's message teaches nobody, and no turn teaches about the Bot itself", async () => {
@@ -146,7 +146,126 @@ test("another Bot's message teaches nobody, and no turn teaches about the Bot it
 
 test("one person alone keeps a memory every conversation of theirs writes to", async () => {
   const memory = serviceOn(fakeHoncho([]).honcho, false);
-  assert.deepEqual(await memory.writeTarget(BOT, chat(of("olga", true)), "company"), {
-    kind: "company",
+  for (const behind of [of("olga", true), { kind: "work" }] satisfies Behind[])
+    assert.deepEqual(await memory.writeTarget(BOT, chat(behind), "company"), { kind: "company" });
+});
+
+test("a turn nobody stands behind reaches the Bot's own memory and its group's alone", async () => {
+  const fake = fakeHoncho([
+    ["company", "company", "Rent is due Monday."],
+    [peerOf(TEAM), peerOf(TEAM), "The team ships Fridays."],
+    [bot, bot, "I write the reports."],
+    [peerOf({ kind: "group", roomId: "r1" }), peerOf({ kind: "group", roomId: "r1" }), "Launch."],
+  ]);
+  const memory = serviceOn(fake.honcho, false);
+  const read = async (behind: Behind | undefined, title?: string) => {
+    const session = { id: "s1", title: title ?? "Bot Chat", behind };
+    const found = await memory.search(BOT, session, "work", "all");
+    const recalled = await memory.recall(BOT, session, "work", null);
+    for (const { text } of found) assert.ok(recalled.includes(text), text);
+    assert.equal(/Rent|ships/.test(recalled), found.length > 2);
+    return [...new Set(found.map((fact) => (fact.source ? "linked" : fact.memory)))];
+  };
+  const own = `bot:${BOT}`;
+  for (const behind of [{ kind: "nobody" }, { kind: "guest" }, undefined] as const) {
+    assert.deepEqual(await read(behind), [own]);
+    await assert.rejects(memory.search(BOT, chat(behind!), "work", "company"), MemoryRefusal);
+    await assert.rejects(memory.search(BOT, chat(behind!), "work", "team"), MemoryRefusal);
+    await assert.rejects(memory.sessionsSince(KEEPER, chat(behind!), new Date(0)), MemoryRefusal);
+    await assert.rejects(memory.readSession(KEEPER, chat(behind!), "s2", 1), MemoryRefusal);
+    // Honcho answers such a question from the one person's own conversations.
+    for (const name of ["all", "own"])
+      await assert.rejects(memory.ask(BOT, chat(behind!), "What was said?", name), /Nobody's/);
+  }
+  assert.ok(!fake.sent.some(({ path }) => path.endsWith("/chat")));
+  assert.deepEqual(await read({ kind: "nobody" }, ROOM), [own, "group:r1"]);
+  await assert.rejects(memory.writeTarget(BOT, chat({ kind: "nobody" }), "company"), /Nobody's/);
+
+  // A topic several people read keeps what everybody at the company may know, and saves nothing.
+  assert.deepEqual(await read({ kind: "shared" }), [own, `team:${TEAM.lead}`, "company"]);
+  await assert.rejects(
+    serviceOn(fake.honcho).writeTarget(BOT, chat({ kind: "shared" }), "company"),
+    /Several people read/,
+  );
+});
+
+test("a linked memory opens in an owner's own turn alone", async () => {
+  const remote = fakeHoncho([]);
+  const linkedCalls = async (behind: Behind, several: boolean) => {
+    const local = fakeHoncho([]);
+    const asked: string[] = [];
+    const linked = Object.assign(Object.create(remote.honcho), {
+      listPeers: async () => {
+        asked.push("peers");
+        return { items: [], total: 0, page: 1, pages: 1 };
+      },
+    }) as Honcho;
+    const memory = new MemoryService(
+      {
+        company: local.honcho,
+        private: local.honcho,
+        linked: [{ id: "l1", label: "Other", honcho: linked }],
+      },
+      { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off", several },
+      async () => [],
+    );
+    await memory.search(BOT, chat(behind), "work", "all");
+    return asked.length;
+  };
+  for (const several of [true, false]) {
+    assert.equal(await linkedCalls(of("olga", true), several), 1);
+    for (const behind of [
+      of("olga"),
+      { kind: "work" },
+      { kind: "shared" },
+      { kind: "nobody" },
+      { kind: "guest" },
+    ] satisfies Behind[])
+      assert.equal(await linkedCalls(behind, several), 0, behind.kind);
+  }
+});
+
+test("a guest from a messaging app saves nothing and reads no conversation of the one person", async () => {
+  const fake = fakeHoncho([]);
+  const memory = serviceOn(fake.honcho, false);
+  const guest = chat({ kind: "guest" }, "Telegram");
+  for (const name of ["own", "team", "company"])
+    await assert.rejects(memory.writeTarget(BOT, guest, name), /messaging app/);
+  await assert.rejects(memory.ask(BOT, guest, "What did Olga say?", "own"), MemoryRefusal);
+  await assert.rejects(memory.search(KEEPER, guest, "Olga", `bot:${BOT}`), MemoryRefusal);
+  const queries = () => fake.sent.filter(({ path }) => path === "/conclusions/query").length;
+  await memory.search(BOT, guest, "Olga", "all");
+  assert.equal(queries(), 1, "the Bot's own memory and no other");
+  await memory.ask(BOT, chat(of("olga", true)), "What did I say?", "own");
+});
+
+test("the review leaves out the conversations of guests", async () => {
+  const listed = (session: string, guest: boolean) => ({
+    session,
+    guest,
+    profile: BOT,
+    title: null,
+    lastActive: new Date(),
+    messages: 1,
   });
+  const honcho = new Honcho({ url: "http://honcho", key: "k" }, "w", {
+    fetch: async (url: string | URL | Request) => {
+      const peers = String(url).includes("/sessions/theirs/") ? ["guest-1a2b3c4d", bot] : [bot];
+      const items = String(url).includes("/peers") ? peers.map((id) => ({ id })) : [];
+      return Response.json({ items, total: items.length, page: 1, pages: 1 });
+    },
+  });
+  const memory = new MemoryService(
+    { company: honcho, private: honcho, linked: [] },
+    { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "off", several: false },
+    async () => [listed("theirs", true), listed("ours", false)],
+  );
+  const review = chat({ kind: "review" });
+  const since = await memory.sessionsSince(KEEPER, review, new Date(0));
+  assert.deepEqual(
+    since.map(({ session }) => session),
+    ["ours"],
+  );
+  await assert.rejects(memory.readSession(KEEPER, review, "theirs", 1), /no account here/);
+  await memory.readSession(KEEPER, review, "ours", 1);
 });

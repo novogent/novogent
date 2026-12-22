@@ -2,6 +2,7 @@ import { HermesApiError, NoSuchBot, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { onOwnDevice } from "../access/own-device";
 import { runMemoryAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import { superadminProcedure } from "../index";
@@ -21,6 +22,12 @@ import {
 // profile's memory files only, so every signed-in person may change it, as with the Bot's chat.
 
 const botInput = z.object({ botId: botIdSchema });
+const learningChange = botInput.extend({ change: learningSettingsSchema.partial() });
+
+const turnsGateOff = (input: unknown): boolean => {
+  const { askMemory, askSkills } = learningChange.safeParse(input).data?.change ?? {};
+  return askMemory === false || askSkills === false;
+};
 
 /**
  * Runs a Hermes call and turns its failure into an error a client can act on: a Bot or an item
@@ -118,9 +125,13 @@ export const memoryRouter = {
       return reply.review;
     }),
 
-  /** Turns the background review or an approval gate on or off; the rest stays as it is. */
+  /**
+   * Turns the background review or an approval gate on or off; the rest stays as it is. A gate
+   * holds what a Bot would teach itself for a person to read, so a Bot turns one on and never off.
+   */
   setLearning: superadminProcedure
-    .input(botInput.extend({ change: learningSettingsSchema.partial() }))
+    .use(onOwnDevice("/bots/$botId/memory", { when: turnsGateOff }))
+    .input(learningChange)
     .output(learningSettingsSchema)
     .handler(async ({ context, input, signal }) => {
       const reply = await runMemoryAction(
@@ -133,8 +144,12 @@ export const memoryRouter = {
       return reply.settings;
     }),
 
-  /** Saves or skips a waiting write; Hermes refuses one whose target changed since it waited. */
+  /**
+   * Saves or skips a waiting write; Hermes refuses one whose target changed since it waited. The
+   * write waits for a person to read it, so no Bot answers.
+   */
   answerWrite: superadminProcedure
+    .use(onOwnDevice("/bots/$botId/memory"))
     .input(
       botInput.extend({
         kind: pendingWriteKindSchema,

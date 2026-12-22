@@ -5,12 +5,15 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { severalPeople } from "@novogent/auth/bot-access";
 import {
+  parseMemoryKey,
   peerOf,
   PERSON_PEER,
   type FactState,
+  type MemoryRef,
   type MemoryService,
   type MemoryWrite,
 } from "@novogent/memory";
+import { ORPCError } from "@orpc/server";
 import { and, count, desc, eq, gte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -91,6 +94,18 @@ export class MemoryChangeNotUndoable extends Error {
 }
 
 /**
+ * Refuses a Bot's change of a memory others read through a person's own actions, once several people
+ * have accounts: its memory tools save what a turn may, and a person changes the rest themselves.
+ */
+export function refuseBotWrite(ref: MemoryRef | null): void {
+  if (ref?.kind === "person") return;
+  throw new ORPCError("FORBIDDEN", {
+    message:
+      "Other people's turns read that memory, so a person changes it on the Memory page (/company/memory). Save what this conversation needs again with memory_save.",
+  });
+}
+
+/**
  * Undoes a recorded memory write: the fact it saved or changed is removed and the text it replaced
  * comes back, as a write of its own. Only the latest change of a fact can be undone.
  */
@@ -115,6 +130,9 @@ export async function undoMemoryWrite(
     .limit(1);
   if (latest?.id !== entry.id) throw new MemoryChangeNotUndoable(entryId);
   const key = entry.subjectId.slice(0, entry.subjectId.indexOf("|"));
+  // A part goes back with the organization change it belongs to, which has its own rights.
+  if (actor.kind === "bot" && !options.partOf && (await severalPeople(db)))
+    refuseBotWrite(parseMemoryKey(key));
   const before = stateOf(entry.before);
   const after = stateOf(entry.after);
   if (after) await memory.removeFact(after.id);

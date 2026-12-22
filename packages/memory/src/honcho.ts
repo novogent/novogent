@@ -1,3 +1,5 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
+
 import { z } from "zod";
 
 // The Honcho calls Novogent makes, over Honcho's v3 HTTP API, each answer parsed with zod. Novogent
@@ -47,6 +49,18 @@ export function keyScopeProblem(key: string, workspace: string): KeyScopeProblem
     return "narrow";
   if (payload.w !== workspace) return "wrongWorkspace";
   return null;
+}
+
+/**
+ * Whether the Honcho that keeps `secret` signed the key (HS256). `keyScopeProblem` reads only what a
+ * key says of itself, which whoever answers on Honcho's port can write.
+ */
+export function signedWith(key: string, secret: string): boolean {
+  const end = key.lastIndexOf(".");
+  if (end < 0 || !secret) return false;
+  const given = Buffer.from(key.slice(end + 1), "base64url");
+  const right = createHmac("sha256", secret).update(key.slice(0, end)).digest();
+  return given.length === right.length && timingSafeEqual(given, right);
 }
 
 /** Makes a workspace-scoped key for `workspace` using an admin key; the admin key is never stored. */

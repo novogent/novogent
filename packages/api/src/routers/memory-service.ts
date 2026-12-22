@@ -362,8 +362,8 @@ export const memoryServiceProcedures = {
       yield* followSetup(
         {
           context,
-          turnOn: (url, key) =>
-            connectLocalMemory(context, person, url, key, makeKeeper(context, input.keeper)),
+          turnOn: (honcho) =>
+            connectLocalMemory(context, person, honcho, makeKeeper(context, input.keeper)),
         },
         signal,
       );

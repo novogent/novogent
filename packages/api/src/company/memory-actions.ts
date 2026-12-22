@@ -5,6 +5,7 @@ import {
   learning,
   memory,
   reach,
+  sessionSource,
   type HermesHub,
 } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -48,6 +49,7 @@ export const memoryAction = z.discriminatedUnion("op", [
     apply: z.boolean(),
   }),
   z.strictObject({ op: z.literal("sessions") }),
+  z.strictObject({ op: z.literal("sessionSource"), session: z.string().min(1).max(512) }),
   z.strictObject({ op: z.literal("keepApart"), notes: notesFolderSchema.nullable() }),
   z.strictObject({ op: z.literal("setReach"), reach: chatReachSchema.strict() }),
 ]);
@@ -94,6 +96,8 @@ export const memoryResult = z.discriminatedUnion("op", [
     op: z.literal("sessions"),
     sessions: z.array(session.strict()).max(sessionLimit),
   }),
+  /** Null when the profile holds no such session. */
+  z.strictObject({ op: z.literal("sessionSource"), source: z.string().max(200).nullable() }),
   z.strictObject({ op: z.literal("keepApart"), kept: z.literal(true) }),
   z.strictObject({ op: z.literal("setReach"), set: z.literal(true) }),
 ]);
@@ -171,6 +175,8 @@ async function applyMemory(
         action.apply,
       );
       return { op, outcome: "answered" };
+    case "sessionSource":
+      return { op, source: await sessionSource(hub.api, profile, action.session) };
     case "sessions": {
       const { sessions } = await hub.api.request("GET", "/api/sessions", {
         profile,

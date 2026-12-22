@@ -35,6 +35,9 @@ function honchoName(prefix: string, raw: string): string {
 /** What the name of every person's peer, and of no other memory's, starts with. */
 export const PERSON_PEER = "person-";
 
+/** What the name of a writer without an account or a Bot of the company starts with. */
+export const GUEST_PEER = "guest-";
+
 /** The Honcho peer a memory is about, and that keeps it. */
 export function peerOf(ref: MemoryRef): string {
   switch (ref.kind) {
@@ -122,7 +125,7 @@ export interface TurnAuthor {
 export function authorPeer(author: TurnAuthor): string {
   const ref = parseMemoryKey(author.id);
   if (ref?.kind === "person" || ref?.kind === "bot") return peerOf(ref);
-  return `guest-${digest(author.id)}`;
+  return `${GUEST_PEER}${digest(author.id)}`;
 }
 
 /** The group a Bot's room session belongs to: Hermes titles it `Group: <room id>`. */

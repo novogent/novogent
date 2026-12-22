@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { workedWithBySeveral } from "@novogent/auth/bot-access";
 import { readSetReach } from "@novogent/auth/bot-reach";
 import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
+import { channelOwner } from "@novogent/db/schema/routines";
+import { eq } from "drizzle-orm";
 
 import { runMemoryAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
@@ -60,17 +62,33 @@ async function confirm(
   await run;
 }
 
+/** Whether people without an account here reach the Bot through an account of a messaging app. */
+async function onMessagingApp({ db }: CompanySource, botId: string): Promise<boolean> {
+  const here = eq(channelOwner.botId, botId);
+  return (
+    (await db.select({ at: channelOwner.botId }).from(channelOwner).where(here).limit(1)).length > 0
+  );
+}
+
 /**
  * Makes sure the Bot's Hermes holds what the company decided before a turn starts: nothing goes from
  * one person's conversations to another's once a second person works with the Bot, and what an owner
  * turned off in conversations is off. Asks nothing for a Bot one person uses with everything on.
- * Throws {@link NotKeptApart} when Hermes does not confirm.
+ * Whoever writes from a messaging app counts as another person. `outsiders` says so for one about to
+ * be let in on an app Novogent keeps no record of, such as Slack or Discord. Throws
+ * {@link NotKeptApart} when Hermes does not confirm.
  */
-export async function requireApart(source: CompanySource, botId: string): Promise<void> {
-  const [several, reach] = await Promise.all([
+export async function requireApart(
+  source: CompanySource,
+  botId: string,
+  { outsiders = false }: { outsiders?: boolean } = {},
+): Promise<void> {
+  const [worked, connected, reach] = await Promise.all([
     workedWithBySeveral(source.db, botId),
+    onMessagingApp(source, botId),
     readSetReach(source.db, botId),
   ]);
+  const several = worked || connected || outsiders;
   if (!several && !reach) return;
   try {
     const { bindingId } = await activeBinding(source.db, botId);

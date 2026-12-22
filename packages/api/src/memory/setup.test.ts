@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,7 +17,14 @@ import { bindTestProfiles } from "../company/identity.fixtures";
 import { CompanyHermes } from "../company/installations";
 import { memoryOp, runMemoryOp, runMemoryTool } from "./channel";
 import { readMemoryRow } from "./runtime";
-import { connectMemory, disconnectMemory, joinMemory, MEMORY_BOT } from "./setup";
+import {
+  connectLocalMemory,
+  connectMemory,
+  disconnectMemory,
+  joinMemory,
+  MEMORY_BOT,
+  MemoryKeyRefused,
+} from "./setup";
 
 function space(workspace: string) {
   const claims = Buffer.from(JSON.stringify({ t: "", w: workspace })).toString("base64url");
@@ -164,6 +171,44 @@ test("the saved keeper is a company Bot, even when another profile took its name
   assert.deepEqual((await disconnectMemory(context)).failed, [botIdOf(hub, "ada")]);
 });
 
+test("memory turns on with the keys this installation's Honcho signed, and not with another's", async (t) => {
+  const store = createTestDatabase();
+  t.after(() => store.close());
+  await store.db.insert(user).values({ id: "u1", name: "Deniz", email: "deniz@example.test" });
+  let signer = "another program's secret";
+  const calls: string[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string) => {
+    const { pathname, searchParams } = new URL(url);
+    calls.push(pathname);
+    const workspace = searchParams.get("workspace_id");
+    if (pathname !== "/v3/keys" || !workspace)
+      return Response.json({ id: "w", items: [], page: 1, pages: 1, total: 0 });
+    const signed = `e30.${Buffer.from(JSON.stringify({ t: "", w: workspace })).toString("base64url")}`;
+    return Response.json({
+      key: `${signed}.${createHmac("sha256", signer).update(signed).digest("base64url")}`,
+    });
+  });
+  // Past the keys, the first thing connecting asks for is the company's Hermes.
+  const context = {
+    db: store.db,
+    hermes: async () => {
+      throw new Error("The keys were taken");
+    },
+  };
+  const connect = () =>
+    connectLocalMemory(
+      context,
+      "u1",
+      { url: "http://127.0.0.1:5836", adminKey: "admin", secret: "our secret" },
+      async () => assert.fail("No keeper is made here"),
+    );
+  await assert.rejects(connect(), MemoryKeyRefused);
+  assert.equal(await readMemoryRow(store.db), null);
+  signer = "our secret";
+  await assert.rejects(connect(), /The keys were taken/);
+  assert.ok(calls.includes("/v3/keys"));
+});
+
 test("resuming setup keeps one verified keeper and one primary review across homes", async (t) => {
   const { context: local, hub, keeper, input, create, reviews, home } = await fixture(t, true);
   assert.equal((await readMemoryRow(local.db))?.keeperProfile, null);
@@ -266,13 +311,10 @@ test("session sync and review separate equal local IDs and map the teammate auth
   });
   await runMemoryOp(context, ada, impostor, "s1", nobody(ada));
   assert.match(JSON.stringify(messages[1]?.body), /"peer_id":"guest-[0-9a-f]{8}"/);
-  const review = await runMemoryTool(
-    context,
-    keeper,
-    { name: "memory_sessions", args: {} },
-    { id: null },
-    nobody(keeper),
-  );
+  const list = (turn: Parameters<typeof runMemoryTool>[4]) =>
+    runMemoryTool(context, keeper, { name: "memory_sessions", args: {} }, { id: null }, turn);
+  await assert.rejects(list(nobody(keeper)), ToolRefusal);
+  const review = await list({ ...nobody(keeper), run: { kind: "routine", id: "review" } });
   assert.deepEqual(
     review.sessions,
     names.map((name) => {

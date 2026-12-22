@@ -78,7 +78,11 @@ const policy = {
   teamLearning: "off",
   several: false,
 } as const;
-const session = { id: "s1", title: "Bot Chat" };
+const session = {
+  id: "s1",
+  title: "Bot Chat",
+  behind: { kind: "person", userId: "u1", owner: true },
+} as const;
 
 function service(
   company: Honcho,
@@ -139,7 +143,7 @@ test("a linked workspace is read across its peers and never changed", async () =
   assert.equal(linked?.memory, `bot:${REMOTE}`);
   assert.ok(
     (await memory.recall(ADA, session, "invoices", null)).includes(
-      `Staff laptop (bot:${REMOTE}):\n- Remote Bot handles invoices. [remote-fact]`,
+      `Staff laptop (bot:${REMOTE}):\n- "Remote Bot handles invoices." [remote-fact]`,
     ),
   );
 

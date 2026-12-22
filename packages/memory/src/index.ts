@@ -5,6 +5,7 @@ export {
   HonchoUnreachable,
   createWorkspaceKey,
   keyScopeProblem,
+  signedWith,
   type Conclusion,
   type HonchoAddress,
   type KeyScopeProblem,

@@ -9,13 +9,14 @@ import {
   HonchoUnreachable,
   createWorkspaceKey,
   keyScopeProblem,
+  signedWith,
 } from "@novogent/memory";
 import { eq } from "drizzle-orm";
 
 import { freshBots } from "../bot-record";
 import { BindingError } from "../company/bindings";
 import { profileName } from "../company/identity";
-import { REVIEW_PROMPT } from "./review";
+import { REVIEW_PROMPT, setByOwners } from "./review";
 import { directoryParts, type CompanySource } from "../company/installations";
 import { runProfile } from "../company/profile-dispatch";
 import type { makeBot } from "../company/provision";
@@ -101,7 +102,7 @@ async function setProviders(source: CompanySource, on: boolean, keeper: string |
       if (!on) await writeMemoryFile(hub, null).catch(() => failed.add(keeper));
       if (!primary.bots.some((bot) => bot.id === keeper) || (await source.hermes(keeper)) !== hub)
         throw new BindingError("changed");
-      await ensureReview(hub, keeper, on);
+      await ensureReview(source, hub, keeper, on);
     } catch {
       failed.add(keeper);
     }
@@ -116,14 +117,26 @@ export async function joinMemory(source: CompanySource, id: string): Promise<voi
     await runProfile(source, id, { op: "memory", on: true });
 }
 
-/** The memory Bot's daily review, made once; a review that already exists is kept as it is. */
-async function ensureReview(hub: HermesHub, botId: string, on: boolean): Promise<void> {
+/**
+ * The memory Bot's daily review, made once; a review that already exists is kept as it is. A
+ * member's routine under its name or with its words is their own, never the review.
+ */
+async function ensureReview(
+  source: CompanySource,
+  hub: HermesHub,
+  botId: string,
+  on: boolean,
+): Promise<void> {
   const profile = profileName(hub, botId);
   const jobs = new routines.HermesRoutines(hub.api);
   const name = routines.taggedName(profile, REVIEW_NAME);
-  const existing = (await jobs.list(profile)).find(
-    (job) => job.name === name || job.prompt === REVIEW_PROMPT,
-  );
+  let existing: routines.CronJob | undefined;
+  for (const job of await jobs.list(profile)) {
+    if (job.name !== name && job.prompt !== REVIEW_PROMPT) continue;
+    if (!(await setByOwners(source, botId, job.id))) continue;
+    existing = job;
+    break;
+  }
   if (existing) {
     if (existing.enabled !== on) await jobs.setEnabled(profile, existing.id, on);
     return;
@@ -292,13 +305,13 @@ async function configureMemory(
 /**
  * Connects a Honcho Novogent runs itself: makes the company and private workspaces with the
  * installer's admin key, mints one workspace-scoped key for each, then connects with those keys.
- * The admin key is not stored.
+ * The admin key is not stored. A key this Honcho's own secret did not sign is refused, so another
+ * program that answers on its port cannot become the company's memory.
  */
 export async function connectLocalMemory(
   context: CompanySource,
   person: string,
-  url: string,
-  adminKey: string,
+  { url, adminKey, secret }: { url: string; adminKey: string; secret: string },
   makeKeeper: MakeKeeper,
 ): Promise<{ failed: string[] }> {
   const base = url.trim().replace(/\/+$/, "");
@@ -313,6 +326,8 @@ export async function connectLocalMemory(
       createWorkspaceKey(admin, companyWorkspace),
       createWorkspaceKey(admin, privateWorkspace),
     ]);
+    if (!signedWith(companyKey, secret) || !signedWith(privateKey, secret))
+      throw new MemoryKeyRefused("This installation's Honcho did not sign the keys");
     return await connectMemory(
       context,
       person,

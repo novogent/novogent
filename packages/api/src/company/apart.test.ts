@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { NO_RIGHTS } from "@novogent/auth/bot-access";
+import { channelOwner } from "@novogent/db/schema/routines";
 import { apart } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
@@ -84,4 +85,31 @@ test("a second person's turn waits until the Bot's Hermes keeps people apart", a
   hub.api.request = async (_method, _path, input) => input.schema.parse(config);
   assert.equal(await apart.isKeptApart(hub.api, "default"), true);
   await requireApart(source, bot.id);
+});
+
+test("a Bot handed from one person to another is kept apart, and one given back is not", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  const [bot] = await roster();
+  assert.ok(bot);
+  const source = { db, installations, hermes: installations.resolve };
+  hub.api.request = async () => {
+    throw new Error("Hermes is away");
+  };
+  await testGrant(db, owner.user.id, bot.id);
+  await testGrant(db, owner.user.id, bot.id, "message");
+  await requireApart(source, bot.id);
+  // Somebody let in through a messaging app is a second person too.
+  await assert.rejects(requireApart(source, bot.id, { outsiders: true }), NotKeptApart);
+  await db
+    .insert(channelOwner)
+    .values({ botId: bot.id, platform: "telegram", digest: "receiving account" });
+  await assert.rejects(requireApart(source, bot.id), NotKeptApart);
+  await db.delete(channelOwner);
+  await requireApart(source, bot.id);
+
+  await testGrant(db, owner.user.id, bot.id);
+  await testPerson(db, "mert");
+  await testGrant(db, "mert", bot.id, "message");
+  await assert.rejects(requireApart(source, bot.id), NotKeptApart);
 });
