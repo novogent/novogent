@@ -21,6 +21,7 @@ import {
   like,
   lt,
   lte,
+  ne,
   or,
   sql,
   type SQL,
@@ -52,13 +53,17 @@ import { conversationFor } from "./conversations";
 import { cardStands } from "./standing-work";
 import { decisionMark } from "./decision-mark";
 import { CompanyDesk } from "./desk";
-import type { Actor } from "@novogent/db/audit";
+import { ruleChangeSchema } from "../schemas/rules";
+import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
+import type { Actor, Tx } from "@novogent/db/audit";
 
 // Decisions and escalations (ADR-024): a Bot's escalation waits for a person without a timeout,
 // an answer from a notification, the Decisions screen or the chat reaches the Bot's work, and an
 // escalation nobody answers takes its silence default at its deadline, also across a restart.
 
 type Row = typeof decision.$inferSelect;
+/** What an answer writes on its decision. */
+type Settling = Pick<typeof decision.$inferInsert, "choice" | "note" | "data" | "deliveredAt">;
 
 /** The escalation a Bot sends with the `escalate` tool; options are named by their own words. */
 export const escalationArgs = z
@@ -248,7 +253,12 @@ export class NotReversible extends Error {
 
 const newId = randomUUID;
 /** The kinds that wait for a person's answer. */
-const ANSWERED_KINDS: ReadonlySet<Row["kind"]> = new Set(["escalation", "draft", "takeover"]);
+const ANSWERED_KINDS: ReadonlySet<Row["kind"]> = new Set([
+  "escalation",
+  "draft",
+  "takeover",
+  "rule",
+]);
 const REVIEW_KINDS: ReadonlySet<Row["kind"]> = new Set(["review"]);
 const labelOf = (row: Pick<Row, "options">, id: string | null) =>
   row.options?.find((option) => option.id === id)?.label ?? null;
@@ -423,7 +433,10 @@ const isFor = (viewer: string | null): SQL | undefined =>
 const inScope = (scope: DecisionScope | null): SQL | undefined =>
   scope
     ? or(
+        // A changed rule is for whoever answers for it, whatever Bot wrote it down.
+        and(eq(decision.kind, "rule"), eq(decision.forUser, scope.viewer ?? "")),
         and(
+          ne(decision.kind, "rule"),
           inArray(decision.botId, scope.bots),
           or(isNull(decision.cardId), inArray(decision.botId, scope.work)),
           isFor(scope.viewer),
@@ -1282,7 +1295,7 @@ export class DecisionDesk extends CompanyDesk {
     actor: Exclude<Actor, { kind: "system" }>,
     id: string,
     kinds: ReadonlySet<Row["kind"]>,
-    fields: (row: Row) => Pick<typeof decision.$inferInsert, "choice" | "note" | "data">,
+    fields: (row: Row, tx: Tx) => Settling | Promise<Settling>,
     registration?: { device: string; sessionId: string | undefined },
   ): Promise<DecisionView> {
     const settled = await this.db.transaction(
@@ -1313,7 +1326,7 @@ export class DecisionDesk extends CompanyDesk {
         await tx
           .update(decision)
           .set({
-            ...fields(row),
+            ...(await fields(row, tx)),
             status: "settled",
             settledByKind: actor.kind,
             settledBy: actor.id,
@@ -1387,17 +1400,17 @@ export class DecisionDesk extends CompanyDesk {
    * Settles a waiting escalation, held draft or takeover request with a person's choice and
    * delivers it to the Bot's work.
    */
-  answer(
+  async answer(
     actor: Exclude<Actor, { kind: "system" }>,
     input: { id: string; choice: string; note?: string },
     owner = false,
     registration?: { device: string; sessionId: string | undefined },
   ): Promise<DecisionView> {
-    return this.settle(
+    const view = await this.settle(
       actor,
       input.id,
       ANSWERED_KINDS,
-      (row) => {
+      async (row, tx) => {
         if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
         // A takeover is done only by handing the computer back (`handBack`); its card declines it.
         const allowed =
@@ -1405,10 +1418,65 @@ export class DecisionDesk extends CompanyDesk {
             ? input.choice === "declined"
             : labelOf(row, input.choice) !== null;
         if (!allowed) throw new BadChoice(input.choice);
-        return { choice: input.choice, note: input.note || null };
+        const answer = { choice: input.choice, note: input.note || null };
+        if (row.kind !== "rule") return answer;
+        const choice = input.choice === "undo" ? "undo" : "keep";
+        await answerRuleIn(tx, actor, row.data, choice, this.now());
+        // The people who asked hear of it in a note, so no Bot is woken for it.
+        return { ...answer, deliveredAt: new Date(this.now()) };
       },
       registration,
     );
+    if (view.kind === "rule") {
+      ruleDesk(this.db).settled();
+      void this.tellAskers(view.id);
+    }
+    return view;
+  }
+
+  /**
+   * Tells people about the records a change of a working rule opened and settled (company/rules.ts
+   * writes both with the rule itself).
+   */
+  ruleChanged({ opened, settled }: RuleEffects): void {
+    if (opened === null && settled.length === 0) return;
+    for (const id of settled) {
+      this.afterSettled(id);
+      void this.tellAskers(id);
+    }
+    this.changed();
+    if (opened) void this.tell(opened);
+  }
+
+  /** Tells everyone whose change of a rule an owner or lead answered what became of it. */
+  private async tellAskers(id: string): Promise<void> {
+    let notifier;
+    try {
+      notifier = notifierFor(this.db);
+    } catch {
+      return;
+    }
+    const view = await readDecision(this.db, id);
+    const change = ruleChangeSchema.safeParse(view?.data).data;
+    // One the server closed waits on in the record that replaced it.
+    if (!view || !change || view.settledBy?.kind === "system") return;
+    const outcome = view.choice === "undo" || view.choice === "edit" ? view.choice : "keep";
+    for (const asker of change.askers) {
+      if (asker === view.settledBy?.id) continue;
+      await notifier.hear({
+        kind: "note",
+        eventId: `${id}:${asker}`,
+        fact: {
+          kind: "ruleSettled",
+          botId: "",
+          botName: "",
+          forUser: asker,
+          title: view.title ?? "",
+          outcome,
+          note: view.note,
+        },
+      });
+    }
   }
 
   /**
@@ -1602,6 +1670,26 @@ export class DecisionDesk extends CompanyDesk {
       return;
     }
     const view = await readDecision(this.db, id);
+    const rule = view?.kind === "rule" ? ruleChangeSchema.safeParse(view.data).data : undefined;
+    if (view && rule) {
+      await notifier.hear({
+        kind: "ask",
+        key: `decision:${id}`,
+        fact: {
+          kind: "rule",
+          // About the rule, not about the Bot that wrote it down: its level does not silence it.
+          botId: "",
+          botName: "",
+          decisionId: id,
+          title: view.title ?? "",
+          person: rule.askedBy,
+          scope: rule.team === null ? "company" : "team",
+          change: rule.before === null ? "added" : rule.after === null ? "removed" : "changed",
+          ...(view.forUser ? { forUser: view.forUser } : { forOwner: true as const }),
+        },
+      });
+      return;
+    }
     if (!view?.bot) return;
     const about = {
       ...(view.forUser ? { forUser: view.forUser } : {}),

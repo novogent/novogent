@@ -50,6 +50,8 @@ import { LastOwner, OwnerNotFound, writeOwnerIn } from "./owner";
 import { SKILL, skillKind, skillOf, skillReturns } from "./skill-records";
 import { toldParts } from "./told";
 import { restoreViewIn, ViewNotFound } from "./views";
+import { ruleValuesSchema } from "../schemas/rules";
+import { restoreRuleIn, RULE_SUBJECT, type RuleEffects } from "./rules";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
 
@@ -99,6 +101,7 @@ const recordValues = (value: unknown) => appRecordValuesSchema.nullable().catch(
 const handOverValues = z.object({ from: z.string(), to: z.string() });
 const accessValues = (value: unknown): BotRights =>
   botRightsSchema.catch({ ...NO_RIGHTS }).parse(value);
+const ruleValues = (value: unknown) => ruleValuesSchema.nullable().catch(null).parse(value);
 const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 
@@ -135,6 +138,11 @@ async function personNames(
     }
     if (entry.subject === "budget") {
       const { team } = scopeOfRule(entry.subjectId);
+      if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
+      continue;
+    }
+    if (entry.subject === RULE_SUBJECT) {
+      const team = (ruleValues(entry.after) ?? ruleValues(entry.before))?.team;
       if (team?.startsWith("person:")) ids.add(team.slice("person:".length));
       continue;
     }
@@ -352,6 +360,20 @@ export async function listAudit(
           ...skillOf(entry.subjectId),
           kind: skillKind(entry),
         };
+      case RULE_SUBJECT: {
+        const [before, after] = [ruleValues(entry.before), ruleValues(entry.after)];
+        const rule = after ?? before;
+        const team = rule?.team ?? null;
+        const known = team ? people.get(team) : undefined;
+        return {
+          ...base,
+          subject: "rule",
+          title: rule?.title ?? "",
+          team,
+          names: team && known ? { [team]: known } : {},
+          kind: before === null ? "created" : after === null ? "removed" : "changed",
+        };
+      }
       case "view":
         return {
           ...base,
@@ -482,6 +504,7 @@ export type UndoneChange =
   | { subject: "restoredAccess" }
   | { subject: "botReach"; botId: string }
   | { subject: "view" }
+  | { subject: "rule"; effects: RuleEffects }
   | { subject: "app"; name: string }
   | { subject: "appAudience" }
   | { subject: "appAskLimits" }
@@ -601,6 +624,12 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "botReach", botId };
+      }
+      if (entry.subject === RULE_SUBJECT) {
+        const effects = await restoreRuleIn(tx, actor, entry.subjectId, entry.before, {
+          undoes: entry.id,
+        });
+        return { subject: "rule", effects };
       }
       if (entry.subject === "view") {
         await restoreViewIn(tx, actor, entry.subjectId, viewValues(entry.before), entry.id).catch(

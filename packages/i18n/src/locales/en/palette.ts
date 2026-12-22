@@ -27,6 +27,7 @@ export const palette = {
     company: "Workspace",
     policy: "Operating policy",
     changes: "Change log",
+    rules: "Working rules",
   },
   pageWords: {
     home: "home start roster chats",
@@ -39,7 +40,8 @@ export const palette = {
     about: "version license",
     invitations: "invite invitation member team link",
     company: "company organization business team personal",
-    policy: "rules decide decision spending limit approval closed list",
+    policy: "decide decision spending limit approval closed list",
+    rules: "rule method style instructions guide policy",
     changes: "audit history undo who changed",
   },
   botScreens: {

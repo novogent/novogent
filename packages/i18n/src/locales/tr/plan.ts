@@ -111,7 +111,7 @@ export const plan: Catalog["plan"] = {
       skills: "Bilgi",
       views: "Görünüm",
       groups: "Grup sohbeti",
-      policy: "Çalışma kuralları",
+      policy: "Yetki sınırları",
       budgets: "Bütçeler",
       records: "Çalışma alanı kayıtları",
       files: "Çalışma klasöründeki dosyalar",

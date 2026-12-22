@@ -99,8 +99,9 @@ export interface DecisionAmount {
 /**
  * Every decision in the company: a Bot's escalation that waits for a person, a decision a Bot made
  * itself, a held draft, a change of the operating policy, a reversal of an earlier one, a Bot's
- * request for a person to take its computer over for one step, and a review of options a person
- * approves, changes or skips one by one. Precedent search reads this table. `data` carries what a
+ * request for a person to take its computer over for one step, a review of options a person
+ * approves, changes or skips one by one, and a changed working rule its owner or lead has not seen
+ * (`rule`). Precedent search reads this table. `data` carries what a
  * kind needs beyond the shared columns, such as a policy change's field and its values before and
  * after, who took a computer over, or a review's details and verdicts.
  */
@@ -109,7 +110,7 @@ export const decision = sqliteTable(
   {
     id: text("id").primaryKey(),
     kind: text("kind", {
-      enum: ["escalation", "decision", "draft", "change", "reversal", "takeover", "review"],
+      enum: ["escalation", "decision", "draft", "change", "reversal", "takeover", "review", "rule"],
     }).notNull(),
     /** Who recorded it. */
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
@@ -122,6 +123,7 @@ export const decision = sqliteTable(
     /**
      * The person whose own conversation it came from. What the Bot wrote there is theirs, so nobody
      * else is shown it but an owner where only an owner may answer. Null for work and the company.
+     * On a `rule`, the team's lead who has to see it.
      */
     forUser: text("for_user"),
     sourceEvent: text("source_event"),

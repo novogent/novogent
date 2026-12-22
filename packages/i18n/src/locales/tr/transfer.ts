@@ -6,7 +6,7 @@ export const transfer: Catalog["transfer"] = {
   settings: {
     title: "Çalışma alanı ayarları",
     explain:
-      "Çalışma kuralları, hedefler ve projeler, her Bot’un kime bağlı olduğu ve neleri tuttuğu, bütçeler: hepsi tek dosyada. Başka bir Novogent bunu sahibinin değişiklikleri olarak alır; her biri geri alınabilir şekilde değişiklik kaydında durur. İnsanlar, unvanlar ve geçmiş burada kalır.",
+      "Yetki sınırları, hedefler ve projeler, her Bot’un kime bağlı olduğu ve neleri tuttuğu, bütçeler: hepsi tek dosyada. Başka bir Novogent bunu sahibinin değişiklikleri olarak alır; her biri geri alınabilir şekilde değişiklik kaydında durur. İnsanlar, unvanlar ve geçmiş burada kalır.",
     export: "Ayarları dışa aktar",
     exporting: "Dışa aktarılıyor…",
     exportFailed: "Ayarlar dışa aktarılamadı. Tekrar dene.",
@@ -14,7 +14,7 @@ export const transfer: Catalog["transfer"] = {
     importing: "İçe aktarılıyor…",
     ownerOnly: "Ayarları yalnızca sahip içe aktarır.",
     notSettings: "Bu bir Novogent ayar dosyası değil.",
-    tooLong: "Bu dosyadaki çalışma kuralları Bot’ların talimatlarına sığmayacak kadar uzun.",
+    tooLong: "Bu dosyadaki yetki sınırları Bot’ların talimatlarına sığmayacak kadar uzun.",
     unreachable:
       "Bot’lar şu an okunamıyor, bu yüzden hiçbir şey içe aktarılmadı. Biraz sonra tekrar dene.",
     importFailed: "Ayarlar içe aktarılamadı. Tekrar dene.",
@@ -29,7 +29,7 @@ export const transfer: Catalog["transfer"] = {
     cycle:
       "Bu eşleştirme bağlılık zincirinde döngü oluşturur. Seçtiğin Bot’ları ve ekip şemasını kontrol et.",
     summary: {
-      policy: "çalışma kuralları",
+      policy: "yetki sınırları",
       goals_one: "{{count}} hedef",
       goals_other: "{{count}} hedef",
       projects_one: "{{count}} proje",
@@ -50,9 +50,9 @@ export const transfer: Catalog["transfer"] = {
   },
   owner: {
     title: "Sahipler",
-    you: "Bu kurulumun sahiplerinden birisin: insanları davet eder, çalışma kurallarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplarsın.",
+    you: "Bu kurulumun sahiplerinden birisin: insanları davet eder, yetki sınırlarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplarsın.",
     member:
-      "Sahipler insanları davet eder, çalışma kurallarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplar.",
+      "Sahipler insanları davet eder, yetki sınırlarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplar.",
     unknown: "Sahipler şu an okunamıyor.",
     nobody: "Önce birini davet et: yalnızca hesabı olan biri sahip olabilir.",
     switch: "{{name}} sahip",

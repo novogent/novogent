@@ -208,13 +208,17 @@ export const viewerOf = async (db: Database, access: Access): Promise<string | n
  */
 export function seesDecision(
   access: Access,
-  decision: Pick<DecisionView, "bot" | "cardId"> & { forUser: string | null; data?: unknown },
+  decision: Pick<DecisionView, "bot" | "cardId"> &
+    Partial<Pick<DecisionView, "kind">> & { forUser: string | null; data?: unknown },
   viewer: string | null,
 ): boolean {
   const { data } = decision;
   const forOwner =
     typeof data === "object" && data !== null && "forOwner" in data && data.forOwner === true;
   if (forOwner && access.owner) return true;
+  // A changed rule is for whoever answers for it, and for an owner who opens it from the rules.
+  if (decision.kind === "rule")
+    return access.owner || (decision.forUser !== null && decision.forUser === viewer);
   if (decision.bot === null || (decision.forUser && decision.forUser !== viewer)) return false;
   return decision.cardId ? access.may(decision.bot, "assign") : worksWith(access, decision.bot);
 }
@@ -232,9 +236,13 @@ export const seesRaised = (
  */
 export function hearsOf(access: Access, fact: NoteFact, main: string | null): boolean {
   if (fact.kind === "decision" && fact.forOwner && access.owner) return true;
+  if (fact.kind === "rule")
+    return fact.forOwner ? access.owner : fact.forUser === access.person?.id;
   if ("forUser" in fact && fact.forUser !== access.person?.id) return false;
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;
   switch (fact.kind) {
+    case "ruleSettled":
+      return true;
     case "reply":
     case "ask":
       return access.may(fact.botId, "message") && main === (fact.session ?? BOT_CHAT);

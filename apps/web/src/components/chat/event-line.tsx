@@ -12,6 +12,7 @@ import {
   ListTodo,
   Monitor,
   Network,
+  NotebookPen,
   Scale,
   ScanQrCode,
   ScrollText,
@@ -51,6 +52,7 @@ const ICONS = {
   goal: Target,
   bot: Bot,
   policy: ScrollText,
+  rule: NotebookPen,
   budget: Wallet,
   organization: Network,
 } as const satisfies Record<StepEvent["event"], unknown>;

@@ -18,8 +18,9 @@ export function optionLabel(view: Pick<DecisionView, "options">, id: string | nu
 }
 
 /**
- * Where a decision stands, as every screen words it: an escalation, a held draft or a takeover
- * request waiting for a person or answered by one, one its silence default settled, one that closed
+ * Where a decision stands, as every screen words it: an escalation, a held draft, a takeover
+ * request or a changed working rule waiting for a person or answered by one, one its silence default
+ * settled, one that closed
  * with its card before an answer, a decision a Bot made itself, a reversal, or a change of the
  * operating policy.
  */
@@ -39,11 +40,13 @@ export function decisionState(
     view.kind === "escalation" ||
     view.kind === "draft" ||
     view.kind === "takeover" ||
-    view.kind === "review"
+    view.kind === "review" ||
+    view.kind === "rule"
   ) {
     if (view.status === "pending") return "waiting";
     if (view.settledBy?.kind !== "system") return "answered";
-    return view.choice === null ? "closed" : "silence";
+    // A rule's record closes when a newer change of the rule takes its place.
+    return view.choice === null || view.kind === "rule" ? "closed" : "silence";
   }
   if (view.kind === "decision") return "bot";
   if (view.kind === "reversal") return "reversal";

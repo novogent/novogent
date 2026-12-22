@@ -33,6 +33,17 @@ export type NoteKey =
   | "notifications.note.review"
   | "notifications.note.reviewHidden"
   | "notifications.note.cardHidden"
+  | "notifications.note.ruleTitle"
+  | "notifications.note.ruleHidden"
+  | "notifications.note.rule.added"
+  | "notifications.note.rule.changed"
+  | "notifications.note.rule.removed"
+  | "notifications.note.ruleKeep"
+  | "notifications.note.ruleUndo"
+  | "notifications.note.ruleSettled.keep"
+  | "notifications.note.ruleSettled.undo"
+  | "notifications.note.ruleSettled.edit"
+  | "notifications.note.ruleSettledHidden"
   | "notifications.note.companyBudget"
   | "notifications.note.budgetWarned"
   | "notifications.note.budgetStopped"
@@ -170,6 +181,40 @@ export function noteText(
         body: hideContent
           ? t("notifications.note.reviewHidden")
           : clip(t("notifications.note.review", { title: oneLine(fact.title) })),
+      };
+    case "rule":
+      return {
+        title: t("notifications.note.ruleTitle"),
+        body: hideContent
+          ? t("notifications.note.ruleHidden")
+          : clip(
+              [
+                fact.person ? `${oneLine(fact.person)}: ` : "",
+                t(`notifications.note.rule.${fact.change}`, { title: oneLine(fact.title) }),
+              ].join(""),
+            ),
+        ...(hideContent
+          ? {}
+          : {
+              actions: [
+                { id: "keep", label: t("notifications.note.ruleKeep") },
+                { id: "undo", label: t("notifications.note.ruleUndo") },
+              ],
+            }),
+      };
+    case "ruleSettled":
+      return {
+        title: t("notifications.note.ruleTitle"),
+        body: hideContent
+          ? t("notifications.note.ruleSettledHidden")
+          : clip(
+              [
+                t(`notifications.note.ruleSettled.${fact.outcome}`, { title: oneLine(fact.title) }),
+                fact.note ? oneLine(fact.note) : "",
+              ]
+                .filter(Boolean)
+                .join(" "),
+            ),
       };
     case "card":
       return {

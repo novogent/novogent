@@ -33,6 +33,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/company/budget`: this month's spending and the limits. `/company/usage`: cost and tokens over the last weeks.
 - `/company/reports`: the reports Bots published. `/company/reports/<id>`: one report. `/company/reports/scorecard/<week>`: a week's scorecard.
 - `/company/policy`: the operating policy.
+- `/company/rules`: the working rules: the person's own, their teams' and everyone's.
 - `/company/memory`: what the company remembers. `/company/memory/team/<lead>`: what one team remembers.
 - `/company/views`: the views Bots registered, and the ready-made ones to add.
 - `/company/apps`: the company's apps, with their versions, record collections and problems.

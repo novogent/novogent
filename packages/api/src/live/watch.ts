@@ -11,16 +11,16 @@ export type Moment =
       kind: "note";
       /** Stable across subscriptions for a result that has no stored chat row. */
       eventId?: string;
-      fact: Exclude<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" }>;
+      fact: Exclude<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" | "rule" }>;
     }
   /**
-   * Open until answered: a Bot's question, an escalation waiting for a decision, a review, or a
-   * Bot's request for a person to take its computer over.
+   * Open until answered: a Bot's question, an escalation waiting for a decision, a review, a Bot's
+   * request for a person to take its computer over, or a changed rule to keep or undo.
    */
   | {
       kind: "ask";
       key: string;
-      fact: Extract<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" }>;
+      fact: Extract<NoteFact, { kind: "ask" | "decision" | "takeover" | "review" | "rule" }>;
     }
   | { kind: "answered"; key: string };
 

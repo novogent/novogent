@@ -41,6 +41,7 @@ import { Markdown } from "@/components/chat/markdown";
 import { ReviewCard } from "@/components/company/review-card";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { refreshDecisionLists } from "@/components/company/live";
+import { ruleChange, RuleChangeText } from "@/components/company/rule-change";
 import { useBotSection } from "@/components/for-you/ask-card";
 import { useRosterWords } from "@/components/roster/words";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -84,23 +85,29 @@ export function useDecisionWords() {
       return name === "approvalMode" ? t("company.changes.fields.approvalMode") : "";
     };
     const title = (view: DecisionView): string =>
-      view.kind === "draft"
-        ? t("company.decisions.draft.title", { to: view.title ?? "" })
-        : view.kind === "takeover"
-          ? (view.title ?? t("steps.takeover.done"))
-          : view.kind === "review"
-            ? (view.title ?? t("company.decisions.review.title"))
-            : (view.title ??
-              (view.kind === "change"
-                ? t("company.decisions.changeTitle", { field: field(view) })
-                : t("company.decisions.detailTitle")));
+      view.kind === "rule"
+        ? t(`rules.decision.title.${ruleChange(view)?.kind ?? "changed"}`, {
+            title: view.title ?? "",
+          })
+        : view.kind === "draft"
+          ? t("company.decisions.draft.title", { to: view.title ?? "" })
+          : view.kind === "takeover"
+            ? (view.title ?? t("steps.takeover.done"))
+            : view.kind === "review"
+              ? (view.title ?? t("company.decisions.review.title"))
+              : (view.title ??
+                (view.kind === "change"
+                  ? t("company.decisions.changeTitle", { field: field(view) })
+                  : t("company.decisions.detailTitle")));
     // A draft's and a takeover's answers are Novogent's own, so they read in the person's language.
     const option = (view: DecisionView, id: string | null): string | null =>
       view.kind === "draft" && (id === "send" || id === "cancel")
         ? t(`company.decisions.draft.${id}`)
         : view.kind === "takeover" && (id === "done" || id === "declined")
           ? t(`company.decisions.takeover.${id}`)
-          : optionLabel(view, id);
+          : view.kind === "rule" && (id === "keep" || id === "undo" || id === "edit")
+            ? t(`rules.decision.option.${id}`)
+            : optionLabel(view, id);
     const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
     const state = (view: DecisionView): string => {
       const chosen = option(view, view.choice) ?? "";
@@ -151,7 +158,13 @@ export function useDecisionWords() {
      * settled it and when, in the second person where the signed-in person did it.
      */
     const line = (view: DecisionView): string => {
-      const bot = view.bot ? botName(view.bot) : null;
+      // A changed rule comes from whoever asked for it, not from the Bot that wrote it down.
+      const bot =
+        view.kind === "rule"
+          ? (ruleChange(view)?.askedBy ?? null)
+          : view.bot
+            ? botName(view.bot)
+            : null;
       const at = view.settledAt ?? view.createdAt;
       const chosen = option(view, view.choice) ?? "";
       const parts = (...items: (string | null)[]) => items.filter(Boolean).join(" · ");
@@ -624,7 +637,12 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
   const words = useDecisionWords();
   const titleId = useId();
   const reasonId = useId();
-  const bot = view.bot ? words.botName(view.bot) : "";
+  const bot =
+    view.kind === "rule"
+      ? (ruleChange(view)?.askedBy ?? t("company.changes.someone"))
+      : view.bot
+        ? words.botName(view.bot)
+        : "";
   const waiting = decisionState(view) === "waiting";
   const title = words.title(view);
 
@@ -652,6 +670,7 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
       className={DETAIL_CARD}
     >
       <Plate view={view} title={titled ? <PlateTitle id={titleId}>{title}</PlateTitle> : null} />
+      <RuleChangeText view={view} className="mx-3" />
       {reason ? (
         <section aria-labelledby={reasonId} className="px-3">
           <h3 id={reasonId} className={DETAIL_HEADING}>
@@ -695,8 +714,10 @@ function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
   const bot = view.bot ? words.botName(view.bot) : null;
   const section = useBotSection(view.bot);
   const state = decisionState(view);
-  const by =
-    view.kind === "reversal" && bot
+  const asker = view.kind === "rule" ? (ruleChange(view)?.askedBy ?? null) : null;
+  const by = asker
+    ? t("rules.decision.by", { name: asker })
+    : view.kind === "reversal" && bot
       ? t("company.decisions.reversalOf", { bot })
       : view.kind === "escalation" || view.kind === "draft"
         ? bot
@@ -722,7 +743,8 @@ function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
       meta={[section, words.when(view.createdAt)].filter(Boolean).join(" · ")}
       pill={pill}
       waiting={state === "waiting"}
-      chat={view.bot}
+      // A rule was asked for in its asker's own chat, which the person here cannot open.
+      chat={view.kind === "rule" ? null : view.bot}
       topic={view.topic}
     >
       {title}
@@ -897,7 +919,9 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
               when: words.moment(view.deadline),
               option: optionLabel(view, view.silenceDefault) ?? "",
             })
-          : t("company.decisions.answerHint", { bot })}
+          : view.kind === "rule"
+            ? t("rules.decision.hint", { name: bot })
+            : t("company.decisions.answerHint", { bot })}
       </p>
       <label htmlFor={noteId} className="sr-only">
         {t("company.decisions.note", { bot })}
@@ -924,7 +948,9 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const at = view.settledAt ?? view.createdAt;
   const closed = decisionState(view) === "closed";
   const by = closed
-    ? t("company.decisions.decidedByCard", { when: words.moment(at) })
+    ? t(view.kind === "rule" ? "rules.decision.replaced" : "company.decisions.decidedByCard", {
+        when: words.moment(at),
+      })
     : view.settledBy?.kind === "system"
       ? t("company.decisions.decidedBySilence", { when: words.moment(at) })
       : view.settledBy?.kind === "bot"
@@ -1120,6 +1146,11 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
         answered,
       );
       refreshDecisionLists(queryClient);
+      if (answered.kind === "rule") {
+        void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
+        toast(t(answered.choice === "undo" ? "rules.decision.undone" : "rules.decision.kept"));
+        return;
+      }
       toast(
         t(
           answered.delivered ? "company.decisions.answeredToast" : "company.decisions.notDelivered",
@@ -1238,6 +1269,7 @@ export function EscalationCard({
         named={initial !== undefined}
         decisionId={decisionId}
       />
+      {view ? <RuleChangeText view={view} className="mt-3" /> : null}
       {view?.kind === "draft" && view.detail ? (
         <blockquote className="mt-3 rounded-lg bg-fill-2 px-3 py-2 text-subhead text-pretty break-words whitespace-pre-wrap select-text">
           {view.detail}

@@ -37,6 +37,7 @@ import {
   LogOut,
   Monitor,
   Moon,
+  NotebookPen,
   Plus,
   ScrollText,
   Server,
@@ -98,6 +99,7 @@ const PAGE_ICONS: Record<PalettePage, LucideIcon> = {
   company: Building2,
   policy: ScrollText,
   changes: History,
+  rules: NotebookPen,
 };
 
 const SCREEN_ICONS: Record<BotScreen, LucideIcon> = {

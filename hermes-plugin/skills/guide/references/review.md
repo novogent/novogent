@@ -7,6 +7,7 @@ A routine of the main Bot runs this once a month. Propose only the changes the f
 - The Bots (`bots.list`), the organization with what each Bot keeps (`organization.chart`) and the goals (`goals.state`).
 - The routines (`routines.all`) and their recent runs (`routines.recentRuns`).
 - The board (`board.list`) and the model use of the last 30 days (`budget.usage`).
+- The working rules (`rules.list`). Leave out those with scope `person`: they are one person's own.
 - The company's plan (`plans.read`), with the Bots that wait for their `when`, and the numbers in the records those lines speak of. Read the guide of a role you would add (`templates.role`).
 
 ## Look for
@@ -20,6 +21,8 @@ A routine of the main Bot runs this once a month. Propose only the changes the f
 | A Bot with no place in the chart, or with nothing it keeps                                       | Its place (the owner's action), or ask it to update its entry              |
 | A routine that fails, runs more often than its result changes, or whose results nobody acts on   | A new schedule, a check that skips runs with nothing to do, or removing it |
 | A goal no routine reports, or whose number was not reported in its period                        | A routine for its number                                                   |
+| Working rules that contradict each other or no longer match how the company works                | One text for them, or removing the old one                                 |
+| Several teams with the same working rule                                                         | One rule for everyone                                                      |
 | A Bot whose model use is far above what its work needs                                           | Fewer runs, a check, or a cheaper model for its routines                   |
 
 ## Act

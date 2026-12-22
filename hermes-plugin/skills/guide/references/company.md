@@ -29,6 +29,7 @@ Start from the chosen template, the closest fit or an empty plan and adapt it to
 - Each Bot. Take a ready-made Bot for the job when there is one, and give it only what differs. Decide the rest with the table of `references/bot.md`.
 - Goals. Include only measurable goals the owner wants. A task or deadline can stand on its own.
 - Policy. Change only what the owner said: what a Bot must never do without them becomes a topic on the closed list, and the amount a Bot may spend without asking becomes `spendLimitCents`. A monthly ceiling they named for model use is a budget.
+- Working rules. What the owner said about how work is done here (house style, checks before something goes out, formats) becomes a working rule once the plan is in, as `references/rules.md` says. Write only what they said; no rules is a good start.
 - Routines. Include a schedule only for work the owner wants repeated. Leave out a morning brief or monthly review unless it serves that work.
 - Know-how. A method the owner described that every Bot needs, such as how an invoice is made or how a customer is answered, becomes a skill you share with the Bots that need it. A method only one Bot uses waits until that Bot has done the work.
 - Shared context. Put the workspace purpose in one short line every Bot can read. Keep private details out of shared instructions and shared memory.
@@ -40,8 +41,9 @@ Check the plan, send it and wait for the yes.
 On the yes, without asking again:
 
 1. The plan: `plans.apply`, as `references/plan.md` says under "Set it up". It makes the Bots, rules, goals, know-how, routines, views, groups and first tasks.
-2. The installation: steps 1 to 4 of "Finishing the installation" below, so the model accounts, memory, backups and the other parts the company runs on work. You can do this while the plan comes in.
-3. Keys: for each other key, token or password the plan needs (a messaging app, a login a Bot signs in with), `request_secret` with the action that takes it, one at a time. The owner types it on the card and you are told how it went; never ask for one in a message.
+2. The working rules the owner gave you, with `rules.save` and scope `company`.
+3. The installation: steps 1 to 4 of "Finishing the installation" below, so the model accounts, memory, backups and the other parts the company runs on work. You can do this while the plan comes in.
+4. Keys: for each other key, token or password the plan needs (a messaging app, a login a Bot signs in with), `request_secret` with the action that takes it, one at a time. The owner types it on the card and you are told how it went; never ask for one in a message.
 
 ## 5. Check
 
@@ -55,7 +57,7 @@ Tell the owner in at most eight lines: who is on the team and what each does, wh
 
 The company runs on its installation: a model for you and for each Bot, the tools that are on, company memory, remote access, backups, an owner's phone for notifications and Hermes's own updates. `setup.readiness` reads all of them at once. Each item has a `state` (`ready`, `missing`, `attention`, `unsupported`, or `unknown` when it could not be read), a `detail` sentence on what is missing, and its `fixes`: each an `action` with the `input` it needs from a person: `none` (you do it), `key` (a key the owner types on a card), `decision` (the owner chooses), `phone` (the owner's phone, such as scanning a code) or `browser` (the owner signs in in a browser). A fix's `botId` and `subject` name the Bot and the thing it is for.
 
-Run this as step 2 of the build, when the owner asks you to finish setup (they may write it, or send the message Settings drafts under Setup), or when Novogent was installed onto a Hermes that already had Bots, where the welcome conversation never ran. It never recreates what exists: it makes no Bot, routine or goal, and changes nothing whose state is `ready`.
+Run this as step 3 of the build, when the owner asks you to finish setup (they may write it, or send the message Settings drafts under Setup), or when Novogent was installed onto a Hermes that already had Bots, where the welcome conversation never ran. It never recreates what exists: it makes no Bot, routine or goal, and changes nothing whose state is `ready`.
 
 1. Read `setup.readiness`. Leave items that are `ready` or `unsupported`, and the `optional` ones (messaging apps, voice, a Bot's computer) unless the owner asked for them. Read an `unknown` item once more at the end; if it still cannot be read, name it in the report.
 2. For each other item, run its first fix whose input is `none`, with the input its `detail` and `find_novogent_action` name. Read the item back before the next one. An action only an owner may take is refused in a turn a member started; keep it for the report.

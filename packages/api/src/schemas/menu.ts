@@ -16,6 +16,7 @@ export const MENU_PAGES = [
   "reports",
   "budget",
   "policy",
+  "rules",
   "memory",
   "views",
   "apps",

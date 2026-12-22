@@ -136,6 +136,14 @@ export function useChangeLines() {
         ? t("company.changes.view", { name, view })
         : t("company.changes.viewRemoved", { name, view });
     }
+    if (entry.subject === "rule") {
+      const rule = entry.title;
+      if (entry.undoes) return t("company.changes.ruleUndo", { name, rule });
+      if (entry.kind === "created") return t("company.changes.ruleCreated", { name, rule });
+      return entry.kind === "removed"
+        ? t("company.changes.ruleRemoved", { name, rule })
+        : t("company.changes.rule", { name, rule });
+    }
     if (entry.subject === "app") {
       const app = (entry.after ?? entry.before)?.title ?? entry.name;
       if (entry.undoes) return t("company.changes.appUndo", { name, app });
@@ -232,6 +240,10 @@ export function useChangeLines() {
       entry.subject === "botLink"
     )
       return "";
+    if (entry.subject === "rule")
+      return entry.team
+        ? t("rules.scope.teamOf", { name: memberName(entry, entry.team) })
+        : t("rules.scope.company");
     if (entry.subject === "restoredAccess")
       return entry.undoes ? "" : t("company.changes.restoredDetail");
     if (entry.subject === "appAskLimits")
@@ -334,6 +346,9 @@ export function useUndoChange() {
       } else if (result.subject === "view") {
         void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
         toast(t("company.changes.undoneViewToast"));
+      } else if (result.subject === "rule") {
+        void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
+        toast(t("company.changes.undoneRuleToast"));
       } else if (
         result.subject === "app" ||
         result.subject === "appAudience" ||

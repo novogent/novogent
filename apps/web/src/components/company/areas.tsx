@@ -11,6 +11,7 @@ import {
   FileText,
   LayoutTemplate,
   Network,
+  NotebookPen,
   Scale,
   ScrollText,
   Target,
@@ -37,6 +38,7 @@ type AreaTo =
   | "/company/reports"
   | "/company/budget"
   | "/company/policy"
+  | "/company/rules"
   | "/company/memory"
   | "/company/views"
   | "/company/apps"
@@ -125,6 +127,7 @@ function useCompanyAreas(): CompanyArea[] {
   const policy = useQuery({ ...orpc.company.policy.queryOptions(), meta: { ownErrorState: true } });
   const views = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
   const apps = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
+  const rules = useQuery({ ...orpc.rules.list.queryOptions(), meta: { ownErrorState: true } });
   const plan = usePlanRow();
 
   const waiting = pending.data?.decisions;
@@ -261,6 +264,15 @@ function useCompanyAreas(): CompanyArea[] {
           ? t("company.policyLimit", { limit: money(policy.data.policy.spendLimitCents) })
           : undefined,
       },
+    },
+    {
+      id: "company-rules",
+      to: "/company/rules",
+      icon: <NotebookPen />,
+      title: t("rules.title"),
+      line: rules.data?.rules.length
+        ? t("rules.count", { count: rules.data.rules.length })
+        : t("rules.rowDetail"),
     },
     {
       id: "company-memory",

@@ -27,7 +27,8 @@ export const palette: Catalog["palette"] = {
     about: "Novogent hakkında",
     invitations: "Kişiler",
     company: "Çalışma alanı",
-    policy: "Çalışma kuralları",
+    policy: "Yetki sınırları",
+    rules: "Çalışma kuralları",
     changes: "Değişiklik kaydı",
   },
   pageWords: {
@@ -41,7 +42,8 @@ export const palette: Catalog["palette"] = {
     about: "sürüm lisans",
     invitations: "davet davetiye üye ekip bağlantı",
     company: "şirket kuruluş işletme organizasyon ekip kişisel",
-    policy: "kurallar karar harcama limit onay kapalı liste",
+    policy: "yetki sınır karar harcama limit onay kapalı liste",
+    rules: "kural yöntem biçim talimat rehber politika",
     changes: "denetim geçmiş geri al kim değiştirdi",
   },
   botScreens: {

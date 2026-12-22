@@ -439,6 +439,17 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     /** Who is out of it, or null when it was opened. */
     left: z.string().nullable(),
   }),
+  /** A working rule of the company or a team; its text stays in the log and is not listed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("rule"),
+    title: z.string(),
+    /** The lead of the team it is for; null for the company's. */
+    team: z.string().nullable(),
+    /** A person's name for a team led by a person, by member key; a Bot's comes from the roster. */
+    names: z.record(z.string(), z.string()),
+    kind: z.enum(["created", "changed", "removed"]),
+  }),
   /** A view Bots draw replies with, saved or removed; null before its first save or after removal. */
   z.object({
     ...auditEntryBase,
@@ -512,6 +523,7 @@ export const DECISION_KINDS = [
   "reversal",
   "takeover",
   "review",
+  "rule",
 ] as const;
 
 /** One option of an escalation, by the id an answer names. */
@@ -547,7 +559,9 @@ export type ReviewItem = z.infer<typeof reviewItemSchema>;
  * A decision as people see it: a Bot's escalation waiting for a person or answered, a decision a
  * Bot made itself, a policy change, a reversal, a held draft, or a Bot's request for a person to
  * take its computer over for one step (`takeover`, whose `data.takenBy` names who has it), or a
- * review of options a person approves, changes or skips one by one (`review`). Option ids name the
+ * review of options a person approves, changes or skips one by one (`review`), or a changed working
+ * rule that applies already and that its owner or lead keeps or undoes (`rule`, whose `data` is
+ * `ruleChangeSchema` in ./rules). Option ids name the
  * recommendation, the silence default and the choice.
  */
 export const decisionViewSchema = z.object({
@@ -676,6 +690,7 @@ export const companyChangeSchema = z.object({
     "cards",
     "views",
     "apps",
+    "rules",
     /** Who may work with which Bot, or which Bots write to each other: any list can be another. */
     "access",
   ]),

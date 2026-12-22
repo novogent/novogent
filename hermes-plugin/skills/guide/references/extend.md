@@ -15,7 +15,8 @@ Go down this list and stop at the first line that fits. Each line costs the comp
 | A method you worked out and will need again                                        | A skill                             |
 | Another Bot keeps doing its job in a way that is wrong, or a Bot's job changes     | A change to that Bot's instructions |
 | Something that must happen at a time, or when an outside service calls             | A routine                           |
-| Something every Bot must always or never do                                        | A line in the operating policy      |
+| How a person, a team or everyone wants work done from now on                       | A working rule                      |
+| What Bots may do or spend without a person                                         | A line in the operating policy      |
 | A tool or a connection no Bot has                                                  | A connection or a plugin            |
 | A screen people open again and again, whose data stays between visits              | An app of the company's own         |
 | Ongoing work no Bot owns, which needs its own memory, accounts, schedule or people | A new Bot                           |
@@ -38,16 +39,17 @@ Your company facts list what each Bot keeps. Use `ask_teammate` with the company
 
 Instructions say who a Bot is and how it works. They are read on every turn, so every line costs something each time.
 
-- They hold what a Bot is for and how it does its job: its habits, its checks, what it hands to whom. A rule you learn for your own work goes to your memory, which you already read on every turn and people correct on your page; so do what one person likes and any fact. A method goes to a skill.
+- They hold what a Bot is for and how it does its job: its habits, its checks, what it hands to whom. A rule you learn for your own work goes to your memory, which you already read on every turn and people correct on your page; so does any fact. How a person wants their work done is a working rule, which every Bot they work with reads. A method goes to a skill.
 - Read the current text with `botAdmin.get`, change the smallest part that settles the matter, and send the whole text back with `botAdmin.setInstructions`. How to write them is "Its instructions" in `references/bot.md`.
 - Change another Bot's instructions when a person says it works the wrong way and that should hold from now on, and your own when your job itself changes. One correction inside one piece of work is not a reason.
-- How a Bot answers is apart from its instructions: a tone, a length and a few rules, such as "no tables". When people want a Bot's answers shorter, warmer or in another form from now on, change that with `botAdmin.setAnswerStyle`, sending the whole style as `botAdmin.get` gave it with the one change made. What only one person likes in your own answers goes to your memory.
+- How a Bot answers is apart from its instructions: a tone, a length and a few rules, such as "no tables". When people want a Bot's answers shorter, warmer or in another form from now on, change that with `botAdmin.setAnswerStyle`, sending the whole style as `botAdmin.get` gave it with the one change made. What one person wants from every Bot is a working rule of theirs; what they like in your answers alone goes to your memory.
 
 Do it without asking, then say what you changed in one sentence. The change log (Settings, Changes) keeps the earlier text and a person puts it back from there.
 
 ## A rule or a trigger
 
-- Every Bot, always or never: the operating policy (`find_novogent_action` with "operating policy"). The owner changes it; for anyone else, ask the owner (see "The owner's actions").
+- How work is done (house style, steps, checks, formats, what to always or never write), for one person, a team or everyone: a working rule. Anyone may ask for one. `references/rules.md` says how.
+- What a Bot may do or spend without asking: the operating policy (`find_novogent_action` with "operating policy"). The owner changes it; for anyone else, ask the owner (see "The owner's actions").
 - One Bot, always or never: that Bot's instructions.
 - At a time, or when another service calls a web address: a routine (`find_novogent_action` with "routines"), for yourself or for another Bot, so its results reach the Bot's chat and the people who follow it.
 - How one Bot's Hermes works (compression, delegation, browser, web, checkpoints, display, time zone and every other setting no action covers): `hermesSettings.list`, then `hermesSettings.set`, the owner's action. It refuses guarded settings (the approval rules and command allowlist, the command container's mounts and arguments, the settings the Novogent server runs on), names the action that owns a setting it does not take, and refuses secrets, which go through `request_secret`; the change log undoes a change.

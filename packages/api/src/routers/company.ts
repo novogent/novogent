@@ -53,6 +53,7 @@ import {
 } from "../company/policy";
 import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
+import { ruleDesk } from "../company/rules";
 import { appDesk } from "../apps/desk";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -251,6 +252,7 @@ export const companyRouter = {
             "skill",
             "hermesSetting",
             "view",
+            "rule",
             "app",
             "appAudience",
             "appAskLimits",
@@ -355,6 +357,11 @@ export const companyRouter = {
         accessChanged(context.db);
         void requireApart(context, undone.botId).catch(() => undefined);
         return { subject: undone.subject };
+      }
+      if (undone.subject === "rule") {
+        ruleDesk(context.db).settled();
+        decisionDesk(context).ruleChanged(undone.effects);
+        return { subject: "rule" as const };
       }
       if (undone.subject === "view") {
         viewDesk(context.db).settled();

@@ -51,6 +51,8 @@ export const ACTION_PAGES = {
   "routines.create": { event: "routine", path: "/routines" },
   "botAdmin.create": { event: "bot", path: "/bots" },
   "company.setPolicy": { event: "policy", path: "/company/policy" },
+  "rules.save": { event: "rule", path: "/company/rules" },
+  "rules.remove": { event: "rule", path: "/company/rules" },
   "budget.set": { event: "budget", path: "/company/budget" },
   "organization.set": { event: "organization", path: "/company/organization" },
   "organization.handOver": { event: "organization", path: "/company/organization" },

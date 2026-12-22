@@ -39,6 +39,8 @@ export const UNASKED_READS: ReadonlySet<string> = new Set([
   "company.policy",
   "goals.state",
   "reports.scorecard",
+  "rules.list",
+  "rules.get",
   "views.list",
   "views.history",
   "views.version",

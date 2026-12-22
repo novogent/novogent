@@ -52,6 +52,7 @@ const NAMED_IN = "the conversation that named the file";
 const WORK = "the Bot a card is assigned to";
 const GIVEN = filtered("an owner, or whoever gives a Bot work for the files that go with it");
 const MEMORY = "the member or team whose memory it is";
+const RULES = "everyone's rules, the person's teams' and their own";
 
 export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   access: { status: anyone },
@@ -459,6 +460,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   remoteAccess: { status: owner, change: owner },
   secrets: { request: chat, submit: chat },
   scans: { request: chat, start: chat },
+  rules: {
+    list: filtered(RULES),
+    get: filtered(RULES),
+    save: filtered(RULES),
+    remove: filtered(RULES),
+  },
   views: {
     list: account,
     history: account,

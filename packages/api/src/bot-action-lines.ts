@@ -716,6 +716,16 @@ export const ACTION_LINES: {
       start: "Show a scan card's code.",
     },
   },
+  rules: {
+    about:
+      "Working rules: how people want Bots to work (house style, steps, checks, formats, policies), for everyone, for a team or for one person. List them, read a guide's text, save or remove one.",
+    actions: {
+      list: "List the working rules that hold: the company's, the person's teams' and their own.",
+      get: "Read one working rule or guide with its whole text.",
+      save: "Save a working rule or guide, or change one: how the person, their team or everyone wants work done.",
+      remove: "Remove a working rule.",
+    },
+  },
   views: {
     about:
       "Views for replies: HTML pages registered once that every Bot draws a reply's data with (a ```view <name> fence): list with their data's JSON Schema, read a version's page, save, remove.",
@@ -789,6 +799,8 @@ export const READ_FIRST: Readonly<Record<string, string>> = {
   "plans.placement": "references/plan.md",
   "plans.apply": "references/plan.md",
   "templates.addBot": "references/bot.md",
+  "rules.save": "references/rules.md",
+  "rules.remove": "references/rules.md",
   "views.save": "references/views.md",
   "apps.publish": "references/apps.md",
 };

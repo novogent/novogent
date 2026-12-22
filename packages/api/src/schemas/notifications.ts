@@ -257,6 +257,34 @@ export type NoteFact =
       decisionId: string;
       title: string;
     })
+  /**
+   * A working rule somebody else changed, which applies already and which this person keeps or
+   * undoes. `botId` is empty: it is about the rule, whichever Bot wrote it down.
+   */
+  | {
+      kind: "rule";
+      botId: "";
+      botName: "";
+      decisionId: string;
+      title: string;
+      /** Who asked for it. */
+      person: string | null;
+      scope: "company" | "team";
+      change: "added" | "changed" | "removed";
+      /** The team's lead; an owner with `forOwner`. */
+      forUser?: string;
+      forOwner?: true;
+    }
+  /** What became of a rule the person changed; `note` is what the answer said. */
+  | {
+      kind: "ruleSettled";
+      botId: "";
+      botName: "";
+      forUser: string;
+      title: string;
+      outcome: "keep" | "undo" | "edit";
+      note: string | null;
+    }
   /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */
   | (About & {
       kind: "card";
@@ -307,6 +335,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "decision",
   "takeover",
   "review",
+  "rule",
   "budget",
   "routineFailed",
 ]);

@@ -247,6 +247,7 @@ export const chat = {
     goal: "Goals updated",
     bot: "New Bot added",
     policy: "Operating rules updated",
+    rule: "Working rules updated",
     budget: "Budget updated",
     organization: "Organization updated",
   },

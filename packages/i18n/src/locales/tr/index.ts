@@ -47,6 +47,7 @@ import { installer } from "./installer";
 import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
+import { rules } from "./rules";
 
 /** Turkish catalog, one file per group, with the English catalog's keys. */
 export const tr: Catalog = {
@@ -98,4 +99,5 @@ export const tr: Catalog = {
   actions,
   readiness,
   views,
+  rules,
 };

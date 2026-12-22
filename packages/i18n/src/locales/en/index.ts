@@ -46,6 +46,7 @@ import { installer } from "./installer";
 import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
+import { rules } from "./rules";
 
 /** English catalog, one file per group. Every other language has exactly these keys (checked by TypeScript). */
 export const en = {
@@ -97,6 +98,7 @@ export const en = {
   actions,
   readiness,
   views,
+  rules,
 } as const;
 
 /** A catalog's keys with any words in them. */

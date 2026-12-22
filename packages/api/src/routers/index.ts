@@ -48,6 +48,7 @@ import { topicsRouter } from "./topics";
 import { remoteAccessRouter } from "./remote-access";
 import { scansRouter } from "./scans";
 import { secretsRouter } from "./secrets";
+import { rulesRouter } from "./rules";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
 import { workspacesRouter } from "./workspaces";
@@ -101,6 +102,7 @@ const work = {
   remoteAccess: remoteAccessRouter,
   secrets: secretsRouter,
   scans: scansRouter,
+  rules: rulesRouter,
   views: viewsRouter,
   pages: pagesRouter,
   healthCheck: publicProcedure.handler(() => {

@@ -31,5 +31,6 @@ export * from "./company/board.ts";
 export * from "./company/cards.ts";
 export * from "./company/views.ts";
 export * from "./company/apps.ts";
+export * from "./company/rules.ts";
 export * from "./apps/bridge.ts";
 export * from "./files/index.ts";

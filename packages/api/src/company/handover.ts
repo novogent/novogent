@@ -19,6 +19,9 @@ import {
   writeMemberIn,
 } from "./organization";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
+import { workRule } from "@novogent/db/schema/rules";
+import { decisionDesk } from "./decisions";
+import { moveRuleBackIn, moveTeamRulesIn, RULE_SUBJECT, ruleDesk } from "./rules";
 
 // Handing a team over (ADR-024, ADR-026): what one lead held moves to another in one change. The
 // lines and the budget move in one transaction; the team's memory moves after it, fact by fact,
@@ -27,7 +30,7 @@ import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 
 export const HANDOVER_SUBJECT = "handover";
 
-/** The member hands over nothing: no one reports to it, and it has no team budget or memory. */
+/** The member hands over nothing: no one reports to it, and it has no team budget, rules or memory. */
 export class NothingToHandOver extends Error {
   override name = "NothingToHandOver";
 }
@@ -45,7 +48,8 @@ async function remembers(context: Context, lead: string): Promise<boolean> {
 /**
  * Hands the team `from` leads to `to`: everyone who reports to `from` reports to `to`; `to` takes
  * the place of `from` in the chart (whom it reports to) unless `to` is above `from`; the team's
- * budget moves when `to` has none; and while memory is on, the team's memory moves to `to`'s.
+ * budget moves when `to` has none; its working rules move; and while memory is on, the team's memory
+ * moves to `to`'s.
  */
 export async function handOver(
   context: Context,
@@ -66,7 +70,8 @@ export async function handOver(
     .select()
     .from(budgetRule)
     .where(eq(budgetRule.id, teamRule(from)));
-  if (reports.length === 0 && !rule && !(await remembers(context, from)))
+  const rules = await db.$count(workRule, eq(workRule.team, from));
+  if (reports.length === 0 && !rule && rules === 0 && !(await remembers(context, from)))
     throw new NothingToHandOver(from);
 
   const moved = await db.transaction(
@@ -115,12 +120,15 @@ export async function handOver(
         await writeRuleIn(tx, actor, { botId: null, team: from }, null, part);
         budget = "moved";
       } else if (own) budget = "kept";
-      return { entry, lines: changed, budget };
+      const settled = await moveTeamRulesIn(tx, actor, { from, to }, entry, now);
+      return { entry, lines: changed, budget, settled };
     },
     { behavior: "immediate" },
   );
   desk.changedElsewhere();
   if (moved.budget === "moved") await budgetDesk(context).applyNow();
+  ruleDesk(db).settled();
+  decisionDesk(context).ruleChanged({ opened: null, settled: moved.settled });
 
   const memory = await memoryOf(context);
   const facts = memory
@@ -209,7 +217,8 @@ export async function undoHandOver(
         } else if (part.subject === "budget") {
           const back = budgetValuesSchema.nullable().catch(null).parse(part.before);
           await writeRuleIn(tx, actor, scopeOfRule(part.subjectId), back, options);
-        }
+        } else if (part.subject === RULE_SUBJECT)
+          await moveRuleBackIn(tx, actor, part.subjectId, part.before, options);
       }
       return { undo, skipped, parts };
     },
@@ -218,6 +227,7 @@ export async function undoHandOver(
   const { parts } = undo;
   organizationDesk(context).changedElsewhere();
   if (parts.some((part) => part.subject === "budget")) await budgetDesk(context).applyNow();
+  ruleDesk(db).settled();
 
   let left = undo.skipped;
   const facts = parts.filter((part) => part.subject === "memory" && part.undoneBy === null);

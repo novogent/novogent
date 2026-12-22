@@ -59,6 +59,8 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
               return void navigate({ to: "/company" });
             case "policy":
               return void navigate({ to: "/company/policy" });
+            case "rules":
+              return void navigate({ to: "/company/rules" });
             case "changes":
               return void navigate({ to: "/settings/changes" });
           }

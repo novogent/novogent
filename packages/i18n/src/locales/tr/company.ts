@@ -208,7 +208,7 @@ export const company: Catalog["company"] = {
     found: "Bulunanlar",
     foundEmpty: "Bu kelimeleri içeren bir karar yok.",
     older: "Daha eski kararları göster",
-    changeTitle: "Çalışma ilkesi: {{field}}",
+    changeTitle: "Yetki sınırı: {{field}}",
     state: {
       waiting: "Seni bekliyor",
       answered: "{{name}}, {{option}} seçeneğini seçti",
@@ -321,11 +321,12 @@ export const company: Catalog["company"] = {
     undoRow: "{{title}} kararını geri al",
   },
   policy: {
-    title: "Çalışma kuralları",
+    title: "Yetki sınırları",
     intro:
-      "Her Bot bu kurallarla çalışır; bir değişiklik Bot’a sonraki mesajından itibaren ulaşır.",
-    introShort: "Her Bot bu kurallarla çalışır.",
-    loadError: "Kurallar şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
+      "Her Bot bu sınırlar içinde çalışır; bir değişiklik Bot’a sonraki mesajından itibaren ulaşır.",
+    introShort: "Her Bot bu sınırlar içinde çalışır.",
+    loadError:
+      "Yetki sınırları şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
     neverChanged: "Novogent’in varsayılanları. Henüz kimse değiştirmedi.",
     changedBy: "{{name}} değiştirdi, {{when}}",
     changedBySomeone: "Değiştirildi, {{when}}",
@@ -644,9 +645,9 @@ export const company: Catalog["company"] = {
       stoppedTeam:
         "{{team}} ekibinin bütçesi dolduğu için durdu: o bütçe izin verene ya da sen yeniden çalıştırana kadar yeni iş almıyor.",
       stoppedPlan:
-        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve çalışma kuralları %{{keep}} pay ayırıyor. Abonelik yenilenince ya da sen çalıştırınca Bot işine döner.",
+        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve yetki sınırları %{{keep}} pay ayırıyor. Abonelik yenilenince ya da sen çalıştırınca Bot işine döner.",
       stoppedPlanUntil:
-        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve çalışma kuralları %{{keep}} pay ayırıyor. Abonelik yenilenince ({{time}}) ya da sen çalıştırınca Bot işine döner.",
+        "Durdu: {{service}} aboneliğinde %{{left}} kalmıştı ve yetki sınırları %{{keep}} pay ayırıyor. Abonelik yenilenince ({{time}}) ya da sen çalıştırınca Bot işine döner.",
     },
   },
   goals: {
@@ -922,9 +923,9 @@ export const company: Catalog["company"] = {
     loadError:
       "Değişiklik kaydı şu an yüklenemiyor. Sunucunun çalıştığından emin ol, sonra tekrar dene.",
     empty:
-      "Henüz değişiklik yok. Çalışma kuralları, bütçeler, hedefler ve ekip şemasındaki değişiklikler burada görünür.",
-    policy: "{{name}} çalışma kurallarını değiştirdi",
-    policyUndo: "{{name}} çalışma kurallarındaki bir değişikliği geri aldı",
+      "Henüz değişiklik yok. Yetki sınırları, çalışma kuralları, bütçeler, hedefler ve ekip şemasındaki değişiklikler burada görünür.",
+    policy: "{{name}} yetki sınırlarını değiştirdi",
+    policyUndo: "{{name}} yetki sınırlarındaki bir değişikliği geri aldı",
     budget: "{{name}} çalışma alanı bütçesini değiştirdi",
     budgetUndo: "{{name}} çalışma alanı bütçesindeki bir değişikliği geri aldı",
     botBudget: "{{name}}, {{bot}} bütçesini değiştirdi",
@@ -981,6 +982,11 @@ export const company: Catalog["company"] = {
     viewRemoved: "{{name}}, {{view}} görünümünü kaldırdı",
     viewUndo: "{{name}}, {{view}} görünümündeki değişikliği geri aldı",
     undoneViewToast: "Geri alındı. Görünüm önceki haline döndü.",
+    rule: "{{name}}, {{rule}} kuralını değiştirdi",
+    ruleCreated: "{{name}}, {{rule}} kuralını ekledi",
+    ruleRemoved: "{{name}}, {{rule}} kuralını kaldırdı",
+    ruleUndo: "{{name}}, {{rule}} kuralındaki bir değişikliği geri aldı",
+    undoneRuleToast: "Geri alındı. Kural önceki haline döndü.",
     app: "{{name}}, {{app}} uygulamasının yeni sürümünü yayımladı",
     appCreated: "{{name}}, {{app}} uygulamasını yayımladı",
     appRemoved: "{{name}}, {{app}} uygulamasını kaldırdı",
@@ -1061,9 +1067,9 @@ export const company: Catalog["company"] = {
   },
   botTools: {
     off: "{{name}} çalışma alanının kurallarını kullanmıyor",
-    offDetail: "Çalışma kurallarına uymuyor ve kararlarını kaydetmiyor.",
+    offDetail: "Yetki sınırlarına uymuyor ve kararlarını kaydetmiyor.",
     turnOn: "Kuralları uygula",
-    turnedOn: "{{name}} artık çalışma kurallarıyla çalışıyor.",
+    turnedOn: "{{name}} artık yetki sınırlarına uyarak çalışıyor.",
     failed: "{{name}} için çalışma alanı kuralları uygulanamadı. Tekrar dene.",
   },
 };

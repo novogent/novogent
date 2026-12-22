@@ -40,6 +40,7 @@ const PAGES = {
   "/company/budget": "company-budget",
   "/company/usage": "company-usage",
   "/company/policy": "company-policy",
+  "/company/rules": "company-rules",
   "/company/goals": "company-goals",
   "/company/organization": "company-organization",
   "/company/decisions": "company-decisions",

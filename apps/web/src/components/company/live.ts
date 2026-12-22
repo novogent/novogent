@@ -6,6 +6,7 @@ import {
   useDecisionTicks,
   useGoalTicks,
   useOrganizationTicks,
+  useRuleTicks,
   useViewTicks,
 } from "@novogent/core";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
@@ -23,7 +24,7 @@ export function refreshDecisionLists(queryClient: QueryClient): void {
 }
 
 /**
- * Reads the company's decisions, budgets, goals, organization chart, cards, views and apps again
+ * Reads the company's decisions, budgets, goals, organization chart, cards, rules, views and apps again
  * whenever the server says one changed, so every open screen shows them current.
  */
 export function useCompanyLive(): void {
@@ -66,6 +67,10 @@ export function useCompanyLive(): void {
     void queryClient.invalidateQueries({ queryKey: orpc.views.key() });
   }, [queryClient]);
   useViewTicks({ client, onChange: views });
+  const rules = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: orpc.rules.key() });
+  }, [queryClient]);
+  useRuleTicks({ client, onChange: rules });
   const apps = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
   }, [queryClient]);

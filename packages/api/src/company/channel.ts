@@ -70,6 +70,7 @@ import {
   type ViewNamed,
 } from "./replies";
 import { publishArgs, reportDesk } from "./reports";
+import { rulesNote } from "./rules";
 import { askTeammate, teammateArgs } from "./teammates";
 import {
   MEMORY_OPS,
@@ -113,6 +114,7 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("note_message"), args: messageArgs }),
   z.object({ name: z.literal("may_teach"), args: z.strictObject({}) }),
   z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
+  z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -560,6 +562,13 @@ async function runTool(
       return noteMessage(options, await caller(), call.args);
     case "may_teach":
       return mayTeach(options, await caller());
+    case "work_rules": {
+      const writer = input.run ? null : await turnPerson(options.db, () => proof(true));
+      if (!writer || !input.session) return rulesNote(options.db, await caller());
+      const turn = await personsTurn(options, profile, input.session, writer);
+      await verify?.();
+      return rulesNote(options.db, turn);
+    }
     case "whose_notes": {
       const person = await turnPerson(options.db, () => proof(true));
       await verify?.();

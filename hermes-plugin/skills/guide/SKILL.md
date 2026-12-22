@@ -66,6 +66,7 @@ This guide is with you in every session. Its references hold the details: read t
 | Link a page of Novogent or say where something is                                     | `references/pages.md`       |
 | Hand work over, work on a card, or say what happens to a decision, a card or a report | `references/work.md`        |
 | Add a rule, a routine, a connection, a plugin or a Bot's instructions                 | `references/extend.md`      |
+| Keep how a person, a team or everyone wants work done, as a working rule              | `references/rules.md`       |
 | Write, change, share or install a skill                                               | `references/skills.md`      |
 | Set yourself up, or get ready for a new job                                           | `references/setup.md`       |
 | Make a new Bot                                                                        | `references/bot.md`         |

@@ -23,7 +23,13 @@ export const ASK_KINDS = [
 /** A company decision by what it asks: options to approve, one answer to pick, or a hand on its computer. */
 export function decisionKind(view: Pick<DecisionView, "kind">): AskKind {
   if (view.kind === "takeover") return "permission";
-  if (view.kind === "review" || view.kind === "draft" || view.kind === "change") return "approval";
+  if (
+    view.kind === "review" ||
+    view.kind === "draft" ||
+    view.kind === "change" ||
+    view.kind === "rule"
+  )
+    return "approval";
   return "question";
 }
 

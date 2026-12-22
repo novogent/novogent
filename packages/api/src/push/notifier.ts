@@ -176,7 +176,10 @@ const tagOf = (fact: NoteFact) => {
     case "decision":
     case "takeover":
     case "review":
+    case "rule":
       return `novogent-decision-${fact.decisionId}`;
+    case "ruleSettled":
+      return `novogent-rule-${fact.title}`;
     case "budget":
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
@@ -211,7 +214,10 @@ const hrefOf = (fact: NoteFact) => {
     case "decision":
     case "review":
     case "takeover":
+    case "rule":
       return `/company/decisions/${encodeURIComponent(fact.decisionId)}`;
+    case "ruleSettled":
+      return "/company/rules";
     case "budget":
       return "/company/budget";
     case "card":
@@ -863,7 +869,7 @@ export class Notifier {
           hideContent: setting.hideContent,
         });
         if (!text) return;
-        const decision = fact.kind === "decision" ? fact.decisionId : null;
+        const decision = fact.kind === "decision" || fact.kind === "rule" ? fact.decisionId : null;
         const payload = JSON.stringify({
           title: text.title,
           body: text.body,
@@ -937,7 +943,7 @@ export class Notifier {
   private async listenersOf(fact: NoteFact, userId?: string): Promise<Map<string, string[]>> {
     const { db } = this.options;
     const routineId = fact.kind === "routine" || fact.kind === "reply" ? fact.routineId : undefined;
-    const ownersOnly = fact.kind === "decision" && fact.forOwner === true;
+    const ownersOnly = (fact.kind === "decision" || fact.kind === "rule") && fact.forOwner === true;
     const [owners, devices, defaults, levels, deviceLevels, routineMuted] = await Promise.all([
       ownersOnly
         ? db.select({ id: user.id }).from(user).where(eq(user.superadmin, true))

@@ -33,6 +33,7 @@ export const PALETTE_PAGES = [
   "company",
   "policy",
   "changes",
+  "rules",
 ] as const;
 export type PalettePage = (typeof PALETTE_PAGES)[number];
 

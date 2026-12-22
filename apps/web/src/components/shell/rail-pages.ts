@@ -17,6 +17,7 @@ import {
   Inbox,
   LayoutGrid,
   Network,
+  NotebookPen,
   NotebookText,
   ScrollText,
   SquareKanban,
@@ -38,6 +39,7 @@ export type RailPage = {
     | "/company/reports"
     | "/company/budget"
     | "/company/policy"
+    | "/company/rules"
     | "/company/memory"
     | "/company/views"
     | "/company/apps"
@@ -63,6 +65,7 @@ const byId: Record<MenuPage, RailPage> = {
   reports: { to: "/company/reports", icon: NotebookText, label: "company.reports.title" },
   budget: { to: "/company/budget", icon: ChartPie, label: "company.budget.title" },
   policy: { to: "/company/policy", icon: ScrollText, label: "company.policy.title" },
+  rules: { to: "/company/rules", icon: NotebookPen, label: "rules.title" },
   memory: { to: "/company/memory", icon: BookOpen, label: "memory.company.title" },
   views: { to: "/company/views", icon: PanelTop, label: "views.title" },
   apps: { to: "/company/apps", icon: Shapes, label: "apps.title" },

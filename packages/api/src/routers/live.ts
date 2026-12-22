@@ -12,6 +12,7 @@ import { organizationDesk } from "../company/organization";
 import { pageProofs } from "../company/page-proofs";
 import { reportDesk } from "../company/reports";
 import { viewDesk } from "../company/views";
+import { ruleDesk } from "../company/rules";
 import { appDesk } from "../apps/desk";
 import type { Context } from "../context";
 import { signedInProcedure } from "../index";
@@ -41,6 +42,7 @@ function followCompany(context: Context, emit: Emit): () => void {
     cardDesk(context).subscribe(() => emit({ type: "company", topic: "cards" })),
     viewDesk(db).subscribe(() => emit({ type: "company", topic: "views" })),
     appDesk(db).subscribe(() => emit({ type: "company", topic: "apps" })),
+    ruleDesk(db).subscribe(() => emit({ type: "company", topic: "rules" })),
     followAccess(db, () => emit({ type: "company", topic: "access" })),
   ];
   return () => {
