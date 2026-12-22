@@ -5,7 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
+import { MEMORY_NAMES } from "@novogent/db/binding-schema";
 import { user } from "@novogent/db/schema/auth";
+import { memoryReceipt } from "@novogent/db/schema/memory";
 import { createTestDatabase } from "@novogent/db/testing";
 import { HermesHub, NoSuchBot, routines, type HermesApiRequest } from "@novogent/hermes";
 import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
@@ -16,6 +18,7 @@ import { botIdOf, profileName } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { CompanyHermes } from "../company/installations";
 import { memoryOp, runMemoryOp, runMemoryTool } from "./channel";
+import { carryMemoryNames } from "./names";
 import { readMemoryRow } from "./runtime";
 import {
   connectLocalMemory,
@@ -30,6 +33,21 @@ function space(workspace: string) {
   const claims = Buffer.from(JSON.stringify({ t: "", w: workspace })).toString("base64url");
   return { workspace, key: `e30.${claims}.sig` };
 }
+
+test("a transferred company's memory names wait while memory is off and are carried once it is on", async (t) => {
+  const { context, home, input, create, keeper } = await fixture(t);
+  const { db } = context;
+  await db.insert(memoryReceipt).values({ digest: MEMORY_NAMES, applied: false });
+  await disconnectMemory(context);
+  assert.equal(await carryMemoryNames(context), false);
+  await connectMemory(context, "u1", input, create);
+  assert.equal(await carryMemoryNames(context), true);
+  assert.deepEqual(await db.select().from(memoryReceipt), [
+    { digest: MEMORY_NAMES, applied: true },
+  ]);
+  const file = JSON.parse(await readFile(join(home, "novogent", "memory.json"), "utf8"));
+  assert.deepEqual(file, { memory_bot: keeper });
+});
 
 async function fixture(t: TestContext, interrupt = false) {
   const store = createTestDatabase();

@@ -1230,6 +1230,53 @@ export class MemoryService {
     if (moved > 0) await honcho.scheduleDream(peer, peer).catch(() => undefined);
     return { moved, left: 0 };
   }
+
+  /**
+   * Copies what each Bot and each team a Bot leads knows from the names an earlier version gave them,
+   * by Hermes profile, to the ones by company Bot ID. The old facts stay, because that version may
+   * still be put back, and a fact the new name has already is not copied twice.
+   */
+  async copyFromProfiles(botIds: ReadonlyMap<string, string>): Promise<void> {
+    const honcho = this.spaces.private;
+    const peers = new Map<string, string>();
+    for (const [profile, botId] of botIds) {
+      peers.set(peerOf({ kind: "bot", profile }), peerOf({ kind: "bot", profile: botId }));
+      peers.set(
+        peerOf({ kind: "team", lead: `bot:${profile}` }),
+        peerOf({ kind: "team", lead: `bot:${botId}` }),
+      );
+    }
+    const factsOf = async (peer: string) => {
+      const found: Conclusion[] = [];
+      for (let page = 1; ; page++) {
+        const answer = await honcho.listConclusions({ observer_id: peer }, page, MOVE_BATCH);
+        found.push(...answer.items);
+        if (answer.items.length === 0 || found.length >= answer.total) return found;
+      }
+    };
+    const about = (each: Conclusion) => peers.get(each.observed_id) ?? each.observed_id;
+    for (const [old, peer] of peers) {
+      const facts = await factsOf(old);
+      if (facts.length === 0) continue;
+      await honcho.ensurePeer(peer);
+      const kept = new Set(
+        (await factsOf(peer)).map((each) => JSON.stringify([each.observed_id, each.content])),
+      );
+      // Honcho lists the newest first; made oldest first, the copies keep that order.
+      const missing = facts
+        .filter((each) => !kept.has(JSON.stringify([about(each), each.content])))
+        .reverse();
+      for (const observed of new Set(missing.map(about))) await honcho.ensurePeer(observed);
+      for (let at = 0; at < missing.length; at += MOVE_BATCH)
+        await honcho.createConclusions(
+          missing.slice(at, at + MOVE_BATCH).map((each) => ({
+            content: each.content,
+            observer_id: peer,
+            observed_id: about(each),
+          })),
+        );
+    }
+  }
 }
 
 /** Runs `work` over `items`, `parallel` at a time, keeping the answers in order. */

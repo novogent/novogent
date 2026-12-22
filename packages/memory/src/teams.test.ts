@@ -267,3 +267,34 @@ test("the memory Bot starts each session with the steps of this version, and oth
   const other = await memory.cards(CEM, { id: "s2", title: "Bot Chat" });
   assert.doesNotMatch(other, /How you keep the company's memory/);
 });
+
+test("memories named by profile are copied under the Bot IDs once, and the old ones stay", async () => {
+  const fake = fakeHoncho([
+    fact("1", "bot-ada", "Ada writes short mails"),
+    fact("2", "bot-ada", "Deniz likes tables", "person-deniz"),
+    fact("3", "team-bot_cada", "The team ships on Friday"),
+    fact("4", "bot-ada", "Bora checks numbers", "bot-bora"),
+    fact("5", "person-deniz", "Deniz lives by the sea"),
+  ]);
+  const ids = new Map([
+    ["ada", ADA],
+    ["bora", BORA],
+  ]);
+  await service(fake.honcho).copyFromProfiles(ids);
+  await service(fake.honcho).copyFromProfiles(ids);
+  const now = fake.stored
+    .filter((each) => each.id.startsWith("new"))
+    .map((each) => [each.observer_id, each.observed_id, each.content]);
+  const ada = peerOf({ kind: "bot", profile: ADA });
+  const team = peerOf({ kind: "team", lead: `bot:${ADA}` });
+  assert.deepEqual(
+    now.sort(),
+    [
+      [ada, ada, "Ada writes short mails"],
+      [ada, peerOf({ kind: "bot", profile: BORA }), "Bora checks numbers"],
+      [ada, "person-deniz", "Deniz likes tables"],
+      [team, team, "The team ships on Friday"],
+    ].sort(),
+  );
+  assert.equal(fake.stored.length, 9);
+});

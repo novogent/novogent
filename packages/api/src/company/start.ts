@@ -18,6 +18,7 @@ import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
 import { followStandingWork } from "./standing-work";
+import { followMemoryNames } from "../memory/names";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
 export async function startCompanion(services: PluginServices, id: string, home: RemoteHome) {
@@ -115,6 +116,7 @@ export function startCompany(
   const cards = cardDesk(options);
   const goals = goalDesk(options, { log: options.log });
   const stopStanding = followStandingWork(options, options.log);
+  const stopNames = followMemoryNames(options, options.log);
   const refresh = () => {
     void publishCompany(options).catch(() =>
       options.log("company: could not refresh Hermes instructions"),
@@ -232,6 +234,7 @@ export function startCompany(
     channel: () => channel,
     async stop() {
       await Promise.all([opening, startingDecisions, startingBudgets, startingCards]);
+      stopNames();
       await stopStanding();
       desk.stop();
       chartWatch();
