@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { FRAME_COLORS, pageFonts } from "@novogent/tokens/page";
 
-import { pageDocument, readFrameMessage, type FrameTheme } from "./frame.ts";
+import { pageDocument, pageWidth, readFrameMessage, type FrameTheme } from "./frame.ts";
 
 const theme: FrameTheme = {
   scheme: "dark",
@@ -46,6 +46,25 @@ test("a style sheet from the web never holds the page's drawing back", () => {
   assert.ok(page.includes(`<link rel="stylesheet" href="own.css">`));
   assert.doesNotMatch(page, /@import/);
   assert.match(page, /<style>p\{margin:0\}/);
+});
+
+test("a page of a megabyte of unclosed tags is drawn at once", () => {
+  const started = performance.now();
+  for (const piece of [
+    "<style ",
+    "<style>",
+    "<style></style ",
+    "<link ",
+    "<head ",
+    "<html ",
+    "<a ",
+  ])
+    draw(piece.repeat(Math.ceil(1_000_000 / piece.length)));
+  const spaced = `<style>@import "//a.example"${" ".repeat(200_000)}</style>`;
+  assert.ok(draw(spaced).includes(spaced));
+  assert.equal(pageWidth("<a ".repeat(300_000)), null);
+  assert.equal(pageWidth(`<main class="p-4" data-width="420">`), 420);
+  assert.ok(performance.now() - started < 2000);
 });
 
 test("a page is sent the fonts it names, by class or by family, and always the text font", () => {

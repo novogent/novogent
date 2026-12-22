@@ -15,7 +15,7 @@ import {
 import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { isFolderPath } from "./folder-path.ts";
 import { participantSchema } from "./participant.ts";
-import { viewDataProblem } from "./views.ts";
+import { jsonSchemaProblem, viewDataProblem } from "./views.ts";
 
 // Company apps (ADR-028): a web project a Bot builds in the working folder and publishes, opened from
 // the rail in an isolated frame that reaches company data only through its host, as the person
@@ -77,7 +77,12 @@ export const APP_ASK_MAX = 32_000;
 /** The JSON Schema a page wants an answer in. */
 export const askSchemaSchema = z
   .record(z.string(), z.unknown())
-  .refine((value) => JSON.stringify(value).length <= 16 * 1024, "At most 16 KB of JSON Schema");
+  .refine((value) => JSON.stringify(value).length <= 16 * 1024, "At most 16 KB of JSON Schema")
+  .superRefine((value, ctx) => {
+    // Refused before the model is paid for an answer nothing could check.
+    const message = jsonSchemaProblem(value);
+    if (message) ctx.addIssue({ code: "custom", message });
+  });
 
 export const appNameSchema = z
   .string()

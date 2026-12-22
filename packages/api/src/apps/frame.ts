@@ -9,9 +9,11 @@ import { appDesk } from "./desk";
 import { PAGE_BASE, PAGE_STYLES } from "./page";
 
 // The address an app's page loads from (ADR-028): a version and a grant the server signed for one
-// sign-in, so the frame needs no cookie and a copied address ends with that sign-in, and a content policy that sandboxes the page wherever it opens. The page
-// never gets this server's origin: it cannot read a session or call the API as the person, and its
-// only way to the company is the bridge its host answers.
+// sign-in, so the frame needs no cookie and a copied address ends with that sign-in, and a content
+// policy that sandboxes the page wherever it opens. The page never gets this server's origin, so it
+// cannot read a session or an answer of the API. A browser still sends cookies with a request an
+// opaque origin makes, so two things keep the page from acting as the person: its policy names its
+// own files and not the server, and the server refuses a request of an origin that is not its own.
 
 /** Where the server serves an app's built files. */
 export const APP_FRAME_ROUTE = "/app-frame/*";
@@ -60,9 +62,12 @@ export function appFrameUrl(
   session: string,
   now = Date.now(),
 ): string {
-  const grant = grantFor(key, assetScope(version, session), now);
-  return `${PREFIX}${encodeURIComponent(version)}/${grant}.${encodeURIComponent(session)}/`;
+  return folderOf(version, grantFor(key, assetScope(version, session), now), session);
 }
+
+/** The path a version's files are served under for one sign-in. */
+const folderOf = (version: string, grant: string, session: string) =>
+  `${PREFIX}${encodeURIComponent(version)}/${grant}.${encodeURIComponent(session)}/`;
 
 /** The person whose sign-in `id` is, while it lasts. */
 async function signedIn(db: Database, id: string, now: number): Promise<string | null> {
@@ -108,25 +113,34 @@ const SANDBOX =
   "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
 
 /**
- * The page's content policy: sandboxed even when its address is opened on its own, its own files
- * and the origins its manifest names, and drawn only inside Novogent's own pages.
+ * The page's content policy: sandboxed even when its address is opened on its own, its own version's
+ * files and the origins its manifest names, and drawn only inside Novogent's own pages. Its files are
+ * named by `folder`, the address it was granted, on the `host` it was asked at and on each of this
+ * installation's origins, where a proxy in front of the server hides that host. `'self'` would be
+ * the whole server, its API included, so the installation's own origins are no `network` either.
  */
-export function framePolicy(network: readonly string[], ancestors: readonly string[]): string {
-  const outside = network.join(" ");
-  const own = (...more: string[]) => ["'self'", ...more, outside].filter(Boolean).join(" ");
+export function framePolicy(
+  { host, folder }: { host: string; folder: string },
+  network: readonly string[],
+  ancestors: readonly string[],
+): string {
+  const ours = new Set([host, ...ancestors.map((origin) => URL.parse(origin)?.host)]);
+  const outside = network.filter((origin) => !ours.has(URL.parse(origin)?.host)).join(" ");
+  // A policy has no way to write an IPv6 address, so a page asked for at one keeps `'self'`.
+  const files = host.startsWith("[")
+    ? "'self'"
+    : [host, ...ancestors.filter((origin) => /^https?:\/\/[^[]/.test(origin))]
+        .map((origin) => origin + folder)
+        .join(" ");
   return [
     SANDBOX,
-    "default-src 'none'",
-    `script-src ${own("'unsafe-inline'", "'unsafe-eval'", "'wasm-unsafe-eval'", "blob:")}`,
-    `style-src ${own("'unsafe-inline'")}`,
-    `img-src ${own("data:", "blob:")}`,
-    `font-src ${own("data:")}`,
-    `media-src ${own("data:", "blob:")}`,
-    `connect-src ${own()}`,
-    `worker-src ${own("blob:")}`,
+    // One list for what the page loads, connects to and runs: its scripts are its own to write, so a
+    // list for each kind would keep nothing more out and repeat the addresses past a proxy's limit.
+    `default-src ${files} ${outside} 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' data: blob:`,
+    "object-src 'none'",
     `frame-src ${outside || "'none'"}`,
     `form-action ${outside || "'none'"}`,
-    "base-uri 'self'",
+    `base-uri ${files}`,
     `frame-ancestors ${ancestors.join(" ") || "'none'"}`,
   ].join("; ");
 }
@@ -137,17 +151,25 @@ export function withHead(page: string, head: string): string {
     const match = pattern.exec(page);
     return match ? match.index + match[0].length : -1;
   };
-  const inHead = after(/<head(?:\s[^>]*)?>/i);
+  // Up to the next `<` only: one unclosed tag after another must not each be read to the page's end.
+  const inHead = after(/<head(?:\s[^<>]*)?>/i);
   if (inHead >= 0) return page.slice(0, inHead) + head + page.slice(inHead);
-  const inHtml = after(/<html(?:\s[^>]*)?>/i);
+  const inHtml = after(/<html(?:\s[^<>]*)?>/i);
   if (inHtml >= 0) return `${page.slice(0, inHtml)}<head>${head}</head>${page.slice(inHtml)}`;
   return `<!doctype html><html><head>${head}</head><body>${page}</body></html>`;
 }
 
+/** Whether an address answers depends on where it opens, so no cache gives the frame's copy to a tab. */
+const VARY = { vary: "sec-fetch-dest" };
+
 const plain = (status: number, text: string) =>
   new Response(text, {
     status,
-    headers: { "content-type": "text/plain; charset=utf-8", "access-control-allow-origin": "*" },
+    headers: {
+      ...VARY,
+      "content-type": "text/plain; charset=utf-8",
+      "access-control-allow-origin": "*",
+    },
   });
 
 /**
@@ -167,6 +189,9 @@ export async function serveAppFrame(
     now?: number;
   },
 ): Promise<Response> {
+  // The frame is where the page belongs: as a page of its own it could pass for Novogent's.
+  if (request.headers.get("sec-fetch-dest") === "document")
+    return plain(403, "This page opens only inside Novogent.");
   const url = new URL(request.url);
   const [rawVersion = "", grant = "", ...rest] = url.pathname.slice(PREFIX.length).split("/");
   const [end = "", mac = "", ...holder] = grant.split(".");
@@ -199,13 +224,18 @@ export async function serveAppFrame(
   if (!bytes) return plain(404, "Not found.");
   const entry = file === row.files["index.html"];
   const headers = new Headers({
+    ...VARY,
     "content-type": file.type,
     "cache-control": entry ? "private, max-age=300" : "private, max-age=43200, immutable",
     "access-control-allow-origin": "*",
     "cross-origin-resource-policy": "cross-origin",
     "x-content-type-options": "nosniff",
     "referrer-policy": "no-referrer",
-    "content-security-policy": framePolicy(row.network, deps.ancestors),
+    "content-security-policy": framePolicy(
+      { host: url.host, folder: folderOf(version, `${end}.${mac}`, viewer) },
+      row.network,
+      deps.ancestors,
+    ),
   });
   if (!entry) return new Response(new Uint8Array(bytes), { status: 200, headers });
   const scheme = url.searchParams.get("scheme") === "dark" ? "dark" : "light";

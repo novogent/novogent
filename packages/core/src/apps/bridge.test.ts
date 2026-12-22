@@ -63,6 +63,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     locale: "tr",
     page: "",
     post: (message) => posted.push(message),
+    pressed: () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -136,6 +137,92 @@ test("the host runs the page's calls as its app, greets it with the theme and re
   assert.equal(result(7), undefined);
 });
 
+test("a page moves the person and writes to its Bot only on a press, and never to a place they approve in", async () => {
+  const moved: string[] = [];
+  const sent: string[] = [];
+  const posted: AppHostMessage[] = [];
+  let pressed = false;
+  const host = createAppHost({
+    client: {
+      apps: {
+        prompt: async ({ prompt }: { prompt: string }) => void sent.push(prompt),
+        report: async () => ({ ok: true as const }),
+      },
+    } as unknown as Parameters<typeof createAppHost>[0]["client"],
+    app: {
+      grant,
+      name: "notes",
+      title: "Notes",
+      version: "app-1",
+      earlier: false,
+      url: "/app-frame/app-1/x/",
+      bot: "b~0123456789abcdef0123456789abcdef",
+      fonts: [],
+    },
+    person: { id: "u1", name: "Deniz" },
+    locale: "tr",
+    page: "",
+    post: (message) => posted.push(message),
+    pressed: () => pressed,
+    navigate: (to) => moved.push(to),
+    openPage: () => undefined,
+    storage: { read: () => ({}), write: () => undefined },
+    fonts: async () => [],
+    followRecords: () => () => undefined,
+    capture: async () => null,
+  });
+  host.receive({ type: "novogent:ready" });
+  host.receive({ type: "novogent:navigate", to: "/board" });
+  host.receive({ type: "novogent:send", id: 1, prompt: "Hi" });
+  pressed = true;
+  for (const to of [
+    "/device?user_code=ABCD-EFGH",
+    "/board/../device?user_code=ABCD-EFGH",
+    "/%64evice",
+    "/login?invite=x",
+    "/connection-return/x",
+    "/settings/remote-access",
+    "/bots/from-link?link=x",
+    "/bots/New?start=x",
+    "/Bots//From-Link",
+    "//example.com/board",
+    "https://example.com/board",
+  ])
+    host.receive({ type: "novogent:navigate", to });
+  assert.deepEqual([moved, sent], [[], []]);
+  // An address says what is shown there, and never what the person would send or save.
+  for (const to of [
+    "/board/t_1",
+    "/apps/orders/42#row",
+    "/files/view?path=a%2Fb.md",
+    "/company/goals?goal=goal-1&add=true",
+    "/bots/b~1?text=Add%20a%20rule&with=b~2",
+    "/groups/new?people=%5B%22u1%22%5D",
+    "/",
+  ])
+    host.receive({ type: "novogent:navigate", to });
+  host.receive({ type: "novogent:send", id: 2, prompt: "Hi" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  host.close();
+  assert.deepEqual(moved, [
+    "/board/t_1",
+    "/apps/orders/42#row",
+    "/files/view?path=a%2Fb.md",
+    "/company/goals?goal=goal-1",
+    "/bots/b~1",
+    "/groups/new",
+    "/",
+  ]);
+  assert.deepEqual(sent, ["Hi"]);
+  assert.deepEqual(
+    posted.map((message) => message.type === "novogent:result" && [message.id, message.ok]),
+    [
+      [1, false],
+      [2, true],
+    ],
+  );
+});
+
 test("the host keeps the app's page and Novogent's address in step and refuses a path outside the pattern", async () => {
   const posted: AppHostMessage[] = [];
   const moved: [string, boolean][] = [];
@@ -163,6 +250,7 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     locale: "tr",
     page: "orders",
     post: (message) => posted.push(message),
+    pressed: () => true,
     navigate: () => undefined,
     openPage: (page, replace) => moved.push([page, replace]),
     storage: { read: () => ({}), write: () => undefined },
@@ -212,6 +300,7 @@ test("a page hears only the collections it follows, and the stream is let go wit
     locale: "tr",
     page: "",
     post: (message) => posted.push(message),
+    pressed: () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -272,6 +361,7 @@ test("a question reaches the server with the frame's grant, and a used-up day is
     locale: "tr",
     page: "",
     post: (message) => posted.push(message),
+    pressed: () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -328,6 +418,7 @@ test("a page keeps files as its app, and gets a photo only from the person and o
     locale: "tr",
     page: "",
     post: (message) => posted.push(message),
+    pressed: () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },

@@ -16,9 +16,17 @@ import {
 } from "../apps/desk";
 import { appFrameUrl, bridgeGrant, bridgeGrantHolds, workspaceFrameKey } from "../apps/frame";
 import { RecordRefused } from "../apps/collections";
+import {
+  pageAccess,
+  publisherOf,
+  requirePublisher,
+  requirePublisherOnBot,
+  requireWorkingFolder,
+} from "../apps/publisher";
 import { RecordDesk, RecordMoved, RecordNotFound } from "../apps/records";
 import { UploadDesk, UploadNotFound, UploadsFull } from "../apps/uploads";
 import type { Context } from "../context";
+import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signedInProcedure, type Caller } from "../index";
 import {
   appAskAnswerSchema,
@@ -58,11 +66,12 @@ import { botsRouter } from "./bots";
 import { inFolder, requireUploader } from "./files";
 
 // Company apps (ADR-028): web projects Bots publish from the working folder, opened from the rail in
-// a frame that reaches the company only through `apps.call`, as the person looking at it. An app is
-// open to the person who asked for it until they or an owner open it to others, and every procedure
-// here asks `apps/audience.ts` before it answers. Each change is an audit entry an owner can undo;
-// nobody approves a publish. A server part is the exception: Hermes runs its code with the
-// installation's authority, so only an owner's own message publishes or changes one.
+// a frame that reaches the company only through `apps.call`, with what both the person looking at it
+// and the one who published it may see. An app is open to the person who asked for it until they or
+// an owner open it to others, and every procedure here asks `apps/audience.ts` before it answers.
+// Each change is an audit entry an owner can undo; nobody approves a publish. A server part is the
+// exception: Hermes runs its code with the installation's authority, so only an owner's own message
+// publishes or changes one.
 
 const named = z.object({ name: appNameSchema });
 
@@ -238,12 +247,14 @@ export const appsRouter = {
    * `novogent-app.json` and its built pages, or one HTML file with the files beside it that it names.
    * A new app is open to the person who asked for it and nobody else. What the build gets wrong
    * without stopping it comes back as `problems`. A new or changed server part is published only
-   * while an owner's own message asks for it, and only once Hermes runs it.
+   * while an owner's own message asks for it, and only once Hermes runs it. Whoever may not read the
+   * working folder does not publish from it.
    */
   publish: protectedProcedure
     .input(publishAppInputSchema)
     .output(publishedAppSchema)
     .handler(async ({ context, input }) => {
+      await requireWorkingFolder(context);
       try {
         return await appDesk(context.db).publish(
           context,
@@ -318,13 +329,15 @@ export const appsRouter = {
     .output(appBackendAnswerSchema)
     .handler(async ({ context, input }) => {
       const person = context.person;
-      const version =
+      const frame =
         input.grant === undefined
-          ? undefined
-          : await frameVersion(context, { ...input, grant: input.grant }).then((frame) => {
-              if (frame.earlier) throw readsOnly();
-              return frame.row.id;
-            });
+          ? null
+          : await frameVersion(context, { ...input, grant: input.grant });
+      if (frame?.earlier) throw readsOnly();
+      // A page no owner published themselves does not speak to the server part as an owner.
+      const owner =
+        person?.superadmin === true &&
+        (frame === null || (await publisherOf(context, frame.row))?.owner === true);
       try {
         return await published(async () => {
           await appDesk(context.db).opened(input.app, viewerOf(context));
@@ -333,12 +346,10 @@ export const appsRouter = {
             input.app,
             { method: input.method, path: input.path, query: input.query, body: input.body },
             {
-              person: person
-                ? { id: person.id, name: person.name, owner: person.superadmin === true }
-                : null,
+              person: person ? { id: person.id, name: person.name, owner } : null,
               bot: context.actor.kind === "bot" ? context.actor.id : null,
             },
-            version,
+            frame?.row.id,
           );
         });
       } catch (error) {
@@ -380,8 +391,9 @@ export const appsRouter = {
     }),
 
   /**
-   * Runs an action for an app's page, as the person looking at it: the app's own records, or an
-   * action its manifest names that a Bot could run too, never one only an owner does.
+   * Runs an action for an app's page: the app's own records and files as the person looking at it,
+   * or a read of the company its manifest names, with what that person and the version's publisher
+   * may both see.
    */
   call: signedInProcedure
     .input(appCallInputSchema)
@@ -401,10 +413,16 @@ export const appsRouter = {
       const given =
         own && typeof input.input === "object" && input.input !== null ? input.input : {};
       const args = own ? { ...given, app: input.app } : input.input;
-      return { result: await runPageAction(context, input.action, args) };
+      const access = own
+        ? context.access
+        : pageAccess(context.access, await requirePublisher(context, row));
+      return { result: await runPageAction(context, input.action, args, access) };
     }),
 
-  /** Sends a hidden prompt as the viewer, only to the Bot named by this published version. */
+  /**
+   * Sends a hidden prompt as the viewer, only to the Bot named by this published version and only
+   * while its publisher may talk with that Bot too.
+   */
   prompt: signedInProcedure
     .input(appPromptInputSchema)
     .output(z.object({ ok: z.literal(true) }))
@@ -412,6 +430,7 @@ export const appsRouter = {
       const { row, earlier } = await frameVersion(context, input);
       if (earlier) throw readsOnly();
       context.access.require(row.bot, "message");
+      await requirePublisherOnBot(context, row);
       await call(
         botsRouter.send,
         { botId: row.bot, text: `[app ${row.name}] ${input.prompt}`, hidden: true },
@@ -422,7 +441,8 @@ export const appsRouter = {
 
   /**
    * Answers a question of the app's page with the model of its Bot: no tools, no memory and none of
-   * the Bot's conversations. Whoever opens the app may ask, within its daily limits.
+   * the Bot's conversations. Whoever opens the app may ask, within its daily limits, on a Bot its
+   * publisher may talk with.
    */
   ask: signedInProcedure
     .input(appAskInputSchema)
@@ -434,6 +454,7 @@ export const appsRouter = {
         throw new ORPCError("FORBIDDEN", {
           message: 'The app\'s manifest does not say "ask": true.',
         });
+      await requirePublisherOnBot(context, row);
       try {
         return await askModel(
           context,
@@ -542,7 +563,7 @@ export const appsRouter = {
         const hub = await context.hermes();
         const bytes = new Uint8Array(await file.arrayBuffer());
         const { path } = await inFolder(() =>
-          folder.save(hub.api, `${ATTACHMENTS_FOLDER}/${file.name}`, bytes),
+          folder.save(hub.api, `${ATTACHMENTS_FOLDER}/${uploadName(file.name)}`, bytes),
         );
         return { path };
       }),

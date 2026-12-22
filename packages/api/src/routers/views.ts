@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { viewStyles } from "../company/page-styles";
 import { ViewNotFound, viewDesk } from "../company/views";
-import { protectedProcedure, signedInProcedure } from "../index";
+import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
 import {
   drawnViewSchema,
   saveViewInputSchema,
@@ -12,9 +12,9 @@ import {
   viewVersionSchema,
 } from "../schemas/views";
 
-// Views (ADR-025): the pages a Bot registers to draw a reply's data. Every person and Bot of the
-// company may register, change and remove one, since each change is an audit entry an owner can
-// undo; a removal keeps the replies already drawn with it.
+// Views (ADR-025): the pages a Bot registers to draw a reply's data. A view runs its script beside
+// everyone's replies and its words reach every Bot that looks for one, so only an owner saves and
+// removes one, a Bot in a turn an owner started included; a removal keeps the replies already drawn.
 
 export const viewsRouter = {
   /** Every registered view with its data's JSON Schema; its page is read with `views.version`. */
@@ -56,15 +56,15 @@ export const viewsRouter = {
   /**
    * Registers a view every Bot can draw a reply's data with, or changes the one with its name. The
    * page reads the data from `window.novogent.data`; the sample must meet the schema. Replies
-   * already drawn keep the version they were written with.
+   * already drawn keep the version they were written with. The page loads nothing from the web.
    */
-  save: protectedProcedure
+  save: superadminProcedure
     .input(saveViewInputSchema)
     .output(viewSummarySchema)
     .handler(({ context, input }) => viewDesk(context.db).save(context.actor, input)),
 
   /** Takes a view away from new replies; the replies drawn with it keep their page. */
-  remove: protectedProcedure
+  remove: superadminProcedure
     .input(z.object({ name: viewNameSchema }))
     .output(z.array(viewSummarySchema))
     .errors({ NOT_FOUND: {} })

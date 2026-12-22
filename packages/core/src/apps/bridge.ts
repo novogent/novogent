@@ -162,8 +162,67 @@ export type AppHostMessage =
   | { type: "novogent:result"; id: number; ok: true; value: unknown }
   | { type: "novogent:result"; id: number; ok: false; error: AppCallError };
 
-/** The paths inside Novogent a page may lead the person to: an address of this app, never another site. */
-export const appNavigable = (to: string) => /^\/(?![/\\])[^\s]*$/.test(to) && to.length <= 512;
+/**
+ * The parts of Novogent a page may lead the person to: where work is read and answered. The rest is
+ * out, because an address can carry what a person then approves: a device's code, an invitation, a
+ * template link, a setting.
+ */
+const OPEN_TO_PAGES: ReadonlySet<string> = new Set([
+  "",
+  "apps",
+  "board",
+  "bots",
+  "company",
+  "files",
+  "groups",
+  "routines",
+  "waiting",
+]);
+const PREFILLED = /^\/bots\/(?:new|from-link)(?:\/|$)/;
+/**
+ * What an address may choose on those pages: which item, view or period is shown. A key that fills
+ * in what the person then sends or saves (`text`, `people`, `add`) is dropped.
+ */
+const SHOWN_BY_SEARCH: ReadonlySet<string> = new Set([
+  "all",
+  "app",
+  "bot",
+  "card",
+  "column",
+  "day",
+  "days",
+  "goal",
+  "kind",
+  "open",
+  "path",
+  "routine",
+  "skill",
+  "sort",
+  "span",
+  "view",
+  "week",
+  "when",
+]);
+
+/** Where in Novogent `to` leads, for a page that asks to go there; null for a place it may not name. */
+export function appDestination(to: string): string | null {
+  if (!/^\/(?![/\\])[^\s\\]*$/.test(to) || to.length > 512) return null;
+  try {
+    // Read as a browser will, so `/board/../device` is `/device` here too.
+    const { pathname, searchParams, hash } = new URL(to, "https://novogent.invalid");
+    if (pathname.startsWith("//")) return null;
+    // The router tells neither capitals nor doubled slashes apart, so neither does this.
+    const path = decodeURIComponent(pathname)
+      .toLowerCase()
+      .replace(/\/{2,}/g, "/");
+    if (!OPEN_TO_PAGES.has(path.split("/")[1] ?? "") || PREFILLED.test(path)) return null;
+    const kept = [...searchParams].filter(([key]) => SHOWN_BY_SEARCH.has(key));
+    const search = kept.length > 0 ? `?${new URLSearchParams(kept)}` : "";
+    return `${pathname}${search}${hash}`;
+  } catch {
+    return null;
+  }
+}
 
 /** Where a host keeps one app's storage for this person on this device. */
 export interface AppStorage {
@@ -193,6 +252,7 @@ export function createAppHost({
   locale,
   page: opened,
   post: deliver,
+  pressed,
   navigate,
   openPage,
   storage,
@@ -208,6 +268,11 @@ export function createAppHost({
   page: string;
   /** Posts a message into the frame. */
   post: (message: AppHostMessage) => void;
+  /**
+   * Whether the person pressed something just now. A page that only opened neither writes to its Bot
+   * in their name nor takes them elsewhere; a device that cannot tell answers true.
+   */
+  pressed: () => boolean;
   navigate: (to: string) => void;
   /** Moves Novogent's address to the app's page the app shows, in place of the last with `replace`. */
   openPage: (page: string, replace: boolean) => void;
@@ -401,6 +466,8 @@ export function createAppHost({
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
     if (text.length > APP_PROMPT_MAX)
       return fail(id, "BAD_REQUEST", `A prompt holds at most ${APP_PROMPT_MAX} characters.`);
+    if (!pressed())
+      return fail(id, "NEEDS_PRESS", "Call send from a press, such as a button's click.");
     const wait = lastPrompt + APP_PROMPT_GAP_MS - Date.now();
     if (wait > 0) return fail(id, "TOO_MANY_REQUESTS", `Wait ${wait} ms before the next prompt.`);
     lastPrompt = Date.now();
@@ -463,9 +530,16 @@ export function createAppHost({
           if (!message.on || watched.size < APP_COLLECTIONS_MAX)
             watch(message.collection, message.on);
           return;
-        case "novogent:navigate":
-          if (appNavigable(message.to)) navigate(message.to);
+        case "novogent:navigate": {
+          const to = appDestination(message.to);
+          if (to !== null && pressed()) navigate(to);
+          else
+            problem(
+              "error",
+              `navigate("${message.to.slice(0, 200)}"): ${to === null ? "an app does not open this page." : "call it from a press, such as a button's click."}`,
+            );
           return;
+        }
         case "novogent:page": {
           const shown = appPagePathSchema.safeParse(message.page);
           if (!shown.success) {

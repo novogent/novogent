@@ -21,8 +21,10 @@ import { unpackSource } from "../company/app-source-actions";
 import { iconMask, pageStyles } from "../company/page-styles";
 import { CompanyDesk, writeVersion, type VersionOptions } from "../company/desk";
 import { installationOf, verifyTargets } from "../company/identity";
+import { accessFor } from "../access/access";
 import { runAppSourceAction } from "../company/ability-dispatch";
 import { activeBinding } from "../company/bindings";
+import { placeAway } from "../company/command-place";
 import { companyHomes, type CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
 import { type Actor, type Tx } from "@novogent/db/audit";
@@ -145,6 +147,8 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     a.collections,
     a.files,
     a.backend,
+    a.publisherId,
+    a.publisherUnattended,
   ]) ===
   JSON.stringify([
     b.title,
@@ -161,6 +165,8 @@ const sameContent = (a: VersionContent, b: VersionContent) =>
     b.collections,
     b.files,
     b.backend,
+    b.publisherId,
+    b.publisherUnattended,
   ]);
 
 /** One string for a server part's files, the same for the same files in any order. */
@@ -227,6 +233,8 @@ export async function writeAppIn(
       files: content.files,
       backend: content.backend,
       problems: content.problems,
+      publisherId: content.publisherId,
+      publisherUnattended: content.publisherUnattended,
     }),
   );
 }
@@ -300,7 +308,33 @@ function buildProblems(
   return problems;
 }
 
-async function publication(source: CompanySource, actor: Actor, from: AppSource, home?: string) {
+/** Whether the viewer may have an app's page talk with `bot`: an owner, or whoever talks with it. */
+const mayName = async (db: Database, viewer: AppViewer, bot: string): Promise<boolean> =>
+  viewer.owner ||
+  (viewer.userId !== null && (await accessFor({ db }, viewer.userId)).may(bot, "message"));
+
+/**
+ * Refuses a server part from a Bot that could not write into the main Hermes itself. The part runs
+ * inside that process, so a Bot on another computer, or one whose commands a container holds, would
+ * leave its place with one owner's message.
+ */
+async function requireHost(source: CompanySource, actor: Actor, main: string): Promise<void> {
+  if (actor.kind !== "bot") return;
+  const { installationId } = await activeBinding(source.db, actor.id);
+  if (installationId === main && (await placeAway(source, actor.id)) === null) return;
+  throw new AppNeedsOwner(
+    "A server part runs inside the company's main Hermes, and you work on another computer or in a container. " +
+      "An owner publishes it from their own device, or asks a Bot whose commands run on the main computer.",
+  );
+}
+
+async function publication(
+  source: CompanySource,
+  actor: Actor,
+  viewer: AppViewer,
+  from: AppSource,
+  home?: string,
+) {
   const homes = await companyHomes(source.db);
   const main = homes.find((row) => row.primary);
   if (!main) throw new ORPCError("SERVICE_UNAVAILABLE");
@@ -318,7 +352,9 @@ async function publication(source: CompanySource, actor: Actor, from: AppSource,
   if (!build.ok && build.reason === "unavailable") throw new ORPCError("SERVICE_UNAVAILABLE");
   const files = unpackSource(build);
   const bot = files.manifest.bot ?? id;
-  const verified = await locateProfile(source, bot).catch(() => null);
+  // A Bot the person may not talk with is answered like one that is not there.
+  const nameable = bot === id || (await mayName(source.db, viewer, bot));
+  const verified = nameable ? await locateProfile(source, bot).catch(() => null) : null;
   if (!verified || verified.bot.installationId !== selected)
     throw new AppRefused(`${APP_MANIFEST}: bot is not on the selected installation.`);
   await verified.verify();
@@ -640,6 +676,7 @@ export class AppDesk extends CompanyDesk {
     const { page, manifest, built, server, bot, selected, main } = await publication(
       source,
       actor,
+      viewer,
       from,
       home,
     );
@@ -690,6 +727,7 @@ export class AppDesk extends CompanyDesk {
     // Hermes changes first: a refusal leaves the current version as it is, and a version kept
     // after Hermes took the part is brought in line again by the next call.
     if (newBackend) {
+      if (server.length) await requireHost(source, actor, main);
       const hub = await source.hermes();
       if (installationOf(hub) !== main) throw new ORPCError("SERVICE_UNAVAILABLE");
       if (server.length) await this.install(hub, manifest.name, manifest.title, digest, server);
@@ -718,6 +756,8 @@ export class AppDesk extends CompanyDesk {
       ),
       files,
       backend,
+      publisherId: viewer.userId,
+      publisherUnattended: viewer.unattended === true,
       problems: [
         ...(await this.leftBehind(manifest)),
         ...(page
@@ -793,6 +833,7 @@ export class AppDesk extends CompanyDesk {
       const hub = await source.hermes();
       if (!main || installationOf(hub) !== main.id) throw new ORPCError("SERVICE_UNAVAILABLE");
       const files = await this.storedBackend(back);
+      if (files.length) await requireHost(source, actor, main.id);
       if (files.length) await this.install(hub, name, back.title, digest, files);
       else await this.uninstall(hub, name);
     }

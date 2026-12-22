@@ -1,5 +1,6 @@
 import { APP_NAME_MAX } from "../schemas/app-path";
 import { APP_TITLE_MAX } from "../schemas/apps";
+import { tagsOf, textElements } from "./markup";
 
 // An app of one page (ADR-028): an HTML file a Bot wrote, published as it stands. What the app is
 // comes from an optional `novogent-app` block in the page, else from the file's name and its title;
@@ -13,11 +14,11 @@ export const PAGE_BASE =
   "body{box-sizing:border-box;margin:0;min-height:100dvh;padding:20px;}" +
   'body[data-surface="bleed"],body:has(>[data-surface="bleed"]){padding:0;}';
 
-const BLOCK = /<script\b[^>]*\bid\s*=\s*["']?novogent-app\b[^>]*>([\s\S]*?)<\/script>/i;
+const BLOCK_ID = /\bid\s*=\s*["']?novogent-app\b/i;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" };
 
 const titleIn = (page: string): string =>
-  (/<title\b[^>]*>([\s\S]*?)<\/title>/i.exec(page)?.[1] ?? "")
+  (textElements(page, "title").find(() => true)?.text ?? "")
     .replace(/&(amp|lt|gt|quot|#39);/g, (_all, name: string) => ENTITIES[name] ?? "")
     .replace(/\s+/g, " ")
     .trim()
@@ -48,10 +49,10 @@ export function pageManifest(
   path: string,
 ): { manifest: Record<string, unknown>; derived: boolean } | null {
   let said: unknown = {};
-  const block = BLOCK.exec(page)?.[1];
-  if (block !== undefined) {
+  const block = textElements(page, "script").find(({ tag }) => BLOCK_ID.test(tag));
+  if (block) {
     try {
-      said = JSON.parse(block);
+      said = JSON.parse(block.text);
     } catch {
       return null;
     }
@@ -64,10 +65,13 @@ export function pageManifest(
   };
 }
 
+/** Tags whose address is one to go to, not a file the page needs. */
+const LINKS: ReadonlySet<string> = new Set(["a", "area", "base"]);
+
 /** Every address the page's markup, its styles and its plain `fetch` and `import` calls name. */
 function addresses(page: string): string[] {
   const found: string[] = [];
-  for (const [tag] of page.matchAll(/<(?!a\b|area\b|base\b)[a-z][^>]*>/gi)) {
+  for (const tag of tagsOf(page, LINKS)) {
     for (const match of tag.matchAll(/\s(?:src|href|poster|data)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
       found.push(match[1] ?? match[2] ?? "");
     for (const match of tag.matchAll(/\ssrcset\s*=\s*(?:"([^"]*)"|'([^']*)')/gi))
@@ -75,7 +79,7 @@ function addresses(page: string): string[] {
         found.push(one.trim().split(/\s+/)[0] ?? "");
   }
   for (const match of page.matchAll(/\burl\(\s*["']?([^"')\s]+)/gi)) found.push(match[1] ?? "");
-  for (const match of page.matchAll(/\b(?:fetch|import)\s*\(?\s*["']([^"']+)["']/g))
+  for (const match of page.matchAll(/\b(?:fetch|import)\s*(?:\(\s*)?["']([^"']+)["']/g))
     found.push(match[1] ?? "");
   for (const match of page.matchAll(/\bfrom\s+["']((?:https?:|\.)[^"']+)["']/g))
     found.push(match[1] ?? "");
@@ -89,7 +93,7 @@ export function besideFiles(page: string): string[] {
   const files = addresses(page).flatMap((address) => {
     if (OUTSIDE.test(address) || /^(?:[a-z][a-z0-9+.-]*:|[/#])/i.test(address)) return [];
     try {
-      const path = decodeURIComponent(address.replace(/[?#].*$/, "")).replace(/^(?:\.\/)+/, "");
+      const path = decodeURIComponent(address.split(/[?#]/, 1)[0] ?? "").replace(/^(?:\.\/)+/, "");
       return path && !path.split("/").includes("..") ? [path] : [];
     } catch {
       return [];

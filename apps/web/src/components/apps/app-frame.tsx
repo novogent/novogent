@@ -19,6 +19,8 @@ import { useFrameLocale, useFrameTheme } from "@/lib/page-frame";
 import { SERVER_URL } from "@/lib/server-url";
 import { client, orpc } from "@/utils/orpc";
 
+import { isPressed } from "./pressed";
+
 /** Loaded the first time an app asks for a photo or a recording. */
 const CaptureSheet = lazy(() =>
   import("./capture").then((module) => ({ default: module.CaptureSheet })),
@@ -139,6 +141,7 @@ export function AppFrame({
       locale,
       page: pageRef.current,
       post,
+      pressed: isPressed,
       navigate: (to) => void router.history.push(to),
       openPage: (next, replace) => {
         if (onPageRef.current) return onPageRef.current(next);
@@ -156,7 +159,7 @@ export function AppFrame({
       capture: (kind) =>
         new Promise((resolve, reject) => {
           // The bridge asks for a press inside the frame; one there counts for this page too.
-          if (navigator.userActivation?.isActive === false)
+          if (!isPressed())
             return reject(
               Object.assign(new Error("Call capture from a press, such as a button's click."), {
                 code: "NEEDS_PRESS",

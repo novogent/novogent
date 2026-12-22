@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { Session } from "@novogent/auth";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase } from "@novogent/db/testing";
 import { call } from "@orpc/server";
 
+import { testPerson } from "../access/access.fixtures";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { pageChecks } from "../company/page-checks";
 import { pageProofs } from "../company/page-proofs";
@@ -33,7 +35,12 @@ test("a companion's view and pending proof survive disconnection without reachin
     sample: { sales: 3 },
     template: '<main class="p-4"></main>',
   };
-  const saved = await call(viewsRouter.save, input, { context: { ...server, session: null, bot } });
+  // An owner's turn on another computer is not the owner, so the view stands as registered before.
+  await assert.rejects(
+    call(viewsRouter.save, input, { context: { ...server, session: null, bot } }),
+    { code: "FORBIDDEN" },
+  );
+  const saved = await viewDesk(db).save({ kind: "bot", id: author.id }, input);
   assert.equal(saved.by.id, author.id);
   let id = "";
   const stop = pageProofs(db).subscribe(owner.user.id, (key) => {
@@ -83,6 +90,44 @@ test("a companion's view and pending proof survive disconnection without reachin
   assert.match(pageChecks(db).take(author.id, view) ?? "", /40 px wider/);
 });
 
+test("only an owner saves and removes a view, themselves or through a Bot they asked", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const [bot] = await roster();
+  assert.ok(bot);
+  const mert = await testPerson(db, "mert", { on: [bot.id] });
+  const server = { db, installations, hermes: installations.resolve, trustedOrigins: [] };
+  const through = (asker: Session) => ({
+    context: { ...server, session: null, bot: { profile: bot.id, person: asker.user } },
+  });
+  const input = {
+    name: "weekly-sales",
+    title: "Sales",
+    use: "Show weekly sales",
+    schema: { type: "object" },
+    sample: { sales: 3 },
+    template: "<main></main>",
+  };
+  const saved = await call(viewsRouter.save, input, through(owner));
+  assert.equal(saved.by.id, bot.id);
+  for (const caller of [{ context: { ...server, session: mert } }, through(mert)]) {
+    await assert.rejects(call(viewsRouter.save, { ...input, title: "Mine" }, caller), {
+      code: "FORBIDDEN",
+    });
+    await assert.rejects(call(viewsRouter.remove, { name: input.name }, caller), {
+      code: "FORBIDDEN",
+    });
+    assert.deepEqual(await call(viewsRouter.list, undefined, caller), [saved]);
+  }
+  assert.deepEqual(
+    await call(
+      viewsRouter.remove,
+      { name: input.name },
+      { context: { ...server, session: owner } },
+    ),
+    [],
+  );
+});
+
 test("matching person and Bot IDs cannot share a pending page or feedback across companies", async (t) => {
   const { db, owner, installations, roster } = await enrollmentFixture(t);
   const [bot] = await roster();
@@ -99,7 +144,7 @@ test("matching person and Bot IDs cannot share a pending page or feedback across
   });
   t.after(stop);
   t.after(pageProofs(other.db).subscribe(person, () => assert.fail("Foreign proof announced")));
-  const proof = { page: "<main>Sales</main>", css: "", data: null };
+  const proof = { page: "<main>Sales</main>", css: "", data: null, offline: true };
   const pending = pageProofs(db).draw(person, proof);
   assert.equal(await call(pagesRouter.proof, { id }, outsider), null);
   assert.deepEqual(await call(pagesRouter.proof, { id }, { context }), proof);

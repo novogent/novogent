@@ -11,6 +11,7 @@ import {
 import { pageFonts } from "@novogent/tokens/page";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
+import { isPressed } from "@/components/apps/pressed";
 import { pageFontFaces } from "@/lib/page-fonts";
 import { useFrameLocale } from "@/lib/page-frame";
 
@@ -19,6 +20,14 @@ const PAGE_SANDBOX =
   "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
 /** A page drawn only to be measured opens nothing and asks nothing. */
 const UNSEEN_SANDBOX = "allow-scripts";
+/**
+ * What keeps a page to what it holds: nothing loads, connects or submits outside it. It stands
+ * before the page's own first tag, so no script of the page runs without it.
+ */
+const OFFLINE =
+  `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' ` +
+  `'unsafe-eval' 'wasm-unsafe-eval' data: blob:; connect-src data: blob:; frame-src 'none'; ` +
+  `object-src 'none'; form-action 'none'; base-uri 'none'">`;
 /** Hermes lets a widget send one prompt a second. */
 const SEND_GAP_MS = 1000;
 
@@ -34,7 +43,8 @@ const randomToken = () =>
 /**
  * A page a Bot wrote, drawn live in a closed frame that never gets this app's origin (ADR-025), and
  * the bridge between the two: it hands the page its fonts and carries the page's height, its
- * prompts and its faults out. Without `onSend` the page's prompts answer undelivered.
+ * prompts and its faults out. Without `onSend`, or without a press just before them, the page's
+ * prompts answer undelivered.
  */
 export function PageFrame({
   page,
@@ -47,6 +57,7 @@ export function PageFrame({
   onHeight,
   onFindings,
   unseen = false,
+  offline = false,
   className,
   style,
   marker,
@@ -64,6 +75,8 @@ export function PageFrame({
   onFindings?: (findings: PageFindings) => void;
   /** Drawn out of the person's sight, to be measured for its Bot. */
   unseen?: boolean;
+  /** The page gets no network: it draws somebody's data and was not written by who reads it. */
+  offline?: boolean;
   className: string;
   style?: CSSProperties;
   marker?: { "data-html": boolean };
@@ -80,7 +93,7 @@ export function PageFrame({
     const post = (message: unknown) => frame.current?.contentWindow?.postMessage(message, "*");
     const reply = (id: number, ack: FrameAck) => post(frameAck(token, id, ack));
     const deliver = (id: number, prompt: string) => {
-      if (!onSend) return reply(id, { ok: false, error: "undelivered" });
+      if (!onSend || !isPressed()) return reply(id, { ok: false, error: "undelivered" });
       if (!prompt) return reply(id, { ok: false, error: "invalid" });
       if (prompt.length > PREVIEW_PROMPT_MAX)
         return reply(id, { ok: false, error: "too_long", maxLength: PREVIEW_PROMPT_MAX });
@@ -116,6 +129,7 @@ export function PageFrame({
 
   const srcDoc = useMemo(
     () =>
+      (offline ? OFFLINE : "") +
       pageDocument({
         page,
         css,
@@ -125,7 +139,7 @@ export function PageFrame({
         locale,
         data,
       }),
-    [page, css, theme, surface, token, checks, locale, data],
+    [page, css, theme, surface, token, checks, locale, data, offline],
   );
   return (
     <iframe

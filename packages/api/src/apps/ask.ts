@@ -27,6 +27,8 @@ const running = new WeakMap<Database, Map<string, number>>();
 
 const LIMITS = {
   person: "This person used up what the app may spend for them today. It starts again tomorrow.",
+  everywhere:
+    "This person used up what all apps together may spend for them today. It starts again tomorrow.",
   app: "The app used up what it may spend today. It starts again tomorrow.",
 } as const;
 const FAILURES = {

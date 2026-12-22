@@ -62,6 +62,23 @@ test("a call that never answers still counts, and one without a price stops at t
   assert.deepEqual(await appUsageOver(store.db, 7, now), []);
 });
 
+test("a person's asks in every app count against one day's limit, and another person's do not", async () => {
+  const now = Date.now();
+  const ask = (app: string, userId = "deniz") =>
+    countAsk(store.db, { ...asking(userId), app }, now);
+  for (const app of ["one", "two", "three", "four"]) {
+    assert.equal(await ask(app), null);
+    await settleAsk(store.db, { ...asking("deniz"), app }, used(0.5), now);
+  }
+  assert.equal(await ask("five"), "everywhere");
+  assert.equal(await ask("five", "mert"), null);
+  // An owner who gave one app a higher limit for a person meant it to be used.
+  await store.db.transaction((tx) =>
+    writeAskLimitsIn(tx, boss, "five", { personCents: 300, appCents: 500 }),
+  );
+  assert.equal(await ask("five"), null);
+});
+
 test("an owner's limits are a change with its undo", async () => {
   await store.db.transaction((tx) =>
     writeAskLimitsIn(tx, boss, "notes", { personCents: 0, appCents: 0 }),

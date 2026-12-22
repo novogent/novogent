@@ -1,7 +1,7 @@
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
 import { appAskLimit, appAskUsage } from "@novogent/db/schema/apps";
-import { and, eq, gte, ne } from "drizzle-orm";
+import { and, eq, gte, ne, or } from "drizzle-orm";
 
 import { addedUsage, localDay, meteredUsageRow, type MeteredUsageRow } from "../company/usage";
 import type { AppAskLimits } from "../schemas/company";
@@ -19,6 +19,12 @@ export const DEFAULT_ASK_LIMITS: AppAskLimits = { personCents: 50, appCents: 500
 
 /** The most calls a day, which hold where a plan includes the calls or the model has no price. */
 export const ASK_CALLS = { person: 200, app: 2_000 } as const;
+
+/**
+ * The most one person's use of all apps together spends a day, so another app is no second purse.
+ * An app whose own limit an owner set higher than this keeps that limit.
+ */
+export const ASK_PERSON_DAY = { cents: 200, calls: 800 } as const;
 
 /** The empty service and model of a call that has not answered. */
 const PENDING = { service: "", model: "" };
@@ -54,20 +60,34 @@ export async function writeAskLimitsIn(
   });
 }
 
-/** What the app spent today, whoever used it, and one person's part of it. */
+/**
+ * What the app spent today, whoever used it, one person's part of it, and what that person spent in
+ * every app together.
+ */
 export async function askedToday(db: Reader, app: string, userId: string | null, now: number) {
   const rows = await db
     .select()
     .from(appAskUsage)
-    .where(and(eq(appAskUsage.day, localDay(now, 0)), eq(appAskUsage.app, app)));
-  const sum = (own: boolean) => {
-    const counted = own ? rows.filter((row) => row.userId === userId) : rows;
+    .where(
+      and(
+        eq(appAskUsage.day, localDay(now, 0)),
+        userId === null
+          ? eq(appAskUsage.app, app)
+          : or(eq(appAskUsage.app, app), eq(appAskUsage.userId, userId)),
+      ),
+    );
+  const sum = (counts: (row: (typeof rows)[number]) => boolean) => {
+    const counted = rows.filter(counts);
     return {
       calls: counted.reduce((total, row) => total + row.calls, 0),
       cost: counted.reduce((total, row) => total + row.cost, 0),
     };
   };
-  return { all: sum(false), person: sum(true) };
+  return {
+    all: sum((row) => row.app === app),
+    person: sum((row) => row.app === app && row.userId === userId),
+    everywhere: sum((row) => row.userId === userId),
+  };
 }
 
 export interface Asking {
@@ -84,7 +104,7 @@ export function countAsk(
   db: Database,
   asking: Asking,
   now = Date.now(),
-): Promise<"person" | "app" | null> {
+): Promise<"person" | "everywhere" | "app" | null> {
   return db.transaction(
     async (tx) => {
       const [limits, today] = await Promise.all([
@@ -94,6 +114,8 @@ export function countAsk(
       const over = (spent: { calls: number; cost: number }, limitCents: number, calls: number) =>
         spent.calls >= calls || spent.cost * 100 >= limitCents;
       if (over(today.person, limits.personCents, ASK_CALLS.person)) return "person";
+      const day = Math.max(ASK_PERSON_DAY.cents, limits.personCents);
+      if (over(today.everywhere, day, ASK_PERSON_DAY.calls)) return "everywhere";
       if (over(today.all, limits.appCents, ASK_CALLS.app)) return "app";
       await add(tx, { ...asking, ...PENDING, day: localDay(now, 0), calls: 1 });
       return null;

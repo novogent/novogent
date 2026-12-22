@@ -43,6 +43,9 @@ function ViewsScreen() {
   const queryClient = useQueryClient();
   const list = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
   const views = list.data ?? [];
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  // Every person's replies draw with a view, so only an owner removes one.
+  const canRemove = access.data?.superadmin === true;
   const readyMade = useQuery({
     ...orpc.templates.views.queryOptions({ input: { language } }),
     meta: { ownErrorState: true },
@@ -85,15 +88,17 @@ function ViewsScreen() {
         intro={open.use}
         back={{ to: "/company/views" }}
         actions={
-          <IconButton
-            variant="raised"
-            label={t("views.remove")}
-            data-action="remove-view"
-            disabled={remove.isPending}
-            onClick={() => remove.mutate(open)}
-          >
-            <Trash2 aria-hidden />
-          </IconButton>
+          canRemove ? (
+            <IconButton
+              variant="raised"
+              label={t("views.remove")}
+              data-action="remove-view"
+              disabled={remove.isPending}
+              onClick={() => remove.mutate(open)}
+            >
+              <Trash2 aria-hidden />
+            </IconButton>
+          ) : null
         }
       >
         <ViewDetail view={open} />
@@ -154,16 +159,18 @@ function ViewsScreen() {
               title={open.title}
               use={open.use}
               action={
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  data-action="remove-view"
-                  disabled={remove.isPending}
-                  onClick={() => remove.mutate(open)}
-                  icon={<Trash2 aria-hidden />}
-                >
-                  {t("views.remove")}
-                </Button>
+                canRemove ? (
+                  <Button
+                    variant="quiet"
+                    size="sm"
+                    data-action="remove-view"
+                    disabled={remove.isPending}
+                    onClick={() => remove.mutate(open)}
+                    icon={<Trash2 aria-hidden />}
+                  >
+                    {t("views.remove")}
+                  </Button>
+                ) : null
               }
             >
               <ViewDetail view={open} />

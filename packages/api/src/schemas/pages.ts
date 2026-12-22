@@ -58,6 +58,8 @@ export const pageProofSchema = z.object({
   /** The page's Tailwind classes and icons, as the server compiled them. */
   css: z.string(),
   data: z.unknown(),
+  /** Drawn without network, as a view is in a reply: its template may come from somebody else. */
+  offline: z.boolean(),
 });
 export type PageProof = z.infer<typeof pageProofSchema>;
 

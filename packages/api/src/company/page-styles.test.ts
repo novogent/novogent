@@ -30,6 +30,13 @@ test("a page styled by hand gets no Tailwind reset, and a class it defines stays
   assert.doesNotMatch(css, /\.p-4/);
 });
 
+test("a megabyte of unclosed styles does not hold the server", async () => {
+  const started = performance.now();
+  for (const piece of ["<style ", "<style>", "<style></style "])
+    assert.equal(await pageStyles(piece.repeat(Math.ceil(1_000_000 / piece.length))), "");
+  assert.ok(performance.now() - started < 2000);
+});
+
 test("an icon named by the page or by what its data may hold is drawn, and nothing else is", async () => {
   const css = await pageStyles(
     `<i data-icon="truck"></i><i data-icon="nothing-of-the-set"></i><i data-icon="\${step.icon}"></i>`,

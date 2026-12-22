@@ -4,7 +4,14 @@ import { test } from "node:test";
 import { createTestDatabase } from "@novogent/db/testing";
 
 import { appPromptInputSchema } from "../schemas/apps";
-import { appFrameUrl, bridgeGrant, bridgeGrantHolds, frameKeyOf, workspaceFrameKey } from "./frame";
+import {
+  appFrameUrl,
+  bridgeGrant,
+  bridgeGrantHolds,
+  frameKeyOf,
+  serveAppFrame,
+  workspaceFrameKey,
+} from "./frame";
 
 const app = { name: "notes", id: "app-1", bot: `b~${"a".repeat(32)}` };
 const viewer = { user: { id: "u1" }, session: { id: "s1" } };
@@ -38,6 +45,23 @@ test("the bridge accepts only the granted version, Bot, viewer and sign-in until
   assert.equal(bridgeGrantHolds(key, app, viewer, asset, now), false);
   assert.equal(bridgeGrantHolds(key, app, viewer, `${grant}.extra`, now), false);
   assert.equal(bridgeGrantHolds(frameKeyOf(undefined), app, viewer, grant, now), false);
+});
+
+test("an app's page opens in a frame and never as a page of its own", async (t) => {
+  const db = createTestDatabase();
+  t.after(() => db.close());
+  const key = frameKeyOf(undefined);
+  const url = `http://novogent.test${appFrameUrl(key, app.id, viewer.session.id)}`;
+  const answer = async (headers: Record<string, string>) => {
+    const deps = { db: db.db, key, bridge: "", ancestors: [] };
+    const response = await serveAppFrame(new Request(url, { headers }), deps);
+    assert.equal(response.headers.get("vary"), "sec-fetch-dest");
+    return response.text();
+  };
+  assert.match(await answer({ "sec-fetch-dest": "document" }), /only inside Novogent/);
+  // Past that, this address fails on its sign-in, which the test has not made.
+  assert.match(await answer({ "sec-fetch-dest": "iframe" }), /expired/);
+  assert.match(await answer({}), /expired/);
 });
 
 test("a frame prompt cannot select a recipient or override the hidden turn", () => {

@@ -24,6 +24,8 @@ export interface AppViewer {
   owner: boolean;
   /** Everyone in a shared conversation reads the answer, so only what everyone may open is told. */
   shared: boolean;
+  /** The person is not there: a routine, a card or a shared conversation runs with their rights. */
+  unattended?: boolean;
 }
 
 /** Who a call asks for apps as: a routine and a card open what the person they run for opens. */
@@ -33,6 +35,7 @@ export function viewerOf(context: Pick<Context, "bot"> & { access: Access }): Ap
     userId: access.person?.id ?? bot?.work?.userId ?? null,
     owner: access.owner,
     shared: bot?.work?.shared === true,
+    unattended: access.person === null,
   };
 }
 
@@ -90,15 +93,15 @@ export const decides = (audience: AppAudienceValues, viewer: AppViewer): boolean
   viewer.owner || holds(audience, viewer);
 
 /**
- * Whether the viewer publishes the app's next version or puts an earlier one back. An app for
- * everyone is everyone's to improve; one for chosen people is its person's and the owners' who use it.
+ * Whether the viewer publishes the app's next version or puts an earlier one back: its person, or an
+ * owner who opens it. Whoever writes a version writes what runs on everybody else's screen, so being
+ * let in to use an app is not enough.
  */
 export const publishes = (audience: AppAudienceValues, viewer: AppViewer): boolean =>
-  audience.everyone || holds(audience, viewer) || (viewer.owner && opens(audience, viewer));
+  holds(audience, viewer) || (viewer.owner && opens(audience, viewer));
 
-/** Whether the viewer may take the app away. */
-export const removes = (audience: AppAudienceValues, viewer: AppViewer): boolean =>
-  audience.everyone || decides(audience, viewer);
+/** Whether the viewer may take the app away: its person, or an owner. */
+export const removes = decides;
 
 export const sameAudience = (a: AppAudienceValues, b: AppAudienceValues): boolean =>
   a.person === b.person &&

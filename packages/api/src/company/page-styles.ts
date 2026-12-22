@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { FRAME_COLORS, fontStack, PAGE_FONTS } from "@novogent/tokens/page";
 import { compile } from "tailwindcss";
 
+import { textElements } from "../apps/markup";
 import { maskOf } from "../schemas/icons";
 
 // The stylesheet of a page a Bot wrote (ADR-025): the Tailwind classes and the icons it names, and
@@ -53,13 +54,12 @@ const compiler = () =>
     loadStylesheet: async (id, base) => ({ path: id, base, content: sheet(id) }),
   });
 
-const STYLE_TEXT = /<style[^>]*>([\s\S]*?)<\/style>/gi;
 const CLASS_NAMES = /\bclass(?:Name)?\s*=\s*(?:"([^"]*)"|'([^']*)'|`([^`]*)`)/g;
 
 /** The class names a page's own styles define, which stay the page's. */
 function ownClasses(page: string): Set<string> {
   const own = new Set<string>();
-  for (const [, css = ""] of page.matchAll(STYLE_TEXT))
+  for (const { text: css } of textElements(page, "style"))
     for (const [, name] of css.matchAll(/\.(-?[_a-zA-Z][\w-]*)/g)) if (name) own.add(name);
   return own;
 }

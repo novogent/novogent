@@ -71,6 +71,7 @@ export function PageDrawing({
           page={proof.page}
           css={proof.css}
           data={proof.data}
+          offline={proof.offline}
           theme={theme}
           title={theme.scheme}
           surface="card"

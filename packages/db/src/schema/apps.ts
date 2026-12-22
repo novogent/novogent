@@ -91,6 +91,18 @@ export const appVersion = sqliteTable(
       .default({})
       .notNull(),
     problems: text("problems", { mode: "json" }).$type<StoredAppProblem[]>().default([]).notNull(),
+    /**
+     * The person this version was published for. Its page reads the company, and reaches its Bot,
+     * with no more than this person may do; null once their account is gone.
+     */
+    publisherId: text("publisher_id").references(() => user.id, { onDelete: "set null" }),
+    /**
+     * A routine, a card or a shared conversation published it with that person's rights, so its page
+     * has what they were given by name and nothing of an owner's.
+     */
+    publisherUnattended: integer("publisher_unattended", { mode: "boolean" })
+      .default(false)
+      .notNull(),
     actorKind: text("actor_kind", { enum: ACTOR_KINDS }).notNull(),
     actorId: text("actor_id"),
   },

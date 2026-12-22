@@ -1,21 +1,26 @@
 import { open } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, sep } from "node:path";
 
 import { isPictureName, MAX_IMAGE_BYTES, pictureType } from "./files";
 
 // A page a Bot wrote is drawn in a frame with an opaque origin and no address on the server (ADR-025),
 // so a picture the page names next to itself could not load. The server puts those pictures into
-// the page as `data:` addresses as it reads the page; pictures from the web stay as named.
+// the page as `data:` addresses as it reads the page; pictures from the web stay as named. The page's
+// own script reads what is put in and may send it out, so a page gets only what lies in its folder.
 
-/** The most picture bytes one page takes in; a picture past it keeps its name and does not show. */
+/**
+ * The most picture bytes one page takes in, a picture it shows twice counted twice; a use past it
+ * keeps its name and does not show.
+ */
 const MAX_PAGE_PICTURE_BYTES = 10 * 1024 * 1024;
 /** The most pictures one page takes in. */
 const MAX_PAGE_PICTURES = 200;
 
 // Where a page names a picture: a `src`, `srcset` or `poster` attribute, quoted or not, and CSS
-// `url()`. A name a script puts together while the page runs is not seen.
+// `url()`, whose bare name holds no `(`, so a page of unclosed ones is still read once. A name a
+// script puts together while the page runs is not seen.
 const ATTRIBUTE = /(\b(?:src|srcset|poster)\s*=\s*)("[^"]*"|'[^']*'|[^\s"'=<>`]+)/gi;
-const CSS_URL = /(\burl\(\s*)("[^"]*"|'[^']*'|[^\s"')]+)(\s*\))/gi;
+const CSS_URL = /(\burl\(\s*)("[^"]*"|'[^']*'|[^\s"'()]+)(\s*\))/gi;
 // A srcset's candidates: each one's address, after the comma that ends the one before.
 const CANDIDATE = /(^|,)(\s*)([^\s,]+)/g;
 
@@ -45,17 +50,22 @@ function pictureNames(page: string): Set<string> {
   return new Set([...names].filter(isLocal));
 }
 
+interface Picture {
+  address: string;
+  size: number;
+}
+
 /**
- * A picture a page names, as a `data:` address: by a path relative to the page's folder, or an
- * absolute one, in a place `place` allows, a picture by its name and its bytes, and no larger than
- * `room`. Anything else is null.
+ * A picture a page names, as a `data:` address: a file under the page's real `folder`, named from
+ * there or by its absolute path, that `place` allows, a picture by its name and its bytes, and no
+ * larger than `room`. Anything else is null.
  */
 async function pagePicture(
   name: string,
   folder: string,
   place: PicturePlace,
   room: number,
-): Promise<{ address: string; size: number } | null> {
+): Promise<Picture | null> {
   let path: string;
   try {
     path = decodeURIComponent(name.split(/[?#]/, 1)[0] ?? "");
@@ -64,7 +74,7 @@ async function pagePicture(
   }
   if (path.includes("\0") || !isPictureName(path)) return null;
   const real = await place(isAbsolute(path) || path.startsWith("~/") ? path : join(folder, path));
-  if (!real) return null;
+  if (!real?.startsWith(folder.endsWith(sep) ? folder : folder + sep)) return null;
   const file = await open(real, "r");
   try {
     const info = await file.stat();
@@ -80,25 +90,31 @@ async function pagePicture(
 }
 
 /**
- * The page, in the folder `folder`, with the pictures it names that `place` allows put in as
- * `data:` addresses, at most `MAX_PAGE_PICTURE_BYTES` together.
+ * The page, in the real folder `folder`, with the pictures it names under that folder that `place`
+ * allows put in as `data:` addresses, at most `MAX_PAGE_PICTURE_BYTES` over all their uses.
  */
 export async function withPictures(
   page: string,
   folder: string,
   place: PicturePlace,
 ): Promise<string> {
-  const found = new Map<string, string>();
+  const found = new Map<string, Picture>();
   let room = MAX_PAGE_PICTURE_BYTES;
   for (const name of pictureNames(page)) {
     if (found.size === MAX_PAGE_PICTURES) break;
     const picture = await pagePicture(name, folder, place, room).catch(() => null);
     if (!picture) continue;
-    found.set(name, picture.address);
+    found.set(name, picture);
     room -= picture.size;
   }
   if (found.size === 0) return page;
-  const swap = (name: string) => found.get(name.trim()) ?? name;
+  let left = MAX_PAGE_PICTURE_BYTES;
+  const swap = (name: string) => {
+    const picture = found.get(name.trim());
+    if (!picture || picture.size > left) return name;
+    left -= picture.size;
+    return picture.address;
+  };
   return page
     .replace(ATTRIBUTE, (_match, prefix: string, value: string) => {
       const inner = bare(value);

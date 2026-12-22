@@ -1,23 +1,28 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
+import { writeReachIn } from "@novogent/auth/bot-reach";
+import { appVersion } from "@novogent/db/schema/apps";
 import { session } from "@novogent/db/schema/auth";
+import { goal as goalTable, workLink } from "@novogent/db/schema/goals";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
-import { testPerson } from "../access/access.fixtures";
+import { testGrant, testPerson } from "../access/access.fixtures";
 import { listAudit, undoChange } from "../company/audit";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "../routers/index";
+import { goalsStateSchema } from "../schemas/goals";
 import type { AppViewer } from "./audience";
 import { appDesk, AppRefused } from "./desk";
 import { appFrameUrl, frameKeyOf, serveAppFrame } from "./frame";
@@ -93,6 +98,13 @@ function notesApp(manifest: Record<string, unknown> = {}, page = PAGE) {
   write("apps/notes/dist/app.js", "window.started = true;");
   write("apps/notes/dist/app.js.map", "{}");
 }
+
+/** The call as Ada makes it in a turn `person` started: how anyone but an owner publishes. */
+const throughAda = (context: Context, person: Session): Context => ({
+  ...context,
+  session: null,
+  bot: { profile: ada.id, person: person.user },
+});
 
 async function owner(): Promise<Session> {
   const auth = createAuth(env, store.db);
@@ -328,11 +340,19 @@ test("the frame serves its version with the bridge first in the page, and refuse
 
   const page = await serve(`${url}orders/12?scheme=dark`);
   assert.equal(page.status, 200);
+  assert.equal(page.headers.get("vary"), "sec-fetch-dest");
   assert.match(page.headers.get("content-security-policy") ?? "", /^sandbox allow-scripts /);
   assert.match(
     page.headers.get("content-security-policy") ?? "",
     /frame-ancestors http:\/\/localhost:5732/,
   );
+  // Its files load from its own address, on this host and on the pages' origin, and no API does.
+  const policy = page.headers.get("content-security-policy") ?? "";
+  assert.ok(policy.includes(`default-src localhost${url} http://localhost:5732${url} `), policy);
+  assert.doesNotMatch(policy, /'self'/);
+  const [loads = ""] = policy.split("; frame-ancestors");
+  for (const [source] of loads.matchAll(/\S*localhost\S*/g))
+    assert.ok(source.replace(";", "").endsWith(url), source);
   const html = await page.text();
   assert.ok(html.indexOf("window.bridged") < html.indexOf("./app.js"));
   assert.match(html, /<meta name="color-scheme" content="dark">/);
@@ -368,14 +388,21 @@ test("an app's page runs only the actions its manifest names, and never one only
     call(appRouter.apps.call, { app: "notes", grant, action: "board.list" }, { context }),
     refused,
   );
-  // Declared by its area, yet only an owner undoes a change, and the page acts as nobody's owner.
-  await assert.rejects(
-    call(
-      appRouter.apps.call,
-      { app: "notes", grant, action: "company.undo", input: { id: "x" } },
-      { context },
-    ),
-    refused,
+  // Declared by its area, yet no page undoes a change, asks an owner's decisions or renames anything.
+  for (const [action, input] of [
+    ["company.undo", { id: "x" }],
+    ["company.decisions", {}],
+    ["company.setName", { name: "Theirs" }],
+  ] as const)
+    await assert.rejects(
+      call(appRouter.apps.call, { app: "notes", grant, action, input }, { context }),
+      refused,
+      action,
+    );
+  await call(
+    appRouter.apps.call,
+    { app: "notes", grant, action: "company.appearance" },
+    { context },
   );
   // Its own records need no line in the manifest, and the app it writes to is always its own.
   const { result } = await call(
@@ -395,11 +422,193 @@ test("an app's page runs only the actions its manifest names, and never one only
   assert.deepEqual(kept?.data, { text: "hello" });
 });
 
+test("a page reads what both its viewer and its publisher see, and reaches a Bot only its publisher may talk with", async () => {
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id] });
+  const bora = botIdOf(hub, "bora");
+  const boss = await testPerson(store.db, "boss", { owner: true, on: [ada.id, bora] });
+  const context: Context = {
+    session: boss,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: async () => hub,
+  };
+  const { apps } = appRouter;
+  const code = (expected: string) => (error: unknown) =>
+    error instanceof ORPCError && error.code === expected;
+  notesApp({ actions: ["goals.*", "rules.*"], ask: true });
+  await call(apps.publish, { folder: "apps/notes" }, { context: throughAda(context, deniz) });
+  const seen = { everyone: false, people: [] };
+  await call(
+    apps.setAudience,
+    { name: "notes", seen, next: { everyone: true, people: [] } },
+    { context },
+  );
+
+  const goal = { id: "goal-aaaaaa", title: "Sales", target: 10, unit: "USD" };
+  await store.db.insert(goalTable).values(goal);
+  await store.db.insert(workLink).values(
+    [ada.id, bora].map((id) => ({
+      cardId: `card-${id}`,
+      goalId: goal.id,
+      title: "Work",
+      assignee: id,
+      assignedBy: id,
+    })),
+  );
+  const workOf = (state: unknown) =>
+    goalsStateSchema.parse(state).goals[0]?.work.map(({ assignee }) => assignee);
+  const whole = await call(appRouter.goals.state, undefined, { context });
+  assert.deepEqual(workOf(whole)?.sort(), [ada.id, bora].sort());
+
+  const run = async (action: string, input?: unknown) => {
+    const { grant } = await call(apps.open, { name: "notes" }, { context });
+    return call(apps.call, { app: "notes", grant, action, input }, { context });
+  };
+  assert.deepEqual(workOf((await run("goals.state")).result), [ada.id]);
+  // The owner looks at the page, and it still writes nothing in their name.
+  await assert.rejects(
+    run("goals.save", { title: "Theirs", target: 1, unit: "USD", sourceFile: null }),
+    code("FORBIDDEN"),
+  );
+  await assert.rejects(run("rules.list"), code("FORBIDDEN"));
+
+  // Deniz loses Ada, so the page has nothing of hers to show and no Bot to speak to.
+  await testGrant(store.db, "deniz", ada.id);
+  assert.deepEqual(workOf((await run("goals.state")).result), []);
+  const { grant } = await call(apps.open, { name: "notes" }, { context });
+  const prompt = { app: "notes", grant, prompt: "Hi" };
+  await assert.rejects(call(apps.prompt, prompt, { context }), /may not talk with the app's Bot/);
+  await assert.rejects(call(apps.ask, prompt, { context }), /may not talk with the app's Bot/);
+
+  // A version nobody stands behind keeps its own records and reads nothing of the company.
+  await store.db.update(appVersion).set({ publisherId: null });
+  await assert.rejects(run("goals.state"), /Publish the app again/);
+  await run("apps.records.list", { collection: "notes" });
+});
+
+test("a page an owner's routine or another computer published has no owner's rights", async () => {
+  const bora = botIdOf(hub, "bora");
+  const boss = await testPerson(store.db, "boss", { owner: true, on: [ada.id] });
+  const context: Context = {
+    session: boss,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: async () => hub,
+  };
+  const { apps } = appRouter;
+  notesApp({ actions: ["goals.*"] });
+  const publish = (as: Context) => call(apps.publish, { folder: "apps/notes" }, { context: as });
+  const goal = { id: "goal-aaaaaa", title: "Sales", target: 10, unit: "USD" };
+  await store.db.insert(goalTable).values(goal);
+  await store.db.insert(workLink).values(
+    [ada.id, bora].map((id) => ({
+      cardId: `card-${id}`,
+      goalId: goal.id,
+      title: "Work",
+      assignee: id,
+      assignedBy: id,
+    })),
+  );
+  // Deniz works with both Bots, so what the page lacks is what its publisher holds back.
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id, bora] });
+  const looking = { context: { ...context, session: deniz } };
+  const seen = async () => {
+    const { grant } = await call(apps.open, { name: "notes" }, looking);
+    const input = { app: "notes", grant, action: "goals.state" };
+    const { result } = await call(apps.call, input, looking);
+    return goalsStateSchema
+      .parse(result)
+      .goals[0]?.work.map(({ assignee }) => assignee)
+      .sort();
+  };
+  // The owner was given Ada alone, and that is all their routine has.
+  await publish({
+    ...context,
+    session: null,
+    bot: { profile: ada.id, person: null, work: { userId: "boss" } },
+  });
+  const closed = { everyone: false, people: [] };
+  const open = { everyone: true, people: [] };
+  await call(apps.setAudience, { name: "notes", seen: closed, next: open }, { context });
+  assert.deepEqual(await seen(), [ada.id]);
+  // The same build published in their own turn is a new version, and an owner's holds nothing back.
+  assert.equal((await publish(throughAda(context, boss))).changed, true);
+  assert.deepEqual(await seen(), [ada.id, bora].sort());
+
+  // From another enrolled computer, whose word is all the company has for the turn, it has its Bots.
+  const second = randomUUID();
+  await store.db
+    .insert(hermesInstallation)
+    .values({ id: second, identity: "b".repeat(32), primary: false });
+  await store.db
+    .update(botBinding)
+    .set({ installationId: second })
+    .where(eq(botBinding.botId, bora));
+  await store.db.update(appVersion).set({ sourceInstallationId: second });
+  assert.deepEqual(await seen(), []);
+  await testGrant(store.db, "boss", bora, "assign");
+  assert.deepEqual(await seen(), [bora]);
+});
+
+test("a publish needs its caller's own way into the working folder, to the Bot it names and to the app", async () => {
+  const deniz = await testPerson(store.db, "deniz", { on: [ada.id] });
+  const ece = await testPerson(store.db, "ece", { on: [ada.id] });
+  const boss = await testPerson(store.db, "boss", { owner: true });
+  const as = (session: Session): Context => ({
+    session,
+    db: store.db,
+    trustedOrigins: [env.CORS_ORIGIN],
+    hermes: async () => hub,
+  });
+  const { apps } = appRouter;
+  const code = (expected: string) => (error: unknown) =>
+    error instanceof ORPCError && error.code === expected;
+  const publish = (context: Context) => call(apps.publish, { folder: "apps/notes" }, { context });
+  const reach = (files: boolean) =>
+    store.db.transaction((tx) =>
+      writeReachIn(tx, { kind: "person", id: "boss" }, ada.id, {
+        computer: files,
+        accounts: true,
+        files,
+      }),
+    );
+  const denizs = throughAda(as(deniz), deniz);
+  notesApp();
+  await assert.rejects(publish(as(deniz)), code("FORBIDDEN"), "a member reads no working folder");
+  await reach(false);
+  await assert.rejects(publish(denizs), /turned off the working folder/);
+  await reach(true);
+
+  notesApp({ bot: botIdOf(hub, "bora") });
+  await assert.rejects(publish(denizs), /bot is not on the selected installation/);
+  await testGrant(store.db, "deniz", botIdOf(hub, "bora"), "message");
+  assert.equal((await publish(denizs)).app.bot, botIdOf(hub, "bora"));
+
+  // Open to everyone is open to use: the next version and the removal stay its person's and the owners'.
+  const next = { everyone: true, people: [] };
+  const seen = { everyone: false, people: [] };
+  await call(apps.setAudience, { name: "notes", seen, next }, { context: as(deniz) });
+  notesApp({ title: "Taken over" });
+  const eces = throughAda(as(ece), ece);
+  await assert.rejects(publish(eces), code("FORBIDDEN"));
+  const [version] = await call(apps.history, { name: "notes" }, { context: eces });
+  assert.ok(version);
+  await assert.rejects(
+    call(apps.restore, { name: "notes", version: version.id }, { context: eces }),
+    code("FORBIDDEN"),
+  );
+  await assert.rejects(call(apps.remove, { name: "notes" }, { context: eces }), code("FORBIDDEN"));
+  notesApp({ title: "Second" });
+  assert.equal((await publish(denizs)).app.title, "Second");
+  assert.equal((await publish(as(boss))).app.title, "Second");
+});
+
 test("only an owner's message publishes a server part, which Hermes runs before the version is kept and reaches as the person", async () => {
   notesApp({ backend: "server" });
   write("apps/notes/server/app.py", "from fastapi import APIRouter\nrouter = APIRouter()\n");
   const plugin = join(home, "plugins", "novogent-app-notes");
   const asked: string[] = [];
+  let place = "docker";
   // Hermes at its HTTP boundary: it loads the entry Novogent wrote and serves its state route.
   hub.api.fetch = async (method, path, init) => {
     if (path.endsWith("/orders")) {
@@ -409,6 +618,10 @@ test("only an owner's message publishes a server part, which Hermes runs before 
         person: person ? JSON.parse(Buffer.from(person, "base64url").toString()) : null,
         bot: init?.headers?.["x-novogent-bot"] ?? null,
       });
+    }
+    if (path.startsWith("/api/tools/terminal/backends")) {
+      const row = { label: "", description: "", active: true, status: "ready", detail: "" };
+      return Response.json({ active: place, backends: [{ name: place, ...row }] });
     }
     asked.push(`${method} ${path}`);
     if (path.endsWith("/_novogent/state")) {
@@ -434,15 +647,18 @@ test("only an owner's message publishes a server part, which Hermes runs before 
     call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asRoutine }),
     (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN",
   );
+  // An owner's turn does not carry a Bot's code out of the container that holds the Bot.
+  const asAda = throughAda(asOwner, session);
+  await assert.rejects(
+    call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asAda }),
+    /in a container/,
+  );
   assert.equal(existsSync(plugin), false);
 
-  const { app } = await call(
-    appRouter.apps.publish,
-    { folder: "apps/notes" },
-    { context: asOwner },
-  );
+  place = "local";
+  const { app } = await call(appRouter.apps.publish, { folder: "apps/notes" }, { context: asAda });
   assert.equal(app.backend?.files, 1);
-  assert.equal(app.bot, botIdOf(hub, "default"));
+  assert.equal(app.bot, ada.id);
   assert.ok(existsSync(join(plugin, "dashboard", "app.py")));
   assert.ok(asked.includes("POST /api/dashboard/agent-plugins/novogent-app-notes/enable"));
 
@@ -464,6 +680,19 @@ test("only an owner's message publishes a server part, which Hermes runs before 
     { context: asRoutine },
   );
   assert.deepEqual(routine.body, { person: null, bot: ada.id });
+
+  // The page speaks as an owner only while the one who published it is one, and works without them.
+  const { grant } = await call(appRouter.apps.open, { name: "notes" }, { context: asOwner });
+  const fromPage = async () => {
+    const input = { app: "notes", grant, method: "GET" as const, path: "orders" };
+    const { body } = await call(appRouter.apps.backend, input, { context: asOwner });
+    return (body as { person: { owner: boolean } }).person.owner;
+  };
+  assert.equal(await fromPage(), true);
+  await store.db.update(appVersion).set({ publisherUnattended: true });
+  assert.equal(await fromPage(), false);
+  await store.db.update(appVersion).set({ publisherId: null });
+  assert.equal(await fromPage(), false);
 
   await call(appRouter.apps.remove, { name: "notes" }, { context: asOwner });
   assert.ok(asked.includes("DELETE /api/dashboard/agent-plugins/novogent-app-notes"));
@@ -621,9 +850,10 @@ test("an earlier version opens to look at, changes nothing, and goes back as the
   };
   const { apps } = appRouter;
   notesApp();
-  await call(apps.publish, { folder: "apps/notes" }, { context });
+  const publishing = { context: throughAda(context, deniz) };
+  await call(apps.publish, { folder: "apps/notes" }, publishing);
   notesApp({ title: "Notes, second" });
-  await call(apps.publish, { folder: "apps/notes" }, { context });
+  await call(apps.publish, { folder: "apps/notes" }, publishing);
   const [first, second] = await call(apps.history, { name: "notes" }, { context });
   assert.ok(first && second);
   const old = await call(apps.open, { name: "notes", version: first.id }, { context });
@@ -697,7 +927,8 @@ test("a private collection is each person's own, a managed one its manager's too
   const { apps, company } = appRouter;
   const collections = { diary: { access: "private" }, claims: { access: "managed" } };
   notesApp({ collections });
-  await call(apps.publish, { folder: "apps/notes" }, { context: as(deniz) });
+  const publishing = { context: throughAda(as(deniz), deniz) };
+  await call(apps.publish, { folder: "apps/notes" }, publishing);
   await call(
     apps.setAudience,
     { name: "notes", seen: { everyone: false, people: [] }, next: { everyone: true, people: [] } },
@@ -789,6 +1020,27 @@ test("a private collection is each person's own, a managed one its manager's too
   const one = { app: "notes", id: kept.id };
   await assert.rejects(call(apps.files.remove, one, { context: as(mert) }), code("NOT_FOUND"));
   await assert.rejects(call(apps.files.copy, one, { context: as(mert) }), code("NOT_FOUND"));
+
+  // Every Bot reads the attachments, so a copy lands there under no name Hermes takes as orders.
+  const orders = await call(
+    apps.files.put,
+    { ...(await opened(ece)), collection: "claims", file: new File(["x"], "AGENTS.md") },
+    { context: as(ece) },
+  );
+  const written: unknown[] = [];
+  hub.api.request = async (_method, path, input) => {
+    const folder = { name: "attachments", path: "/w/attachments", is_directory: true };
+    if (path === "/api/files/mkdir")
+      return input.schema.parse({ root: "/w", entry: { ...folder, size: null, mtime: null } });
+    written.push(input.body);
+    throw new Error("Only the name matters here");
+  };
+  for (const id of [orders.id, kept.id])
+    await assert.rejects(call(apps.files.copy, { ...one, id }, { context: as(ece) }));
+  assert.deepEqual(written, [
+    { path: "attachments/AGENTS.md.txt", size: 1 },
+    { path: "attachments/a receipt.txt", size: 7 },
+  ]);
   await call(apps.files.remove, one, { context: as(ece) });
   await assert.rejects(read(ece), code("NOT_FOUND"));
   await call(company.undo, { id: await latest("appUpload") }, { context: as(boss) });
@@ -796,7 +1048,7 @@ test("a private collection is each person's own, a managed one its manager's too
 
   // A later version that opens the diary to all shows nobody what was written in it before.
   notesApp({ collections: { ...collections, diary: {} } });
-  const { app } = await call(apps.publish, { folder: "apps/notes" }, { context: as(deniz) });
+  const { app } = await call(apps.publish, { folder: "apps/notes" }, publishing);
   assert.match(app.problems.map(({ message }) => message).join(), /diary is shared now/);
   assert.deepEqual((await call(apps.records.list, diary, { context: as(deniz) })).records, []);
 });

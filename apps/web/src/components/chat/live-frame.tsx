@@ -58,7 +58,9 @@ export function LiveFramePage({
     if (drawn && findings.problems.length > 0)
       client.pages.drawn({ ...drawn, findings }).catch(() => {});
   };
-  const shared = { page, css, title, data, onSend, surface: "card" } as const;
+  // A view's page draws other people's replies, so what it reads there has no way out.
+  const offline = "data-view" in marker;
+  const shared = { page, css, title, data, onSend, offline, surface: "card" } as const;
   const width = useMemo(() => pageWidth(page), [page]);
 
   return (

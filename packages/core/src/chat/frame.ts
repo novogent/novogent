@@ -32,18 +32,21 @@ export function frameHead(theme: FrameTheme, css = ""): string {
   );
 }
 
+// Every scan of a page's tags stops at the next `<`: a page of unclosed tags must not have each one
+// read to its end, which holds the reader's tab.
+
 /** `page` with `head` placed first in its head, in a document a browser draws in standards mode. */
 export function framed(page: string, head: string): string {
   const at = (pattern: RegExp) => {
     const match = pattern.exec(page);
     return match ? match.index + match[0].length : -1;
   };
-  const doctype = at(/^\s*<!doctype[^>]*>/i);
+  const doctype = at(/^\s*<!doctype[^<>]*>/i);
   // In quirks mode a body is as tall as its frame, so the frame could never shrink to its content.
   const standards = doctype >= 0 ? "" : "<!doctype html>";
-  const inHead = at(/<head(?:\s[^>]*)?>/i);
+  const inHead = at(/<head(?:\s[^<>]*)?>/i);
   if (inHead >= 0) return standards + page.slice(0, inHead) + head + page.slice(inHead);
-  const inHtml = at(/<html(?:\s[^>]*)?>/i);
+  const inHtml = at(/<html(?:\s[^<>]*)?>/i);
   if (inHtml >= 0)
     return `${standards}${page.slice(0, inHtml)}<head>${head}</head>${page.slice(inHtml)}`;
   if (doctype >= 0) return `${page.slice(0, doctype)}<head>${head}</head>${page.slice(doctype)}`;
@@ -53,29 +56,47 @@ export function framed(page: string, head: string): string {
 const ASIDE = `media=print onload=this.media=&quot;all&quot;`;
 
 /**
- * `page` with the style sheets it loads from the web applied when they arrive. As written, one
- * address that never answers, as a font service behind a filter, keeps the whole page blank.
+ * `page` with the sheets its own styles import from the web loaded by links before each style. It
+ * reads forward only, as `textElements` does in packages/api/src/apps/markup.ts for the server.
  */
-function unblocked(page: string): string {
-  return page
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, (style) => {
-      const links: string[] = [];
-      const rest = style.replace(
-        /@import\s+(?:url\(\s*)?(["']?)((?:https?:)?\/\/[^"')\s]+)\1\s*\)?\s*;/gi,
+function importsAside(page: string): string {
+  const open = /<style\b/gi;
+  const close = /<\/style>/gi;
+  let out = "";
+  let at = 0;
+  for (let found = open.exec(page); found; found = open.exec(page)) {
+    const start = page.indexOf(">", found.index) + 1;
+    close.lastIndex = start;
+    const end = start > 0 ? close.exec(page)?.index : undefined;
+    if (end === undefined) break;
+    const links: string[] = [];
+    const rest = page
+      .slice(start, end)
+      .replace(
+        /@import\s+(?:url\(\s*)?(["']?)((?:https?:)?\/\/[^"')\s]+)\1\s*(?:\)\s*)?;/gi,
         (_rule, _quote, href: string) => {
           links.push(`<link rel=stylesheet href="${href}" ${ASIDE}>`);
           return "";
         },
       );
-      return links.join("") + rest;
-    })
-    .replace(/<link\b[^>]*>/gi, (link) =>
-      /\brel\s*=\s*["']?stylesheet\b/i.test(link) &&
-      /\bhref\s*=\s*["']?(?:https?:)?\/\//i.test(link) &&
-      !/\bmedia\s*=/i.test(link)
-        ? `<link ${ASIDE}${link.slice("<link".length)}`
-        : link,
-    );
+    out += page.slice(at, found.index) + links.join("") + page.slice(found.index, start) + rest;
+    at = open.lastIndex = end;
+  }
+  return out + page.slice(at);
+}
+
+/**
+ * `page` with the style sheets it loads from the web applied when they arrive. As written, one
+ * address that never answers, as a font service behind a filter, keeps the whole page blank.
+ */
+function unblocked(page: string): string {
+  return importsAside(page).replace(/<link\b[^<>]*>/gi, (link) =>
+    /\brel\s*=\s*["']?stylesheet\b/i.test(link) &&
+    /\bhref\s*=\s*["']?(?:https?:)?\/\//i.test(link) &&
+    !/\bmedia\s*=/i.test(link)
+      ? `<link ${ASIDE}${link.slice("<link".length)}`
+      : link,
+  );
 }
 
 const px = (value: number) => `${value}px`;
@@ -103,7 +124,7 @@ const SURFACE_CSS = [
  * figure is not stretched over a wide chat; null for one that takes the whole column.
  */
 export function pageWidth(page: string): number | null {
-  const asked = /<[a-z][^>]*\sdata-width\s*=\s*["']?(\d{3,4})\b/i.exec(page)?.[1];
+  const asked = /<[a-z][^<>]*\sdata-width\s*=\s*["']?(\d{3,4})\b/i.exec(page)?.[1];
   return asked ? Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, Number(asked))) : null;
 }
 
