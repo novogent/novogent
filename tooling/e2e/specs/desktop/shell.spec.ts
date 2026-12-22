@@ -1246,6 +1246,8 @@ test("a routine set up in the window's chat runs on time, and its result arrives
     const row = page.locator(`a[href="/bots/${fixtures.bora}"]`).first();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await row.click();
+    // The chat open before it has the same composer, and would set the routine up on its own Bot.
+    await expect(page).toHaveURL(`${stack.web}/bots/${fixtures.bora}`);
     const composer = page.locator("#composer");
     await expect(composer).toBeVisible({ timeout: 60_000 });
     await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
@@ -1262,7 +1264,8 @@ test("a routine set up in the window's chat runs on time, and its result arrives
       "the routine's result arrives in the open chat",
     ).toBeVisible({ timeout: 200_000 });
   } finally {
-    await removeMine().catch(() => undefined);
+    // Left behind, it would run every minute in the development Hermes.
+    await removeMine();
   }
 });
 
@@ -2076,6 +2079,7 @@ test("a connection a Bot adds in the window's chat takes the key typed into its 
     });
     await resize(shell, page, 1280);
     await page.locator(`a[href="/bots/${fixtures.bora}"]`).first().click();
+    await expect(page).toHaveURL(`${stack.web}/bots/${fixtures.bora}`);
     const log = page.getByRole("log");
     await expect(page.locator("#composer")).toBeVisible({ timeout: 60_000 });
     await expect(log).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
