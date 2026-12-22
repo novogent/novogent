@@ -126,7 +126,7 @@ def _send(profile: str, actions: list) -> None:
 _recorder = Recorder(_send)
 
 
-def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", **_kwargs):
+def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="", **_kwargs):
     """Hermes calls this after each tool returns; it only queues the record."""
     if not tool_name or tool_name in SKIPPED:
         return
@@ -141,6 +141,7 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", *
             "duration_ms": max(0, int(duration_ms or 0)),
             "at": int(time.time() * 1000),
             "session": session_id or None,
+            "call": tool_call_id or None,
             "unattended": turns.current_run() is not None,
         },
     )

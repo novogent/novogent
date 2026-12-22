@@ -1,0 +1,1 @@
+ALTER TABLE `bot_action` ADD `call` text;

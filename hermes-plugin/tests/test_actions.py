@@ -64,9 +64,10 @@ class RecorderTest(unittest.TestCase):
         with mock.patch.object(actions._recorder, "add", lambda _profile, action: kept.append(action)), \
                 mock.patch.object(company, "_profile", return_value="ada"), \
                 mock.patch.object(actions.turns, "current_run", side_effect=[None, {"kind": "card", "id": "t_1"}]):
-            actions.record("web_search", {}, session_id="s1")
+            actions.record("web_search", {}, session_id="s1", tool_call_id="c1")
             actions.record("web_search", {}, session_id="s2")
-        self.assertEqual([(each["session"], each["unattended"]) for each in kept], [("s1", False), ("s2", True)])
+        self.assertEqual([(each["session"], each["call"], each["unattended"]) for each in kept],
+                         [("s1", "c1", False), ("s2", None, True)])
 
 
 if __name__ == "__main__":

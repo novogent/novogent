@@ -1,6 +1,7 @@
 import { NoSuchTopic } from "@novogent/hermes";
 import { z } from "zod";
 
+import { markFailedSteps } from "../company/actions";
 import { BindingError } from "../company/bindings";
 import { runChat } from "../company/chat-dispatch";
 import { chatInput } from "../company/chat-input";
@@ -33,7 +34,11 @@ export const chatHistoryRouter = {
         botId,
       );
       return {
-        items: await attachEscalations(context.db, botId, items),
+        items: await attachEscalations(
+          context.db,
+          botId,
+          await markFailedSteps(context.db, botId, items),
+        ),
         cursor: reply.result.cursor,
       };
     }),

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { botAction } from "@novogent/db/schema/actions";
-import { and, desc, eq, gte, lt, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
@@ -11,6 +11,7 @@ import {
   BOT_ACTION_DAYS,
   type BotAction,
 } from "../schemas/actions";
+import type { HistoryItem } from "../schemas/chat";
 
 // A Bot's actions (ADR-024): each tool call Hermes ran, sent in batches by the plugin's
 // `post_tool_call` hook (hermes-plugin/actions.py) and kept for BOT_ACTION_DAYS.
@@ -38,6 +39,8 @@ export const actionArgs = z.object({
         at: z.number().int().positive(),
         /** The Hermes session it ran in, and whether a routine or a card started that turn. */
         session: z.string().min(1).max(256).nullable().default(null),
+        /** The id Hermes's stored chat gives the step. */
+        call: z.string().min(1).max(256).nullable().default(null),
         unattended: z.boolean().default(false),
       }),
     )
@@ -69,6 +72,7 @@ export async function recordActions(
       summary: action.summary,
       durationMs: action.duration_ms,
       session: action.session,
+      call: action.call,
       unattended: action.unattended,
       at: new Date(Math.min(action.at, now)),
     })),
@@ -76,6 +80,30 @@ export async function recordActions(
   if (now - (prunedAt.get(db) ?? 0) < PRUNE_EVERY_MS) return;
   prunedAt.set(db, now);
   await db.delete(botAction).where(lt(botAction.at, keptSince(now)));
+}
+
+/**
+ * Marks a chat's stored steps that failed or were refused. Hermes's history names a step's call but
+ * leaves its result out, so without the record a refused task would read as one that was opened. A
+ * step older than BOT_ACTION_DAYS has no record and reads as done.
+ */
+export async function markFailedSteps(
+  db: Database,
+  botId: string,
+  items: readonly HistoryItem[],
+): Promise<HistoryItem[]> {
+  const calls = items.flatMap((item) => (item.kind === "step" && item.ok ? [item.id] : []));
+  if (calls.length === 0) return [...items];
+  const rows = await db
+    .select({ call: botAction.call })
+    .from(botAction)
+    .where(
+      and(eq(botAction.botId, botId), ne(botAction.outcome, "ok"), inArray(botAction.call, calls)),
+    );
+  const failed = new Set(rows.map(({ call }) => call));
+  return items.map((item) =>
+    item.kind === "step" && failed.has(item.id) ? { ...item, ok: false } : item,
+  );
 }
 
 /** A page's cursor: the last action's time and id, since several can share a millisecond. */

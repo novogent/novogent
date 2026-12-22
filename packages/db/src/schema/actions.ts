@@ -24,6 +24,8 @@ export const botAction = sqliteTable(
     durationMs: integer("duration_ms").notNull(),
     /** The Hermes session it ran in, which says who may read the summary; null when not named. */
     session: text("session"),
+    /** Hermes's id of the call, which the chat's stored step carries; null when not named. */
+    call: text("call"),
     /** A routine or a board card started the turn, not a person's message. */
     unattended: integer("unattended", { mode: "boolean" }).default(false).notNull(),
     /** When the tool ran, as the plugin saw it. */

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { BOT_ACTION_DAYS } from "../schemas/actions";
-import { listActions } from "./actions";
+import { listActions, markFailedSteps } from "./actions";
 import { handlePluginCall, type ToolChannel } from "./channel";
 
 let store: TestDatabase;
@@ -94,6 +94,23 @@ test("a Bot's tool calls from the plugin read back newest first, a page at a tim
     "an action older than the kept days is not shown",
   );
   assert.equal(second.next, null);
+});
+
+test("a stored step whose call failed says so, by the call's id on its own Bot", async () => {
+  const at = Date.now();
+  const actions = [
+    { ...action("run_novogent_action", at, "error"), call: "c1" },
+    { ...action("run_novogent_action", at), call: "c2" },
+    { ...action("terminal", at, "blocked"), call: "c3" },
+  ];
+  await send({ profile: "bora", args: { actions } });
+  const items = ["c1", "c2", "c3", "c4"].map(
+    (id) => ({ kind: "step", id, tool: "run_novogent_action", at: 1, ok: true }) as const,
+  );
+  const okOf = async (botId: string) =>
+    (await markFailedSteps(store.db, botId, items)).map((item) => item.kind === "step" && item.ok);
+  assert.deepEqual(await okOf(boraId), [false, true, false, true]);
+  assert.deepEqual(await okOf("b~22222222222222222222222222222222"), [true, true, true, true]);
 });
 
 test("a batch without the channel's token, or with a call the plugin cannot make, keeps nothing", async () => {
