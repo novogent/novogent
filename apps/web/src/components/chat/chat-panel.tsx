@@ -41,7 +41,7 @@ import { ListSkeleton, LoadError } from "@/components/states";
 import { StopMark, stopOf, TopicsIcon } from "@/components/topics/rail";
 import { useTopicActions, useTopicName, useTopics } from "@/components/topics/use-topics";
 import { useBackdropPress } from "@/lib/backdrop-press";
-import { useModalWhileMounted } from "@/lib/use-modal";
+import { inOwnLayer, useModalWhileMounted } from "@/lib/use-modal";
 
 import { BotFiles } from "./bot-files";
 import { ChatInfoList } from "./chat-info";
@@ -128,7 +128,7 @@ export function ChatPanel(props: PanelProps) {
       style={{ "--ng-panel-w": `${width}px` } as CSSProperties}
       aria-label={t("chat.panel.label")}
       onKeyDown={(event) => {
-        if (event.key === "Escape" && !event.defaultPrevented) {
+        if (event.key === "Escape" && !event.defaultPrevented && inOwnLayer(event)) {
           event.preventDefault();
           if (props.file || props.run) reader.close();
           else props.onClose();
@@ -190,7 +190,8 @@ export function ChatDrawer(props: PanelProps) {
       onClose={props.onClose}
       // Escape on its way to closing the dialog closes an open file instead.
       onKeyDown={(event) => {
-        if (event.key === "Escape" && (props.file || props.run) && !event.defaultPrevented) {
+        if (event.key !== "Escape" || event.defaultPrevented || !inOwnLayer(event)) return;
+        if (props.file || props.run) {
           event.preventDefault();
           reader.close();
         }

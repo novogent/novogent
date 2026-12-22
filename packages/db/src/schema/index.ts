@@ -15,6 +15,7 @@ export * from "./templates";
 export * from "./cards";
 export * from "./conversations";
 export * from "./shared";
+export * from "./topics";
 export * from "./lookout";
 export * from "./memory";
 export * from "./actions";

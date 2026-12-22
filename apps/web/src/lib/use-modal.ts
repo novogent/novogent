@@ -1,4 +1,4 @@
-import { useLayoutEffect, type RefObject } from "react";
+import { useLayoutEffect, type KeyboardEvent, type RefObject } from "react";
 
 /**
  * What focus goes back to: the element that had it, or, for an item of a menu, which leaves the
@@ -12,6 +12,14 @@ function openerOf(active: Element | null): HTMLElement | null {
   );
   return [...triggers].find((trigger) => !trigger.closest('[role="menu"]')) ?? null;
 }
+
+/**
+ * Whether a key was pressed in the handler's own layer, not in a dialog opened over it: a sheet
+ * drawn inside a panel hands its keys on to the panel, whose Escape would close both.
+ */
+export const inOwnLayer = (event: KeyboardEvent<HTMLElement>) =>
+  event.target instanceof Element &&
+  event.target.closest("dialog") === event.currentTarget.closest("dialog");
 
 /**
  * Shows the dialog modally while the component that holds it is mounted, then gives focus back to

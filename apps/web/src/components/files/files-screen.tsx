@@ -22,6 +22,7 @@ import { useWorkTitle } from "@/components/board/work-switch";
 import { Page } from "@/components/page";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { inOwnLayer } from "@/lib/use-modal";
 import { orpc } from "@/utils/orpc";
 
 import { carriesFiles, FolderDrop, useFolderDrop, type FolderDropActions } from "./drag";
@@ -612,7 +613,7 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
       <div
         className="@container/files relative"
         onKeyDown={(event) => {
-          if (event.key !== "Escape" || event.defaultPrevented) return;
+          if (event.key !== "Escape" || event.defaultPrevented || !inOwnLayer(event)) return;
           if (preview) closePreview();
           else if (picked.size) pick([]);
         }}
