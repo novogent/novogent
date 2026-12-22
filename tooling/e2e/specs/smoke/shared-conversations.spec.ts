@@ -157,7 +157,29 @@ test("a conversation is read by the people picked for it and by nobody else", as
     await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
     const at = { botId: first, topic };
     const history = (who: StateCookie[]) => rpc(stack, "bots/history", { ...at, limit: 20 }, who);
-    expect(await history(mate.cookies)).toEqual(await history(cookies));
+    // Only the owner, who browses the working folder, is told where in it a file lies.
+    const read = async (who: StateCookie[]) =>
+      ((await history(who)) as { items: { attachments?: Record<string, string>[] }[] }).items.map(
+        (item) => ({
+          ...item,
+          attachments: item.attachments?.map(({ folderPath: _folder, ...file }) => file),
+        }),
+      );
+    const items = await read(mate.cookies);
+    expect(items).toEqual(await read(cookies));
+
+    // The file opens for them from the message, and its copied address for nobody else.
+    await theirs
+      .filter({ hasText: `From the owner ${tag}` })
+      .locator("[data-attached]")
+      .click();
+    await expect(mate.page.getByText("Milk").first()).toBeVisible({ timeout: 30_000 });
+    const file = items.flatMap(({ attachments }) => attachments ?? [])[0]?.path ?? "";
+    expect(file).toContain(`plan-${tag}.txt`);
+    for (const address of [file, `plan-${tag}.txt`, `attachments/plan-${tag}.txt`])
+      await expect(
+        rpc(stack, "files/attachment", { botId: first, path: address }, other.cookies),
+      ).rejects.toThrow(/404/);
 
     // The link means nothing to somebody who was not picked.
     await other.page.goto(path);
