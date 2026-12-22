@@ -214,6 +214,7 @@ export const company: Catalog["company"] = {
       answered: "{{name}}, {{option}} seçeneğini seçti",
       answeredSomeone: "{{option}} seçildi",
       silence: "Yanıt gelmedi: {{option}}",
+      closed: "Artık yanıt gerekmiyor",
       bot: "{{bot}} karar verdi",
       reversal: "{{name}} bir kararı geri aldı",
       reversalSomeone: "Geri alındı",
@@ -272,6 +273,7 @@ export const company: Catalog["company"] = {
     outcome: "Karar",
     decidedBy: "{{name}}, {{when}}",
     decidedBySilence: "Varsayılan seçenek, {{when}}",
+    decidedByCard: "Görevi tamamlandı ya da kaldırıldı, {{when}}",
     decidedByBot: "{{bot}}, {{when}}",
     delivered: "{{bot}} haberdar.",
     notDelivered: "Karar kaydedildi. {{bot}} henüz almadı.",
@@ -307,6 +309,7 @@ export const company: Catalog["company"] = {
     pill: {
       own: "Kendi kararı",
       silence: "Yanıt gelmedi",
+      closed: "Kapandı",
       reversed: "Geri alındı",
       settled: "Karara bağlandı",
     },

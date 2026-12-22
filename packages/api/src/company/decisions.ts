@@ -804,6 +804,24 @@ async function applyToCard(call: CardCall, action: BoardAction) {
   return response;
 }
 
+async function cardDetail(call: CardCall, id: string): Promise<kanban.CardDetail | null> {
+  const read = await applyToCard(call, { op: "readCardDetail", id });
+  if (read.op !== "readCardDetail") throw new BindingError("mismatch");
+  return boardValue(read.outcome);
+}
+
+/**
+ * Whether a card ended (done, archived or deleted) after its escalation was raised. A question
+ * about a card that had already ended is a new one and waits as usual.
+ */
+function endedSince(detail: kanban.CardDetail | null, since: Date): boolean {
+  if (!detail) return true;
+  if (detail.task.status !== "done" && detail.task.status !== "archived") return false;
+  const ended = detail.events.findLast(({ kind }) => kind === "completed" || kind === "archived");
+  // Hermes keeps whole seconds.
+  return ended !== undefined && ended.created_at >= Math.floor(since.getTime() / 1000);
+}
+
 /** Timers hold at most this long; a later deadline is looked at again when it fires. */
 const MAX_TIMER_MS = 2 ** 31 - 1;
 const SWEEP_MS = 60_000;
@@ -817,6 +835,7 @@ export class DecisionDesk extends CompanyDesk {
   private timer: ReturnType<typeof setTimeout> | null = null;
   private sweep: ReturnType<typeof setInterval> | null = null;
   private readonly delivering = new Set<string>();
+  private closing: Promise<void> | null = null;
   private queue: Promise<void> = Promise.resolve();
   private stopped = false;
 
@@ -844,14 +863,16 @@ export class DecisionDesk extends CompanyDesk {
     this.sweep = null;
   }
 
-  /** Resolves once the deliveries on their way are done. */
-  idle(): Promise<void> {
-    return this.queue;
+  /** Resolves once the deliveries and the reads of the cards on their way are done. */
+  async idle(): Promise<void> {
+    await this.closing;
+    await this.queue;
   }
 
   async catchUp(): Promise<void> {
     if (this.stopped) return;
     await this.settleDue();
+    this.closeLater();
     const owed = await this.db
       .select()
       .from(decision)
@@ -1396,6 +1417,67 @@ export class DecisionDesk extends CompanyDesk {
     }
   }
 
+  /** Reads the cards of waiting escalations beside the sweep, so a slow Hermes holds no deadline. */
+  private closeLater(): void {
+    this.closing ??= this.closeEnded()
+      .catch((error: unknown) => {
+        this.options.log?.(`decisions: could not check the cards (${String(error)})`);
+      })
+      .finally(() => {
+        this.closing = null;
+      });
+  }
+
+  /**
+   * Settles each waiting escalation whose card ended, with no choice and no turn for the Bot: the
+   * work it asked about is over. A person can still choose an option afterwards (`reverse`).
+   */
+  private async closeEnded(): Promise<void> {
+    const waiting = await this.db
+      .select({
+        id: decision.id,
+        botId: decision.botId,
+        cardId: decision.cardId,
+        createdAt: decision.createdAt,
+      })
+      .from(decision)
+      .where(
+        and(
+          eq(decision.status, "pending"),
+          eq(decision.kind, "escalation"),
+          isNotNull(decision.botId),
+          isNotNull(decision.cardId),
+        ),
+      );
+    if (waiting.length === 0) return;
+    const hub = await this.hermes();
+    for (const { id, botId, cardId, createdAt } of waiting) {
+      if (this.stopped) return;
+      if (!botId || !cardId) continue;
+      const ended = await hub
+        .onCard(botId, cardId, async (card, call) =>
+          endedSince(await cardDetail(call, card), createdAt),
+        )
+        // An unreachable home says nothing about its card.
+        .catch(() => false);
+      if (!ended) continue;
+      const now = new Date(this.now());
+      const closed = await this.db
+        .update(decision)
+        .set({
+          status: "settled",
+          choice: null,
+          settledByKind: "system",
+          settledBy: null,
+          settledAt: now,
+          deliveredAt: now,
+        })
+        .where(and(eq(decision.id, id), eq(decision.status, "pending")))
+        .returning({ id: decision.id });
+      if (closed.length > 0) this.afterSettled(id);
+    }
+  }
+
   private afterSettled(id: string): void {
     this.changed();
     void this.schedule();
@@ -1518,15 +1600,18 @@ export class DecisionDesk extends CompanyDesk {
     const card = row.cardId;
     if (card) {
       const botId = row.botId;
-      await hub.onCard(botId, card, async (id, call, profile) => {
-        const read = await applyToCard(call, { op: "readCardDetail", id });
-        if (read.op !== "readCardDetail") throw new BindingError("mismatch");
-        const detail = boardValue(read.outcome);
+      const closed = await hub.onCard(botId, card, async (id, call, profile) => {
+        const detail = await cardDetail(call, id);
+        // Nobody answered, and the card ended before its default could apply.
         if (
-          !detail ||
-          detail.task.id !== id ||
-          (detail.task.assignee && detail.task.assignee !== profile)
+          row.kind === "escalation" &&
+          row.settledByKind === "system" &&
+          endedSince(detail, row.createdAt)
         )
+          return true;
+        // A deleted card takes no comment; the answer still reaches the Bot's chat.
+        if (!detail) return false;
+        if (detail.task.id !== id || (detail.task.assignee && detail.task.assignee !== profile))
           throw new BindingError("changed");
         const body = decisionMark(row.id) + "\n" + cardText(row, original ?? null, who);
         if (!detail.comments.some((c) => c.author === "novogent" && c.body === body)) {
@@ -1539,7 +1624,16 @@ export class DecisionDesk extends CompanyDesk {
           if (ready.op !== "makeReady" || !boardValue(ready.outcome))
             throw new BindingError("mismatch");
         }
+        return false;
       });
+      if (closed) {
+        await this.db
+          .update(decision)
+          .set({ choice: null, deliveredAt: new Date(this.now()) })
+          .where(eq(decision.id, row.id));
+        this.changed();
+        return;
+      }
     }
     // A person's decision starts the Bot's turn with that person's rights; a silence default has none.
     const by =

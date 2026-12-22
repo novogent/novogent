@@ -215,6 +215,7 @@ export const company = {
       answered: "{{name}} chose {{option}}",
       answeredSomeone: "Chose {{option}}",
       silence: "Nobody answered: {{option}}",
+      closed: "No answer needed anymore",
       bot: "{{bot}} decided",
       reversal: "{{name}} reversed a decision",
       reversalSomeone: "Reversed",
@@ -273,6 +274,7 @@ export const company = {
     outcome: "Decision",
     decidedBy: "{{name}}, {{when}}",
     decidedBySilence: "The silence default, {{when}}",
+    decidedByCard: "Its task was done or removed, {{when}}",
     decidedByBot: "{{bot}}, {{when}}",
     delivered: "{{bot}} has it.",
     notDelivered: "Decision saved. {{bot}} hasn’t received it yet.",
@@ -308,6 +310,7 @@ export const company = {
     pill: {
       own: "Its own decision",
       silence: "No answer",
+      closed: "Closed",
       reversed: "Reversed",
       settled: "Decided",
     },

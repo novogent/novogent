@@ -122,6 +122,8 @@ export function useDecisionWords() {
         }
         case "silence":
           return t("company.decisions.state.silence", { option: chosen });
+        case "closed":
+          return t("company.decisions.state.closed");
         case "bot":
           return t("company.decisions.state.bot", { bot: botName(view.bot) });
         case "reversal": {
@@ -166,6 +168,8 @@ export function useDecisionWords() {
           );
         case "silence":
           return parts(bot, state(view));
+        case "closed":
+          return parts(bot, state(view), when(at));
         case "reversal":
           return parts(
             bot,
@@ -708,7 +712,9 @@ function Plate({ view, title }: { view: DecisionView; title: ReactNode }) {
           ? t("company.decisions.pill.own")
           : state === "silence"
             ? t("company.decisions.pill.silence")
-            : t("company.decisions.pill.settled");
+            : state === "closed"
+              ? t("company.decisions.pill.closed")
+              : t("company.decisions.pill.settled");
   return (
     <DetailPlate
       face={<DecisionFace view={view} size={32} />}
@@ -916,8 +922,10 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const headId = useId();
   const option = words.option(view, view.choice);
   const at = view.settledAt ?? view.createdAt;
-  const by =
-    view.settledBy?.kind === "system"
+  const closed = decisionState(view) === "closed";
+  const by = closed
+    ? t("company.decisions.decidedByCard", { when: words.moment(at) })
+    : view.settledBy?.kind === "system"
       ? t("company.decisions.decidedBySilence", { when: words.moment(at) })
       : view.settledBy?.kind === "bot"
         ? t("company.decisions.decidedByBot", { bot, when: words.moment(at) })
@@ -953,7 +961,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
           <span className="text-footnote text-ink-2 compact:text-subhead">{by}</span>
         </span>
       </div>
-      {delivers && view.status === "settled" && bot ? (
+      {delivers && !closed && view.status === "settled" && bot ? (
         <p
           id="decision-delivery"
           className="flex items-center gap-2 px-1 text-footnote compact:text-subhead"
@@ -1311,7 +1319,9 @@ export function DecisionMadeLine({ decisionId }: { decisionId: string }) {
             ? t("company.decisions.madeLineSilence", { option })
             : option
               ? t("company.decisions.madeLine", { option })
-              : t("company.decisions.madeLineGeneric");
+              : decisionState(view) === "closed"
+                ? t("company.decisions.state.closed")
+                : t("company.decisions.madeLineGeneric");
   return (
     <Link
       to="/company/decisions/$decisionId"

@@ -577,6 +577,44 @@ test("an escalation nobody answers takes its silence default at its deadline and
   );
 });
 
+test("an escalation closes when its card is archived, without a turn for the Bot", async ({
+  page,
+  owner,
+  stack,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const title = `Still needed ${tag}?`;
+  const card = makeCard(`Closed work ${tag}`);
+  await rpc(
+    stack,
+    "bots/send",
+    { botId: testBotId, text: `[[scenario: escalate ${title}|30|${card}]]` },
+    cookies,
+  );
+  const { id } = await decisionTitled(stack, cookies, title);
+  await expect.poll(() => cardNow(card).status, { timeout: 60_000 }).toBe("scheduled");
+  execFileSync("hermes", ["kanban", "archive", card], {
+    env: hermesEnv,
+    stdio: "ignore",
+    timeout: 60_000,
+  });
+  await expect
+    .poll(async () => (await decisionNow(stack, cookies, id)).status, {
+      timeout: 100_000,
+      message: "the next sweep finds the card archived",
+    })
+    .toBe("settled");
+  const after = await decisionNow(stack, cookies, id);
+  expect([after.choice, after.settledBy?.kind]).toEqual([null, "system"]);
+  await openDecision(page, id);
+  await expect(page.locator("#decision-outcome")).toBeVisible();
+  await expect(page.locator("#decision-delivery")).toHaveCount(0);
+  await capture("decision-closed", (each) => openDecision(each, id));
+  await openChat(page);
+  await expect(madeLine(page, id)).toHaveCount(0);
+});
+
 test("a review waits in the chat with each option to approve, change or skip, and the verdicts reach the Bot", async ({
   page,
   owner,

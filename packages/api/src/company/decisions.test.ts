@@ -45,6 +45,7 @@ function fakeHermes(options: { failSends?: number } = {}) {
   const requests: { method: string; path: string; body?: unknown }[] = [];
   let failSends = options.failSends ?? 0;
   const cards = new Map<string, string>([["card-7", "running"]]);
+  const events: { id: number; kind: string; created_at: number }[] = [];
   const hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
   hub.api.request = async function request<T>(
     method: string,
@@ -70,7 +71,7 @@ function fakeHermes(options: { failSends?: number } = {}) {
           created_at: 1,
           ...z.object({ body: z.string(), author: z.string() }).parse(body),
         })),
-      events: [],
+      events,
       links: { parents: [], children: [] },
       link_tasks: [],
     });
@@ -86,7 +87,7 @@ function fakeHermes(options: { failSends?: number } = {}) {
     },
     botName: async (botId) => (botId === "ada" ? "Ada" : null),
   };
-  return { hermes, turns, requests, cards };
+  return { hermes, turns, requests, cards, events };
 }
 
 const ESCALATION: EscalationArgs = {
@@ -358,6 +359,58 @@ test("an escalation nobody answers takes its silence default at the deadline, al
     /Nobody answered your escalation "Renew the hosting plan\?" by its deadline, so your silence default applies: Move to a cheaper host\./,
   );
   assert.ok((await rowOf(String(id))).deliveredAt);
+});
+
+test("an escalation closes with its card, starts no turn and can still get an answer", async () => {
+  const now = { at: Date.UTC(2026, 11, 1, 9) };
+  const fake = fakeHermes();
+  const theDesk = desk(fake.hermes, now);
+  const { id } = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  const plain = await theDesk.escalate("ada", ESCALATION);
+  await theDesk.catchUp();
+  await theDesk.idle();
+  assert.equal((await rowOf(String(id))).status, "pending", "its card is still open");
+
+  now.at += 60_000;
+  fake.cards.set("card-7", "archived");
+  fake.events.push({ id: 1, kind: "archived", created_at: now.at / 1000 });
+  await theDesk.catchUp();
+  await theDesk.idle();
+  const row = await rowOf(String(id));
+  assert.equal(row.status, "settled");
+  assert.equal(row.settledByKind, "system");
+  assert.equal(row.choice, null);
+  assert.equal((await rowOf(String(plain.id))).status, "pending", "it came from no card");
+  assert.equal(fake.turns.length, 0);
+
+  // A question raised about work that has already ended waits like any other.
+  now.at += 60_000;
+  const later = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  await theDesk.catchUp();
+  await theDesk.idle();
+  assert.equal((await rowOf(String(later.id))).status, "pending");
+
+  await theDesk.reverse({ kind: "person", id: "u1" }, { id: String(id), choice: "1" });
+  await theDesk.idle();
+  theDesk.stop();
+  assert.match(fake.turns[0]?.text ?? "", /to: Renew for a year\./);
+});
+
+test("a silence default does not start a turn for a card that ended while the server was away", async () => {
+  const now = { at: Date.UTC(2026, 11, 1, 9) };
+  const fake = fakeHermes();
+  const theDesk = desk(fake.hermes, now);
+  const { id } = await theDesk.escalate("ada", { ...ESCALATION, card_id: "card-7" });
+  now.at += 31 * 60_000;
+  fake.cards.set("card-7", "done");
+  fake.events.push({ id: 1, kind: "completed", created_at: now.at / 1000 - 60 });
+  await theDesk.catchUp();
+  await theDesk.idle();
+  theDesk.stop();
+  const row = await rowOf(String(id));
+  assert.equal(row.choice, null);
+  assert.ok(row.deliveredAt);
+  assert.equal(fake.turns.length, 0);
 });
 
 test("a reversal changes an answered escalation to another option and reaches the Bot", async () => {

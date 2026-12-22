@@ -19,13 +19,21 @@ export function optionLabel(view: Pick<DecisionView, "options">, id: string | nu
 
 /**
  * Where a decision stands, as every screen words it: an escalation, a held draft or a takeover
- * request waiting for a person or answered by one, one its silence default settled, a decision a
- * Bot made itself, a reversal, or a change of the operating policy.
+ * request waiting for a person or answered by one, one its silence default settled, one that closed
+ * with its card before an answer, a decision a Bot made itself, a reversal, or a change of the
+ * operating policy.
  */
-export type DecisionState = "waiting" | "answered" | "silence" | "bot" | "reversal" | "change";
+export type DecisionState =
+  | "waiting"
+  | "answered"
+  | "silence"
+  | "closed"
+  | "bot"
+  | "reversal"
+  | "change";
 
 export function decisionState(
-  view: Pick<DecisionView, "kind" | "status" | "settledBy">,
+  view: Pick<DecisionView, "kind" | "status" | "settledBy" | "choice">,
 ): DecisionState {
   if (
     view.kind === "escalation" ||
@@ -34,7 +42,8 @@ export function decisionState(
     view.kind === "review"
   ) {
     if (view.status === "pending") return "waiting";
-    return view.settledBy?.kind === "system" ? "silence" : "answered";
+    if (view.settledBy?.kind !== "system") return "answered";
+    return view.choice === null ? "closed" : "silence";
   }
   if (view.kind === "decision") return "bot";
   if (view.kind === "reversal") return "reversal";
