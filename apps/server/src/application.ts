@@ -38,6 +38,7 @@ import type { WorkspaceManager } from "@novogent/api/context";
 import { clientAddress, trustedProxies } from "./client-address";
 import { workspaceContext } from "./context";
 import { liveSocketRoute } from "./live-socket";
+import { bodyMaximum, failureText, fromOwnPage, limitBody, SIGNED_OUT_BODY } from "./request-gate";
 import { screenRoute } from "./screen-relay";
 import { socketUpgrade } from "./sockets";
 import { voiceRoute } from "./voice-relay";
@@ -49,19 +50,22 @@ import { serveWebApp } from "./web-app";
 /** Logs a failed call. A missing Bot, group or topic is an answer the request line already shows. */
 function logFailure(error: unknown): void {
   if (error instanceof ORPCError && error.code === "NOT_FOUND") return;
-  console.error(error);
+  console.error(failureText(error));
 }
 
-export const apiHandler = new OpenAPIHandler(appRouter, {
-  plugins: [
-    new OpenAPIReferencePlugin({
-      schemaConverters: [new ZodToJsonSchemaConverter()],
-    }),
-  ],
-  interceptors: [onError(logFailure)],
-});
+/**
+ * The procedures as plain JSON calls. Development also serves their reference page, whose script
+ * comes from outside and which is generated again for every request.
+ */
+const apiHandlerFor = (development: boolean) =>
+  new OpenAPIHandler(appRouter, {
+    plugins: development
+      ? [new OpenAPIReferencePlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })]
+      : [],
+    interceptors: [onError(logFailure)],
+  });
 
-export const rpcHandler = new RPCHandler(appRouter, {
+const rpcHandler = new RPCHandler(appRouter, {
   // Clients treat a live stream silent for 20 s as dead (LIVE_SILENCE_MS in packages/core).
   eventIteratorKeepAliveInterval: 5_000,
   interceptors: [onError(logFailure)],
@@ -86,6 +90,8 @@ export async function workspaceApplication(
     } else await requireCompatibleStore(db.$client);
 
     const app = new Hono();
+    const development = ENV.NODE_ENV === "development";
+    const apiHandler = apiHandlerFor(development);
 
     // A query can carry a one-time secret, such as a passkey sign-up ticket; the log keeps the path.
     app.use(logger((line) => log(line.replace(/\?\S*/, ""))));
@@ -97,6 +103,18 @@ export async function workspaceApplication(
       const { body, headers } = c.res;
       c.res = undefined;
       c.res = new Response(body, { status: 503, headers });
+    });
+    // No other site may draw a Novogent page and steer a click on it. An app's frame is drawn inside
+    // the app and names who may in its own policy (packages/api/src/apps/frame.ts).
+    app.use(async (c, next) => {
+      await next();
+      const { headers } = c.res;
+      if (!headers.has("x-content-type-options")) c.header("x-content-type-options", "nosniff");
+      if (!headers.has("referrer-policy")) c.header("referrer-policy", "same-origin");
+      if (new URL(c.req.raw.url).pathname.startsWith("/app-frame/")) return;
+      c.header("x-frame-options", "DENY");
+      if (!headers.has("content-security-policy"))
+        c.header("content-security-policy", "frame-ancestors 'none'");
     });
     app.use(
       "/*",
@@ -110,6 +128,7 @@ export async function workspaceApplication(
     );
 
     const proxies = trustedProxies(ENV.TRUSTED_PROXIES);
+    app.use("/api/auth/*", limitBody(SIGNED_OUT_BODY));
     app.on(["POST", "GET"], "/api/auth/*", async (c) =>
       signIn.handler(
         c.req.raw,
@@ -206,30 +225,30 @@ export async function workspaceApplication(
       });
     });
 
+    const pages = new Set([...serverContext.trustedOrigins, new URL(ENV.BETTER_AUTH_URL).origin]);
     app.use("/*", async (c, next) => {
+      // The address as oRPC matches it, before Hono decodes it.
+      const { pathname } = new URL(c.req.raw.url);
+      const prefix = (["/rpc", "/api-reference"] as const).find(
+        (each) => pathname === each || pathname.startsWith(`${each}/`),
+      );
+      if (!prefix) return next();
+      // Every procedure is a POST; a HEAD would run one without the browser naming its page.
+      if (c.req.method !== "POST" && !(development && c.req.method === "GET"))
+        return c.text("Method Not Allowed", 405);
+      if (!fromOwnPage(c.req.raw.headers, pages)) return c.text("Forbidden", 403);
       const direct =
         manager && localOwnerRequest(c.req.raw.headers, getConnInfo(c).remote.address, ENV);
       const context = await createContext(c, direct ? manager : undefined);
-
-      const rpcResult = await rpcHandler.handle(c.req.raw, {
-        prefix: "/rpc",
-        context: context,
+      const maximum = bodyMaximum(pathname.slice(prefix.length), context.session?.user);
+      return limitBody(maximum)(c, async () => {
+        const result =
+          prefix === "/rpc"
+            ? await rpcHandler.handle(c.req.raw, { prefix, context })
+            : await apiHandler.handle(c.req.raw, { prefix, context });
+        if (!result.matched) return next();
+        c.res = c.newResponse(result.response.body, result.response);
       });
-
-      if (rpcResult.matched) {
-        return c.newResponse(rpcResult.response.body, rpcResult.response);
-      }
-
-      const apiResult = await apiHandler.handle(c.req.raw, {
-        prefix: "/api-reference",
-        context: context,
-      });
-
-      if (apiResult.matched) {
-        return c.newResponse(apiResult.response.body, apiResult.response);
-      }
-
-      await next();
     });
 
     if (ENV.NOVOGENT_WEB_DIR) serveWebApp(app, ENV.NOVOGENT_WEB_DIR);

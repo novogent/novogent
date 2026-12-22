@@ -65,8 +65,11 @@ function headersOf(request: IncomingMessage): Headers {
   return headers;
 }
 
-function refuse(socket: Duplex, status: number, text: string) {
-  socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+/** Answers an upgrade with a status and ends its connection, whatever the other end does. */
+export function refuse(socket: Duplex, status: number, text: string) {
+  socket.end(`HTTP/1.1 ${status} ${text}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`, () =>
+    socket.destroy(),
+  );
 }
 
 /** Rechecks the same workspace session for the entire life of a socket. */
@@ -86,7 +89,8 @@ export function socketUpgrade(
 
   return (request: IncomingMessage, socket: Duplex, head: Buffer) => {
     if (request.url === PEER_PATH) return acceptPeer(request, socket, head);
-    const url = new URL(request.url ?? "/", "http://socket.invalid");
+    const url = URL.parse(request.url ?? "/", "http://socket.invalid");
+    if (!url) return refuse(socket, 400, "Bad Request");
     const route = routes.find((each) => url.pathname.startsWith(each.prefix));
     if (!route) return refuse(socket, 404, "Not Found");
     let serve: ReturnType<MountedRoute["open"]> = null;
@@ -105,16 +109,21 @@ export function socketUpgrade(
     if (origin === undefined ? route.requireOrigin : !origins.has(origin))
       return refuse(socket, 403, "Forbidden");
     const headers = headersOf(request);
-    void signIn.getSession(headers).then(
-      (session) => {
-        if (!session?.user) return refuse(socket, 401, "Unauthorized");
-        const userId = session.user.id;
-        sockets.handleUpgrade(request, socket, head, (browser) => {
-          opened(browser, { userId, headers, session, signIn, server: plugins.server });
-        });
-      },
-      () => refuse(socket, 503, "Service Unavailable"),
-    );
+    void signIn
+      .getSession(headers)
+      .then(
+        (session) => {
+          if (!session?.user) return refuse(socket, 401, "Unauthorized");
+          const userId = session.user.id;
+          sockets.handleUpgrade(request, socket, head, (browser) => {
+            // `ws` reports a malformed or oversized frame as an error, which unheard ends the server.
+            browser.on("error", () => browser.terminate());
+            opened(browser, { userId, headers, session, signIn, server: plugins.server });
+          });
+        },
+        () => refuse(socket, 503, "Service Unavailable"),
+      )
+      .catch(() => socket.destroy());
   };
 }
 

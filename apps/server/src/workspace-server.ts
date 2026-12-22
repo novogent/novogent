@@ -27,6 +27,10 @@ import { recoverInstalledRestore } from "@novogent/installer/backup";
 import { workspaceApplication, type WorkspaceApplication } from "./application";
 import type { CoercedEnvSchema } from "./env";
 import { PEER_PATH } from "./peer-socket";
+import { refuse } from "./sockets";
+
+/** The longest `/api/auth` path: better-auth reads one in time that grows with its square. */
+const AUTH_PATH_MAX = 512;
 
 type Resolve = (host: string, path: string) => WorkspaceApplication | undefined;
 
@@ -38,7 +42,10 @@ async function listen(port: number, hostname: string | undefined, resolve: Resol
       hostname,
       fetch(request, bindings) {
         const host = request.headers.get("host")?.toLowerCase();
-        const target = host && resolve(host, new URL(request.url).pathname);
+        const { pathname } = new URL(request.url);
+        if (pathname.startsWith("/api/auth/") && pathname.length > AUTH_PATH_MAX)
+          return new Response(null, { status: 414 });
+        const target = host && resolve(host, pathname);
         if (!target) return new Response(null, { status: 421 });
         return target.fetch(request, bindings);
       },
@@ -48,14 +55,34 @@ async function listen(port: number, hostname: string | undefined, resolve: Resol
   server.once("error", ready.reject);
   if (server instanceof Server) {
     server.on("upgrade", (request, socket, head) => {
+      // Node takes its own listeners off a socket it hands over; an error nobody hears ends the server.
+      socket.on("error", () => socket.destroy());
       const host = request.headers.host?.toLowerCase();
       const target = host && resolve(host, request.url ?? "");
-      if (!target)
-        return socket.end("HTTP/1.1 421 Misdirected Request\r\nConnection: close\r\n\r\n");
-      target.upgrade(request, socket, head);
+      if (!target) return refuse(socket, 421, "Misdirected Request");
+      try {
+        target.upgrade(request, socket, head);
+      } catch {
+        socket.destroy();
+      }
     });
   }
   return { server, port: await ready.promise };
+}
+
+/**
+ * The same port on IPv6 loopback. A browser may try `::1` before `127.0.0.1` for `localhost`, so a
+ * port left open there lets another account of this computer answer in Novogent's place. A taken
+ * port stops the start; a computer without IPv6 has nothing to take.
+ */
+async function listenOnIPv6Loopback(port: number, resolve: Resolve) {
+  try {
+    return await listen(port, "::1", resolve);
+  } catch (error) {
+    const code = error instanceof Error && "code" in error ? error.code : undefined;
+    if (code === "EADDRNOTAVAIL" || code === "EAFNOSUPPORT") return null;
+    throw error;
+  }
 }
 
 async function stopListening(server: ServerType) {
@@ -241,10 +268,19 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
   for (const host of hosts) targets.set(host, primary);
   mounted.set("main", primary);
   const bind = env.HOST || (env.NODE_ENV === "development" ? undefined : "127.0.0.1");
-  const main = await listen(port, bind, (host, path) =>
-    ready || (internalRoute(path) && path !== "/api/health") ? targets.get(host) : undefined,
-  );
+  const dispatch: Resolve = (host, path) =>
+    ready || (internalRoute(path) && path !== "/api/health") ? targets.get(host) : undefined;
+  const main = await listen(port, bind, dispatch);
   listeners.add(main.server);
+  if (bind === "127.0.0.1" || bind === "0.0.0.0") {
+    try {
+      const second = await listenOnIPv6Loopback(main.port, dispatch);
+      if (second) listeners.add(second.server);
+    } catch (error) {
+      await Promise.all([stopListening(main.server), primary.close()]);
+      throw error;
+    }
+  }
   primary.start(main.port);
   if (source) {
     for (const record of entries) {

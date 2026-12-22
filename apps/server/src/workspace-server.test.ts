@@ -11,6 +11,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createServer, request } from "node:http";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -99,6 +100,35 @@ async function socketStatus(port: number, host: string, cookie: string) {
   return result.promise;
 }
 
+/** What the server answers to an upgrade of `target`, a request line no browser would write. */
+function upgradeAnswer(port: number, host: string, target: string) {
+  const result = Promise.withResolvers<string>();
+  let answer = "";
+  const socket = connect(port, "127.0.0.1", () =>
+    socket.write(
+      `GET ${target} HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n`,
+    ),
+  );
+  socket.on("data", (chunk) => {
+    answer += String(chunk);
+  });
+  socket.on("close", () => result.resolve(answer));
+  socket.on("error", result.reject);
+  return result.promise;
+}
+
+/** Sends a frame past the size the live socket takes and waits for the server to close it. */
+async function malformedFrame(port: number, host: string, cookie: string) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}${LIVE_SOCKET_PATH}`, {
+    headers: { Host: host, Cookie: cookie },
+    origin: "http://" + host,
+  });
+  await once(ws, "open");
+  ws.on("error", () => undefined);
+  ws.send(Buffer.alloc(2 << 20));
+  await once(ws, "close");
+}
+
 test("an installed company keeps its address, records and sessions beside a new workspace", async (t) => {
   const home = mkdtempSync(join(tmpdir(), "novogent-workspaces-"));
   const layout = layoutOf(home);
@@ -176,6 +206,33 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
     ).status,
     403,
   );
+  // Another site, a sandboxed frame and a request a browser calls cross-site run nothing.
+  const foreign: Record<string, string>[] = [
+    { origin: "https://evil.example" },
+    { origin: "null" },
+    { origin: "https://evil.example", "content-type": "multipart/form-data; boundary=x" },
+  ];
+  for (const headers of foreign)
+    for (const path of [list, "/rpc/workspaces/list"])
+      assert.equal((await post(port, host, path, primary.cookie, {}, headers)).status, 403);
+  assert.equal(
+    (await fetch(root + "/rpc/workspaces/list", { method: "HEAD" })).status,
+    405,
+    "a HEAD runs no procedure",
+  );
+  const guarded = await fetch(root + "/api/health");
+  assert.equal(guarded.headers.get("x-frame-options"), "DENY");
+  assert.equal(guarded.headers.get("content-security-policy"), "frame-ancestors 'none'");
+  const large = { padding: "x".repeat(70_000) };
+  assert.equal((await post(port, host, status, "", large)).status, 413);
+  assert.equal((await post(port, host, status, primary.cookie, large)).status, 200);
+  assert.equal((await post(port, host, "/api/auth/x" + "/".repeat(600) + "a")).status, 414);
+  // One upgrade nobody can serve is refused, and the server goes on.
+  for (const target of ["//", "///", "//a:b", "/rpc/other"])
+    assert.match(await upgradeAnswer(port, host, target), /^HTTP\/1\.1 40[04] /);
+  assert.match(await upgradeAnswer(port, "unknown.example", "/"), /^HTTP\/1\.1 421 /);
+  await malformedFrame(port, host, primary.cookie);
+  assert.equal(await socketStatus(port, host, primary.cookie), 101);
   const created = await post(port, host, create, primary.cookie, { name: "Studio" });
   assert.equal(created.status, 200);
   const entry = workspaceSchema.parse(created.body);
