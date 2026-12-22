@@ -13,7 +13,10 @@ Each row names the control that owns a class and the negative case that shows th
 | A member takes the installation over | `superadminProcedure` on `transfer.setOwner` and on `company.undo`; `superadmin` is a field no request sets ([ADR-023](../../decisions/023-invite-only-accounts-with-a-first-superadmin.md)) | Exists | A member's `transfer.setOwner` is refused with `FORBIDDEN`; a sign-up that sends `superadmin` creates a member; the last owner cannot be made a member (`LAST_OWNER`). |
 | Stolen or lost device | Device list, closing one device, the app lock on the phone (plan 6.4) | Planned | A closed device's next request is refused and its local chat list is cleared. |
 | Password guessing | Passkeys first, password only as fallback, rate limits on sign-in (plan 6.4) | Planned | Repeated failed sign-ins are slowed or refused and recorded. |
-| Cross-site requests with the session | `SameSite=None; Secure` cookies (`SameSite=Lax` at a plain http local network address), CORS limited to `CORS_ORIGIN`, better-auth `trustedOrigins` | Partly: development origins are trusted everywhere | A request from an untrusted origin cannot use the session. |
+| Cross-site requests with the session | The origin check in [request-gate.ts](../../../../../apps/server/src/request-gate.ts) for the API and the live sockets, better-auth's own for `/api/auth`, CORS limited to the trusted origins | Exists | A POST with the session cookie and another site's `Origin`, or `null`, is refused with 403 and runs nothing. |
+| A Novogent page framed by another site | `X-Frame-Options: DENY` and `frame-ancestors 'none'` on every answer except an app's frame, which has its own policy | Exists | `/api/health` and the web app's document carry both headers. |
+| An old session made recent through a desktop code | `requireRecentSignIn` on `/device/approve` | Exists | A day-old session's approval is refused `SESSION_NOT_FRESH` and the code stays pending. |
+| One caller exhausts the server | Body limits by caller and procedure, sockets that end alone, bounded sign-in counters | Partly: open sockets and streams per account are not bounded | A 70 KB body without a session is answered 413; a malformed upgrade is refused and the next one is served. |
 
 ## Remote access
 
@@ -34,7 +37,7 @@ Each row names the control that owns a class and the negative case that shows th
 | Ticket disclosure | Grant parsed with the ticket only in `protocols`; nothing logs the attach stdout ([connection.ts](../../../../../packages/hermes/src/connection.ts)) | Exists | A full turn's server log contains no ticket or `hermes-gateway-ticket.` string. |
 | Argument injection into `hermes -p` | Company ID validation, binding lookup and `assertProfileName` before `execFile` without a shell | Exists | Local profile names `-p`, `../x` and `Ada` are refused before any child process starts. |
 | Client reaching Hermes | `hermes-server-only` validator; gateway on loopback | Exists | A client import of `@novogent/hermes` fails `pnpm validate`. |
-| Server secrets in Hermes processes | An allowlisted environment for `hermes` children | Missing | A gateway started by the server has no `BETTER_AUTH_SECRET` or `DATABASE_URL` in its environment. |
+| Server secrets in Hermes processes | An allowlisted environment for `hermes` children (`hermesProcessEnv`) | Exists | A gateway started by the server has no `BETTER_AUTH_SECRET` or `DATABASE_URL` in its environment. |
 | Development against a real company | `HERMES_HOME` set to `.dev/hermes` on every command ([ADR-009](../../decisions/009-development-against-the-development-hermes.md)) | Rule only; no guard in the scripts | The contract script refuses to run without the development home. |
 
 ## Bot authority on the host
@@ -58,7 +61,7 @@ Each row names the control that owns a class and the negative case that shows th
 | Class | Control | State | Negative case |
 | --- | --- | --- | --- |
 | Committed secrets | varlock `.env.schema` with empty sensitive values; `.env` gitignored | Exists | `git ls-files` lists no `.env` file. |
-| Secrets in logs | Hono logger with path only; error objects printed by `onError` | Partly | A failed Hermes call's log line carries no environment value or ticket. |
+| Secrets in logs | Hono logger with the path only and its keys starred; a refused input logged by field names | Exists | A refused input's log line names the field and not its value. |
 | Agents typing credentials | AGENTS.md "Keep credentials and personal data out" | Rule | Test accounts are generated at runtime and never printed. |
 
 ## Notifications and devices
@@ -75,5 +78,6 @@ Each row names the control that owns a class and the negative case that shows th
 
 | Class | Control | State | Negative case |
 | --- | --- | --- | --- |
+| A release action whose tag moves to other code | Every action in the release workflow named by its commit; the publish job runs no package's install script | Exists | `desktop-release.yml` holds no `uses:` with a tag. |
 | A Hermes catalog plugin with hidden access | Read its code and what it accesses, check license and maintenance, pin the version (plan section 2) | Rule | A plugin is not installed without a pinned version and a recorded reason. |
-| A vulnerable npm dependency | Versions from the catalog (`pnpm deps:check`), advisories against the baseline (`pnpm deps:audit`) | Exists in tooling | A new high advisory fails `pnpm deps:audit`. |
+| A vulnerable npm dependency | Versions from the catalog (`pnpm deps:check`), advisories against the baseline (`pnpm deps:audit`), which the desktop release workflow runs before it builds | Exists | A new high advisory fails `pnpm deps:audit`. |
