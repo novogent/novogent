@@ -45,6 +45,7 @@ import { applePlatform } from "@/components/palette/state";
 import { useIconTarget } from "@/components/topics/icon-target";
 import { useAccountAppearance } from "@/components/settings/account-appearance";
 import { useLanguage } from "@/components/settings/preferences";
+import { useReaderZone } from "@/components/settings/time-zone";
 import { client } from "@/utils/orpc";
 import { useDesktopShell } from "@/lib/desktop";
 import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
@@ -61,6 +62,7 @@ import {
   type RosterLayout,
   type ShellState,
   type SpeechLanguageState,
+  type TimeZoneState,
 } from "./shell-context";
 import { Sidebar } from "./sidebar";
 import { TabBar, useTabPage } from "./tab-bar";
@@ -106,6 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
   const chats = useChatPage();
   const appearance = useAppearance({ client, storage: browserStorage, visible });
   useAccountAppearance(appearance);
+  useReaderZone(appearance, visible);
   const layout = useRosterLayout(roster, appearance);
   const { listFolded: folded, listWidth, railFolded } = appearance.appearance;
   const { update } = appearance;
@@ -142,6 +145,11 @@ export function Shell({ children }: { children: ReactNode }) {
       set: (setting) => update({ speechLanguage: setting }),
     }),
     [speechSetting, appLanguage, update],
+  );
+  const { timeZone: zoneSetting } = appearance.appearance;
+  const timeZone = useMemo<TimeZoneState>(
+    () => ({ setting: zoneSetting, set: (setting) => update({ timeZone: setting }) }),
+    [zoneSetting, update],
   );
   const [card, setCard] = useState<HTMLDivElement | null>(null);
   const [side, setSide] = useState<HTMLDivElement | null>(null);
@@ -212,6 +220,7 @@ export function Shell({ children }: { children: ReactNode }) {
       stepsOpen,
       lookout,
       speechLanguage,
+      timeZone,
       giveTask,
       editMenu,
       mentions,
@@ -231,6 +240,7 @@ export function Shell({ children }: { children: ReactNode }) {
       stepsOpen,
       lookout,
       speechLanguage,
+      timeZone,
       giveTask,
       editMenu,
       mentions,

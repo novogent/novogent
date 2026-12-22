@@ -1,6 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetMonth, BudgetState } from "@novogent/api/schemas/budget";
-import { budgetStanding, COMPANY_SCOPE, type BudgetStanding } from "@novogent/core";
+import { budgetStanding, COMPANY_SCOPE, dateFormat, type BudgetStanding } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
@@ -36,6 +36,7 @@ import { PersonMark } from "@/components/person-mark";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { useServerDaysNote, useServerZone } from "@/lib/server-clock";
 import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";
@@ -387,7 +388,8 @@ function CompanyCard({
   const standing = budgetStanding(state, COMPANY_SCOPE);
   const rule = standing.rule;
   const now = Date.now();
-  const { days, today } = monthCalendar(state.month, now);
+  const zone = useServerZone();
+  const { days, today } = monthCalendar(state.month, now, zone);
   const left = rule ? rule.limitCents - standing.spentCents : 0;
   const remaining = days - today;
   const metered = (["memory", "apps"] as const).map((of) =>
@@ -413,7 +415,7 @@ function CompanyCard({
           : remaining === 0
             ? t("company.budget.leftToday", { left: money(left) })
             : t("company.budget.left", { count: remaining, left: money(left) });
-  const projected = closed ? null : projectedCents(standing.spentCents, state.month, now);
+  const projected = closed ? null : projectedCents(standing.spentCents, state.month, now, zone);
   const pace = closed
     ? stopped === 0
       ? t("company.budget.stoppedNone")
@@ -829,7 +831,8 @@ function DailySpend({ state }: { state: BudgetState }) {
   const money = useMoney();
   const numbers = useNumbers();
   const monthName = useMonthName(state.month);
-  const { days, today } = monthCalendar(state.month, Date.now());
+  const serverDays = useServerDaysNote();
+  const { days, today } = monthCalendar(state.month, Date.now(), useServerZone());
   // The window ends today, so 30 days reach the first of the month on any day but the 31st.
   const usage = useQuery({
     ...orpc.budget.usage.queryOptions({ input: { days: today > 30 ? 90 : 30 } }),
@@ -837,9 +840,10 @@ function DailySpend({ state }: { state: BudgetState }) {
   });
   const rule = budgetStanding(state, COMPANY_SCOPE).rule;
   const costs = new Map((usage.data?.byDay ?? []).map((day) => [day.day, day.cost]));
-  const short = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+  const short = dateFormat(i18n.resolvedLanguage ?? i18n.language, {
     day: "numeric",
     month: "short",
+    timeZone: "UTC",
   });
   const chart: SpendDay[] = Array.from({ length: days }, (_, index) => {
     const date = `${state.month}-${String(index + 1).padStart(2, "0")}`;
@@ -866,7 +870,7 @@ function DailySpend({ state }: { state: BudgetState }) {
     .filter((day) => day <= days)
     .map((day) => ({
       at: day - 1,
-      label: day === 1 ? short.format(new Date(`${state.month}-01T12:00:00`)) : String(day),
+      label: day === 1 ? short.format(Date.parse(`${state.month}-01T12:00:00Z`)) : String(day),
     }));
   const peakWords = peak
     ? {
@@ -894,6 +898,7 @@ function DailySpend({ state }: { state: BudgetState }) {
                     })
                   : t("company.budget.sheet.noSpend")}
           </p>
+          {serverDays ? <p className="text-footnote text-ink-2">{serverDays}</p> : null}
         </div>
         <div
           aria-hidden

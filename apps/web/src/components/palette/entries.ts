@@ -1,7 +1,7 @@
 import type { SnippetPart } from "@novogent/api/schemas/roster";
 import {
   MESSAGE_SEARCH_MIN,
-  describeWhen,
+  describeSchedule,
   paletteCatalog,
   prepareRankable,
   routineKey,
@@ -325,7 +325,7 @@ export function usePaletteEntries({
           ? t("palette.routine.paused")
           : routine.status === "done"
             ? t("palette.routine.done")
-            : describeWhen(routine.schedule, { say, locale: language }, routine.timezone);
+            : describeSchedule(routine, { say, locale: language });
       return [
         {
           id: `routine:${routineKey(routine.botId, routine.id)}`,

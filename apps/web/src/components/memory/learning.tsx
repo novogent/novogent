@@ -1,4 +1,5 @@
 import type { Learning, LearningSettings, PendingWrite } from "@novogent/api/schemas/memory";
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
@@ -44,7 +45,7 @@ function WriteCard({ botId, name, write }: { botId: string; name: string; write:
       },
     }),
   );
-  const when = new Intl.DateTimeFormat(i18n.language, {
+  const when = dateFormat(i18n.language, {
     dateStyle: "medium",
     timeStyle: "short",
   }).format(write.at);

@@ -67,10 +67,12 @@ export const notificationSetting = sqliteTable("notification_setting", {
   hideContent: integer("hide_content", { mode: "boolean" }).default(false).notNull(),
   /** The level of every Bot the person did not choose for, a Bot made later included. */
   botDefault: text("bot_default", { enum: LEVELS }).default("all").notNull(),
-  /** Quiet hours as minutes after midnight in `timeZone`; notes arrive without sound between them. */
+  /**
+   * Quiet hours as minutes after midnight, on the clock of the zone the person reads in
+   * (`user_appearance`); notes arrive without sound between them.
+   */
   quietStart: integer("quiet_start"),
   quietEnd: integer("quiet_end"),
-  timeZone: text("time_zone"),
   updatedAt: updatedAt(),
 });
 

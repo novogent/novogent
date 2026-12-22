@@ -4,6 +4,7 @@ import { botIdSchema } from "./bots";
 import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
 import { secret } from "./secret";
+import { timezoneSchema } from "./time-zone";
 
 /** A day of the week as cron counts it: 0 is Sunday, 6 is Saturday. */
 export const weekdaySchema = z.number().int().min(0).max(6);
@@ -52,13 +53,6 @@ export const routineIdSchema = z
   .min(1)
   .max(80)
   .regex(/^[\w.-]+$/, "A routine id is a Hermes job id");
-
-/** An IANA time zone, such as `Europe/Istanbul`; Hermes refuses one it does not know. */
-export const timezoneSchema = z
-  .string()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z][\w+-]*(?:\/[\w+-]+)*$/, "An IANA time zone");
 
 /** A messaging platform a routine also sends its result to, as Hermes names it (`telegram`). */
 export const channelIdSchema = z.string().regex(/^[a-z][a-z0-9_]{0,31}$/);

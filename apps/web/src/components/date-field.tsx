@@ -1,4 +1,4 @@
-import { addDays, spanDays, weekOrder } from "@novogent/core";
+import { addDays, dayKey, spanDays, weekOrder } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Popover, PopoverContent, PopoverTrigger } from "@novogent/ui/components/popover";
 import { useDialogContainer } from "@novogent/ui/hooks/use-dialog-container";
@@ -55,10 +55,7 @@ export function DateField({
   const locale = i18n.language;
   const layer = useDialogContainer();
   const [open, setOpen] = useState(false);
-  const today = (() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-  })();
+  const today = dayKey(Date.now());
   const start = isKey(value) ? value : (min ?? today);
   const [focus, setFocus] = useState(start);
   const moved = useRef(false);

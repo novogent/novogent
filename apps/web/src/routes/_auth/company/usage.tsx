@@ -14,6 +14,7 @@ import { Page } from "@/components/page";
 import { ListGroup, Row } from "@/components/settings/list";
 import { PlanLimits } from "@/components/settings/plan-limits";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { useServerDaysNote } from "@/lib/server-clock";
 import { useBotNames } from "@/lib/use-bot-names";
 import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";
@@ -184,6 +185,7 @@ function Usage({ usage, busy }: { usage: UsageHistory; busy: boolean }) {
  */
 function DayBars({ usage }: { usage: UsageHistory }) {
   const { t } = useTranslation();
+  const serverDays = useServerDaysNote();
   const numbers = useNumbers();
   const peak = usage.byDay.reduce(
     (best, day) => (day.cost > (best?.cost ?? 0) ? day : best),
@@ -217,6 +219,7 @@ function DayBars({ usage }: { usage: UsageHistory }) {
     <figure className="flex flex-col gap-2">
       <figcaption className="text-footnote text-ink-2 compact:text-subhead">
         {t("company.usage.chart")}
+        {serverDays ? ` · ${serverDays}` : null}
       </figcaption>
       <SpendBars
         days={days}

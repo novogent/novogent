@@ -1,6 +1,17 @@
-import type { RoutineChoices } from "@novogent/api/schemas/routines";
-import { dateField, EVERY_HOURS, type RoutineDraft, type WhenKind } from "@novogent/core";
+import type { Routine, RoutineChoices } from "@novogent/api/schemas/routines";
+import {
+  dayKey,
+  draftClock,
+  draftZone,
+  EVERY_HOURS,
+  messageClock,
+  readerZone,
+  withKind,
+  type RoutineDraft,
+  type WhenKind,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
 import { useId } from "react";
 
 import { ChoiceList } from "@/components/choice-list";
@@ -14,10 +25,12 @@ import { Choices, DayPicker, Field } from "./controls";
  * `kinds` are the rhythms offered: a ready-made routine runs at a time; the person's own may also
  * run every few hours or once; an edited one may keep a schedule set elsewhere. `notify` offers
  * when the person hears about a run, which a new routine asks and its page changes later.
+ * `routine` is the one an edit changes.
  */
 export function WhenFields({
   draft,
   onChange,
+  routine,
   kinds,
   singleDay = false,
   keepText,
@@ -29,6 +42,7 @@ export function WhenFields({
 }: {
   draft: RoutineDraft;
   onChange: (draft: RoutineDraft) => void;
+  routine?: Routine;
   kinds: readonly WhenKind[];
   singleDay?: boolean;
   keepText?: string;
@@ -63,7 +77,7 @@ export function WhenFields({
           <Choices
             labelledBy={when}
             value={draft.kind}
-            onChange={(kind) => set({ kind })}
+            onChange={(kind) => onChange(withKind(draft, kind))}
             options={kinds.map((kind) => ({ value: kind, label: kindLabel[kind] }))}
           />
         </Field>
@@ -95,7 +109,7 @@ export function WhenFields({
             id={date}
             labelledBy={dateLabel}
             value={draft.onceDate}
-            min={dateField(Date.now())}
+            min={dayKey(Date.now(), draftZone(draft))}
             onChange={(onceDate) => set({ onceDate })}
           />
         </Field>
@@ -115,6 +129,12 @@ export function WhenFields({
           />
         </Field>
       ) : null}
+
+      <OtherClockNote
+        draft={draft}
+        routine={routine}
+        onOwnClock={() => set({ zone: readerZone() })}
+      />
 
       {draft.kind === "time" ? (
         <Field
@@ -173,6 +193,39 @@ export function WhenFields({
         <NotifyChoice value={draft.notify} onChange={(choice) => set({ notify: choice })} />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Says that the time above is on another clock than the reader's, with what it is on theirs, and
+ * moves the routine to theirs in one press: the hour stays, the clock it is read on changes.
+ */
+function OtherClockNote({
+  draft,
+  routine,
+  onOwnClock,
+}: {
+  draft: RoutineDraft;
+  routine: Routine | undefined;
+  onOwnClock: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const clock = draftClock(draft, Date.now(), routine);
+  if (!clock) return null;
+  return (
+    <div data-other-clock className="-mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 px-4">
+      <p className="min-w-0 flex-1 basis-48 text-footnote text-pretty text-ink-2">
+        {clock === "bot"
+          ? t("routines.form.botClock")
+          : t("routines.form.otherClock", {
+              zone: clock.city,
+              time: messageClock(clock.at, i18n.language),
+            })}
+      </p>
+      <Button type="button" size="sm" data-action="own-clock" onClick={onOwnClock}>
+        {t("routines.form.ownClock")}
+      </Button>
+    </div>
   );
 }
 

@@ -4,6 +4,7 @@ import {
   BACKUP_SCHEDULE_SHORTCUTS,
   backupKeepSchema,
 } from "@novogent/api/schemas/backups";
+import { dateFormat, isZone, readerZone } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { isDefinedError } from "@orpc/client";
@@ -40,12 +41,10 @@ function useServerTime(zone: string) {
     hour: "2-digit",
     minute: "2-digit",
   };
-  let format: Intl.DateTimeFormat;
-  try {
-    format = new Intl.DateTimeFormat(i18n.language, { ...options, timeZone: zone });
-  } catch {
-    format = new Intl.DateTimeFormat(i18n.language, options);
-  }
+  const format = dateFormat(i18n.language, {
+    ...options,
+    timeZone: isZone(zone) ? zone : readerZone(),
+  });
   return (iso: string) => format.format(new Date(iso));
 }
 

@@ -10,7 +10,8 @@ import type {
   When,
 } from "@novogent/api/schemas/routines";
 
-import { EVERY_DAY, normalizeDays } from "./words.ts";
+import { dayKey, isZone, readerZone, wallClock, zonedInstant } from "../reader-clock.ts";
+import { EVERY_DAY, normalizeDays, routineClock, zoneLabel } from "./words.ts";
 
 // The new-routine and edit forms as data, shared by every client: what the person has picked so
 // far, whether it can be saved, and the API input it becomes.
@@ -29,8 +30,10 @@ export interface RoutineDraft {
   days: Weekday[];
   /** For `every`: hours between runs. */
   everyHours: number;
-  /** For `once`: the day, `YYYY-MM-DD` on the device's calendar. */
+  /** For `once`: the day, `YYYY-MM-DD` on the draft's clock. */
   onceDate: string;
+  /** The time zone the time is on; null for a routine that keeps its Bot's own. */
+  zone: string | null;
   /** Messaging platforms that receive the result besides the Bot's chat. */
   channels: string[];
   /** A file of the working folder to run first, with its arguments, as one line; empty for none. */
@@ -61,33 +64,57 @@ export function checkLine(check: Routine["check"]): string {
 /** The hours a person can pick for "every few hours". */
 export const EVERY_HOURS = [1, 2, 3, 6, 12] as const;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-
-/** A day as a date field writes it, on the device's calendar. */
-export const dateField = (at: number) => {
-  const d = new Date(at);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-};
-
-/** The instant a day and time on the device's calendar and clock stand for; NaN for a bad day. */
-export function onceInstant(date: string, hour: number, minute: number): number {
+/** The instant a day and time on `zone`'s clock (the reader's by default) stand for; NaN for a bad day. */
+export function onceInstant(date: string, hour: number, minute: number, zone?: string): number {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   if (!day) return Number.NaN;
-  return new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]), hour, minute).getTime();
+  return zonedInstant(Number(day[1]), Number(day[2]), Number(day[3]), hour, minute, zone);
+}
+
+/** The zone a draft's date and time are read in; the reader's for one on its Bot's own clock. */
+export const draftZone = ({ zone }: Pick<RoutineDraft, "zone">): string =>
+  isZone(zone) ? zone : readerZone();
+
+const draftOnce = (draft: RoutineDraft) =>
+  onceInstant(draft.onceDate, draft.hour, draft.minute, draftZone(draft));
+
+/** The draft with another rhythm. A one-off is an instant, so it needs a zone of its own. */
+export const withKind = (draft: RoutineDraft, kind: WhenKind): RoutineDraft => ({
+  ...draft,
+  kind,
+  zone: kind === "once" ? draftZone(draft) : draft.zone,
+});
+
+/**
+ * Whose clock the draft's time is on, null when it is the reader's. A city's also gives the
+ * instant the time next stands for, to show on the reader's clock. `routine` is the one edited.
+ */
+export function draftClock(
+  draft: RoutineDraft,
+  now: number,
+  routine?: Routine,
+): { city: string; at: number } | "bot" | null {
+  if (draft.kind !== "time" && draft.kind !== "once") return null;
+  if (draft.zone === null) return routine && !routineClock(routine, now) ? null : "bot";
+  const city = zoneLabel(draft.zone, now);
+  if (!city) return null;
+  const day = draft.kind === "once" ? draft.onceDate : dayKey(now, draft.zone);
+  return { city, at: onceInstant(day, draft.hour, draft.minute, draft.zone) };
 }
 
 const blank = (now: number): RoutineDraft => {
-  const nextHour = new Date(now + 60 * 60_000);
+  const next = now + 60 * 60_000;
   return {
     instruction: "",
     values: {},
     kind: "time",
-    hour: nextHour.getHours(),
+    hour: wallClock(next).h,
     minute: 0,
     days: [...EVERY_DAY],
     everyHours: 3,
     // The day of that next hour, so a draft opened after 23:00 starts tomorrow, not in the past.
-    onceDate: dateField(nextHour.getTime()),
+    onceDate: dayKey(next),
+    zone: readerZone(),
     channels: [],
     check: "",
     result: "card",
@@ -135,19 +162,20 @@ export function editDraft(routine: Routine, now: number): RoutineDraft {
         hour: schedule.hour,
         minute: schedule.minute,
         days: normalizeDays(schedule.days),
+        zone: routine.timezone,
       };
     case "every":
       return schedule.minutes % 60 === 0
         ? { ...draft, kind: "every", everyHours: schedule.minutes / 60 }
         : { ...draft, kind: "keep" };
     case "once": {
-      const at = new Date(schedule.at);
+      const at = wallClock(schedule.at);
       return {
         ...draft,
         kind: "once",
-        onceDate: dateField(schedule.at),
-        hour: at.getHours(),
-        minute: at.getMinutes(),
+        onceDate: dayKey(schedule.at),
+        hour: at.h,
+        minute: at.mi,
       };
     }
     case "other":
@@ -168,7 +196,7 @@ export function draftWhen(draft: RoutineDraft): When | null {
     case "every":
       return { kind: "every", minutes: draft.everyHours * 60 };
     case "once":
-      return { kind: "once", at: onceInstant(draft.onceDate, draft.hour, draft.minute) };
+      return { kind: "once", at: draftOnce(draft) };
     case "keep":
       return null;
   }
@@ -190,20 +218,11 @@ export function draftProblem(
   }
   if (draft.kind === "time" && draft.days.length === 0) return "days";
   if (draft.kind === "once") {
-    const at = onceInstant(draft.onceDate, draft.hour, draft.minute);
+    const at = draftOnce(draft);
     if (Number.isNaN(at) || at < options.now + ONCE_LEAD_MS) return "past";
   }
   return null;
 }
-
-/** The device's time zone, so "at 08:00" means 08:00 where the person is. */
-const zone = () => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
-  } catch {
-    return undefined;
-  }
-};
 
 /** A short name from the person's own words: their first sentence, at most 60 characters. */
 export function nameFromInstruction(text: string): string {
@@ -219,12 +238,11 @@ export function createInput(
 ): CreateRoutineInput | null {
   const when = draftWhen(draft);
   if (!when) return null;
-  const tz = zone();
   return {
     botId: routine.botId,
     name: routine.name.trim().slice(0, 80),
     when,
-    ...(tz ? { timezone: tz } : {}),
+    timezone: draftZone(draft),
     channels: draft.channels,
     result: draft.result,
     notify: draft.notify,
@@ -264,7 +282,8 @@ export function updateInput(
   name: string,
 ): UpdateRoutineInput {
   const when = draftWhen(draft);
-  const tz = zone();
+  // A time keeps the clock it was on until the person moves it to their own.
+  const moved = draft.kind === "time" && draft.zone !== routine.timezone;
   const sameChannels =
     draft.channels.length === routine.delivery.channels.length &&
     draft.channels.every((c) => routine.delivery.channels.includes(c));
@@ -276,7 +295,9 @@ export function updateInput(
     ...(draft.instruction.trim() && draft.instruction.trim() !== routine.instruction
       ? { instruction: draft.instruction.trim() }
       : {}),
-    ...(when && !sameWhen(when, routine.schedule) ? { when, ...(tz ? { timezone: tz } : {}) } : {}),
+    ...(when && (moved || !sameWhen(when, routine.schedule))
+      ? { when, ...(draft.zone ? { timezone: draft.zone } : {}) }
+      : {}),
     ...(sameChannels ? {} : { channels: draft.channels }),
     ...(draft.result === routine.result ? {} : { result: draft.result }),
     ...(routine.check && !parseCheck(draft.check) ? { check: null } : {}),

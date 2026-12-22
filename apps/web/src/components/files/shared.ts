@@ -1,7 +1,7 @@
 import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
 import { BOTS_FOLDER, type FolderEntry, UPLOAD_CHUNK_BYTES } from "@novogent/api/schemas/files";
-import { createUploads } from "@novogent/core";
+import { createUploads, dateFormat, dayKey, daysApart, wallClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
@@ -102,19 +102,17 @@ export function useFolderLabel(): (path: string) => string {
 export function useFileTime(): (at: number, long?: boolean) => string {
   const { t, i18n } = useTranslation();
   return useMemo(() => {
-    const clock = new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
-    const weekday = new Intl.DateTimeFormat(i18n.language, { weekday: "short" });
-    const day = new Intl.DateTimeFormat(i18n.language, { day: "numeric", month: "short" });
-    const dayYear = new Intl.DateTimeFormat(i18n.language, {
+    const clock = dateFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
+    const weekday = dateFormat(i18n.language, { weekday: "short" });
+    const day = dateFormat(i18n.language, { day: "numeric", month: "short" });
+    const dayYear = dateFormat(i18n.language, {
       day: "numeric",
       month: "short",
       year: "numeric",
     });
-    const midnight = (at: number) => new Date(at).setHours(0, 0, 0, 0);
     return (at, long = false) => {
       const now = Date.now();
-      // Rounded, so a day an hour short or long across a clock change still counts as one.
-      const days = Math.round((midnight(now) - midnight(at)) / (24 * 60 * 60 * 1000));
+      const days = daysApart(dayKey(at), dayKey(now));
       const time = clock.format(at);
       if (days <= 0) return long ? t("files.when.today", { time }) : time;
       if (days === 1)
@@ -123,9 +121,7 @@ export function useFileTime(): (at: number, long?: boolean) => string {
         return long
           ? t("files.when.weekday", { day: weekday.format(at), time })
           : weekday.format(at);
-      return (new Date(at).getFullYear() === new Date(now).getFullYear() ? day : dayYear).format(
-        at,
-      );
+      return (wallClock(at).y === wallClock(now).y ? day : dayYear).format(at);
     };
   }, [i18n.language, t]);
 }

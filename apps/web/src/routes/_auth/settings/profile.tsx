@@ -12,6 +12,7 @@ import { PersonMark } from "@/components/person-mark";
 import { unwrap } from "@/components/security/queries";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { LanguageChoice, TextSizeChoice, ThemeChoice } from "@/components/settings/look";
+import { TimeZoneChoice } from "@/components/settings/time-zone";
 import { PictureChoice } from "@/components/settings/picture-choice";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShell } from "@/components/shell/shell-context";
@@ -54,6 +55,13 @@ function ProfileScreen() {
         <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} />
         <Row title={t("settings.appearance.textSize")} trailing={<TextSizeChoice />} />
         <Row title={t("settings.language.title")} trailing={<LanguageChoice />} />
+        <Row
+          id="settings-time-zone"
+          title={t("settings.timeZone.title")}
+          subtitle={t("settings.timeZone.note")}
+          wrap
+          trailing={<TimeZoneChoice />}
+        />
         <ButtonRow
           id="edit-menu"
           icon={

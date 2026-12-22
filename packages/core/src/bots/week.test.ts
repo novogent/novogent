@@ -3,9 +3,10 @@ import { test } from "node:test";
 
 import { hueName } from "./hues.ts";
 import { arrangeModels, canThink, prettyModel } from "./models.ts";
-import { busiestDay, weekDayKey, summarizeWeek, toolKind } from "./week.ts";
+import { dayKey } from "../reader-clock.ts";
+import { busiestDay, summarizeWeek, toolKind } from "./week.ts";
 
-const now = new Date(2026, 10, 28, 15, 0);
+const now = new Date(2026, 10, 28, 15, 0).getTime();
 const at = (daysBack: number, hour = 10) => new Date(2026, 10, 28 - daysBack, hour).getTime();
 
 test("the week counts the person's messages per local day, today last", () => {
@@ -19,13 +20,13 @@ test("the week counts the person's messages per local day, today last", () => {
   );
   assert.ok(week);
   assert.equal(week.days.length, 7);
-  assert.equal(week.days[6]?.key, weekDayKey(now));
+  assert.equal(week.days[6]?.key, dayKey(now));
   assert.deepEqual(
     week.days.map((d) => d.messages),
     [1, 0, 0, 0, 1, 0, 2],
   );
   assert.equal(week.messages, 4, "older messages stay out of the week");
-  assert.equal(busiestDay(week.days)?.key, weekDayKey(now));
+  assert.equal(busiestDay(week.days)?.key, dayKey(now));
 });
 
 test("a quiet week is no week", () => {

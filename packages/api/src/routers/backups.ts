@@ -20,6 +20,7 @@ import {
 import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { serverZone } from "../company/clock";
 import { followBackup, nextBackup, runningStep, startBackup } from "../backups/job";
 import { keptBackups } from "../backups/files";
 import {
@@ -65,9 +66,6 @@ function homeOf(installation: string | undefined): string {
 
 // @allow-console
 const log = (line: string) => console.error(line);
-
-/** The zone of the server's clock, which a schedule's hours are read in. */
-const serverZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 
 function statusOf(installation: string | undefined): BackupStatus {
   if (!installation || !canBackUp(installation))

@@ -2,6 +2,7 @@ import type { Routine } from "@novogent/api/schemas/routines";
 import {
   checkInput,
   describeWhen,
+  draftClock,
   draftProblem,
   draftWhen,
   editDraft,
@@ -102,7 +103,7 @@ export function EditRoutineSheet({
       ) : when ? (
         <p className="mb-2.5 text-center text-footnote text-ink-2" aria-live="polite">
           {t(`routines.form.footnote.${draft.result}`, {
-            schedule: describeWhen(when, words.words),
+            schedule: describeWhen(when, words.words, draftClock(draft, words.now, routine)),
             name: botName,
           })}
         </p>
@@ -158,6 +159,7 @@ export function EditRoutineSheet({
         <WhenFields
           draft={draft}
           onChange={setDraft}
+          routine={routine}
           kinds={kinds}
           keepText={
             routine.schedule.kind === "other" ? routine.schedule.text : words.schedule(routine)

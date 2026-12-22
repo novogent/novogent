@@ -63,6 +63,7 @@ export const routines = {
     onceAt: "Once, {{when}}",
     other: "On a schedule set elsewhere",
     inZone: "{{schedule}} ({{zone}})",
+    onBotClock: "{{schedule}} (the Bot’s clock)",
   },
   moment: {
     today: "today",
@@ -134,6 +135,9 @@ export const routines = {
     name: "Name",
     when: "When",
     atTime: "At a time",
+    otherClock: "This time is on {{zone}}’s clock. It is {{time}} for you.",
+    botClock: "This time is on the Bot’s own clock, which can differ from yours.",
+    ownClock: "Use my clock",
     hourly: "Hourly",
     once: "Once",
     keep: "As it is",

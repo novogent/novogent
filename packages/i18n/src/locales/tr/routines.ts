@@ -65,6 +65,7 @@ export const routines: Catalog["routines"] = {
     onceAt: "Bir kez, {{when}}",
     other: "Başka yerde ayarlanmış bir zamanlamayla",
     inZone: "{{schedule}} ({{zone}})",
+    onBotClock: "{{schedule}} (Bot’un saatiyle)",
   },
   moment: {
     today: "bugün",
@@ -136,6 +137,9 @@ export const routines: Catalog["routines"] = {
     name: "Ad",
     when: "Ne zaman",
     atTime: "Belli bir saatte",
+    otherClock: "Bu saat {{zone}} saatine göre. Senin saatinle {{time}}.",
+    botClock: "Bu saat Bot’un kendi saatine göre, seninkinden farklı olabilir.",
+    ownClock: "Benim saatimi kullan",
     hourly: "Saatlik",
     once: "Bir kez",
     keep: "Olduğu gibi",

@@ -1,6 +1,7 @@
 import { pageFindingsSchema, type PageFindings } from "@novogent/api/schemas/pages";
 import { fontStack, PAGE_FONTS, type FrameColor, type PageFontFamily } from "@novogent/tokens/page";
 
+import { readerZone } from "../reader-clock.ts";
 import { CHECK_SCRIPT } from "./frame-check.ts";
 import { HTML_TAG } from "./html-tag.ts";
 
@@ -217,7 +218,7 @@ interface FrameHost {
 /**
  * The page's script: it reports the content's height, takes the fonts its host sends, carries
  * `window.hermes.send` and `data-hermes-send` clicks out tagged with the host's token, and gives
- * the page `window.novogent`: the reply's `data`, the person's `locale` and number formats in it,
+ * the page `window.novogent`: the reply's `data`, the person's `locale` and `timeZone` with formats in them,
  * and `html`, a template tag that escapes every value but another template's markup.
  * A web frame posts to its parent and a phone's web view through `ReactNativeWebView`, which
  * carries strings only. A page whose height follows its frame's (`100vh` beside padding) would grow
@@ -230,7 +231,7 @@ function frameScript(
   data: unknown,
 ): string {
   const script = `(function(){
-var T=${scriptJson(host.token)},L=${scriptJson(locale)},S=${scriptJson(scheme)},D=document,R=D.documentElement,seq=0,waiting={};
+var T=${scriptJson(host.token)},L=${scriptJson(locale)},Z=${scriptJson(readerZone())},DAY=/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/,S=${scriptJson(scheme)},D=document,R=D.documentElement,seq=0,waiting={};
 R.setAttribute("data-scheme",S);
 function post(m){m.token=T;var w=window.ReactNativeWebView;
 if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}
@@ -259,12 +260,12 @@ D.addEventListener("click",function(e){var el=e.target&&e.target.closest?e.targe
 if(el){e.preventDefault();send(el.getAttribute("data-hermes-send"));}});
 function nf(o){try{return new Intl.NumberFormat(L,o);}catch(x){return new Intl.NumberFormat(undefined,o);}}
 ${HTML_TAG}
-window.novogent={data:${scriptJson(data)},locale:L,html:html,format:{
+window.novogent={data:${scriptJson(data)},locale:L,timeZone:Z,html:html,format:{
 number:function(v,d){return nf({maximumFractionDigits:d==null?2:d}).format(v);},
 money:function(v,c){return nf({style:"currency",currency:c,trailingZeroDisplay:"stripIfInteger"}).format(v);},
 percent:function(v,d){return nf({style:"percent",maximumFractionDigits:d==null?1:d}).format(v/100);},
 compact:function(v){return nf({notation:"compact",maximumFractionDigits:1}).format(v);},
-date:function(v){return new Intl.DateTimeFormat(L,{dateStyle:"medium"}).format(new Date(v));}}};
+date:function(v){return new Intl.DateTimeFormat(L,{dateStyle:"medium",timeZone:DAY.test(v)?"UTC":Z}).format(new Date(v));}}};
 ${host.checks ? `(${CHECK_SCRIPT})(function(f){f.scheme=S;post({type:"novogent:check",findings:f});});` : ""}
 post({type:"novogent:ready"});
 })();`;

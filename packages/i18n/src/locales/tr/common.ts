@@ -10,6 +10,7 @@ export const common: Catalog["common"] = {
   fullScreen: "Tam ekran",
   search: "Ara",
   noMatch: "“{{query}}” ile eşleşen bir şey yok",
+  serverDays: "Buradaki günler sunucunun saatine göredir ({{zone}}).",
   colour: {
     system: "Renk seçiciyi aç",
     label: "Özel renk, hex ya da rgb olarak",

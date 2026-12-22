@@ -1,4 +1,6 @@
-import type { Schedule, Weekday, When } from "@novogent/api/schemas/routines";
+import type { Routine, Schedule, Weekday, When } from "@novogent/api/schemas/routines";
+
+import { dateFormat, dayKey, daysApart, isZone, readerZone, wallClock } from "../reader-clock.ts";
 
 // A routine's schedule, next run and last run in a person's words. The sentences live in
 // `packages/i18n` (group `routines`); the caller passes its translator as `say`, and this module
@@ -16,6 +18,7 @@ export type RoutineWordKey =
   | "routines.when.onceAt"
   | "routines.when.other"
   | "routines.when.inZone"
+  | "routines.when.onBotClock"
   | "routines.moment.today"
   | "routines.moment.tomorrow"
   | "routines.moment.yesterday"
@@ -28,8 +31,7 @@ export interface Wording {
   say: Say;
   /** The interface language (`tr`, `en`). */
   locale: string;
-  /** The reader's time zone; the device's when omitted. */
-  zone?: string;
+
   now?: number;
 }
 
@@ -95,15 +97,15 @@ function listOf(items: string[], locale: string) {
 /** Whether the language reads the clock in two halves of 12 hours ("8:30 AM") rather than 24. */
 export function twelveHourClock(locale: string): boolean {
   return (
-    new Intl.DateTimeFormat(locale, { hour: "numeric" })
+    new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" })
       .resolvedOptions()
       .hourCycle?.startsWith("h1") ?? false
   );
 }
 
 /** A clock in the language's style: "8:30 AM" on a 12-hour clock, "08:30" on a 24-hour one. */
-function timeFormat(locale: string, zone: { timeZone?: string }) {
-  return new Intl.DateTimeFormat(locale, {
+function timeFormat(locale: string, zone: { timeZone?: string } = {}) {
+  return dateFormat(locale, {
     hour: twelveHourClock(locale) ? "numeric" : "2-digit",
     minute: "2-digit",
     ...zone,
@@ -115,64 +117,58 @@ function clockTime(hour: number, minute: number, locale: string) {
   return timeFormat(locale, { timeZone: "UTC" }).format(Date.UTC(2000, 0, 3, hour, minute));
 }
 
-const zoneOption = (zone?: string): { timeZone?: string } => {
-  if (!zone) return {};
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: zone });
-    return { timeZone: zone };
-  } catch {
-    return {};
-  }
-};
-
-/** The device's time zone, the reader's when the caller names none; UTC when the engine cannot say. */
-export const deviceZone = (): string => {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  } catch {
-    return "UTC";
-  }
-};
-
-/** The date and time `at` shows on the clock of `zone` (the device's when none is given). */
-export function wallClock(at: number, zone?: string) {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    ...zoneOption(zone),
-    hourCycle: "h23",
-    year: "numeric",
-    month: "numeric",
-    day: "numeric",
-    hour: "numeric",
-    minute: "numeric",
-  }).formatToParts(at);
-  const part = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  return {
-    y: part("year"),
-    mo: part("month"),
-    d: part("day"),
-    h: part("hour") % 24,
-    mi: part("minute"),
-  };
-}
+/** The city an IANA zone is named after: "New York" for `America/New_York`. */
+export const zoneCity = (zone: string): string =>
+  (zone.split("/").pop() ?? zone).replace(/_/g, " ");
 
 /**
  * A city name for `zone` when it keeps a different time from the reader's at this moment, so a
  * time on its clock says whose clock it is; "" when they agree.
  */
-export function zoneLabel(zone: string | null | undefined, reader: string, now: number): string {
-  if (!zone || zone === reader) return "";
-  try {
-    const theirs = wallClock(now, zone);
-    const mine = wallClock(now, reader);
-    if (theirs.h === mine.h && theirs.mi === mine.mi && theirs.d === mine.d) return "";
-  } catch {
-    return "";
-  }
-  return (zone.split("/").pop() ?? zone).replace(/_/g, " ");
+export function zoneLabel(zone: string | null | undefined, now: number): string {
+  if (!isZone(zone) || zone === readerZone()) return "";
+  const theirs = wallClock(now, zone);
+  const mine = wallClock(now);
+  return theirs.h === mine.h && theirs.mi === mine.mi && theirs.d === mine.d ? "" : zoneCity(zone);
 }
 
+/** Whose clock a routine's time is on when it is not the reader's: a city's, or its Bot's own. */
+export type OtherClock = { city: string } | "bot" | null;
+
+/**
+ * Whose clock a routine's schedule is on, null when the reader's shows the same. A routine without
+ * a zone keeps its Bot's, which only its next run shows.
+ */
+export function routineClock(
+  { schedule, timezone, nextRunAt }: Pick<Routine, "schedule" | "timezone" | "nextRunAt">,
+  now: number,
+): OtherClock {
+  if (schedule.kind !== "time") return null;
+  if (timezone) {
+    const city = zoneLabel(timezone, now);
+    return city ? { city } : null;
+  }
+  return nextRunAt !== null && showsTime(nextRunAt, schedule) ? null : "bot";
+}
+
+/** Whether the reader's clock shows the schedule's own time at `at`. */
+const showsTime = (at: number, schedule: { hour: number; minute: number }) => {
+  const clock = wallClock(at);
+  return clock.h === schedule.hour && clock.mi === schedule.minute;
+};
+
+/** A routine's schedule in words, with whose clock it is on when that is not the reader's. */
+export const describeSchedule = (
+  routine: Pick<Routine, "schedule" | "timezone" | "nextRunAt">,
+  words: Wording,
+): string => describeWhen(routine.schedule, words, routineClock(routine, words.now ?? Date.now()));
+
 /** "Every day at 08:30", "Mon, Wed and Fri at 9:00 AM", "Every 3 hours", "Once, tomorrow at 09:00". */
-export function describeWhen(when: When | Schedule, words: Wording, zone?: string | null): string {
+export function describeWhen(
+  when: When | Schedule,
+  words: Wording,
+  clock: OtherClock = null,
+): string {
   const { say, locale } = words;
   switch (when.kind) {
     case "time": {
@@ -198,8 +194,10 @@ export function describeWhen(when: When | Schedule, words: Wording, zone?: strin
                     ),
                     time,
                   });
-      const city = zoneLabel(zone, words.zone ?? deviceZone(), words.now ?? Date.now());
-      return city ? say("routines.when.inZone", { schedule: text, zone: city }) : text;
+      if (!clock) return text;
+      return clock === "bot"
+        ? say("routines.when.onBotClock", { schedule: text })
+        : say("routines.when.inZone", { schedule: text, zone: clock.city });
     }
     case "every":
       return when.minutes % 60 === 0
@@ -212,21 +210,12 @@ export function describeWhen(when: When | Schedule, words: Wording, zone?: strin
   }
 }
 
-const dayNumber = (at: number, zone?: string) => {
-  const c = wallClock(at, zone);
-  return Date.UTC(c.y, c.mo - 1, c.d) / 86_400_000;
-};
-
-/** "today at 08:00", "tomorrow at 9:00 AM", "Monday at 08:00", "12 Oct at 08:00", in the reader's zone. */
+/** "today at 08:00", "tomorrow at 9:00 AM", "Monday at 08:00", "12 Oct at 08:00", on the reader's clock. */
 export function describeMoment(at: number, words: Wording, withTime = true): string {
   const { say, locale } = words;
   const now = words.now ?? Date.now();
-  const zone = zoneOption(words.zone);
-  const days = dayNumber(at, zone.timeZone) - dayNumber(now, zone.timeZone);
-  const date = new Date(at);
-  const sameYear =
-    new Intl.DateTimeFormat("en", { year: "numeric", ...zone }).format(at) ===
-    new Intl.DateTimeFormat("en", { year: "numeric", ...zone }).format(now);
+  const days = daysApart(dayKey(now), dayKey(at));
+  const sameYear = wallClock(at).y === wallClock(now).y;
   const day =
     days === 0
       ? say("routines.moment.today")
@@ -235,19 +224,18 @@ export function describeMoment(at: number, words: Wording, withTime = true): str
         : days === -1
           ? say("routines.moment.yesterday")
           : days > 1 && days < 7
-            ? new Intl.DateTimeFormat(locale, { weekday: "long", ...zone }).format(date)
-            : new Intl.DateTimeFormat(locale, {
+            ? dateFormat(locale, { weekday: "long" }).format(at)
+            : dateFormat(locale, {
                 day: "numeric",
                 month: "short",
                 ...(sameYear ? {} : { year: "numeric" }),
-                ...zone,
-              }).format(date);
+              }).format(at);
   if (!withTime) return day;
-  const time = timeFormat(locale, zone).format(date);
+  const time = timeFormat(locale).format(at);
   return say("routines.moment.dayAt", { day, time });
 }
 
-/** When it runs next, short: just the day when the schedule already says the time. */
+/** When it runs next, short: just the day when the schedule already says the time the reader sees. */
 export function describeNext(at: number, schedule: Schedule, words: Wording): string {
-  return describeMoment(at, words, schedule.kind !== "time");
+  return describeMoment(at, words, schedule.kind !== "time" || !showsTime(at, schedule));
 }

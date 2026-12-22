@@ -11,6 +11,7 @@ import {
 import type { AppRouterClient } from "@novogent/api/routers/index";
 
 import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
+import { readerZone } from "../reader-clock.ts";
 
 // A company app's page (ADR-028) runs in a frame of its own origin-less kind: it reaches the company
 // only through this bridge, which its host (a web frame, a phone's web view) answers as the person
@@ -148,6 +149,8 @@ export type AppHostMessage =
       app: { name: string; title: string; version: string };
       person: { id: string; name: string };
       locale: string;
+      /** The reader's time zone, which the page's dates are written in. */
+      timeZone: string;
       theme: FrameTheme;
       /** The app's page the person is on, `""` for its home. */
       page: string;
@@ -350,6 +353,7 @@ export function createAppHost({
       app: { name: app.name, title: app.title, version: app.version },
       person,
       locale,
+      timeZone: readerZone(),
       theme,
       page,
       storage: values,

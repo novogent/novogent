@@ -2,6 +2,7 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import { OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
 import {
   answeredInOwnWords,
+  dateFormat,
   decisionAmount,
   decisionState,
   optionLabel,
@@ -76,13 +77,13 @@ export function useDecisionWords() {
   const me = session.data?.user.id ?? null;
   const language = i18n.language;
   return useMemo(() => {
-    const moment = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
-    const weekdayTime = new Intl.DateTimeFormat(language, {
+    const moment = dateFormat(language, { dateStyle: "medium", timeStyle: "short" });
+    const weekdayTime = dateFormat(language, {
       weekday: "long",
       hour: "2-digit",
       minute: "2-digit",
     });
-    const dayTime = new Intl.DateTimeFormat(language, {
+    const dayTime = dateFormat(language, {
       day: "numeric",
       month: "short",
       hour: "2-digit",

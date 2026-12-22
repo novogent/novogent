@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { placeIdSchema } from "./section-id.ts";
+import { timezoneSchema } from "./time-zone.ts";
 
 // How Novogent looks to one person, on every device they sign in on. Each device also keeps the
 // last values it saw, so its first frame and the sign-in page already wear them.
@@ -40,6 +41,10 @@ export const appearanceSchema = z.object({
   language: interfaceLanguageSchema.nullable(),
   /** What they speak on calls and in recordings; null is the language the app shows them in. */
   speechLanguage: speechLanguageSchema.nullable(),
+  /** The time zone they read and type times in; null is the one of the device they are on. */
+  timeZone: timezoneSchema.nullable(),
+  /** The zone of the device they last opened Novogent on, which the app writes, not the person. */
+  deviceTimeZone: timezoneSchema.nullable(),
   /** The list of chats beside the page from 900 px: its width (null for the usual one) and folded to faces. */
   listWidth: z.number().int().min(LIST_WIDTH.min).max(LIST_WIDTH.max).nullable(),
   listFolded: z.boolean(),
@@ -67,6 +72,8 @@ export const DEFAULT_APPEARANCE: Appearance = {
   textSize: null,
   language: null,
   speechLanguage: null,
+  timeZone: null,
+  deviceTimeZone: null,
   listWidth: null,
   listFolded: false,
   railFolded: false,

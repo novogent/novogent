@@ -1,8 +1,8 @@
-import { busiestDay, summarizeWeek, type WeekDay } from "@novogent/core";
+import { busiestDay, dateFormat, summarizeWeek, type WeekDay } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 
+import { useServerZone } from "@/lib/server-clock";
 import { orpc } from "@/utils/orpc";
 
 const BAR_PX = 44;
@@ -19,7 +19,8 @@ export function WeekCard({ botId, name }: { botId: string; name: string }) {
     staleTime: 5 * 60_000,
     retry: false,
   });
-  const summary = useMemo(() => (week.data ? summarizeWeek(week.data) : null), [week.data]);
+  const zone = useServerZone();
+  const summary = week.data ? summarizeWeek(week.data, Date.now(), zone) : null;
   if (!summary) return null;
 
   const language = i18n.resolvedLanguage ?? i18n.language;
@@ -88,14 +89,14 @@ function Bars({ days, name, language }: { days: WeekDay[]; name: string; languag
   const { t } = useTranslation();
   const most = Math.max(1, ...days.map((day) => day.messages));
   const busiest = busiestDay(days);
-  const weekday = (date: Date, style: "narrow" | "long") =>
-    new Intl.DateTimeFormat(language, { weekday: style }).format(date);
+  const weekday = (at: number, style: "narrow" | "long") =>
+    dateFormat(language, { weekday: style }).format(at);
   return (
     <div
       role="img"
       aria-label={t("botPage.week.chart", {
         name,
-        day: busiest ? weekday(busiest.date, "long") : "",
+        day: busiest ? weekday(busiest.at, "long") : "",
         count: busiest?.messages ?? 0,
       })}
       className="mt-3 grid grid-cols-7 gap-2"
@@ -115,7 +116,7 @@ function Bars({ days, name, language }: { days: WeekDay[]; name: string; languag
               aria-hidden
               className={`text-caption ${today ? "font-medium text-ink" : "text-ink-2"}`}
             >
-              {weekday(day.date, "narrow")}
+              {weekday(day.at, "narrow")}
             </span>
           </div>
         );

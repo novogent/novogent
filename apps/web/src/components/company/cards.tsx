@@ -1,5 +1,5 @@
 import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
-import { deadlineState, postponeChoices } from "@novogent/core";
+import { dateFormat, deadlineState, postponeChoices } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
@@ -26,7 +26,7 @@ const FOLD_CHARS = 320;
 function useWhen() {
   const { i18n } = useTranslation();
   return useMemo(() => {
-    const format = new Intl.DateTimeFormat(i18n.language, {
+    const format = dateFormat(i18n.language, {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -264,12 +264,12 @@ function PostponeMenu({
         <ChevronDown aria-hidden className="text-ink-2" strokeWidth={2} />
       </MenuTrigger>
       <MenuContent align="end">
-        {postponeChoices(new Date()).map((each) => (
+        {postponeChoices(Date.now()).map((each) => (
           <MenuItem
             key={each.choice}
             data-choice={each.choice}
             onClick={() => {
-              const now = postponeChoices(new Date()).find((one) => one.choice === each.choice);
+              const now = postponeChoices(Date.now()).find((one) => one.choice === each.choice);
               if (now) onPick(now.until);
             }}
           >

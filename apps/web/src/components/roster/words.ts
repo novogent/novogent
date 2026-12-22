@@ -1,5 +1,11 @@
 import type { RosterActivity, RosterWork } from "@novogent/api/schemas/roster";
-import { relativeTime, toolKind, type AskNeed, type RosterSubtitle } from "@novogent/core";
+import {
+  dateFormat,
+  relativeTime,
+  toolKind,
+  type AskNeed,
+  type RosterSubtitle,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useMemo } from "react";
 
@@ -8,9 +14,9 @@ export function useRosterWords() {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   return useMemo(() => {
-    const weekday = new Intl.DateTimeFormat(language, { weekday: "long" });
-    const day = new Intl.DateTimeFormat(language, { day: "numeric", month: "short" });
-    const dayYear = new Intl.DateTimeFormat(language, {
+    const weekday = dateFormat(language, { weekday: "long" });
+    const day = dateFormat(language, { day: "numeric", month: "short" });
+    const dayYear = dateFormat(language, {
       day: "numeric",
       month: "short",
       year: "numeric",

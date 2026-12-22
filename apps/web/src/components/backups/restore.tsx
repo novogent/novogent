@@ -7,7 +7,7 @@ import {
   type RestoreSource,
   type RestoreStage,
 } from "@novogent/api/schemas/backups";
-import { fileSize } from "@novogent/core";
+import { dateFormat, fileSize } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field } from "@novogent/ui/components/field";
@@ -166,9 +166,7 @@ function useRestore() {
 export function useDate() {
   const { i18n } = useTranslation();
   return (iso: string) =>
-    new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(
-      new Date(iso),
-    );
+    dateFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }
 
 /** What a tool said in its own words, folded away: it is technical and English. */

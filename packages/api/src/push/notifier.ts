@@ -18,9 +18,11 @@ import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { accessFor } from "../access/access";
 import { hearsOf } from "../access/filters";
 import { activeBinding, BindingError } from "../company/bindings";
+import { personZone, serverZone } from "../company/clock";
 import { watchHermes, type Moment } from "../live/watch";
 import {
   inQuietHours,
+  type ClockedQuietHours,
   levelHears,
   levelOf,
   type BotChoices,
@@ -576,7 +578,6 @@ export class Notifier {
     if (change.quietHours !== undefined) {
       set.quietStart = change.quietHours?.start ?? null;
       set.quietEnd = change.quietHours?.end ?? null;
-      set.timeZone = change.quietHours?.timeZone ?? null;
     }
     if (Object.keys(set).length === 0) return;
     await this.options.db
@@ -1107,16 +1108,21 @@ export class Notifier {
 
   private async settingOf(userId: string): Promise<{
     hideContent: boolean;
-    quietHours: QuietHours | null;
+    quietHours: ClockedQuietHours | null;
     botDefault: BotNotifyLevel;
   }> {
-    const [row] = await this.options.db
+    const { db } = this.options;
+    const [row] = await db
       .select()
       .from(notificationSetting)
       .where(eq(notificationSetting.userId, userId));
     const quietHours =
-      row && row.quietStart !== null && row.quietEnd !== null && row.timeZone
-        ? { start: row.quietStart, end: row.quietEnd, timeZone: row.timeZone }
+      row && row.quietStart !== null && row.quietEnd !== null
+        ? {
+            start: row.quietStart,
+            end: row.quietEnd,
+            timeZone: (await personZone(db, userId)) ?? serverZone(),
+          }
         : null;
     return {
       hideContent: row?.hideContent ?? false,

@@ -1,10 +1,12 @@
 import "@fontsource-variable/inter";
 
+import { onReaderZone, setReaderZone, storedAppearance } from "@novogent/core";
 import {
   createI18n,
   directionOf,
   I18nextProvider,
   pickLanguage,
+  reword,
   useTranslation,
 } from "@novogent/i18n";
 import { DirectionProvider } from "@novogent/ui/components/direction";
@@ -14,6 +16,7 @@ import ReactDOM from "react-dom/client";
 
 import Loader from "./components/loader";
 import { RouteError } from "./components/route-error";
+import { browserStorage } from "./components/shell/browser";
 import { showLanguage, storedLanguage } from "./components/settings/preferences";
 import { startAppUpdates } from "./lib/app-update";
 import { trackLastInput } from "./lib/last-input";
@@ -58,6 +61,9 @@ if (!rootElement) {
 const language = storedLanguage() ?? pickLanguage(navigator.languages);
 const i18n = await createI18n(language);
 showLanguage(language);
+// The first frame already reads on the clock this browser last knew the person by.
+setReaderZone(storedAppearance(browserStorage).timeZone);
+onReaderZone(() => reword(i18n));
 
 if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement);

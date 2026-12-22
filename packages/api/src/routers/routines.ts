@@ -10,6 +10,7 @@ import { z } from "zod";
 
 import { runHookAction, runRoutineAction } from "../company/ability-dispatch";
 import { activeBinding, BindingError } from "../company/bindings";
+import { personZone } from "../company/clock";
 import { callerPlaceAway } from "../company/command-place";
 import { previewFiles } from "../files/previews";
 import { FileSeal } from "../files/refs";
@@ -591,7 +592,12 @@ export const routinesRouter = {
     .errors(errors)
     .handler(async ({ context, input, signal }) => {
       const { botId, notify, ...fields } = input;
-      const made = await change(context, botId, { op: "create", ...fields }, signal);
+      // "At 08:00" means the asking person's 08:00, wherever the Bot's Hermes runs.
+      const zone =
+        fields.timezone ??
+        (context.person ? await personZone(context.db, context.person.id) : null);
+      const action = { op: "create" as const, ...fields, ...(zone ? { timezone: zone } : {}) };
+      const made = await change(context, botId, action, signal);
       if (context.person && notify === "needs") {
         await notifierFor(context.db).setRoutine(context.person.id, botId, made.id, true);
       }

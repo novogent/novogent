@@ -7,6 +7,7 @@ export * from "./bots";
 export * from "./roster";
 export * from "./person-storage.ts";
 export * from "./react/use-roster";
+export * from "./reader-clock.ts";
 export * from "./connections";
 export * from "./knowledge";
 export * from "./settings";

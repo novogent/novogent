@@ -12,6 +12,7 @@ import { LOOSE_PLACE } from "@novogent/api/schemas/section-id";
 import type { Group } from "@novogent/api/schemas/groups";
 
 import { readableLine } from "./chat/markdown.ts";
+import { dayKey, daysApart, wallClock } from "./reader-clock.ts";
 
 /** What a Bot's face shows on the roster. */
 export type RosterFace = "idle" | "thinking" | "working" | "waiting" | "done" | "offline";
@@ -542,21 +543,19 @@ export type RelativeTime =
   | { unit: "weekday"; at: number }
   | { unit: "date"; at: number; withYear: boolean };
 
-const startOfDay = (time: number) => new Date(time).setHours(0, 0, 0, 0);
-
 /** "now", minutes, hours within the day, yesterday, a weekday within the week, then a date. */
 export function relativeTime(at: number, now: number): RelativeTime {
   const minutes = Math.floor((now - at) / 60_000);
   if (minutes < 1) return { unit: "now" };
   if (minutes < 60) return { unit: "minutes", count: minutes };
-  const days = Math.round((startOfDay(now) - startOfDay(at)) / 86_400_000);
+  const days = daysApart(dayKey(at), dayKey(now));
   if (days <= 0) return { unit: "hours", count: Math.floor(minutes / 60) };
   if (days === 1) return { unit: "yesterday" };
   if (days < 7) return { unit: "weekday", at };
   return {
     unit: "date",
     at,
-    withYear: new Date(at).getFullYear() !== new Date(now).getFullYear(),
+    withYear: wallClock(at).y !== wallClock(now).y,
   };
 }
 

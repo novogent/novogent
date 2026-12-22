@@ -139,6 +139,12 @@ export const settings: Catalog["settings"] = {
     title: "Dil",
     beta: "{{name}} (beta)",
   },
+  timeZone: {
+    title: "Saat dilimi",
+    note: "Saatler bu saate göre gösterilir ve ayarlanır.",
+    device: "Otomatik ({{zone}})",
+    server: "Sunucunun saati",
+  },
   signOut: "Çıkış yap",
   signingOut: "Çıkış yapılıyor…",
   signOutFailed: "Çıkış yapılamadı. Bağlantını denetle ve tekrar dene.",

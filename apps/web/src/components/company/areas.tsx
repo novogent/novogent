@@ -1,4 +1,13 @@
-import { orgTree, runningReview, type OrgBranch } from "@novogent/core";
+import {
+  addDays,
+  dateFormat,
+  dayKey,
+  dayStart,
+  orgTree,
+  runningReview,
+  weekdayOf,
+  type OrgBranch,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { useQuery } from "@tanstack/react-query";
@@ -65,10 +74,8 @@ interface CompanyArea {
 
 /** Monday 00:00 of this week in the reader's time, where "this week" starts. */
 function weekStart(now: number): number {
-  const day = new Date(now);
-  day.setHours(0, 0, 0, 0);
-  day.setDate(day.getDate() - ((day.getDay() + 6) % 7));
-  return day.getTime();
+  const today = dayKey(now);
+  return dayStart(addDays(today, -((weekdayOf(today) + 6) % 7)));
 }
 
 /** How many Bots stand under a branch of the chart, at any depth. */
@@ -135,7 +142,7 @@ function useCompanyAreas(): CompanyArea[] {
   const goalList = goals.data?.goals;
   const read = goalList?.find((goal) => goal.thisWeek && goal.target > 0);
   const measured = goalList?.reduce((at, goal) => Math.max(at, goal.thisWeek?.at ?? 0), 0) ?? 0;
-  const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+  const weekday = dateFormat(i18n.resolvedLanguage ?? i18n.language, {
     weekday: "long",
   });
   const team = chart.data ? largestTeam(orgTree(chart.data.members)) : null;

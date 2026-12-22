@@ -7,7 +7,7 @@ import {
 import type { When as Schedule } from "@novogent/api/schemas/routines";
 import {
   createInput,
-  dateField,
+  dayKey,
   describeWhen,
   draftProblem,
   draftWhen,
@@ -19,6 +19,7 @@ import {
   ownDraft,
   teamOf,
   uploadFile,
+  weekdayOf,
   WEEKDAYS,
   type RosterRow,
   type RoutineDraft,
@@ -98,7 +99,7 @@ const daysFor = (often: Often) =>
     ? [...EVERY_DAY]
     : often === "weekdays"
       ? [...WEEKDAYS]
-      : normalizeDays([new Date().getDay()]);
+      : normalizeDays([weekdayOf(dayKey(Date.now()))]);
 
 /** A group's name above it, 4 px in from the edge of the field under it. */
 const LABEL = "block ps-1 pb-2 text-subhead font-medium text-ink compact:text-body";
@@ -640,7 +641,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                   <DateField
                     labelledBy={ids.day}
                     value={draft.onceDate}
-                    min={dateField(Date.now())}
+                    min={dayKey(Date.now())}
                     onChange={(onceDate) => setDraftPart({ onceDate })}
                     className="h-11 min-w-44 flex-1 rounded-full px-3.5 min-[900px]:w-auto min-[900px]:flex-none"
                   />

@@ -101,7 +101,13 @@ test("a person's appearance keeps each change beside the others, and bad callers
   );
   await call(
     appRouter.settings.setAppearance,
-    { theme: "dark", listWidth: 320, panelWidth: 900, speechLanguage: "de" },
+    {
+      theme: "dark",
+      listWidth: 320,
+      panelWidth: 900,
+      speechLanguage: "de",
+      timeZone: "Asia/Tokyo",
+    },
     signedIn,
   );
   const after = await call(
@@ -115,6 +121,7 @@ test("a person's appearance keeps each change beside the others, and bad callers
     listWidth: 320,
     panelWidth: 900,
     speechLanguage: "de",
+    timeZone: "Asia/Tokyo",
     sectionOrder: ["sec-b", LOOSE_PLACE, "sec-a"],
     foldedSections: [LOOSE_PLACE],
   });
@@ -122,6 +129,10 @@ test("a person's appearance keeps each change beside the others, and bad callers
 
   await assert.rejects(
     call(appRouter.settings.setAppearance, { listWidth: 4000 }, signedIn),
+    refused("BAD_REQUEST"),
+  );
+  await assert.rejects(
+    call(appRouter.settings.setAppearance, { timeZone: "Mars/Olympus_Mons" }, signedIn),
     refused("BAD_REQUEST"),
   );
   await assert.rejects(

@@ -14,6 +14,7 @@ import { localeParity } from "./locale-parity";
 import { namingConventions } from "./naming-conventions";
 import { nativePicker } from "./native-picker";
 import { physicalDirection } from "./physical-direction";
+import { readerClockBypass } from "./reader-clock-bypass";
 import { testFileLocation } from "./test-file-location";
 import { translationKeyResolution } from "./translation-key-resolution";
 import { tsconfigTestCoverage } from "./tsconfig-test-coverage";
@@ -36,6 +37,7 @@ export const checks: CheckDefinition[] = [
   designTokenBypass,
   designScaleBypass,
   physicalDirection,
+  readerClockBypass,
   nativePicker,
   // Repository conventions.
   importConventions,

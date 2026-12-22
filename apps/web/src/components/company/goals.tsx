@@ -6,7 +6,7 @@ import type {
   ProjectView,
   WorkItem,
 } from "@novogent/api/schemas/goals";
-import { goalTrend, numberFrom, numberText, type GoalTrend } from "@novogent/core";
+import { dateFormat, goalTrend, numberFrom, numberText, type GoalTrend } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
@@ -557,7 +557,7 @@ function Readings({ goal }: { goal: GoalView }) {
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last || points.length < 2) return null;
-  const day = new Intl.DateTimeFormat(language, { day: "numeric", month: "short" });
+  const day = dateFormat(language, { day: "numeric", month: "short" });
   const label = "text-caption text-ink-3 compact:text-footnote";
   return (
     <figure className="flex min-w-0 flex-col border-t border-line pt-4 @xl:border-t-0 @xl:border-s @xl:pt-0 @xl:ps-6">

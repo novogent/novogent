@@ -1,6 +1,7 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 
-import { addDays, dayKey, nextRun, spanDays } from "./calendar.ts";
+import { addDays, dayKey } from "../reader-clock.ts";
+import { nextRun, spanDays } from "./calendar.ts";
 
 /** A routine ID belongs to one Bot. Lists across computers need both IDs. */
 export function routineKey(botId: string, routineId: string) {

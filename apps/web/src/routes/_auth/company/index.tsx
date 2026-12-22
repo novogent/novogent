@@ -1,3 +1,4 @@
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -34,8 +35,8 @@ function CompanyScreen() {
   const dated = counts
     ? t("company.dated", {
         counts,
-        weekday: new Intl.DateTimeFormat(language, { weekday: "long" }).format(today),
-        date: new Intl.DateTimeFormat(language, { day: "numeric", month: "long" }).format(today),
+        weekday: dateFormat(language, { weekday: "long" }).format(today),
+        date: dateFormat(language, { day: "numeric", month: "long" }).format(today),
       })
     : undefined;
 

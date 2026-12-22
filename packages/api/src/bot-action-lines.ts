@@ -364,13 +364,15 @@ export const ACTION_LINES: {
       runSecurityAudit: "Run a security audit of Hermes's packages.",
       about: "Read which version of Novogent and Hermes runs.",
       whatsNew: "Read which release notes the person has not read.",
-      appearance: "Read how Novogent looks for the person: theme, text size, language.",
+      appearance: "Read how Novogent looks for the person: theme, text size, language, time zone.",
+      clock:
+        "Read the time zone of the server's clock, which weeks, budget months and backups use.",
       menu: "Read the person's sidebar menu layout, revision and page IDs. Apps and views use app:<name> and view:<name> from apps.list and views.list.",
       setMenu:
         "Edit the sidebar menu only when asked. Read settings.menu first. Send its revision and ordered groups (first title null, then named groups). Omitted pages move to More. Pin app:<name> or view:<name>. A null layout restores defaults.",
       undoMenu: "Undo the person's last sidebar menu change with the revision from settings.menu.",
       setAppearance:
-        "Change how Novogent looks for the person: dark mode or light theme, text size, language, list.",
+        "Change how Novogent looks for the person: dark mode or light theme, text size, language, time zone (`timeZone`, null for their device's), list.",
       setPicture: "Change the person's own profile picture.",
       markWhatsNew: "Mark the release notes as read.",
       diagnostics: "Write a text file about this installation for support.",

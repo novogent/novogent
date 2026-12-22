@@ -1,5 +1,7 @@
 import type { BotWeek } from "@novogent/api/schemas/bots";
 
+import { addDays, dayKey, dayStart } from "../reader-clock.ts";
+
 /** Kinds of work a person would name, for the "Most used" chips (`botPage.kinds.<kind>`). */
 export const TOOL_KINDS = [
   "web",
@@ -44,9 +46,10 @@ export function toolKind(tool: string): ToolKind | null {
 }
 
 export interface WeekDay {
-  /** The local date, "2026-11-28". */
+  /** The date on the reader's clock, "2026-11-28". */
   key: string;
-  date: Date;
+  /** Noon of that day, to name it by. */
+  at: number;
   messages: number;
 }
 
@@ -60,22 +63,24 @@ export interface WeekSummary {
   kinds: { kind: ToolKind; count: number }[];
 }
 
-const pad = (n: number) => String(n).padStart(2, "0");
-/** A local date as Hermes keys its days. */
-export const weekDayKey = (date: Date) =>
-  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
-/** The week at a glance, or null when the person and the Bot did nothing in it. */
-export function summarizeWeek(raw: BotWeek, now = new Date()): WeekSummary | null {
+/**
+ * The week at a glance, or null when the person and the Bot did nothing in it. Its days are the
+ * reader's; the month is `costZone`'s, the server's, by whose dates Hermes counts costs.
+ */
+export function summarizeWeek(
+  raw: BotWeek,
+  now: number = Date.now(),
+  costZone?: string,
+): WeekSummary | null {
+  const today = dayKey(now);
   const days: WeekDay[] = [];
   for (let back = 6; back >= 0; back -= 1) {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back);
-    days.push({ key: weekDayKey(date), date, messages: 0 });
+    const key = addDays(today, -back);
+    days.push({ key, at: dayStart(key, undefined, 12), messages: 0 });
   }
-  const index = new Map(days.map((day, i) => [day.key, i]));
+  const index = new Map(days.map((day) => [day.key, day]));
   for (const at of raw.messages) {
-    const i = index.get(weekDayKey(new Date(at)));
-    const day = i === undefined ? undefined : days[i];
+    const day = index.get(dayKey(new Date(at).getTime()));
     if (day) day.messages += 1;
   }
   const messages = days.reduce((sum, day) => sum + day.messages, 0);
@@ -91,7 +96,7 @@ export function summarizeWeek(raw: BotWeek, now = new Date()): WeekSummary | nul
     .slice(0, 3);
   if (!messages && !kinds.length) return null;
 
-  const monthStart = weekDayKey(new Date(now.getFullYear(), now.getMonth(), 1));
+  const monthStart = `${dayKey(now, costZone).slice(0, 7)}-01`;
   let actual = 0;
   let estimated = 0;
   for (const row of raw.costs) {

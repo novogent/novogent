@@ -7,9 +7,9 @@ const now = sql`(cast(unixepoch('subsecond') * 1000 as integer))`;
 
 /**
  * How Novogent looks to one person on every device: theme, text size, language, the language they
- * speak to Bots, the wide frame's list of chats and page rail, the width of the chat's side panel,
- * whether a working Bot's steps show open, whether the lookout's side notes show beside their chats,
- * and their own order and folds of the roster's sections.
+ * speak to Bots, the time zone they read times in, the wide frame's list of chats and page rail, the
+ * width of the chat's side panel, whether a working Bot's steps show open, whether the lookout's side
+ * notes show beside their chats, and their own order and folds of the roster's sections.
  * A missing row, or a null column, is a choice not made yet. The order and folds name sections by
  * id, and `:loose` for the Bots on no section; the sections themselves live in Hermes.
  */
@@ -21,6 +21,10 @@ export const userAppearance = sqliteTable("user_appearance", {
   textSize: text("text_size"),
   language: text("language"),
   speechLanguage: text("speech_language"),
+  /** The IANA zone the person chose; null reads in their device's. */
+  timeZone: text("time_zone"),
+  /** The zone their device last reported, for what the server does by their clock meanwhile. */
+  deviceTimeZone: text("device_time_zone"),
   listWidth: integer("list_width"),
   listFolded: integer("list_folded", { mode: "boolean" }).default(false).notNull(),
   railFolded: integer("rail_folded", { mode: "boolean" }).default(false).notNull(),

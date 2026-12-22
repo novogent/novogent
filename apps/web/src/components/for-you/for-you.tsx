@@ -4,8 +4,10 @@ import type { BlockedCard } from "@novogent/api/schemas/hub";
 import {
   budgetStanding,
   COMPANY_SCOPE,
+  dateFormat,
   limitReachedOn,
   platformName,
+  startOfToday,
   type ShownRequest,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -45,6 +47,7 @@ import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
+import { useServerZone } from "@/lib/server-clock";
 import { orpc } from "@/utils/orpc";
 
 import { ASK_BUTTON, ASK_KINDS, type AskKind } from "./ask-card";
@@ -340,7 +343,7 @@ function AnsweredRow({
   const takeBack = useTakeBack();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const row = wide ? ROW.wide : ROW.phone;
-  const clock = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+  const clock = dateFormat(i18n.resolvedLanguage ?? i18n.language, {
     timeStyle: "short",
   }).format(each.at);
   if (each.kind === "decision") {
@@ -802,7 +805,7 @@ function PhoneWait({
  */
 function useAnsweredToday(kept: ReadonlySet<string>): Answered[] {
   const me = authClient.useSession().data?.user.id;
-  const midnight = new Date().setHours(0, 0, 0, 0);
+  const midnight = startOfToday(Date.now());
   const settled = useQuery({
     ...orpc.company.decisions.queryOptions({
       input: me ? { settledSince: midnight, settledBy: me, limit: 100 } : skipToken,
@@ -874,6 +877,8 @@ function BudgetWarning() {
   const { t, i18n } = useTranslation();
   const money = useMoney();
   const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
+  // The month and the day it runs out are the server's, which counts the spend.
+  const zone = useServerZone();
   if (!budget.data) return null;
   const standing = budgetStanding(budget.data, COMPANY_SCOPE);
   if (standing.level !== "near" || !standing.rule) return null;
@@ -882,14 +887,16 @@ function BudgetWarning() {
     limitCents: standing.rule.limitCents,
     month: budget.data.month,
     now: Date.now(),
+    zone,
   });
   const values = { spent: money(standing.spentCents), limit: money(standing.rule.limitCents) };
   const line = reached
     ? t("shell.forYou.budget.reachedOn", {
         ...values,
-        date: new Intl.DateTimeFormat(i18n.resolvedLanguage ?? i18n.language, {
+        date: dateFormat(i18n.resolvedLanguage ?? i18n.language, {
           day: "numeric",
           month: "long",
+          timeZone: zone,
         }).format(reached),
       })
     : t("shell.forYou.budget.lasts", values);

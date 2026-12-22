@@ -1,5 +1,6 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 
+import { addDays, dayKey, dayStart, wallClock, weekdayOf } from "../reader-clock.ts";
 import { useCompanyTicks } from "./ticks.ts";
 
 /** Calls `onChange` whenever a Bot raises a card or a person handles one. */
@@ -23,17 +24,13 @@ const MORNING_HOUR = 9;
  * When a postponed card comes back, in the person's own time zone: in an hour, this evening (until
  * an hour before it), tomorrow morning, and next Monday morning.
  */
-export function postponeChoices(now: Date): { choice: PostponeChoice; until: number }[] {
-  const at = (days: number, hour: number) => {
-    const day = new Date(now);
-    day.setDate(day.getDate() + days);
-    day.setHours(hour, 0, 0, 0);
-    return day.getTime();
-  };
-  const untilMonday = (8 - now.getDay()) % 7 || 7;
+export function postponeChoices(now: number): { choice: PostponeChoice; until: number }[] {
+  const today = dayKey(now);
+  const at = (days: number, hour: number) => dayStart(addDays(today, days), undefined, hour);
+  const untilMonday = (8 - weekdayOf(today)) % 7 || 7;
   return [
-    { choice: "hour" as const, until: now.getTime() + 3_600_000 },
-    ...(now.getHours() < EVENING_HOUR - 1
+    { choice: "hour" as const, until: now + 3_600_000 },
+    ...(wallClock(now).h < EVENING_HOUR - 1
       ? [{ choice: "evening" as const, until: at(0, EVENING_HOUR) }]
       : []),
     { choice: "tomorrow" as const, until: at(1, MORNING_HOUR) },

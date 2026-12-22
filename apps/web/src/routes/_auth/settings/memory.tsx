@@ -4,6 +4,7 @@ import type {
   MemoryTally,
   TeamLearningChoice,
 } from "@novogent/api/schemas/memory";
+import { dateFormat, startOfToday } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
@@ -136,7 +137,7 @@ function MemoryOn({ admin }: { admin: boolean }) {
   const data = service.data;
   if (!data) return null;
   const since = data.connectedAt
-    ? new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }).format(data.connectedAt)
+    ? dateFormat(i18n.language, { dateStyle: "medium" }).format(data.connectedAt)
     : null;
   const keeper = data.memoryBot;
 
@@ -274,7 +275,7 @@ function MemoryOn({ admin }: { admin: boolean }) {
  */
 function Holdings() {
   const { t } = useTranslation();
-  const since = new Date().setHours(0, 0, 0, 0);
+  const since = startOfToday(Date.now());
   const summary = useQuery({
     ...orpc.memory.summary.queryOptions({ input: { since } }),
     meta: { ownErrorState: true },

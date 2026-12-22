@@ -252,12 +252,14 @@ test("each choice changes what reaches the person's browsers: hidden text, quiet
     const bora = page.locator(`[id="notifications-level-${fixtures.bora}"]`);
     await choose(page, bora, "off");
     await expect(bora).toHaveAttribute("data-value", "off", { timeout: 30_000 });
-    const minute = Math.floor((Date.now() % 86_400_000) / 60_000);
+    // The browser runs in this machine's zone, which the person then reads in.
+    const clock = new Date();
+    const minute = clock.getHours() * 60 + clock.getMinutes();
     await rpc(
       stack,
       "notifications/update",
       {
-        quietHours: { start: (minute + 1380) % 1440, end: (minute + 60) % 1440, timeZone: "UTC" },
+        quietHours: { start: (minute + 1380) % 1440, end: (minute + 60) % 1440 },
       },
       cookies,
     );

@@ -137,6 +137,12 @@ export const settings = {
     title: "Language",
     beta: "{{name}} (beta)",
   },
+  timeZone: {
+    title: "Time zone",
+    note: "Times show, and are set, on this clock.",
+    device: "Automatic ({{zone}})",
+    server: "The server’s clock",
+  },
   signOut: "Sign out",
   signingOut: "Signing out…",
   signOutFailed: "Couldn’t sign out. Check your connection and try again.",

@@ -1,5 +1,5 @@
 import { BOT_ACTION_DAYS, type BotAction } from "@novogent/api/schemas/actions";
-import { readableName } from "@novogent/core";
+import { dayKey, readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useInfiniteQuery } from "@tanstack/react-query";
 
@@ -81,12 +81,12 @@ export function ActionsScreen({ botId }: { botId: string }) {
   );
 }
 
-/** Actions by the local day they ran on, newest day first, as they arrive newest first. */
+/** Actions by the reader's day they ran on, newest day first, as they arrive newest first. */
 function byDay(actions: BotAction[]): { key: string; day: Date; actions: BotAction[] }[] {
   const days: { key: string; day: Date; actions: BotAction[] }[] = [];
   for (const action of actions) {
     const at = action.at;
-    const key = `${at.getFullYear()}-${at.getMonth()}-${at.getDate()}`;
+    const key = dayKey(at.getTime());
     const last = days.at(-1);
     if (last?.key === key) last.actions.push(action);
     else days.push({ key, day: at, actions: [action] });

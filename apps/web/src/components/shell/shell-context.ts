@@ -37,6 +37,13 @@ export interface SpeechLanguageState {
   set: (setting: SpeechLanguage | null) => void;
 }
 
+/** The clock the person reads times on, kept in their appearance. */
+export interface TimeZoneState {
+  /** Their choice; null is the zone of the device they are on. */
+  setting: string | null;
+  set: (setting: string | null) => void;
+}
+
 /** The person's order and folds of the roster's sections, kept in their appearance. */
 export interface RosterLayout {
   /** The sections in the person's order. */
@@ -74,6 +81,7 @@ export interface ShellState {
   stepsOpen: StepsOpen;
   lookout: LookoutChoice;
   speechLanguage: SpeechLanguageState;
+  timeZone: TimeZoneState;
   /** Opens Give a task over whatever page is open, for a Bot when one is named. */
   giveTask: (botId?: string) => void;
   /** Opens the same personal menu sheet from Settings and from a search. */

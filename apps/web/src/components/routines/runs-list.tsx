@@ -1,6 +1,13 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { ListedRun } from "@novogent/api/schemas/routines";
-import { dayKey, previewPaths, readableLine, routineKey, timeHeader } from "@novogent/core";
+import {
+  dayKey,
+  messageClock,
+  previewPaths,
+  readableLine,
+  routineKey,
+  timeHeader,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -206,10 +213,7 @@ function RunRow({
 }) {
   const { t, i18n } = useTranslation();
   const at = runAt(run);
-  const time = new Date(at).toLocaleTimeString(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  const time = messageClock(at, i18n.language);
   const quiet = row.kind === "quiet";
   const waiting = waitingOn(run);
   const status =

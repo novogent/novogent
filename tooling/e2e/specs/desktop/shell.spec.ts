@@ -1049,13 +1049,14 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
 
     // Quiet hours around now: the note still comes, asked to be silent. Electron passes `silent`
     // to macOS and Windows; its Linux notes never ask for a sound, so the stand-in cannot tell.
-    const minute = Math.floor((Date.now() % 86_400_000) / 60_000);
+    const clock = new Date();
+    const minute = clock.getHours() * 60 + clock.getMinutes();
     await rpc(
       stack,
       "notifications/update",
       {
         hideContent: false,
-        quietHours: { start: (minute + 1380) % 1440, end: (minute + 60) % 1440, timeZone: "UTC" },
+        quietHours: { start: (minute + 1380) % 1440, end: (minute + 60) % 1440 },
       },
       cookies,
     );

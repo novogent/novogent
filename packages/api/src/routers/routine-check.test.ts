@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 
 import type { Session } from "@novogent/auth";
+import { userAppearance } from "@novogent/db/schema/appearance";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
@@ -163,6 +164,20 @@ test("an owner sets the check, the runs stay the member's, and the member may ta
   const cleared = await call(routinesRouter.update, { ...routine(), check: null }, as(member));
   assert.equal(cleared.check, null);
   assert.deepEqual(await readdir(join(root, "ada", "scripts")), []);
+});
+
+test("a routine set up without a time zone runs on the asking person's clock", async () => {
+  const zone = async (session: { context: Context }, extra = {}) => {
+    await call(routinesRouter.create, { ...fields(), ...extra }, session);
+    return job?.timezone;
+  };
+  assert.equal(await zone(asBot()), undefined, "nothing is known of the person's clock yet");
+  await store.db
+    .insert(userAppearance)
+    .values({ userId: "owner", deviceTimeZone: "America/New_York" });
+  assert.equal(await zone(asBot()), "America/New_York");
+  assert.equal(await zone(asBot(), { timezone: "Asia/Tokyo" }), "Asia/Tokyo");
+  assert.equal(await zone(as(member)), undefined);
 });
 
 test("a Bot in an owner's turn sets a check only while its own commands run on the server", async () => {

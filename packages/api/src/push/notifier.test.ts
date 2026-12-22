@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { afterEach, test } from "node:test";
 
+import { userAppearance } from "@novogent/db/schema/appearance";
 import { session, user } from "@novogent/db/schema/auth";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -124,6 +125,17 @@ function setup(options: { realPush?: boolean; answers?: (device: string) => Prom
     return id;
   }
 
+  /** Sets the time zone a person chose, or the one their device reported. */
+  async function reads(
+    userId: string,
+    zones: { timeZone?: string; deviceTimeZone?: string },
+  ): Promise<void> {
+    await store.db
+      .insert(userAppearance)
+      .values({ userId, ...zones })
+      .onConflictDoUpdate({ target: userAppearance.userId, set: zones });
+  }
+
   /** A sign-in of `userId`, as better-auth stores it; returns its id. */
   async function signIn(userId: string): Promise<string> {
     const id = `session-${randomBytes(6).toString("hex")}`;
@@ -179,6 +191,7 @@ function setup(options: { realPush?: boolean; answers?: (device: string) => Prom
     signIn,
     sessionFor,
     device,
+    reads,
     answer(next: number) {
       status = next;
     },
@@ -739,8 +752,9 @@ test("each person chooses for themselves: a Bot turned off, hidden text, quiet h
   s.clear();
   await s.notifier.update(me, {
     hideContent: true,
-    quietHours: { start: 11 * 60, end: 13 * 60, timeZone: "UTC" },
+    quietHours: { start: 11 * 60, end: 13 * 60 },
   });
+  await s.reads(me, { timeZone: "UTC" });
   await s.hear(reply(bora));
   await s.hear(reply(bora, "chat-1"));
   const sent = s.sent.find((each) => each.device === mine);
@@ -751,6 +765,21 @@ test("each person chooses for themselves: a Bot turned off, hidden text, quiet h
   assert.deepEqual(overview.bots, { default: "all", bots: { [ada]: "off" } });
   assert.deepEqual(overview.quietHours, { start: 660, end: 780, timeZone: "UTC" });
   assert.equal(overview.hideContent, true);
+});
+
+test("quiet hours follow the person's clock: the zone they chose, else their device's", async () => {
+  const s = setup();
+  const me = await s.person("Me");
+  await s.device(me);
+  await s.notifier.update(me, { quietHours: { start: 11 * 60, end: 13 * 60 } });
+  // Noon in UTC is 15:00 in Istanbul, past the quiet hours, and 12:00 in Reykjavik, inside them.
+  await s.reads(me, { deviceTimeZone: "Europe/Istanbul" });
+  await s.hear(reply(ada));
+  assert.equal(s.sent[0]?.payload.silent, undefined);
+  s.clear();
+  await s.reads(me, { timeZone: "Atlantic/Reykjavik" });
+  await s.hear(reply(bora));
+  assert.equal(s.sent[0]?.payload.silent, true);
 });
 
 test("a person who turns other Bots off hears only the Bots they chose, a later Bot included", async () => {

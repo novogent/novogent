@@ -1,5 +1,11 @@
 import type { Routine } from "@novogent/api/schemas/routines";
-import { describeMoment, describeNext, describeWhen, type Say, type Wording } from "@novogent/core";
+import {
+  describeMoment,
+  describeNext,
+  describeSchedule,
+  type Say,
+  type Wording,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useEffect, useState } from "react";
@@ -17,8 +23,8 @@ export function useRoutineWords() {
   return {
     words,
     now,
-    schedule: (routine: Pick<Routine, "schedule" | "timezone">) =>
-      describeWhen(routine.schedule, words, routine.timezone),
+    schedule: (routine: Pick<Routine, "schedule" | "timezone" | "nextRunAt">) =>
+      describeSchedule(routine, words),
     next: (routine: Pick<Routine, "schedule" | "nextRunAt">) =>
       routine.nextRunAt === null ? null : describeNext(routine.nextRunAt, routine.schedule, words),
     moment: (at: number, withTime = true) => describeMoment(at, words, withTime),

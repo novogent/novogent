@@ -1,6 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BoardCard, CardStatus } from "@novogent/api/schemas/board";
-import { relativeTime } from "@novogent/core";
+import { dateFormat, relativeTime } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
@@ -22,7 +22,7 @@ export function useWhen() {
   const words = useRosterWords();
   const language = i18n.language;
   return useMemo(() => {
-    const clock = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" });
+    const clock = dateFormat(language, { hour: "2-digit", minute: "2-digit" });
     const today = (at: number, now: number) => TODAY.has(relativeTime(at, now).unit);
     const day = (at: number) => {
       const now = Date.now();

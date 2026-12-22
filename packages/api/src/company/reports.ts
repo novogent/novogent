@@ -13,6 +13,7 @@ import {
   type ReviewKind,
 } from "../schemas/reports";
 import { BindingError } from "./bindings";
+import { serverZone } from "./clock";
 import { CompanyDesk } from "./desk";
 import { EVERY_DAY, executeRoutine } from "./routine-actions";
 
@@ -154,6 +155,8 @@ export async function syncReviews(
               minute: review.minute,
               days: review.days ?? EVERY_DAY,
             },
+            // A review looks back on the company's week, which the server's clock counts.
+            timezone: serverZone(),
             channels: [],
             result: "card",
           },

@@ -3,10 +3,12 @@ import { test } from "node:test";
 
 import type { Preset, Routine, RoutineRun } from "@novogent/api/schemas/routines";
 
+import { readerZone, setReaderZone, wallClock } from "../reader-clock.ts";
 import {
   checkInput,
   checkLine,
   createInput,
+  draftClock,
   draftProblem,
   draftWhen,
   editDraft,
@@ -16,10 +18,13 @@ import {
   parseCheck,
   presetDraft,
   updateInput,
+  withKind,
 } from "./draft.ts";
 import { foldRuns, gallery, presetNameSource, routinesNote, startValues } from "./gallery.ts";
 import {
   describeMoment,
+  describeNext,
+  describeSchedule,
   describeWhen,
   firstWeekday,
   weekOrder,
@@ -31,8 +36,20 @@ import {
 const say: Say = (key, values) =>
   `${key.split(".").pop()}${values ? `(${Object.values(values).join("|")})` : ""}`;
 const now = Date.UTC(2026, 10, 28, 9, 0); // Saturday 28 Nov 2026, 09:00 UTC
-const en = { say, locale: "en-US", zone: "UTC", now };
-const tr = { say, locale: "tr", zone: "UTC", now };
+const en = { say, locale: "en-US", now };
+const tr = { say, locale: "tr", now };
+
+// The person reads in UTC, whatever the machine's zone; a test on another clock moves back after.
+setReaderZone("UTC");
+const readIn = (zone: string, run: () => void) => {
+  const before = readerZone();
+  setReaderZone(zone);
+  try {
+    run();
+  } finally {
+    setReaderZone(before);
+  }
+};
 
 test("a time on chosen days reads as every day, weekdays, one day or the days listed", () => {
   const at = (days: number[]) => ({ kind: "time" as const, hour: 8, minute: 30, days });
@@ -65,18 +82,23 @@ test("a moment reads like a messaging app: today, tomorrow, a weekday, then a da
   assert.equal(describeMoment(Date.UTC(2027, 1, 3, 10), en, false), "Feb 3, 2027");
 });
 
-test("a routine kept on another clock names that clock's city", () => {
-  const atNine = { kind: "time" as const, hour: 9, minute: 0, days: [1] };
-  assert.equal(
-    describeWhen(atNine, en, "Europe/Istanbul"),
-    "inZone(dayAt(Monday|9:00 AM)|Istanbul)",
-  );
-  assert.equal(
-    describeWhen(atNine, { ...en, zone: "Europe/Istanbul" }, "Europe/Istanbul"),
-    "dayAt(Monday|9:00 AM)",
-  );
-  assert.equal(zoneLabel("America/New_York", "UTC", now), "New York");
-  assert.equal(zoneLabel("Etc/UTC", "UTC", now), "");
+test("a routine kept on another clock names that clock, and its next run gives the reader's time", () => {
+  const schedule = { kind: "time" as const, hour: 9, minute: 0, days: [1] };
+  // Monday 09:00 in Istanbul.
+  const nextRunAt = Date.UTC(2026, 10, 30, 6, 0);
+  const pinned = { schedule, timezone: "Europe/Istanbul", nextRunAt };
+  assert.equal(describeSchedule(pinned, en), "inZone(dayAt(Monday|9:00 AM)|Istanbul)");
+  assert.equal(describeNext(nextRunAt, schedule, en), "dayAt(Monday|6:00 AM)");
+  // Without a zone of its own only its next run shows the Bot's clock.
+  const unpinned = { ...pinned, timezone: null };
+  assert.equal(describeSchedule(unpinned, en), "onBotClock(dayAt(Monday|9:00 AM))");
+  readIn("Europe/Istanbul", () => {
+    assert.equal(describeSchedule(pinned, en), "dayAt(Monday|9:00 AM)");
+    assert.equal(describeSchedule(unpinned, en), "dayAt(Monday|9:00 AM)");
+    assert.equal(describeNext(nextRunAt, schedule, en), "Monday");
+  });
+  assert.equal(zoneLabel("America/New_York", now), "New York");
+  assert.equal(zoneLabel("Etc/UTC", now), "");
 });
 
 test("the week starts where the language says", () => {
@@ -147,7 +169,7 @@ test("the gallery shows the presets it knows, in its order, and only the ones He
 });
 
 test("a one-off drafted late in the evening starts at the next hour, tomorrow", () => {
-  const late = new Date(2026, 11, 17, 23, 30).getTime();
+  const late = Date.UTC(2026, 11, 17, 23, 30);
   const draft = { ...ownDraft(late), instruction: "Send the invoices.", kind: "once" as const };
   assert.equal(draft.onceDate, "2026-12-18");
   assert.equal(draft.hour, 0);
@@ -245,6 +267,45 @@ test("editing sends only what changed, and keeps a schedule the form cannot say"
     "Morning briefing",
   );
   assert.equal(asCard.result, "card");
+});
+
+test("editing a routine from another time zone keeps its clock until the person takes their own", () => {
+  const theirs = routine({ timezone: "Europe/Istanbul" });
+  readIn("America/New_York", () => {
+    const draft = editDraft(theirs, now);
+    const later = updateInput({ ...draft, hour: 9 }, theirs, theirs.name);
+    assert.deepEqual([later.when?.kind, later.timezone], ["time", "Europe/Istanbul"]);
+    const clock = draftClock(draft, now, theirs);
+    assert.ok(clock && clock !== "bot");
+    // 08:00 in Istanbul is midnight in New York.
+    assert.deepEqual([clock.city, wallClock(clock.at).h], ["Istanbul", 0]);
+
+    const mine = { ...draft, zone: readerZone() };
+    assert.equal(draftClock(mine, now, theirs), null);
+    const moved = updateInput(mine, theirs, theirs.name);
+    assert.deepEqual([moved.when?.kind, moved.timezone], ["time", "America/New_York"]);
+  });
+
+  // One on its Bot's clock stays there: only its hour is sent.
+  const unpinned = routine({ timezone: null });
+  const draft = editDraft(unpinned, now);
+  assert.equal(draftClock(draft, now, unpinned), "bot");
+  const later = updateInput({ ...draft, hour: 9 }, unpinned, unpinned.name);
+  assert.equal(later.when?.kind, "time");
+  assert.equal("timezone" in later, false);
+  assert.equal(withKind(draft, "once").zone, "UTC");
+});
+
+test("a new routine is on the reader's clock", () => {
+  readIn("America/New_York", () => {
+    const draft = { ...ownDraft(now), instruction: "Say hello." };
+    // 09:00 UTC is 04:00 in New York, so the next full hour is 05:00.
+    assert.equal(draft.hour, 5);
+    const input = createInput(draft, { botId: "ada", name: "Hello" });
+    assert.equal(input?.timezone, "America/New_York");
+    const once = draftWhen({ ...draft, kind: "once", onceDate: "2026-12-05", hour: 9 });
+    assert.deepEqual(once, { kind: "once", at: Date.UTC(2026, 11, 5, 14, 0) });
+  });
 });
 
 const run = (

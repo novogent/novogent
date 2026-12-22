@@ -26,6 +26,15 @@ export function readAppearance(raw: string | null): Appearance {
   }
 }
 
+/** The appearance this device last saw, or the defaults. */
+export function storedAppearance(storage: AppearanceStorage | undefined): Appearance {
+  try {
+    return readAppearance(storage?.getItem(CACHE_KEY) ?? null);
+  } catch {
+    return DEFAULT_APPEARANCE;
+  }
+}
+
 /**
  * Sends appearance changes one save at a time, those made meanwhile together in the next, so the
  * account ends at the last choice: concurrent saves can land in any order and leave an older one.
@@ -78,13 +87,7 @@ export function useAppearance({
   /** False while the app is in the background. */
   visible?: boolean;
 }): AppearanceState {
-  const [appearance, setAppearance] = useState<Appearance>(() => {
-    try {
-      return readAppearance(storage?.getItem(CACHE_KEY) ?? null);
-    } catch {
-      return DEFAULT_APPEARANCE;
-    }
-  });
+  const [appearance, setAppearance] = useState<Appearance>(() => storedAppearance(storage));
   const [loaded, setLoaded] = useState(false);
   /** Changes made here whose save has not answered yet; they win over what a read brings. */
   const unsaved = useRef<AppearancePatch>({});

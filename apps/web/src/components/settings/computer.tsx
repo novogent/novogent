@@ -1,3 +1,4 @@
+import { dateFormat, dayKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
@@ -105,8 +106,8 @@ function UpdateRow({ status }: { status: UpdateStatus }) {
   const offer = updateOffer(status);
 
   const checked = (at: number): string => {
-    const today = new Date(at).toDateString() === new Date().toDateString();
-    return new Intl.DateTimeFormat(language, {
+    const today = dayKey(at) === dayKey(Date.now());
+    return dateFormat(language, {
       ...(today ? {} : { day: "numeric", month: "short" }),
       hour: "numeric",
       minute: "2-digit",

@@ -1,5 +1,5 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
-import { budgetStanding, centsFrom, dollarsText } from "@novogent/core";
+import { budgetStanding, centsFrom, dollarsText, wallClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -48,18 +48,30 @@ export function useMonthName(month: string | undefined, withYear = false): strin
   }, [month, language, withYear]);
 }
 
-/** How many days a budget's month has, and which of them `now` is: 0 outside the month. */
-export function monthCalendar(month: string, now: number): { days: number; today: number } {
+/**
+ * How many days a budget's month has, and which of them `now` is on the clock of `zone`, the
+ * server's, which counts the month: 0 outside the month.
+ */
+export function monthCalendar(
+  month: string,
+  now: number,
+  zone: string,
+): { days: number; today: number } {
   const [year = 0, number = 0] = month.split("-").map(Number);
   if (!year || !number) return { days: 0, today: 0 };
-  const at = new Date(now);
-  const inMonth = at.getFullYear() === year && at.getMonth() + 1 === number;
-  return { days: new Date(year, number, 0).getDate(), today: inMonth ? at.getDate() : 0 };
+  const at = wallClock(now, zone);
+  const inMonth = at.y === year && at.mo === number;
+  return { days: new Date(Date.UTC(year, number, 0)).getUTCDate(), today: inMonth ? at.d : 0 };
 }
 
 /** Where the month's spend ends at the rate of its days so far; null before there is a rate. */
-export function projectedCents(spentCents: number, month: string, now: number): number | null {
-  const { days, today } = monthCalendar(month, now);
+export function projectedCents(
+  spentCents: number,
+  month: string,
+  now: number,
+  zone: string,
+): number | null {
+  const { days, today } = monthCalendar(month, now, zone);
   if (!today || spentCents <= 0) return null;
   return Math.round((spentCents / today) * days);
 }

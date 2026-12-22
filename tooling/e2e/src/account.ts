@@ -401,6 +401,7 @@ export async function resetAppearance(
       textSize: null,
       language: null,
       speechLanguage: null,
+      timeZone: null,
       listWidth: null,
       listFolded: false,
       railFolded: false,

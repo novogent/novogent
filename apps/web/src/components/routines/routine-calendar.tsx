@@ -3,6 +3,7 @@ import type { Routine } from "@novogent/api/schemas/routines";
 import {
   addDays,
   calendarOf,
+  dateFormat,
   dayKey,
   dayStart,
   routineKey,
@@ -284,7 +285,7 @@ function DayRuns({
   scheduleOf: (routine: Routine) => string;
 }) {
   const { t, i18n } = useTranslation();
-  const time = new Intl.DateTimeFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
+  const time = dateFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
   const date = new Intl.DateTimeFormat(i18n.language, {
     weekday: "long",
     day: "numeric",

@@ -1,3 +1,5 @@
+import { wallClock } from "../reader-clock.ts";
+
 /** Digits only, as a card number is stored and checked. */
 export const cardDigits = (value: string) => value.replace(/\D+/g, "");
 
@@ -72,6 +74,6 @@ export function isSite(value: string): boolean {
 
 /** The years a card form offers: this one and the next fifteen. */
 export function expiryYears(now: Date): string[] {
-  const year = now.getFullYear();
+  const year = wallClock(now.getTime()).y;
   return Array.from({ length: 16 }, (_, i) => String(year + i));
 }

@@ -183,7 +183,6 @@ function Choices({
     timeZone: "UTC",
   });
   const show = (minutes: number) => clock.format(Date.UTC(2000, 0, 1, 0, minutes));
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   return (
     <>
@@ -226,9 +225,7 @@ function Choices({
           trailing={
             <Switch
               checked={quiet !== null}
-              onCheckedChange={(next) =>
-                choices.quietHours(next ? { ...DEFAULT_QUIET, timeZone } : null)
-              }
+              onCheckedChange={(next) => choices.quietHours(next ? DEFAULT_QUIET : null)}
               label={t("notifications.settings.quiet")}
             />
           }
@@ -237,7 +234,7 @@ function Choices({
           <QuietTimes
             start={quiet.start}
             end={quiet.end}
-            onChange={(start, end) => choices.quietHours({ start, end, timeZone })}
+            onChange={(start, end) => choices.quietHours({ start, end })}
           />
         ) : null}
       </ListGroup>

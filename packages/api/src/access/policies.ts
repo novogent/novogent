@@ -546,6 +546,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     undoMenu: account,
     appearance: account,
     setAppearance: account,
+    clock: account,
     setPicture: account,
     markWhatsNew: account,
     diagnostics: owner,

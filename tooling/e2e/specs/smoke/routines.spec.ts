@@ -4,10 +4,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
-import { rpc, type StateCookie } from "../../src/account.ts";
+import { resetAppearance, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { chooseTime } from "../../src/controls.ts";
+import { choose, chooseTime, selectNamed } from "../../src/controls.ts";
 import { workingFolder } from "../../src/files.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
@@ -342,6 +342,62 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     await expect(card(page, made.id)).toHaveCount(0, { timeout: 60_000 });
   } finally {
     rmSync(join(workingFolder(), gateFolder), { recursive: true, force: true });
+    await cleanUp(stack, cookies);
+  }
+});
+
+test("a routine from another time zone names it, and one press moves it to the clock chosen in settings", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const made = await make(stack, cookies, `Smoke zone ${tag()}`);
+  const openEdit = async (each: Page) => {
+    await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
+    await each.locator("[data-action=edit]").click({ timeout: 60_000 });
+    await expect(sheet(each).locator("[data-other-clock]")).toBeVisible();
+  };
+  const openSetting = async (each: Page) => {
+    await each.goto("/settings/profile");
+    await expect(selectNamed(each, "timeZone")).toBeVisible({ timeout: 60_000 });
+  };
+  try {
+    await openSetting(page);
+    const saved = page.waitForResponse(
+      (response) =>
+        /\/rpc\/settings\/setAppearance/.test(response.url()) &&
+        (response.request().postData() ?? "").includes("Asia/Tokyo"),
+    );
+    await choose(page, selectNamed(page, "timeZone"), "Asia/Tokyo");
+    expect((await saved).ok()).toBe(true);
+    await capture("settings-time-zone", openSetting);
+
+    await openList(page);
+    await expect(card(page, made.id), "the card names the other clock").toContainText("Istanbul");
+
+    await capture("routine-other-clock", openEdit);
+    await openEdit(page);
+    await sheet(page).locator("[data-action=own-clock]").click();
+    await expect(sheet(page).locator("[data-other-clock]")).toHaveCount(0);
+    await sheet(page).locator("button[type=submit][form]").click();
+    await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
+
+    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies)) as {
+      routines: (Made & { timezone: string | null; nextRunAt: string | number | null })[];
+    };
+    const moved = list.routines.find((routine) => routine.id === made.id);
+    expect(moved?.timezone, "Hermes keeps the new zone with the job").toBe("Asia/Tokyo");
+    expect(
+      new Date(moved?.nextRunAt ?? 0).toISOString(),
+      "03:15 in Tokyo is 18:15 UTC the day before",
+    ).toContain("T18:15:00");
+    await openList(page);
+    await expect(card(page, made.id)).not.toContainText("Istanbul");
+    await expect(card(page, made.id)).not.toContainText("Tokyo");
+  } finally {
+    await resetAppearance(stack, cookies);
     await cleanUp(stack, cookies);
   }
 });

@@ -1,6 +1,15 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 
-import { deviceZone, firstWeekday, wallClock } from "./words.ts";
+import {
+  addDays,
+  dayKey,
+  dayStart,
+  isZone,
+  readerZone,
+  weekdayOf,
+  zonedInstant,
+} from "../reader-clock.ts";
+import { firstWeekday } from "./words.ts";
 
 // Routines on a calendar: the days a day, week or month view covers on the reader's clock, and the
 // runs each routine has ahead in them. Only what is ahead shows: an earlier time today may not have
@@ -39,59 +48,13 @@ const HOUR = 3_600_000;
 // not drawn rather than freezing a phone.
 const RUNS_PER_ROUTINE = 1000;
 
-const pad = (n: number) => String(n).padStart(2, "0");
-const keyOf = (y: number, mo: number, d: number) => `${y}-${pad(mo)}-${pad(d)}`;
-
-/** The reader's calendar day of an instant, as `YYYY-MM-DD`. */
-export function dayKey(at: number, zone?: string): string {
-  const c = wallClock(at, zone);
-  return keyOf(c.y, c.mo, c.d);
-}
-
-/** The instant a wall-clock time on `zone`'s clock happens (the later one in a clock change's gap). */
-export function zonedInstant(
-  y: number,
-  mo: number,
-  d: number,
-  h: number,
-  mi: number,
-  zone?: string,
-): number {
-  const wanted = Date.UTC(y, mo - 1, d, h, mi);
-  let at = wanted;
-  for (let pass = 0; pass < 2; pass += 1) {
-    const c = wallClock(at, zone);
-    at += wanted - Date.UTC(c.y, c.mo - 1, c.d, c.h, c.mi);
-  }
-  return at;
-}
-
-/** The instant `day` (a `YYYY-MM-DD` key) starts on `zone`'s clock. */
-export function dayStart(day: string, zone?: string): number {
-  const [y = 1970, mo = 1, d = 1] = day.split("-").map(Number);
-  return zonedInstant(y, mo, d, 0, 0, zone);
-}
-
-/** The key `count` calendar days from `day`. */
-export function addDays(day: string, count: number): string {
-  const [y = 1970, mo = 1, d = 1] = day.split("-").map(Number);
-  const moved = new Date(Date.UTC(y, mo - 1, d + count));
-  return keyOf(moved.getUTCFullYear(), moved.getUTCMonth() + 1, moved.getUTCDate());
-}
-
 /** The key one span before or after `day`: the day, the week or the same day of the month. */
 export function stepSpan(day: string, span: CalendarSpan, direction: 1 | -1): string {
   if (span === "day") return addDays(day, direction);
   if (span === "week") return addDays(day, 7 * direction);
   const [y = 1970, mo = 1] = day.split("-").map(Number);
-  const moved = new Date(Date.UTC(y, mo - 1 + direction, 1));
-  return keyOf(moved.getUTCFullYear(), moved.getUTCMonth() + 1, 1);
+  return new Date(Date.UTC(y, mo - 1 + direction, 1)).toISOString().slice(0, 10);
 }
-
-const weekdayOf = (day: string) => {
-  const [y = 1970, mo = 1, d = 1] = day.split("-").map(Number);
-  return new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
-};
 
 /**
  * The days a span around `day` shows: the day itself, its week from the language's first weekday,
@@ -187,7 +150,8 @@ export function nextRun(
     case "time": {
       // Every day the schedule names comes within a week. With no next run to read the Bot's clock
       // from, a routine without its own zone is read on the reader's.
-      const clock = { timezone: validZone(routine.timezone) ?? deviceZone(), nextRunAt: null };
+      const zone = isZone(routine.timezone) ? routine.timezone : readerZone();
+      const clock = { timezone: zone, nextRunAt: null };
       return timeRuns(schedule, clock, now, now + 8 * DAY)[0] ?? null;
     }
     case "other":
@@ -202,7 +166,7 @@ function timeRuns(
   to: number,
 ): number[] {
   const days = new Set<number>(schedule.days);
-  const zone = validZone(routine.timezone);
+  const zone = isZone(routine.timezone) ? routine.timezone : null;
   // Without its own zone the routine keeps the Bot's, which only its next run shows: the clock is
   // that many hours from UTC (a clock change inside the span moves later runs by its hour).
   const offset = zone === null ? offsetFrom(schedule, routine.nextRunAt) : null;
@@ -226,16 +190,6 @@ function timeRuns(
     if (instant >= start && instant < to) runs.push(instant);
   }
   return runs;
-}
-
-function validZone(zone: string | null): string | null {
-  if (!zone) return null;
-  try {
-    new Intl.DateTimeFormat("en", { timeZone: zone });
-    return zone;
-  } catch {
-    return null;
-  }
 }
 
 /** How far the Bot's clock is ahead of UTC, read from a next run that shows the schedule's time. */

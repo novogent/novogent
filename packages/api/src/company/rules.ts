@@ -26,6 +26,7 @@ import {
   type RuleView,
 } from "../schemas/rules";
 import { savedRoster } from "./bindings";
+import { personZone } from "./clock";
 import { CompanyDesk } from "./desk";
 import { leadsOf, reportingLines, teamsOf, teamsUnder } from "./organization";
 
@@ -803,6 +804,10 @@ export type RulesNote = {
   copy: string;
 };
 
+/** Hermes tells a Bot its own time zone only, so the note names the person's. */
+const clockLine = (zone: string) =>
+  `The person you work for reads and writes times in the time zone ${zone}, which can differ from yours: take a time they say on that clock, tell them times on it, and give it as the routine's \`timezone\` when you set one up for them.`;
+
 export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesNote> {
   const reader = await readerOf(db, caller);
   const [rows, lines] = await Promise.all([
@@ -812,9 +817,14 @@ export async function rulesNote(db: Database, caller: BotCaller): Promise<RulesN
   const applied = appliedTo(rows, lines, reader);
   const alone = appliedTo(rows, lines, { ...reader, userId: null, owner: false, alone: true });
   const sourceOf = await sourcesFor(db, [...applied, ...alone]);
+  const zone = reader.userId ? await personZone(db, reader.userId) : null;
+  const onTheirClock = ({ head, foot }: { head: string; foot: string }) => ({
+    head: zone ? `${head}\n\n${clockLine(zone)}` : head,
+    foot,
+  });
   return {
-    text: renderRules(applied, sourceOf, NOTES.turn),
-    helper: renderRules(applied, sourceOf, NOTES.helper),
+    text: renderRules(applied, sourceOf, onTheirClock(NOTES.turn)),
+    helper: renderRules(applied, sourceOf, onTheirClock(NOTES.helper)),
     copy: renderRules(alone, sourceOf, NOTES.copy),
   };
 }

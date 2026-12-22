@@ -1,5 +1,6 @@
 import type { Invitation, InvitedBot } from "@novogent/api/schemas/access";
 import type { BotRights } from "@novogent/api/schemas/company";
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { hueForBot } from "@novogent/tokens";
@@ -314,7 +315,7 @@ function InvitationRow({
 /** A short date and time as the reader's language writes it; invitations live for days, not years. */
 function useTimeFormat(): (date: Date) => string {
   const { i18n } = useTranslation();
-  const format = new Intl.DateTimeFormat(i18n.language, {
+  const format = dateFormat(i18n.language, {
     month: "short",
     day: "numeric",
     hour: "numeric",

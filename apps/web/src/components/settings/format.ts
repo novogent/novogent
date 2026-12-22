@@ -1,3 +1,4 @@
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useMemo } from "react";
 
@@ -17,9 +18,9 @@ export function useFormat() {
       maximumFractionDigits: 0,
     });
     const percent = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 0 });
-    const time = new Intl.DateTimeFormat(locale, { hour: "numeric", minute: "2-digit" });
-    const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
-    const day = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric" });
+    const time = dateFormat(locale, { hour: "numeric", minute: "2-digit" });
+    const weekday = dateFormat(locale, { weekday: "short" });
+    const day = dateFormat(locale, { month: "short", day: "numeric" });
     return {
       /** Bytes as gigabytes, or megabytes under one gigabyte. */
       bytes: (bytes: number) =>

@@ -1,6 +1,7 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { Board, BoardCard, CARD_MOVES, CardStatus } from "@novogent/api/schemas/board";
 
+import { startOfToday } from "../reader-clock.ts";
 import { useCompanyTicks } from "./ticks.ts";
 
 export type CardMove = (typeof CARD_MOVES)[number];
@@ -107,9 +108,9 @@ export interface TodaysWork {
   open: BoardCard[];
 }
 
-/** Today's work on the board at `now` (local midnight starts the day); null with nothing on it. */
+/** Today's work on the board at `now` (the reader's midnight starts the day); null with nothing on it. */
 export function todaysWork(board: Board, now: number): TodaysWork | null {
-  const midnight = new Date(now).setHours(0, 0, 0, 0);
+  const midnight = startOfToday(now);
   const open = openTasks(board);
   const done = board.columns
     .flatMap((column) => column.cards)

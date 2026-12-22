@@ -1,4 +1,5 @@
 import type { ChatPin } from "@novogent/api/schemas/pins";
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -24,7 +25,7 @@ export function PinsList({
   className,
 }: PinsProps & { className?: string }) {
   const { t, i18n } = useTranslation();
-  const day = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" });
+  const day = dateFormat(i18n.language, { dateStyle: "medium" });
   return failed ? (
     <p className={cn("pb-6 text-subhead text-ink-2", className)}>{t("chat.pins.loadFailed")}</p>
   ) : pins.length === 0 ? (

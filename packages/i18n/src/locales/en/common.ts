@@ -8,6 +8,7 @@ export const common = {
   fullScreen: "Full screen",
   search: "Search",
   noMatch: "Nothing matches “{{query}}”",
+  serverDays: "Days here follow the server’s clock ({{zone}}).",
   colour: {
     system: "Open the colour picker",
     label: "Custom colour, as hex or rgb",

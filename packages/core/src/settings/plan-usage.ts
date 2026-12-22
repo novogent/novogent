@@ -1,5 +1,7 @@
 import type { PlanAccount, PlanWindow, Service } from "@novogent/api/schemas/accounts";
 
+import { dayKey, daysApart } from "../reader-clock.ts";
+
 // How much of a subscription plan is left, said briefly: "Plenty left this week · resets Tue",
 // "12% left · resets 5 PM", "All used". The words come from each client's catalog; this module
 // decides which words and which numbers.
@@ -29,13 +31,10 @@ export interface PlanSummary {
 }
 
 const MINUTE = 60_000;
-const DAY = 86_400_000;
 
-const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-
-/** Days from `now`'s calendar day to `at`'s, in the device's own time zone. */
+/** Days from `now`'s calendar day to `at`'s, on the reader's clock. */
 export const daysBetween = (now: Date, at: Date) =>
-  Math.round((startOfDay(at) - startOfDay(now)) / DAY);
+  daysApart(dayKey(now.getTime()), dayKey(at.getTime()));
 
 export function resetWhen(at: Date, now: Date): ResetWhen {
   const ms = at.getTime() - now.getTime();

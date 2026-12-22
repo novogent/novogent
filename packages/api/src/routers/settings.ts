@@ -1,6 +1,7 @@
 import { maintenanceInfo, requireIndependent } from "../company/maintenance";
 import { selectedHome } from "../company/installations";
 import { runWakeAction } from "../company/ability-dispatch";
+import { isServerZone, serverZone } from "../company/clock";
 import { arch, platform, release } from "node:os";
 
 import type { Database } from "@novogent/db";
@@ -86,6 +87,8 @@ async function appearance(db: Database, userId: string): Promise<Appearance> {
     textSize: kept("textSize", row.textSize),
     language: kept("language", row.language),
     speechLanguage: kept("speechLanguage", row.speechLanguage),
+    timeZone: kept("timeZone", row.timeZone),
+    deviceTimeZone: kept("deviceTimeZone", row.deviceTimeZone),
     listWidth: kept("listWidth", row.listWidth),
     listFolded: row.listFolded,
     railFolded: row.railFolded,
@@ -295,6 +298,8 @@ export const settingsRouter = {
     .output(appearanceSchema)
     .handler(async ({ context, input }) => {
       const userId = context.person.id;
+      if (input.timeZone && !isServerZone(input.timeZone))
+        throw new ORPCError("BAD_REQUEST", { message: "No such time zone." });
       if (Object.keys(input).length > 0) {
         await context.db
           .insert(userAppearance)
@@ -303,6 +308,14 @@ export const settingsRouter = {
       }
       return appearance(context.db, userId);
     }),
+
+  /**
+   * The server's clock, by which the company's weeks, budget months and backups run; what is on it
+   * says so to a person who reads times in another zone.
+   */
+  clock: personProcedure
+    .output(z.object({ zone: z.string() }))
+    .handler(() => ({ zone: serverZone() })),
 
   /**
    * The signed-in person's picture, which every app shows for them, or null for their initial. It

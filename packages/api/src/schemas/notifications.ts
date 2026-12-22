@@ -47,11 +47,6 @@ export const quietHoursSchema = z
   .object({
     start: minuteOfDaySchema,
     end: minuteOfDaySchema,
-    timeZone: z
-      .string()
-      .min(1)
-      .max(64)
-      .regex(/^[A-Za-z][\w+-]*(?:\/[\w+-]+)*$/, "An IANA time zone"),
   })
   .refine((hours) => hours.start !== hours.end, "Quiet hours start and end at different times");
 export type QuietHours = z.infer<typeof quietHoursSchema>;
@@ -73,8 +68,11 @@ function wallMinutes(at: number, timeZone: string): number | null {
   }
 }
 
+/** Quiet hours with the zone the person reads in now, whose clock they are on. */
+export type ClockedQuietHours = QuietHours & { timeZone: string };
+
 /** Whether `at` falls inside the quiet hours; they may run past midnight. */
-export function inQuietHours(hours: QuietHours | null, at: number): boolean {
+export function inQuietHours(hours: ClockedQuietHours | null, at: number): boolean {
   if (!hours) return false;
   const now = wallMinutes(at, hours.timeZone);
   if (now === null) return false;
@@ -117,6 +115,7 @@ export const notificationsOverviewSchema = z.object({
   device: z.object({ known: z.boolean(), enabled: z.boolean() }),
   devices: z.array(notificationDeviceSchema),
   hideContent: z.boolean(),
+  /** `timeZone` is the person's own as the server knows it now, not a choice kept with the hours. */
   quietHours: z.object({ start: z.number(), end: z.number(), timeZone: z.string() }).nullable(),
   /** The person's Bot choices, which every device without its own follows. */
   bots: botChoicesSchema,

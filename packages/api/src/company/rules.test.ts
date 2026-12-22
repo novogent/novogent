@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
+import { userAppearance } from "@novogent/db/schema/appearance";
 import { auditEntry, decision } from "@novogent/db/schema/company";
 import { orgMember } from "@novogent/db/schema/organization";
 import { workRule } from "@novogent/db/schema/rules";
@@ -129,6 +130,16 @@ const versionOf = async (id: string) =>
   (await store.db.select().from(workRule).where(eq(workRule.id, id)))[0]?.updatedAt.getTime();
 const context = () => decisionDesk({ db: store.db, hermes: server().hermes });
 const person = (id: string) => ({ kind: "person" as const, id });
+
+test("a turn's note names the time zone its person reads in, and the kept copy never does", async () => {
+  assert.doesNotMatch(await note("mert"), /time zone/);
+  await store.db.insert(userAppearance).values({ userId: "mert", timeZone: "Asia/Tokyo" });
+  const { text, helper, copy } = await notes("mert");
+  assert.match(text, /time zone Asia\/Tokyo/);
+  assert.match(helper, /time zone Asia\/Tokyo/);
+  assert.doesNotMatch(copy, /Asia/);
+  assert.doesNotMatch(await note("selin"), /time zone/);
+});
 
 test("a person's own rule reaches their turns only and leaves no trace for others", async () => {
   const { id, told } = await save("mert", {});

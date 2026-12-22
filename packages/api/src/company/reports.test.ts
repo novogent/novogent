@@ -12,6 +12,7 @@ import { enrollmentFixture } from "./enrollment.fixtures";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { GoalDesk, weekStart, type GoalHermes } from "./goals";
+import { serverZone } from "./clock";
 import { publishArgs, REVIEWS, ReportDesk, reviewOf, syncReviews } from "./reports";
 
 let store: TestDatabase;
@@ -46,6 +47,7 @@ function cron(hub: HermesHub, jobs: Job[]) {
           name: z.string(),
           prompt: z.string(),
           schedule: z.string(),
+          timezone: z.literal(serverZone()),
           deliver: z.string(),
         })
         .parse(input.body);

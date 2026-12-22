@@ -1,5 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
+import { startOfToday } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
@@ -24,13 +25,11 @@ const RECENT_SHOWN = 4;
 /** How many Bots' faces the Bots card stacks before a count of the rest. */
 const FACES = 3;
 
-const startOfToday = () => new Date().setHours(0, 0, 0, 0);
-
 /** The words under the Work title on a phone: how many files there are and how many changed today. */
 export function useFilesSummary(enabled: boolean): string | null {
   const { t } = useTranslation();
   // Fixed once, so the list is not read again on every render.
-  const since = useMemo(startOfToday, []);
+  const since = useMemo(() => startOfToday(Date.now()), []);
   const every = useQuery({
     ...orpc.files.find.queryOptions({ input: { under: "", sort: "recent", limit: RECENT_SHOWN } }),
     enabled,

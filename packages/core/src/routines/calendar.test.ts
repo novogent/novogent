@@ -3,7 +3,8 @@ import { test } from "node:test";
 
 import type { Routine } from "@novogent/api/schemas/routines";
 
-import { calendarOf, dayKey, nextRun, routineRuns, spanDays, stepSpan } from "./calendar.ts";
+import { dayKey } from "../reader-clock.ts";
+import { calendarOf, nextRun, routineRuns, spanDays, stepSpan } from "./calendar.ts";
 import { routineKey } from "./groups.ts";
 
 const now = Date.UTC(2026, 11, 2, 9, 0); // Wednesday 2 Dec 2026, 09:00 UTC (12:00 in Istanbul)

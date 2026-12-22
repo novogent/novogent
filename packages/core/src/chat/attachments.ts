@@ -1,3 +1,5 @@
+import { dayKey, wallClock } from "../reader-clock.ts";
+
 /** How many files one message carries, and how large each may be (Hermes's own cap for images). */
 export const MAX_ATTACHMENTS = 10;
 export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -48,8 +50,9 @@ export function fileSize(bytes: number, locale: string): string {
 /** A paste longer than this goes as a text file instead of filling the message box. */
 export const LONG_PASTE_CHARS = 3000;
 
-/** The file name a long paste goes under, by the local time it was pasted. */
+/** The file name a long paste goes under, by the reader's time it was pasted. */
 export function pastedTextName(at: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
-  return `pasted-text-${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}-${pad(at.getHours())}${pad(at.getMinutes())}${pad(at.getSeconds())}.txt`;
+  const { h, mi, s } = wallClock(at.getTime());
+  return `pasted-text-${dayKey(at.getTime())}-${pad(h)}${pad(mi)}${pad(s)}.txt`;
 }

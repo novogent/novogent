@@ -6,7 +6,13 @@ import type {
   ReportView,
   ScorecardLine,
 } from "@novogent/api/schemas/reports";
-import { openingLine, scorecardShare, useGoalTicks, useReportTicks } from "@novogent/core";
+import {
+  dateFormat,
+  openingLine,
+  scorecardShare,
+  useGoalTicks,
+  useReportTicks,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, buttonVariants } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
@@ -37,6 +43,7 @@ import {
 } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { ReadAloudButton } from "@/components/voice/read-aloud";
+import { useServerZone } from "@/lib/server-clock";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
@@ -60,8 +67,11 @@ export function useReportWords() {
   const words = useRosterWords();
   const botName = useBotNames();
   const language = i18n.resolvedLanguage ?? i18n.language;
+  const zone = useServerZone();
   return useMemo(() => {
-    const day = new Intl.DateTimeFormat(language, { day: "numeric", month: "long" });
+    // The server's clock starts a week, so its first day is named there: a reader to the west would
+    // see the Sunday before.
+    const day = dateFormat(language, { day: "numeric", month: "long", timeZone: zone });
     const kind = (value: ReportKind) => t(`company.reports.kind.${value}`);
     return {
       kind,
@@ -78,7 +88,7 @@ export function useReportWords() {
           time: words.time(report.at, Date.now()),
         }),
     };
-  }, [t, words, botName, language]);
+  }, [t, words, botName, language, zone]);
 }
 
 /** A Bot's face in its own hue, or an empty dot for a Bot the company no longer has. */

@@ -1,4 +1,5 @@
 import type { TemplateShare, TemplateSources } from "@novogent/api/schemas/templates";
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -231,10 +232,7 @@ function OpenShares({ botId }: { botId: string }) {
     ...orpc.templates.shares.queryOptions({ input: { botId } }),
     meta: { ownErrorState: true },
   });
-  const day = useMemo(
-    () => new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" }),
-    [i18n.language],
-  );
+  const day = useMemo(() => dateFormat(i18n.language, { dateStyle: "medium" }), [i18n.language]);
   const stop = useMutation({
     mutationFn: (id: string) => client.templates.stop({ id }),
     onSuccess: () => {

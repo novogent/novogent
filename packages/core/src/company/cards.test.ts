@@ -5,21 +5,21 @@ import { deadlineState, postponeChoices } from "./cards.ts";
 
 test("a card is postponed to an hour on, this evening, tomorrow and next Monday morning", () => {
   // A Wednesday at 10:30 local time.
-  const now = new Date(2026, 11, 2, 10, 30);
+  const now = new Date(2026, 11, 2, 10, 30).getTime();
   const choices = postponeChoices(now);
   assert.deepEqual(
     choices.map((each) => each.choice),
     ["hour", "evening", "tomorrow", "nextWeek"],
   );
   const at = (choice: string) => new Date(choices.find((each) => each.choice === choice)!.until);
-  assert.equal(at("hour").getTime() - now.getTime(), 3_600_000);
+  assert.equal(at("hour").getTime() - now, 3_600_000);
   assert.deepEqual([at("evening").getDate(), at("evening").getHours()], [2, 18]);
   assert.deepEqual([at("tomorrow").getDate(), at("tomorrow").getHours()], [3, 9]);
   assert.deepEqual([at("nextWeek").getDay(), at("nextWeek").getDate()], [1, 7]);
 });
 
 test("late in the day there is no evening left, and a Monday's next week is a week on", () => {
-  const monday = new Date(2026, 11, 7, 17, 30);
+  const monday = new Date(2026, 11, 7, 17, 30).getTime();
   const choices = postponeChoices(monday);
   assert.ok(!choices.some((each) => each.choice === "evening"));
   const next = new Date(choices.find((each) => each.choice === "nextWeek")!.until);

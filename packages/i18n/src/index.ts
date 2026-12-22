@@ -17,15 +17,26 @@ export {
   type Language,
 } from "./catalog";
 
+const REWORD = "reword";
+
 /**
  * Creates an i18n instance holding `language`'s catalog, and English beside a translated one,
  * whose missing texts show in it.
  */
 export async function createI18n(language: Language): Promise<i18n> {
   const instance = i18next.createInstance();
-  await instance.use(initReactI18next).init(await initOptions(language));
+  await instance.use(initReactI18next).init({
+    ...(await initOptions(language)),
+    react: { bindI18n: `languageChanged ${REWORD}` },
+  });
   return instance;
 }
+
+/**
+ * Draws everything that holds words again in the same language, for what reads in them otherwise
+ * than before: the times, once the reader's clock moved.
+ */
+export const reword = (instance: i18n): void => instance.emit(REWORD);
 
 /** Switches an instance to `language`, loading the catalogs it needs first. */
 export async function changeLanguage(instance: i18n, language: Language): Promise<void> {

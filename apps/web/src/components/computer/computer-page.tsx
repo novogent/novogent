@@ -1,5 +1,5 @@
 import type { AvailableComputer, ComputerAsk } from "@novogent/api/schemas/computer";
-import { computerView, isYours } from "@novogent/core";
+import { computerView, dateFormat, isYours } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
@@ -175,7 +175,7 @@ function Hero({
   const since =
     status.running && status.control !== "bot" && status.since
       ? t("computer.since", {
-          time: new Intl.DateTimeFormat(i18n.language, { timeStyle: "short" }).format(status.since),
+          time: dateFormat(i18n.language, { timeStyle: "short" }).format(status.since),
         })
       : null;
   const takeOver = () => {

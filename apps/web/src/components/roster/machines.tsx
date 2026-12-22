@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { foldText } from "@novogent/core";
+import { dateFormat, foldText } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { createContext, useContext, useMemo } from "react";
@@ -30,7 +30,7 @@ export function useMachineLabels(bots: readonly Bot[]) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
   const seen = useMemo(
-    () => new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }),
+    () => dateFormat(language, { dateStyle: "short", timeStyle: "short" }),
     [language],
   );
   return useMemo(() => {
