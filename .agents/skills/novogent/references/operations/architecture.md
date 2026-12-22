@@ -92,9 +92,13 @@ S3 (Cloudflare's current terms, address switching in the apps) stays open.
 
 One command backs up the SQLite database, the working folder and the Hermes profiles, with keys encrypted. Git is recommended for the working folder's change history.
 
-## Planned compatibility table (plan 9, phase 7)
+## Hermes versions
 
-A table of which Novogent version works with which Hermes versions, filled from contract-check runs. Until it exists, the passing Hermes version is recorded in the commit that changes `packages/hermes`.
+Each Novogent version carries the oldest Hermes it works with (`HERMES_MIN_VERSION`) and the newest one the contract check passed against (`HERMES_TESTED_VERSION`), both in [install.ts](../../../../../packages/hermes/src/install.ts). Hermes's updater installs only the newest release of its channel, never a chosen version, so Novogent works with that range this way:
+
+- `novogent update` runs Hermes's own update first when the installed Hermes is older than the new version's minimum, or with `--hermes`. A Hermes that stays too old, or that another local installation shares, stops the update before Novogent changes, and the installed version keeps running. A Hermes that does not run at all does not stop it; `novogent repair` finds it again.
+- Settings, Server offers a Hermes newer than the tested one apart from an ordinary update: it says that this Novogent was not tested with it and that Novogent cannot take Hermes back. `settings.updateHermes` asks Hermes for its newest release again at the start and refuses an untested one unless the call accepts it (`untested`), and `setup.readiness` tells the main Bot not to propose it.
+- An installed Hermes newer than the tested one is checked when the server connects and when the owner opens Settings, Server ([hermes-compatibility.ts](../../../../../packages/api/src/hermes-compatibility.ts) over [compatibility.ts](../../../../../packages/hermes/src/compatibility.ts)): the gateway methods from the contract file in Hermes's checkout, the HTTP routes from its API host's `/openapi.json`, its gateway client and Novogent's plugin. The page names the parts of Novogent that miss a call, and the server log holds the calls. The check reads only what Hermes serves, so a call that changed its meaning passes it, and it covers the Hermes installations on the server's machine, not those paired from another computer.
 
 ## Planned release (plan 9, phase 7)
 

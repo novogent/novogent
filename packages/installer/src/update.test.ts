@@ -217,6 +217,53 @@ test("a clean trial switches to the new version and keeps the database as it was
   );
 });
 
+/** A Hermes at `version`, which its own update brings to `after`. */
+function stubHermes(layout: Layout, version: string, after: string) {
+  const state = readInstallation(layout);
+  assert.ok(state);
+  const file = join(layout.home, "hermes-version");
+  writeFileSync(file, version);
+  writeFileSync(
+    state.hermes.bin,
+    `#!/bin/sh\necho "Hermes Agent v$(cat '${file}') (2026.12.20) · stable"\n`,
+    { mode: 0o755 },
+  );
+  const ran: string[][] = [];
+  const attach = (_command: string, args: readonly string[]) => {
+    ran.push([...args]);
+    writeFileSync(file, after);
+    return Promise.resolve(0);
+  };
+  return { ran, attach };
+}
+
+test(
+  "an update brings a Hermes older than it needs up first, and stops unchanged when that fails",
+  { skip: process.platform === "win32" },
+  async (t) => {
+    const trial = "console.log(JSON.stringify({ applied: [], problems: [] }));\n";
+    const stuck = installation(t, trial);
+    const old = stubHermes(stuck.layout, "0.9.0", "0.9.0");
+    const refused = await recordingUi();
+    refused.ui.attach = old.attach;
+    assert.equal(await update(refused.ui, stuck.home, stuck.nextRoot, false), 1);
+    assert.deepEqual(old.ran, [["update"]]);
+    assert.match(refused.said.join("\n"), /Hermes is still at 0\.9\.0/);
+    assert.equal(realpathSync(stuck.layout.current), realpathSync(stuck.oldRoot));
+    assert.equal(readInstallation(stuck.layout)?.version, "0.0.1");
+
+    const ready = installation(t, trial);
+    const fresh = stubHermes(ready.layout, "0.9.0", "99.0.0");
+    const { ui, said } = await recordingUi();
+    ui.attach = fresh.attach;
+    assert.equal(await update(ui, ready.home, ready.nextRoot, false), 0, said.join("\n"));
+    assert.deepEqual(fresh.ran, [["update"]]);
+    assert.match(said.join("\n"), /not been tested with Hermes 99\.0\.0/);
+    const state = readInstallation(ready.layout);
+    assert.deepEqual([state?.version, state?.hermes.version], ["0.0.2", "99.0.0"]);
+  },
+);
+
 function addWorkspace(primary: Layout) {
   const state = readInstallation(primary);
   assert.ok(state);

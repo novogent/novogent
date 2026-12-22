@@ -72,7 +72,8 @@ export const installer: Catalog["installer"] = {
     status: "Kurulumu ve cevap verip vermediğini gösterir",
     control: "Sunucuyu (ve tünelini) başlatır, durdurur ya da yeniden başlatır",
     logs: "Sunucunun çıktısını gösterir; -f izlemeye devam eder, --tunnel tünelinkini gösterir",
-    update: "Bu sürümü kurar ve yeniden başlatır; --hermes önce Hermes'i günceller",
+    update:
+      "Bu sürümü kurar ve yeniden başlatır; bu sürüm istiyorsa ya da --hermes ile önce Hermes'i günceller",
     rollback: "Bundan önce kurulan sürüme geri döner",
     connect: "İnsanların Novogent'e nasıl ulaşacağını değiştirir",
     quick: "Cloudflare hesabı olmadan, Ctrl+C'ye kadar geçici bir genel adres açar",
@@ -414,6 +415,12 @@ export const installer: Catalog["installer"] = {
       "Bu uygulama {{version}} sürümünü taşıyor, kurulu {{installed}} sürümünden eski. Önceki bir sürüme menüde Bu bilgisayardaki Novogent altından Önceki sürüme dön ile dön.",
     busy: "Bir yedekleme ya da geri yükleme sürüyor. Bitince güncelle.",
     noRoom: "Güncelleme bu diskte {{needed}} boş yer istiyor, diskte {{free}} var.",
+    hermesNeeded:
+      "Bu sürüm Hermes {{min}} ya da daha yenisini istiyor, kurulu olan {{version}}. Önce Hermes güncelleniyor.",
+    hermesOld:
+      "Hermes hâlâ {{version}} sürümünde, Novogent'in bu sürümü ise {{min}} ya da daha yenisini istiyor. Novogent değiştirilmedi. Hermes'i güncelle, sonra Novogent'i yeniden güncelle.",
+    hermesUntested:
+      "Novogent'in bu sürümü Hermes {{version}} ile henüz denenmedi; denenen en yeni sürüm {{tested}}. Novogent'in bir bölümü etkileniyorsa Ayarlar, Sunucu gösterir.",
     stopping: "Sunucu durduruluyor",
     stopped: "Sunucu durdu",
     saving: "Veritabanı olduğu gibi kaydediliyor",

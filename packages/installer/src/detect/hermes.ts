@@ -11,6 +11,7 @@ import {
 import { parse as parseYaml } from "yaml";
 
 import { run, which } from "../run";
+import type { HermesChoice } from "../state";
 import { compareVersions } from "./system";
 
 /** One `hermes` executable found on the machine. */
@@ -150,6 +151,17 @@ async function probe(
       : (result.stderr || result.stdout).trim().split("\n").at(-1) || "failed",
     home,
   };
+}
+
+/** The version an installation's Hermes is at now; null when it does not run. */
+export async function hermesVersion(
+  choice: Pick<HermesChoice, "bin" | "home" | "lockDir">,
+): Promise<string | null> {
+  const result = await run(choice.bin, ["--version"], {
+    env: hermesProcessEnv({ home: choice.home ?? undefined, lockDir: choice.lockDir ?? undefined }),
+    timeoutMs: 30_000,
+  });
+  return parseVersionOutput(result.stdout).version ?? null;
 }
 
 const isAlive = (pid: number) => {

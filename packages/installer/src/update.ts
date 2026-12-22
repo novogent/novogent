@@ -11,12 +11,15 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 
+import { HERMES_MIN_VERSION, HERMES_TESTED_VERSION } from "@novogent/hermes/install";
 import { z } from "zod";
 
 import { BackupError } from "./backup/errors";
 import { copyDatabase, databaseOf } from "./backup/make";
 import { holdRunning, holdService } from "./backup/running";
 import { backupFiles } from "./backup/settings";
+import { hermesVersion } from "./detect/hermes";
+import { compareVersions } from "./detect/system";
 import { waitForServer } from "./finish";
 import { sharedHermesWarning } from "./impact";
 import { layoutOf, packageParts, type Layout } from "./layout";
@@ -192,8 +195,9 @@ async function startAndCheck(
  * keeps running while the version installs; then it stops, the database is saved as it is (and
  * memory's, when Novogent runs Honcho here), and the new version's migrations run on a copy first.
  * Only a clean trial switches versions, and a version that does not answer puts the saved database
- * and the previous version back by itself. `withHermes` runs Hermes's own update first. The
- * previous version stays for `novogent rollback`.
+ * and the previous version back by itself. Hermes's own update runs first `withHermes`, or when the
+ * new version needs a newer Hermes than the installed one; without it the update stops before it
+ * changes Novogent. The previous version stays for `novogent rollback`.
  */
 export async function update(
   ui: Ui,
@@ -248,10 +252,48 @@ export async function update(
   }
 }
 
+const isOld = (version: string | null): version is string =>
+  version !== null && compareVersions(version, HERMES_MIN_VERSION) < 0;
+
+/**
+ * Brings Hermes to what the new version needs, through Hermes's own update, and answers the version
+ * it is at; false when it is still too old or updating it could interrupt another installation. A
+ * Hermes that does not run at all (null) does not hold the update back: `novogent repair` finds it.
+ */
+async function settleHermesVersion(
+  ui: Ui,
+  layout: Layout,
+  hermes: InstallState["hermes"],
+  asked: boolean,
+): Promise<string | null | false> {
+  const { t } = ui;
+  const before = await hermesVersion(hermes);
+  if (!asked) {
+    if (!isOld(before)) return before;
+    ui.info(t("update.hermesNeeded", { version: before, min: HERMES_MIN_VERSION }));
+    const warning = sharedHermesWarning(layout.home, t);
+    if (warning) {
+      ui.fail(warning);
+      return false;
+    }
+  }
+  ui.step(t("hermes.updating"));
+  const code = await updateHermes(ui.attach, hermes);
+  if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
+  const version = await hermesVersion(hermes);
+  if (isOld(version)) {
+    ui.fail(t("update.hermesOld", { version, min: HERMES_MIN_VERSION }));
+    return false;
+  }
+  if (version && compareVersions(version, HERMES_TESTED_VERSION) > 0)
+    ui.warn(t("update.hermesUntested", { version, tested: HERMES_TESTED_VERSION }));
+  return version;
+}
+
 async function switchVersion(
   ui: Ui,
   layout: Layout,
-  state: InstallState,
+  saved: InstallState,
   source: string,
   built: Build,
   fromRoot: string | null,
@@ -260,15 +302,25 @@ async function switchVersion(
 ): Promise<number> {
   const { t } = ui;
   ui.intro(t("update.title"));
-  if (withHermes) {
-    ui.step(t("hermes.updating"));
-    const code = await updateHermes(ui.attach, state.hermes);
-    if (code !== 0) ui.warn(t("hermes.updateFailed", { code }));
-  }
-  // Hermes's update may have moved its Node; the launcher follows it.
-  const node = await settleNode(ui, layout, state.hermes.bin);
   const database = databaseOf(layout);
   const hasDatabase = existsSync(database);
+  const needed =
+    (hasDatabase ? 2 * statSync(database).size : 0) +
+    VERSION_ROOM +
+    workspaces.reduce((total, child) => total + 2 * statSync(child.layout.database).size, 0);
+  const free = freeBytes(layout.home);
+  if (free !== null && free < needed) {
+    ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
+    return 1;
+  }
+  const hermes = await settleHermesVersion(ui, layout, saved.hermes, withHermes);
+  if (hermes === false) return 1;
+  const state: InstallState = {
+    ...saved,
+    hermes: { ...saved.hermes, version: hermes ?? saved.hermes.version },
+  };
+  // Hermes's update may have moved its Node; the launcher follows it.
+  const node = await settleNode(ui, layout, state.hermes.bin);
   const siblings = workspaces.map(({ record, layout: child, state: before }) => ({
     layout: child,
     before,
@@ -276,15 +328,6 @@ async function switchVersion(
     next: { ...before, node, version: built.version, updatedAt: new Date().toISOString() },
     memorySaved: false,
   }));
-  const needed =
-    (hasDatabase ? 2 * statSync(database).size : 0) +
-    VERSION_ROOM +
-    siblings.reduce((total, child) => total + 2 * statSync(child.layout.database).size, 0);
-  const free = freeBytes(layout.home);
-  if (free !== null && free < needed) {
-    ui.fail(t("update.noRoom", { needed: sizeOf(needed), free: sizeOf(free) }));
-    return 1;
-  }
   const root = await ui.task(
     t("app.installing"),
     () => installVersion(layout, source, node),

@@ -73,7 +73,8 @@ export const installer = {
     status: "Show the installation and whether it answers",
     control: "Start, stop or restart the server (and its tunnel)",
     logs: "Show the server's output; -f keeps following it, --tunnel shows the tunnel's",
-    update: "Install this version and restart; --hermes updates Hermes first",
+    update:
+      "Install this version and restart; updates Hermes first when this version needs it, or with --hermes",
     rollback: "Go back to the version installed before this one",
     connect: "Change how people reach Novogent",
     quick: "Open a temporary public address with no Cloudflare account, until Ctrl+C",
@@ -414,6 +415,12 @@ export const installer = {
       "This app carries {{version}}, older than the installed {{installed}}. Go back to an earlier version with Go back to the previous version, under This computer's Novogent in the menu.",
     busy: "A backup or a restore is running. Update once it ends.",
     noRoom: "The update needs {{needed}} free on this disk, and it has {{free}}.",
+    hermesNeeded:
+      "This version needs Hermes {{min}} or newer, and {{version}} is installed. Hermes is updated first.",
+    hermesOld:
+      "Hermes is still at {{version}}, and this version of Novogent needs {{min}} or newer. Novogent was not changed. Update Hermes, then update Novogent again.",
+    hermesUntested:
+      "This version of Novogent has not been tested with Hermes {{version}} yet; the newest tested is {{tested}}. Settings, Server shows whether a part of Novogent is affected.",
     stopping: "Stopping the server",
     stopped: "Server stopped",
     saving: "Saving the database as it is",
