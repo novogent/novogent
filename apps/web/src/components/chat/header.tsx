@@ -55,7 +55,7 @@ const STATUS_DOT: Record<BotFaceState, string> = {
 
 /**
  * The chat's header: the Bot's face, name and what it is doing (in a topic, the topic's name over
- * the Bot's and what it is doing), then the call, its topics, its
+ * the Bot's and what it is doing), then the call, its topics (a phone has them in `ChatBar`), its
  * details and the chat menu. Wide, it heads the chat's white panel over a line; on a phone it
  * stands on the grey ground with Back and round white buttons.
  */
@@ -271,7 +271,7 @@ export function ChatHeader({
           </span>
         </Link>
         {actions}
-        <TopicsButton botId={botId} botName={name} hue={hue} topic={topic} wide={wide} />
+        {wide ? <TopicsButton botId={botId} botName={name} topic={topic} /> : null}
         {details ? (
           <button
             type="button"

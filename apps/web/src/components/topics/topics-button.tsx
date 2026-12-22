@@ -2,7 +2,7 @@ import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
 import { useNavigate } from "@tanstack/react-router";
 import { ArchiveRestore, MessagesSquare, Plus, Settings } from "lucide-react";
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
 import {
@@ -21,29 +21,20 @@ import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
 import { useStartTopic, useTopicActions, useTopicName, useTopics } from "./use-topics";
 
-const TopicsSheet = lazy(() =>
-  import("./topics-sheet").then((module) => ({ default: module.TopicsSheet })),
-);
-
 /**
- * The chat header's Topics button. Wide, it is a pill with how many there are and opens a menu: a
+ * The wide chat header's Topics button: a pill with how many there are and opens a menu: a
  * new topic, what can be done to the open one, the Bot Chat and every topic, the archived ones and
- * the Bot's page; renaming the open topic turns the pill into its title field. On a phone it is a
- * round button with the count on its corner and opens the sheet of topics.
+ * the Bot's page; renaming the open topic turns the pill into its title field.
  */
 export function TopicsButton({
   botId,
   botName,
-  hue,
   topic: openId,
-  wide,
 }: {
   botId: string;
   botName: string;
-  hue: number;
   /** The topic open, null in the Bot Chat. */
   topic: string | null;
-  wide: boolean;
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -55,8 +46,6 @@ export function TopicsButton({
   const actions = useTopicActions(botId);
   const [renaming, setRenaming] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
-  // Null until the sheet first opens, which is when its code loads.
-  const [sheet, setSheet] = useState<boolean | null>(null);
   const archived = useTopics(botId, { archived: true, enabled: archivedOpen });
   const list = topics.data ?? [];
   const open = openId ? (list.find((each) => each.id === openId) ?? null) : null;
@@ -80,43 +69,6 @@ export function TopicsButton({
     count > 0
       ? `${t("topics.label")}, ${t("topics.count", { count })}`
       : `${t("topics.label")}, ${botName}`;
-  if (!wide)
-    return (
-      <>
-        <button
-          type="button"
-          data-menu="topics"
-          aria-haspopup="dialog"
-          aria-label={label}
-          onClick={() => setSheet(true)}
-          className="pressable relative grid size-11 flex-none place-items-center rounded-full bg-elevated text-ink shadow-card hover:bg-fill-3"
-        >
-          <TopicsIcon className="size-5" />
-          {count > 0 ? (
-            <span
-              aria-hidden
-              className="absolute -end-0.5 -top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-ink px-1 text-caption font-medium text-elevated tabular-nums ring-2 ring-bg"
-            >
-              {count > 99 ? "99+" : count}
-            </span>
-          ) : null}
-        </button>
-        {sheet === null ? null : (
-          <Suspense>
-            <TopicsSheet
-              botId={botId}
-              botName={botName}
-              hue={hue}
-              topic={openId}
-              open={sheet}
-              onOpenChange={setSheet}
-              onNew={startTopic}
-              onGo={go}
-            />
-          </Suspense>
-        )}
-      </>
-    );
   return (
     <Menu>
       <MenuTrigger

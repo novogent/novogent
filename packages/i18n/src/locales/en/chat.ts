@@ -592,6 +592,10 @@ export const chat = {
     noRuns: "No runs yet.",
     allRuns: "All runs",
   },
+  bar: {
+    label: "Shortcuts in the chat with {{name}}",
+    add: "Start something with {{name}}",
+  },
   panel: {
     label: "Chat panel",
     info: "Info",

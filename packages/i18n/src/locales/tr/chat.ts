@@ -595,6 +595,10 @@ export const chat: Catalog["chat"] = {
     noRuns: "Henüz çalışma yok.",
     allRuns: "Bütün çalışmalar",
   },
+  bar: {
+    label: "{{name}} sohbetinin kısayolları",
+    add: "{{name}} ile bir şey başlat",
+  },
   panel: {
     label: "Sohbet paneli",
     info: "Bilgi",

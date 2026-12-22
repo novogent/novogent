@@ -120,7 +120,7 @@ export function TabBar({ onGive }: { onGive: () => void }) {
           data-give-task
           aria-label={t("shell.give.title")}
           title={t("shell.give.title")}
-          onClick={onGive}
+          onClick={() => onGive()}
           className="pressable grid size-16 flex-none place-items-center rounded-full bg-highlight text-highlight-ink shadow-float"
         >
           <Plus aria-hidden className="size-6" strokeWidth={2.2} />

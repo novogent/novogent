@@ -72,8 +72,8 @@ export interface ShellState {
   stepsOpen: StepsOpen;
   lookout: LookoutChoice;
   speechLanguage: SpeechLanguageState;
-  /** Opens Give a task over whatever page is open. */
-  giveTask: () => void;
+  /** Opens Give a task over whatever page is open, for a Bot when one is named. */
+  giveTask: (botId?: string) => void;
   /** Opens the same personal menu sheet from Settings and from a search. */
   editMenu: () => void;
   /** The company's Bots as words may mention them, by name or by profile name. */

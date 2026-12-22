@@ -118,21 +118,24 @@ const NOTE = "mt-2 ps-1 text-caption text-pretty text-ink-2 compact:text-footnot
 export function GiveTaskSheet({
   open,
   onOpenChange,
+  botId,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** The Bot it opens for; the person may still pick another. */
+  botId: string | null;
 }) {
   const { t } = useTranslation();
   // The sheet mounts its content on each opening and drops it on closing, so the form starts empty
   // every time and a send still on its way is let go instead of answering the next opening.
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title={t("shell.give.title")} width="wide">
-      <GiveTask close={() => onOpenChange(false)} />
+      <GiveTask close={() => onOpenChange(false)} botId={botId} />
     </Sheet>
   );
 }
 
-function GiveTask({ close }: { close: () => void }) {
+function GiveTask({ close, botId: asked }: { close: () => void; botId: string | null }) {
   const { t, i18n } = useTranslation();
   const ids = {
     what: useId(),
@@ -153,7 +156,7 @@ function GiveTask({ close }: { close: () => void }) {
     meta: { ownErrorState: true },
   });
   const [text, setText] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(asked);
   const [when, setWhen] = useState<When>("now");
   const [often, setOften] = useState<Often>("daily");
   // The day and time a routine starts from, set when a time or a repeat is first picked.

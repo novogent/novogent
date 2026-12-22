@@ -70,6 +70,7 @@ import { client, orpc } from "@/utils/orpc";
 import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
+import { ChatBar } from "./chat-bar";
 import { Composer, type ComposerHandle, type SendWay } from "./composer";
 import { shortName } from "./composer-parts";
 import { AskFirstChip, AskFirstItems, ConnectionsItem, useConnectionsNote } from "./composer-tools";
@@ -1082,11 +1083,13 @@ export function ChatScreen({
         </div>
 
         {/* The composer stands 24 px over the bottom: 32 px in from a wide panel's sides, 16 from a
-            phone's. */}
+            phone's, whose bar (`ChatBar`) stands under it. */}
         <div
           className={cn(
             "relative shrink-0",
-            wide ? "px-8 pt-2 pb-6" : "px-4 pb-[max(env(safe-area-inset-bottom),1.5rem)]",
+            wide
+              ? "px-8 pt-2 pb-6"
+              : "px-4 pb-[max(env(safe-area-inset-bottom),1.5rem)] has-[[data-chat-bar]]:pb-[max(env(safe-area-inset-bottom),0.5rem)]",
           )}
         >
           <div
@@ -1190,6 +1193,15 @@ export function ChatScreen({
               }
               accessory={voice.dictation}
             />
+            {wide ? null : (
+              <ChatBar
+                botId={botId}
+                botName={machine?.botName ?? name}
+                hue={hue}
+                topic={topic}
+                onPanel={setDrawer}
+              />
+            )}
           </div>
         </div>
       </div>

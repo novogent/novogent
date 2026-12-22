@@ -100,6 +100,66 @@ test("namesakes on the phone keep their faces, activity and chat links", async (
   await openNamesakes(page, stack, owner, fixtures);
 });
 
+test("a phone's chat has the Bot's topics, routines, panel and what to start under its composer", async ({
+  page,
+  owner,
+  stack,
+}, info) => {
+  const { cookies } = await owner.session();
+  await page.setViewportSize(PHONE);
+  await page.goto(`/bots/${fixtures.ada}`);
+  const bar = page.locator("[data-chat-bar]");
+  const item = (name: string) => bar.locator(`[data-chat-bar-item="${name}"]`);
+  await expect(bar.getByRole("button")).toHaveCount(5, { timeout: 60_000 });
+  for (const button of await bar.getByRole("button").all())
+    await expect(button).toHaveAccessibleName(/\S/);
+  await expect(item("main")).toHaveAttribute("aria-current", "page");
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`chat-bar-${colorScheme}.png`) });
+  }
+
+  // Routines and the panel open the drawer at their tab.
+  for (const [name, tab] of [
+    ["routines", "routines"],
+    ["panel", "work"],
+  ] as const) {
+    await item(name).click();
+    await expect(page.locator(`[data-chat-drawer][data-chat-panel="${tab}"]`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("[data-chat-drawer]")).toHaveCount(0);
+  }
+
+  // "+" gives this Bot a task or a routine, and starts a topic, which the bar then marks.
+  await item("add").click();
+  await page.screenshot({ path: info.outputPath("chat-bar-add.png") });
+  await page.locator('[data-action="give-task"]').click();
+  await expect(
+    page.getByRole("dialog").locator(`[data-give-who="${fixtures.ada}"] input`),
+  ).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await item("add").click();
+  await page.locator('[data-action="new-routine"]').click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await item("add").click();
+  await page.locator('[data-action="new-topic"]').click();
+  await expect(page).toHaveURL(/[?]topic=/, { timeout: 30_000 });
+  const topic = new URL(page.url()).searchParams.get("topic") ?? "";
+  try {
+    await expect(item("topics")).toHaveAttribute("aria-current", "page");
+    await item("main").click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.ada}$`));
+    await expect(item("main")).toHaveAttribute("aria-current", "page");
+  } finally {
+    await rpc(stack, "topics/archive", { botId: fixtures.ada, topic, archived: true }, cookies);
+  }
+});
+
 test("the phone home lists the Bots, the main Bot first and then the newest conversation, and opens a chat by keyboard", async ({
   page,
   capture,

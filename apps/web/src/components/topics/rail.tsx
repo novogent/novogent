@@ -1,7 +1,7 @@
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { Pin, Plus, Users } from "lucide-react";
+import { Hash, Pin, Plus, Users } from "lucide-react";
 
 /** What a stop on the rail marks: the open topic, one at work, a pinned one, another, or a new one. */
 export type StopKind = "open" | "running" | "pinned" | "plain" | "new";
@@ -74,7 +74,7 @@ export function RailStop({ kind, end = false }: { kind: StopKind; end?: boolean 
   );
 }
 
-/** Two stops on a rail with their names: the topics of a chat. */
+/** The mark of a Bot's topics wherever they are named: a channel's "#". */
 export function TopicsIcon({
   className,
   strokeWidth = 1.85,
@@ -82,19 +82,5 @@ export function TopicsIcon({
   className?: string;
   strokeWidth?: number;
 }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      aria-hidden
-      className={className}
-    >
-      <path d="M6 4v16M12 8h8M12 16h8" />
-      <circle cx="6" cy="8" r="2" fill="currentColor" />
-      <circle cx="6" cy="16" r="2" fill="currentColor" />
-    </svg>
-  );
+  return <Hash aria-hidden className={className} strokeWidth={strokeWidth} />;
 }

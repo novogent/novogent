@@ -146,7 +146,11 @@ export function Shell({ children }: { children: ReactNode }) {
   const [editing, setEditing] = useState(false);
   const editMenu = useCallback(() => setEditing(true), []);
   const [giving, setGiving] = useState(false);
-  const giveTask = useCallback(() => setGiving(true), []);
+  const [giveTo, setGiveTo] = useState<string | null>(null);
+  const giveTask = useCallback((botId?: string) => {
+    setGiveTo(botId ?? null);
+    setGiving(true);
+  }, []);
   useDocumentTitle(roster, selectedId, visible);
   useCompanyFavicon();
   useCompanyLive();
@@ -302,7 +306,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </ScrollRoot.Provider>
         {tabs ? <TabBar onGive={giveTask} /> : null}
         {/* Beside the tabs, not in them, so an open sheet stays open past 900 px. */}
-        <GiveTaskSheet open={giving} onOpenChange={setGiving} />
+        <GiveTaskSheet open={giving} onOpenChange={setGiving} botId={giveTo} />
         {editing ? (
           <Suspense fallback={null}>
             <MenuEditor onClose={() => setEditing(false)} />
