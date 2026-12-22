@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import {
+  createBot,
   createInvitationToken,
   MISSING_BOT_ID,
   newCredentials,
@@ -70,20 +71,24 @@ test("two people with one Bot each keep their own chat, also when one opens it t
     await expect(log(on).getByText(`Fake reply: ${text}`)).toBeVisible({ timeout: 90_000 });
     await expect(on.locator("#chat-stop")).toBeHidden();
   };
-  await openChat(page);
+  // A Bot of its own: a second person turns a Bot's own memory off for good.
+  const bot = await createBot(
+    stack,
+    { profileName: `pair-${tag}`, name: `Pair ${tag}`, hue: 40, role: "", soul: "" },
+    cookies,
+  );
+  await openChat(page, bot);
   await say(page, theirs);
   const topic = (await rpc(
     stack,
     "topics/create",
-    { botId: fixtures.ada, title: `Pay ${tag}` },
+    { botId: bot, title: `Pay ${tag}` },
     cookies,
   )) as { id: string };
 
   const name = `Chat ${tag}`;
   const rights = { message: true, share: false, assign: false, manage: false };
-  const token = await createInvitationToken(stack, cookies, name, [
-    { botId: fixtures.ada, rights },
-  ]);
+  const token = await createInvitationToken(stack, cookies, name, [{ botId: bot, rights }]);
   const own = await signUp(stack, newCredentials(name), token);
   const context = await browser.newContext({
     baseURL: stack.web,
@@ -92,25 +97,26 @@ test("two people with one Bot each keep their own chat, also when one opens it t
   });
   try {
     const [first, other] = [await context.newPage(), await context.newPage()];
-    await Promise.all([openChat(first), openChat(other)]);
+    await Promise.all([openChat(first, bot), openChat(other, bot)]);
     await say(first, mine);
     await expect(log(other).getByText(`Fake reply: ${mine}`)).toBeVisible({ timeout: 60_000 });
     await first.reload();
     await expect(log(first).getByText(`Fake reply: ${mine}`)).toBeVisible({ timeout: 60_000 });
     await expect(first.getByText(theirs)).toHaveCount(0);
 
-    const input = { botId: fixtures.ada, topic: topic.id };
+    const input = { botId: bot, topic: topic.id };
     await expect(rpc(stack, "bots/history", { ...input, limit: 5 }, own)).rejects.toThrow(/404/);
     await expect(rpc(stack, "topics/archive", { ...input, archived: true }, own)).rejects.toThrow(
       /404/,
     );
-    expect(await rpc(stack, "topics/list", { botId: fixtures.ada }, own)).toEqual([]);
+    expect(await rpc(stack, "topics/list", { botId: bot }, own)).toEqual([]);
   } finally {
     await context.close();
   }
   await page.reload();
   await expect(log(page).getByText(`Fake reply: ${theirs}`)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText(mine)).toHaveCount(0);
+  await rpc(stack, "botAdmin/delete", { botId: bot }, cookies, 300_000);
 });
 
 test("a message to ada streams the fake model's reply, and the history shows it after a reload", async ({
