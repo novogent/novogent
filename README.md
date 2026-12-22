@@ -193,7 +193,7 @@ A Bot's reply can carry more than text:
 ### Keep it yours
 
 - **Your machines, your data.** The company server keeps the company records. Each enrolled Hermes keeps its own profiles, conversations and model credentials. Notifications travel encrypted.
-- **People.** Invite people with single-use links; they sign in with a passkey or a password.
+- **People.** Invite people with single-use links; they sign in with a passkey or a password. An owner chooses for each person which Bots they talk with, share, give work to or manage, and which Bots may write to each other.
 - **Reach it from anywhere.** Local network, Cloudflare Tunnel, Tailscale or your own domain.
 - **Backups.** Each participating Hermes encrypts its recovery data for the owner. Settings lists any missing parts. Keep copies in a folder or on S3.
 - **Changes and handover.** Changes to the company's settings, a Bot's included, land in a change log, and the latest undoes in one step. Export the company or hand it to a new owner.
