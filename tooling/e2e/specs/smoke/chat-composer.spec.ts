@@ -921,7 +921,8 @@ test("the header's thinking menu opens the model sheet, and the composer's \"+\"
   page,
 }) => {
   await settleChat(page, fixtures.bora);
-  const sheet = page.getByRole("dialog");
+  // The offer to turn notifications on is a dialog too, and may show beside the sheet.
+  const sheet = page.locator("dialog[open]");
   await page.locator("#chat-menu").click();
   await page.locator('[role="menuitem"][data-tool="thinking"]').click();
   await page.locator('[data-action="change-model"]').click();

@@ -191,12 +191,17 @@ test("a key typed into the card a Bot shows in its chat reaches the connection a
   });
   await keyRow(page).locator('[data-action="confirm-remove"]').click();
   await expect(keyRow(page)).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.locator("#bot-keys-empty")).toBeVisible();
   expect(storedKeyHash(), "bora's credential store no longer holds the key").toBeNull();
-  await capture("passwords-keys-empty", async (each) => {
-    await openPasswords(each);
-    await expect(each.locator("#bot-keys-empty")).toBeVisible();
-  });
+  const keys = await rpc(stack, "passwords/keys", { botId: fixtures.bora }, cookies);
+  if (Array.isArray(keys) && keys.length > 0)
+    unreached(info, "passwords-keys-empty", "bora holds a key this run did not add");
+  else {
+    await expect(page.locator("#bot-keys-empty")).toBeVisible();
+    await capture("passwords-keys-empty", async (each) => {
+      await openPasswords(each);
+      await expect(each.locator("#bot-keys-empty")).toBeVisible();
+    });
+  }
 
   await capture("passwords-keys-error", async (each) => {
     await each.route(/\/rpc\/passwords\/keys/, (route) => route.fulfill({ status: 500, body: "" }));
