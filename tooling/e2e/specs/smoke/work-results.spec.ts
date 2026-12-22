@@ -72,12 +72,16 @@ test("a task's result is for whoever may give its Bot work, and talking with the
     const sheet = page.getByRole("dialog");
     await sheet.locator('textarea[name="task"]').fill(`${title}\nCount the orders.`);
     await sheet.locator(`[data-give-who="${botId}"]`).click();
+    // They are no owner, so the file goes to the folder for task files and nowhere else.
+    const file = { name: `orders-${tag}.txt`, mimeType: "text/plain", buffer: Buffer.from("3") };
+    await sheet.locator('input[type="file"]').setInputFiles(file);
     await sheet.locator('button[type="submit"]').click();
     await expect(sheet.locator('[data-give-sent="card"]')).toBeVisible({ timeout: 60_000 });
     await sheet.locator('a[href^="/board/"]').click();
     await expect(page).toHaveURL(/\/board\/[\w-]+$/);
     const id = new URL(page.url()).pathname.split("/").at(-1) ?? "";
     await expect(page.getByText(`Done: ${title}`).first()).toBeVisible({ timeout: 180_000 });
+    await expect(page.getByText(`attachments/orders-${tag}.txt`).first()).toBeVisible();
 
     const input = { title: `Taken ${tag}`, body: "", botId, goalMode: false };
     await expect(rpc(stack, "board/card", { id }, talker.cookies)).rejects.toThrow();

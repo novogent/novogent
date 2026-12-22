@@ -47,7 +47,6 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { composerField } from "@/components/chat/composer-parts";
 import { DateField } from "@/components/date-field";
 import { FILE_ICONS } from "@/components/files/icons";
-import { errorCode } from "@/components/files/shared";
 import { Keys } from "@/components/palette/keys";
 import { applePlatform } from "@/components/palette/state";
 import { useBotMachines } from "@/components/roster/machines";
@@ -92,15 +91,6 @@ const withFiles = (words: string, paths: readonly string[]) =>
         .filter(Boolean)
         .join("\n\n")
     : words;
-
-/** Makes the folder given files land in; one already there is what it needs. */
-async function attachmentsFolder(signal: AbortSignal) {
-  try {
-    await client.files.makeFolder({ parent: "", name: ATTACHMENTS_FOLDER }, { signal });
-  } catch (error) {
-    if (errorCode(error) !== "CONFLICT") throw error;
-  }
-}
 
 /** The days a repeat runs on; once a week is today's weekday. */
 const daysFor = (often: Often) =>
@@ -314,7 +304,6 @@ function GiveTask({ close }: { close: () => void }) {
     const paths: string[] = [];
     let current: Attached | undefined;
     try {
-      await attachmentsFolder(controller.signal);
       for (const item of attached) {
         current = item;
         const landed =

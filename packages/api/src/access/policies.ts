@@ -50,6 +50,7 @@ const OWN_RECORD = "the person's own records only";
 const BY_BOT = "the Bot of each record";
 const NAMED_IN = "the conversation that named the file";
 const WORK = "the Bot a card is assigned to";
+const GIVEN = filtered("an owner, or whoever gives a Bot work for the files that go with it");
 const MEMORY = "the member or team whose memory it is";
 
 export const ACCESS_POLICIES: Policies<typeof appRouter> = {
@@ -298,7 +299,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     writeText: owner,
     history: owner,
     handedOver: filtered(BY_BOT),
-    upload: { start: owner, progress: owner, chunk: owner, finish: owner, cancel: owner },
+    upload: { start: GIVEN, progress: GIVEN, chunk: GIVEN, finish: GIVEN, cancel: GIVEN },
     image: filtered(NAMED_IN),
     attachment: filtered(NAMED_IN),
     deliverable: filtered(NAMED_IN),

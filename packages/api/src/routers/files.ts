@@ -10,9 +10,10 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
+  ATTACHMENTS_FOLDER,
   chatFileSchema,
   entryNameSchema,
   findInputSchema,
@@ -57,6 +58,12 @@ async function inFolder<T>(run: () => Promise<T>): Promise<T> {
     }
     throw error;
   }
+}
+
+/** An owner uploads anywhere; whoever gives a Bot work uploads the files that go with it. */
+function requireUploader(access: Access): void {
+  if (!access.owner && access.bots("assign").size === 0)
+    throw new ORPCError("FORBIDDEN", { message: "You give no Bot work." });
 }
 
 const join = (parent: string, name: string) => (parent ? `${parent}/${name}` : name);
@@ -340,10 +347,12 @@ export const filesRouter = {
   /**
    * A resumable upload: `start` names where the file lands and its size, `chunk` sends the bytes in
    * order (a refusal's `offset` says where the server stands after a dropped connection),
-   * `progress` asks the same, `finish` puts the file in its folder and `cancel` drops it.
+   * `progress` asks the same, `finish` puts the file in its folder and `cancel` drops it. A
+   * file given with a task lands in `ATTACHMENTS_FOLDER`, the only place open to a person who is no
+   * owner. Only whoever started an upload knows its id.
    */
   upload: {
-    start: superadminProcedure
+    start: personProcedure
       .input(
         z.object({
           parent: folderPathSchema,
@@ -353,21 +362,27 @@ export const filesRouter = {
       )
       .output(uploadProgressSchema)
       .handler(async ({ context, input }) => {
+        requireUploader(context.access);
+        const given = input.parent === ATTACHMENTS_FOLDER;
+        if (!given && !context.access.owner)
+          throw new ORPCError("FORBIDDEN", { message: "Only an owner uploads there." });
         const hub = await context.hermes();
-        return inFolder(() =>
-          folder.startUpload(hub.api, join(input.parent, input.name), input.size),
-        );
+        return inFolder(async () => {
+          if (given) await folder.makeFolder(hub.api, ATTACHMENTS_FOLDER);
+          return folder.startUpload(hub.api, join(input.parent, input.name), input.size);
+        });
       }),
 
-    progress: superadminProcedure
+    progress: personProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(uploadProgressSchema)
       .handler(async ({ context, input }) => {
+        requireUploader(context.access);
         const hub = await context.hermes();
         return inFolder(() => folder.uploadProgress(hub.api, input.id));
       }),
 
-    chunk: superadminProcedure
+    chunk: personProcedure
       .input(
         z.object({
           id: uploadIdSchema,
@@ -377,23 +392,26 @@ export const filesRouter = {
       )
       .output(uploadProgressSchema)
       .handler(async ({ context, input }) => {
+        requireUploader(context.access);
         const hub = await context.hermes();
         const bytes = new Uint8Array(await input.bytes.arrayBuffer());
         return inFolder(() => folder.uploadChunk(hub.api, input.id, input.offset, bytes));
       }),
 
-    finish: superadminProcedure
+    finish: personProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(folderEntrySchema)
       .handler(async ({ context, input }) => {
+        requireUploader(context.access);
         const hub = await context.hermes();
         return inFolder(() => folder.finishUpload(hub.api, input.id));
       }),
 
-    cancel: superadminProcedure
+    cancel: personProcedure
       .input(z.object({ id: uploadIdSchema }))
       .output(z.object({ ok: z.boolean() }))
       .handler(async ({ context, input }) => {
+        requireUploader(context.access);
         const hub = await context.hermes();
         await inFolder(() => folder.cancelUpload(hub.api, input.id));
         return { ok: true };
