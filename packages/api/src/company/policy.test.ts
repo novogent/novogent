@@ -12,7 +12,7 @@ import { budgetDesk } from "./budget";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { type Actor } from "@novogent/db/audit";
-import { changePolicy, readPolicy } from "./policy";
+import { ApprovalsNeedAPerson, changePolicy, readPolicy } from "./policy";
 
 // A policy change through the desk the policy router calls, applied to a Hermes that lists two
 // Bots and refuses the settings write of one of them.
@@ -59,6 +59,41 @@ test("an unknown reviewer cannot alter policy or create an audit entry", async (
     (error: unknown) => error instanceof BindingError && error.reason === "unknown",
   );
   assert.deepEqual(await readPolicy(store.db), prior);
+});
+
+test("a Bot takes nothing off what a person decides, and may add to it", async () => {
+  const bot: Actor = { kind: "bot", id: "ada" };
+  const { policy } = await readPolicy(store.db);
+  const [topic, ...rest] = policy.closedList.filter(({ on }) => on);
+  assert.ok(topic && policy.holdSends);
+  const others = policy.closedList.filter(({ id }) => id !== topic.id);
+  for (const looser of [
+    { holdSends: false },
+    { closedList: [{ ...topic, on: false }, ...others] },
+    { spendLimitCents: policy.spendLimitCents + 1 },
+    { levels: { act: "Everything, the closed list included.", record: null } },
+    { levels: { act: null, record: "Everything, the closed list included." } },
+  ])
+    await assert.rejects(
+      changePolicy(store.db, bot, { ...policy, ...looser }, null),
+      ApprovalsNeedAPerson,
+    );
+  assert.ok(rest.length > 0);
+  const own = { id: "own-lease1", text: "Anything about the lease", on: true };
+  const stricter = await changePolicy(
+    store.db,
+    bot,
+    { ...policy, spendLimitCents: 0, closedList: [own, ...policy.closedList.toReversed()] },
+    null,
+  );
+  assert.deepEqual(stricter.fields, ["spendLimitCents", "closedList"]);
+  const freed = await changePolicy(
+    store.db,
+    owner,
+    { ...policy, holdSends: false },
+    stricter.updatedAt,
+  );
+  assert.equal(freed.after.holdSends, false, "a person may");
 });
 
 test("an applied policy change keeps how many Bots it reached, and the log lists only the kinds asked", async () => {

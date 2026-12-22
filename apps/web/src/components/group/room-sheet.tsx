@@ -12,7 +12,7 @@ import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trash2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
@@ -26,6 +26,7 @@ import { ListGroup } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
 
 import { AudienceList } from "./audience";
+import { DeleteGroupConfirm } from "./delete-confirm";
 import { FaceRow } from "./faces";
 import type { MemberView } from "./members";
 
@@ -94,7 +95,6 @@ function SheetBody({
   onClose,
 }: RoomProps & { onClose: () => void }) {
   const { t } = useTranslation();
-  const deleteId = useId();
   const [draftName, setDraftName] = useState(name);
   const [renaming, setRenaming] = useState(false);
   const [answers, setAnswers] = useState<GroupAnswers>(settings?.answers ?? "everyone");
@@ -103,7 +103,6 @@ function SheetBody({
   const [purpose, setPurpose] = useState(settings?.purpose ?? "");
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [deleting, setDeleting] = useState(false);
   const memory = useMemoryService();
   const me = authClient.useSession().data?.user.id;
   const hosts = audience === null || audience.host === me;
@@ -136,16 +135,6 @@ function SheetBody({
       toast.error(t("groups.sheet.saveFailed"));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const remove = async () => {
-    setDeleting(true);
-    try {
-      await onDelete();
-    } catch {
-      setDeleting(false);
-      toast.error(t("groups.sheet.deleteFailed"));
     }
   };
 
@@ -288,32 +277,11 @@ function SheetBody({
       ) : null}
 
       {confirming ? (
-        <section
-          role="alertdialog"
-          aria-labelledby={`${deleteId}-title`}
-          aria-describedby={`${deleteId}-body`}
-          className="rounded-xl bg-danger-soft p-4"
-        >
-          <h3 id={`${deleteId}-title`} className="text-subhead font-semibold">
-            {t("groups.sheet.deleteTitle")}
-          </h3>
-          <p id={`${deleteId}-body`} className="mt-1 text-subhead text-ink-2">
-            {t("groups.sheet.deleteBody")}
-          </p>
-          <div className="mt-4 flex flex-col-reverse gap-2 min-[640px]:flex-row min-[640px]:justify-end">
-            <Button onClick={() => setConfirming(false)} disabled={deleting}>
-              {t("groups.sheet.cancel")}
-            </Button>
-            <Button
-              variant="danger"
-              id="group-delete-confirm"
-              onClick={() => void remove()}
-              busy={deleting}
-            >
-              {t("groups.sheet.deleteConfirm")}
-            </Button>
-          </div>
-        </section>
+        <DeleteGroupConfirm
+          confirmId="group-delete-confirm"
+          onDelete={onDelete}
+          onCancel={() => setConfirming(false)}
+        />
       ) : hosts ? (
         <Button
           variant="quietDanger"

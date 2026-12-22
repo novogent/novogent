@@ -1,10 +1,16 @@
 import { digest } from "../files/attachments";
 import { randomUUID } from "node:crypto";
-import { profiles, type HermesHub } from "@novogent/hermes";
+import {
+  profiles,
+  submissionAuthor,
+  type BotConnection,
+  type HermesHub,
+  type TranscriptRow,
+} from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { connectionLive } from "../live/bot-live";
+import { connectionLive, type BotLive } from "../live/bot-live";
 import { BUSY, submitWhenFree } from "../live/submit";
 import { topicIdSchema } from "../schemas/topics";
 import {
@@ -16,6 +22,7 @@ import {
   stagedFiles,
   type Sent,
 } from "./chat-input";
+import { rowSubmissions, runningAuthor } from "./turn";
 
 const topic = topicIdSchema.nullish();
 const queued = queuedInput.omit({ botId: true }).strict().extend({ author: chatAuthor });
@@ -112,6 +119,51 @@ export async function executeMessage(
   return result;
 }
 
+/**
+ * Whether the running turn answers another person than `author`. This server's view does not know
+ * who started a turn that began before it, so Hermes is asked; without its answer the turn counts
+ * as somebody else's.
+ */
+async function answersSomeoneElse(
+  bot: BotConnection,
+  live: BotLive,
+  topic: string | null,
+  author: string,
+): Promise<boolean> {
+  if (!live.running) return false;
+  if (live.turnAuthor) return live.turnAuthor !== author;
+  return runningAuthor(bot, topic).then(
+    (running) => running !== null && running !== author,
+    () => true,
+  );
+}
+
+/**
+ * Refuses to edit a stored message that is not `author`'s, or that another person's message
+ * follows: Hermes drops the message and everything after it. A row Hermes kept no author for
+ * predates authors or is the server's own.
+ */
+async function requireOwnTail(
+  bot: BotConnection,
+  topic: string | null,
+  rowId: number,
+  author: string,
+): Promise<void> {
+  const others = (row: TranscriptRow) =>
+    rowSubmissions(row).some((each) => (submissionAuthor(each) ?? author) !== author);
+  let cursor: string | undefined;
+  do {
+    const page = await bot.history({ topic, ...(cursor ? { cursor } : {}) });
+    const tail = page.rows.filter((row) => row.role === "user" && (row.row_id ?? rowId) >= rowId);
+    if (tail.some(others))
+      throw new ORPCError("FORBIDDEN", {
+        message: "Another person's message is there or follows it, so it cannot be edited.",
+      });
+    if (page.rows.some((row) => (row.row_id ?? rowId) < rowId)) return;
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+}
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The name a file reference or a staged picture shows under, from its path. */
 const fileName = (path: string) =>
@@ -198,7 +250,7 @@ async function deliver(
   };
   // Another person's turn keeps its reply and its question; this message waits for its own turn.
   const someoneElse =
-    author !== undefined && live.turnAuthor !== null && live.turnAuthor !== author.id;
+    author !== undefined && (await answersSomeoneElse(bot, live, topic, author.id));
   const question = someoneElse ? undefined : live.openAsks().find((ask) => ask.kind === "question");
   if (question) {
     await bot.respond(question.id, { kind: "dismiss" }).catch(() => false);
@@ -307,6 +359,7 @@ async function performMessage(
     case "resend": {
       const { author } = input;
       const at = Date.now();
+      await requireOwnTail(bot, topic, input.rowId, author.id);
       for (let attempt = 0; ; attempt += 1) {
         try {
           live.expectTurn(author);
@@ -327,7 +380,13 @@ async function performMessage(
         } catch (error) {
           if (!BUSY.test(error instanceof Error ? error.message : String(error)) || attempt >= 10)
             throw error;
-          if (attempt === 0) await bot.interrupt(input.topic ?? null).catch(() => undefined);
+          if (await answersSomeoneElse(bot, live, topic, author.id)) {
+            live.expectTurn(null);
+            throw new ORPCError("CONFLICT", {
+              message: "The Bot is answering someone else. Edit the message once it is done.",
+            });
+          }
+          if (attempt === 0) await bot.interrupt(topic).catch(() => undefined);
           await wait(500);
         }
       }
@@ -341,6 +400,11 @@ async function performMessage(
     case "withdraw": {
       await live.start();
       let taken = 0;
+      // Hermes starts these turns itself, from the person's stored prompt, and names no author.
+      if (input.own) {
+        await bot.control("loop", "clear", topic);
+        await bot.control("goal", "clear", topic);
+      }
       // The waiting messages first, or the next would start as the reply before it stops.
       for (const { id } of live.waiting()) {
         const sender = live.queuedAuthor(id);
@@ -349,10 +413,18 @@ async function performMessage(
         live.forgetQueued(id);
         taken += 1;
       }
-      if (live.turnAuthor === input.author) {
+      if (input.own || (await runningAuthor(bot, topic)) === input.author) {
         for (const ask of live.openAsks())
           await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
         await bot.interrupt(topic);
+      }
+      // What a turn left at work goes on without it.
+      if (input.own) {
+        for (const event of live.snapshot())
+          if (event.type === "helper" && !["done", "failed", "stopped"].includes(event.status))
+            await bot.interruptHelper(event.id, topic).catch(() => undefined);
+        for (const { session_id } of await bot.runningProcesses(topic))
+          await bot.killProcess(session_id, topic);
       }
       return { op, taken };
     }

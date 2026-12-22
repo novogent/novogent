@@ -52,6 +52,7 @@ export {
 export * as compatibility from "./compatibility";
 export {
   BotConnection,
+  CommandRefused,
   NoSuchBot,
   type BotChat,
   type BotConnectionOptions,
@@ -95,6 +96,7 @@ export type {
   TranscriptPage,
   TranscriptRow,
 } from "./schemas";
+export { ROOM_SOURCE, sessionSource } from "./session-source";
 export { storedToolCall } from "./tool-rows";
 export * as answerStyles from "./answer-style";
 export * as apart from "./apart";

@@ -19,6 +19,8 @@ import {
   branchTitle,
   ChatBusy,
   ChatNotExported,
+  cleanTitle,
+  isMainChatTitle,
   isTopicRow,
   NoSuchMessage,
   NoSuchTopic,
@@ -27,12 +29,13 @@ import {
   titlesMatch,
   toTopic,
   topicTitle,
+  TopicTitleTaken,
   type ChatExportFormat,
   type SessionRow,
   type Topic,
 } from "./chats";
 import { AttachUnavailable, type AttachQueue } from "./attach-queue";
-import { authoredSubmission, labelled, readLabel, type Author } from "./authors";
+import { authoredSubmission, labelled, labelName, readLabel, type Author } from "./authors";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
 import {
   controlSchema,
@@ -53,6 +56,16 @@ import { profileDirectory } from "./discovery";
 import { hermesProcessEnv, hermesRoot, type HermesInstall } from "./install";
 import { assertProfileName } from "./profile-name";
 import { relayReceiptSchema, type RelayReceipt, type TeammateDelivery } from "./teammates";
+import {
+  keepsCommand,
+  namesFolderFiles,
+  opensCommand,
+  personWords,
+  quotedWords,
+  relayedWords,
+  typedWords,
+  unsignedWords,
+} from "./words";
 import {
   admissionStatusSchema,
   attachedImageSchema,
@@ -259,6 +272,15 @@ const chatGoneSchema = z.object({
 /** The Bot's Hermes profile does not exist, so no attach can reach it: it was deleted, or never made. */
 export class NoSuchBot extends Error {}
 
+/**
+ * A `/loop` of another command or a `/goal gate add`, which Hermes would run by itself later with
+ * nobody's rights. A shell line is nothing a person types into Novogent, whoever they are.
+ */
+export class CommandRefused extends Error {}
+
+/** Hermes's names for the command that joins a message to the running turn. */
+const STEERS: ReadonlySet<string> = new Set(["steer", "s"]);
+
 /** One Bot (Hermes profile): its gateway connection, its Bot Chat, its live events and its asks. */
 export class BotConnection {
   readonly profile: string;
@@ -280,6 +302,20 @@ export class BotConnection {
   private readonly asks = new Map<string, OpenAsk>();
   /** Side answers the server waits on, by the question text Hermes sends back with the answer. */
   private readonly sideWaits = new Map<string, (answer: string | null) => void>();
+
+  /**
+   * What Hermes would read in words that are not the server's own, for the doors that take them:
+   * `typed` cleans a person's message, `quoted` words the server puts inside a text of its own,
+   * `relayed` a teammate's signed message and `name` a person's name anywhere in a message.
+   */
+  static readonly words = {
+    namesFolderFiles,
+    opensCommand,
+    typed: typedWords,
+    quoted: quotedWords,
+    relayed: relayedWords,
+    name: labelName,
+  };
 
   constructor(options: BotConnectionOptions) {
     assertProfileName(options.profile);
@@ -433,21 +469,7 @@ export class BotConnection {
     const opened = sessionOpenSchema.parse(raw);
     const id = opened.stored_session_id ?? opened.session_id;
     await this.keepInWorkspace(id, raw);
-    const listed = (await this.listTopics()).find((topic) => topic.id === id);
-    return (
-      listed ?? {
-        id,
-        title: name ?? null,
-        preview: null,
-        lastReply: null,
-        at: Date.now(),
-        startedAt: Date.now(),
-        messages: 0,
-        running: false,
-        pinned: false,
-        archived: false,
-      }
-    );
+    return this.keptTopic(id);
   }
 
   /**
@@ -456,8 +478,9 @@ export class BotConnection {
    */
   async renameTopic(topic: string, title: string): Promise<void> {
     const name = topicTitle(title);
-    await this.requireTopic(topic, true);
+    const { title: before } = await this.requireTopic(topic, true);
     await this.mutateSession(topic, "rename", { title: await this.freeTitle(name, topic) });
+    await this.keptTopic(topic, before);
   }
 
   /** Archives a topic, or brings an archived one back. */
@@ -485,13 +508,14 @@ export class BotConnection {
     const chat = await this.open(topic);
     const sessionId = chat.storedSessionId ?? chat.sessionId;
     const text = await this.messageText(sessionId, rowId);
-    const base = branchTitle(readLabel(text)?.text ?? text);
-    // Without a title Hermes numbers the branch after its chat ("Bot Chat #2").
-    const name = base ? await this.freeTitle(base) : undefined;
+    const base = cleanTitle(branchTitle(readLabel(text)?.text ?? text));
+    // Without a title Hermes numbers the branch after its chat, and a person's main chat is found
+    // by its own title with a number behind it too.
+    const name = await this.freeTitle(base && !isMainChatTitle(base) ? base : `#${rowId}`);
     // The shared gateway serves Hermes's branch as a session mutation, not as `session.branch`.
     const branched = await this.mutateSession(sessionId, "branch", {
       through_message_id: rowId,
-      ...(name ? { title: name } : {}),
+      title: name,
     }).catch((error: unknown) => {
       // Hermes refuses a row the chat no longer holds, such as one a summary replaced.
       if (rowRefusedSchema.safeParse(error).success) throw new NoSuchMessage(String(rowId));
@@ -501,20 +525,7 @@ export class BotConnection {
     const id = branchedSchema.parse(branched).branched_session_id;
     // Held open like a created topic: a branch no client opened drops out of Hermes's listings.
     await this.open(id);
-    return (
-      (await this.listTopics()).find((each) => each.id === id) ?? {
-        id,
-        title: name ?? null,
-        preview: null,
-        lastReply: null,
-        at: Date.now(),
-        startedAt: Date.now(),
-        messages: 0,
-        running: false,
-        pinned: false,
-        archived: false,
-      }
-    );
+    return this.keptTopic(id);
   }
 
   /**
@@ -613,7 +624,10 @@ export class BotConnection {
       options.author ?? options.onBehalfOf,
       options.operation,
     );
-    const message = options.author && !options.hidden ? labelled(options.author, text) : text;
+    const message =
+      options.author && !options.hidden
+        ? labelled(options.author, text)
+        : unsignedWords(text, options.hidden);
     if (options.rewindToRowId !== undefined)
       await this.rewindTo(chat.sessionId, options.rewindToRowId);
     try {
@@ -746,7 +760,11 @@ export class BotConnection {
     const chat = await this.open(topic);
     const result = await this.request(
       "prompt.background",
-      { session_id: chat.sessionId, text, ...(attachments.length ? { attachments } : {}) },
+      {
+        session_id: chat.sessionId,
+        text: personWords(text),
+        ...(attachments.length ? { attachments } : {}),
+      },
       z.object({ task_id: z.string() }),
     );
     return result.task_id;
@@ -779,7 +797,7 @@ export class BotConnection {
     author?: Author,
     attachments: StagedImage[] = [],
   ): Promise<Correction> {
-    const words = author ? labelled(author, text) : text;
+    const words = author ? labelled(author, text) : unsignedWords(text);
     return this.correct("session.steer", words, topic, attachments);
   }
 
@@ -790,7 +808,8 @@ export class BotConnection {
    * Hermes takes no pictures here (`invalid_params`); a message with files is steered or queued.
    */
   redirect(text: string, topic: string | null = null, author?: Author): Promise<Correction> {
-    return this.correct("session.redirect", author ? labelled(author, text) : text, topic);
+    const words = author ? labelled(author, text) : unsignedWords(text);
+    return this.correct("session.redirect", words, topic);
   }
 
   private async correct(
@@ -821,7 +840,7 @@ export class BotConnection {
     const chat = await this.open(topic);
     const result = await this.request(
       "prompt.btw",
-      { session_id: chat.sessionId, text },
+      { session_id: chat.sessionId, text: personWords(text) },
       z.object({ task_id: z.string() }),
     );
     return result.task_id;
@@ -835,10 +854,11 @@ export class BotConnection {
    * once at a time, because the answer is matched to it by that text.
    */
   async sideAnswer(
-    text: string,
+    question: string,
     topic: string | null = null,
     ms = SIDE_ANSWER_MS,
   ): Promise<string | null> {
+    const text = unsignedWords(question);
     if (this.sideWaits.has(text)) return null;
     const answered = new Promise<string | null>((resolve) => {
       const settle = (answer: string | null) => {
@@ -913,7 +933,7 @@ export class BotConnection {
       {
         id: delivery.id,
         profile: this.profile,
-        message: delivery.message,
+        message: relayedWords(delivery.message),
         author: { id: `bot:${delivery.from.profile}`, name: delivery.from.handle, is_bot: true },
       },
       relayReceiptSchema,
@@ -932,7 +952,7 @@ export class BotConnection {
       "prompt.submit",
       {
         session_id: sessionId,
-        text: delivery.message,
+        text: relayedWords(delivery.message),
         submission_id: `relay-${delivery.id}`,
         queued: true,
         turn_author: {
@@ -1146,16 +1166,23 @@ export class BotConnection {
     return this.request("commands.catalog", { session_id: chat.sessionId }, commandsCatalogSchema);
   }
 
-  /** Runs a slash command in the Bot Chat; the result says whether to send, show or prefill text. */
+  /**
+   * Runs a slash command in the Bot Chat; the result says whether to send, show or prefill text.
+   * Hermes stores a steer of its own under nobody's name, so one comes back as the message to send,
+   * which carries its writer's label. `CommandRefused` for one that leaves a command to run later.
+   */
   async dispatchCommand(
     name: string,
     arg: string,
     topic: string | null = null,
   ): Promise<CommandResult> {
+    const words = typedWords(arg);
+    if (keepsCommand(name, words)) throw new CommandRefused(name);
+    if (words.trim() && STEERS.has(name.toLowerCase())) return { type: "send", message: words };
     const chat = await this.open(topic);
     return this.request(
       "command.dispatch",
-      { session_id: chat.sessionId, name, ...(arg ? { arg } : {}) },
+      { session_id: chat.sessionId, name, ...(words ? { arg: words } : {}) },
       commandResultSchema,
     );
   }
@@ -1355,7 +1382,13 @@ export class BotConnection {
         ...(options.interrupt ? { interrupt_admission_id: options.interrupt } : {}),
         ...(options.hidden ? { display_kind: "hidden" } : {}),
         ...(options.author
-          ? { turn_author: { id: options.author.id, name: options.author.name, is_bot: false } }
+          ? {
+              turn_author: {
+                id: options.author.id,
+                name: labelName(options.author.name),
+                is_bot: false,
+              },
+            }
           : {}),
       },
       submitResultSchema,
@@ -1437,13 +1470,28 @@ export class BotConnection {
    * Refuses an id that is not one of this Bot's topics, so neither its Bot Chat, a routine run nor
    * a group seat is ever opened, renamed or archived as a topic.
    */
-  private async requireTopic(topic: string, archivedToo: boolean): Promise<void> {
+  private async requireTopic(topic: string, archivedToo: boolean): Promise<SessionRow> {
     assertTopicId(topic);
     const [recent, searched] = await Promise.all([
       this.topicRows(archivedToo),
       this.topicRows(archivedToo, topic),
     ]);
-    if (![...recent, ...searched].some((row) => row.id === topic)) throw new NoSuchTopic(topic);
+    const row = [...recent, ...searched].find(({ id }) => id === topic);
+    if (!row) throw new NoSuchTopic(topic);
+    return row;
+  }
+
+  /**
+   * A topic just made or renamed, as Hermes keeps it. Hermes cleans a title before it stores one, so
+   * the stored one is read back: a title a main chat is found by gives way (to `before`, else to a
+   * plain one) and is refused. A session that is no topic of this Bot's is refused too.
+   */
+  private async keptTopic(id: string, before?: string | null): Promise<Topic> {
+    const row = await this.requireTopic(id, true);
+    if (!isMainChatTitle(row.title ?? "")) return toTopic(row, false);
+    const plain = before && !isMainChatTitle(before) ? before : "#1";
+    await this.mutateSession(id, "rename", { title: await this.freeTitle(plain, id) });
+    throw new TopicTitleTaken(row.title ?? "");
   }
 
   /**

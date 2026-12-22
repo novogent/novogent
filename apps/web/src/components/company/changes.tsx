@@ -6,7 +6,8 @@ import {
   type AuditSubject,
   type PolicyField,
 } from "@novogent/api/schemas/company";
-import { keepsLine, memberOf, readableName } from "@novogent/core";
+import { writtenOut } from "@novogent/api/schemas/written-out";
+import { keepsLine, memberOf, platformName, readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -115,6 +116,15 @@ export function useChangeLines() {
       return entry.undoes
         ? t("company.changes.restoredUndo", { name, count: entry.people })
         : t("company.changes.restored", { count: entry.people });
+    if (entry.subject === "restoredSenders") return t("company.changes.restoredSenders");
+    if (entry.subject === "answer") {
+      const names = { name, bot: botName(entry.botId) };
+      if (entry.kind === "value") return t("company.changes.answerValue", names);
+      return t(
+        entry.undoes ? "company.changes.answerStepUndo" : "company.changes.answerStep",
+        names,
+      );
+    }
     if (entry.subject === "botReach")
       return t(entry.undoes ? "company.changes.reachUndo" : "company.changes.reach", {
         name,
@@ -199,6 +209,18 @@ export function useChangeLines() {
         ? t("company.changes.hermesSettingUndo", { name, bot, key: entry.key })
         : t("company.changes.hermesSetting", { name, bot, key: entry.key });
     }
+    if (entry.subject === "channelOwner") {
+      const names = {
+        name,
+        id: writtenOut(entry.userId),
+        bot: botName(entry.botId),
+        platform: platformName(entry.platform),
+      };
+      if (entry.undoes) return t("company.changes.channelOwnerUndo", names);
+      return entry.after.named
+        ? t("company.changes.channelOwner", names)
+        : t("company.changes.channelOwnerRemoved", names);
+    }
     if (entry.subject === "handover") {
       const from = memberName(entry, entry.from);
       const to = memberName(entry, entry.to);
@@ -238,6 +260,7 @@ export function useChangeLines() {
     if (
       entry.subject === "project" ||
       entry.subject === "owner" ||
+      entry.subject === "channelOwner" ||
       entry.subject === "instructions" ||
       entry.subject === "skill" ||
       entry.subject === "view" ||
@@ -255,6 +278,21 @@ export function useChangeLines() {
           : t("rules.scope.company");
     if (entry.subject === "restoredAccess")
       return entry.undoes ? "" : t("company.changes.restoredDetail");
+    if (entry.subject === "restoredSenders")
+      return t("company.changes.restoredSendersDetail", {
+        items: [
+          ...entry.senders.map(({ profile, platform, userId }) =>
+            t("company.changes.restoredSender", {
+              platform: platformName(platform),
+              id: userId,
+              profile,
+            }),
+          ),
+          ...entry.settings.map((setting) => t("company.changes.restoredSetting", setting)),
+          ...entry.webhooks.map((name) => t("company.changes.restoredWebhook", { name })),
+        ].join(", "),
+      });
+    if (entry.subject === "answer") return entry.asked ?? "";
     if (entry.subject === "appAskLimits")
       return t("apps.asking.limitsAre", {
         person: money(entry.personCents),
@@ -344,6 +382,9 @@ export function useUndoChange() {
       } else if (result.subject === "hermesSetting") {
         void queryClient.invalidateQueries({ queryKey: orpc.hermesSettings.key() });
         toast(t("company.changes.undoneHermesSettingToast"));
+      } else if (result.subject === "channelOwner") {
+        void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
+        toast(t("company.changes.undoneChannelOwnerToast"));
       } else if (result.subject === "handover") {
         rereadHandedOver(queryClient);
         toast(t("company.changes.undoneHandoverToast"), {
@@ -370,6 +411,9 @@ export function useUndoChange() {
       } else if (result.subject === "restoredAccess") {
         void queryClient.invalidateQueries();
         toast(t("company.changes.undoneRestoredToast"));
+      } else if (result.subject === "answer") {
+        void queryClient.invalidateQueries();
+        toast(t("company.changes.undoneAnswerToast"));
       } else if (result.subject === "botAccess" || result.subject === "botLink") {
         // The person looking may have lost or regained a Bot, which every screen can show.
         void queryClient.invalidateQueries();

@@ -250,6 +250,53 @@ test("a report's opening line is its first paragraph as words, a list counting a
   assert.equal(openingLine("# Title\n\n```\nlog\n```\n\n| a | b |\n| - | - |"), "");
 });
 
+test("text made of marks, deep nesting or blocks that never close is read in bounded time and stays text", () => {
+  const started = performance.now();
+  for (const source of [
+    "*a_".repeat(20_000),
+    "[".repeat(60_000),
+    "$".repeat(60_000),
+    "\n$$ x$$ y".repeat(7_000),
+    "\n::view{".repeat(8_000),
+  ])
+    assert.equal(plainText(parseMarkdown(source)).length > 0, true, source.slice(0, 9));
+  for (const source of [">".repeat(4_000), "- ".repeat(3_000), "<details>\n".repeat(3_000)])
+    assert.ok(parseMarkdown(`${source}deep`).length > 0);
+  // Read without a limit, the first of these alone takes over ten seconds.
+  assert.ok(performance.now() - started < 10_000);
+  assert.deepEqual(parseMarkdown(`${"*a_".repeat(20_000)}\nend`).at(-1), {
+    t: "p",
+    c: [{ t: "text", v: "*a_".repeat(20_000) }, { t: "br" }, { t: "text", v: "end" }],
+  });
+});
+
+test("paragraphs ended by a fence or a rule do not each look through the formulas left open behind them", () => {
+  const started = performance.now();
+  for (const [ended, open, times] of [
+    ["a\n```\n```\n", "$$x\n", 2_000],
+    ["a\n```\n```\n", "$$x\n", 4_000],
+    ["a\n***\n", "\\[x\n", 3_000],
+  ] as const)
+    assert.equal(parseMarkdown(ended.repeat(times) + open.repeat(times)).length, times * 2 + 1);
+  // Looking from each paragraph again, the second of these alone takes over a minute.
+  assert.ok(performance.now() - started < 5_000);
+});
+
+test("a long ordinary reply keeps its formatting, and a formula or widget still ends a paragraph", () => {
+  const long = parseMarkdown(
+    "Some **bold** and `code` with a [link](https://a.example).\n\n".repeat(2_000),
+  );
+  assert.equal(long.length, 2_000);
+  const last = long.at(-1);
+  assert.ok(last?.t === "p" && last.c.some((node) => node.t === "strong"));
+  assert.deepEqual(
+    parseMarkdown("Total\n$$\nx^2\n$$\nthen\n\\[y\\]\n$$ open").map((block) => block.t),
+    ["p", "math", "p", "math", "p"],
+  );
+  const nested = parseMarkdown("> - a\n>   - b\n>     > **c**");
+  assert.equal(plainText(nested), "a\n\nb\n\nc");
+});
+
 test("a picture whose address the server took out to hand over leaves nothing behind", () => {
   const [para] = parseMarkdown("See ![chart]() and ![web](https://example.com/a.png)");
   assert.ok(para?.t === "p");

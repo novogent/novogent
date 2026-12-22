@@ -53,6 +53,17 @@ test("routine runs, group turns and chats in other apps become work items, waiti
   ]);
 });
 
+test("a topic titled like a group is a chat of its own session, never the group's work", () => {
+  const work = workOf({
+    sessions: [session({ id: "t1", source: "desktop", title: "Group: g-sales" })],
+    worker: null,
+    cards: [],
+    routines: new Map(),
+    now: NOW,
+  });
+  assert.partialDeepStrictEqual(work, [{ kind: "chat", groupId: null, session: "t1" }]);
+});
+
 test("a routine run is listed before its name is known, and a quiet task worker is not at work", () => {
   const unnamed = workOf({
     sessions: [session({ id: "run", source: "cron" })],

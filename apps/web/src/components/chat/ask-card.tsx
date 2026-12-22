@@ -1,3 +1,4 @@
+import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { Ask, AskAnswer, AskQuestion } from "@novogent/api/schemas/chat";
 import {
   approvalPreview,
@@ -14,7 +15,7 @@ import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleSlash, Clock, Ellipsis, MessageSquareText, PenLine, X } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -185,8 +186,8 @@ function ApprovalBody({
   const [unfolded, setUnfolded] = useState(false);
   const [reasoning, setReasoning] = useState(false);
   const [reason, setReason] = useState("");
-  const preview = approvalPreview(ask);
-  const lines = preview?.split("\n") ?? [];
+  const preview = writtenOut(approvalPreview(ask) ?? "");
+  const lines = preview.split("\n");
   const folded = lines.length > PREVIEW_LINES && !unfolded;
   const offers = new Set(ask.choices);
   const choose = (choice: "once" | "session" | "always" | "deny", why?: string) =>
@@ -562,6 +563,26 @@ function ValueBody({
             ? t("asks.sudo.field")
             : t("asks.unlock.field");
   const ready = value.trim().length > 0 && (!login || identifier.trim().length > 0);
+  // A key or login the Bot keeps works for everyone who writes to it, so the server takes it from
+  // an owner only.
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  if ((ask.kind === "secret" || login) && access.data?.superadmin === false)
+    return (
+      <>
+        <p className="text-subhead text-pretty text-ink-2" data-note="for-owner">
+          {t("asks.secret.waitsForOwner", { name: botName })}
+        </p>
+        <Buttons>
+          <Button
+            busy={busy === "skip"}
+            disabled={busy !== null}
+            onClick={() => void answer("skip", { kind: "dismiss" }, { kind: "declined" })}
+          >
+            {t("asks.notNow")}
+          </Button>
+        </Buttons>
+      </>
+    );
   return (
     <form
       onSubmit={(event) => {
@@ -579,7 +600,7 @@ function ValueBody({
       ) : null}
       {ask.kind === "password" && ask.purpose === "sudo" && ask.detail ? (
         <pre className="mb-2 overflow-x-auto rounded-xl bg-sunken px-3.5 py-2 font-mono text-footnote whitespace-pre-wrap break-all">
-          {ask.detail}
+          {writtenOut(ask.detail)}
         </pre>
       ) : null}
       {ask.kind === "code" ? (

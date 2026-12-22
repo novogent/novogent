@@ -1,13 +1,19 @@
 import { lastLine, type GroupRosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
+import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { useMemo } from "react";
+import { Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
 
+import { DeleteGroupConfirm } from "@/components/group/delete-confirm";
 import { FaceStack } from "@/components/group/faces";
 import { useShell } from "@/components/shell/shell-context";
 import { authClient } from "@/lib/auth-client";
+import { client } from "@/utils/orpc";
 
 import {
   ROW_ART,
@@ -25,7 +31,7 @@ import { useRosterWords } from "./words";
 /**
  * One group chat on the roster, beside the Bots and in the same row box: its members' faces, its
  * name, when it last moved, and a line that says it is talking it over, that it needs the person,
- * or what was last said.
+ * or what was last said. A closed group opens nothing and only offers to be deleted.
  */
 export function GroupRowView({
   row,
@@ -77,6 +83,16 @@ export function GroupRowView({
             ? t("groups.roster.said", { name: speaker, text: said.text })
             : t("groups.roster.members", { count: group.members.length });
 
+  if (group.closed)
+    return (
+      <ClosedGroupRow
+        id={group.id}
+        name={group.name}
+        faces={members}
+        density={density}
+        last={last}
+      />
+    );
   return (
     <div className="group/row relative">
       <Link
@@ -131,6 +147,77 @@ export function GroupRowView({
         </span>
         {row.unread ? <span className="sr-only">{t("groups.roster.unread")}</span> : null}
       </Link>
+    </div>
+  );
+}
+
+/** A group that lost a Bot: why it is closed, and deleting it, confirmed under the row. */
+function ClosedGroupRow({
+  id,
+  name,
+  faces,
+  density,
+  last,
+}: {
+  id: string;
+  name: string;
+  faces: readonly { id: string; hue: number }[];
+  density: Density;
+  last: boolean;
+}) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
+  const roomy = density === "roomy";
+  return (
+    <div data-closed-group={id}>
+      <div className={cn("flex w-full items-center", ROW_LINK[density])}>
+        <FaceStack
+          size={ROW_ART[density]}
+          className={cn(roomy && "my-2.5")}
+          faces={faces.map((face) => ({ id: face.id, hue: face.hue, state: "offline" }))}
+        />
+        <div
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2 self-stretch",
+            roomy && !last && "hairline-b",
+          )}
+        >
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-col justify-center",
+              ROW_TEXT[density],
+              roomy && "py-2",
+            )}
+          >
+            <span className={cn(ROW_NAME[density], "text-ink-2")}>{name}</span>
+            {/* It wraps in a narrow list, because the reason is all this row has to say. */}
+            <span className={cn("text-footnote text-ink-2", !roomy && "compact:text-subhead")}>
+              {t("groups.roster.closed")}
+            </span>
+          </div>
+          <IconButton
+            size="sm"
+            label={t("groups.roster.delete", { name })}
+            aria-expanded={confirming}
+            onClick={() => setConfirming((open) => !open)}
+          >
+            <Trash2 aria-hidden />
+          </IconButton>
+        </div>
+      </div>
+      {confirming ? (
+        <DeleteGroupConfirm
+          confirmId={`closed-group-delete-${id}`}
+          className="m-2"
+          onCancel={() => setConfirming(false)}
+          onDelete={async () => {
+            await client.groups.remove({ groupId: id });
+            toast(t("groups.sheet.deleted", { name }));
+            void queryClient.invalidateQueries();
+          }}
+        />
+      ) : null}
     </div>
   );
 }

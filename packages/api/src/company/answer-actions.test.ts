@@ -24,6 +24,7 @@ function offer(t: TestContext, hub: HermesHub) {
   };
   t.mock.method(bot, "openAsks", (topic?: string | null) => (topic === null ? [] : [ask]));
   t.mock.method(bot, "approvalId", () => "request-1");
+  t.mock.method(bot, "runningSubmission", async () => "person:u1/turn");
   return t.mock.method(bot, "respond", async () => true);
 }
 
@@ -31,10 +32,10 @@ async function peek(hub: HermesHub) {
   const reply = await executeAnswer(hub, "ada", { op: "peek", askId: "p1" }, randomUUID());
   const result = answerResult.parse(JSON.parse(JSON.stringify(reply)));
   assert.ok(result.op === "peek" && result.pending);
-  const { ask, handle, topic, approvalId } = result.pending;
+  const { ask, handle, topic, approvalId, turnBy } = result.pending;
   assert.deepEqual(
-    [ask.kind, ask.sessionId, approvalId, topic],
-    ["approval", "topic-1", "request-1", "topic-1"],
+    [ask.kind, ask.sessionId, approvalId, topic, turnBy],
+    ["approval", "topic-1", "request-1", "topic-1", "person:u1"],
   );
   const action = answerAction.parse({
     op: "respond",

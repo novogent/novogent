@@ -36,7 +36,8 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
       for (const botId of named(input, "botId")) access.require(botId, "talk");
       return;
     case "owner":
-      if (!access.owner) throw new ORPCError("FORBIDDEN");
+      if (!access.owner)
+        throw new ORPCError("FORBIDDEN", access.away ? { message: FROM_AWAY } : undefined);
       return;
     default:
       // A filtered handler reads `context.access` itself.
@@ -77,7 +78,11 @@ async function openGroup(context: Context, access: Access, input: unknown): Prom
 
 /** A Bot's refusal in a turn no person, routine or card on record stands behind. */
 export const NOBODY_ASKED =
-  "Nobody's request stands behind this turn, so it only reads. A person asks for this in your chat, or saves the routine or card it belongs to again.";
+  "Nobody's request stands behind this turn, so it only reads about you. A person asks for this in your chat, or saves the routine or card it belongs to again.";
+
+/** A Bot's refusal of an owner's action while it runs on another enrolled computer. */
+export const FROM_AWAY =
+  "You run on another computer than the company's own, so nothing that only an owner changes goes through you. The owner does it in Novogent, or asks a Bot on the company's own computer.";
 
 /** The call's caller as they stand now; `access` is null only for a public procedure. */
 export interface Decided {

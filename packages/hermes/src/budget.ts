@@ -72,7 +72,7 @@ export async function stopBot(
 ): Promise<{ sentinel: boolean }> {
   const { home, shared } = await profileHome(hub, profile);
   const at = new Date().toISOString();
-  await mkdir(join(home, "novogent"), { recursive: true });
+  await mkdir(join(home, "novogent"), { recursive: true, mode: 0o700 });
   await writeFile(
     join(home, "novogent", BUDGET_STOP_FILE),
     `${JSON.stringify({ reason, at }, null, 2)}\n`,

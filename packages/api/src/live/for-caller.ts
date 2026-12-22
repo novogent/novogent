@@ -4,7 +4,7 @@ import { readShared } from "@novogent/auth/shared-conversations";
 
 import { accessFor, type Access } from "../access/access";
 import { groupsFor, rosterFor, type Held } from "../access/filters";
-import { openRooms } from "../company/rooms";
+import { closedRooms, openRooms } from "../company/rooms";
 import { takesPart } from "../company/shared";
 import type { Context } from "../context";
 import type { LiveEvent } from "../schemas/live";
@@ -38,10 +38,15 @@ async function seen(
         botIds: members.map(({ botId }) => botId),
         createdAt,
       }));
-      return {
-        type: "groups",
-        groups: groupsFor(event.groups, await openRooms(db, access, rooms)),
-      };
+      const [open, closed] = await Promise.all([
+        openRooms(db, access, rooms),
+        closedRooms(
+          db,
+          access,
+          rooms.map(({ id }) => id),
+        ),
+      ]);
+      return { type: "groups", groups: groupsFor(event.groups, open, closed) };
     }
     case "requests":
       return access.owner ? event : null;

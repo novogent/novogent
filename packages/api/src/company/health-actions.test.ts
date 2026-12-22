@@ -7,7 +7,13 @@ import { test } from "node:test";
 
 import { BindingError } from "./bindings";
 import { enrollmentFixture } from "./enrollment.fixtures";
-import { executeHealth, healthAction, healthResult, type HealthAction } from "./health-actions";
+import {
+  diagnosticLines,
+  executeHealth,
+  healthAction,
+  healthResult,
+  type HealthAction,
+} from "./health-actions";
 
 test("maintenance compares the paired home's physical resources and fails closed offline", async (t) => {
   const { db, installations, connect, second, roster } = await enrollmentFixture(t);
@@ -40,6 +46,17 @@ test("maintenance compares the paired home's physical resources and fails closed
   await installations.disconnect(home);
   assert.equal((await maintenanceRisk(source))[0]?.unknown, true);
   await assert.rejects(requireIndependent(source), { code: "CONFLICT" });
+});
+
+test("a log with a private key's line is dropped whole, and a long line that only starts like one is read at once", () => {
+  assert.deepEqual(
+    diagnosticLines(["starting", "x -----BEGIN OPENSSH PRIVATE KEY----- y", "abcd"]),
+    ["[redacted]"],
+  );
+  const near = "-----a ".repeat(20_000);
+  const from = performance.now();
+  assert.deepEqual(diagnosticLines([near]), [near]);
+  assert.ok(performance.now() - from < 500);
 });
 
 const log = { op: "serverLog", source: "agent", level: "all", search: "" } as const;

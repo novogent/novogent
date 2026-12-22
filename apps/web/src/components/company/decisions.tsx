@@ -1,10 +1,16 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { DecisionView } from "@novogent/api/schemas/company";
-import { decisionAmount, decisionState, optionLabel, reversalOptions } from "@novogent/core";
+import { OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
+import {
+  answeredInOwnWords,
+  decisionAmount,
+  decisionState,
+  optionLabel,
+  reversalOptions,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
-import { Input } from "@novogent/ui/components/field";
+import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { cn } from "@novogent/ui/lib/utils";
@@ -19,6 +25,7 @@ import {
   ListChecks,
   MessageSquare,
   Monitor,
+  PencilLine,
   Scale,
   Undo2,
   type LucideIcon,
@@ -49,6 +56,10 @@ import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { sessionQuery } from "@/lib/session";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
+
+/** Whether an escalation holds one of Novogent's actions, which runs once an owner allows it. */
+const holdsAction = (view: Pick<DecisionView, "kind" | "data">) =>
+  view.kind === "escalation" && Boolean(view.data?.action);
 
 /** A week, in milliseconds: a deadline nearer than this reads as its weekday. */
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
@@ -100,20 +111,26 @@ export function useDecisionWords() {
                 (view.kind === "change"
                   ? t("company.decisions.changeTitle", { field: field(view) })
                   : t("company.decisions.detailTitle")));
-    // A draft's and a takeover's answers are Novogent's own, so they read in the person's language.
+    // The answers to a draft, a takeover and an owner's action are Novogent's own, so they read in
+    // the person's language.
     const option = (view: DecisionView, id: string | null): string | null =>
       view.kind === "draft" && (id === "send" || id === "cancel")
         ? t(`company.decisions.draft.${id}`)
         : view.kind === "takeover" && (id === "done" || id === "declined")
           ? t(`company.decisions.takeover.${id}`)
-          : view.kind === "rule" &&
-              (id === "keep" ||
-                id === "undo" ||
-                id === "edit" ||
-                id === "accept" ||
-                id === "decline")
-            ? t(`rules.decision.option.${id}`)
-            : optionLabel(view, id);
+          : holdsAction(view) && (id === "allow" || id === "decline")
+            ? t(`company.decisions.ownerAction.${id}`)
+            : view.kind === "rule" &&
+                (id === "keep" ||
+                  id === "undo" ||
+                  id === "edit" ||
+                  id === "accept" ||
+                  id === "decline")
+              ? t(`rules.decision.option.${id}`)
+              : optionLabel(view, id);
+    /** What was decided: the chosen option, or the person's own words where they picked none. */
+    const chosenIn = (view: DecisionView): string | null =>
+      answeredInOwnWords(view) ? view.note : option(view, view.choice);
     const person = (view: DecisionView) => view.settledBy?.name ?? view.actor.name;
     const state = (view: DecisionView): string => {
       const chosen = option(view, view.choice) ?? "";
@@ -129,6 +146,10 @@ export function useDecisionWords() {
           return t("company.decisions.state.waiting");
         case "answered": {
           const name = person(view);
+          if (answeredInOwnWords(view))
+            return name
+              ? t("company.decisions.state.answeredOwn", { name })
+              : t("company.decisions.state.answeredOwnSomeone");
           return name
             ? t("company.decisions.state.answered", { name, option: chosen })
             : t("company.decisions.state.answeredSomeone", { option: chosen });
@@ -176,9 +197,11 @@ export function useDecisionWords() {
         case "answered":
           return parts(
             bot,
-            view.kind !== "review" && mine(view.settledBy) && chosen
-              ? t("company.decisions.line.youChose", { option: chosen })
-              : state(view),
+            mine(view.settledBy) && answeredInOwnWords(view)
+              ? t("company.decisions.line.youWrote")
+              : view.kind !== "review" && mine(view.settledBy) && chosen
+                ? t("company.decisions.line.youChose", { option: chosen })
+                : state(view),
             when(at),
           );
         case "silence":
@@ -202,6 +225,7 @@ export function useDecisionWords() {
     return {
       title,
       option,
+      chosen: chosenIn,
       state,
       line,
       botName,
@@ -665,7 +689,8 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
       </div>
     );
 
-  const reason = view.kind === "reversal" ? view.note : view.detail;
+  const reason =
+    view.kind === "reversal" ? (answeredInOwnWords(view) ? null : view.note) : view.detail;
   return (
     <article
       {...(titled ? { "aria-labelledby": titleId } : { "aria-label": title })}
@@ -686,10 +711,13 @@ export function DecisionDetail({ view, titled = true }: { view: DecisionView; ti
           </div>
         </section>
       ) : null}
-      {waiting ? <Answer view={view} bot={bot} /> : <Outcome view={view} bot={bot} />}
+      {/* What waiting costs and the work it holds up are read before the answer, not after it. */}
+      {waiting ? null : <Outcome view={view} bot={bot} />}
       <Facts view={view} />
+      {waiting ? <Answer view={view} bot={bot} /> : null}
       {!waiting &&
-      (view.kind === "escalation" || (view.kind === "decision" && !view.reversedBy)) ? (
+      ((view.kind === "escalation" && !holdsAction(view)) ||
+        (view.kind === "decision" && !view.reversedBy)) ? (
         <Reverse view={view} bot={bot} />
       ) : null}
       {view.reverses ? (
@@ -866,19 +894,156 @@ export function DecisionSum({ view, className }: { view: DecisionView; className
   );
 }
 
-/** The options while a decision waits, the recommended one in the ink, and a note for the Bot. */
+/** A button whose words a Bot wrote: as tall as they need. */
+const WRAPPING_BUTTON =
+  "h-auto min-h-10 py-2 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11";
+
+/** Whether only an owner of the installation may answer the decision and the person here is none. */
+function useOwnersOnly(view: DecisionView | undefined): boolean {
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  return view?.data?.forOwner === true && access.data?.superadmin !== true;
+}
+
+function OwnersOnlyNote() {
+  const { t } = useTranslation();
+  return (
+    <p className="text-footnote text-pretty text-ink-2" data-note="for-owner">
+      {t("company.decisions.forOwner")}
+    </p>
+  );
+}
+
+/** Opens the field for an answer in the person's own words, beside a decision's options. */
+function WriteAnswer({
+  disabled,
+  returned,
+  onOpen,
+}: {
+  disabled: boolean;
+  /** The field was just closed, so the focus comes back here. */
+  returned: boolean;
+  onOpen: () => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      name="write-answer"
+      autoFocus={returned}
+      disabled={disabled}
+      icon={<PencilLine aria-hidden />}
+      onClick={onOpen}
+    >
+      {t("company.decisions.own.write")}
+    </Button>
+  );
+}
+
+/**
+ * An answer in the person's own words, in place of the options: the words are the answer, so no
+ * option can be sent with them by mistake.
+ */
+function OwnAnswer({
+  bot,
+  busy,
+  onSend,
+  onCancel,
+}: {
+  bot: string;
+  busy: boolean;
+  onSend: (words: string) => void;
+  onCancel: () => void;
+}) {
+  const { t } = useTranslation();
+  const [words, setWords] = useState("");
+  const ready = words.trim().length > 0;
+  return (
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready && !busy) onSend(words.trim());
+      }}
+    >
+      <Field
+        label={t("company.decisions.own.label")}
+        hint={t("company.decisions.own.hint", { bot })}
+      >
+        {({ id, describedBy }) => (
+          <Textarea
+            id={id}
+            aria-describedby={describedBy}
+            name="own-answer"
+            autoFocus
+            rows={3}
+            maxLength={1000}
+            value={words}
+            onChange={(event) => setWords(event.target.value)}
+          />
+        )}
+      </Field>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button disabled={busy} onClick={onCancel}>
+          {t("company.decisions.own.back")}
+        </Button>
+        <Button variant="primary" type="submit" name="send-answer" busy={busy} disabled={!ready}>
+          {t("company.decisions.own.send")}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * The answer while a decision waits: its options, the recommended one in the ink. An escalation
+ * also takes the person's own words; the other kinds take a note that goes with the option.
+ */
 function Answer({ view, bot }: { view: DecisionView; bot: string }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
   const answer = useAnswer(view);
   const [note, setNote] = useState("");
+  const [writing, setWriting] = useState<boolean | null>(null);
   const headId = useId();
-  const noteId = useId();
+  const ownersOnly = useOwnersOnly(view);
+  if (writing)
+    return (
+      <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
+        <h3 id={headId} className={cn(DETAIL_HEADING, "mb-0.5")}>
+          {t("company.decisions.answer")}
+        </h3>
+        <OwnAnswer
+          bot={bot}
+          busy={answer.isPending}
+          onSend={(words) => answer.mutate({ choice: OWN_ANSWER, note: words })}
+          onCancel={() => setWriting(false)}
+        />
+        <AnswerHint view={view} bot={bot} />
+      </section>
+    );
   return (
     <section aria-labelledby={headId} className="flex flex-col gap-2 px-3">
       <h3 id={headId} className={cn(DETAIL_HEADING, "mb-0.5")}>
         {t("company.decisions.answer")}
       </h3>
+      {view.kind === "escalation" || ownersOnly ? null : (
+        <Field
+          label={t("company.decisions.note", { bot })}
+          hint={t("company.decisions.noteHint")}
+          className="mb-1.5"
+        >
+          {({ id, describedBy }) => (
+            <Input
+              id={id}
+              aria-describedby={describedBy}
+              name="decision-note"
+              value={note}
+              maxLength={1000}
+              autoComplete="off"
+              onChange={(event) => setNote(event.target.value)}
+            />
+          )}
+        </Field>
+      )}
       <div role="group" aria-labelledby={headId} className="flex flex-col gap-2">
         {view.options.map((option) => {
           const recommended = option.id === view.recommendation;
@@ -887,8 +1052,17 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
               key={option.id}
               id={`option-${option.id}`}
               type="button"
-              disabled={answer.isPending}
-              onClick={() => answer.mutate({ choice: option.id, ...(note.trim() ? { note } : {}) })}
+              disabled={answer.isPending || ownersOnly}
+              onClick={() =>
+                answer.mutate({
+                  choice: option.id,
+                  ...(note.trim() ? { note } : {}),
+                  // `DecisionDetail` prints the call above these buttons.
+                  ...(holdsAction(view) && option.id === "allow"
+                    ? { callShown: true as const }
+                    : {}),
+                })
+              }
               className={cn(
                 "pressable flex min-h-12 items-center gap-2.5 rounded-full py-1.5 ps-4.5 pe-1.5 text-start disabled:opacity-50",
                 recommended
@@ -917,32 +1091,39 @@ function Answer({ view, bot }: { view: DecisionView; bot: string }) {
           );
         })}
       </div>
-      <p className="mx-1.5 text-caption text-pretty text-ink-2 compact:text-footnote">
-        {view.deadline !== null
-          ? t("company.decisions.deadline", {
-              when: words.moment(view.deadline),
-              option: optionLabel(view, view.silenceDefault) ?? "",
-            })
-          : view.kind === "rule"
-            ? t(
-                ruleChange(view)?.proposed ? "rules.decision.proposedHint" : "rules.decision.hint",
-                { name: bot },
-              )
-            : t("company.decisions.answerHint", { bot })}
-      </p>
-      <label htmlFor={noteId} className="sr-only">
-        {t("company.decisions.note", { bot })}
-      </label>
-      <Input
-        id={noteId}
-        name="decision-note"
-        value={note}
-        maxLength={1000}
-        autoComplete="off"
-        placeholder={t("company.decisions.note", { bot })}
-        onChange={(event) => setNote(event.target.value)}
-      />
+      {ownersOnly ? (
+        <OwnersOnlyNote />
+      ) : view.kind === "escalation" ? (
+        <div>
+          <WriteAnswer
+            disabled={answer.isPending}
+            returned={writing === false}
+            onOpen={() => setWriting(true)}
+          />
+        </div>
+      ) : null}
+      <AnswerHint view={view} bot={bot} />
     </section>
+  );
+}
+
+/** What follows from the answer, or from none by the deadline. */
+function AnswerHint({ view, bot }: { view: DecisionView; bot: string }) {
+  const { t } = useTranslation();
+  const words = useDecisionWords();
+  return (
+    <p className="mx-1.5 text-caption text-pretty text-ink-2 compact:text-footnote">
+      {view.deadline !== null
+        ? t("company.decisions.deadline", {
+            when: words.moment(view.deadline),
+            option: words.option(view, view.silenceDefault) ?? "",
+          })
+        : view.kind === "rule"
+          ? t(ruleChange(view)?.proposed ? "rules.decision.proposedHint" : "rules.decision.hint", {
+              name: bot,
+            })
+          : t("company.decisions.answerHint", { bot })}
+    </p>
   );
 }
 
@@ -951,7 +1132,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
   const headId = useId();
-  const option = words.option(view, view.choice);
+  const option = words.chosen(view);
   const at = view.settledAt ?? view.createdAt;
   const closed = decisionState(view) === "closed";
   const by = closed
@@ -988,7 +1169,14 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
           <Check strokeWidth={2.4} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col">
-          <span className="font-heading text-body font-medium break-words compact:text-title">
+          <span
+            className={cn(
+              "break-words",
+              answeredInOwnWords(view)
+                ? "text-subhead whitespace-pre-line select-text compact:text-title compact:font-normal"
+                : "font-heading text-body font-medium compact:text-title",
+            )}
+          >
             {option ?? words.state(view)}
           </span>
           <span className="text-footnote text-ink-2 compact:text-subhead">{by}</span>
@@ -1054,7 +1242,7 @@ function Facts({ view }: { view: DecisionView }) {
             : t("company.decisions.card", { id: view.cardId }),
         }
       : null,
-    view.note && view.kind !== "reversal"
+    view.note && view.kind !== "reversal" && !answeredInOwnWords(view)
       ? { key: "note", label: t("company.decisions.noteFact"), text: view.note }
       : null,
   ].filter((fact) => fact !== null);
@@ -1074,26 +1262,28 @@ function Facts({ view }: { view: DecisionView }) {
 }
 
 /**
- * Reversing a settled decision: an answered escalation changes to any other option, a Bot's own
- * decision is reversed once. The Bot hears of it either way.
+ * Reversing a settled decision: an answered escalation changes to any other option or to the
+ * person's own words, a Bot's own decision is reversed once. The Bot hears of it either way.
  */
 function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
   const { t } = useTranslation();
   const [why, setWhy] = useState("");
+  const [writing, setWriting] = useState<boolean | null>(null);
   const headId = useId();
-  const whyId = useId();
   const reverse = useReverse(view);
   const standing = useQuery({
     ...orpc.company.decision.queryOptions({ input: { id: view.reversedBy ?? view.id } }),
     enabled: view.reversedBy !== null,
     meta: { ownErrorState: true },
   });
+  const ownersOnly = useOwnersOnly(view);
   const current = view.reversedBy ? (standing.data?.choice ?? null) : view.choice;
   const run = (choice?: string) =>
     reverse.mutate(
       { ...(choice ? { choice } : {}), ...(why.trim() ? { note: why } : {}) },
       { onSuccess: () => setWhy("") },
     );
+  if (ownersOnly) return null;
   return (
     <section id="decision-reverse" aria-labelledby={headId} className="flex flex-col gap-2.5 px-3">
       <div>
@@ -1104,37 +1294,62 @@ function Reverse({ view, bot }: { view: DecisionView; bot: string }) {
           {t("company.decisions.reverseHint", { bot })}
         </p>
       </div>
-      <label htmlFor={whyId} className="sr-only">
-        {t("company.decisions.reverseWhy")}
-      </label>
-      <Input
-        id={whyId}
-        name="reverse-why"
-        value={why}
-        maxLength={1000}
-        autoComplete="off"
-        placeholder={t("company.decisions.reverseWhy")}
-        onChange={(event) => setWhy(event.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {view.kind === "escalation" ? (
-          reversalOptions(view, current).map((option) => (
-            <Button
-              key={option.id}
-              id={`reverse-${option.id}`}
-              icon={<Undo2 aria-hidden />}
-              disabled={reverse.isPending}
-              onClick={() => run(option.id)}
-            >
-              {t("company.decisions.reverseTo", { option: option.label })}
-            </Button>
-          ))
-        ) : (
-          <Button icon={<Undo2 aria-hidden />} busy={reverse.isPending} onClick={() => run()}>
-            {t("company.decisions.reverseBot")}
-          </Button>
-        )}
-      </div>
+      {writing ? (
+        <OwnAnswer
+          bot={bot}
+          busy={reverse.isPending}
+          onSend={(words) =>
+            reverse.mutate(
+              { choice: OWN_ANSWER, note: words },
+              { onSuccess: () => setWriting(null) },
+            )
+          }
+          onCancel={() => setWriting(false)}
+        />
+      ) : (
+        <>
+          <Field label={t("company.decisions.reverseWhy")}>
+            {({ id }) => (
+              <Input
+                id={id}
+                name="reverse-why"
+                value={why}
+                maxLength={1000}
+                autoComplete="off"
+                onChange={(event) => setWhy(event.target.value)}
+              />
+            )}
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            {view.kind === "escalation" ? (
+              <>
+                {reversalOptions(view, current).map((option) => (
+                  // A Bot writes the options, so a long one wraps instead of running out of the card.
+                  <Button
+                    key={option.id}
+                    id={`reverse-${option.id}`}
+                    icon={<Undo2 aria-hidden />}
+                    disabled={reverse.isPending}
+                    onClick={() => run(option.id)}
+                    className={WRAPPING_BUTTON}
+                  >
+                    {t("company.decisions.reverseTo", { option: option.label })}
+                  </Button>
+                ))}
+                <WriteAnswer
+                  disabled={reverse.isPending}
+                  returned={writing === false}
+                  onOpen={() => setWriting(true)}
+                />
+              </>
+            ) : (
+              <Button icon={<Undo2 aria-hidden />} busy={reverse.isPending} onClick={() => run()}>
+                {t("company.decisions.reverseBot")}
+              </Button>
+            )}
+          </div>
+        </>
+      )}
     </section>
   );
 }
@@ -1146,7 +1361,7 @@ export function useAnswer(view: Pick<DecisionView, "id" | "bot">) {
   const queryClient = useQueryClient();
   const botName = useBotNames();
   return useMutation({
-    mutationFn: (input: { choice: string; note?: string }) =>
+    mutationFn: (input: { choice: string; note?: string; callShown?: true }) =>
       client.company.answer({ id: view.id, ...input }),
     onSuccess: (answered) => {
       queryClient.setQueryData(
@@ -1248,7 +1463,7 @@ function DecisionCardHead({
 
 /**
  * An escalation or a held draft where the Bot raised it, in its chat or in the Hub: waiting, with
- * its options to answer in place, or answered, with what was chosen and by whom. Outside the chat
+ * its options to answer in place (an escalation in the person's own words too), or answered, with what was chosen and by whom. Outside the chat
  * (`initial` given, from a list already read) it also names its Bot.
  */
 export function EscalationCard({
@@ -1269,10 +1484,10 @@ export function EscalationCard({
   });
   const view = decision.data;
   const answer = useAnswer({ id: decisionId, bot: view?.bot ?? null });
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const waiting = view?.status === "pending";
+  const [writing, setWriting] = useState<boolean | null>(null);
   // A request for the owner shows its options to everyone, and only the owner can pick one.
-  const ownersOnly = view?.data?.forOwner === true && access.data?.superadmin !== true;
+  const ownersOnly = useOwnersOnly(view);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.detailTitle"));
 
   return (
@@ -1298,39 +1513,56 @@ export function EscalationCard({
       ) : null}
       {view && waiting ? (
         <div className="mt-3 space-y-2">
-          <div
-            role="group"
-            aria-label={t("company.decisions.answer")}
-            className="flex flex-wrap gap-2"
-          >
-            {view.options.map((option) => (
-              // A Bot writes the options, so a long one wraps instead of running out of the card.
-              <Button
-                key={option.id}
-                variant={option.id === view.recommendation ? "primary" : "secondary"}
-                name="answer"
-                value={option.id}
-                disabled={answer.isPending || ownersOnly}
-                onClick={() => answer.mutate({ choice: option.id })}
-                className="h-auto min-h-10 py-2 whitespace-normal pointer-coarse:h-auto pointer-coarse:min-h-11"
-              >
-                {words.option(view, option.id) ?? option.label}
-                {option.id === view.recommendation ? (
-                  <span className="sr-only">, {t("company.decisions.recommended")}</span>
-                ) : null}
-              </Button>
-            ))}
-          </div>
+          {writing ? (
+            <OwnAnswer
+              bot={words.botName(view.bot)}
+              busy={answer.isPending}
+              onSend={(said) => answer.mutate({ choice: OWN_ANSWER, note: said })}
+              onCancel={() => setWriting(false)}
+            />
+          ) : holdsAction(view) ? null : (
+            <div
+              role="group"
+              aria-label={t("company.decisions.answer")}
+              className="flex flex-wrap gap-2"
+            >
+              {view.options.map((option) => (
+                <Button
+                  key={option.id}
+                  variant={option.id === view.recommendation ? "primary" : "secondary"}
+                  name="answer"
+                  value={option.id}
+                  disabled={answer.isPending || ownersOnly}
+                  onClick={() => answer.mutate({ choice: option.id })}
+                  className={WRAPPING_BUTTON}
+                >
+                  {words.option(view, option.id) ?? option.label}
+                  {option.id === view.recommendation ? (
+                    <span className="sr-only">, {t("company.decisions.recommended")}</span>
+                  ) : null}
+                </Button>
+              ))}
+              {view.kind === "escalation" && !ownersOnly ? (
+                <WriteAnswer
+                  disabled={answer.isPending}
+                  returned={writing === false}
+                  onOpen={() => setWriting(true)}
+                />
+              ) : null}
+            </div>
+          )}
           {ownersOnly ? (
-            <p className="text-footnote text-pretty text-ink-2" data-note="for-owner">
-              {t("company.decisions.forOwner")}
+            <OwnersOnlyNote />
+          ) : holdsAction(view) ? (
+            <p className="text-footnote text-pretty text-ink-2" data-note="owner-action">
+              {t("company.decisions.ownerAction.open")}
             </p>
           ) : null}
           {view.deadline !== null ? (
             <p className="text-footnote text-pretty text-ink-2">
               {t("company.decisions.deadline", {
                 when: words.moment(view.deadline),
-                option: optionLabel(view, view.silenceDefault) ?? "",
+                option: words.option(view, view.silenceDefault) ?? "",
               })}
             </p>
           ) : null}
@@ -1349,7 +1581,7 @@ export function DecisionMadeLine({ decisionId }: { decisionId: string }) {
   });
   const view = decision.data;
   const words = useDecisionWords();
-  const option = view ? words.option(view, view.choice) : null;
+  const option = view ? words.chosen(view) : null;
   const verdicts = (verdict: string) =>
     String(view?.review?.filter((item) => item.verdict === verdict).length ?? 0);
   const text = !view

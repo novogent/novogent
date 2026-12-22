@@ -7,15 +7,21 @@ import { defaultAvatar } from "@novogent/avatar";
 import { hexHue, oklchHex } from "@novogent/tokens";
 
 import { botImagePath } from "./bot-image";
-import { botAvatarSchema, isNamedAfter, plainName, type Bot, type BotAvatar } from "./schemas/bots";
+import {
+  BOT_NAME_MAX,
+  botAvatarSchema,
+  isNamedAfter,
+  plainName,
+  type Bot,
+  type BotAvatar,
+} from "./schemas/bots";
 
 // What Novogent adds to a Hermes profile lives where Hermes Bot Mode keeps it, so every app that
 // reads Bot Mode sees the same Bot: the name and colour in ui_meta['hermes-bots'] ({title, color}),
 // and the exact hue, the template it came from and its look in ui_meta['novogent']
 // ({hue, template, avatar}). What a Bot is for is the
 // profile's description, which Hermes also uses to route board tasks. A Bot made by chat carries
-// `setup: "chat"` there until its next edit: it names itself through the profile's display name
-// (the plugin's `set_up_bot`), which then wins over the title it was made with. That edit leaves
+// `setup: "chat"` there until its next edit; its own `set_up_bot` call is such an edit. That edit leaves
 // `provisional: true` until the profile, made as "new-bot", is renamed after the Bot. The picture a Bot
 // wears is the profile's own avatar asset; ui_meta['novogent'].image stamps when Novogent last set it,
 // so the address clients load it from changes with it.
@@ -41,9 +47,14 @@ export function toBot({
   const meta = record(profile.ui_meta);
   const look = record(meta?.[BOT_MODE_KEY]);
   const own = record(meta?.[NOVOGENT_KEY]);
-  const byChat = own?.setup === "chat";
-  const named = byChat ? text(profile.display_name) : "";
-  const name = named || text(look?.title) || profile.display_name || profile.name;
+  const given = text(look?.title) || profile.display_name || profile.name;
+  // Another computer names its own Bots, and Bots read these names inside texts of the server.
+  const name =
+    given
+      .replace(/[\s\p{Cc}]+/gu, " ")
+      .trim()
+      .slice(0, BOT_NAME_MAX)
+      .trimEnd() || profile.name;
   const description = (profile.description ?? "").trim();
   const hue =
     typeof own?.hue === "number" && Number.isInteger(own.hue) && own.hue >= 0 && own.hue < 360
@@ -55,8 +66,8 @@ export function toBot({
     profileName: profile.name,
     name,
     // Bot Mode writes "Name — what it is for"; the Bot's purpose is what follows the name.
-    description: description.startsWith(`${name} — `)
-      ? description.slice(name.length + 3)
+    description: description.startsWith(`${given} — `)
+      ? description.slice(given.length + 3)
       : description,
     hue,
     template: /^[a-z][a-z0-9-]{0,31}$/.test(template) ? template : null,
@@ -67,7 +78,7 @@ export function toBot({
     image: profile.has_avatar
       ? botImagePath(botId, typeof own?.image === "number" ? own.image : 0)
       : null,
-    ...(byChat && !named ? { settingUp: true } : {}),
+    ...(own?.setup === "chat" ? { settingUp: true } : {}),
   };
 }
 

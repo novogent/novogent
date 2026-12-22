@@ -6,9 +6,11 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub, type Ask, type AskAnswer, type SubmitOptions } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { testConversation } from "../access/access.fixtures";
+import { accessFor } from "../access/access";
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import {
   AnswerNotUndoable,
   keepAnswerPatterns,
@@ -20,6 +22,7 @@ import {
 import { readAnswerMark } from "./decision-mark";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { openShared } from "./shared";
 
 // A person's answers to a Bot's asks, kept and taken back against a Hermes that takes messages
 // and keeps one Bot's command allowlist.
@@ -35,6 +38,9 @@ beforeEach(async () => {
 afterEach(() => store.close());
 
 const deniz = { id: "u1", name: "Deniz" };
+const permit = async () => undefined;
+const accessOf = (userId: string) => accessFor({ db: store.db }, userId);
+const forbidden = (error: unknown) => error instanceof ORPCError && error.code === "FORBIDDEN";
 
 async function fakeHub(t: TestContext) {
   const sent: { profile: string; text: string; topic: string | null | undefined }[] = [];
@@ -44,7 +50,9 @@ async function fakeHub(t: TestContext) {
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   const ada = botIdOf(hub, "ada");
   await testConversation(store.db, deniz.id, ada);
+  await testConversation(store.db, deniz.id, ada, "t1", false);
   const bot = hub.bot("ada");
+  t.mock.method(bot, "runningSubmission", async () => "person:u1/turn");
   t.mock.method(bot, "send", async (text: string, options: SubmitOptions) => {
     assert.deepEqual(options.onBehalfOf, { id: "person:u1", name: deniz.name });
     assert.ok(z.uuid().safeParse(options.operation).success);
@@ -93,6 +101,7 @@ const approval = (id: string): Ask => ({
 test("a value reaches the Bot once and never enters the company's audit", async (t) => {
   const { source, bot, ada } = await fakeHub(t);
   const ask: Ask = { kind: "code", sessionId: "s1", id: "code1" };
+  const access = await accessOf(deniz.id);
   const value = randomUUID();
   t.mock.method(bot, "openAsks", () => [ask]);
   const sent = t.mock.method(bot, "respond", async (id: string, answer: AskAnswer) => {
@@ -101,7 +110,7 @@ test("a value reaches the Bot once and never enters the company's audit", async 
     return true;
   });
   const submit = () =>
-    respondToAsk(source, deniz.id, {
+    respondToAsk(source, access, {
       botId: ada,
       askId: ask.id,
       answer: { kind: "value", value },
@@ -125,7 +134,11 @@ test("an ask in somebody else's conversation is answered by nobody but them", as
   t.mock.method(bot, "openAsks", () => [approval("p1")]);
   const respond = t.mock.method(bot, "respond", async () => true);
   const answer = { kind: "approval", choice: "once" } as const;
-  const missed = await respondToAsk(source, "u2", { botId: ada, askId: "p1", answer });
+  const missed = await respondToAsk(source, await accessOf("u2"), {
+    botId: ada,
+    askId: "p1",
+    answer,
+  });
   assert.deepEqual(missed, { answered: false, answer: null });
   assert.equal(respond.mock.callCount(), 0);
 });
@@ -135,20 +148,73 @@ test("a settled ask leaves no tentative audit row and a dismissal creates none",
   let ask: Ask = approval("p1");
   t.mock.method(bot, "openAsks", () => [ask]);
   t.mock.method(bot, "respond", async () => ask.id === "p2");
-  const refused = await respondToAsk(source, deniz.id, {
+  const access = await accessOf(deniz.id);
+  const refused = await respondToAsk(source, access, {
     botId: ada,
     askId: ask.id,
     answer: { kind: "approval", choice: "once" },
   });
   assert.deepEqual(refused, { answered: false, answer: null });
   ask = approval("p2");
-  const dismissed = await respondToAsk(source, deniz.id, {
+  const dismissed = await respondToAsk(source, access, {
     botId: ada,
     askId: ask.id,
     answer: { kind: "dismiss" },
   });
   assert.deepEqual(dismissed, { answered: true, answer: null });
   assert.deepEqual(await listAnswers(store.db, deniz.id, 0), []);
+});
+
+test("allowing a command for good is an owner's; a member allows it once", async (t) => {
+  const { source, bot, ada } = await fakeHub(t);
+  await testPerson(store.db, "boss", { owner: true });
+  await testConversation(store.db, "boss", ada, "t2", false);
+  const respond = t.mock.method(bot, "respond", async () => true);
+  const answer = async (userId: string, choice: "once" | "always", sessionId: string) => {
+    const ask = { ...approval("p1"), sessionId };
+    t.mock.method(bot, "openAsks", (topic?: string | null) => (topic === null ? [] : [ask]));
+    return respondToAsk(source, await accessOf(userId), {
+      botId: ada,
+      askId: "p1",
+      answer: { kind: "approval", choice },
+    });
+  };
+  await assert.rejects(answer("u1", "always", "t1"), forbidden);
+  assert.equal(respond.mock.callCount(), 0);
+  assert.equal((await answer("u1", "once", "t1")).answered, true);
+  assert.equal((await answer("boss", "always", "t2")).answered, true);
+});
+
+test("in a shared topic only the turn's author answers its ask, and whoever left takes nothing back", async (t) => {
+  const { source, bot, sent, ada } = await fakeHub(t);
+  await testGrant(store.db, "u1", ada, "message", "share");
+  await testPerson(store.db, "mert", { on: [ada] });
+  await openShared(
+    store.db,
+    { kind: "person", id: "u1" },
+    { id: "shared", kind: "topic", createdBy: "u1", botIds: [ada], people: ["u1", "mert"] },
+  );
+  const ask = { ...approval("p1"), sessionId: "shared" };
+  t.mock.method(bot, "openAsks", (topic?: string | null) => (topic === null ? [] : [ask]));
+  t.mock.method(bot, "respond", async () => true);
+  const answer = async (userId: string) =>
+    respondToAsk(source, await accessOf(userId), {
+      botId: ada,
+      askId: "p1",
+      answer: { kind: "approval", choice: "once" },
+    });
+  await assert.rejects(answer("mert"), forbidden);
+  assert.equal((await answer("u1")).answered, true);
+
+  const kept = await recordAnswer(store.db, "u1", {
+    botId: ada,
+    topic: "shared",
+    ask: question,
+    answer: { kind: "question", answers: { a: "30" } },
+  });
+  await testGrant(store.db, "u1", ada, "message");
+  await assert.rejects(undoAnswer(source, deniz, kept.id, undefined, permit), AnswerNotUndoable);
+  assert.equal(sent.length, 0);
 });
 
 test("a question's answer is listed and taken back by telling the Bot in the chat it was asked in", async (t) => {
@@ -165,9 +231,12 @@ test("a question's answer is listed and taken back by telling the Bot in the cha
     { asked: "How many days?", said: "30", undo: "tell" },
   );
   assert.deepEqual(await listAnswers(store.db, "u2", 0), []);
-  await assert.rejects(undoAnswer(source, { id: "u2", name: "Ece" }, kept.id), AnswerNotUndoable);
+  await assert.rejects(
+    undoAnswer(source, { id: "u2", name: "Ece" }, kept.id, undefined, permit),
+    AnswerNotUndoable,
+  );
 
-  const back = await undoAnswer(source, deniz, kept.id);
+  const back = await undoAnswer(source, deniz, kept.id, undefined, permit);
   assert.equal(back.undone, true);
   assert.equal(sent.length, 1);
   assert.equal(sent[0]?.profile, "ada");
@@ -177,7 +246,7 @@ test("a question's answer is listed and taken back by telling the Bot in the cha
   assert.match(mark?.rest ?? "", /takes back the answer "30" to your question "How many days\?"/);
   // Once back, it is listed as such and cannot be taken back twice.
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undone, true);
-  await assert.rejects(undoAnswer(source, deniz, kept.id), AnswerNotUndoable);
+  await assert.rejects(undoAnswer(source, deniz, kept.id, undefined, permit), AnswerNotUndoable);
 });
 
 test("an always approval leaves the Bot's allowlist once Hermes named its patterns; a once approval cannot come back", async (t) => {
@@ -194,7 +263,9 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
   assert.equal(await keepAnswerPatterns(store.db, bora, report), false);
   assert.equal(await keepAnswerPatterns(store.db, ada, report), true);
   assert.equal((await listAnswers(store.db, "u1", 0))[0]?.undo, "forget");
-  await undoAnswer(source, deniz, always.id);
+  const ece = { id: "u2", name: "Ece" };
+  await assert.rejects(undoAnswer(source, ece, always.id, undefined, permit), AnswerNotUndoable);
+  await undoAnswer(source, { ...ece, owner: true }, always.id, undefined, permit);
   assert.deepEqual(allowlist.ada, ["git push --force"]);
   assert.equal(sent.length, 0);
 
@@ -204,7 +275,7 @@ test("an always approval leaves the Bot's allowlist once Hermes named its patter
     ask: approval("p2"),
     answer: { kind: "approval", choice: "once" },
   });
-  await assert.rejects(undoAnswer(source, deniz, once.id), AnswerNotUndoable);
+  await assert.rejects(undoAnswer(source, deniz, once.id, undefined, permit), AnswerNotUndoable);
 });
 
 test("approval callbacks match a single request on one Bot despite parallel answers and replays", async (t) => {

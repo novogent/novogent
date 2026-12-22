@@ -210,7 +210,9 @@ export function ReviewBotPicker({
         toast.error(t("company.policy.conflict"));
         return;
       }
-      toast.error(t("company.reports.reviews.failed"));
+      // The reviews act for the owner who chose the Bot, so this owner's own rights decide.
+      const refused = error instanceof ORPCError && error.code === "REVIEWS_NEED_RIGHTS";
+      toast.error(t(`company.reports.reviews.${refused ? "needsRights" : "failed"}`));
     },
   });
   const changed = draft !== reviewBot;

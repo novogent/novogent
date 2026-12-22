@@ -73,11 +73,12 @@ async function lostParts(source: CompanySource): Promise<Part[]> {
  * change of access; a Bot that cannot be reached is tried again by the next one.
  */
 export function withdrawing(source: CompanySource): () => Promise<void> {
-  // What was lost before this server started was withdrawn then.
-  let done: Set<string> | null = null;
+  // Empty at every start: the server may have stopped before it reached a Bot, and taking back
+  // twice changes nothing.
+  let done = new Set<string>();
   return async () => {
     const lost = await lostParts(source);
-    const before = done ?? new Set(lost.map(keyOf));
+    const before = done;
     const now = new Set<string>();
     done = now;
     const failures: unknown[] = [];

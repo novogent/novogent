@@ -112,8 +112,30 @@ export interface Topic {
   archived: boolean;
 }
 
+const TITLE_CONTROL = new RegExp(String.raw`[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]`, "g");
+
+/**
+ * A title as Hermes stores it (`sanitize_title` in its `persistence/sqlite`): without control,
+ * zero-width and direction characters, and with every run of blank space as one space. U+0085 is a
+ * space to Hermes and not to JavaScript.
+ */
+export const cleanTitle = (title: string): string =>
+  title
+    .replace(TITLE_CONTROL, "")
+    .replace(/[\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff\ufffc\ufff9-\ufffb]/g, "")
+    .replace(/[\s\u0085]+/g, " ")
+    .trim();
+
 const sameTitle = (a: string, b: string) =>
-  a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+  cleanTitle(a).toLowerCase() === cleanTitle(b).toLowerCase();
+
+/**
+ * Whether Hermes or Novogent finds a conversation that is no topic by this title: the Bot Chat, a
+ * person's own main chat (a number behind its title included) or a Bot's copy of a group.
+ */
+export const isMainChatTitle = (title: string): boolean =>
+  sameTitle(title, BOT_CHAT_TITLE) ||
+  /^(?:private chat [0-9a-f]{16}\b|group: \S*[0-9a-f]{12}\b)/i.test(cleanTitle(title));
 
 /**
  * True for a conversation of the profile that is a person's and not the Bot Chat: a topic, or a
@@ -144,14 +166,14 @@ export function toTopic(row: SessionRow, archived: boolean): Topic {
 }
 
 /**
- * A title as Novogent writes it: one line within the limit. Hermes keeps titles unique within a
- * profile and gives a taken one to the newest writer, so the main chat's title is never written.
+ * A title as Novogent writes it: cleaned as Hermes cleans it, within the limit. Hermes keeps titles
+ * unique within a profile and gives a taken one to the newest writer, so the title a main chat is
+ * found by is never written.
  */
 export function topicTitle(title: string): string {
-  const line = title.replace(/\s+/g, " ").trim().slice(0, TOPIC_TITLE_MAX).trim();
+  const line = cleanTitle(title).slice(0, TOPIC_TITLE_MAX).trim();
   if (!line) throw new Error("A topic title cannot be empty");
-  if (sameTitle(line, BOT_CHAT_TITLE) || /^private chat [0-9a-f]{16}\b/i.test(line))
-    throw new TopicTitleTaken(line);
+  if (isMainChatTitle(line)) throw new TopicTitleTaken(line);
   return line;
 }
 

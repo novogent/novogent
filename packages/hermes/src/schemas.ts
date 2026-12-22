@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { readLabel, type WrittenBy } from "./authors";
+import { readLabel, submissionAuthor, type WrittenBy } from "./authors";
 import { PROFILE_NAME } from "./profile-name";
 
 /** `hermes gateway attach --json` on success. The ticket travels only inside `protocols`. */
@@ -197,9 +197,14 @@ function runningTurn(pending: PendingEntry[]): PendingEntry[] {
   return new Set(started.map((entry) => entry.execution_generation)).size === 1 ? started : [];
 }
 
-/** The submission id of the person's message that started the running turn: its earliest. */
+/**
+ * The submission id of the person's message that started the running turn: its earliest. Hermes
+ * also joins messages Novogent sent for two people, and a turn of both is nobody's.
+ */
 export function turnInput(pending: PendingEntry[]): string | null {
-  return runningTurn(pending).find((entry) => !entry.automation)?.input_id ?? null;
+  const inputs = runningTurn(pending).filter((entry) => !entry.automation);
+  const authors = new Set(inputs.map((entry) => submissionAuthor(entry.input_id)));
+  return authors.size === 1 ? (inputs[0]?.input_id ?? null) : null;
 }
 
 /** The admission the running turn runs for, as Hermes names it to stop that turn: its earliest. */

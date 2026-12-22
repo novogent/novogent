@@ -23,7 +23,33 @@ export interface DrawnDiagram {
   title: string | null;
 }
 
+/**
+ * The markup Mermaid's sanitizer leaves in a diagram's texts: KaTeX's MathML and plain formatting,
+ * with no element or attribute that can name an address (no pictures, no `style`, no `src`).
+ */
+const TEXT_MARKUP = {
+  USE_PROFILES: { mathMl: true },
+  ADD_TAGS: ["b", "br", "code", "div", "em", "i", "p", "s", "small", "span", "strong", "u"],
+  ADD_ATTR: ["class"],
+  FORBID_TAGS: ["mglyph"],
+};
+/** Keeps words and maths on one line, as the `style` Mermaid gives such a line and loses above. */
+const MATH_LINES =
+  ":is(#katex-temp, foreignObject div) > div:has(math)" +
+  "{display:flex;align-items:center;justify-content:center;white-space:nowrap}";
+/** Settings only this file gives: Mermaid drops them from a source's own directives. */
+const OWN_SETTINGS = [
+  "secure",
+  "securityLevel",
+  "startOnLoad",
+  "maxTextSize",
+  "suppressErrorRendering",
+  "maxEdges",
+  "dompurifyConfig",
+];
+
 let count = 0;
+let last: Promise<unknown> = Promise.resolve();
 
 /**
  * A colour any CSS can name, as the `#rrggbb` Mermaid's colour maths reads; a see-through colour
@@ -45,6 +71,91 @@ export function hexColour(colour: string, under?: string): string {
   return `#${[r, g, b].map((part) => part.toString(16).padStart(2, "0")).join("")}`;
 }
 
+/** `MATH_LINES` for the document, or the picture, it is added to. */
+function mathLines(page: Document): HTMLStyleElement {
+  const style = page.createElement("style");
+  style.textContent = MATH_LINES;
+  return style;
+}
+
+/** An element of the page, as wide as the window and out of sight, for frames to be laid out in. */
+function hiddenHolder(): HTMLElement {
+  const holder = document.createElement("div");
+  holder.setAttribute("aria-hidden", "true");
+  holder.style.cssText =
+    "position:fixed;left:-200vw;top:0;width:100vw;height:100vh;visibility:hidden";
+  document.body.append(holder);
+  return holder;
+}
+
+/** The frame's empty page, closed to the network and to scripts before anything is drawn in it. */
+function closedPage(frame: HTMLIFrameElement): Document {
+  const page = frame.contentDocument;
+  if (!page) throw new Error("the frame has no page to draw in");
+  const policy = page.createElement("meta");
+  policy.httpEquiv = "Content-Security-Policy";
+  policy.content = "default-src 'none'; style-src 'unsafe-inline'; img-src data:";
+  page.head.append(policy, mathLines(page));
+  return page;
+}
+
+/**
+ * Mermaid's own drawing of a source. A source can name addresses in its styles and labels, and a
+ * live page would fetch them, so Mermaid draws in the frame of its `sandbox` level, which is
+ * closed as soon as Mermaid adds it: the source is parsed after that. Two things reach this page
+ * itself: a text with maths is measured here, which `TEXT_MARKUP` keeps from naming an address,
+ * and an image node is fetched here, so a source with one is not drawn. One at a time: Mermaid
+ * keeps the settings and some diagrams' state for the whole page.
+ */
+async function render(source: string): Promise<Element> {
+  const { db } = await mermaid.mermaidAPI.getDiagramFromText(source);
+  const { nodes = [] } = (db as { getData?: () => { nodes?: object[] } }).getData?.() ?? {};
+  if (nodes.some((node) => "img" in node && node.img))
+    throw new Error("a diagram with an image is not drawn");
+  count += 1;
+  const holder = hiddenHolder();
+  const id = `novogent-diagram-${count}`;
+  const closing = new MutationObserver(() => {
+    const frame = holder.querySelector("iframe");
+    if (frame) lookInside(closedPage(frame), id);
+  });
+  closing.observe(holder, { childList: true });
+  const lines = mathLines(document);
+  document.head.append(lines);
+  try {
+    const { svg } = await mermaid.render(id, source, holder);
+    const html = new DOMParser();
+    const frame = html.parseFromString(svg, "text/html").querySelector("iframe");
+    const encoded = frame?.getAttribute("src")?.split(";base64,")[1] ?? "";
+    const bytes = Uint8Array.from(atob(encoded), (byte) => byte.charCodeAt(0));
+    const root = html
+      .parseFromString(new TextDecoder().decode(bytes), "text/html")
+      .querySelector("svg");
+    if (!root) throw new Error("Mermaid drew no picture");
+    if (root.querySelector("math")) root.append(mathLines(root.ownerDocument));
+    return root;
+  } finally {
+    closing.disconnect();
+    Reflect.deleteProperty(document, "querySelector");
+    Reflect.deleteProperty(document, "getElementById");
+    lines.remove();
+    holder.remove();
+  }
+}
+
+/**
+ * Lets the page's own lookups find the drawing `id` in its frame until `render` ends: Mermaid's
+ * git graph, event model and coloured arrowheads look only in the page, at the `sandbox` level too.
+ */
+function lookInside(page: Document, id: string): void {
+  document.querySelector = (selector: string) =>
+    Document.prototype.querySelector.call(document, selector) ??
+    (selector.startsWith(`[id="${id}`) ? page.querySelector(selector) : null);
+  document.getElementById = (name: string) =>
+    Document.prototype.getElementById.call(document, name) ??
+    (name.startsWith(id) ? page.getElementById(name) : null);
+}
+
 /**
  * The picture's box as `x y width height`, grown to everything it drew: Mermaid leaves some of
  * its own drawing outside the box it gives, such as a pie's title longer than half the pie and
@@ -53,12 +164,14 @@ export function hexColour(colour: string, under?: string): string {
 function drawnBox(root: Element): [number, number, number, number] {
   const given = (root.getAttribute("viewBox") ?? "").split(/[\s,]+/).map(Number);
   const [x = 0, y = 0, width = 0, height = 0] = given.every(Number.isFinite) ? given : [];
-  const holder = document.createElement("div");
-  holder.style.cssText = "position:absolute;left:-100000px;top:0;visibility:hidden";
-  const live = document.importNode(root, true) as SVGSVGElement;
-  holder.append(live);
-  document.body.append(holder);
+  const holder = hiddenHolder();
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-same-origin");
+  holder.append(frame);
   try {
+    const page = closedPage(frame);
+    const live = page.importNode(root, true) as SVGSVGElement;
+    page.body.append(live);
     const drawn = live.getBBox();
     if (!drawn.width || !drawn.height) return [x, y, width, height];
     const left = Math.floor(Math.min(x, drawn.x));
@@ -72,11 +185,17 @@ function drawnBox(root: Element): [number, number, number, number] {
 }
 
 /**
- * Draws a Mermaid diagram as an SVG picture. Mermaid runs at its strict level (labels sanitized,
+ * Draws a Mermaid diagram as an SVG picture. Mermaid runs at its `sandbox` level (labels sanitized,
  * no click handlers), labels are SVG text in a system font a picture can use, and a source a Bot
- * wrote cannot raise that level from inside the diagram.
+ * wrote cannot change that level from inside the diagram.
  */
-export async function drawDiagram(source: string, colours: DiagramColours): Promise<DrawnDiagram> {
+export function drawDiagram(source: string, colours: DiagramColours): Promise<DrawnDiagram> {
+  const picture = last.then(() => draw(source, colours));
+  last = picture.catch(() => undefined);
+  return picture;
+}
+
+async function draw(source: string, colours: DiagramColours): Promise<DrawnDiagram> {
   // A chart's slices and series take the data palette, a hue each; Mermaid's own pie would paint
   // its second and third slices in the surface itself. Past the palette, the hues come round again.
   const pies = Object.fromEntries(
@@ -87,7 +206,9 @@ export async function drawDiagram(source: string, colours: DiagramColours): Prom
   );
   mermaid.initialize({
     startOnLoad: false,
-    securityLevel: "strict",
+    securityLevel: "sandbox",
+    secure: OWN_SETTINGS,
+    dompurifyConfig: TEXT_MARKUP,
     suppressErrorRendering: true,
     htmlLabels: false,
     theme: "base",
@@ -119,11 +240,7 @@ export async function drawDiagram(source: string, colours: DiagramColours): Prom
       },
     },
   });
-  count += 1;
-  const { svg } = await mermaid.render(`novogent-diagram-${count}`, source);
-  const parsed = new DOMParser().parseFromString(svg, "image/svg+xml");
-  const root = parsed.documentElement;
-  if (root.nodeName !== "svg") throw new Error("Mermaid drew no picture");
+  const root = await render(source);
   const box = drawnBox(root);
   root.setAttribute("viewBox", box.join(" "));
   const width = Math.max(1, Math.ceil(box[2]));

@@ -1,8 +1,10 @@
 import type { Access } from "../access/access";
 import { askerOf, recordAuthority } from "../access/authority";
 import { seesDecision, viewerOf, worksWithBots } from "../access/filters";
+import { ownDevice } from "../access/own-device";
 import type { CompanySource } from "../company/installations";
 import { changeHermesSetting } from "./hermes-settings";
+import { changePlatform } from "./messaging";
 import { BindingError } from "../company/bindings";
 import { publishCompany } from "../company/delivery";
 import { runProfile } from "../company/profile-dispatch";
@@ -17,11 +19,14 @@ import { z } from "zod";
 import { readAppearance, writeAppearance, writeLogo, writeName } from "../company/appearance";
 import {
   EntryNotFound,
+  isAnswer,
   listAudit,
   NotUndoable,
+  replacedChannelOwner,
   replacedHermesSetting,
   undoChange,
 } from "../company/audit";
+import { AnswerNotUndoable, undoAnswer } from "../company/answers";
 import { requireApart } from "../company/apart";
 import { joinCompany } from "../company/bots";
 import { budgetDesk } from "../company/budget";
@@ -46,10 +51,12 @@ import {
 import {
   ApprovalsNeedAPerson,
   changePolicy,
+  mayReviewFor,
   PolicyConflict,
   PolicyTooLong,
   readPolicy,
   renderPolicy,
+  REVIEWS_NEED_RIGHTS,
 } from "../company/policy";
 import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
@@ -197,8 +204,18 @@ export const companyRouter = {
   setPolicy: superadminProcedure
     .input(policyViewSchema.pick({ policy: true, updatedAt: true }))
     .output(changedSchema)
-    .errors({ TOO_LONG: tooLong })
+    .errors({
+      TOO_LONG: tooLong,
+      REVIEWS_NEED_RIGHTS: { status: 403, message: REVIEWS_NEED_RIGHTS },
+    })
     .handler(async ({ context, input, errors }) => {
+      const { reviewBot } = input.policy;
+      if (
+        reviewBot &&
+        !mayReviewFor(context.access, reviewBot) &&
+        (await readPolicy(context.db)).policy.reviewBot !== reviewBot
+      )
+        throw errors.REVIEWS_NEED_RIGHTS();
       const change = await changePolicy(
         context.db,
         context.actor,
@@ -214,12 +231,8 @@ export const companyRouter = {
         throw error;
       });
       // The reviews act for the owner who chose the Bot that writes them.
-      if (change.fields.includes("reviewBot") && input.policy.reviewBot)
-        await recordAuthority(
-          context.db,
-          { kind: "reviews", botId: input.policy.reviewBot },
-          askerOf(context),
-        );
+      if (change.fields.includes("reviewBot") && reviewBot)
+        await recordAuthority(context.db, { kind: "reviews", botId: reviewBot }, askerOf(context));
       const applied = change.entry ? await publishCompany(context, change) : null;
       return { view: await viewOf(context.db), applied };
     }),
@@ -240,8 +253,8 @@ export const companyRouter = {
   /**
    * Undoes a record's latest change: the value before it comes back, as a change of its own. A
    * policy undo reaches the Bots like any policy change, a budget undo applies at once, a goal
-   * or project undo reaches every Bot's prompt, and an instructions or Hermes setting undo is
-   * written to the Bot in Hermes before it is recorded.
+   * or project undo reaches every Bot's prompt, and an instructions, Hermes setting or
+   * channel owner undo is written to the Bot in Hermes before it is recorded.
    */
   undo: superadminProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))
@@ -262,6 +275,7 @@ export const companyRouter = {
             "instructions",
             "skill",
             "hermesSetting",
+            "channelOwner",
             "view",
             "rule",
             "app",
@@ -269,6 +283,7 @@ export const companyRouter = {
             "appAskLimits",
             "appRecord",
             "appUpload",
+            "answer",
           ]),
         }),
         /** `left`: parts of the hand-over changed since, or memory facts it could not reach. */
@@ -276,7 +291,22 @@ export const companyRouter = {
       ]),
     )
     .errors({ NOT_FOUND: {}, NOT_UNDOABLE: { status: 409 }, TOO_LONG: tooLong })
-    .handler(async ({ context, input, errors }) => {
+    .handler(async ({ context, input, signal, errors }) => {
+      if (await isAnswer(context.db, input.id)) {
+        if (context.actor.kind === "bot")
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only an owner on their own device does this.",
+          });
+        const owner = { id: context.person.id, name: context.person.name, owner: true };
+        await undoAnswer(context, owner, input.id, signal, async ({ undo }) => {
+          // The log undoes a step allowed for good; For you takes a person's other answers back.
+          if (undo !== "forget") throw new AnswerNotUndoable(input.id);
+        }).catch((error: unknown) => {
+          if (error instanceof AnswerNotUndoable) throw errors.NOT_UNDOABLE();
+          throw error;
+        });
+        return { subject: "answer" as const };
+      }
       if (await isHandOver(context.db, input.id)) {
         const { left } = await undoHandOver(context, context.actor, input.id).catch(
           (error: unknown) => {
@@ -334,6 +364,38 @@ export const companyRouter = {
           },
         );
         return { subject: "hermesSetting" as const };
+      }
+      const decider = await replacedChannelOwner(context.db, input.id).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (decider) {
+        if (context.actor.kind === "bot") throw ownDevice("/settings/changes");
+        const { botId, platform, userId, named } = decider;
+        const { ownersChanged } = await changePlatform(
+          context,
+          {
+            botId,
+            platform,
+            values: {},
+            clear: [],
+            ...(named ? { owner: userId } : { removeOwner: userId }),
+          },
+          input.id,
+          signal,
+        ).catch((error: unknown) => {
+          // A Bot that is gone, or a platform that takes nobody's name now, cannot have it back.
+          const gone =
+            (error instanceof ORPCError &&
+              (error.code === "NOT_FOUND" || error.code === "BAD_REQUEST")) ||
+            (error instanceof BindingError &&
+              (error.reason === "unknown" || error.reason === "removed"));
+          if (gone) throw errors.NOT_UNDOABLE();
+          throw error;
+        });
+        // Hermes refused it, or its lists were changed elsewhere and already say so.
+        if (!ownersChanged) throw errors.NOT_UNDOABLE();
+        return { subject: "channelOwner" as const };
       }
       const undone = await undoChange(context.db, context.actor, input.id).catch(
         (error: unknown) => {
@@ -462,7 +524,7 @@ export const companyRouter = {
     .errors(DECISION_ERRORS)
     .handler(async ({ context, input, errors }) =>
       (await decisionsOf(context, input.id, errors))
-        .answerReview(context.actor, input)
+        .answerReview(context.actor, input, context.person.id)
         .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),
@@ -477,7 +539,7 @@ export const companyRouter = {
     .errors(DECISION_ERRORS)
     .handler(async ({ context, input, errors }) =>
       (await decisionsOf(context, input.id, errors))
-        .reverse(context.actor, input, context.person.superadmin === true)
+        .reverse(context.actor, input, context.person.superadmin === true, context.person.id)
         .then((view) => withOwnChat(context, view))
         .catch((error: unknown) => refusal(error, errors)),
     ),

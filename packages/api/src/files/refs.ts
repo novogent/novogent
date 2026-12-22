@@ -4,6 +4,7 @@ import { posix, win32 } from "node:path";
 import { BOT_CHAT, holderOf, solePerson } from "@novogent/auth/conversations";
 import { FULL_REACH, readReach } from "@novogent/auth/bot-reach";
 import type { Database } from "@novogent/db";
+import { BotConnection } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
@@ -32,9 +33,16 @@ interface Keyed {
   frameKey?: Buffer;
 }
 
-const macOf = (source: Keyed, words: string) => {
-  const key = createHmac("sha256", workspaceFrameKey(source)).update("novogent files").digest();
-  return createHmac("sha256", key).update(words).digest("base64url").slice(0, 32);
+/**
+ * What an address was signed for: `named` by a conversation, to be read again, or `staged` by the
+ * person for a message. Whoever holds one kind cannot pass it off as the other: a Bot names any path
+ * it likes, and a staged one goes into a message as the reference Hermes reads.
+ */
+type SignedFor = "named" | "staged";
+
+const macOf = (source: Keyed, words: string, use: SignedFor) => {
+  const key = createHmac("sha256", workspaceFrameKey(source)).update(`novogent ${use} files`);
+  return createHmac("sha256", key.digest()).update(words).digest("base64url").slice(0, 32);
 };
 
 export const chatPlace = (topic: string | null | undefined): FilePlace => `chat:${topic ?? ""}`;
@@ -57,22 +65,18 @@ export class FileSeal {
   }
 
   /** `at`: when the conversation last had the file in hand (ms). */
-  path(path: string, at: number, name = nameOf(path)): string {
+  path(path: string, at: number, name = nameOf(path), use: SignedFor = "named"): string {
     const { botId, binding, place } = this;
     const words = fileRefWords({ botId, binding, place, path, at, name });
-    return `nf1.${macOf(this.source, words)}.${words}`;
+    return `nf1.${macOf(this.source, words, use)}.${words}`;
   }
 
   upload(upload: Upload): Upload {
     const at = Date.now();
-    const { name } = upload;
+    const staged = (path: string) => this.path(path, at, upload.name, "staged");
     return upload.kind === "image"
-      ? {
-          ...upload,
-          path: this.path(upload.path, at, name),
-          ref: upload.ref && this.path(upload.ref, at, name),
-        }
-      : { ...upload, ref: this.path(upload.ref, at, name) };
+      ? { ...upload, path: staged(upload.path), ref: upload.ref && staged(upload.ref) }
+      : { ...upload, ref: staged(upload.ref) };
   }
 
   previews(previews: readonly PreviewRef[], at: number): PreviewRef[] {
@@ -144,10 +148,10 @@ export class FileSeal {
 
 type Reader = { access: Access } & Pick<CompanySource, "db" | "hermes"> & Pick<Keyed, "frameKey">;
 
-function signedBy(source: Keyed, text: string): FileRef | null {
+function signedBy(source: Keyed, text: string, use: SignedFor): FileRef | null {
   const ref = readFileRef(text);
   if (!ref) return null;
-  const [given, made] = [Buffer.from(ref.mac), Buffer.from(macOf(source, ref.signed))];
+  const [given, made] = [Buffer.from(ref.mac), Buffer.from(macOf(source, ref.signed, use))];
   return given.length === made.length && timingSafeEqual(given, made) ? ref : null;
 }
 
@@ -180,7 +184,7 @@ export async function openFileRef(
   botId: string,
   text: string,
 ): Promise<{ path: string; name: string; before?: number; folder?: false }> {
-  const ref = signedBy(source, text);
+  const ref = signedBy(source, text, "named");
   if (!ref || ref.botId !== botId || !(await mayOpen(source, ref))) throw noSuchFile();
   const binding = await activeBinding(source.db, botId).catch((error: unknown) => {
     if (error instanceof BindingError) return null;
@@ -205,22 +209,18 @@ export function stagedPath(
   chat: { botId: string; topic?: string | null },
   text: string,
 ): string {
-  const ref = signedBy(source, text);
+  const ref = signedBy(source, text, "staged");
   if (!ref || ref.botId !== chat.botId || ref.place !== chatPlace(chat.topic))
     throw new ORPCError("BAD_REQUEST", { message: "Attach the file again." });
   return ref.path;
 }
-
-// Hermes replaces these with what they name before the Bot reads the message (REFERENCE_PATTERN in
-// agent/context_references.py).
-const TYPED = /(?<![\w/])@(?:(?:diff|staged)\b|(?:file|folder|git):\S)/;
 
 /**
  * Refuses words that would have Hermes read the working folder into a message: only an owner
  * browses it, and a name typed there can be a file from anybody's conversation.
  */
 export function refuseTypedFiles(access: Access, text: string): void {
-  if (!access.owner && TYPED.test(text))
+  if (!access.owner && BotConnection.words.namesFolderFiles(text))
     throw new ORPCError("FORBIDDEN", {
       message: "Only an owner names files of the working folder in a message. Attach the file.",
     });

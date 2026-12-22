@@ -143,10 +143,14 @@ export const budgetValuesSchema = z.object({
 });
 export type BudgetValues = z.infer<typeof budgetValuesSchema>;
 
-/** A goal's or project's title, as people and Bots read it. */
-export const goalTitleSchema = z.string().trim().min(1).max(200);
+// A check rather than a pattern: JSON Schema readers without Unicode classes misread `\p{Cc}`.
+const isOneLine = (text: string) => !/[\p{Cc}\u2028\u2029]/u.test(text);
+const ONE_LINE = "One line without control characters";
+
+/** A goal's or project's title, as people and Bots read it, on one line. */
+export const goalTitleSchema = z.string().trim().min(1).max(200).refine(isOneLine, ONE_LINE);
 /** The words a goal's number is counted in: `USD`, `customers`, `%`. */
-export const goalUnitSchema = z.string().trim().min(1).max(40);
+export const goalUnitSchema = z.string().trim().min(1).max(40).refine(isOneLine, ONE_LINE);
 /** A goal's number: a target or a measured value. */
 export const goalNumberSchema = z.number().finite().min(-1e12).max(1e12);
 
@@ -213,6 +217,9 @@ export type MemberValues = z.infer<typeof memberValuesSchema>;
 /** Whether a person is an owner of the installation (a superadmin), as the change log records it. */
 export const ownerValuesSchema = z.object({ owner: z.boolean() });
 export type OwnerValues = z.infer<typeof ownerValuesSchema>;
+
+/** Whether somebody on a messaging channel runs every command and approves the steps that wait. */
+export const channelOwnerValuesSchema = z.object({ named: z.boolean() });
 
 /** What a person may do with one Bot (ADR-029); none of the four implies another. */
 export const botRightsSchema = z.object({
@@ -336,6 +343,17 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     before: z.unknown(),
     after: z.unknown(),
   }),
+  /** Who decides on a Bot's messaging channel: one person named or removed. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("channelOwner"),
+    botId: botIdSchema,
+    platform: z.string(),
+    /** The platform's own id of the person. */
+    userId: z.string(),
+    before: channelOwnerValuesSchema,
+    after: channelOwnerValuesSchema,
+  }),
   z.object({
     ...auditEntryBase,
     subject: z.literal("budget"),
@@ -423,6 +441,30 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     subject: z.literal("restoredAccess"),
     /** How many people lost Bots. */
     people: z.number().int().nonnegative(),
+  }),
+  /**
+   * What a restore closed outside Novogent: the approved senders of messaging apps, the allowlist
+   * settings that lost a name or an open door, and the webhooks. An owner lets each in again.
+   */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("restoredSenders"),
+    senders: z.array(z.object({ profile: z.string(), platform: z.string(), userId: z.string() })),
+    /** By environment name or path in the Hermes config, such as `platforms.telegram.extra.allow_from`. */
+    settings: z.array(z.object({ profile: z.string(), key: z.string() })),
+    webhooks: z.array(z.string()),
+  }),
+  /**
+   * An answer to a Bot that outlasts its turn: a step it may take without asking from now on, or a
+   * key or login it keeps. The value itself is in no log.
+   */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("answer"),
+    botId: botIdSchema,
+    kind: z.enum(["approval", "value"]),
+    /** The step allowed for good, or the name of the key or login. */
+    asked: z.string().nullable(),
   }),
   /** What a Bot may use in conversations. */
   z.object({
@@ -652,13 +694,32 @@ export const decisionsInputSchema = z.object({
   limit: z.number().int().min(1).max(100).default(30),
 });
 
+/**
+ * The choice of a person who answers an escalation in their own words instead of picking one of its
+ * options; the note then holds the answer.
+ */
+export const OWN_ANSWER = "own";
+
+/** An option's id, or `OWN_ANSWER` with the answer itself in the note. */
+const choiceSchema = z
+  .string()
+  .min(1)
+  .max(16)
+  .describe(
+    `An option's id, or "${OWN_ANSWER}" on an escalation to answer in other words, given in note.`,
+  );
+
 /** A person's answer to a waiting escalation, and where they gave it. */
 export const answerInputSchema = z.object({
   id: z.string().min(1).max(64),
-  choice: z.string().min(1).max(16),
+  choice: choiceSchema,
   note: z.string().trim().max(1000).optional(),
   via: z.enum(["notification", "app"]).default("app"),
   notificationDevice: z.uuid().optional(),
+  callShown: z
+    .literal(true)
+    .optional()
+    .describe("The screen showed the whole call an owner's action holds; needed to allow one."),
 });
 
 /** A person's verdict on every option of a waiting review; a change says what to change. */
@@ -682,10 +743,10 @@ export const answerReviewInputSchema = z.object({
 });
 export type AnswerReviewInput = z.infer<typeof answerReviewInputSchema>;
 
-/** A reversal: another option for an escalation, or a reason for undoing a Bot's own decision. */
+/** A reversal: another answer for an escalation, or a reason for undoing a Bot's own decision. */
 export const reverseInputSchema = z.object({
   id: z.string().min(1).max(64),
-  choice: z.string().min(1).max(16).optional(),
+  choice: choiceSchema.optional(),
   note: z.string().trim().max(1000).optional(),
 });
 

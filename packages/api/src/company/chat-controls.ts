@@ -1,4 +1,4 @@
-import type { CommandsCatalog, HermesHub } from "@novogent/hermes";
+import { CommandRefused, type CommandsCatalog, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { connectionLive } from "../live/bot-live";
@@ -156,7 +156,13 @@ export async function executeControl(
     case "command": {
       if (UNAVAILABLE_COMMANDS.has(action.name.toLowerCase()))
         return { op, outcome: "unavailable" };
-      const result = await bot.dispatchCommand(action.name, action.arg.trim(), topic);
+      const result = await bot
+        .dispatchCommand(action.name, action.arg.trim(), topic)
+        .catch((error: unknown) => {
+          if (error instanceof CommandRefused) return null;
+          throw error;
+        });
+      if (!result) return { op, outcome: "unavailable" };
       const notice = result.notice?.trim();
       if (result.type === "send" && result.message) {
         return {

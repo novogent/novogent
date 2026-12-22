@@ -1,4 +1,13 @@
-import { Marked, type MarkedToken, type Token, type TokenizerExtension, type Tokens } from "marked";
+import {
+  Lexer,
+  Marked,
+  type MarkedToken,
+  type Token,
+  type TokenizerExtension,
+  type TokenizerStartFunction,
+  type Tokens,
+  type TokensList,
+} from "marked";
 
 import { withoutCallMarks } from "../voice/spoken.ts";
 import { appPage, type AppPage } from "./pages.ts";
@@ -210,25 +219,31 @@ const inlineMath: TokenizerExtension = {
   },
 };
 
-const BLOCK_START = /^(?:\$\$|\\\[|::[a-z]+\{|<details[\s>]|\[\^[^\]\s]+\]:)/im;
+const BLOCK_MATH = [
+  { open: "$$", close: /\$\$[ \t]*(?:\n|$)/ },
+  { open: "\\[", close: /\\\][ \t]*(?:\n|$)/ },
+];
+/** How far a formula is looked for its end, so that many left open do not each read the whole reply. */
+const FORMULA_MAX = 5000;
 
 const blockMath: TokenizerExtension = {
   name: "math",
   level: "block",
-  start: (source) => source.match(BLOCK_START)?.index,
   tokenizer: (source) => {
-    const match =
-      /^\$\$([\s\S]+?)\$\$[ \t]*(?:\n+|$)/.exec(source) ??
-      /^\\\[([\s\S]+?)\\\][ \t]*(?:\n+|$)/.exec(source);
-    const tex = match?.[1]?.trim();
-    return match && tex ? { type: "math", raw: match[0], text: tex, display: true } : undefined;
+    const delimiters = BLOCK_MATH.find(({ open }) => source.startsWith(open));
+    const end = delimiters?.close.exec(source.slice(3, 3 + FORMULA_MAX));
+    if (!end) return undefined;
+    const text = source.slice(2, 3 + end.index).trim();
+    const closed = /^..[ \t]*(?:\n+|$)/.exec(source.slice(3 + end.index));
+    if (!text || !closed) return undefined;
+    const raw = source.slice(0, 3 + end.index) + closed[0];
+    return { type: "math", raw, text, display: true };
   },
 };
 
 const preview: TokenizerExtension = {
   name: "preview",
   level: "block",
-  start: (source) => source.match(BLOCK_START)?.index,
   tokenizer: (source) => {
     const match = /^::preview\{([^}\n]*)\}[ \t]*(?:\n+|$)/.exec(source);
     const attributes = match ? previewAttributes(match[1] ?? "") : null;
@@ -240,7 +255,6 @@ const preview: TokenizerExtension = {
 const widget: TokenizerExtension = {
   name: "widget",
   level: "block",
-  start: (source) => source.match(BLOCK_START)?.index,
   tokenizer: (source) => {
     const match = /^::([a-z]+)\{([^}\n]*)\}[ \t]*(?:\n+|$)/.exec(source);
     const read = match ? readWidget(match[1] ?? "", directiveAttributes(match[2] ?? "")) : null;
@@ -259,7 +273,6 @@ const widget: TokenizerExtension = {
 const details: TokenizerExtension = {
   name: "details",
   level: "block",
-  start: (source) => source.match(BLOCK_START)?.index,
   tokenizer: (source) => {
     const match =
       /^<details(\s[^>\n]*)?>[ \t]*\n?(?:[ \t]*<summary>([\s\S]*?)<\/summary>)?([\s\S]*?)(?:<\/details>[ \t]*(?:\n+|$)|$(?![\s\S]))/i.exec(
@@ -280,7 +293,6 @@ const details: TokenizerExtension = {
 const footnote: TokenizerExtension = {
   name: "footnote",
   level: "block",
-  start: (source) => source.match(BLOCK_START)?.index,
   tokenizer: (source) => {
     const match = /^\[\^([^\]\s]+)\]:[ \t]*([^\n]*(?:\n(?: {2,}|\t)[^\n]*)*)(?:\n+|$)/.exec(source);
     return match?.[1]
@@ -302,11 +314,125 @@ const footnoteRef: TokenizerExtension = {
   },
 };
 
-const lexer = new Marked({
+const BLOCKS = [preview, widget, details, footnote, blockMath];
+
+// The next line that may open one of `BLOCKS`, or the blank line or heading that ends the paragraph.
+const NEXT_BLOCK = /\n(?=(\n|#{1,6} )|\$\$|\\\[|::[a-z]+\{|<details[\s>]|\[\^[^\]\s]+\]:)/gi;
+
+/**
+ * Where a paragraph ends at one of `BLOCKS`. marked cuts it there and joins the pieces again when
+ * no block follows, copying them each time, so only a line that reads as a block counts. marked
+ * asks for each paragraph, and what follows is the same text until the place found last, so that
+ * place is kept and no line is tried twice.
+ */
+const blockStart: TokenizerStartFunction = function (source) {
+  const lexer = this.lexer instanceof BoundedLexer ? this.lexer : null;
+  if (!lexer) return undefined;
+  if (!lexer.next || lexer.next.left > source.length)
+    lexer.next = nextStop(source, lexer.limits, (rest) =>
+      BLOCKS.some((block) => block.tokenizer.call(this, rest, [])),
+    );
+  return lexer.next.block ? source.length - lexer.next.left + 1 : undefined;
+};
+
+/** A line that ends the paragraphs before it, and how much text is left from the end of theirs. */
+interface Stop {
+  left: number;
+  /** Whether one of `BLOCKS` stands there; a paragraph ends by itself anywhere else. */
+  block: boolean;
+}
+
+function nextStop(source: string, limits: Limits, opens: (rest: string) => boolean): Stop {
+  for (const next of source.matchAll(NEXT_BLOCK)) {
+    const left = source.length - next.index;
+    if (next[1]) return { left, block: false };
+    limits.work += Math.min(left, FORMULA_MAX);
+    if (limits.work > SPAN_WORK) break;
+    if (opens(source.slice(next.index + 1))) return { left, block: true };
+  }
+  return { left: 0, block: false };
+}
+
+const marked = new Marked({
   gfm: true,
   breaks: true,
-  extensions: [preview, widget, details, footnote, blockMath, inlineMath, footnoteRef],
+  // marked asks each extension that has a `start`, and one answer covers all the blocks.
+  extensions: [
+    ...BLOCKS.map((block, at) => (at === 0 ? { ...block, start: blockStart } : block)),
+    inlineMath,
+    footnoteRef,
+  ],
 });
+
+/** Blocks and spans open inside one another at most this deep; what lies deeper stays text. */
+const MAX_DEPTH = 32;
+
+/**
+ * What the paragraphs of one reply may cost together, in marks times characters: marked reads a
+ * paragraph again from each mark that never closes, and looks behind each line that may open a
+ * block. Past it a paragraph stays text and ends at no block.
+ */
+const SPAN_WORK = 50_000_000;
+const SPAN_MARK = /[*_~[`$<]|\\[([]/g;
+
+/** How deep the reading of a reply is and what its paragraphs have cost so far. */
+interface Limits {
+  depth: number;
+  work: number;
+}
+
+/** marked's lexer within `Limits`, so no reply overflows the stack or holds the thread. */
+class BoundedLexer extends Lexer {
+  readonly limits: Limits;
+  /** What `blockStart` found last in the text `blockTokens` is reading. */
+  next: Stop | null = null;
+
+  constructor(limits: Limits) {
+    super(marked.defaults);
+    this.limits = limits;
+  }
+
+  override blockTokens(src: string, tokens?: Token[], clipped?: boolean): Token[];
+  override blockTokens(src: string, tokens?: TokensList, clipped?: boolean): TokensList;
+  override blockTokens(src: string, tokens: Token[] = [], clipped?: boolean): Token[] {
+    if (this.limits.depth >= MAX_DEPTH) {
+      if (src.trim())
+        tokens.push({ type: "paragraph", raw: src, text: src, tokens: textTokens(src) });
+      return tokens;
+    }
+    const outer = this.next;
+    this.next = null;
+    this.limits.depth += 1;
+    super.blockTokens(src, tokens, clipped);
+    this.limits.depth -= 1;
+    this.next = outer;
+    return tokens;
+  }
+
+  override inlineTokens(src: string, tokens: Token[] = []): Token[] {
+    const work = (src.match(SPAN_MARK)?.length ?? 0) * src.length;
+    if (this.limits.depth >= MAX_DEPTH || this.limits.work + work > SPAN_WORK) {
+      for (const token of textTokens(src)) tokens.push(token);
+      return tokens;
+    }
+    this.limits.work += work;
+    this.limits.depth += 1;
+    super.inlineTokens(src, tokens);
+    this.limits.depth -= 1;
+    return tokens;
+  }
+}
+
+/** Text as it was written, its line breaks kept. */
+const textTokens = (src: string): Token[] =>
+  src
+    .split("\n")
+    .flatMap((line, at): Token[] => [
+      ...(at > 0 ? [{ type: "br", raw: "\n" }] : []),
+      { type: "text", raw: line, text: line, escaped: false },
+    ]);
+
+const lex = (source: string, limits: Limits): Token[] => new BoundedLexer(limits).lex(source);
 
 /** Only web and mail addresses open; anything else (`javascript:`, `data:`, relative) does not. */
 export function safeHref(href: string): string | null {
@@ -338,6 +464,7 @@ const unescape = (text: string) =>
 interface Notes {
   defs: Map<string, string>;
   order: Map<string, number>;
+  limits: Limits;
   /** Filled only when a caller asks what the reply named and what showed other than meant. */
   report?: MarkdownReport;
 }
@@ -379,7 +506,7 @@ function cite(label: string, notes: Notes): Inline | null {
 
 /** One line of Markdown (a summary, a footnote) as inline nodes. */
 function lineInlines(text: string, notes: Notes): Inline[] {
-  const [first] = lexer.lexer(text);
+  const [first] = lex(text, notes.limits);
   if (first && isMarked(first) && first.type === "paragraph") return inlines(first.tokens, notes);
   return text ? [{ t: "text", v: text }] : [];
 }
@@ -457,6 +584,14 @@ function inlines(tokens: Token[] | undefined, notes: Notes): Inline[] {
 
 const ALERT = /^\[!(\w+)\][ \t]*(?:\n|$)/;
 
+/** The blocks inside another one, read from their tokens or, where marked read none, their source. */
+function blocksInside(inside: Token[] | string, notes: Notes): Block[] {
+  notes.limits.depth += 1;
+  const out = blocks(typeof inside === "string" ? lex(inside, notes.limits) : inside, notes);
+  notes.limits.depth -= 1;
+  return out;
+}
+
 function blocks(tokens: Token[], notes: Notes): Block[] {
   const out: Block[] = [];
   for (const token of tokens) {
@@ -482,7 +617,7 @@ function blocks(tokens: Token[], notes: Notes): Block[] {
         t: "details",
         open: own.open,
         summary: lineInlines(own.summary, notes),
-        c: blocks(lexer.lexer(own.body), notes),
+        c: blocksInside(own.body, notes),
       });
       continue;
     }
@@ -538,9 +673,9 @@ function blocks(tokens: Token[], notes: Notes): Block[] {
           out.push({
             t: "callout",
             kind,
-            c: blocks(lexer.lexer(token.text.slice(alert[0].length)), notes),
+            c: blocksInside(token.text.slice(alert[0].length), notes),
           });
-        else out.push({ t: "quote", c: blocks(token.tokens, notes) });
+        else out.push({ t: "quote", c: blocksInside(token.tokens, notes) });
         break;
       }
       case "list":
@@ -550,7 +685,7 @@ function blocks(tokens: Token[], notes: Notes): Block[] {
           start: typeof token.start === "number" ? token.start : 1,
           items: token.items.map((item: Tokens.ListItem) => ({
             checked: item.task ? (item.checked ?? false) : null,
-            c: blocks(
+            c: blocksInside(
               item.tokens.filter((each) => each.type !== "checkbox"),
               notes,
             ),
@@ -584,13 +719,13 @@ function blocks(tokens: Token[], notes: Notes): Block[] {
  * cites follow it as one `notes` block; a citation of a footnote it never defines stays text.
  */
 export function parseMarkdown(source: string): Block[] {
-  return parse(source, { defs: new Map(), order: new Map() });
+  return parse(source);
 }
 
 /** What a reply names and what it shows other than its author meant, read as `parseMarkdown` reads it. */
 export function markdownReport(source: string): MarkdownReport {
   const report: MarkdownReport = { previews: [], html: [], pictures: [], widgets: [], views: [] };
-  parse(source, { defs: new Map(), order: new Map(), report });
+  parse(source, report);
   return {
     previews: [...new Set(report.previews)],
     html: [...new Set(report.html)],
@@ -600,8 +735,10 @@ export function markdownReport(source: string): MarkdownReport {
   };
 }
 
-function parse(source: string, notes: Notes): Block[] {
-  const tokens = lexer.lexer(source);
+function parse(source: string, report?: MarkdownReport): Block[] {
+  const limits = { depth: 0, work: 0 };
+  const notes: Notes = { defs: new Map(), order: new Map(), limits, report };
+  const tokens = lex(source, limits);
   for (const token of tokens) {
     const own = ownToken(token);
     if (own?.type === "footnote" && !notes.defs.has(own.label)) notes.defs.set(own.label, own.text);

@@ -7,6 +7,7 @@ import { discoverBots, directoryOf } from "./identity";
 import type { Database } from "@novogent/db";
 import { accounts, audio, company, type HermesHub } from "@novogent/hermes";
 
+import type { ServerContext } from "../context";
 import { budgetDesk, budgetHermes } from "./budget";
 import { cardDesk } from "./cards";
 import { executePlugin, openToolChannel, type PluginServices, type ToolChannel } from "./channel";
@@ -88,14 +89,17 @@ export interface CompanyLayer {
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
  * reached. `takeChannel` takes the channel from a server already holding it (a test stack).
  */
-export function startCompany(options: {
-  db: Database;
-  installations?: PluginServices["server"]["installations"];
-  hermes: (botId?: string) => Promise<HermesHub>;
-  port: number;
-  takeChannel?: boolean;
-  log: (line: string) => void;
-}): CompanyLayer {
+export function startCompany(
+  // The rest of the server's context lets the decision desk run a call an owner allowed just before
+  // a restart; without `trustedOrigins` it waits for the first request that brings one.
+  options: Partial<ServerContext> & {
+    db: Database;
+    hermes: (botId?: string) => Promise<HermesHub>;
+    port: number;
+    takeChannel?: boolean;
+    log: (line: string) => void;
+  },
+): CompanyLayer {
   let channel: ToolChannel | null = null;
   const desk = decisionDesk(options, { log: options.log });
   const startingDecisions = desk.start().catch((error: unknown) => {

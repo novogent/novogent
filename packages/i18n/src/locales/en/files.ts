@@ -179,7 +179,7 @@ export const files = {
     copied: "Link copied",
     copy: "{{name}} opened as a read-only copy on this computer. Upload it again to keep your changes.",
     unsafe:
-      "{{name}} could run a program on this computer, so it wasn't opened. Show it in its folder instead.",
+      "{{name}} wasn't opened. Only documents, pictures, audio and video open directly, because other files can run a program on this computer. Show it in its folder instead.",
     download: "Couldn't bring {{name}} to this computer.",
     noApp: "No app on this computer opens {{name}}. Try Open with.",
     failed: "Couldn't open {{name}}.",

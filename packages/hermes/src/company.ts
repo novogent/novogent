@@ -55,7 +55,10 @@ export async function writeCompanyFile(
 }
 
 async function publish(hub: HermesHub, name: CompanyFile, path: string, content: string) {
-  await mkdir(join(hermesRoot(hub.install), "novogent"), { recursive: true });
+  const folder = join(hermesRoot(hub.install), "novogent");
+  await mkdir(folder, { recursive: true, mode: 0o700 });
+  // Whoever may write here could put a channel file of their own in place of the server's.
+  await chmod(folder, 0o700);
   const staged = `${path}.${process.pid}.tmp`;
   const mode = name === "server.json" ? 0o600 : 0o644;
   await writeFile(staged, content, { encoding: "utf8", mode });

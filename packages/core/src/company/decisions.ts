@@ -1,5 +1,5 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { DecisionView } from "@novogent/api/schemas/company";
+import { OWN_ANSWER, type DecisionView } from "@novogent/api/schemas/company";
 
 import { widgetFigure } from "../chat/widgets.ts";
 import { useCompanyTicks } from "./ticks.ts";
@@ -15,6 +15,11 @@ export function decisionAmount(view: Pick<DecisionView, "amount">, locale: strin
 /** The words of one of a decision's options, by its id. */
 export function optionLabel(view: Pick<DecisionView, "options">, id: string | null): string | null {
   return view.options.find((option) => option.id === id)?.label ?? null;
+}
+
+/** Whether a person answered in their own words, which the note holds, instead of picking an option. */
+export function answeredInOwnWords(view: Pick<DecisionView, "choice">): boolean {
+  return view.choice === OWN_ANSWER;
 }
 
 /**

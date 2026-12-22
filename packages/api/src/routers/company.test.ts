@@ -18,7 +18,7 @@ import { after, afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
-import { decision } from "@novogent/db/schema/company";
+import { auditEntry, decision } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { BOT_HUES } from "@novogent/tokens";
 import { HermesHub } from "@novogent/hermes";
@@ -26,9 +26,12 @@ import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { testGrant } from "../access/access.fixtures";
+import { testGrant, testPerson } from "../access/access.fixtures";
+import { authorityOf, recordAuthority } from "../access/authority";
+import { keepAnswerPatterns, recordAnswer } from "../company/answers";
 import { handlePluginCall, openToolChannel, type ToolChannel } from "../company/channel";
 import { NotUndoable } from "../company/audit";
+import { decisionDesk } from "../company/decisions";
 import { writePromptFile } from "../company/files";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
@@ -540,6 +543,124 @@ test("a Bot in an owner's turn makes the approval mode stricter, never looser, b
   assert.equal(view.view.policy.approvalMode, "off");
 });
 
+test("an owner chooses a Bot for the reviews only with their own rights to give it work and manage it", async () => {
+  const { owner } = await people();
+  const { hub } = await fakeHermes();
+  const reviewBot = botIdOf(hub, "ada");
+  const choose = async () =>
+    call(companyRouter.setPolicy, await revisionFor(withPolicy({ reviewBot })), {
+      context: context(owner, hub),
+    });
+  await testGrant(store.db, owner.user.id, reviewBot, "message", "manage");
+  await assert.rejects(choose(), refusedWith("REVIEWS_NEED_RIGHTS"));
+  assert.equal((await readPolicy(store.db)).policy.reviewBot, null);
+  await testGrant(store.db, owner.user.id, reviewBot, "assign", "manage");
+  assert.equal((await choose()).view.policy.reviewBot, reviewBot);
+  assert.equal(await authorityOf(store.db, { kind: "reviews", botId: reviewBot }), owner.user.id);
+});
+
+test("the log lists a step allowed for good, which any owner takes back, and no other answer", async () => {
+  const { owner, member } = await people();
+  const { hub } = await fakeHermes();
+  const ada = botIdOf(hub, "ada");
+  let allowlist = ["rm -rf", "git push --force"];
+  hub.api.request = async (method, path, { schema, body }) => {
+    if (path === "/api/config" && method === "PUT")
+      allowlist = z
+        .object({ config: z.object({ command_allowlist: z.array(z.string()) }) })
+        .parse(body).config.command_allowlist;
+    return schema.parse(method === "GET" ? { command_allowlist: allowlist } : { ok: true });
+  };
+  const answered = (approvalId: string, choice: "once" | "always") =>
+    recordAnswer(store.db, member.user.id, {
+      botId: ada,
+      topic: null,
+      ask: {
+        kind: "approval",
+        id: approvalId,
+        sessionId: "s1",
+        choices: ["once", "always", "deny"],
+        target: "command",
+        command: "rm -rf build",
+      },
+      answer: { kind: "approval", choice },
+      approvalId,
+    });
+  const once = await answered("p1", "once");
+  const always = await answered("p2", "always");
+  await keepAnswerPatterns(store.db, ada, { request: "p2", patterns: ["rm -rf"] });
+  const listed = async () =>
+    (await call(companyRouter.audit, {}, { context: context(owner) })).entries.filter(
+      ({ subject }) => subject === "answer",
+    );
+  const [entry, ...others] = await listed();
+  assert.ok(entry?.subject === "answer");
+  assert.deepEqual(
+    [entry.id, entry.botId, entry.kind, entry.asked, entry.undoable, others.length],
+    [always.id, ada, "approval", "rm -rf build", true, 0],
+  );
+
+  const undo = (id: string, by: Context) => call(companyRouter.undo, { id }, { context: by });
+  await testGrant(store.db, owner.user.id, ada, "message");
+  const asBot = { ...context(null, hub), bot: { profile: ada, person: owner.user } };
+  await assert.rejects(undo(always.id, asBot), refusedWith("FORBIDDEN"));
+  await assert.rejects(undo(once.id, context(owner, hub)), refusedWith("NOT_UNDOABLE"));
+  assert.equal(allowlist.length, 2);
+  assert.deepEqual(await undo(always.id, context(owner, hub)), { subject: "answer" });
+  assert.deepEqual(allowlist, ["git push --force"]);
+  assert.ok((await listed()).every((each) => !each.undoable));
+});
+
+test("the log says which senders a restore closed, and nothing there lets them in again", async () => {
+  const { owner } = await people();
+  const closed = {
+    senders: [{ profile: "ada", platform: "telegram", userId: "12345" }],
+    settings: [{ profile: "ada", key: "TELEGRAM_ALLOW_ALL_USERS" }],
+    webhooks: ["orders"],
+  };
+  await store.db.insert(auditEntry).values({
+    id: "restored-1",
+    actorKind: "system",
+    subject: "restoredSenders",
+    subjectId: "restore",
+    before: closed,
+  });
+  const [entry] = (await call(companyRouter.audit, {}, { context: context(owner) })).entries;
+  assert.ok(entry?.subject === "restoredSenders");
+  assert.deepEqual(
+    { senders: entry.senders, settings: entry.settings, webhooks: entry.webhooks },
+    closed,
+  );
+  assert.equal(entry.undoable, false);
+  await assert.rejects(
+    call(companyRouter.undo, { id: entry.id }, { context: context(owner) }),
+    refusedWith("NOT_UNDOABLE"),
+  );
+});
+
+test("a Bot reverses a decision on a card for the person who asked it to", async () => {
+  const { owner } = await people();
+  const { hub } = await fakeHermes();
+  const ada = botIdOf(hub, "ada");
+  await testGrant(store.db, owner.user.id, ada, "message", "assign");
+  await store.db.insert(decision).values({
+    id: "on-card",
+    kind: "decision",
+    actorKind: "bot",
+    actorId: ada,
+    botId: ada,
+    cardId: "card-7",
+    title: "Chose the cheaper host",
+    level: 2,
+    status: "settled",
+  });
+  const asBot = { ...context(null, hub), bot: { profile: ada, person: owner.user } };
+  await call(companyRouter.reverse, { id: "on-card" }, { context: asBot });
+  await decisionDesk({ db: store.db, hermes: async () => hub }).idle();
+  const [made] = await store.db.select().from(decision).where(eq(decision.reverses, "on-card"));
+  assert.deepEqual([made?.actorKind, made?.actorId], ["bot", ada]);
+});
+
 /** A request the plugin would send, from this machine unless `remote` says otherwise. */
 function toolCall(
   channel: ToolChannel | null,
@@ -641,7 +762,8 @@ test("the channel file is the server's alone, and only a call from this machine 
     422,
   );
 
-  const answered = await toolCall(channel, "record_decision", valid);
+  const run = await cardRun(hub, "t_host");
+  const answered = await toolCall(channel, "record_decision", { ...valid, run }, { hub });
   assert.equal(answered.status, 200);
   const { result } = z
     .object({
@@ -730,16 +852,43 @@ test("one running server holds the channel file: a later one waits, a test stack
   assert.match(readFileSync(file, "utf8"), /5752/);
 });
 
+/** Ada's run of the card `id`, given by somebody who may give Ada work, as the plugin names it. */
+async function cardRun(hub: HermesHub, id: string) {
+  hub.api.request = async (method, path, request) => {
+    assert.equal(method, "GET");
+    assert.equal(path, `/api/plugins/kanban/tasks/${id}`);
+    return request.schema.parse({
+      task: { id, title: "Night", status: "running", assignee: "ada" },
+      comments: [],
+      events: [
+        { id: 1, kind: "assigned", payload: { assignee: "ada" }, created_at: 1_800_000_001 },
+      ],
+      links: { parents: [], children: [] },
+      link_tasks: [],
+    });
+  };
+  await testPerson(store.db, "giver", { on: [botIdOf(hub, "ada")] });
+  await recordAuthority(store.db, { kind: "card", cardId: id }, "giver");
+  return { kind: "card", id };
+}
+
 test("report_metric and assign_work answer through the channel, and a refusal says what to fix", async () => {
   const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5743 });
+  const run = await cardRun(hub, "t_count");
   const refusalOf = async (response: Response) =>
     z.object({ ok: z.literal(false), error: z.string() }).parse(await response.json());
 
-  const metric = await toolCall(channel, "report_metric", {
-    profile: "ada",
-    args: { goal: "goal-ffffff", value: 3, source_file: "finance/revenue.md" },
-  });
+  const metric = await toolCall(
+    channel,
+    "report_metric",
+    {
+      profile: "ada",
+      run,
+      args: { goal: "goal-ffffff", value: 3, source_file: "finance/revenue.md" },
+    },
+    { hub },
+  );
   assert.equal(metric.status, 422);
   assert.match(
     (await refusalOf(metric)).error,
@@ -811,22 +960,13 @@ test("hold_send answers through the channel with the draft's words and mark, and
 test("publish_report answers through the channel and the report is listed; a report without words is refused", async () => {
   const { hub } = await fakeHermes();
   const channel = await openToolChannel(hub, { port: 5745 });
-  hub.api.request = async (method, path, request) => {
-    assert.equal(method, "GET");
-    assert.equal(path, "/api/plugins/kanban/tasks/t_night");
-    return request.schema.parse({
-      task: { id: "t_night", title: "Night", status: "running", assignee: "ada" },
-      comments: [],
-      events: [],
-      links: { parents: [], children: [] },
-      link_tasks: [],
-    });
-  };
+  const run = await cardRun(hub, "t_night");
   const published = await toolCall(
     channel,
     "publish_report",
     {
       profile: "ada",
+      run,
       args: {
         title: "Night of 2 December",
         body: "- One lesson",

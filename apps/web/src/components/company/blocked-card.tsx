@@ -66,7 +66,10 @@ export function useAnswerCard(cardId: string, bot: Pick<Bot, "name"> | undefined
       );
     },
     onError: (error) => {
-      if (
+      if (error instanceof ORPCError && error.code === "CARD_WITHDRAWN") {
+        // The card and the typed answer stay: somebody who may give the Bot work can take it on.
+        toast(t("board.card.answerWithdrawn"));
+      } else if (
         error instanceof ORPCError &&
         (error.code === "CARD_MOVED" || error.code === "NOT_FOUND")
       ) {

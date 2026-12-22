@@ -211,6 +211,7 @@ test("a reply's pages are drawn by its person's open app before it is sent, and 
     const proof = proofs.take("u1", id);
     assert.equal(proofs.take("u1", id), null, "another app draws nothing");
     const wide = proof?.page === "<p>Board</p>";
+    assert.equal(proof?.offline, !wide, "a view is drawn without network, the Bot's own page with");
     proofs.drawn("u2", id, []);
     proofs.drawn("u1", id, [
       { width: 343, scheme: "light", problems: [] },
@@ -228,7 +229,7 @@ test("a reply's pages are drawn by its person's open app before it is sent, and 
 });
 
 test("a page no app takes, or one that never comes to rest, leaves the check without a drawing", async () => {
-  const proof = { page: "<p>Hi</p>", css: "", data: null };
+  const proof = { page: "<p>Hi</p>", css: "", data: null, offline: false };
   const proofs = new PageProofs(10, 10);
   proofs.subscribe("u1", () => {});
   assert.equal(await proofs.draw("u1", proof), null);

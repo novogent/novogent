@@ -188,15 +188,13 @@ function ImageView({ src, name, onError }: { src: string; name: string; onError:
   );
 }
 
-/** A drawing (.svg) as a picture: in an image nothing of it runs and nothing loads. */
+/**
+ * A drawing (.svg) as a picture: in an image nothing of it runs and nothing loads. A data address,
+ * because an object URL opened in a tab of its own would run the drawing's script as Novogent.
+ */
 function SvgView({ text, name, onError }: { text: string; name: string; onError: () => void }) {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml" }));
-    setSrc(url);
-    return () => URL.revokeObjectURL(url);
-  }, [text]);
-  return src ? <ImageView src={src} name={name} onError={onError} /> : null;
+  const src = useMemo(() => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`, [text]);
+  return <ImageView src={src} name={name} onError={onError} />;
 }
 
 /**

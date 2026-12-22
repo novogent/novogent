@@ -3,6 +3,7 @@ import type { Database } from "@novogent/db";
 
 import type { Board, BoardCard } from "../schemas/board";
 import type { BudgetMonth, BudgetState } from "../schemas/budget";
+import type { Ask } from "../schemas/chat";
 import type { DecisionView } from "../schemas/company";
 import type { GoalsState, Measurement, WorkItem } from "../schemas/goals";
 import type { SharedConversation } from "@novogent/auth/shared-conversations";
@@ -40,6 +41,22 @@ export interface Held {
 }
 
 /**
+ * An open ask with what the caller may answer it with, as `respondToAsk` accepts it: only an owner
+ * allows a step for good, or for the whole of a conversation others read too, and gives the Bot a
+ * key or a login. To anyone else such an ask is `forOwner`.
+ */
+export function askFor(access: Access, ask: Ask, shared: boolean): Ask {
+  if (access.owner) return ask;
+  if (ask.kind === "approval") {
+    const withheld = shared ? ["always", "session"] : ["always"];
+    return { ...ask, choices: ask.choices.filter((choice) => !withheld.includes(choice)) };
+  }
+  if (ask.kind !== "secret" && ask.kind !== "login") return ask;
+  const waiting = { ...ask, forOwner: true as const };
+  return waiting;
+}
+
+/**
  * Work as the caller reads it: a chat or a group that is not theirs is a chat without a title, and
  * a task or a routine has its name for whoever may give the Bot work.
  */
@@ -74,9 +91,11 @@ function rowFor(access: Access, row: SharedRosterBot, { alone, by, rooms }: Held
     (session !== undefined &&
       (held?.topics.has(session) === true || held?.shared.has(session) === true));
   const inRoom = (groupId: string | null) => alone || (groupId !== null && rooms.has(groupId));
+  const live = mine?.live ?? RESTING;
   return {
     ...shown,
-    live: mine?.live ?? RESTING,
+    // A main conversation has one reader.
+    live: { ...live, asks: live.asks.map((ask) => askFor(access, ask, false)) },
     last: mine?.last ?? null,
     elsewhere: row.elsewhere.map((work) =>
       workOf(work, access.may(row.bot.id, "assign"), own, inRoom),
@@ -198,10 +217,11 @@ export const worksWithBots = (access: Access): { bots: string[]; work: string[] 
 
 /**
  * Whose own conversations the call may read about: the caller's, or for work nobody sits in those of
- * the only person here, who has nobody to keep them from.
+ * the only person here, who has nobody to keep them from. A turn nobody stands behind may carry the
+ * words of somebody without an account, so it reads about none.
  */
 export const viewerOf = async (db: Database, access: Access): Promise<string | null> =>
-  access.person?.id ?? (await solePerson(db));
+  access.person?.id ?? (access.unasked ? null : await solePerson(db));
 
 /**
  * A decision is for whoever works with its Bot, one about a card for whoever sees the card, and one
@@ -265,11 +285,24 @@ export function hearsOf(access: Access, fact: NoteFact, main: string | null): bo
   }
 }
 
-/** The groups the caller takes part in, `open` as `openRooms` answered it. */
+/**
+ * The groups the caller takes part in, `open` as `openRooms` answered it, and those they may only
+ * delete, `closed` as `closedRooms` did. A closed one is named field by field, so nothing said in
+ * it, who read it or when it last moved goes out, a field added later included.
+ */
 export const groupsFor = (
   event: GroupsEvent,
   open: ReadonlyMap<string, SharedConversation | null>,
-): GroupsEvent => ({ ...event, groups: event.groups.filter(({ id }) => open.has(id)) });
+  closed: ReadonlySet<string>,
+): GroupsEvent => ({
+  ...event,
+  groups: event.groups.flatMap((group) => {
+    const { id, name, members, createdAt } = group;
+    if (!closed.has(id)) return open.has(id) ? [group] : [];
+    const still = { at: createdAt, seq: 0, working: false, waiting: false, recent: [] };
+    return [{ id, name, members, createdAt, ...still, closed: true as const }];
+  }),
+});
 
 function monthFor(access: Access, month: BudgetMonth): BudgetMonth {
   const seen = (scope: { botId: string | null; team: string | null }) =>

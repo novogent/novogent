@@ -28,6 +28,7 @@ import {
   type ScanMark,
   type SecretMark,
 } from "../company/decision-mark";
+import { rowSubmissions } from "../company/turn";
 import { previewFiles } from "../files/previews";
 import { readNote } from "../lookout/mark";
 import type {
@@ -262,7 +263,7 @@ const TODO_TOOLS = new Set(["todo_list", "todo"]);
 
 const completionNote = z.object({ completion_note: z.array(z.string()).min(1) });
 const NOTED_HEADER = /^Cronjob Response: (.+)\n\(job_id: [^)]*\)\n-+\n+/;
-const NOTED_FOOTER = /\n+To stop or manage this job, send me a new message[^\n]*$/;
+const NOTED_FOOTER = "\nTo stop or manage this job, send me a new message";
 const HANDED = /^\[Cronjob "(?:\[bot:[^\]]*\] )?([^"]+)" output[^\n]*\]\n*/;
 
 /**
@@ -281,7 +282,9 @@ export function routineRow(
     const header = NOTED_HEADER.exec(content);
     const name = header?.[1]?.trim();
     if (!header || !name) return null;
-    const text = content.slice(header[0].length).replace(NOTED_FOOTER, "").trim();
+    const noted = content.slice(header[0].length);
+    const last = noted.lastIndexOf("\n");
+    const text = noted.slice(0, noted.startsWith(NOTED_FOOTER, last) ? last : undefined).trim();
     return text ? { name, text, handed: false } : null;
   }
   const handed = HANDED.exec(content);
@@ -424,12 +427,24 @@ function askedOf(text: string): Asked | undefined {
 // for a model that cannot see, and the text of attached files. The chat shows the person's words.
 const IMAGE_NOTE = /^\[The user sent an image~[\s\S]*?~\]\s*/;
 const IMAGE_PATH = /image_url:\s*(\S+?)\s*~\]/;
-const FILE_CONTEXT = /\n*--- Attached Context ---[\s\S]*$/;
-// Hermes quotes a path with a space or a bracket in backticks, else double or single quotes.
-const FILE_REF = / ?@file:(?:`([^`\n]+)`|"([^"\n]+)"|'([^'\n]+)'|(\S+))/g;
+const FILE_CONTEXT = "--- Attached Context ---";
+// Hermes quotes a path with a space or a bracket in backticks, else double or single quotes. Read
+// no wider than Hermes reads it, because a file named here opens for the chat's people: a letter,
+// digit or slash before the `@` leaves it a word, and U+001C to U+001F and U+0085 are blanks.
+const FILE_REF = new RegExp(
+  String.raw` ?(?<![\p{L}\p{N}_/])@file:(?:\x60([^\x60\n]+)\x60|"([^"\n]+)"|'([^'\n]+)'|([^\s\x1c-\x1f\x85]+))`,
+  "gu",
+);
 const PICTURE = /\.(?:png|jpe?g|gif|webp)$/i;
 
 const baseName = (path: string) => path.split(/[\\/]/).pop() || path;
+
+/** A pattern for the end of a line tries every blank it meets, so a message of blanks is counted. */
+function withoutTrailingBlanks(line: string): string {
+  let end = line.length;
+  while (line[end - 1] === " " || line[end - 1] === "\t") end -= 1;
+  return line.slice(0, end);
+}
 
 /** A stored message of the person, split into its words and the files that came with it. */
 export function readUserText(stored: string): { text: string; attachments: Attachment[] } {
@@ -447,7 +462,8 @@ export function readUserText(stored: string): { text: string; attachments: Attac
     if (path) noted.push({ kind: "image", name: baseName(path), path });
     text = text.slice(note[0].length);
   }
-  text = text.replace(FILE_CONTEXT, "");
+  const context = text.indexOf(FILE_CONTEXT);
+  if (context >= 0) text = text.slice(0, context).trimEnd();
   const named: Attachment[] = [];
   text = text.replace(FILE_REF, (_match, ...values: (string | undefined)[]) => {
     const path = values.slice(0, 4).find((value) => value !== undefined) ?? "";
@@ -459,7 +475,11 @@ export function readUserText(stored: string): { text: string; attachments: Attac
   // which stays, rather than the one Hermes's note names and clears after a day.
   const kept = named.some((file) => file.kind === "image");
   return {
-    text: text.replace(/[ \t]+\n/g, "\n").trim(),
+    text: text
+      .split("\n")
+      .map((line, at, lines) => (at < lines.length - 1 ? withoutTrailingBlanks(line) : line))
+      .join("\n")
+      .trim(),
     attachments: kept ? named : [...noted, ...named],
   };
 }
@@ -613,11 +633,13 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
   if (row.role !== "user" && row.role !== "assistant") return null;
   // A person's message (typed, spoken or steered into a turn) carries their name as the label the
   // Bot saw, and the row's submission id names them; Hermes's own notes open with brackets too.
-  // Messages Hermes ran as one turn share one row, and read as one message of their author.
+  // Messages Hermes ran as one turn share one row, and read as one message of their author; where
+  // two people wrote them, every label stays, because each part is another person's.
   const person = row.role === "user" && (!row.display_kind || PERSON_KINDS.has(row.display_kind));
+  const several = person && writersOf(row).size > 1;
   const written = person ? personParts(rowText(row)) : rowText(row);
   const early = person ? readLabel(written) : null;
-  const raw = early ? withoutRepeatedLabels(early.text, early.name) : written;
+  const raw = early && !several ? withoutRepeatedLabels(early.text, early.name) : written;
   const answered = secretAnswerOf(row);
   if (answered) {
     return {
@@ -648,7 +670,9 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       scan,
     };
   }
-  const brought = row.role === "user" ? readDecisionMark(raw) : null;
+  // The server sends these turns under nobody's label; behind a label the words are the person's.
+  const unsigned = row.role === "user" && !early;
+  const brought = unsigned ? readDecisionMark(raw) : null;
   if (brought) {
     return {
       kind: "message",
@@ -661,7 +685,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       decision: brought.id,
     };
   }
-  const takenBack = row.role === "user" ? readAnswerMark(raw) : null;
+  const takenBack = unsigned ? readAnswerMark(raw) : null;
   if (takenBack) {
     return {
       kind: "message",
@@ -680,7 +704,7 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
   const late = person && !early ? readLabel(read.text) : null;
   const label = early ?? late;
   const by = label ? authorOfRow(row, label.name) : undefined;
-  const said = late ? withoutRepeatedLabels(late.text, late.name).trim() : read.text;
+  const said = late && !several ? withoutRepeatedLabels(late.text, late.name).trim() : read.text;
   // A lookout note the person sent opens their message; the chat shows its quote apart.
   const carried = person ? readNote(said) : null;
   const text = carried ? carried.rest.trim() : said;
@@ -722,11 +746,15 @@ function reactionsOf(row: TranscriptRow): { reactions?: { emoji: string; author:
     : {};
 }
 
-const submissionOf = z.object({ submission_id: z.string() });
+/** Everyone whose messages Hermes stored as this one row, by account; null for one that names none. */
+const writersOf = (row: TranscriptRow) => new Set(rowSubmissions(row).map(submissionAuthor));
 
-/** The person a labelled row names, with their id when its submission id carries it. */
+/**
+ * The person a labelled row names, with their id when its submission id carries it. A row that holds
+ * messages of several is no one's: it has no id, and its name counts the others.
+ */
 function authorOfRow(row: TranscriptRow, name: string): Author {
-  const meta = submissionOf.safeParse(row.display_metadata);
-  const id = meta.success ? submissionAuthor(meta.data.submission_id) : null;
+  const [id, ...others] = writersOf(row);
+  if (others.length > 0) return { name: `${name} +${others.length}` };
   return id ? { name, id } : { name };
 }

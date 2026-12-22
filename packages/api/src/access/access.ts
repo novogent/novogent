@@ -6,10 +6,11 @@ import {
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
+import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
 import { ORPCError } from "@orpc/server";
-import { eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
-import type { Context, Person } from "../context";
+import type { BotCaller, Context, Person } from "../context";
 
 // The one answer to whether a caller may do something with a Bot (ADR-029). It is read from the
 // database for every call, because a socket outlives the sign-in that opened it.
@@ -35,9 +36,17 @@ export class Access {
     readonly person: Person | null,
     /** The Bot that makes the call, by company ID; null for a person's own call. */
     readonly actingBot: string | null,
-    private readonly rights: ReadonlyMap<string, BotRights>,
+    /** What the caller was given by name on each active Bot. */
+    private readonly grants: ReadonlyMap<string, BotRights>,
     /** Nobody stands behind the call, so it only reads (`unasked.ts`). */
     readonly unasked: boolean = false,
+    /** The Bot runs on another computer than the company's, so the call reaches that one's Bots. */
+    readonly away: boolean = false,
+    /**
+     * An owner manages every Bot beyond their own grants, which keeps a Bot nobody was given
+     * reachable; it opens no conversation, because only `message` and `share` do that.
+     */
+    private readonly managesAll: boolean = person?.superadmin === true,
   ) {}
 
   get owner(): boolean {
@@ -45,15 +54,16 @@ export class Access {
   }
 
   may(botId: string, need: BotNeed): boolean {
-    const rights = this.rights.get(botId);
-    if (rights === undefined) return false;
+    const rights = this.on(botId);
     if (need === "see") return hasAnyRight(rights);
     return need === "talk" ? rights.message || rights.share : rights[need];
   }
 
   /** Everything the caller may do on the Bot. */
   on(botId: string): BotRights {
-    return this.rights.get(botId) ?? NO_RIGHTS;
+    const rights = this.grants.get(botId);
+    if (rights === undefined) return NO_RIGHTS;
+    return this.managesAll ? { ...rights, manage: true } : rights;
   }
 
   sees(botId: string): boolean {
@@ -66,11 +76,21 @@ export class Access {
   }
 
   /**
-   * The same rights for a turn the person is not in: a routine or a card acts on the Bots they may
-   * use, and neither as an owner nor in their name.
+   * The rights the person was given by name, for a turn that is not theirs alone: a routine or a
+   * card acts on the Bots they may use, and neither as an owner nor in their name.
    */
   unattended(): Access {
-    return new Access(null, this.actingBot, this.rights);
+    return new Access(null, this.actingBot, this.grants, false, this.away);
+  }
+
+  /**
+   * The same rights on `bots` alone, those of the computer the acting Bot runs on, and never as an
+   * owner: that computer says itself which turn runs, and an owner's rights reach the whole company.
+   */
+  within(bots: ReadonlySet<string>): Access {
+    const grants = new Map([...this.grants].filter(([botId]) => bots.has(botId)));
+    const person = this.person && { ...this.person, superadmin: null };
+    return new Access(person, this.actingBot, grants, this.unasked, true, this.managesAll);
   }
 
   /** The person whose own conversations the call may open; work nobody sits in has none. */
@@ -81,7 +101,7 @@ export class Access {
 
   /** The active Bots the caller has `need` on. */
   bots(need: BotNeed): Set<string> {
-    return new Set([...this.rights.keys()].filter((botId) => this.may(botId, need)));
+    return new Set([...this.grants.keys()].filter((botId) => this.may(botId, need)));
   }
 
   /** Refuses the call: a Bot that is not visible reads as no Bot, a visible one names the refusal. */
@@ -92,15 +112,31 @@ export class Access {
 }
 
 /**
- * What an owner may do beyond their own grants. Managing every Bot keeps a Bot nobody was given
- * reachable; it opens no conversation, because only `message` and `share` do that.
+ * A Bot whose turn nobody asked for reads its own settings (`unasked.ts`) and nothing else. It has
+ * no `assign`, on itself either: work it started would run later, for nobody.
  */
-const asOwner = (rights: BotRights): BotRights => ({ ...rights, manage: true });
-
-/** A Bot whose turn nobody asked for works on itself alone: its own work and its own settings. */
-const ON_ITS_OWN: BotRights = { message: false, share: false, assign: true, manage: true };
+const ON_ITS_OWN: BotRights = { message: false, share: false, assign: false, manage: true };
 
 type Source = Pick<Context, "db">;
+
+/**
+ * The Bots a turn of `botId` may reach: null for every Bot, when the company's own Hermes runs it,
+ * and otherwise those of the computer it runs on (another enrolled home, whose word the company has
+ * for which turn, routine or card is running).
+ */
+async function reachOf({ db }: Source, botId: string): Promise<ReadonlySet<string> | null> {
+  const [home] = await db
+    .select({ id: hermesInstallation.id, primary: hermesInstallation.primary })
+    .from(botBinding)
+    .innerJoin(hermesInstallation, eq(hermesInstallation.id, botBinding.installationId))
+    .where(and(eq(botBinding.botId, botId), isNull(botBinding.retiredAt)));
+  if (!home || home.primary) return null;
+  const bots = await db
+    .select({ botId: botBinding.botId })
+    .from(botBinding)
+    .where(and(eq(botBinding.installationId, home.id), isNull(botBinding.retiredAt)));
+  return new Set(bots.map((bot) => bot.botId));
+}
 
 /** The account as it stands now, or null once it is gone. */
 export async function currentPerson(source: Source, userId: string): Promise<Person | null> {
@@ -118,12 +154,7 @@ export async function accessFor(
   actingBot: string | null = null,
 ): Promise<Access> {
   const person = await currentPerson(source, userId);
-  const own = await readAccess(source.db, person?.id ?? null);
-  const rights =
-    person?.superadmin === true
-      ? new Map([...own].map(([botId, held]) => [botId, asOwner(held)]))
-      : own;
-  return new Access(person, actingBot, rights);
+  return new Access(person, actingBot, await readAccess(source.db, person?.id ?? null));
 }
 
 /**
@@ -131,9 +162,11 @@ export async function accessFor(
  * rights of the person whose message started its turn, while that person may still talk with it. A
  * routine or a card has those of the person it runs for, while they may still give the Bot work, and
  * a turn in a conversation several people read those of its writer, without opening anything of
- * theirs to the others.
+ * theirs to the others. A Bot on another computer has them on the Bots of that computer alone.
  */
-export async function accessOf(context: Context): Promise<Access | null> {
+export async function accessOf(
+  context: Pick<Context, "db" | "session" | "bot">,
+): Promise<Access | null> {
   const { bot } = context;
   if (!bot) {
     const id = context.session?.user.id;
@@ -141,18 +174,25 @@ export async function accessOf(context: Context): Promise<Access | null> {
     const access = await accessFor(context, id);
     return access.person ? access : null;
   }
+  const access = await botAccess(context, bot);
+  const reach = await reachOf(context, bot.profile);
+  return reach ? access.within(reach) : access;
+}
+
+/** What the person or the work behind a Bot's turn opens, wherever that Bot runs. */
+async function botAccess(source: Source, bot: BotCaller): Promise<Access> {
   if (!bot.person && bot.work) {
-    const access = await accessFor(context, bot.work.userId, bot.profile);
+    const access = await accessFor(source, bot.work.userId, bot.profile);
     if (!access.person || !access.may(bot.profile, bot.work.shared ? "share" : "assign"))
       throw notAllowed();
     return access.unattended();
   }
   if (!bot.person) {
-    const known = await readAccess(context.db, null);
+    const known = await readAccess(source.db, null);
     const own = known.has(bot.profile) ? ([[bot.profile, ON_ITS_OWN]] as const) : [];
     return new Access(null, bot.profile, new Map(own), true);
   }
-  const access = await accessFor(context, bot.person.id, bot.profile);
+  const access = await accessFor(source, bot.person.id, bot.profile);
   if (!access.may(bot.profile, "talk")) throw notAllowed();
   return access;
 }

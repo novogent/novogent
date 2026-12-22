@@ -114,6 +114,8 @@ export const board = {
     answered: "Answer sent. {{bot}} picks the task up again.",
     answeredNobody: "Answer sent. The task is ready again.",
     answerMoved: "This task moved on before your answer, so nothing was sent.",
+    answerWithdrawn:
+      "The person this task is for can no longer give its Bot work, so nothing was sent. Move it to Up next on the board to take it over.",
     answerFailed: "Couldn't send your answer. Try again.",
   },
   events: {

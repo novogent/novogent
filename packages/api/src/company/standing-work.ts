@@ -22,7 +22,10 @@ const PARKED =
 const SETTLE_MS = 250;
 /** Hermes on another machine can be away; what could not be stopped there is tried again. */
 const RETRY_MS = 5 * 60_000;
-/** `triage` starts nothing and `blocked` waits for a person, whose answer takes the card over. */
+/**
+ * `triage` starts nothing and `blocked` waits for a person, whose answer leaves the card with the one
+ * it runs for and is refused while that one may not give its Bot work.
+ */
 const STARTS: ReadonlySet<BoardColumn> = new Set([
   "todo",
   "scheduled",

@@ -4,6 +4,7 @@ import { directoryParts, type CompanySource } from "../company/installations";
 import type { Access } from "../access/access";
 import { offers, readOffered, refused, type FileDoor } from "../files/downloads";
 import { chatPlace, FileSeal, noSuchFile, openFileRef } from "../files/refs";
+import { uploadName } from "../files/upload-names";
 import { BOT_CHAT, readConversations } from "@novogent/auth/conversations";
 import { folder } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
@@ -369,7 +370,8 @@ export const filesRouter = {
         const hub = await context.hermes();
         return inFolder(async () => {
           if (given) await folder.makeFolder(hub.api, ATTACHMENTS_FOLDER);
-          return folder.startUpload(hub.api, join(input.parent, input.name), input.size);
+          const name = given ? uploadName(input.name) : input.name;
+          return folder.startUpload(hub.api, join(input.parent, name), input.size);
         });
       }),
 

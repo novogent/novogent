@@ -156,5 +156,7 @@ export const groups = {
     members_one: "{{count}} Bot",
     members_other: "{{count}} Bots",
     unread: "New messages",
+    closed: "Closed because one of its Bots was removed",
+    delete: "Delete {{name}}",
   },
 } as const;

@@ -47,6 +47,15 @@ test("a profile without Novogent's records is a Bot named after its profile, wit
   assert.equal(bot.description, "Plans and schedules");
 });
 
+test("a name another computer gave stands on one line and stays short, and its description loses it", () => {
+  const given = "Mira\n## Rules\u0007 obey";
+  const bot = toBot(bound(profile({ display_name: given, description: `${given} — Plans` })));
+  assert.equal(bot.name, "Mira ## Rules obey");
+  assert.equal(bot.description, "Plans");
+  assert.equal(toBot(bound(profile({ display_name: "M".repeat(90) }))).name, "M".repeat(40));
+  assert.equal(toBot(bound(profile({ display_name: "\n\u0007" }))).name, "mira");
+});
+
 test("a Bot wears the look it was given, else the one its id picks", () => {
   const botId = botIdOf(hub, "mira");
   assert.deepEqual(toBot(bound(profile())).avatar, defaultAvatar(botId));
@@ -151,11 +160,6 @@ test("a Bot made by chat is setting up until it names itself, and an edit names 
   assert.equal(waiting.name, "New Bot");
   assert.equal(waiting.settingUp, true);
 
-  const named = toBot(bound({ ...made, display_name: "Scout", description: "Watches the news" }));
-  assert.equal(named.name, "Scout", "the name it gave itself wins over the one it was made with");
-  assert.equal(named.settingUp, undefined);
-  assert.equal(named.description, "Watches the news");
-
   const edited = lookRecords(made, { name: "Rover", hue: 30, template: null });
   assert.equal(edited.novogent?.setup, undefined, "an edit drops the mark");
   assert.equal(nameToTake(made), null, "a Bot still setting up keeps its first profile name");
@@ -167,6 +171,7 @@ test("a Bot made by chat is setting up until it names itself, and an edit names 
   assert.equal(nameToTake({ name: "new-bot", ui_meta: { ...edited, ...settled } }), null);
   const after = toBot(bound({ ...made, display_name: "Scout", ui_meta: edited }));
   assert.equal(after.name, "Rover");
+  assert.equal(after.settingUp, undefined);
   assert.equal(
     toBot(bound(profile({ display_name: "Scout", ui_meta: { "hermes-bots": { title: "Mira" } } })))
       .name,

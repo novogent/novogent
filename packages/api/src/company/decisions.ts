@@ -6,7 +6,7 @@ import { notificationDevice } from "@novogent/db/schema/notifications";
 import { ORPCError } from "@orpc/server";
 import { decision, type DecisionOption } from "@novogent/db/schema/company";
 import { goal, workLink } from "@novogent/db/schema/goals";
-import { kanban, type Author } from "@novogent/hermes";
+import { kanban, NoSuchTopic, type Author } from "@novogent/hermes";
 import {
   and,
   asc,
@@ -39,6 +39,7 @@ import { notifierFor } from "../push/notifier";
 import type { HistoryItem } from "../schemas/chat";
 import {
   decisionAmountSchema,
+  OWN_ANSWER,
   reviewVerdictSchema,
   type AnswerReviewInput,
   type DecisionView,
@@ -46,13 +47,31 @@ import {
   type ReviewItem,
   type WaitingDecisions,
 } from "../schemas/company";
+import type { BotRight } from "@novogent/auth/bot-access";
 import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
-import { accessFor, currentPerson } from "../access/access";
+import { readSharedOne } from "@novogent/auth/shared-conversations";
+import { accessFor, type Access } from "../access/access";
+import { authorityOf } from "../access/authority";
+import type { ServerContext } from "../context";
 import { cardHeld } from "./budget";
 import { conversationFor } from "./conversations";
 import { cardStands } from "./standing-work";
 import { decisionMark } from "./decision-mark";
 import { CompanyDesk } from "./desk";
+import {
+  actionNameSchema,
+  ALLOW,
+  checkOwnerAction,
+  DECLINE,
+  OWNER_ACTION_OPTIONS,
+  ownerActionOf,
+  ownerActionText,
+  runOwnerAction,
+  type OwnerAction,
+} from "./owner-action";
+import { shownName } from "./organization";
+import { sharedTopic } from "./shared";
+import { quoted } from "./turn";
 import { ruleChangeSchema } from "../schemas/rules";
 import { answerRuleIn, ruleDesk, type RuleEffects } from "./rules";
 import type { Actor, Tx } from "@novogent/db/audit";
@@ -70,10 +89,11 @@ export const escalationArgs = z
   .object({
     title: z.string().trim().min(1).max(200),
     detail: z.string().trim().max(4000).optional(),
-    options: z.array(z.string().trim().min(1).max(120)).min(2).max(6),
-    recommendation: z.string().trim().min(1).max(120),
+    /** Left out with an `action`, whose choices and default are Novogent's own. */
+    options: z.array(z.string().trim().min(1).max(120)).min(2).max(6).optional(),
+    recommendation: z.string().trim().min(1).max(120).optional(),
     cost_of_waiting: z.string().trim().min(1).max(500),
-    silence_default: z.string().trim().min(1).max(120),
+    silence_default: z.string().trim().min(1).max(120).optional(),
     deadline_minutes: z
       .number()
       .int()
@@ -81,16 +101,26 @@ export const escalationArgs = z
       .max(60 * 24 * 30),
     card_id: z.string().trim().regex(kanban.CARD_ID).optional(),
     amount: decisionAmountSchema.optional(),
-    /** Only the installation's owner answers it, and the answer's turn runs with the owner's rights. */
+    /** Only an owner of the installation answers it; the answer gives the Bot none of their rights. */
     for_owner: z.boolean().optional(),
+    /** One of Novogent's actions with its input, which runs once as the owner who allows it. */
+    action: actionNameSchema.optional(),
+    input: z.record(z.string(), z.unknown()).optional(),
   })
   .superRefine((args, ctx) => {
-    const labels = args.options.map((label) => label.toLowerCase());
-    if (new Set(labels).size !== labels.length)
-      ctx.addIssue({ code: "custom", path: ["options"], message: "two options say the same" });
-    for (const key of ["recommendation", "silence_default"] as const)
-      if (optionIndex(args.options, args[key]) < 0)
-        ctx.addIssue({ code: "custom", path: [key], message: "must be one of the options" });
+    if (!args.action) {
+      const options = args.options ?? [];
+      const labels = options.map((label) => label.toLowerCase());
+      if (labels.length === 0)
+        ctx.addIssue({ code: "custom", path: ["options"], message: "name at least two options" });
+      if (new Set(labels).size !== labels.length)
+        ctx.addIssue({ code: "custom", path: ["options"], message: "two options say the same" });
+      for (const key of ["recommendation", "silence_default"] as const)
+        if (optionIndex(options, args[key] ?? "") < 0)
+          ctx.addIssue({ code: "custom", path: [key], message: "must be one of the options" });
+    }
+    if (args.input && !args.action)
+      ctx.addIssue({ code: "custom", path: ["action"], message: "name the action of this input" });
   });
 export type EscalationArgs = z.infer<typeof escalationArgs>;
 
@@ -262,6 +292,34 @@ const ANSWERED_KINDS: ReadonlySet<Row["kind"]> = new Set([
 const REVIEW_KINDS: ReadonlySet<Row["kind"]> = new Set(["review"]);
 const labelOf = (row: Pick<Row, "options">, id: string | null) =>
   row.options?.find((option) => option.id === id)?.label ?? null;
+/** What was decided: the chosen option's words, or the person's own where they picked none. */
+const decidedOf = (row: Pick<Row, "options" | "choice" | "note">) =>
+  row.choice === OWN_ANSWER ? row.note : labelOf(row, row.choice);
+/** Whether an escalation takes the answer: one of its options, or words of the person's own. */
+const takesAnswer = (row: Pick<Row, "options">, input: { choice: string; note?: string }) =>
+  input.choice === OWN_ANSWER ? Boolean(input.note?.trim()) : labelOf(row, input.choice) !== null;
+
+/** Who a Bot's answer was given for, kept on the row: its words are theirs, not the Bot's. */
+const settledFor = (actor: Actor, userId: string | null) =>
+  actor.kind === "bot" && userId ? { settledFor: userId } : {};
+
+/** The person whose words an answer holds: whoever gave it, or had a Bot give it. */
+function speakerOf(row: Pick<Row, "settledByKind" | "settledBy" | "data">): string | null {
+  if (row.settledByKind === "person") return row.settledBy;
+  return row.settledByKind === "bot" && typeof row.data?.settledFor === "string"
+    ? row.data.settledFor
+    : null;
+}
+
+/** Whether an answer adds words of its own to the work, past picking what the Bot wrote. */
+const ownWords = (row: Pick<Row, "kind" | "options" | "data" | "note">) =>
+  Boolean(row.note) || (reviewOf(row) ?? []).some(({ note }) => note !== null);
+
+/** A card goes on with the words of its answer, so a Bot answers one only for a person. */
+function requireSomebody(row: Pick<Row, "cardId">, actor: Actor, userId: string | null): void {
+  if (actor.kind === "bot" && row.cardId !== null && userId === null)
+    throw new ORPCError("FORBIDDEN", { message: "Nobody is known whom this answer is for." });
+}
 
 /** What a review keeps in `data`: each option's detail and, once answered, its verdict. */
 const reviewData = z.object({
@@ -326,6 +384,12 @@ async function workOf(db: Reader, rows: Row[]): Promise<Map<string, DecisionView
   return new Map(found.map((each) => [each.cardId, { title: each.title, goal: each.goal }]));
 }
 
+/** What people read under the title: the call an owner would allow, then the Bot's own words. */
+function detailOf(row: Row): string | null {
+  const action = ownerActionOf(row);
+  return action ? [ownerActionText(action), row.detail].filter(Boolean).join("\n\n") : row.detail;
+}
+
 async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
   const work = await workOf(db, rows);
   const people = await namesOf(
@@ -353,7 +417,7 @@ async function viewsOf(db: Reader, rows: Row[]): Promise<DecisionView[]> {
     topic: row.topic,
     work: row.cardId ? (work.get(row.cardId) ?? null) : null,
     title: row.title,
-    detail: row.detail,
+    detail: detailOf(row),
     level: row.level,
     options: row.options ?? [],
     recommendation: row.recommendation,
@@ -712,6 +776,8 @@ export async function findPrecedents(
     .where(
       and(
         eq(decision.status, "settled"),
+        // A deadline that ran out is nobody's judgment, so no Bot follows it.
+        ne(decision.settledByKind, "system"),
         inArray(decision.kind, ["escalation", "decision", "reversal"]),
         inScope({ ...scope, forOwner: false }),
         holdsEvery(wordsOf(query)),
@@ -724,8 +790,8 @@ export async function findPrecedents(
     id: view.id,
     kind: view.kind,
     title: view.title,
-    decided: labelOf(view, view.choice) ?? view.title,
-    by: view.settledBy?.name ?? (view.settledBy?.kind === "system" ? "the silence default" : null),
+    decided: decidedOf(view) ?? view.title,
+    by: view.settledBy?.name ?? null,
     at: new Date(view.settledAt ?? view.createdAt).toISOString(),
     reversed: view.reversedBy !== null,
   }));
@@ -733,46 +799,90 @@ export async function findPrecedents(
 
 // ── What a Bot reads ────────────────────────────────────────────────────────
 
-/** The turn that brings a settled decision to its Bot, in English as all Bot-facing text. */
-function turnText(row: Row, original: Row | null, who: string | null): string {
+/**
+ * A held call's arguments as JSON the Bot repeats exactly. The connection to Hermes rewrites file
+ * references, paste markers and marks in the server's text (`unsignedWords`), so whatever could
+ * read as one is a JSON escape: it reaches the Bot whole and its call still matches the draft.
+ */
+const argumentsText = (args: unknown): string =>
+  JSON.stringify(args).replace(/"(?:[^"\\]|\\.)*"/g, (text) =>
+    text.replace(
+      /[[~]|@(?=(?:file|folder|git|url):|diff|staged)|-(?=-- Attached Context ---)/gi,
+      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+    ),
+  );
+
+/**
+ * The turn that brings a settled decision to its Bot, in English as all Bot-facing text. What people
+ * and Bots wrote stands in it as `quoted` strings, so none of it reads as the server's own words.
+ */
+function turnText(
+  row: Row,
+  original: Row | null,
+  settler: string | null,
+  outcome: string | null,
+): string {
   const mark = decisionMark(row.id);
-  const said = row.note ? ` Their note: ${row.note}` : "";
-  const label = labelOf(row, row.choice);
+  const who = settler ?? "A person";
+  const own = row.choice === OWN_ANSWER;
+  const note = quoted(row.note ?? "");
+  const said = row.note && !own ? ` Their note: ${note}.` : "";
+  const title = quoted((original ?? row).title ?? "");
+  const option = labelOf(row, row.choice);
+  const label = option === null ? null : quoted(option);
   if (row.kind === "reversal" && original) {
-    const was = labelOf(original, original.choice);
+    const was = typeof row.data?.was === "string" ? ` (it was: ${quoted(row.data.was)})` : "";
+    if (own)
+      return `${mark}\n${who} changed the decision on ${title} to an answer in their own words${was}: ${note}.\nCarry on on that basis, and undo what the earlier answer started where you can.`;
     if (label)
-      return `${mark}\n${who ?? "A person"} changed the decision on "${original.title ?? ""}" to: ${label}${was ? ` (it was: ${was})` : ""}.${said} Carry on on that basis, and undo what the earlier answer started where you can.`;
-    return `${mark}\n${who ?? "A person"} reversed your decision "${original.title ?? ""}".${said} Undo what it started where you can, and carry on without it.`;
+      return `${mark}\n${who} changed the decision on ${title} to: ${label}${was}.${said} Carry on on that basis, and undo what the earlier answer started where you can.`;
+    return `${mark}\n${who} reversed your decision ${title}.${said} Undo what it started where you can, and carry on without it.`;
   }
   if (row.kind === "draft") {
     const tool = typeof row.data?.tool === "string" ? row.data.tool : "the tool";
     // The arguments are spelled out because a Bot may hold several drafts to the same peer.
     return row.choice === "send"
-      ? `${mark}\n${who ?? "A person"} sent your held draft to ${row.title ?? ""}.${said} Call ${tool} again now with exactly these arguments, and that one call goes out; any change makes it wait as a new draft:\n${JSON.stringify(row.data?.args ?? {})}`
-      : `${mark}\n${who ?? "A person"} cancelled your held draft to ${row.title ?? ""}.${said} Do not send it, and carry on without it.`;
+      ? `${mark}\n${who} sent your held draft to ${title}.${said} Call ${tool} again now with exactly these arguments, and that one call goes out; any change makes it wait as a new draft:\n${argumentsText(row.data?.args ?? {})}`
+      : `${mark}\n${who} cancelled your held draft to ${title}.${said} Do not send it, and carry on without it.`;
   }
   if (row.kind === "takeover") {
     // Hermes tells a Bot nothing when its computer comes back, so this turn is how it learns.
     return row.choice === "done"
-      ? `${mark}\n${who ?? "A person"} took over your computer for "${row.title ?? ""}" and handed it back.${said} Look at the screen again, since they may have left it somewhere new, and carry on with the work from there.`
-      : `${mark}\n${who ?? "A person"} cannot take over your computer for "${row.title ?? ""}" now.${said} Do not wait for it: carry on with what you can do without that step, and say in your reply what it still holds up.`;
+      ? `${mark}\n${who} took over your computer for ${title} and handed it back.${said} Look at the screen again, since they may have left it somewhere new, and carry on with the work from there.`
+      : `${mark}\n${who} cannot take over your computer for ${title} now.${said} Do not wait for it: carry on with what you can do without that step, and say in your reply what it still holds up.`;
   }
   if (row.kind === "review") {
     const lines = (reviewOf(row) ?? []).map(
       (item, index) =>
-        `${index + 1}. ${item.label}: ${item.verdict ? VERDICT_WORDS[item.verdict] : "no verdict"}.${item.note ? ` ${item.note}` : ""}`,
+        `${index + 1}. ${quoted(item.label)}: ${item.verdict ? VERDICT_WORDS[item.verdict] : "no verdict"}.${item.note ? ` Their note: ${quoted(item.note)}.` : ""}`,
     );
-    return `${mark}\n${who ?? "A person"} reviewed "${row.title ?? ""}":\n${lines.join("\n")}\nGo on with the approved ones, rework the ones to change as their notes say, and drop the skipped ones.`;
+    return `${mark}\n${who} reviewed ${title}:\n${lines.join("\n")}\nGo on with the approved ones, rework the ones to change as their notes say, and drop the skipped ones.`;
   }
   if (row.settledByKind === "system")
-    return `${mark}\nNobody answered your escalation "${row.title ?? ""}" by its deadline, so your silence default applies: ${label ?? ""}. Carry on with the work on that basis.`;
-  return `${mark}\n${who ?? "A person"} answered your escalation "${row.title ?? ""}": ${label ?? ""}.${said} Carry on with the work on that basis.`;
+    return `${mark}\nNobody answered your escalation ${title} by its deadline, so ${ownerActionOf(row) ? "it was not allowed" : `your silence default applies: ${label ?? ""}`}. Carry on with the work on that basis.`;
+  if (own)
+    return `${mark}\n${who} answered your escalation ${title} in their own words instead of picking one of your options: ${note}.\nCarry on with the work on that basis.`;
+  const action = outcome && ownerActionOf(row);
+  if (action)
+    return `${mark}\n${who} allowed your escalation ${title}, and Novogent made the call ${action.name} once with the input you recorded.${said} ${outcome} You have no owner's rights in this turn, so do not call it yourself. Carry on with the work on that basis.`;
+  return `${mark}\n${who} answered your escalation ${title}: ${label ?? ""}.${said} Carry on with the work on that basis.`;
 }
 
+/** How much of what an approved call answered its card's comment holds. */
+const COMMENT_OUTCOME_MAX = 4_000;
+
 /** The comment a card gets, read by its worker when the dispatcher wakes it again. */
-function cardText(row: Row, original: Row | null, who: string | null): string {
-  const title = (original ?? row).title ?? "";
-  const label = labelOf(row, row.choice);
+function cardText(
+  row: Row,
+  original: Row | null,
+  who: string | null,
+  outcome: string | null,
+): string {
+  const title = quoted((original ?? row).title ?? "");
+  const decided = decidedOf(row);
+  const label = decided === null ? null : quoted(decided);
+  const note = row.note && row.choice !== OWN_ANSWER ? ` Their note: ${quoted(row.note)}.` : "";
+  const said = `${note}${outcome ? ` ${outcome.slice(0, COMMENT_OUTCOME_MAX)}` : ""}`;
   const by =
     row.settledByKind === "system"
       ? "the silence default, nobody answered in time"
@@ -780,13 +890,13 @@ function cardText(row: Row, original: Row | null, who: string | null): string {
   if (row.kind === "review") {
     const items = reviewOf(row) ?? [];
     const count = (verdict: string) => items.filter((item) => item.verdict === verdict).length;
-    return `Review of "${title}": ${count("approve")} approved, ${count("change")} to change, ${count("skip")} skipped (by ${by}).`;
+    return `Review of ${title}: ${count("approve")} approved, ${count("change")} to change, ${count("skip")} skipped (by ${by}).`;
   }
   if (row.kind === "reversal")
     return label
-      ? `Decision changed on "${title}": ${label} (by ${by}).${row.note ? ` ${row.note}` : ""}`
-      : `Decision "${title}" reversed (by ${by}).${row.note ? ` ${row.note}` : ""}`;
-  return `Decision on "${title}": ${label ?? ""} (by ${by}).${row.note ? ` ${row.note}` : ""}`;
+      ? `Decision changed on ${title}: ${label} (by ${by}).${said}`
+      : `Decision ${title} reversed (by ${by}).${said}`;
+  return `Decision on ${title}: ${label ?? ""} (by ${by}).${said}`;
 }
 
 // ── The desk ────────────────────────────────────────────────────────────────
@@ -800,8 +910,11 @@ export interface DeskHermes {
     cardId: string,
     run: (id: string, call: CardCall, profile: string) => Promise<T>,
   ): Promise<T>;
-  /** Before a person's answer goes on the card: it then runs for them, as they may give it work. */
-  answered(botId: string, cardId: string, native: string, userId: string): Promise<void>;
+  /**
+   * Before words a person wrote go on the card, which keeps running for whoever it runs for: with
+   * fewer rights than those, it goes on with no more than both have.
+   */
+  worded(botId: string, cardId: string, native: string, userId: string): Promise<void>;
   /** Whether the person the card runs for may still give the Bot work. */
   stands(botId: string, native: string): Promise<boolean>;
   send(
@@ -813,35 +926,106 @@ export interface DeskHermes {
   ): Promise<void>;
   /** Where the Bot reads the answer and in whose name; null when no conversation is meant for it. */
   chatFor(row: Row): Promise<{ topic: string | null; by: Author | undefined } | null>;
+  /** Refuses a call that could not run once an owner allows it. */
+  checkAction(botId: string, action: OwnerAction): Promise<void>;
+  /** Runs an allowed call; null until this process has served a request, which its actions need. */
+  runAction: ((botId: string, action: OwnerAction, ownerId: string) => Promise<string>) | null;
   botName(botId: string): Promise<string | null>;
 }
 
+/** Whether the person still takes part in the topic an answer goes back to. */
+async function inTopic(
+  source: CompanySource,
+  access: Access,
+  botId: string,
+  topic: string,
+): Promise<boolean> {
+  if (!access.person) return false;
+  if (await readSharedOne(source.db, topic))
+    return (await sharedTopic(source.db, access, botId, topic)) !== null;
+  if (!access.may(botId, "message")) return false;
+  return conversationFor(source, botId, access.person.id, topic).then(
+    () => true,
+    (error: unknown) => {
+      if (error instanceof NoSuchTopic) return false;
+      throw error;
+    },
+  );
+}
+
 /**
- * The conversation an answer is told in, with the person who answered behind the turn it starts.
- * One from a person's conversation goes back there. One about work goes to whoever answered it, else
- * to the holder of the Bot Chat, when they may see that work; a card carries its answer anyway.
+ * The conversation an answer is told in, and who stands behind the turn it starts: the person whose
+ * conversation it is, whoever answered, because what is written there steers the turn. An answer
+ * about work goes to whoever gave it, else to the holder of the Bot Chat, when they may see that
+ * work; a card carries its answer anyway. A turn no person's answer started has nobody behind it.
  */
-async function answerChat(source: CompanySource, row: Row): ReturnType<DeskHermes["chatFor"]> {
+export async function answerChat(
+  source: CompanySource,
+  row: Pick<Row, "botId" | "forUser" | "topic" | "cardId" | "settledByKind" | "settledBy">,
+): ReturnType<DeskHermes["chatFor"]> {
   const { botId, forUser, topic, cardId } = row;
   if (!botId) return null;
   const settler = row.settledByKind === "person" ? row.settledBy : null;
-  const person = settler ? await currentPerson(source, settler) : null;
-  const by = person ? { id: `person:${person.id}`, name: person.name } : undefined;
+  const authorOf = ({ person }: Access) =>
+    person && settler ? { id: `person:${person.id}`, name: person.name } : undefined;
+  if (topic !== null) {
+    const writer = forUser ?? settler;
+    const access = writer ? await accessFor(source, writer) : null;
+    if (access && (await inTopic(source, access, botId, topic)))
+      return { topic, by: authorOf(access) };
+    // Nobody who left a topic speaks there, but its other readers still get an answer that is not
+    // theirs, with nobody's rights.
+    const others = forUser !== settler && (await readSharedOne(source.db, topic)) !== null;
+    return forUser === null || others ? { topic, by: undefined } : null;
+  }
   const holder = await holderOf(source.db, botId, BOT_CHAT);
-  if (!forUser && topic !== null) return { topic, by };
-  if (!forUser && !settler && !holder) return { topic: null, by };
+  if (!forUser && !settler && !holder) return { topic: null, by: undefined };
   for (const reader of forUser ? [forUser] : [settler, holder]) {
     const access = reader ? await accessFor(source, reader) : null;
     if (!access?.person || (cardId && !access.may(botId, "assign"))) continue;
-    if (topic !== null) return access.may(botId, "talk") ? { topic, by } : null;
     if (!access.may(botId, "message")) continue;
-    return { topic: await conversationFor(source, botId, access.person.id, null), by };
+    const own = forUser !== null || reader === settler;
+    return {
+      topic: await conversationFor(source, botId, access.person.id, null),
+      by: own ? authorOf(access) : undefined,
+    };
   }
   return null;
 }
 
+const NEEDS: readonly BotRight[] = ["message", "share", "assign", "manage"];
+
+/** Whether `one` may do everything on the Bots that `other` may. */
+const covers = (one: Access, other: Access): boolean =>
+  one.owner ||
+  NEEDS.every((need) => {
+    const mine = one.bots(need);
+    return [...other.bots(need)].every((botId) => mine.has(botId));
+  });
+
+/**
+ * Whom a card that runs for `runsFor` goes on for once it holds words of `writer`: for nobody, which
+ * only reads, when neither person's rights hold the other's, because no account has what both have.
+ */
+export async function cardPerson(
+  source: Pick<CompanySource, "db">,
+  botId: string,
+  runsFor: string | null,
+  writer: string,
+): Promise<string | null> {
+  if (runsFor === null || runsFor === writer) return runsFor;
+  const [mine, theirs] = await Promise.all([accessFor(source, writer), accessFor(source, runsFor)]);
+  if (covers(mine, theirs)) return runsFor;
+  return covers(theirs, mine) && mine.may(botId, "assign") ? writer : null;
+}
+
 function deskHermes(source: CompanySource): DeskHermes {
+  const server = servers.get(source.db);
   return {
+    checkAction: (botId, action) => checkOwnerAction(source, botId, action),
+    runAction: server
+      ? (botId, action, ownerId) => runOwnerAction(server, botId, action, ownerId)
+      : null,
     onCard(botId, cardId, run) {
       return withCompanyCard(source, cardId, async (home, id) => {
         const target = await locateProfile(source, botId);
@@ -858,12 +1042,14 @@ function deskHermes(source: CompanySource): DeskHermes {
         );
       });
     },
-    async answered(botId, id, cardId, userId) {
+    async worded(botId, id, cardId, userId) {
+      const current = (await authorityOf(source.db, { kind: "card", cardId: id })) ?? null;
+      const next = await cardPerson(source, botId, current, userId);
+      if (next === current) return;
       const { installationId } = await activeBinding(source.db, botId);
       const home = (await companyHomes(source.db)).find((each) => each.id === installationId);
       if (!home) throw new BindingError("unreachable");
-      if ((await accessFor(source, userId)).may(botId, "assign"))
-        await handTo(source, home, { id, cardId }, userId);
+      await handTo(source, home, { id, cardId }, next);
     },
     async stands(botId, cardId) {
       const { installationId } = await activeBinding(source.db, botId);
@@ -923,6 +1109,8 @@ export class DecisionDesk extends CompanyDesk {
   private sweep: ReturnType<typeof setInterval> | null = null;
   private readonly delivering = new Set<string>();
   private closing: Promise<void> | null = null;
+  /** The approved calls running now, by their decision; each ends in that decision's delivery. */
+  private readonly runs = new Map<string, Promise<void>>();
   private queue: Promise<void> = Promise.resolve();
   private stopped = false;
 
@@ -954,6 +1142,10 @@ export class DecisionDesk extends CompanyDesk {
   async idle(): Promise<void> {
     await this.closing;
     await this.queue;
+    while (this.runs.size > 0) {
+      await Promise.all(this.runs.values());
+      await this.queue;
+    }
   }
 
   async catchUp(): Promise<void> {
@@ -1005,11 +1197,12 @@ export class DecisionDesk extends CompanyDesk {
 
   /** Records a Bot's escalation, parks its card, tells people and returns what the Bot reads. */
   async escalate(profile: string, args: EscalationArgs & Origin): Promise<Record<string, unknown>> {
-    const options: DecisionOption[] = args.options.map((label, index) => ({
-      id: String(index + 1),
-      label,
-    }));
-    const pick = (named: string) => options[optionIndex(args.options, named)]?.id ?? null;
+    const action = args.action ? { name: args.action, input: args.input ?? {} } : null;
+    if (action) await (await this.hermes()).checkAction(profile, action);
+    const options: DecisionOption[] = action
+      ? OWNER_ACTION_OPTIONS
+      : (args.options ?? []).map((label, index) => ({ id: String(index + 1), label }));
+    const pick = (named = "") => options[optionIndex(args.options ?? [], named)]?.id ?? null;
     const now = this.now();
     const deadline = new Date(now + args.deadline_minutes * 60_000);
     const row: typeof decision.$inferInsert = {
@@ -1026,12 +1219,14 @@ export class DecisionDesk extends CompanyDesk {
       detail: args.detail ?? null,
       level: 3,
       options,
-      recommendation: pick(args.recommendation),
+      recommendation: action ? null : pick(args.recommendation),
       costOfWaiting: args.cost_of_waiting,
       amount: args.amount ?? null,
-      silenceDefault: pick(args.silence_default),
+      silenceDefault: action ? DECLINE : pick(args.silence_default),
       deadline,
-      ...(args.for_owner ? { data: { forOwner: true } } : {}),
+      ...(action || args.for_owner
+        ? { data: { forOwner: true, ...(action ? { action } : {}) } }
+        : {}),
       status: "pending",
       createdAt: new Date(now),
     };
@@ -1049,7 +1244,12 @@ export class DecisionDesk extends CompanyDesk {
       waiting: true,
       deadline: deadline.toISOString(),
       message: [
-        `Recorded as a decision for a person. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+        action
+          ? `Recorded for the owners. They read the call ${action.name} with its whole input and allow it or not, in Novogent's words instead of your options. If one allows it by ${deadline.toISOString()}, Novogent makes exactly that call once and tells you what it answered; never make it yourself.`
+          : `Recorded as a decision for ${args.for_owner ? "an owner" : "a person"}. They answer by ${deadline.toISOString()}; if nobody does, "${fallback ?? ""}" applies.`,
+        args.for_owner && !action
+          ? "Their answer gives you none of their rights. To have one of Novogent's actions run for you, escalate with that action and its input."
+          : "",
         parked === true
           ? `The card ${args.card_id ?? ""} waits, parked, until the answer arrives.`
           : "",
@@ -1089,6 +1289,7 @@ export class DecisionDesk extends CompanyDesk {
             and(
               mine,
               eq(decision.status, "settled"),
+              eq(decision.settledByKind, "person"),
               eq(decision.choice, "send"),
               sql`coalesce(json_extract(${decision.data}, '$.released'), 0) = 0`,
             ),
@@ -1271,8 +1472,10 @@ export class DecisionDesk extends CompanyDesk {
   answerReview(
     actor: Exclude<Actor, { kind: "system" }>,
     input: AnswerReviewInput,
+    // The person a Bot answers for.
+    userId: string | null = actor.kind === "person" ? actor.id : null,
   ): Promise<DecisionView> {
-    return this.settle(actor, input.id, REVIEW_KINDS, (row) => {
+    return this.settle(actor, input.id, REVIEW_KINDS, userId, (row) => {
       const ids = (row.options ?? []).map((option) => option.id);
       const named = input.verdicts.map((each) => each.id);
       if (named.length !== ids.length || ids.some((id) => !named.includes(id)))
@@ -1281,6 +1484,7 @@ export class DecisionDesk extends CompanyDesk {
         choice: "reviewed",
         data: {
           ...row.data,
+          ...settledFor(actor, userId),
           verdicts: input.verdicts.map((each) => ({
             id: each.id,
             verdict: each.verdict,
@@ -1299,6 +1503,7 @@ export class DecisionDesk extends CompanyDesk {
     actor: Exclude<Actor, { kind: "system" }>,
     id: string,
     kinds: ReadonlySet<Row["kind"]>,
+    userId: string | null,
     fields: (row: Row, tx: Tx) => Settling | Promise<Settling>,
     registration?: { device: string; sessionId: string | undefined },
   ): Promise<DecisionView> {
@@ -1327,6 +1532,7 @@ export class DecisionDesk extends CompanyDesk {
         }
         if (!row || !kinds.has(row.kind)) throw new DecisionNotFound(id);
         if (row.status !== "pending") throw new AlreadySettled(id);
+        requireSomebody(row, actor, userId);
         await tx
           .update(decision)
           .set({
@@ -1401,12 +1607,19 @@ export class DecisionDesk extends CompanyDesk {
   // ── A person's answers ────────────────────────────────────────────────────
 
   /**
-   * Settles a waiting escalation, held draft or takeover request with a person's choice and
-   * delivers it to the Bot's work.
+   * Settles a waiting escalation, held draft or takeover request with a person's choice, or an
+   * escalation with their own words (`OWN_ANSWER`), and delivers it to the Bot's work.
    */
   async answer(
     actor: Exclude<Actor, { kind: "system" }>,
-    input: { id: string; choice: string; note?: string },
+    input: {
+      id: string;
+      choice: string;
+      note?: string;
+      via?: "app" | "notification";
+      /** The screen it was given on showed the whole call an owner's action holds. */
+      callShown?: true;
+    },
     owner = false,
     registration?: { device: string; sessionId: string | undefined },
     // The person a Bot answers for, whose rights an accepted rule needs.
@@ -1417,16 +1630,38 @@ export class DecisionDesk extends CompanyDesk {
       actor,
       input.id,
       ANSWERED_KINDS,
+      userId,
       async (row, tx) => {
         if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
+        // What a held send and an owner's action wait for is a person's own answer.
+        if (row.kind === "draft" && input.choice === "send" && actor.kind !== "person")
+          throw new ORPCError("FORBIDDEN", { message: "Only a person sends a held draft." });
+        if (ownerActionOf(row) && input.choice === ALLOW) {
+          // Notes and short cards show the title alone, never the call they would let run.
+          const shown = input.callShown === true && input.via !== "notification" && !registration;
+          if (actor.kind !== "person" || !shown)
+            throw new ORPCError("FORBIDDEN", {
+              message: "An owner allows this in Novogent, where the whole call is shown.",
+            });
+          // The call runs through the Bot, which acts for nobody who may not talk with it.
+          if (!row.botId || !(await accessFor({ db: this.db }, actor.id)).may(row.botId, "talk"))
+            throw new ORPCError("FORBIDDEN", {
+              message: "Give yourself access to this Bot before you allow this.",
+            });
+        }
         // A takeover is done only by handing the computer back (`handBack`); its card declines it.
         const allowed =
           row.kind === "takeover"
             ? input.choice === "declined"
-            : labelOf(row, input.choice) !== null;
+            : row.kind === "escalation"
+              ? takesAnswer(row, input)
+              : labelOf(row, input.choice) !== null;
         if (!allowed) throw new BadChoice(input.choice);
         const answer = { choice: input.choice, note: input.note || null };
-        if (row.kind !== "rule") return answer;
+        if (row.kind !== "rule")
+          return actor.kind === "bot"
+            ? { ...answer, data: { ...row.data, ...settledFor(actor, userId) } }
+            : answer;
         effects = await answerRuleIn(tx, actor, { userId, owner }, row, input.choice, this.now());
         // The people who asked hear of it in a note, so no Bot is woken for it.
         return { ...answer, deliveredAt: new Date(this.now()) };
@@ -1540,20 +1775,29 @@ export class DecisionDesk extends CompanyDesk {
   }
 
   /**
-   * Reverses an answered escalation (to another option) or a Bot's own decision (with a reason),
-   * as a decision of its own that reaches the Bot the same way.
+   * Reverses an answered escalation (to another option or the person's own words) or a Bot's own
+   * decision (with a reason), as a decision of its own that reaches the Bot the same way. An
+   * escalation that asked for an owner's action is not reversed.
    */
   async reverse(
     actor: Exclude<Actor, { kind: "system" }>,
     input: { id: string; choice?: string; note?: string },
     owner = false,
+    // The person a Bot answers for.
+    userId: string | null = actor.kind === "person" ? actor.id : null,
   ): Promise<DecisionView> {
     const id = await this.db.transaction(
       async (tx) => {
         const [row] = await tx.select().from(decision).where(eq(decision.id, input.id)).limit(1);
         if (!row) throw new DecisionNotFound(input.id);
         if (forOwner(row) && !owner) throw new OwnerOnly(input.id);
-        if (row.status !== "settled" || (row.kind !== "escalation" && row.kind !== "decision"))
+        requireSomebody(row, actor, userId);
+        // An action that ran cannot be unsaid, and one that was declined is asked for again.
+        if (
+          row.status !== "settled" ||
+          (row.kind !== "escalation" && row.kind !== "decision") ||
+          ownerActionOf(row)
+        )
           throw new NotReversible(input.id);
         const [latest] = await tx
           .select()
@@ -1563,8 +1807,11 @@ export class DecisionDesk extends CompanyDesk {
           .limit(1);
         const current = latest ?? row;
         if (row.kind === "escalation") {
-          if (!input.choice || !labelOf(row, input.choice) || input.choice === current.choice)
-            throw new BadChoice(input.choice ?? "");
+          const { choice, note } = input;
+          const same =
+            choice === current.choice && (choice !== OWN_ANSWER || note === current.note);
+          if (!choice || same || !takesAnswer(row, { choice, note }))
+            throw new BadChoice(choice ?? "");
         } else if (latest) throw new NotReversible(input.id);
         const now = new Date(this.now());
         const made = newId();
@@ -1581,7 +1828,7 @@ export class DecisionDesk extends CompanyDesk {
           options: row.options,
           choice: row.kind === "escalation" ? (input.choice ?? null) : null,
           note: input.note || null,
-          data: { was: current.choice },
+          data: { was: decidedOf(current), ...settledFor(actor, userId) },
           status: "settled",
           settledByKind: actor.kind,
           settledBy: actor.id,
@@ -1813,10 +2060,13 @@ export class DecisionDesk extends CompanyDesk {
         decisionId: id,
         title: view.title ?? "",
         recommendation: recommended?.label ?? null,
-        // A draft has no recommendation: its notice offers Send and Cancel.
-        actions: recommended
-          ? [recommended, other].filter((option) => option !== undefined)
-          : view.options.slice(0, 2),
+        // A draft has no recommendation: its notice offers Send and Cancel. An owner's action offers
+        // nothing there, since the notice does not show the call.
+        actions: ownerActionOf(view)
+          ? []
+          : recommended
+            ? [recommended, other].filter((option) => option !== undefined)
+            : view.options.slice(0, 2),
         ...(forOwner(view) ? { forOwner: true as const } : {}),
       },
     });
@@ -1843,11 +2093,18 @@ export class DecisionDesk extends CompanyDesk {
     const [original] = row.reverses
       ? await this.db.select().from(decision).where(eq(decision.id, row.reverses)).limit(1)
       : [];
-    const who =
-      row.settledByKind === "person" && row.settledBy
-        ? ((await namesOf(this.db, [row.settledBy])).get(row.settledBy) ?? null)
-        : null;
     const hub = await this.hermes();
+    const outcome = await this.outcomeOf(row, hub);
+    if (outcome === undefined) return;
+    const speaker = speakerOf(row);
+    const known = speaker ? (await namesOf(this.db, [speaker])).get(speaker) : undefined;
+    const person = known ? shownName(known) : null;
+    const settler =
+      row.settledByKind === "bot" && row.settledBy
+        ? { name: await hub.botName(row.settledBy).catch(() => null) }
+        : null;
+    const bot = settler && (settler.name ? shownName(settler.name) : "A Bot");
+    const who = bot ? `${bot}, for ${person ?? "a person"}` : person;
     const card = row.cardId;
     if (card) {
       const botId = row.botId;
@@ -1865,9 +2122,8 @@ export class DecisionDesk extends CompanyDesk {
         if (detail.task.id !== id) throw new BindingError("changed");
         // Another Bot does the work by now, for whoever gave it that Bot; it asked nothing.
         if (detail.task.assignee && detail.task.assignee !== profile) return false;
-        if (row.settledByKind === "person" && row.settledBy)
-          await hub.answered(botId, card, id, row.settledBy);
-        const body = decisionMark(row.id) + "\n" + cardText(row, original ?? null, who);
+        if (speaker && ownWords(row)) await hub.worded(botId, card, id, speaker);
+        const body = decisionMark(row.id) + "\n" + cardText(row, original ?? null, who, outcome);
         if (!detail.comments.some((c) => c.author === "novogent" && c.body === body)) {
           const comment = await applyToCard(call, { op: "comment", id, body, author: "novogent" });
           if (comment.op !== "comment") throw new BindingError("mismatch");
@@ -1893,25 +2149,104 @@ export class DecisionDesk extends CompanyDesk {
         return;
       }
     }
-    // A person's decision starts the Bot's turn with a person's rights; a silence default has none.
     const chat = await hub.chatFor(row);
     if (chat)
-      await hub.send(row.botId, turnText(row, original ?? null, who), chat.by, chat.topic, row.id);
+      await hub.send(
+        row.botId,
+        turnText(row, original ?? null, who, outcome),
+        chat.by,
+        chat.topic,
+        row.id,
+      );
     await this.db
       .update(decision)
       .set({ deliveredAt: new Date(this.now()) })
       .where(eq(decision.id, row.id));
     this.changed();
   }
+
+  /**
+   * How the call an owner allowed went, for its Bot: null when the decision allowed none, undefined
+   * while it still runs, which delivers the decision when it ends. The call is claimed before it is
+   * made, so a delivery tried again, or a server that stopped meanwhile, never makes it twice.
+   */
+  private async outcomeOf(row: Row, hub: DeskHermes): Promise<string | null | undefined> {
+    const action = ownerActionOf(row);
+    if (!action || !row.botId || row.choice !== ALLOW) return null;
+    if (row.settledByKind !== "person" || !row.settledBy) return null;
+    const known = runSchema.safeParse(row.data?.run).data;
+    if (known?.outcome) return known.outcome;
+    if (this.runs.has(row.id)) return undefined;
+    if (known) return this.ran(row, STOPPED_MIDWAY);
+    if (!hub.runAction) return undefined;
+    const data = { ...row.data, run: { at: this.now() } };
+    const claimed = await this.db
+      .update(decision)
+      .set({ data })
+      .where(and(eq(decision.id, row.id), sql`json_extract(${decision.data}, '$.run') is null`))
+      .returning({ id: decision.id });
+    if (claimed.length === 0) return undefined;
+    const run = hub
+      .runAction(row.botId, action, row.settledBy)
+      .catch((error: unknown) => {
+        this.options.log?.(`decisions: ${row.id} did not run (${String(error)})`);
+        return "It failed on the server; nothing more is known.";
+      })
+      .then((outcome) => this.ran({ ...row, data }, outcome))
+      // The delivery that started it is still in the queue, and holds the decision until it ends.
+      .then(() => this.queue)
+      .catch(() => undefined)
+      .finally(() => {
+        this.runs.delete(row.id);
+        this.deliverLater(row.id);
+      });
+    this.runs.set(row.id, run);
+    return undefined;
+  }
+
+  private async ran(row: Row, outcome: string): Promise<string> {
+    await this.db
+      .update(decision)
+      .set({ data: { ...row.data, run: { at: this.now(), outcome } } })
+      .where(eq(decision.id, row.id));
+    return outcome;
+  }
 }
 
+/** When the call an owner allowed was made, and how it went once it ended. */
+const runSchema = z.object({ at: z.number(), outcome: z.string().optional() });
+const STOPPED_MIDWAY =
+  "The server stopped while it ran, so nobody knows whether it went through. Read what holds now before anything else, and ask again if it did not.";
+
 const desks = new WeakMap<Database, DecisionDesk>();
+/** What an approved call runs with, from the last request this process served for the company. */
+const servers = new WeakMap<Database, ServerContext>();
+
+/** Keeps everything of a request but who made it; the desk itself starts without a request. */
+function keepServer(source: CompanySource & Partial<ServerContext>): void {
+  const { db, hermes, trustedOrigins } = source;
+  if (!trustedOrigins) return;
+  const { installations, frameKey, hookPort, serverPort, installation, templatesDir } = source;
+  servers.set(db, {
+    db,
+    hermes,
+    trustedOrigins,
+    ...(installations ? { installations } : {}),
+    ...(frameKey ? { frameKey } : {}),
+    ...(hookPort === undefined ? {} : { hookPort }),
+    ...(serverPort === undefined ? {} : { serverPort }),
+    ...(installation === undefined ? {} : { installation }),
+    ...(templatesDir === undefined ? {} : { templatesDir }),
+  });
+}
 
 /** The decision desk of the installation that owns `db`, made on first use. */
 export function decisionDesk(
-  { db, hermes, installations }: CompanySource,
+  source: CompanySource & Partial<ServerContext>,
   options?: { log?: (line: string) => void },
 ): DecisionDesk {
+  const { db, hermes, installations } = source;
+  keepServer(source);
   let desk = desks.get(db);
   if (!desk) {
     desk = new DecisionDesk(db, async () => deskHermes({ db, hermes, installations }), options);

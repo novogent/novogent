@@ -21,9 +21,11 @@ export function ListFilter({ density }: { density: Density }) {
     () =>
       filterCounts(
         roster.rows,
-        groups.groups.map((group) => groupRosterRow(group, groups.unread.has(group.id))),
+        [...groups.groups, ...groups.closed].map((group) =>
+          groupRosterRow(group, groups.unread.has(group.id)),
+        ),
       ),
-    [roster.rows, groups.groups, groups.unread],
+    [roster.rows, groups.groups, groups.closed, groups.unread],
   );
   return (
     <FilterPills

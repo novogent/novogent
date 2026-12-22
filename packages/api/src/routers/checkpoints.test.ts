@@ -104,6 +104,8 @@ async function fakeHub(answers: Record<string, Answer>) {
   const hub = new HermesHub({ install: { home: "unused", agentDir: "unused", bin: "unused" } });
   await bindTestProfiles(store.db, hub, ["default", "ada"]);
   Object.assign(hub.bot("ada"), bot);
+  hub.api.request = async (_method, path, { schema }) =>
+    schema.parse({ id: path.slice("/api/sessions/".length) });
   return { hub, calls, botId: botIdOf(hub, "ada") };
 }
 

@@ -11,13 +11,16 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { botIdOf } from "../company/identity";
+import { enrollmentFixture } from "../company/enrollment.fixtures";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
 import { protectedProcedure } from "../index";
 import { appRouter } from "../routers/index";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
-import { accessFor } from "./access";
+import { accessFor, accessOf } from "./access";
 import { testGrant, testPerson } from "./access.fixtures";
+import { FROM_AWAY } from "./enforce";
+import { viewerOf } from "./filters";
 import { ACCESS_POLICIES } from "./policies";
 import { registered } from "./registry";
 
@@ -226,7 +229,7 @@ test("an owner manages every Bot, and reads no chat they were not given", async 
   );
 });
 
-test("a Bot acts with the rights of the person who asked, and alone only on itself", async () => {
+test("a Bot acts with the rights of the person who asked", async () => {
   const mert = await testPerson(store.db, "mert");
   await testGrant(store.db, "mert", ada, "message");
   const asked = contextOf(null, { profile: ada, person: mert.user });
@@ -236,7 +239,71 @@ test("a Bot acts with the rights of the person who asked, and alone only on itse
   assert.equal(await list(ada, asked), "FORBIDDEN");
   await testGrant(store.db, "mert", ada);
   assert.equal(await list(ada, asked), "FORBIDDEN");
+});
+
+test("a turn nobody asked for reads what the Bot is set to, and no work, not even its own", async () => {
+  const olga = await testPerson(store.db, "olga", { owner: true, on: [ada] });
   const alone = contextOf(null, { profile: ada, person: null });
-  assert.equal(await list(bora, alone), "NOT_FOUND");
-  assert.equal(await list(ada, alone), "allowed");
+  const read = (botId: string) => code(call(appRouter.botAdmin.get, { botId }, { context: alone }));
+  assert.equal(await read(ada), "allowed");
+  assert.equal(await read(bora), "NOT_FOUND");
+  for (const refused of [
+    call(appRouter.routines.list, { botId: ada }, { context: alone }),
+    call(appRouter.board.list, undefined, { context: alone }),
+    call(appRouter.company.decisions, {}, { context: alone }),
+    call(appRouter.reports.state, {}, { context: alone }),
+  ])
+    assert.equal(await code(refused), "FORBIDDEN");
+  const nobody = await accessOf(alone);
+  assert.ok(nobody);
+  assert.equal(nobody.may(ada, "assign"), false);
+  // With one account, only a run or a turn that acts for them reads what is kept for them.
+  assert.equal(await viewerOf(store.db, nobody), null);
+  const asked = await accessOf(contextOf(null, { profile: ada, person: olga.user }));
+  const routine = await accessOf(
+    contextOf(null, { profile: ada, person: null, work: { userId: "olga" } }),
+  );
+  assert.ok(asked && routine);
+  assert.equal(await viewerOf(store.db, asked), "olga");
+  assert.equal(await viewerOf(store.db, routine), "olga");
+});
+
+test("an owner's routine changes only the Bots the owner was given by name to manage", async () => {
+  const olga = await testPerson(store.db, "olga", { owner: true });
+  await testGrant(store.db, "olga", ada, "assign");
+  const caller = { profile: ada, person: null, work: { userId: "olga" } };
+  const instruct = (context: Context) =>
+    code(call(appRouter.botAdmin.setInstructions, { botId: ada, soul: "Be brief" }, { context }));
+  assert.equal(await instruct(contextOf(null, caller)), "FORBIDDEN");
+  assert.deepEqual(reached, []);
+  assert.notEqual(await instruct(contextOf(olga)), "FORBIDDEN", "the owner does it themselves");
+  await testGrant(store.db, "olga", ada, "assign", "manage");
+  assert.notEqual(await instruct(contextOf(null, caller)), "FORBIDDEN");
+});
+
+test("a Bot on another computer acts on the Bots there, and never as an owner", async (t) => {
+  const { db, owner, installations, connect, roster } = await enrollmentFixture(t);
+  await installations.attachRemote(connect());
+  const [main, far] = (await roster()).map((bot) => bot.id);
+  assert.ok(main && far);
+  await testGrant(db, owner.user.id, main, ...BOT_RIGHTS);
+  await testGrant(db, owner.user.id, far, ...BOT_RIGHTS);
+  const as = (profile: string): Context => ({
+    session: null,
+    bot: { profile, person: owner.user },
+    db,
+    trustedOrigins: [],
+    hermes: async () => hub,
+  });
+  const there = await accessOf(as(far));
+  const here = await accessOf(as(main));
+  assert.ok(there && here);
+  assert.equal(there.may(far, "manage"), true);
+  assert.equal(there.sees(main), false);
+  assert.equal(there.owner, false);
+  assert.equal(here.may(far, "assign"), true);
+  assert.equal(here.owner, true);
+  const audit = (profile: string) => call(appRouter.company.audit, {}, { context: as(profile) });
+  await assert.rejects(audit(far), { message: FROM_AWAY });
+  assert.equal(await code(audit(main)), "allowed");
 });

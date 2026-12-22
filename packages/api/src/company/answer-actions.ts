@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 
-import type { Ask, AskAnswer, BotConnection, HermesHub } from "@novogent/hermes";
+import {
+  submissionAuthor,
+  type Ask,
+  type AskAnswer,
+  type BotConnection,
+  type HermesHub,
+} from "@novogent/hermes";
 import { z } from "zod";
 
 import { askAnswerSchema, askSchema } from "../schemas/chat";
@@ -16,6 +22,8 @@ const identity = {
 };
 const pending = z.strictObject({
   ...identity,
+  /** Whose message started the turn that runs now (`person:<user id>`); null when nobody's did. */
+  turnBy: z.string().nullable(),
   ask: askSchema.and(z.object({ sessionId: topicIdSchema })),
 });
 
@@ -107,7 +115,8 @@ export async function executeAnswer(
   if (op === "peek") {
     const handle = held ?? { bot, id: randomUUID(), used: false };
     handles.set(ask, handle);
-    return { op, pending: { handle: handle.id, topic, approvalId, ask } };
+    const turnBy = submissionAuthor(await bot.runningSubmission(topic ?? ask.sessionId));
+    return { op, pending: { handle: handle.id, topic, approvalId, turnBy, ask } };
   }
   if (
     !held ||

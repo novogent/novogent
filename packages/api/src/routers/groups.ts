@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 
-import { groups, labelled, type HermesHub } from "@novogent/hermes";
+import { BotConnection, groups, labelled, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
@@ -14,10 +14,10 @@ import {
 import { deleteShared, keepAuthor, readSharedOne } from "@novogent/auth/shared-conversations";
 import { requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
-import { inRoom } from "../company/rooms";
+import { inRoom, requireEnding } from "../company/rooms";
 import { AUDIENCE_ERROR, openShared, PersonNotAllowed, sameAudience } from "../company/shared";
 import { refuseTypedFiles } from "../files/refs";
-import { personProcedure, protectedProcedure } from "../index";
+import { protectedProcedure, signedInProcedure } from "../index";
 import {
   seatBotId,
   groupLive,
@@ -219,7 +219,7 @@ export const groupsRouter = {
    * already (`@ada`). `id` makes a retry the same message. `audience` is the `revision` of the
    * readers the sender saw; with other readers now, `AUDIENCE_CHANGED` and nothing is sent.
    */
-  send: protectedProcedure
+  send: signedInProcedure
     .input(
       groupInput.extend({
         id: groupMessageIdSchema,
@@ -234,11 +234,12 @@ export const groupsRouter = {
       const { groupId } = input;
       refuseTypedFiles(context.access, input.text);
       const shared = await readSharedOne(context.db, groupId);
+      const typed = BotConnection.words.typed(input.text);
       // The Bots of a group read who wrote each message where several people write.
       const text =
         shared && shared.people.length > 1
-          ? labelled({ id: personId(userId), name }, input.text)
-          : input.text;
+          ? labelled({ id: personId(userId), name }, typed)
+          : typed;
       if (Buffer.byteLength(text, "utf8") > groups.ROOM_MAX_TEXT_BYTES)
         throw new ORPCError("PAYLOAD_TOO_LARGE", { message: "The message is too long." });
       const hub = await context.hermes();
@@ -246,7 +247,7 @@ export const groupsRouter = {
         groups.withRoomRouting(hub, input.groupId, "send", async () => {
           if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
           const state = await activeRoom(context, hub, groupId);
-          if (!(await sameAudience(context.db, groupId, input.audience)))
+          if (!(await sameAudience(context.db, groupId, input.audience, userId)))
             throw errors.AUDIENCE_CHANGED();
           if (shared)
             await keepAuthor(context.db, {
@@ -287,8 +288,8 @@ export const groupsRouter = {
       return { ok: true };
     }),
 
-  /** Answers a member's approval in the group: once, or not. */
-  approve: protectedProcedure
+  /** Answers a member's approval in the group: once, or not. A Bot never answers one. */
+  approve: signedInProcedure
     .input(
       groupInput.extend({
         approvalId: z.string().min(1).max(200),
@@ -397,15 +398,17 @@ export const groupsRouter = {
       return { ok: true };
     }),
 
-  /** Deletes the group for good, which its host does. Its Bots, their own chats and memory stay. */
-  remove: personProcedure
+  /**
+   * Deletes the group for good, only while a person asks (`requireEnding`). Its Bots, their own chats
+   * and memory stay. While another computer in it does not answer, Hermes keeps the room and so does
+   * the record, and the same call tries again.
+   */
+  remove: protectedProcedure
     .input(groupInput)
     .output(okSchema)
     .handler(async ({ context, input }) => {
+      await requireEnding({ ...context, access: context.access }, input.groupId);
       const hub = await context.hermes();
-      const shared = await readSharedOne(context.db, input.groupId);
-      if (shared && shared.host !== context.person.id)
-        throw new ORPCError("FORBIDDEN", { message: "Only whoever started the group deletes it." });
       const { room } = await stateOf(hub, input.groupId);
       if (room.room_id !== input.groupId) throw new ORPCError("CONFLICT");
       await revokeRoomPeers(context, hub, room);

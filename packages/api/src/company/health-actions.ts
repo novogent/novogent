@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { isAbsolute } from "node:path";
-import { hermesHealth, hermesStatus, type HermesHub } from "@novogent/hermes";
+import { hermesHealth, hermesStatus, templates, type HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { profileNameSchema } from "../schemas/bots";
@@ -54,9 +54,8 @@ export const healthResult = z.discriminatedUnion("op", [
 export type HealthResult = z.infer<typeof healthResult>;
 
 // Drop the whole diagnostic when a value may be quoted, truncated or followed by more credentials.
-const privateKey = /-----\w+ [^\n]*PRIVATE KEY-----/i;
 const credentials = [
-  privateKey,
+  templates.PRIVATE_KEY,
   /(?:api[-_ ]?key|token|password|passwd|passphrase|secret|credentials?|authorization|cookie|signature|ticket|private[-_ ]?key|session[-_ ]?id|auth|[?&](?:key|sig|code))["']?\s*[:=]/i,
   /\b(?:bearer|basic|digest)\s+\S|--(?:password|token|secret|api-key)\s+|:\/\/[^\s/]+@/i,
   /\b(?:sk-|gh[pousr]_|github_pat_|xox[baprs]-|AKIA|AIza|eyJ)[\w.-]{8,}/,
@@ -66,7 +65,7 @@ const diagnostic = (text: string) =>
 
 export function diagnosticLines(lines: string[]) {
   // A tail can start or end inside a key block.
-  if (lines.some((line) => privateKey.test(line))) return ["[redacted]"];
+  if (lines.some((line) => templates.PRIVATE_KEY.test(line))) return ["[redacted]"];
   return lines.map(diagnostic);
 }
 

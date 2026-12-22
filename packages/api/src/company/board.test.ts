@@ -24,7 +24,8 @@ import { budgetHermes } from "./budget";
 import { goalHermes } from "./goals";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { turnCaller } from "./origin";
+import type { BotCaller } from "../context";
+import { requireCard, turnCaller } from "./origin";
 import { stopWithdrawn } from "./standing-work";
 
 // A stand-in for Hermes's Kanban routes (plugins/kanban/dashboard/plugin_api.py): the board, one
@@ -224,6 +225,29 @@ test("a card's worker acts for the person who gave it, and only while the card i
   await assignCard(source, { id: given.id, botId: bora }, "mert");
   assert.deepEqual((await worker(bora)).work, { userId: "mert" });
   assert.equal((await worker(ada)).work, undefined);
+});
+
+test("a person's turn takes over another person's card it steers, and a run or nobody's turn may not", async (t) => {
+  const { hub, source, cards, db } = await hermes(t, []);
+  const ada = botIdOf(hub, "ada");
+  await testPerson(db, "mert", { on: [ada] });
+  const olga = await testPerson(db, "olga", { on: [ada] });
+  const input = { botId: ada, title: "Count", body: "Orders", goalMode: false };
+  const { id } = await createCompanyCard(source, input, "mert");
+  const native = cards[0]?.id ?? assert.fail("No card was made.");
+  const steer = (caller: Omit<BotCaller, "profile">, as: "use" | "steer" = "steer") =>
+    requireCard({ ...source, trustedOrigins: [] }, { profile: ada, ...caller }, native, as);
+  const behind = () => authorityOf(db, { kind: "card", cardId: id });
+  const run = { person: null, work: { userId: "olga" } };
+
+  await assert.rejects(steer(run), /Another person asked for card/);
+  assert.equal(await steer(run, "use"), id, "reading what the person may see stays open");
+  await assert.rejects(steer({ person: null }, "use"), /Nobody's request stands behind/);
+  assert.equal(await behind(), "mert");
+  assert.equal(await steer({ person: null, work: { userId: "mert" } }), id, "its own person's run");
+
+  await steer({ person: olga.user });
+  assert.equal(await behind(), "olga");
 });
 
 test("a card that goes on for somebody else tells the chats that followed it nothing more", async (t) => {

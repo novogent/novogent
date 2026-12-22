@@ -3,13 +3,16 @@ import { afterEach, beforeEach, test } from "node:test";
 import { setTimeout as wait } from "node:timers/promises";
 
 import { accessChanged } from "@novogent/auth/bot-access";
+import { botBinding } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
+import { eq } from "drizzle-orm";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { openShared } from "../company/shared";
+import type { Group } from "../schemas/groups";
 import type { LiveEvent } from "../schemas/live";
 import { RESTING, type SharedRoster } from "../schemas/roster";
 import { forCaller } from "./for-caller";
@@ -135,4 +138,61 @@ test("a live stream carries only its person's groups, and follows a right given 
   accessChanged(store.db);
   assert.deepEqual(await names(), []);
   stream.stop();
+});
+
+test("a group that lost a Bot is named to its host and an owner alone, with nothing said in it", async () => {
+  const { db } = store;
+  await testPerson(db, "owner", { owner: true });
+  const hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  await bindTestProfiles(db, hub, ["default", "ada", "bora"]);
+  const [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
+  for (const name of ["mert", "ece"]) {
+    await testPerson(db, name);
+    for (const botId of [ada, bora]) await testGrant(db, name, botId, "share");
+  }
+  await openShared(
+    db,
+    { kind: "person", id: "mert" },
+    { id: "g-1", kind: "group", createdBy: "mert", botIds: [ada, bora], people: ["ece"] },
+  );
+  await db.update(botBinding).set({ retiredAt: new Date() }).where(eq(botBinding.botId, bora));
+
+  const from = { kind: "person", id: "mert", name: "Mert" } as const;
+  const members = [ada, bora].map((botId) => ({ botId, handle: "bot", name: "Bot" }));
+  const group: Group = {
+    id: "g-1",
+    name: "Launch",
+    createdAt: 1,
+    members,
+    audience: { people: [{ id: "ece", name: "Ece" }], host: "mert", revision: "r" },
+    at: 9,
+    seq: 7,
+    working: true,
+    waiting: true,
+    recent: [{ kind: "said", id: "m-1", seq: 7, at: 9, from, text: "Salary talk" }],
+  };
+  const listed = async (name: string) => {
+    const heard: LiveEvent[] = [];
+    const stream = forCaller({ db }, name, (event) => heard.push(event));
+    stream.receive({ type: "groups", groups: { status: "ready", groups: [group] } });
+    await wait(50);
+    stream.stop();
+    const last = heard.at(-1);
+    return last?.type === "groups" ? last.groups.groups : null;
+  };
+  const closed = {
+    id: "g-1",
+    name: "Launch",
+    createdAt: 1,
+    members,
+    at: 1,
+    seq: 0,
+    working: false,
+    waiting: false,
+    recent: [],
+    closed: true,
+  };
+  assert.deepEqual(await listed("mert"), [closed]);
+  assert.deepEqual(await listed("owner"), [closed]);
+  assert.deepEqual(await listed("ece"), []);
 });

@@ -15,7 +15,7 @@ import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { ORPCError } from "@orpc/server";
-import { and, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { AppNotFound, restoreAppIn } from "../apps/desk";
@@ -33,6 +33,7 @@ import {
   appRecordValuesSchema,
   appUploadValuesSchema,
   appValuesSchema,
+  channelOwnerValuesSchema,
   goalValuesSchema,
   memberValuesSchema,
   ownerValuesSchema,
@@ -45,6 +46,7 @@ import {
 } from "../schemas/company";
 import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
+import { ANSWER_SUBJECT } from "./answers";
 import { scopeOfRule, writeRuleIn } from "./budget";
 import { writeGoalIn, writeProjectIn } from "./goals";
 import { writeMemberIn } from "./organization";
@@ -106,6 +108,45 @@ const accessValues = (value: unknown): BotRights =>
 const ruleValues = (value: unknown) => ruleValuesSchema.nullable().catch(null).parse(value);
 const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
+const channelOwnerValues = (value: unknown) =>
+  channelOwnerValuesSchema.catch({ named: false }).parse(value);
+
+/** The outside senders and webhooks a restore closed; the installer writes it into the copy. */
+export const RESTORED_SENDERS = "restoredSenders";
+const closedSenders = z
+  .object({
+    senders: z.array(z.object({ profile: z.string(), platform: z.string(), userId: z.string() })),
+    settings: z.array(z.object({ profile: z.string(), key: z.string() })),
+    webhooks: z.array(z.string()),
+  })
+  .catch({ senders: [], settings: [], webhooks: [] });
+
+/** What the change log reads of an answer to a Bot (company/answers.ts). */
+const keptAnswer = z.object({
+  botId: z.string(),
+  kind: z.enum(["approval", "value"]),
+  asked: z.string().nullable(),
+  patterns: z.array(z.string()).nullable(),
+});
+const answerField = (field: "choice" | "kind" | "asked") =>
+  sql`json_extract(coalesce(${auditEntry.after}, ${auditEntry.before}), ${`$.${field}`})`;
+// Most answers are a conversation's own. The owners' log lists what holds after it: a step allowed
+// for good, and a key or login by its name.
+const listedAnswer = or(
+  ne(auditEntry.subject, ANSWER_SUBJECT),
+  sql`${answerField("choice")} = 'always'`,
+  sql`(${answerField("kind")} = 'value' and ${answerField("asked")} is not null)`,
+);
+
+/** Whether `id` is a person's answer to a Bot, which `undoAnswer` takes back at the Bot. */
+export async function isAnswer(db: Pick<Database, "select">, id: string): Promise<boolean> {
+  const [row] = await db
+    .select({ subject: auditEntry.subject })
+    .from(auditEntry)
+    .where(eq(auditEntry.id, id))
+    .limit(1);
+  return row?.subject === ANSWER_SUBJECT;
+}
 
 /** The audit subject of a change to one setting of a Bot's Hermes config; the record is `<bot>:<key>`. */
 export const HERMES_SETTING = "hermesSetting";
@@ -113,6 +154,14 @@ export const HERMES_SETTING = "hermesSetting";
 function settingOf(subjectId: string): { botId: string; key: string } {
   const cut = subjectId.indexOf(":");
   return { botId: subjectId.slice(0, cut), key: subjectId.slice(cut + 1) };
+}
+
+/** Who decides on a Bot's messaging channel; the record is `<bot>:<platform>:<the platform's id>`. */
+const CHANNEL_OWNER = "channelOwner";
+
+function channelOwnerOf(subjectId: string): { botId: string; platform: string; userId: string } {
+  const [botId = "", platform = "", ...id] = subjectId.split(":");
+  return { botId, platform, userId: id.join(":") };
 }
 
 /**
@@ -222,6 +271,7 @@ export async function listAudit(
         inArray(auditEntry.subject, [...(options.subjects ?? AUDIT_SUBJECTS)]),
         // A part of a larger change shows as that change.
         isNull(auditEntry.partOf),
+        listedAnswer,
         after
           ? or(
               lt(auditEntry.at, after.at),
@@ -324,6 +374,25 @@ export async function listAudit(
           undoable: base.undoable && entry.undoes === null,
           subject: "restoredAccess",
           people: new Set(closed?.grants.map(({ userId }) => userId)).size,
+        };
+      }
+      case RESTORED_SENDERS:
+        // Each comes back where it was let in: a messaging app's page, a webhook, a setting.
+        return {
+          ...base,
+          undoable: false,
+          subject: "restoredSenders",
+          ...closedSenders.parse(entry.before),
+        };
+      case ANSWER_SUBJECT: {
+        const answer = keptAnswer.parse(entry.after ?? entry.before);
+        return {
+          ...base,
+          undoable: entry.undoes === null && !base.undone && Boolean(answer.patterns?.length),
+          subject: "answer",
+          botId: answer.botId,
+          kind: answer.kind,
+          asked: answer.asked,
         };
       }
       case BOT_REACH:
@@ -465,6 +534,14 @@ export async function listAudit(
           before: settingValue(entry.before),
           after: settingValue(entry.after),
         };
+      case CHANNEL_OWNER:
+        return {
+          ...base,
+          subject: "channelOwner",
+          ...channelOwnerOf(entry.subjectId),
+          before: channelOwnerValues(entry.before),
+          after: channelOwnerValues(entry.after),
+        };
       default:
         return {
           ...base,
@@ -545,6 +622,8 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           BOT_REACH,
           APP_AUDIENCE,
           APP_ASK_LIMITS,
+          ANSWER_SUBJECT,
+          CHANNEL_OWNER,
         ].includes(entry.subject)
       )
         throw new ORPCError("FORBIDDEN", {
@@ -552,14 +631,22 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         });
       const latest = await latestOf(tx, [entry]);
       if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
-      // Instructions, skills and Hermes settings live in Hermes, so their undo writes there first
-      // (company/instructions.ts, company/skills.ts, `changeHermesSetting`); a hand-over moves memory
-      // in Honcho too (company/handover.ts).
+      // Instructions, skills, Hermes settings and who decides on a channel live in Hermes, so their
+      // undo writes there first (company/instructions.ts, company/skills.ts, `changeHermesSetting`,
+      // `changePlatform`); a hand-over moves memory in Honcho too (company/handover.ts), and an
+      // answer is taken back at the Bot (`isAnswer`).
       // A person out of a conversation stays out: the others may have written for the readers left.
       if (
-        ["instructions", SKILL, "handover", HERMES_SETTING, SHARED_CONVERSATION].includes(
-          entry.subject,
-        )
+        [
+          "instructions",
+          SKILL,
+          "handover",
+          HERMES_SETTING,
+          CHANNEL_OWNER,
+          SHARED_CONVERSATION,
+          RESTORED_SENDERS,
+          ANSWER_SUBJECT,
+        ].includes(entry.subject)
       )
         throw new NotUndoable(id);
       if (entry.subject === "budget") {
@@ -736,6 +823,45 @@ export async function recordSettingChange(
   );
 }
 
+/** Records who was named or removed on a Bot's messaging channel, by the platform's own ids. */
+export async function recordChannelOwners(
+  db: Database,
+  actor: Actor,
+  channel: { botId: string; platform: string },
+  changes: readonly { id: string; named: boolean }[],
+  undoes: string | null,
+) {
+  await db.transaction(
+    async (tx) => {
+      for (const { id, named } of changes)
+        await recordChange(tx, {
+          actor,
+          at: await entryMoment(tx),
+          subject: CHANNEL_OWNER,
+          subjectId: `${channel.botId}:${channel.platform}:${id}`,
+          before: { named: !named },
+          after: { named },
+          undoes,
+        });
+    },
+    { behavior: "immediate" },
+  );
+}
+
+/** The entry `id` when it is of `subject`, else null; throws when a later change came after it. */
+async function latestEntry(
+  db: Pick<Database, "select">,
+  id: string,
+  subject: AuditSubject,
+): Promise<Entry | null> {
+  const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
+  if (!entry) throw new EntryNotFound(id);
+  if (entry.subject !== subject) return null;
+  const latest = await latestOf(db, [entry]);
+  if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
+  return entry;
+}
+
 /**
  * The value a change replaced, when `id` is a Hermes setting's entry: what its undo writes back.
  * Null for an entry of another subject; only the latest change of a Bot's setting can be undone.
@@ -744,10 +870,15 @@ export async function replacedHermesSetting(
   db: Pick<Database, "select">,
   id: string,
 ): Promise<{ botId: string; key: string; value: unknown } | null> {
-  const [entry] = await db.select().from(auditEntry).where(eq(auditEntry.id, id)).limit(1);
-  if (!entry) throw new EntryNotFound(id);
-  if (entry.subject !== HERMES_SETTING) return null;
-  const latest = await latestOf(db, [entry]);
-  if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
-  return { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+  const entry = await latestEntry(db, id, HERMES_SETTING);
+  return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+}
+
+/** As `replacedHermesSetting`, for who decides on a messaging channel: whether they did before. */
+export async function replacedChannelOwner(
+  db: Pick<Database, "select">,
+  id: string,
+): Promise<{ botId: string; platform: string; userId: string; named: boolean } | null> {
+  const entry = await latestEntry(db, id, CHANNEL_OWNER);
+  return entry && { ...channelOwnerOf(entry.subjectId), ...channelOwnerValues(entry.before) };
 }

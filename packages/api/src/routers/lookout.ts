@@ -1,8 +1,11 @@
+import { isInConversation } from "@novogent/auth/conversations";
+import { readSharedOne } from "@novogent/auth/shared-conversations";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import type { Access } from "../access/access";
 import type { CompanySource } from "../company/installations";
+import { sharedTopic } from "../company/shared";
 import { signedInProcedure } from "../index";
 import { lookoutDesk, NoSuchNote, type LookoutDesk } from "../lookout/desk";
 import {
@@ -19,12 +22,25 @@ import {
 
 const noteInput = z.object({ id: lookoutNoteIdSchema });
 
-/** The caller's own notes, once the note's chat is still one they may talk in. */
+/** The caller's own notes, once they still take part in the conversation the note stands beside. */
 async function notesOf(context: SignedIn, id: string): Promise<LookoutDesk> {
+  const { db, access, session } = context;
   const desk = lookoutDesk(context);
-  const botId = await desk.botOf(context.session.user.id, id);
-  if (!botId || !context.access.may(botId, "message")) refusal(new NoSuchNote());
+  const chat = await desk.chatOf(session.user.id, id);
+  if (!chat || !(await takesPart(db, access, session.user.id, chat))) refusal(new NoSuchNote());
   return desk;
+}
+
+/** An explanation reads the conversation again, so it follows who is in it now. */
+async function takesPart(
+  db: CompanySource["db"],
+  access: Access,
+  userId: string,
+  { botId, topic }: { botId: string; topic: string | null },
+): Promise<boolean> {
+  if (topic !== null && (await readSharedOne(db, topic)))
+    return (await sharedTopic(db, access, botId, topic)) !== null;
+  return access.may(botId, "message") && isInConversation(db, botId, userId, topic);
 }
 type SignedIn = CompanySource & { access: Access; session: { user: { id: string } } };
 

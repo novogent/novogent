@@ -15,7 +15,10 @@ export interface GroupsStorage {
 export interface GroupsState {
   /** `unavailable`: this Hermes cannot run group chats. */
   status: "loading" | GroupsEvent["status"];
+  /** The groups that open. */
   groups: Group[];
+  /** Groups that lost a Bot, which the person may only delete; nothing here opens or is unread. */
+  closed: Group[];
   /** Groups whose newest reply came after the person last looked. */
   unread: ReadonlySet<string>;
   markSeen: (groupId: string) => void;
@@ -57,7 +60,13 @@ export function useGroups({
     [client],
   );
 
-  const groups = useMemo(() => groupsByActivity(event?.groups ?? []), [event]);
+  const { groups, closed } = useMemo(() => {
+    const listed = groupsByActivity(event?.groups ?? []);
+    return {
+      groups: listed.filter((group) => !group.closed),
+      closed: listed.filter((group) => group.closed),
+    };
+  }, [event]);
 
   const markSeen = useCallback(
     (groupId: string) => {
@@ -89,5 +98,5 @@ export function useGroups({
     [groups, seen],
   );
 
-  return { status: event?.status ?? "loading", groups, unread, markSeen };
+  return { status: event?.status ?? "loading", groups, closed, unread, markSeen };
 }

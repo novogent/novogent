@@ -95,7 +95,14 @@ export const askSchema = z.discriminatedUnion("kind", [
     questions: z.array(askQuestionSchema),
     expiresAt: z.number().optional(),
   }),
-  z.object({ kind: z.literal("secret"), id: z.string(), name: z.string(), prompt: z.string() }),
+  z.object({
+    kind: z.literal("secret"),
+    id: z.string(),
+    name: z.string(),
+    prompt: z.string(),
+    /** Only an owner answers it, and whoever reads it is not one. */
+    forOwner: z.literal(true).optional(),
+  }),
   z.object({
     kind: z.literal("password"),
     id: z.string(),
@@ -108,7 +115,14 @@ export const askSchema = z.discriminatedUnion("kind", [
     site: z.string().optional(),
     hint: z.string().optional(),
   }),
-  z.object({ kind: z.literal("login"), id: z.string(), site: z.string(), origin: z.string() }),
+  z.object({
+    kind: z.literal("login"),
+    id: z.string(),
+    site: z.string(),
+    origin: z.string(),
+    /** Only an owner answers it, and whoever reads it is not one. */
+    forOwner: z.literal(true).optional(),
+  }),
 ]);
 export type Ask = z.infer<typeof askSchema>;
 
@@ -634,9 +648,22 @@ export const CONVERSATION_COMMANDS: ReadonlySet<string> = new Set([
   "help",
 ]);
 
-/** The command a message starts with ("/new idea" is "new"), lower-cased; null for a message. */
+// Python's `\s`, by which Hermes splits a message: U+001C to U+001F and U+0085 are blank to it.
+const BLANK = String.raw`\t-\r\x1c-\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000`;
+const LEADING_BLANK = new RegExp(`^[${BLANK}\ufeff]+`);
+const COMMAND = new RegExp(`^/([a-z0-9][a-z0-9_-]{0,63})(?=[${BLANK}\ufeff@]|$)`, "i");
+
+/**
+ * The command a message starts with ("/new idea" and "/new@bot idea" are "new"), lower-cased; null
+ * for a message. Read as Hermes reads it (`get_command` in `gateway/platforms/event.py`): attachment
+ * references in front of it do not count.
+ */
 export function leadingCommand(text: string): string | null {
-  return /^\/([a-z0-9][a-z0-9_-]{0,63})(?:\s|$)/i.exec(text.trim())?.[1]?.toLowerCase() ?? null;
+  const words = text
+    .replace(LEADING_BLANK, "")
+    .replace(/^(?:@(?:image|file|url):[^\n]+\n?)+/i, "")
+    .replace(LEADING_BLANK, "");
+  return COMMAND.exec(words)?.[1]?.toLowerCase() ?? null;
 }
 
 /** What to do after a command ran: send a message, show the output, or fill the composer. */

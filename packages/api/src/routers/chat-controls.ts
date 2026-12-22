@@ -1,3 +1,4 @@
+import { readSharedOne } from "@novogent/auth/shared-conversations";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -30,6 +31,22 @@ const mayRun = (access: Access, name: string, kind: CommandKind) =>
 
 const ownerRuns = () => new ORPCError("FORBIDDEN", { message: "Only an owner runs this command." });
 
+/** Commands that cut the last exchange out of the conversation, whoever wrote it. */
+const CUTS: ReadonlySet<string> = new Set(["undo", "retry"]);
+
+/** Refuses a cutting command where others write too; each edits their own message there instead. */
+async function refuseSharedCut(
+  { db }: Caller,
+  topic: string | null | undefined,
+  name: string,
+): Promise<void> {
+  if (!topic || !CUTS.has(name.toLowerCase())) return;
+  if (((await readSharedOne(db, topic))?.people.length ?? 0) > 1)
+    throw new ORPCError("FORBIDDEN", {
+      message: "Several people write in this conversation. Edit your own message instead.",
+    });
+}
+
 async function kindOf(
   context: Caller,
   chat: { botId: string; topic?: string | null | undefined },
@@ -57,7 +74,9 @@ export async function refuseOwnerCommand(
   text: string,
 ): Promise<void> {
   const name = leadingCommand(text);
-  if (!name || context.access.owner || CONVERSATION_COMMANDS.has(name)) return;
+  if (!name) return;
+  await refuseSharedCut(context, chat.topic, name);
+  if (context.access.owner || CONVERSATION_COMMANDS.has(name)) return;
   if ((await kindOf(context, chat, name)) === "setting") throw ownerRuns();
 }
 
@@ -173,6 +192,7 @@ export const chatControlsRouter = {
         (await kindOf(context, input, input.name, signal)) !== "skill"
       )
         throw ownerRuns();
+      await refuseSharedCut(context, topic, input.name);
       refuseTypedFiles(context.access, input.arg);
       const reply = await runChat(
         context,
@@ -223,11 +243,16 @@ export const chatControlsRouter = {
       return reply.result.state;
     }),
 
-  /** Switches "ask first" on or off for this chat only. The Bot's own setting stays as it is. */
-  setAskFirst: protectedProcedure
+  /**
+   * Switches "ask first" on or off for this chat only. The Bot's own setting stays as it is. Off
+   * lets every later step run unasked, so only an owner chooses it, as with `/yolo`.
+   */
+  setAskFirst: signedInProcedure
     .input(chatInput.extend(controlFields.setAskFirst))
     .output(ok)
     .handler(async ({ context, input, signal }) => {
+      if (!input.on && !context.access.owner)
+        throw new ORPCError("FORBIDDEN", { message: "Only an owner turns asking first off." });
       const reply = await runChat(
         context,
         input.botId,

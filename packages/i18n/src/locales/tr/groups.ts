@@ -157,5 +157,7 @@ export const groups: Catalog["groups"] = {
     members_one: "{{count}} Bot",
     members_other: "{{count}} Bot",
     unread: "Yeni mesajlar",
+    closed: "Bot’larından biri silindiği için kapandı",
+    delete: "{{name}} grubunu sil",
   },
 };

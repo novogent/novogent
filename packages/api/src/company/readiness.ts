@@ -250,20 +250,20 @@ async function remoteAccess(reads: Reads): Promise<Shape> {
         "This server runs without Novogent's installer (a container or development), so how people reach it is set where it runs.",
     };
   const change =
-    "remoteAccess.change sets up a way from anywhere: a Cloudflare tunnel (a sign-in in a browser), Tailscale or the company's own domain";
+    "An owner opens Settings, Remote access (/settings/remote-access) on their own device and sets up a way from anywhere: a Cloudflare tunnel (a sign-in in a browser), Tailscale or the company's own domain. No Bot does it for them";
   if (found.access.kind === "local")
     return {
       state: "missing",
       reason: "remoteLocal",
       detail: `Only this computer reaches Novogent; people's phones and other computers cannot. ${change}.`,
-      fixes: [fix("remoteAccess.change", "decision")],
+      fixes: [fix(null, "decision")],
     };
   if (found.access.kind === "lan")
     return {
       state: "attention",
       reason: "remoteLan",
       detail: `People reach Novogent at ${found.url} on this network only, not away from it. ${change}.`,
-      fixes: [fix("remoteAccess.change", "decision")],
+      fixes: [fix(null, "decision")],
     };
   return {
     state: "ready",

@@ -102,16 +102,17 @@ export const AUDIENCE_ERROR = { AUDIENCE_CHANGED: { status: 409 } } as const;
 
 /**
  * Whether a message written for the readers `seen` names may go to the conversation. One that names
- * none goes only where nobody else reads.
+ * none goes only where the sender alone reads.
  */
 export async function sameAudience(
   db: Database,
   id: string | null | undefined,
   seen: string | undefined,
+  sender: string,
 ): Promise<boolean> {
   const found = id ? await readSharedOne(db, id) : null;
   if (!found) return true;
-  if (seen === undefined) return found.people.length <= 1;
+  if (seen === undefined) return found.people.length === 1 && found.people[0]?.id === sender;
   return seen === audienceOf(found.people.map((person) => person.id));
 }
 

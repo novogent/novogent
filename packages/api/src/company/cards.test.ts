@@ -158,6 +158,17 @@ test("a deadline needs its date, and a follow-up held back shows at its time", a
   assert.equal((await desk.list()).cards.length, 1);
 });
 
+test("a Bot reads how a private card was taken without its title, and a shared one by name", async () => {
+  const card = (title: string) => raiseCardArgs.parse({ kind: "follow_up", title });
+  const own = await desk.raise("ada", card("Call the clinic"), "user-1");
+  const shared = await desk.raise("ada", card("Renew the domain"));
+  for (const { id } of [own, shared]) await desk.rate(String(id), "helpful", "user-1");
+  const text = published.ada ?? "";
+  assert.match(text, /"Renew the domain"/);
+  assert.match(text, /"a private follow_up card"/);
+  assert.ok(!text.includes("clinic"), "every conversation of the Bot reads this");
+});
+
 test("a reminder keeps its own board and Bot across namesakes, duplicate replies and disconnects", async (t) => {
   const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
   const first = await installations.resolve();

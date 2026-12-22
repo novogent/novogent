@@ -4,16 +4,17 @@ import { afterEach, beforeEach, test } from "node:test";
 import { grantSoleOwner } from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
-import { HermesHub, NoSuchTopic, type Topic } from "@novogent/hermes";
+import { HermesApiError, HermesHub, NoSuchTopic, type Topic } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
-import { testGrant, testPerson } from "../access/access.fixtures";
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import type { Context } from "../context";
 import { appRouter } from "../routers/index";
 import { conversationFor, personChatTitle, recheckMain } from "./conversations";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { openShared } from "./shared";
 
 // Two people and one Bot, on a real database. The hub's Bot stands in for Hermes's session store:
 // it finds a person's chat by its title and lists every topic whoever asks, as Hermes does.
@@ -25,6 +26,8 @@ let deniz: Context["session"];
 let rows: Topic[];
 let chats: Map<string, string>;
 let stopped: (string | null)[];
+/** Sessions Hermes holds under some other title. */
+let held: Set<string>;
 
 const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
   id,
@@ -67,6 +70,13 @@ beforeEach(async () => {
     interrupt: async (session: string | null = null) => void stopped.push(session),
     subscribe: () => () => undefined,
   });
+  held = new Set();
+  hub.api.request = async (_method, path, { schema }) => {
+    const id = decodeURIComponent(path.slice("/api/sessions/".length));
+    if (!held.has(id) && ![...chats.values()].includes(id))
+      throw new HermesApiError("Session not found", 404);
+    return schema.parse({ id, source: "desktop" });
+  };
   deniz = await testPerson(store.db, "deniz", { owner: true });
 });
 afterEach(() => store.close());
@@ -89,6 +99,30 @@ async function joins(id = "mert") {
   await testGrant(store.db, id, ada, "message");
   return session;
 }
+
+test("a session that took a person's chat title is not their chat, and the recorded one stays theirs", async () => {
+  await grantSoleOwner(store.db);
+  await joins();
+  const title = personChatTitle(ada, "mert");
+  await openShared(
+    store.db,
+    { kind: "person", id: "deniz" },
+    { id: "read-by-others", kind: "topic", createdBy: "deniz", botIds: [ada], people: [] },
+  );
+  await testConversation(store.db, "deniz", ada, "deniz-topic", false);
+  for (const squatter of ["read-by-others", "deniz-topic"]) {
+    chats.set(title, squatter);
+    await assert.rejects(conversationFor(source(), ada, "mert", null), NoSuchTopic);
+  }
+  chats.clear();
+  const own = await conversationFor(source(), ada, "mert", null);
+  assert.ok(own);
+  // The person's chat got another name, and somebody's topic its old one.
+  held.add(own);
+  chats.set(title, "deniz-topic");
+  recheckMain(source(), ada, "mert");
+  assert.equal(await conversationFor(source(), ada, "mert", null), own);
+});
 
 const missing = (error: unknown) => error instanceof ORPCError && error.code === "NOT_FOUND";
 

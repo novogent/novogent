@@ -5,6 +5,7 @@ import {
   activeSessions,
   groups as hermesGroups,
   readRosterProfile,
+  ROOM_SOURCE,
   routines as hermesRoutines,
   sectionList,
   sectionPlacement,
@@ -203,7 +204,9 @@ export function workOf(input: {
   for (const session of input.sessions) {
     if (session.status === "idle" || session.botChat || session.personChat) continue;
     const waiting = session.status === "waiting";
-    const groupId = hermesGroups.roomOfMemberCopy(session.title);
+    // A topic may carry the same title, and this name decides who reads the work's own.
+    const groupId =
+      session.source === ROOM_SOURCE ? hermesGroups.roomOfMemberCopy(session.title) : null;
     if (session.source === "cron") {
       const routine = input.routines.get(session.id);
       work.push({

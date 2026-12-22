@@ -80,14 +80,14 @@ const STOP_TIMEOUT_MS = 10_000;
 
 /**
  * The company Hermes's HTTP API (sessions, routines, connections, audio, models, messaging), served
- * by a `hermes serve` process this server starts on 127.0.0.1 and owns. The process gets a session
- * token minted for this server run, so only this server can call it; nothing of it reaches a client.
+ * by a `hermes serve` process this server starts on 127.0.0.1 and owns. Each process gets a session
+ * token of its own, so only this server can call it, and whatever later takes the port of one that
+ * ended is handed a token that opens nothing; nothing of it reaches a client.
  */
 export class HermesApi {
   private readonly options: HermesApiOptions;
-  private readonly token = randomBytes(32).toString("base64url");
   private child: ChildProcess | null = null;
-  private base: Promise<string> | null = null;
+  private host: Promise<{ base: string; token: string }> | null = null;
 
   constructor(options: HermesApiOptions) {
     this.options = options;
@@ -134,7 +134,7 @@ export class HermesApi {
   ): Promise<Response> {
     if (!path.startsWith("/api/") && path !== ROUTE_LIST_PATH)
       throw new Error(`Not a Hermes API path: ${path}`);
-    const base = await this.start();
+    const { base, token } = await this.start();
     const url = new URL(path, base);
     if (init.profile !== undefined) {
       assertProfileName(init.profile);
@@ -147,7 +147,7 @@ export class HermesApi {
     const response = await fetch(url, {
       method,
       body: init.body,
-      headers: { ...init.headers, "X-Hermes-Session-Token": this.token },
+      headers: { ...init.headers, "X-Hermes-Session-Token": token },
       signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
     });
     if (!response.ok) {
@@ -174,10 +174,11 @@ export class HermesApi {
    */
   async socket(path: string, query: Record<string, string> = {}): Promise<WebSocket> {
     if (!path.startsWith("/api/")) throw new Error(`Not a Hermes API path: ${path}`);
-    const url = new URL(path, await this.start());
+    const { base, token } = await this.start();
+    const url = new URL(path, base);
     url.protocol = "ws:";
     for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-    url.searchParams.set("token", this.token);
+    url.searchParams.set("token", token);
     const socket = new WebSocket(url, { perMessageDeflate: false, maxPayload: 1 << 20 });
     await new Promise<void>((resolve, reject) => {
       socket.once("open", () => {
@@ -199,7 +200,7 @@ export class HermesApi {
   close(): Promise<void> {
     const child = this.child;
     this.child = null;
-    this.base = null;
+    this.host = null;
     const pid = child?.pid;
     if (!child || pid === undefined || child.exitCode !== null || child.signalCode !== null)
       return Promise.resolve();
@@ -224,16 +225,17 @@ export class HermesApi {
     });
   }
 
-  private start(): Promise<string> {
-    this.base ??= this.spawnHost().catch((error: unknown) => {
-      this.base = null;
+  private start(): Promise<{ base: string; token: string }> {
+    this.host ??= this.spawnHost().catch((error: unknown) => {
+      this.host = null;
       throw error;
     });
-    return this.base;
+    return this.host;
   }
 
-  private spawnHost(): Promise<string> {
+  private spawnHost(): Promise<{ base: string; token: string }> {
     const { install } = this.options;
+    const token = randomBytes(32).toString("base64url");
     const port = this.options.port ?? 0;
     stopOrphanedHosts(install);
     // --isolated: never attach to, or route through, a dashboard someone else runs on this machine.
@@ -243,7 +245,7 @@ export class HermesApi {
       {
         env: {
           ...hermesProcessEnv(install),
-          HERMES_DASHBOARD_SESSION_TOKEN: this.token,
+          HERMES_DASHBOARD_SESSION_TOKEN: token,
           // Without it Hermes's file routes would browse the whole home folder of this account.
           ...(this.options.filesRoot
             ? { HERMES_DASHBOARD_FILES_ROOT: this.options.filesRoot }
@@ -267,7 +269,7 @@ export class HermesApi {
     }
     const timeoutMs = this.options.startTimeoutMs ?? 120_000;
 
-    return new Promise<string>((resolve, reject) => {
+    return new Promise((resolve, reject) => {
       let settled = false;
       const timer = setTimeout(() => {
         fail(new Error(`hermes serve did not become ready within ${timeoutMs} ms`));
@@ -284,7 +286,7 @@ export class HermesApi {
         if (ready && !settled) {
           settled = true;
           clearTimeout(timer);
-          resolve(`http://127.0.0.1:${ready[1]}`);
+          resolve({ base: `http://127.0.0.1:${ready[1]}`, token });
         }
         if (line.trim()) this.log(line);
       };
@@ -296,7 +298,7 @@ export class HermesApi {
       child.once("exit", (code, signal) => {
         if (this.child === child) {
           this.child = null;
-          this.base = null;
+          this.host = null;
         }
         fail(new Error(`hermes serve exited (${signal ?? code}) before it was ready`));
         if (settled) this.log(`hermes serve exited (${signal ?? code})`);

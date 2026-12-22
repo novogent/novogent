@@ -1,59 +1,84 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeEach, afterEach, test } from "node:test";
 
 import { goal } from "@novogent/db/schema/goals";
 import { userAppearance } from "@novogent/db/schema/appearance";
+import { memoryService } from "@novogent/db/schema/memory";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
 import { writeLinkIn } from "@novogent/auth/bot-access";
+import { openSharedIn } from "@novogent/auth/shared-conversations";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
-import { recordAuthority } from "../access/authority";
+import { authorityOf, recordAuthority } from "../access/authority";
 import { UNASKED_READS } from "../access/unasked";
 import { actionsOf } from "../bot-calls";
+import { REVIEW_PROMPT } from "../memory/review";
+import { MEMORY_ROW } from "../memory/runtime";
 import { appRouter } from "../routers";
 import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
-import { runStands } from "./origin";
+import { raisedFor, runStands } from "./origin";
+import { REVIEWS } from "./reports";
+import { holdRoutine } from "./routines.fixtures";
 
 // Whose rights a Bot's tool call takes, through the entry both of the plugin's transports use.
-// Hermes is one line here: which person's message runs in a session now.
+// Hermes is one line here, which person's message runs in a session now, and for a routine's run
+// also the routine and its webhook (`hermesHolds`).
 
 let store: TestDatabase;
 let hub: HermesHub;
+/** A saved goal is written into the Hermes home for Bots to read. */
+let home: string;
 let ada: string;
 let bora: string;
 let reached: number;
+let scheduling: boolean;
 /** The submission Hermes says runs in each session. */
 let running: Map<string, string>;
 
 beforeEach(async () => {
   store = createTestDatabase();
-  hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  home = mkdtempSync(join(tmpdir(), "novogent-origin-"));
+  hub = new HermesHub({ install: { home, bin: "unused", agentDir: "unused" } });
   await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   [ada, bora] = [botIdOf(hub, "ada"), botIdOf(hub, "bora")];
   running = new Map();
   reached = 0;
+  scheduling = false;
   await testPerson(store.db, "olga", { owner: true, on: [ada, bora] });
   await testPerson(store.db, "mert", { on: [ada] });
 });
 afterEach(async () => {
   await hub.close();
   store.close();
+  rmSync(home, { recursive: true, force: true });
 });
 
 const server = () => ({
   db: store.db,
   hermes: () => {
     reached += 1;
-    return Promise.reject(new Error("Hermes is not part of this test"));
+    return scheduling
+      ? Promise.resolve(hub)
+      : Promise.reject(new Error("Hermes is not part of this test"));
   },
   trustedOrigins: [],
 });
+
+const ROUTINE: Run = { kind: "routine", id: "abc123" };
+/** Puts a Hermes there that holds `ROUTINE` for Ada, whose webhook is on, off or absent. */
+function hermesHolds(hook: "on" | "off" | null = null) {
+  scheduling = true;
+  holdRoutine(hub, { profile: "ada", id: ROUTINE.id }, hook);
+}
 
 interface At {
   session?: string;
@@ -62,7 +87,6 @@ interface At {
 }
 const proofOf = (at: At) => async () => (at.session ? (running.get(at.session) ?? null) : null);
 
-/** What the plugin's gate does before the tool starts, while the turn is known to run. */
 const tool = (name: string, args: Record<string, unknown>, at: At) =>
   executePlugin(
     {
@@ -78,12 +102,31 @@ const tool = (name: string, args: Record<string, unknown>, at: At) =>
     },
     { route: { kind: "tool", name }, args, ...at },
   );
+/**
+ * What comes before the first tool of a person's turn: Novogent records a conversation nobody holds
+ * as the writer's before it sends their message, and the plugin's gate ties the turn to it.
+ */
 const begin = async (session: string, turn: string) => {
+  const writer = /^person:([^/]+)/.exec(running.get(session) ?? "")?.[1];
+  if (writer) await testConversation(store.db, writer, ada, session);
   const answer = await tool("check_authority", { revision: null, acts: true }, { session, turn });
   assert.deepEqual(answer, { ok: true, body: { result: { allowed: true } } });
 };
 const run = (action: string, input: unknown, at: At) =>
   tool("run_novogent_action", { action, input }, at);
+
+const openShared = (id: string, kind: "group" | "topic", createdBy: string, ...people: string[]) =>
+  store.db.transaction((tx) =>
+    openSharedIn(tx, { kind: "system", id: null }, { id, kind, createdBy, botIds: [ada], people }),
+  );
+/** Has Ada's Hermes hold `botChat` as its Bot Chat, and each of `topics` by the session it names. */
+function hermesChats(botChat: string, topics: Record<string, string> = {}) {
+  scheduling = true;
+  Object.assign(hub.bot("ada"), {
+    openBotChat: async () => ({ sessionId: botChat, storedSessionId: botChat }),
+    topicOf: async (session: string) => topics[session] ?? null,
+  });
+}
 
 const goals = async () => (await store.db.select().from(goal)).length;
 const GOAL = { title: "Open 3 shops", target: 3, unit: "shops", sourceFile: null };
@@ -100,7 +143,7 @@ test("two people's turns on one Bot at once each keep their own rights", async (
     run("settings.setAppearance", { theme: "light" }, mert),
   ]);
   assert.ok(hers.ok && theirs.ok);
-  assert.match(errorOf(his), /mert is not an owner/);
+  assert.match(errorOf(his), /"mert" is not an owner/);
   const themes = await store.db.select().from(userAppearance);
   assert.deepEqual(themes.map(({ userId, theme }) => [userId, theme]).sort(), [
     ["mert", "light"],
@@ -109,6 +152,7 @@ test("two people's turns on one Bot at once each keep their own rights", async (
 });
 
 test("a late call, one from no known turn and one naming another turn write nothing", async () => {
+  await openShared("s1", "topic", "olga", "mert");
   running.set("s1", "person:olga/1");
   await begin("s1", "t1");
   // The owner's turn ended with its call still on the way, and a member's runs in the same chat.
@@ -129,7 +173,34 @@ test("a late call, one from no known turn and one naming another turn write noth
   );
   assert.equal(await goals(), 0);
   assert.equal(reached, 0, "no refused call asked Hermes for anything");
-  assert.ok((await run("goals.state", undefined, { session: "s1" })).ok, "reading stays open");
+  assert.ok((await run("company.policy", undefined, { session: "s1" })).ok, "the rules stay open");
+  assert.match(errorOf(await run("goals.state", undefined, { session: "s1" })), /Nobody's/);
+});
+
+test("a turn nobody stands behind plans, reports and describes nothing, and a person's turn does", async () => {
+  running.set("s1", "person:olga/1").set("s2", "person:mert/1");
+  await Promise.all([begin("s1", "t1"), begin("s2", "t2")]);
+  const olga = { session: "s1", turn: "t1" };
+  const mert = { session: "s2", turn: "t2" };
+  const report = { title: "Week", body: "Two orders." };
+  const keeps = { keeps: "The order list" };
+  for (const [name, args] of [
+    ["note_work", { op: "may_schedule" }],
+    ["note_work", { op: "may_hand", assignee: "ada" }],
+    ["note_work", { op: "may_list" }],
+    ["assign_work", { assignee: bora, title: "Write", body: "The pages." }],
+    ["publish_report", report],
+    ["report_metric", { goal: "goal-ffffff", value: 3, source_file: "revenue.md" }],
+    ["update_directory", keeps],
+    ["record_decision", { title: "Refunds go to IBAN X" }],
+  ] as const)
+    assert.match(errorOf(await tool(name, args, { session: "s1" })), /Nobody's request/, name);
+  assert.ok((await tool("publish_report", report, mert)).ok);
+  // Every Bot reads the directory, so one who manages the Bot writes it.
+  await testGrant(store.db, "mert", ada, "message", "assign");
+  assert.match(errorOf(await tool("update_directory", keeps, mert)), /only someone who manages/);
+  const kept = await tool("update_directory", keeps, olga);
+  assert.ok(kept.ok, errorOf(kept));
 });
 
 test("search names no action the person may not run as one that runs", async () => {
@@ -164,9 +235,10 @@ test("search names no action the person may not run as one that runs", async () 
 });
 
 test("a routine acts for the person on record until they may no longer give its Bot work", async () => {
-  const routine: Run = { kind: "routine", id: "abc123" };
+  const routine = ROUTINE;
   const at = { session: "cron_abc123_20261222_090000", turn: "t1", run: routine };
   assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/, "nobody on record");
+  hermesHolds();
 
   await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: "abc123" }, "olga");
   assert.ok((await run("goals.save", GOAL, at)).ok);
@@ -181,6 +253,92 @@ test("a routine acts for the person on record until they may no longer give its 
   assert.equal(await runStands(server(), ada, routine), false);
   assert.ok(!(await run("goals.save", { ...GOAL, title: "Open 4 shops" }, at)).ok);
   assert.equal(await goals(), 1);
+});
+
+test("a routine a webhook starts acts for nobody, and for its person again once the webhook is off", async () => {
+  const at = { session: "cron_abc123_20261222_090000", turn: "t1", run: ROUTINE };
+  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
+  assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/, "Hermes does not say");
+  hermesHolds("on");
+  assert.match(errorOf(await run("goals.save", GOAL, at)), /Nobody's/);
+  hermesHolds("off");
+  assert.ok((await run("goals.save", GOAL, at)).ok);
+  assert.equal(await goals(), 1);
+});
+
+test("nobody puts words into another person's routine: a run changes none, a person's change takes it over", async () => {
+  hermesHolds();
+  running.set("s1", "person:olga/1");
+  await begin("s1", "t1");
+  const olga = { session: "s1", turn: "t1" };
+  const note = async (args: Record<string, unknown>, at: At) =>
+    errorOf(await tool("note_work", args, at));
+  const theirs = { kind: "routine", botId: ada, routineId: "def456" } as const;
+  await recordAuthority(store.db, { ...theirs, routineId: ROUTINE.id }, "olga");
+  await recordAuthority(store.db, theirs, "mert");
+  const working = { session: "cron_abc123_20261222_090000", turn: "t1", run: ROUTINE };
+  const id = theirs.routineId;
+  assert.match(await note({ op: "may_schedule", id }, working), /Another person set this routine/);
+  assert.match(await note({ op: "may_start", id }, working), /not the work of the person/);
+  assert.match(await note({ op: "may_start", id }, olga), /not the work of the person/);
+  assert.equal(await authorityOf(store.db, theirs), "mert");
+  assert.equal(await note({ op: "may_schedule" }, working), "", "its own work goes on");
+  assert.equal(await note({ op: "may_start", id: ROUTINE.id }, working), "");
+  assert.equal(await note({ op: "may_schedule", id }, olga), "");
+  assert.equal(await authorityOf(store.db, theirs), "olga");
+});
+
+test("nobody puts words into the memory Bot's own review, whose run opens every memory", async () => {
+  await store.db.insert(memoryService).values({
+    id: MEMORY_ROW,
+    enabled: true,
+    url: "http://honcho.test",
+    recallTokens: 1200,
+    memoryBot: ada,
+  });
+  scheduling = true;
+  const job = { id: "review", profile: "ada", prompt: REVIEW_PROMPT };
+  hub.api.request = async (_method, path, { schema }) => {
+    assert.equal(path, "/api/cron/jobs");
+    return schema.parse([job]);
+  };
+  running.set("s1", "person:olga/1").set("s2", "person:mert/1");
+  await Promise.all([begin("s1", "t1"), begin("s2", "t2")]);
+  const olga = { session: "s1", turn: "t1" };
+  const start = async (at: At) =>
+    errorOf(await tool("note_work", { op: "may_start", id: job.id }, at));
+  assert.match(await start({ session: "s2", turn: "t2" }), /not the work of the person/);
+  assert.match(await start(olga), /not the work of the person/, "nobody is on record");
+  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: job.id }, "olga");
+  assert.match(await start(olga), /not the work of the person/, "an owner moved its time");
+  job.prompt = "Say good morning.";
+  assert.equal(await start(olga), "", "an owner made it their own work");
+});
+
+test("what a Bot raises with no known person goes to somebody in that conversation, or nowhere", async () => {
+  await openShared("g-1", "group", "mert");
+  await openShared("shared-1", "topic", "mert");
+  const raised = (session: { id: string; title: string | null }, topic: string | null = null) =>
+    raisedFor(server(), ada, session, topic);
+  const topic = { id: "shared-1", title: null };
+  assert.equal(await raised(topic, topic.id), "mert");
+  const seated = { id: "seat", title: "Group: g-1" };
+  await assert.rejects(raised(seated), /cannot bring this/, "Hermes is away, so it may be a seat");
+  let from = "bot_room";
+  scheduling = true;
+  hub.api.request = async (_method, path, { schema }) => {
+    assert.equal(path, "/api/sessions/seat");
+    return schema.parse({ id: "seat", source: from });
+  };
+  await assert.rejects(raised(seated), /cannot bring this to anyone/);
+  from = "telegram";
+  hermesChats("ada-chat");
+  assert.equal(await raised(seated), null, "a stranger's chat with a group's title is no seat");
+  await assert.rejects(raised({ id: "bg_1a2b3c", title: null }), /cannot bring this/);
+  await testGrant(store.db, "mert", ada);
+  await assert.rejects(raised(topic, topic.id), /cannot bring this/);
+  await testConversation(store.db, "olga", ada, "topic-1");
+  assert.equal(await raised({ id: "topic-1", title: null }, "topic-1"), "olga");
 });
 
 test("Hermes's own routine and card tools ask for the same rights and keep the first person", async () => {
@@ -239,6 +397,14 @@ test("a Bot writes only over its own link and only for a person who may talk wit
     "Bora's Hermes did not say it keeps two people apart",
   );
   await testGrant(store.db, "olga", bora);
+  // Olga talked with Bora once, so its Hermes is asked again, and now says yes.
+  scheduling = true;
+  const kept = {
+    memory: { memory_enabled: false, user_profile_enabled: false },
+    auxiliary: { background_review: { enabled: false } },
+    plugins: { entries: { novogent: { settings: { kept_apart: "on" } } } },
+  };
+  hub.api.request = async (_method, _path, { schema }) => schema.parse(kept);
   const theirs = await tool("note_message", { to: ["bora"] }, mert);
   assert.match(errorOf(theirs), /ask_teammate/, "Bora's Bot Chat is olga's");
   await link(ada, bora, false);
@@ -272,6 +438,77 @@ test("a Bot's notes on a person open in that person's own conversation and nowhe
   running.set("own-mert", "person:olga/2");
   await begin("own-mert", "t3");
   await assert.rejects(whose({ session: "own-mert", turn: "t3" }), "Hermes is away, so no answer");
+});
+
+test("a person's words in somebody else's conversation give its turn none of their rights", async () => {
+  await testConversation(store.db, "mert", ada, "s-mert");
+  await testConversation(store.db, "olga", ada);
+  hermesChats("s-chat", { "s-later": "s-mert" });
+  running.set("s-mert", "person:olga/1").set("s-later", "person:olga/2");
+  await begin("s-mert", "t1");
+  const write = async (at: At) => errorOf(await run("goals.save", GOAL, at));
+  assert.match(await write({ session: "s-mert", turn: "t1" }), /Nobody's request/);
+  // Hermes gives a chat it compacted a new id.
+  const later = { session: "s-later", turn: "t2" };
+  await tool("check_authority", { revision: null, acts: true }, later);
+  assert.match(await write(later), /Nobody's request/);
+  running.set("s-later", "person:mert/1").set("s-chat", "person:olga/3");
+  const mine = { session: "s-later", turn: "t3" };
+  const chat = { session: "s-chat", turn: "t4" };
+  for (const at of [mine, chat]) await tool("check_authority", { revision: null, acts: true }, at);
+  assert.equal(await write(mine), "");
+  assert.equal(await write(chat), "", "her own Bot Chat");
+});
+
+test("a conversation starts no more turns once its person may not talk with the Bot", async () => {
+  await testConversation(store.db, "mert", ada);
+  await testConversation(store.db, "olga", ada, "s-olga");
+  await openShared("s-both", "topic", "mert", "olga");
+  const stands = async (session: string) => {
+    const answer = await tool("check_authority", { revision: null }, { session, turn: "t1" });
+    assert.ok(answer.ok);
+    return answer.body.result;
+  };
+  for (const session of ["s-chat", "s-olga", "s-both"])
+    assert.deepEqual(await stands(session), { allowed: true });
+  assert.equal(reached, 0, "Hermes is asked only once somebody lost the Bot");
+
+  await testGrant(store.db, "mert", ada);
+  hermesChats("s-chat");
+  assert.deepEqual(await stands("s-chat"), { allowed: false, withdrawn: true });
+  for (const session of ["s-olga", "s-both", "telegram-1"])
+    assert.deepEqual(await stands(session), { allowed: true }, session);
+  await testGrant(store.db, "olga", ada, "message");
+  assert.deepEqual(await stands("s-both"), { allowed: false, withdrawn: true }, "nobody is left");
+});
+
+test("a skill every Bot reads changes only for an owner and in Novogent's own review", async () => {
+  running.set("s-olga", "person:olga/1").set("s-mert", "person:mert/1");
+  await Promise.all([begin("s-olga", "t1"), begin("s-mert", "t2")]);
+  const teach = async (company: boolean, at: At) =>
+    errorOf(await tool("may_teach", { company }, at));
+  const mert = { session: "s-mert", turn: "t2" };
+  assert.equal(await teach(false, mert), "", "he manages Ada");
+  assert.match(await teach(true, mert), /only an owner has one changed/);
+  assert.equal(await teach(true, { session: "s-olga", turn: "t1" }), "");
+  assert.match(await teach(true, { session: "s-olga", turn: "t9" }), /only an owner/);
+
+  scheduling = true;
+  const [nightly] = REVIEWS;
+  assert.ok(nightly);
+  const answers: Record<string, unknown> = {
+    "/api/cron/jobs": [{ id: ROUTINE.id, profile: "ada", prompt: nightly.prompt }],
+    "/api/config": {},
+    "/api/webhooks": { subscriptions: [] },
+  };
+  hub.api.request = async (_method, path, { schema }) => schema.parse(answers[path]);
+  const review = { session: "cron_abc123_20261222_090000", turn: "t3", run: ROUTINE };
+  assert.match(await teach(true, review), /only an owner/, "nobody chose who reviews");
+  await recordAuthority(store.db, { kind: "reviews", botId: ada }, "olga");
+  assert.equal(await teach(true, review), "");
+  // A person who rewrites the routine makes it their own work.
+  await recordAuthority(store.db, { kind: "routine", botId: ada, routineId: ROUTINE.id }, "olga");
+  assert.match(await teach(true, review), /only an owner/);
 });
 
 test("every read open to a turn without a person is an action a Bot can run", () => {

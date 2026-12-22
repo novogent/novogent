@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 
-import { solePerson } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
 import { botCard } from "@novogent/db/schema/cards";
 import { kanban } from "@novogent/hermes";
@@ -352,13 +351,7 @@ export class CardDesk extends CompanyDesk {
     const rows = await this.db
       .select()
       .from(botCard)
-      .where(
-        and(
-          gt(botCard.createdAt, since),
-          // Every conversation of the Bot reads the titles, so a private card's stays out.
-          (await solePerson(this.db)) === null ? isNull(botCard.forUser) : undefined,
-        ),
-      )
+      .where(gt(botCard.createdAt, since))
       .orderBy(desc(botCard.createdAt));
     const counted = new Map<string, number>();
     const shown = rows.filter((row) => {
@@ -367,7 +360,13 @@ export class CardDesk extends CompanyDesk {
       counted.set(row.botId, seen + 1);
       return seen < RATINGS_SHOWN;
     });
-    return renderRatings(shown.map(toCard));
+    // Every conversation of the Bot reads this, a messaging app's too, so a card from a person's own
+    // conversation counts by its kind and never by its title.
+    return renderRatings(
+      shown.map((row) =>
+        toCard(row.forUser ? { ...row, title: `a private ${row.kind} card` } : row),
+      ),
+    );
   }
 
   /** Writes every Bot's ratings section where its new sessions read it. */

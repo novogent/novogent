@@ -12,14 +12,14 @@ import {
   solePerson,
   takeBotChatIn,
 } from "@novogent/auth/conversations";
-import { readShared } from "@novogent/auth/shared-conversations";
+import { readShared, readSharedOne } from "@novogent/auth/shared-conversations";
 import { NoSuchTopic, PERSON_CHAT_TITLE } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import type { Access } from "../access/access";
 import type { DecisionView } from "../schemas/company";
 import type { Topic } from "../schemas/topics";
-import { runTeammateAction } from "./ability-dispatch";
+import { runMemoryAction, runTeammateAction } from "./ability-dispatch";
 import { BindingError } from "./bindings";
 import { runChat } from "./chat-dispatch";
 import type { CompanySource } from "./installations";
@@ -92,6 +92,31 @@ export async function ownTopics(
 const shows = (title: string | null, own: string): boolean =>
   title !== null && title.startsWith(`${own} #`) && /^ #\d+$/.test(title.slice(own.length));
 
+/** Whether the profile still holds the session, whatever title it has now. */
+async function stands(source: Source, botId: string, session: string): Promise<boolean> {
+  const found = await runMemoryAction(source, botId, { op: "sessionSource", session });
+  if (found.op !== "sessionSource") throw new BindingError("mismatch");
+  return found.source !== null;
+}
+
+/**
+ * The session Hermes holds, or opens now, under the person's title. A title is no proof of whose a
+ * session is, so one that others read or that is somebody else's is refused.
+ */
+async function openMain(source: Source, botId: string, userId: string): Promise<string> {
+  const { db } = source;
+  const reply = await runChat(source, botId, {
+    kind: "topic",
+    action: { op: "person", title: personChatTitle(botId, userId) },
+  });
+  if (reply.kind !== "topic" || reply.result.op !== "person") throw new BindingError("mismatch");
+  const { session } = reply.result;
+  const holder = await holderOf(db, botId, session);
+  if ((holder !== null && holder !== userId) || (await readSharedOne(db, session)))
+    throw new NoSuchTopic(session);
+  return session;
+}
+
 /** The person's main conversation: null for the Bot's `Bot Chat`, else its session id. */
 async function mainOf(source: Source, botId: string, userId: string): Promise<string | null> {
   const { db } = source;
@@ -104,13 +129,11 @@ async function mainOf(source: Source, botId: string, userId: string): Promise<st
   const key = pair(botId, userId);
   const seen = checked.get(db) ?? new Set<string>();
   checked.set(db, seen);
-  if (main !== null && seen.has(key)) return main;
-  const reply = await runChat(source, botId, {
-    kind: "topic",
-    action: { op: "person", title: personChatTitle(botId, userId) },
-  });
-  if (reply.kind !== "topic" || reply.result.op !== "person") throw new BindingError("mismatch");
-  const { session } = reply.result;
+  if (main !== null && (seen.has(key) || (await stands(source, botId, main)))) {
+    seen.add(key);
+    return main;
+  }
+  const session = await openMain(source, botId, userId);
   if (main === null) {
     const holder = await keepConversation(db, { botId, session, userId, main: true });
     if (holder !== userId) {

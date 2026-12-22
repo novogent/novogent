@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { HermesHub } from "@novogent/hermes";
+import { CommandRefused, HermesHub } from "@novogent/hermes";
 
 import { connectionLive } from "../live/bot-live";
 import { commandKind, controlAction, controlResult, executeControl } from "./chat-controls";
@@ -99,6 +99,13 @@ test("the host filters the command catalog and refuses a direct reset before dis
   assert.deepEqual(await executeControl(hub, "ada", { ...command, name: "find" }), {
     op: "command",
     outcome: { action: "send", text: "Found", notice: "Result" },
+  });
+  bot.dispatchCommand = async (name) => {
+    throw new CommandRefused(name);
+  };
+  assert.deepEqual(await executeControl(hub, "ada", { ...command, name: "loop", arg: "1h /x" }), {
+    op: "command",
+    outcome: "unavailable",
   });
 });
 

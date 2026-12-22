@@ -1,14 +1,17 @@
 import { MAX_UPLOAD_BYTES, stageAttachment, transferBytes } from "../files/attachments";
 import { chatPlace, FileSeal, refuseTypedFiles, stagedPath } from "../files/refs";
+import { uploadName } from "../files/upload-names";
 import { companyBot, profileName } from "../company/identity";
 import { BindingError } from "../company/bindings";
 import { recheckMain } from "../company/conversations";
 import { runChatAt, runMessage } from "../company/chat-dispatch";
 import { locateProfile } from "../company/profile-dispatch";
-import { folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes";
+import { BotConnection, folder, NoSuchTopic, profiles, type HermesHub } from "@novogent/hermes";
 import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
+import { readSharedOne } from "@novogent/auth/shared-conversations";
+import { askFor } from "../access/filters";
 import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
 import { visibleBots, type CompanySource } from "../company/installations";
 import { NotKeptApart, requireApart } from "../company/apart";
@@ -48,12 +51,19 @@ import {
 } from "../company/chat-input";
 import { RECORDING_TYPE } from "../voice-note";
 
+/**
+ * `typed`: the words of a person without the marks Hermes and the server put on theirs. `name`:
+ * their name as their label shows it, so it names no file where the server writes it.
+ */
+const { opensCommand, typed, name: shownName } = BotConnection.words;
+
+const commandUnavailable = () =>
+  new ORPCError("BAD_REQUEST", { message: "This command is not available in a Bot Chat." });
+
 /** Refuses a message that Hermes would run as a command a Bot Chat never runs. */
 function refuseUnavailableCommand(text: string): void {
   const name = leadingCommand(text);
-  if (name && UNAVAILABLE_COMMANDS.has(name)) {
-    throw new ORPCError("BAD_REQUEST", { message: "This command is not available in a Bot Chat." });
-  }
+  if (name && UNAVAILABLE_COMMANDS.has(name)) throw commandUnavailable();
 }
 
 /**
@@ -76,9 +86,11 @@ interface TurnErrors {
   AUDIENCE_CHANGED: () => Error;
 }
 
+type Sending = CompanySource & { session: { user: { id: string } } };
+
 /** Refuses a message too when other people read the topic now than its writer saw (`audience`). */
 async function refuseStopped(
-  context: CompanySource,
+  context: Sending,
   { botId, topic, audience }: { botId: string; topic?: string | null; audience?: string },
   errors: TurnErrors,
 ): Promise<void> {
@@ -89,12 +101,13 @@ async function refuseStopped(
   await requireApart(context, botId).catch((error: unknown) => {
     throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
   });
-  if (!(await sameAudience(context.db, topic, audience))) throw errors.AUDIENCE_CHANGED();
+  if (!(await sameAudience(context.db, topic, audience, context.session.user.id)))
+    throw errors.AUDIENCE_CHANGED();
 }
 
 /** Everything that keeps a message a person wrote from starting or joining a turn. */
 async function refuseMessage(
-  context: Parameters<typeof refuseOwnerCommand>[0] & CompanySource,
+  context: Parameters<typeof refuseOwnerCommand>[0] & Sending,
   input: Parameters<typeof refuseOwnerCommand>[1] &
     Parameters<typeof refuseStopped>[1] & { text: string },
   text: string,
@@ -173,7 +186,7 @@ async function carryNote(
   }
   try {
     await lookout.carry(sender.id, noteId, botId, topic);
-    return withNote({ id: noteId, name: sender.name }, quoted.note, quoted.rest);
+    return withNote({ id: noteId, name: shownName(sender.name) }, quoted.note, quoted.rest);
   } catch (error) {
     if (error instanceof NoSuchNote)
       throw new ORPCError("BAD_REQUEST", { message: "No such note in this chat." });
@@ -212,6 +225,11 @@ export const botsRouter = {
           : undefined;
       const initial: ChatEvent[] = note ? [{ type: "lookout", note }] : [];
       const seal = await FileSeal.of(context, botId, chatPlace(topic));
+      const shared = topic !== null && (await readSharedOne(context.db, topic)) !== null;
+      const shown = (event: ChatEvent): ChatEvent =>
+        event.type === "ask.open"
+          ? { ...event, ask: askFor(context.access, event.ask, shared) }
+          : seal.event(event);
       if (target.kind === "remote") {
         const done = new AbortController();
         const active = signal ? AbortSignal.any([signal, done.signal]) : done.signal;
@@ -224,7 +242,7 @@ export const botsRouter = {
               for await (const event of target.home.followChat(target.bot, topic, active)) {
                 if (active.aborted) return;
                 hear(event);
-                listener(seal.event(event));
+                listener(shown(event));
               }
             };
             void follow()
@@ -255,7 +273,7 @@ export const botsRouter = {
       lookout.follow(botId, topic, live);
       yield* streamFrom<ChatEvent>(
         (listener) => {
-          const release = live.subscribe((event) => listener(seal.event(event)));
+          const release = live.subscribe((event) => listener(shown(event)));
           const releaseNote = subscribeNote(listener);
           void live.refreshInfo();
           return () => {
@@ -265,7 +283,7 @@ export const botsRouter = {
         },
         // A renamed Bot goes on under another connection: the stream ends and the client opens it again.
         signal ? AbortSignal.any([signal, retired]) : retired,
-        [...live.snapshot().map((event) => seal.event(event)), ...initial],
+        [...live.snapshot().map(shown), ...initial],
       );
     }),
 
@@ -286,7 +304,8 @@ export const botsRouter = {
     .input(sendInput)
     .output(sentSchema)
     .errors(stopped)
-    .handler(async ({ context, input, errors }) => {
+    .handler(async ({ context, input: given, errors }) => {
+      const input = { ...given, text: typed(given.text) };
       const staged = stagedIn(context, input);
       const files = staged.files ?? [];
       const text = [input.text, ...files].filter(Boolean).join("\n\n");
@@ -298,6 +317,8 @@ export const botsRouter = {
         (text.length > PREVIEW_PROMPT_MAX || input.images?.length || files.length || input.note)
       )
         throw new ORPCError("BAD_REQUEST", { message: "A preview sends a short prompt only." });
+      // A page writes this one, so not even an owner's rights make it a command.
+      if (input.hidden && opensCommand(text)) throw commandUnavailable();
       await refuseMessage(context, input, text, errors);
       const { botId, note, audience: _, ...fields } = input;
       const sender = context.session.user;
@@ -395,7 +416,7 @@ export const botsRouter = {
       const { botId, file } = input;
       const seal = await FileSeal.of(context, botId, chatPlace(input.topic));
       const fields = {
-        name: file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file",
+        name: uploadName(file.name.replace(/[\\/\0]/g, "_").slice(0, 200) || "file"),
         topic: input.topic ?? null,
         mime: file.type,
       };
@@ -440,6 +461,7 @@ export const botsRouter = {
       const reply = await runMessage(context, botId, {
         op: "resend",
         ...fields,
+        text: typed(input.text),
         author: authorOf(context.session.user),
       });
       if (reply.op !== "resend") throw new BindingError("mismatch");
@@ -485,6 +507,7 @@ export const botsRouter = {
       const reply = await runMessage(context, botId, {
         op: "requeue",
         ...fields,
+        text: typed(input.text),
         author: authorOf(context.session.user),
         how: "queue",
       });
@@ -531,6 +554,7 @@ export const botsRouter = {
       const reply = await runMessage(context, botId, {
         op: "background",
         ...fields,
+        text: typed(input.text),
         ...stagedIn(context, input),
         author: authorOf(context.session.user),
       });
@@ -556,7 +580,8 @@ export const botsRouter = {
     .handler(async ({ context, input }) => {
       refuseTypedFiles(context.access, input.text);
       const { botId, ...fields } = input;
-      const reply = await runMessage(context, botId, { op: "aside", ...fields });
+      const text = typed(input.text);
+      const reply = await runMessage(context, botId, { op: "aside", ...fields, text });
       if (reply.op !== "aside") throw new BindingError("mismatch");
       return { id: reply.id };
     }),

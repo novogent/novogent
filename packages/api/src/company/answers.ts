@@ -3,18 +3,23 @@ import { randomUUID } from "node:crypto";
 import type { Database } from "@novogent/db";
 import { auditEntry } from "@novogent/db/schema/company";
 import type { Ask, AskAnswer } from "@novogent/hermes";
+import { ORPCError } from "@orpc/server";
 import { and, desc, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 
+import type { Access } from "../access/access";
 import { botIdSchema } from "../schemas/bots";
 import { approvalChoiceSchema, type AnswerView } from "../schemas/chat";
+import { personId } from "../schemas/person";
 import { acceptsAnswer } from "./answer-actions";
 import { BindingError } from "./bindings";
 import { runChat, runChatAt } from "./chat-dispatch";
 import { answerMark } from "./decision-mark";
 import { isInConversation } from "@novogent/auth/conversations";
+import { readSharedOne } from "@novogent/auth/shared-conversations";
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
+import { plainName, quoted } from "./turn";
 
 /**
  * A person's answer to a Bot's ask is kept in the audit table under its own subject, apart from
@@ -79,7 +84,17 @@ function recordOf(botId: string, topic: string | null, ask: Ask, answer: AskAnsw
       patterns: null,
     };
   }
-  return { botId, topic, kind: "value", choice: null, asked: null, said: null, patterns: null };
+  // The name of a stored key or the site of a login, never the value; a password has neither.
+  const stored = ask.kind === "secret" ? ask.name : ask.kind === "login" ? ask.site : null;
+  return {
+    botId,
+    topic,
+    kind: "value",
+    choice: null,
+    asked: stored === null ? null : clip(stored),
+    said: null,
+    patterns: null,
+  };
 }
 
 /**
@@ -101,7 +116,7 @@ function undoOf(record: AnswerRecord): AnswerView["undo"] {
  */
 export async function recordAnswer(
   db: Database,
-  personId: string,
+  userId: string,
   input: {
     botId: string;
     topic: string | null;
@@ -114,7 +129,7 @@ export async function recordAnswer(
   await db.insert(auditEntry).values({
     id,
     actorKind: "person",
-    actorId: personId,
+    actorId: userId,
     subject: ANSWER_SUBJECT,
     subjectId:
       input.ask.kind === "approval" && input.approvalId
@@ -132,37 +147,68 @@ export async function recordAnswer(
   };
 }
 
+const refused = (message: string) => new ORPCError("FORBIDDEN", { message });
+
+/**
+ * Refuses an answer that reaches past the ask. A lasting approval and a stored key or login change
+ * the Bot for everyone, so an owner gives them. In a topic several people write in, the turn runs
+ * with the rights of whoever started it, so only they or an owner let it go on; anyone there may
+ * refuse a step or dismiss the ask.
+ */
+function requireAnswerable(
+  access: Access,
+  ask: Ask,
+  answer: AskAnswer,
+  chat: { shared: boolean; turnBy: string | null },
+): void {
+  if (access.owner || answer.kind === "dismiss") return;
+  if (answer.kind === "approval") {
+    if (answer.choice === "deny") return;
+    if (answer.choice === "always")
+      throw refused("Only an owner allows a step for good. Allow it once instead.");
+    if (answer.choice === "session" && chat.shared)
+      throw refused("Only an owner allows a step for a whole shared conversation.");
+  }
+  if (ask.kind === "secret" || ask.kind === "login")
+    throw refused("Only an owner gives the Bot a key or a login to keep.");
+  if (chat.shared && chat.turnBy !== null && chat.turnBy !== personId(access.requirePerson().id))
+    throw refused("Whoever the Bot is answering, or an owner, answers this.");
+}
+
 // Two simultaneous replies must not create two audit rows for the same approval callback.
 const replies = new WeakMap<Database, Set<string>>();
 
 export async function respondToAsk(
   source: CompanySource,
-  personId: string,
+  access: Access,
   input: { botId: string; askId: string; answer: AskAnswer },
   signal?: AbortSignal,
 ) {
   const { botId, askId, answer } = input;
+  const { id: answerer } = access.requirePerson();
   const target = await locateProfile(source, botId);
   const peek = await runChatAt(target, { kind: "answer", action: { op: "peek", askId } }, signal);
   if (peek.kind !== "answer" || peek.result.op !== "peek") throw new BindingError("mismatch");
   const pending = peek.result.pending;
   const missed = { answered: false, answer: null };
   if (!pending) return missed;
-  const { ask, topic, approvalId, handle } = pending;
+  const { ask, topic, approvalId, handle, turnBy } = pending;
   if (ask.id !== askId || (topic !== null && topic !== ask.sessionId)) {
     throw new BindingError("mismatch");
   }
   // An ask is found by its id alone, so whose conversation it stands in is checked here.
-  if (!(await isInConversation(source.db, botId, personId, topic))) return missed;
+  if (!(await isInConversation(source.db, botId, answerer, topic))) return missed;
   const responding = replies.get(source.db) ?? new Set<string>();
   if (!acceptsAnswer(ask, answer) || responding.has(handle)) return missed;
+  const shared = topic !== null && (await readSharedOne(source.db, topic)) !== null;
+  requireAnswerable(access, ask, answer, { shared, turnBy });
   replies.set(source.db, responding);
   responding.add(handle);
   try {
     const kept =
       answer.kind === "dismiss"
         ? null
-        : await recordAnswer(source.db, personId, {
+        : await recordAnswer(source.db, answerer, {
             botId,
             topic,
             approvalId,
@@ -278,22 +324,29 @@ export async function listAnswers(
 }
 
 /** The words a Bot reads when a person takes an answer back; Bots read English. */
-function takeBackText(record: AnswerRecord, who: string): string {
+function takeBackText(record: AnswerRecord, name: string): string {
+  const who = plainName(name) || "Somebody";
   if (record.kind === "question")
-    return `${who} takes back the answer "${record.said ?? ""}" to your question "${record.asked ?? ""}". Do not go on with that answer: undo what it started where you can, and ask the question again.`;
-  return `${who} refused "${record.asked ?? "the step"}" earlier and now allows it. If it is still needed, run it again; approve it when you are asked.`;
+    return `${who} takes back the answer ${quoted(record.said ?? "")} to your question ${quoted(record.asked ?? "")}. Do not go on with that answer: undo what it started where you can, and ask the question again.`;
+  return `${who} refused ${record.asked ? quoted(record.asked) : "the step"} earlier and now allows it. If it is still needed, run it again; approve it when you are asked.`;
 }
 
 /**
  * Takes a person's answer back as its kind allows (see `undoOf`) and records the take-back, which
- * names the answer it undoes. Only the person who answered may.
+ * names the answer it undoes. Only the person who answered may, and telling the Bot needs their
+ * place in the conversation still. A lasting approval is the Bot's setting, so any owner takes it
+ * back. `permit` refuses what the caller may not do with the Bot now.
  */
 export async function undoAnswer(
   source: CompanySource,
-  person: { id: string; name: string },
+  person: { id: string; name: string; owner?: boolean },
   id: string,
   signal?: AbortSignal,
-  permit: (botId: string) => void = () => undefined,
+  permit: (at: {
+    botId: string;
+    topic: string | null;
+    undo: "tell" | "forget";
+  }) => Promise<void> = async () => undefined,
 ): Promise<AnswerView> {
   const { db } = source;
   const [row] = await db
@@ -306,14 +359,18 @@ export async function undoAnswer(
     !row ||
     !record.success ||
     row.actorKind !== "person" ||
-    row.actorId !== person.id ||
     row.undoes !== null ||
     row.undoneBy !== null
   )
     throw new AnswerNotUndoable(id);
-  permit(record.data.botId);
   const undo = undoOf(record.data);
   if (!undo) throw new AnswerNotUndoable(id);
+  if (row.actorId !== person.id && !(undo === "forget" && person.owner))
+    throw new AnswerNotUndoable(id);
+  const { botId, topic } = record.data;
+  if (undo === "tell" && !(await isInConversation(db, botId, person.id, topic)))
+    throw new AnswerNotUndoable(id);
+  await permit({ botId, topic, undo });
   // Claimed before Hermes hears of it, so two presses of Undo tell the Bot once.
   const back = randomUUID();
   const claimed = await db

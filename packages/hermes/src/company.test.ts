@@ -1,5 +1,15 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  stat,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -24,6 +34,24 @@ test("overlapping publications on one root leave the latest complete policy", as
     );
   } finally {
     await hub.close();
+  }
+});
+
+test("nobody else on the computer writes into the folder of the company's files, an older one included", async () => {
+  const root = await mkdtemp(join(tmpdir(), "novogent-company-mode-"));
+  const hub = new HermesHub({
+    install: { bin: "/usr/bin/false", agentDir: "", home: root, version: "1.0.7" },
+  });
+  const folder = join(root, "novogent");
+  try {
+    await mkdir(folder);
+    await chmod(folder, 0o777);
+    await writeCompanyFile(hub, "operating-policy.md", "Rules");
+    assert.equal((await stat(folder)).mode & 0o777, 0o700);
+    assert.equal(await readFile(join(folder, "operating-policy.md"), "utf8"), "Rules");
+  } finally {
+    await hub.close();
+    await rm(root, { recursive: true, force: true });
   }
 });
 

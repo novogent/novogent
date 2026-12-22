@@ -48,14 +48,16 @@ export function RosterList({ density, faces = false }: { density: Density; faces
   const input = useMemo(
     () => ({
       rows: roster.rows,
-      groups: groups.groups.map((group) => groupRosterRow(group, groups.unread.has(group.id))),
+      groups: [...groups.groups, ...groups.closed].map((group) =>
+        groupRosterRow(group, groups.unread.has(group.id)),
+      ),
       sections: layout.sections,
       looseAt: layout.looseAt,
       folded: layout.folded,
       selectedId,
       selectedGroup,
     }),
-    [roster.rows, groups.groups, groups.unread, layout, selectedId, selectedGroup],
+    [roster.rows, groups.groups, groups.closed, groups.unread, layout, selectedId, selectedGroup],
   );
   const blocks = useMemo(() => rosterBlocks(input), [input]);
   const kept = useMemo(
@@ -333,7 +335,8 @@ function FacesList({
               {item.row.unread ? <UnreadMark className="end-0.5 bottom-0.5 ring-bg" /> : null}
             </Link>
           </li>
-        ) : item.kind === "group" ? (
+        ) : item.kind === "group" && !item.row.group.closed ? (
+          // A closed group has no chat to open; the full list offers to delete it.
           <li key={`group:${item.row.id}`}>
             <Link
               to="/groups/$groupId"

@@ -150,6 +150,8 @@ export const groupSchema = groupInfoSchema.extend({
   waiting: z.boolean(),
   /** The newest things said, oldest first, for the group's last line. */
   recent: z.array(groupItemSchema),
+  /** One of its Bots was removed: nobody opens it, and its host or an owner may only delete it. */
+  closed: z.literal(true).optional(),
 });
 export type Group = z.infer<typeof groupSchema>;
 

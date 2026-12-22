@@ -4,21 +4,26 @@ import { requireApart } from "./apart";
 import { currentAuthority } from "./delivery";
 import { confirmedSubmission, startingSubmission, tieTurn, turnPerson } from "./turn";
 import {
+  chatStands,
   mayTeach,
   messageArgs,
   messageReach,
   personsTurn,
   noteMessage,
   noteWork,
+  raisedFor,
   whoseNotes,
+  requireAsked,
+  requireCard,
   requireHandover,
+  requireKeeper,
   runStands,
+  teachArgs,
   turnAccess,
   turnCaller,
   workArgs,
   type TurnRef,
 } from "./origin";
-import { BOT_CHAT, holderOf as holderOfChat } from "@novogent/auth/conversations";
 import { viewerOf, worksWithBots } from "../access/filters";
 import { askerOf } from "../access/authority";
 import { pluginEnvelope, type Invocation, type PluginAnswer, type PluginRoute } from "./callbacks";
@@ -112,7 +117,7 @@ const toolCall = z.discriminatedUnion("name", [
   }),
   z.object({ name: z.literal("note_work"), args: workArgs }),
   z.object({ name: z.literal("note_message"), args: messageArgs }),
-  z.object({ name: z.literal("may_teach"), args: z.strictObject({}) }),
+  z.object({ name: z.literal("may_teach"), args: teachArgs }),
   z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
   z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
@@ -524,8 +529,13 @@ async function runTool(
     return found;
   };
   const desk = decisionDesk(options);
-  const origin = async (card?: string) => {
-    const card_id = card ? await workerCardId(options, profile, card) : undefined;
+  /** The card a tool names: the run's own, or one the turn may `use` or `steer` as on the board. */
+  const cardOf = async (card: string, as: "use" | "steer") =>
+    input.run?.kind === "card" && input.run.id === card
+      ? workerCardId(options, profile, card)
+      : requireCard(options, await caller(), card, as);
+  const origin = async (card?: string, as: "use" | "steer" = "use") => {
+    const card_id = card ? await cardOf(card, as) : undefined;
     const result =
       session.id && !card
         ? await runTeammateAction(options, profile, { op: "origin", session: session.id }, signal)
@@ -535,11 +545,12 @@ async function runTool(
   };
   /** The person whose conversation the call comes from; null for a routine's or a card's run. */
   const inChatOf = async (topic: string | null) => {
-    if (input.run || !session.id) return null;
+    const { id, title = null } = session;
+    if (input.run || !id) return null;
     const { person, work } = await caller();
     return (
       person?.id ??
-      (work?.shared ? work.userId : await holderOfChat(options.db, profile, topic ?? BOT_CHAT))
+      (work?.shared ? work.userId : await raisedFor(options, profile, { id, title }, topic))
     );
   };
   switch (call.name) {
@@ -547,8 +558,10 @@ async function runTool(
       const { session: chat, turn, run } = input;
       if (!(await currentAuthority(options, profile, call.args.revision)))
         return { allowed: false };
-      if (run && !(await runStands(options, profile, run)))
-        return { allowed: false, withdrawn: true };
+      const stands = run
+        ? await runStands(options, profile, run)
+        : !chat || (await chatStands(options, profile, chat));
+      if (!stands) return { allowed: false, withdrawn: true };
       // A routine or a card starts in Hermes, past the check a message gets before it is sent.
       if (run) await requireApart(options, profile);
       // A turn that could not be tied yet stays untied, and then acts for nobody.
@@ -561,7 +574,7 @@ async function runTool(
     case "note_message":
       return noteMessage(options, await caller(), call.args);
     case "may_teach":
-      return mayTeach(options, await caller());
+      return mayTeach(options, await caller(), call.args, input.run);
     case "work_rules": {
       const writer = input.run ? null : await turnPerson(options.db, () => proof(true));
       if (!writer || !input.session) return rulesNote(options.db, await caller());
@@ -586,11 +599,18 @@ async function runTool(
         caller,
         run: input.run,
       });
+    // Every Bot follows a recorded decision as a precedent, also in a turn with a person's rights.
     case "record_decision":
+      await requireAsked(options, await caller());
       return desk.record(profile, { ...call.args, ...(await origin(call.args.card_id)) });
+    // The answer goes to the card as words its Bot works on.
     case "escalate":
-      return desk.escalate(profile, { ...call.args, ...(await origin(call.args.card_id)) });
+      return desk.escalate(profile, {
+        ...call.args,
+        ...(await origin(call.args.card_id, "steer")),
+      });
     case "report_metric":
+      await requireAsked(options, await caller());
       return goalDesk(options).report(profile, call.args);
     case "assign_work": {
       const asking = await caller();
@@ -606,10 +626,11 @@ async function runTool(
     case "hold_send":
       return desk.holdSend(profile, call.args, await origin());
     case "publish_report":
+      await requireAsked(options, await caller());
       return reportDesk(options.db).publish(
         profile,
         call.args.card_id
-          ? { ...call.args, card_id: await workerCardId(options, profile, call.args.card_id) }
+          ? { ...call.args, card_id: await cardOf(call.args.card_id, "use") }
           : call.args,
       );
     case "ask_to_take_over":
@@ -623,10 +644,14 @@ async function runTool(
         signal,
       });
     case "ask_review":
-      return desk.askReview(profile, { ...call.args, ...(await origin(call.args.card_id)) });
+      return desk.askReview(profile, {
+        ...call.args,
+        ...(await origin(call.args.card_id, "steer")),
+      });
     case "raise_card":
       return cardDesk(options).raise(profile, call.args, (await origin(call.args.card_id)).forUser);
     case "update_directory":
+      await requireKeeper(options, await caller());
       return organizationDesk(options).keep(profile, call.args);
     case "find_novogent_action":
       return discoverActions(options, await caller(), call.args);

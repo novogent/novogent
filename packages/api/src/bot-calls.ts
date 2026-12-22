@@ -1,8 +1,14 @@
 import { createHash, randomUUID } from "node:crypto";
 import { botIdSchema } from "./schemas/bots";
-import { storedToolCall, type TranscriptPage, type TranscriptRow } from "@novogent/hermes";
+import {
+  BotConnection,
+  storedToolCall,
+  type TranscriptPage,
+  type TranscriptRow,
+} from "@novogent/hermes";
 import {
   call,
+  DecoratedProcedure,
   isProcedure,
   isStartWithMiddlewares,
   ORPCError,
@@ -17,11 +23,19 @@ import { ACTION_LINES, READ_FIRST } from "./bot-action-lines";
 import { actionSearch } from "./bot-action-search";
 import { scanMark, secretMark, type ScanMark, type SecretMark } from "./company/decision-mark";
 import { ToolRefusal } from "./company/desk";
-import { accessOf as callerAccess } from "./access/access";
-import { NOBODY_ASKED } from "./access/enforce";
+import { shownName } from "./company/organization";
+import { actionNameSchema } from "./company/owner-action";
+import { quoted } from "./company/turn";
+import { accessOf as callerAccess, type Access } from "./access/access";
+import { FROM_AWAY, NOBODY_ASKED } from "./access/enforce";
 import { UNASKED_READS } from "./access/unasked";
 import type { BotCaller, Context, Person, ServerContext } from "./context";
-import { personProcedure, signedInProcedure, superadminProcedure } from "./index";
+import {
+  personProcedure,
+  signedInOwnerProcedure,
+  signedInProcedure,
+  superadminProcedure,
+} from "./index";
 import { scanEndOf, secretAnswerOf } from "./live/mapping";
 import { appRouter } from "./routers";
 import { whatsAppModeSchema } from "./schemas/messaging";
@@ -98,7 +112,7 @@ type Entry =
 const accessOf = (procedure: AnyProcedure): ActionAccess | "signed-in" => {
   const has = (builder: { "~orpc": { middlewares: readonly AnyMiddleware[] } }) =>
     isStartWithMiddlewares(procedure["~orpc"].middlewares, builder["~orpc"].middlewares);
-  if (has(signedInProcedure)) return "signed-in";
+  if (has(signedInProcedure) || has(signedInOwnerProcedure)) return "signed-in";
   if (has(superadminProcedure)) return "owner";
   return has(personProcedure) ? "person" : "anyone";
 };
@@ -382,7 +396,7 @@ export function findActions(
 }
 
 const OWNERS_ONLY =
-  "Only an owner of the installation changes this, while their own message asks you to. In any other turn, bring it to the owners with escalate and for_owner true.";
+  "Only an owner of the installation changes this, while their own message asks you to. In any other turn, bring it to the owners with escalate, for_owner true, and this action and its input.";
 const A_PERSONS =
   "It belongs to a person, or removes what nobody can bring back: only a person's own message in this turn starts it.";
 const NO_RIGHT = "The person this turn acts for has no access that covers this on any Bot.";
@@ -404,7 +418,8 @@ export async function discoverActions(
   return findActions(args, ({ name, access: asks }) => {
     const policy = policyNamed(name);
     if (!access || !policy) return NO_RIGHT;
-    if ((asks === "owner" || policy.rule === "owner") && !access.owner) return OWNERS_ONLY;
+    if ((asks === "owner" || policy.rule === "owner") && !access.owner)
+      return access.away ? FROM_AWAY : OWNERS_ONLY;
     if (asks === "person" && !access.person) return A_PERSONS;
     if (access.unasked && !UNASKED_READS.has(name)) return NOBODY_ASKED;
     const need =
@@ -418,7 +433,7 @@ export async function discoverActions(
 }
 
 export const runActionArgs = z.object({
-  action: z.string().trim().min(1).max(100),
+  action: actionNameSchema,
   input: z.unknown().optional(),
 });
 
@@ -467,51 +482,73 @@ export async function runAction(
   return {
     result: clipped(await readable(shown)),
     as: person
-      ? `asked by ${person.name}`
+      ? `asked by ${shownName(person.name)}`
       : caller.work
         ? "for the person this work belongs to, who is not in this turn"
         : "no person asked",
   };
 }
 
-// An app's page (ADR-028) runs the actions a Bot runs, as the person looking at it, except what only
-// the owner does, a code a phone scans, and the apps' own publishing: those stay in Novogent itself.
+// An app's page (ADR-028) runs on somebody's screen while somebody else wrote it, so it runs a listed
+// few of the actions a Bot runs. An action nobody added here is refused, a new one included.
 /** The actions on an app's own records and files, which its page runs with no line in its manifest. */
 export const isPageData = (name: string) =>
   name.startsWith("apps.records.") || name === "apps.files.list" || name === "apps.files.remove";
 
-const pageMay = (name: string, access: ActionAccess) =>
-  access !== "owner" &&
-  !["settings.menu", "settings.setMenu", "settings.undoMenu"].includes(name) &&
-  !isScanAction(name) &&
-  (!name.startsWith("apps.") || isPageData(name));
+/**
+ * What a page reads of the company. Each answers by the Bots in `context.access` alone: nothing kept
+ * for one person, and no write, because a write in the viewer's name steers Bots, rules or decisions.
+ */
+const PAGE_READS: ReadonlySet<string> = new Set([
+  "board.card",
+  "board.list",
+  "bots.list",
+  "budget.state",
+  "budget.usage",
+  "company.appearance",
+  "goals.state",
+  "hub.board",
+  "organization.chart",
+  "reports.report",
+  "reports.scorecard",
+  "reports.state",
+  "routines.all",
+]);
+
+const pageMay = (name: string) => PAGE_READS.has(name) || isPageData(name);
 
 /** The names of every action an app's page may run, which an app's manifest picks from. */
 export function pageActionNames(): string[] {
   return [...catalog()].flatMap(([name, entry]) =>
-    "action" in entry && pageMay(name, entry.action.access) ? [name] : [],
+    "action" in entry && pageMay(name) ? [name] : [],
   );
 }
 
 /**
- * Runs action `name` for an app's page with `context`, the person's own: refused with `FORBIDDEN`
- * when a page may not run it or `input` fills a secret, and with the output's secrets hidden.
+ * Runs action `name` for an app's page: `context` is the viewer's own, and the action answers with
+ * `access`, which may be narrower. Refused with `FORBIDDEN` when a page may not run it or `input`
+ * fills a secret, and with the output's secrets hidden.
  */
 export async function runPageAction(
   context: Context,
   name: string,
   input: unknown,
+  access: Access,
 ): Promise<unknown> {
   const entry = catalog().get(name);
   const refuse = (message: string) => new ORPCError("FORBIDDEN", { message });
   if (!entry) throw refuse(`No action named ${name}.`);
   if (!("action" in entry)) throw refuse(`${name}: ${entry.refusal}`);
-  if (!pageMay(name, entry.action.access))
+  if (!pageMay(name))
     throw refuse(`${name}: an app does not do this; a person does it in Novogent itself.`);
   const secrets = filledSecrets(entry.action.input, input);
   if (secrets.length > 0) throw refuse(`${name}: ${secretRefusal(secrets)}`);
   const signal = AbortSignal.timeout(RUN_MS);
-  let result = await call(entry.procedure, input ?? (entry.action.input ? {} : undefined), {
+  // After the procedure's own checks of the viewer, its handler reads with the page's rights.
+  const narrowed = new DecoratedProcedure(entry.procedure["~orpc"]).use(({ next }) =>
+    next({ context: { access } }),
+  );
+  let result = await call(narrowed, input ?? (entry.action.input ? {} : undefined), {
     context,
     signal,
     path: name.split("."),
@@ -580,10 +617,13 @@ function refusalOf(
   error: unknown,
 ): string {
   if (error instanceof ORPCError) {
-    if (error.code === "FORBIDDEN" && access === "owner")
-      return person
-        ? `${name}: only an owner of the installation changes this, and ${person.name} is not an owner. Ask the owners with the escalate tool and for_owner true: say in the title what you would do and for whom, and tell ${person.name} you asked. When an owner's yes arrives, run it in that turn.`
-        : `${name}: only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to.`;
+    if (error.message === FROM_AWAY) return `${name}: ${FROM_AWAY}`;
+    if (error.code === "FORBIDDEN" && access === "owner") {
+      if (!person)
+        return `${name}: only an owner of the installation changes this, while their own message in your Bot Chat or a topic asks you to.`;
+      const who = shownName(person.name);
+      return `${name}: only an owner of the installation changes this, and ${who} is not an owner. Ask the owners with the escalate tool and for_owner true: give this action as \`action\` and its input as \`input\`, say in the title what it does and for whom, and tell ${who} you asked. When an owner allows it, Novogent runs it once; do not run it yourself.`;
+    }
     if (error.code === "FORBIDDEN" && !person && error.message) return `${name}: ${error.message}`;
     return `${name}: ${problemOf(error)}`;
   }
@@ -614,7 +654,7 @@ function misfitOf(
 }
 
 export const requestSecretArgs = z.object({
-  action: z.string().trim().min(1).max(100),
+  action: actionNameSchema,
   /** The rest of the action's input: everything that is not a secret. */
   input: z.record(z.string(), z.unknown()).default({}),
   fields: z
@@ -630,6 +670,31 @@ type SecretAsk = z.infer<typeof requestSecretArgs>;
 
 const valueAt = (input: unknown, path: string): unknown =>
   path.split(".").reduce<unknown>((at, key) => (isJson(at) ? at[key] : undefined), input);
+
+/** Stands in for a value nobody typed yet, long enough for a key or a password. */
+const UNTYPED = "not-typed-yet-0000";
+
+/**
+ * The asked fields the action drops with the rest of this input: another branch of a union takes
+ * them. An input that does not fit is not judged here; the person's answer tells what is wrong.
+ */
+function droppedFields(procedure: AnyProcedure, ask: SecretAsk): string[] {
+  const schema = procedure["~orpc"].inputSchema;
+  if (!(schema instanceof z.ZodType)) return [];
+  const names = ask.fields.map((field) => field.name);
+  const read = schema.safeParse(
+    merged(ask.input, Object.fromEntries(names.map((name) => [name, UNTYPED]))),
+  );
+  if (read.success) return names.filter((name) => valueAt(read.data, name) === undefined);
+  const unknown = new Set(
+    read.error.issues.flatMap((issue) =>
+      issue.code === "unrecognized_keys"
+        ? issue.keys.map((key) => [...issue.path, key].join("."))
+        : [],
+    ),
+  );
+  return names.filter((name) => unknown.has(name));
+}
 
 /**
  * The action a request names, or why a card cannot ask for it. The check reads only the request and
@@ -667,6 +732,17 @@ function askedAction(
         `${ask.action}: leave ${given.join(", ")} out of input. The card fills what you list in ` +
         "fields; set a value that is not a secret with run_novogent_action in a call of its own.",
     };
+  // Without a host to name, the card would keep from the person where their value goes.
+  const { unread } = addressesIn(entry.action.input, ask.input);
+  if (unread.length > 0)
+    return {
+      problem: `${ask.action}: no host can be read from ${unread.join(", ")}. Give the address as https://host/path.`,
+    };
+  const dropped = droppedFields(entry.procedure, ask);
+  if (dropped.length > 0)
+    return {
+      problem: `${ask.action}: with this input the action does not take ${dropped.join(", ")}, so the card would ask for nothing it uses.`,
+    };
   // The card names the action in the app's own words, and has a line for the listed ones only.
   const named = secretActionSchema.safeParse(ask.action);
   if (!named.success) return { problem: `${ask.action}: a card cannot ask for its secrets.` };
@@ -674,34 +750,39 @@ function askedAction(
 }
 
 /** Field names that hold an address even when the value names no scheme. */
-const ADDRESS_KEY = /(url|uri|address|endpoint|host|hostname|origin)$/i;
+const ADDRESS_KEY = /(url|uri|address|endpoint|host|hostname|origin|site)$/i;
 const WEB_SCHEMES = new Set(["http:", "https:", "ws:", "wss:"]);
 
-/** The host an address names; null for any other text. A bare host counts only under an address's name. */
+/**
+ * The host an address names; null for any other text. A bare host counts only under an address's
+ * name. An address goes through the parser the action's own request uses, which drops a tab or a
+ * line break and takes a space in the path.
+ */
 function hostOf(value: string, addressed: boolean): string | null {
   const text = value.trim();
-  if (!text || /\s/.test(text)) return null;
   const whole = URL.parse(text);
   if (whole && WEB_SCHEMES.has(whole.protocol)) return whole.host || null;
-  if (!addressed || text.includes("://")) return null;
+  if (!addressed || !text || /\s/.test(text) || text.includes("://")) return null;
   return URL.parse(`https://${text}`)?.host || null;
 }
 
 /**
- * The hosts of the addresses a request's input carries, without the installation's own (`own`, its
- * origins): where the action sends what the person types. The server reads them from the call, so
- * a card names the place whatever the Bot wrote as its reason. Only fields the action's input
- * declares count: the action drops any other, so a host named there would only mislead.
+ * The hosts of the addresses a request's input carries: where the action sends what the person
+ * types. The server reads them from the call, so a card names the place whatever the Bot wrote as
+ * its reason. Only fields the action's input declares count: the action drops any other, so a host
+ * named there would only mislead. `unread` names the address fields no host could be read from.
  */
-function hostsOf(schema: unknown, input: unknown, own: readonly string[]): string[] {
-  const ours = new Set(own.map((origin) => URL.parse(origin)?.host));
+function addressesIn(schema: unknown, input: unknown): { hosts: string[]; unread: string[] } {
   const found = new Set<string>();
+  const unread = new Set<string>();
   const walk = (inner: unknown, at: unknown, key: string, depth: number) => {
     const node = nodeOf(inner, schema);
     if (!node || depth > SCHEMA_DEPTH) return;
     if (typeof at === "string") {
-      const host = hostOf(at, ADDRESS_KEY.test(key));
-      if (host && !ours.has(host)) found.add(host);
+      const addressed = ADDRESS_KEY.test(key);
+      const host = hostOf(at, addressed);
+      if (host) found.add(host);
+      else if (addressed && at !== "") unread.add(key);
       return;
     }
     for (const branch of branchesOf(node)) {
@@ -719,7 +800,13 @@ function hostsOf(schema: unknown, input: unknown, own: readonly string[]): strin
       for (const item of at) walk(node.items, item, key, depth + 1);
   };
   walk(schema, input, "", 0);
-  return [...found];
+  return { hosts: [...found], unread: [...unread] };
+}
+
+/** The hosts a card names: those of the request, without the installation's own (`own`, its origins). */
+function hostsOf(schema: unknown, input: unknown, own: readonly string[]): string[] {
+  const ours = new Set(own.map((origin) => URL.parse(origin)?.host));
+  return addressesIn(schema, input).hosts.filter((host) => !ours.has(host));
 }
 
 /**
@@ -736,8 +823,8 @@ export function requestSecret(
   const who = !person
     ? "whoever opens this chat in Novogent (no person's message started this turn; in a card's or a routine's own run nobody sees the card, so name what you need in your summary instead)"
     : asked.action.access === "owner" && person.superadmin !== true
-      ? `an owner of the installation (${person.name} is not one, so tell them an owner types it in this chat)`
-      : person.name;
+      ? `an owner of the installation (${shownName(person.name)} is not one, so tell them an owner types it in this chat)`
+      : shownName(person.name);
   return {
     asked: true,
     message:
@@ -930,9 +1017,13 @@ export async function readSecretRequest(
   };
 }
 
-/** `text` with every value a person typed cut out of it, so no reply or turn repeats one. */
+/**
+ * `text` with every value a person typed cut out of it, also as JSON writes one with a quote or a
+ * backslash, so no reply or turn repeats one.
+ */
 function scrubbed(text: string, values: readonly string[]): string {
-  const cuts = [...new Set(values.flatMap((value) => [value, value.trim()]))]
+  const plain = values.flatMap((value) => [value, value.trim()]);
+  const cuts = [...new Set([...plain, ...plain.map((value) => JSON.stringify(value).slice(1, -1))])]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length);
   return cuts.reduce((at, cut) => at.replaceAll(cut, "[secret]"), text);
@@ -1017,23 +1108,29 @@ export async function answerSecret(
       refusal = problemOf(error);
     }
     const labels = ask.fields.map((field) => field.label);
+    const who = shownName(person.name);
+    const by = BotConnection.words.name(person.name);
     const mark = (outcome: "done" | "refused") =>
-      secretMark({ call: answer.callId, outcome, by: person.name, labels });
-    const told = `${person.name} typed ${labels.join(", ")} on their own device; you do not see the value and never ask for it.`;
+      secretMark({ call: answer.callId, outcome, by, labels });
+    const told = `${who} typed ${labels.map((label) => shownName(label)).join(", ")} on their own device; you do not see the value and never ask for it.`;
     if (refusal !== null) {
       const reason = scrubbed(refusal, values) || "it was not accepted";
       await chat.tell(
-        `${mark("refused")}\n${told} ${ask.action} refused it: ${reason}\n` +
-          `The card says only that it was not accepted and stays open: tell ${person.name}, in ` +
+        `${mark("refused")}\n${told} ${ask.action} refused it: ${quoted(reason)}\n` +
+          `The card says only that it was not accepted and stays open: tell ${who}, in ` +
           "their language, what went wrong and what to type instead. Call request_secret again " +
           "only when the rest of the input has to change.",
       );
       return { outcome: "refused" };
     }
     settling.add(requestKey(chat, answer.callId, stored));
-    const shown = scrubbed(JSON.stringify(clipped(await readable(result))), values);
+    // JSON holds every string of the result on this one line, but for the separators it leaves raw.
+    const shown = scrubbed(JSON.stringify(clipped(await readable(result))), values).replace(
+      /[\u0085\u2028\u2029]/g,
+      " ",
+    );
     await chat.tell(
-      `${mark("done")}\n${told} ${ask.action} ran with it, in ${person.name}'s name.\n` +
+      `${mark("done")}\n${told} ${ask.action} ran with it, in ${who}'s name.\n` +
         `Result: ${shown}\nCarry on with what you needed it for.`,
     );
     return { outcome: "done" };
@@ -1046,7 +1143,7 @@ const isScanAction = (name: string): name is ScanAction =>
   (SCAN_ACTIONS as readonly string[]).includes(name);
 
 export const requestScanArgs = z.object({
-  action: z.string().trim().min(1).max(100),
+  action: actionNameSchema,
   /** The action's input: which Bot the link is for, and what the action asks besides. */
   input: z.record(z.string(), z.unknown()).default({}),
   reason: z.string().trim().min(1).max(300),
@@ -1101,8 +1198,8 @@ export function requestScan(
   const who = !person
     ? "whoever opens this chat in Novogent (no person's message started this turn; in a card's or a routine's own run nobody sees the card, so name what you need in your summary instead)"
     : asked.action.access === "owner" && person.superadmin !== true
-      ? `an owner of the installation (${person.name} is not one, so tell them an owner scans it in this chat)`
-      : person.name;
+      ? `an owner of the installation (${shownName(person.name)} is not one, so tell them an owner scans it in this chat)`
+      : shownName(person.name);
   return {
     asked: true,
     message:
@@ -1169,7 +1266,7 @@ function toldOf(end: ScanEnd, by: string, botId: string): string {
     const reached =
       end.app === "telegram"
         ? `${botId} is the Telegram bot @${end.username ?? "(name unknown)"}`
-        : `WhatsApp is linked to ${botId}${end.account ? ` as ${[end.account.name, end.account.phone].filter(Boolean).join(", ")}` : ""}`;
+        : `WhatsApp is linked to ${botId}${end.account ? ` as ${[end.account.name && shownName(end.account.name), end.account.phone].filter(Boolean).join(", ")}` : ""}`;
     return `${by} scanned the code with their phone: ${reached}. Carry on with what you needed it for.`;
   }
   const next =
@@ -1189,7 +1286,13 @@ async function tellEnd(
   botId: string,
 ): Promise<void> {
   requestState(chat).endings.set(key, end);
-  await chat.tell(`${scanMark({ ...end, by })}\n${toldOf(end, by, botId)}`);
+  const { name } = BotConnection.words;
+  const account = end.account && {
+    ...end.account,
+    name: end.account.name && name(end.account.name),
+  };
+  const mark = scanMark({ ...end, account, by: name(by) });
+  await chat.tell(`${mark}\n${toldOf(end, shownName(by), botId)}`);
 }
 
 const endedPhase = (phase: ScanLink["phase"]): phase is ScanEnd["outcome"] =>

@@ -181,7 +181,7 @@ export const files = {
     copied: "Bağlantı kopyalandı",
     copy: "{{name}} bu bilgisayarda salt okunur bir kopya olarak açıldı. Değişikliklerini saklamak için dosyayı yeniden yükle.",
     unsafe:
-      "{{name}} bu bilgisayarda bir program çalıştırabilir, bu yüzden açılmadı. Bunun yerine klasöründe göster.",
+      "{{name}} açılmadı. Yalnızca belge, resim, ses ve video dosyaları doğrudan açılır, çünkü diğer dosyalar bu bilgisayarda program çalıştırabilir. Bunun yerine klasöründe göster.",
     download: "{{name}} bu bilgisayara getirilemedi.",
     noApp: "Bu bilgisayarda {{name}} dosyasını açan bir uygulama yok. Birlikte aç'ı dene.",
     failed: "{{name}} açılamadı.",

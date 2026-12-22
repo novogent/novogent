@@ -5,8 +5,10 @@ import {
   type SharedConversation,
 } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
+import { botBinding } from "@novogent/db/schema/installations";
 import { groups, type HermesHub } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
+import { and, inArray, isNull } from "drizzle-orm";
 
 import type { Access } from "../access/access";
 import { seatBotId } from "../live/group-live";
@@ -102,4 +104,63 @@ export async function requireRoom(
   const recorded = await readSharedOne(source.db, roomId);
   if (!recorded) await roomFor(source, await source.hermes(), roomId);
   else if (recorded.kind !== "group" || !takesPart(source.access, recorded)) throw noSuchGroup();
+}
+
+/**
+ * Refuses anyone who may not delete the group. Its host does. Once one of its Bots is gone the group
+ * opens for nobody, so its host or an owner may still end it, without reading it. A Bot on another
+ * computer ends none for them, because that computer says itself whose turn it runs.
+ */
+export async function requireEnding(
+  source: { access: Access } & Pick<CompanySource, "db" | "hermes">,
+  roomId: string,
+): Promise<void> {
+  const { access, db } = source;
+  const { person } = access;
+  if (!person) throw noSuchGroup();
+  const recorded = await readSharedOne(db, roomId);
+  if (recorded?.kind === "group" && (await lostBot(db, [recorded])).has(roomId)) {
+    if (endsClosed(access, recorded)) return;
+    throw noSuchGroup();
+  }
+  await requireRoom(source, roomId);
+  if (recorded && recorded.host !== person.id)
+    throw new ORPCError("FORBIDDEN", { message: "Only whoever started the group deletes it." });
+}
+
+/**
+ * The groups among `roomIds` that lost a Bot and that the caller may end (`requireEnding`). This
+ * opens none of them: nothing said in one may be shown to anyone.
+ */
+export async function closedRooms(
+  db: Database,
+  access: Access,
+  roomIds: readonly string[],
+): Promise<ReadonlySet<string>> {
+  if (!access.person || access.away) return new Set();
+  const recorded = [...(await readShared(db, roomIds)).values()];
+  return lostBot(
+    db,
+    recorded.filter((each) => each.kind === "group" && endsClosed(access, each)),
+  );
+}
+
+const endsClosed = (access: Access, { host }: SharedConversation): boolean =>
+  access.person !== null && !access.away && (access.owner || host === access.person.id);
+
+/** The groups a Bot of which was removed, with its computer or alone; one on a paused one was not. */
+async function lostBot(
+  db: Database,
+  recorded: readonly SharedConversation[],
+): Promise<ReadonlySet<string>> {
+  if (recorded.length === 0) return new Set();
+  const named = [...new Set(recorded.flatMap(({ botIds }) => botIds))];
+  const rows = await db
+    .select({ botId: botBinding.botId })
+    .from(botBinding)
+    .where(and(inArray(botBinding.botId, named), isNull(botBinding.retiredAt)));
+  const standing = new Set(rows.map(({ botId }) => botId));
+  return new Set(
+    recorded.flatMap(({ id, botIds }) => (botIds.every((bot) => standing.has(bot)) ? [] : [id])),
+  );
 }

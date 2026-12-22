@@ -9,6 +9,8 @@ import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { assertProfileName, PROFILE_NAME } from "./profile-name";
 import { installIdSchema, transcriptRowSchema, type TranscriptRow } from "./schemas";
+import { ROOM_SOURCE } from "./session-source";
+import { quotedWords } from "./words";
 
 // Group chats are Hermes's hosted rooms (`groups.*` on the shared gateway, served at 1.0.7). A room
 // lives in the store of the profile whose connection created it; Novogent makes every room on the
@@ -664,7 +666,11 @@ export interface NewRoomMember {
   name: string;
 }
 
-/** Makes a room with a fixed roster of 2 to 6 Bots. `roomId` is the caller's and never reused. */
+/**
+ * Makes a room with a fixed roster of 2 to 6 Bots. `roomId` is the caller's and never reused.
+ * Hermes writes a room's names, purpose and notes into its members' turns without a connection of
+ * ours, so they are cleaned here.
+ */
 export async function createRoom(
   hub: HermesHub,
   input: { roomId: string; name: string; members: NewRoomMember[] },
@@ -679,7 +685,7 @@ export async function createRoom(
       member_id: member.memberId,
       profile: member.profile,
       handle: member.handle,
-      display_name: member.name,
+      display_name: quotedWords(member.name),
       ...(target.data ? { target: target.data } : {}),
     };
   });
@@ -694,7 +700,7 @@ export async function createRoom(
       "groups.create",
       {
         room_id: input.roomId,
-        name: input.name,
+        name: quotedWords(input.name),
         members,
       },
       z.object({ room: createdRoom }),
@@ -870,6 +876,29 @@ export async function retryTask(
   );
 }
 
+/**
+ * Drops a peer member's turn that never ran, so that a stop does not wait for it. The peer's gateway
+ * is asked first and must answer, which one that is gone never does (`peer_unreachable`).
+ */
+export async function discardTask(
+  hub: HermesHub,
+  roomId: string,
+  action: { member_id: string; task_id: string; execution_generation: number },
+): Promise<void> {
+  await refusing(() =>
+    owner(hub).call(
+      "groups.discard",
+      {
+        room_id: roomId,
+        member_id: action.member_id,
+        task_id: action.task_id,
+        execution_generation: action.execution_generation,
+      },
+      z.unknown(),
+    ),
+  );
+}
+
 /** Answers a member's approval. A room offers only `once` and `deny`. */
 export async function approveTask(
   hub: HermesHub,
@@ -902,7 +931,7 @@ export async function renameRoom(
   await refusing(() =>
     owner(hub).call(
       "groups.rename",
-      { room_id: roomId, event_id: eventId, name },
+      { room_id: roomId, event_id: eventId, name: quotedWords(name) },
       z.object({ room: roomSchema }),
     ),
   );
@@ -930,8 +959,8 @@ export async function setRoomContext(
       {
         room_id: roomId,
         event_id: input.eventId,
-        purpose: input.purpose,
-        notes: input.notes,
+        purpose: quotedWords(input.purpose),
+        notes: quotedWords(input.notes),
         routing: input.routing,
         lead_member_id: lead,
       },
@@ -979,12 +1008,14 @@ export async function findMemberCopy(bot: BotConnection, roomId: string): Promis
         z.object({
           id: z.string(),
           title: z.string().nullish(),
+          source: z.string().nullish(),
           resolved_id: z.string().nullish(),
         }),
       ),
     }),
   );
-  const row = sessions.find((session) => session.title === title);
+  // A person may give a topic of their own the same title.
+  const row = sessions.find((each) => each.title === title && each.source === ROOM_SOURCE);
   return row ? (row.resolved_id ?? row.id) : null;
 }
 

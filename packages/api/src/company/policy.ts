@@ -1,5 +1,6 @@
 import { activeBinding } from "./bindings";
 import { randomBytes } from "node:crypto";
+import { isDeepStrictEqual } from "node:util";
 
 import type { Database } from "@novogent/db";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
@@ -19,6 +20,7 @@ import {
   type PolicyApplied,
   type PolicyField,
 } from "../schemas/company";
+import type { Access } from "../access/access";
 import { writePromptFile } from "./files";
 import { syncReviews } from "./reports";
 
@@ -59,17 +61,57 @@ export class PolicyTooLong extends Error {
 const STRICTNESS: Record<ApprovalMode, number> = { off: 0, smart: 1, manual: 2 };
 
 /**
- * A Bot's change that loosens the approval mode. Hermes asks a person before its own agent changes
- * its approval rules, so a Bot may make the mode stricter but only a person makes it looser.
+ * A Bot's change that takes away what a person still decides: the approval mode, held sends, the
+ * spending limit, the words of the decision rights or a topic of the closed list. Hermes asks a
+ * person before its own agent changes its approval rules, so only a person makes these looser.
  */
 export class ApprovalsNeedAPerson extends Error {
   override name = "ApprovalsNeedAPerson";
   constructor() {
     super(
-      "Only a person makes the approval mode looser: they change it on the operating policy page. A Bot may make it stricter.",
+      "Only a person makes the approval mode looser, lets held sends go out alone, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
     );
   }
 }
+
+/**
+ * `next` with every part that leaves a person fewer decisions than `now` put back. The words of the
+ * decision rights stay whole: nothing here can tell a stricter wording from a looser one.
+ */
+export function keepingDecisions(now: OperatingPolicy, next: OperatingPolicy): OperatingPolicy {
+  const kept = new Map(now.closedList.filter(({ on }) => on).map((item) => [item.id, item]));
+  const listed = new Set(next.closedList.map(({ id }) => id));
+  return {
+    ...next,
+    levels: now.levels,
+    spendLimitCents: Math.min(now.spendLimitCents, next.spendLimitCents),
+    approvalMode:
+      STRICTNESS[next.approvalMode] < STRICTNESS[now.approvalMode]
+        ? now.approvalMode
+        : next.approvalMode,
+    holdSends: now.holdSends || next.holdSends,
+    closedList: [
+      ...next.closedList.map((item) => kept.get(item.id) ?? item),
+      ...[...kept.values()].filter(({ id }) => !listed.has(id)),
+    ],
+  };
+}
+
+/** Whether `next` leaves a person fewer decisions than `now`. */
+export const loosens = (now: OperatingPolicy, next: OperatingPolicy): boolean =>
+  !isDeepStrictEqual(keepingDecisions(now, next), next);
+
+/**
+ * Whether the reviews `botId` would write have a person's rights behind them. They run for the owner
+ * who chose the Bot when nobody is there, so an owner's own standing gives them nothing.
+ */
+export function mayReviewFor(access: Access, botId: string): boolean {
+  const own = access.unattended();
+  return own.may(botId, "assign") && own.may(botId, "manage");
+}
+
+export const REVIEWS_NEED_RIGHTS =
+  'The reviews run with the rights of the owner who chooses the Bot, who needs access to give it work and to manage it. An owner gives that access under "Who works with which Bot", and then chooses the Bot.';
 
 // Bot-facing text stays English (AGENTS.md "No literal UI text"); the company's own words are
 // written as they typed them.
@@ -255,8 +297,7 @@ export async function writePolicy(
   const fields = changedFields(before, next);
   if (fields.length === 0)
     return { before, after: before, fields, entry: null, updatedAt: updatedAt?.getTime() ?? null };
-  if (actor.kind === "bot" && STRICTNESS[next.approvalMode] < STRICTNESS[before.approvalMode])
-    throw new ApprovalsNeedAPerson();
+  if (actor.kind === "bot" && loosens(before, next)) throw new ApprovalsNeedAPerson();
 
   if (fields.includes("reviewBot") && next.reviewBot) await activeBinding(tx, next.reviewBot);
   const at = await entryMoment(tx);

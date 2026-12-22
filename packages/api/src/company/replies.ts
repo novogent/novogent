@@ -141,7 +141,7 @@ export async function checkReply(
       const version = pageVersion(text);
       return {
         page: { kind: "file", path: file, version },
-        proof: { page: text, css: await pageStyles(text), data: null },
+        proof: { page: text, css: await pageStyles(text), data: null, offline: false },
       };
     });
     if (fault) faults.push(`::preview{file="${file}"} shows, but ${fault}. Correct the file.`);
@@ -162,7 +162,7 @@ export async function checkReply(
       view && !problem
         ? await faultOf(`view ${name}`, { kind: "view", id: view.id }, async () => ({
             page: { kind: "view", version: view.id },
-            proof: { page: view.template, css: await viewStyles(view), data },
+            proof: { page: view.template, css: await viewStyles(view), data, offline: true },
           }))
         : null;
     if (fault)

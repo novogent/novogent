@@ -9,6 +9,9 @@ type Lines<Router> = Router extends AnyProcedure
   ? string
   : { [Key in keyof Router]: Lines<Router[Key]> };
 
+const OWN_MEMORY =
+  "Once several people have accounts, a Bot does this only with the own memory of the person who asks.";
+
 /**
  * What each area of the API holds and what each action does, in English, for the Bot that finds one
  * with `find_novogent_action`. The search reads these words, so a line says what a person would ask
@@ -90,8 +93,9 @@ export const ACTION_LINES: {
       toolSetup:
         "Read the services a tool can use (web search, browser, video), what each needs and which keys are secret.",
       setUpTool:
-        "Set a tool's service up for a Bot: pick the service, save its settings and keys (a web search key), turn it on.",
-      setTool: "Turn one of a Bot's tools on or off.",
+        "Set a tool's service up for a Bot: pick the service, save its settings and keys (a web search key), turn it on. A Bot whose commands run apart from the server leaves an install to an owner.",
+      setTool:
+        "Turn one of a Bot's tools on or off. A Bot whose commands run apart from the server leaves an install to an owner.",
       hubSearch: "Search the skills hub for skills to install.",
       hubScan: "Read the security scan of a hub skill before installing it.",
       hubInstall: "Install a skill from the hub into a Bot.",
@@ -99,7 +103,8 @@ export const ACTION_LINES: {
       plugins: "List the plugins installed into a Bot.",
       setPlugin: "Turn an installed plugin on or off for a Bot.",
       pluginSearch: "Search the plugin catalog.",
-      pluginInstall: "Install a plugin from the catalog into a Bot.",
+      pluginInstall:
+        "Install a plugin from the catalog into a Bot. A Bot whose commands run apart from the server leaves an install to an owner.",
       pluginInstallState: "Read how a plugin's installation is going.",
     },
   },
@@ -178,21 +183,24 @@ export const ACTION_LINES: {
       health: "Check that a Bot's connection works and list its tools.",
       connect:
         "Connect a service to a Bot, such as Gmail or Notion, or sign in to it again. A connection that signs in in a browser is connected by the person on the Bot's Connections page.",
-      addByAddress: "Add a connection to a Bot by its address (an MCP server's URL).",
+      addByAddress:
+        "Add a connection to a Bot by its address (an MCP server's URL). An owner does it on their own device.",
       signIn: "Read how a connection's sign-in is going.",
       cancelSignIn: "Stop a connection's sign-in.",
       finishSignIn: "Hand a connection's sign-in answer over from its return page.",
       setEnabled: "Turn one of a Bot's connections on or off.",
       remove: "Remove a connection from a Bot.",
       operation: "Read a connection the Bot asked for in its chat.",
-      respond: "Answer a connection card in a Bot's chat.",
+      respond:
+        "Answer a connection card in a Bot's chat. An owner does it on their own device, never a Bot.",
     },
   },
   invitations: {
     about: "Invitations for new people to join the installation.",
     actions: {
       list: "List the invitations.",
-      create: "Invite a person to Novogent: make an invitation link for a new account.",
+      create:
+        "Invite a person to Novogent: make an invitation link for a new account. An owner does it on their own device, never a Bot.",
       revoke: "Revoke an invitation that was not used yet.",
       check: "Read whether an invitation link still works.",
     },
@@ -218,18 +226,19 @@ export const ACTION_LINES: {
       searchFacts: "Search the facts in a memory.",
       linkedFacts: "List the facts in a linked memory.",
       linkedSearch: "Search the facts in a linked memory.",
-      saveFact: "Save a fact to the memory of the company, a team, a person or a Bot.",
-      editFact: "Correct a fact in a memory.",
-      forgetFact: "Forget a fact: remove it from a memory.",
-      changes: "List the latest changes to a memory.",
-      undoChange: "Undo a change to a memory.",
+      saveFact: `Save a fact to the memory of the company, a team, a person or a Bot. ${OWN_MEMORY}`,
+      editFact: `Correct a fact in a memory. ${OWN_MEMORY}`,
+      forgetFact: `Forget a fact: remove it from a memory. ${OWN_MEMORY}`,
+      changes: `List the latest changes to a memory. ${OWN_MEMORY}`,
+      undoChange: `Undo a change to a memory. ${OWN_MEMORY}`,
       list: "List everything a Bot remembers in its own memory.",
       edit: "Change an entry of a Bot's own memory.",
       forget: "Forget one entry of a Bot's own memory.",
       forgetAll: "Forget everything a Bot remembers: clear its memory.",
       learning: "Read how a Bot learns on its own and which learned things wait for an answer.",
       setLearning: "Set whether a Bot learns on its own and whether a person approves it first.",
-      answerWrite: "Save or skip something a Bot wants to remember.",
+      answerWrite:
+        "Save or skip something a Bot wants to remember. An owner does it on their own device, never a Bot.",
     },
   },
   passwords: {
@@ -283,6 +292,8 @@ export const ACTION_LINES: {
       create:
         "Create a routine: work a Bot does on a schedule, such as every day, every morning or each week.",
       update: "Change a routine: its instructions, schedule, time, model or where results go.",
+      setCheck:
+        "Set the check of a routine: a file of the working folder that runs before the Bot.",
       setOn: "Turn a routine on, or pause it.",
       runNow: "Run a routine now.",
       remove: "Delete a routine.",
@@ -313,7 +324,7 @@ export const ACTION_LINES: {
       signInCancel: "Stop a model service's sign-in.",
       probeServer: "Check which models a server at an address offers.",
       saveServer:
-        "Add a model server of your own by its address, such as Ollama, vLLM or LM Studio.",
+        "Add a model server of your own by its address, such as Ollama, vLLM or LM Studio. An owner does it on their own device.",
       setPictures: "Turn making pictures (image generation) on or off for every Bot.",
     },
   },
@@ -430,6 +441,7 @@ export const ACTION_LINES: {
       exportSettings: "Export the company's settings as a file.",
       importSettings: "Bring a file of company settings in.",
       setOwner: "Make a person an owner (admin) of the installation, or a member again.",
+      webhooksLeft: "Read which routines somebody who is no owner any more can still start.",
     },
   },
   files: {
@@ -478,6 +490,8 @@ export const ACTION_LINES: {
       get: "Read one Bot: its name, title, instructions and how it answers.",
       create: "Make a new Bot with its name, title, instructions and how it answers.",
       createByChat: "Make a new Bot that sets itself up by asking a person in its chat.",
+      reviewCopy: "Read what a copy of a Bot brings to another computer, before it is copied.",
+      reviewFile: "Read what a Bot file brings, before it is brought in.",
       duplicate: "Copy a Bot under a new name.",
       update: "Change a Bot's name, title (role), colour, avatar or picture: rename a Bot.",
       setInstructions: "Change a Bot's instructions: who it is and how it works.",
@@ -521,12 +535,12 @@ export const ACTION_LINES: {
       check: "Check that a messaging app works for a Bot.",
       turnOff: "Disconnect a messaging app from a Bot.",
       savePlatform:
-        "Connect or change another messaging app for a Bot, such as Slack, Discord, Signal or email, with its settings.",
+        "Connect or change another messaging app for a Bot, such as Slack, Discord, Signal or email, with its settings. A new address needs the saved credential given again or removed.",
       startGateway: "Start a Bot's messaging.",
       restartGateway: "Restart a Bot's messaging.",
       requests: "List the people waiting for leave to message a Bot.",
       people: "List who may message a Bot and who asks to.",
-      allow: "Allow a person to message a Bot.",
+      allow: "Allow a person to message a Bot. An owner does it on their own device, never a Bot.",
       dismiss: "Put a person's request to message a Bot aside.",
       revoke: "Stop a person from messaging a Bot.",
     },
@@ -624,7 +638,7 @@ export const ACTION_LINES: {
       policy:
         "Read the operating policy: what Bots decide alone, the spending limit, the closed list, held messages.",
       setPolicy:
-        "Read company.policy first. Send the full policy with its unchanged updatedAt to change spending, escalation or held messages. On conflict, read again and reconcile the changes.",
+        "Read company.policy first. Send the full policy with its unchanged updatedAt to lower the spending limit, add a closed-list topic, hold messages or change advice. Only a person raises the limit, rewords what Bots decide alone or loosens the rest, on the operating policy page. On conflict, read again and reconcile the changes.",
       audit: "Read the change log: who changed what and when.",
       undo: "Undo a change from the change log.",
       decisions:
@@ -703,7 +717,7 @@ export const ACTION_LINES: {
     actions: {
       status: "Read how people reach Novogent from outside: its address and tunnel.",
       change:
-        "Change how people reach Novogent from outside: a tunnel, a private network, a domain.",
+        "Change how people reach Novogent from outside: a tunnel, a private network, a domain. An owner does it on their own device, never a Bot.",
     },
   },
   secrets: {

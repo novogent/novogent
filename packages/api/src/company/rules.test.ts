@@ -8,7 +8,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { HermesHub } from "@novogent/hermes";
 import { eq } from "drizzle-orm";
 
-import { testGrant, testPerson } from "../access/access.fixtures";
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { recordAuthority } from "../access/authority";
 import { startNotifications } from "../push/notifier";
 import type { NoteFact } from "../schemas/notifications";
@@ -19,10 +19,12 @@ import { executePlugin } from "./channel";
 import { DecisionDesk, decisionDesk } from "./decisions";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
+import { holdRoutine } from "./routines.fixtures";
 import { ruleDesk } from "./rules";
 
 // Working rules through the entry a Bot's tools use: who hears which rule, who has to see a change
-// and what their answer does. Hermes is one line here, whose message runs in a session.
+// and what their answer does. Hermes is one line here, whose message runs in a session, and for a
+// routine's run it also holds that routine.
 
 let store: TestDatabase;
 let hub: HermesHub;
@@ -41,9 +43,14 @@ afterEach(async () => {
   store.close();
 });
 
-const server = () => ({
+const noHermes = () => Promise.reject(new Error("Hermes is not part of this test"));
+const server = (work?: Run) => ({
   db: store.db,
-  hermes: () => Promise.reject(new Error("Hermes is not part of this test")),
+  hermes: async () => {
+    if (!work) return noHermes();
+    holdRoutine(hub, { profile: "ada", id: work.id });
+    return hub;
+  },
   trustedOrigins: [],
 });
 
@@ -62,7 +69,7 @@ const tool = async (
   const call = (name: string, args: Record<string, unknown>) =>
     executePlugin(
       {
-        server: server(),
+        server: server(work),
         markdown: () => assert.fail("Unexpected reply"),
         viewNamed: () => assert.fail("Unexpected view"),
       },
@@ -76,6 +83,8 @@ const tool = async (
       },
       { route: { kind: "tool", name }, args, ...at },
     );
+  // Novogent records whose conversation it is before it sends the message.
+  if (person) await testConversation(store.db, person, ada, at.session);
   // The rules are asked for as the turn starts, before Hermes checks a first tool. A run has no
   // message to tie, and its check asks Hermes itself (origin.test.ts).
   if (name !== "work_rules" && !work) await call("check_authority", { revision: null, acts: true });
@@ -278,7 +287,7 @@ test("a rule nobody answers for is brought up again, once a day and then every t
     if (moment.kind === "note") heard.push(moment.fact);
   };
   await save("mert", { scope: "company" });
-  const desk = new DecisionDesk(store.db, server().hermes, { now: () => now });
+  const desk = new DecisionDesk(store.db, noHermes, { now: () => now });
   const passes = async (hours: number) => {
     now += hours * 60 * 60_000;
     await desk.catchUp();

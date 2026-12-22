@@ -226,19 +226,23 @@ export class LookoutDesk {
     return { id, ...found, opened: false, at: at.getTime() };
   }
 
+  /** The conversation the person's note stands beside; null for a note that is not theirs. */
+  async chatOf(
+    userId: string,
+    noteId: string,
+  ): Promise<{ botId: string; topic: string | null } | null> {
+    const [row] = await this.sources.db
+      .select({ botId: lookoutNote.botId, topic: lookoutNote.topic })
+      .from(lookoutNote)
+      .where(and(eq(lookoutNote.id, noteId), eq(lookoutNote.userId, userId)))
+      .limit(1);
+    return row ?? null;
+  }
+
   /**
    * Records that the person opened the note to its explanation: it keeps showing, opened, and no
    * longer runs out through the messages they send past it.
    */
-  async botOf(userId: string, noteId: string): Promise<string | null> {
-    const [row] = await this.sources.db
-      .select({ botId: lookoutNote.botId })
-      .from(lookoutNote)
-      .where(and(eq(lookoutNote.id, noteId), eq(lookoutNote.userId, userId)))
-      .limit(1);
-    return row?.botId ?? null;
-  }
-
   async open(userId: string, noteId: string): Promise<LookoutNote> {
     return this.explained(userId, await this.showing(userId, noteId));
   }

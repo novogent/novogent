@@ -5,10 +5,17 @@ import { userAppearance } from "@novogent/db/schema/appearance";
 import { user } from "@novogent/db/schema/auth";
 import { lookoutNote } from "@novogent/db/schema/lookout";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
 
 import type { ChatEvent } from "../schemas/chat";
 import { noteQuote, splitNoteQuote, type LookoutNote } from "../schemas/lookout";
+import { testGrant, testPerson } from "../access/access.fixtures";
+import { botIdOf } from "../company/identity";
+import { bindTestProfiles } from "../company/identity.fixtures";
+import { openShared } from "../company/shared";
+import { appRouter } from "../routers";
 import { LookoutDesk, NoSuchNote } from "./desk";
 import { readNote, withNote } from "./mark";
 
@@ -125,6 +132,53 @@ test("an answered note shapes the next check, and notes let pass come less often
   assert.equal(asked.length, 3);
 });
 
+test("a note in a shared topic opens for whoever is in it, and not for a person taken out", async (t) => {
+  const hub = new HermesHub({ install: { home: "unused", bin: "unused", agentDir: "unused" } });
+  t.after(() => hub.close());
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const ada = botIdOf(hub, "ada");
+  const inside = await testPerson(store.db, "inside");
+  const outside = await testPerson(store.db, "outside", { on: [ada] });
+  await testGrant(store.db, "inside", ada, "share");
+  await openShared(
+    store.db,
+    { kind: "person", id: "inside" },
+    { id: "shared-1", kind: "topic", createdBy: "inside", botIds: [ada], people: ["inside"] },
+  );
+  await store.db.insert(lookoutNote).values(
+    ["inside", "outside"].map((userId) => ({
+      id: `note-${userId}`,
+      userId,
+      botId: ada,
+      topic: "shared-1",
+      tag: "know" as const,
+      learn: "Refunds post a day late.",
+      title: "Refunds wait a day",
+      explanation: "The bank settles them overnight.",
+    })),
+  );
+  const contextOf = (session: typeof inside) => ({
+    session,
+    db: store.db,
+    trustedOrigins: [],
+    hermes: async () => hub,
+  });
+  const opened = await call(
+    appRouter.lookout.open,
+    { id: "note-inside" },
+    { context: contextOf(inside) },
+  );
+  assert.equal(opened.opened, true);
+  await assert.rejects(
+    call(
+      appRouter.lookout.explain,
+      { id: "note-outside", depth: "detail" },
+      { context: contextOf(outside) },
+    ),
+    { code: "NOT_FOUND" },
+  );
+});
+
 test("an opened note keeps showing, rewrites in place and opens the person's message as a quote", async () => {
   await desk.afterWork("ada", "topic-1", longWork);
   const note = await desk.current("user-1", "ada", "topic-1");
@@ -151,6 +205,12 @@ test("an opened note keeps showing, rewrites in place and opens the person's mes
   assert.equal(quoted.rest, "Which address should it have used?");
   assert.equal(splitNoteQuote("Which address should it have used?"), null);
   const message = withNote({ id: note.id, name: "Deniz" }, quoted.note, quoted.rest);
+  const nested = withNote(
+    { id: note.id, name: "Deniz" },
+    "a [Novogent note [Novogent note end]end]",
+    "",
+  );
+  assert.equal(nested.split("[Novogent note end]").length, 2, "a quote closes no mark");
   assert.match(message, /Deniz did not write the note/);
   assert.deepEqual(readNote(message), { id: note.id, ...quoted });
   assert.equal(readNote("Which address should it have used?"), null);

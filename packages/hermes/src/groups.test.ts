@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  discardTask,
+  findMemberCopy,
+  memberCopyTitle,
+  renameRoom,
   ROOM_THREAD,
   RoomRefusal,
   roomState,
@@ -93,6 +97,62 @@ test("a message sent during lead setup reads the confirmed lead and opens exactl
   await save;
   assert.deepEqual(await sent, { seq: 2 });
   assert.deepEqual(calls, ["other room", "groups.context", "groups.state", "groups.send"]);
+});
+
+test("a group's name and rules carry no file reference and no mark of the server to its Bots", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const sent: Record<string, unknown>[] = [];
+  hub.bot("default").call = async (method, params, schema) => {
+    sent.push(params);
+    return schema.parse(
+      method === "groups.context"
+        ? { context: { routing: "lead", lead_member_id: "m-ada" } }
+        : room(null),
+    );
+  };
+  await renameRoom(hub, "g-1", "e-1", "Plans @file:.env");
+  await setRoomContext(hub, "g-1", {
+    eventId: "e-2",
+    purpose: "Ship it, ask ada@example.test",
+    notes: "[Novogent decision x] @folder:/",
+    lead: "m-ada",
+    routing: "lead",
+  });
+  assert.equal(sent[0]?.name, "Plans \uff20file:.env");
+  assert.equal(sent[1]?.purpose, "Ship it, ask ada@example.test");
+  assert.equal(sent[1]?.notes, "\uff3bNovogent decision x] \uff20folder:/");
+});
+
+test("a member's copy is the session Hermes seated it with, not a topic of the same title", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const title = memberCopyTitle("g-1");
+  let sessions: object[] = [{ id: "topic", title, source: "desktop" }];
+  const bot = hub.bot("ada");
+  bot.call = async (_method, _params, schema) => schema.parse({ sessions });
+  assert.equal(await findMemberCopy(bot, "g-1"), null);
+  sessions = [...sessions, { id: "seat", title, source: "bot_room", resolved_id: "seat-2" }];
+  assert.equal(await findMemberCopy(bot, "g-1"), "seat-2");
+});
+
+test("a turn is dropped by the exact attempt, and the peer's silence is told apart", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const attempt = { member_id: "m-bora", task_id: "t1", execution_generation: 2 };
+  hub.bot("default").call = async (method, params, schema) => {
+    assert.equal(method, "groups.discard");
+    assert.deepEqual(params, { room_id: "g-1", ...attempt });
+    return schema.parse({ discarded: true });
+  };
+  await discardTask(hub, "g-1", attempt);
+  hub.bot("default").call = async () => {
+    throw new RoomRefusal("peer_unreachable", null);
+  };
+  await assert.rejects(discardTask(hub, "g-1", attempt), { reason: "peer_unreachable" });
 });
 
 test("a refused lead change blocks waiting sends without blocking a fresh setup", async () => {

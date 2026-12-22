@@ -428,6 +428,11 @@ export function ChatScreen({
     retry: false,
     meta: { ownErrorState: true },
   });
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  // Only an owner lets the Bot stop asking, so anyone else sees the choice once it is off, to turn
+  // asking back on.
+  const askFirstShown =
+    askFirst.data === "on" && access.data?.superadmin !== true ? null : (askFirst.data ?? null);
   const processes = useQuery({
     ...orpc.bots.processes.queryOptions({ input: at }),
     enabled: chat.connected,
@@ -608,7 +613,7 @@ export function ChatScreen({
       receipts: chat.receipts,
       kept: chat.kept,
       onRespond: respond,
-      ...(askFirst.data === "on" ? { onStopAsking: () => setAskFirst(false) } : {}),
+      ...(askFirstShown === "on" ? { onStopAsking: () => setAskFirst(false) } : {}),
       onReact: (reaction: string | null, rowId: number) => {
         if (reaction) setPlaying({ expression: reactionExpression(reaction) });
         return react(reaction, rowId);
@@ -623,7 +628,7 @@ export function ChatScreen({
       chat.receipts,
       chat.kept,
       respond,
-      askFirst.data,
+      askFirstShown,
       setAskFirst,
       react,
       voice.readAloud,
@@ -924,7 +929,7 @@ export function ChatScreen({
             topic={topic ?? null}
             goal={chat.goal}
             loop={chat.loop}
-            askFirst={askFirst.data ?? null}
+            askFirst={askFirstShown}
             thinking={chat.info.thinking}
             onControl={chat.control}
             onAskFirst={setAskFirst}
@@ -1169,14 +1174,12 @@ export function ChatScreen({
               addItems={
                 <>
                   {connections ? <ConnectionsItem botId={botId} label={connections.label} /> : null}
-                  <AskFirstItems state={askFirst.data ?? null} name={name} onChange={setAskFirst} />
+                  <AskFirstItems state={askFirstShown} name={name} onChange={setAskFirst} />
                 </>
               }
               addDot={connections?.waiting ?? false}
-              chips={
-                <AskFirstChip state={askFirst.data ?? null} name={name} onChange={setAskFirst} />
-              }
-              chipsDot={askFirst.data !== undefined && askFirst.data !== "on"}
+              chips={<AskFirstChip state={askFirstShown} name={name} onChange={setAskFirst} />}
+              chipsDot={askFirstShown !== null && askFirstShown !== "on"}
               meter={
                 <ContextMeter
                   botId={botId}

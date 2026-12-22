@@ -15,16 +15,31 @@ import type { Person, ServerContext } from "../context";
  * Hermes names as that turn's start, and it counts only while it is also the newest message row's.
  * The newest row alone names whoever wrote before a hidden turn, whose row Hermes leaves out. Null
  * for that turn, a routine, a card, another Bot, a messaging app, and once another message joined.
+ * Hermes stores messages it ran as one turn in one row, so every submission of it must be theirs.
  */
 export function turnAuthor(rows: readonly TranscriptRow[], running: string | null): string | null {
   const latest = rows
     .filter((row) => row.role === "user")
     .sort((a, b) => (a.row_id ?? 0) - (b.row_id ?? 0))
     .at(-1);
-  const meta = z.object({ submission_id: z.string() }).safeParse(latest?.display_metadata);
-  const author =
-    meta.success && meta.data.submission_id === running ? submissionAuthor(running) : null;
-  return author ? author.slice("person:".length) : null;
+  const [first, ...joined] = rowSubmissions(latest);
+  const author = first === running ? submissionAuthor(running) : null;
+  return author && joined.every((each) => submissionAuthor(each) === author)
+    ? author.slice("person:".length)
+    : null;
+}
+
+const rowMeta = z.object({
+  submission_id: z.string(),
+  submission_ids: z.array(z.string()).nullish(),
+});
+
+/** Every submission a stored row holds, the turn's first one leading; none without a submission. */
+export function rowSubmissions(row: TranscriptRow | undefined): string[] {
+  const meta = rowMeta.safeParse(row?.display_metadata);
+  if (!meta.success) return [];
+  const { submission_id: first, submission_ids: all } = meta.data;
+  return [first, ...(all ?? []).filter((each) => each !== first)];
 }
 
 /** How far back the turn's message is looked for: pages of the transcript's newest rows. */
@@ -48,6 +63,36 @@ export async function rowsToNewestMessage(
   }
   return rows;
 }
+
+/**
+ * The person (`person:<user id>`) whose message started the turn a chat runs now, as Hermes names
+ * them, so it also holds for a turn that began before this server did. Null when no turn runs and
+ * for a turn no one person started.
+ */
+export async function runningAuthor(
+  bot: Pick<BotConnection, "open" | "runningSubmission">,
+  topic: string | null,
+): Promise<string | null> {
+  const { sessionId } = await bot.open(topic);
+  return submissionAuthor(await bot.runningSubmission(topic ?? sessionId));
+}
+
+/**
+ * A value from outside as one JSON string for a turn the server writes. No line break survives, so
+ * it can open no mark of the server's own (`decision-mark.ts`) and reads as what was quoted.
+ */
+export const quoted = (value: string): string =>
+  JSON.stringify(value).replace(
+    /[\u0085\u2028\u2029]/g,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+
+/** A name in such a turn: one line without the brackets the server's marks and labels open with. */
+export const plainName = (name: string): string =>
+  name
+    .replace(/[\p{Cc}\p{Zl}\p{Zp}[\]]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
 /** What `turnPerson` reads of a Bot's connection to Hermes. */
 type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript">;

@@ -25,10 +25,10 @@ test("whoever gives a Bot work uploads the files that go with it, and nothing el
   await testGrant(db, "ada", bot.id, "assign");
   const talker = await testPerson(db, "bora");
   await testGrant(db, "bora", bot.id, "message");
-  const start = (session: typeof owner, parent: string) =>
+  const start = (session: typeof owner, parent: string, name = "plan.txt") =>
     call(
       appRouter.files.upload.start,
-      { parent, name: "plan.txt", size: 3 },
+      { parent, name, size: 3 },
       {
         context: {
           db,
@@ -46,5 +46,12 @@ test("whoever gives a Bot work uploads the files that go with it, and nothing el
   await assert.rejects(start(talker, ATTACHMENTS_FOLDER), refused);
   assert.deepEqual(asked, []);
   await start(owner, "bots");
-  assert.deepEqual(asked, ["uploads bots/plan.txt"]);
+  assert.deepEqual(asked.splice(0), ["uploads bots/plan.txt"]);
+  await start(giver, ATTACHMENTS_FOLDER, "AGENTS.md");
+  await start(owner, "bots", "AGENTS.md");
+  assert.deepEqual(asked, [
+    "mkdir attachments",
+    "uploads attachments/AGENTS.md.txt",
+    "uploads bots/AGENTS.md",
+  ]);
 });

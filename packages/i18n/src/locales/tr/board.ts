@@ -117,6 +117,8 @@ export const board: Catalog["board"] = {
     answered: "Yanıt gitti. {{bot}} görevi yeniden ele alıyor.",
     answeredNobody: "Yanıt gitti. Görev yeniden sırada.",
     answerMoved: "Görev yanıtından önce ilerledi, bir şey gönderilmedi.",
+    answerWithdrawn:
+      "Görevin sahibi artık bu Bot’a iş veremiyor, bu yüzden bir şey gönderilmedi. Üstlenmek için görevi panoda Sırada sütununa taşı.",
     answerFailed: "Yanıtın gönderilemedi. Tekrar dene.",
   },
   events: {

@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+import { personWords } from "./words";
+
 /** A person who writes in a chat: `person:<user id>` and their name. */
 export interface Author {
   id: string;
@@ -17,30 +19,38 @@ const NAME_MAX = 200;
 const PERSON_ID = /^person:[^/\s]{1,200}$/;
 const LABEL = /^\[([^[\]|\r\n]{1,200})\](?: |$)/;
 
+/** The label of a person whose name leaves nothing to show, or reads as a mark of the server's. */
+const NAMELESS = "Member";
+const SHOWN = /[^\s\p{DI}\p{M}]/u;
+const MARK_NAME =
+  /^(?:Novogent (?:decision|answer|secret|scan|note)\b|User message$|User sent audio|The user sent|Internal notification)/i;
+
 /**
  * A name made safe to sit inside a `[name]` label: one line, without control characters or the
  * label's own delimiters, so a name can neither end the label early nor forge a second one,
- * and without `@`, by which a group's message picks the Bots that answer.
+ * without `@`, by which a group's message picks the Bots that answer, and without `~`, with which
+ * Hermes takes a leaked paste marker and the bracket before it out of a message. Never empty.
  */
-function labelName(name: string): string {
-  return name
-    .replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}[\]|@]/gu, " ")
+export function labelName(name: string): string {
+  const clean = name
+    .replace(/[\p{Cc}\p{Cs}\p{Co}\p{Cn}[\]|@~]/gu, " ")
     .split(/\s+/)
     .filter(Boolean)
     .join(" ")
     .slice(0, NAME_MAX)
     .trim();
+  return SHOWN.test(clean) && !MARK_NAME.test(clean) ? clean : NAMELESS;
 }
 
 /**
  * The message as Hermes receives it from a person in a chat several people share: `[Name] text`,
  * the label Hermes itself puts on a shared session's messages, so the Bot sees who wrote each one
- * and the stored transcript keeps it.
+ * and the stored transcript keeps it. The label also keeps the words from being read as a command
+ * or as a turn of the server's own, so every message of a person has one.
  */
 export function labelled(author: Author, text: string): string {
-  const name = labelName(author.name);
-  if (!name) return text;
-  return text ? `[${name}] ${text}` : `[${name}]`;
+  const label = `[${labelName(author.name)}]`;
+  return text ? `${label} ${personWords(text)}` : label;
 }
 
 /** The author a message's label names and the message without it; null for an unlabelled one. */
