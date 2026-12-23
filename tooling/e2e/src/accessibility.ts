@@ -89,7 +89,9 @@ async function scanOnce(
   options: AccessibilityOptions,
 ): Promise<AccessibilityViolation[]> {
   const scan = (configure: (builder: AxeBuilder) => AxeBuilder) => {
-    let builder = configure(new AxeBuilder({ page }));
+    // Beside an open menu Base UI keeps hidden spans that hand focus on the moment they get it, so
+    // nobody ever rests on one; axe cannot tell and reports them as hidden controls.
+    let builder = configure(new AxeBuilder({ page })).exclude("[data-base-ui-focus-guard]");
     for (const selector of options.exclude ?? []) builder = builder.exclude(selector);
     return builder.analyze();
   };

@@ -99,11 +99,15 @@ test("a Bot's card is rated, postponed and brought back, then marked done on the
       await expect(card(each)).toBeVisible({ timeout: 60_000 });
     });
 
-    // Helpful reaches the Bot: its prompt file names the card under what helped.
+    // Helpful reaches the Bot: its prompt file counts the card by its kind, never by the title from
+    // the person's own conversation.
     const helpful = card(page).locator('button[name="helpful"]');
     await helpful.click(ACT);
     await expect(helpful).toHaveAttribute("aria-pressed", "true", ACT);
-    await expect.poll(botSection, { timeout: 30_000 }).toContain(`Helpful: "${TITLE}"`);
+    await expect
+      .poll(botSection, { timeout: 30_000 })
+      .toContain('Helpful: "a private deadline card"');
+    expect(botSection()).not.toContain(TITLE);
 
     // Later hides it until its time; Undo brings it back now.
     await card(page).locator('[data-action="postpone"]').click();

@@ -11,7 +11,8 @@ import {
 } from "../../src/account.ts";
 import { expect, test } from "../../src/test.ts";
 
-// Bots write to each other with Hermes's message_agent on the development Hermes, and only where an
+// Bots write to each other with ask_teammate, asked for here in a topic because a Bot Chat, which an
+// owner has only while no one else may open the Bot, uses Hermes's own tool. They do so only where an
 // owner linked them and the person asking may talk with both: an allowed message lands in the other
 // Bot's chat once, the way back is refused, and so is the same request from a person who may use
 // the first Bot alone, which leaves nothing in the other's chat.
@@ -22,8 +23,8 @@ const tag = randomBytes(3).toString("hex");
 const log = (page: Page) => page.getByRole("log");
 const composer = (page: Page) => page.locator("#composer");
 
-async function say(page: Page, botId: string, text: string): Promise<void> {
-  await page.goto(`/bots/${botId}`);
+async function say(page: Page, botId: string, text: string, topic?: string): Promise<void> {
+  await page.goto(`/bots/${botId}${topic ? `?topic=${topic}` : ""}`);
   await expect(composer(page)).toBeVisible({ timeout: 60_000 });
   await composer(page).fill(text);
   await composer(page).press("Enter");
@@ -62,11 +63,14 @@ test("a Bot writes to another only over its link and for a person who may talk w
       );
     if (!linked(from, to)) await link(true);
 
-    await say(page, from, `Ask them [[scenario: message answers-${tag}|allowed ${tag}]]`);
-    await expect(log(page).getByText(/Hermes says: .*queued/)).toBeVisible({ timeout: 120_000 });
+    const { id } = (await rpc(stack, "topics/create", { botId: from }, cookies)) as { id: string };
+    await say(page, from, `Ask them [[scenario: ask answers-${tag}|allowed ${tag}]]`, id);
+    await expect(log(page).getByText(/The teammate says: .*Fake reply/)).toBeVisible({
+      timeout: 120_000,
+    });
     await expect.poll(words, { timeout: 120_000 }).toContain(`allowed ${tag}`);
-    await say(page, to, `Ask back [[scenario: message asks-${tag}|reverse ${tag}]]`);
-    await expect(log(page).getByText(/Hermes says: .*may not write/)).toBeVisible({
+    await say(page, to, `Ask back [[scenario: ask asks-${tag}|reverse ${tag}]]`);
+    await expect(log(page).getByText(/The teammate says: .*may not write/)).toBeVisible({
       timeout: 120_000,
     });
 
@@ -82,8 +86,8 @@ test("a Bot writes to another only over its link and for a person who may talk w
     });
     try {
       const view = await context.newPage();
-      await say(view, from, `Ask them [[scenario: message answers-${tag}|unasked ${tag}]]`);
-      await expect(log(view).getByText(/Hermes says: .*may not write/)).toBeVisible({
+      await say(view, from, `Ask them [[scenario: ask answers-${tag}|unasked ${tag}]]`);
+      await expect(log(view).getByText(/The teammate says: .*may not write/)).toBeVisible({
         timeout: 120_000,
       });
     } finally {
@@ -91,10 +95,10 @@ test("a Bot writes to another only over its link and for a person who may talk w
     }
 
     await link(false);
-    await say(page, from, `Once more [[scenario: message answers-${tag}|unlinked ${tag}]]`);
+    await say(page, from, `Once more [[scenario: ask answers-${tag}|unlinked ${tag}]]`);
     await expect(
       log(page)
-        .getByText(/Hermes says: .*may not write/)
+        .getByText(/The teammate says: .*may not write/)
         .last(),
     ).toBeVisible({
       timeout: 120_000,

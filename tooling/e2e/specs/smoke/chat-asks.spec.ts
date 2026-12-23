@@ -1,10 +1,22 @@
 import type { Page, Route } from "@playwright/test";
 
-import { createBot, rpc } from "../../src/account.ts";
+import { createBot, policyNow, restorePolicy, rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
+
+// The development Hermes keeps the approval mode of the last run that saved a policy, and with
+// "off" no step waits for a person.
+let policy: Record<string, unknown>;
+test.beforeAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  ({ policy } = await policyNow(stack, cookies));
+  await restorePolicy(stack, cookies, { ...policy, approvalMode: "manual" });
+});
+test.afterAll(async ({ stack, owner }) => {
+  await restorePolicy(stack, (await owner.session()).cookies, policy);
+});
 
 // What a Bot waits on the person for, with bora of the development Hermes: an approval for a
 // recursive delete inside the workspace (Hermes's approval rules stop it), and clarify questions.

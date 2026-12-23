@@ -402,7 +402,7 @@ test("an old chat link and action cannot reach a new Bot with the same profile n
     await expect(page.locator('#chat-gone a[href="/"]')).toBeVisible({ timeout: 60_000 });
     await expect(
       rpc(stack, "botAdmin/setInstructions", { botId: prior, soul: "Wrong destination." }, cookies),
-    ).rejects.toMatchObject({ status: 410, code: "GONE" });
+    ).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
     const details = await rpc(stack, "botAdmin/get", { botId: replacement }, cookies);
     expect(details).toMatchObject({
       bot: { id: replacement },

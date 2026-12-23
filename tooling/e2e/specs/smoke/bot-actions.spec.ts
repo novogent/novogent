@@ -158,7 +158,9 @@ test("the owner's request changes a setting through the Bot, recorded under it; 
 
     const setColour = `[[scenario: action company.setAppearance|{"hue":${hue},"colour":null}]]`;
     await say(page, `Make the company ${hue} ${setColour}`);
-    await expect(lastReply(page)).toContainText(new RegExp(`"as":\\s*"asked by ${owner.name}"`));
+    await expect(lastReply(page)).toContainText(
+      new RegExp(`"as":\\s*"asked by \\\\?"${owner.name}\\\\?""`),
+    );
     expect(appearanceOf(await rpc(stack, "company/appearance", undefined, cookies)).hue).toBe(hue);
 
     const title = `Open ${tag} shops`;
