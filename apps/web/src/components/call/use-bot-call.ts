@@ -19,6 +19,7 @@ import { pauseVoiceNotes } from "@/components/voice/voice-note";
 import { VoicePlayer } from "@/components/voice/voice-player";
 import { VoiceWire } from "@/components/voice/voice-wire";
 import { deviceStorage } from "@/lib/device-storage";
+import { usePageHold } from "@/lib/page-hold";
 import { client, orpc } from "@/utils/orpc";
 
 import { LiveCall, LiveFailed, liveHistory } from "./live-call";
@@ -172,6 +173,7 @@ export function useBotCall({
   // The cues mark what a person would otherwise have to look for.
   const heard = useRef(false);
   const phase = state.phase;
+  usePageHold(call.open);
   useEffect(() => {
     const cues = sounds.current;
     if (!cues) return;

@@ -21,6 +21,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { Notice } from "@/components/states";
+import { holdPage } from "@/lib/page-hold";
 import { client, orpc } from "@/utils/orpc";
 
 import { TextInput } from "./places";
@@ -336,8 +337,10 @@ async function sendBackup(
   signal: AbortSignal,
   onProgress: (sent: number) => void,
 ): Promise<string> {
-  const { id } = await client.backups.upload.start({ size: file.size }, { signal });
+  const release = holdPage();
+  let id: string | undefined;
   try {
+    ({ id } = await client.backups.upload.start({ size: file.size }, { signal }));
     for (let offset = 0; offset < file.size;) {
       const bytes = new File([file.slice(offset, offset + BACKUP_UPLOAD_CHUNK_BYTES)], "chunk");
       offset = (await client.backups.upload.chunk({ id, offset, bytes }, { signal })).offset;
@@ -346,8 +349,10 @@ async function sendBackup(
     await client.backups.upload.finish({ id }, { signal });
     return id;
   } catch (error) {
-    void client.backups.upload.cancel({ id }).catch(() => {});
+    if (id) void client.backups.upload.cancel({ id }).catch(() => {});
     throw error;
+  } finally {
+    release();
   }
 }
 

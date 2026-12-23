@@ -341,6 +341,9 @@ importers:
       '@novogent/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@novogent/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@novogent/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -350,6 +353,9 @@ importers:
       '@novogent/tokens':
         specifier: workspace:*
         version: link:../../packages/tokens
+      '@orpc/client':
+        specifier: 'catalog:'
+        version: 1.16.6
       '@tailwindcss/node':
         specifier: 'catalog:'
         version: 4.3.5

@@ -159,4 +159,12 @@ export const desktop: Catalog["desktop"] = {
     other: "Başka bir program…",
     applications: "Uygulamalar",
   },
+  capture: {
+    microphone: "{{host}} mikrofonu kullansın mı?",
+    camera: "{{host}} kamerayı kullansın mı?",
+    both: "{{host}} kamerayı ve mikrofonu kullansın mı?",
+    detail: "Novogent, izin verirsen bunu bu bilgisayarda bu çalışma alanı için hatırlar.",
+    allow: "İzin ver",
+    refuse: "Şimdi değil",
+  },
 };

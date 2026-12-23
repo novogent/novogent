@@ -160,4 +160,12 @@ export const desktop = {
     other: "Other program…",
     applications: "Applications",
   },
+  capture: {
+    microphone: "Let {{host}} use the microphone?",
+    camera: "Let {{host}} use the camera?",
+    both: "Let {{host}} use the camera and the microphone?",
+    detail: "Novogent remembers a yes for this workspace on this computer.",
+    allow: "Allow",
+    refuse: "Not now",
+  },
 } as const;

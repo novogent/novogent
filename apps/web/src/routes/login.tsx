@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from "react";
 
 import { AuthForm } from "@/components/auth-form";
 import Loader from "@/components/loader";
+import { DesktopSignedOut } from "@/lib/desktop";
 import { errorKey } from "@/lib/errors";
 import { returnTo, sessionQuery } from "@/lib/session";
 import { orpc } from "@/utils/orpc";
@@ -20,7 +21,12 @@ export const Route = createFileRoute("/login")({
       typeof search.invite === "string" && search.invite.length <= 200 ? search.invite : undefined;
     return { invite, redirect: invite ? undefined : returnTo(search.redirect) };
   },
-  component: LoginScreen,
+  component: () => (
+    <>
+      <DesktopSignedOut />
+      <LoginScreen />
+    </>
+  ),
 });
 
 /**

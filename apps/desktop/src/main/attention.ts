@@ -79,6 +79,13 @@ export const noteSchema = z.union([
 ]);
 export type Note = z.infer<typeof noteSchema>;
 
+/** What a page says about closing while its window is hidden (`setRest` in the web app). */
+export const restSchema = z.object({
+  seen: z.record(z.string().max(200), z.number()).nullable(),
+  busy: z.boolean(),
+});
+export type Rest = z.infer<typeof restSchema>;
+
 /** The page is constructed from validated fields, never a renderer-supplied URL. */
 export function notePath(note: Note): string {
   if ("budget" in note) return "/company/budget";

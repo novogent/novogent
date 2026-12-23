@@ -22,6 +22,8 @@ import {
   markLocal,
   partitionOf,
   removeStrayPartitions,
+  shellLabel,
+  withCapture,
   withCompany,
   withCompanyAt,
   withoutCompany,
@@ -414,7 +416,7 @@ test("with several companies the Window menu switches between them, one key each
 test("the shell starts in the stored language, else the system's", () => {
   assert.equal(startLanguage("tr", ["en-US"]), "tr");
   assert.equal(startLanguage(undefined, ["tr-TR", "en"]), "tr");
-  assert.equal(startLanguage(undefined, ["de-DE"]), "en");
+  assert.equal(startLanguage(undefined, ["xx-XX"]), "en");
 });
 
 test("settings survive a restart, and a field that no longer reads is dropped alone", () => {
@@ -513,6 +515,31 @@ test("companies are added, moved and removed by id, and the one in front is the 
   assert.equal(frontCompany({ companies: moved, front: "gone" })?.id, ACME);
   assert.equal(frontCompany({ companies: [] }), null);
   assert.equal(partitionOf(ACME), `persist:company-${ACME}`);
+});
+
+test("what a company may record with is kept for its address and not for the next one", () => {
+  const server = "https://novogent.acme.com";
+  const allowed = withCapture(withCompany([], ACME, server), ACME, ["microphone"]);
+  assert.deepEqual(withCapture(allowed, ACME, ["microphone", "camera"])[0]?.capture, [
+    "microphone",
+    "camera",
+  ]);
+  assert.deepEqual(withCompany(allowed, ACME, server), allowed);
+  assert.deepEqual(withCompany(allowed, ACME, "https://acme.example.com"), [
+    { id: ACME, server: "https://acme.example.com" },
+  ]);
+});
+
+test("with several companies the shell names each by its host too, so none passes for another", () => {
+  const north = { id: NORTH, server: "https://north.example.com" };
+  assert.equal(shellLabel(north, "North Coffee", false), "North Coffee");
+  assert.equal(shellLabel(north, "Acme", true), "Acme (north.example.com)");
+  assert.equal(
+    shellLabel(north, "acme.example.com\u202e", true),
+    "acme.example.com (north.example.com)",
+  );
+  for (const name of [null, undefined, "\u200f", "north.example.com"])
+    assert.equal(shellLabel(north, name, true), "north.example.com");
 });
 
 test("this computer's Novogent follows its installation to a new port, unless another company is there", () => {

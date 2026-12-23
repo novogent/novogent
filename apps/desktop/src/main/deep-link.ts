@@ -3,6 +3,7 @@ import { botIdSchema } from "@novogent/api/schemas/bots";
 import { memberKeySchema } from "@novogent/api/schemas/company";
 import { topicIdSchema } from "@novogent/api/schemas/topics";
 
+import { isServerPath, plainPath } from "./navigation.ts";
 import { isAllowedOrigin } from "./server-address.ts";
 import type { Company } from "./state.ts";
 
@@ -55,6 +56,21 @@ export function appPath(path: string): string | null {
   return `${url.pathname}${url.search}`;
 }
 
+/**
+ * A path a link from outside the page may open, or null. It never leads to the page that approves
+ * a desktop sign-in or ends a connection's, nor to the login page's way on to another page, nor to
+ * what the server answers itself.
+ */
+export function linkPath(path: string): string | null {
+  const known = appPath(path);
+  if (known === null) return null;
+  const { pathname, searchParams } = new URL(known, PROBE_ORIGIN);
+  if (isServerPath(pathname)) return null;
+  const page = plainPath(pathname).split("/").find(Boolean);
+  if (page === "device" || page === "connection-return") return null;
+  return page === "login" && searchParams.has("redirect") ? null : known;
+}
+
 export function parseDeepLink(raw: string): DeepLink | null {
   if (raw.length > MAX_LINK || !URL.canParse(raw)) return null;
   const url = new URL(raw);
@@ -71,7 +87,7 @@ export function parseDeepLink(raw: string): DeepLink | null {
     url.searchParams.delete("server");
   }
   // `novogent://bots/<id>` has host "bots". `novogent:///bots/<id>` has an empty host.
-  const path = appPath(`/${url.host}${url.pathname}`.replace(/^\/\//, "/") + url.search);
+  const path = linkPath(`/${url.host}${url.pathname}`.replace(/^\/\//, "/") + url.search);
   return path ? { kind: "open", path, ...(server ? { server } : {}) } : null;
 }
 

@@ -13,21 +13,17 @@
  * choices here: a Bot turned off sends none, hidden text keeps replies and questions out of notes
  * and the tray, and quiet hours show notes without sound.
  */
-import type { BotSpend, BudgetScope } from "@novogent/api/schemas/budget";
 import {
-  inQuietHours,
-  levelHears,
-  levelOf,
-  type NotificationsOverview,
-} from "@novogent/api/schemas/notifications";
-import {
-  budgetStanding,
-  COMPANY_SCOPE,
-  homeRosterRow,
-  noteText,
-  type RosterRow,
+  BudgetNews,
+  DecisionNews,
+  desktopAttention,
+  RosterNews,
+  UNREAD_CHOICES,
+  type DesktopAttention,
+  type DesktopNote,
+  type NoteChoices,
+  type NoteTranslate,
   type RosterState,
-  type RosterSubtitle,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -37,6 +33,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { refreshDecisionLists } from "@/components/company/live";
 import { useRosterWords } from "@/components/roster/words";
+import { usePageHeld } from "@/lib/page-hold";
 import { sessionQuery } from "@/lib/session";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
@@ -82,13 +79,6 @@ export interface DesktopCompany {
  */
 export type OpenAtLogin = "on" | "off" | "approval";
 
-interface DesktopItem {
-  id: string;
-  name: string;
-  line: string;
-  topic?: string | null;
-}
-
 /**
  * The desktop app's own update, as its channel reports it: `checking` the channel, `downloading`
  * `next`, `ready` to install it, `failed` at the last check, else `idle`.
@@ -125,25 +115,15 @@ export interface DesktopBridge {
    * and the page cannot read; null elsewhere, and absent in an app from before it.
    */
   readonly pictureAddress?: ((path: string) => string) | null;
-  setAttention(
-    attention: null | {
-      waiting: DesktopItem[];
-      unread: DesktopItem[];
-      /** The Bot quick chat opens: the company's main Bot, which takes the work nobody keeps. */
-      quickChat: { id: string; name: string } | null;
-    },
-  ): void;
-  notify(
-    note: { title: string; body: string; silent?: boolean; eventId?: string } & (
-      | {
-          botId: string;
-          topic?: string | null;
-          /** A decision waiting for the person, with up to two answer buttons. */
-          decision?: { id: string; actions: { id: string; label: string }[] };
-        }
-      | { budget: BudgetScope }
-    ),
-  ): void;
+  setAttention(attention: DesktopAttention | null): void;
+  notify(note: DesktopNote): void;
+  /**
+   * What the app needs to close this page while its window is hidden and follow the company
+   * itself: what the person has read on this device (null on the sign-in page), and whether the
+   * page holds something that would be lost (`busy`). Null while the page cannot say. Absent in an
+   * app that keeps every page loaded.
+   */
+  setRest?(rest: { seen: Record<string, number> | null; busy: boolean } | null): void;
   /** This page's language; the menus and the tray take it while this company is in front. */
   setLanguage(language: string): void;
   /** The theme this page shows, for its own window's ground and buttons. */
@@ -286,22 +266,6 @@ export const openAtLogin: Pick<DesktopBridge, "openAtLogin" | "setOpenAtLogin"> 
     }
   : null;
 
-/** The shell shows a line in a menu or a note, so a long last message travels cut. */
-const LINE_MAX = 240;
-
-/** The choices that shape a note when the person's own cannot be read: nothing of its text shows. */
-const UNREAD_CHOICES: Pick<NotificationsOverview, "hideContent" | "quietHours" | "bots"> = {
-  hideContent: true,
-  quietHours: null,
-  bots: { default: "all", bots: {} },
-};
-
-/** What a Bot's row asks the person for a note about, strongest first. */
-type Need = "waiting" | "unread";
-
-const needOf = (row: RosterRow): Need | null =>
-  row.face === "waiting" ? "waiting" : row.unread ? "unread" : null;
-
 /**
  * The composer of the chat that just opened, once it has rendered. `left` is the composer of the
  * page being left (the home has one too), which stands until the chat replaces it.
@@ -346,12 +310,7 @@ export function useDesktopShell(roster: RosterState): void {
   const router = useRouter();
   const queryClient = useQueryClient();
   const sessionId = useQuery({ ...sessionQuery, enabled: false }).data?.session.id;
-  /** Each Bot's need at the last report, and the time and words of the last reply counted. */
-  const told = useRef<{
-    needs: Map<string, Need | null>;
-    at: Map<string, number | null>;
-    words: Map<string, string>;
-  } | null>(null);
+  const news = useRef<RosterNews | null>(null);
   // Rows can show before the live roster settles: the tray hears them at once, while notes wait
   // for a settled roster, so what was already there is never announced as new.
   const known = (roster.status !== "loading" || roster.rows.length > 0) && choices !== undefined;
@@ -361,72 +320,20 @@ export function useDesktopShell(roster: RosterState): void {
 
   useEffect(() => {
     if (!bridge || !sessionId || !known || !choices) return;
-    const hide = choices.hideContent;
-    const lineOf = (line: RosterSubtitle): string =>
-      (hide && line.kind === "message"
-        ? t("notifications.note.replied")
-        : hide && line.kind === "ask"
-          ? words.need({ ...line.need, detail: null })
-          : words.subtitle(line)
-      ).slice(0, LINE_MAX);
-    const item = (row: RosterRow): DesktopItem => ({
-      id: row.id,
-      name: row.bot.name,
-      line: lineOf(row.subtitle),
-    });
-    const quick = homeRosterRow(roster.rows, roster.primaryId)?.bot;
-    bridge.setAttention({
-      waiting: roster.rows.filter((row) => row.face === "waiting").map(item),
-      unread: roster.rows.filter((row) => row.unread && row.face !== "waiting").map(item),
-      quickChat: quick ? { id: quick.id, name: quick.name } : null,
-    });
-
-    // A note when a Bot starts waiting, or has an unread reply newer than the last one this page
-    // saw; the shell shows it only while its window is not in front. A reply that was already
-    // there, which shows as unread once the Bot stops working, is not new. The first roster sets
-    // the start.
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    bridge.setAttention(desktopAttention(roster.rows, roster.primaryId, choices, words, say));
+    // The shell shows a note only while its window is not in front.
     if (!settled) return;
-    const needs = new Map(roster.rows.map((row) => [row.id, needOf(row)]));
-    const state = told.current;
-    if (!state) {
-      told.current = {
-        needs,
-        at: new Map(roster.rows.map((row) => [row.id, row.at])),
-        words: new Map(),
-      };
-      return;
-    }
-    const before = state.needs;
-    state.needs = needs;
-    const silent = inQuietHours(choices.quietHours, Date.now());
-    for (const row of roster.rows) {
-      const need = needs.get(row.id) ?? null;
-      if (need === "waiting") {
-        if (before.get(row.id) === "waiting") continue;
-      } else {
-        // Every newer reply is counted once the Bot rests; only one the person has not read is
-        // news, even while an older one is still unread. The chat on screen showed it.
-        if (row.at === null || row.busy || state.at.get(row.id) === row.at) continue;
-        state.at.set(row.id, row.at);
-        if (need !== "unread") continue;
-        // A reply's time can move again once its stored copy is read; its words stay the same.
-        const said = words.subtitle(row.subtitle);
-        if (before.get(row.id) === "unread" && state.words.get(row.id) === said) continue;
-        state.words.set(row.id, said);
-      }
-      if (!levelHears(levelOf(choices.bots, row.id), need === "waiting" ? "ask" : "reply"))
-        continue;
-      const eventId =
-        row.subtitle.kind === "ask" ? `ask:${row.subtitle.ask.id}` : `reply:${row.at}`;
-      bridge.notify({
-        botId: row.id,
-        eventId,
-        title: row.bot.name,
-        body: lineOf(row.subtitle),
-        silent,
-      });
-    }
-  }, [known, settled, roster.rows, words, choices, t, sessionId]);
+    news.current ??= new RosterNews();
+    for (const note of news.current.hear(roster.rows, choices, words, say)) bridge.notify(note);
+  }, [known, settled, roster.rows, roster.primaryId, words, choices, t, sessionId]);
+
+  const busy = usePageHeld();
+  const { seen } = roster;
+  useEffect(() => {
+    if (sessionId && settled) bridge?.setRest?.({ seen, busy });
+  }, [sessionId, settled, seen, busy]);
+  useEffect(() => () => bridge?.setRest?.(null), [sessionId]);
 
   useDesktopDecisions(choices);
   useDesktopBudget(choices);
@@ -486,14 +393,8 @@ export function useDesktopShell(roster: RosterState): void {
   }, [queryClient, router, sessionId]);
 }
 
-/**
- * A native note when a budget starts telling people or stops Bots while the app runs, as Web Push
- * tells the browsers: a Bot's own budget is about that Bot, a team's and the company's about no one
- * Bot. What already held when the app opened is on the Budget screen.
- */
-function useDesktopBudget(
-  choices: Pick<NotificationsOverview, "hideContent" | "quietHours" | "bots"> | undefined,
-): void {
+/** A native note when a budget starts telling people or stops Bots while the app runs. */
+function useDesktopBudget(choices: NoteChoices | undefined): void {
   const { t, i18n } = useTranslation();
   const botName = useBotNames();
   const state = useQuery({
@@ -501,77 +402,23 @@ function useDesktopBudget(
     enabled: bridge !== undefined,
     meta: { ownErrorState: true },
   });
-  const told = useRef<Set<string> | null>(null);
+  const news = useRef<BudgetNews | null>(null);
 
   useEffect(() => {
     if (!bridge || !choices || !state.data) return;
-    const data = state.data;
-    const news = new Map<
-      string,
-      { event: "warned" | "stopped"; scope: BudgetScope; plan?: BotSpend["stopPlan"] }
-    >();
-    const add = (event: "warned" | "stopped", scope: BudgetScope) =>
-      news.set(JSON.stringify([event, scope.botId, scope.team]), { event, scope });
-    for (const scope of data.warned) add("warned", scope);
-    for (const bot of data.bots) {
-      if (bot.stoppedBy === "company") add("stopped", COMPANY_SCOPE);
-      else if (bot.stoppedBy === "team") add("stopped", { botId: null, team: bot.stopTeam });
-      else if (bot.stoppedBy === "bot") add("stopped", { botId: bot.botId, team: null });
-      else if (bot.stopPlan)
-        news.set(JSON.stringify(["plan", bot.stopPlan.name, bot.stopPlan.resetsAt]), {
-          event: "stopped",
-          scope: COMPANY_SCOPE,
-          plan: bot.stopPlan,
-        });
-    }
-    const known = told.current;
-    told.current = new Set(news.keys());
-    if (!known) return;
-    const silent = inQuietHours(choices.quietHours, Date.now());
-    for (const [key, { event, scope, plan }] of news) {
-      if (known.has(key)) continue;
-      const { botId, team } = scope;
-      if (!levelHears(levelOf(choices.bots, botId ?? ""), "budget")) continue;
-      const standing = budgetStanding(data, scope);
-      if (!standing.rule && !plan) continue;
-      const text = noteText(
-        {
-          kind: "budget",
-          botId: botId ?? "",
-          botName: botId ? botName(botId) : "",
-          team: team ?? "",
-          teamName: data.teams.find((each) => each.lead === team)?.name ?? "",
-          event,
-          spentCents: standing.spentCents,
-          limitCents: standing.rule?.limitCents ?? 0,
-          plan: plan ?? null,
-        },
-        (name, values) => t(name, values ?? {}),
-        { hideContent: choices.hideContent, language: i18n.resolvedLanguage ?? i18n.language },
-      );
-      if (!text) continue;
-      bridge.notify({
-        title: text.title,
-        body: text.body.slice(0, LINE_MAX),
-        silent,
-        budget: { botId, team },
-        eventId: plan
-          ? key
-          : `${data.month}:${event}:${standing.rule?.limitCents}:${standing.rule?.warnPercent}`,
-      });
-    }
+    news.current ??= new BudgetNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    const language = i18n.resolvedLanguage ?? i18n.language;
+    for (const note of news.current.hear(state.data, choices, botName, say, language))
+      bridge.notify(note);
   }, [state.data, choices, botName, t, i18n.resolvedLanguage, i18n.language]);
 }
 
 /**
- * A native note for each escalation that starts waiting while the app runs, with the
- * recommendation and one other option as buttons; a button answers it through this page, signed
- * in as the person. A Bot's request to have its computer taken over gets a note that opens its
- * chat. What already waited when the app opened is on the Decisions screen and in the Hub.
+ * A native note for each decision that starts waiting while the app runs; a button on it answers
+ * through this page, signed in as the person.
  */
-function useDesktopDecisions(
-  choices: Pick<NotificationsOverview, "hideContent" | "quietHours" | "bots"> | undefined,
-): void {
+function useDesktopDecisions(choices: NoteChoices | undefined): void {
   const { t } = useTranslation();
   // Named as the Decisions screens name them: a Bot made a moment ago may still carry its profile
   // name in the roster, which a hidden window does not refresh.
@@ -581,71 +428,27 @@ function useDesktopDecisions(
     enabled: bridge !== undefined,
     meta: { ownErrorState: true },
   });
-  const told = useRef<Set<string> | null>(null);
+  const news = useRef<DecisionNews | null>(null);
 
   useEffect(() => {
     if (!bridge || !choices || !pending.data) return;
-    const waiting = pending.data.decisions.filter(
-      (view) => view.kind === "escalation" || view.kind === "takeover" || view.kind === "review",
-    );
-    const known = told.current;
-    told.current = new Set(waiting.map((view) => view.id));
-    if (!known) return;
-    const silent = inQuietHours(choices.quietHours, Date.now());
-    for (const view of waiting) {
-      if (known.has(view.id) || !view.bot) continue;
-      if (
-        !levelHears(
-          levelOf(choices.bots, view.bot),
-          view.kind === "takeover" || view.kind === "review" ? view.kind : "decision",
-        )
-      )
-        continue;
-      if (view.kind === "review" || view.kind === "takeover") {
-        const about = { botId: view.bot, botName: botName(view.bot), decisionId: view.id };
-        const text = noteText(
-          view.kind === "review"
-            ? { kind: "review", ...about, title: view.title ?? "" }
-            : { kind: "takeover", ...about, step: view.title ?? "" },
-          (key, values) => t(key, values ?? {}),
-          { hideContent: choices.hideContent },
-        );
-        // Opening it goes to the Bot's chat, whose card takes the verdicts or the computer over.
-        if (text)
-          bridge.notify({
-            botId: view.bot,
-            topic: view.topic,
-            eventId: view.id,
-            title: text.title,
-            body: text.body,
-            silent,
-          });
-        continue;
-      }
-      const recommended = view.options.find((option) => option.id === view.recommendation);
-      const other = view.options.find((option) => option.id !== view.recommendation);
-      const text = noteText(
-        {
-          kind: "decision",
-          botId: view.bot,
-          botName: botName(view.bot),
-          decisionId: view.id,
-          title: view.title ?? "",
-          recommendation: recommended?.label ?? null,
-          actions: [recommended, other].filter((option) => option !== undefined),
-        },
-        (key, values) => t(key, values ?? {}),
-        { hideContent: choices.hideContent },
-      );
-      if (!text) continue;
-      bridge.notify({
-        botId: view.bot,
-        eventId: view.id,
-        title: text.title,
-        body: text.body.slice(0, LINE_MAX),
-        silent,
-        decision: { id: view.id, actions: text.actions ?? [] },
-      });
-    }
+    news.current ??= new DecisionNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(pending.data.decisions, choices, botName, say))
+      bridge.notify(note);
   }, [pending.data, choices, botName, t]);
+}
+
+/**
+ * Lets the desktop app close a hidden sign-in page: nobody is signed in, so nothing is followed.
+ * A component of its own, because a render of the sign-in screen while it leaves would ask for the
+ * session again and send a new owner home instead of to the welcome.
+ */
+export function DesktopSignedOut(): null {
+  const busy = usePageHeld();
+  useEffect(() => {
+    bridge?.setRest?.({ seen: null, busy });
+    return () => bridge?.setRest?.(null);
+  }, [busy]);
+  return null;
 }

@@ -1,17 +1,12 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { dateFormat, foldText } from "@novogent/core";
+import { machineLabels, type MachineText } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { createContext, useContext, useMemo } from "react";
 
 import { useShell } from "@/components/shell/shell-context";
 
-export interface MachineText {
-  label: string;
-  status: string | null;
-  /** A name for controls whose only visible content is an icon. */
-  botName: string;
-}
+export type { MachineText };
 
 export const RosterMachines = createContext<ReadonlyMap<string, MachineText>>(new Map());
 
@@ -29,52 +24,10 @@ export function useBotMachines() {
 export function useMachineLabels(bots: readonly Bot[]) {
   const { t, i18n } = useTranslation();
   const language = i18n.language;
-  const seen = useMemo(
-    () => dateFormat(language, { dateStyle: "short", timeStyle: "short" }),
-    [language],
+  return useMemo(
+    () => machineLabels(bots, (key, values) => t(key, values ?? {}), language),
+    [bots, language, t],
   );
-  return useMemo(() => {
-    const machines = new Map<string, { name: string; key: string; status: string | null }>();
-    const taken = new Set<string>();
-    const repeated = new Set<string>();
-    for (const bot of bots) {
-      const home = bot.machine;
-      if (!home || machines.has(home.id)) continue;
-      const name = home.primary
-        ? t("roster.machine.primary")
-        : (home.label ?? t("roster.machine.unnamed"));
-      const key = foldText(name).folded.replace(/ +/g, " ");
-      if (taken.has(key)) repeated.add(key);
-      taken.add(key);
-      const status =
-        home.state === "online"
-          ? null
-          : [
-              t(`roster.machine.${home.state}`),
-              home.lastSeenAt === null
-                ? t("roster.machine.never")
-                : t("roster.machine.seen", { when: seen.format(home.lastSeenAt) }),
-            ].join(" · ");
-      machines.set(home.id, { name, key, status });
-    }
-
-    const result = new Map<string, MachineText>();
-    if (!machines.size) return result;
-    const ids = [...machines.keys()];
-    let width = 6;
-    while (new Set(ids.map((id) => id.slice(-width))).size < ids.length) width++;
-    for (const bot of bots) {
-      const home = bot.machine;
-      if (!home) continue;
-      const machine = machines.get(home.id);
-      if (!machine) continue;
-      const { name, key, status } = machine;
-      const distinguish = (!home.primary && !home.label) || repeated.has(key);
-      const label = distinguish ? `#${home.id.slice(-width)} · ${name}` : name;
-      result.set(bot.id, { label, status, botName: `${bot.name} · ${label}` });
-    }
-    return result;
-  }, [bots, seen, t]);
 }
 
 /** A label beside a title keeps its own space even when the Bot's name is long. */

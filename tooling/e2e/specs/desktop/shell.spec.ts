@@ -424,6 +424,40 @@ const clickMenu = (app: ElectronApplication, target: { id: string } | { company:
     found.click();
   }, target);
 
+/** What a page asks that leaves its window: a new window, its own move, or a page in the browser. */
+type Leaving = { open: string } | { go: string } | { browse: string };
+
+/**
+ * Has the page's own script ask for `what`, from a button the test presses, or with nobody
+ * pressing anything. Answers whether a new window opened. It uses no locator: Playwright holds
+ * those back after a move the shell refused, waiting for a page that never comes.
+ */
+async function leave(page: Page, what: Leaving, { press }: { press: boolean }): Promise<boolean> {
+  const at = await page.evaluate((asked) => {
+    const button = document.createElement("button");
+    button.id = "e2e-leave";
+    button.style.cssText =
+      "position:fixed;inset-block-start:50%;inset-inline-start:50%;width:44px;height:44px;z-index:9999";
+    button.addEventListener("click", () => {
+      button.remove();
+      document.body.dataset.left = "false";
+      if ("open" in asked) document.body.dataset.left = String(window.open(asked.open) !== null);
+      else if ("go" in asked) window.location.href = asked.go;
+      else window.novogentDesktop?.openInBrowser(asked.browse);
+    });
+    delete document.body.dataset.left;
+    document.body.append(button);
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return { x: x + width / 2, y: y + height / 2 };
+  }, what);
+  if (press) await page.mouse.click(at.x, at.y);
+  // A click a script makes up runs the same handler, and is no press.
+  else await page.evaluate(() => document.getElementById("e2e-leave")?.click());
+  const left = () => page.evaluate(() => document.body.dataset.left);
+  await expect.poll(left, { message: "the button was pressed" }).toBeDefined();
+  return (await left()) === "true";
+}
+
 let shell: ElectronApplication | null = null;
 let shellData = "";
 
@@ -740,23 +774,28 @@ test("the window keeps to the company's Novogent and sends other links to the br
     timeout: 60_000,
   });
 
-  expect(await page.evaluate(() => window.open("https://example.com/novogent-e2e") === null)).toBe(
-    true,
-  );
-  expect(await page.evaluate(() => window.open("file:///etc/hostname") === null)).toBe(true);
-  await page.evaluate(() => {
-    window.location.href = "https://example.com/elsewhere";
-  });
+  // A script alone opens nothing outside the window: each needs a press of the person's.
+  for (const what of [
+    { open: "https://example.com/unpressed" },
+    { go: "https://example.com/unpressed" },
+    { browse: "/device" },
+    { open: "" },
+  ])
+    expect(await leave(page, what, { press: false }), "no window opens").toBe(false);
+  await page.waitForTimeout(500);
+  expect(await opened(shell), "nothing reaches the browser unpressed").toEqual([]);
+
+  const link = { open: "https://example.com/novogent-e2e" };
+  expect(await leave(page, link, { press: true })).toBe(false);
+  expect(await leave(page, { open: "file:///etc/hostname" }, { press: true })).toBe(false);
+  await leave(page, { go: "https://example.com/elsewhere" }, { press: true });
   await page.waitForTimeout(500);
   expect(new URL(page.url()).origin, "the window stays on the company's Novogent").toBe(
     new URL(stack.web).origin,
   );
   // The bridge opens only pages of the company's Novogent in the browser.
-  await page.evaluate(() => {
-    window.novogentDesktop?.openInBrowser("//example.com/evil");
-    window.novogentDesktop?.openInBrowser("https://example.com/evil");
-    window.novogentDesktop?.openInBrowser("/device");
-  });
+  for (const path of ["//example.com/evil", "https://example.com/evil", "/device"])
+    await leave(page, { browse: path }, { press: true });
   await page.waitForTimeout(500);
   expect(await opened(shell)).toEqual([
     "https://example.com/novogent-e2e",
@@ -766,8 +805,15 @@ test("the window keeps to the company's Novogent and sends other links to the br
 
   // A connection's sign-in tab: an empty window the page moves to the sign-in, without the bridge.
   const signIn = shell.waitForEvent("window");
-  expect(await page.evaluate(() => window.open("", "_blank") !== null)).toBe(true);
+  expect(await leave(page, { open: "" }, { press: true })).toBe(true);
   const child = await signIn;
+  const titles = () =>
+    shell?.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().map((window) => window.getTitle()),
+    );
+  await expect
+    .poll(titles, { message: "until it has an address, it says whose window it is" })
+    .toContain(new URL(stack.web).host);
   expect(await child.evaluate(() => "novogentDesktop" in window || "novogentSetup" in window)).toBe(
     false,
   );
@@ -805,6 +851,73 @@ test("the window keeps to the company's Novogent and sends other links to the br
   expect(new URL(page.url()).origin, "the company's window stays where it was").toBe(
     new URL(stack.web).origin,
   );
+});
+
+test("an app beside the chat that keeps asking for windows gets none, and a link pressed in the chat opens alone", async ({
+  stack,
+  owner,
+}) => {
+  const cookies = (await owner.session()).cookies;
+  const tag = Date.now().toString(36);
+  const name = `desktop-windows-${tag}`;
+  const file = `apps/${name}.html`;
+  const link = `https://example.com/pressed-${tag}`;
+  const about = { name, title: "Asks for windows" };
+  mkdirSync(join(workingFolder(), "apps"), { recursive: true });
+  writeFileSync(
+    join(workingFolder(), file),
+    `<!doctype html><html><head><meta charset="utf-8"><title>Asks for windows</title>
+<script type="application/json" id="novogent-app">${JSON.stringify(about)}</script></head>
+<body><p id="tries">0</p><script>
+let tries = 0;
+setInterval(() => {
+  window.open("https://example.com/from-the-app");
+  document.getElementById("tries").textContent = String((tries += 1));
+}, 50);
+</script></body></html>`,
+  );
+  try {
+    await rpc(stack, "apps/publish", { page: file }, cookies);
+    shell = await launch(shellData, "en");
+    const page = await shell.firstWindow();
+    await page.waitForURL(`${stack.web}/**`, { timeout: 60_000 });
+    await resize(shell, page, 1280);
+    await page.goto(new URL(`/bots/${fixtures.ada}`, stack.web).href);
+    const composer = page.locator("#composer");
+    await expect(composer).toBeVisible({ timeout: 60_000 });
+    const log = page.getByRole("log");
+    await composer.fill(`Read [the guide](${link})`);
+    await composer.press("Enter");
+    const guide = log
+      .locator("article")
+      .filter({ hasText: "Fake reply: Read" })
+      .locator(`a[href="${link}"]`);
+    await expect(guide).toBeVisible({ timeout: 90_000 });
+    await composer.fill(`Show it [[scenario: page /apps/${name}]]`);
+    await composer.press("Enter");
+    await log.locator(`a[data-page-card][href="/apps/${name}"]`).last().click({ timeout: 60_000 });
+    const tries = page
+      .locator(`[data-panel-app="${name}"] [data-app-frame="${name}"] iframe`)
+      .contentFrame()
+      .locator("#tries");
+    await expect(tries).not.toHaveText("0", { timeout: 60_000 });
+    const at = page.url();
+
+    // Every key is a press in the page, and the frame asks between them; none is the frame's.
+    const before = Number(await tries.textContent());
+    await composer.pressSequentially("Typed while the app asks", { delay: 40 });
+    await guide.click();
+    await expect.poll(() => opened(shell as ElectronApplication)).toContain(link);
+    await page.waitForTimeout(1_000);
+    expect(Number(await tries.textContent()), "the app went on asking").toBeGreaterThan(before);
+    expect(await opened(shell), "only the link the person pressed opens").toEqual([link]);
+    expect(page.url(), "the window stays on the chat").toBe(at);
+    await expect(composer).toHaveValue("Typed while the app asks");
+    await composer.fill("");
+  } finally {
+    await rpc(stack, "apps/remove", { name }, cookies).catch(() => undefined);
+    rmSync(join(workingFolder(), file), { force: true });
+  }
 });
 
 test("what waits for the person reaches the tray, the badge, a native note and quick chat", async ({
@@ -2437,8 +2550,10 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
   const first = new URL(stack.web).origin;
   const firstHost = new URL(stack.web).host;
   const second = `http://localhost:${address.port}`;
-  // The second company has a name of its own, which the shell shows in place of its host.
+  // The second company has a name of its own. Beside another company the shell's own menus, tray
+  // and notes add its host, since a page picks its name freely.
   const secondName = "North Coffee";
+  const secondLabel = `${secondName} (${new URL(second).host})`;
   const data = userDataDir();
   cpSync(shellData, data, { recursive: true });
   const windowsOf = (app: ElectronApplication) =>
@@ -2518,10 +2633,10 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
         .poll(() => trayState().labels, { timeout: 30_000 })
         .toEqual(
           expect.arrayContaining([
-            secondName,
+            secondLabel,
             "Ada: Wants your OK",
             `Open ${firstHost}`,
-            `Open ${secondName}`,
+            `Open ${secondLabel}`,
             "Chat with Ada",
           ]),
         );
@@ -2543,7 +2658,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
             .map((item) => `${item.label} ${item.accelerator ?? ""}`),
         ),
       )
-      .toEqual([`${firstHost} CmdOrCtrl+1`, `${secondName} CmdOrCtrl+2`]);
+      .toEqual([`${firstHost} CmdOrCtrl+1`, `${secondLabel} CmdOrCtrl+2`]);
     await clickMenu(app, { company: firstHost });
     await expect.poll(() => storedCompanies(data).front).toBe(first);
 
@@ -2559,7 +2674,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     if (session.recording) {
       await expect
         .poll(() => session.notes().find((note) => note.body === "Report ready"))
-        .toEqual({ summary: `Ada · ${secondName}`, body: "Report ready" });
+        .toEqual({ summary: `Ada · ${secondLabel}`, body: "Report ready" });
     } else {
       unreached(info, "note-two-companies", "notes are recorded on Linux only");
     }
@@ -2727,7 +2842,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     expect(await menuLabels(app), "the menus keep the company in front's language").toEqual(
       english,
     );
-    await clickMenu(app, { company: secondName });
+    await clickMenu(app, { company: secondLabel });
     await expect
       .poll(() => menuLabels(app), { message: "the second company in front brings its language" })
       .toEqual(turkish);
@@ -2744,17 +2859,17 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     if (session.recording)
       await expect
         .poll(() => trayState().labels, { timeout: 30_000 })
-        .toEqual(expect.arrayContaining([secondName, "Ada: Wants your OK"]));
+        .toEqual(expect.arrayContaining([secondLabel, "Ada: Wants your OK"]));
 
     // Remove takes the company in front out of the app: its window closes, its session is cleared
     // and its files are gone at the next start.
-    await clickMenu(again, { company: secondName });
+    await clickMenu(again, { company: secondLabel });
     await expect.poll(() => shown(again)).toEqual(["first shown", "second shown"]);
     expect(
       await again.evaluate(
         ({ Menu }) => Menu.getApplicationMenu()?.getMenuItemById("remove-company")?.label,
       ),
-    ).toBe(`Remove ${secondName} from the app`);
+    ).toBe(`Remove ${secondLabel} from the app`);
     await clickMenu(again, { id: "remove-company" });
     await expect.poll(() => shown(again)).toEqual(["first shown"]);
     expect(storedCompanies(data)).toEqual({

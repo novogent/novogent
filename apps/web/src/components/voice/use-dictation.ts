@@ -9,6 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useShell } from "@/components/shell/shell-context";
+import { usePageHold } from "@/lib/page-hold";
 import { client } from "@/utils/orpc";
 
 import { micAvailable, micProblem, newAudioContext, VOICE_CONSTRAINTS } from "./audio";
@@ -60,6 +61,7 @@ export function useDictation({
 }) {
   const language = useShell().speechLanguage.spoken;
   const [phase, setPhase] = useState<Phase>("idle");
+  usePageHold(phase !== "idle");
   const [problem, setProblem] = useState<DictationProblem | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [words, setWords] = useState("");

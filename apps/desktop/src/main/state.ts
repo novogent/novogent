@@ -19,6 +19,20 @@ export type WindowBounds = z.infer<typeof boundsSchema>;
 const companyIdSchema = z.uuid();
 
 /**
+ * What following a company without its page needs: when the person last read each Bot Chat on this
+ * device, by Bot id, and the language of the company's page.
+ */
+const followSchema = z.object({
+  seen: z.record(z.string().max(200), z.number()),
+  language: z.enum(languages).optional().catch(undefined),
+});
+export type Follow = z.infer<typeof followSchema>;
+
+/** What a company's page may record with once the person allows it. */
+export const CAPTURES = ["microphone", "camera"] as const;
+export type Capture = (typeof CAPTURES)[number];
+
+/**
  * One company's Novogent in the app: its address, where its window was, and whether it is the
  * Novogent installed on this computer, whose address follows the installation (`followLocal`).
  */
@@ -27,6 +41,10 @@ const companySchema = z.object({
   server: z.string().refine(isAllowedOrigin),
   window: boundsSchema.optional().catch(undefined),
   local: z.literal(true).optional().catch(undefined),
+  /** Absent until its page first reports it, so the page loads at start as it did before. */
+  follow: followSchema.optional().catch(undefined),
+  /** The capture devices the person allowed this address; a refusal is never kept. */
+  capture: z.array(z.enum(CAPTURES)).optional().catch(undefined),
 });
 export type Company = z.infer<typeof companySchema>;
 

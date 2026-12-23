@@ -1,12 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { appPath, botChatPath, linkCompany, linkInArguments, parseDeepLink } from "./deep-link.ts";
+import {
+  appPath,
+  botChatPath,
+  linkCompany,
+  linkInArguments,
+  linkPath,
+  parseDeepLink,
+} from "./deep-link.ts";
 import {
   frameNavigation,
+  isShellPage,
   mainNavigation,
   originOf,
-  permissionAllowed,
+  permissionVerdict,
   SETUP_ORIGIN,
   SETUP_URL,
   signInNavigation,
@@ -83,27 +91,78 @@ test("frames show the company's Novogent or documents the page draws, never anot
   assert.equal(frameNavigation("https://example.com/", origins), false);
 });
 
-test("a new window is a sign-in only when the company's Novogent opens it empty", () => {
-  assert.equal(windowOpen("about:blank", SERVER, origins), "sign-in");
-  assert.equal(windowOpen("", SERVER, origins), "sign-in");
-  assert.equal(windowOpen("about:blank", SETUP_ORIGIN, origins), "block");
-  assert.equal(windowOpen(`${SERVER}/settings`, SERVER, origins), "in-app");
-  assert.equal(windowOpen("blob:https://novogent.example.com/1", SERVER, origins), "block");
-  assert.equal(windowOpen("data:text/html,<p>hi</p>", SERVER, origins), "block");
-  assert.equal(windowOpen("https://example.com/", SERVER, origins), "external");
-  assert.equal(windowOpen("javascript:alert(1)", SERVER, origins), "block");
-  assert.equal(windowOpen("file:///etc/passwd", SERVER, origins), "block");
+test("a document the server serves by itself never becomes the window's page", () => {
+  for (const path of [
+    "/app-frame/abc/index.html",
+    "/%61pp-frame/abc/index.html",
+    "/APP-FRAME/abc/",
+    "/files/raw?path=page.html",
+    "/api/backups/one",
+    "/bot-images/a.svg",
+  ])
+    assert.equal(mainNavigation(`${SERVER}${path}`, origins), "block", path);
+  for (const path of ["/", "/apps/abc", "/files", "/device?user_code=AB", "/bots/%E0"])
+    assert.equal(mainNavigation(`${SERVER}${path}`, origins), "allow", path);
+  assert.equal(isShellPage("null", origins), false, "a sandboxed document has no origin");
+  assert.equal(isShellPage("https://example.com", origins), false);
+  assert.equal(isShellPage(SERVER, origins), true);
+  assert.equal(isShellPage(SETUP_ORIGIN, origins), true);
+});
+
+test("a new window is a sign-in only when the company's page itself opens it empty", () => {
+  assert.equal(windowOpen("about:blank", "page", origins), "sign-in");
+  assert.equal(windowOpen("", "page", origins), "sign-in");
+  assert.equal(windowOpen(`${SERVER}/settings`, "page", origins), "in-app");
+  assert.equal(windowOpen("https://example.com/", "page", origins), "external");
+  assert.equal(windowOpen("blob:https://novogent.example.com/1", "page", origins), "block");
+  assert.equal(windowOpen("data:text/html,<p>hi</p>", "page", origins), "block");
+  assert.equal(windowOpen("javascript:alert(1)", "page", origins), "block");
+  assert.equal(windowOpen("file:///etc/passwd", "page", origins), "block");
   assert.equal(signInNavigation("https://accounts.example.com/"), true);
   assert.equal(signInNavigation("file:///etc/passwd"), false);
 });
 
-test("only the company's Novogent gets permissions, the camera and microphone among them", () => {
-  assert.equal(permissionAllowed("notifications", SERVER, SERVER), true);
-  assert.equal(permissionAllowed("media", SERVER, SERVER), true);
-  assert.equal(permissionAllowed("media", "https://example.com", SERVER), false);
-  assert.equal(permissionAllowed("geolocation", SERVER, SERVER), false);
-  assert.equal(permissionAllowed("notifications", "https://example.com", SERVER), false);
-  assert.equal(permissionAllowed("notifications", SERVER, null), false);
+test("a window nobody pressed for never opens, and one a frame opens is never the shell's", () => {
+  for (const url of ["", "about:blank", `${SERVER}/device`, "https://example.com/"])
+    assert.equal(windowOpen(url, null, origins), "block", url);
+  assert.equal(windowOpen("about:blank", "frame", origins), "block");
+  assert.equal(windowOpen("https://example.com/", "frame", origins), "external");
+  assert.equal(windowOpen(`${SERVER}/settings`, "frame", origins), "in-app");
+});
+
+test("only the company's own page gets permissions, and recording is asked for", () => {
+  assert.equal(permissionVerdict("notifications", true, SERVER, SERVER), "allow");
+  assert.equal(permissionVerdict("media", true, SERVER, SERVER), "ask");
+  assert.equal(permissionVerdict("fullscreen", false, SERVER, SERVER), "allow");
+  assert.equal(permissionVerdict("clipboard-sanitized-write", false, SERVER, SERVER), "allow");
+  for (const permission of ["media", "notifications", "clipboard-read"])
+    assert.equal(permissionVerdict(permission, false, SERVER, SERVER), "refuse", permission);
+  for (const permission of ["clipboard-read", "geolocation"])
+    assert.equal(permissionVerdict(permission, true, SERVER, SERVER), "refuse", permission);
+  assert.equal(permissionVerdict("media", true, "null", SERVER), "refuse", "a sandboxed page");
+  assert.equal(permissionVerdict("notifications", true, "https://example.com", SERVER), "refuse");
+  assert.equal(permissionVerdict("notifications", true, "null", null), "refuse");
+});
+
+test("a link never leads to an approval, to a way on to one, or to a bare server document", () => {
+  for (const path of [
+    "device?user_code=ABCD-EFGH",
+    "DEVICE?user_code=ABCD-EFGH",
+    "%64evice?user_code=ABCD-EFGH",
+    "device/",
+    "bots/../device",
+    "connection-return/abc?code=1",
+    "login?redirect=%2Fdevice%3Fuser_code%3DABCD",
+    "app-frame/abc/index.html",
+    "files/raw?path=page.html",
+  ])
+    assert.equal(parseDeepLink(`novogent:///${path}`), null, path);
+  assert.deepEqual(parseDeepLink("novogent://company/decisions"), {
+    kind: "open",
+    path: "/company/decisions",
+  });
+  assert.equal(linkPath("/settings"), "/settings");
+  assert.equal(appPath("/device"), "/device", "the shell itself opens it in the browser");
 });
 
 test("novogent:// links open paths of the web app or fill the address page", () => {

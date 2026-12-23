@@ -17,6 +17,7 @@ Owners and team members who work at a computer want Novogent as an app: visible 
 - The desktop app is an Electron shell in `apps/desktop` that wraps the Novogent web app. Pages stay in `apps/web`; the shell adds the tray icon with the waiting count, a global shortcut for quick chat, native notifications and automatic updates.
 - Its windows are clients of the Novogent API like web and native; they never talk to Hermes, and the app never embeds a Hermes interface.
 - Its main process installs and manages the Novogent on its own computer through the installer package (`packages/installer`), the same flows the `novogent` command runs, with the `novogent` package the app carries. It reaches Hermes only through the installer, which runs Hermes's own commands (its installer, `hermes pm`, `hermes plugins`, `hermes gateway install`); it never opens a gateway connection.
+- Its main process follows a company whose page is not loaded through that company's Novogent API, on the session its window signed in with, so counts, notes and their answers need no page. The rules for what counts and what a note says have one owner in `packages/core`, which the page uses too.
 - Its strings, design values and shared logic come from `packages/i18n`, `packages/tokens` and `packages/core`.
 - It ships as an installer with automatic updates.
 

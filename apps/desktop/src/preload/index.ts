@@ -6,6 +6,9 @@
  *   window.novogentSetup    on the shell's own address page and installer (src/setup/setup.ts)
  *
  * Any other page, such as a connection's sign-in in a sign-in window, gets nothing.
+ *
+ * It runs in the frames a page draws too, only to hear the presses there and to announce the
+ * windows they open: a frame gets no API.
  */
 import { contextBridge, ipcRenderer } from "electron";
 
@@ -25,9 +28,43 @@ import {
   type UpdateStatus,
   type Wake,
 } from "../shared/channels.ts";
+import { PressGate } from "./gate.ts";
+import { newWindowLink } from "./links.ts";
+
+// First on the window, so a press is known before the document's own handlers act on it.
+const gate = new PressGate(window, () => ipcRenderer.send(CHANNELS.press));
+
+/**
+ * Announces each window this document opens to the main process, which cannot tell the page's from
+ * a frame's: a link by its address, a script's `window.open` by asking for the name it opens under.
+ */
+function announceWindows(): void {
+  const announce = (url: string | null): unknown =>
+    gate.forWindow(() => ipcRenderer.sendSync(CHANNELS.newWindow, url));
+  const follow = (event: MouseEvent) => {
+    const url = newWindowLink(event);
+    if (url !== null) announce(url);
+  };
+  window.addEventListener("click", follow, true);
+  window.addEventListener("auxclick", follow, true);
+  contextBridge.executeInMainWorld({
+    func: (nameWindow: () => unknown) => {
+      const open = window.open;
+      window.open = (url, target = "", features) => {
+        const here =
+          /^_(self|parent|top)$/i.test(target) ||
+          (target !== "" && document.getElementsByName(target).length > 0);
+        const name = here ? null : nameWindow();
+        return open.call(window, url, typeof name === "string" ? name : target, features);
+      };
+    },
+    args: [() => announce(null)],
+  });
+}
 
 const reply: unknown = ipcRenderer.sendSync(CHANNELS.role);
 const answer = isRoleAnswer(reply) ? reply : null;
+if (answer?.role === "app" || answer?.role === "frame") announceWindows();
 
 const platform =
   process.platform === "darwin" ? "mac" : process.platform === "win32" ? "windows" : "linux";
@@ -71,22 +108,35 @@ if (answer?.role === "app") {
         ipcRenderer.send(CHANNELS.attention, attention);
       },
       notify: (note: unknown) => ipcRenderer.send(CHANNELS.notify, note),
+      setRest: (rest: unknown) => ipcRenderer.send(CHANNELS.rest, rest),
       setLanguage: (language: unknown) => ipcRenderer.send(CHANNELS.language, language),
       setTheme: (theme: unknown) => ipcRenderer.send(CHANNELS.theme, theme),
-      openInBrowser: (path: unknown) => ipcRenderer.send(CHANNELS.openInBrowser, path),
+      openInBrowser: (path: unknown) =>
+        gate.once(() => ipcRenderer.send(CHANNELS.openInBrowser, path), undefined),
       showMenu: (at: unknown) => ipcRenderer.send(CHANNELS.menu, at),
-      openFile: (request: unknown): Promise<OpenFileResult> =>
-        ipcRenderer.invoke(CHANNELS.openFile, request),
-      switchCompany: (id: unknown) => ipcRenderer.send(CHANNELS.switchCompany, id),
-      openCompanyWindow: (id: unknown) => ipcRenderer.send(CHANNELS.openCompanyWindow, id),
-      moveCompany: (id: unknown, to: unknown) => ipcRenderer.send(CHANNELS.moveCompany, id, to),
-      addCompany: () => ipcRenderer.send(CHANNELS.addCompany),
+      openFile: async (request: unknown): Promise<OpenFileResult> =>
+        gate.once(() => ipcRenderer.invoke(CHANNELS.openFile, request), {
+          ok: false,
+          problem: "failed",
+        }),
+      switchCompany: (id: unknown) =>
+        gate.once(() => ipcRenderer.send(CHANNELS.switchCompany, id), undefined),
+      openCompanyWindow: (id: unknown) =>
+        gate.once(() => ipcRenderer.send(CHANNELS.openCompanyWindow, id), undefined),
+      moveCompany: (id: unknown, to: unknown) =>
+        gate.while(() => ipcRenderer.send(CHANNELS.moveCompany, id, to)),
+      addCompany: () => gate.once(() => ipcRenderer.send(CHANNELS.addCompany), undefined),
       manageWorkspaces: answer.installation
         ? () => ipcRenderer.send(CHANNELS.manageWorkspaces)
         : null,
-      openWorkspace: (url: unknown) => ipcRenderer.invoke(CHANNELS.openWorkspace, url),
+      openWorkspace: async (url: unknown): Promise<boolean> =>
+        gate.once(() => ipcRenderer.invoke(CHANNELS.openWorkspace, url), false),
       openAtLogin: () => ipcRenderer.invoke(CHANNELS.openAtLogin),
-      setOpenAtLogin: (on: unknown) => ipcRenderer.invoke(CHANNELS.setOpenAtLogin, on),
+      // Unpressed, it only answers how things stand.
+      setOpenAtLogin: (on: unknown) =>
+        gate.once(() => true, false)
+          ? ipcRenderer.invoke(CHANNELS.setOpenAtLogin, on)
+          : ipcRenderer.invoke(CHANNELS.openAtLogin),
       setCompanyLook: (look: unknown) => ipcRenderer.send(CHANNELS.companyLook, look),
       onCompanies: (next: (list: CompanyChoice[]) => void) => {
         companyListeners.add(next);
@@ -103,7 +153,8 @@ if (answer?.role === "app") {
         };
       },
       checkForUpdates: (): Promise<void> => ipcRenderer.invoke(CHANNELS.updateCheck),
-      installUpdate: (): Promise<boolean> => ipcRenderer.invoke(CHANNELS.updateInstall),
+      installUpdate: async (): Promise<boolean> =>
+        gate.once(() => ipcRenderer.invoke(CHANNELS.updateInstall), false),
       onOpen: (next: (request: OpenRequest) => void) => {
         listener = next;
         if (waiting) next(waiting);

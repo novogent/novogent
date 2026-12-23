@@ -72,14 +72,16 @@ test("the one click restarts into a downloaded version, else updates this comput
     changed: (status) => void told.push(status),
   });
   assert.equal(updater.autoInstallOnAppQuit, false, "nothing installs without the click");
-  assert.equal(updates.action(), null);
+  assert.deepEqual(updates.action(true), { app: false, local: false });
 
   local = { from: "0.0.1", to: "0.0.2" };
   updates.refreshLocal();
-  assert.equal(updates.action(), "local");
+  assert.deepEqual(updates.action(true), { app: false, local: true });
+  assert.deepEqual(updates.action(false), { app: false, local: false }, "a company elsewhere");
 
   emitter.emit("update-downloaded", { version: "0.0.3" });
-  assert.equal(updates.action(), "restart");
+  assert.deepEqual(updates.action(true), { app: true, local: true });
+  assert.deepEqual(updates.action(false), { app: true, local: false }, "only the app");
   updates.quitAndInstall();
   assert.deepEqual(installs, [[true, true]]);
   assert.equal(told.at(-1)?.next, "0.0.3");
@@ -91,5 +93,5 @@ test("the one click restarts into a downloaded version, else updates this comput
     changed: () => undefined,
   });
   assert.equal(development.read().supported, false);
-  assert.equal(development.action(), null);
+  assert.deepEqual(development.action(true), { app: false, local: false });
 });

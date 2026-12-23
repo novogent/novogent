@@ -44,6 +44,7 @@ import { toast } from "sonner";
 import { Keys } from "@/components/palette/keys";
 import { useFinePointer } from "@/components/palette/state";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
+import { usePageHold } from "@/lib/page-hold";
 
 import {
   composerBox,
@@ -151,6 +152,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const ref = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<Attached[]>([]);
+  usePageHold(files.length > 0);
   const [active, setActive] = useState(0);
   const listId = useId();
   const counter = useRef(0);
@@ -327,6 +329,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const field = (
     <textarea
       id={fieldId}
+      data-draft-kept=""
       ref={ref}
       rows={1}
       value={draft}

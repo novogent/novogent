@@ -16,10 +16,12 @@ import {
   open,
   readdir,
   readFile,
+  realpath,
   rename,
   rm,
   stat,
   utimes,
+  writeFile,
 } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join, posix, win32 } from "node:path";
@@ -53,25 +55,32 @@ export const openFileRequestSchema = z.object({
 });
 export type OpenFileRequest = z.infer<typeof openFileRequestSchema>;
 
-// Extensions an operating system runs, installs or scripts when the file is opened by default.
-const RUNS_CODE: ReadonlySet<string> = new Set(
+/**
+ * The document types the system's default app may open by itself. A list of what is dangerous is
+ * never complete (each program brings types of its own), so a type is here only when its usual
+ * apps read it as data. Web pages, macro formats, archives, disk images and names without an
+ * extension are left out on purpose; those are shown in their folder instead.
+ */
+const DOCUMENTS: ReadonlySet<string> = new Set(
   (
-    "exe msi msix bat cmd com scr pif cpl ps1 psm1 vbs vbe js jse wsf wsh hta lnk url reg inf " +
-    "jar app command tool sh bash zsh csh ksh fish run bin desktop appimage deb rpm pkg dmg " +
-    "terminal workflow scpt scptd action py pyw pyc rb pl php"
+    "pdf txt text md markdown csv tsv log json jsonl yaml yml toml ini rtf tex srt vtt ics vcf " +
+    "doc docx dotx xls xlsx xltx ppt pptx potx ppsx odt ods odp odg ott ots otp " +
+    "pages numbers key epub mobi azw3 djvu xps oxps " +
+    "png jpg jpeg jpe gif webp avif bmp tif tiff heic heif ico jxl dng cr2 cr3 nef arw " +
+    "psd ai indd sketch fig xd afphoto afdesign afpub drawio vsdx " +
+    "mp3 m4a aac wav flac ogg oga opus aif aiff wma mid midi " +
+    "mp4 m4v mov webm mkv avi mpg mpeg wmv ogv 3gp"
   ).split(" "),
 );
 
 /**
- * Whether opening `name` with the system's default app could run code. Windows ignores trailing
- * dots and spaces, so "a.exe." counts as "a.exe". A file with no extension that is marked
- * executable counts too: a Mac runs it in a terminal.
+ * Whether the system's default app may open `name`. Windows ignores trailing dots and spaces, so
+ * "a.exe." counts as "a.exe".
  */
-export function runsCodeWhenOpened(name: string, executable = false): boolean {
+export function opensAsDocument(name: string): boolean {
   const trimmed = name.replace(/[. ]+$/, "").toLowerCase();
   const dot = trimmed.lastIndexOf(".");
-  if (dot < 0) return executable || RUNS_CODE.has(trimmed);
-  return RUNS_CODE.has(trimmed.slice(dot + 1));
+  return dot > 0 && DOCUMENTS.has(trimmed.slice(dot + 1));
 }
 
 const NAME_BYTES = 200;
@@ -92,7 +101,8 @@ function cutToBytes(text: string, bytes: number): string {
 export function localName(path: string): string {
   let name = path
     .slice(path.lastIndexOf("/") + 1)
-    .replace(/[\p{Cc}<>:"/\\|?*]/gu, "")
+    // Format characters too: one that reverses the text can disguise the extension.
+    .replace(/[\p{Cc}\p{Cf}<>:"/\\|?*]/gu, "")
     .replace(/[. ]+$/, "")
     .trimStart();
   if (name === "") return "file";
@@ -104,13 +114,18 @@ export function localName(path: string): string {
   return `${cutToBytes(stem, NAME_BYTES - 1 - Buffer.byteLength(extension))}${extension}`;
 }
 
-/** Names the copy of one version of one file: a changed file gets a new copy. */
+/**
+ * Names the copy of one version of one file: a changed file gets a new copy. `marked` keeps a copy
+ * without the system's download mark, left by an older app in the temp area, from being used.
+ */
 export function copyKey(
   server: string,
   request: Pick<OpenFileRequest, "path" | "size" | "at">,
 ): string {
   return createHash("sha256")
-    .update(JSON.stringify([new URL(server).origin, request.path, request.size, request.at]))
+    .update(
+      JSON.stringify(["marked", new URL(server).origin, request.path, request.size, request.at]),
+    )
     .digest("hex")
     .slice(0, 16);
 }
@@ -202,23 +217,50 @@ async function isRegularFile(path: string): Promise<boolean> {
   return facts?.isFile() === true;
 }
 
+/** Marks a file as downloaded; false when the system did not take the mark. */
+export type Marker = (file: string) => Promise<boolean>;
+
+/**
+ * The mark a browser puts on a download, which Gatekeeper, SmartScreen and Office's Protected View
+ * read before a file runs or opens. Linux has none. The file must still be writable.
+ */
+export function downloadMarker(platform: NodeJS.Platform): Marker {
+  if (platform === "darwin")
+    return async (file) => {
+      const at = Math.floor(Date.now() / 1000).toString(16);
+      const value = `0081;${at};Novogent;`;
+      return (
+        (await run("/usr/bin/xattr", ["-w", "com.apple.quarantine", value, file], 10_000)) !== null
+      );
+    };
+  if (platform === "win32")
+    return (file) =>
+      writeFile(`${file}:Zone.Identifier`, "[ZoneTransfer]\r\nZoneId=3\r\n").then(
+        () => true,
+        () => false,
+      );
+  return () => Promise.resolve(true);
+}
+
 const downloads = new Map<string, Promise<string | null>>();
 
 /**
  * The read-only copy of the file under `root`, downloaded unless a complete copy of the same
- * version is there. Answers null when the server refuses or the stream breaks, with nothing left.
+ * version is there. Answers null when the server refuses or the stream breaks, with nothing left,
+ * and when the system does not take the download mark for a file that is no plain document.
  */
 export function fetchCopy(
   root: string,
   request: Pick<OpenFileRequest, "path" | "size" | "at">,
   server: string,
   fetcher: Fetcher,
+  mark: Marker,
 ): Promise<string | null> {
   const key = copyKey(server, request);
   const destination = join(root, key);
   const running = downloads.get(destination);
   if (running) return running;
-  const started = downloadCopy(root, key, request.path, server, fetcher)
+  const started = downloadCopy(root, key, request.path, server, fetcher, mark)
     .catch(() => null)
     .finally(() => downloads.delete(destination));
   downloads.set(destination, started);
@@ -231,6 +273,7 @@ async function downloadCopy(
   path: string,
   server: string,
   fetcher: Fetcher,
+  mark: Marker,
 ): Promise<string | null> {
   if (!(await ownFolder(root))) return null;
   const folder = join(root, key);
@@ -270,6 +313,8 @@ async function downloadCopy(
     } finally {
       await handle.close();
     }
+    // Before the file turns read-only, which refuses the mark.
+    if (!(await mark(part)) && !opensAsDocument(copy)) throw new Error("No download mark");
     await chmod(part, 0o444);
     await rename(part, copy);
     return copy;
@@ -722,15 +767,9 @@ function choose(host: OpenFileHost, file: string): Promise<OpenFileResult | null
   return chooseOnLinux(host, file);
 }
 
-async function factsOf(path: string): Promise<(FileFacts & { executable: boolean }) | null> {
+async function factsOf(path: string): Promise<FileFacts | null> {
   const facts = await stat(path).catch(() => null);
-  if (!facts) return null;
-  return {
-    file: facts.isFile(),
-    size: facts.size,
-    mtimeMs: facts.mtimeMs,
-    executable: process.platform !== "win32" && (facts.mode & 0o111) !== 0,
-  };
+  return facts && { file: facts.isFile(), size: facts.size, mtimeMs: facts.mtimeMs };
 }
 
 /**
@@ -744,7 +783,6 @@ export async function openFile(raw: unknown, host: OpenFileHost): Promise<OpenFi
   const listedName = request.path.slice(request.path.lastIndexOf("/") + 1);
   try {
     let file: string | null = null;
-    let executable = false;
     const candidate = localCandidate(request.serverPath, host.platform);
     // The server's path must name the listed file: the page cannot point the shell at another one.
     if (
@@ -754,21 +792,20 @@ export async function openFile(raw: unknown, host: OpenFileHost): Promise<OpenFi
       basename(candidate) === listedName &&
       insideFolder(host.workspace, candidate)
     ) {
-      const facts = await factsOf(candidate);
-      if (isSameFile(facts, request)) {
-        file = candidate;
-        executable = facts?.executable === true;
-      }
+      if (isSameFile(await factsOf(candidate), request)) file = candidate;
     }
     const where = file === null ? "copy" : "in-place";
-    const name = file === null ? localName(request.path) : listedName;
-    if (
-      request.how === "open" &&
-      (runsCodeWhenOpened(listedName, executable) || runsCodeWhenOpened(name, executable))
-    ) {
+    // The system opens a link by what it leads to, and a copy by its cleaned name.
+    const name = file === null ? localName(request.path) : basename(await realpath(file));
+    if (request.how === "open" && !(opensAsDocument(listedName) && opensAsDocument(name)))
       return problem("unsafe");
-    }
-    file ??= await fetchCopy(copiesRoot(host.temp), request, host.server, host.fetch);
+    file ??= await fetchCopy(
+      copiesRoot(host.temp),
+      request,
+      host.server,
+      host.fetch,
+      downloadMarker(host.platform),
+    );
     if (file === null) return problem("download");
 
     if (request.how === "reveal") {

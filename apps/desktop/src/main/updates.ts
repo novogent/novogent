@@ -141,12 +141,14 @@ export class AppUpdates {
   }
 
   /**
-   * The person's one click: `restart` when the app's own update is downloaded (the caller quits
-   * and installs it), `local` when only this computer's Novogent is behind the app, else null.
+   * What the person's one click does: `app` when the app's own update is downloaded (the caller
+   * quits and installs it), `local` when this computer's Novogent updates, after the app or alone.
+   * `here` is false for the page of a company elsewhere, which has no say over this computer's.
    */
-  action(): "restart" | "local" | null {
-    if (this.updater && this.status.phase === "ready") return "restart";
-    return this.status.local ? "local" : null;
+  action(here: boolean): { app: boolean; local: boolean } {
+    const app = this.updater !== null && this.status.phase === "ready";
+    const behind = app ? this.options.installed() : this.status.local !== null;
+    return { app, local: here && behind };
   }
 
   /** Quits, installs the downloaded version and starts it again. */

@@ -9,6 +9,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { FileSort } from "./search";
 import { toast } from "sonner";
 
+import { holdPage } from "@/lib/page-hold";
 import { SERVER_URL } from "@/lib/server-url";
 import { saveFile } from "@/lib/save-file";
 import { client, orpc, queryClient } from "@/utils/orpc";
@@ -18,6 +19,19 @@ export const uploads = createUploads(client, UPLOAD_CHUNK_BYTES, (_entry, parent
   void queryClient.invalidateQueries({
     queryKey: orpc.files.list.queryKey({ input: { path: parent } }),
   });
+});
+
+// An upload goes on while the person is elsewhere, so the page stays until the last one ends.
+let release: (() => void) | null = null;
+uploads.subscribe(() => {
+  const going = uploads
+    .snapshot()
+    .some(({ state }) => state === "queued" || state === "sending" || state === "waiting");
+  if (going) release ??= holdPage();
+  else {
+    release?.();
+    release = null;
+  }
 });
 
 export function useUploads() {

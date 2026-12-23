@@ -7,11 +7,16 @@ export const CHANNELS = {
   role: "novogent:role",
   attention: "novogent:attention",
   notify: "novogent:notify",
+  rest: "novogent:rest",
   language: "novogent:language",
   theme: "novogent:theme",
   open: "novogent:open",
   answer: "novogent:answer",
   wake: "novogent:wake",
+  /** Each press of the person in a document of the window, a frame's included. */
+  press: "novogent:press",
+  /** Synchronous, once before each window a document opens for a press (`main/new-windows.ts`). */
+  newWindow: "novogent:new-window",
   openInBrowser: "novogent:open-in-browser",
   menu: "novogent:menu",
   openFile: "novogent:open-file",
@@ -41,8 +46,11 @@ export const CHANNELS = {
   updateInstall: "novogent:update-install",
 } as const;
 
-/** `app`: the company's Novogent in the main window; `setup`: the local address page; else nothing. */
-export type PageRole = "app" | "setup" | "none";
+/**
+ * `app`: the company's Novogent in the main window; `setup`: the local address page; `frame`: a
+ * frame inside either, which gets no API; else nothing.
+ */
+export type PageRole = "app" | "setup" | "frame" | "none";
 
 export interface RoleAnswer {
   role: PageRole;
@@ -150,7 +158,7 @@ export interface UpdateStatus {
   local: { from: string; to: string } | null;
 }
 
-const ROLES: ReadonlySet<unknown> = new Set(["app", "setup", "none"]);
+const ROLES: ReadonlySet<unknown> = new Set(["app", "setup", "frame", "none"]);
 const PHASES: ReadonlySet<unknown> = new Set([
   "idle",
   "checking",

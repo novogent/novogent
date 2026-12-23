@@ -7,7 +7,7 @@ import { BOT_HUES } from "@novogent/tokens";
 
 import type { CompanyLook } from "../shared/channels.ts";
 import { hostOf } from "./server-address.ts";
-import type { Company, Settings } from "./state.ts";
+import type { Capture, Company, Settings } from "./state.ts";
 
 /*
  * Each workspace keeps its own session partition. Cookies alone would mix across ports.
@@ -52,11 +52,30 @@ export function workspaceLink(sender: string, value: unknown): URL | null {
   return to.pathname === "/login" && /^#owner=[A-Za-z0-9-]{1,100}$/.test(to.hash) ? to : null;
 }
 
-/** The list with `server` stored for `id`: a new company goes last, a known one keeps its place. */
+/**
+ * The list with `server` stored for `id`: a new company goes last, a known one keeps its place.
+ * What the person allowed one address does not pass to another.
+ */
 export function withCompany(list: readonly Company[], id: string, server: string): Company[] {
-  return list.some((company) => company.id === id)
-    ? list.map((company) => (company.id === id ? { ...company, server } : company))
-    : [...list, { id, server }];
+  if (!list.some((company) => company.id === id)) return [...list, { id, server }];
+  return list.map((company) => {
+    if (company.id !== id || company.server === server) return company;
+    const { capture: _capture, ...rest } = company;
+    return { ...rest, server };
+  });
+}
+
+/** The list with `devices` allowed to record for `id`, beside what it was allowed before. */
+export function withCapture(
+  list: readonly Company[],
+  id: string,
+  devices: readonly Capture[],
+): Company[] {
+  return list.map((company) =>
+    company.id === id
+      ? { ...company, capture: [...new Set([...(company.capture ?? []), ...devices])] }
+      : company,
+  );
 }
 
 /** The list with `id` as this computer's Novogent, the one company marked so. */
@@ -141,9 +160,30 @@ export function isCompanyLook(value: unknown): value is CompanyLook {
   );
 }
 
-/** How menus, the tray and notes name a company: the host the person typed and recognises. */
-export function companyLabel(company: Company): string {
-  return hostOf(company.server);
+/** How a company's page names a company: the name its own page reported, else its host. */
+export function companyLabel(company: Company, name: string | null | undefined): string {
+  return name ?? hostOf(company.server);
+}
+
+// Characters that hide or reorder what stands beside them.
+const DISGUISES = /[\p{Cc}\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu;
+
+/** Text a company's page chose, fit to stand beside the shell's own words. */
+export const pageText = (text: string): string => text.replace(DISGUISES, "");
+
+/**
+ * How menus, the tray, titles and notes name a company. A page picks its name freely, so with
+ * several companies in the app the host stands beside it: no company can pass for another.
+ */
+export function shellLabel(
+  company: Company,
+  name: string | null | undefined,
+  several: boolean,
+): string {
+  const host = hostOf(company.server);
+  const own = name ? pageText(name).trim() : "";
+  if (!own || own === host) return host;
+  return several ? `${own} (${host})` : own;
 }
 
 /**

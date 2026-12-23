@@ -47,6 +47,7 @@ import {
   readWorkspaces,
   workspaceOrigin,
   setupLink,
+  waitForServer,
   waitsForOwner,
   type InstallState,
 } from "@novogent/installer";
@@ -66,6 +67,7 @@ import {
   type Wake,
 } from "../shared/channels.ts";
 import { isInstallFlow, type AnswerResult, type InstallFlow } from "../shared/install.ts";
+import { Press } from "../shared/press.ts";
 import type { ConnectResult, SetupMode, SetupState } from "../shared/setup.ts";
 import {
   attentionCount,
@@ -74,9 +76,12 @@ import {
   EMPTY_ATTENTION,
   notePath,
   noteSchema,
+  restSchema,
   type Attention,
   type Note,
+  type Rest,
 } from "./attention.ts";
+import { CaptureGrants, capturesOf } from "./capture.ts";
 import {
   companyLabel,
   followLocal,
@@ -84,8 +89,11 @@ import {
   frontCompany,
   isCompanyLook,
   markLocal,
+  pageText,
   partitionOf,
   removeStrayPartitions,
+  shellLabel,
+  withCapture,
   withCompany,
   withCompanyAt,
   withoutCompany,
@@ -97,9 +105,11 @@ import {
   botChatPath,
   linkCompany,
   linkInArguments,
+  linkPath,
   parseDeepLink,
   SCHEME,
 } from "./deep-link.ts";
+import { CompanyFollower } from "./follower.ts";
 import { systemLoginItem, type LoginItem, type LoginItemState } from "./login-item.ts";
 import {
   appIcon,
@@ -114,9 +124,10 @@ import { menuTemplate } from "./menu.ts";
 import {
   frameNavigation,
   isExternal,
+  isShellPage,
   mainNavigation,
   originOf,
-  permissionAllowed,
+  permissionVerdict,
   SETUP_ORIGIN,
   SETUP_SCHEME,
   SETUP_URL,
@@ -126,6 +137,7 @@ import {
 } from "./navigation.ts";
 import { appName, localHome, quickChatShortcut } from "./identity.ts";
 import { InstallSession, runFlow } from "./installer.ts";
+import { NewWindows } from "./new-windows.ts";
 import { copiesRoot, openFile, removeOldCopies } from "./open-file.ts";
 import { PICTURE_PRIVILEGES, servePictures } from "./pictures.ts";
 import { probeServer } from "./probe.ts";
@@ -135,7 +147,9 @@ import {
   besideBounds,
   onScreen,
   settingsStore,
+  type Capture,
   type Company,
+  type Follow,
   type SettingsStore,
   type WindowBounds,
 } from "./state.ts";
@@ -152,6 +166,13 @@ const APP_NAME = appName(app.isPackaged);
 /** The global shortcut that opens a quick chat with the main Bot, or steps back from it. */
 const QUICK_CHAT = quickChatShortcut(app.isPackaged);
 const DEFAULT_SIZE = { width: 1200, height: 800 };
+/**
+ * A window hidden this long gives up its page, whose company the main process then follows itself.
+ * A development run may name another time.
+ */
+const REST_AFTER_MS =
+  (app.isPackaged ? 0 : Number(app.commandLine.getSwitchValue("novogent-rest-after"))) ||
+  10 * 60_000;
 /** Chromium's code for a navigation the shell itself cancelled, which is not a failure. */
 const ABORTED = -3;
 
@@ -184,6 +205,34 @@ let pendingLink: string | null = null;
 let setupDirectory = "";
 /** Sign-in windows a company's Novogent opened, for their own navigation rule. */
 const signInWindows = new WeakSet<WebContents>();
+/** The windows that a company's page or a frame in it is about to open for a press. */
+const newWindows = new NewWindows();
+/**
+ * The person's last press in a window, in its page or a frame of it. It pays only for what the page
+ * itself asks (recording, a move to another site), never for a frame's new window.
+ */
+const presses = new WeakMap<WebContents, Press>();
+
+/** A press leads to another site at once; a call or a photo may prepare for a while first. */
+const OPEN_WITHIN_MS = 5_000;
+const CAPTURE_WITHIN_MS = 30_000;
+
+/** Spends the person's last press in `contents`, if it is recent. */
+const takePress = (contents: WebContents, within: number): boolean =>
+  presses.get(contents)?.take(Date.now(), within) === true;
+
+/**
+ * The real origin of the page `contents` shows. Its address does not tell: a sandboxed document
+ * at the company's own address has the origin `"null"`, as an error page has.
+ */
+function pageOriginOf(contents: WebContents): string {
+  try {
+    return contents.mainFrame.origin;
+  } catch {
+    // The frame went away, as when its process crashed.
+    return "null";
+  }
+}
 
 /**
  * A company's window. Its id is the company's and names the window's session partition; a window
@@ -199,9 +248,14 @@ interface Slot {
   setup: { mode: SetupMode; prefill: string; flow: InstallFlow | null };
   /** What waits for the person in this company, as its page last reported. */
   attention: Attention;
-  readonly notes: CompanyNotes;
-  /** How the company looks as its page last reported it. */
-  look: CompanyLook | null;
+  /** What its page says about closing while the window is hidden; null until it can say. */
+  rest: Rest | null;
+  /** The window has been in front of the person, who may come back to it soon. */
+  shown: boolean;
+  /** Its page is about to close, once the company is followed without it. */
+  resting: boolean;
+  /** Sign-in windows its page opened and the person has not closed. */
+  children: number;
   /**
    * The theme the page shows, dark or not, for the ground of a window it opens (a sign-in); null
    * until it reports, and such a window follows the system meanwhile.
@@ -212,6 +266,29 @@ interface Slot {
 }
 
 const slots = new Map<string, Slot>();
+
+/*
+ * What stays of a company while it has no window: its notes, its look, the page it was left on
+ * and the follower that stands in for its page.
+ */
+const followers = new Map<string, CompanyFollower>();
+const companyNotes = new Map<string, CompanyNotes>();
+const looks = new Map<string, CompanyLook>();
+const leftAt = new Map<string, string>();
+
+function notesOf(id: string): CompanyNotes {
+  let notes = companyNotes.get(id);
+  if (!notes) companyNotes.set(id, (notes = new CompanyNotes()));
+  return notes;
+}
+
+/** What waits in a company: as its page reports it, else as its follower works it out. */
+function attentionOf(id: string): Attention {
+  const reported = slots.get(id)?.attention;
+  return reported && reported !== EMPTY_ATTENTION
+    ? reported
+    : (followers.get(id)?.attention ?? EMPTY_ATTENTION);
+}
 /** The installer flow each window's installer page runs or ran last, by the window's id. */
 const installs = new Map<string, InstallSession>();
 
@@ -234,6 +311,49 @@ function slotOf(contents: WebContents | null | undefined): Slot | null {
 const originsOf = (slot: Slot | null): Origins => ({
   server: slot ? serverOf(slot) : null,
   setup: SETUP_ORIGIN,
+});
+
+const inView = (slot: Slot): boolean =>
+  live(slot) && slot.window.isVisible() && !slot.window.isMinimized();
+
+/** Whether a company is a Novogent installed on this computer, or a workspace beside it. */
+const onThisComputer = (id: string): boolean =>
+  companyOf(id)?.local === true || localFiles(id) !== null;
+
+/** Asks the person whether a company's page may record, naming the company by its host. */
+async function askCapture(id: string, devices: readonly Capture[]): Promise<boolean> {
+  const slot = slots.get(id);
+  const server = slot && serverOf(slot);
+  if (!slot || !server || !inView(slot)) return false;
+  const { t } = strings;
+  const [device = "microphone"] = devices;
+  const { response } = await dialog.showMessageBox(slot.window, {
+    type: "question",
+    message: t(`capture.${devices.length > 1 ? "both" : device}`, { host: hostOf(server) }),
+    detail: t("capture.detail"),
+    buttons: [t("capture.allow"), t("capture.refuse")],
+    // A key pressed as the question appears must not be a yes.
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  });
+  return response === 0 && live(slot) && serverOf(slot) === server;
+}
+
+const captureGrants = new CaptureGrants({
+  onThisComputer,
+  inView: (id) => {
+    const slot = slots.get(id);
+    return slot !== undefined && inView(slot);
+  },
+  allowed: (id) => companyOf(id)?.capture ?? [],
+  pressed: (id) => {
+    const slot = slots.get(id);
+    return slot !== undefined && takePress(slot.window.webContents, CAPTURE_WITHIN_MS);
+  },
+  ask: askCapture,
+  allow: (id, devices) =>
+    void settings.update({ companies: withCapture(companies(), id, devices) }),
 });
 
 function image(draw: (size: number) => Bitmap, size: number): NativeImage {
@@ -311,6 +431,9 @@ function createSlot(id: string, visible: boolean): Slot {
       contextIsolation: true,
       sandbox: true,
       nodeIntegration: false,
+      // Only runs the preload in the page's frames, which hears the presses there; the sandbox
+      // keeps Node out of every one.
+      nodeIntegrationInSubFrames: true,
       webSecurity: true,
       spellcheck: true,
       navigateOnDragDrop: false,
@@ -323,8 +446,10 @@ function createSlot(id: string, visible: boolean): Slot {
     hiddenAt: visible ? null : Date.now(),
     setup: { mode: "first", prefill: "", flow: null },
     attention: EMPTY_ATTENTION,
-    notes: new CompanyNotes(),
-    look: null,
+    rest: null,
+    shown: visible,
+    resting: false,
+    children: 0,
     dark: null,
     language: null,
   };
@@ -348,11 +473,12 @@ function createSlot(id: string, visible: boolean): Slot {
   window.on("focus", () => markFront(slot));
   window.on("page-title-updated", (event, title) => {
     event.preventDefault();
-    window.setTitle(titleFor(slot, title));
+    window.setTitle(titleFor(id, title));
   });
   window.on("close", (event) => closeSlot(slot, event));
   window.on("closed", () => {
-    slot.notes.clear();
+    // A page that closed to free its memory leaves its notes to the company's follower.
+    if (!slot.resting) notesOf(id).clear();
     installs.get(id)?.cancel();
     installs.delete(id);
     if (slots.get(id) === slot) slots.delete(id);
@@ -371,11 +497,20 @@ function createSlot(id: string, visible: boolean): Slot {
   // such as an empty 502 while a development server starts, and that page loads like any other.
   contents.on("did-navigate", (_event, url, code) => {
     clearAttention(slot);
+    slot.rest = null;
     const server = serverOf(slot);
-    if (code >= 500 && server !== null && originOf(url) === server)
+    const failed = code >= 500 && server !== null && originOf(url) === server;
+    // A sandboxed document never stays as the window's page, however the window came to it.
+    if (failed || !isShellPage(pageOriginOf(contents), originsOf(slot)))
       showSetup(slot, "offline", "", window.isVisible());
   });
-  contents.on("did-create-window", (child) => guardSignInWindow(child));
+  contents.on("did-create-window", (child) => {
+    slot.children += 1;
+    child.once("closed", () => {
+      slot.children -= 1;
+    });
+    guardSignInWindow(child, hostOf(serverOf(slot) ?? ""));
+  });
   return slot;
 }
 
@@ -402,26 +537,26 @@ function closeSlot(slot: Slot, event: Electron.Event): void {
   window.setFullScreen(false);
 }
 
-/** How menus, the tray and titles name a company: the name its page reported, else its host. */
 const labelOf = (company: Company): string =>
-  slots.get(company.id)?.look?.name ?? companyLabel(company);
+  shellLabel(company, looks.get(company.id)?.name, companies().length > 1);
 
 /** With several companies a window's title names its company, so window lists tell them apart. */
-function titleFor(slot: Slot, title: string): string {
-  const company = companyOf(slot.id);
-  return company && companies().length > 1 ? `${title} · ${labelOf(company)}` : title;
+function titleFor(id: string, title: string): string {
+  const company = companyOf(id);
+  return company && companies().length > 1 ? `${pageText(title)} · ${labelOf(company)}` : title;
 }
 
 function retitle(): void {
   for (const slot of slots.values()) {
     if (!live(slot) || slot.window.webContents.isLoading()) continue;
-    slot.window.setTitle(titleFor(slot, slot.window.webContents.getTitle()));
+    slot.window.setTitle(titleFor(slot.id, slot.window.webContents.getTitle()));
   }
 }
 
 // A programmatic hide and show can change visibility on macOS without either window event.
 function markAway(slot: Slot) {
   slot.hiddenAt ??= Date.now();
+  keepFollow(slot);
 }
 
 function hideSlot(slot: Slot) {
@@ -430,6 +565,7 @@ function hideSlot(slot: Slot) {
 }
 
 function tellWhenBack(slot: Slot) {
+  slot.shown = true;
   if (slot.hiddenAt === null) return;
   const wake: Wake = { reason: "shown", awayMs: Date.now() - slot.hiddenAt };
   slot.hiddenAt = null;
@@ -451,16 +587,102 @@ function loadCompany(slot: Slot, url: string): void {
   void Promise.all([probe, loaded]).then(([probed]) => {
     if (probed.ok || !live(slot) || serverOf(slot) !== server) return;
     // The person may have moved on, or the failed load has shown the address page already.
-    if (originOf(slot.window.webContents.getURL()) !== server) return;
+    if (pageOriginOf(slot.window.webContents) !== server) return;
     showSetup(slot, "offline", "", slot.window.isVisible());
   });
 }
 
-/** Opens a company's window on its Novogent. */
-function openCompany(company: Company, visible: boolean): Slot {
+/** Opens a company's window on `path`, else on the page its window was left on, else on its home. */
+function openCompany(company: Company, visible: boolean, path?: string): Slot {
   const slot = createSlot(company.id, visible);
-  loadCompany(slot, `${company.server}/`);
+  loadCompany(slot, new URL(path ?? leftAt.get(company.id) ?? "/", company.server).href);
+  leftAt.delete(company.id);
   return slot;
+}
+
+/** Keeps what following the company without its page needs, for now and for the next start. */
+function keepFollow(slot: Slot): void {
+  const company = companyOf(slot.id);
+  if (!company || !slot.rest) return;
+  const follow: Follow = {
+    seen: slot.rest.seen ?? {},
+    ...(slot.language ? { language: slot.language } : {}),
+  };
+  if (JSON.stringify(company.follow) === JSON.stringify(follow)) return;
+  settings.update({
+    companies: companies().map((each) => (each.id === slot.id ? { ...each, follow } : each)),
+  });
+}
+
+/** Follows a company from the main process, over the session its window signs in with. */
+function followCompany(company: Company): CompanyFollower {
+  const running = followers.get(company.id);
+  if (running?.server === company.server) return running;
+  running?.stop();
+  const { id, server, follow } = company;
+  const ses = session.fromPartition(partitionOf(id));
+  prepareSession(ses, id);
+  const follower = new CompanyFollower({
+    server,
+    fetch: (url, init) => ses.fetch(url, init),
+    seen: follow?.seen ?? {},
+    language: follow?.language ?? strings.language,
+    attention: () => showAttention(),
+    note: (note) => {
+      // While its page is still there, the page tells.
+      if (!slots.has(id)) showNote(id, server, note);
+    },
+    look: (look) => {
+      if (isCompanyLook(look)) setLook(id, look);
+    },
+    signedOut: () => {
+      if (!slots.has(id)) notesOf(id).clear();
+      showAttention();
+    },
+  });
+  followers.set(id, follower);
+  return follower;
+}
+
+function stopFollowing(id: string): void {
+  followers.get(id)?.stop();
+  followers.delete(id);
+}
+
+/** Whether a hidden window may give up its page now: nothing of the person's goes on in it. */
+function mayRest(slot: Slot): boolean {
+  if (!live(slot) || slot.window.isVisible() || slot.managementOrigin) return false;
+  const company = companyOf(slot.id);
+  // The company in front keeps its page, for quick chat and the way back to the app.
+  if (!company || frontCompany(settings.read())?.id === slot.id) return false;
+  if (!slot.rest || slot.rest.busy || slot.children > 0 || installs.get(slot.id)?.running)
+    return false;
+  const contents = slot.window.webContents;
+  if (pageOriginOf(contents) !== company.server || contents.isCurrentlyAudible()) return false;
+  // A page loaded only to learn what following its company needs has done its work.
+  return !slot.shown || (slot.hiddenAt !== null && Date.now() - slot.hiddenAt >= REST_AFTER_MS);
+}
+
+/** Closes a hidden window's page, about 100 MB, once the company is followed without it. */
+async function restIfIdle(slot: Slot): Promise<void> {
+  if (slot.resting || !mayRest(slot)) return;
+  slot.resting = true;
+  keepFollow(slot);
+  const company = companyOf(slot.id);
+  if (company) {
+    const follower = followCompany(company);
+    await follower.ready;
+    // The person may have come back, or the company gone, while the follower caught up.
+    if (mayRest(slot) && followers.get(slot.id) === follower) {
+      const { pathname, search, hash } = new URL(slot.window.webContents.getURL());
+      if (slot.shown) leftAt.set(slot.id, pathname + search + hash);
+      slot.window.destroy();
+      showAttention();
+      return;
+    }
+  }
+  slot.resting = false;
+  if (live(slot) && slot.attention !== EMPTY_ATTENTION) stopFollowing(slot.id);
 }
 
 /** The window on the address page for a company not added yet, if one is open. */
@@ -710,9 +932,14 @@ async function openLocal(slot: Slot, startup: boolean | null): Promise<ConnectRe
   const state = localInstall();
   if (!state) return { ok: false, problem: "unreachable", host: "localhost" };
   const here = localAddress(state);
+  const layout = layoutOf(localHome(app.isPackaged));
+  // Any program can answer on the port of a server that is down; the owner code goes only to the
+  // one that proves it is this installation.
+  if ((await waitForServer(layout, state.port, 3_000)) === null)
+    return { ok: false, problem: "unreachable", host: hostOf(here) };
   const probed = await probeServer([here], (url, init) => net.fetch(url, init));
   if (!probed.ok) return { ok: false, problem: probed.problem, host: hostOf(here) };
-  const code = readOwnerCode(layoutOf(localHome(app.isPackaged)).ownerCode);
+  const code = readOwnerCode(layout.ownerCode);
   const waiting = code !== null && (await waitsForOwner(state.port)) === true;
   const link = waiting ? setupLink(probed.origin, code) : null;
   return connectTo(slot, probed.origin, link, startup, true);
@@ -732,7 +959,10 @@ function followLocalInstall(): void {
   for (const moved of after) {
     if (before.some((company) => company === moved)) continue;
     const slot = slots.get(moved.id);
-    if (!slot || !live(slot)) continue;
+    if (!slot || !live(slot)) {
+      if (followers.has(moved.id)) followCompany(moved);
+      continue;
+    }
     delete slot.managementOrigin;
     loadCompany(slot, `${moved.server}/`);
   }
@@ -747,38 +977,42 @@ function selfUpdater(): AppUpdater | null {
 const menuUpdateOf = (status: UpdateStatus): "check" | "install" | null =>
   updateOffered(status) ? "install" : status.supported ? "check" : null;
 
-/** Tells one company's page, or every one, where the update stands. */
+/**
+ * Tells one company's page, or every one, where the update stands. This computer's Novogent is
+ * its own page's matter, so no other company hears of it, offers its update or starts it.
+ */
 function tellUpdate(to?: Slot): void {
   const status = updates.read();
-  for (const slot of to ? [to] : slots.values())
-    if (live(slot)) slot.window.webContents.send(CHANNELS.update, status);
+  const elsewhere: UpdateStatus = { ...status, installed: false, local: null };
+  for (const slot of to ? [to] : slots.values()) {
+    if (live(slot))
+      slot.window.webContents.send(CHANNELS.update, onThisComputer(slot.id) ? status : elsewhere);
+  }
 }
 
 /**
  * The person's one click. A downloaded version of the app restarts into itself, and the new app
  * updates this computer's Novogent as it starts; with the app current, this computer's Novogent
- * updates now, on its window's installer page.
+ * updates now, on its window's installer page. `from` is the page that asks, null for the menu: a
+ * company elsewhere restarts the app and nothing more.
  */
-function installUpdate(): boolean {
-  const action = updates.action();
-  if (action === "restart") {
-    if (localInstall()) settings.update({ updateLocal: true });
+function installUpdate(from: Slot | null): boolean {
+  const action = updates.action(from === null || onThisComputer(from.id));
+  if (action.app) {
+    if (action.local) settings.update({ updateLocal: true });
     // Windows that hide on close would keep the app from quitting for the installer.
     quitting = true;
     updates.quitAndInstall();
     return true;
   }
-  if (action === "local") {
-    runOnComputer("update");
-    return true;
-  }
-  return false;
+  if (action.local) runOnComputer("update");
+  return action.local;
 }
 
 /** The menu's update item: installs the update waiting, else checks and says what it found. */
 async function askForUpdates(): Promise<void> {
   if (updateOffered(updates.read())) {
-    installUpdate();
+    installUpdate(null);
     return;
   }
   const found = await updates.check();
@@ -840,12 +1074,25 @@ function removeCompany(id: string): void {
   });
   const slot = slots.get(id);
   if (slot && live(slot)) slot.window.destroy();
+  stopFollowing(id);
+  notesOf(id).clear();
+  companyNotes.delete(id);
+  looks.delete(id);
+  leftAt.delete(id);
   void session
     .fromPartition(partitionOf(id))
     .clearData()
     .catch(() => undefined);
   showMenus();
   present(frontSlot());
+}
+
+/** Opens `path` of a company, in its window when it has one, else in a new one. */
+function openIn(id: string, path: string): void {
+  const company = companyOf(id);
+  const slot = slots.get(id);
+  if (slot && live(slot)) openPath(slot, path);
+  else if (company) present(openCompany(company, false, path));
 }
 
 /**
@@ -857,7 +1104,7 @@ function openPath(slot: Slot, path: string, focus = false): void {
   const server = serverOf(slot);
   if (server === null) return;
   const contents = slot.window.webContents;
-  if (originOf(contents.getURL()) === server && !contents.isLoading()) {
+  if (pageOriginOf(contents) === server && !contents.isLoading()) {
     contents.send(CHANNELS.open, { path, focus });
   } else {
     loadCompany(slot, new URL(path, server).href);
@@ -883,7 +1130,11 @@ function quickChat(): void {
   const { window } = slot;
   if (window.isVisible() && window.isFocused()) {
     const url = window.webContents.getURL();
-    if (originOf(url) === serverOf(slot) && URL.canParse(url) && new URL(url).pathname === path) {
+    if (
+      pageOriginOf(window.webContents) === serverOf(slot) &&
+      URL.canParse(url) &&
+      new URL(url).pathname === path
+    ) {
       if (isMac) {
         for (const open of slots.values())
           if (live(open) && open.window.isVisible()) markAway(open);
@@ -895,14 +1146,17 @@ function quickChat(): void {
   openPath(slot, path, true);
 }
 
-/** A connection's sign-in, in a window of its own that shows whose page it is and follows web pages. */
-function guardSignInWindow(window: BrowserWindow): void {
+/**
+ * A connection's sign-in, in a window of its own that shows whose page it is and follows web
+ * pages. Until it has an address its page is `opener`'s, the host of the company that opened it.
+ */
+function guardSignInWindow(window: BrowserWindow, opener: string): void {
   const contents = window.webContents;
   signInWindows.add(contents);
   window.setMenuBarVisibility(false);
   const title = () => {
     const url = contents.getURL();
-    window.setTitle(URL.canParse(url) && new URL(url).host ? new URL(url).host : APP_NAME);
+    window.setTitle((URL.canParse(url) && new URL(url).host) || opener);
   };
   contents.on("page-title-updated", (event) => {
     event.preventDefault();
@@ -914,29 +1168,43 @@ function guardSignInWindow(window: BrowserWindow): void {
 function guardContents(contents: WebContents): void {
   contents.on("will-attach-webview", (event) => event.preventDefault());
 
-  contents.setWindowOpenHandler(({ url }) => {
+  contents.setWindowOpenHandler(({ url, frameName }) => {
     const slot = slotOf(contents);
     if (!slot) {
       // A sign-in page's own pop-ups belong in the browser.
-      if (isExternal(url)) void shell.openExternal(url);
+      if (isExternal(url) && takePress(contents, OPEN_WITHIN_MS)) void shell.openExternal(url);
       return { action: "deny" };
     }
-    switch (windowOpen(url, originOf(contents.getURL()), originsOf(slot))) {
+    switch (windowOpen(url, newWindows.take(contents, frameName, url), originsOf(slot))) {
       case "sign-in":
         return {
           action: "allow",
           overrideBrowserWindowOptions: {
             width: 520,
             height: 720,
-            title: APP_NAME,
+            title: hostOf(serverOf(slot) ?? ""),
             autoHideMenuBar: true,
             backgroundColor: windowBackground(slot.dark ?? nativeTheme.shouldUseDarkColors),
             ...(isMac ? {} : { icon: windowIcon() }),
+            // The preload hears the presses that lead on to the browser; the page gets no API.
+            webPreferences: {
+              preload: join(__dirname, "preload.cjs"),
+              contextIsolation: true,
+              sandbox: true,
+              nodeIntegration: false,
+              nodeIntegrationInSubFrames: true,
+            },
           },
         };
-      case "in-app":
-        void contents.loadURL(url);
+      case "in-app": {
+        // Through the page's own router, never a load: whatever is at the address, it shows
+        // inside the company's page or not at all.
+        const { pathname, search, hash } = new URL(url);
+        const path = linkPath(pathname + search);
+        if (path !== null && pageOriginOf(contents) === serverOf(slot))
+          contents.send(CHANNELS.open, { path: path + hash, focus: false });
         return { action: "deny" };
+      }
       case "external":
         void shell.openExternal(url);
         return { action: "deny" };
@@ -955,7 +1223,8 @@ function guardContents(contents: WebContents): void {
     const verdict = mainNavigation(url, originsOf(slotOf(contents)));
     if (verdict === "allow") return;
     event.preventDefault();
-    if (verdict === "external" && opened) void shell.openExternal(url);
+    if (verdict === "external" && opened && takePress(contents, OPEN_WITHIN_MS))
+      void shell.openExternal(url);
   };
   contents.on("will-navigate", (event) => stay(event, true));
   contents.on("will-redirect", (event) => stay(event, false));
@@ -967,11 +1236,15 @@ function guardContents(contents: WebContents): void {
 
 const prepared = new WeakSet<Session>();
 
+const verdictFor = (slot: Slot, permission: string, isMainFrame: boolean) =>
+  permissionVerdict(permission, isMainFrame, pageOriginOf(slot.window.webContents), serverOf(slot));
+
 /**
  * A session the shell's pages use: it serves the address page, a company's session (`id`) serves
  * that company's pictures from this computer while it is this computer's, and it grants permissions
- * only to a company window's own Novogent. Sign-in windows share their company's session and get
- * none: the picture scheme answers only the company's own origin.
+ * only to a company window's own Novogent, the microphone and the camera once the person allowed
+ * that company. Sign-in windows share their company's session and get none: the picture scheme
+ * answers only the company's own origin.
  */
 function prepareSession(ses: Session, id: string | null): void {
   if (prepared.has(ses)) return;
@@ -986,16 +1259,16 @@ function prepareSession(ses: Session, id: string | null): void {
     });
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
     const slot = slotOf(contents);
-    callback(
-      slot !== null &&
-        permissionAllowed(permission, originOf(details.requestingUrl), serverOf(slot)),
-    );
+    const verdict = slot && verdictFor(slot, permission, details.isMainFrame);
+    if (!slot || verdict !== "ask") return callback(verdict === "allow");
+    const types = "mediaTypes" in details ? details.mediaTypes : undefined;
+    captureGrants.request(slot.id, capturesOf(types)).then(callback, () => callback(false));
   });
-  ses.setPermissionCheckHandler((contents, permission, requestingOrigin) => {
+  ses.setPermissionCheckHandler((contents, permission, _origin, details) => {
     const slot = slotOf(contents);
-    return (
-      slot !== null && permissionAllowed(permission, originOf(requestingOrigin), serverOf(slot))
-    );
+    const verdict = slot && verdictFor(slot, permission, details.isMainFrame);
+    if (!slot || verdict !== "ask") return verdict === "allow";
+    return captureGrants.granted(slot.id, capturesOf([details.mediaType ?? ""]));
   });
   ses.setDevicePermissionHandler(() => false);
 }
@@ -1005,15 +1278,27 @@ type Sender =
   | { role: "setup"; slot: Slot }
   | { role: "none" };
 
-/** Which page sent a message: only a company window's top frame, on a known origin, counts. */
+/**
+ * Which page sent a message: only a company window's top frame counts, by the origin Chromium
+ * gives the document. A sandboxed page at the company's own address has none and is nobody.
+ */
 function senderOf(event: IpcMainEvent | IpcMainInvokeEvent): Sender {
   const slot = slotOf(event.sender);
   const frame = event.senderFrame;
   if (!slot || !frame || frame !== event.sender.mainFrame) return { role: "none" };
-  const origin = originOf(frame.url);
+  const { origin } = frame;
   if (origin === SETUP_ORIGIN) return { role: "setup", slot };
   const server = serverOf(slot);
   return server !== null && origin === server ? { role: "app", slot, server } : { role: "none" };
+}
+
+/**
+ * The company page that sent something reaching beyond its window, or null. The preload lets such
+ * a call through only for the person's press; a window nobody sees cannot have had one.
+ */
+function actorOf(event: IpcMainEvent | IpcMainInvokeEvent) {
+  const sender = senderOf(event);
+  return sender.role === "app" && inView(sender.slot) ? sender : null;
 }
 
 /** At most this many notes a minute: pages cannot flood the notification centre. */
@@ -1021,7 +1306,7 @@ const NOTES_PER_MINUTE = 12;
 const noteTimes: number[] = [];
 
 function clearAttention(slot: Slot): void {
-  slot.notes.clear();
+  notesOf(slot.id).clear();
   if (slot.attention === EMPTY_ATTENTION) return;
   slot.attention = EMPTY_ATTENTION;
   showAttention();
@@ -1032,29 +1317,46 @@ function activePage(slot: Slot, server: string): boolean {
   if (slots.get(slot.id) !== slot || !live(slot) || slot.attention === EMPTY_ATTENTION)
     return false;
   const contents = slot.window.webContents;
-  return (
-    serverOf(slot) === server && originOf(contents.getURL()) === server && !contents.isLoading()
-  );
+  return serverOf(slot) === server && pageOriginOf(contents) === server && !contents.isLoading();
 }
 
-function openFromAttention(slot: Slot, server: string, path: string): void {
+/** Opens what a note or a tray item is about, where the one who reported it still stands. */
+function openFromAttention(id: string, server: string, path: string): void {
+  const slot = slots.get(id);
+  if (!slot) {
+    if (followers.get(id)?.server === server) openIn(id, path);
+    return;
+  }
   if (!activePage(slot, server)) return;
   present(slot);
   slot.window.webContents.send(CHANNELS.open, { path, focus: false, activeOnly: true });
 }
 
-function showNote(slot: Slot, server: string, note: Note): void {
+/** Answers a decision from its note, through the company's page or its follower. */
+async function answerFromNote(id: string, server: string, decision: string, choice: string) {
+  const slot = slots.get(id);
+  if (slot) {
+    if (activePage(slot, server))
+      slot.window.webContents.send(CHANNELS.answer, { decision, choice });
+    return;
+  }
+  const follower = followers.get(id);
+  if (follower?.server !== server || (await follower.answer(decision, choice))) return;
+  openFromAttention(id, server, `/company/decisions/${encodeURIComponent(decision)}`);
+}
+
+function showNote(id: string, server: string, note: Note): void {
   // A page reports every change; a note is for when its window is not in front.
-  const { window } = slot;
-  const inFront = window.isVisible() && !window.isMinimized() && window.isFocused();
-  if (!Notification.isSupported() || inFront || slot.attention === EMPTY_ATTENTION) return;
+  const window = slots.get(id)?.window;
+  const inFront = window?.isVisible() && !window.isMinimized() && window.isFocused();
+  if (!Notification.isSupported() || inFront || attentionOf(id) === EMPTY_ATTENTION) return;
   const now = Date.now();
   while (noteTimes.length > 0 && (noteTimes[0] ?? now) < now - 60_000) noteTimes.shift();
   if (noteTimes.length >= NOTES_PER_MINUTE) return;
   const decision = "decision" in note ? note.decision : undefined;
   const actions = decision?.actions ?? [];
   const shown = new Notification({
-    title: titleFor(slot, note.title),
+    title: titleFor(id, note.title),
     body: note.body,
     silent: note.silent === true,
     ...(actions.length > 0
@@ -1062,25 +1364,37 @@ function showNote(slot: Slot, server: string, note: Note): void {
       : {}),
     ...(isMac ? {} : { icon: windowIcon() }),
   });
-  const take = slot.notes.register(note, shown);
+  const take = notesOf(id).register(note, shown);
   if (!take) return;
   noteTimes.push(now);
   shown.on("click", () => {
-    if (take()) openFromAttention(slot, server, notePath(note));
+    if (take()) openFromAttention(id, server, notePath(note));
   });
   shown.on("action", (details) => {
     const action = decision ? actions[details.actionIndex] : undefined;
-    if (decision && action && take() && activePage(slot, server))
-      window.webContents.send(CHANNELS.answer, { decision: decision.id, choice: action.id });
+    if (decision && action && take()) void answerFromNote(id, server, decision.id, action.id);
   });
   shown.on("close", take);
   shown.show();
 }
 
+/** A company's look, from its page or its follower, for the menus, the tray and every switcher. */
+function setLook(id: string, look: CompanyLook): void {
+  const was = looks.get(id);
+  const renamed = (was?.name ?? null) !== look.name;
+  if (!renamed && was?.hue === look.hue && was.colour === look.colour && was.logo === look.logo)
+    return;
+  looks.set(id, { name: look.name, hue: look.hue, colour: look.colour, logo: look.logo });
+  // The menus, the tray and the window titles name each company too.
+  if (renamed) showMenus();
+  tellCompanies();
+}
+
 function listen(): void {
   ipcMain.on(CHANNELS.role, (event) => {
     const sender = senderOf(event);
-    const role: PageRole = sender.role;
+    const framed = event.senderFrame !== event.sender.mainFrame && slotOf(event.sender) !== null;
+    const role: PageRole = framed ? "frame" : sender.role;
     const answer: RoleAnswer = {
       role,
       version: app.getVersion(),
@@ -1102,19 +1416,35 @@ function listen(): void {
     if (senderOf(event).role === "app") await updates.check();
   });
 
-  ipcMain.handle(CHANNELS.updateInstall, (event): boolean =>
-    senderOf(event).role === "app" ? installUpdate() : false,
-  );
+  ipcMain.handle(CHANNELS.updateInstall, (event): boolean => {
+    const actor = actorOf(event);
+    return actor !== null && installUpdate(actor.slot);
+  });
+
+  ipcMain.on(CHANNELS.press, (event) => {
+    const press = presses.get(event.sender) ?? new Press();
+    press.note(Date.now());
+    presses.set(event.sender, press);
+  });
+
+  // A document of a company's window opens one for a press in it: a link's address, or null for a
+  // script's window, which takes the name answered here. Whatever is not the page is a frame.
+  ipcMain.on(CHANNELS.newWindow, (event, raw: unknown) => {
+    const slot = slotOf(event.sender);
+    const by = senderOf(event).role === "app" ? "page" : "frame";
+    const url = typeof raw === "string" ? raw : null;
+    event.returnValue = slot && inView(slot) ? newWindows.announce(event.sender, by, url) : null;
+  });
 
   // The page's company switcher.
   ipcMain.on(CHANNELS.switchCompany, (event, raw: unknown) => {
-    const sender = senderOf(event);
-    if (sender.role === "app" && typeof raw === "string") switchCompany(sender.slot, raw);
+    const actor = actorOf(event);
+    if (actor && typeof raw === "string") switchCompany(actor.slot, raw);
   });
 
   ipcMain.on(CHANNELS.openCompanyWindow, (event, raw: unknown) => {
-    const sender = senderOf(event);
-    if (sender.role === "app" && typeof raw === "string") openBeside(sender.slot, raw);
+    const actor = actorOf(event);
+    if (actor && typeof raw === "string") openBeside(actor.slot, raw);
   });
 
   ipcMain.on(CHANNELS.manageWorkspaces, (event) => {
@@ -1132,9 +1462,9 @@ function listen(): void {
   });
 
   ipcMain.handle(CHANNELS.openWorkspace, (event, raw: unknown): boolean => {
-    const sender = senderOf(event);
-    if (sender.role !== "app") return false;
-    const url = workspaceLink(sender.server, raw);
+    const actor = actorOf(event);
+    if (!actor) return false;
+    const url = workspaceLink(actor.server, raw);
     if (!url) return false;
     const known = companies().find((company) => company.server === url.origin);
     if (known) {
@@ -1149,7 +1479,7 @@ function listen(): void {
   });
 
   ipcMain.on(CHANNELS.moveCompany, (event, id: unknown, to: unknown) => {
-    if (senderOf(event).role !== "app" || typeof id !== "string" || typeof to !== "number") return;
+    if (!actorOf(event) || typeof id !== "string" || typeof to !== "number") return;
     const before = companies();
     const after = withCompanyAt(before, id, to);
     if (after === before) return;
@@ -1159,20 +1489,13 @@ function listen(): void {
   });
 
   ipcMain.on(CHANNELS.addCompany, (event) => {
-    if (senderOf(event).role === "app") addCompany();
+    if (actorOf(event)) addCompany();
   });
 
   ipcMain.on(CHANNELS.companyLook, (event, raw: unknown) => {
     const sender = senderOf(event);
     if (sender.role !== "app" || !isCompanyLook(raw)) return;
-    const was = sender.slot.look;
-    const renamed = (was?.name ?? null) !== raw.name;
-    if (!renamed && was?.hue === raw.hue && was.colour === raw.colour && was.logo === raw.logo)
-      return;
-    sender.slot.look = { name: raw.name, hue: raw.hue, colour: raw.colour, logo: raw.logo };
-    // The menus, the tray and the window titles name each company too.
-    if (renamed) showMenus();
-    tellCompanies();
+    setLook(sender.slot.id, raw);
   });
 
   ipcMain.on(CHANNELS.attention, (event, raw: unknown) => {
@@ -1182,14 +1505,26 @@ function listen(): void {
     const parsed = attentionSchema.safeParse(raw);
     if (!parsed.success) return;
     sender.slot.attention = parsed.data;
+    // The page speaks for the company again.
+    if (!sender.slot.resting) stopFollowing(sender.slot.id);
     showAttention();
+  });
+
+  ipcMain.on(CHANNELS.rest, (event, raw: unknown) => {
+    const sender = senderOf(event);
+    if (sender.role !== "app") return;
+    const { slot } = sender;
+    const parsed = restSchema.safeParse(raw);
+    slot.rest = parsed.success ? parsed.data : null;
+    if (slot.hiddenAt !== null) keepFollow(slot);
+    if (!slot.shown) void restIfIdle(slot);
   });
 
   ipcMain.on(CHANNELS.notify, (event, raw: unknown) => {
     const sender = senderOf(event);
     if (sender.role !== "app") return;
     const parsed = noteSchema.safeParse(raw);
-    if (parsed.success) showNote(sender.slot, sender.server, parsed.data);
+    if (parsed.success) showNote(sender.slot.id, sender.server, parsed.data);
   });
 
   ipcMain.on(CHANNELS.language, (event, raw: unknown) => {
@@ -1202,10 +1537,10 @@ function listen(): void {
   // A page of the sender's Novogent in the person's browser, such as the desktop sign-in's
   // approval page, where passkeys work; never another site.
   ipcMain.on(CHANNELS.openInBrowser, (event, raw: unknown) => {
-    const sender = senderOf(event);
-    if (sender.role !== "app" || typeof raw !== "string") return;
+    const actor = actorOf(event);
+    if (!actor || typeof raw !== "string") return;
     const path = appPath(raw);
-    if (path !== null) void shell.openExternal(new URL(path, sender.server).toString());
+    if (path !== null) void shell.openExternal(new URL(path, actor.server).toString());
   });
 
   // Windows and Linux show no menu bar: the page's menu button opens the application menu under it.
@@ -1227,14 +1562,14 @@ function listen(): void {
   });
 
   ipcMain.handle(CHANNELS.openFile, async (event, raw: unknown): Promise<OpenFileResult> => {
-    const sender = senderOf(event);
-    if (sender.role !== "app") return { ok: false, problem: "failed" };
-    const { window } = sender.slot;
+    const actor = actorOf(event);
+    if (!actor) return { ok: false, problem: "failed" };
+    const { window } = actor.slot;
     return openFile(raw, {
       platform: process.platform,
       env: process.env,
-      server: sender.server,
-      workspace: localFiles(sender.slot.id)?.workspace,
+      server: actor.server,
+      workspace: localFiles(actor.slot.id)?.workspace,
       temp: app.getPath("temp"),
       language: strings.language,
       t: strings.t,
@@ -1333,9 +1668,7 @@ function listen(): void {
     senderOf(event).role === "app" ? (loginItem?.state() ?? null) : null,
   );
   ipcMain.handle(CHANNELS.setOpenAtLogin, (event, raw: unknown): LoginItemState | null =>
-    senderOf(event).role === "app" && typeof raw === "boolean"
-      ? (loginItem?.set(raw) ?? null)
-      : null,
+    actorOf(event) && typeof raw === "boolean" ? (loginItem?.set(raw) ?? null) : null,
   );
 
   ipcMain.handle(CHANNELS.setupCheck, async (event): Promise<boolean> => {
@@ -1345,7 +1678,7 @@ function listen(): void {
     const server = serverOf(slot);
     if (server === null || slot.setup.mode !== "offline") return false;
     const probed = await probeServer([server], (url, init) => net.fetch(url, init));
-    if (!probed.ok || !live(slot) || originOf(slot.window.webContents.getURL()) !== SETUP_ORIGIN)
+    if (!probed.ok || !live(slot) || pageOriginOf(slot.window.webContents) !== SETUP_ORIGIN)
       return false;
     leaveSetup(slot);
     return true;
@@ -1416,7 +1749,7 @@ const trayCompanies = (): TrayCompany[] =>
   companies().map((company) => ({
     id: company.id,
     label: labelOf(company),
-    attention: slots.get(company.id)?.attention ?? EMPTY_ATTENTION,
+    attention: attentionOf(company.id),
   }));
 
 function showAttention(): void {
@@ -1436,20 +1769,19 @@ function showAttention(): void {
           quickChatAccelerator: QUICK_CHAT,
           actions: {
             openBot: (companyId, botId, topic) => {
-              const slot = slots.get(companyId);
               const server = companyOf(companyId)?.server;
               if (
-                !slot ||
                 !server ||
-                list.find((company) => company.id === companyId)?.attention !== slot.attention
+                list.find((company) => company.id === companyId)?.attention !==
+                  attentionOf(companyId)
               )
                 return;
-              openFromAttention(slot, server, botChatPath(botId, topic));
+              openFromAttention(companyId, server, botChatPath(botId, topic));
             },
             open: (companyId) => {
               if (!companyId) return present(frontSlot());
-              const slot = slots.get(companyId);
-              if (slot && live(slot)) present(slot);
+              const company = companyOf(companyId);
+              if (company) present(slots.get(companyId) ?? openCompany(company, false));
             },
             quickChat,
             quit: () => app.quit(),
@@ -1473,18 +1805,23 @@ function showAttention(): void {
  * page's switcher; a page each company shows on its own server only.
  */
 function tellCompanies(to?: Slot): void {
-  const list = trayCompanies();
+  const list = companies().map((company) => {
+    const look = looks.get(company.id);
+    return {
+      id: company.id,
+      label: companyLabel(company, look?.name),
+      hue: look?.hue ?? null,
+      colour: look?.colour ?? null,
+      logo: look?.logo ?? null,
+      waiting: attentionCount(attentionOf(company.id)),
+    };
+  });
   for (const slot of to ? [to] : slots.values()) {
     if (!live(slot)) continue;
     const server = serverOf(slot);
-    if (!to && (server === null || originOf(slot.window.webContents.getURL()) !== server)) continue;
+    if (!to && (server === null || pageOriginOf(slot.window.webContents) !== server)) continue;
     const choices: CompanyChoice[] = list.map((company) => ({
-      id: company.id,
-      label: company.label,
-      hue: slots.get(company.id)?.look?.hue ?? null,
-      colour: slots.get(company.id)?.look?.colour ?? null,
-      logo: slots.get(company.id)?.look?.logo ?? null,
-      waiting: attentionCount(company.attention),
+      ...company,
       current: company.id === slot.id,
     }));
     slot.window.webContents.send(CHANNELS.companies, choices);
@@ -1514,8 +1851,7 @@ function handleLink(raw: string): void {
     if (!companies().length) addCompany();
     return;
   }
-  const slot = slots.get(company.id);
-  if (slot && live(slot)) openPath(slot, link.path);
+  openIn(company.id, link.path);
 }
 
 async function start(): Promise<void> {
@@ -1550,19 +1886,29 @@ async function start(): Promise<void> {
   if (!globalShortcut.register(QUICK_CHAT, quickChat)) {
     console.warn(`Novogent: ${QUICK_CHAT} is taken; quick chat stays in the menus.`);
   }
-  // The company in front opens first and shows; the others load hidden, so the tray count and
-  // the notes of every company arrive from the start.
+  // The company in front opens and shows. The others are followed without a page, so the tray count
+  // and the notes of every company arrive from the start; one whose page never said what that needs
+  // loads hidden until it has.
   const front = frontCompany(stored);
   if (front) openCompany(front, true);
   for (const company of stored.companies) {
-    if (company.id !== front?.id) openCompany(company, false);
+    if (company.id === front?.id) continue;
+    if (company.follow) followCompany(company);
+    else openCompany(company, false);
   }
   ready = true;
+  setInterval(
+    () => {
+      for (const slot of slots.values()) void restIfIdle(slot);
+    },
+    Math.min(REST_AFTER_MS, 30_000),
+  );
   // Connections usually die in sleep without an error; the pages start their live streams over.
   powerMonitor.on("resume", () => {
     const wake: Wake = { reason: "resumed" };
     for (const slot of slots.values())
       if (live(slot)) slot.window.webContents.send(CHANNELS.wake, wake);
+    for (const follower of followers.values()) follower.wake();
   });
 
   const link = pendingLink ?? linkInArguments(process.argv);
@@ -1605,6 +1951,7 @@ if (!app.requestSingleInstanceLock()) {
   });
   app.on("before-quit", () => {
     quitting = true;
+    for (const slot of slots.values()) if (live(slot)) keepFollow(slot);
     for (const install of installs.values()) install.cancel();
   });
   app.on("window-all-closed", () => {

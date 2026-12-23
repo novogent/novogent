@@ -45,6 +45,8 @@ export interface RosterState {
   /** Whether the person may make Bots. */
   canMake: boolean;
   waiting: WaitingCard[];
+  /** What the person has read of each Bot Chat on this device. */
+  seen: SeenMarks;
   unreadCount: number;
   /** The time the rows were worked out at, for relative times. */
   now: number;
@@ -300,6 +302,7 @@ export function useRoster({
     primaryId: roster?.primaryId ?? null,
     canMake: roster?.canMake ?? false,
     waiting: waitingCards(view),
+    seen,
     unreadCount: view.filter((row) => row.unread).length,
     now,
     markSeen: markBotSeen,

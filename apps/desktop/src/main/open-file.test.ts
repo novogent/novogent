@@ -1,5 +1,16 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,6 +21,7 @@ import {
   copiesRoot,
   copyKey,
   dataFolders,
+  downloadMarker,
   expandExec,
   fetchCopy,
   isSameFile,
@@ -22,8 +34,8 @@ import {
   parseMimeApps,
   parseMimeCache,
   parseSubclasses,
+  opensAsDocument,
   rawFileUrl,
-  runsCodeWhenOpened,
   splitExec,
   staleCopies,
   typeByName,
@@ -60,23 +72,16 @@ test("a request names a file inside the working folder and one of three ways to 
   assert.equal(openFileRequestSchema.safeParse(request({ at: null })).success, true);
 });
 
-test("a file the system would run is never opened by default", () => {
-  for (const name of [
-    "setup.EXE",
-    "a.sh",
-    "run.command",
-    "x.desktop",
-    "a.tar.py",
-    "a.exe. ",
-    "a.lnk",
-  ]) {
-    assert.equal(runsCodeWhenOpened(name), true, name);
-  }
-  for (const name of ["plan.pdf", "notes.md", "exe.txt", "photo.jpeg", "README"]) {
-    assert.equal(runsCodeWhenOpened(name), false, name);
-  }
-  assert.equal(runsCodeWhenOpened("build", true), true, "an executable with no extension runs");
-  assert.equal(runsCodeWhenOpened("plan.pdf", true), false);
+test("only documents, pictures, sound and video open with the system's default app", () => {
+  const programs =
+    "setup.EXE a.sh run.command x.desktop a.tar.py a.lnk help.chm console.msc add.xll";
+  const carriers =
+    "site.webloc disk.iso profile.mobileconfig macro.docm page.html drawing.svg a.zip";
+  const unknown = ["a.exe. ", "README", ".pdf", "plan.pdf.unknown"];
+  for (const name of [...programs.split(" "), ...carriers.split(" "), ...unknown])
+    assert.equal(opensAsDocument(name), false, name);
+  for (const name of ["plan.PDF", "notes.md", "exe.txt", "photo.jpeg", "a.docx", "talk.mp4"])
+    assert.equal(opensAsDocument(name), true, name);
 });
 
 test("the copy's name is safe on every file system and keeps its extension", () => {
@@ -88,6 +93,7 @@ test("the copy's name is safe on every file system and keeps its extension", () 
   assert.ok(Buffer.byteLength(long) < 200);
   assert.ok(long.endsWith(".docx"));
   assert.equal(localName("a/b.ex:e"), "b.exe", "the cleaned name is checked again before opening");
+  assert.equal(localName("a/plan\u202efdp.exe"), "planfdp.exe", "no reversed text");
 });
 
 test("a copy is keyed by workspace address, path, size and last change", () => {
@@ -245,26 +251,88 @@ test("a remote file is read once into a read-only copy, and a refused one leaves
     asked.push({ url, credentials: init.credentials });
     return Promise.resolve(new Response(status === 200 ? "hello, world" : "no", { status }));
   };
+  const mark = () => Promise.resolve(true);
   try {
     const listed = { path: "reports/plan.pdf", size: 12, at: 1 };
-    const copy = await fetchCopy(root, listed, "https://n.example.com", serve(200));
+    const copy = await fetchCopy(root, listed, "https://n.example.com", serve(200), mark);
     assert.equal(copy, join(root, copyKey("https://n.example.com", listed), "plan.pdf"));
     assert.equal(readFileSync(copy ?? "", "utf8"), "hello, world");
     if (process.platform !== "win32") assert.equal(statSync(copy ?? "").mode & 0o777, 0o444);
     assert.deepEqual(asked, [
       { url: "https://n.example.com/files/raw?path=reports%2Fplan.pdf", credentials: "include" },
     ]);
-    assert.equal(await fetchCopy(root, listed, "https://n.example.com", serve(500)), copy);
+    assert.equal(await fetchCopy(root, listed, "https://n.example.com", serve(500), mark), copy);
     assert.equal(asked.length, 1, "the complete copy is used again");
-    assert.equal(await fetchCopy(root, listed, "https://other.example.com", serve(401)), null);
+    const elsewhere = await fetchCopy(root, listed, "https://other.example.com", serve(401), mark);
+    assert.equal(elsewhere, null);
     assert.equal(asked.length, 2, "a different workspace must authorize its own copy");
 
     const refused = { path: "reports/secret.pdf", size: 3, at: 1 };
-    assert.equal(await fetchCopy(root, refused, "https://n.example.com", serve(401)), null);
+    assert.equal(await fetchCopy(root, refused, "https://n.example.com", serve(401), mark), null);
     assert.equal(existsSync(join(root, copyKey("https://n.example.com", refused))), false);
     assert.deepEqual(readdirSync(root), [copyKey("https://n.example.com", listed)]);
   } finally {
     rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test("a copy carries the system's download mark, and only a document is kept without one", async () => {
+  const temp = mkdtempSync(join(tmpdir(), "novogent-open-file-"));
+  const root = copiesRoot(temp);
+  const copyOf = (path: string, mark: (file: string) => Promise<boolean>) =>
+    fetchCopy(
+      root,
+      { path, size: 5, at: 1 },
+      "https://n.example.com",
+      () => Promise.resolve(new Response("hello")),
+      mark,
+    );
+  try {
+    const unmarked = () => Promise.resolve(false);
+    assert.equal(await copyOf("tools/setup.exe", unmarked), null);
+    assert.deepEqual(readdirSync(root), []);
+    assert.ok(await copyOf("plan.pdf", unmarked));
+
+    const copy = await copyOf("tools/setup.pkg", downloadMarker(process.platform));
+    assert.ok(copy);
+    if (process.platform === "darwin") {
+      const mark = execFileSync("/usr/bin/xattr", ["-p", "com.apple.quarantine", copy], {
+        encoding: "utf8",
+      });
+      assert.match(mark, /^0081;[0-9a-f]+;Novogent;/);
+    }
+    if (process.platform === "win32")
+      assert.match(readFileSync(`${copy}:Zone.Identifier`, "utf8"), /ZoneId=3/);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+});
+
+test("a file of this computer opens by what a link leads to, never by the link's name", async () => {
+  if (process.platform === "win32") return;
+  const workspace = realpathSync(mkdtempSync(join(tmpdir(), "novogent-open-file-")));
+  const opened: string[] = [];
+  const host = {
+    platform: process.platform,
+    env: {},
+    server: "http://localhost:5731",
+    workspace,
+    temp: workspace,
+    language: "en",
+    t: (key: string) => key,
+    shell: { openPath: async (file: string) => (opened.push(file), "") },
+  } as unknown as OpenFileHost;
+  const here = (name: string) =>
+    openFile(request({ path: name, size: 2, at: null, serverPath: join(workspace, name) }), host);
+  try {
+    writeFileSync(join(workspace, "run.command"), "ls");
+    writeFileSync(join(workspace, "real.pdf"), "ok");
+    symlinkSync(join(workspace, "run.command"), join(workspace, "plan.pdf"));
+    assert.deepEqual(await here("plan.pdf"), { ok: false, problem: "unsafe" });
+    assert.deepEqual(await here("real.pdf"), { ok: true, where: "in-place" });
+    assert.deepEqual(opened, [join(workspace, "real.pdf")]);
+  } finally {
+    rmSync(workspace, { recursive: true, force: true });
   }
 });
 
