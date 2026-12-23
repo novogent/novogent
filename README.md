@@ -8,16 +8,18 @@ Work with AI Bots on your own machine, on your own or with a team.
 
 Start with one **Bot** for everyday tasks, research or client projects. Add more Bots to run a company together. Each Bot has a name, a face, a role, memory, tools and routines. They can pass work to each other and bring you the decisions you want to make yourself. Novogent runs on [Hermes Agent](https://github.com/NousResearch/hermes-agent). Each Bot is a Hermes profile.
 
-Choose a starting point or skip straight to chat. You can use every feature either way. Edit your menu or ask a Bot to pin the pages, apps and views you need. Everything else stays in More.
+Name your main Bot, then choose a starting point or skip straight to chat. In the chat the main Bot leads you through the rest of the setup and does most of it itself after a yes. You can use every feature either way. Edit your menu or ask a Bot to pin the pages, apps and views you need. Everything else stays in More.
 
-> Status: early development, not released yet. [Feature status](#feature-status) marks what is done and what is in progress.
+> Status: early releases. The [releases](https://github.com/novogent/novogent/releases) hold the versions published so far. [Feature status](#feature-status) marks what is done and what is in progress.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/chat-dark.webp">
   <img src="docs/screenshots/chat-light.webp" alt="Morgan, the managing director Bot, answers the owner with the month's goals in a table and the three things that need the owner today.">
 </picture>
 
-The pictures on this page come from Northlight Studio, a sample agency whose twelve Bots worked on a real model. Each picture follows your light or dark theme.
+[![Novogent in one minute: a short film of the Bots, their answers, their group talk, the board and the phone.](docs/media/novogent-poster.webp)](docs/media/novogent.mp4)
+
+The film (74 seconds, no sound) and the pictures on this page show Northlight Studio, a sample agency with twelve Bots. Real models wrote the conversations, the live page and the app. The company's history, such as its goals, spending and records, is sample data. Each picture follows your light or dark theme.
 
 ## What you can do
 
@@ -28,6 +30,8 @@ The pictures on this page come from Northlight Studio, a sample agency whose twe
 - **See the work.** The plan, each step and command, the files a Bot changed with a way to restore them, and a record of every tool it used.
 - **Questions instead of guesses.** A Bot asks for permission, offers choices as buttons, and asks for a password or key that you type on your own device, never into its chat.
 - **Voice.** Voice notes, replies read aloud and calls.
+- **Bots that call you.** When you turn it on, a Bot can ring you in the open web or desktop app because you asked it to or because something is important. You choose which Bots may call and for which reasons.
+- **Chats side by side.** Keep several chats open next to each other in one window.
 - **New Bots in a sentence.** Tell Novogent what the Bot should do and it sets itself up, or start from scratch, a template or a file. Share a Bot as a link.
 - **Search and run** (Cmd/Ctrl+K) finds Bots, pages, commands, routines and messages.
 
@@ -48,7 +52,7 @@ The pictures on this page come from Northlight Studio, a sample agency whose twe
     <td width="17%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-chat-dark.webp">
-        <img src="docs/screenshots/phone-chat-light.webp" alt="A Bot chat on a phone.">
+        <img src="docs/screenshots/phone-chat-light.webp" alt="Morgan's answer in the chat on a phone: the things that need the owner today.">
       </picture>
     </td>
   </tr>
@@ -69,13 +73,13 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reply-widgets-dark.webp">
-        <img src="docs/screenshots/reply-widgets-light.webp" alt="Widget cards in Morgan's reply: the December ad budget against its run rate, the spend it returned, and the Bots ranked by hours logged this week.">
+        <img src="docs/screenshots/reply-widgets-light.webp" alt="Widget cards in Hannah's reply: the hours logged this week against last week, the share the studio can bill, and the clients ranked by hours.">
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reply-live-page-dark.webp">
-        <img src="docs/screenshots/reply-live-page-light.webp" alt="A live page in Lena's reply: the hero of a client's landing page, with switches for the desktop and phone widths and for before and after launch.">
+        <img src="docs/screenshots/reply-live-page-light.webp" alt="A live page in Lena's reply: a client's landing page for a night serum, with a line about how it feels and a button to join the list.">
       </picture>
     </td>
   </tr>
@@ -83,13 +87,13 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reply-chart-dark.webp">
-        <img src="docs/screenshots/reply-chart-light.webp" alt="A pie chart in Maya's reply: a client's ad spend split by campaign.">
+        <img src="docs/screenshots/reply-chart-light.webp" alt="A cash flow view in Quinn's reply: the balance over the next four weeks as a line, what comes in and goes out, and what is due.">
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reply-view-dark.webp">
-        <img src="docs/screenshots/reply-view-light.webp" alt="A view in Maya's reply: ad results by campaign, with spend, revenue and return at the top and a table of the campaigns below.">
+        <img src="docs/screenshots/reply-view-light.webp" alt="An ad results view in Maya's reply: the return at the top, then spend, sales and orders, and a bar for each campaign.">
       </picture>
     </td>
   </tr>
@@ -106,13 +110,13 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/group-dark.webp">
-        <img src="docs/screenshots/group-light.webp" alt="The Leadership group: four Bots each give Morgan one line on a new client, and Morgan makes the call.">
+        <img src="docs/screenshots/group-light.webp" alt="The Leadership group on a new client: Sophie and Theo each check their side, and Morgan makes the decision.">
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/organization-dark.webp">
-        <img src="docs/screenshots/organization-light.webp" alt="The organization chart: the founder, Morgan under them, then the heads of delivery, operations, new business and growth, two of them with their teams.">
+        <img src="docs/screenshots/organization-light.webp" alt="The team chart: the founder with two people and Morgan under them, then the lead Bots with their teams.">
       </picture>
     </td>
   </tr>
@@ -125,7 +129,9 @@ A Bot's reply can carry more than text:
 - **Goals and a weekly scorecard.** Bots measure each goal from their own records.
 - **Budgets.** One for the company, each team and each Bot. Everyone is told at the share you choose, a Bot stops at its limit, and one switch pauses all work.
 - **Decisions.** Bots record their own and bring you the ones your operating policy reserves for a person. You answer, reverse or search them.
-- **Operating policy.** Who decides, the limit per decision, the topics that always come to you and how carefully Bots act. Bots act without approval steps; records and undo keep the company safe.
+- **Operating policy.** Who decides, the limit per decision, the topics that always come to you and how carefully Bots act. Bots act without approval steps; records and undo keep the company safe. A message that leaves the company waits for a person until you switch that off.
+- **Working rules.** Write down once how you want work done, for everyone, for a team or for yourself, and every Bot it concerns follows it.
+- **Apps of your own.** Ask a Bot for a customer list or an order tracker. It builds a web app that opens from the menu like Novogent's own pages.
 - **Reports, usage and memory.** Reports the Bots publish, spend by service, model and Bot, what each Bot remembers, and company, team and group memory.
 
 <table>
@@ -133,13 +139,13 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/for-you-dark.webp">
-        <img src="docs/screenshots/for-you-light.webp" alt="For you: Maya, the paid media Bot, asks whether to raise a client's ad cap, cap delivery or hold, with the 2,800 USD a month at stake, its reasons and three options.">
+        <img src="docs/screenshots/for-you-light.webp" alt="For you: Maya, the ads Bot, asks whether to raise a client's ad cap, with the 2,800 USD a month at stake, its reasons, the cost of waiting and three options.">
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/company-dark.webp">
-        <img src="docs/screenshots/company-light.webp" alt="The company overview: spend against the budget, what waits, the goals, the Bots at work now and recent reports and decisions.">
+        <img src="docs/screenshots/company-light.webp" alt="The workspace overview: spending against the budget, the goals, the Bots at work now and recent reports and decisions.">
       </picture>
     </td>
   </tr>
@@ -153,7 +159,21 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/reports-dark.webp">
-        <img src="docs/screenshots/reports-light.webp" alt="Reports: the weekly scorecard of five goals and the SEO Bot's keyword map for a prospect.">
+        <img src="docs/screenshots/reports-light.webp" alt="Reports: the weekly scorecard of five goals, and Theo's weekly report for a client.">
+      </picture>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/app-dark.webp">
+        <img src="docs/screenshots/app-light.webp" alt="Hours, an app that Ethan, the developer Bot, built: the week's hours for each client and a form to add more.">
+      </picture>
+    </td>
+    <td width="50%">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/rules-dark.webp">
+        <img src="docs/screenshots/rules-light.webp" alt="Working rules: one person's own, one Bot's, and the ones everyone follows, two of them binding.">
       </picture>
     </td>
   </tr>
@@ -170,13 +190,13 @@ A Bot's reply can carry more than text:
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/board-dark.webp">
-        <img src="docs/screenshots/board-light.webp" alt="The board: twenty tasks in columns from Later to Done, each held by a Bot, five of them waiting for a person with the reason on the card.">
+        <img src="docs/screenshots/board-light.webp" alt="The board: tasks in columns from To do to Done, each held by a Bot, six of them waiting for a person with the reason on the card.">
       </picture>
     </td>
     <td width="50%">
       <picture>
         <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/routines-dark.webp">
-        <img src="docs/screenshots/routines-light.webp" alt="Routines: fourteen scheduled jobs across the Bots, with the selected one's schedule, last run and instructions.">
+        <img src="docs/screenshots/routines-light.webp" alt="Routines: sixteen scheduled jobs across the Bots, with the selected one's schedule and instructions.">
       </picture>
     </td>
   </tr>
@@ -189,12 +209,14 @@ A Bot's reply can carry more than text:
 - **Passwords.** The logins, cards, addresses and keys a Bot needs, kept in a vault on the server.
 - **Messaging.** Reach a Bot on Telegram, WhatsApp and the other platforms Hermes supports.
 - **A computer of its own.** A desktop on the server that you can watch and take over.
+- **Your computer, if you allow it.** Through the desktop app, a Bot that only you use can work with commands and files on the computer you sit at. It asks once, you see each command and you can stop it.
 
 ### Keep it yours
 
 - **Your machines, your data.** The company server keeps the company records. Each enrolled Hermes keeps its own profiles, conversations and model credentials. Notifications travel encrypted.
-- **People.** Invite people with single-use links; they sign in with a passkey or a password. An owner chooses for each person which Bots they talk with, share, give work to or manage, and which Bots may write to each other.
+- **People.** Invite people with single-use links; they sign in with a passkey or a password. An owner chooses for each person which Bots they talk with, share, give work to or manage, and which Bots may write to each other. Every time is shown on each reader's own clock.
 - **Reach it from anywhere.** Local network, Cloudflare Tunnel, Tailscale or your own domain.
+- **Security updates.** Novogent installs its own signed security updates and tells the owner, who can delay them or switch this off. In a container it shows what to do instead.
 - **Backups.** Each participating Hermes encrypts its recovery data for the owner. Settings lists any missing parts. Keep copies in a folder or on S3.
 - **Changes and handover.** Changes to the company's settings, a Bot's included, land in a change log, and the latest undoes in one step. Export the company or hand it to a new owner.
 
@@ -202,35 +224,40 @@ A Bot's reply can carry more than text:
 
 **Done** works end to end through its screens in the web app. **In progress** is partly built or not yet verified where noted. **Planned** is not built.
 
-| Area                                                                                          | Status      | Notes                                                                                                                                                               |
-| --------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Web app                                                                                       | Done        |                                                                                                                                                                     |
-| Phone and tablet, through the web app (PWA)                                                   | Done        | Installs, updates itself and receives encrypted push. On an iPhone or iPad, push needs Novogent added to the Home Screen.                                           |
-| Turkish and English                                                                           | Done        | Every screen in both languages.                                                                                                                                     |
-| Desktop app                                                                                   | In progress | Verified on Linux and macOS (Apple silicon), including installing Novogent on its own computer. Not run on Windows yet; the automatic updates have only unit tests. |
-| Native iOS and Android apps                                                                   | In progress | The app's frame exists; its screens are not built yet. Use the web app on a phone meanwhile.                                                                        |
-| [Multiple Hermes installations in one company](deploy/README.md#connect-another-hermes)       | In progress | Web and desktop support separate homes. Verification on a second physical computer is pending.                                                                      |
-| Bots, chat, topics and questions                                                              | Done        |                                                                                                                                                                     |
-| Rich replies: widget cards, charts, live pages, views                                         | Done        |                                                                                                                                                                     |
-| Voice notes, read aloud and calls                                                             | Done        |                                                                                                                                                                     |
-| Live voice calls (OpenAI, Grok, Gemini, ElevenLabs)                                           | In progress | Built, not yet run against the services.                                                                                                                            |
-| Groups and mentions                                                                           | Done        |                                                                                                                                                                     |
-| For you, overview, goals, scorecard, budgets, decisions, policy, organization, reports, usage | Done        | A subscription that reports no plan, or a model with no price, cannot stop a Bot.                                                                                   |
-| Memory                                                                                        | Done        | Company, team and group memory need Honcho, which Novogent sets up on Linux and macOS with Docker.                                                                  |
-| Views                                                                                         | Done        | Bots register views; people see, review and remove them.                                                                                                            |
-| Board, routines and files                                                                     | Done        |                                                                                                                                                                     |
-| Models, including models on this computer                                                     | Done        | Models on this computer need a Hermes version that supports them.                                                                                                   |
-| Abilities, connections and passwords                                                          | Done        |                                                                                                                                                                     |
-| Messaging platforms                                                                           | In progress | Set up from a Bot's page; not yet run against a real platform.                                                                                                      |
-| A Bot's own computer                                                                          | Done        | On a Linux server, or in the Docker container a Bot runs its commands in, which also works on macOS.                                                                |
-| A Bot on a person's own computer, through the desktop app                                     | In progress | Commands and files, asked once for each Bot. Run on macOS; not on Windows or Linux yet.                                                                             |
-| Invitations, passkeys and notifications                                                       | Done        | Device registration follows the company and sign-in. Actual push delivery depends on the device and provider.                                                       |
-| Remote access                                                                                 | Done        |                                                                                                                                                                     |
-| Backups                                                                                       | In progress | Encrypted backups include each home. Physical recovery and Windows services still need verification. Containers use volume backups.                                 |
-| Change log, undo and handover                                                                 | Done        |                                                                                                                                                                     |
-| The `novogent` command                                                                        | In progress | Built from this repository, not on npm yet. Verified on Linux with systemd and on macOS with launchd; the Windows service is not.                                   |
-| Docker Compose and Coolify                                                                    | In progress | The image is verified on Linux; a deploy on a real Coolify server is not.                                                                                           |
-| Workspace templates the main Bot adapts                                                       | In progress | Personal assistant, study and research, freelance and projects, agency and online store. Real model behavior remains unverified.                                    |
+| Area                                                                                          | Status      | Notes                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app                                                                                       | Done        |                                                                                                                                                                                                                                                                                 |
+| Phone and tablet, through the web app (PWA)                                                   | Done        | Installs, updates itself and receives encrypted push. On an iPhone or iPad, push needs Novogent added to the Home Screen.                                                                                                                                                       |
+| Turkish, English and 47 more languages                                                        | Done        | Turkish and English are proofread. The others are translated from them, marked beta, and show English for a text they still lack.                                                                                                                                               |
+| Desktop app                                                                                   | In progress | Verified on Linux and macOS (Apple silicon), including installing Novogent on its own computer. Not run on Windows yet; the automatic updates have only unit tests. The [releases](https://github.com/novogent/novogent/releases) name the systems each version has a file for. |
+| Native iOS and Android apps                                                                   | In progress | The app's frame exists; its screens are not built yet. Use the web app on a phone meanwhile.                                                                                                                                                                                    |
+| [Multiple Hermes installations in one company](deploy/README.md#connect-another-hermes)       | In progress | Web and desktop support separate homes. Verification on a second physical computer is pending.                                                                                                                                                                                  |
+| Bots, chat, topics and questions                                                              | Done        |                                                                                                                                                                                                                                                                                 |
+| Rich replies: widget cards, charts, live pages, views                                         | Done        |                                                                                                                                                                                                                                                                                 |
+| Calls that a Bot starts                                                                       | Done        | They ring in the open web or desktop app and as a push note. Off until a person turns them on.                                                                                                                                                                                  |
+| Voice notes, read aloud and calls                                                             | Done        |                                                                                                                                                                                                                                                                                 |
+| Live voice calls (OpenAI, Grok, Gemini, ElevenLabs)                                           | In progress | Built, not yet run against the services.                                                                                                                                                                                                                                        |
+| Groups and mentions                                                                           | Done        |                                                                                                                                                                                                                                                                                 |
+| For you, overview, goals, scorecard, budgets, decisions, policy, organization, reports, usage | Done        | A subscription that reports no plan, or a model with no price, cannot stop a Bot.                                                                                                                                                                                               |
+| Memory                                                                                        | Done        | Company, team and group memory need Honcho, which Novogent sets up on Linux and macOS with Docker, or connects to on another server or as Honcho's hosted service.                                                                                                              |
+| Company apps and working rules                                                                | Done        | Web and desktop. Bots build the apps; people open them from the menu.                                                                                                                                                                                                           |
+| Views                                                                                         | Done        | Bots register views; people see, review and remove them.                                                                                                                                                                                                                        |
+| Board, routines and files                                                                     | Done        |                                                                                                                                                                                                                                                                                 |
+| Models, including models on this computer                                                     | Done        | Models on this computer need a Hermes version that supports them.                                                                                                                                                                                                               |
+| Abilities, connections and passwords                                                          | Done        |                                                                                                                                                                                                                                                                                 |
+| Messaging platforms                                                                           | In progress | Set up from a Bot's page; not yet run against a real platform.                                                                                                                                                                                                                  |
+| A Bot's own computer                                                                          | Done        | On a Linux server, or in the Docker container a Bot runs its commands in, which also works on macOS.                                                                                                                                                                            |
+| A Bot on a person's own computer, through the desktop app                                     | In progress | Commands and files, asked once for each Bot, and only for a Bot that one person uses alone. Run on macOS from the source; the packaged app, Windows and Linux are still to be tried.                                                                                            |
+| Setup led by the main Bot in the chat                                                         | In progress | The welcome names the main Bot; Settings, Setup lists what is ready. How a real model leads it is unverified.                                                                                                                                                                   |
+| Access to each Bot for each person                                                            | Done        | An owner gives each person the Bots they talk with, share, give work to or manage.                                                                                                                                                                                              |
+| Invitations, passkeys and notifications                                                       | Done        | Device registration follows the company and sign-in. Actual push delivery depends on the device and provider.                                                                                                                                                                   |
+| Remote access                                                                                 | Done        |                                                                                                                                                                                                                                                                                 |
+| Backups                                                                                       | In progress | Encrypted backups include each home. Physical recovery and Windows services still need verification. Containers use volume backups.                                                                                                                                             |
+| Change log, undo and handover                                                                 | Done        |                                                                                                                                                                                                                                                                                 |
+| Automatic security updates                                                                    | In progress | Signed updates install themselves where Novogent runs as a service. Tested on temporary folders; no run on a real installation is recorded.                                                                                                                                     |
+| The `novogent` command                                                                        | In progress | Not on npm yet; build it from this repository. Verified on Linux with systemd and on macOS with launchd; the Windows service is not.                                                                                                                                            |
+| Docker Compose and Coolify                                                                    | In progress | The image is verified on Linux; a deploy on a real Coolify server is not.                                                                                                                                                                                                       |
+| Workspace templates the main Bot adapts                                                       | In progress | Personal assistant, study and research, freelance and projects, agency and online store. Real model behavior remains unverified.                                                                                                                                                |
 
 ## Install
 
@@ -238,17 +265,21 @@ A Bot's reply can carry more than text:
 
 ## Repository
 
-| Path                            | What                                                                                          |
-| ------------------------------- | --------------------------------------------------------------------------------------------- |
-| `apps/web`                      | Web app and PWA (React 19, TanStack Router, Vite, Tailwind v4), port 5732                     |
-| `apps/native`                   | iOS and Android app (Expo, React Native, Uniwind)                                             |
-| `apps/server`                   | Novogent server (Hono on Node), port 5731 (5831 installed); API reference at `/api-reference` |
-| `packages/*`                    | API, auth, database, Hermes connection, shared client logic, translations, tokens, UI         |
-| `tooling/*`                     | Repository hooks and checks, work records, validators, knowledge index, smoke harness         |
-| `deploy/`                       | The Docker image, its Compose file and the Coolify setup                                      |
-| [`AGENTS.md`](AGENTS.md)        | The operating contract for the AI agents that write Novogent                                  |
-| [`docs/`](docs/README.md)       | Product, reference, standards, work records and shared memory                                 |
-| [`.agents/`](.agents/README.md) | The Novogent skill, architecture decisions and their catalog                                  |
+| Path                            | What                                                                                                              |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `apps/web`                      | Web app and PWA (React 19, TanStack Router, Vite, Tailwind v4), port 5732                                         |
+| `apps/native`                   | iOS and Android app (Expo, React Native, Uniwind)                                                                 |
+| `apps/server`                   | Novogent server (Hono on Node), port 5731 (5831 installed); API reference at `/api-reference` in development only |
+| `apps/desktop`                  | Desktop app (Electron)                                                                                            |
+| `apps/cli`                      | The `novogent` command: installs, updates and runs Novogent                                                       |
+| `packages/*`                    | API, auth, database, Hermes connection, installer, memory, shared client logic, translations, tokens, avatars, UI |
+| `hermes-plugin/`                | Novogent's plugin for Hermes Agent (Python)                                                                       |
+| `templates/`                    | Ready-made companies, Bots and views                                                                              |
+| `tooling/*`                     | Repository hooks and checks, work records, validators, knowledge index, smoke harness                             |
+| `deploy/`                       | The Docker image, its Compose file and the Coolify setup                                                          |
+| [`AGENTS.md`](AGENTS.md)        | The operating contract for the AI agents that write Novogent                                                      |
+| [`docs/`](docs/README.md)       | Product, reference, standards, work records and shared memory                                                     |
+| [`.agents/`](.agents/README.md) | The Novogent skill, architecture decisions and their catalog                                                      |
 
 The [workspace reference](docs/reference/workspace.md) describes every package.
 
@@ -256,7 +287,7 @@ This public repository starts from a single initial commit. Commit hashes in old
 
 ## Development
 
-Requirements: Node 24, pnpm 11.
+Requirements: Node 24.15 or newer, pnpm 11.
 
 ```bash
 pnpm install
