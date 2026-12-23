@@ -50,6 +50,7 @@ export function NameStep({
               {({ id }) => (
                 <Input
                   id={id}
+                  name="bot-name"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                   maxLength={BOT_NAME_MAX}

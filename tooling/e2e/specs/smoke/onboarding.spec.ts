@@ -83,7 +83,7 @@ const keySubmit = (page: Page) => page.locator('#welcome-way-key button[type="su
 const startChat = (page: Page) => page.locator('main button[name="start-chat"]');
 const purposes = (page: Page) => page.locator('main button[id^="welcome-purpose-"]');
 const lookLanguage = (page: Page) => page.locator('main [data-name="language"]');
-const botName = (page: Page) => page.locator("main form input");
+const botName = (page: Page) => page.locator('main input[name="bot-name"]');
 const goOn = (page: Page) => page.locator('main button[name="continue"]');
 
 async function openLook(page: Page): Promise<void> {
