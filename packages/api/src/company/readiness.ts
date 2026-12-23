@@ -221,20 +221,20 @@ async function memory(reads: Reads): Promise<Shape> {
       state: "missing",
       reason: "memoryHere",
       detail:
-        "Company memory is off. This server runs its memory service (Honcho) in Docker: memory.setUpHere sets it up and turns memory on for every Bot.",
+        "Company memory is off. This computer can run its memory service (Honcho) in Docker: once memory.model names both of its models, memory.setUpHere sets it up, makes its keys and turns memory on for every Bot.",
       fixes: [fix("memory.setUpHere", "none")],
     };
   if (NO_DOCKER.has(host.blocked))
     return {
       state: "missing",
       reason: "memoryDocker",
-      detail: `Company memory is off. This server could run its memory service in Docker, but Docker is not installed, not running or not open to Novogent here: the owner starts Docker on the server, or ${CONNECT}.`,
-      fixes: [fix("memory.connect", "key")],
+      detail: `Company memory is off. This computer could run its memory service in Docker, but Docker is not installed, not running or not open to Novogent here. A Bot whose commands run on this computer installs or starts it, as references/memory.md says, and then runs memory.setUpHere. Or ${CONNECT}.`,
+      fixes: [fix("memory.setUpHere", "none"), fix("memory.connect", "key")],
     };
   return {
     state: "missing",
     reason: "memoryOutside",
-    detail: `Company memory is off. Novogent runs its memory service itself only on a Linux server with Docker, which this is not: ${CONNECT}.`,
+    detail: `Company memory is off. Novogent runs its memory service itself only on an installed server on Linux or macOS, which this is not: ${CONNECT}.`,
     fixes: [fix("memory.connect", "key")],
   };
 }

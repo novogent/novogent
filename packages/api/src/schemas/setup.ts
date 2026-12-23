@@ -167,7 +167,7 @@ export const beginSetupInputSchema = z.object({
 });
 
 /** The steps the main Bot takes the owner through after the welcome, in their order. */
-export const ONBOARDING_STEPS = ["preferences", "firstWork", "team", "safety"] as const;
+export const ONBOARDING_STEPS = ["preferences", "firstWork", "team", "memory", "safety"] as const;
 export const onboardingStepSchema = z.enum(ONBOARDING_STEPS);
 export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 

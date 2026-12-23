@@ -5,6 +5,7 @@ import { Button } from "@novogent/ui/components/button";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Brain,
   Briefcase,
   MessageCircle,
   RotateCcw,
@@ -22,6 +23,7 @@ const ICONS: Record<OnboardingStep, ReactNode> = {
   preferences: <SlidersHorizontal />,
   firstWork: <Briefcase />,
   team: <Users />,
+  memory: <Brain />,
   safety: <ShieldCheck />,
 };
 

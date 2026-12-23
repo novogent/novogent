@@ -7,7 +7,7 @@ const PURPOSES = ["personal", "study", "freelance", "company", "custom"] as cons
 
 /** How each step the owner finished or skipped ended; a step without an entry is open. */
 export type SettledSteps = Partial<
-  Record<"preferences" | "firstWork" | "team" | "safety", "done" | "skipped">
+  Record<"preferences" | "firstWork" | "team" | "memory" | "safety", "done" | "skipped">
 >;
 
 /**

@@ -17,6 +17,7 @@ export const readiness = {
       preferences: "How Bots work for you",
       firstWork: "A first piece of real work",
       team: "Your team of Bots and a plan",
+      memory: "A memory all Bots share",
       safety: "Backups, notifications and remote access",
     },
     next: "Next",

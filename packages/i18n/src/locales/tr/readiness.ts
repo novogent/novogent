@@ -19,6 +19,7 @@ export const readiness: Catalog["readiness"] = {
       preferences: "Bot’ların senin için nasıl çalışacağı",
       firstWork: "İlk gerçek iş",
       team: "Bot ekibin ve bir plan",
+      memory: "Bot’ların ortak belleği",
       safety: "Yedekler, bildirimler ve uzaktan erişim",
     },
     next: "Sırada",

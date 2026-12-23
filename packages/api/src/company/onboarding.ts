@@ -32,9 +32,13 @@ const settled = ({ state }: ReadinessItem) => state === "ready" || state === "un
 
 const safetyItems = (context: ReadinessContext) => readItems(readsOf(context), SAFETY_ITEMS);
 
+const memoryItem = async (context: ReadinessContext) =>
+  (await readItems(readsOf(context), ["memory"]))[0];
+
 /** Whether a step nobody marked is done by what the workspace has now. */
 async function isMet(context: ReadinessContext, step: OnboardingStep): Promise<boolean> {
   if (step === "team") return (await companyBots(context)).length > 1;
+  if (step === "memory") return (await memoryItem(context))?.state === "ready";
   if (step === "safety") return (await safetyItems(context)).every(settled);
   return false;
 }
@@ -71,6 +75,7 @@ const NAMES: Record<OnboardingStep, string> = {
   preferences: "how you work with them",
   firstWork: "a first piece of real work",
   team: "a team and a plan",
+  memory: "a shared memory",
   safety: "keeping the installation safe and reachable",
 };
 
@@ -82,13 +87,16 @@ const PURPOSES: Record<WorkspacePurpose, string> = {
   custom: "something they describe themselves",
 };
 
-const HOW: Record<Exclude<OnboardingStep, "safety">, string> = {
+const HOW: Record<Exclude<OnboardingStep, "memory" | "safety">, string> = {
   preferences:
     'Offer the settings that suit them on one card with `offer_settings`, as "Settings to offer" in references/company.md says. The card settles this step. While one of your cards waits in this chat, send no second one.',
   firstWork:
     "Ask what to start with, unless they said it, and finish one real piece of work for them. Mark it done once they have the result.",
   team: "Work out a plan with them, as references/company.md says from its section 2 on. It settles once another Bot works beside you. Mark it skipped when they want no other Bot.",
 };
+
+const howToRemember = (item: ReadinessItem | undefined) =>
+  `Follow "Setting it up" in references/memory.md: say in two sentences what it gives them and what it costs, and on their yes do all of it yourself. ${item?.detail ?? "Read setup.readiness for how it stands."} It settles once memory is on.`;
 
 function howToSecure(items: readonly ReadinessItem[]): string {
   const open = items.filter(waits).map(({ id, reason }) => `${id} (${reason})`);
@@ -155,7 +163,12 @@ async function setupNote(server: ServerContext, botId: string, person: Person): 
       behind.push(`${NAMES[step]} (${state})`);
       continue;
     }
-    const how = step === "safety" ? howToSecure(await safetyItems(context)) : HOW[step];
+    const how =
+      step === "safety"
+        ? howToSecure(await safetyItems(context))
+        : step === "memory"
+          ? howToRemember(await memoryItem(context))
+          : HOW[step];
     return noteOf(shownName(person.name), row.purpose, {
       behind,
       next: `${NAMES[step]} (\`${step}\`). ${how}`,

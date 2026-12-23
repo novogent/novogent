@@ -60,4 +60,19 @@ Give names, dates and units: "Deniz approves supplier orders over 2,000 EUR, sin
 
 ## Setting it up
 
-The owner's: `memory.setUpHere` runs it on this machine, on Linux with Docker. `memory.connect` takes a memory service (Honcho) at an address. `memory.host` says whether this machine can. Its search needs an embedding model, which a subscription does not give: a service with an API key does. Suggest it when several Bots need the same facts, not for one person with one Bot.
+The shared memory runs on a service called Honcho on this computer. It is the owner's to turn on, and you do the work: they need to know nothing about Docker, models or keys. It helps most when several Bots or people need the same facts. For one person with one Bot, say that your own notes already remember them and let them choose.
+
+Say before you start what it gives and what it costs. It needs a search model, and a plan such as ChatGPT's does not include one. It takes an account at a service that bills by use, such as OpenRouter or OpenAI, and usually a payment method there. Read the price from `memory.embeddingModels`. Go on after their yes.
+
+1. Read `memory.service` (is it on?), `memory.host` (can this computer run it?) and `memory.model` (are its two models chosen?).
+2. A service for the search model. `accounts.overview` lists what is connected, and `memory.embeddingModels` says whether one of them `embeds`. When none does, connect one with `accounts.addKey`, with a key you make ("Keys you make" in references/setup.md) or one they type on a `request_secret` card.
+3. `memory.setModel`: as `chat` a small, cheap model of a connected service, as `embedding` the one `memory.embeddingModels` calls `recommended`. Choose the search model once: facts kept with one are found poorly by another.
+4. Docker, when `memory.host` answers `noDocker`, `dockerStopped` or `dockerDenied`. Your commands have to run on this computer itself, not in a container.
+   - Mac with Homebrew: `brew install colima docker docker-compose`, link the Compose plugin as Homebrew's note after the install says, then `brew services start colima`, which also starts it after a restart. It needs no account and no window.
+   - Mac without Homebrew: download Docker Desktop from docker.com and open its installer. The person confirms with their password. Turn on starting at sign-in. A large company needs a paid plan for it, so say so there.
+   - Linux: Docker's own packages with the Compose plugin, from docs.docker.com for this distribution. They need administrator rights. `dockerDenied` means that the user Novogent runs as is not in the `docker` group. Add it, and Novogent has to restart once.
+   - When a step needs a right you do not have, ask the person for that one step in plain words.
+5. `memory.setUpHere` with a `keeper`: the name, role and `hue` of the Bot that keeps memory tidy, such as "Memory". It downloads Honcho, makes its database, passwords and keys, and turns memory on. No key of Honcho's is ever asked for. The first download can take longer than your call waits, and it goes on without you: read `memory.host` until `setup` is no longer `running`.
+6. Read `memory.service` back. Then save one fact they told you with `memory_save`, find it with `memory_search`, and tell them in one sentence that every Bot remembers now.
+
+When `memory.host` answers `unsupported` or `notInstalled`, this computer cannot run it from Novogent. `memory.connect` takes a Honcho that runs elsewhere, whose address and keys the owner types on a card, because the workspace's memory goes to that address.

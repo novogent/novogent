@@ -56,6 +56,11 @@ test("the main Bot is told the next step in the owner's own conversation until e
   await call(appRouter.setup.markStep, { step: "preferences", state: "skipped" }, as(owner));
   assert.match(await note(owner), /Behind you: how you work with them \(skipped\)[\s\S]*firstWork/);
   await call(appRouter.setup.markStep, { step: "firstWork", state: "done" }, as(owner));
+  assert.match(
+    await note(owner),
+    /Next: a shared memory[\s\S]*what it costs[\s\S]*memory\.connect/,
+  );
+  await call(appRouter.setup.markStep, { step: "memory", state: "skipped" }, as(owner));
   assert.match(await note(owner), /Next: keeping the installation safe/);
   const last = await call(
     appRouter.setup.markStep,
@@ -73,6 +78,7 @@ test("the main Bot is told the next step in the owner's own conversation until e
     steps: [
       { id: "preferences", state: "open" },
       { id: "firstWork", state: "done" },
+      { id: "memory", state: "open" },
       { id: "safety", state: "open" },
     ],
   });
