@@ -4,7 +4,7 @@ import { describeViolations, scanAccessibility } from "../../src/accessibility.t
 import { expect, test } from "../../src/test.ts";
 
 // Novogent's own updates in Settings, Server, on a phone. The isolated server is no installation,
-// so the first test reads its real answer and the others answer the API here: nothing is asked of
+// so the first test reads its real answer and the others answer the API here: no press here asks
 // the release channel and nothing is installed. packages/installer and packages/api test the
 // update itself. Elements are found by id and data attributes, never by translated text.
 
@@ -45,10 +45,10 @@ const answer = (json: unknown) => (route: Route) =>
 
 test.use({ viewport: PHONE });
 
-test("a server without a release key says that updates are not set up", async ({ page }) => {
+test("a server that cannot install by itself offers the check and no switch", async ({ page }) => {
   await page.goto("/settings/server");
   await expect(panel(page)).toBeVisible({ timeout: 60_000 });
-  await expect(page.locator("#novogent-update-check")).toHaveCount(0);
+  await expect(page.locator("#novogent-update-check")).toBeVisible();
   await expect(page.locator("#novogent-update-automatic")).toHaveCount(0);
 });
 

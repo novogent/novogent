@@ -4,4 +4,6 @@
  * new key beside the old one, sign with the new one from then on, and drop the old one later. While
  * the list is empty, installations neither ask for updates nor install any, and no release builds.
  */
-export const RELEASE_KEYS: readonly string[] = [];
+export const RELEASE_KEYS: readonly string[] = [
+  "MCowBQYDK2VwAyEA4NxNU9c5TBE08XYB7y+zF/FYxm5p6s3UmPho5kyQ0t4=",
+];
