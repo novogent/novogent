@@ -96,8 +96,9 @@
         "specs/eval/*.spec.ts",
         "trial/*.ts",
       ],
-      // The desktop spec's headless Linux session runs these system programs when present.
-      "ignoreBinaries": ["mutter", "dbus-daemon", "gjs", "gdbus"],
+      // The desktop spec's headless Linux session runs these system programs when present, and the
+      // trial on Windows its own tasklist.
+      "ignoreBinaries": ["mutter", "dbus-daemon", "gjs", "gdbus", "tasklist"],
     },
     // Every module under src/ is a CLI the root manifest or a Claude Code hook
     // runs by path. The work editor's page loads its module, which imports
