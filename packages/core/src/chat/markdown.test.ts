@@ -239,6 +239,14 @@ test("a preview line drops the marks a cut left open, and keeps a lone star in p
   assert.equal(readableLine("Price is 5 * 3, **bold** kept."), "Price is 5 * 3, bold kept.");
 });
 
+test("a preview line leaves out a live page's call, cut or beside words", () => {
+  assert.equal(readableLine('::preview{file="/srv/work/bots/lumos-night'), "");
+  assert.equal(
+    readableLine('Here it is. ::preview{file="a.html"} Two left.'),
+    "Here it is. Two left.",
+  );
+});
+
 test("a report's opening line is its first paragraph as words, a list counting as one", () => {
   const report =
     "## Summary\n\nRevenue **reached** 86 % of the [target](https://example.test).\n\nMore.";
