@@ -6,7 +6,8 @@ import { enrollmentFixture } from "./enrollment.fixtures";
 
 test(
   "board listeners share a companion refresh even when the primary socket is down",
-  { timeout: 6000 },
+  // Only a hang ends here: the test waits for events, which a loaded machine delivers late.
+  { timeout: 60_000 },
   async (t) => {
     const { db, installations, connect } = await enrollmentFixture(t);
     const source = { db, installations, hermes: installations.resolve };

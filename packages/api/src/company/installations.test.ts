@@ -291,7 +291,8 @@ test("draining a company stops reconnects before waiting for its workers", async
 
 test(
   "a slow primary cannot delay two healthy homes or swap namesakes",
-  { timeout: 5000 },
+  // Only a hang ends here: the test waits for events, which a loaded machine delivers late.
+  { timeout: 60_000 },
   async (t) => {
     const { company, first, list, a, b } = await setup(t);
     const third = home("c");

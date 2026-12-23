@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { TestContext } from "node:test";
 
 import type { Session } from "@novogent/auth";
@@ -46,12 +49,20 @@ export async function enrollmentFixture(t: TestContext) {
     .returning();
   assert.ok(account);
   const owner: Session = { user: { ...person, superadmin: true }, session: account };
-  const hub = () =>
+  // A company writes files into its Hermes home, so each home is a folder of its own.
+  const folder = mkdtempSync(join(tmpdir(), "novogent-enrollment-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const hub = (name: string) =>
     new HermesHub({
-      install: { home: "unused", bin: "unused", agentDir: "unused", version: HERMES_MIN_VERSION },
+      install: {
+        home: join(folder, name),
+        bin: "unused",
+        agentDir: "unused",
+        version: HERMES_MIN_VERSION,
+      },
     });
-  const first = hub();
-  const second = hub();
+  const first = hub("first");
+  const second = hub("second");
   await bindTestProfiles(db, first, ["default"]);
   const installations = new CompanyHermes(db, async () => first);
   await installations.resolve();

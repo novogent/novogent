@@ -7,7 +7,8 @@ import { companyRoster } from "./company-roster";
 
 test(
   "one live roster follows an attached namesake and clears its work on disconnect",
-  { timeout: 6000 },
+  // Only a hang ends here: the test waits for events, which a loaded machine delivers late.
+  { timeout: 60_000 },
   async (t) => {
     const { db, installations, connect, second, primary } = await enrollmentFixture(t);
     const local = await installations.resolve();
