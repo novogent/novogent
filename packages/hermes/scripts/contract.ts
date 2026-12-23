@@ -1156,14 +1156,10 @@ console.log(`api host: hermes ${status.version}, profiles ${status.profiles.join
       back.file.kind !== "file"
     )
       fail("a group's file came back changed");
-    let state = await groups.roomState(hub, roomId);
-    for (let waited = 0; waited < 60 && state.driver_status?.working !== false; waited += 1) {
-      await new Promise((done) => setTimeout(done, 1_000));
-      state = await groups.roomState(hub, roomId);
-    }
     const past = await groups.roomPast(hub, roomId);
     if (!past.recentFiles) fail("a group's newest message is not seen to carry a file");
-    const kept = state.room.members.filter((each) => each.profile !== teammate);
+    const { room } = await groups.roomState(hub, roomId);
+    const kept = room.members.filter((each) => each.profile !== teammate);
     const joined = { member_id: "main", profile: "default", handle: "main", display_name: "Main" };
     // Only Hermes's refusal tells a room at rest: `working` is false between two turns as well.
     const change = (left: number): Promise<typeof room> =>
