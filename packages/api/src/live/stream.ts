@@ -1,5 +1,25 @@
+import { mapEventIterator } from "@orpc/client";
+
 /** Values a stream keeps for a reader that is behind; past it the reader has stopped reading. */
 export const STREAM_BACKLOG = 10_000;
+
+const isStream = (output: unknown): output is AsyncIterator<unknown> =>
+  typeof output === "object" && output !== null && Symbol.asyncIterator in output;
+
+/**
+ * Tells `failed` why a procedure's stream broke off. The call itself has answered by then, so the
+ * handler's own error interceptor never sees it. Any other output passes through as it is.
+ */
+export const watchStream = (output: unknown, failed: (error: unknown) => void): unknown =>
+  isStream(output)
+    ? mapEventIterator(output, {
+        value: async (value) => value,
+        error: async (error) => {
+          failed(error);
+          return error;
+        },
+      })
+    : output;
 
 /**
  * Turns a listener subscription into an async stream that ends when `signal` aborts. `initial`

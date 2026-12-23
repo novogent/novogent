@@ -8,6 +8,7 @@ import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
+import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
 import { FOLDER_FILE_ROUTE, serveFolderFile } from "@novogent/api/files/raw";
 import {
@@ -61,6 +62,10 @@ function logFailure(error: unknown): void {
   console.error(failureText(error));
 }
 
+/** Logs a stream that breaks off after its call answered. */
+const logStream = async ({ next }: { next(): Promise<unknown> }) =>
+  watchStream(await next(), logFailure);
+
 /**
  * The procedures as plain JSON calls. Development also serves their reference page, whose script
  * comes from outside and which is generated again for every request.
@@ -71,15 +76,20 @@ const apiHandlerFor = (development: boolean) =>
       ? [new OpenAPIReferencePlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })]
       : [],
     interceptors: [onError(logFailure)],
+    clientInterceptors: [logStream],
   });
 
 const rpcHandler = new RPCHandler(appRouter, {
   // Clients treat a live stream silent for 20 s as dead (LIVE_SILENCE_MS in packages/core).
   eventIteratorKeepAliveInterval: 5_000,
   interceptors: [onError(logFailure)],
+  clientInterceptors: [logStream],
 });
 
-const liveSocketHandler = new SocketRPCHandler(appRouter, { interceptors: [onError(logFailure)] });
+const liveSocketHandler = new SocketRPCHandler(appRouter, {
+  interceptors: [onError(logFailure)],
+  clientInterceptors: [logStream],
+});
 
 export async function workspaceApplication(
   ENV: CoercedEnvSchema,
