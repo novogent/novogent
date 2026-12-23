@@ -1165,10 +1165,18 @@ console.log(`api host: hermes ${status.version}, profiles ${status.profiles.join
     if (!past.recentFiles) fail("a group's newest message is not seen to carry a file");
     const kept = state.room.members.filter((each) => each.profile !== teammate);
     const joined = { member_id: "main", profile: "default", handle: "main", display_name: "Main" };
-    const changed = await groups.setRoomMembers(hub, state.room, "contract-members", [
-      ...kept,
-      joined,
-    ]);
+    // Only Hermes's refusal tells a room at rest: `working` is false between two turns as well.
+    const change = (left: number): Promise<typeof room> =>
+      groups
+        .setRoomMembers(hub, room, "contract-members", [...kept, joined])
+        .catch(async (error: unknown) => {
+          const busy =
+            error instanceof groups.RoomRefusal && error.reason === "room_membership_busy";
+          if (!busy || left === 0) throw error;
+          await new Promise((done) => setTimeout(done, 1_000));
+          return change(left - 1);
+        });
+    const changed = await change(90);
     if (changed.members.map((each) => each.profile).join() !== `${profile},default`)
       fail(`a changed group holds ${changed.members.map((each) => each.profile).join()}`);
     const { formerSeats } = await groups.roomPast(hub, roomId);
