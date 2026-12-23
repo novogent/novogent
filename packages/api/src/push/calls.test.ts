@@ -412,6 +412,29 @@ test("own judgment rings in quiet hours only with the extra switch", async () =>
   assert.match((await s.place(me, asked())).message, /quiet hours/);
 });
 
+test("'I didn't ask for this call' declines it, and the Bot rings as asked no more until allowed again", async () => {
+  const s = await setup();
+  const me = await lettingAda(s);
+  const app = s.app(me);
+  await s.place(me, asked("one"));
+  const id = app.ringing()?.id;
+  assert.ok(id);
+  await s.advance(RING_MS);
+  assert.equal(app.notes()[0]?.asked, true, "a missed one can be denied as well");
+  await s.settle(me, id, "declineAndStop");
+  const { calls } = await s.notifier.overview(me);
+  assert.deepEqual(calls.notAskedBots, [ada]);
+  assert.deepEqual(calls.ownBots, [ada], "its own judgment is a choice of its own");
+  assert.match((await s.place(me, asked("two"))).message, /had not asked/);
+  assert.equal(app.notes().at(-1)?.rang, false, "the reason comes as a note");
+  assert.equal((await s.place(me, asked("two"), false, bora)).ringing, true, "other Bots may");
+  await s.advance(20 * MINUTE);
+  assert.equal((await s.place(me, own("three"))).ringing, true);
+  await s.advance(20 * MINUTE);
+  await s.notifier.calls.setBot(me, ada, { asked: true });
+  assert.equal((await s.place(me, asked("four"))).ringing, true);
+});
+
 test("'Don't let this Bot call on its own' declines the call and takes the Bot off the list", async () => {
   const s = await setup();
   const me = await lettingAda(s);

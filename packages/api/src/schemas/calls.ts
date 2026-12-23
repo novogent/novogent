@@ -29,6 +29,8 @@ export type CallChoices = z.infer<typeof callChoicesSchema>;
 export const callSettingsSchema = callChoicesSchema.extend({
   /** The Bots that may not call. */
   offBots: z.array(botIdSchema),
+  /** The Bots that said the person asked for a call, which the person denied: they may not say so. */
+  notAskedBots: z.array(botIdSchema),
   /** The Bots chosen for calls on their own judgment. */
   ownBots: z.array(botIdSchema),
 });
@@ -73,6 +75,8 @@ export const callNoteSchema = z.object({
   text: z.string(),
   /** What happens if the person waits, for a call on the Bot's own judgment. */
   ifWaits: z.string().nullable(),
+  /** The Bot said that the person asked for the call, which they may deny. */
+  asked: z.boolean(),
   /** False when it never rang. */
   rang: z.boolean(),
 });
@@ -98,7 +102,8 @@ export const callPersonInputSchema = z
       })
       .describe(
         "The person themselves asked you to call them, for example 'call me when it is done'. " +
-          "Use it only then; never for a call nobody asked for.",
+          "Use it only then; never for a call nobody asked for. They see your reason and can say " +
+          "that they did not ask, and then you ring no more this way.",
       ),
     z
       .object({
@@ -128,7 +133,10 @@ export type CallPersonResult = z.infer<typeof callPersonResultSchema>;
 
 export const settleCallInputSchema = z.object({
   id: z.uuid(),
-  /** `declineAndStop` also takes the Bot off the list of those that call on their own judgment. */
+  /**
+   * `declineAndStop` also stops the Bot's calls of that kind: those on its own judgment, or those
+   * it says the person asked for.
+   */
   as: z.enum(["answer", "decline", "declineAndStop"]),
 });
 export type SettleCallInput = z.infer<typeof settleCallInputSchema>;

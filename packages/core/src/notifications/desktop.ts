@@ -37,6 +37,8 @@ export type DesktopNote = { title: string; body: string; silent?: boolean; event
       topic?: string | null;
       /** A decision waiting for the person, with up to two answer buttons. */
       decision?: { id: string; actions: { id: string; label: string }[] };
+      /** The button that denies having asked for the call the note is about. */
+      notAsked?: string;
     }
   | { budget: BudgetScope }
 );

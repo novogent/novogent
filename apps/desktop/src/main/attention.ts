@@ -73,6 +73,8 @@ export const noteSchema = z.union([
           .max(2),
       })
       .optional(),
+    /** The button of a call's note that says the person had not asked for it. */
+    notAsked: line(40).pipe(z.string().min(1)).optional(),
   }),
   /** A budget told people or stopped Bots: a Bot's (`botId`), a team's (`team`) or the company's. */
   z.strictObject({ ...noteBase, budget: budgetScopeSchema }),

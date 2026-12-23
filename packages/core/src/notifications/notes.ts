@@ -37,6 +37,7 @@ export type NoteKey =
   | "notifications.note.takeoverHidden"
   | "notifications.note.review"
   | "notifications.note.reviewHidden"
+  | "call.incoming.notAsked"
   | "notifications.note.called"
   | "notifications.note.calledHidden"
   | "notifications.note.wantedToCall"
@@ -288,6 +289,9 @@ export function noteText(
                 reason,
               }),
             ),
+        ...(fact.asked && fact.rang
+          ? { actions: [{ id: "notAsked", label: t("call.incoming.notAsked") }] }
+          : {}),
       };
     }
     case "card":

@@ -15,6 +15,8 @@ export const CHANNELS = {
   /** A Bot's ringing call from the page, or null; and back, Decline pressed on its note. */
   ring: "novogent:ring",
   decline: "novogent:decline",
+  /** "I didn't ask for this call" pressed on the note a Bot's call left. */
+  notAsked: "novogent:not-asked",
   wake: "novogent:wake",
   /** Each press of the person in a document of the window, a frame's included. */
   press: "novogent:press",

@@ -101,6 +101,8 @@ export const notificationCallBot = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     botId: text("bot_id").notNull(),
     may: integer("may", { mode: "boolean" }).default(true).notNull(),
+    /** Its word that the person asked for a call counts; off once they said that they had not. */
+    asked: integer("asked", { mode: "boolean" }).default(true).notNull(),
     /** The person chose it for calls on its own judgment. */
     own: integer("own", { mode: "boolean" }).default(false).notNull(),
     updatedAt: updatedAt(),

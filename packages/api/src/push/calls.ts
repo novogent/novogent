@@ -105,7 +105,7 @@ export const ownersOnly = (fact: NoteFact): boolean => "forOwner" in fact && fac
 export class Calls {
   private readonly ringing = new Map<string, Ringing>();
   /** The person's last settled call, so a late press still reaches the Bot it was about. */
-  private readonly settled = new Map<string, { id: string; botId: string }>();
+  private readonly settled = new Map<string, Pick<RingingCall, "id" | "botId" | "why">>();
   private readonly lastRing = new Map<string, number>();
   private readonly answeredAt = new Map<string, number>();
   /** Matters already rung or held back, by person and matter, with when. */
@@ -341,7 +341,11 @@ export class Calls {
     const [setting, [bot], level] = await Promise.all([
       this.host.settingOf(userId),
       db
-        .select({ may: notificationCallBot.may, own: notificationCallBot.own })
+        .select({
+          may: notificationCallBot.may,
+          asked: notificationCallBot.asked,
+          own: notificationCallBot.own,
+        })
         .from(notificationCallBot)
         .where(and(eq(notificationCallBot.userId, userId), eq(notificationCallBot.botId, botId))),
       this.levelOf(userId, botId),
@@ -353,6 +357,7 @@ export class Calls {
       choices: setting.calls,
       level: level ?? setting.botDefault,
       botMay: bot?.may ?? true,
+      botAsked: bot?.asked ?? true,
       botOwn: bot?.own ?? false,
       quiet: inQuietHours(setting.quietHours, now),
       viewing: presence.viewers(userId, topic ? topicView(botId, topic) : botId).length > 0,
@@ -401,14 +406,16 @@ export class Calls {
     const current = this.ringing.get(userId);
     const mine = current?.call.id === id ? current : null;
     const last = this.settled.get(userId);
-    const botId = mine?.call.botId ?? (last?.id === id ? last.botId : null);
+    const about = mine?.call ?? (last?.id === id ? last : null);
     if (mine && as === "answer") {
       this.take(userId);
       this.answeredAt.set(userId, this.host.now());
       return mine.call;
     }
     if (mine) this.untaken(userId);
-    if (as === "declineAndStop" && botId) await this.setBot(userId, botId, { own: false });
+    const kind = about?.why.kind;
+    if (as === "declineAndStop" && about && (kind === "own" || kind === "asked"))
+      await this.setBot(userId, about.botId, { [kind]: false });
     return null;
   }
 
@@ -418,7 +425,7 @@ export class Calls {
     if (!current) return null;
     current.callOff();
     this.ringing.delete(userId);
-    this.settled.set(userId, { id: current.call.id, botId: current.call.botId });
+    this.settled.set(userId, current.call);
     this.tell(userId, { type: "call", call: null });
     return current;
   }
@@ -437,10 +444,10 @@ export class Calls {
     const level =
       (await this.levelOf(userId, botId)) ?? (await this.host.settingOf(userId)).botDefault;
     if (level === "off") return;
-    const { text, ifWaits } = fact;
+    const { text, ifWaits, asked } = fact;
     this.tell(userId, {
       type: "callNote",
-      note: { id, botId, botName, topic: topic ?? null, text, ifWaits, rang },
+      note: { id, botId, botName, topic: topic ?? null, text, ifWaits, asked, rang },
     });
   }
 
@@ -450,11 +457,11 @@ export class Calls {
 
   // ── Kept ──────────────────────────────────────────────────────────────────
 
-  /** Whether the Bot may call this person, and whether it may on its own judgment. */
+  /** Whether the Bot may call this person, may say that they asked, and may on its own judgment. */
   async setBot(
     userId: string,
     botId: string,
-    set: { may?: boolean; own?: boolean },
+    set: { may?: boolean; asked?: boolean; own?: boolean },
   ): Promise<void> {
     await this.host.db
       .insert(notificationCallBot)
@@ -490,6 +497,7 @@ function noteOf(
     ...(topic ? { topic } : {}),
     text: why.kind === "asked" || why.kind === "own" ? why.text : "",
     ifWaits: why.kind === "own" ? why.ifWaits : null,
+    asked: why.kind === "asked",
     rang,
   };
 }

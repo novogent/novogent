@@ -44,6 +44,7 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.takeoverHidden": "Needs you on its computer",
   "notifications.note.review": "Wants your review: {{title}}",
   "notifications.note.reviewHidden": "Wants your review",
+  "call.incoming.notAsked": "I didn’t ask for this call",
   "notifications.note.called": "Called you: {{reason}}",
   "notifications.note.calledHidden": "Called you",
   "notifications.note.wantedToCall": "Wanted to call you: {{reason}}",
@@ -133,6 +134,7 @@ test("a call nobody took says why, both sentences ended, and nothing of them whe
     forUser: "user-1",
     text: "The invoice is due at five",
     ifWaits: "The order is cancelled tonight.",
+    asked: false,
     rang: true,
   };
   assert.deepEqual(noteText(call, t, shown), {
@@ -141,6 +143,11 @@ test("a call nobody took says why, both sentences ended, and nothing of them whe
   });
   assert.equal(noteText(call, t, hidden)?.body, "Called you");
   assert.equal(noteText({ ...call, rang: false }, t, hidden)?.body, "Wanted to call you");
+  const asked = { ...call, ifWaits: null, asked: true };
+  assert.deepEqual(noteText(asked, t, hidden)?.actions, [
+    { id: "notAsked", label: "I didn’t ask for this call" },
+  ]);
+  assert.equal(noteText({ ...asked, rang: false }, t, shown)?.actions, undefined);
 });
 
 test("a failed reply says why, and only that it failed where content is hidden", () => {

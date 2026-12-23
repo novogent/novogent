@@ -1668,17 +1668,33 @@ function declineFromNote(id: string, server: string, call: string): void {
   if (follower?.server === server) void follower.decline(call);
 }
 
+/** Tells the company that the person had not asked for the Bot's call; its settings open if that failed. */
+async function denyFromNote(id: string, server: string, botId: string): Promise<void> {
+  const slot = slots.get(id);
+  if (slot) {
+    if (activePage(slot, server)) slot.window.webContents.send(CHANNELS.notAsked, botId);
+    return;
+  }
+  const follower = followers.get(id);
+  if (follower?.server !== server || (await follower.notAsked(botId))) return;
+  openFromAttention(id, server, "/settings/notifications");
+}
+
 function showNote(id: string, server: string, note: Note): void {
   if (!mayShowNote(id, notePath(note))) return;
   const decision = "decision" in note ? note.decision : undefined;
+  const denied = "notAsked" in note && note.notAsked ? note.botId : undefined;
+  const labels = denied
+    ? [("notAsked" in note && note.notAsked) || ""]
+    : (decision?.actions.map((action) => action.label) ?? []);
   // Locked, a note says only that there is one: its words and its answers wait behind the lock.
-  const actions = lock.locked ? [] : (decision?.actions ?? []);
+  const actions = lock.locked ? [] : labels;
   const shown = new Notification({
     title: lock.locked ? APP_NAME : titleFor(id, note.title),
     body: lock.locked ? strings.t("lock.note") : note.body,
     silent: note.silent === true,
     ...(actions.length > 0
-      ? { actions: actions.map((action) => ({ type: "button" as const, text: action.label })) }
+      ? { actions: actions.map((text) => ({ type: "button" as const, text })) }
       : {}),
     ...(isMac ? {} : { icon: windowIcon() }),
   });
@@ -1689,9 +1705,10 @@ function showNote(id: string, server: string, note: Note): void {
     if (take()) lock.pass(() => openFromAttention(id, server, notePath(note)));
   });
   shown.on("action", (details) => {
-    const action = decision ? actions[details.actionIndex] : undefined;
-    if (decision && action && !lock.locked && take())
-      void answerFromNote(id, server, decision.id, action.id);
+    if (lock.locked || !actions[details.actionIndex]) return;
+    const action = decision?.actions[details.actionIndex];
+    if (denied && take()) void denyFromNote(id, server, denied);
+    else if (decision && action && take()) void answerFromNote(id, server, decision.id, action.id);
   });
   shown.on("close", take);
   shown.show();

@@ -18,6 +18,7 @@ const facts = (reason: CallReason, change: Partial<RingFacts> = {}): RingFacts =
   },
   level: "all",
   botMay: true,
+  botAsked: true,
   botOwn: true,
   quiet: false,
   viewing: false,
@@ -52,6 +53,14 @@ test("no reason rings over the chat on screen, a call, another ring or a matter 
     assert.equal(ringRefusal(facts(reason, { ringing: true })), "ringing");
     assert.equal(ringRefusal(facts(reason, { repeated: true })), "repeated");
   }
+});
+
+test("a Bot whose claim was denied rings for every reason but that the person asked", () => {
+  for (const reason of REASONS)
+    assert.equal(
+      ringRefusal(facts(reason, { botAsked: false })),
+      reason === "asked" ? "notAsked" : null,
+    );
 });
 
 test("ten minutes lie between rings, except for a call the person asked for", () => {

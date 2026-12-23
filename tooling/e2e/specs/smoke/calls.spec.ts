@@ -128,6 +128,7 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
     await askForCall({ because: "asked", matter: "report", reason: "The report is done." });
     await expect(card(page)).toContainText("The report is done.", { timeout: 120_000 });
     await expect(card(page).locator('button[name="stop-own"]')).toHaveCount(0);
+    await expect(card(page).locator('button[name="stop-asked"]')).toBeVisible();
     await card(page).locator('button[name="decline"]').click();
     await expect(card(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/notifications$/);
@@ -143,6 +144,28 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
       .poll(() => said.join(" "), { timeout: 60_000 })
       .toContain("The backup is finished.");
 
+    // "I didn't ask": the Bot rings no more as asked, until Settings allows it again.
+    await page.goto("/settings/notifications");
+    await askForCall({ because: "asked", matter: "count", reason: "The count is ready." });
+    await expect(card(page)).toContainText("The count is ready.", { timeout: 120_000 });
+    await card(page).locator('button[name="stop-asked"]').click();
+    await expect(card(page)).toHaveCount(0);
+    const allowed = page.locator(`[id="calls-asked-bot-${botId}"] [role="switch"]`);
+    await expect(allowed).toHaveAttribute("aria-checked", "false");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      expect(describeViolations(await scanAccessibility(page))).toBe("");
+    }
+    await askForCall({ because: "asked", matter: "price", reason: "The price is in." });
+    const reader = await context.newPage();
+    await reader.goto(`/bots/${botId}`);
+    await expect(reader.getByRole("log")).toContainText("had not asked for an earlier call", {
+      timeout: 120_000,
+    });
+    await expect(card(page)).toHaveCount(0);
+    await allowed.click();
+    await expect(allowed).toHaveAttribute("aria-checked", "true");
+
     // Switched off, nothing rings and the Bot reads why.
     await rpc(stack, "notifications/update", { calls: { on: false } }, member);
     await page.goto("/settings/notifications");
@@ -150,8 +173,6 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
       timeout: 60_000,
     });
     await askForCall({ because: "asked", matter: "stock", reason: "The stock is counted." });
-    const reader = await context.newPage();
-    await reader.goto(`/bots/${botId}`);
     await expect(reader.getByRole("log")).toContainText("does not let Bots call them", {
       timeout: 120_000,
     });

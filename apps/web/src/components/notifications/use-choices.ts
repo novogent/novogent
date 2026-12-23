@@ -66,8 +66,10 @@ export function useNotificationChoices() {
       return out;
     },
     setCalls: (calls: Partial<CallChoices>) => update.mutate({ calls }),
-    setCallBot: (botId: string, change: { mayCall?: boolean; callsOnItsOwn?: boolean }) =>
-      setBot.mutate({ botId, ...change }),
+    setCallBot: (
+      botId: string,
+      change: { mayCall?: boolean; callsWhenAsked?: boolean; callsOnItsOwn?: boolean },
+    ) => setBot.mutate({ botId, ...change }),
     /** `base` with the change to calls on its way laid over it. */
     shownCalls: (base: CallSettings): CallSettings => {
       const change = update.isPending ? update.variables.calls : undefined;
@@ -80,6 +82,10 @@ export function useNotificationChoices() {
         ...base,
         ...change,
         offBots: listed(base.offBots, bot?.mayCall === undefined ? undefined : !bot.mayCall),
+        notAskedBots: listed(
+          base.notAskedBots,
+          bot?.callsWhenAsked === undefined ? undefined : !bot.callsWhenAsked,
+        ),
         ownBots: listed(base.ownBots, bot?.callsOnItsOwn),
       };
     },

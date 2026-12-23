@@ -440,6 +440,7 @@ export class Notifier {
       calls: {
         ...setting.calls,
         offBots: callBots.filter((row) => !row.may).map((row) => row.botId),
+        notAskedBots: callBots.filter((row) => !row.asked).map((row) => row.botId),
         ownBots: callBots.filter((row) => row.own).map((row) => row.botId),
       },
     };
@@ -1052,6 +1053,7 @@ export class Notifier {
     return notes.flatMap(({ device, text }) => {
       if (!text) return [];
       const decision = fact.kind === "decision" || fact.kind === "rule" ? fact.decisionId : null;
+      const about = decision ? { decision } : fact.kind === "call" ? { call: fact.botId } : null;
       const payload = JSON.stringify({
         title: text.title,
         body: text.body,
@@ -1067,9 +1069,9 @@ export class Notifier {
         ...(ask ? { ask: true } : {}),
         ...(silent ? { silent: true } : {}),
         // The service worker answers from a button without opening the app.
-        ...(decision && text.actions?.length
+        ...(about && text.actions?.length
           ? {
-              decision,
+              ...about,
               actions: text.actions.map((action) => ({
                 action: action.id,
                 title: action.label,

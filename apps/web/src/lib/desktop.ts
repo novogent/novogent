@@ -237,6 +237,8 @@ export interface DesktopBridge {
   ring?(ring: DesktopRing | null): void;
   /** Decline was pressed on the note of the ringing call `id`. Returns the stop. */
   onDecline?(listener: (id: string) => void): () => void;
+  /** The person said on a note that they had not asked for the call of `botId`. Returns the stop. */
+  onNotAsked?(listener: (botId: string) => void): () => void;
   /** A notification button was pressed: answer `decision` with `choice`. Returns the stop. */
   onAnswer(listener: (request: { decision: string; choice: string }) => void): () => void;
 }
@@ -486,7 +488,11 @@ export function useDesktopShell(roster: RosterState): void {
  * The ringing call as a native note of the desktop app, and the note a call leaves; a browser gets
  * that one as a push. The page plays the tone, so the note of a ringing call is silent.
  */
-export function useDesktopCalls(call: RingingCall | null, onDecline: (id: string) => void): void {
+export function useDesktopCalls(
+  call: RingingCall | null,
+  onDecline: (id: string) => void,
+  onNotAsked: (botId: string) => void,
+): void {
   const { t } = useTranslation();
   const overview = useQuery({
     ...orpc.notifications.overview.queryOptions({ input: {} }),
@@ -500,6 +506,7 @@ export function useDesktopCalls(call: RingingCall | null, onDecline: (id: string
     main?.ring?.(call && desktopRing(call, say, true));
   }, [call, t]);
   useEffect(() => main?.onDecline?.(onDecline), [onDecline]);
+  useEffect(() => main?.onNotAsked?.(onNotAsked), [onNotAsked]);
   useEffect(() => {
     if (!main) return;
     return followLive(client, (signal) => {

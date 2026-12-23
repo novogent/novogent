@@ -84,10 +84,12 @@ export function desktopCallNote(
   choices: NoteChoices,
   t: NoteTranslate,
 ): DesktopNote | null {
-  const { id, botId, botName, topic, text, ifWaits, rang } = note;
-  const said = noteText({ kind: "call", botId, botName, forUser: "", text, ifWaits, rang }, t, {
+  const { id, topic, ...call } = note;
+  const { botId } = call;
+  const said = noteText({ kind: "call", forUser: "", ...call }, t, {
     hideContent: choices.hideContent,
   });
+  const notAsked = said?.actions?.[0]?.label;
   return (
     said && {
       botId,
@@ -96,6 +98,7 @@ export function desktopCallNote(
       title: said.title,
       body: said.body,
       silent: inQuietHours(choices.quietHours, Date.now()),
+      ...(notAsked ? { notAsked } : {}),
     }
   );
 }

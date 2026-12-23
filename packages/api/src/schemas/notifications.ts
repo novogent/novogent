@@ -138,11 +138,12 @@ export const setBotNotifyInputSchema = z
     level: botNotifyLevelSchema.optional(),
     device: deviceIdSchema.optional(),
     mayCall: z.boolean().optional(),
+    callsWhenAsked: z.boolean().optional(),
     callsOnItsOwn: z.boolean().optional(),
   })
   .refine(
-    (input) =>
-      input.level !== undefined || input.mayCall !== undefined || input.callsOnItsOwn !== undefined,
+    ({ level, mayCall, callsWhenAsked, callsOnItsOwn }) =>
+      [level, mayCall, callsWhenAsked, callsOnItsOwn].some((each) => each !== undefined),
     "Nothing to set",
   )
   .refine((input) => input.device === undefined || input.level !== undefined, "A device's level");
@@ -386,6 +387,8 @@ export type NoteFact =
       topic?: string;
       text: string;
       ifWaits: string | null;
+      /** The Bot said that the person asked for it. */
+      asked: boolean;
       rang: boolean;
     }
   /** A routine started failing; told once per run of failures. */

@@ -120,6 +120,15 @@ if (answer && inApp) {
           ipcRenderer.removeListener(CHANNELS.decline, relay);
         };
       },
+      onNotAsked: (next: (botId: string) => void) => {
+        const relay = (_event: unknown, botId: unknown) => {
+          if (typeof botId === "string") next(botId);
+        };
+        ipcRenderer.on(CHANNELS.notAsked, relay);
+        return () => {
+          ipcRenderer.removeListener(CHANNELS.notAsked, relay);
+        };
+      },
       setRest: (rest: unknown) => ipcRenderer.send(CHANNELS.rest, rest),
       setLanguage: (language: unknown) => ipcRenderer.send(CHANNELS.language, language),
       setTheme: (theme: unknown) => ipcRenderer.send(CHANNELS.theme, theme),

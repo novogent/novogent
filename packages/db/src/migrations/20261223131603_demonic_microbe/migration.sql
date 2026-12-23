@@ -1,0 +1,1 @@
+ALTER TABLE `notification_call_bot` ADD `asked` integer DEFAULT true NOT NULL;

@@ -18,6 +18,8 @@ export interface RingFacts {
   level: BotNotifyLevel;
   /** The person lets this Bot call. */
   botMay: boolean;
+  /** The Bot's word that the person asked counts. */
+  botAsked: boolean;
   /** The person chose this Bot for calls on its own judgment. */
   botOwn: boolean;
   quiet: boolean;
@@ -40,6 +42,7 @@ export type RingRefusal =
   | "off"
   | "reasonOff"
   | "botOff"
+  | "notAsked"
   | "notChosen"
   | "quiet"
   | "viewing"
@@ -56,6 +59,7 @@ export function ringRefusal(facts: RingFacts): RingRefusal | null {
   if (!choices.on) return "off";
   if (!choices[reason]) return "reasonOff";
   if (!facts.botMay || facts.level === "off") return "botOff";
+  if (reason === "asked" && !facts.botAsked) return "notAsked";
   if (own && !facts.botOwn) return "notChosen";
   if (facts.quiet && !(own && choices.ownInQuietHours)) return "quiet";
   if (facts.viewing) return "viewing";
@@ -74,6 +78,9 @@ export const REFUSAL_WORDS: Record<RingRefusal, string> = {
   off: "The person does not let Bots call them.",
   reasonOff: "The person does not take calls for this reason.",
   botOff: "The person does not take calls from you.",
+  notAsked:
+    "The person said that they had not asked for an earlier call of yours, so you no longer ring " +
+    "as asked. Only they can allow it again, in Settings, Notifications.",
   notChosen: "The person has not chosen you for calls on your own judgment.",
   quiet: "It is in the person's quiet hours.",
   viewing: "The person has this conversation open in front of them, so write to them there.",

@@ -32,7 +32,7 @@ const okSchema = z.object({ ok: z.boolean() });
 const onlyTheirDevice = () =>
   new ORPCError("FORBIDDEN", {
     message:
-      "Only the person lets a Bot call on its own judgment, in Settings, Notifications, on their own device.",
+      "Only the person lets a Bot call on its own judgment, or as asked again, in Settings, Notifications, on their own device.",
   });
 
 /** Runs a change to one of the person's devices; a device that is not theirs is NOT_FOUND. */
@@ -71,6 +71,7 @@ export const notificationsRouter = {
         calls: {
           ...seen.calls,
           offBots: seen.calls.offBots.filter((id) => access.sees(id)),
+          notAskedBots: seen.calls.notAskedBots.filter((id) => access.sees(id)),
           ownBots: seen.calls.ownBots.filter((id) => access.sees(id)),
         },
       };
@@ -153,14 +154,15 @@ export const notificationsRouter = {
     .handler(({ context, input, errors }) =>
       onDevice(
         async () => {
-          const { botId, level, device, mayCall, callsOnItsOwn } = input;
-          if (context.bot && callsOnItsOwn) throw onlyTheirDevice();
+          const { botId, level, device, mayCall, callsWhenAsked, callsOnItsOwn } = input;
+          if (context.bot && (callsWhenAsked || callsOnItsOwn)) throw onlyTheirDevice();
           await activeBinding(context.db, botId);
           const notifier = notifierFor(context.db);
           if (level !== undefined) await notifier.setBot(context.person.id, botId, level, device);
-          if (mayCall !== undefined || callsOnItsOwn !== undefined)
+          if ([mayCall, callsWhenAsked, callsOnItsOwn].some((each) => each !== undefined))
             await notifier.calls.setBot(context.person.id, botId, {
               may: mayCall,
+              asked: callsWhenAsked,
               own: callsOnItsOwn,
             });
         },

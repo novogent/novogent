@@ -4,9 +4,10 @@
 
 /**
  * A note as the server sends it (packages/api/src/push/notifier.ts). A decision's note carries the
- * decision's id and its answer buttons.
+ * decision's id and its answer buttons, a missed call's the Bot's id and the button that says the
+ * person had not asked for it.
  * @typedef {{ title?: unknown, body?: unknown, tag?: unknown, href?: unknown, id?: unknown, device?: unknown,
- *   at?: unknown, ask?: unknown, silent?: unknown, decision?: unknown, actions?: unknown }} Note
+ *   at?: unknown, ask?: unknown, silent?: unknown, decision?: unknown, call?: unknown, actions?: unknown }} Note
  */
 
 /** @param {unknown} value */
@@ -74,13 +75,14 @@ const show = async (note) => {
   if (recent.has(key)) return;
   const tag = text(note.tag);
   const decision = text(note.decision);
-  const actions = decision ? actionsOf(note.actions) : [];
+  const call = text(note.call);
+  const actions = decision || call ? actionsOf(note.actions) : [];
   await self.registration.showNotification(text(note.title) || "Novogent", {
     body: text(note.body),
     ...(tag ? { tag, renotify: true } : {}),
     silent: note.silent === true,
     // A decision waits for the person, so its note stays until it is answered or dismissed.
-    requireInteraction: actions.length > 0,
+    requireInteraction: decision !== "" && actions.length > 0,
     timestamp: typeof note.at === "number" ? note.at : Date.now(),
     icon: "/pwa-192x192.png",
     ...(actions.length > 0 ? { actions } : {}),
@@ -89,6 +91,7 @@ const show = async (note) => {
       id,
       device,
       decision,
+      call,
       choices: actions.map((each) => each.action),
     },
   });
@@ -109,19 +112,18 @@ self.addEventListener("push", (event) => {
 });
 
 /**
- * Answers a decision as the signed-in person, through the same procedure the app calls
- * (`company.answer`, oRPC's RPC form) on the server that serves this worker. Resolves whether the
- * server took the answer.
- * @param {string} id @param {string} choice @param {string} notificationDevice
+ * Runs a procedure of the app as the signed-in person (oRPC's RPC form) on the server that serves
+ * this worker. Resolves whether the server took it.
+ * @param {string} procedure @param {object} input
  */
-const answer = async (id, choice, notificationDevice) => {
+const run = async (procedure, input) => {
   try {
-    const response = await fetch(`${self.location.origin}/rpc/company/answer`, {
+    const response = await fetch(`${self.location.origin}/rpc/${procedure}`, {
       method: "POST",
       credentials: "include",
       redirect: "error",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ json: { id, choice, via: "notification", notificationDevice } }),
+      body: JSON.stringify({ json: input }),
     });
     return response.ok;
   } catch {
@@ -176,15 +178,17 @@ const click = async (event) => {
   const id = text(data.id);
   if (!href || !id || !(await registered(device))) return;
   const decision = text(data.decision);
+  const call = text(data.call);
   if (event.action) {
-    if (
-      !decision ||
-      href !== `/company/decisions/${encodeURIComponent(decision)}` ||
-      !Array.isArray(data.choices) ||
-      !data.choices.includes(event.action)
-    )
-      return;
-    if (await answer(decision, event.action, device)) return;
+    if (!Array.isArray(data.choices) || !data.choices.includes(event.action)) return;
+    if (call) {
+      if (event.action !== "notAsked") return;
+      if (await run("notifications/setBot", { botId: call, callsWhenAsked: false })) return;
+    } else {
+      if (!decision || href !== `/company/decisions/${encodeURIComponent(decision)}`) return;
+      const input = { id: decision, choice: event.action, via: "notification" };
+      if (await run("company/answer", { ...input, notificationDevice: device })) return;
+    }
     if (!(await registered(device))) return;
   }
   return openPage({ id, href, device, at: Date.now() });

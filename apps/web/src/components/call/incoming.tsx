@@ -11,6 +11,7 @@ import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { asideWindow, useDesktopCalls } from "@/lib/desktop";
+import { useBotNames } from "@/lib/use-bot-names";
 import { client, orpc } from "@/utils/orpc";
 
 import { putAnswered } from "./answered";
@@ -34,6 +35,7 @@ function IncomingCalls() {
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
+  const botName = useBotNames();
   const [call, setCall] = useState<RingingCall | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,13 +49,22 @@ function IncomingCalls() {
     [],
   );
 
+  const denied = useCallback(
+    (name: string) => {
+      toast(t("call.incoming.notAskedDone", { name }));
+      void queryClient.invalidateQueries({ queryKey: orpc.notifications.key() });
+    },
+    [queryClient, t],
+  );
+
   const settle = useCallback(
-    async (id: string, as: SettleCallInput["as"]) => {
+    async (id: string, as: SettleCallInput["as"], unasked?: string) => {
       setBusy(true);
       try {
         const { call: mine } = await client.notifications.settleCall({ id, as });
         setCall((now) => (now?.id === id ? null : now));
-        if (as === "declineAndStop")
+        if (unasked) denied(unasked);
+        else if (as === "declineAndStop")
           void queryClient.invalidateQueries({ queryKey: orpc.notifications.key() });
         if (as !== "answer") return;
         if (!mine) {
@@ -72,7 +83,7 @@ function IncomingCalls() {
         setBusy(false);
       }
     },
-    [navigate, queryClient, t],
+    [denied, navigate, queryClient, t],
   );
 
   const pressed = useRouterState({
@@ -88,6 +99,15 @@ function IncomingCalls() {
   useDesktopCalls(
     call,
     useCallback((id: string) => void settle(id, "decline"), [settle]),
+    useCallback(
+      (botId: string) => {
+        client.notifications.setBot({ botId, callsWhenAsked: false }).then(
+          () => denied(botName(botId)),
+          () => toast(t("call.incoming.failed")),
+        );
+      },
+      [botName, denied, t],
+    ),
   );
   useTone(call?.id ?? null);
 
@@ -106,7 +126,13 @@ function IncomingCalls() {
             heading={heading}
             reason={reason}
             busy={busy}
-            onSettle={(as) => void settle(call.id, as)}
+            onSettle={(as) =>
+              void settle(
+                call.id,
+                as,
+                as === "declineAndStop" && call.why.kind === "asked" ? call.botName : undefined,
+              )
+            }
           />
         </Fragment>
       ) : null}
@@ -220,15 +246,15 @@ function RingCard({
             {t("call.incoming.answer")}
           </Button>
         </div>
-        {call.why.kind === "own" ? (
+        {call.why.kind === "own" || call.why.kind === "asked" ? (
           <Button
-            name="stop-own"
+            name={`stop-${call.why.kind}`}
             variant="quiet"
             className="h-auto min-h-control-md w-full whitespace-normal"
             disabled={busy}
             onClick={() => onSettle("declineAndStop")}
           >
-            {t("call.incoming.stopOwn")}
+            {t(call.why.kind === "own" ? "call.incoming.stopOwn" : "call.incoming.notAsked")}
           </Button>
         ) : null}
       </div>

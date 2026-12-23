@@ -158,6 +158,16 @@ export class CompanyFollower {
     await this.client.notifications.settleCall({ id, as: "decline" }).catch(() => undefined);
   }
 
+  /** The person says they had not asked for the Bot's call; false when the server did not take it. */
+  async notAsked(botId: string): Promise<boolean> {
+    try {
+      await this.client.notifications.setBot({ botId, callsWhenAsked: false });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   private async speak() {
     const { language } = this.options;
     const { t: fixed } = await loadFixedT(language);

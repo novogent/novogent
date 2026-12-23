@@ -14,7 +14,7 @@ import {
   Siren,
   Timer,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -112,6 +112,7 @@ export function CallChoicesList({
               checked={calls.asked}
               onChange={(asked) => setCalls({ asked })}
             />
+            {calls.asked ? <NotAskedBots calls={calls} choices={choices} /> : null}
             <CallSwitch
               id="calls-waiting"
               icon={<Timer />}
@@ -193,6 +194,45 @@ export function CallChoicesList({
           ) : null}
         </ListGroup>
       ) : null}
+    </>
+  );
+}
+
+/**
+ * The Bots whose word that the person asked for a call no longer counts, each with the way back. One
+ * switched on again stays in the list while the page is open, so its switch does not vanish.
+ */
+function NotAskedBots({ calls, choices }: { calls: CallSettings; choices: ChoicesState }) {
+  const { t } = useTranslation();
+  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const [seen, setSeen] = useState(calls.notAskedBots);
+  const added = calls.notAskedBots.filter((id) => !seen.includes(id));
+  if (added.length > 0) setSeen([...seen, ...added]);
+  const listed = (bots.data ?? []).filter((bot) => seen.includes(bot.id));
+  if (listed.length === 0) return null;
+  return (
+    <>
+      <li id="calls-not-asked" className="px-4 py-3 not-first:separator-t">
+        <p className="text-subhead">{t("notifications.settings.calls.notAskedBots")}</p>
+        <p className="text-footnote text-pretty text-ink-2">
+          {t("notifications.settings.calls.notAskedBotsNote")}
+        </p>
+      </li>
+      {listed.map((bot) => (
+        <Row
+          key={bot.id}
+          id={`calls-asked-bot-${bot.id}`}
+          icon={<BotFace botId={bot.id} hue={hueForBot(bot)} size={28} />}
+          title={bot.name}
+          trailing={
+            <Switch
+              checked={!calls.notAskedBots.includes(bot.id)}
+              onCheckedChange={(callsWhenAsked) => choices.setCallBot(bot.id, { callsWhenAsked })}
+              label={t("notifications.settings.calls.notAskedBotToggle", { name: bot.name })}
+            />
+          }
+        />
+      ))}
     </>
   );
 }

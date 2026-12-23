@@ -74,7 +74,8 @@ function browser(t) {
           const known = session.device === json.device;
           return Response.json({ json: { device: { known, enabled: known } } });
         }
-        assert.equal(url, origin + "/rpc/company/answer");
+        const procedure = url.slice((origin + "/rpc/").length);
+        assert.ok(["company/answer", "notifications/setBot"].includes(procedure));
         answers.push(json);
         return Response.json({ json: { ok: true } });
       },
@@ -137,6 +138,19 @@ test("stale sign-ins cannot show previews, redirect, or answer for a different c
   assert.equal(answers.length, 1);
   assert.deepEqual(windows, ["/"]);
   assert.equal(shown.length, 1);
+});
+
+test("a missed call's note denies the claim for its Bot without opening the app", async (t) => {
+  const { start, shown, windows, answers } = browser(t);
+  const worker = start();
+  const actions = [{ action: "notAsked", title: "I didn't ask" }];
+  await worker.push({ ...note, id: "call", href: `/bots/${bot}`, call: bot, actions });
+  assert.equal(shown[0].requireInteraction, false);
+  await worker.click(shown[0], "other");
+  assert.deepEqual(answers, []);
+  await worker.click(shown[0], "notAsked");
+  assert.deepEqual(answers, [{ botId: bot, callsWhenAsked: false }]);
+  assert.deepEqual(windows, []);
 });
 
 test("activation and sign-out discard unbound or pending taps", async (t) => {
