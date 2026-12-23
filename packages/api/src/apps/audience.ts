@@ -88,7 +88,7 @@ export const opens = (audience: AppAudienceValues, viewer: AppViewer): boolean =
 export const knows = (audience: AppAudienceValues, viewer: AppViewer): boolean =>
   opens(audience, viewer) || viewer.owner;
 
-/** Whether the viewer decides who the app is open to: its person, or an owner. */
+/** Whether the viewer decides who the app is open to and may take it away: its person, or an owner. */
 export const decides = (audience: AppAudienceValues, viewer: AppViewer): boolean =>
   viewer.owner || holds(audience, viewer);
 
@@ -99,9 +99,6 @@ export const decides = (audience: AppAudienceValues, viewer: AppViewer): boolean
  */
 export const publishes = (audience: AppAudienceValues, viewer: AppViewer): boolean =>
   holds(audience, viewer) || (viewer.owner && opens(audience, viewer));
-
-/** Whether the viewer may take the app away: its person, or an owner. */
-export const removes = decides;
 
 export const sameAudience = (a: AppAudienceValues, b: AppAudienceValues): boolean =>
   a.person === b.person &&

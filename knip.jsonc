@@ -71,6 +71,8 @@
     },
     "packages/installer": {
       "ignoreDependencies": ["tsx"],
+      // The machine's own Tailscale, run only where remote access uses it.
+      "ignoreBinaries": ["tailscale"],
     },
     // The schema loader forks its worker by path.
     "tooling/context": {

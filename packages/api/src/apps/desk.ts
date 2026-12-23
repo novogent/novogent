@@ -46,7 +46,6 @@ import {
   publishes,
   readAudience,
   readAudiences,
-  removes,
   sameAudience,
   writeAudienceIn,
   type AppViewer,
@@ -405,7 +404,7 @@ const summaryOf = (
     access: {
       opens: opens(audience, viewer),
       publishes: publishes(audience, viewer),
-      removes: removes(audience, viewer),
+      removes: decides(audience, viewer),
       decides: decides(audience, viewer),
       everyone: audience.everyone,
       people: audience.people.length,
@@ -973,7 +972,7 @@ export class AppDesk extends CompanyDesk {
    * brings the version back.
    */
   async remove(hub: HermesHub, actor: Actor, name: string, viewer: AppViewer): Promise<void> {
-    const { row } = await this.known(name, viewer, removes);
+    const { row } = await this.known(name, viewer, decides);
     if (Object.keys(row.backend).length > 0) await this.uninstall(hub, name);
     await this.db.transaction(
       async (tx) => {
