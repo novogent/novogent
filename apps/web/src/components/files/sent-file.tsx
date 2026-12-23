@@ -1,16 +1,17 @@
-import { fileSize } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowDownToLine, FileText, ImageOff } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowDownToLine, ImageOff } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Picture } from "@/components/chat/step-image";
 import { LightboxDownload } from "@/components/lightbox";
 import { saveFile } from "@/lib/save-file";
+import { useBlobUrl } from "@/lib/use-blob-url";
 
+import { FILE_CARD, FileCardContent } from "./file-card";
 import { FileContent, type FileSource } from "./viewers";
 
 /** A file kept with a message or a task, read through its own procedure. */
@@ -42,16 +43,7 @@ function SentPicture({ file }: { file: SentFile }) {
     retry: 1,
     meta: { ownErrorState: true },
   });
-  const url = useMemo(
-    () => (picture.data ? URL.createObjectURL(picture.data) : null),
-    [picture.data],
-  );
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const url = useBlobUrl(picture.data);
   const box = "size-28 min-[640px]:size-36";
   if (picture.isError)
     return (
@@ -78,7 +70,7 @@ function SentPicture({ file }: { file: SentFile }) {
 }
 
 function SentDocument({ file }: { file: SentFile }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const save = useSave(file);
   const download = (
@@ -107,15 +99,9 @@ function SentDocument({ file }: { file: SentFile }) {
         type="button"
         data-sent-file={file.name}
         onClick={() => setOpen(true)}
-        className="pressable flex h-16 w-52 max-w-full items-center gap-2 rounded-xl bg-fill-1 px-3 text-start hover:bg-fill-2"
+        className={`pressable text-start hover:bg-fill-2 ${FILE_CARD}`}
       >
-        <FileText aria-hidden className="size-5 shrink-0 text-accent" />
-        <span className="min-w-0">
-          <span className="block truncate text-footnote font-medium">{file.name}</span>
-          <span className="block text-caption text-ink-2">
-            {fileSize(file.size, i18n.language)}
-          </span>
-        </span>
+        <FileCardContent name={file.name} size={file.size} />
       </button>
       <Sheet
         open={open}

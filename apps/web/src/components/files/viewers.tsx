@@ -11,7 +11,6 @@ import {
   lazy,
   Suspense,
   useCallback,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -23,6 +22,7 @@ import { Lightbox } from "@/components/lightbox";
 import { PageFrame } from "@/components/page-frame";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useFrameTheme } from "@/lib/page-frame";
+import { useBlobUrl } from "@/lib/use-blob-url";
 import { client } from "@/utils/orpc";
 
 import { ActionPill, DownloadButton, OpenButtons, type ListedFile } from "./file-actions";
@@ -128,13 +128,7 @@ function useSrc(source: FileSource): { src: string | null; failed: boolean } {
     enabled: source.src === null,
     meta: { ownErrorState: true },
   });
-  const url = useMemo(() => (blob.data ? URL.createObjectURL(blob.data) : null), [blob.data]);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const url = useBlobUrl(blob.data);
   return { src: source.src ?? url, failed: blob.isError };
 }
 

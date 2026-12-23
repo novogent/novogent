@@ -1,9 +1,11 @@
-import { fileSize, isImageType } from "@novogent/core";
+import { isImageType } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { FileText, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { usePageHold } from "@/lib/page-hold";
+
+import { FileCard } from "./file-card";
 
 /** A file picked on this device and not sent yet. */
 export interface PickedFile {
@@ -60,7 +62,7 @@ export function PickedFiles({
   onRemove: (key: string) => void;
   className?: string;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   if (files.length === 0) return null;
   return (
     <ul className={`flex gap-2 overflow-x-auto pt-2 pe-2 ${className ?? ""}`}>
@@ -69,15 +71,7 @@ export function PickedFiles({
           {preview ? (
             <img src={preview} alt={file.name} className="size-16 rounded-xl object-cover" />
           ) : (
-            <span className="flex h-16 w-52 items-center gap-2 rounded-xl bg-fill-1 px-3">
-              <FileText aria-hidden className="size-5 shrink-0 text-accent" />
-              <span className="min-w-0">
-                <span className="block truncate text-footnote font-medium">{file.name}</span>
-                <span className="block text-caption text-ink-2">
-                  {fileSize(file.size, i18n.language)}
-                </span>
-              </span>
-            </span>
+            <FileCard file={file} />
           )}
           <button
             type="button"

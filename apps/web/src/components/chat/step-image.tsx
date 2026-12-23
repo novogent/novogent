@@ -3,10 +3,11 @@ import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { ImageOff } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
 import { pictureOnComputer } from "@/lib/desktop";
+import { useBlobUrl } from "@/lib/use-blob-url";
 
 import { chatImageKey, readChatFile, useChatFileDownload } from "./chat-file";
 
@@ -53,13 +54,7 @@ export function StepImage({
     retry: 1,
     meta: { ownErrorState: true },
   });
-  const url = useMemo(() => (image.data ? URL.createObjectURL(image.data) : null), [image.data]);
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const url = useBlobUrl(image.data);
   // One box from placeholder to picture or failure: a picture that took its own size on load would
   // move everything above it in a chat that keeps to its newest line. 4:3 is a default chart's shape.
   const box = size === "sm" ? "size-28 min-[640px]:size-36" : "aspect-4/3 w-72 max-w-full";

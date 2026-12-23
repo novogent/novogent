@@ -10,6 +10,7 @@ import { FileReader } from "@/components/files/file-view";
 import { readFile, useDownload } from "@/components/files/shared";
 import { FileContent, type FileSource } from "@/components/files/viewers";
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
+import { useBlobUrl } from "@/lib/use-blob-url";
 
 import { chatFileKey, readChatFile, readChatPage, useChatFileDownload } from "./chat-file";
 import { panelFileName, type PanelFile } from "./panel-file";
@@ -159,16 +160,7 @@ export function PictureLightbox({
     staleTime: file.kind === "folder" ? 0 : Number.POSITIVE_INFINITY,
     meta: { ownErrorState: true },
   });
-  const url = useMemo(
-    () => (picture.data ? URL.createObjectURL(picture.data) : null),
-    [picture.data],
-  );
-  useEffect(
-    () => () => {
-      if (url) URL.revokeObjectURL(url);
-    },
-    [url],
-  );
+  const url = useBlobUrl(picture.data);
   return (
     <Lightbox
       open

@@ -2,7 +2,6 @@ import type { BusyInput } from "@novogent/api/schemas/bots";
 import type { Command } from "@novogent/api/schemas/chat";
 import {
   checkAttachments,
-  fileSize,
   isImageType,
   LONG_PASTE_CHARS,
   paletteItems,
@@ -18,7 +17,6 @@ import {
   ChevronDown,
   ChevronUp,
   CornerUpRight,
-  FileText,
   Layers,
   ListEnd,
   ListPlus,
@@ -40,6 +38,7 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+import { FileCard } from "@/components/files/file-card";
 import { Keys } from "@/components/palette/keys";
 import { useFinePointer } from "@/components/palette/state";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
@@ -144,7 +143,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     onSubmit,
     onStop,
   } = props;
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const fieldId = usePaneId("composer");
   const sendMenuId = usePaneId("chat-send-menu");
   const stopId = usePaneId("chat-stop");
@@ -511,17 +510,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                     className="size-16 rounded-xl object-cover"
                   />
                 ) : (
-                  <span className="flex h-16 w-52 items-center gap-2 rounded-xl bg-fill-1 px-3">
-                    <FileText aria-hidden className="size-5 shrink-0 text-accent" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-footnote font-medium">
-                        {item.file.name}
-                      </span>
-                      <span className="block text-caption text-ink-2">
-                        {fileSize(item.file.size, i18n.language)}
-                      </span>
-                    </span>
-                  </span>
+                  <FileCard file={item.file} />
                 )}
                 {!item.staged ? (
                   <span
