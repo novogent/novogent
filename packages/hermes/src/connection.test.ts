@@ -105,6 +105,21 @@ test("new settings reach the other chats when one was deleted outside, and any o
   await assert.rejects(bot.reattach(), /permission_denied/);
 });
 
+test("words for a reply that ended first are refused, a stop then is done, and another failure is told", async () => {
+  let reason = "stale_generation";
+  const { bot, sent } = connected((method) => {
+    if (method === "session.resume") return { revision: 1, execution_generation: 2 };
+    throw Object.assign(new Error(reason), { data: { reason } });
+  });
+  assert.equal(await bot.redirect("Also the budget"), "refused");
+  assert.equal(await bot.steer("Also the budget"), "refused");
+  await bot.interrupt();
+  assert.equal(sent.filter(({ method }) => method === "session.interrupt").length, 2);
+  reason = "permission_denied";
+  await assert.rejects(bot.redirect("Also the budget"), /permission_denied/);
+  await assert.rejects(bot.interrupt(), /permission_denied/);
+});
+
 test("a command's words are cleaned too, a steer goes back as a message and one kept for later is refused", async () => {
   const { bot, sent } = connected((method) =>
     method === "bot_relay.deliver" ? { status: "queued" } : { type: "exec", output: "ok" },

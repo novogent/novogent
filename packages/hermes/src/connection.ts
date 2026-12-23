@@ -898,6 +898,8 @@ export class BotConnection {
         steerResultSchema,
       ),
     );
+    // Hermes checks the turn before it hands the words on, so a turn that ended first saw none.
+    if (!result) return "refused";
     if (!("status" in result) || result.status !== "rejected") return "taken";
     return result.delivered === false ? "refused" : "declined";
   }
@@ -1043,7 +1045,7 @@ export class BotConnection {
     return { status: "settled", reply: result?.final_response };
   }
 
-  /** Stops the running turn. */
+  /** Stops the running turn; one that ended meanwhile needs no stop. */
   async interrupt(topic: string | null = null): Promise<void> {
     const chat = await this.open(topic);
     await this.fenced(chat.sessionId, (generation) =>
@@ -1057,20 +1059,25 @@ export class BotConnection {
 
   /**
    * Runs a control the shared gateway fences by the turn's execution generation (a stop, a
-   * steer); a generation that moved on is read again and the control tried once more.
+   * steer); a generation that moved on is read again and the control tried once more. Null when
+   * Hermes refuses the current one too: no turn runs, and the control did nothing.
    */
-  private async fenced<T>(sessionId: string, control: (generation: number) => Promise<T>) {
-    try {
-      return await control(
-        this.generations.get(sessionId) ??
-          (await this.sessionState(sessionId)).execution_generation ??
-          0,
-      );
-    } catch (error) {
-      if (!/stale_generation/.test(error instanceof Error ? error.message : String(error)))
+  private async fenced<T>(
+    sessionId: string,
+    control: (generation: number) => Promise<T>,
+  ): Promise<T | null> {
+    const attempt = async (generation: number) => {
+      try {
+        return { answer: await control(generation) };
+      } catch (error) {
+        if (/stale_generation/.test(error instanceof Error ? error.message : String(error)))
+          return null;
         throw error;
-      return control((await this.sessionState(sessionId)).execution_generation ?? 0);
-    }
+      }
+    };
+    const current = async () => (await this.sessionState(sessionId)).execution_generation ?? 0;
+    const first = await attempt(this.generations.get(sessionId) ?? (await current()));
+    return (first ?? (await attempt(await current())))?.answer ?? null;
   }
 
   /** Stops one helper the Bot sent off, leaving the rest of the turn running. */
