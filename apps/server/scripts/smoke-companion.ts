@@ -22,8 +22,7 @@ import { z } from "zod";
 import { connectCompanion } from "../src/companion-link";
 
 const lab = developmentHome("second");
-if (!process.send || lab.port !== 5734 || developmentHome().port !== lab.port)
-  throw new Error("Missing two-home smoke environment");
+if (!process.send || lab.port !== 5734) throw new Error("Missing two-home smoke environment");
 await requireContractModel(lab.port);
 const { home } = lab;
 const promptDir = join(home, "novogent");
@@ -65,7 +64,7 @@ const hub = await HermesHub.fromEnv(
 const lifetime = new AbortController();
 process.once("disconnect", () => lifetime.abort());
 const tool = z.strictObject({
-  name: z.enum(["assign_work", "escalate", "report_metric"]),
+  name: z.literal("escalate"),
   args: z.record(z.string(), z.unknown()),
 });
 const channel = z.object({
@@ -89,8 +88,6 @@ async function invoke(input: z.infer<typeof tool>) {
       ok: z.literal(true),
       result: z.object({
         id: z.string().optional(),
-        card_id: z.string().optional(),
-        recorded: z.boolean().optional(),
       }),
     })
     .parse(await reply.json());
@@ -135,7 +132,7 @@ try {
     .strictObject({ code: z.string(), origin: z.string().regex(/^http:\/\/127\.0\.0\.1:\d+$/) })
     .parse(await receive());
   const [company, grant] = code.split(".");
-  const config = companionConfig.parse({
+  let config = companionConfig.parse({
     address: "smoke",
     origin,
     company,
@@ -144,14 +141,21 @@ try {
     credential: randomBytes(32).toString("base64url"),
   });
   const connect = (key?: string) => connectCompanion(config, hub, identity, lifetime.signal, key);
-  const enrolled = await connect(companionKey.parse(grant));
-  enrolled.close();
-  await enrolled.closed;
+  const enroll = async (key?: string) => {
+    const enrolled = await connect(companionKey.parse(key));
+    enrolled.close();
+    await enrolled.closed;
+  };
+  await enroll(grant);
   process.send("paired");
   while (!lifetime.signal.aborted) {
     const command = await receive();
     if (command === "end") break;
-    if (command === "connect") {
+    const { data: renewed } = z.strictObject({ pair: z.string() }).safeParse(command);
+    if (renewed) {
+      config = { ...config, credential: randomBytes(32).toString("base64url") };
+      await enroll(renewed.pair.split(".")[1]);
+    } else if (command === "connect") {
       active = await connect();
       await Promise.race([
         active.admitted,
@@ -167,12 +171,7 @@ try {
       }
     } else {
       if (command !== "drop") {
-        const input = tool.parse(command);
-        const data = await invoke(input);
-        if (input.name !== "escalate") {
-          process.send(data);
-          continue;
-        }
+        await invoke(tool.parse(command));
         // Lose the caller's receipt after acceptance. Only the company log can identify the decision.
       }
       active?.close();

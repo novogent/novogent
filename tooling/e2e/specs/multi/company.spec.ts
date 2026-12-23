@@ -1,13 +1,30 @@
-import { fork } from "node:child_process";
+import { execFile, fork } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { lstatSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
+import { closeSync, lstatSync, openSync, realpathSync, unlinkSync, writeFileSync } from "node:fs";
 import { resolve, join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { promisify } from "node:util";
 
-import { listedBots, botByProfile, createOwner, newCredentials, rpc } from "../../src/account.ts";
+import { developmentHome } from "@novogent/scripts/src/dev-hermes.mjs";
+
+import {
+  botByProfile,
+  createBot,
+  createInvitationToken,
+  createOwner,
+  listedBots,
+  newCredentials,
+  rpc,
+  signUp,
+} from "../../src/account.ts";
 import { browserKeys, fakePushManager, pushService, turnOnNotes } from "../../src/push.ts";
-import { requireBotChannel, startStack, type Stack } from "../../src/stack/stack.ts";
+import {
+  ensureFakeModel,
+  requireBotChannel,
+  startStack,
+  type Stack,
+} from "../../src/stack/stack.ts";
 import { devHermesHome, devHermesVariant, repository, runPaths } from "../../src/paths.ts";
 import { expect, test as base } from "../../src/test.ts";
 import { desktopControl } from "./desktop.ts";
@@ -40,7 +57,7 @@ const test = base.extend<Record<never, never>, { stack: Stack }>({
     async ({}, use) => {
       const run = runPaths();
       const marker = join(devHermesHome, "novogent", "authority.json");
-      if (devHermesVariant !== "primary" || lstatSync(marker, { throwIfNoEntry: false }))
+      if (devHermesVariant === "second" || lstatSync(marker, { throwIfNoEntry: false }))
         throw new Error("The primary smoke root must be free");
       const stack = await startStack({
         webMode: "dev",
@@ -48,6 +65,11 @@ const test = base.extend<Record<never, never>, { stack: Stack }>({
         buildDir: resolve(run.dir, "web-build"),
       });
       try {
+        await ensureFakeModel(developmentHome("second").port, run.logs);
+        // The stack reloads the plugin in the first home alone, and this gateway outlives a run too.
+        await promisify(execFile)("pnpm", ["exec", "tsx", "scripts/reload-plugins.ts", "second"], {
+          cwd: join(repository, "packages", "hermes"),
+        });
         await use(stack);
       } finally {
         await stopCompany(stack, marker);
@@ -75,11 +97,13 @@ function field(value: unknown, key = "id") {
 }
 
 function companion() {
+  const log = openSync(join(runPaths().logs, "companion.log"), "a");
   const child = fork("scripts/smoke-companion.ts", [], {
     cwd: join(repository, "apps", "server"),
     execArgv: ["--import", "tsx"],
-    stdio: ["ignore", "ignore", "ignore", "ipc"],
+    stdio: ["ignore", log, log, "ipc"],
   });
+  closeSync(log);
   const done = once(child, "exit");
   const request = async (message?: object | string): Promise<unknown> => {
     const timeout = AbortSignal.timeout(90_000);
@@ -137,6 +161,7 @@ test("namesakes share a goal, survive a lost connection and retire one installat
   const host = companion();
   let desktop: Awaited<ReturnType<typeof desktopControl>> | undefined;
   let card: string | undefined;
+  let asker: string | undefined;
   let paused = false;
   try {
     await host.ready;
@@ -241,16 +266,38 @@ test("namesakes share a goal, survive a lost connection and retire one installat
       }),
     );
     const tool = (name: string, args: object) => host.request({ name, args });
-    card = field(
-      await tool("assign_work", {
-        assignee: main,
-        title,
-        body: "Write two lines for a test launch.",
-        goal,
-        goal_mode: false,
-      }),
-      "card_id",
+    /** Has a Bot call a tool for the owner, and gives what the server answered. */
+    const told = async (botId: string, text: string) => {
+      await call("bots/send", { botId, text });
+      const answer = async () => {
+        const { items } = record(await call("bots/history", { botId, limit: 50 }));
+        const said = Array.isArray(items) ? items.map((item) => String(record(item).text)) : [];
+        // The Bot's chat outlives a run, so only what follows this message counts.
+        const asked = said.findLastIndex((each) => each.includes(text));
+        const since = asked < 0 ? [] : said.slice(asked);
+        return since.find((each) => /^The (tool|record) says/.test(each)) ?? "";
+      };
+      await expect.poll(answer, { timeout: 120_000, intervals: [1500] }).not.toBe("");
+      return answer();
+    };
+    const work = {
+      assignee: main,
+      title,
+      body: "Write two lines for a test launch.",
+      goal,
+      goal_mode: false,
+    };
+    const hand = `Hand it over [[scenario: call assign_work|${JSON.stringify(work)}]]`;
+    // A paired computer says itself which turn runs, so it gives the company's own Bots no work.
+    expect(await told(remote, hand)).toContain("You run on another computer");
+    // The development Bot `ada` works outside the company, so it has no tool to ask with.
+    asker = await createBot(
+      stack,
+      { profileName: "asker-" + tag, name: "Asker " + tag, hue: 120, role: "", soul: "" },
+      cookies,
     );
+    card = /"card_id\W+(t_\w+)/.exec(await told(asker, hand))?.[1];
+    expect(card).toBeTruthy();
     const question = "Proceed " + tag;
     await tool("escalate", {
       title: question,
@@ -304,7 +351,10 @@ test("namesakes share a goal, survive a lost connection and retire one installat
       delivered: false,
     });
     expect(await readCard()).toMatchObject({ botId: main, status: "done" });
-    expect(await state()).toBe("offline");
+    // The refused removal ended the machine's trust, so it comes back with a new code alone.
+    expect(await state()).toBe("unpaired");
+    const again = record(await call("settings/pairMachine", { id: installation }));
+    await host.request({ pair: field(again, "code") });
     await host.request("connect");
     await expect.poll(state, { timeout: 60_000 }).toBe("online");
     await expect
@@ -318,24 +368,82 @@ test("namesakes share a goal, survive a lost connection and retire one installat
         intervals: [1500],
       })
       .toBe(true);
-    expect(await tool("report_metric", { goal, value: 6, source_file: file })).toMatchObject({
-      recorded: true,
-    });
+    expect(await told(remote, `Report it [[scenario: metric ${goal}|6|${file}]]`)).toMatch(
+      /"recorded":\s*true/,
+    );
     const goals = record(await call("goals/state")).goals;
     if (!Array.isArray(goals)) throw new Error("Missing goals");
     expect(goals.find((value) => field(value) === goal)).toMatchObject({
       recent: [{ value: 6, by: { id: remote }, sourceFile: file }],
-      work: [{ cardId: card, assignedBy: remote, assignee: main }],
+      work: [{ cardId: card, assignedBy: asker, assignee: main }],
     });
     await capture("paired-machines", async (each) => {
       await each.goto("/settings/server");
       await expect(each.locator("#hermes-machines")).toContainText(label, { timeout: 45_000 });
     });
+    // Bots of one name on two computers: a person who works with one is shown one, and a question
+    // goes only where a link and that person's own rights lead.
+    const rights = { message: true, share: false, assign: false, manage: false };
+    const name = "Member " + tag;
+    const token = await createInvitationToken(stack, cookies, name, [{ botId: remote, rights }]);
+    const member = await signUp(stack, newCredentials(name), token);
+    expect((await listedBots(stack, member)).map((bot) => bot.id)).toEqual([remote]);
+    const items = async (botId: string, who = cookies) => {
+      const page = record(await rpc(stack, "bots/history", { botId, limit: 50 }, who, 120_000));
+      return Array.isArray(page.items) ? page.items.map(record) : [];
+    };
+    const history = async (botId: string, who = cookies) => JSON.stringify(await items(botId, who));
+    await expect(history(main, member)).rejects.toMatchObject({ status: 404 });
+    const link = async (from: string, to: string, allowed: boolean) => {
+      const { links } = record(await call("botAccess/state"));
+      const expected =
+        Array.isArray(links) &&
+        links.map(record).some((each) => each.from === from && each.to === to);
+      if (expected !== allowed) await call("botAccess/setLink", { from, to, allowed, expected });
+    };
+    /** Has `from` ask the other Bot, and checks what the server answered its tool. */
+    const ask = async (
+      from: string,
+      to: string,
+      words: string,
+      expected: RegExp,
+      who = cookies,
+    ) => {
+      const text = `${words} [[scenario: ask ${to}|Question ${words} ${tag}]]`;
+      await rpc(stack, "bots/send", { botId: from, text }, who, 120_000);
+      const answer = async () => {
+        const all = await items(from, who);
+        const asked = all.findIndex((item) => String(item.text).includes(text));
+        const said = asked < 0 ? [] : all.slice(asked).map((item) => String(item.text));
+        return said.find((words) => words.startsWith("The teammate says")) ?? "";
+      };
+      await expect.poll(answer, { timeout: 120_000, intervals: [1500] }).not.toBe("");
+      expect(await answer()).toMatch(expected);
+    };
+    const answered = new RegExp(`"teammate":\\s*"${remote}"`);
+    const refused = /may not write to a Bot named/;
+    await link(asker, remote, true);
+    await link(remote, main, false);
+    await ask(asker, remote, "allowed", answered);
+    const arrived = (await items(remote)).filter(
+      (item) => item.role === "user" && String(item.text).includes(`Question allowed ${tag}`),
+    );
+    expect(arrived).toHaveLength(1);
+    await ask(remote, main, "reverse", refused);
+    await link(remote, main, true);
+    await ask(remote, main, "restricted", refused, member);
+    const reached = await history(main);
+    for (const words of ["reverse", "restricted"])
+      expect(reached).not.toContain(`Question ${words} ${tag}`);
+    expect(await history(remote, member)).not.toContain("Question allowed");
+    expect(await readDecision()).toMatchObject({ status: "settled", bot: remote, delivered: true });
     await call("settings/manageMachine", { id: installation, action: "revoke" });
+    expect(await listedBots(stack, member)).toEqual([]);
     await host.request("drop");
     await host.request("revoked");
     expect(botByProfile(await listedBots(stack, cookies), "ada").id).toBe(main);
-    expect(await readDecision()).toMatchObject({ status: "settled", bot: remote, delivered: true });
+    // What a Bot of a removed computer decided opens for nobody (ADR-029); the record itself stays.
+    await expect(readDecision()).rejects.toMatchObject({ status: 404 });
     expect(alerts()).toHaveLength(1);
     await desktop.page.goto(settings);
     await expect(desktop.page.locator("#pair-machine")).toBeVisible({ timeout: 60_000 });
@@ -346,7 +454,14 @@ test("namesakes share a goal, survive a lost connection and retire one installat
       const history = db
         .prepare("SELECT action FROM hermes_trust_event WHERE installation_id=? ORDER BY at")
         .all(installation);
-      expect(history.map((item) => item.action)).toEqual(["pair", "revoke"]);
+      expect(history.map((item) => item.action)).toEqual([
+        "pair",
+        "disconnect",
+        "rotate",
+        "pair",
+        "disconnect",
+        "revoke",
+      ]);
       expect(
         db
           .prepare(
@@ -361,6 +476,7 @@ test("namesakes share a goal, survive a lost connection and retire one installat
     try {
       if (paused) await call("budget/resumeAll");
       if (card) await call("board/move", { id: card, to: "archived" });
+      if (asker) await rpc(stack, "botAdmin/delete", { botId: asker }, cookies, 300_000);
     } finally {
       await Promise.all([host.stop(), service.close(), desktop?.stop()]);
     }
