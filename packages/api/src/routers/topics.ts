@@ -1,11 +1,13 @@
 import { NoSuchTopic, titlesMatch } from "@novogent/hermes";
 import { languages } from "@novogent/i18n/catalog";
 import { ORPCError } from "@orpc/server";
+import { accessChanged } from "@novogent/auth/bot-access";
 import { holderOf, readConversationsWith, titleTopic } from "@novogent/auth/conversations";
 import { readSharedOne } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
 import { z } from "zod";
 
+import { onOwnDevice } from "../access/own-device";
 import { BindingError } from "../company/bindings";
 import { runChat } from "../company/chat-dispatch";
 import {
@@ -19,6 +21,7 @@ import { openShared, PersonNotAllowed, toAudience } from "../company/shared";
 import { iconList } from "../company/icon-list";
 import { iconMask } from "../company/page-styles";
 import { withLooks, writeTopicIcon, writeTopicOrder } from "../company/topic-looks";
+import { forgetTopic } from "../company/topic-removal";
 import { protectedProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import { iconListSchema, iconNameSchema } from "../schemas/icons";
@@ -190,6 +193,34 @@ export const topicsRouter = {
       if (reply.kind !== "topic" || reply.result.op !== "archive")
         throw new BindingError("mismatch");
       return changed(reply.result.outcome);
+    }),
+
+  /**
+   * Deletes a topic, archived or not, for everyone who reads it, with what Novogent keeps of it.
+   * Nothing brings it back, so a Bot never does it for a person. One the Bot works in is refused, and
+   * a main chat is no topic.
+   */
+  remove: protectedProcedure
+    .use(onOwnDevice("/bots/$botId", { also: "Archiving the topic can be undone." }))
+    .input(topicInput)
+    .output(ok)
+    .errors({ CHAT_BUSY: { status: 409 } })
+    .handler(async ({ context, input, errors, signal }) => {
+      const { botId, topic } = input;
+      await requireTopic(context, botId, topic);
+      const reply = await runChat(
+        context,
+        botId,
+        { kind: "topic", action: { op: "delete", topic } },
+        signal,
+      );
+      if (reply.kind !== "topic" || reply.result.op !== "delete")
+        throw new BindingError("mismatch");
+      if (reply.result.outcome === "CHAT_BUSY") throw errors.CHAT_BUSY();
+      const removed = changed(reply.result.outcome);
+      await forgetTopic(context.db, { botId, topic });
+      accessChanged(context.db);
+      return removed;
     }),
 
   pin: protectedProcedure

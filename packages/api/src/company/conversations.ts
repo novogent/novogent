@@ -215,8 +215,8 @@ export async function topicsFor(
 }
 
 /**
- * Refuses to name, pin or archive the caller's main conversation, or a topic others read too when
- * someone else started it: what one of them changes there changes for all.
+ * Refuses to name, pin, archive or delete the caller's main conversation, or a topic others read too
+ * when someone else started it: what one of them changes there changes for all.
  */
 export async function requireTopic(
   source: Source & { access: Access },
@@ -228,7 +228,7 @@ export async function requireTopic(
   if (shared) {
     if (shared.host === id) return;
     throw new ORPCError("FORBIDDEN", {
-      message: "Only whoever started this conversation names, pins or archives it.",
+      message: "Only whoever started this conversation names, pins, archives or deletes it.",
     });
   }
   const { topics } = await readConversationsWith(source.db, id, botId);

@@ -152,6 +152,8 @@ export const ACTION_LINES: {
       branch: "Continue a chat in a new topic from one of its messages.",
       rename: "Rename a topic.",
       archive: "Archive a topic, or bring an archived one back.",
+      remove:
+        "Only a person does this, on their own device: delete a topic for good. Archive it instead, which can be undone.",
       pin: "Pin a topic to the top of the list, or unpin it.",
       icons:
         "List every icon a topic can have. It is long; a Lucide name works without reading it.",

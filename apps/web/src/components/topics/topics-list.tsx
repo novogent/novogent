@@ -3,7 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ArchiveRestore, ChevronDown, Ellipsis, MessagesSquare, Plus } from "lucide-react";
+import { ArchiveRestore, ChevronDown, Ellipsis, MessagesSquare, Plus, Trash2 } from "lucide-react";
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
@@ -12,6 +12,7 @@ import { deferPopup } from "@/components/deferred-popup";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError } from "@/components/states";
 
+import { askTopicDelete } from "./delete-target";
 import { TopicFilter, useTopicFilter } from "./filter";
 import { TopicDrag, useTopicSort } from "./order";
 import { PinMark, SharedMark, StopMark, stopOf } from "./rail";
@@ -263,6 +264,7 @@ function ArchivedRow({
   const { t } = useTranslation();
   const name = useTopicName();
   const actions = useTopicActions(botId);
+  const keeps = useKeeps()(topic);
   const [busy, setBusy] = useState(false);
   return (
     <div className="flex min-h-10 items-center gap-2.5 px-2.5 text-subhead text-ink-2">
@@ -282,6 +284,16 @@ function ArchivedRow({
       >
         <ArchiveRestore strokeWidth={1.85} aria-hidden />
       </IconButton>
+      {keeps ? (
+        <IconButton
+          data-delete-topic={topic.id}
+          label={t("topics.delete.named", { name: name(topic) })}
+          size="sm"
+          onClick={() => askTopicDelete({ botId, topic })}
+        >
+          <Trash2 strokeWidth={1.85} aria-hidden />
+        </IconButton>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { holderOf } from "@novogent/auth/conversations";
+import { decision } from "@novogent/db/schema/company";
+import { chatPin } from "@novogent/db/schema/pins";
+import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
+import { createTestDatabase } from "@novogent/db/testing";
+import { ChatBusy, HermesHub } from "@novogent/hermes";
+import { call } from "@orpc/server";
+
+import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
+import { ownDeviceRefusal } from "../access/own-device";
+import type { Context } from "../context";
+import { appRouter } from "../routers/index";
+import { botIdOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
+
+test("whoever holds a topic deletes it with what Novogent keeps of it, and nobody else can", async (t) => {
+  const store = createTestDatabase();
+  t.after(() => store.close());
+  const { db } = store;
+  const hub = new HermesHub({ install: { home: "/unused", agentDir: "unused", bin: "unused" } });
+  t.after(() => hub.close());
+  await bindTestProfiles(db, hub, ["default", "ada"]);
+  const ada = botIdOf(hub, "ada");
+  const deleted: string[] = [];
+  let busy = true;
+  hub.bot("ada").deleteTopic = async (topic) => {
+    if (busy) throw new ChatBusy(topic);
+    deleted.push(topic);
+  };
+  const as = (session: Context["session"]) => ({
+    context: { session, db, trustedOrigins: [], hermes: async () => hub },
+  });
+  const deniz = as(await testPerson(db, "deniz", { owner: true }));
+  const mert = as(await testPerson(db, "mert"));
+  for (const id of ["deniz", "mert"]) await testGrant(db, id, ada, "message");
+  await testConversation(db, "mert", ada, "pay", false);
+  await testConversation(db, "mert", ada, "mert-main", true);
+  await db.insert(topicIcon).values({ botId: ada, topic: "pay", icon: "rocket" });
+  await db.insert(topicOrder).values({ userId: "mert", botId: ada, topics: ["pay", "other"] });
+  for (const [rowId, topic] of [
+    [1, "pay"],
+    [2, "other"],
+  ] as const)
+    await db.insert(chatPin).values({ botId: ada, topic, rowId, role: "user", text: "Pay" });
+  await db.insert(decision).values({
+    id: "asked",
+    kind: "escalation",
+    actorKind: "bot",
+    actorId: ada,
+    botId: ada,
+    topic: "pay",
+    forUser: "mert",
+    status: "pending",
+  });
+
+  const input = { botId: ada, topic: "pay" };
+  assert.equal(ownDeviceRefusal(appRouter.topics.remove, input)?.code, "NEEDS_OWN_DEVICE");
+  await assert.rejects(call(appRouter.topics.remove, input, deniz), { code: "NOT_FOUND" });
+  await assert.rejects(call(appRouter.topics.remove, { ...input, topic: "mert-main" }, mert), {
+    code: "NOT_FOUND",
+  });
+  await assert.rejects(call(appRouter.topics.remove, input, mert), { code: "CHAT_BUSY" });
+  assert.equal(await holderOf(db, ada, "pay"), "mert", "a refused delete forgets nothing");
+
+  busy = false;
+  await call(appRouter.topics.remove, input, mert);
+  assert.deepEqual(deleted, ["pay"]);
+  assert.equal(await holderOf(db, ada, "pay"), null);
+  assert.equal(await holderOf(db, ada, "mert-main"), "mert");
+  assert.deepEqual(await db.select().from(topicIcon), []);
+  assert.deepEqual((await db.select().from(topicOrder))[0]?.topics, ["other"]);
+  assert.deepEqual(
+    (await db.select().from(chatPin)).map(({ topic }) => topic),
+    ["other"],
+  );
+  assert.equal((await db.select().from(decision))[0]?.topic, null);
+});

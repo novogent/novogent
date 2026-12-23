@@ -163,6 +163,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     branch: chat,
     rename: chat,
     archive: chat,
+    remove: chat,
     pin: chat,
     icons: account,
     setIcon: chat,

@@ -1,15 +1,16 @@
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useTranslation } from "@novogent/i18n";
-import { Archive, ArrowDown, ArrowUp, Pencil, Pin, PinOff, Shapes } from "lucide-react";
+import { Archive, ArrowDown, ArrowUp, Pencil, Pin, PinOff, Shapes, Trash2 } from "lucide-react";
 
 import { MenuItem } from "@/components/shell/menu";
 
+import { askTopicDelete } from "./delete-target";
 import { chooseTopicIcon } from "./icon-target";
 import { useKeeps, usePinOrder, useTopicActions } from "./use-topics";
 
 /**
  * What a topic's menus offer: a pinned one's place among the pinned, which is everyone's own, and
- * for whoever keeps the topic its name, icon, pin and archive.
+ * for whoever keeps the topic its name, icon, pin, archive and delete.
  */
 export function TopicMenuItems({
   botId,
@@ -87,6 +88,13 @@ export function TopicMenuItems({
         }}
       >
         {t("topics.archive")}
+      </MenuItem>
+      <MenuItem
+        data-action="delete-topic"
+        icon={<Trash2 aria-hidden />}
+        onClick={() => askTopicDelete({ botId, topic })}
+      >
+        {t("topics.delete.action")}
       </MenuItem>
     </>
   );

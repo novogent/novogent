@@ -512,6 +512,22 @@ export class BotConnection {
     }
   }
 
+  /**
+   * Deletes a topic, archived or not, with every message in it. Hermes refuses one at work, queued
+   * messages included, and leaves the Bot's memory as it is.
+   */
+  async deleteTopic(topic: string): Promise<void> {
+    const row = await this.requireTopic(topic, true);
+    // A person's main chat is listed like a topic and is never deleted as one.
+    if (isMainChatTitle(row.title ?? "")) throw new NoSuchTopic(topic);
+    await this.mutateSession(topic, "delete", {}).catch((error: unknown) => {
+      if (busyRefusedSchema.safeParse(error).success) throw new ChatBusy(topic);
+      throw error;
+    });
+    this.topics.delete(topic);
+    this.generations.delete(topic);
+  }
+
   /** Pins a topic to the top of the Bot's topics, or unpins it. */
   async pinTopic(topic: string, pinned: boolean): Promise<void> {
     await this.requireTopic(topic, false);

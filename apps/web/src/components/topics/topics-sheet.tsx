@@ -3,7 +3,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { Archive, ArchiveRestore, ChevronDown, Ellipsis, Plus } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronDown, Ellipsis, Plus, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -15,6 +15,7 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
+import { askTopicDelete } from "./delete-target";
 import { TopicFilter, useTopicFilter } from "./filter";
 import { PinMark, RailStop, SharedMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
@@ -55,6 +56,7 @@ export function TopicsSheet({
   const topics = useTopics(botId, { enabled: open });
   const archived = useTopics(botId, { archived: true, enabled: open });
   const [showArchived, setShowArchived] = useState(false);
+  const keepsTopic = useKeeps();
   const actions = useTopicActions(botId);
   const talks = useBotRights(botId).may("message");
   const name = useTopicName();
@@ -168,6 +170,15 @@ export function TopicsSheet({
               >
                 <ArchiveRestore aria-hidden strokeWidth={1.85} />
               </IconButton>
+              {keepsTopic(topic) ? (
+                <IconButton
+                  data-delete-topic={topic.id}
+                  label={t("topics.delete.named", { name: name(topic) })}
+                  onClick={() => askTopicDelete({ botId, topic })}
+                >
+                  <Trash2 aria-hidden strokeWidth={1.85} />
+                </IconButton>
+              ) : null}
             </li>
           ))}
         </ul>

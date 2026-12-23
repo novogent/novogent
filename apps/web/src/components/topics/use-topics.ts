@@ -95,16 +95,32 @@ export function useBranchTopic(
   );
 }
 
+/** Leaves a topic that is going for the Bot Chat, in every column that has it open. */
+export function useLeaveTopic(botId: string): (topic: string) => void {
+  const navigate = useNavigate();
+  const open = useOpenColumns();
+  return useCallback(
+    (topic) => {
+      const gone = columnKey({ botId, topic });
+      const [first, ...rest] = open.map((column) =>
+        columnKey(column) === gone ? { botId, topic: null } : column,
+      );
+      if (first && open.some((column) => columnKey(column) === gone))
+        void navigate(columnsPlace(first, rest));
+    },
+    [botId, navigate, open],
+  );
+}
+
 /**
  * What can be done to one of a Bot's topics, wherever it is shown: rename it, give it an icon, pin it, archive it
  * with an undo (leaving it for the Bot Chat when it is open) and bring it back. Failures say so.
  */
 export function useTopicActions(botId: string) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const refresh = useRefreshTopics();
   const name = useTopicName();
-  const open = useOpenColumns();
+  const leave = useLeaveTopic(botId);
   const failed = useCallback(() => void toast.error(t("topics.failed")), [t]);
   return useMemo(() => {
     const rename = (topic: Topic, title: string) =>
@@ -131,12 +147,7 @@ export function useTopicActions(botId: string) {
         () => {
           void refresh(botId);
           if (!archived) return true;
-          const gone = columnKey({ botId, topic: topic.id });
-          const [first, ...rest] = open.map((column) =>
-            columnKey(column) === gone ? { botId, topic: null } : column,
-          );
-          if (first && open.some((column) => columnKey(column) === gone))
-            void navigate(columnsPlace(first, rest));
+          leave(topic.id);
           toast(t("topics.archivedToast", { name: name(topic) }), {
             action: { label: t("topics.undo"), onClick: () => void archive(topic, false) },
           });
@@ -148,7 +159,7 @@ export function useTopicActions(botId: string) {
         },
       );
     return { rename, setIcon, pin, archive };
-  }, [botId, refresh, failed, navigate, open, name, t]);
+  }, [botId, refresh, failed, leave, name, t]);
 }
 
 /**

@@ -24,6 +24,7 @@ export const topicAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("rename"), topic: topicIdSchema, title: topicTitleSchema }),
   z.strictObject({ op: z.literal("archive"), topic: topicIdSchema, archived: z.boolean() }),
   z.strictObject({ op: z.literal("pin"), topic: topicIdSchema, pinned: z.boolean() }),
+  z.strictObject({ op: z.literal("delete"), topic: topicIdSchema }),
 ]);
 
 const topic = topicSchema.strict();
@@ -39,6 +40,7 @@ export const topicResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("rename"), outcome: changed.or(z.literal("TITLE_TAKEN")) }),
   z.strictObject({ op: z.literal("archive"), outcome: changed }),
   z.strictObject({ op: z.literal("pin"), outcome: changed }),
+  z.strictObject({ op: z.literal("delete"), outcome: changed.or(z.literal("CHAT_BUSY")) }),
 ]);
 
 export async function executeTopic(
@@ -70,13 +72,17 @@ export async function executeTopic(
       case "pin":
         await bot.pinTopic(action.topic, action.pinned);
         return { op, outcome: "OK" };
+      case "delete":
+        await bot.deleteTopic(action.topic);
+        return { op, outcome: "OK" };
     }
   } catch (error) {
     if (error instanceof TopicTitleTaken && (op === "create" || op === "rename"))
       return { op, outcome: "TITLE_TAKEN" };
     if (op === "branch" && error instanceof NoSuchMessage)
       return { op, outcome: "NO_SUCH_MESSAGE" };
-    if (op === "branch" && error instanceof ChatBusy) return { op, outcome: "CHAT_BUSY" };
+    if ((op === "branch" || op === "delete") && error instanceof ChatBusy)
+      return { op, outcome: "CHAT_BUSY" };
     if (error instanceof NoSuchTopic && op !== "list" && op !== "create" && op !== "person")
       return { op, outcome: "NO_SUCH_TOPIC" };
     throw error;

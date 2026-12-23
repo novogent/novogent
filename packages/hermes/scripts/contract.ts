@@ -505,6 +505,11 @@ if (!(await talk.listTopics()).some((each) => each.id === topic.id))
   fail("a topic brought back is not listed");
 await talk.archiveTopic(topic.id, true);
 console.log(`topic: ${topic.id} answered apart, renamed, pinned, archived and brought back`);
+await talk.deleteTopic(untitled.id);
+for (const archived of [false, true])
+  if ((await talk.listTopics({ archived })).some((each) => each.id === untitled.id))
+    fail("a deleted topic is still listed");
+console.log(`topic delete: ${untitled.id}, archived before, is gone from both lists`);
 
 // A chat another client started in another folder runs in the company's working folder once
 // Novogent opens it: the Bot's commands and the file references Hermes writes are relative to it.

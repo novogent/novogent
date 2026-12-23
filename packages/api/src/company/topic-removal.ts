@@ -1,0 +1,53 @@
+import type { Database } from "@novogent/db";
+import { decision } from "@novogent/db/schema/company";
+import { botConversation } from "@novogent/db/schema/conversations";
+import { lookoutNote } from "@novogent/db/schema/lookout";
+import { chatPin } from "@novogent/db/schema/pins";
+import { fileRestore } from "@novogent/db/schema/restores";
+import { sharedConversation } from "@novogent/db/schema/shared";
+import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
+import { and, eq, isNotNull } from "drizzle-orm";
+
+/**
+ * Forgets what Novogent keeps of a topic Hermes deleted: whose it was, its icon and place, its
+ * pinned messages, side notes and file restores. A decision made there stays. One of a person's own
+ * loses only the link, so an answer still owed reaches their main chat; one its readers shared keeps
+ * it, because without the topic it would read as the company's.
+ */
+export async function forgetTopic(
+  db: Database,
+  { botId, topic }: { botId: string; topic: string },
+): Promise<void> {
+  await db.transaction(
+    async (tx) => {
+      await tx
+        .delete(botConversation)
+        .where(
+          and(
+            eq(botConversation.botId, botId),
+            eq(botConversation.session, topic),
+            eq(botConversation.main, false),
+          ),
+        );
+      await tx
+        .delete(sharedConversation)
+        .where(and(eq(sharedConversation.id, topic), eq(sharedConversation.kind, "topic")));
+      for (const table of [topicIcon, chatPin, lookoutNote, fileRestore])
+        await tx.delete(table).where(and(eq(table.botId, botId), eq(table.topic, topic)));
+      await tx
+        .update(decision)
+        .set({ topic: null })
+        .where(
+          and(eq(decision.botId, botId), eq(decision.topic, topic), isNotNull(decision.forUser)),
+        );
+      const orders = await tx.select().from(topicOrder).where(eq(topicOrder.botId, botId));
+      for (const { userId, topics } of orders)
+        if (topics.includes(topic))
+          await tx
+            .update(topicOrder)
+            .set({ topics: topics.filter((id) => id !== topic) })
+            .where(and(eq(topicOrder.userId, userId), eq(topicOrder.botId, botId)));
+    },
+    { behavior: "immediate" },
+  );
+}
