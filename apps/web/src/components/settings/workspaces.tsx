@@ -1,11 +1,9 @@
-import { createWorkspaceSchema } from "@novogent/api/schemas/workspaces";
 import { useTranslation } from "@novogent/i18n";
-import { Button, IconButton } from "@novogent/ui/components/button";
-import { Field, Input } from "@novogent/ui/components/field";
+import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { PanelsTopLeft, Plus, RefreshCw } from "lucide-react";
-import { useRef, useState } from "react";
 
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { openWorkspace } from "@/lib/desktop";
@@ -22,17 +20,6 @@ export function Workspaces() {
     retry: false,
   });
   const refresh = () => list.refetch();
-  const input = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
-  const [invalidName, setInvalidName] = useState(false);
-  const create = useMutation(
-    orpc.workspaces.create.mutationOptions({
-      retry: false,
-      networkMode: "always",
-      onSuccess: () => setName(""),
-      onSettled: refresh,
-    }),
-  );
   const open = useMutation({
     retry: false,
     networkMode: "always",
@@ -64,68 +51,6 @@ export function Workspaces() {
           </IconButton>
         }
       >
-        <li className="px-4 py-3">
-          <form
-            className="space-y-3"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (create.isPending || list.isError) return;
-              const parsed = createWorkspaceSchema.safeParse({ name });
-              if (!parsed.success) {
-                setInvalidName(true);
-                input.current?.focus();
-                return;
-              }
-              create.mutate(parsed.data);
-            }}
-          >
-            <Field
-              id="workspace-name"
-              label={t("settings.workspaces.name")}
-              hint={t("settings.workspaces.hint")}
-              error={invalidName ? t("settings.workspaces.invalid") : null}
-            >
-              {({ id, describedBy, invalid }) => (
-                <Input
-                  id={id}
-                  ref={input}
-                  name="workspace-name"
-                  autoComplete="off"
-                  value={name}
-                  readOnly={create.isPending}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid || undefined}
-                  onChange={(event) => {
-                    setName(event.target.value);
-                    setInvalidName(false);
-                    if (!create.isIdle) create.reset();
-                  }}
-                />
-              )}
-            </Field>
-            <Button
-              id="create-workspace"
-              type="submit"
-              size="lg"
-              variant="primary"
-              aria-busy={create.isPending}
-              aria-disabled={create.isPending || list.isError}
-              icon={create.isPending ? <Spinner /> : <Plus aria-hidden />}
-            >
-              {t("settings.workspaces.create")}
-            </Button>
-            <p role="status" className="text-footnote break-words text-ink-2 empty:sr-only">
-              {create.isPending
-                ? t("settings.workspaces.creating")
-                : create.isSuccess
-                  ? t("settings.workspaces.created", { name: create.data.name })
-                  : null}
-            </p>
-            {create.isError ? (
-              <Notice tone="danger">{t("settings.workspaces.createFailed")}</Notice>
-            ) : null}
-          </form>
-        </li>
         {!list.isError && list.data.length === 0 ? (
           <Row title={t("settings.workspaces.empty")} wrap />
         ) : null}
@@ -167,6 +92,14 @@ export function Workspaces() {
           );
         })}
       </ListGroup>
+      <Link
+        id="create-workspace"
+        to="/welcome/workspace"
+        className={buttonVariants({ size: "lg" })}
+      >
+        <Plus aria-hidden />
+        {t("settings.workspaces.create")}
+      </Link>
       {list.isError ? <Notice tone="danger">{t("settings.workspaces.loadFailed")}</Notice> : null}
     </section>
   );

@@ -226,19 +226,24 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
 
   const manager: WorkspaceManager = {
     list: () => entries.map(({ id, name }) => ({ id, name, available: mounted.has(id) })),
-    async create(name) {
+    async create(name, at) {
       if (!source || !ready || closing || creating) throw new ORPCError("CONFLICT");
       creating = true;
       try {
         let pending: Awaited<ReturnType<typeof prepare>> | undefined;
-        const entry = await provisionWorkspace(source, name, async (record, layout) => {
-          pending = await prepare(record, layout, true);
-          if (closing) {
-            await pending.abort();
-            throw new Error("Server stopping");
-          }
-          return pending.abort;
-        });
+        const entry = await provisionWorkspace(
+          source,
+          name,
+          async (record, layout) => {
+            pending = await prepare(record, layout, true);
+            if (closing) {
+              await pending.abort();
+              throw new Error("Server stopping");
+            }
+            return pending.abort;
+          },
+          at,
+        );
         if (!pending) throw new Error("Workspace not ready");
         entries.push(entry);
         pending.publish();

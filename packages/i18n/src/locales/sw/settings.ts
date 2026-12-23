@@ -648,8 +648,13 @@ export const settings: Translated = {
     hint: "Kila eneo la kazi lina akaunti, Bot na faili zake.",
     invalid: "Andika jina lenye herufi 1 hadi 80.",
     create: "Unda eneo la kazi",
-    creating: "Inaunda eneo la kazi…",
-    created: "Eneo la kazi {{name}} limeundwa.",
+    making:
+      "Hii inaweza kuchukua kama dakika moja, kisha litafunguka lenyewe. Ukiondoka kwenye ukurasa huu, maandalizi yanaendelea na unaweza kufungua eneo la kazi kutoka Mipangilio.",
+    steps: {
+      hermes: "Mahali pake ndani ya Hermes",
+      plugin: "Muunganisho kati ya Hermes na Novogent",
+      start: "Hifadhidata yake na uanzishaji wa kwanza",
+    },
     createFailed:
       "Imeshindwa kuthibitisha kama eneo jipya la kazi limeundwa. Angalia orodha kabla ya kujaribu tena.",
     open: "Fungua",

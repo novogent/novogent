@@ -635,8 +635,13 @@ export const settings: Translated = {
     hint: "Igal tööruumil on oma kontod, Botid ja failid.",
     invalid: "Sisesta nimi, milles on 1–80 tähemärki.",
     create: "Loo tööruum",
-    creating: "Tööruumi loomine…",
-    created: "{{name}} loodud.",
+    making:
+      "See võib võtta umbes minuti, seejärel avaneb tööruum ise. Kui lahkud sellelt lehelt, jätkub seadistamine ja saad tööruumi avada Seadetest.",
+    steps: {
+      hermes: "Oma koht Hermeses",
+      plugin: "Ühendus Hermese ja Novogenti vahel",
+      start: "Andmebaas ja esimene käivitus",
+    },
     createFailed: "Pole kindel, kas uus tööruum loodi. Enne uuesti proovimist vaata loendit.",
     open: "Ava",
     openNamed: "Ava {{name}}",

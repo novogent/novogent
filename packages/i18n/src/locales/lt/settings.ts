@@ -658,8 +658,13 @@ export const settings: Translated = {
     hint: "Kiekviena darbo erdvė turi savo paskyras, Botus ir failus.",
     invalid: "Įveskite pavadinimą nuo 1 iki 80 simbolių.",
     create: "Sukurti darbo erdvę",
-    creating: "Kuriama darbo erdvė…",
-    created: "Sukurta: {{name}}.",
+    making:
+      "Tai gali užtrukti apie minutę, paskui erdvė atsidarys pati. Jei išeisi iš šio puslapio, ruošimas tęsis, o darbo erdvę galėsi atidaryti iš Nustatymų.",
+    steps: {
+      hermes: "Sava vieta „Hermes“",
+      plugin: "Ryšys tarp „Hermes“ ir „Novogent“",
+      start: "Duomenų bazė ir pirmasis paleidimas",
+    },
     createFailed:
       "Nepavyko įsitikinti, ar darbo erdvė sukurta. Prieš bandydami dar kartą, patikrinkite sąrašą.",
     open: "Atidaryti",

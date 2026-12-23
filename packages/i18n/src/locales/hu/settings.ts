@@ -645,8 +645,13 @@ export const settings: Translated = {
     hint: "Minden munkaterületnek saját fiókjai, Botjai és fájljai vannak.",
     invalid: "1 és 80 karakter közötti nevet adj meg.",
     create: "Munkaterület létrehozása",
-    creating: "Munkaterület létrehozása…",
-    created: "Létrehozva: {{name}}.",
+    making:
+      "Ez körülbelül egy percig tarthat, utána magától megnyílik. Ha elhagyod ezt az oldalt, az előkészítés folytatódik, és a munkaterületet a Beállításokból nyithatod meg.",
+    steps: {
+      hermes: "Saját helye a Hermesben",
+      plugin: "A Hermes és a Novogent közötti kapcsolat",
+      start: "Az adatbázisa és az első indítás",
+    },
     createFailed:
       "Nem tudni biztosan, hogy létrejött-e az új munkaterület. Nézd meg a listát, mielőtt újra próbálod.",
     open: "Megnyitás",

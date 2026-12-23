@@ -24,7 +24,7 @@ interface SetupBridge {
   back(): void;
   /** Asks the company that did not answer again; true when it answered and its page opens. */
   check(): Promise<unknown>;
-  /** Leaves this page for the settings of this computer's Novogent, where a workspace is created. */
+  /** Leaves this page for the page of this computer's Novogent that creates a workspace. */
   createWorkspace(): void;
   /** Opens the Novogent installed on this computer in this window. */
   openLocal(openAtLogin: boolean | null): Promise<unknown>;

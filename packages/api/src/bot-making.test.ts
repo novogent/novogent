@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { plainLook } from "@novogent/avatar";
 
 import { followMaking, type MakeStepper } from "./bot-making.ts";
-import type { BotMakeEvent, BotSaved } from "./schemas/bots.ts";
+import type { BotMakeEvent, BotMakeStep, BotSaved } from "./schemas/bots.ts";
 
 const saved: BotSaved = {
   bot: {
@@ -62,7 +62,7 @@ test("a failed step ends the stream with its error, and a person who leaves stil
 
   let finished = false;
   const leaving = new AbortController();
-  for await (const event of followMaking(
+  for await (const event of followMaking<BotMakeStep, BotSaved>(
     ["profile", "company"],
     async (at) => {
       const made = await twoSteps(at);

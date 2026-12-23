@@ -628,8 +628,13 @@ export const settings: Translated = {
     hint: "Setiap ruang kerja punya akun, Bot, dan file sendiri.",
     invalid: "Masukkan nama dengan 1 sampai 80 karakter.",
     create: "Buat ruang kerja",
-    creating: "Membuat ruang kerja…",
-    created: "{{name}} dibuat.",
+    making:
+      "Ini bisa memakan waktu sekitar satu menit, lalu terbuka sendiri. Jika kamu meninggalkan halaman ini, penyiapan tetap berjalan dan ruang kerja bisa dibuka dari Pengaturan.",
+    steps: {
+      hermes: "Tempatnya sendiri di Hermes",
+      plugin: "Koneksi antara Hermes dan Novogent",
+      start: "Basis data dan awal pertama",
+    },
     createFailed:
       "Belum bisa dipastikan apakah ruang kerja baru sudah dibuat. Periksa daftarnya sebelum mencoba lagi.",
     open: "Buka",

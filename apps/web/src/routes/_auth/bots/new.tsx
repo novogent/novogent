@@ -1,4 +1,4 @@
-import type { BotSaved } from "@novogent/api/schemas/bots";
+import type { BotMakeStep, BotSaved } from "@novogent/api/schemas/bots";
 import {
   blankBotDraft,
   profileNameFor,
@@ -25,9 +25,10 @@ import { ComesWith, EVERY_PART, type KeptParts } from "@/components/bot-editor/c
 import { CreateButton } from "@/components/bot-editor/create-button";
 import { startSearch } from "@/components/bot-editor/start-search";
 import { EditorFields } from "@/components/bot-editor/editor-fields";
-import { MakingBot, useBotMaking } from "@/components/bot-editor/making-bot";
+import { MakingBot, type MakingFace } from "@/components/bot-editor/making-bot";
 import { TemplateGrid } from "@/components/bot-editor/template-grid";
 import { useImportBot } from "@/components/bot-editor/use-import-bot";
+import { useMaking } from "@/components/making";
 import { HomeChoice, useHomeChoice, usePlacement } from "@/components/roster/home-choice";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -85,7 +86,7 @@ function NewBotScreen() {
   const [draft, setDraft] = useState<BotDraft>(() => blankBotDraft(freeHue));
   const [kept, setKept] = useState<KeptParts>(EVERY_PART);
   const [failure, setFailure] = useState<"taken" | "failed" | null>(null);
-  const { making, make } = useBotMaking();
+  const { making, make } = useMaking<MakingFace, BotMakeStep, BotSaved>();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
 

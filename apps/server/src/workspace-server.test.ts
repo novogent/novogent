@@ -23,7 +23,7 @@ import { WebSocket } from "ws";
 import { z } from "zod";
 
 import { LIVE_SOCKET_PATH } from "@novogent/api/schemas/live-socket";
-import { workspaceSchema } from "@novogent/api/schemas/workspaces";
+import { workspaceMakeEventSchema } from "@novogent/api/schemas/workspaces";
 import { startWorkspaceServer } from "./workspace-server";
 
 async function freePort() {
@@ -44,7 +44,12 @@ function post(
   input: unknown = {},
   headers: Record<string, string> = {},
 ) {
-  const result = Promise.withResolvers<{ status: number; cookie: string; body: unknown }>();
+  const result = Promise.withResolvers<{
+    status: number;
+    cookie: string;
+    body: unknown;
+    text: string;
+  }>();
   const call = request(
     {
       hostname: "127.0.0.1",
@@ -69,6 +74,7 @@ function post(
         const cookies = response.headers["set-cookie"] ?? [];
         result.resolve({
           status: response.statusCode ?? 0,
+          text: body,
           body:
             body && response.headers["content-type"]?.includes("json") ? JSON.parse(body) : null,
           cookie: cookies.map((one) => one.split(";")[0]).join("; "),
@@ -235,7 +241,21 @@ if (!["profile list","plugins enable novogent"].includes(process.argv.slice(2).j
   assert.equal(await socketStatus(port, host, primary.cookie), 101);
   const created = await post(port, host, create, primary.cookie, { name: "Studio" });
   assert.equal(created.status, 200);
-  const entry = workspaceSchema.parse(created.body);
+  const events = [...created.text.matchAll(/^data: (.+)$/gm)].map((line) => {
+    const payload = z.object({ json: z.unknown() }).safeParse(JSON.parse(line[1] ?? ""));
+    return payload.success ? payload.data.json : JSON.parse(line[1] ?? "");
+  });
+  const told = events.flatMap((event) => {
+    const parsed = workspaceMakeEventSchema.safeParse(event);
+    return parsed.success ? [parsed.data] : [];
+  });
+  assert.deepEqual(
+    told.map((event) => (event.type === "step" ? event.step : event.type)),
+    ["steps", "hermes", "plugin", "start", "made"],
+  );
+  const last = told.at(-1);
+  assert.ok(last?.type === "made");
+  const entry = last.saved;
   const child = new URL(workspaceOrigin(entry.id, port)).host;
   const childLayout = layoutOf(join(home, "workspaces", entry.id));
   assert.ok(existsSync(childLayout.database));

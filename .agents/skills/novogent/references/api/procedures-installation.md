@@ -7,7 +7,7 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | Procedure | Builder | Input | Output | Owner it calls |
 | --- | --- | --- | --- | --- |
 | `workspaces.list` | signedIn | none | Registered workspaces and availability for a local owner of the first workspace, null elsewhere | [workspaces](../../../../../packages/api/src/routers/workspaces.ts) |
-| `workspaces.create` | signedIn, local installation owner | name | Newly provisioned workspace after migrations and callback binding | [installer](../../../../../packages/installer/src/workspaces.ts) |
+| `workspaces.create` | signedIn, local installation owner | name | Stream: the steps in order, each as it starts, then the workspace after migrations and callback binding; it is created to the end when the caller leaves | [installer](../../../../../packages/installer/src/workspaces.ts) |
 | `workspaces.open` | signedIn, local installation owner | id | Workspace address with a setup fragment only until the first signup | [workspace server](../../../../../apps/server/src/workspace-server.ts) |
 | `setup.state` / `.readiness` | protected | none | company setup state or readiness | [setup](../../../../../packages/api/src/routers/setup.ts) |
 | `setup.begin` | superadmin | language and starting purpose | begins the main Bot's conversation and the owner's setup on a fresh installation, seeds only the choosing owner's untouched menu | [setup](../../../../../packages/api/src/routers/setup.ts) |

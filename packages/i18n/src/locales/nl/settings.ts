@@ -649,8 +649,13 @@ export const settings: Translated = {
     hint: "Elke werkruimte heeft eigen accounts, Bots en bestanden.",
     invalid: "Vul een naam in van 1 tot en met 80 tekens.",
     create: "Werkruimte maken",
-    creating: "Werkruimte maken…",
-    created: "{{name}} is gemaakt.",
+    making:
+      "Dit kan ongeveer een minuut duren, daarna opent hij vanzelf. Als je deze pagina verlaat, gaat het instellen door en kun je de werkruimte openen via Instellingen.",
+    steps: {
+      hermes: "Een eigen plek in Hermes",
+      plugin: "De verbinding tussen Hermes en Novogent",
+      start: "De database en de eerste start",
+    },
     createFailed:
       "Het is niet zeker of de nieuwe werkruimte er is. Kijk eerst in de lijst voordat je het opnieuw probeert.",
     open: "Openen",

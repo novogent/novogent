@@ -646,8 +646,13 @@ export const settings: Translated = {
     hint: "Jokaisella työtilalla on omat tilit, Botit ja tiedostot.",
     invalid: "Kirjoita nimi, jossa on 1–80 merkkiä.",
     create: "Luo työtila",
-    creating: "Luodaan työtilaa…",
-    created: "{{name}} luotu.",
+    making:
+      "Tämä voi kestää noin minuutin, minkä jälkeen työtila avautuu itsestään. Jos poistut sivulta, valmistelu jatkuu ja voit avata työtilan Asetuksista.",
+    steps: {
+      hermes: "Oma paikka Hermeksessä",
+      plugin: "Hermeksen ja Novogentin välinen yhteys",
+      start: "Tietokanta ja ensimmäinen käynnistys",
+    },
     createFailed:
       "Ei ole varmaa, luotiinko työtila. Tarkista luettelo, ennen kuin yrität uudelleen.",
     open: "Avaa",

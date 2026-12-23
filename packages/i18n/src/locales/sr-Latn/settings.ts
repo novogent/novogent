@@ -645,8 +645,13 @@ export const settings: Translated = {
     hint: "Svaki radni prostor ima svoje naloge, Botove i fajlove.",
     invalid: "Unesite naziv od 1 do 80 znakova.",
     create: "Napravi radni prostor",
-    creating: "Pravi se radni prostor…",
-    created: "Napravljeno: {{name}}.",
+    making:
+      "Ovo može da potraje oko minut, a zatim se otvara sam. Ako napustiš ovu stranicu, priprema se nastavlja, a radni prostor možeš da otvoriš iz Podešavanja.",
+    steps: {
+      hermes: "Sopstveno mesto u Hermesu",
+      plugin: "Veza između Hermesa i Novogenta",
+      start: "Baza podataka i prvo pokretanje",
+    },
     createFailed:
       "Nije potvrđeno da je radni prostor napravljen. Pogledajte listu pre nego što pokušate ponovo.",
     open: "Otvori",

@@ -28,7 +28,7 @@ import {
 import { installPlugin, prepareHome } from "./steps/hermes";
 import { honchoPorts } from "./steps/honcho";
 
-import { createWorkspaceSchema, workspaceIdSchema } from "./workspace-schemas";
+import { createWorkspaceSchema, workspaceIdSchema, type WorkspaceStep } from "./workspace-schemas";
 
 const entry = z.strictObject({
   id: workspaceIdSchema,
@@ -271,10 +271,11 @@ export async function provisionWorkspace(
   source: WorkspaceSource,
   name: string,
   prepare: (record: WorkspaceEntry, layout: Layout) => Promise<() => Promise<void>>,
+  at: (step: WorkspaceStep) => void = () => undefined,
 ) {
   const release = holdService(source.home);
   try {
-    return await createWorkspace(source, name, prepare);
+    return await createWorkspace(source, name, prepare, at);
   } finally {
     release();
   }
@@ -284,9 +285,11 @@ async function createWorkspace(
   source: WorkspaceSource,
   name: string,
   prepare: (record: WorkspaceEntry, layout: Layout) => Promise<() => Promise<void>>,
+  at: (step: WorkspaceStep) => void,
 ) {
   const { home, port, runtime } = source;
   if (!existsSync(source.plugin)) throw new Error("Missing Novogent plugin");
+  at("hermes");
   const previous = adoptWorkspaces(home, port);
   const used = new Set([port, ...previous.map((one) => one.port)].flatMap(ports));
   const record = entry.parse({
@@ -333,6 +336,7 @@ async function createWorkspace(
     ensureSecret(layout.secret);
     ensureOwnerCode(layout.ownerCode);
     await prepareHome(state.hermes, state.workspace);
+    at("plugin");
     if ((await installPlugin(state.hermes, source.plugin, state.workspace)) !== "linked")
       throw new Error("Workspace plugin not linked");
     writeAtomic(
@@ -340,6 +344,7 @@ async function createWorkspace(
       `${layout.hermesHome}\n${source.plugin}\n`,
       0o600,
     );
+    at("start");
     writeServerEnv(layout, state, {
       host: "127.0.0.1",
       url: workspaceOrigin(record.id, port),

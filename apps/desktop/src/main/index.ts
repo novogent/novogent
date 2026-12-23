@@ -1168,14 +1168,21 @@ function runOnComputer(flow: InstallFlow): void {
 /** The company of the app that is this computer's Novogent, or null while the app has none. */
 const localCompany = (): Company | null => companies().find((company) => company.local) ?? null;
 
+/** The web app's page that names, creates and opens a new workspace. */
+const CREATE_WORKSPACE_PAGE = "/welcome/workspace";
+
 /**
- * Opens the settings that create and open this computer's workspaces, at its localhost address: only
- * a page there may open one (`workspaceLink`).
+ * Opens a page that creates or opens this computer's workspaces, at its localhost address: only a
+ * page there may open one (`workspaceLink`).
  */
-function showWorkspaces(slot: Slot, state: InstallState): void {
+function showWorkspaces(
+  slot: Slot,
+  state: InstallState,
+  page: "/settings/server#workspaces" | typeof CREATE_WORKSPACE_PAGE,
+): void {
   const origin = `http://localhost:${state.port}`;
   slot.managementOrigin = origin;
-  loadCompany(slot, origin + "/settings/server#workspaces");
+  loadCompany(slot, origin + page);
 }
 
 /** The origin this computer opens its own Novogent at: its HTTPS address, else localhost. */
@@ -1854,7 +1861,7 @@ function listen(): void {
       (sender.server !== localAddress(state) && sender.server !== sender.slot.managementOrigin)
     )
       return;
-    showWorkspaces(sender.slot, state);
+    showWorkspaces(sender.slot, state, "/settings/server#workspaces");
   });
 
   ipcMain.handle(CHANNELS.openWorkspace, (event, raw: unknown): boolean => {
@@ -1870,6 +1877,11 @@ function listen(): void {
     } else {
       const slot = createSlot(randomUUID(), true);
       connectTo(slot, url.origin, url.hash ? url.href : null, null);
+    }
+    // The page that created it has nothing left to show, so its window goes back to its company.
+    if (new URL(event.sender.getURL()).pathname === CREATE_WORKSPACE_PAGE) {
+      delete actor.slot.managementOrigin;
+      leaveSetup(actor.slot);
     }
     return true;
   });
@@ -2097,7 +2109,7 @@ function listen(): void {
     leaveSetup(sender.slot);
     const open = slots.get(company.id);
     const slot = open && live(open) ? open : openCompany(company, false);
-    showWorkspaces(slot, state);
+    showWorkspaces(slot, state, CREATE_WORKSPACE_PAGE);
     present(slot);
   });
   ipcMain.on(CHANNELS.setupBack, (event) => {

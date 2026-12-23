@@ -1,12 +1,14 @@
-import { ORPCError } from "@orpc/server";
+import { eventIterator, ORPCError } from "@orpc/server";
 
+import { followMaking } from "../bot-making";
 import { signedInProcedure } from "../index";
 import {
   createWorkspaceSchema,
   openWorkspaceSchema,
+  workspaceStepSchema,
   workspaceLinkSchema,
   workspaceListSchema,
-  workspaceSchema,
+  workspaceMakeEventSchema,
 } from "../schemas/workspaces";
 
 export const workspacesRouter = {
@@ -16,13 +18,19 @@ export const workspacesRouter = {
       context.session.user.superadmin && !context.bot ? (context.workspaces?.list() ?? null) : null,
     ),
 
+  /** Creates a workspace step by step; it is created to the end when the person leaves. */
   create: signedInProcedure
     .input(createWorkspaceSchema)
-    .output(workspaceSchema)
-    .handler(async ({ context, input }) => {
-      if (!context.session.user.superadmin || context.bot || !context.workspaces)
+    .output(eventIterator(workspaceMakeEventSchema))
+    .handler(async ({ context, input, signal }) => {
+      const { workspaces } = context;
+      if (!context.session.user.superadmin || context.bot || !workspaces)
         throw new ORPCError("FORBIDDEN");
-      return context.workspaces.create(input.name);
+      return followMaking(
+        workspaceStepSchema.options,
+        (at) => workspaces.create(input.name, at),
+        signal,
+      );
     }),
 
   open: signedInProcedure

@@ -591,8 +591,13 @@ export const settings: Translated = {
     hint: "每个工作区都有自己的账号、Bot 和文件。",
     invalid: "请输入 1 到 80 个字符的名称。",
     create: "创建工作区",
-    creating: "正在创建工作区…",
-    created: "已创建 {{name}}。",
+    making:
+      "这可能需要大约一分钟，完成后会自动打开。离开此页面后设置仍会继续，你可以从设置中打开工作区。",
+    steps: {
+      hermes: "在 Hermes 中的专属位置",
+      plugin: "Hermes 与 Novogent 之间的连接",
+      start: "数据库和首次启动",
+    },
     createFailed: "无法确认新工作区是否已创建。请先查看列表，再重试。",
     open: "打开",
     openNamed: "打开 {{name}}",

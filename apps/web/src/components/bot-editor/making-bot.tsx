@@ -1,10 +1,11 @@
-import type { BotAvatar, BotMakeEvent, BotMakeStep, BotSaved } from "@novogent/api/schemas/bots";
+import type { BotAvatar, BotMakeStep } from "@novogent/api/schemas/bots";
 import { useTranslation } from "@novogent/i18n";
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { stepRows, type Making } from "@/components/making";
 import { Bloom } from "@/components/onboarding/step";
-import { StepList, type StepState } from "@/components/step-list";
+import { StepList } from "@/components/step-list";
 
 /** When the screen adds that the wait is normal; Hermes takes up to a minute for a new Bot. */
 const SLOW_MS = 20_000;
@@ -18,71 +19,15 @@ export interface MakingFace {
   image: string | null;
 }
 
-/** How far making a Bot has come, from the server's steps. */
-export interface Making extends MakingFace {
-  steps: readonly BotMakeStep[];
-  /** The step running now; null before the first and once the Bot is made. */
-  step: BotMakeStep | null;
-  made: boolean;
-}
-
-/**
- * Follows one Bot being made: `make` reads the steps the server streams and resolves with the Bot
- * once it is made, or null when the page left first (the server makes it to the end anyway). A
- * failure clears the screen and throws the server's error.
- */
-export function useBotMaking() {
-  const [making, setMaking] = useState<Making | null>(null);
-  const running = useRef<AbortController | null>(null);
-  useEffect(() => () => running.current?.abort(), []);
-
-  const make = useCallback(
-    async (
-      face: MakingFace,
-      start: (signal: AbortSignal) => Promise<AsyncIterable<BotMakeEvent>>,
-    ): Promise<BotSaved | null> => {
-      if (running.current) return null;
-      const controller = new AbortController();
-      running.current = controller;
-      setMaking({ ...face, steps: [], step: null, made: false });
-      try {
-        for await (const event of await start(controller.signal)) {
-          if (event.type === "steps") setMaking((now) => now && { ...now, steps: event.steps });
-          else if (event.type === "step") setMaking((now) => now && { ...now, step: event.step });
-          else {
-            setMaking((now) => now && { ...now, step: null, made: true });
-            return event.saved;
-          }
-        }
-        throw new Error("The server stopped before the Bot was made.");
-      } catch (error) {
-        if (controller.signal.aborted) return null;
-        setMaking(null);
-        throw error;
-      } finally {
-        running.current = null;
-      }
-    },
-    [],
-  );
-
-  return { making, make };
-}
-
-function stepState(making: Making, index: number): StepState {
-  if (making.made) return "done";
-  const at = making.step === null ? -1 : making.steps.indexOf(making.step);
-  return index < at ? "done" : index === at ? "now" : "next";
-}
-
 /**
  * The new Bot while Hermes sets it up: its face at work, what it takes as a list that fills in as
  * the server reports each step, and, past 20 s, that the wait is normal. Once made, the face is
  * glad over a bloom. The heading takes focus, so a screen reader starts with it; the running step
  * is read out as it changes.
  */
-export function MakingBot({ making }: { making: Making }) {
+export function MakingBot({ making }: { making: Making<MakingFace, BotMakeStep> }) {
   const { t } = useTranslation();
+  const { subject } = making;
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
   const [slow, setSlow] = useState(false);
@@ -101,12 +46,12 @@ export function MakingBot({ making }: { making: Making }) {
       <div className="relative grid size-32 place-items-center">
         {making.made ? <Bloom /> : null}
         <BotFace
-          botId={making.botId}
-          hue={making.hue}
+          botId={subject.botId}
+          hue={subject.hue}
           size={96}
           state={making.made ? "done" : "working"}
-          {...(making.look ? { look: making.look } : {})}
-          image={making.image}
+          {...(subject.look ? { look: subject.look } : {})}
+          image={subject.image}
         />
       </div>
       <h2
@@ -116,26 +61,20 @@ export function MakingBot({ making }: { making: Making }) {
         className="mt-6 max-w-96 animate-rise text-large text-balance outline-none"
       >
         {making.made
-          ? t("botEditor.making.ready", { name: making.name })
-          : t("botEditor.making.title", { name: making.name })}
+          ? t("botEditor.making.ready", { name: subject.name })
+          : t("botEditor.making.title", { name: subject.name })}
       </h2>
       <p className="mt-2 max-w-96 animate-rise text-body text-balance text-ink-2" style={rise(50)}>
-        {t("botEditor.making.body", { name: making.name })}
+        {t("botEditor.making.body", { name: subject.name })}
       </p>
       {making.steps.length ? (
         <div className="mt-6 w-full max-w-96 animate-rise card px-4 py-1" style={rise(100)}>
-          <StepList
-            steps={making.steps.map((step, index) => ({
-              id: step,
-              label: t(`botEditor.making.steps.${step}`),
-              state: stepState(making, index),
-            }))}
-          />
+          <StepList steps={stepRows(making, (step) => t(`botEditor.making.steps.${step}`))} />
         </div>
       ) : null}
       <p role="status" className="sr-only">
         {making.made
-          ? t("botEditor.making.ready", { name: making.name })
+          ? t("botEditor.making.ready", { name: subject.name })
           : making.step
             ? t("botEditor.making.now", { step: t(`botEditor.making.steps.${making.step}`) })
             : null}

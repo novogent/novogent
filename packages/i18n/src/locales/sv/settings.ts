@@ -637,8 +637,13 @@ export const settings: Translated = {
     hint: "Varje arbetsyta har egna konton, Botar och filer.",
     invalid: "Skriv ett namn på 1 till 80 tecken.",
     create: "Skapa arbetsyta",
-    creating: "Skapar arbetsytan…",
-    created: "{{name}} har skapats.",
+    making:
+      "Det kan ta ungefär en minut, sedan öppnas den av sig själv. Om du lämnar sidan fortsätter förberedelsen, och du kan öppna arbetsytan från Inställningar.",
+    steps: {
+      hermes: "En egen plats i Hermes",
+      plugin: "Anslutningen mellan Hermes och Novogent",
+      start: "Databasen och den första starten",
+    },
     createFailed:
       "Det gick inte att bekräfta att arbetsytan skapades. Kontrollera listan innan du försöker igen.",
     open: "Öppna",

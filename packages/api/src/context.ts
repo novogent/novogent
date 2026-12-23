@@ -3,11 +3,12 @@ import type { Database } from "@novogent/db";
 import type { HermesHub } from "@novogent/hermes";
 
 import type { CompanyHermes } from "./company/installations";
-import type { Workspace } from "./schemas/workspaces";
+import type { Workspace, WorkspaceStep } from "./schemas/workspaces";
 
 export interface WorkspaceManager {
   list(): Workspace[];
-  create(name: string): Promise<Workspace>;
+  /** `at` hears each step as it starts. */
+  create(name: string, at: (step: WorkspaceStep) => void): Promise<Workspace>;
   open(id: string): Promise<string | null>;
 }
 

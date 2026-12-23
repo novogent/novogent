@@ -638,8 +638,13 @@ export const settings: Translated = {
     hint: "Kowane wurin aiki na da nasa asusai, Bots da fayiloli.",
     invalid: "Ku rubuta suna mai haruffa 1 zuwa 80.",
     create: "Ƙirƙiri wurin aiki",
-    creating: "Ana ƙirƙirar wurin aiki…",
-    created: "An ƙirƙiri {{name}}.",
+    making:
+      "Wannan zai iya ɗaukar kusan minti ɗaya, sannan ya buɗe da kansa. Idan ka bar wannan shafin, shiryawa za ta ci gaba, kuma za ka iya buɗe wurin aikin daga Saituna.",
+    steps: {
+      hermes: "Wurinsa a cikin Hermes",
+      plugin: "Haɗin da ke tsakanin Hermes da Novogent",
+      start: "Rumbun bayanansa da farawa ta farko",
+    },
     createFailed:
       "Ba a tabbatar an ƙirƙiri sabon wurin aikin ba. Ku duba jerin kafin ku sake gwadawa.",
     open: "Buɗe",

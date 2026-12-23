@@ -638,8 +638,13 @@ export const settings: Translated = {
     hint: "Hvert arbejdsområde har sine egne konti, Bots og filer.",
     invalid: "Skriv et navn på 1 til 80 tegn.",
     create: "Opret arbejdsområde",
-    creating: "Opretter arbejdsområde…",
-    created: "{{name}} er oprettet.",
+    making:
+      "Det kan tage cirka et minut, og så åbner det af sig selv. Hvis du forlader siden, fortsætter opsætningen, og du kan åbne arbejdsområdet fra Indstillinger.",
+    steps: {
+      hermes: "Sin egen plads i Hermes",
+      plugin: "Forbindelsen mellem Hermes og Novogent",
+      start: "Databasen og den første start",
+    },
     createFailed: "Det er uvist, om arbejdsområdet blev oprettet. Tjek listen, før du prøver igen.",
     open: "Åbn",
     openNamed: "Åbn {{name}}",

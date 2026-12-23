@@ -622,8 +622,13 @@ export const settings: Translated = {
     hint: "Ibi iṣẹ́ kọ̀ọ̀kan ní àkáǹtì, Bot àti fáìlì tirẹ̀.",
     invalid: "Kọ orúkọ tó ní lẹ́tà 1 sí 80.",
     create: "Ṣẹ̀dá ibi iṣẹ́",
-    creating: "Ń ṣẹ̀dá ibi iṣẹ́…",
-    created: "{{name}} ti wà nílẹ̀.",
+    making:
+      "Èyí lè gba nǹkan bí ìṣẹ́jú kan, lẹ́yìn náà yóò ṣí fúnra rẹ̀. Bí o bá kúrò ní ojú ìwé yìí, ìṣètò yóò máa tẹ̀síwájú, o sì lè ṣí ibi iṣẹ́ náà láti inú Ètò.",
+    steps: {
+      hermes: "Àyè tirẹ̀ nínú Hermes",
+      plugin: "Ìsopọ̀ láàárín Hermes àti Novogent",
+      start: "Ibi ìpamọ́ dátà rẹ̀ àti ìbẹ̀rẹ̀ àkọ́kọ́",
+    },
     createFailed: "A kò mọ̀ bóyá ibi iṣẹ́ tuntun náà ti wà. Wo àtòjọ náà kí o tó tún gbìyànjú.",
     open: "Ṣí i",
     openNamed: "Ṣí {{name}}",

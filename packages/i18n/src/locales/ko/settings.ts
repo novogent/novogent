@@ -623,8 +623,13 @@ export const settings: Translated = {
     hint: "계정, 봇과 파일은 워크스페이스마다 따로 있어요.",
     invalid: "이름을 1~80자로 입력하세요.",
     create: "워크스페이스 만들기",
-    creating: "워크스페이스 만드는 중…",
-    created: "{{name}} 워크스페이스를 만들었어요.",
+    making:
+      "1분 정도 걸릴 수 있으며, 끝나면 저절로 열립니다. 이 페이지를 떠나도 준비는 계속되고 설정에서 워크스페이스를 열 수 있습니다.",
+    steps: {
+      hermes: "Hermes 안의 전용 공간",
+      plugin: "Hermes와 Novogent의 연결",
+      start: "데이터베이스와 첫 시작",
+    },
     createFailed:
       "새 워크스페이스가 만들어졌는지 확인하지 못했어요. 다시 시도하기 전에 목록을 확인해 주세요.",
     open: "열기",

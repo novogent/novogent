@@ -48,7 +48,7 @@ export async function createStrings(language: Language): Promise<Strings> {
   return {
     language,
     t: (key, values) => fixed(`desktop.${key}`, values ?? {}),
-    // The settings page this leads to owns the words, so both say the same.
+    // The page this leads to says the same words.
     setupStrings: () => ({
       ...group("setup"),
       createHere: fixed("settings.workspaces.create"),

@@ -653,8 +653,13 @@ export const settings: Translated = {
     hint: "Každý pracovný priestor má vlastné účty, Boty a súbory.",
     invalid: "Zadajte názov dlhý 1 až 80 znakov.",
     create: "Vytvoriť pracovný priestor",
-    creating: "Vytvára sa pracovný priestor…",
-    created: "Vytvorené: {{name}}",
+    making:
+      "Môže to trvať asi minútu, potom sa priestor otvorí sám. Ak túto stránku opustíš, príprava pokračuje a pracovný priestor môžeš otvoriť v Nastaveniach.",
+    steps: {
+      hermes: "Vlastné miesto v Hermese",
+      plugin: "Spojenie medzi Hermesom a Novogentom",
+      start: "Databáza a prvé spustenie",
+    },
     createFailed:
       "Nepodarilo sa overiť, či nový pracovný priestor vznikol. Skôr než to skúsite znova, pozrite sa do zoznamu.",
     open: "Otvoriť",

@@ -634,8 +634,13 @@ export const settings: Translated = {
     hint: "Mỗi không gian làm việc có tài khoản, Bot và tệp riêng.",
     invalid: "Nhập tên từ 1 đến 80 ký tự.",
     create: "Tạo không gian làm việc",
-    creating: "Đang tạo không gian làm việc…",
-    created: "Đã tạo {{name}}.",
+    making:
+      "Việc này có thể mất khoảng một phút, sau đó không gian sẽ tự mở. Nếu bạn rời trang này, quá trình thiết lập vẫn tiếp tục và bạn có thể mở không gian làm việc từ Cài đặt.",
+    steps: {
+      hermes: "Chỗ riêng trong Hermes",
+      plugin: "Kết nối giữa Hermes và Novogent",
+      start: "Cơ sở dữ liệu và lần khởi động đầu tiên",
+    },
     createFailed:
       "Chưa rõ không gian làm việc mới đã được tạo hay chưa. Hãy xem danh sách trước khi thử lại.",
     open: "Mở",

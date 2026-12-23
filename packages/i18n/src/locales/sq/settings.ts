@@ -636,8 +636,13 @@ export const settings: Translated = {
     hint: "Çdo hapësirë pune ka llogaritë, Botët dhe skedarët e vet.",
     invalid: "Shkruaj një emër me 1 deri në 80 karaktere.",
     create: "Krijo një hapësirë pune",
-    creating: "Po krijohet hapësira e punës…",
-    created: "{{name}} u krijua.",
+    making:
+      "Kjo mund të zgjasë rreth një minutë, pastaj hapet vetë. Nëse largohesh nga kjo faqe, përgatitja vazhdon dhe hapësirën e punës mund ta hapësh nga Cilësimet.",
+    steps: {
+      hermes: "Vendi i vet në Hermes",
+      plugin: "Lidhja mes Hermes dhe Novogent",
+      start: "Baza e të dhënave dhe nisja e parë",
+    },
     createFailed:
       "Nuk u konfirmua nëse hapësira e re u krijua. Kontrollo listën para se të provosh përsëri.",
     open: "Hape",

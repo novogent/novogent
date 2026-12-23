@@ -639,8 +639,13 @@ export const settings: Translated = {
     hint: "アカウント、ボット、ファイルは、ワークスペースごとに分かれています。",
     invalid: "1〜80文字の名前を入力してください。",
     create: "ワークスペースを作成",
-    creating: "ワークスペースを作成中…",
-    created: "{{name}}を作成しました。",
+    making:
+      "1分ほどかかることがあります。終わると自動で開きます。このページを離れても準備は続き、ワークスペースは設定から開けます。",
+    steps: {
+      hermes: "Hermes内の専用の場所",
+      plugin: "HermesとNovogentの接続",
+      start: "データベースと最初の起動",
+    },
     createFailed:
       "ワークスペースを作成できたか確認できませんでした。もう一度試す前に、一覧を確認してください。",
     open: "開く",

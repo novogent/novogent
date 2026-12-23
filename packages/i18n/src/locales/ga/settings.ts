@@ -680,8 +680,13 @@ export const settings: Translated = {
     hint: "Tá a chuntais, a Bhotanna agus a chomhaid féin ag gach spás oibre.",
     invalid: "Scríobh ainm nach bhfuil níos faide ná 80 carachtar.",
     create: "Cruthaigh spás oibre",
-    creating: "Spás oibre á chruthú…",
-    created: "Cruthaithe: {{name}}.",
+    making:
+      "D’fhéadfadh sé seo thart ar nóiméad a thógáil, agus ansin osclaíonn sé uaidh féin. Má fhágann tú an leathanach seo, leanann an socrú ar aghaidh agus is féidir leat an spás oibre a oscailt ó na Socruithe.",
+    steps: {
+      hermes: "A áit féin in Hermes",
+      plugin: "An nasc idir Hermes agus Novogent",
+      start: "A bhunachar sonraí agus an chéad tosú",
+    },
     createFailed:
       "Ní fios ar cruthaíodh an spás oibre nua. Féach ar an liosta sula mbaineann tú triail eile as.",
     open: "Oscail",

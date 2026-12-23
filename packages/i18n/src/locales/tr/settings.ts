@@ -626,8 +626,13 @@ export const settings: Catalog["settings"] = {
     hint: "Her çalışma alanının kendi hesapları, Bot’ları ve dosyaları var.",
     invalid: "1 ile 80 karakter arasında bir ad gir.",
     create: "Çalışma alanı oluştur",
-    creating: "Çalışma alanı oluşturuluyor…",
-    created: "{{name}} oluşturuldu.",
+    making:
+      "Bu bir dakika kadar sürebilir, sonra kendiliğinden açılır. Bu sayfadan çıkarsan kurulum sürer; çalışma alanını Ayarlar'dan açabilirsin.",
+    steps: {
+      hermes: "Hermes'teki kendi yeri",
+      plugin: "Hermes ile Novogent arasındaki bağlantı",
+      start: "Veritabanı ve ilk açılış",
+    },
     createFailed:
       "Çalışma alanının oluşturulduğu doğrulanamadı. Tekrar denemeden önce listeyi kontrol et.",
     open: "Aç",

@@ -3091,7 +3091,7 @@ test("adding a workspace offers a new one on this computer once the app has its 
     await expect(add.locator("#here-button")).toHaveText("Çalışma alanı oluştur");
     await shoot(shell, add, info, "address-add-create", "tr");
     await add.locator("#here-button").click();
-    await page.waitForURL(`${server}/settings/server#workspaces`);
+    await page.waitForURL(`${server}/welcome/workspace`);
     await expect.poll(() => add.isClosed()).toBe(true);
     await shell.close();
   } finally {

@@ -653,8 +653,13 @@ export const settings: Translated = {
     hint: "Vsak delovni prostor ima svoje račune, Bote in datoteke.",
     invalid: "Vnesite ime, dolgo od 1 do 80 znakov.",
     create: "Ustvari delovni prostor",
-    creating: "Ustvarjanje delovnega prostora…",
-    created: "Ustvarjeno: {{name}}.",
+    making:
+      "To lahko traja približno minuto, nato se odpre sam. Če zapustiš to stran, se priprava nadaljuje, delovni prostor pa lahko odpreš v Nastavitvah.",
+    steps: {
+      hermes: "Svoje mesto v Hermesu",
+      plugin: "Povezava med Hermesom in Novogentom",
+      start: "Zbirka podatkov in prvi zagon",
+    },
     createFailed:
       "Ni znano, ali je novi delovni prostor nastal. Preden poskusite znova, preverite seznam.",
     open: "Odpri",

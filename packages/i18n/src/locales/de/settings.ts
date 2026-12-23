@@ -652,8 +652,13 @@ export const settings: Translated = {
     hint: "Jeder Workspace hat eigene Konten, Bots und Dateien.",
     invalid: "Gib einen Namen mit 1 bis 80 Zeichen ein.",
     create: "Workspace erstellen",
-    creating: "Workspace wird erstellt…",
-    created: "{{name}} erstellt.",
+    making:
+      "Das kann etwa eine Minute dauern, dann öffnet er sich von selbst. Wenn du diese Seite verlässt, läuft die Einrichtung weiter, und du kannst den Workspace in den Einstellungen öffnen.",
+    steps: {
+      hermes: "Sein eigener Platz in Hermes",
+      plugin: "Die Verbindung zwischen Hermes und Novogent",
+      start: "Seine Datenbank und der erste Start",
+    },
     createFailed:
       "Es ist unklar, ob der neue Workspace erstellt wurde. Sieh in der Liste nach, bevor du es noch einmal versuchst.",
     open: "Öffnen",

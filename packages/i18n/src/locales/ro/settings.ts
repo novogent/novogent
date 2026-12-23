@@ -651,8 +651,13 @@ export const settings: Translated = {
     hint: "Fiecare spațiu de lucru are propriile conturi, propriii Boți și propriile fișiere.",
     invalid: "Introdu un nume de 1 până la 80 de caractere.",
     create: "Creează un spațiu de lucru",
-    creating: "Se creează spațiul de lucru…",
-    created: "Ai creat {{name}}.",
+    making:
+      "Poate dura cam un minut, apoi se deschide singur. Dacă părăsești această pagină, pregătirea continuă și poți deschide spațiul de lucru din Setări.",
+    steps: {
+      hermes: "Locul lui în Hermes",
+      plugin: "Legătura dintre Hermes și Novogent",
+      start: "Baza de date și prima pornire",
+    },
     createFailed:
       "Nu s-a putut confirma crearea spațiului de lucru. Verifică lista înainte să încerci din nou.",
     open: "Deschide",

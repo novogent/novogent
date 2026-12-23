@@ -626,8 +626,13 @@ export const settings = {
     hint: "Each workspace has its own accounts, Bots and files.",
     invalid: "Enter a name with 1 to 80 characters.",
     create: "Create workspace",
-    creating: "Creating workspace…",
-    created: "Created {{name}}.",
+    making:
+      "This can take about a minute, then it opens by itself. If you leave this page, setup goes on and you can open the workspace from Settings.",
+    steps: {
+      hermes: "Its own home in Hermes",
+      plugin: "The connection between Hermes and Novogent",
+      start: "Its database and first start",
+    },
     createFailed: "Couldn’t confirm the new workspace. Check the list before trying again.",
     open: "Open",
     openNamed: "Open {{name}}",

@@ -645,8 +645,13 @@ export const settings: Translated = {
     hint: "Katrai darbvietai ir savi konti, Boti un faili.",
     invalid: "Ievadiet nosaukumu ar 1 līdz 80 rakstzīmēm.",
     create: "Izveidot darbvietu",
-    creating: "Izveido darbvietu…",
-    created: "Izveidota darbvieta {{name}}.",
+    making:
+      "Tas var ilgt aptuveni minūti, pēc tam darbvieta atvērsies pati. Ja aiziesi no šīs lapas, sagatavošana turpināsies un darbvietu varēsi atvērt Iestatījumos.",
+    steps: {
+      hermes: "Sava vieta Hermes sistēmā",
+      plugin: "Savienojums starp Hermes un Novogent",
+      start: "Datubāze un pirmā palaišana",
+    },
     createFailed:
       "Nav zināms, vai jaunā darbvieta ir izveidota. Pirms mēģināt vēlreiz, pārbaudiet sarakstu.",
     open: "Atvērt",

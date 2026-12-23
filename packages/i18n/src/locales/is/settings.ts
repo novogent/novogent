@@ -631,8 +631,13 @@ export const settings: Translated = {
     hint: "Hvert vinnusvæði er með sína eigin reikninga, Botta og skrár.",
     invalid: "Sláðu inn nafn, 1 til 80 stafi.",
     create: "Stofna vinnusvæði",
-    creating: "Stofnar vinnusvæði…",
-    created: "Vinnusvæði stofnað: {{name}}.",
+    making:
+      "Þetta getur tekið um eina mínútu og síðan opnast það sjálfkrafa. Ef þú ferð af síðunni heldur uppsetningin áfram og þú getur opnað vinnusvæðið úr Stillingum.",
+    steps: {
+      hermes: "Eigin staður í Hermes",
+      plugin: "Tengingin milli Hermes og Novogent",
+      start: "Gagnagrunnurinn og fyrsta ræsing",
+    },
     createFailed:
       "Ekki tókst að staðfesta nýja vinnusvæðið. Skoðaðu listann áður en þú reynir aftur.",
     open: "Opna",

@@ -662,8 +662,13 @@ export const settings: Translated = {
     hint: "Kull spazju tax-xogħol għandu l-kontijiet, il-Bots u l-fajls tiegħu.",
     invalid: "Daħħal isem ta’ bejn 1 u 80 karattru.",
     create: "Oħloq spazju tax-xogħol",
-    creating: "L-ispazju tax-xogħol qed jinħoloq…",
-    created: "Ħloqt {{name}}.",
+    making:
+      "Dan jista’ jieħu madwar minuta, imbagħad jinfetaħ waħdu. Jekk titlaq minn din il-paġna, it-tħejjija tkompli u tista’ tiftaħ l-ispazju tax-xogħol mis-Settings.",
+    steps: {
+      hermes: "Postu stess f’Hermes",
+      plugin: "Il-konnessjoni bejn Hermes u Novogent",
+      start: "Id-database tiegħu u l-ewwel tnedija",
+    },
     createFailed:
       "Mhux ċert jekk inħoloqx l-ispazju tax-xogħol. Ara l-lista qabel terġa’ tipprova.",
     open: "Iftaħ",

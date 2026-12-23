@@ -656,8 +656,13 @@ export const settings: Translated = {
     hint: "Ogni spazio di lavoro ha i propri account, Bot e file.",
     invalid: "Inserisci un nome da 1 a 80 caratteri.",
     create: "Crea spazio di lavoro",
-    creating: "Creazione dello spazio di lavoro…",
-    created: "Hai creato {{name}}.",
+    making:
+      "Può richiedere circa un minuto, poi si apre da solo. Se lasci questa pagina, la preparazione continua e puoi aprire lo spazio di lavoro dalle Impostazioni.",
+    steps: {
+      hermes: "Il suo posto in Hermes",
+      plugin: "Il collegamento tra Hermes e Novogent",
+      start: "Il suo database e il primo avvio",
+    },
     createFailed:
       "Lo spazio di lavoro potrebbe essere già stato creato, ma manca la conferma. Controlla l’elenco prima di riprovare.",
     open: "Apri",

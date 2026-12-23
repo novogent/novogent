@@ -658,8 +658,13 @@ export const settings: Translated = {
     hint: "Każdy obszar roboczy ma własne konta, Boty i pliki.",
     invalid: "Wpisz nazwę, która ma od 1 do 80 znaków.",
     create: "Utwórz obszar roboczy",
-    creating: "Tworzenie obszaru roboczego…",
-    created: "Utworzono: {{name}}.",
+    making:
+      "To może potrwać około minuty, potem obszar otworzy się sam. Jeśli opuścisz tę stronę, przygotowanie będzie trwać dalej, a obszar roboczy otworzysz z Ustawień.",
+    steps: {
+      hermes: "Własne miejsce w Hermesie",
+      plugin: "Połączenie między Hermesem a Novogentem",
+      start: "Baza danych i pierwsze uruchomienie",
+    },
     createFailed:
       "Nie wiadomo, czy obszar roboczy powstał. Zanim spróbujesz ponownie, sprawdź listę.",
     open: "Otwórz",
