@@ -35,7 +35,14 @@ import {
   type Topic,
 } from "./chats";
 import { AttachUnavailable, type AttachQueue } from "./attach-queue";
-import { authoredSubmission, labelled, labelName, readLabel, type Author } from "./authors";
+import {
+  authoredSubmission,
+  labelled,
+  labelName,
+  readLabel,
+  signedSubmission,
+  type Author,
+} from "./authors";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
 import {
   controlSchema,
@@ -168,8 +175,9 @@ export interface SubmitOptions {
   /**
    * The person who wrote the turn (`person:<user id>` and their name). The message reaches Hermes
    * as `[Name] text` with the author in its submission id, so the Bot and the stored row both know
-   * who wrote it; Hermes hands the author to the memory provider, which keeps what each person says
-   * under that person (ADR-026).
+   * who wrote it; the messages Hermes titles a topic from keep the name in that id alone. Hermes
+   * hands the author to the memory provider, which keeps what each person says under that person
+   * (ADR-026).
    */
   author?: Author;
   /** A company-issued operation ID on an authenticated companion connection. */
@@ -247,6 +255,10 @@ const SIDE_ANSWER_MS = 120_000;
 const branchedSchema = z.object({ branched_session_id: z.string() });
 /** How many numbered titles a branch tries before it gives up. */
 const FREE_TITLE_TRIES = 20;
+/** Hermes replaces a placeholder title until a chat's third message (`maybe_auto_title`). */
+const TITLING_MESSAGES = 3;
+/** The stored rows read to count them; a chat that holds more is past its title. */
+const TITLING_PAGE = 50;
 const promptsSchema = z.object({
   prompts: z
     .array(
@@ -303,6 +315,8 @@ export class BotConnection {
   private readyCount = 0;
   /** Chats whose turn kept the old settings through a `reattach`; reattached when that turn ends. */
   private readonly unsettled = new Set<string>();
+  /** Topics past the messages Hermes titles a chat from (`namesTopic`). */
+  private readonly titled = new Set<string>();
   private readonly listeners = new Set<(event: BotEvent) => void>();
   private readonly asks = new Map<string, OpenAsk>();
   /** Side answers the server waits on, by the question text Hermes sends back with the answer. */
@@ -625,10 +639,11 @@ export class BotConnection {
     const chat = await this.open(topic);
     // One id for the whole send, so a retry of a submit that was admitted but not acknowledged is
     // the same submission rather than a second prompt.
-    const submissionId = authoredSubmission(
-      options.author ?? options.onBehalfOf,
-      options.operation,
-    );
+    const signed = await this.namesTopic(text, options);
+    const submissionId =
+      signed && options.author
+        ? signedSubmission(options.author, options.operation)
+        : authoredSubmission(options.author ?? options.onBehalfOf, options.operation);
     const message =
       options.author && !options.hidden
         ? labelled(options.author, text)
@@ -636,7 +651,13 @@ export class BotConnection {
     if (options.rewindToRowId !== undefined)
       await this.rewindTo(chat.sessionId, options.rewindToRowId);
     try {
-      return await this.submit(chat.sessionId, message, submissionId, options);
+      return await this.submit(
+        chat.sessionId,
+        message,
+        submissionId,
+        options,
+        signed ? personWords(text) : message,
+      );
     } catch (error) {
       if (options.rewindToRowId !== undefined || topic !== null) throw error;
       // The runtime session may be gone after a gateway restart: reopen by title once.
@@ -645,6 +666,23 @@ export class BotConnection {
       if (fresh.sessionId === chat.sessionId) throw error;
       return this.submit(fresh.sessionId, message, submissionId, options);
     }
+  }
+
+  /**
+   * Whether Hermes may title the topic from this message. It titles from the stored text, where a
+   * label would put the writer's name in the title, so such a message is stored without one and the
+   * model alone reads it labelled (`api_text`). A summary Hermes makes of a long chat reads stored
+   * text, so every later message keeps its label there, and so does one that opens a command.
+   */
+  private async namesTopic(text: string, options: SubmitOptions): Promise<boolean> {
+    const { topic, author, hidden, queued, interrupt } = options;
+    if (!topic || !author || hidden || queued || interrupt || this.titled.has(topic)) return false;
+    if (!text.trim() || opensCommand(text)) return false;
+    const { rows, nextCursor } = await this.history({ topic, limit: TITLING_PAGE });
+    const asked = rows.filter((row) => row.role === "user" && !row.display_kind).length;
+    if (!nextCursor && asked < TITLING_MESSAGES) return true;
+    this.titled.add(topic);
+    return false;
   }
 
   /**
@@ -1366,12 +1404,15 @@ export class BotConnection {
     text: string,
     submissionId: string,
     options: SubmitOptions,
+    /** The text Hermes stores and titles the chat from, when the model reads another. */
+    stored = text,
   ) {
     const result = await this.request(
       "prompt.submit",
       {
         session_id: sessionId,
-        text,
+        text: stored,
+        ...(stored === text ? {} : { api_text: text }),
         submission_id: submissionId,
         ...(options.attachments?.length ? { attachments: options.attachments } : {}),
         ...(options.voice

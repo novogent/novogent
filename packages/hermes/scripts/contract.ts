@@ -407,6 +407,28 @@ if (!topicPage.rows.some((row) => row.text === "contract topic ping"))
   fail("the topic's history lacks its message");
 if ((await talk.history({ limit: 20 })).rows.some((row) => row.text === "contract topic ping"))
   fail("the topic's message reached the Bot Chat");
+// The message Hermes titles a topic from is stored without its writer's label, which the title
+// would repeat; Novogent reads the row with the label its submission id signs.
+const untitled = await talk.createTopic();
+const writer = { id: "person:contract", name: "Contract Writer" };
+const titling = await talk.send("contract title ping", { topic: untitled.id, author: writer });
+await waitFor("the untitled topic's turn to end", () =>
+  topicEvents.some(
+    (event) => event.type === "turn.complete" && event.admissionId === titling.admissionId,
+  ),
+);
+const storedRows = await talk.call(
+  "session.transcript",
+  { session_id: untitled.id, limit: 20, order: "latest" },
+  z.object({ rows: z.array(z.object({ role: z.string(), text: z.string().nullish() })) }),
+);
+if (storedRows.rows.find((row) => row.role === "user")?.text !== "contract title ping")
+  fail("Hermes did not store a titling message apart from the text the model reads");
+const signedRows = (await talk.history({ limit: 20, topic: untitled.id })).rows;
+if (!signedRows.some((row) => row.text === "[Contract Writer] contract title ping"))
+  fail("a titling message does not read back with its writer");
+await talk.archiveTopic(untitled.id, true);
+console.log("topic title: made from the message without its writer's name");
 const renamed = `${topicName} renamed`;
 await talk.renameTopic(topic.id, renamed);
 const titleRefused = await talk.renameTopic(topic.id, BOT_CHAT_TITLE).then(

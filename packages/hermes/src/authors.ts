@@ -106,6 +106,23 @@ export function authoredSubmission(
   return author && PERSON_ID.test(author.id) ? `${author.id}/${operation}` : operation;
 }
 
+/**
+ * The submission id of a message stored without its label: the author's name stands in the id
+ * instead. Only the server writes these ids, so no words of a message can claim another name.
+ */
+export function signedSubmission(author: Author, operation?: string): string {
+  if (!PERSON_ID.test(author.id)) throw new Error("Only a person's message can be signed");
+  const name = encodeURIComponent(labelName(author.name));
+  return `${authoredSubmission(author, operation)}/${name}`;
+}
+
+/** `text` as `labelled` would have stored it, when `submission` signs it; any other text as it is. */
+export function labelSigned(text: string, submission: unknown): string {
+  if (typeof submission !== "string" || !submissionAuthor(submission)) return text;
+  const name = submission.split("/")[2];
+  return name ? `[${decodeURIComponent(name)}] ${text}` : text;
+}
+
 /** The author id a stored row's submission id carries; null for any other submission. */
 export function submissionAuthor(submission: unknown): string | null {
   if (typeof submission !== "string") return null;

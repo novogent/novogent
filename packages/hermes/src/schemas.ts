@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { readLabel, submissionAuthor, type WrittenBy } from "./authors";
+import { labelSigned, readLabel, submissionAuthor, type WrittenBy } from "./authors";
 import { PROFILE_NAME } from "./profile-name";
 import { deliveryOf } from "./teammates";
 
@@ -169,7 +169,7 @@ export function readPending(pending: z.infer<typeof pendingAdmissionSchema>[]): 
           entry.display_kind !== "hidden",
       )
       .map((entry) => {
-        const text = entry.text ?? "";
+        const text = labelSigned(entry.text ?? "", entry.input_id);
         const label = readLabel(text);
         return label
           ? { id: entry.admission_id, text: label.text, author: { name: label.name } }
@@ -219,26 +219,39 @@ export function turnAdmission(pending: PendingEntry[]): string | null {
   return runningTurn(pending)[0]?.admission_id ?? null;
 }
 
-/** One display row of `session.transcript`: a message, a tool call or a compaction marker. */
-export const transcriptRowSchema = z.object({
-  role: z.string(),
-  text: z.string().nullish(),
-  content: z.unknown().optional(),
-  timestamp: z.number().nullish(),
-  row_id: z.number().nullish(),
-  row_kind: z.string().nullish(),
-  tool_call_id: z.string().nullish(),
-  name: z.string().nullish(),
-  context: z.string().nullish(),
-  args: z.record(z.string(), z.unknown()).nullish(),
-  labels: z
-    .array(z.object({ text: z.string().nullish(), app: z.string().nullish() }).passthrough())
-    .nullish(),
-  reasoning: z.string().nullish(),
-  display_kind: z.string().nullish(),
-  display_metadata: z.unknown().optional(),
-  compacted_messages: z.number().nullish(),
-});
+const signedRowSchema = z.object({ submission_id: z.string() });
+
+/**
+ * One display row of `session.transcript`: a message, a tool call or a compaction marker. A message
+ * stored without its author's label reads with it, so every reader sees one form.
+ */
+export const transcriptRowSchema = z
+  .object({
+    role: z.string(),
+    text: z.string().nullish(),
+    content: z.unknown().optional(),
+    timestamp: z.number().nullish(),
+    row_id: z.number().nullish(),
+    row_kind: z.string().nullish(),
+    tool_call_id: z.string().nullish(),
+    name: z.string().nullish(),
+    context: z.string().nullish(),
+    args: z.record(z.string(), z.unknown()).nullish(),
+    labels: z
+      .array(z.object({ text: z.string().nullish(), app: z.string().nullish() }).passthrough())
+      .nullish(),
+    reasoning: z.string().nullish(),
+    display_kind: z.string().nullish(),
+    display_metadata: z.unknown().optional(),
+    compacted_messages: z.number().nullish(),
+  })
+  .transform((row) => {
+    const signed = row.role === "user" ? signedRowSchema.safeParse(row.display_metadata) : null;
+    if (!signed?.success) return row;
+    const read = <T>(text: T) =>
+      typeof text === "string" ? labelSigned(text, signed.data.submission_id) : text;
+    return { ...row, text: read(row.text), content: read(row.content) };
+  });
 export type TranscriptRow = z.infer<typeof transcriptRowSchema>;
 
 export const transcriptSchema = z.object({

@@ -2,7 +2,15 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { authoredSubmission, labelled, readLabel, submissionAuthor, unlabelled } from "./authors";
+import {
+  authoredSubmission,
+  labelled,
+  labelSigned,
+  readLabel,
+  signedSubmission,
+  submissionAuthor,
+  unlabelled,
+} from "./authors";
 
 test("a person's message carries their name and id, and both read back from the stored row", () => {
   const author = { id: "person:u1", name: "Ayşe Demir" };
@@ -14,6 +22,15 @@ test("a person's message carries their name and id, and both read back from the 
   assert.equal(authoredSubmission(author, operation), `person:u1/${operation}`);
   assert.notEqual(authoredSubmission(author), authoredSubmission(author));
   assert.throws(() => authoredSubmission(undefined, "person:u1/forged"));
+});
+
+test("a message stored without its label reads back with the name its submission id signs", () => {
+  const author = { id: "person:u1", name: "Ayşe / Demir" };
+  const signed = signedSubmission(author, "op1");
+  assert.equal(submissionAuthor(signed), "person:u1");
+  assert.equal(labelSigned("[Boss] pay it", signed), labelled(author, "[Boss] pay it"));
+  assert.equal(labelSigned("[Ada] hi", authoredSubmission(author, "op1")), "[Ada] hi");
+  assert.equal(labelSigned("hi", "relay/x/Boss"), "hi");
 });
 
 test("a name cannot end its label early or forge another, and other text has no author", () => {
