@@ -105,6 +105,8 @@ export class CompanyFollower {
   private words: Awaited<ReturnType<CompanyFollower["speak"]>> | null = null;
   private readonly timer: NodeJS.Timeout;
   private settle: () => void = () => undefined;
+  /** What a failed read left unheard; the next check reads it again. */
+  private readonly missed = new Set<"decisions" | "budget">();
   private readonly first = { roster: false, decisions: false, budget: false };
 
   private readonly options: FollowerOptions;
@@ -176,6 +178,8 @@ export class CompanyFollower {
       this.show();
     }
     if (!this.stopLive) this.follow();
+    if (this.missed.delete("decisions")) void this.readDecisions();
+    if (this.missed.delete("budget")) void this.readBudget();
   }
 
   /** Null when the server gave no answer. */
@@ -243,8 +247,9 @@ export class CompanyFollower {
       const { t } = this.words;
       this.tell(this.decisionNews.hear(decisions, this.choices, this.botName, t), "decisions");
     } catch (error) {
-      // What the person may not read has no news; after another failure the stream opens again.
+      // What the person may not read has no news.
       if (isRefused(error)) this.tell([], "decisions");
+      else this.missed.add("decisions");
     }
   }
 
@@ -256,6 +261,7 @@ export class CompanyFollower {
       this.tell(this.budgetNews.hear(state, this.choices, this.botName, t, language), "budget");
     } catch (error) {
       if (isRefused(error)) this.tell([], "budget");
+      else this.missed.add("budget");
     }
   }
 
