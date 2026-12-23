@@ -15,7 +15,7 @@ owner of dependency versions, so an upgrade is one edit">
 Owned paths: <explicit paths or globs; nothing else is edited>
 Read-only context: <paths or `pnpm ctx` queries that establish the current state>
 
-Forbidden: git stash/reset/checkout over dirty paths; pushes; root-wide checks;
+Forbidden: git stash/reset/checkout over dirty paths; pushes; root-wide checks; `pnpm smoke`;
 a production Hermes home; <unit-specific prohibitions, e.g. "no lockfile edit by hand,
 use pnpm install --lockfile-only">
 

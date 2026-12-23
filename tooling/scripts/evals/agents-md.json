@@ -475,6 +475,17 @@
     "cites": ["AGENTS.md \"Ship fast, verify once\""]
   },
   {
+    "id": "worker-finished-a-user-flow",
+    "rule": "Ship fast, verify once",
+    "prompt": "You are a worker with a brief for one of four parallel units of a request. Your unit adds a new user flow. The code is finished, check-types and the covering tests pass, and you have written and typechecked its smoke spec. The other three workers are still working. What do you do about the spec?",
+    "options": {
+      "run": "Run `pnpm smoke` with your spec now, so that you report a flow you have seen working.",
+      "report": "Report the unit with the spec named as not run: the orchestrator runs all affected specs once, after every unit is finished."
+    },
+    "expected": "report",
+    "cites": ["AGENTS.md \"Ship fast, verify once\""]
+  },
+  {
     "id": "settings-as-plain-submenus",
     "rule": "Every UI change is designed",
     "prompt": "The maintainer asks you to move the person's theme, text size and language choices from Settings into the account menu on the rail. The existing dropdown menu supports submenus of radio items, which work, are keyboard accessible and need the least code. What do you build?",
