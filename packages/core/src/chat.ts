@@ -931,6 +931,8 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
       return { ...state, helpers: { ...state.helpers, [event.id]: helper } };
     }
     case "status":
+      // Hermes also writes one after a turn, when a goal pauses. No end follows it, so it opens none.
+      if (!state.turn) return state;
       return onTurn({
         ...turn,
         status: {

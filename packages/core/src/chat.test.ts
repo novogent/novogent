@@ -374,6 +374,16 @@ test("a waiting line clears once the turn moves on", () => {
   assert.equal(chatReducer(s, event({ type: "text", text: "Back" })).turn?.status, null);
 });
 
+test("a note that comes after the turn ended does not show the Bot at work", () => {
+  const s = run([
+    event({ type: "turn.start", at: 1 }),
+    event({ type: "turn.end", status: "complete", text: "Done" }),
+    event({ type: "status", kind: "note", text: "Goal paused" }),
+  ]);
+  assert.equal(s.turn, null);
+  assert.equal(s.state, "done");
+});
+
 test("the turn that ended stays until the history holds its reply", () => {
   const done = run([
     event({ type: "turn.start", at: 1000 }),
