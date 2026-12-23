@@ -1,6 +1,6 @@
 import type { RouterClient } from "@orpc/server";
 
-import { protectedProcedure, publicProcedure } from "../index";
+import { publicProcedure } from "../index";
 import { accessRouter } from "./access";
 import { botAccessRouter } from "./bot-access";
 import { backupsRouter } from "./backups";
@@ -114,12 +114,6 @@ const work = {
   pages: pagesRouter,
   healthCheck: publicProcedure.handler(() => {
     return "OK";
-  }),
-  privateData: protectedProcedure.handler(({ context }) => {
-    return {
-      message: "This is private",
-      user: context.session?.user,
-    };
   }),
 };
 const installation = {

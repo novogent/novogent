@@ -893,10 +893,6 @@ export const ACTION_LINES: {
     about: "Whether the server answers.",
     actions: "Read whether the server answers.",
   },
-  privateData: {
-    about: "The caller as the server sees them.",
-    actions: "Read who the server takes you for.",
-  },
 };
 
 /** The guide's reference a Bot reads before it runs an action that needs more than its input. */
