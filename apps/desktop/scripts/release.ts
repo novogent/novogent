@@ -13,7 +13,7 @@
  * `--dry-run` lists what it would publish and keeps the build or the files.
  * Publishing needs `gh` signed in with the right to the channel.
  */
-import { spawnSync, type SpawnSyncOptions } from "node:child_process";
+import { execFileSync, spawnSync, type ExecFileSyncOptions } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -44,14 +44,7 @@ const { values } = parseArgs({
 const dryRun = values["dry-run"] ?? false;
 const publishDir = values["publish-dir"] ? resolve(values["publish-dir"]) : null;
 
-function sh(command: string, args: string[], options: SpawnSyncOptions = {}): string {
-  const result = spawnSync(command, args, { encoding: "utf8", ...options });
-  if (result.status !== 0)
-    throw new Error(`${command} ${args.join(" ")}: ${String(result.stderr ?? "").trim()}`);
-  return String(result.stdout ?? "");
-}
-
-/** Like `sh`, but null when the program fails, for a question whose answer may be "none". */
+/** Null when the program fails, for a question whose answer may be "none". */
 function ask(command: string, args: string[]): string | null {
   const result = spawnSync(command, args, { encoding: "utf8" });
   return result.status === 0 ? result.stdout : null;
@@ -74,14 +67,13 @@ function requireTranslations(root: string): void {
   console.warn(`desktop:release: ${message}`);
 }
 
-const commit = sh("git", [
-  "-C",
-  repository,
-  "rev-parse",
-  "--verify",
-  values.commit ?? "HEAD",
-]).trim();
-const show = (path: string) => sh("git", ["-C", repository, "show", `${commit}:${path}`]);
+const commit = execFileSync(
+  "git",
+  ["-C", repository, "rev-parse", "--verify", values.commit ?? "HEAD"],
+  { encoding: "utf8" },
+).trim();
+const show = (path: string) =>
+  execFileSync("git", ["-C", repository, "show", `${commit}:${path}`], { encoding: "utf8" });
 
 // The gate a push needs (AGENTS.md "Push a green main only") holds for a release too.
 const marker = join(repository, ".cache", "ci", `${commit}.json`);
@@ -184,10 +176,10 @@ try {
       maxBuffer: 1 << 30,
     });
     if (archive.status !== 0) throw new Error(`git archive: ${String(archive.stderr)}`);
-    sh("tar", ["-x", "-C", build!], { input: archive.stdout });
+    execFileSync("tar", ["-x", "-C", build!], { input: archive.stdout });
     requireTranslations(build!);
-    const inherit: SpawnSyncOptions = { cwd: build!, stdio: "inherit" };
-    sh("pnpm", ["install", "--frozen-lockfile"], inherit);
+    const inherit: ExecFileSyncOptions = { cwd: build!, stdio: "inherit" };
+    execFileSync("pnpm", ["install", "--frozen-lockfile"], inherit);
     // The installer carries the signed build itself; a second build would not equal it.
     if (signed)
       await openSignedPackage(
@@ -195,13 +187,13 @@ try {
         { version, commit },
         join(build!, "apps", "cli", "dist", "package"),
       );
-    else sh("pnpm", ["-w", "novogent:pack"], inherit);
-    sh("pnpm", ["--filter", "desktop", "run", "build"], inherit);
-    sh("pnpm", ["--filter", "desktop", "run", "icon"], inherit);
+    else execFileSync("pnpm", ["-w", "novogent:pack"], inherit);
+    execFileSync("pnpm", ["--filter", "desktop", "run", "build"], inherit);
+    execFileSync("pnpm", ["--filter", "desktop", "run", "icon"], inherit);
     const builder = ["--filter", "desktop", "exec", "tsx", "scripts/builder.ts"];
     if (process.platform === "darwin")
       builder.push(`--config.publish.channel=${macUpdateChannel(process.arch)}`);
-    sh("pnpm", [...builder, "--publish", "never"], inherit);
+    execFileSync("pnpm", [...builder, "--publish", "never"], inherit);
     output = join(build!, "apps", "desktop", "release");
   }
   const files = releaseFiles(readdirSync(output));
@@ -242,12 +234,14 @@ try {
             notes,
             ...all,
           ];
-    sh("gh", take, { stdio: "inherit" });
-    sh("gh", ["release", "edit", tag, "--repo", channel, "--draft=false", "--latest"], {
+    execFileSync("gh", take, { stdio: "inherit" });
+    execFileSync("gh", ["release", "edit", tag, "--repo", channel, "--draft=false", "--latest"], {
       stdio: "inherit",
     });
   } else {
-    sh("gh", ["release", "upload", tag, "--repo", channel, ...paths], { stdio: "inherit" });
+    execFileSync("gh", ["release", "upload", tag, "--repo", channel, ...paths], {
+      stdio: "inherit",
+    });
   }
   console.log(
     `desktop:release: published ${tag} to https://github.com/${channel}/releases/tag/${tag}`,

@@ -9,8 +9,8 @@
  * `--again` signs the channel's newest release once more with today's date and builds nothing, so
  * installations see that the channel still speaks. Nothing here publishes.
  */
-import { spawnSync, type SpawnSyncOptions } from "node:child_process";
-import { createPrivateKey, createPublicKey } from "node:crypto";
+import { execFileSync, spawnSync, type ExecFileSyncOptions } from "node:child_process";
+import { createPrivateKey, createPublicKey, type KeyObject } from "node:crypto";
 import {
   copyFileSync,
   existsSync,
@@ -28,6 +28,7 @@ import { parseArgs } from "node:util";
 import { readPackage } from "@novogent/installer";
 import {
   CHANNEL_URL,
+  compareReleases,
   ENVELOPE_NAME,
   keyLine,
   MAX_ENVELOPE_BYTES,
@@ -59,13 +60,8 @@ const { values } = parseArgs({
   },
 });
 
-function sh(command: string, args: string[], options: SpawnSyncOptions = {}): string {
-  const result = spawnSync(command, args, { encoding: "utf8", ...options });
-  if (result.status !== 0)
-    throw new Error(`${command} ${args.join(" ")}: ${String(result.stderr ?? "").trim()}`);
-  return String(result.stdout ?? "");
-}
-const git = (...args: string[]) => sh("git", ["-C", repository, ...args]);
+const git = (...args: string[]) =>
+  execFileSync("git", ["-C", repository, ...args], { encoding: "utf8" });
 
 function need(value: string | undefined, flag: string): string {
   if (!value) throw new Error(`${flag} is missing`);
@@ -84,6 +80,20 @@ function signingKey() {
   return key;
 }
 
+/**
+ * The last manifest signed here, kept beside the key. Whoever can write the channel's releases can
+ * serve an old one with a valid signature, so the channel alone does not say what the newest is.
+ */
+const keptPath = () => join(dirname(given(need(values.key, "--key"))), "last-signed-release.json");
+const readKept = () =>
+  existsSync(keptPath()) ? openRelease(readFileSync(keptPath(), "utf8"), RELEASE_KEYS) : null;
+
+function sealInto(out: string, release: ReleaseManifest, key: KeyObject): void {
+  const envelope = sealRelease(release, key);
+  writeFileSync(join(out, ENVELOPE_NAME), envelope);
+  writeFileSync(keptPath(), envelope);
+}
+
 const newest = async () =>
   openRelease(await readChannel(CHANNEL_URL, MAX_ENVELOPE_BYTES), RELEASE_KEYS);
 
@@ -93,7 +103,8 @@ async function previousMarks(): Promise<
 > {
   if (values.first) return { securityVersion: null, urgentVersion: null };
   try {
-    return await newest();
+    const [served, kept] = [await newest(), readKept()];
+    return kept && compareReleases(kept, served) > 0 ? kept : served;
   } catch (error) {
     throw new Error(
       `the channel's newest release could not be read, and its security marks carry over (${error instanceof Error ? error.message : String(error)}); --first says there is none`,
@@ -104,12 +115,16 @@ async function previousMarks(): Promise<
 
 async function signAgain(out: string): Promise<void> {
   const key = signingKey();
-  const release = { ...(await newest()), issuedAt: new Date().toISOString() };
-  writeFileSync(join(out, ENVELOPE_NAME), sealRelease(release, key));
-  console.log(`release:package: signed ${release.version} again in ${join(out, ENVELOPE_NAME)}`);
+  const [served, kept] = [await newest(), readKept()];
+  if (kept && compareReleases(kept, served) > 0)
+    throw new Error(
+      `the channel serves ${served.version}, older than the ${kept.version} signed here last; signing it again would make it look current`,
+    );
+  sealInto(out, { ...served, issuedAt: new Date().toISOString() }, key);
+  console.log(`release:package: signed ${served.version} again in ${join(out, ENVELOPE_NAME)}`);
   console.log("To publish it, which replaces the file of the release:");
   console.log(
-    `  gh release upload v${release.version} --repo novogent/novogent --clobber "${join(out, ENVELOPE_NAME)}"`,
+    `  gh release upload v${served.version} --repo novogent/novogent --clobber "${join(out, ENVELOPE_NAME)}"`,
   );
 }
 
@@ -146,10 +161,10 @@ async function signNew(out: string): Promise<void> {
       maxBuffer: 1 << 30,
     });
     if (archive.status !== 0) throw new Error(`git archive: ${String(archive.stderr)}`);
-    sh("tar", ["-x", "-C", build], { input: archive.stdout });
-    const inherit: SpawnSyncOptions = { cwd: build, stdio: "inherit" };
-    sh("pnpm", ["install", "--frozen-lockfile"], inherit);
-    sh("pnpm", ["--filter", "@novogent/cli", "bundle", `--commit=${commit}`], inherit);
+    execFileSync("tar", ["-x", "-C", build], { input: archive.stdout });
+    const inherit: ExecFileSyncOptions = { cwd: build, stdio: "inherit" };
+    execFileSync("pnpm", ["install", "--frozen-lockfile"], inherit);
+    execFileSync("pnpm", ["--filter", "@novogent/cli", "bundle", `--commit=${commit}`], inherit);
     const dist = join(build, "apps", "cli", "dist");
     const built = readPackage(join(dist, "package"));
     if (built.version !== version || built.commit !== commit || !built.builtAt)
@@ -170,7 +185,7 @@ async function signNew(out: string): Promise<void> {
       minHermes,
       critical: [],
     };
-    writeFileSync(join(out, ENVELOPE_NAME), sealRelease(release, key));
+    sealInto(out, release, key);
     await openSignedPackage(out, { version, commit }, join(build, "checked"));
     const kind = values.urgent ? "urgent security" : values.security ? "security" : "ordinary";
     console.log(`release:package: Novogent ${version}, an ${kind} release, is signed in ${out}`);
