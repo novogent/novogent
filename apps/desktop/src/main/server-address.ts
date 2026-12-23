@@ -45,14 +45,16 @@ export function isLocalHost(hostname: string): boolean {
 }
 
 /**
- * Whether an origin proves which machine answers there: https by its certificate, a loopback address
- * by staying on this computer. On a private network anyone may hold an http address.
+ * Whether an origin proves which Novogent answers there, which only a certificate does: another
+ * machine can hold a private address, and another account of this computer a loopback port. A
+ * `development` run also takes loopback, where its server has no certificate.
  */
-export function isProvenOrigin(origin: string): boolean {
+export function isProvenOrigin(origin: string, development: boolean): boolean {
   if (!URL.canParse(origin)) return false;
   const { protocol, hostname } = new URL(origin);
   if (protocol === "https:") return true;
   return (
+    development &&
     protocol === "http:" &&
     (hostname === "localhost" ||
       hostname.endsWith(".localhost") ||

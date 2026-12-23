@@ -18,7 +18,10 @@ const window = { name: "window" };
 const ada = { botId: "ada", topic: null };
 
 /** One workspace on this computer, with a server the test speaks for and a box it answers. */
-async function computer(t: TestContext, { button = 1 as number | null, server = SERVER } = {}) {
+async function computer(
+  t: TestContext,
+  { button = 1 as number | null, server = SERVER, development = false } = {},
+) {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "novogent-workspace-")));
   const home = join(folder, "home");
   const state = {
@@ -44,6 +47,7 @@ async function computer(t: TestContext, { button = 1 as number | null, server = 
   let streams = 0;
   const workspace = new DeviceWorkspace({
     server,
+    development,
     account: async () => state.account,
     open: async () => {
       streams += 1;
@@ -545,7 +549,11 @@ test("signing out for the person ends the work and shows nothing of it", async (
 });
 
 test("only an address that proves which machine answers is linked", async (t) => {
-  for (const server of ["http://192.168.1.5:5732", "http://office.local", "http://nas"]) {
+  for (const server of [
+    "http://192.168.1.5:5732",
+    "http://office.local",
+    "http://localhost:5732",
+  ]) {
     const c = await computer(t, { server });
     c.consents.set(c.asked, true);
     await c.rule();
@@ -554,10 +562,12 @@ test("only an address that proves which machine answers is linked", async (t) =>
     assert.equal(c.workspace.mark(ada, window), null);
     assert.deepEqual(c.workspace.answers(), []);
   }
-  for (const server of ["http://localhost:5732", "http://127.0.0.1:5732", SERVER]) {
-    const c = await computer(t, { server });
+  const lan = await computer(t, { server: "http://192.168.1.5:5732", development: true });
+  assert.equal(lan.workspace.standing(), "plain");
+  for (const at of [{ server: SERVER }, { server: "http://localhost:5732", development: true }]) {
+    const c = await computer(t, at);
     await c.rule();
-    assert.equal(c.workspace.standing(), "open", server);
+    assert.equal(c.workspace.standing(), "open", at.server);
     assert.ok(c.workspace.mark(ada, window));
   }
 });

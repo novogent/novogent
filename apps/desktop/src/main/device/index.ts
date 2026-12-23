@@ -216,6 +216,7 @@ class Devices {
     const learn = () => void list().catch(() => undefined);
     const workspace = new DeviceWorkspace({
       server,
+      development: !app.isPackaged,
       account: async (signal) => {
         const response = await fetch(`${server}/api/auth/get-session`, {
           credentials: "include",

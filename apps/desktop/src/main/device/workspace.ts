@@ -66,6 +66,8 @@ interface Call {
 export interface DeviceWorkspaceOptions {
   /** The workspace's address, from the app's settings. */
   server: string;
+  /** Whether this app is a development run (`isProvenOrigin`). */
+  development: boolean;
   /** Who is signed in there, or null. */
   account: (signal: AbortSignal) => Promise<string | null>;
   open: (computer: string, signal: AbortSignal) => Promise<AsyncIterable<unknown>>;
@@ -121,7 +123,7 @@ export class DeviceWorkspace {
     this.computer = options.consents.computer(options.server);
     this.marks = new Marks(this.now);
     this.link = new DeviceLink({
-      proven: isProvenOrigin(options.server),
+      proven: isProvenOrigin(options.server, options.development),
       open: (signal) => this.open(signal),
       answer: options.answer,
       runsHere: (home) => options.runsHere(home, this.computer),
