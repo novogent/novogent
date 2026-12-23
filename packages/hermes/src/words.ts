@@ -118,10 +118,11 @@ export function relayedWords(message: string): string {
 }
 
 // `/loop` runs its prompt as a command when it opens with a slash (`fire_tick` in
-// `hermes_cli/loops.py`). Its flags, `every` and the interval stand before the prompt in any order.
+// `hermes_cli/loops.py`). Its flags, `every` and the interval stand before the prompt in any order,
+// and Python's `\d` in the interval is a digit of any script.
 const LOOPS_COMMAND = new RegExp(
-  `^(?:[${SPACE}]*(?:--forever|--later|--times[${SPACE}]+[^${SPACE}]+|every|\\d[^${SPACE}]*)(?=[${SPACE}]))*[${SPACE}]*/`,
-  "i",
+  `^(?:[${SPACE}]*(?:--forever|--later|--times[${SPACE}]+[^${SPACE}]+|every|\\p{N}[^${SPACE}]*)(?=[${SPACE}]))*[${SPACE}]*/`,
+  "iu",
 );
 // `/goal gate add` keeps a shell line Hermes runs after every reply (`hermes_cli/goal_command.py`).
 const KEEPS_SHELL_LINE = new RegExp(`^[${SPACE}]*gate[${SPACE}]+add(?![A-Za-z0-9_])`, "i");

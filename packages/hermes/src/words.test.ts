@@ -114,6 +114,8 @@ test("a command that leaves a command or a shell line to run later is found; oth
     ["LOOP", "every 5m --times 3 /pause"],
     ["loop", "--later --forever\n/pause"],
     ["loop", "/pause"],
+    ["loop", "\u0665m /pause"],
+    ["loop", "every \uff15m --forever /pause"],
     ["goal", "gate add rm notes.txt"],
     ["Goal", " GATE\tadd true"],
   ] as const)
