@@ -65,9 +65,12 @@ const facts = (page: Page) => company(page).locator("li", { has: page.locator("[
 async function showTurnOn(page: Page): Promise<void> {
   const own = page.locator("#memory-own-honcho");
   await expect(own).toBeVisible({ timeout: 60_000 });
-  if (!(await own.evaluate((node) => (node as HTMLDetailsElement).open)))
-    await own.locator("summary").click(ACT);
-  await expect(turnOnForm(page)).toBeVisible({ timeout: 60_000 });
+  // It opens by itself once the page knows this computer, so a click just then closes it again.
+  await expect(async () => {
+    if (!(await own.evaluate((node) => (node as HTMLDetailsElement).open)))
+      await own.locator("summary").click(ACT);
+    await expect(turnOnForm(page)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 60_000 });
 }
 
 async function fillTurnOn(
