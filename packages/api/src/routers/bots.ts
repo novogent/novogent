@@ -11,6 +11,7 @@ import { ORPCError, eventIterator } from "@orpc/server";
 import { z } from "zod";
 
 import { readSharedOne } from "@novogent/auth/shared-conversations";
+import { accessAfterRoster } from "../access/access";
 import { askFor } from "../access/filters";
 import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
 import { speechWordsOf } from "../company/speech-words";
@@ -228,7 +229,9 @@ async function carryNote(
 export const botsRouter = {
   /** All active homes, primary first. Never substitute one roster for a missing home. */
   list: protectedProcedure.output(z.array(botSchema)).handler(async ({ context }) => {
-    return (await visibleBots(context)).filter(({ id }) => context.access.sees(id));
+    const bots = await visibleBots(context);
+    const access = await accessAfterRoster(context);
+    return bots.filter(({ id }) => access.sees(id));
   }),
 
   ...chatHistoryRouter,

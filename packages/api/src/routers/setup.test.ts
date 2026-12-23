@@ -73,6 +73,31 @@ test("welcome keeps namesakes separate and does not restart setup on a partition
   assert.equal((await readCompanyFacts(db, primary))?.bots, 2);
 });
 
+test("the owner's first read already has the Bots it finds in Hermes", async (t) => {
+  const { db, owner, installations } = await enrollmentFixture(t);
+  const primary = await installations.resolve();
+  const known = await primary.discover();
+  primary.discover = async () => ({
+    ...known,
+    profiles: ["default", "ada", "bora"].map((name, at) => ({
+      ...(known.profiles[at] ?? { previousNames: [], proof: `1:2:10${at}` }),
+      profile: { name, is_default: name === "default" },
+    })),
+  });
+  Object.assign(primary.api, { request: async () => ({ total: 0 }) });
+  Object.assign(primary.bot("default"), { call: async () => ({ ok: true }) });
+  const context = {
+    db,
+    session: owner,
+    installations,
+    hermes: installations.resolve,
+    trustedOrigins: [],
+  };
+  const state = await call(appRouter.setup.state, undefined, { context });
+  assert.equal(state.chats, 0);
+  assert.equal(state.bots.length, 3);
+});
+
 test("a Bot Hermes could not count has no conversations", async (t) => {
   const store = createTestDatabase();
   t.after(() => store.close());

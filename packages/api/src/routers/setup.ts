@@ -1,6 +1,7 @@
 import { setup } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
+import { accessAfterRoster } from "../access/access";
 import { directoryParts } from "../company/installations";
 import { readReadiness } from "../company/readiness";
 import { beginSetup } from "../company/setup";
@@ -53,6 +54,7 @@ export const setupRouter = {
     const [parts, model] = await Promise.all([directoryParts(context), setup.modelReadiness(hub)]);
     const main = companyMain(parts.find((part) => part.primary && part.current)?.bots ?? []);
     if (!main) throw new Error("Cannot identify the main Bot");
+    const access = await accessAfterRoster(context);
     const homes = await Promise.all(
       parts.map(async ({ source, bots }) => {
         if (!source) return { bots, counts: null };
@@ -66,7 +68,7 @@ export const setupRouter = {
       canSetUp: context.person?.superadmin === true,
       model,
       main,
-      bots: setupBots(homes).filter(({ id }) => id === main.id || context.access.sees(id)),
+      bots: setupBots(homes).filter(({ id }) => id === main.id || access.sees(id)),
       chats: homes.reduce<number | null>(
         (sum, { counts }) => (sum === null || !counts ? null : sum + counts.total),
         0,

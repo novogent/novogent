@@ -200,6 +200,16 @@ export async function accessOf(
   return reach ? access.within(reach) : access;
 }
 
+/**
+ * The access of a call that has just read the Bots of the computers. That read enrolls the Bots it
+ * finds and gives them to a sole owner, which the access read before the call does not know.
+ */
+export async function accessAfterRoster(
+  context: Pick<Context, "db" | "session" | "bot"> & { access: Access },
+): Promise<Access> {
+  return (await accessOf(context)) ?? context.access;
+}
+
 /** What the person or the work behind a Bot's turn opens, wherever that Bot runs. */
 async function botAccess(source: Source, bot: BotCaller): Promise<Access> {
   if (!bot.person && bot.work) {
