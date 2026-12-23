@@ -436,6 +436,7 @@ test("each owned setting names the action that changes it, and each guard says w
   assert.deepEqual(owners, {
     "models.set": ["model", "model_context_length"],
     "models.setThinking": ["agent.reasoning_effort"],
+    "models.setHelpers": ["delegation.provider", "delegation.model"],
     "accounts.setHelper": [
       "auxiliary.title_generation.provider",
       "auxiliary.title_generation.model",

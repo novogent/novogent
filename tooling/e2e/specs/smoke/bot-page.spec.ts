@@ -195,6 +195,42 @@ test("a model Hermes warns of is used only after the person read every reason an
   await capture("model-sheet-warnings", warned);
 });
 
+test("an owner gives a Bot's helpers their own model and the Bot's own again", async ({
+  page,
+  stack,
+  owner,
+  capture,
+}) => {
+  const { cookies } = await owner.session();
+  const row = (each: Page) => sheet(each).locator("#helpers-model");
+  const openHelpers = async (each: Page) => {
+    await openModels(each);
+    await row(each).click();
+    await expect(sheet(each).last().locator("[data-model-option]").first()).toBeVisible({
+      timeout: 60_000,
+    });
+  };
+  try {
+    await openHelpers(page);
+    const helpers = sheet(page).last();
+    await expect(
+      helpers.locator("[data-model-option]").first(),
+      "helpers start with the Bot's own model",
+    ).toHaveAttribute("aria-checked", "true");
+    await helpers.getByRole("radio", { name: "Novogent Fake 2" }).click();
+    await expect(sheet(page), "the choice closes its own sheet only").toHaveCount(1);
+    await expect(row(page)).toContainText("Novogent Fake 2");
+    await capture("helpers-model", openHelpers);
+
+    await row(page).click();
+    await sheet(page).last().locator("[data-model-option]").first().click();
+    await expect(sheet(page)).toHaveCount(1);
+    await expect(row(page)).not.toContainText("Novogent Fake 2");
+  } finally {
+    await rpc(stack, "models/setHelpers", { botId: fixtures.ada, pick: null }, cookies);
+  }
+});
+
 test("the model picker shows its loading and failure states", async ({ capture }) => {
   await capture(
     "model-sheet-loading",

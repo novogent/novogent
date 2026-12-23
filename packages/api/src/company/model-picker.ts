@@ -4,6 +4,7 @@ import { z } from "zod";
 import { refreshBotInfo } from "../live/bot-live";
 import { restingModelsOf, restingUntil } from "./account-actions";
 import {
+  helpersModelSchema,
   modelOptionsSchema,
   modelPickSchema,
   setModelInputSchema,
@@ -12,6 +13,7 @@ import {
   thinkingOf,
   thinkingSchema,
   type ModelOptions,
+  type ModelPick,
   type Thinking,
 } from "../schemas/models";
 
@@ -31,6 +33,8 @@ export const pickerAction = z.discriminatedUnion("op", [
     .strict(),
   z.strictObject({ op: z.literal("thinking"), thinking: thinkingSchema }),
   modelPickSchema.extend({ op: z.literal("pin"), pinned: z.boolean() }).strict(),
+  z.strictObject({ op: z.literal("helpers") }),
+  z.strictObject({ op: z.literal("setHelpers"), ...helpersModelSchema.shape }),
 ]);
 export type PickerAction = z.infer<typeof pickerAction>;
 export const pickerResult = z.discriminatedUnion("op", [
@@ -38,6 +42,7 @@ export const pickerResult = z.discriminatedUnion("op", [
   setModelResultSchema.extend({ op: z.literal("set") }),
   z.strictObject({ op: z.literal("thinking"), thinking: thinkingSchema }),
   z.strictObject({ op: z.literal("pin"), pins: z.array(z.string()) }),
+  z.strictObject({ op: z.enum(["helpers", "setHelpers"]), ...helpersModelSchema.shape }),
   z.strictObject({ op: z.literal("unavailable") }),
 ]);
 
@@ -78,6 +83,32 @@ async function optionsFor(
   };
 }
 
+/** Whether a connected service of this Bot offers the model. */
+async function offered(hub: HermesHub, profile: string, pick: ModelPick): Promise<boolean> {
+  // Hermes serves the first list from disk. A new profile can share a login
+  // before its cache contains the models that login offers.
+  const available = async (refresh: boolean) => {
+    const { providers } = await botModels.botModelOptions(hub, profile, refresh);
+    return providers.some(
+      (row) =>
+        row.slug === pick.service &&
+        !accounts.signInExpired(row) &&
+        row.models.includes(pick.model),
+    );
+  };
+  return (await available(false)) || (await available(true));
+}
+
+/** The helpers' own model; a half set by hand takes its other half from the Bot, as Hermes does. */
+async function helpersPick(hub: HermesHub, profile: string): Promise<ModelPick | null> {
+  const { provider, model } = await botModels.helpersModel(hub, profile);
+  if (!provider && !model) return null;
+  if (provider && model) return { service: provider, model };
+  const own = await botModels.botModelOptions(hub, profile);
+  const pick = { service: provider || own.provider, model: model || own.model };
+  return modelPickSchema.nullable().catch(null).parse(pick);
+}
+
 /** Service and model names are local to the authenticated installation, even when two catalogs overlap. */
 export async function pickModel(
   hub: HermesHub,
@@ -91,20 +122,19 @@ export async function pickModel(
     await refreshBotInfo(hub.bot(profile));
     return { op, thinking: input.thinking };
   }
-  if (op === "set" || input.pinned) {
-    // Hermes serves the first list from disk. A new profile can share a login
-    // before its cache contains the models that login offers.
-    const available = async (refresh: boolean) => {
-      const { providers } = await botModels.botModelOptions(hub, profile, refresh);
-      return providers.some(
-        (row) =>
-          row.slug === input.service &&
-          !accounts.signInExpired(row) &&
-          row.models.includes(input.model),
-      );
-    };
-    if (!(await available(false)) && !(await available(true))) return { op: "unavailable" };
+  if (op === "helpers") return { op, pick: await helpersPick(hub, profile) };
+  if (op === "setHelpers") {
+    const { pick } = input;
+    if (pick && !(await offered(hub, profile, pick))) return { op: "unavailable" };
+    await botModels.setHelpersModel(
+      hub,
+      profile,
+      pick && { provider: pick.service, model: pick.model },
+    );
+    return { op, pick };
   }
+  if ((op === "set" || input.pinned) && !(await offered(hub, profile, input)))
+    return { op: "unavailable" };
   if (op === "set") {
     const pick = { provider: input.service, model: input.model };
     const result = setModelResult(await botModels.setBotModel(hub, profile, pick, input.confirmed));

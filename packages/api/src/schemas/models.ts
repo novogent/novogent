@@ -78,6 +78,11 @@ export const setModelInputSchema = modelPickSchema.extend({
   confirmed: confirmedSchema,
 });
 
+/** The model a Bot's helpers work with; null is the Bot's own. */
+export const helpersModelSchema = z.object({ pick: modelPickSchema.nullable() });
+
+export const setHelpersInputSchema = helpersModelSchema.extend({ botId: botIdSchema });
+
 /** Why Hermes asks first: the price, training on what the model is sent, or its own English words. */
 export const modelWarningSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("cost") }),

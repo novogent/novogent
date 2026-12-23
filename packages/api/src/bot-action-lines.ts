@@ -530,6 +530,9 @@ export const ACTION_LINES: {
       options: "List the models a Bot can use, and read the one it uses.",
       set: "Change the model a Bot uses. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
       setThinking: "Set how hard a Bot thinks (reasoning effort).",
+      helpers: "Read which model a Bot's helpers work with.",
+      setHelpers:
+        "Give a Bot's helpers their own model, or the Bot's own again. Hermes gives no warning here, so tell the person the price first.",
       pin: "Pin a model to the top of the model lists, or unpin it.",
     },
   },

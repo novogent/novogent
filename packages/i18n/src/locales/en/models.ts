@@ -45,4 +45,11 @@ export const models = {
     max: "Thinks as long as it needs. Slowest.",
   },
   thinkingFailed: "Couldn’t change how {{name}} thinks. Try again.",
+  helpers: {
+    title: "Helpers’ model",
+    description: "Helpers are copies of the Bot that work on parts of a big task at the same time.",
+    note: "With a model of their own, helpers don’t switch to a backup model when it can’t answer.",
+    saved: "New helpers will use {{model}}",
+    savedOwn: "New helpers will use the Bot’s own model",
+  },
 } as const;

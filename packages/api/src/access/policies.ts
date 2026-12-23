@@ -350,7 +350,14 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     import: owner,
     week: manage,
   },
-  models: { options: manage, set: manage, setThinking: manage, pin: manage },
+  models: {
+    options: manage,
+    set: manage,
+    setThinking: manage,
+    helpers: owner,
+    setHelpers: owner,
+    pin: manage,
+  },
   setup: {
     state: filtered("the main Bot, and the caller's visible Bots"),
     readiness: filtered("the main Bot, and an owner's details"),

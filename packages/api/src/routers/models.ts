@@ -2,13 +2,15 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { profileName } from "../company/identity";
-import { protectedProcedure } from "../index";
+import { protectedProcedure, superadminProcedure } from "../index";
 import type { Context } from "../context";
 import { pickModel, type PickerAction } from "../company/model-picker";
 import { botIdSchema } from "../schemas/bots";
 import {
+  helpersModelSchema,
   modelOptionsSchema,
   modelPickSchema,
+  setHelpersInputSchema,
   setModelInputSchema,
   setModelResultSchema,
   thinkingSchema,
@@ -67,6 +69,26 @@ export const modelsRouter = {
       );
       if (result.op !== "thinking") throw new ORPCError("CONFLICT");
       return { thinking: result.thinking };
+    }),
+
+  /** The model the Bot's helpers work with, or null for the Bot's own. */
+  helpers: superadminProcedure
+    .input(z.object({ botId: botIdSchema }))
+    .output(helpersModelSchema)
+    .handler(async ({ context, input, signal }) => {
+      const result = await picker(context, input.botId, { op: "helpers" }, signal);
+      if (result.op !== "helpers") throw new ORPCError("CONFLICT");
+      return { pick: result.pick };
+    }),
+
+  /** Gives the Bot's helpers their own model, or the Bot's with null, from the next helper on. */
+  setHelpers: superadminProcedure
+    .input(setHelpersInputSchema)
+    .output(helpersModelSchema)
+    .handler(async ({ context, input: { botId, pick }, signal }) => {
+      const result = await picker(context, botId, { op: "setHelpers", pick }, signal);
+      if (result.op !== "setHelpers") throw new ORPCError("CONFLICT");
+      return { pick: result.pick };
     }),
 
   /** Pins a model to the top of every model list of this installation, or takes it off. */

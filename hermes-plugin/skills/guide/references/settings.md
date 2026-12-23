@@ -20,6 +20,7 @@ These are theirs alone, so only while they ask: run them and say what changed.
 - Services connect with an API key (`request_secret` on `accounts.addKey`) or a plan's sign-in (`accounts.ways` says which). A plan has a quota that a key does not have. A key is billed for use.
 - `accounts.setBackups` names the models that step in when the first cannot answer. Advise one from another service.
 - `accounts.setHelper` sets the small jobs of every Bot, such as titles, summaries and reading pictures. A cheap model is enough for the first two.
+- `models.setHelpers` sets the model of the helpers one Bot hands parts of its work to, and `pick: null` gives them the Bot's own again; `models.helpers` reads it. Only an owner does this. A running chat uses it from its next helper. Helpers with their own model do not switch to a backup model, and Hermes gives no warning here, so name the price from `models.options` first.
 - `models.set`, `accounts.setDefault` and `accounts.setHelper` answer `confirm` with `warnings` when Hermes warns of a model: `cost`, `training` (the model's company may train on what it is sent) or `other` with its text. Nothing changed yet. Tell the person every reason, and call again with `confirmed` only on their yes.
 - **Local models.** `localModels.overview` says what fits this computer. Nothing leaves it and use is free, but it is slower and weaker than the large services, and a small computer holds only small models. A server of their own by its address is added by the owner at `/settings/models`.
 

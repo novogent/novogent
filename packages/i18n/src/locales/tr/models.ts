@@ -48,4 +48,12 @@ export const models: Catalog["models"] = {
     max: "Gerektiği kadar düşünür. En yavaşı.",
   },
   thinkingFailed: "{{name}} için düşünme düzeyi değiştirilemedi. Tekrar dene.",
+  helpers: {
+    title: "Yardımcıların modeli",
+    description:
+      "Yardımcılar, Bot’un büyük bir işin parçaları üzerinde aynı anda çalışan kopyalarıdır.",
+    note: "Kendi modeli olan yardımcılar, o model cevap veremediğinde yedek modele geçmez.",
+    saved: "Yeni yardımcılar {{model}} kullanacak",
+    savedOwn: "Yeni yardımcılar Bot’un kendi modelini kullanacak",
+  },
 };

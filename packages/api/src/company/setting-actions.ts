@@ -65,6 +65,7 @@ export const SETTING_RULES: readonly SettingRule[] = [
   },
   { owner: "models.set", keys: ["model", "model_context_length"] },
   { owner: "models.setThinking", keys: ["agent.reasoning_effort"] },
+  { owner: "models.setHelpers", keys: ["delegation.provider", "delegation.model"] },
   {
     owner: "accounts.setHelper",
     keys: accounts.HELPER_TASKS.flatMap((task) =>

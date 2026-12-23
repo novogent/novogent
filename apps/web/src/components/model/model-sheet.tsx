@@ -6,7 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { Sheet } from "@/components/bot-page/sheet";
+import { HelpersRow, HelpersSheet } from "@/components/model/helpers-model";
 import { ModelList, ModelWarnings } from "@/components/model/model-list";
 import { usePickerOptions } from "@/components/model/use-picker-options";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -44,22 +46,28 @@ export function ModelSheet({
   routine?: RoutineTarget;
 }) {
   const { t } = useTranslation();
+  const owner = useBotRights(bot.id).may("owner");
+  const [helpers, setHelpers] = useState(false);
   return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t("models.title")}
-      description={t(routine ? "models.routineDescription" : "models.description", {
-        name: bot.name,
-      })}
-    >
-      <ModelPicker
-        bot={bot}
-        routine={routine}
-        initialQuery={query ?? ""}
-        onDone={() => onOpenChange(false)}
-      />
-    </Sheet>
+    <>
+      <Sheet
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("models.title")}
+        description={t(routine ? "models.routineDescription" : "models.description", {
+          name: bot.name,
+        })}
+      >
+        <ModelPicker
+          bot={bot}
+          routine={routine}
+          initialQuery={query ?? ""}
+          onDone={() => onOpenChange(false)}
+          onHelpers={owner && !routine ? () => setHelpers(true) : undefined}
+        />
+      </Sheet>
+      {helpers ? <HelpersSheet open onOpenChange={setHelpers} bot={bot} /> : null}
+    </>
   );
 }
 
@@ -68,11 +76,14 @@ function ModelPicker({
   routine,
   initialQuery,
   onDone,
+  onHelpers,
 }: {
   bot: { id: string; name: string };
   routine?: RoutineTarget;
   initialQuery: string;
   onDone: () => void;
+  /** Opens the helpers' own model; absent for whoever may not change it. */
+  onHelpers?: () => void;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -196,6 +207,10 @@ function ModelPicker({
             {t(`models.hints.${thinking}`, { name: bot.name })}
           </p>
         </section>
+      ) : null}
+
+      {onHelpers && modelCount(data.groups) > 0 ? (
+        <HelpersRow bot={bot} onOpen={onHelpers} />
       ) : null}
 
       {asking ? (

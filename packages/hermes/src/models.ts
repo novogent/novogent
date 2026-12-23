@@ -108,6 +108,49 @@ export async function setBotModel(
   return assignModel(hub, profile, { scope: "main", ...pick }, confirmed);
 }
 
+const helpersSchema = z.object({
+  delegation: z
+    .object({ provider: z.string().nullish(), model: z.string().nullish() })
+    .nullish()
+    .transform((set) => ({
+      provider: set?.provider?.trim() ?? "",
+      model: set?.model?.trim() ?? "",
+    })),
+});
+
+/** What the profile's `delegation` config sets for its helpers; an empty field follows the Bot. */
+export async function helpersModel(
+  hub: Pick<HermesHub, "api">,
+  profile: string,
+): Promise<{ provider: string; model: string }> {
+  assertProfileName(profile);
+  const config = await hub.api.request("GET", "/api/config", { profile, schema: helpersSchema });
+  return config.delegation;
+}
+
+/**
+ * Gives the helpers a Bot hands work to their own model, or the Bot's with null. Hermes reads it for
+ * each new helper, in running chats too. `/api/model/set` has no scope for it, and `/api/config`
+ * warns of no model. An address left beside the two would win over them, so it is emptied.
+ */
+export async function setHelpersModel(
+  hub: Pick<HermesHub, "api">,
+  profile: string,
+  pick: { provider: string; model: string } | null,
+): Promise<void> {
+  assertProfileName(profile);
+  const wanted = pick ?? { provider: "", model: "" };
+  await hub.api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { delegation: { ...wanted, base_url: "" } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+  // Hermes skips a setting an administrator locked without a word.
+  const kept = await helpersModel(hub, profile);
+  if (kept.provider !== wanted.provider || kept.model !== wanted.model)
+    throw new Error("Hermes kept the helpers' model it had");
+}
+
 /** The Bot's reasoning effort as Hermes names it ("medium" when unset, "none" when off). */
 export async function botEffort(hub: HermesHub, profile: string): Promise<string> {
   const { value } = await hub

@@ -56,6 +56,51 @@ function catalog(hub: HermesHub, available: string, fresh?: string) {
   return writes;
 }
 
+test("the helpers of a Bot get a model a connected service offers, or the Bot's own", async (t) => {
+  const { db, owner, installations, roster } = await enrollmentFixture(t);
+  const hub = await installations.resolve();
+  catalog(hub, "left");
+  const saved = { provider: "", model: "", base_url: "http://127.0.0.1:9/v1" };
+  Object.assign(hub.api, {
+    request: async (method: string, path: string, request: { body?: unknown; profile: string }) => {
+      assert.equal(path, "/api/config");
+      assert.equal(request.profile, "default");
+      if (method === "GET") return { delegation: { ...saved } };
+      const { config } = request.body as { config: { delegation: Partial<typeof saved> } };
+      Object.assign(saved, config.delegation);
+      return { ok: true };
+    },
+  });
+  const [bot] = await roster();
+  assert.ok(bot);
+  const as = {
+    context: {
+      db,
+      installations,
+      hermes: installations.resolve,
+      session: owner,
+      trustedOrigins: [],
+    },
+  };
+  const helpers = () => call(appRouter.models.helpers, { botId: bot.id }, as);
+  const set = (pick: { service: string; model: string } | null) =>
+    call(appRouter.models.setHelpers, { botId: bot.id, pick }, as);
+  assert.deepEqual(await helpers(), { pick: null });
+  await set({ service: "local", model: "left" });
+  assert.deepEqual(saved, { provider: "local", model: "left", base_url: "" });
+  for (const pick of [
+    { service: "local", model: "gone" },
+    { service: "absent", model: "same" },
+  ])
+    await assert.rejects(
+      set(pick),
+      (error: unknown) => error instanceof ORPCError && error.code === "CONFLICT",
+    );
+  assert.deepEqual(await helpers(), { pick: { service: "local", model: "left" } });
+  await set(null);
+  assert.deepEqual(saved, { provider: "", model: "", base_url: "" });
+});
+
 test("a picker writes the verified home even for identical models, pins and profile names", async (t) => {
   const { db, owner, installations, connect, roster, second } = await enrollmentFixture(t);
   const local = catalog(await installations.resolve(), "left");
