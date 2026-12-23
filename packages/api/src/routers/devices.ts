@@ -1,7 +1,7 @@
 import { eventIterator } from "@orpc/server";
 import { z } from "zod";
 
-import { answersOnApps, severalReach } from "../company/several";
+import { answersOnApps, severalShape } from "../company/several";
 import { deviceDesk } from "../devices/desk";
 import { signedInProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -67,7 +67,7 @@ export const devicesRouter = {
     .output(z.object({ alone: z.boolean() }))
     .handler(async ({ context, input: { botId } }) => ({
       alone:
-        !(await severalReach(context.db, botId)) &&
+        !(await severalShape(context.db, botId)) &&
         !(await answersOnApps(context.hermes, botId).catch(() => true)),
     })),
 };

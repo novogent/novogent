@@ -1,4 +1,4 @@
-import { workedWithBySeveral } from "@novogent/auth/bot-access";
+import { BOT_RIGHTS, workedWithBySeveral } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
 import { channelOwner } from "@novogent/db/schema/routines";
 import { messaging } from "@novogent/hermes";
@@ -25,6 +25,14 @@ export async function severalReach(db: Database, botId: string): Promise<boolean
     onMessagingApp(db, botId),
   ]);
   return worked || connected;
+}
+
+/**
+ * Whether anybody but one person reaches the Bot or shapes what it does. Who only manages it never
+ * talks with it, but writes the instructions and skills that run in the other person's turn.
+ */
+export async function severalShape(db: Database, botId: string): Promise<boolean> {
+  return (await workedWithBySeveral(db, botId, BOT_RIGHTS)) || (await onMessagingApp(db, botId));
 }
 
 /** Platforms of Hermes nobody writes to the Bot through as a person: a routine's hook and an API. */

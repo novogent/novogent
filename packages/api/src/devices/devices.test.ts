@@ -597,7 +597,8 @@ test("a Bot that answers on a messaging app works on nobody's computer, nor whil
     hermes.finish("bot-chat");
   }
   apps = [{ ...slack, enabled: false }];
-  await testGrant(store.db, "mert", ada, "message");
+  assert.deepEqual(await alone(deniz.desk), { alone: true });
+  await testGrant(store.db, "mert", ada, "manage");
   assert.deepEqual(await alone(deniz.desk), { alone: false });
 });
 
@@ -807,6 +808,14 @@ const changes: [string, () => Promise<unknown>, RegExp][] = [
     "a second person who was on the Bot",
     async () => {
       await testGrant(store.db, "mert", ada, "message");
+      await testGrant(store.db, "mert", ada);
+    },
+    /not one person's alone/,
+  ],
+  [
+    "a second person who only managed the Bot",
+    async () => {
+      await testGrant(store.db, "mert", ada, "manage");
       await testGrant(store.db, "mert", ada);
     },
     /not one person's alone/,

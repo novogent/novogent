@@ -6,7 +6,7 @@ import type { BotConnection } from "@novogent/hermes";
 import { and, eq, gt } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
-import { severalReach } from "../company/several";
+import { severalShape } from "../company/several";
 import { confirmedSubmission } from "../company/turn";
 import { readWorkPlace } from "../company/work-place";
 import type { DeviceLink } from "./link";
@@ -39,7 +39,7 @@ export async function denial(db: Database, link: DeviceLink, at: Place): Promise
     return "This conversation is not that person's own";
   if (at.topic !== null && (await readSharedOne(db, at.topic)))
     return "Other people read this conversation";
-  if (await severalReach(db, at.botId)) return "This Bot is not one person's alone";
+  if (await severalShape(db, at.botId)) return "This Bot is not one person's alone";
   return link.closed.aborted ? "The computer is not connected any more" : null;
 }
 

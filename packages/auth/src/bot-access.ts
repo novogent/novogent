@@ -124,20 +124,24 @@ export async function severalPeople(db: Reader): Promise<boolean> {
   return (await db.select({ id: user.id }).from(user).limit(2)).length > 1;
 }
 
+/** The rights by which a person puts words in front of a Bot: they talk with it or give it work. */
+const WORKING = ["message", "share", "assign"] as const satisfies readonly BotRight[];
+
 /**
- * Whether more than one person has ever put words in front of the Bot: talks or talked with it,
- * alone or with others, or gives or gave it work. Managing alone does not. Somebody whose access
- * ended still counts, because what they told the Bot stays in its Hermes.
+ * Whether more than one person holds or ever held one of `rights` on the Bot by name, by default
+ * those that put words in front of it. Somebody whose access ended still counts, because what they
+ * told the Bot stays in its Hermes.
  */
-export async function workedWithBySeveral(db: Reader, botId: string): Promise<boolean> {
+export async function workedWithBySeveral(
+  db: Reader,
+  botId: string,
+  rights: readonly BotRight[] = WORKING,
+): Promise<boolean> {
   const now = await db
     .select({ userId: botAccess.userId })
     .from(botAccess)
     .where(
-      and(
-        eq(botAccess.botId, botId),
-        or(eq(botAccess.message, true), eq(botAccess.share, true), eq(botAccess.assign, true)),
-      ),
+      and(eq(botAccess.botId, botId), or(...rights.map((right) => eq(botAccess[right], true)))),
     )
     .limit(2);
   if (now.length > 1) return true;
@@ -152,7 +156,7 @@ export async function workedWithBySeveral(db: Reader, botId: string): Promise<bo
         eq(auditEntry.subject, BOT_ACCESS),
         // An exact prefix: a user id may hold `_`, which LIKE reads as any character.
         sql`substr(${auditEntry.subjectId}, 1, ${record.length}) = ${record}`,
-        or(gave("message"), gave("share"), gave("assign")),
+        or(...rights.map(gave)),
       ),
     );
   const people = new Set(ever.map((entry) => accessOfRecord(entry.record).userId));
