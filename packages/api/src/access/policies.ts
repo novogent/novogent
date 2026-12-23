@@ -536,6 +536,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   pages: { drawn: see, proof: filtered(OWN_RECORD), proved: filtered(OWN_RECORD) },
   healthCheck: anyone,
+  privateData: account,
   workspaces: { list: account, create: account, open: account },
   accounts: {
     overview: account,

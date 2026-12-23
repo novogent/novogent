@@ -130,7 +130,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "updates": "state check postpone",
     "views": "list history version save remove",
     "voice": "status choose warm live.status live.choose",
-}.items() for name in names.split()) | {"healthCheck"}
+}.items() for name in names.split()) | {"healthCheck", "privateData"}
 # What only takes work away: a switch turned off, a card put aside, Hermes's own words for a routine.
 SWITCHES = frozenset({"routines.setOn", "routines.setHookOn"})
 ASIDE = frozenset({"blocked", "archived"})
