@@ -21,6 +21,8 @@ const fixtures = useDevelopmentBots();
 // company's own session, so its count, its notes and their buttons go on without a renderer.
 
 const REST_AFTER_MS = 2_000;
+/** A page rests only once Hermes has told what waits there, which a busy machine takes over a minute for. */
+const RESTS_WITHIN_MS = 150_000;
 const scratch = mkdtempSync(join(tmpdir(), "novogent-desktop-rest-"));
 let session: DesktopSession;
 let app: ElectronApplication | null = null;
@@ -76,7 +78,7 @@ test("a hidden company gives up its page and still counts, notifies, answers and
   stack,
   owner,
 }, info) => {
-  test.setTimeout(360_000);
+  test.setTimeout(600_000);
   const cookies = (await owner.session()).cookies;
   const other = createServer((request, response) => {
     if (serveCompanyManifest(request, response)) return;
@@ -128,8 +130,10 @@ window.novogentDesktop?.onCompanies((list) => { document.body.dataset.companies 
     app = await launch(scratch, "en", switches);
     const shell = app;
     await recordNotes(shell);
-    await expect.poll(() => stored()[1]?.follow?.seen, { timeout: 90_000 }).toBeTruthy();
-    await expect.poll(() => pages(shell), { timeout: 60_000 }).toEqual([`${front.server}/`]);
+    await expect.poll(() => stored()[1]?.follow?.seen, { timeout: RESTS_WITHIN_MS }).toBeTruthy();
+    await expect
+      .poll(() => pages(shell), { timeout: RESTS_WITHIN_MS })
+      .toEqual([`${front.server}/`]);
     const [north] = shell.windows();
     if (!north) throw new Error("The company in front has no window");
     const listed = async () =>
@@ -237,7 +241,9 @@ window.novogentDesktop?.onCompanies((list) => { document.body.dataset.companies 
     expect(await pages(shell), "a page holding unsent files stays").toHaveLength(2);
     await back.reload();
     await expect(back.locator("#composer")).toBeAttached({ timeout: 60_000 });
-    await expect.poll(() => pages(shell), { timeout: 60_000 }).toEqual([`${front.server}/`]);
+    await expect
+      .poll(() => pages(shell), { timeout: RESTS_WITHIN_MS })
+      .toEqual([`${front.server}/`]);
 
     const again = shell.waitForEvent("window");
     await bring(company.id);

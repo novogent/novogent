@@ -347,6 +347,13 @@ async function scanInPage(page: Page): Promise<AccessibilityViolation[]> {
   });
 }
 
+/**
+ * Waits for the app's own page in place of a company that does not answer. Not `waitForURL`: it
+ * fails on the company's load, which the app gives up on for this page.
+ */
+const notAnswering = (page: Page) =>
+  expect(page).toHaveURL(/^novogent-shell:\/\/setup\//, { timeout: 30_000 });
+
 async function closedPort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -2988,7 +2995,7 @@ test("the address page in Turkish, and an unanswered Novogent", async ({}, info)
       language,
     );
     const offline = await shell.firstWindow();
-    await offline.waitForURL("novogent-shell://setup/**", { timeout: 30_000 });
+    await notAnswering(offline);
     await expect(offline.getByRole("heading", { level: 1 })).toHaveText(
       language === "en" ? "Novogent does not answer" : "Novogent cevap vermiyor",
     );
@@ -3034,7 +3041,7 @@ test("a company whose tunnel answers an error while its server starts opens by i
       "en",
     );
     const page = await shell.firstWindow();
-    await page.waitForURL("novogent-shell://setup/**", { timeout: 30_000 });
+    await notAnswering(page);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Novogent does not answer");
     up = true;
     await page.waitForURL(`${server}/`, { timeout: 30_000 });
@@ -3082,6 +3089,6 @@ navigator.serviceWorker.ready.then(() => { document.body.dataset.kept = "true"; 
   }
   shell = await launch(data, "en");
   const page = await shell.firstWindow();
-  await page.waitForURL("novogent-shell://setup/**", { timeout: 30_000 });
+  await notAnswering(page);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Novogent does not answer");
 });
