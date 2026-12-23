@@ -19,7 +19,7 @@ import { toast } from "sonner";
 import { Notice } from "@/components/states";
 
 import { Markdown } from "./markdown";
-import { usePaneId } from "./pane";
+import { useChatPlace, usePaneId } from "./pane";
 
 /**
  * The Bot is stopped by a budget or by the share of its subscription kept back: it takes no new
@@ -104,6 +104,7 @@ export function AsideCard({
   onDismiss: () => void;
 }) {
   const { t } = useTranslation();
+  const place = useChatPlace();
   const Icon = ASIDE_ICONS[aside.kind];
   const done = aside.kind === "background" && aside.text !== undefined;
   return (
@@ -148,9 +149,7 @@ export function AsideCard({
       )}
       {done ? (
         <Link
-          to="/bots/$botId"
-          params={{ botId }}
-          search={{ topic: aside.id }}
+          {...place({ botId, topic: aside.id })}
           className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "mt-2 -ms-2")}
         >
           {t("chat.aside.open")}

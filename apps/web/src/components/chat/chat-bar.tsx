@@ -11,6 +11,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { TopicsIcon } from "@/components/topics/rail";
 import { useStartTopic, useTopics } from "@/components/topics/use-topics";
 
+import { useChatPlace } from "./pane";
 import type { PanelTab } from "./panel-state";
 
 const TopicsSheet = lazy(() =>
@@ -47,6 +48,7 @@ export function ChatBar({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const chatPlace = useChatPlace();
   const { giveTask } = useShell();
   const { may } = useBotRights(botId);
   const keyboard = useKeyboardOpen();
@@ -62,8 +64,7 @@ export function ChatBar({
   const adds = talks || assigns || shares;
   const count = list.length;
   const running = list.filter((each) => each.running && each.id !== openId).length;
-  const go = (id: string | null) =>
-    void navigate({ to: "/bots/$botId", params: { botId }, search: id ? { topic: id } : {} });
+  const go = (id: string | null) => void navigate(chatPlace({ botId, topic: id }));
   const items = 3 + Number(talks) + Number(adds);
   const place = talks && openId !== null ? 1 : 0;
 

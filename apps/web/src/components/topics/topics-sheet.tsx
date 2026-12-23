@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { BotFace } from "@/components/bot-face";
 import { useBotRights } from "@/components/bot-page/rights";
 import { Sheet } from "@/components/bot-page/sheet";
+import { useChatPlace } from "@/components/chat/pane";
 import { useRosterWords } from "@/components/roster/words";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { useShell } from "@/components/shell/shell-context";
@@ -266,11 +267,10 @@ function TopicLink({
   const words = useRosterWords();
   const { roster } = useShell();
   const name = useTopicName();
+  const place = useChatPlace();
   return (
     <Link
-      to="/bots/$botId"
-      params={{ botId }}
-      search={topic ? { topic: topic.id } : {}}
+      {...place({ botId, topic: topic?.id ?? null })}
       activeOptions={{ exact: true }}
       data-topic={topic?.id ?? "main"}
       aria-current={current ? "page" : undefined}

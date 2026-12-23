@@ -7,6 +7,7 @@ import { ArchiveRestore, ChevronDown, Ellipsis, MessagesSquare, Plus } from "luc
 import { useRef, useState, type KeyboardEvent } from "react";
 
 import { useBotRights } from "@/components/bot-page/rights";
+import { useChatPlace } from "@/components/chat/pane";
 import { deferPopup } from "@/components/deferred-popup";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -45,6 +46,7 @@ export function TopicsList({
   filterClass?: string;
 }) {
   const { t } = useTranslation();
+  const place = useChatPlace();
   const topics = useTopics(botId);
   // Somebody given only conversations with others has no chat of their own here.
   const talks = useBotRights(botId).may("message");
@@ -87,9 +89,7 @@ export function TopicsList({
             {t("topics.new")}
           </button>
           <Link
-            to="/bots/$botId"
-            params={{ botId }}
-            search={{}}
+            {...place({ botId, topic: null })}
             activeOptions={{ exact: true }}
             data-topic="main"
             aria-current={topic === null ? "page" : undefined}
@@ -168,6 +168,7 @@ function TopicRow({
   sortable: boolean;
 }) {
   const { t } = useTranslation();
+  const place = useChatPlace();
   const words = useRosterWords();
   const label = useTopicName()(topic);
   const keeps = useKeeps()(topic) || movable;
@@ -201,9 +202,7 @@ function TopicRow({
       }}
     >
       <Link
-        to="/bots/$botId"
-        params={{ botId }}
-        search={{ topic: topic.id }}
+        {...place({ botId, topic: topic.id })}
         ref={sort.handleRef}
         data-topic={topic.id}
         aria-current={current ? "page" : undefined}

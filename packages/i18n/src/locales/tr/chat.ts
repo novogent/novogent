@@ -496,7 +496,9 @@ export const chat: Catalog["chat"] = {
   },
   beside: {
     title: "Yanında hangi sohbet açılsın?",
-    subtitle: "Pencere yeterince genişken iki sohbet yan yana açık kalır.",
+    subtitle: "Pencere yeterince genişken en fazla beş sohbet yan yana açık kalır.",
+    others: "Diğer Botlar",
+    closeTopic: "{{name}} konusunu kapat",
     close: "{{name}} ile sohbeti kapat",
   },
   pins: {

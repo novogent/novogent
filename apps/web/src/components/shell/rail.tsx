@@ -641,7 +641,7 @@ function outerHeight(element: HTMLElement): number {
 }
 
 type ChatPlace =
-  | { to: "/bots/$botId"; params: { botId: string }; search: { topic?: string } }
+  | { to: "/bots/$botId"; params: { botId: string }; search: { topic?: string; with?: string } }
   | { to: "/groups/$groupId"; params: { groupId: string }; search: Record<string, never> };
 
 /**
@@ -655,12 +655,13 @@ function useLastChat(path: string): ChatPlace | null {
   const bot = /^\/bots\/([^/]+)$/.exec(path);
   const group = /^\/groups\/([^/]+)$/.exec(path);
   const topic = typeof search.topic === "string" ? search.topic : undefined;
+  const beside = typeof search.with === "string" ? search.with : undefined;
   const place = useMemo((): ChatPlace | null => {
     if (bot?.[1] && bot[1] !== "new")
       return {
         to: "/bots/$botId",
         params: { botId: decodeURIComponent(bot[1]) },
-        search: topic ? { topic } : {},
+        search: { ...(topic ? { topic } : {}), ...(beside ? { with: beside } : {}) },
       };
     if (group?.[1] && group[1] !== "new")
       return {
@@ -669,7 +670,7 @@ function useLastChat(path: string): ChatPlace | null {
         search: {},
       };
     return null;
-  }, [bot?.[1], group?.[1], topic]);
+  }, [bot?.[1], group?.[1], topic, beside]);
   useEffect(() => {
     if (place) last.current = place;
   }, [place]);

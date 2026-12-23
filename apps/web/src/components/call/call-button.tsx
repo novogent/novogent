@@ -3,6 +3,8 @@ import { useTranslation } from "@novogent/i18n";
 import { AudioLines, Phone } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { usePaneId } from "@/components/chat/pane";
+
 import type { BotCall } from "./use-bot-call";
 
 /**
@@ -20,11 +22,12 @@ export function CallButton({
   className: string;
 }) {
   const { t } = useTranslation();
+  const id = usePaneId("chat-call");
   if (call.open && call.state.folded) return <LivePill call={call} />;
   return (
     <button
       type="button"
-      id="chat-call"
+      id={id}
       disabled={call.open}
       onClick={call.start}
       aria-label={t("call.startLabel", { name })}
@@ -38,6 +41,7 @@ export function CallButton({
 
 function LivePill({ call }: { call: BotCall }) {
   const { t } = useTranslation();
+  const id = usePaneId("chat-call");
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -46,7 +50,7 @@ function LivePill({ call }: { call: BotCall }) {
   return (
     <button
       type="button"
-      id="chat-call"
+      id={id}
       data-call="live"
       onClick={() => call.fold(false)}
       title={t("call.back")}

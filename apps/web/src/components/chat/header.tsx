@@ -128,7 +128,7 @@ export function ChatHeader({
   onInfo: () => void;
   /** The side panel beside a wide chat: the tab it shows, null while closed. */
   details?: { tab: PanelTab | null; onTab: (tab: PanelTab | null) => void } | undefined;
-  /** Opens another Bot's chat beside this one; absent where the screen has no room for two. */
+  /** Opens another chat beside this one; absent where there is no room for one more. */
   onOpenBeside?: (() => void) | undefined;
   /** Closes this chat when it sits beside another. */
   onClose?: (() => void) | undefined;
@@ -238,7 +238,10 @@ export function ChatHeader({
   return (
     <header
       data-scrolled={(!wide && scrolled) || undefined}
-      className={cn("island-top:title-bar relative z-10 shrink-0", !wide && "scroll-edge")}
+      className={cn(
+        "@container island-top:title-bar relative z-10 shrink-0",
+        !wide && "scroll-edge",
+      )}
     >
       <div
         className={cn(
@@ -279,7 +282,7 @@ export function ChatHeader({
           </span>
         </Link>
         {wide ? statusLine : null}
-        {wide ? <span aria-hidden className="min-w-6 flex-1" /> : null}
+        {wide ? <span aria-hidden className="min-w-6 flex-1 @max-lg:min-w-0" /> : null}
         {actions}
         {wide ? (
           <div
@@ -325,7 +328,7 @@ export function ChatHeader({
           <IconButton
             data-close-beside
             onClick={onClose}
-            label={t("chat.beside.close", { name })}
+            label={t(openTopic ? "chat.beside.closeTopic" : "chat.beside.close", { name: title })}
             className="island-top:size-(--ng-bar-control)"
           >
             <X aria-hidden />

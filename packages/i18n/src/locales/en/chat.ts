@@ -493,7 +493,9 @@ export const chat = {
   },
   beside: {
     title: "Which chat beside?",
-    subtitle: "Both chats stay open side by side while the window is wide enough.",
+    subtitle: "Up to five chats stay open side by side while the window is wide enough.",
+    others: "Other Bots",
+    closeTopic: "Close {{name}}",
     close: "Close the chat with {{name}}",
   },
   pins: {

@@ -31,6 +31,7 @@ import { inOwnLayer, useModalWhileMounted } from "@/lib/use-modal";
 
 import { BotFiles } from "./bot-files";
 import { ChatInfoList } from "./chat-info";
+import { useChatPlace } from "./pane";
 import type { PanelItem } from "./panel-file";
 import type { PanelRun } from "./panel-run";
 import { PANEL_TABS, type PanelTab } from "./panel-state";
@@ -332,6 +333,7 @@ function PanelTabs({
 }: PanelProps & { reader: Reader; drag?: DragDown }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const chatPlace = useChatPlace();
   const label: Record<PanelTab, string> = {
     info: t("chat.panel.info"),
     work: t("chat.panel.work"),
@@ -489,9 +491,7 @@ function PanelTabs({
               botId={botId}
               topic={topic}
               onNewTopic={onNewTopic}
-              onGo={(id) =>
-                void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: id } })
-              }
+              onGo={(id) => void navigate(chatPlace({ botId, topic: id }))}
             />
           ) : (
             <PinsList

@@ -1,26 +1,29 @@
-import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
 import { TOPIC_ID_PATTERN } from "@novogent/api/schemas/topic-id";
-import { useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
-import { useQuery } from "@tanstack/react-query";
+import { cn } from "@novogent/ui/lib/utils";
 import { createFileRoute } from "@tanstack/react-router";
-import { ChevronRight } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
-import { BotFace } from "@/components/bot-face";
-import { Sheet } from "@/components/bot-page/sheet";
+import { BesideChooser } from "@/components/chat/beside-chooser";
 import { ChatScreen } from "@/components/chat/chat-screen";
+import {
+  COLUMNS_MAX,
+  columnKey,
+  distinctColumns,
+  readBeside,
+  replacedPlace,
+  writeBeside,
+  type ChatColumn,
+} from "@/components/chat/columns";
 import { ChatNotGiven } from "@/components/chat/states";
-import { PaneIds } from "@/components/chat/pane";
+import { PaneProvider, paneSuffix } from "@/components/chat/pane";
 import { SeekMessage } from "@/components/palette/seek";
 import { useTwoPanes } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/$botId/")({
   // `?seek=` opens the chat on a passage a search found (`seekParam` in packages/core); `?text=`
   // (from a `novogent://bots/<id>?text=` link) puts text in the composer, never sending it;
-  // `?with=` opens another Bot's chat beside this one where the screen has room for two;
+  // `?with=` opens other chats beside this one on a wide screen (components/chat/columns.ts);
   // `?topic=` opens one of the Bot's topics in place of its Bot Chat; `?row=` opens the chat at a
   // stored row (a notification's reply), then leaves the address.
   validateSearch: (
@@ -35,8 +38,7 @@ export const Route = createFileRoute("/_auth/bots/$botId/")({
       typeof search.text === "string" && search.text.trim() && search.text.length <= TEXT_MAX
         ? search.text
         : undefined,
-    with:
-      typeof search.with === "string" && COMPANY_BOT_ID.test(search.with) ? search.with : undefined,
+    with: writeBeside(readBeside(search.with)),
     topic:
       typeof search.topic === "string" && TOPIC_ID_PATTERN.test(search.topic)
         ? search.topic
@@ -54,13 +56,13 @@ function rowOf(value: unknown): number | undefined {
 }
 
 /**
- * A Bot's chat (its Bot Chat or a topic), and another Bot's beside it on a wide screen. Keyed by
- * the Bot and topic, so each starts fresh.
+ * A Bot's chat (its Bot Chat or a topic), and on a wide screen up to four more beside it: other
+ * Bots' chats, or other chats of the same Bot. Each is keyed by its Bot and topic, so another chat
+ * starts fresh and one that only moves to another column goes on.
  */
 function BotChatRoute() {
   const { botId } = Route.useParams();
-  const { seek, text, with: withBot, topic, row } = Route.useSearch();
-  const chatKey = topic ? `${botId}/${topic}` : botId;
+  const { seek, text, with: beside, topic = null, row } = Route.useSearch();
   const navigate = Route.useNavigate();
   // The row is opened once; a reload or Back starts at the chat's end again.
   const opened = useCallback(
@@ -68,134 +70,131 @@ function BotChatRoute() {
     [navigate],
   );
   const { rows } = useShell().roster;
-  const two = useTwoPanes();
-  const [choosing, setChoosing] = useState(false);
-  const [active, setActive] = useState<"main" | "beside">("main");
+  const wide = useTwoPanes();
+  const [choosingFor, setChoosingFor] = useState<string | null>(null);
+  const [focused, setFocused] = useState(0);
   // The text lands in the draft once; a reload or Back does not put it there again.
   useEffect(() => {
     if (text !== undefined)
       void navigate({ search: (search) => ({ ...search, text: undefined }), replace: true });
   }, [text, navigate]);
 
-  const talks = (id: string) => rows.find((each) => each.id === id)?.can.message !== false;
+  // A person given only conversations with others opens those, not the Bot's own chat.
+  const opens = (column: ChatColumn) => {
+    const can = rows.find((each) => each.id === column.botId)?.can;
+    return !can || can.message || (column.topic !== null && can.share);
+  };
+  const main = { botId, topic };
+  const columns = distinctColumns([main, ...readBeside(beside).filter(opens)]);
+  const shown = wide ? columns : [main];
+  const several = shown.length > 1;
+  const active = focused < shown.length ? focused : 0;
+
+  // A chat just opened beside the others comes into view, ready to be written in.
+  const strip = useRef<HTMLDivElement>(null);
+  const opening = useRef<string | null>(null);
+  const shownKeys = shown.map(columnKey);
+  useEffect(() => {
+    const at = opening.current === null ? -1 : shownKeys.indexOf(opening.current);
+    if (at < 0) return;
+    opening.current = null;
+    setFocused(at);
+    strip.current?.children[at]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    document.getElementById(`composer-${paneSuffix(at)}`)?.focus({ preventScroll: true });
+  }, [shownKeys.join(",")]);
+  const open = (column: ChatColumn) => {
+    setChoosingFor(null);
+    opening.current = columnKey(column);
+    void navigate({
+      resetScroll: false,
+      search: (search) => ({
+        ...search,
+        with: writeBeside(
+          distinctColumns([
+            { botId, topic: search.topic ?? null },
+            ...readBeside(search.with),
+            column,
+          ]).slice(1),
+        ),
+      }),
+    });
+  };
+  const close = (index: number) => {
+    setFocused(active === index ? 0 : active > index ? active - 1 : active);
+    void navigate({
+      resetScroll: false,
+      search: (search) => ({
+        ...search,
+        with: writeBeside(columns.filter((_, at) => at > 0 && at !== index)),
+      }),
+    });
+  };
+
   const here = rows.find((each) => each.id === botId);
-  const beside = two && withBot && withBot !== botId && talks(withBot) ? withBot : undefined;
-  const openBeside = two ? () => setChoosing(true) : undefined;
-  const chooser = (
-    <BesideChooser
-      botId={botId}
-      open={choosing}
-      onOpenChange={setChoosing}
-      onPick={(id) => {
-        setChoosing(false);
-        setActive("beside");
-        void navigate({ search: (search) => ({ ...search, with: id }) });
-      }}
-    />
-  );
-
-  if (here && !here.can.message && !(topic && here.can.share)) return <ChatNotGiven row={here} />;
-  if (!beside) {
-    return (
-      <>
-        <ChatScreen
-          key={chatKey}
-          botId={botId}
-          topic={topic ?? null}
-          initialText={text}
-          onOpenBeside={openBeside}
-          openAt={row}
-          onOpened={opened}
-        />
-        {seek ? <SeekMessage key={`${chatKey}:${seek}`} seek={seek} /> : null}
-        {two ? chooser : null}
-      </>
-    );
-  }
+  if (here && !opens(main)) return <ChatNotGiven row={here} />;
   return (
-    <div className="grid h-pane grid-cols-2">
+    <>
+      {/* Columns keep a width a chat reads well at; past the window's, the strip scrolls sideways. */}
       <div
-        className="min-w-0"
-        onFocusCapture={() => setActive("main")}
-        onPointerDownCapture={() => setActive("main")}
+        ref={strip}
+        data-chat-columns={shown.length}
+        className={
+          several
+            ? "flex h-pane overflow-x-auto overflow-y-hidden overscroll-x-contain"
+            : "contents"
+        }
       >
-        <ChatScreen
-          key={chatKey}
-          botId={botId}
-          topic={topic ?? null}
-          initialText={text}
-          pane={{ active: active === "main" }}
-          onOpenBeside={openBeside}
-          openAt={row}
-          onOpened={opened}
-        />
-      </div>
-      <div
-        className="min-w-0 border-s border-line"
-        onFocusCapture={() => setActive("beside")}
-        onPointerDownCapture={() => setActive("beside")}
-      >
-        <PaneIds value="beside">
-          <ChatScreen
-            key={beside}
-            botId={beside}
-            pane={{
-              active: active === "beside",
-              onClose: () => {
-                setActive("main");
-                void navigate({ search: (search) => ({ ...search, with: undefined }) });
-              },
-            }}
-          />
-        </PaneIds>
-      </div>
-      {seek ? <SeekMessage key={`${chatKey}:${seek}`} seek={seek} /> : null}
-      {chooser}
-    </div>
-  );
-}
-
-/** The other Bots, one of which opens beside this chat. */
-function BesideChooser({
-  botId,
-  open,
-  onOpenChange,
-  onPick,
-}: {
-  botId: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onPick: (id: string) => void;
-}) {
-  const { t } = useTranslation();
-  const { rows } = useShell().roster;
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), enabled: open });
-  const others = (bots.data ?? []).filter(
-    (bot) => bot.id !== botId && rows.find((each) => each.id === bot.id)?.can.message !== false,
-  );
-  return (
-    <Sheet
-      open={open}
-      onOpenChange={onOpenChange}
-      title={t("chat.beside.title")}
-      description={t("chat.beside.subtitle")}
-    >
-      <ul className="card overflow-hidden">
-        {others.map((bot) => (
-          <li key={bot.id} className="not-first:separator-t">
-            <button
-              type="button"
-              data-beside={bot.id}
-              onClick={() => onPick(bot.id)}
-              className="pressable flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-start hover:bg-fill-2"
+        {shown.map((column, index) => (
+          <div
+            key={columnKey(column)}
+            data-chat-column={columnKey(column)}
+            onFocusCapture={() => setFocused(index)}
+            onPointerDownCapture={() => setFocused(index)}
+            className={
+              several
+                ? cn(
+                    "h-full flex-1 basis-0 [--ng-pane-h:100%]",
+                    shown.length > 2 ? "min-w-96" : "min-w-80",
+                    index > 0 && "border-s border-line",
+                  )
+                : "contents"
+            }
+          >
+            <PaneProvider
+              value={{
+                suffix: paneSuffix(index),
+                place: (chat) => ({ ...replacedPlace(columns, index, chat), resetScroll: false }),
+              }}
             >
-              <BotFace botId={bot.id} hue={hueForBot(bot)} size={40} />
-              <span className="min-w-0 flex-1 truncate text-body font-medium">{bot.name}</span>
-              <ChevronRight className="size-5 shrink-0 text-ink-3" aria-hidden />
-            </button>
-          </li>
+              <ChatScreen
+                botId={column.botId}
+                topic={column.topic}
+                {...(index === 0 ? { initialText: text, openAt: row, onOpened: opened } : {})}
+                {...(several
+                  ? {
+                      pane: {
+                        active: active === index,
+                        ...(index > 0 ? { onClose: () => close(index) } : {}),
+                      },
+                    }
+                  : {})}
+                {...(wide && columns.length < COLUMNS_MAX
+                  ? { onOpenBeside: () => setChoosingFor(column.botId) }
+                  : {})}
+              />
+            </PaneProvider>
+          </div>
         ))}
-      </ul>
-    </Sheet>
+      </div>
+      {seek ? <SeekMessage key={`${columnKey(main)}:${seek}`} seek={seek} /> : null}
+      {wide ? (
+        <BesideChooser
+          botId={choosingFor}
+          columns={columns}
+          onClose={() => setChoosingFor(null)}
+          onPick={open}
+        />
+      ) : null}
+    </>
   );
 }

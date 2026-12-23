@@ -7,6 +7,14 @@ import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { toast } from "sonner";
 
+import {
+  columnKey,
+  columnsPlace,
+  distinctColumns,
+  readBeside,
+  type ChatColumn,
+} from "@/components/chat/columns";
+import { useChatPlace } from "@/components/chat/pane";
 import { authClient } from "@/lib/auth-client";
 import { client, orpc } from "@/utils/orpc";
 
@@ -35,21 +43,23 @@ export function useRefreshTopics(): (botId: string) => Promise<void> {
   );
 }
 
-/** Starts a new topic with the Bot and opens it. */
-export function useStartTopic(botId: string): () => void {
+/** Starts a new topic with the Bot and opens it, in place of the chat it is called from or by `open`. */
+export function useStartTopic(botId: string, open?: (topic: string) => void): () => void {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const place = useChatPlace();
   const refresh = useRefreshTopics();
   return useCallback(
     () =>
       void client.topics.create({ botId }).then(
         (created) => {
           void refresh(botId);
-          void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: created.id } });
+          if (open) open(created.id);
+          else void navigate(place({ botId, topic: created.id }));
         },
         () => toast.error(t("topics.failed")),
       ),
-    [botId, navigate, refresh, t],
+    [botId, navigate, open, place, refresh, t],
   );
 }
 
@@ -63,13 +73,14 @@ export function useBranchTopic(
 ): (rowId: number) => Promise<void> {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const place = useChatPlace();
   const refresh = useRefreshTopics();
   return useCallback(
     (rowId: number) =>
       client.topics.branch({ botId, rowId, ...(topic ? { topic } : {}) }).then(
         (branched) => {
           void refresh(botId);
-          void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: branched.id } });
+          void navigate(place({ botId, topic: branched.id }));
         },
         (error: unknown) =>
           void toast.error(
@@ -80,7 +91,7 @@ export function useBranchTopic(
                 : t("topics.branchFailed"),
           ),
       ),
-    [botId, topic, navigate, refresh, t],
+    [botId, topic, navigate, place, refresh, t],
   );
 }
 
@@ -93,7 +104,7 @@ export function useTopicActions(botId: string) {
   const navigate = useNavigate();
   const refresh = useRefreshTopics();
   const name = useTopicName();
-  const open = useOpenTopic();
+  const open = useOpenColumns();
   const failed = useCallback(() => void toast.error(t("topics.failed")), [t]);
   return useMemo(() => {
     const rename = (topic: Topic, title: string) =>
@@ -120,8 +131,12 @@ export function useTopicActions(botId: string) {
         () => {
           void refresh(botId);
           if (!archived) return true;
-          if (topic.id === open)
-            void navigate({ to: "/bots/$botId", params: { botId }, search: {} });
+          const gone = columnKey({ botId, topic: topic.id });
+          const [first, ...rest] = open.map((column) =>
+            columnKey(column) === gone ? { botId, topic: null } : column,
+          );
+          if (first && open.some((column) => columnKey(column) === gone))
+            void navigate(columnsPlace(first, rest));
           toast(t("topics.archivedToast", { name: name(topic) }), {
             action: { label: t("topics.undo"), onClick: () => void archive(topic, false) },
           });
@@ -193,6 +208,18 @@ export function useAudience(botId: string, topic: string | null): Audience | nul
 export function useKeeps(): (topic: Topic) => boolean {
   const me = authClient.useSession().data?.user.id;
   return useCallback((topic) => !topic.audience || topic.audience.host === me, [me]);
+}
+
+/** The chats the address has open, the first and those beside it; none on any other page. */
+function useOpenColumns(): ChatColumn[] {
+  const path = useRouterState({ select: (state) => state.location.pathname });
+  const beside = useRouterState({ select: (state) => state.location.search.with });
+  const topic = useOpenTopic();
+  return useMemo(() => {
+    const botId = /^\/bots\/([^/]+)\/?$/.exec(path)?.[1];
+    if (!botId) return [];
+    return distinctColumns([{ botId: decodeURIComponent(botId), topic }, ...readBeside(beside)]);
+  }, [path, topic, beside]);
 }
 
 /** The topic the address names, or null in the Bot Chat. */

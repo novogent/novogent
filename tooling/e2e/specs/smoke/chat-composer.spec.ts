@@ -631,6 +631,82 @@ test("on a wide screen another Bot's chat opens beside this one, answers on its 
   await expect(page.locator("#composer-beside")).toHaveCount(0);
 });
 
+test("new topics with the same Bot open beside its chat, up to five, each keeping its own column", async ({
+  page,
+  stack,
+}) => {
+  await settleChat(page, fixtures.bora);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openChat(page);
+  const columns = page.locator("[data-chat-column]");
+  const beside = () => (new URL(page.url()).searchParams.get("with") ?? "").split(",");
+  const pinned = async () => {
+    const cookies = await page.context().cookies();
+    const topics = (await rpc(stack, "topics/list", { botId: fixtures.bora }, cookies)) as {
+      pinned: boolean;
+    }[];
+    return topics.filter((topic) => topic.pinned).length;
+  };
+  const made = new Set<string>();
+  const keep = () => {
+    for (const each of beside()) if (each.includes("/")) made.add(each.split("/")[1] ?? "");
+  };
+  try {
+    for (const count of [2, 3, 4, 5]) {
+      await page.locator("#chat-menu").click();
+      await page.locator('[data-item="beside"]').click();
+      await page.locator('[data-action="beside-new-topic"]').click();
+      await expect(columns).toHaveCount(count, { timeout: 60_000 });
+      keep();
+      await expect(columns.last().locator("textarea").last()).toBeFocused();
+      await expect(columns.last()).toBeInViewport();
+    }
+    expect(made.size, "each column is a topic of its own").toBe(4);
+    await page.locator("#chat-menu").click();
+    await expect(page.locator('[data-item="find"]')).toBeVisible();
+    await expect(page.locator('[data-item="beside"]'), "five is the most").toHaveCount(0);
+    await page.keyboard.press("Escape");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await scanAccessibility(page);
+      expect(found, describeViolations(found)).toEqual([]);
+    }
+
+    // The second column answers alone, beside its own Bot's main chat.
+    const words = `Column ${tag()}`;
+    await page.locator("#composer-beside").fill(words);
+    await page.locator("#composer-beside").press("Enter");
+    const reply = (at: number) =>
+      columns
+        .nth(at)
+        .locator("article")
+        .filter({ hasText: `Fake reply: ${words}` });
+    await expect(reply(1)).toBeVisible({ timeout: 60_000 });
+    await expect(reply(0)).toHaveCount(0);
+
+    // A new topic from a column's own list takes that column; the others stay.
+    const before = beside();
+    await columns.nth(2).locator('[data-menu="topics"]').click();
+    const pins = await pinned();
+    await expect(
+      page.locator('[data-topics-panel] a[data-topic]:not([data-topic="main"])').nth(pins),
+      "the topic just talked in stands first under the pinned ones",
+    ).toHaveAttribute("data-topic", before[0]?.split("/")[1] ?? "");
+    await page.locator('[data-topics-panel] [data-action="new-topic"]').click();
+    await expect.poll(() => beside()[1], { timeout: 60_000 }).not.toBe(before[1]);
+    keep();
+    expect(beside().filter((_, at) => at !== 1)).toEqual(before.filter((_, at) => at !== 1));
+
+    await columns.nth(1).locator("[data-close-beside]").click();
+    await expect(columns).toHaveCount(4);
+    expect(beside()).not.toContain(before[0]);
+  } finally {
+    const cookies = await page.context().cookies();
+    for (const topic of made)
+      await rpc(stack, "topics/archive", { botId: fixtures.bora, topic, archived: true }, cookies);
+  }
+});
+
 test("a reply takes a quick reaction, swaps it for any emoji and drops it from its mark", async ({
   page,
 }) => {

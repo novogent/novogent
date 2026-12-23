@@ -4,6 +4,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { useChatPlace } from "@/components/chat/pane";
+
 import { TopicsIcon } from "./rail";
 import { TopicsList } from "./topics-list";
 import { useStartTopic, useTopics } from "./use-topics";
@@ -26,6 +28,7 @@ export function TopicsButton({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const place = useChatPlace();
   const count = useTopics(botId).data?.length ?? 0;
   const startTopic = useStartTopic(botId);
   const [open, setOpen] = useState(false);
@@ -43,7 +46,10 @@ export function TopicsButton({
         className={className}
       >
         <TopicsIcon />
-        <span aria-hidden>{t("topics.label")}</span>
+        {/* A narrow column among several keeps the mark and the count. */}
+        <span aria-hidden className="@max-lg:hidden">
+          {t("topics.label")}
+        </span>
         {/* A space, so the words read on screen stay part of the name. */}{" "}
         {count > 0 ? (
           <span aria-hidden className="font-normal text-ink-2 tabular-nums">
@@ -73,9 +79,7 @@ export function TopicsButton({
               setOpen(false);
               startTopic();
             }}
-            onGo={(id) =>
-              void navigate({ to: "/bots/$botId", params: { botId }, search: { topic: id } })
-            }
+            onGo={(id) => void navigate(place({ botId, topic: id }))}
             filterClass="sticky top-0 z-10 -mx-2 bg-elevated px-2 pt-1 pb-2"
           />
         </div>

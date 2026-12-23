@@ -149,11 +149,11 @@ export function ChatScreen({
   /** Called once the chat went to `openAt`, so the address can drop it. */
   onOpened?: () => void;
   /**
-   * Set while two chats sit side by side: only the active one answers the page's keys, and the
-   * one beside has a close button.
+   * Set while several chats sit side by side: only the active one answers the page's keys, and
+   * every one but the first has a close button.
    */
   pane?: { active: boolean; onClose?: () => void };
-  /** Offers to open another Bot's chat beside this one, on a screen wide enough for two. */
+  /** Offers to open another chat beside this one, while there is room for one more. */
   onOpenBeside?: () => void;
 }) {
   const { t, i18n } = useTranslation();
