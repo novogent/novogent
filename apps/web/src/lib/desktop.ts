@@ -225,7 +225,7 @@ const bridge: DesktopBridge | undefined =
 /** The small chat window of the desktop app this page is in, else null. */
 export const asideWindow = bridge?.aside ?? null;
 
-/** The bridge of a company's own window, which alone reports what waits and shows the notes. */
+/** The bridge of a company's own window: it alone reports what waits, how it looks and the notes. */
 const main = asideWindow ? undefined : bridge;
 
 /** Opens a chat in a small window of its own; undefined where its menu has nothing to offer. */
@@ -388,9 +388,9 @@ export function useDesktopShell(roster: RosterState): void {
   const busy = usePageHeld();
   const { seen } = roster;
   useEffect(() => {
-    if (sessionId && settled) main?.setRest?.({ seen, busy });
+    if (sessionId && settled) bridge?.setRest?.({ seen, busy });
   }, [sessionId, settled, seen, busy]);
-  useEffect(() => () => main?.setRest?.(null), [sessionId]);
+  useEffect(() => () => bridge?.setRest?.(null), [sessionId]);
 
   useDesktopDecisions(choices);
   useDesktopBudget(choices);

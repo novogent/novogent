@@ -1798,9 +1798,10 @@ function listen(): void {
 
   ipcMain.on(CHANNELS.rest, (event, raw: unknown) => {
     const sender = senderOf(event);
+    const parsed = restSchema.safeParse(raw);
+    if (sender.role === "aside") sender.aside.busy = !parsed.success || parsed.data.busy;
     if (sender.role !== "app") return;
     const { slot } = sender;
-    const parsed = restSchema.safeParse(raw);
     slot.rest = parsed.success ? parsed.data : null;
     if (slot.hiddenAt !== null) keepFollow(slot);
     if (!slot.shown) void restIfIdle(slot);

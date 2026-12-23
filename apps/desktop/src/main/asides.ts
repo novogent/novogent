@@ -2,7 +2,7 @@ import type { BrowserWindow, WebContents } from "electron";
 
 /**
  * A chat of a company in a small window of its own, beside or without the company's window. `quick`
- * is the one window quick chat opens and puts away; a `chat` window is one a person opened.
+ * is a company's one window quick chat opens and puts away; a `chat` window is one a person opened.
  */
 export interface Aside {
   readonly company: string;
@@ -10,6 +10,8 @@ export interface Aside {
   readonly window: BrowserWindow;
   onTop: boolean;
   hiddenAt: number | null;
+  /** The page holds something that would be lost with it, or has not said yet. */
+  busy: boolean;
 }
 
 export interface AsideHost {
@@ -62,8 +64,12 @@ export class Asides {
 
   /** Quick chat: brings its window forward on `path`, or puts it away when it is in front. */
   quick(company: string, path: string): void {
-    const open = this.list().find((aside) => aside.kind === "quick");
-    if (open && open.company === company) {
+    // Another company's steps aside with what is in it, as a call or a file on its way up.
+    for (const aside of this.list())
+      if (aside.kind === "quick" && aside.company !== company && aside.window.isVisible())
+        this.hide(aside);
+    const open = this.list(company).find((aside) => aside.kind === "quick");
+    if (open) {
       const here = this.host.pathOf(open);
       if (open.window.isVisible() && open.window.isFocused()) return this.hide(open);
       // What the person left there stays; only a page that is no chat any more starts over.
@@ -71,7 +77,6 @@ export class Asides {
       else if (!here.startsWith("/bots/")) this.host.go(open, path);
       return this.host.show(open);
     }
-    open?.window.destroy();
     const aside = this.add(company, "quick");
     this.host.load(aside, path);
     this.host.show(aside);
@@ -94,10 +99,16 @@ export class Asides {
     for (const aside of this.list(company)) aside.window.destroy();
   }
 
-  /** Frees the page of a quick chat put away at least `ms` ago. */
+  /** Frees the page of a quick chat put away at least `ms` ago, once nothing goes on in it. */
   rest(ms: number, now = Date.now()): void {
     for (const aside of this.list())
-      if (aside.hiddenAt !== null && now - aside.hiddenAt >= ms) aside.window.destroy();
+      if (
+        aside.hiddenAt !== null &&
+        now - aside.hiddenAt >= ms &&
+        !aside.busy &&
+        !aside.window.webContents.isCurrentlyAudible()
+      )
+        aside.window.destroy();
   }
 
   /** What the window's own Close does: quick chat goes away with what is in it, a chat closes. */
@@ -113,7 +124,7 @@ export class Asides {
 
   private add(company: string, kind: Aside["kind"]): Aside {
     const window = this.host.create(company, kind);
-    const aside: Aside = { company, kind, window, onTop: false, hiddenAt: null };
+    const aside: Aside = { company, kind, window, onTop: false, hiddenAt: null, busy: true };
     this.open.add(aside);
     if (kind === "quick") this.setOnTop(aside, true);
     window.on("show", () => {

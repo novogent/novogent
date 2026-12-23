@@ -10,7 +10,8 @@ import { AppLock } from "./lock.ts";
 
 /** A window as far as these windows use one. */
 class FakeWindow extends EventEmitter {
-  readonly webContents = {};
+  audible = false;
+  readonly webContents = { isCurrentlyAudible: () => this.audible };
   visible = false;
   focused = false;
   gone = false;
@@ -72,13 +73,24 @@ test("quick chat has one window, which its key puts away with what the person le
   asides.rest(1000, Date.now() + 500);
   assert.equal(made[0].gone, false);
   asides.rest(1000, Date.now() + 2000);
+  assert.equal(made[0].gone, false, "a page that holds something, or has not said, stays");
+  quick.busy = false;
+  made[0].audible = true;
+  asides.rest(1000, Date.now() + 2000);
+  assert.equal(made[0].gone, false, "a call goes on");
+  made[0].audible = false;
+  asides.rest(1000, Date.now() + 2000);
   assert.equal(made[0].gone, true, "a page nobody looks at is freed");
   asides.quick("acme", "/bots/ada");
   asides.quick("beta", "/bots/bora");
   assert.equal(made.length, 3);
   assert.deepEqual(
-    asides.list().map((aside) => aside.company),
-    ["beta"],
+    asides.list().map(({ company, window }) => [company, window.isVisible()]),
+    [
+      ["acme", false],
+      ["beta", true],
+    ],
+    "another company's quick chat only steps aside",
   );
   state.quitting = true;
   made[2]?.close();
