@@ -33,3 +33,4 @@ The shell runs the signed-in web app on each required operating system with its 
 ## Decisions
 
 - [ADR-020: Desktop shell with Electron](../decisions/020-desktop-shell-with-electron.md), Accepted.
+- [ADR-032: The browser runs where the person chose](../decisions/032-the-browser-runs-where-the-person-chose.md), Proposed; nothing is built.
