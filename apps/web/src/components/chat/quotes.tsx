@@ -245,7 +245,7 @@ export function useQuotes({
                 ?.scrollIntoView({ block: "center" });
               setOpen(quote.id);
             }}
-            aria-label={t("chat.quotes.open", { number: index + 1, words: quote.text })}
+            title={t("chat.quotes.open", { number: index + 1, words: quote.text })}
             className="pressable flex min-h-11 min-w-0 items-center gap-2 rounded-xl py-1.5 ps-2.5 text-start"
           >
             <QuoteNumber number={index + 1} />

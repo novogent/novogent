@@ -658,7 +658,7 @@ test("new topics with the same Bot open beside its chat, up to five, each keepin
       await page.locator('[data-action="beside-new-topic"]').click();
       await expect(columns).toHaveCount(count, { timeout: 60_000 });
       keep();
-      await expect(columns.last().locator("textarea").last()).toBeFocused();
+      await expect(columns.last().getByRole("textbox").last()).toBeFocused();
       await expect(columns.last()).toBeInViewport();
     }
     expect(made.size, "each column is a topic of its own").toBe(4);
