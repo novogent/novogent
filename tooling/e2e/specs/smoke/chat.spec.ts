@@ -149,6 +149,8 @@ test("a message to ada streams the fake model's reply, and the history shows it 
   );
   if (wide) await page.setViewportSize(wide);
 
+  // Until the history is read, placeholders stand where the message will show.
+  await expect(log(page)).not.toHaveAttribute("aria-busy", "true", { timeout: 60_000 });
   await composer(page).fill(message);
   await expect(sendButton(page)).toBeEnabled();
   // Polled every animation frame, so a reply streaming for about a second is seen mid-stream.
