@@ -85,8 +85,13 @@ export const rosterBotSchema = z.object({
   live: rosterLiveSchema,
   /** The Bot's work outside its Bot Chat, waiting runs first. */
   elsewhere: z.array(rosterWorkSchema),
-  /** The Bot Chat's newest message and when the chat last moved (ms); null before any message. */
-  last: z.object({ text: z.string(), at: z.number() }).nullable(),
+  /**
+   * The Bot Chat's newest message and when the chat last moved (ms); null before any message.
+   * `stopped`: a person stopped the newest reply, so what is stored of it is news to nobody.
+   */
+  last: z
+    .object({ text: z.string(), at: z.number(), stopped: z.literal(true).optional() })
+    .nullable(),
   /** The section the Bot is filed under, when that section is on the list. */
   sectionId: z.string().nullable(),
   /** False when the Bot's Hermes connection failed on the last read. */

@@ -77,6 +77,8 @@ interface LiveState {
   startedAt: number;
   /** When this server last saw a reply in the Bot Chat end (ms); 0 before any. */
   endedAt: number;
+  /** `endedAt` when a person stopped that reply; 0 when it ended by itself. */
+  stoppedAt: number;
 }
 
 /** A conversation the roster follows: the Bot Chat, or one person's own main conversation. */
@@ -129,6 +131,7 @@ const freshLive = (): LiveState => ({
   ended: null,
   startedAt: 0,
   endedAt: 0,
+  stoppedAt: 0,
 });
 
 const freshLane = (session: string | null): Lane => ({
@@ -139,11 +142,25 @@ const freshLane = (session: string | null): Lane => ({
   liveStarted: false,
 });
 
+/** How long after a stop is seen Hermes may still stamp the chat with what it stores of the reply. */
+const STOP_STORED_MS = 5_000;
+
 /**
- * The Bot Chat's newest message and when the chat last moved (ms); null before any message.
- * Hermes's `last_active` is the session's activity stamp, which its agents write at most once a
- * minute, so a short reply soon after other activity leaves it behind: a reply seen ending counts.
+ * A chat's newest message, stamped by Hermes at `stamped`; `movedAt` is the last reply seen ending.
+ * Hermes's agents write the stamp at most once a minute, so a short reply soon after other activity
+ * leaves it behind: a reply seen ending counts.
  */
+function newest(
+  text: string,
+  stamped: number,
+  movedAt: number,
+  stoppedAt: number,
+): NonNullable<RosterBot["last"]> {
+  const stopped = stoppedAt > 0 && stamped <= stoppedAt + STOP_STORED_MS;
+  return { text, at: Math.max(stamped, movedAt), ...(stopped ? { stopped } : {}) };
+}
+
+/** The Bot Chat's newest message and when the chat last moved (ms); null before any message. */
 export function lastOf(
   chat:
     | {
@@ -155,10 +172,11 @@ export function lastOf(
     | null
     | undefined,
   movedAt: number,
+  stoppedAt = 0,
 ): RosterBot["last"] {
   if (!chat || (chat.message_count ?? 0) === 0) return null;
   const stamped = Math.round((chat.last_active ?? chat.started_at ?? 0) * 1000);
-  return { text: chat.preview ?? "", at: Math.max(stamped, movedAt) };
+  return newest(chat.preview ?? "", stamped, movedAt, stoppedAt);
 }
 
 /**
@@ -707,7 +725,10 @@ export class RosterWatch {
         if (event.status === "interrupted") live.asks.clear();
         this.endings += 1;
         live.ended = { status: event.status, seq: this.endings };
-        if (!replay) live.endedAt = Date.now();
+        if (!replay) {
+          live.endedAt = Date.now();
+          live.stoppedAt = event.status === "interrupted" ? live.endedAt : 0;
+        }
         // The newest message and the time the chat moved come from the stored chat.
         this.changed(entry);
         break;
@@ -810,7 +831,10 @@ export class RosterWatch {
     );
   }
 
-  /** A stored chat read begun after a reply was seen ending carries that reply, so its end counts. */
+  /**
+   * A stored chat read begun after a reply was seen ending carries that reply, so its end counts.
+   * A stop does not: Hermes may store nothing of that reply, and the older one would look new.
+   */
   private keep(
     entry: Entry,
     profile: Entry["profile"],
@@ -822,12 +846,14 @@ export class RosterWatch {
     entry.readAt = askedAt;
     entry.stale = entry.staleAt > askedAt;
     const moved = (lane: Lane) => {
-      if (lane.live.endedAt <= askedAt) lane.movedAt = Math.max(lane.movedAt, lane.live.endedAt);
+      const { endedAt, stoppedAt } = lane.live;
+      if (endedAt <= askedAt && !stoppedAt) lane.movedAt = Math.max(lane.movedAt, endedAt);
       return lane.movedAt;
     };
     const { chat } = entry;
     const at = moved(chat);
-    if (first || readAtRest(chat.live, askedAt)) chat.last = lastOf(profile?.canonical_session, at);
+    if (first || readAtRest(chat.live, askedAt))
+      chat.last = lastOf(profile?.canonical_session, at, chat.live.stoppedAt);
     const listed = new Set(people.map(({ id }) => id));
     for (const id of entry.people.keys()) if (!listed.has(id)) entry.people.delete(id);
     for (const row of people) {
@@ -839,7 +865,7 @@ export class RosterWatch {
       lane.last =
         row.messages === 0
           ? null
-          : { text: row.lastReply ?? row.preview ?? "", at: Math.max(row.at ?? 0, movedAt) };
+          : newest(row.lastReply ?? row.preview ?? "", row.at ?? 0, movedAt, lane.live.stoppedAt);
     }
   }
 }

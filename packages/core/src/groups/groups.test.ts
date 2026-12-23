@@ -304,6 +304,7 @@ const botRow = (id: string, at: number | null, sectionId: string | null = null):
   subtitle: { kind: "empty" },
   now: { chat: null, work: [] },
   at,
+  stopped: false,
   busy: false,
   unread: false,
   sectionId,

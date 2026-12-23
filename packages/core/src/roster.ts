@@ -64,6 +64,8 @@ export interface RosterRow {
   now: RosterNow;
   /** When its Bot Chat last moved (ms), or null before the first message. */
   at: number | null;
+  /** A person stopped the newest reply: it may show as unread, but no note tells of it. */
+  stopped: boolean;
   /** At work or waiting: the row keeps its place and its activity replaces the unread dot. */
   busy: boolean;
   unread: boolean;
@@ -223,6 +225,7 @@ export function rosterRows(input: RosterRowsInput): { rows: RosterRow[]; rested:
       subtitle: subtitleOf(entry),
       now: nowOf(entry),
       at,
+      stopped: entry.last?.stopped === true,
       busy,
       unread,
       sectionId: entry.sectionId,

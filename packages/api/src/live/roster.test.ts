@@ -139,6 +139,13 @@ test("a reply seen ending moves the chat even when Hermes's activity stamp lags 
     { text: "Fake reply", at: 1_796_061_900_000 },
     "a newer stamp from Hermes wins",
   );
+  const stop = 1_796_061_832_100;
+  assert.equal(lastOf(chat, 0, stop)?.stopped, true, "what a stop left is marked");
+  assert.equal(
+    lastOf({ ...chat, last_active: 1_796_061_900 }, 0, stop)?.stopped,
+    undefined,
+    "a message stored later is not the stopped reply",
+  );
   assert.equal(lastOf({ ...chat, message_count: 0 }, 1_796_061_880_500), null);
   assert.equal(lastOf(null, 0), null);
 });

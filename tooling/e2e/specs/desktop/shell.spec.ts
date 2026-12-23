@@ -1176,6 +1176,17 @@ test("the person's notification choices shape the desktop notes: hidden text, a 
     await settled(fixtures.bora);
     const seen = session.notes().length;
     await hide();
+    // A reply the person stopped, here from another device, is no news and repeats no older one.
+    const adaFace = page.locator(`[data-face-peek="${fixtures.ada}"]`).filter({ visible: true });
+    const stopped = "Tell me everything [[scenario: long]]";
+    await rpc(stack, "bots/send", { botId: fixtures.ada, text: stopped }, cookies);
+    await expect(adaFace.locator(".ng-face")).toHaveAttribute("data-state", /thinking|working/, {
+      timeout: 60_000,
+    });
+    await rpc(stack, "bots/stop", { botId: fixtures.ada }, cookies);
+    await settled(fixtures.ada);
+    await page.waitForTimeout(5_000);
+    expect(await sentNotes(), "a stopped reply sends no note").toEqual([]);
     const hidden = `Hidden note ${Date.now().toString(36)}`;
     await rpc(stack, "bots/send", { botId: fixtures.ada, text: hidden }, cookies);
     const boraTag = `Muted note ${Date.now().toString(36)}`;

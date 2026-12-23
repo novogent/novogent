@@ -44,6 +44,9 @@ test("a reply that lands after the first roster is told once, and what was there
   assert.equal(note?.body, "Done");
   assert.equal(note?.eventId, "reply:2");
   assert.deepEqual(news.hear([fresh], heard, words, say), [], "the same reply is no news again");
+  const part: Partial<RosterRow> = { at: 3, subtitle: { kind: "message", text: "Half a" } };
+  const stopped = row("ada", { ...part, unread: true, stopped: true });
+  assert.deepEqual(news.hear([stopped], heard, words, say), [], "nor is a reply a person stopped");
 });
 
 test("hidden content keeps a reply's words off the tray and the note, and a Bot turned off is quiet", () => {

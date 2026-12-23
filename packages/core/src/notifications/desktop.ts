@@ -136,7 +136,7 @@ export class RosterNews {
         // news, even while an older one is still unread. The chat on screen showed it.
         if (row.at === null || row.busy || state.at.get(row.id) === row.at) continue;
         state.at.set(row.id, row.at);
-        if (need !== "unread") continue;
+        if (need !== "unread" || row.stopped) continue;
         // A reply's time can move again once its stored copy is read; its words stay the same.
         const said = words.subtitle(row.subtitle);
         if (before.get(row.id) === "unread" && state.words.get(row.id) === said) continue;
