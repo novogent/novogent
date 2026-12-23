@@ -1149,7 +1149,8 @@ console.log(`api host: hermes ${status.version}, profiles ${status.profiles.join
       text: `@${profile} hello`,
       files: [file],
     });
-    const back = await groups.downloadRoomFile(hub, roomId, eventId, file.attachment_id);
+    const logged = groups.roomEventId(eventId);
+    const back = await groups.downloadRoomFile(hub, roomId, logged, file.attachment_id);
     if (
       Buffer.compare(Buffer.from(back.bytes), Buffer.from(bytes)) !== 0 ||
       back.file.kind !== "file"
