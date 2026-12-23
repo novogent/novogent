@@ -227,7 +227,6 @@ test("a Bot reads the refusal through runAction, and only an owner's turn sets a
 
 test("a Bot sets only the listed settings, and undoes no other one", async () => {
   const closed = [
-    "agent.disabled_toolsets",
     "auxiliary.approval.model",
     "browser.executable_path",
     "gateway.allow_all_users",
@@ -456,7 +455,7 @@ test("each owned setting names the action that changes it, and each guard says w
     "accounts.saveServer": ["providers", "custom_providers"],
     "accounts.setPictures": ["image_gen"],
     "accounts.signInStart": ["auth"],
-    "abilities.setTool": ["toolsets", "platform_toolsets"],
+    "abilities.setTool": ["toolsets", "platform_toolsets", "agent.disabled_toolsets"],
     "abilities.setPlugin": ["plugins.enabled", "plugins.disabled", "plugins.entries"],
     "memory.connect": ["memory.provider"],
     "memory.setLearning": [

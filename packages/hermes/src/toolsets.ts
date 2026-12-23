@@ -8,6 +8,8 @@ import { HermesApiError, type HermesApi } from "./api";
  * which the gateway's Bot Chat reads), and whether its service has the keys it needs.
  */
 
+type Api = Pick<HermesApi, "request">;
+
 export interface HermesToolset {
   /** The toolset key (`web`, `terminal`, a plugin's own key). */
   name: string;
@@ -44,30 +46,92 @@ export async function listToolsets(api: HermesApi, profile: string): Promise<Her
   return rows.map((row) => ({ ...row, description: row.description.trim() }));
 }
 
+const suppressedSchema = z.object({
+  agent: z
+    .object({ disabled_toolsets: z.union([z.string(), z.array(z.coerce.string())]).nullish() })
+    .nullish(),
+});
+
 /**
- * Turns a toolset on or off for this profile. `setupStarted` is true when turning it on started
- * Hermes's background install of what its provider needs.
+ * Hermes gives `kanban` to a Bot working on a card and then takes away what the suppression list
+ * names, so a Bot with it listed could not finish a card. Channels leave it off by default.
+ */
+const NEVER_SUPPRESSED = new Set(["kanban"]);
+
+/** The names in `agent.disabled_toolsets`, which `hermes config set` may store as "['web']". */
+function suppressedNames(raw: string | string[] | null | undefined): string[] {
+  if (typeof raw !== "string") return raw ?? [];
+  if (raw.trim().startsWith("[")) {
+    try {
+      return z.array(z.coerce.string()).parse(JSON.parse(raw.replaceAll("'", '"')));
+    } catch {
+      // Not a list: Hermes reads it as one name.
+    }
+  }
+  return raw.trim() ? [raw] : [];
+}
+
+/**
+ * Adds a toolset to `agent.disabled_toolsets`, which Hermes applies last on every platform. It
+ * takes away tools, not names, so a toolset sharing a tool with another that is on stays out, and
+ * one with no tools of its own (`stt`) has nothing to take away.
+ */
+async function suppressToolset(api: Api, profile: string, name: string): Promise<void> {
+  if (NEVER_SUPPRESSED.has(name)) return;
+  const [rows, config] = await Promise.all([
+    api.request("GET", "/api/tools/toolsets", { profile, schema: z.array(toolsetRowSchema) }),
+    api.request("GET", "/api/config", { profile, schema: suppressedSchema }),
+  ]);
+  const tools = new Set(rows.find((row) => row.name === name)?.tools);
+  const shared = rows.some(
+    (row) => row.name !== name && row.enabled && row.tools.some((tool) => tools.has(tool)),
+  );
+  const names = suppressedNames(config.agent?.disabled_toolsets);
+  if (tools.size === 0 || shared || names.some((each) => each.trim() === name)) return;
+  await api.request("PUT", "/api/config", {
+    profile,
+    body: { config: { agent: { disabled_toolsets: [...names, name] } } },
+    schema: z.object({ ok: z.literal(true) }),
+  });
+}
+
+/** The switch running on each profile: two at once would each write the suppression list they read. */
+const switching = new WeakMap<Api, Map<string, Promise<unknown>>>();
+
+/**
+ * Turns a toolset on or off for this profile, off meaning everywhere the Bot works: its chats,
+ * messaging channels, routines and webhooks. The switch itself writes `platform_toolsets.cli` only.
+ * Off suppresses the toolset first, so a failure in between leaves it off, as the list then shows
+ * it; on needs no second write, because Hermes's switch also takes the toolset off the suppression
+ * list. `setupStarted` is true when turning it on started Hermes's background install of what its
+ * provider needs.
  */
 export async function setToolsetEnabled(
-  api: HermesApi,
+  api: Api,
   profile: string,
   name: string,
   enabled: boolean,
 ): Promise<{ enabled: boolean; setupStarted: boolean }> {
-  const result = await api.request("PUT", `/api/tools/toolsets/${encodeURIComponent(name)}`, {
-    profile,
-    body: { enabled },
-    schema: toggleSchema,
-  });
-  return { enabled: result.enabled, setupStarted: Boolean(result.post_setup_started) };
+  const running = switching.get(api) ?? new Map<string, Promise<unknown>>();
+  switching.set(api, running);
+  const run = async () => {
+    if (!enabled) await suppressToolset(api, profile, name);
+    const result = await api.request("PUT", `/api/tools/toolsets/${encodeURIComponent(name)}`, {
+      profile,
+      body: { enabled },
+      schema: toggleSchema,
+    });
+    return { enabled: result.enabled, setupStarted: Boolean(result.post_setup_started) };
+  };
+  const mine = (running.get(profile) ?? Promise.resolve()).then(run, run);
+  running.set(profile, mine);
+  return mine;
 }
 
 // A toolset whose tools call a service (web search, a cloud browser, video) needs one chosen and,
 // for most, its keys. Hermes serves the choice per profile (`hermes_cli/web_routers/tools.py`):
 // `config` lists services, `provider` picks one, `env` writes its values (only variables a service
 // names) and `post-setup` starts its install. Which value is a secret is `GET /api/env`'s mark.
-
-type Api = Pick<HermesApi, "request">;
 
 const envVarSchema = z.object({
   key: z.string().min(1),
@@ -297,12 +361,8 @@ export async function setUpToolset(
     settingUp = true;
   }
   if (choice.turnOn && !setup.on) {
-    const result = await api.request("PUT", path, {
-      profile,
-      body: { enabled: true },
-      schema: toggleSchema,
-    });
-    settingUp ||= Boolean(result.post_setup_started);
+    const result = await setToolsetEnabled(api, profile, setup.name, true);
+    settingUp ||= result.setupStarted;
   }
   const rows = await api.request("GET", "/api/tools/toolsets", {
     profile,

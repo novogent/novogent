@@ -10,6 +10,7 @@ import {
   ServiceElsewhere,
   ServiceValueRefused,
   ServiceValueUnknown,
+  setToolsetEnabled,
   setUpToolset,
 } from "./toolsets";
 
@@ -176,6 +177,80 @@ test("setting a service up writes its values, picks it and turns the toolset on 
       ["/api/tools/toolsets/browser/post-setup", { key: "chromium" }],
     ],
   );
+});
+
+/** An API host whose switch and suppression list behave as Hermes 1.0.8's do; `down` fails the switch. */
+function switchHost(disabled: string | string[], down = false) {
+  const on = new Set(["web", "browser", "stt", "kanban", "alpha", "beta"]);
+  const state = { disabled, writes: [] as string[] };
+  const row = (name: string, tools: string[]) => ({
+    name,
+    label: name,
+    description: "",
+    enabled: on.has(name),
+    configured: true,
+    tools,
+  });
+  const request = <T>(
+    method: string,
+    path: string,
+    request: { schema: z.ZodType<T>; body?: unknown },
+  ): Promise<T> =>
+    Promise.resolve().then(() => {
+      if (method === "PUT") state.writes.push(path);
+      if (path === "/api/tools/toolsets")
+        return request.schema.parse([
+          row("web", ["web_search"]),
+          row("browser", ["browser_navigate"]),
+          row("stt", []),
+          row("kanban", ["kanban_show"]),
+          row("alpha", ["shared", "alpha_run"]),
+          row("beta", ["shared"]),
+        ]);
+      if (path === "/api/config" && method === "GET")
+        return request.schema.parse({ agent: { disabled_toolsets: state.disabled } });
+      if (path === "/api/config") {
+        const body = request.body as { config: { agent: { disabled_toolsets: string[] } } };
+        state.disabled = body.config.agent.disabled_toolsets;
+        return request.schema.parse({ ok: true });
+      }
+      if (down) throw new HermesApiError("down", 500, null);
+      const { enabled } = request.body as { enabled: boolean };
+      const name = path.split("/").at(-1) ?? "";
+      if (enabled) on.add(name);
+      else on.delete(name);
+      return request.schema.parse({ ok: true, enabled });
+    });
+  return { state, api: { request } };
+}
+
+test("a toolset turned off is suppressed on every platform, beside the names already listed", async () => {
+  const { state, api } = switchHost("['moa', \"other\"]");
+  // Two switches at once keep both names.
+  await Promise.all([
+    setToolsetEnabled(api, "ada", "web", false),
+    setToolsetEnabled(api, "ada", "browser", false),
+  ]);
+  assert.deepEqual(state.disabled, ["moa", "other", "web", "browser"]);
+
+  // Turning one on is Hermes's one write, which clears the name itself.
+  state.writes.length = 0;
+  await setToolsetEnabled(api, "ada", "web", true);
+  assert.deepEqual(state.writes, ["/api/tools/toolsets/web"]);
+});
+
+test("a toolset is not suppressed when that would take away more than its own tools", async () => {
+  const { state, api } = switchHost([]);
+  // No tools of its own, needed for board cards, and one sharing a tool with another that is on.
+  for (const name of ["stt", "kanban", "alpha"]) await setToolsetEnabled(api, "ada", name, false);
+  assert.deepEqual(state.disabled, []);
+  assert.equal(state.writes.length, 3);
+});
+
+test("a switch that fails half way says so and leaves the toolset suppressed, never on", async () => {
+  const { state, api } = switchHost([], true);
+  await assert.rejects(setToolsetEnabled(api, "ada", "web", false), HermesApiError);
+  assert.deepEqual(state.disabled, ["web"]);
 });
 
 test("a service set up elsewhere, a value it does not read and a value Hermes refuses write nothing more", async () => {

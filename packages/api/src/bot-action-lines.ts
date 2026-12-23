@@ -95,7 +95,7 @@ export const ACTION_LINES: {
       setUpTool:
         "Set a tool's service up for a Bot: pick the service, save its settings and keys (a web search key), turn it on. A Bot whose commands run apart from the server leaves an install to an owner.",
       setTool:
-        "Turn one of a Bot's tools on or off. A Bot whose commands run apart from the server leaves an install to an owner.",
+        "Turn one of a Bot's tools on, or off everywhere it works, messaging apps and routines included. A Bot whose commands run apart from the server leaves an install to an owner.",
       hubSearch: "Search the skills hub for skills to install.",
       hubScan: "Read the security scan of a hub skill before installing it.",
       hubInstall: "Install a skill from the hub into a Bot.",

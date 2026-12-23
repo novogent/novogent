@@ -4,6 +4,7 @@ import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
 import { assertProfileName } from "./profile-name";
 
+import { setToolsetEnabled } from "./toolsets";
 // The model accounts every Bot thinks with, through the company Hermes's HTTP API: sign-ins
 // (`/api/providers/oauth`), API keys (`/api/env`), model servers (`/api/providers/custom-endpoints`)
 // and the main Bot's model (`/api/model/*`). Calls without `?profile=` act on the default profile,
@@ -1141,19 +1142,10 @@ export async function setPictures(hub: HermesHub, profile: string, on: boolean):
         schema: z.unknown(),
       });
     }
-    if (!setup.enabled) {
-      await hub.api.request("PUT", `/api/tools/toolsets/${IMAGE_TOOLSET}`, {
-        profile,
-        body: { enabled: true },
-        schema: z.unknown(),
-      });
-    }
-  } else if (setup.enabled) {
-    await hub.api.request("PUT", `/api/tools/toolsets/${IMAGE_TOOLSET}`, {
-      profile,
-      body: { enabled: false },
-      schema: z.unknown(),
-    });
+    if (!setup.enabled) await setToolsetEnabled(hub.api, profile, IMAGE_TOOLSET, true);
+  } else {
+    // Written even when the list says off: that holds for the Bot's own chats, not its channels.
+    await setToolsetEnabled(hub.api, profile, IMAGE_TOOLSET, false);
   }
 }
 

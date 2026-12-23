@@ -76,7 +76,10 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { owner: "accounts.saveServer", keys: ["providers", "custom_providers"] },
   { owner: "accounts.setPictures", keys: ["image_gen"] },
   { owner: "accounts.signInStart", keys: ["auth"] },
-  { owner: "abilities.setTool", keys: ["toolsets", "platform_toolsets"] },
+  {
+    owner: "abilities.setTool",
+    keys: ["toolsets", "platform_toolsets", "agent.disabled_toolsets"],
+  },
   {
     owner: "abilities.setPlugin",
     keys: ["plugins.enabled", "plugins.disabled", "plugins.entries"],
