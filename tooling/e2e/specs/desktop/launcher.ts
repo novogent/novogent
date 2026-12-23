@@ -38,6 +38,8 @@ export function desktopLauncher(session: DesktopSession, configHome: string) {
     switches: string[] = [],
   ): Promise<ElectronApplication> {
     if (typeof electronBinary !== "string") throw new Error("apps/desktop has no Electron binary.");
+    // An empty path opens the app on the person's own data; shell.spec's first run makes this one.
+    if (!userData) throw new Error("No data folder yet: run the first-run test in the same run.");
     const locale = language === "tr" ? "tr_TR" : "en_US";
     const app = await _electron.launch({
       executablePath: electronBinary,
