@@ -5,7 +5,7 @@ import { Button } from "@novogent/ui/components/button";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Phone, PhoneOff } from "lucide-react";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
@@ -96,18 +96,19 @@ function IncomingCalls() {
   const reason = call ? callReason(call.why, say) : [];
   return (
     <>
-      <p role="alert" className="sr-only">
-        {call ? [heading, ...reason].join(" ") : null}
-      </p>
       {call ? (
-        <RingCard
-          key={call.id}
-          call={call}
-          heading={heading}
-          reason={reason}
-          busy={busy}
-          onSettle={(as) => void settle(call.id, as)}
-        />
+        <Fragment key={call.id}>
+          <p role="alert" className="sr-only">
+            {[heading, ...reason].join(" ")}
+          </p>
+          <RingCard
+            call={call}
+            heading={heading}
+            reason={reason}
+            busy={busy}
+            onSettle={(as) => void settle(call.id, as)}
+          />
+        </Fragment>
       ) : null}
     </>
   );
