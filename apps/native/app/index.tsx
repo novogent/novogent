@@ -169,7 +169,11 @@ function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void })
         <Text testID={fit} accessibilityRole="header" className="text-large text-ink">
           {said.title}
         </Text>
-        {said.body !== undefined && <Text className="text-body text-ink-2">{said.body}</Text>}
+        {said.body !== undefined && (
+          <Text testID={fit === "appTooOld" ? way : undefined} className="text-body text-ink-2">
+            {said.body}
+          </Text>
+        )}
       </View>
       <View className="gap-3">
         {fit !== "fits" && (

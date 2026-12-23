@@ -29,6 +29,15 @@ appId: com.novogent.bot
     visible:
       id: "appTooOld"
     timeout: 20000
+- assertVisible:
+    id: "reopen"
+# Its server has no code for this native part, so the person has to install a new app.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "install"
+    timeout: 30000
 - tapOn:
     id: "another"
 - tapOn:

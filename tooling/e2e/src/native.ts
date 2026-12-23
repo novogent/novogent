@@ -241,7 +241,7 @@ try {
   // One from before servers named their version, one that has left this app behind and an older one.
   others = [
     await otherVersion(server, {}),
-    await otherVersion(server, { version: "99.0.0", oldestApp: "99.0.0" }),
+    await otherVersion(server, { version: "99.0.0", oldestApp: "99.0.0" }, true),
     await otherVersion(server, { version: "0.0.1", oldestApp: "0.0.1" }),
   ];
   const [old = "", ahead = "", older = ""] = others.map(({ url }) => url);

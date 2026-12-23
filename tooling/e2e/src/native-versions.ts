@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 
 const STATUS = "/rpc/access/status";
+const CODE = "/phone/code";
 
 export interface OtherVersion {
   readonly url: string;
@@ -14,11 +15,17 @@ export interface OtherVersion {
 export async function otherVersion(
   server: string,
   change: { version?: string; oldestApp?: string },
+  /** Whether the app may look for its update there, which finds none for its native part. */
+  hasCode = false,
 ): Promise<OtherVersion> {
   const strays: string[] = [];
   const listener = createServer((request, response) => {
     void (async () => {
       const { pathname } = new URL(request.url ?? "/", server);
+      if (hasCode && pathname === CODE) {
+        response.writeHead(204, { "expo-protocol-version": "1" }).end();
+        return;
+      }
       if (pathname !== STATUS) {
         strays.push(pathname);
         response.writeHead(500).end();
