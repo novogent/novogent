@@ -264,8 +264,10 @@ test("a companion sends only the requested card and its mark from the stated top
   };
   const lifetime = new AbortController();
   const host = new PeerHost(hub, session);
+  const logged: string[] = [];
+  const failed = (kind: string, error: unknown) => logged.push(`${kind}: ${String(error)}`);
   const client = createRouterClient(peerRouter, {
-    context: { session, host, lifetime: lifetime.signal },
+    context: { session, host, lifetime: lifetime.signal, failed },
   });
   const remote = new RemoteHome(session, client, () => lifetime.abort());
   try {
@@ -283,6 +285,9 @@ test("a companion sends only the requested card and its mark from the stated top
       ],
       nextCursor: "oldest",
     });
+    connection.history = () => Promise.reject(new Error("the store is locked"));
+    await assert.rejects(remote.cardRows(bot, "room", "shared"), reason("unreachable"));
+    assert.deepEqual(logged, ["cardRows: Error: the store is locked"]);
   } finally {
     remote.close();
     await hub.close();

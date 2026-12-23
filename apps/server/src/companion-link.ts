@@ -79,7 +79,9 @@ export async function connectCompanion(
       confirm: (active) => (active ? admitted.resolve(true) : ready.resolve()),
     });
     const handler = new RPCHandler(peerRouter);
-    const context = { host, session, lifetime: lifetime.signal, relay };
+    const failed = (kind: string, error: unknown) =>
+      console.error(`company: ${kind} failed here: ${failureText(error)}`);
+    const context = { host, session, lifetime: lifetime.signal, relay, failed };
     const sealed = new SealedSocket(socket, frames);
     sealed.addEventListener("message", (event) => {
       if (!(event instanceof MessageEvent)) return;

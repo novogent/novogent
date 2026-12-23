@@ -822,6 +822,8 @@ interface PeerContext {
   session: PeerSession;
   host: PeerHost;
   lifetime: AbortSignal;
+  /** Told why a request failed here, which the company is not. */
+  failed?: (kind: PeerRequest["kind"], error: unknown) => void;
 }
 
 export const presenceEvent = z.strictObject({ stamp, frame: presenceFrame });
@@ -895,6 +897,7 @@ export const peerRouter = {
           yield { stamp: input.stamp, result };
         }
       } catch (error) {
+        if (!live.aborted) context.failed?.(input.command.kind, error);
         if (error instanceof ORPCError) throw error;
         throw new ORPCError("SERVICE_UNAVAILABLE");
       }
