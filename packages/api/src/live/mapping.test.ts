@@ -328,6 +328,22 @@ test("a live ask_to_take_over step carries the request it recorded", () => {
   assert.deepEqual(toChatEvent(event, 0), { type: "step.end", id: "t", ok: true, decision: "d3" });
 });
 
+test("a risky tool output marks its step without the findings; a low or malformed one marks none", () => {
+  const scanned = (payload: unknown) =>
+    normalizeEvent({ type: "tool.output_risk", session_id: "s", payload });
+  const event = scanned({
+    tool_id: "t",
+    name: "web_extract",
+    risk: "high",
+    findings: ["prompt_injection"],
+    redacted: false,
+  });
+  assert.ok(event);
+  assert.deepEqual(toChatEvent(event, 0), { type: "step.risk", id: "t" });
+  assert.equal(scanned({ tool_id: "t", risk: "low", findings: [] }), null);
+  assert.equal(scanned({ tool_id: "t" }), null);
+});
+
 test("a send the plugin held carries its draft from the block message; any other failure none", () => {
   const held = (result: string) =>
     normalizeEvent({

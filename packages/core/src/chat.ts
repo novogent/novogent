@@ -45,6 +45,11 @@ export interface Step {
   decision?: string;
   /** The files a file edit changed. */
   changes?: FileChanges;
+  /**
+   * What it brought from outside holds text that may try to instruct the Bot (live steps only:
+   * Hermes's stored rows do not say).
+   */
+  risky?: boolean;
 }
 
 /** A helper the Bot sent off to work beside it. It may outlive the turn that sent it. */
@@ -879,6 +884,11 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           : [];
       return {
         ...state,
+    case "step.risk": {
+      const step = turn.steps[event.id];
+      if (!step) return state;
+      return onTurn({ ...turn, steps: { ...turn.steps, [event.id]: { ...step, risky: true } } });
+    }
         receipts: missed.length
           ? {
               ...state.receipts,

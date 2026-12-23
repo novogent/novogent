@@ -526,22 +526,25 @@ interface HandedTurn {
  * open, a page a Bot drew keeps running and focus stays where it was when the history takes a reply
  * over. One stored turn holds several live ones when a page's button or another unseen prompt began
  * the later ones. A live turn's groups give their keys only to stored groups of the same kinds in
- * the same order, around the reply that holds it. A step keeps the files its live step changed,
- * which Hermes's stored rows do not hold.
+ * the same order, around the reply that holds it. A step keeps the files its live step changed and
+ * its risk mark, which Hermes's stored rows do not hold.
  */
 function keptKeys(stored: TurnEntry, turns: readonly HandedTurn[]): TurnEntry {
-  const changed = new Map<string, NonNullable<Step["changes"]>>();
+  const known = new Map<string, Step>();
   for (const { live } of turns)
     for (const group of live.groups)
       if (group.kind === "work")
-        for (const step of group.steps) if (step.changes) changed.set(step.id, step.changes);
-  const withChanges = (group: TurnGroup): TurnGroup =>
-    group.kind === "work" && changed.size
+        for (const step of group.steps) if (step.changes || step.risky) known.set(step.id, step);
+  const withLive = (group: TurnGroup): TurnGroup =>
+    group.kind === "work" && known.size
       ? {
           ...group,
           steps: group.steps.map((step) => {
-            const changes = step.changes ?? changed.get(step.id);
-            return changes ? { ...step, changes } : step;
+            const live = known.get(step.id);
+            const changes = step.changes ?? live?.changes;
+            return live
+              ? { ...step, ...(changes ? { changes } : {}), ...(live.risky ? { risky: true } : {}) }
+              : step;
           }),
         }
       : group;
@@ -569,7 +572,7 @@ function keptKeys(stored: TurnEntry, turns: readonly HandedTurn[]): TurnEntry {
     id: first && begins ? first.id : stored.id,
     groups: stored.groups.map((group) => {
       const id = keys.get(group);
-      return withChanges(id ? { ...group, id } : group);
+      return withLive(id ? { ...group, id } : group);
     }),
   };
 }

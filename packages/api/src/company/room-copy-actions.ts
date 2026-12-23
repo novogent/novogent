@@ -51,6 +51,7 @@ const memberEvents = new Set<ChatEvent["type"]>([
   "step.start",
   "step.progress",
   "step.end",
+  "step.risk",
   "plan",
   "status",
   "link",

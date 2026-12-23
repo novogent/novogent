@@ -280,6 +280,8 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     decision: z.string().optional(),
     changes: fileChangesSchema.optional(),
   }),
+  /** What the finished step brought from outside holds text that may try to instruct the Bot. */
+  z.object({ type: z.literal("step.risk"), id: z.string() }),
   z.object({ type: z.literal("plan"), items: z.array(planItemSchema), revision: z.number() }),
   z.object({
     type: z.literal("helper"),

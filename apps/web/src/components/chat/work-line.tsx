@@ -1,7 +1,7 @@
 import { stepFamily, type Step, type WorkGroup } from "@novogent/core";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, ShieldAlert, X } from "lucide-react";
 import { memo, useId, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -93,7 +93,13 @@ export const WorkLine = memo(function WorkLine({
             <div className="flex min-h-8 items-center gap-2">{line}</div>
           )}
         </div>
-        {listed ? <StepList group={group} id={listId} compact shown={latest?.id} /> : null}
+        {listed ? (
+          <StepList group={group} id={listId} botName={botName} compact shown={latest?.id} />
+        ) : null}
+        {/* The list marks its own steps; the line speaks for the ones it does not show. */}
+        {steps.some((each) => each.risky && (!listed || each === latest)) ? (
+          <RiskNote botName={botName} />
+        ) : null}
         <Images group={group} botId={botId} botName={botName} />
         {/* While the Bot uses its browser or screen, its computer can be watched from here. */}
         {steps.some((each) => ["browser", "computer"].includes(stepFamily(each.tool))) ? (
@@ -140,11 +146,28 @@ export const WorkLine = memo(function WorkLine({
           {open ? t("chat.work.hideSteps") : t("chat.work.showSteps")}
         </span>
       </button>
-      {open ? <StepList group={group} id={listId} /> : null}
+      {open ? (
+        <StepList group={group} id={listId} botName={botName} />
+      ) : group.steps.some((each) => each.risky) ? (
+        <RiskNote botName={botName} />
+      ) : null}
       <Images group={group} botId={botId} botName={botName} />
     </div>
   );
 });
+
+/** Says that what a step brought from outside may try to instruct the Bot; nothing to answer. */
+function RiskNote({ botName }: { botName: string }) {
+  const { t } = useChatWords();
+  return (
+    <p data-step-risk className="flex items-start gap-2.5 pb-1 text-footnote text-ink-2">
+      <span aria-hidden className="mt-0.5 grid size-4.5 shrink-0 place-items-center">
+        <ShieldAlert className="size-4 text-warning" />
+      </span>
+      <span className="min-w-0 flex-1">{t("chat.work.risky", { name: botName })}</span>
+    </p>
+  );
+}
 
 /** The pictures the steps made, each file once: a step that wrote the same file again replaced it. */
 function Images({ group, botId, botName }: { group: WorkGroup; botId: string; botName: string }) {
@@ -198,11 +221,13 @@ function summaryOf(
 function StepList({
   group,
   id,
+  botName,
   compact = false,
   shown,
 }: {
   group: WorkGroup;
   id: string;
+  botName: string;
   compact?: boolean;
   shown?: string;
 }) {
@@ -263,6 +288,7 @@ function StepList({
                 ))}
               </ul>
             ) : null}
+            {step.risky ? <RiskNote botName={botName} /> : null}
           </li>
         );
       })}

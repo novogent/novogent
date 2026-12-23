@@ -141,6 +141,7 @@ Hermes 1.0.7 gives an approval a queue ID. A prompt carries it as `prompt_id` an
 | `thinking.delta` (spinner text; an hourglass line "… retrying in Ns (attempt n/m)" while Hermes waits on a limit or a busy provider) | `wait` for the wait line only | `status` `waiting` with `until` | the turn's waiting line, cleared when the turn moves |
 | `reasoning.available`, `tool.generating` | `reasoning.full`, `tool.generating` | none | none |
 | `tool.start`, `tool.progress`, `tool.complete` | `tool.start`, `tool.progress`, `tool.complete` | `step.start`, `step.progress`, `step.end` | a step part with its status, label and short arguments; `is_error` decides failure, a clarify result gives the answers (`asked`), an approval note `allowed` |
+| `tool.output_risk` | `tool.risk` (any risk above `low`; the findings are left out) | `step.risk` | a mark on the finished step: outside content held text that may try to instruct the Bot; Hermes stores none, so a reload loses it |
 | `todo.updated` | `todo` | `plan` | the turn's plan; never an older revision |
 | `subagent.*` | `helper` (a tool line's name and preview only) | `helper` | the chat's helpers, which outlive the turn that sent them |
 | `status.update` | `status` | `status` | the turn's status line |

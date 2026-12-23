@@ -179,6 +179,8 @@ export const chat: Catalog["chat"] = {
     title_other: "{{count}} dosya değişti",
     lines: "+{{added}} −{{removed}}",
     linesSpoken: "{{added}} satır eklendi, {{removed}} satır silindi",
+    risky:
+      "{{name}} dışarıdan gelen bir içerik okudu. İçinde talimat vermeye çalışabilecek bir metin var.",
     more: "Liste kısaltıldı, değişiklikler gösterilenden fazla olabilir.",
   },
   restore: {

@@ -406,7 +406,7 @@ test("while a reply streams, its MEDIA line is not shown as words", () => {
   assert.equal(text?.kind === "text" && text.text, "Here is the chart.\n\nAsk for more.");
 });
 
-test("a reply the stored history takes over keeps the files its live steps changed", () => {
+test("a reply the stored history takes over keeps the files and risk marks of its live steps", () => {
   const at = 2_000_000;
   const changes = { files: [{ path: "notes.md", added: 2, removed: 1 }], more: false };
   let state = chatReducer(withItems([]), { type: "sent", id: "p", text: "tidy", at });
@@ -414,6 +414,10 @@ test("a reply the stored history takes over keeps the files its live steps chang
     { type: "turn.start", at },
     { type: "step.start", id: "call_1", tool: "write_file", at, args: {} },
     { type: "step.end", id: "call_1", ok: true, changes },
+    { type: "step.start", id: "call_2", tool: "web_extract", at, args: {} },
+    { type: "step.end", id: "call_2", ok: true },
+    { type: "step.risk", id: "call_2" },
+    { type: "step.risk", id: "unknown" },
     { type: "turn.end", status: "complete", text: "Done", assistantRowId: 4 },
   ] satisfies ChatEvent[])
     state = chatReducer(state, { type: "event", event, at });
@@ -422,7 +426,7 @@ test("a reply the stored history takes over keeps the files its live steps chang
     items: [
       user("2", 2000, "tidy"),
       step("call_1", 2001, { tool: "write_file" }),
-      step("call_2", 2001, { tool: "write_file" }),
+      step("call_2", 2001, { tool: "web_extract" }),
       reply("4", 2002, "Done"),
     ],
     cursor: null,
@@ -430,8 +434,9 @@ test("a reply the stored history takes over keeps the files its live steps chang
   const steps = timeline(held)
     .findLast((entry) => entry.kind === "turn")
     ?.groups.flatMap((group) => (group.kind === "work" ? group.steps : []));
-  assert.deepEqual(steps?.find((each) => each.id === "call_1")?.changes, changes);
-  assert.equal(steps?.find((each) => each.id === "call_2")?.changes, undefined);
+  const kept = (id: string) => steps?.find((each) => each.id === id);
+  assert.deepEqual([kept("call_1")?.changes, kept("call_1")?.risky], [changes, undefined]);
+  assert.deepEqual([kept("call_2")?.changes, kept("call_2")?.risky], [undefined, true]);
 });
 
 test("a reply the stored history takes over keeps the keys it was drawn with", () => {

@@ -115,6 +115,8 @@ export type HermesEvent =
       app?: string;
     }
   | { type: "tool.progress"; sessionId: string; toolId: string; message?: string; percent?: number }
+  /** What a finished call returned holds text that may try to instruct the Bot. */
+  | { type: "tool.risk"; sessionId: string; toolId: string }
   | {
       type: "tool.complete";
       sessionId: string;
@@ -258,6 +260,8 @@ const toolProgress = z.object({
   message: nullishString,
   percent: z.number().nullish(),
 });
+/** Hermes scans what a call brought from outside; its `findings` are left unread, as is the text. */
+const toolOutputRisk = z.object({ tool_id: z.string(), risk: z.string().min(1) });
 const toolComplete = z.object({
   tool_id: z.string(),
   name: z.string(),
@@ -722,6 +726,12 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
             ...(p.data.message ? { message: p.data.message } : {}),
             ...(p.data.percent != null ? { percent: p.data.percent } : {}),
           }
+        : null;
+    }
+    case "tool.output_risk": {
+      const p = toolOutputRisk.safeParse(payload);
+      return p.success && p.data.risk !== "low"
+        ? { type: "tool.risk", sessionId, toolId: p.data.tool_id }
         : null;
     }
     case "tool.complete": {

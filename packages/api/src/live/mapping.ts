@@ -118,6 +118,8 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         ...(event.message ? { message: event.message } : {}),
         ...(event.percent != null ? { percent: event.percent } : {}),
       };
+    case "tool.risk":
+      return { type: "step.risk", id: event.toolId };
     case "tool.complete":
       return {
         type: "step.end",
