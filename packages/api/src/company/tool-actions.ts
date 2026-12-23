@@ -41,6 +41,8 @@ export const toolAction = z.discriminatedUnion("op", [
   toolSetUpInputSchema.strict().extend({
     op: z.literal("setUpTool"),
     actor: z.enum(["person", "bot"]),
+    /** The keys among `values` a Bot made itself and handed over in a file. */
+    handed: z.array(z.string().max(200)).max(16).optional(),
   }),
   z.strictObject({ op: z.literal("setTool"), name: toolNameSchema, on: z.boolean() }),
   z.strictObject({ op: z.literal("hubSearch"), query: catalogQuery }),
@@ -120,7 +122,8 @@ async function configure(
   const secrets = toolsets.secretKeys(setup, action.service, keys);
   const addresses = keys.filter((key) => namesAddress(key, action.values[key]));
   if (action.actor === "bot") {
-    const personal = [...new Set([...secrets, ...addresses])];
+    const made = secrets.filter((key) => !action.handed?.includes(key));
+    const personal = [...new Set([...made, ...addresses])];
     if (personal.length) return { status: "secret", keys: personal };
   }
   const outdated = outdatedSecrets(setup, action.service, addresses).filter(

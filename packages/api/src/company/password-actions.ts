@@ -15,11 +15,11 @@ import {
   type PasswordItem,
   type PasswordsOverview,
 } from "../schemas/passwords";
-import { secret } from "../schemas/secret";
+import { ownKey, secret } from "../schemas/secret";
 
 export const sourceName = z.string().regex(/^[a-z][a-z0-9_-]{0,63}$/);
 export const masterPassword = secret(z.string().min(1).max(1024));
-export const keyValue = secret(z.string().trim().min(1).max(8192));
+export const keyValue = ownKey(secret(z.string().trim().min(1).max(8192)));
 
 const [login, card, address] = newPasswordSchema.options;
 const item = z.discriminatedUnion("kind", [login.strict(), card.strict(), address.strict()]);

@@ -8,6 +8,7 @@ for, without an owner's settings or a person's own; a turn nobody stands behind 
 """
 
 import json
+from pathlib import Path
 
 # A run waits up to five minutes for an action that streams its progress (a backup, a tunnel);
 # the call allows a little more and stays under Hermes's 420-second tool deadline.
@@ -61,6 +62,16 @@ RUN_NOVOGENT_ACTION = {
                 "type": "object",
                 "description": "The action's input, following the schema find_novogent_action gives; leave it out when it takes none.",
             },
+            "key_files": {
+                "type": "object",
+                "description": (
+                    "Only for a key or password you made yourself with code: each field find_novogent_action "
+                    "lists under `ownKeys`, with the name of the file in its `key_folder` your code wrote the "
+                    "value to. The value goes to the action without passing through this conversation, and "
+                    "the file is deleted once it is saved. A person's own key is asked for with request_secret."
+                ),
+                "additionalProperties": {"type": "string", "maxLength": 100},
+            },
         },
         "required": ["action"],
         "additionalProperties": False,
@@ -78,13 +89,38 @@ def run(root, profile, args, session, call):
     return call(root, "run_novogent_action", profile, args, session=session, timeout=RUN_TIMEOUT_S)
 
 
-def find_novogent_action(args: dict, **_kwargs) -> str:
-    from . import company
+def _home() -> Path:
+    from hermes_constants import get_hermes_home
 
-    return json.dumps(find(company._root(), company._profile(), args, company.call_server))
+    return Path(get_hermes_home())
+
+
+def find_novogent_action(args: dict, **_kwargs) -> str:
+    from . import company, key_files
+
+    answer = find(company._root(), company._profile(), args, company.call_server)
+    result = answer.get("result")
+    actions = result.get("actions") if isinstance(result, dict) else None
+    if isinstance(actions, list) and any(isinstance(each, dict) and each.get("ownKeys") for each in actions):
+        try:
+            result["key_folder"] = str(key_files.folder(_home()))
+        except (OSError, key_files.KeyFileError):
+            pass  # without a folder the card stays the way
+    return json.dumps(answer)
 
 
 def run_novogent_action(args: dict, session_id: str | None = None, **_kwargs) -> str:
-    from . import company
+    from . import company, key_files
 
-    return json.dumps(run(company._root(), company._profile(), args, session_id, company.call_server))
+    args = dict(args)
+    files, paths = args.pop("key_files", None), []
+    if files:
+        try:
+            args["secrets"], paths = key_files.read(_home(), files)
+        except (OSError, key_files.KeyFileError) as error:
+            said = str(error) if isinstance(error, key_files.KeyFileError) else "The key folder cannot be read."
+            return json.dumps({"ok": False, "error": said})
+    answer = run(company._root(), company._profile(), args, session_id, company.call_server)
+    if answer.get("ok") is True:
+        key_files.forget(paths)
+    return json.dumps(answer)

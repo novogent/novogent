@@ -57,7 +57,7 @@ On the yes, without asking again:
 1. The plan: `plans.apply`, as `references/plan.md` says under "Set it up". It makes the Bots, rules, goals, know-how, routines, views, groups and first tasks.
 2. The working rules the owner gave you, with `rules.save` and scope `company`.
 3. The installation: steps 1 to 4 of "Finishing the installation" below, so the model accounts, memory, backups and the other parts the company runs on work. You can do this while the plan comes in.
-4. Keys: for each other key, token or password the plan needs (a messaging app, a login a Bot signs in with), `request_secret` with the action that takes it, one at a time. The owner types it on the card and you are told how it went; never ask for one in a message.
+4. Keys: for each other key, token or password the plan needs (a messaging app, a login a Bot signs in with), make it yourself when you can ("Keys you make" in `references/setup.md`), else `request_secret` with the action that takes it, one at a time. The owner types it on the card and you are told how it went; never ask for one in a message.
 
 ## 5. Check
 
@@ -75,6 +75,6 @@ Run this as step 3 of the build, when the owner asks you to finish setup (they m
 
 1. Read `setup.readiness`. Leave items that are `ready` or `unsupported`, and the `optional` ones (messaging apps, voice, a Bot's computer) unless the owner asked for them. Read an `unknown` item once more at the end; if it still cannot be read, name it in the report.
 2. For each other item, run its first fix whose input is `none`, with the input its `detail` and `find_novogent_action` name. Read the item back before the next one. An action only an owner may take is refused in a turn a member started; keep it for the report.
-3. For each fix whose input is `key`, `request_secret` with that fix's action, one at a time, with one line naming the item. For a `phone` fix whose action shows a code to scan (`messaging.whatsAppStart`, `messaging.telegramStart`), `request_scan` with that action and its input the same way; the owner scans it on the card.
+3. For each fix whose input is `key`, make the key yourself when you can ("Keys you make" in `references/setup.md`), else `request_secret` with that fix's action, one at a time, with one line naming the item. For a `phone` fix whose action shows a code to scan (`messaging.whatsAppStart`, `messaging.telegramStart`), `request_scan` with that action and its input the same way; the owner scans it on the card.
 4. Put each `decision` in one message with your recommendation and its reason, and do them on the owner's yes. A `company` item in `companyNew` is ready. Leave it alone unless the owner asks for a plan.
 5. When this ran on its own, report in at most six lines: what you fixed, and the closed list of what only the owner can do (a phone to add, a browser sign-in, a decision not yet answered, a key not given), each with where they do it. Settings > Setup lists every item and opens its page.

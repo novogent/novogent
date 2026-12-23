@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { confirmedSchema } from "./models";
-import { secret } from "./secret";
+import { ownKey, secret } from "./secret";
 
 // The model accounts Bots think with: connected services, the main Bot's model and the ways to
 // connect another service. Hermes's provider words do not reach clients; a service id is the
@@ -261,7 +261,7 @@ export const setPlanOverageInputSchema = z.object({ overage: planOverageSchema }
 
 export const addKeyInputSchema = z.object({
   service: serviceIdSchema,
-  value: secret(z.string().trim().min(1).max(4096)),
+  value: ownKey(secret(z.string().trim().min(1).max(4096))),
 });
 
 export const SIGN_IN_STATES = [

@@ -56,11 +56,12 @@ import {
   type ScanStart,
 } from "./schemas/scan-requests";
 import type { OfferAnswer } from "./schemas/settings-offers";
-import { SECRET_MARK, secretRefusal, SOME_SECRETS } from "./schemas/secret";
+import { OWN_KEY_MARK, SECRET_MARK, secretRefusal, SOME_SECRETS } from "./schemas/secret";
 import {
   SECRET_FIELDS_MAX,
   secretActionSchema,
   secretAskedFieldSchema,
+  secretFieldSchema,
   type SecretAction,
   type SecretOutcome,
   type SecretRequest,
@@ -69,7 +70,8 @@ import {
 // A Bot reads and changes Novogent through the same procedures people call from the apps: the plugin
 // finds them by words (`find_novogent_action`) and runs one by name (`run_novogent_action`). A value
 // only a person gives (a field its schema marks secret) never comes from a Bot's input: the Bot
-// asks for it with `request_secret`, and the person's own device sends it with their sign-in. A
+// asks for it with `request_secret`, and the person's own device sends it with their sign-in. A key
+// the Bot made itself with code comes from a file, beside the input, for the fields that allow it. A
 // code only a person's phone scans is the same: the Bot asks with `request_scan`, and the person's
 // own device starts the link and shows the code.
 
@@ -90,6 +92,8 @@ export interface BotAction {
    * procedure says per key which values are secrets. Absent for an action with none.
    */
   secrets?: string[];
+  /** The ones among `secrets` a Bot may fill with a value it made itself, from a file. */
+  ownKeys?: string[];
 }
 
 /** Actions a Bot cannot run, with the reason it reads; every other procedure is open to Bots. */
@@ -199,14 +203,19 @@ const branchesOf = (node: Json): unknown[] =>
 interface SecretFields {
   fixed: string[];
   open: string[];
+  /** Those a Bot may hand over itself, as the catalog writes them (`values.*` for a record). */
+  own: string[];
 }
 
 function secretFields(schema: unknown): SecretFields {
   const fixed = new Set<string>();
   const open = new Set<string>();
+  const own = new Set<string>();
   const walk = (inner: unknown, path: string[], depth: number) => {
     const node = nodeOf(inner, schema);
     if (!node || depth > SCHEMA_DEPTH) return;
+    if (node[OWN_KEY_MARK] === true)
+      own.add([...path, ...(node[SECRET_MARK] === SOME_SECRETS ? ["*"] : [])].join("."));
     if (node[SECRET_MARK] === true) fixed.add(path.join("."));
     else if (node[SECRET_MARK] === SOME_SECRETS) open.add(path.join("."));
     else {
@@ -218,7 +227,11 @@ function secretFields(schema: unknown): SecretFields {
   };
   walk(schema, [], 0);
   // A secret that is the whole input, or sits in a list, has no path a card could name.
-  return { fixed: [...fixed].filter(Boolean), open: [...open].filter(Boolean) };
+  return {
+    fixed: [...fixed].filter(Boolean),
+    open: [...open].filter(Boolean),
+    own: [...own].filter(Boolean),
+  };
 }
 
 const filled = (value: unknown) => value !== undefined && value !== null && value !== "";
@@ -275,7 +288,7 @@ export function actionsOf(router: AnyRouter): Map<string, Entry> {
       else {
         try {
           const input = inputOf(inner);
-          const { fixed, open } = secretFields(input);
+          const { fixed, open, own } = secretFields(input);
           const secrets = [...fixed, ...open.map((path) => `${path}.*`)];
           const read = READ_FIRST[name];
           const action = {
@@ -285,6 +298,7 @@ export function actionsOf(router: AnyRouter): Map<string, Entry> {
             ...(read ? { read } : {}),
             input,
             ...(secrets.length ? { secrets } : {}),
+            ...(own.length ? { ownKeys: own } : {}),
           };
           found.set(name, { action, procedure: inner, hides: outputSecretsOf(inner) });
         } catch {
@@ -476,7 +490,29 @@ export async function discoverActions(
 export const runActionArgs = z.object({
   action: actionNameSchema,
   input: z.unknown().optional(),
+  /** Values the Bot made itself, by the field each fills; the plugin read them from files. */
+  secrets: z
+    .record(secretFieldSchema, z.string().min(1).max(8192))
+    .refine((values) => Object.keys(values).length <= SECRET_FIELDS_MAX)
+    .optional(),
 });
+
+/** Whether a Bot may fill `field` with a value it made itself, named alone or as one of a record. */
+const takesOwn = ({ ownKeys = [] }: BotAction, field: string): boolean =>
+  ownKeys.includes(field) || ownKeys.includes(`${field.slice(0, field.lastIndexOf("."))}.*`);
+
+/** Why values a Bot handed over do not go into `action`; null when they may. */
+function handedProblem(
+  action: BotAction,
+  person: Person | null,
+  fields: readonly string[],
+): string | null {
+  if (fields.length === 0) return null;
+  if (!person)
+    return `${action.name}: a key you made is saved only while the person who asked for it is in this turn.`;
+  const not = fields.filter((field) => !takesOwn(action, field));
+  return not.length > 0 ? `${action.name}: ${secretRefusal(not)}` : null;
+}
 
 /**
  * Runs one action as the calling Bot, with the rights of the person whose message started its turn,
@@ -497,7 +533,18 @@ export async function runAction(
     );
   if (!("action" in entry)) throw new ToolRefusal(`${args.action}: ${entry.refusal}`);
   const secrets = filledSecrets(entry.action.input, args.input);
-  if (secrets.length > 0) throw new ToolRefusal(`${args.action}: ${secretRefusal(secrets)}`);
+  if (secrets.length > 0) {
+    const own = secrets.every((field) => takesOwn(entry.action, field));
+    throw new ToolRefusal(
+      `${args.action}: ${secretRefusal(secrets)}` +
+        (own ? " One you made yourself with code goes in key_files, from a file." : ""),
+    );
+  }
+  const given = args.secrets ?? {};
+  const handed = Object.keys(given);
+  const problem = handedProblem(entry.action, caller.person, handed);
+  if (problem) throw new ToolRefusal(problem);
+  const values = Object.values(given);
   // A link whose code nobody sees would only wait for a scan that never comes.
   if (isScanAction(args.action))
     throw new ToolRefusal(
@@ -508,13 +555,15 @@ export async function runAction(
   const ownersOnly = await isOwnersOnly(entry.action);
   const owner = ownersOnly ? await ownerBehind(server, caller, args) : null;
   const bot = owner ? { profile: caller.profile, person: owner } : caller;
-  const context: Context = { ...server, session: null, bot };
+  const context: Context = { ...server, session: null, bot: { ...bot, handed } };
+  const input =
+    handed.length > 0 ? merged(isJson(args.input) ? args.input : {}, given) : args.input;
   lifetime?.throwIfAborted();
   const deadline = AbortSignal.timeout(RUN_MS);
   const signal = lifetime ? AbortSignal.any([lifetime, deadline]) : deadline;
   let result: unknown;
   try {
-    result = await call(entry.procedure, args.input ?? (entry.action.input ? {} : undefined), {
+    result = await call(entry.procedure, input ?? (entry.action.input ? {} : undefined), {
       context,
       signal,
       path: args.action.split("."),
@@ -523,11 +572,12 @@ export async function runAction(
   } catch (error) {
     // An owner stands behind a call allowed from now on, so its refusal is never for want of one.
     const asks = ownersOnly && !owner ? "owner" : "anyone";
-    throw new ToolRefusal(refusalOf(args.action, asks, owner ?? person, error));
+    throw new ToolRefusal(scrubbed(refusalOf(args.action, asks, owner ?? person, error), values));
   }
   const shown = entry.hides.reduce((at, path) => hiddenAt(at, path.split(".")), result);
+  const answer = clipped(await readable(shown));
   return {
-    result: clipped(await readable(shown)),
+    result: values.length > 0 ? JSON.parse(scrubbed(JSON.stringify(answer), values)) : answer,
     as: owner
       ? `allowed from now on by ${shownName(owner.name)}`
       : person

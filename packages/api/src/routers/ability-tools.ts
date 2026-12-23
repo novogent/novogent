@@ -143,6 +143,9 @@ export const abilityToolsRouter = {
           op: "setUpTool",
           ...choice,
           actor: context.actor.kind,
+          handed: context.bot?.handed?.flatMap((name) =>
+            name.startsWith("values.") ? [name.slice("values.".length)] : [],
+          ),
         },
         signal,
       );

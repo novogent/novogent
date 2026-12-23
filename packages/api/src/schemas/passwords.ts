@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { secret } from "./secret";
+import { ownKey, secret } from "./secret";
 
 /** A saved login, card or address as the list shows it: never a secret. */
 export const passwordItemSchema = z.object({
@@ -63,8 +63,8 @@ export const newPasswordSchema = z.discriminatedUnion("kind", [
     site: field(2048),
     identifierType: z.enum(["email", "phone", "username"]),
     identifier: field(320),
-    password: secret(z.string().min(1).max(1024)),
-    codeKey: secret(z.string().trim().max(2048)).optional(),
+    password: ownKey(secret(z.string().min(1).max(1024))),
+    codeKey: ownKey(secret(z.string().trim().max(2048))).optional(),
   }),
   z.object({
     kind: z.literal("card"),

@@ -680,6 +680,35 @@ test("a search names an action's secret fields, and a Bot's input that fills one
   );
 });
 
+test("a key the Bot made fills only a field that allows it, while a person asks, and no answer repeats it", async () => {
+  const { owner } = await people();
+  const made = `made-${randomBytes(12).toString("hex")}`;
+  const run = (action: string, field: string, person: Person | null, input: object = {}) =>
+    runAction(server(), { profile: ada, person }, { action, input, secrets: { [field]: made } });
+  const key = { botId: ada, name: "NOTES_KEY" };
+  await assert.rejects(run("backups.restore", "key", owner), refusedWith(/key is a secret only/));
+  await assert.rejects(
+    run("memory.connect", "company.key", owner),
+    refusedWith(/is a secret only/),
+  );
+  await assert.rejects(
+    run("passwords.addKey", "name", owner, key),
+    refusedWith(/name is a secret/),
+  );
+  await assert.rejects(
+    run("passwords.addKey", "value", null, key),
+    refusedWith(/while the person/),
+  );
+  // It reaches the procedure, whose check of the rest of the input answers here.
+  await assert.rejects(
+    run("passwords.addKey", "value", owner, { botId: ada, name: made }),
+    (error) =>
+      error instanceof ToolRefusal &&
+      !error.message.includes(made) &&
+      !/is a secret/.test(error.message),
+  );
+});
+
 /**
  * A small API under two names a card has its line for: a key anyone signed in may keep, and a model
  * server only an owner may save, at an address.

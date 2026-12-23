@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots.ts";
-import { secretValues } from "./secret.ts";
+import { ownKey, secretValues } from "./secret.ts";
 
 /**
  * What a Bot can do: its know-how (Hermes skills of its profile) and its tool families (Hermes
@@ -266,10 +266,12 @@ export type ToolSetup = z.infer<typeof toolSetupSchema>;
 export const toolSetUpInputSchema = z.object({
   name: toolNameSchema,
   service: toolServiceNameSchema,
-  values: secretValues(
-    z
-      .record(serviceKeySchema, z.string().trim().min(1).max(8192))
-      .refine((values) => Object.keys(values).length <= 16),
+  values: ownKey(
+    secretValues(
+      z
+        .record(serviceKeySchema, z.string().trim().min(1).max(8192))
+        .refine((values) => Object.keys(values).length <= 16),
+    ),
   ).default({}),
   turnOn: z.boolean().default(false),
 });

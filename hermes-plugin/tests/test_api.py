@@ -21,7 +21,7 @@ class ApiToolsTest(unittest.TestCase):
     def test_a_run_needs_the_action_and_takes_only_its_input(self):
         parameters = api.RUN_NOVOGENT_ACTION["parameters"]
         self.assertEqual(parameters["required"], ["action"])
-        self.assertEqual(set(parameters["properties"]), {"action", "input"})
+        self.assertEqual(set(parameters["properties"]), {"action", "input", "key_files"})
         self.assertFalse(parameters["additionalProperties"])
 
     def test_a_run_goes_with_its_session_and_waits_longer_than_the_server(self):

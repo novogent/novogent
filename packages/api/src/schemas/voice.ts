@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import { speechLanguageSchema, type SpeechLanguage } from "./appearance";
 import { botIdSchema } from "./bots";
-import { secret } from "./secret";
+import { ownKey, secret } from "./secret";
 
 // How Bots hear and speak: Hermes's own speech settings per Bot, the voices Novogent offers to pick
 // from, the audio of one turn, and the voice socket a call hears and speaks through. Hermes's
@@ -56,7 +56,7 @@ const voiceSelection = voiceBotInputSchema.extend({ everyBot: z.boolean().defaul
 
 export const chooseVoiceInputSchema = voiceSelection.extend({
   choice: voiceChoiceSchema,
-  key: secret(voiceKeySchema).optional(),
+  key: ownKey(secret(voiceKeySchema)).optional(),
 });
 
 export const SPEECH_WORDS_MAX = 100;

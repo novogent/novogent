@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
-import { secret, secretValues } from "./secret";
+import { ownKey, secret, secretValues } from "./secret";
 
 // A Bot's messaging channels (Telegram, WhatsApp) and who may message it there, in Novogent's own
 // terms: no Hermes field names, no credentials, no codes.
@@ -236,7 +236,7 @@ export const telegramTokenSchema = z
 
 export const telegramLinkInputSchema = z.object({
   botId: botIdSchema,
-  token: secret(telegramTokenSchema),
+  token: ownKey(secret(telegramTokenSchema)),
 });
 export const telegramLinkResultSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true), restart: z.enum(["none", "needed"]) }),

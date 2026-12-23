@@ -20,6 +20,8 @@ export interface BotCaller {
   profile: string;
   /** Null for a turn no person started: a routine, a card, another Bot or a messaging app. */
   person: Person | null;
+  /** The secret fields of this call's input the Bot filled from files with values it made itself. */
+  handed?: readonly string[];
   /**
    * The account a routine's run or a card's worker acts for, or, `shared`, the writer of a message in
    * a conversation other people read too; absent in any other turn. `outside` marks work whose words

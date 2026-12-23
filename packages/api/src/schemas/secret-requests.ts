@@ -9,7 +9,7 @@ import { topicIdSchema } from "./topics";
 // call Hermes keeps in the chat, named by its call id.
 
 /** A secret field of an action's input, by its dotted path: `value`, `item.password`. */
-const secretFieldSchema = z
+export const secretFieldSchema = z
   .string()
   .regex(/^[A-Za-z_][A-Za-z0-9_]{0,127}(\.[A-Za-z_][A-Za-z0-9_]{0,127}){0,5}$/);
 

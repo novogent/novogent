@@ -921,6 +921,21 @@ test("a tool family's service is set up by the owner; a Bot sets only what is no
     (error: unknown) =>
       error instanceof ORPCError && error.message.includes("values.FIRECRAWL_API_URL"),
   );
+  // A key the Bot made goes through; the address beside it is still the person's to give.
+  const handed = (secrets: Record<string, string>) =>
+    runAction(
+      { db: store.db, hermes: () => Promise.resolve(made.hub), trustedOrigins: [] },
+      { profile: made.ada, person: owner.user },
+      { action: "abilities.setUpTool", input: { ...choice, botId: made.ada }, secrets },
+    );
+  const made = await fakeHermes(browserRoutes());
+  await assert.rejects(handed({ "values.FIRECRAWL_API_URL": "https://firecrawl.example.test" }));
+  assert.ok(!made.requests().some((r) => r.key.startsWith("PUT")));
+  await handed({ "values.BROWSERBASE_API_KEY": fakeKey });
+  assert.deepEqual(
+    made.requests().find((r) => r.key === "PUT /api/tools/toolsets/browser/env")?.body,
+    { env: { BROWSERBASE_API_KEY: fakeKey } },
+  );
   assert.ok(
     !bot.requests().some((r) => r.key.startsWith("PUT")),
     "neither a Bot's secret value nor its address for one reaches Hermes",
