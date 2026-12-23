@@ -450,6 +450,10 @@ const [mine, again2] = await Promise.all([
 if (mine !== again2) fail(`two first opens made two chats: ${mine} and ${again2}`);
 if (!(await talk.personChats()).some(({ id }) => id === mine))
   fail("a person's own chat is not among the people's chats");
+// A delivery whose turn is asked for by name plays the long reply: a short turn can start and end
+// between two reads.
+const LONG_ASK = "[[scenario: long]]";
+const LONG_END = "That is the end of the long reply.";
 /** While `asking` goes on, Hermes must name the turn in `session` by the delivery that started it. */
 async function namesDelivery<T>(
   of: ReturnType<typeof hub.bot>,
@@ -472,7 +476,7 @@ async function namesDelivery<T>(
 }
 const privateSent = {
   id: teammates.deliveryId(),
-  message: "contract private ping",
+  message: `${LONG_ASK} contract private ping`,
   from: { profile: "bora", handle: "bora" },
 };
 const privateAnswer = await namesDelivery(
@@ -481,7 +485,7 @@ const privateAnswer = await namesDelivery(
   privateSent.id,
   teammates.askTeammate(() => talk.relayTo(mine, privateSent), { timeoutMs: 120_000 }),
 );
-if (privateAnswer.status !== "answered" || !privateAnswer.reply.includes("contract private ping"))
+if (privateAnswer.status !== "answered" || !privateAnswer.reply.includes(LONG_END))
   fail(`a teammate's message to a private chat came back ${JSON.stringify(privateAnswer)}`);
 if ((await talk.history({ limit: 20 })).rows.some((row) => row.text?.includes("contract private")))
   fail("a private chat's message reached the Bot Chat");
@@ -560,8 +564,12 @@ const unknownRefused = await talk.branchTopic(null, 2_000_000_000).then(
   (error: unknown) => error instanceof NoSuchMessage,
 );
 if (!unknownRefused) fail("a branch from a row the chat lacks was not refused");
-await talk.archiveTopic(branched.id, true);
-await talk.archiveTopic(rebranched.id, true);
+// Each branch copies the whole Bot Chat, which grows with every run, so none is left behind.
+for (const { id } of [branched, rebranched])
+  execFileSync(hub.install.bin, ["-p", talk.profile, "sessions", "delete", id, "--yes"], {
+    env: process.env,
+    stdio: "ignore",
+  });
 console.log(
   `branch: ${branched.id} "${branched.title}" holds the chat through row ${pingRow}, "${rebranched.title}" beside it`,
 );
@@ -658,7 +666,7 @@ console.log(
 const teammate = profile === "bora" ? "ada" : "bora";
 const asked = {
   id: teammates.deliveryId(),
-  message: "contract teammate ping",
+  message: `${LONG_ASK} contract teammate ping`,
   from: { profile, handle: profile },
 };
 const answer = await namesDelivery(
@@ -667,7 +675,7 @@ const answer = await namesDelivery(
   asked.id,
   teammates.askTeammate(() => hub.bot(teammate).relayDelivery(asked), { timeoutMs: 120_000 }),
 );
-if (answer.status !== "answered" || !answer.reply.includes("contract teammate ping"))
+if (answer.status !== "answered" || !answer.reply.includes(LONG_END))
   fail(`a teammate's delivery did not come back answered: ${JSON.stringify(answer)}`);
 const receipt = await hub.bot(teammate).relayDelivery(asked);
 if (receipt.status !== "settled")
