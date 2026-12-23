@@ -15,12 +15,10 @@ import {
   serviceDetailSchema,
   serviceIdSchema,
   helperModelSchema,
-  helperTaskSchema,
-  modelChoiceSchema,
   setBackupsInputSchema,
   setPlanOverageInputSchema,
   setDefaultInputSchema,
-  setDefaultResultSchema,
+  setHelperInputSchema,
   signInProviderIdSchema,
   signInSessionSchema,
   signInStartSchema,
@@ -39,6 +37,7 @@ import {
   type SignInStart,
   type TerminalSignIn,
 } from "../schemas/accounts";
+import { setModelResult, setModelResultSchema } from "../schemas/models";
 
 const okSchema = z.object({ ok: z.boolean() });
 
@@ -446,12 +445,13 @@ export const accountActions = {
   setDefault: modelCommand(
     "setDefault",
     setDefaultInputSchema,
-    setDefaultResultSchema,
+    setModelResultSchema,
     async (hub, input) => {
       const { row } = await connectedService(hub, input.service);
       if (!row?.models.includes(input.model)) throw new ModelRefusal("SERVICE_UNKNOWN");
-      const outcome = await accounts.setMainModel(hub, row.slug, input.model, input.confirmCostly);
-      return { outcome: outcome === "confirm" ? ("costly" as const) : ("saved" as const) };
+      return setModelResult(
+        await accounts.setMainModel(hub, row.slug, input.model, input.confirmed),
+      );
     },
   ),
 
@@ -465,20 +465,14 @@ export const accountActions = {
 
   setHelper: modelCommand(
     "setHelper",
-    z.object({ task: helperTaskSchema, choice: modelChoiceSchema.nullable() }),
-    okSchema,
-    async (hub, input) => {
-      if (input.choice) {
-        const { row } = await connectedService(hub, input.choice.service);
-        if (!row?.models.includes(input.choice.model)) throw new ModelRefusal("SERVICE_UNKNOWN");
-        await accounts.setHelperModel(hub, input.task, {
-          provider: row.slug,
-          model: input.choice.model,
-        });
-      } else {
-        await accounts.setHelperModel(hub, input.task, null);
-      }
-      return { ok: true };
+    setHelperInputSchema,
+    setModelResultSchema,
+    async (hub, { task, choice, confirmed }) => {
+      if (!choice) return setModelResult(await accounts.setHelperModel(hub, task, null, confirmed));
+      const { row } = await connectedService(hub, choice.service);
+      if (!row?.models.includes(choice.model)) throw new ModelRefusal("SERVICE_UNKNOWN");
+      const pick = { provider: row.slug, model: choice.model };
+      return setModelResult(await accounts.setHelperModel(hub, task, pick, confirmed));
     },
   ),
 

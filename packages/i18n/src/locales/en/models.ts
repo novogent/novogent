@@ -26,6 +26,9 @@ export const models = {
   saveFailed: "Couldn’t change the model. Try again.",
   costly: "{{model}} costs much more than most models.",
   costlyConfirm: "Use {{model}}",
+  trains:
+    "The company that makes this model may train new models on what you send it and what it answers. Don’t use it for confidential or personal work.",
+  warned: "Hermes asks you to read this before you use this model.",
   pinFailed: "Couldn’t pin {{model}}. Try again.",
   unpinFailed: "Couldn’t unpin {{model}}. Try again.",
   thinking: "Thinking",

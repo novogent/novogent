@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { confirmedSchema } from "./models";
 import { secret } from "./secret";
 
 // The model accounts Bots think with: connected services, the main Bot's model and the ways to
@@ -313,9 +314,6 @@ export const saveServerInputSchema = z.object({
   apiKey: secret(z.string().trim().max(4096)).optional(),
 });
 
-export const setDefaultInputSchema = modelChoiceSchema.extend({
-  /** The person agreed to a model Hermes flagged as costing much more. */
-  confirmCostly: z.boolean().default(false),
-});
+export const setDefaultInputSchema = modelChoiceSchema.extend({ confirmed: confirmedSchema });
 
-export const setDefaultResultSchema = z.object({ outcome: z.enum(["saved", "costly"]) });
+export const setHelperInputSchema = helperModelSchema.extend({ confirmed: confirmedSchema });

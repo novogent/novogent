@@ -17,6 +17,7 @@ const fixtures = useDevelopmentBots();
 
 const DETAILS = /\/rpc\/botAdmin\/get/;
 const OPTIONS = /\/rpc\/models\/options/;
+const SET_MODEL = /\/rpc\/models\/set$/;
 
 const chatLink = (page: Page, bot: string) => page.locator(`main a[href="/bots/${bot}"]`);
 const modelPill = (page: Page) => page.locator("main section button").first();
@@ -145,15 +146,53 @@ test("the model picker lists the connected models with ada's in use, and Esc clo
     "model-sheet-none",
     "the development Hermes always has the fake model connected, so the picker is never empty there",
   );
-  unreached(
-    info,
-    "model-sheet-costly",
-    "Hermes asks before a model that costs much more; switching ada to a paid model would leave the fake model",
-  );
 
   await page.keyboard.press("Escape");
   await expect(sheet(page)).toHaveCount(0);
   await expect(modelPill(page), "focus returns to the model pill").toBeFocused();
+});
+
+test("a model Hermes warns of is used only after the person read every reason and agreed", async ({
+  page,
+  capture,
+}) => {
+  // Hermes has no warning for the fake models, so its answer is written here; ada keeps its model.
+  const sent: unknown[] = [];
+  const warned = async (each: Page) => {
+    await each.route(SET_MODEL, (route) => {
+      const { json } = route.request().postDataJSON() as { json: { confirmed?: boolean } };
+      sent.push(json.confirmed);
+      const answer = json.confirmed
+        ? { outcome: "saved", warnings: [] }
+        : {
+            outcome: "confirm",
+            warnings: [
+              { kind: "cost" },
+              { kind: "training" },
+              { kind: "other", message: "REGION NOTICE\n\nRuns in one region." },
+            ],
+          };
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ json: answer }),
+      });
+    });
+    await openModels(each);
+    await sheet(each).getByRole("radio", { name: "Novogent Fake 2" }).click();
+    await expect(sheet(each).getByRole("alert")).toContainText("Runs in one region.", {
+      timeout: 30_000,
+    });
+  };
+  await warned(page);
+  await expect(
+    sheet(page).getByRole("alert").getByRole("paragraph"),
+    "the price, the training and Hermes's own words each have their line",
+  ).toHaveCount(4);
+  await sheet(page).getByRole("alert").getByRole("button").click();
+  await expect(sheet(page), "agreeing saves it and closes the sheet").toHaveCount(0);
+  expect(sent).toEqual([false, true]);
+  await capture("model-sheet-warnings", warned);
 });
 
 test("the model picker shows its loading and failure states", async ({ capture }) => {

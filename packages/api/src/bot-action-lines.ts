@@ -308,9 +308,11 @@ export const ACTION_LINES: {
     actions: {
       overview: "List the connected AI model services and the default model.",
       ways: "List the model services that can be connected and how.",
-      setDefault: "Set the default model: the main Bot's, which new Bots start with.",
+      setDefault:
+        "Set the default model: the main Bot's, which new Bots start with. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
       helpers: "Read which model each helper job runs on (titles, summaries, reading pictures).",
-      setHelper: "Set the model of a helper job, such as titles, summaries or reading pictures.",
+      setHelper:
+        "Set the model of a helper job of every Bot, such as titles, summaries or reading pictures. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
       service: "Read one model service with its keys and accounts.",
       setPlanOverage: "Set what Bots on a Claude plan do once the plan is used up.",
       addKey: "Add an API key to a model service, such as OpenAI, Anthropic or OpenRouter.",
@@ -508,7 +510,7 @@ export const ACTION_LINES: {
     about: "Which model each Bot uses and how hard it thinks.",
     actions: {
       options: "List the models a Bot can use, and read the one it uses.",
-      set: "Change the model a Bot uses.",
+      set: "Change the model a Bot uses. When it answers confirm, tell the person every warning and set confirmed only on their yes.",
       setThinking: "Set how hard a Bot thinks (reasoning effort).",
       pin: "Pin a model to the top of the model lists, or unpin it.",
     },

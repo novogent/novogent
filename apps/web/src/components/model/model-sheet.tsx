@@ -1,4 +1,4 @@
-import type { ModelOptions, ModelPick, Thinking } from "@novogent/api/schemas/models";
+import type { ModelOptions, ModelPick, ModelWarning, Thinking } from "@novogent/api/schemas/models";
 import { THINKING_LEVELS } from "@novogent/api/schemas/models";
 import { canThink, modelCount, pinKey, prettyModel, samePick } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -7,7 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { CostlyNotice, ModelList } from "@/components/model/model-list";
+import { ModelList, ModelWarnings } from "@/components/model/model-list";
 import { usePickerOptions } from "@/components/model/use-picker-options";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { changeCached } from "@/lib/change-cached";
@@ -25,8 +25,8 @@ const FOLLOW = "lead";
 
 /**
  * What a Bot thinks with: its thinking level and its model, picked from the services this
- * installation has connected. Pinned models sit on top of every list. A model Hermes says costs
- * much more asks once before it is used. Connecting a service is not done here. With `routine`,
+ * installation has connected. Pinned models sit on top of every list. A model Hermes warns
+ * of asks once, with the reasons, before it is used. Connecting a service is not done here. With `routine`,
  * the pick is pinned on that routine's runs, and "the Bot's own" clears the pin.
  */
 export function ModelSheet({
@@ -78,7 +78,7 @@ function ModelPicker({
   const queryClient = useQueryClient();
   const options = usePickerOptions(bot.id);
   const [saving, setSaving] = useState<string | null>(null);
-  const [costly, setCostly] = useState<ModelPick | null>(null);
+  const [asking, setAsking] = useState<{ pick: ModelPick; warnings: ModelWarning[] } | null>(null);
   const [pinned, setPinned] = useState(routine);
   const key = orpc.models.options.queryKey({ input: { botId: bot.id } });
 
@@ -102,7 +102,7 @@ function ModelPicker({
     }
   };
 
-  const choose = async (pick: ModelPick | null, confirmCostly = false) => {
+  const choose = async (pick: ModelPick | null, confirmed = false) => {
     if (!pinned && !pick) return;
     setSaving(pick ? pinKey(pick) : FOLLOW);
     if (pinned || !pick) {
@@ -111,12 +111,12 @@ function ModelPicker({
       return;
     }
     try {
-      const { outcome } = await client.models.set({ botId: bot.id, ...pick, confirmCostly });
-      if (outcome === "costly") {
-        setCostly(pick);
+      const { outcome, warnings } = await client.models.set({ botId: bot.id, ...pick, confirmed });
+      if (outcome === "confirm") {
+        setAsking({ pick, warnings });
         return;
       }
-      setCostly(null);
+      setAsking(null);
       update((data) => ({ ...data, current: pick }));
       void queryClient.invalidateQueries();
       toast(t("models.saved", { name: bot.name, model: prettyModel(pick.model) }));
@@ -198,11 +198,12 @@ function ModelPicker({
         </section>
       ) : null}
 
-      {costly ? (
-        <CostlyNotice
-          model={costly.model}
+      {asking ? (
+        <ModelWarnings
+          model={asking.pick.model}
+          warnings={asking.warnings}
           busy={saving !== null}
-          onConfirm={() => void choose(costly, true)}
+          onConfirm={() => void choose(asking.pick, true)}
         />
       ) : null}
 

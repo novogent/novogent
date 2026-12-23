@@ -7,6 +7,7 @@ import {
   modelOptionsSchema,
   modelPickSchema,
   setModelInputSchema,
+  setModelResult,
   setModelResultSchema,
   thinkingOf,
   thinkingSchema,
@@ -26,7 +27,7 @@ export const pickerAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("options"), refresh: z.boolean() }),
   setModelInputSchema
     .omit({ botId: true })
-    .extend({ op: z.literal("set"), confirmCostly: z.boolean() })
+    .extend({ op: z.literal("set"), confirmed: z.boolean() })
     .strict(),
   z.strictObject({ op: z.literal("thinking"), thinking: thinkingSchema }),
   modelPickSchema.extend({ op: z.literal("pin"), pinned: z.boolean() }).strict(),
@@ -105,14 +106,10 @@ export async function pickModel(
     if (!(await available(false)) && !(await available(true))) return { op: "unavailable" };
   }
   if (op === "set") {
-    const outcome = await botModels.setBotModel(
-      hub,
-      profile,
-      { provider: input.service, model: input.model },
-      input.confirmCostly,
-    );
-    if (outcome === "saved") await refreshBotInfo(hub.bot(profile));
-    return { op, outcome };
+    const pick = { provider: input.service, model: input.model };
+    const result = setModelResult(await botModels.setBotModel(hub, profile, pick, input.confirmed));
+    if (result.outcome === "saved") await refreshBotInfo(hub.bot(profile));
+    return { op, ...result };
   }
   const key = `${input.service}::${input.model}`;
   const saved = await profiles.configureProfile(hub, "default", {

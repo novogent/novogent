@@ -29,6 +29,9 @@ export const models: Catalog["models"] = {
   saveFailed: "Model değiştirilemedi. Tekrar dene.",
   costly: "{{model}} çoğu modelden çok daha pahalı.",
   costlyConfirm: "{{model}} kullan",
+  trains:
+    "Bu modeli yapan şirket, gönderdiklerini ve aldığın cevapları yeni modelleri eğitmek için kullanabilir. Gizli veya kişisel işlerde kullanma.",
+  warned: "Hermes, bu modeli kullanmadan önce bunu okumanı istiyor.",
   pinFailed: "{{model}} sabitlenemedi. Tekrar dene.",
   unpinFailed: "{{model}} sabitlemesi kaldırılamadı. Tekrar dene.",
   thinking: "Düşünme",

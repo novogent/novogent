@@ -19,7 +19,8 @@ These are theirs alone, so only while they ask: run them and say what changed.
 - Match the model to the work: a strong one for judgment, planning and code, a cheaper one for sorting, short texts and routines. Say what the change does to cost and quality. A routine can have its own model.
 - Services connect with an API key (`request_secret` on `accounts.addKey`) or a plan's sign-in (`accounts.ways` says which). A plan has a quota that a key does not have. A key is billed for use.
 - `accounts.setBackups` names the models that step in when the first cannot answer. Advise one from another service.
-- `accounts.setHelper` sets the small jobs, such as titles, summaries and reading pictures. A cheap model is enough for the first two.
+- `accounts.setHelper` sets the small jobs of every Bot, such as titles, summaries and reading pictures. A cheap model is enough for the first two.
+- `models.set`, `accounts.setDefault` and `accounts.setHelper` answer `confirm` with `warnings` when Hermes warns of a model: `cost`, `training` (the model's company may train on what it is sent) or `other` with its text. Nothing changed yet. Tell the person every reason, and call again with `confirmed` only on their yes.
 - **Local models.** `localModels.overview` says what fits this computer. Nothing leaves it and use is free, but it is slower and weaker than the large services, and a small computer holds only small models. A server of their own by its address is added by the owner at `/settings/models`.
 
 ## Cost

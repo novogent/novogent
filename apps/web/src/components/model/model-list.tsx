@@ -1,5 +1,10 @@
 import { useBotModelSearch } from "@/components/settings/model-home";
-import type { ModelInfo, ModelOptions, ModelPick } from "@novogent/api/schemas/models";
+import type {
+  ModelInfo,
+  ModelOptions,
+  ModelPick,
+  ModelWarning,
+} from "@novogent/api/schemas/models";
 import {
   arrangeModels,
   MODEL_SEARCH_FROM,
@@ -33,22 +38,41 @@ export interface LeadChoice {
   onPick: () => void;
 }
 
-/** Hermes asked before a model that costs much more; nothing changed until the person agrees. */
-export function CostlyNotice({
+/** Hermes asked before a model, for these reasons; nothing changed until the person agrees. */
+export function ModelWarnings({
   model,
+  warnings,
   busy,
   onConfirm,
 }: {
   model: string;
+  warnings: readonly ModelWarning[];
   busy: boolean;
   onConfirm: () => void;
 }) {
   const { t } = useTranslation();
+  const name = { model: prettyModel(model) };
   return (
     <div role="alert" className="rounded-xl bg-warning-soft p-4">
-      <p className="text-subhead">{t("models.costly", { model: prettyModel(model) })}</p>
+      <div className="space-y-2">
+        {warnings.map((warning, index) =>
+          warning.kind === "other" ? (
+            <div key={index}>
+              <p className="text-subhead">{t("models.warned")}</p>
+              {/* Hermes's own text, which it writes in English only. */}
+              <p lang="en" dir="ltr" className="mt-1 text-footnote whitespace-pre-line">
+                {warning.message}
+              </p>
+            </div>
+          ) : (
+            <p key={index} className="text-subhead">
+              {warning.kind === "cost" ? t("models.costly", name) : t("models.trains")}
+            </p>
+          ),
+        )}
+      </div>
       <Button variant="primary" busy={busy} onClick={onConfirm} className="mt-3">
-        {t("models.costlyConfirm", { model: prettyModel(model) })}
+        {t("models.costlyConfirm", name)}
       </Button>
     </div>
   );

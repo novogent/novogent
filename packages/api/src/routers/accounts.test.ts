@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { createTestDatabase } from "@novogent/db/testing";
-import type { accounts, HermesHub, localModels } from "@novogent/hermes";
+import { accounts, type HermesHub, type localModels } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
 import { testPerson } from "../access/access.fixtures";
 import { enrollmentFixture } from "../company/enrollment.fixtures";
@@ -520,6 +520,110 @@ test("with no model that works the main Bot moves to a working service, never an
   assert.deepEqual(set, [
     { scope: "main", provider: "openrouter", model: "x/y", confirm_expensive_model: true },
   ]);
+});
+
+/** `accountsHub` with the Bots `default`, `ada` and `bora`, its model writes answered by `answer`. */
+function teamHub(answer: (profile: string, confirmed: boolean) => unknown) {
+  const { hub } = accountsHub({
+    model: "x/y",
+    provider: "openrouter",
+    providers: [
+      { slug: "openrouter", name: "OpenRouter", authenticated: true, models: ["x/y", "x/tiny"] },
+    ],
+  });
+  const request = hub.api.request.bind(hub.api);
+  const writes: unknown[] = [];
+  hub.listBots = (async () =>
+    ["default", "ada", "bora"].map((name) => ({ name }))) as unknown as typeof hub.listBots;
+  hub.api.request = async (method, path, options) => {
+    if (path !== "/api/model/set") return request(method, path, options);
+    const { task, provider, model, confirm_expensive_model } = options.body as Record<
+      string,
+      unknown
+    >;
+    writes.push([options.profile, task, provider, model]);
+    return options.schema.parse(answer(options.profile ?? "", confirm_expensive_model === true));
+  };
+  return { hub, writes };
+}
+
+test("a helper model asks with Hermes's reasons first, then reaches every Bot, and so does automatic", async () => {
+  const { hub, writes } = teamHub((profile, confirmed) => {
+    if (profile === "ada") throw new Error("this Bot is out of reach");
+    return confirmed || profile !== "default"
+      ? { ok: true }
+      : {
+          ok: false,
+          confirm_required: true,
+          confirm_message:
+            "!!! CONTRIBUTOR TIER — TRAINS ON YOUR DATA !!!\n\nConfirm only if fine.",
+        };
+  });
+  const choice = { service: "openrouter", model: "x/tiny" };
+  await asOwner(hub, async (asIt) => {
+    const pick = { home: "primary", task: "vision" as const, choice };
+    assert.deepEqual(await call(appRouter.accounts.setHelper, pick, asIt), {
+      outcome: "confirm",
+      warnings: [{ kind: "training" }],
+    });
+    assert.deepEqual(writes, [["default", "vision", "openrouter", "x/tiny"]], "no other Bot yet");
+    writes.length = 0;
+    assert.deepEqual(await call(appRouter.accounts.setHelper, { ...pick, confirmed: true }, asIt), {
+      outcome: "saved",
+      warnings: [],
+    });
+    const everyBot = (provider: string, model: string) =>
+      ["default", "ada", "bora"].map((name) => [name, "vision", provider, model]);
+    assert.deepEqual(writes, everyBot("openrouter", "x/tiny"), "one Bot's failure stops no other");
+    writes.length = 0;
+    await call(appRouter.accounts.setHelper, { ...pick, choice: null, confirmed: true }, asIt);
+    assert.deepEqual(writes, everyBot("auto", ""));
+  });
+});
+
+test("a helper model the main Bot refuses fails and changes no other Bot", async () => {
+  const { hub, writes } = teamHub(() => {
+    throw new Error("refused");
+  });
+  await asOwner(hub, async (asIt) => {
+    const choice = { service: "openrouter", model: "x/tiny" };
+    await assert.rejects(
+      call(appRouter.accounts.setHelper, { home: "primary", task: "vision", choice }, asIt),
+    );
+  });
+  assert.equal(writes.length, 1);
+});
+
+test("a new Bot starts with the main Bot's helper models", async () => {
+  const written: Record<string, unknown>[] = [];
+  const answers: Record<string, unknown> = {
+    "/api/tools/toolsets": [],
+    "/api/tools/toolsets/image_gen/config": { providers: [] },
+    "/api/tools/toolsets/image_gen": { ok: true, enabled: false },
+    "/api/model/auxiliary": {
+      tasks: [
+        { task: "vision", provider: "openrouter", model: "x/tiny" },
+        { task: "compression", provider: "auto", model: "" },
+      ],
+    },
+    "/api/config": {},
+  };
+  const api: Pick<HermesHub["api"], "request"> = {
+    request: async (method, path, { profile, body, schema }) => {
+      if (method === "PUT" && path === "/api/config") {
+        assert.equal(profile, "nova");
+        written.push((body as { config: Record<string, unknown> }).config);
+        return schema.parse({ ok: true });
+      }
+      return schema.parse(answers[path]);
+    },
+  };
+  await accounts.followMain({ api } as unknown as HermesHub, "nova");
+  assert.deepEqual(written.find((config) => "auxiliary" in config)?.auxiliary, {
+    title_generation: { provider: "auto", model: "" },
+    compression: { provider: "auto", model: "" },
+    vision: { provider: "openrouter", model: "x/tiny" },
+  });
 });
 
 test("the ways to connect list sign-ins, every key provider, and what is not offered here", () => {

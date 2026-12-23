@@ -1,11 +1,12 @@
 import type { HelperTask, ModelChoice } from "@novogent/api/schemas/accounts";
+import type { ModelWarning } from "@novogent/api/schemas/models";
 import { pinKey, prettyModel, samePick } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { CostlyNotice, ModelList } from "@/components/model/model-list";
+import { ModelList, ModelWarnings } from "@/components/model/model-list";
 import { usePickerOptions } from "@/components/model/use-picker-options";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -77,14 +78,17 @@ function Picker({
   const queryClient = useQueryClient();
   const { home, toast } = useModelHome();
   const options = usePickerOptions(botId);
-  const [costly, setCostly] = useState<ModelChoice | null>(null);
+  const [asking, setAsking] = useState<{ choice: ModelChoice; warnings: ModelWarning[] } | null>(
+    null,
+  );
   const [picked, setPicked] = useState<ModelChoice | null>(null);
 
   const save = useMutation(
     orpc.accounts.setDefault.mutationOptions({
       onSuccess: async (result, input) => {
-        if (result.outcome === "costly") {
-          setCostly({ service: input.service, model: input.model });
+        if (result.outcome === "confirm") {
+          const choice = { service: input.service, model: input.model };
+          setAsking({ choice, warnings: result.warnings });
           return;
         }
         await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
@@ -101,7 +105,11 @@ function Picker({
 
   const helper = useMutation(
     orpc.accounts.setHelper.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async (result, input) => {
+        if (result.outcome === "confirm" && input.choice) {
+          setAsking({ choice: input.choice, warnings: result.warnings });
+          return;
+        }
         await queryClient.invalidateQueries({
           queryKey: orpc.accounts.helpers.key({ input: { home } }),
         });
@@ -112,17 +120,20 @@ function Picker({
     }),
   );
 
+  const send = (choice: ModelChoice, confirmed: boolean) =>
+    task
+      ? helper.mutate({ home, task, choice, confirmed })
+      : save.mutate({ home, ...choice, confirmed });
+
   const pick = (choice: ModelChoice) => {
     if (samePick(current, choice) && !onPick) {
       onOpenChange(false);
     } else if (onPick) {
       setPicked(choice);
       onPick(choice);
-    } else if (task) {
-      helper.mutate({ home, task, choice });
     } else {
-      setCostly(null);
-      save.mutate({ home, ...choice, confirmCostly: false });
+      setAsking(null);
+      send(choice, false);
     }
   };
 
@@ -146,11 +157,12 @@ function Picker({
     return <LoadError message={t("models.loadError")} onRetry={() => void options.refetch()} />;
   return (
     <div className="space-y-6 pt-1">
-      {costly ? (
-        <CostlyNotice
-          model={costly.model}
-          busy={save.isPending}
-          onConfirm={() => save.mutate({ home, ...costly, confirmCostly: true })}
+      {asking ? (
+        <ModelWarnings
+          model={asking.choice.model}
+          warnings={asking.warnings}
+          busy={save.isPending || helper.isPending}
+          onConfirm={() => send(asking.choice, true)}
         />
       ) : null}
       <ModelList

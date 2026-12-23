@@ -51,7 +51,7 @@ export const modelsRouter = {
     .handler(async ({ context, input: { botId, ...pick }, signal }) => {
       const result = await picker(context, botId, { op: "set", ...pick }, signal);
       if (result.op !== "set") throw new ORPCError("CONFLICT");
-      return { outcome: result.outcome };
+      return { outcome: result.outcome, warnings: result.warnings };
     }),
 
   /** Sets how hard the Bot thinks, for every chat it has. */

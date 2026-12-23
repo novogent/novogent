@@ -38,7 +38,7 @@ export const accountsRouter = {
       return runModelCommand(context, accountActions.helpers, input, signal);
     }),
 
-  /** Puts a helper job on a connected service's model, or back to automatic with null. */
+  /** Puts a helper job of every Bot on a connected service's model, or back to automatic with null. */
   setHelper: superadminProcedure
     .input(accountActions.setHelper.input)
     .output(accountActions.setHelper.output)

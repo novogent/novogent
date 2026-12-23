@@ -1386,11 +1386,11 @@ for (const [index, scenario] of SCENARIOS.entries()) {
         const set = await rpc(
           stack,
           "models/set",
-          { botId, ...pick, confirmCostly: true },
+          { botId, ...pick, confirmed: true },
           cookies,
           120_000,
         );
-        expect(set, `the Bot runs on ${model}`).toEqual({ outcome: "saved" });
+        expect(set, `the Bot runs on ${model}`).toEqual({ outcome: "saved", warnings: [] });
         if (initial && scenario.advice)
           await rpc(
             stack,

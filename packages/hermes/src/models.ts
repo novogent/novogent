@@ -3,13 +3,14 @@ import { z } from "zod";
 import { CONNECTED_ONLY, limitSchema, serviceName, signInExpired } from "./accounts";
 import type { HermesApi } from "./api";
 import type { HermesHub } from "./hub";
+import { assignModel, type ModelWarning } from "./model-warnings";
 import { assertProfileName } from "./profile-name";
 import { readProfileRow, type ProfileRow } from "./profiles";
 
 // One Bot's model and how hard it thinks. The model list comes from `model.options` on the Bot's own
 // connection (served by the shared gateway; it answers for the connection's profile). The model is
 // set through the HTTP API (`POST /api/model/set?profile=`), which writes the profile's config and
-// asks first about a model that costs much more; the Bot Chat follows its profile's config, so the
+// asks first about a model it warns of (`model-warnings.ts`); the Bot Chat follows its profile's config, so the
 // next turn uses it. The thinking level is the profile's `agent.reasoning_effort` (`config.set`
 // "reasoning" at global scope on the Bot's connection, through its Bot Chat).
 
@@ -96,32 +97,15 @@ export async function botModelOptions(
   };
 }
 
-const setSchema = z.object({ ok: z.boolean(), confirm_required: z.boolean().nullish() });
-
-/**
- * Gives a Bot `model` of `provider`. Hermes refuses once for a model that costs much more and asks
- * for a confirmation, which `confirmed` gives; that refusal comes back as "costly".
- */
+/** Gives a Bot `model` of `provider`. Returns what Hermes warns of first, as `assignModel` does. */
 export async function setBotModel(
   hub: HermesHub,
   profile: string,
   pick: { provider: string; model: string },
   confirmed: boolean,
-): Promise<"saved" | "costly"> {
+): Promise<ModelWarning[]> {
   assertProfileName(profile);
-  const result = await hub.api.request("POST", "/api/model/set", {
-    profile,
-    body: {
-      scope: "main",
-      provider: pick.provider,
-      model: pick.model,
-      confirm_expensive_model: confirmed,
-    },
-    schema: setSchema,
-  });
-  if (!result.ok && result.confirm_required) return "costly";
-  if (!result.ok) throw new Error(`Hermes did not switch the model of ${profile}`);
-  return "saved";
+  return assignModel(hub, profile, { scope: "main", ...pick }, confirmed);
 }
 
 /** The Bot's reasoning effort as Hermes names it ("medium" when unset, "none" when off). */

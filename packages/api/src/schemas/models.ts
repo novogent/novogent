@@ -70,12 +70,30 @@ export const modelOptionsSchema = z.object({
 });
 export type ModelOptions = z.infer<typeof modelOptionsSchema>;
 
+/** The person agreed to what Hermes warned of about this model. */
+export const confirmedSchema = z.boolean().default(false);
+
 export const setModelInputSchema = modelPickSchema.extend({
   botId: botIdSchema,
-  /** The person chose a model Hermes flagged as costly. */
-  confirmCostly: z.boolean().default(false),
+  confirmed: confirmedSchema,
 });
 
-/** `costly`: Hermes asks before it switches to a model that costs much more; nothing changed. */
-export const setModelResultSchema = z.object({ outcome: z.enum(["saved", "costly"]) });
+/** Why Hermes asks first: the price, training on what the model is sent, or its own English words. */
+export const modelWarningSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("cost") }),
+  z.object({ kind: z.literal("training") }),
+  z.object({ kind: z.literal("other"), message: z.string() }),
+]);
+export type ModelWarning = z.infer<typeof modelWarningSchema>;
+
+/** `confirm`: nothing changed; the person reads `warnings` and agrees with `confirmed`. */
+export const setModelResultSchema = z.object({
+  outcome: z.enum(["saved", "confirm"]),
+  warnings: z.array(modelWarningSchema),
+});
 export type SetModelResult = z.infer<typeof setModelResultSchema>;
+
+export const setModelResult = (warnings: ModelWarning[]): SetModelResult => ({
+  outcome: warnings.length > 0 ? "confirm" : "saved",
+  warnings,
+});

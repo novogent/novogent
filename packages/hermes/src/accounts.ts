@@ -2,9 +2,10 @@ import { z } from "zod";
 
 import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
+import { assignModel, type ModelWarning } from "./model-warnings";
 import { assertProfileName } from "./profile-name";
-
 import { setToolsetEnabled } from "./toolsets";
+
 // The model accounts every Bot thinks with, through the company Hermes's HTTP API: sign-ins
 // (`/api/providers/oauth`), API keys (`/api/env`), model servers (`/api/providers/custom-endpoints`)
 // and the main Bot's model (`/api/model/*`). Calls without `?profile=` act on the default profile,
@@ -561,22 +562,33 @@ export async function everyBot(hub: HermesHub): Promise<string[]> {
 }
 
 /**
- * Writes `config` on the main Bot, then on every other Bot. A refusal on the main Bot fails the
- * call before any other Bot changed; one on another Bot leaves that Bot as it was.
+ * Runs `write` for the main Bot, then for every other Bot unless `goOn` says no to the main Bot's
+ * answer, which it returns. A refusal on the main Bot fails the call before any other Bot changed;
+ * one on another Bot leaves that Bot as it was.
  */
+async function onEveryBot<T>(
+  hub: HermesHub,
+  write: (profile: string) => Promise<T>,
+  goOn: (answer: T) => boolean = () => true,
+): Promise<T> {
+  const [main, ...others] = await everyBot(hub);
+  const answer = await write(main ?? "default");
+  if (goOn(answer)) for (const profile of others) await write(profile).catch(() => undefined);
+  return answer;
+}
+
+/** Writes `config` on every Bot. */
 async function writeEveryBot(
   hub: HermesHub,
   config: Record<string, unknown> | ((profile: string) => Promise<Record<string, unknown>>),
 ): Promise<void> {
-  const [main, ...others] = await everyBot(hub);
-  const write = async (profile: string) =>
+  await onEveryBot(hub, async (profile) =>
     hub.api.request("PUT", "/api/config", {
       profile,
       body: { config: typeof config === "function" ? await config(profile) : config },
       schema: z.object({ ok: z.literal(true) }),
-    });
-  await write(main ?? "default");
-  for (const profile of others) await write(profile).catch(() => undefined);
+    }),
+  );
 }
 
 export async function setPoolStrategy(
@@ -662,13 +674,14 @@ export async function setBackups(
 
 /**
  * Gives a new Bot the company's model settings that live in each Bot's own config: the backup
- * models, how each service's keys take turns and what a Claude plan does once it runs out. Its
- * model and accounts come with Bot Mode.
+ * models, the helper models, how each service's keys take turns and what a Claude plan does once it
+ * runs out. Its model and accounts come with Bot Mode.
  */
 async function followMainModels(hub: HermesHub, profile: string): Promise<void> {
   if (profile === "default") return;
-  const [backups, strategies, overage] = await Promise.all([
+  const [backups, helpers, strategies, overage] = await Promise.all([
     readBackups(hub),
+    helperModels(hub),
     hub.api.request("GET", "/api/config", { schema: strategiesSchema }),
     readOverageSetting(hub, "default"),
   ]);
@@ -678,6 +691,9 @@ async function followMainModels(hub: HermesHub, profile: string): Promise<void> 
       config: {
         fallback_providers: backups.entries,
         fallback: { min_switch_reset_seconds: backups.waitSeconds },
+        auxiliary: Object.fromEntries(
+          helpers.map(({ task, ...pick }) => [task, helperConfig(pick)]),
+        ),
         credential_pool_strategies: strategies.credential_pool_strategies ?? {},
         ...overageConfig(overage ?? OVERAGE_SETTING.stop),
       },
@@ -992,29 +1008,17 @@ export async function removeEndpoint(hub: HermesHub, id: string): Promise<void> 
 
 // ── The main Bot's model ───────────────────────────────────────────────────
 
-const setModelSchema = z.object({
-  ok: z.boolean(),
-  confirm_required: z.boolean().nullish(),
-});
-
 /**
- * Makes `model` of `provider` the main Bot's model, which new Bots start with. Hermes asks for a
- * confirmation before a model that costs much more; `confirmed` gives it.
+ * Makes `model` of `provider` the main Bot's model, which new Bots start with. Returns what Hermes
+ * warns of first, as `assignModel` does.
  */
-export async function setMainModel(
+export const setMainModel = (
   hub: HermesHub,
   provider: string,
   model: string,
   confirmed: boolean,
-): Promise<"set" | "confirm"> {
-  const result = await hub.api.request("POST", "/api/model/set", {
-    body: { scope: "main", provider, model, confirm_expensive_model: confirmed },
-    schema: setModelSchema,
-  });
-  if (!result.ok && result.confirm_required) return "confirm";
-  if (!result.ok) throw new Error("Hermes did not switch the main model");
-  return "set";
-}
+): Promise<ModelWarning[]> =>
+  assignModel(hub, "default", { scope: "main", provider, model }, confirmed);
 
 // ── Helper models ──────────────────────────────────────────────────────────
 
@@ -1041,24 +1045,34 @@ export async function helperModels(
   });
 }
 
-/** Puts a helper job on `pick`, or back to automatic with null. The person chose it, so no price check. */
-export async function setHelperModel(
+/** A helper job's model as Hermes writes it; automatic is the `auto` provider with no model. */
+const helperConfig = (pick: { provider: string | null; model: string | null } | null) => ({
+  provider: pick?.provider ?? "auto",
+  model: pick?.model ?? "",
+});
+
+/**
+ * Puts a helper job on `pick` for every Bot, or back to automatic with null. Returns what Hermes
+ * warns of first, as `assignModel` does; it warns of the model, so the main Bot's answer counts for
+ * every Bot.
+ */
+export const setHelperModel = (
   hub: HermesHub,
   task: HelperTask,
   pick: { provider: string; model: string } | null,
-): Promise<void> {
-  const result = await hub.api.request("POST", "/api/model/set", {
-    body: {
-      scope: "auxiliary",
-      task,
-      provider: pick?.provider ?? "auto",
-      model: pick?.model ?? "",
-      confirm_expensive_model: true,
-    },
-    schema: setModelSchema,
-  });
-  if (!result.ok) throw new Error(`Hermes did not change the ${task} helper model`);
-}
+  confirmed: boolean,
+): Promise<ModelWarning[]> =>
+  onEveryBot(
+    hub,
+    (profile) =>
+      assignModel(
+        hub,
+        profile,
+        { scope: "auxiliary", task, ...helperConfig(pick) },
+        confirmed || profile !== "default",
+      ),
+    (warnings) => warnings.length === 0,
+  );
 
 /** The model Hermes would pick for a freshly connected provider, or "" when it has none. */
 export async function recommendedModel(hub: HermesHub, provider: string): Promise<string> {
@@ -1150,9 +1164,9 @@ export async function setPictures(hub: HermesHub, profile: string, on: boolean):
 }
 
 /**
- * Gives a new Bot the choices Settings makes for every Bot at once: pictures, backup models and how
- * each service's keys take turns, and only the logins connected in Novogent. One that fails leaves
- * the others made.
+ * Gives a new Bot the choices Settings makes for every Bot at once: pictures, backup and helper
+ * models, how each service's keys take turns, and only the logins connected in Novogent. One that
+ * fails leaves the others made.
  */
 export async function followMain(hub: HermesHub, profile: string): Promise<void> {
   const results = await Promise.allSettled([
