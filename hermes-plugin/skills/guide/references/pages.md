@@ -58,4 +58,4 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/about`: versions.
 - `/invitations`: invite people.
 
-Only an owner can change what is under `/invitations`, backups, remote access and the logs; everyone else sees whose page it is.
+Only an owner can change what is under `/invitations`, backups, remote access, the change log and the logs; everyone else sees whose page it is.

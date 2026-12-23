@@ -20,7 +20,7 @@ export const PALETTE_SECTIONS = [
 ] as const;
 export type PaletteSection = (typeof PALETTE_SECTIONS)[number];
 
-/** Pages of the app as a whole. `invitations` is offered to the superadmin only. */
+/** Pages of the app as a whole. `invitations` and `changes` are offered to the superadmin only. */
 export const PALETTE_PAGES = [
   "home",
   "bots",
@@ -33,8 +33,8 @@ export const PALETTE_PAGES = [
   "invitations",
   "company",
   "policy",
-  "changes",
   "rules",
+  "changes",
 ] as const;
 export type PalettePage = (typeof PALETTE_PAGES)[number];
 
@@ -153,7 +153,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
     });
   items.push({ id: "edit-menu", section: "commands", target: { kind: "editMenu" } });
   for (const page of PALETTE_PAGES) {
-    if (page === "invitations" && !input.superadmin) continue;
+    if ((page === "invitations" || page === "changes") && !input.superadmin) continue;
     items.push({
       id: `page:${page}`,
       section: "pages",

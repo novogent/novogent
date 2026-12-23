@@ -115,7 +115,8 @@ export function ChatBar({
                   aria-hidden
                   className="absolute -end-4.5 -top-2.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-ink px-1 text-caption font-medium text-elevated tabular-nums ring-2 ring-bg"
                 >
-                  {count > 99 ? "99+" : count}
+                  {/* In full: the button's name says this number, and "99+" would not be part of it. */}
+                  {count}
                 </span>
               ) : null}
               {running > 0 ? (

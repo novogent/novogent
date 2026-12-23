@@ -622,7 +622,7 @@ function PolicyForm({
       back={{ to: "/company" }}
       width={wide ? "wide" : "column"}
       actions={
-        wide ? undefined : (
+        wide || !canEdit ? undefined : (
           <Link
             to="/settings/changes"
             aria-label={t("company.policy.changes")}

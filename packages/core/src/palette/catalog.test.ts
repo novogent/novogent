@@ -33,12 +33,15 @@ const input = (over: Partial<PaletteCatalogInput> = {}): PaletteCatalogInput => 
 
 const ids = (items: { id: string }[]) => items.map((item) => item.id);
 
-test("the catalog offers a stop only for a Bot whose chat is busy, and invitations only to the superadmin", () => {
+test("the catalog offers a stop only for a Bot whose chat is busy, and an owner's pages only to the superadmin", () => {
   const items = paletteCatalog(input());
   assert.ok(ids(items).includes("stop:ada"));
   assert.ok(!ids(items).includes("stop:bora"));
-  assert.ok(!ids(items).includes("page:invitations"));
-  assert.ok(ids(paletteCatalog(input({ superadmin: true }))).includes("page:invitations"));
+  const owners = ids(paletteCatalog(input({ superadmin: true })));
+  for (const page of ["page:invitations", "page:changes"]) {
+    assert.ok(!ids(items).includes(page));
+    assert.ok(owners.includes(page));
+  }
 });
 
 test("a Bot's screens follow what the person may do with it", () => {

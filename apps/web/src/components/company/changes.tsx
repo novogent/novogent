@@ -449,10 +449,12 @@ export function useUndoChange() {
   });
 }
 
-/** The latest changes of some kinds of record, newest first. */
+/** The latest changes of some kinds of record, newest first; only an owner reads them. */
 export function useRecentChanges(subjects: readonly AuditSubject[], limit = RECENT) {
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   return useQuery({
     ...orpc.company.audit.queryOptions({ input: { limit, subjects: [...subjects] } }),
+    enabled: access.data?.superadmin === true,
     meta: { ownErrorState: true },
   });
 }
@@ -516,6 +518,7 @@ export function RecentChanges({
   const canUndo = access.data?.superadmin === true;
   const entries = changes.data?.entries ?? [];
   const now = Date.now();
+  if (!canUndo) return null;
 
   return (
     <section aria-labelledby={id} className="card px-2 pt-4 pb-2" data-recent-changes={id}>

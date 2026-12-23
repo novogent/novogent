@@ -318,7 +318,7 @@ test("the approval mode reaches the request the page sends, and a refused save s
   await capture("changes-error", logError);
 });
 
-test("a member reads the policy and the change log but cannot change or undo", async ({
+test("a member reads the policy but cannot change it, and the change log is an owner's", async ({
   browser,
   owner,
   stack,
@@ -358,10 +358,8 @@ test("a member reads the policy and the change log but cannot change or undo", a
       await expect(form(view).locator('input[type="radio"]:not(:disabled)')).toHaveCount(0);
     }
     await view.goto("/settings/changes");
-    await expect(changes(view).first().or(view.locator("#changes-empty"))).toBeVisible({
-      timeout: 60_000,
-    });
-    await expect(changes(view).locator("button"), "a member cannot undo").toHaveCount(0);
+    await expect(view.locator("#changes-owner")).toBeVisible({ timeout: 60_000 });
+    await expect(changes(view), "a member reads no change").toHaveCount(0);
   } finally {
     await context.close();
     await restorePolicy(stack, cookies, initial);
@@ -467,7 +465,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(async () => {
       await say(`Whom do you report to [[scenario: recall you report to]]`);
       await expect(log(page).locator("article").last()).toContainText(
-        `You report to ${owner.name}, a person.`,
+        `You report to "${owner.name}", a person.`,
         { timeout: 5_000 },
       );
     }).toPass({ timeout: 120_000 });

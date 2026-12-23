@@ -19,7 +19,7 @@ const PAGE = 30;
 
 /**
  * The audit log (ADR-004): every company-layer change with who made it, newest first. The latest
- * change can be undone by the superadmin, and the undo shows as a change of its own.
+ * change can be undone, and the undo shows as a change of its own. Only the superadmin reads it.
  */
 function ChangesScreen() {
   const { t } = useTranslation();
@@ -31,17 +31,19 @@ function ChangesScreen() {
       initialPageParam: undefined,
       getNextPageParam: (page) => page.next ?? undefined,
     }),
+    enabled: access.data?.superadmin === true,
     meta: { ownErrorState: true },
   });
   const lines = useChangeLines();
   const undo = useUndoChange();
 
   const entries = log.data?.pages.flatMap((page) => page.entries) ?? [];
-  const canUndo = access.data?.superadmin === true;
 
   return (
     <SettingsPage title={t("company.changes.title")} intro={t("company.changes.intro")}>
-      {log.isPending ? (
+      {access.data?.superadmin === false ? (
+        <EmptyState id="changes-owner">{t("settings.readOnly")}</EmptyState>
+      ) : log.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
       ) : log.isError ? (
         <LoadError
@@ -69,7 +71,7 @@ function ChangesScreen() {
                     <span className="shrink-0 text-footnote text-ink-3">
                       {t("company.changes.undone")}
                     </span>
-                  ) : entry.undoable && canUndo ? (
+                  ) : entry.undoable ? (
                     <Button
                       size="sm"
                       onClick={() => undo.mutate(entry.id)}

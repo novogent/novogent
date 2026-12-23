@@ -82,7 +82,7 @@ function AboutScreen() {
       <ComputerSettings />
 
       <ListGroup footer={owner ? t("settings.about.diagnosticsFooter") : undefined}>
-        <LinkRow to="/settings/changes" title={t("settings.rows.changes")} />
+        {owner ? <LinkRow to="/settings/changes" title={t("settings.rows.changes")} /> : null}
         {owner ? (
           <ButtonRow
             title={
