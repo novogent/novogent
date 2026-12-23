@@ -185,4 +185,13 @@ export const desktop: Catalog["desktop"] = {
     allow: "İzin ver",
     refuse: "Şimdi değil",
   },
+  device: {
+    ask: "{{name}} bu bilgisayarda çalışsın mı?",
+    workspace: "Çalışma alanı: {{host}}",
+    meaning:
+      "Bu Bot'a bu uygulamadan yazdığında burada komut çalıştırabilir, dosyalarını okuyabilir, değiştirebilir ve silebilir. Okudukları çalışma alanına ve Bot'un kullandığı yapay zeka modeline gider. Novogent her Bot için bir kez sorar.",
+    first: "İlk komut: {{command}}",
+    allow: "İzin ver",
+    refuse: "İzin verme",
+  },
 };

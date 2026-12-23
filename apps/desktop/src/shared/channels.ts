@@ -51,6 +51,8 @@ export const CHANNELS = {
   update: "novogent:update",
   updateCheck: "novogent:update-check",
   updateInstall: "novogent:update-install",
+  /** Asks for the mark of one message to one Bot and conversation (`main/device/index.ts`). */
+  deviceMark: "novogent:device-mark",
 } as const;
 
 /**

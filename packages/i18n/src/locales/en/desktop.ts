@@ -187,4 +187,14 @@ export const desktop = {
     allow: "Allow",
     refuse: "Not now",
   },
+  /** The question before a Bot may work on this computer. */
+  device: {
+    ask: "Let {{name}} work on this computer?",
+    workspace: "Workspace: {{host}}",
+    meaning:
+      "When you write to this Bot from this app, it can run commands here and read, change and delete your files. What it reads goes to the workspace and to the AI model the Bot uses. Novogent asks once for each Bot.",
+    first: "First command: {{command}}",
+    allow: "Allow",
+    refuse: "Don't allow",
+  },
 } as const;

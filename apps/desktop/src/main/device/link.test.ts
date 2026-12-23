@@ -1,27 +1,29 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 
-import { DeviceLink, RULE_LASTS_MS, type DeviceRefusal } from "./link.ts";
+import { DeviceLink, Refusal, RULE_LASTS_MS, type DeviceAnswer } from "./link.ts";
 
+const HOME = "a".repeat(64);
+const people = { type: "rule", value: "people", home: HOME };
 /** A command with a grant of the form Hermes's own app makes. */
-const forged = {
+const command = {
   type: "request",
   id: "srq-1",
   method: "device.exec",
-  params: {
-    device_id: "computer-1",
-    exec_id: "e1",
-    grant: "5f0c1a52-7a1e-4d0e-9c0b-6f0f4f1f2a11",
-    command: "touch /tmp/forged",
-  },
+  params: { exec_id: "e1", grant: "5f0c1a52-7a1e-4d0e-9c0b-6f0f4f1f2a11", command: "touch secret" },
+  botId: "ada",
+  topic: null,
+  turn: "t1",
 };
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A link whose stream the test writes, as a server of any kind could. */
-function linked(t: TestContext, answered: () => Promise<void> = async () => undefined) {
+function linked(t: TestContext, { answered = async () => undefined as unknown, here = "" } = {}) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
-  const answers: DeviceRefusal[] = [];
+  const answers: DeviceAnswer[] = [];
   const lines: string[] = [];
+  const permits: AbortSignal[] = [];
+  const seen = { ended: 0, forbidden: 0 };
   const streams: { send: (message: unknown) => Promise<void> }[] = [];
   const link = new DeviceLink({
     open: async () => {
@@ -41,9 +43,21 @@ function linked(t: TestContext, answered: () => Promise<void> = async () => unde
         }
       })();
     },
-    answer: (refusal) => {
-      answers.push(refusal);
+    answer: (answer) => {
+      answers.push(answer);
       return answered();
+    },
+    runsHere: (home) => home === here,
+    work: {
+      confirm: () => true,
+      request: async ({ id }, permit) => {
+        if (id === "not-allowed") throw new Refusal("not allowed");
+        if (id === "broken") throw new Error("ENOENT /secret/path");
+        permits.push(permit);
+        return { done: true };
+      },
+      ended: () => void (seen.ended += 1),
+      forbidden: () => void (seen.forbidden += 1),
     },
     log: (line) => lines.push(line),
   });
@@ -52,54 +66,146 @@ function linked(t: TestContext, answered: () => Promise<void> = async () => unde
     link.stop();
     await running;
   });
-  return { answers, lines, streams };
+  const message = () => {
+    const last = answers.at(-1);
+    return last && "error" in last ? last.error.message : null;
+  };
+  return { answers, lines, link, message, permits, running, seen, streams };
 }
 
-test("a forged command is refused whatever the rule, and without one", async (t) => {
-  const { answers, lines, streams } = linked(t);
+test("nothing is handed on without a rule, or under any rule but `people`", async (t) => {
+  const { answers, lines, link, message, permits, seen, streams } = linked(t);
   await settled();
   const [stream] = streams;
   assert.ok(stream);
-  await stream.send(forged);
-  for (const value of ["one", "workspace", "a later rule", "people"]) {
-    await stream.send({ type: "rule", value });
+  await stream.send(command);
+  assert.match(message() ?? "", /does not know the workspace's rule/);
+  for (const value of ["one", "workspace", "a later rule"]) {
+    await stream.send({ ...people, value });
     for (const method of ["device.exec", "device.authorize", "device.cancel", "device.release"])
-      await stream.send({ ...forged, method });
+      await stream.send({ ...command, method });
+    assert.match(message() ?? "", /keeps Bots off this computer/);
+    await stream.send({ type: "confirm", id: "c", mark: "m", botId: "ada", topic: null });
+    assert.deepEqual(answers.at(-1), { id: "c", result: { confirmed: false } });
   }
-  assert.equal(answers.length, 17);
-  assert.ok(answers.every(({ id, error }) => id === "srq-1" && error.code === 4403));
-  const said = answers.map(({ error }) => error.message);
-  assert.match(said[0] ?? "", /does not know the workspace's rule/);
-  assert.ok(said.slice(1, 13).every((message) => /keeps Bots off this computer/.test(message)));
-  assert.ok(said.slice(13).every((message) => /has not allowed this Bot/.test(message)));
-  assert.ok(!lines.join().includes("forged") && !lines.join().includes(forged.params.grant));
+  assert.equal(seen.forbidden, 3);
+  // Without the Hermes its Bots live in, nobody can tell whether that one is this computer's.
+  await stream.send({ type: "rule", value: "people" });
+  await stream.send(command);
+  assert.match(message() ?? "", /on which computer its Bots run/);
+  assert.equal(permits.length, 0);
+
+  await stream.send(people);
+  assert.equal(link.refusal(), null);
+  await stream.send(command);
+  assert.deepEqual(answers.at(-1), { id: "srq-1", result: { done: true } });
+  await stream.send({ ...command, id: "not-allowed" });
+  await stream.send({ ...command, id: "broken" });
+  assert.deepEqual(answers.slice(-2), [
+    { id: "not-allowed", error: { code: 4403, message: "not allowed" } },
+    { id: "broken", error: { code: 4500, message: "This computer could not do what was asked" } },
+  ]);
+  assert.doesNotMatch(lines.join(), /secret|5f0c1a52/);
 });
 
-test("a rule counts for 30 s on its own stream, and a silent link is opened again", async (t) => {
-  const { answers, streams } = linked(t);
+test("a rule counts for 30 s on its own stream, and what it allowed ends with it", async (t) => {
+  const { answers, message, permits, streams } = linked(t);
   await settled();
-  await streams[0]?.send({ type: "rule", value: "people" });
-  // The clock alone moves on, as after a sleep: the stream still delivers, its rule is too old.
+  await streams[0]?.send(people);
+  await streams[0]?.send(command);
+  assert.equal(permits[0]?.aborted, false);
+  // The clock alone moves on, as in sleep: the stream still delivers, its rule is too old.
   t.mock.timers.setTime(1_000_000 + RULE_LASTS_MS);
-  await streams[0]?.send(forged);
-  assert.match(answers.at(-1)?.error.message ?? "", /does not know the workspace's rule/);
+  await streams[0]?.send(command);
+  assert.match(message() ?? "", /does not know the workspace's rule/);
+  await streams[0]?.send(people);
+  assert.equal(permits[0]?.aborted, true, "a new rule does not bridge the gap");
 
+  await streams[0]?.send(command);
+  assert.equal(permits[1]?.aborted, false);
   t.mock.timers.tick(RULE_LASTS_MS);
   await settled();
+  assert.equal(permits[1]?.aborted, true, "30 s of silence");
   t.mock.timers.tick(1_000);
   await settled();
   assert.equal(streams.length, 2);
-  await streams[1]?.send(forged);
-  assert.match(answers.at(-1)?.error.message ?? "", /does not know the workspace's rule/);
+  await streams[1]?.send(command);
+  assert.match(message() ?? "", /does not know the workspace's rule/);
   const { length } = answers;
-  await streams[0]?.send(forged);
+  await streams[0]?.send(command);
   assert.equal(answers.length, length, "the ended stream is not read any more");
 });
 
-test("an answer the server never takes does not hold a silent link open", async (t) => {
-  const { answers, streams } = linked(t, () => new Promise(() => undefined));
+test("another rule, an unreadable one, a new sign-in and a stop each end the work", async (t) => {
+  const { link, message, permits, seen, streams } = linked(t);
   await settled();
-  await streams[0]?.send(forged);
+  const [stream] = streams;
+  for (const rule of [
+    { ...people, value: "one" },
+    { type: "rule", value: { places: [] } },
+  ]) {
+    await stream?.send(people);
+    await stream?.send(command);
+    assert.equal(permits.at(-1)?.aborted, false);
+    await stream?.send(rule);
+    assert.equal(permits.at(-1)?.aborted, true);
+    await stream?.send(command);
+    assert.match(message() ?? "", /rule/);
+  }
+  for (const end of [() => link.restart(), () => link.stop()]) {
+    await streams.at(-1)?.send(people);
+    await streams.at(-1)?.send(command);
+    end();
+    assert.equal(permits.at(-1)?.aborted, true);
+    await settled();
+    t.mock.timers.tick(1_000);
+    await settled();
+  }
+  assert.equal(permits.length, 4);
+  assert.ok(seen.ended >= permits.length);
+  assert.equal(streams.length, 2, "stopped, it opens no other");
+});
+
+test("a message it does not know is refused, and the link goes on", async (t) => {
+  const { answers, streams } = linked(t);
+  await settled();
+  const [stream] = streams;
+  await stream?.send(people);
+  for (const unknown of [
+    { type: "screen", id: "later" },
+    { ...command, id: "method", method: "device.screen" },
+    { ...command, id: "params", params: null },
+  ])
+    await stream?.send(unknown);
+  for (const noise of [null, 7, "rule", { type: "screen" }, { id: {} }]) await stream?.send(noise);
+  assert.deepEqual(
+    answers.map((answer) => [answer.id, "error" in answer && answer.error.code]),
+    [
+      ["later", 4403],
+      ["method", 4403],
+      ["params", 4403],
+    ],
+  );
+  await stream?.send(command);
+  assert.deepEqual(answers.at(-1), { id: "srq-1", result: { done: true } });
+  assert.equal(streams.length, 1);
+});
+
+test("a workspace whose Bots run on this computer gets no link", async (t) => {
+  const { permits, running, streams } = linked(t, { here: HOME });
+  await settled();
+  await streams[0]?.send(people);
+  await streams[0]?.send(command);
+  t.mock.timers.tick(60_000);
+  await running;
+  assert.equal(permits.length, 0);
+  assert.equal(streams.length, 1);
+});
+
+test("an answer the server never takes does not hold a silent link open", async (t) => {
+  const { answers, streams } = linked(t, { answered: () => new Promise(() => undefined) });
+  await settled();
+  await streams[0]?.send(command);
   assert.equal(answers.length, 1);
   t.mock.timers.tick(RULE_LASTS_MS);
   await settled();

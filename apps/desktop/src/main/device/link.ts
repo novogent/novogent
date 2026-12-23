@@ -1,7 +1,7 @@
 /**
- * The link on which a workspace asks for work on this computer (ADR-031), and the refusal at its
- * end. Everything the server sends is refused: this version holds no consent and no code that runs a
- * command or reads a file. The app does not open the link yet, because no server serves it.
+ * The link on which a workspace asks for work on this computer (ADR-031). It knows what the server
+ * says, the rule above all, and hands a request on only while the rule allows it; whether the person
+ * and the turn allow it is `workspace.ts`'s to say.
  */
 import { z } from "zod";
 
@@ -13,32 +13,62 @@ const RETRY_FIRST_MS = 1_000;
 const RETRY_MOST_MS = 30_000;
 /** Hermes's code for work its computer did not allow. */
 const REFUSED = 4403;
+const FAILED = 4500;
 
 const id = z.string().min(1).max(200);
+const place = { botId: z.string().min(1).max(200), topic: z.string().max(200).nullable() };
+const confirmSchema = z.object({ type: z.literal("confirm"), id, mark: z.string(), ...place });
 const requestSchema = z.object({
   type: z.literal("request"),
   id,
   method: z.enum(["device.authorize", "device.exec", "device.cancel", "device.release"]),
-  /** Read by nothing here, so nothing in it can change the answer. */
-  params: z.unknown(),
+  params: z.record(z.string(), z.unknown()),
+  ...place,
+  turn: z.string(),
 });
 const messageSchema = z.discriminatedUnion("type", [
-  // Any word is taken as a rule: one this version does not know refuses like the ones it does.
-  z.object({ type: z.literal("rule"), value: z.string().max(64) }),
+  z.object({
+    type: z.literal("rule"),
+    // Any word is taken as a rule: one this version does not know refuses like the ones it does.
+    value: z.string().max(64),
+    /** The Hermes this workspace's Bots live in (`homeDigest`). */
+    home: z.string().max(64).optional(),
+  }),
+  confirmSchema,
   requestSchema,
 ]);
+export type DeviceConfirm = z.infer<typeof confirmSchema>;
 export type DeviceRequest = z.infer<typeof requestSchema>;
+interface Rule {
+  value: string;
+  home?: string | undefined;
+  at: number;
+}
 
-/** Why this computer did not do what a request asked; the server hands it to Hermes. */
-export interface DeviceRefusal {
-  id: string;
-  error: { code: typeof REFUSED; message: string };
+export type DeviceAnswer =
+  | { id: string; result: Record<string, unknown> }
+  | { id: string; error: { code: number; message: string } };
+
+/** Why this computer did not do what it was asked; the server hands the words to Hermes. */
+export class Refusal extends Error {}
+
+export interface DeviceWork {
+  confirm: (asked: DeviceConfirm) => boolean;
+  /** `permit` ends with the stream and with the rule; what the request started ends with it. */
+  request: (asked: DeviceRequest, permit: AbortSignal) => Promise<Record<string, unknown>>;
+  /** The permit ended. Nothing of it counts under a later one, as the server keeps nothing either. */
+  ended: () => void;
+  /** The workspace said a rule that keeps Bots off people's computers. */
+  forbidden: () => void;
 }
 
 export interface DeviceLinkOptions {
-  /** Opens the workspace's stream; it ends with `signal`. */
-  open: (signal: AbortSignal) => Promise<AsyncIterable<unknown>>;
-  answer: (refusal: DeviceRefusal) => Promise<void>;
+  /** Opens the workspace's stream, which ends with `signal`; null while nobody is signed in. */
+  open: (signal: AbortSignal) => Promise<AsyncIterable<unknown> | null>;
+  answer: (answer: DeviceAnswer) => Promise<unknown>;
+  /** Whether the Hermes the rule names is one on this computer. */
+  runsHere: (home: string) => boolean;
+  work: DeviceWork;
   log: (line: string) => void;
   now?: () => number;
 }
@@ -49,7 +79,10 @@ export class DeviceLink {
   private readonly options: DeviceLinkOptions;
   private readonly now: () => number;
   /** The rule as this stream last said it. Never kept from an earlier stream or on the disk. */
-  private rule: { value: string; at: number } | null = null;
+  private rule: Rule | null = null;
+  /** Lives while the stream says without a gap that people's computers may be used. */
+  private permit: AbortController | null = null;
+  private stream: AbortController | null = null;
 
   constructor(options: DeviceLinkOptions) {
     this.options = options;
@@ -68,61 +101,133 @@ export class DeviceLink {
 
   stop(): void {
     this.lifetime.abort();
+    this.revoke();
+  }
+
+  /** Ends the stream that is open, with all its work; `run` opens the next one. */
+  restart(): void {
+    this.stream?.abort();
+    this.revoke();
+  }
+
+  /** Why nothing may be done here for this workspace now; null when its rule allows it. */
+  refusal(): string | null {
+    const { rule } = this;
+    if (!rule || !this.lasts(rule) || !this.permit)
+      return "This computer does not know the workspace's rule on where Bots work";
+    if (rule.value !== ALLOWED) return "The workspace's rule keeps Bots off this computer";
+    if (!rule.home) return "The workspace does not say on which computer its Bots run";
+    return null;
+  }
+
+  /** A clock set back makes the age negative, which says as little as a rule too old. */
+  private lasts(rule: Rule): boolean {
+    const age = this.now() - rule.at;
+    return age >= 0 && age < RULE_LASTS_MS;
+  }
+
+  private revoke(): void {
     this.rule = null;
+    const { permit } = this;
+    this.permit = null;
+    if (!permit) return;
+    permit.abort();
+    this.options.work.ended();
+  }
+
+  private hear({ value, home }: Omit<Rule, "at">): void {
+    const before = this.rule;
+    // After a gap, as in sleep, what was running had no rule for a while and does not go on.
+    if (before && (!this.lasts(before) || before.value !== value || before.home !== home))
+      this.revoke();
+    this.rule = { value, home, at: this.now() };
+    this.permit ??= new AbortController();
+    if (value !== ALLOWED) this.options.work.forbidden();
+    if (home && this.options.runsHere(home)) {
+      this.options.log("device link: closed, the workspace's Bots already run on this computer");
+      this.stop();
+    }
   }
 
   /** Reads one stream to its end; true when it said the rule at least once. */
   private async follow(): Promise<boolean> {
-    const silence = new AbortController();
-    const signal = AbortSignal.any([this.lifetime.signal, silence.signal]);
-    let timer = setTimeout(() => silence.abort(), RULE_LASTS_MS);
+    const own = new AbortController();
+    this.stream = own;
+    const signal = AbortSignal.any([this.lifetime.signal, own.signal]);
+    let timer = setTimeout(() => own.abort(), RULE_LASTS_MS);
     let told = false;
-    this.rule = null;
+    this.revoke();
     try {
       const stream = await before(signal, this.options.open(signal));
+      if (!stream) return false;
       const messages = stream[Symbol.asyncIterator]();
       for (;;) {
         // A stream that ignores its signal must not hold a dead link open.
         const next = await before(signal, messages.next());
         if (next.done) break;
         const message = messageSchema.safeParse(next.value);
-        // What cannot be read may be a rule this version does not know.
-        if (!message.success) throw new Error("The workspace sent something unknown");
-        if (message.data.type === "rule") {
-          this.rule = { value: message.data.value, at: this.now() };
+        if (!message.success) this.refuseUnread(next.value);
+        else if (message.data.type === "rule") {
+          this.hear(message.data);
           told = true;
           clearTimeout(timer);
-          timer = setTimeout(() => silence.abort(), RULE_LASTS_MS);
-        } else await before(signal, this.refuse(message.data));
+          timer = setTimeout(() => own.abort(), RULE_LASTS_MS);
+        } else void this.reply(message.data);
       }
     } catch (error) {
       if (!this.lifetime.signal.aborted)
         this.options.log(`device link: ended (${error instanceof Error ? error.name : "unknown"})`);
     } finally {
       clearTimeout(timer);
-      this.rule = null;
-      silence.abort();
+      this.revoke();
+      own.abort();
     }
     return told;
   }
 
-  private async refuse(request: DeviceRequest): Promise<void> {
-    // The method alone: a command, a file name or a grant never reaches a log.
-    this.options.log(`device link: refused ${request.method}`);
-    await this.options.answer({
-      id: request.id,
-      error: { code: REFUSED, message: this.refusal() },
-    });
+  /** A message this version cannot read is refused, and the link goes on without it. */
+  private refuseUnread(value: unknown): void {
+    const about = z.object({ type: z.unknown(), id: z.unknown() }).partial().safeParse(value).data;
+    // It may be a rule in a form of a later version, and may then forbid what the last one allowed.
+    if (about?.type === "rule") return this.revoke();
+    this.options.log("device link: refused a message it does not know");
+    const known = id.safeParse(about?.id);
+    if (known.success)
+      this.send({
+        id: known.data,
+        error: { code: REFUSED, message: "This computer's app does not know this request" },
+      });
   }
 
-  private refusal(): string {
-    const { rule } = this;
-    const age = rule ? this.now() - rule.at : null;
-    // A clock set back makes the age negative, which says as little as a rule too old.
-    if (!rule || age === null || age < 0 || age >= RULE_LASTS_MS)
-      return "This computer does not know the workspace's rule on where Bots work";
-    if (rule.value !== ALLOWED) return "The workspace's rule keeps Bots off this computer";
-    return "This computer has not allowed this Bot";
+  /** Not awaited by the stream, since a command may run for hours while the rule is repeated. */
+  private async reply(message: DeviceConfirm | DeviceRequest): Promise<void> {
+    const why = this.refusal();
+    if (message.type === "confirm") {
+      const confirmed = why === null && this.options.work.confirm(message);
+      return this.send({ id: message.id, result: { confirmed } });
+    }
+    try {
+      const { permit } = this;
+      if (why !== null || !permit) throw new Refusal(why ?? "The link was closed");
+      const result = await this.options.work.request(message, permit.signal);
+      this.send({ id: message.id, result });
+    } catch (error) {
+      // The method alone: a command, a file name or a grant never reaches a log.
+      this.options.log(`device link: refused ${message.method}`);
+      this.send({
+        id: message.id,
+        error:
+          error instanceof Refusal
+            ? { code: REFUSED, message: error.message }
+            : { code: FAILED, message: "This computer could not do what was asked" },
+      });
+    }
+  }
+
+  private send(answer: DeviceAnswer): void {
+    this.options.answer(answer).catch(() => {
+      this.options.log("device link: an answer did not reach the workspace");
+    });
   }
 }
 

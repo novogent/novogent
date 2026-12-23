@@ -312,6 +312,36 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Commands on a person's computer
+
+- Source: Hermes Agent by Nous Research, https://github.com/NousResearch/hermes-agent (`apps/desktop/electron/user-device/`)
+- Copied into: `apps/desktop/src/main/device/` from commit `a6a705983d` (2026-12-19): `executor.ts`, which runs a command in Bash and keeps the end of its output, and from `descriptor.ts` the search for Bash in `shell.ts`. Changed for Novogent: a command's process group and what it started are killed at its end and when the app quits, the output is kept in one block of fixed size, each command has a marker in its environment, and Git is looked for in fewer places.
+- License: MIT
+
+```text
+MIT License
+
+Copyright (c) 2025 Nous Research
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Icon categories and search words
 
 - Source: Lucide, https://github.com/lucide-icons/lucide (`icons/*.json`, `categories/*.json`)
