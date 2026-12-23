@@ -11,6 +11,7 @@ import { hermesProcessEnv } from "./install";
 import { botHasKeys, isKeyName, saveNamedKey } from "./keys";
 import { refreshServers } from "./mcp";
 import { MEMORY_PROVIDER, PLUGIN } from "./plugin-links";
+import { switchPlugin } from "./plugin-switch";
 import { assertProfileName } from "./profile-name";
 import { refreshPromptsAfterSave } from "./profiles";
 
@@ -101,13 +102,7 @@ export async function setBotPluginEnabled(
   assertProfileName(profile);
   assertPluginName(name);
   if (MANAGED.has(name)) throw new Error(`${name} is managed by Novogent`);
-  await hermes(
-    hub,
-    on
-      ? ["-p", profile, "plugins", "enable", name, "--no-allow-tool-override"]
-      : ["-p", profile, "plugins", "disable", name],
-    1 << 20,
-  );
+  await switchPlugin(hub, profile, name, on);
   await refreshPromptsAfterSave(hub, profile);
   return on;
 }

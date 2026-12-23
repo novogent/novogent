@@ -7,6 +7,7 @@ import { HermesApiError, type HermesApi } from "./api";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv } from "./install";
 import { linkPlugin, MEMORY_PROVIDER, PLUGIN, pluginInstalled } from "./plugin-links";
+import { switchPlugin } from "./plugin-switch";
 import { assertProfileName } from "./profile-name";
 
 // Novogent's own Hermes plugin (`hermes-plugin/`), served by the API host under
@@ -123,15 +124,7 @@ export async function isEnabled(hub: HermesHub, name: string): Promise<boolean> 
  */
 export async function enable(hub: HermesHub, name: string): Promise<void> {
   await linkPlugin(hub.install, name, PLUGIN);
-  await run(
-    hub.install.bin,
-    ["-p", name, "plugins", "enable", PLUGIN, "--no-allow-tool-override"],
-    {
-      env: hermesProcessEnv(hub.install),
-      timeout: 60_000,
-      maxBuffer: 1 << 20,
-    },
-  );
+  await switchPlugin(hub, name, PLUGIN, true);
 }
 
 const configSaved = z.object({ ok: z.literal(true) });
