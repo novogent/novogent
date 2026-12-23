@@ -990,33 +990,75 @@ test("what waits for the person reaches the tray, the badge, a native note and q
   }
 
   // Quick chat, through its menu item (the global shortcut's own key press needs a real desktop).
-  await shell.evaluate(({ Menu }) =>
-    Menu.getApplicationMenu()?.getMenuItemById("quick-chat")?.click(),
-  );
-  await page.waitForURL(`${stack.web}/bots/${mainId}`, { timeout: 30_000 });
+  const pressQuickChat = () =>
+    shell!.evaluate(({ Menu }) =>
+      Menu.getApplicationMenu()?.getMenuItemById("quick-chat")?.click(),
+    );
+  const before = page.url();
+  const [quick] = await Promise.all([shell.waitForEvent("window"), pressQuickChat()]);
+  await quick.waitForURL(`${stack.web}/bots/${mainId}`, { timeout: 30_000 });
   await expect(
-    page.locator("#composer"),
+    quick.locator("#composer"),
     "the cursor waits in the main Bot's composer",
   ).toBeFocused({
-    timeout: 10_000,
+    timeout: 30_000,
   });
+  expect(page.url(), "the company's window stays where it was").toBe(before);
+  const quickWindow = await shell.browserWindow(quick);
+  const quickState = () =>
+    quickWindow.evaluate((window) => ({ on: window.isVisible(), top: window.isAlwaysOnTop() }));
+  expect(await quickState()).toEqual({ on: true, top: true });
+  await quick.locator("[data-aside-on-top]").click();
+  await expect.poll(quickState).toEqual({ on: true, top: false });
+  await quick.locator("#composer").press("Escape");
+  await expect.poll(async () => (await quickState()).on, "Escape puts it away").toBe(false);
+  await pressQuickChat();
+  await expect.poll(async () => (await quickState()).on).toBe(true);
 
-  // One chat turn typed in the desktop window: the fake model's reply streams into its log.
+  // One chat turn typed there: the fake model's reply streams into its log.
   const typed = `Desktop turn ${Date.now().toString(36)}`;
-  await page.locator("#composer").fill(typed);
-  await page.locator("#composer").press("Enter");
+  await quick.locator("#composer").fill(typed);
+  await quick.locator("#composer").press("Enter");
+  await expect(
+    quick
+      .getByRole("log")
+      .locator("article")
+      .filter({ hasText: `Fake reply: ${typed}` }),
+  ).toBeVisible({ timeout: 90_000 });
+
+  // Its title bar takes the chat to the company's window.
+  await quick.locator("[data-aside-to-main]").click();
+  await page.waitForURL(`${stack.web}/bots/${mainId}`, { timeout: 30_000 });
+  await expect.poll(async () => (await quickState()).on).toBe(false);
   const chatLog = page.getByRole("log");
   await expect(chatLog.locator("article").filter({ hasText: `Fake reply: ${typed}` })).toBeVisible({
     timeout: 90_000,
   });
   await expect(chatLog.locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
 
+  // The chat's menu opens it once in a window of its own, beside the company's.
+  const ownWindow = async () => {
+    await page.locator("#chat-menu").click();
+    await page.locator('[data-item="own-window"]').click();
+  };
+  const [own] = await Promise.all([shell.waitForEvent("window"), ownWindow()]);
+  await expect(own.locator("#composer")).toBeVisible({ timeout: 30_000 });
+  expect(new URL(own.url()).pathname).toBe(`/bots/${mainId}`);
+  const count = shell.windows().length;
+  await ownWindow();
+  await expect(page.locator('[data-item="own-window"]')).toHaveCount(0);
+  expect(shell.windows(), "a chat that has its window comes forward").toHaveLength(count);
+  await (await shell.browserWindow(own)).evaluate((window) => window.close());
+  await expect.poll(() => shell!.windows().length).toBe(count - 1);
+  const mainWindow = await shell.browserWindow(page);
+  await mainWindow.evaluate((window) => window.focus());
+
   // A reply while the window is away: a native note with the Bot's name and its reply.
   if (session.recording)
     expect(session.notes(), "no note while the window is in front, nor for what was there").toEqual(
       [],
     );
-  await shell.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.hide());
+  await mainWindow.evaluate((window) => window.hide());
   const tag = `Desktop note ${Date.now().toString(36)}`;
   await rpc(stack, "bots/send", { botId: fixtures.ada, text: tag }, cookies);
   if (session.recording) {
@@ -1038,7 +1080,7 @@ test("what waits for the person reaches the tray, the badge, a native note and q
       "notes are read from the notification service on a Linux recording session only",
     );
   }
-  await shell.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.show());
+  await mainWindow.evaluate((window) => window.show());
 
   // The page's language reaches the menus.
   await page.evaluate(() => window.novogentDesktop?.setLanguage("tr"));

@@ -19,6 +19,7 @@ export interface TrayActions {
   /** Brings a company's window forward; null is the one in front (or the address page). */
   open(companyId: string | null): void;
   quickChat(): void;
+  unlock(): void;
   quit(): void;
 }
 
@@ -37,7 +38,7 @@ export function trayTooltip(companies: readonly TrayCompany[], t: Translate, nam
  * The tray menu: how many Bots need the person, each of them with what it needs or its last
  * line (a click opens its chat), then opening Novogent, quick chat with the main Bot of the
  * company in front and quit. With several companies each company's Bots sit under its name and
- * each company gets its own "Open" item.
+ * each company gets its own "Open" item. Locked, it names nobody and offers to unlock.
  */
 export function trayTemplate(options: {
   companies: readonly TrayCompany[];
@@ -45,11 +46,26 @@ export function trayTemplate(options: {
   front: string | null;
   t: Translate;
   quickChatAccelerator: string;
+  locked: boolean;
   actions: TrayActions;
 }): Item[] {
-  const { companies, front, t, quickChatAccelerator, actions } = options;
+  const { companies, front, t, quickChatAccelerator, locked, actions } = options;
   const several = companies.length > 1;
   const count = trayCount(companies);
+  const attention: Item = {
+    id: "attention",
+    label: count > 0 ? t("tray.count", { count }) : t("tray.nothing"),
+    enabled: false,
+  };
+  const quit: Item = { id: "quit", label: t("menu.quit"), click: actions.quit };
+  if (locked)
+    return [
+      attention,
+      { type: "separator" },
+      { id: "unlock", label: t("lock.unlock"), click: actions.unlock },
+      { type: "separator" },
+      quit,
+    ];
   const quickBot = companies.find((company) => company.id === front)?.attention.quickChat ?? null;
 
   let room = TRAY_BOTS;
@@ -86,11 +102,7 @@ export function trayTemplate(options: {
     : [{ id: "open", label: t("tray.open"), click: () => actions.open(front) }];
 
   return [
-    {
-      id: "attention",
-      label: count > 0 ? t("tray.count", { count }) : t("tray.nothing"),
-      enabled: false,
-    },
+    attention,
     ...bots,
     { type: "separator" },
     ...open,
@@ -103,6 +115,6 @@ export function trayTemplate(options: {
       click: actions.quickChat,
     },
     { type: "separator" },
-    { id: "quit", label: t("menu.quit"), click: actions.quit },
+    quit,
   ];
 }

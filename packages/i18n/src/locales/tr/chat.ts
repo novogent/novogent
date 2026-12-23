@@ -513,6 +513,7 @@ export const chat: Catalog["chat"] = {
     title: "{{name}} ile sohbet",
     attached: "Ek: {{name}}",
     openBeside: "Yanında bir sohbet aç",
+    ownWindow: "Ayrı pencerede aç",
     pins: "Sabitlenen mesajlar",
   },
   export: {

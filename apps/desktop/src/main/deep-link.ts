@@ -102,6 +102,17 @@ export function linkInArguments(argv: readonly string[]): string | null {
   return argv.find((arg) => arg.startsWith(`${SCHEME}://`)) ?? null;
 }
 
+/** The chat a path of the web app shows, a Bot's, a topic's or a group's, as its shortest path. */
+export function chatPath(path: string): string | null {
+  const known = linkPath(path);
+  if (known === null) return null;
+  const { pathname, searchParams } = new URL(known, PROBE_ORIGIN);
+  const page = pathname.replace(/\/$/, "");
+  if (!/^\/(bots|groups)\/[^/]+$/.test(page) || /\/(new|from-link)$/.test(page)) return null;
+  const topic = searchParams.get("topic");
+  return topic && page.startsWith("/bots/") ? `${page}?topic=${encodeURIComponent(topic)}` : page;
+}
+
 /** The path of a Bot's chat in the web app. */
 export function botChatPath(botId: string, topic?: string | null): string {
   const path = `/bots/${botIdSchema.parse(botId)}`;

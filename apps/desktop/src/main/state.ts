@@ -4,6 +4,7 @@ import { dirname } from "node:path";
 import { languages } from "@novogent/i18n";
 import { z } from "zod";
 
+import { isLockAfter, type LockAfter } from "../shared/channels.ts";
 import { isAllowedOrigin } from "./server-address.ts";
 
 const boundsSchema = z.object({
@@ -67,14 +68,16 @@ const companiesSchema = z
 /**
  * What the shell keeps between launches, in `desktop.json` in the app's data folder: every
  * company's Novogent the person added, the one last in front, and that company's language for the
- * menus at the next start, and whether the app restarts into an update that this computer's
- * Novogent follows. No message content is stored. A field that no longer reads is dropped alone.
+ * menus at the next start, whether the app restarts into an update that this computer's Novogent
+ * follows, and when the app locks. No message content is stored. A field that no longer reads is dropped alone.
  */
 const settingsSchema = z.object({
   companies: companiesSchema,
   front: companyIdSchema.optional().catch(undefined),
   language: z.enum(languages).optional().catch(undefined),
   updateLocal: z.literal(true).optional().catch(undefined),
+  /** Absent while the app does not lock. */
+  lockAfter: z.custom<LockAfter>(isLockAfter).optional().catch(undefined),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 

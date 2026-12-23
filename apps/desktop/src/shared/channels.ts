@@ -26,6 +26,13 @@ export const CHANNELS = {
   openCompanyWindow: "novogent:open-company-window",
   moveCompany: "novogent:move-company",
   addCompany: "novogent:add-company",
+  /** A chat in a small window of its own, and what that window's title bar does. */
+  openAside: "novogent:open-aside",
+  asideOnTop: "novogent:aside-on-top",
+  asideToMain: "novogent:aside-to-main",
+  asideClose: "novogent:aside-close",
+  lockState: "novogent:lock-state",
+  setLock: "novogent:set-lock",
   openWorkspace: "novogent:open-workspace",
   manageWorkspaces: "novogent:manage-workspaces",
   openAtLogin: "novogent:open-at-login",
@@ -47,10 +54,29 @@ export const CHANNELS = {
 } as const;
 
 /**
- * `app`: the company's Novogent in the main window; `setup`: the local address page; `frame`: a
- * frame inside either, which gets no API; else nothing.
+ * `app`: the company's Novogent in the main window; `aside`: the same in a small chat window, whose
+ * page reports nothing for the company; `setup`: the local address page; `frame`: a frame inside any
+ * of them, which gets no API; else nothing.
  */
-export type PageRole = "app" | "setup" | "frame" | "none";
+export type PageRole = "app" | "aside" | "setup" | "frame" | "none";
+
+/** The small chat window a page is in: the one quick chat opens and puts away, or one of a chat. */
+export interface AsideWindow {
+  kind: "quick" | "chat";
+  onTop: boolean;
+}
+
+/** The lock as the settings show it; `after` is null while it is off. */
+export interface LockState {
+  after: LockAfter | null;
+}
+
+/** Minutes without a key or the pointer after which the app locks; 0 locks with the screen only. */
+export const LOCK_AFTER = [0, 5, 15, 60] as const;
+export type LockAfter = (typeof LOCK_AFTER)[number];
+
+export const isLockAfter = (value: unknown): value is LockAfter =>
+  (LOCK_AFTER as readonly unknown[]).includes(value);
 
 export interface RoleAnswer {
   role: PageRole;
@@ -58,6 +84,7 @@ export interface RoleAnswer {
   /** The app page shows this computer's Novogent, so a picture its chat names can be read here. */
   pictures: boolean;
   installation: boolean;
+  aside: AsideWindow | null;
 }
 
 /**
@@ -158,7 +185,7 @@ export interface UpdateStatus {
   local: { from: string; to: string } | null;
 }
 
-const ROLES: ReadonlySet<unknown> = new Set(["app", "setup", "frame", "none"]);
+const ROLES: ReadonlySet<unknown> = new Set(["app", "aside", "setup", "frame", "none"]);
 const PHASES: ReadonlySet<unknown> = new Set([
   "idle",
   "checking",
@@ -198,7 +225,9 @@ export function isRoleAnswer(value: unknown): value is RoleAnswer {
     "pictures" in value &&
     typeof value.pictures === "boolean" &&
     "installation" in value &&
-    typeof value.installation === "boolean"
+    typeof value.installation === "boolean" &&
+    "aside" in value &&
+    typeof value.aside === "object"
   );
 }
 

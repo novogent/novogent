@@ -91,6 +91,11 @@ export const shell = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menu",
+  /** The title bar of a small chat window in the desktop app. */
+  aside: {
+    onTop: "Keep on top",
+    toMain: "Open in the main window",
+  },
   rail: {
     label: "Pages",
     chats: "Chats",

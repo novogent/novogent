@@ -840,10 +840,12 @@ export function ChatScreen({
       if (event.key === "Escape") {
         if (layer || finding) return;
         if (editing) {
+          event.preventDefault();
           setEditing(null);
-          return;
+        } else if (busy) {
+          event.preventDefault();
+          void chat.stop();
         }
-        if (busy) void chat.stop();
         return;
       }
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "f" && !finding) {

@@ -182,7 +182,10 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       if (event.defaultPrevented) return;
       const layer = document.querySelector("dialog[open], [role='menu'], [role='listbox']");
       if (event.key === "Escape") {
-        if (!layer && working) onStop();
+        if (!layer && working) {
+          event.preventDefault();
+          onStop();
+        }
         return;
       }
       const target = document.activeElement;
@@ -237,6 +240,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       ) : null}
       <h1 className="sr-only">{t("groups.heading", { name })}</h1>
       <RoomHeader
+        groupId={groupId}
         name={name}
         members={members}
         faces={faces}

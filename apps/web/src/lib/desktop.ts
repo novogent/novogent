@@ -85,6 +85,14 @@ export type OpenAtLogin = "on" | "off" | "approval";
  */
 export type UpdatePhase = "idle" | "checking" | "downloading" | "ready" | "failed";
 
+/** Minutes without a key or the pointer after which the desktop app locks; 0 is with the screen only. */
+export const LOCK_AFTER = [0, 5, 15, 60] as const;
+export type LockAfter = (typeof LOCK_AFTER)[number];
+/** `after` is null while the app does not lock. */
+export interface LockState {
+  after: LockAfter | null;
+}
+
 /**
  * What the desktop app tells the page about updates. `local` is set while this computer's Novogent
  * runs an older build than the app carries; the page offers an update when `phase` is `ready` or
@@ -131,6 +139,24 @@ export interface DesktopBridge {
   /** Opens a path of this Novogent in the person's browser. */
   openInBrowser(path: string): void;
   openFile(request: OpenFileRequest): Promise<OpenFileResult>;
+  /**
+   * The small chat window this page is in, null in a company's own window: `quick` is the one quick
+   * chat opens and puts away. Its page speaks for nobody: the company's window reports what waits.
+   */
+  readonly aside?: {
+    readonly kind: "quick" | "chat";
+    readonly onTop: boolean;
+    setOnTop(on: boolean): void;
+    /** Shows `path` in the company's own window and leaves this one. */
+    openInMain(path: string): void;
+    close(): void;
+  } | null;
+  /** Opens a chat, by its path, in a small window of its own. */
+  openChatWindow?(path: string): void;
+  /** Null where this computer cannot tell who is in front of it. */
+  lockState?(): Promise<LockState | null>;
+  /** Changes the lock once the system knows the person; returns what holds afterwards. */
+  setLock?(after: LockAfter | null): Promise<LockState | null>;
   /**
    * Opens the application menu at `at`, in window pixels: Windows and Linux show no menu bar, so
    * the title bar's menu button stands in for it.
@@ -195,6 +221,37 @@ declare global {
 
 const bridge: DesktopBridge | undefined =
   typeof window === "undefined" ? undefined : window.novogentDesktop;
+
+/** The small chat window of the desktop app this page is in, else null. */
+export const asideWindow = bridge?.aside ?? null;
+
+/** The bridge of a company's own window, which alone reports what waits and shows the notes. */
+const main = asideWindow ? undefined : bridge;
+
+/** Opens a chat in a small window of its own; undefined where its menu has nothing to offer. */
+export const openChatWindow = asideWindow?.kind === "chat" ? undefined : bridge?.openChatWindow;
+
+/** Reads and changes when the desktop app locks; null in a browser. */
+export const appLock =
+  bridge?.lockState && bridge.setLock ? { read: bridge.lockState, set: bridge.setLock } : null;
+
+/**
+ * Escape puts a small chat window away, once nothing in its page had a use for the key: an open
+ * layer, a reply to stop, an edit to leave.
+ */
+export function useAsideEscape(): void {
+  useEffect(() => {
+    if (asideWindow?.kind !== "quick") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing) return;
+      if (document.querySelector("dialog[open], [role='dialog'], [role='menu'], [role='listbox']"))
+        return;
+      window.setTimeout(() => event.defaultPrevented || asideWindow.close());
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
+}
 
 /**
  * The address of a picture on the computer Novogent runs on, for an `<img>`: only in the desktop app
@@ -303,7 +360,7 @@ export function useDesktopShell(roster: RosterState): void {
   // The same query as Settings > Notifications on this window, so a change there applies at once.
   const overview = useQuery({
     ...orpc.notifications.overview.queryOptions({ input: {} }),
-    enabled: bridge !== undefined,
+    enabled: main !== undefined,
     meta: { ownErrorState: true },
   });
   const choices = overview.data ?? (overview.isError ? UNREAD_CHOICES : undefined);
@@ -316,24 +373,24 @@ export function useDesktopShell(roster: RosterState): void {
   const known = (roster.status !== "loading" || roster.rows.length > 0) && choices !== undefined;
   const settled = roster.status !== "loading";
 
-  useEffect(() => () => bridge?.setAttention(null), [sessionId]);
+  useEffect(() => () => main?.setAttention(null), [sessionId]);
 
   useEffect(() => {
-    if (!bridge || !sessionId || !known || !choices) return;
+    if (!main || !sessionId || !known || !choices) return;
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
-    bridge.setAttention(desktopAttention(roster.rows, roster.primaryId, choices, words, say));
+    main.setAttention(desktopAttention(roster.rows, roster.primaryId, choices, words, say));
     // The shell shows a note only while its window is not in front.
     if (!settled) return;
     news.current ??= new RosterNews();
-    for (const note of news.current.hear(roster.rows, choices, words, say)) bridge.notify(note);
+    for (const note of news.current.hear(roster.rows, choices, words, say)) main.notify(note);
   }, [known, settled, roster.rows, roster.primaryId, words, choices, t, sessionId]);
 
   const busy = usePageHeld();
   const { seen } = roster;
   useEffect(() => {
-    if (sessionId && settled) bridge?.setRest?.({ seen, busy });
+    if (sessionId && settled) main?.setRest?.({ seen, busy });
   }, [sessionId, settled, seen, busy]);
-  useEffect(() => () => bridge?.setRest?.(null), [sessionId]);
+  useEffect(() => () => main?.setRest?.(null), [sessionId]);
 
   useDesktopDecisions(choices);
   useDesktopBudget(choices);
@@ -341,7 +398,7 @@ export function useDesktopShell(roster: RosterState): void {
   // The same query as the rail's colour, so a new name, colour or logo reaches the switchers at once.
   const appearance = useQuery({
     ...orpc.company.appearance.queryOptions(),
-    enabled: bridge !== undefined,
+    enabled: main !== undefined,
     meta: { ownErrorState: true },
   });
   const name = appearance.data?.name ?? null;
@@ -349,7 +406,7 @@ export function useDesktopShell(roster: RosterState): void {
   const colour = appearance.data?.colour ?? null;
   const logo = appearance.data?.logo ?? null;
   useEffect(() => {
-    if (hue !== undefined) bridge?.setCompanyLook({ name, hue, colour, logo });
+    if (hue !== undefined) main?.setCompanyLook({ name, hue, colour, logo });
   }, [name, hue, colour, logo]);
 
   useEffect(() => {
@@ -399,18 +456,18 @@ function useDesktopBudget(choices: NoteChoices | undefined): void {
   const botName = useBotNames();
   const state = useQuery({
     ...orpc.budget.state.queryOptions(),
-    enabled: bridge !== undefined,
+    enabled: main !== undefined,
     meta: { ownErrorState: true },
   });
   const news = useRef<BudgetNews | null>(null);
 
   useEffect(() => {
-    if (!bridge || !choices || !state.data) return;
+    if (!main || !choices || !state.data) return;
     news.current ??= new BudgetNews();
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
     const language = i18n.resolvedLanguage ?? i18n.language;
     for (const note of news.current.hear(state.data, choices, botName, say, language))
-      bridge.notify(note);
+      main.notify(note);
   }, [state.data, choices, botName, t, i18n.resolvedLanguage, i18n.language]);
 }
 
@@ -425,17 +482,17 @@ function useDesktopDecisions(choices: NoteChoices | undefined): void {
   const botName = useBotNames();
   const pending = useQuery({
     ...orpc.company.waiting.queryOptions(),
-    enabled: bridge !== undefined,
+    enabled: main !== undefined,
     meta: { ownErrorState: true },
   });
   const news = useRef<DecisionNews | null>(null);
 
   useEffect(() => {
-    if (!bridge || !choices || !pending.data) return;
+    if (!main || !choices || !pending.data) return;
     news.current ??= new DecisionNews();
     const say: NoteTranslate = (key, values) => t(key, values ?? {});
     for (const note of news.current.hear(pending.data.decisions, choices, botName, say))
-      bridge.notify(note);
+      main.notify(note);
   }, [pending.data, choices, botName, t]);
 }
 

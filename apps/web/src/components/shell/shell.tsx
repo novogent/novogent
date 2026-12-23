@@ -48,7 +48,7 @@ import { useAccountAppearance } from "@/components/settings/account-appearance";
 import { useLanguage } from "@/components/settings/preferences";
 import { useReaderZone } from "@/components/settings/time-zone";
 import { client } from "@/utils/orpc";
-import { useDesktopShell } from "@/lib/desktop";
+import { useAsideEscape, useDesktopShell } from "@/lib/desktop";
 import { useCompanyZone } from "@/lib/server-clock";
 import { useFrameTitleBar, useTitleBar } from "@/lib/title-bar";
 
@@ -171,6 +171,7 @@ export function Shell({ children }: { children: ReactNode }) {
   useCompanyFavicon();
   useCompanyLive();
   useDesktopShell(roster);
+  useAsideEscape();
   useFrameTitleBar(wide);
   useFoldKey("foldList", wide && chats, folded, setFolded);
   useFoldKey("foldRail", wide, railFolded, setRailFolded);

@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 
 import { useForYou } from "@/components/for-you/use-for-you";
+import { asideWindow } from "@/lib/desktop";
 
 import { useKeyboardOpen, useWide } from "./browser";
 import { ChatsBadge, ChatsBadgeWords, CountBadge } from "./chats-badge";
@@ -47,7 +48,8 @@ export function useTabPage(): boolean {
     shouldThrow: false,
     select: (match) => match.search.open !== undefined,
   });
-  return !wide && !opened && TABS.some((tab) => tab.pages.includes(path));
+  // A small chat window of the desktop app is for its chat; the pages are in the company's window.
+  return !wide && !opened && !asideWindow && TABS.some((tab) => tab.pages.includes(path));
 }
 
 /**

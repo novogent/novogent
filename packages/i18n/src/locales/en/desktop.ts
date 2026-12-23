@@ -154,6 +154,25 @@ export const desktop = {
     failed:
       "This computer did not take the change. Try again, or change it in the system's startup settings.",
   },
+  /** The app lock: its setting, the Mac's Touch ID question and what a locked app says. */
+  lock: {
+    setting: "Lock Novogent",
+    off: "Never",
+    screen: "With the screen",
+    after_one: "After {{count}} minute away",
+    after_other: "After {{count}} minutes away",
+    hint: "Locked, Novogent hides its windows and the words of its notes until Touch ID knows you. It keeps others from looking, but it does not encrypt what is on this computer.",
+    reason: "unlock Novogent",
+    change: "change when Novogent locks",
+    title: "Novogent is locked",
+    detail:
+      "Use Touch ID to open it. If Touch ID does not work, sign out of this app here and sign in to Novogent again.",
+    again: "Use Touch ID",
+    signIn: "Sign out and sign in again",
+    cancel: "Not now",
+    unlock: "Unlock Novogent",
+    note: "Something new is waiting. Unlock Novogent to see it.",
+  },
   files: {
     chooseApp: "Choose an app to open the file",
     chooseProgram: "Choose a program to open the file",

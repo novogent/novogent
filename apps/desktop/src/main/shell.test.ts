@@ -29,6 +29,7 @@ import {
   withoutCompany,
   workspaceLink,
 } from "./companies.ts";
+import { chatPath } from "./deep-link.ts";
 import {
   appIcon,
   badgeIcon,
@@ -66,7 +67,13 @@ const actions: MenuActions = {
   updates: noop,
   runOnComputer: noop,
 };
-const trayActions: TrayActions = { openBot: noop, open: noop, quickChat: noop, quit: noop };
+const trayActions: TrayActions = {
+  openBot: noop,
+  open: noop,
+  quickChat: noop,
+  unlock: noop,
+  quit: noop,
+};
 
 /** Runs a menu item's click, which in the shell reads none of the arguments Electron passes. */
 const press = (entry: Item | undefined) =>
@@ -186,6 +193,7 @@ test("the tray lists who needs the person, folds the rest and offers quick chat"
     front: ACME,
     t,
     quickChatAccelerator: "CommandOrControl+Shift+Space",
+    locked: false,
     actions: trayActions,
   });
   const labels = template.map((entry) => entry.label ?? entry.type);
@@ -205,10 +213,40 @@ test("the tray lists who needs the person, folds the rest and offers quick chat"
     front: null,
     t,
     quickChatAccelerator: "x",
+    locked: false,
     actions: trayActions,
   });
   assert.equal(empty[0]?.label, "Nothing waits for you");
   assert.equal(empty.find((entry) => entry.id === "quick-chat")?.enabled, false);
+});
+
+test("a locked app's tray says how many wait and names nobody", async () => {
+  const { t } = await createStrings("en");
+  let unlocked = 0;
+  const waiting = [{ id: ADA, name: "Ada", line: "Wants your OK" }];
+  const template = trayTemplate({
+    companies: [
+      { id: ACME, label: "acme", attention: { waiting, unread: [], quickChat: waiting[0]! } },
+    ],
+    front: ACME,
+    t,
+    quickChatAccelerator: "x",
+    locked: true,
+    actions: { ...trayActions, unlock: () => (unlocked += 1) },
+  });
+  assert.deepEqual(
+    template.map((entry) => entry.label ?? entry.type),
+    ["1 Bot needs you", "separator", "Unlock Novogent", "separator", "Quit Novogent"],
+  );
+  press(template.find((entry) => entry.id === "unlock"));
+  assert.equal(unlocked, 1);
+});
+
+test("the chat windows open chats and nothing else", () => {
+  assert.equal(chatPath(`/bots/${ADA}?row=12&with=${BORA}`), `/bots/${ADA}`);
+  assert.equal(chatPath("/groups/g1/"), "/groups/g1");
+  for (const path of ["/", "/settings", `/bots/${ADA}/about`, "/bots/new", "//other.site/bots/x"])
+    assert.equal(chatPath(path), null, path);
 });
 
 test("with several companies the tray counts them all and names each company's Bots", async () => {
@@ -237,6 +275,7 @@ test("with several companies the tray counts them all and names each company's B
     front: NORTH,
     t,
     quickChatAccelerator: "x",
+    locked: false,
     actions: {
       ...trayActions,
       openBot: (company, bot, topic) => opened.push(`${company}/${bot}/${topic}`),

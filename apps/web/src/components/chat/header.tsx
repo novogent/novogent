@@ -13,6 +13,7 @@ import {
   Ellipsis,
   Info,
   Monitor,
+  PictureInPicture2,
   PanelRight,
   Pin,
   Search,
@@ -36,6 +37,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/compo
 
 import { TopicsButton } from "@/components/topics/topics-button";
 import { useTopic, useTopicName } from "@/components/topics/use-topics";
+import { openChatWindow } from "@/lib/desktop";
 
 import { chatDisc } from "./disc";
 import { usePaneId } from "./pane";
@@ -213,6 +215,19 @@ export function ChatHeader({
         {onOpenBeside ? (
           <MenuItem data-item="beside" onClick={onOpenBeside} icon={<Columns2 aria-hidden />}>
             {t("chat.menu.openBeside")}
+          </MenuItem>
+        ) : null}
+        {openChatWindow ? (
+          <MenuItem
+            data-item="own-window"
+            onClick={() =>
+              openChatWindow?.(
+                topic ? `/bots/${botId}?topic=${encodeURIComponent(topic)}` : `/bots/${botId}`,
+              )
+            }
+            icon={<PictureInPicture2 aria-hidden />}
+          >
+            {t("chat.menu.ownWindow")}
           </MenuItem>
         ) : null}
       </MenuContent>

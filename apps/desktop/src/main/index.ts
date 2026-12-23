@@ -28,6 +28,7 @@ import {
   screen,
   session,
   shell,
+  systemPreferences,
   Tray,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
@@ -57,9 +58,11 @@ import { autoUpdater, type AppUpdater } from "electron-updater";
 import manifest from "../../package.json" with { type: "json" };
 import {
   CHANNELS,
+  isLockAfter,
   PICTURE_SCHEME,
   type CompanyChoice,
   type CompanyLook,
+  type LockState,
   type OpenFileResult,
   type PageRole,
   type RoleAnswer,
@@ -69,6 +72,7 @@ import {
 import { isInstallFlow, type AnswerResult, type InstallFlow } from "../shared/install.ts";
 import { Press } from "../shared/press.ts";
 import type { ConnectResult, SetupMode, SetupState } from "../shared/setup.ts";
+import { Asides, type Aside } from "./asides.ts";
 import {
   attentionCount,
   attentionSchema,
@@ -103,6 +107,7 @@ import { showContextMenus } from "./context-menu.ts";
 import {
   appPath,
   botChatPath,
+  chatPath,
   linkCompany,
   linkInArguments,
   linkPath,
@@ -120,6 +125,7 @@ import {
   windowBackground,
   type Bitmap,
 } from "./icon.ts";
+import { AppLock } from "./lock.ts";
 import { menuTemplate } from "./menu.ts";
 import {
   frameNavigation,
@@ -166,6 +172,10 @@ const APP_NAME = appName(app.isPackaged);
 /** The global shortcut that opens a quick chat with the main Bot, or steps back from it. */
 const QUICK_CHAT = quickChatShortcut(app.isPackaged);
 const DEFAULT_SIZE = { width: 1200, height: 800 };
+/** A chat window stays under the 900 px from which the page draws its wide frame. */
+const ASIDE_SIZE = { width: 440, height: 680, minWidth: 360, minHeight: 420, maxWidth: 880 };
+/** How often the lock looks at how long the computer has rested. */
+const IDLE_CHECK_MS = 15_000;
 /**
  * A window hidden this long gives up its page, whose company the main process then follows itself.
  * A development run may name another time.
@@ -308,26 +318,54 @@ function slotOf(contents: WebContents | null | undefined): Slot | null {
   return null;
 }
 
-const originsOf = (slot: Slot | null): Origins => ({
-  server: slot ? serverOf(slot) : null,
+/** A window that shows a company's page, the company's own or a small chat one. */
+interface Holder {
+  /** The company's id. */
+  id: string;
+  window: BrowserWindow;
+  server: string | null;
+  slot: Slot | null;
+}
+
+const holderOfAside = (aside: Aside): Holder => ({
+  id: aside.company,
+  window: aside.window,
+  server: companyOf(aside.company)?.server ?? null,
+  slot: null,
+});
+
+/** The window of a company whose page `contents` is; sign-in windows and anything else are none. */
+function holderOf(contents: WebContents | null | undefined): Holder | null {
+  const slot = slotOf(contents);
+  if (slot) return { id: slot.id, window: slot.window, server: serverOf(slot), slot };
+  const aside = asides.of(contents);
+  return aside && holderOfAside(aside);
+}
+
+const originsOf = (holder: Pick<Holder, "server"> | null): Origins => ({
+  server: holder?.server ?? null,
   setup: SETUP_ORIGIN,
 });
 
-const inView = (slot: Slot): boolean =>
-  live(slot) && slot.window.isVisible() && !slot.window.isMinimized();
+const inView = ({ window }: Pick<Holder, "window">): boolean =>
+  !window.isDestroyed() && window.isVisible() && !window.isMinimized();
 
 /** Whether a company is a Novogent installed on this computer, or a workspace beside it. */
 const onThisComputer = (id: string): boolean =>
   companyOf(id)?.local === true || localFiles(id) !== null;
 
 /** Asks the person whether a company's page may record, naming the company by its host. */
-async function askCapture(id: string, devices: readonly Capture[]): Promise<boolean> {
-  const slot = slots.get(id);
-  const server = slot && serverOf(slot);
-  if (!slot || !server || !inView(slot)) return false;
+async function askCapture(
+  _id: string,
+  devices: readonly Capture[],
+  contents: WebContents,
+): Promise<boolean> {
+  const holder = holderOf(contents);
+  const server = holder?.server;
+  if (!holder || !server || !inView(holder)) return false;
   const { t } = strings;
   const [device = "microphone"] = devices;
-  const { response } = await dialog.showMessageBox(slot.window, {
+  const { response } = await dialog.showMessageBox(holder.window, {
     type: "question",
     message: t(`capture.${devices.length > 1 ? "both" : device}`, { host: hostOf(server) }),
     detail: t("capture.detail"),
@@ -337,20 +375,17 @@ async function askCapture(id: string, devices: readonly Capture[]): Promise<bool
     cancelId: 1,
     noLink: true,
   });
-  return response === 0 && live(slot) && serverOf(slot) === server;
+  return response === 0 && holderOf(contents)?.server === server;
 }
 
-const captureGrants = new CaptureGrants({
+const captureGrants = new CaptureGrants<WebContents>({
   onThisComputer,
-  inView: (id) => {
-    const slot = slots.get(id);
-    return slot !== undefined && inView(slot);
+  inView: (contents) => {
+    const holder = holderOf(contents);
+    return holder !== null && inView(holder);
   },
   allowed: (id) => companyOf(id)?.capture ?? [],
-  pressed: (id) => {
-    const slot = slots.get(id);
-    return slot !== undefined && takePress(slot.window.webContents, CAPTURE_WITHIN_MS);
-  },
+  pressed: (contents) => takePress(contents, CAPTURE_WITHIN_MS),
   ask: askCapture,
   allow: (id, devices) =>
     void settings.update({ companies: withCapture(companies(), id, devices) }),
@@ -409,17 +444,15 @@ function placeFor(id: string): WindowBounds | null {
   return saved && onScreen(saved, areas) ? saved : null;
 }
 
-/** Opens a window for company `id` on the company's own session; `visible` shows it once drawn. */
-function createSlot(id: string, visible: boolean): Slot {
-  const place = placeFor(id);
+/** A window on company `id`'s own session, not shown yet; every page of a company runs this way. */
+function companyWindow(
+  id: string,
+  options: Electron.BrowserWindowConstructorOptions,
+): BrowserWindow {
   const partition = partitionOf(id);
   prepareSession(session.fromPartition(partition), id);
   const window = new BrowserWindow({
-    ...(place
-      ? { x: place.x, y: place.y, width: place.width, height: place.height }
-      : DEFAULT_SIZE),
-    minWidth: 380,
-    minHeight: 560,
+    ...options,
     show: false,
     title: APP_NAME,
     backgroundColor: FRAME_GROUND,
@@ -440,6 +473,26 @@ function createSlot(id: string, visible: boolean): Slot {
       devTools: !app.isPackaged,
     },
   });
+  // The application menu opens from the page's menu button (`showMenu`); a menu bar row would sit
+  // under the page's own title bar.
+  if (!isMac) window.setMenuBarVisibility(false);
+  window.on("page-title-updated", (event, title) => {
+    event.preventDefault();
+    window.setTitle(titleFor(id, title));
+  });
+  return window;
+}
+
+/** Opens a window for company `id` on the company's own session; `visible` shows it once drawn. */
+function createSlot(id: string, visible: boolean): Slot {
+  const place = placeFor(id);
+  const window = companyWindow(id, {
+    ...(place
+      ? { x: place.x, y: place.y, width: place.width, height: place.height }
+      : DEFAULT_SIZE),
+    minWidth: 380,
+    minHeight: 560,
+  });
   const slot: Slot = {
     id,
     window,
@@ -454,13 +507,11 @@ function createSlot(id: string, visible: boolean): Slot {
     language: null,
   };
   slots.set(id, slot);
-  // The application menu opens from the page's menu button (`showMenu`); a menu bar row would sit
-  // under the page's own title bar.
-  if (!isMac) window.setMenuBarVisibility(false);
   // The Window menu lists the companies itself; the system's list of windows would repeat them.
   if (isMac) window.excludedFromShownWindowsMenu = true;
   window.once("ready-to-show", () => {
     if (!visible) return;
+    if (lock.locked) return void covered.add(window);
     if (place?.maximized) window.maximize();
     window.show();
   });
@@ -471,10 +522,6 @@ function createSlot(id: string, visible: boolean): Slot {
   window.on("show", () => tellWhenBack(slot));
   window.on("restore", () => tellWhenBack(slot));
   window.on("focus", () => markFront(slot));
-  window.on("page-title-updated", (event, title) => {
-    event.preventDefault();
-    window.setTitle(titleFor(id, title));
-  });
   window.on("close", (event) => closeSlot(slot, event));
   window.on("closed", () => {
     // A page that closed to free its memory leaves its notes to the company's follower.
@@ -501,7 +548,7 @@ function createSlot(id: string, visible: boolean): Slot {
     const server = serverOf(slot);
     const failed = code >= 500 && server !== null && originOf(url) === server;
     // A sandboxed document never stays as the window's page, however the window came to it.
-    if (failed || !isShellPage(pageOriginOf(contents), originsOf(slot)))
+    if (failed || !isShellPage(pageOriginOf(contents), originsOf({ server })))
       showSetup(slot, "offline", "", window.isVisible());
   });
   contents.on("did-create-window", (child) => {
@@ -514,6 +561,186 @@ function createSlot(id: string, visible: boolean): Slot {
   return slot;
 }
 
+/** The path of its company the page in `contents` shows, or null while it shows none. */
+function pathIn(contents: WebContents, server: string | null): string | null {
+  const url = contents.getURL();
+  if (server === null || pageOriginOf(contents) !== server || !URL.canParse(url)) return null;
+  const { pathname, search } = new URL(url);
+  return pathname + search;
+}
+
+/** Quick chat's window opens over whatever the person is in, on the screen the pointer is on. */
+function quickPlace(): { x: number; y: number } {
+  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  return {
+    x: Math.round(workArea.x + (workArea.width - ASIDE_SIZE.width) / 2),
+    y: Math.round(workArea.y + Math.max(0, workArea.height - ASIDE_SIZE.height) / 3),
+  };
+}
+
+const asides = new Asides({
+  create: (id, kind) => {
+    const quick = kind === "quick";
+    const window = companyWindow(id, {
+      ...ASIDE_SIZE,
+      ...(quick ? quickPlace() : {}),
+      fullscreenable: false,
+      maximizable: false,
+      ...(quick ? { skipTaskbar: true } : {}),
+      // A panel takes the keyboard without bringing the app's other windows over the person's work.
+      ...(quick && isMac ? { type: "panel" } : {}),
+    });
+    if (quick && isMac)
+      window.setVisibleOnAllWorkspaces(true, {
+        visibleOnFullScreen: true,
+        skipTransformProcessType: true,
+      });
+    const contents = window.webContents;
+    // The company's own window says what is wrong and waits for the server; this one has no room.
+    const giveUp = () => {
+      if (window.isDestroyed()) return;
+      openIn(id, "/");
+      window.destroy();
+    };
+    contents.on("did-fail-load", (_event, code, _description, _url, isMainFrame) => {
+      if (isMainFrame && code !== ABORTED) giveUp();
+    });
+    contents.on("did-navigate", (_event, _url, code) => {
+      if (code >= 500 || pageOriginOf(contents) !== companyOf(id)?.server) giveUp();
+    });
+    contents.on("did-create-window", (child) =>
+      guardSignInWindow(child, hostOf(companyOf(id)?.server ?? "")),
+    );
+    // As with a company's window, Linux may show no tray icon to bring a hidden Novogent back.
+    const leave = () => {
+      const open = BrowserWindow.getAllWindows().some(
+        (each) => !each.isDestroyed() && (each.isVisible() || each.isMinimized()),
+      );
+      if (process.platform === "linux" && !open && !lock.locked && !quitting) app.quit();
+    };
+    window.on("hide", leave);
+    window.on("closed", leave);
+    return window;
+  },
+  pathOf: ({ company, window }) => {
+    const path = pathIn(window.webContents, companyOf(company)?.server ?? null);
+    return path && (chatPath(path) ?? path);
+  },
+  go: ({ window }, path) => window.webContents.send(CHANNELS.open, { path, focus: true }),
+  load: ({ company, window }, path) => {
+    const server = companyOf(company)?.server;
+    if (server) void window.loadURL(new URL(path, server).href).catch(() => undefined);
+  },
+  show: ({ window }) =>
+    lock.pass(() => {
+      if (window.isDestroyed()) return;
+      if (window.isMinimized()) window.restore();
+      window.show();
+      window.focus();
+    }),
+  quitting: () => quitting,
+});
+
+/** Opens a chat of a company in a window of its own. */
+function openChatWindow(id: string, raw: unknown): void {
+  const path = typeof raw === "string" ? chatPath(raw) : null;
+  if (path !== null && companyOf(id)) asides.openChat(id, path);
+}
+
+/** The windows the lock took away, which come back with it. */
+const covered = new Set<BrowserWindow>();
+
+/** Takes a window from the screen, out of full screen first: a Mac would leave its space black. */
+function cover(window: BrowserWindow): void {
+  covered.add(window);
+  const slot = slotOf(window.webContents);
+  const hide = () => {
+    if (window.isDestroyed()) return;
+    if (slot) hideSlot(slot);
+    else window.hide();
+  };
+  if (!window.isFullScreen()) return hide();
+  window.once("leave-full-screen", hide);
+  window.setFullScreen(false);
+}
+
+/**
+ * Asks the Mac who is there. Where Touch ID does not answer (a closed lid, too many tries), the way
+ * out is to sign in to Novogent again, which nobody can do for the person either.
+ */
+async function verifyPerson(): Promise<boolean> {
+  const { t } = strings;
+  try {
+    await systemPreferences.promptTouchID(t("lock.reason"));
+    return true;
+  } catch {
+    const { response } = await dialog.showMessageBox({
+      type: "info",
+      message: t("lock.title"),
+      detail: t("lock.detail"),
+      buttons: [t("lock.again"), t("lock.signIn"), t("lock.cancel")],
+      defaultId: 0,
+      cancelId: 2,
+      noLink: true,
+    });
+    if (response === 0) return verifyPerson();
+    if (response !== 1) return false;
+    await forgetSignIns();
+    return true;
+  }
+}
+
+/** Signs this app out of every company and closes what shows one, leaving the companies in the app. */
+async function forgetSignIns(): Promise<void> {
+  settings.update({
+    companies: companies().map((company) => {
+      const left = { ...company };
+      delete left.follow;
+      return left;
+    }),
+  });
+  await Promise.all(
+    companies().map(async ({ id }) => {
+      stopFollowing(id);
+      asides.closeOf(id);
+      const slot = slots.get(id);
+      if (slot && live(slot)) slot.window.destroy();
+      notesOf(id).clear();
+      leftAt.delete(id);
+      await session.fromPartition(partitionOf(id)).clearData();
+    }),
+  );
+}
+
+const lock = new AppLock({
+  after: () => settings.read().lockAfter ?? null,
+  verify: verifyPerson,
+  hide: () => {
+    for (const window of BrowserWindow.getAllWindows())
+      if (window.isVisible() || window.isMinimized()) cover(window);
+    for (const notes of companyNotes.values()) notes.clear();
+    if (tray) showAttention();
+  },
+  restore: () => {
+    for (const window of covered) if (!window.isDestroyed()) window.show();
+    covered.clear();
+    showAttention();
+  },
+});
+
+/** Runs what a menu, the tray, a key or a link asks for once the app is unlocked. */
+const behindLock =
+  <A extends unknown[]>(act: (...given: A) => unknown) =>
+  (...given: A): void =>
+    lock.pass(() => void act(...given));
+
+/** Touch ID is a Mac's; a lock set on a Mac whose sensor is away now can still be turned off. */
+function lockState(): LockState | null {
+  const after = settings.read().lockAfter ?? null;
+  if (!isMac || (after === null && !systemPreferences.canPromptTouchID())) return null;
+  return { after };
+}
+
 /**
  * A company's window hides on close and its page goes on, so its tray count and notes keep
  * coming; an address page holding no company closes for good. Linux quits with its last visible
@@ -522,9 +749,10 @@ function createSlot(id: string, visible: boolean): Slot {
 function closeSlot(slot: Slot, event: Electron.Event): void {
   if (quitting) return;
   const { window } = slot;
-  const othersVisible = [...slots.values()].some(
-    (other) => other !== slot && live(other) && other.window.isVisible(),
-  );
+  const othersVisible =
+    [...slots.values()].some(
+      (other) => other !== slot && live(other) && other.window.isVisible(),
+    ) || asides.list().some((aside) => aside.window.isVisible());
   if (process.platform === "linux" && !othersVisible) {
     event.preventDefault();
     app.quit();
@@ -655,6 +883,7 @@ function mayRest(slot: Slot): boolean {
   const company = companyOf(slot.id);
   // The company in front keeps its page, for quick chat and the way back to the app.
   if (!company || frontCompany(settings.read())?.id === slot.id) return false;
+  if (asides.list(slot.id).some((aside) => aside.window.isVisible())) return false;
   if (!slot.rest || slot.rest.busy || slot.children > 0 || installs.get(slot.id)?.running)
     return false;
   const contents = slot.window.webContents;
@@ -742,6 +971,7 @@ function speak(language: Language): void {
 
 /** A company's window to the front, and that company in front of the menus, without waiting on focus. */
 function present(slot: Slot): void {
+  if (lock.locked) return lock.pass(() => live(slot) && present(slot));
   const { window } = slot;
   if (window.isMinimized()) window.restore();
   window.show();
@@ -958,6 +1188,7 @@ function followLocalInstall(): void {
   settings.update({ companies: [...after] });
   for (const moved of after) {
     if (before.some((company) => company === moved)) continue;
+    asides.closeOf(moved.id);
     const slot = slots.get(moved.id);
     if (!slot || !live(slot)) {
       if (followers.has(moved.id)) followCompany(moved);
@@ -1056,6 +1287,8 @@ function connectTo(
     return { ok: true };
   }
   delete slot.managementOrigin;
+  // What the company's chat windows show is at the address it moved from.
+  if (companyOf(slot.id)?.server !== origin) asides.closeOf(slot.id);
   const added = withCompany(companies(), slot.id, origin);
   settings.update({ companies: local ? markLocal(added, slot.id) : added, front: slot.id });
   // The first run's answer counts once its company connects; until then nothing changes.
@@ -1074,6 +1307,7 @@ function removeCompany(id: string): void {
   });
   const slot = slots.get(id);
   if (slot && live(slot)) slot.window.destroy();
+  asides.closeOf(id);
   stopFollowing(id);
   notesOf(id).clear();
   companyNotes.delete(id);
@@ -1114,36 +1348,19 @@ function openPath(slot: Slot, path: string, focus = false): void {
 let lastQuickChat = 0;
 
 /**
- * The quick chat: the front company's main Bot's chat in front with the cursor in its composer,
- * from anywhere. Pressed again over that chat, the shell steps back to what was in front before.
+ * The quick chat: the front company's main Bot's chat in a small window over whatever the person is
+ * in, with the cursor in its composer. Pressed again over it, the window goes away.
  */
 function quickChat(): void {
   // A menu accelerator and the global shortcut can both fire for one key press.
   const now = Date.now();
   if (now - lastQuickChat < 400) return;
   lastQuickChat = now;
-  const slot = frontSlot();
-  // Before the page has said which Bot quick chat opens, it just brings Novogent forward.
-  const bot = slot.attention.quickChat;
-  if (!bot) return openPath(slot, "/");
-  const path = botChatPath(bot.id);
-  const { window } = slot;
-  if (window.isVisible() && window.isFocused()) {
-    const url = window.webContents.getURL();
-    if (
-      pageOriginOf(window.webContents) === serverOf(slot) &&
-      URL.canParse(url) &&
-      new URL(url).pathname === path
-    ) {
-      if (isMac) {
-        for (const open of slots.values())
-          if (live(open) && open.window.isVisible()) markAway(open);
-        app.hide();
-      } else window.minimize();
-      return;
-    }
-  }
-  openPath(slot, path, true);
+  const front = frontCompany(settings.read());
+  // Before the company has said which Bot quick chat opens, it just brings Novogent forward.
+  const bot = front && attentionOf(front.id).quickChat;
+  if (!bot) return openPath(frontSlot(), "/");
+  asides.quick(front.id, botChatPath(bot.id));
 }
 
 /**
@@ -1169,22 +1386,24 @@ function guardContents(contents: WebContents): void {
   contents.on("will-attach-webview", (event) => event.preventDefault());
 
   contents.setWindowOpenHandler(({ url, frameName }) => {
-    const slot = slotOf(contents);
-    if (!slot) {
+    const holder = holderOf(contents);
+    if (!holder) {
       // A sign-in page's own pop-ups belong in the browser.
       if (isExternal(url) && takePress(contents, OPEN_WITHIN_MS)) void shell.openExternal(url);
       return { action: "deny" };
     }
-    switch (windowOpen(url, newWindows.take(contents, frameName, url), originsOf(slot))) {
+    switch (windowOpen(url, newWindows.take(contents, frameName, url), originsOf(holder))) {
       case "sign-in":
         return {
           action: "allow",
           overrideBrowserWindowOptions: {
             width: 520,
             height: 720,
-            title: hostOf(serverOf(slot) ?? ""),
+            title: hostOf(holder.server ?? ""),
             autoHideMenuBar: true,
-            backgroundColor: windowBackground(slot.dark ?? nativeTheme.shouldUseDarkColors),
+            backgroundColor: windowBackground(
+              slots.get(holder.id)?.dark ?? nativeTheme.shouldUseDarkColors,
+            ),
             ...(isMac ? {} : { icon: windowIcon() }),
             // The preload hears the presses that lead on to the browser; the page gets no API.
             webPreferences: {
@@ -1201,7 +1420,7 @@ function guardContents(contents: WebContents): void {
         // inside the company's page or not at all.
         const { pathname, search, hash } = new URL(url);
         const path = linkPath(pathname + search);
-        if (path !== null && pageOriginOf(contents) === serverOf(slot))
+        if (path !== null && pageOriginOf(contents) === holder.server)
           contents.send(CHANNELS.open, { path: path + hash, focus: false });
         return { action: "deny" };
       }
@@ -1220,7 +1439,7 @@ function guardContents(contents: WebContents): void {
       if (!signInNavigation(url)) event.preventDefault();
       return;
     }
-    const verdict = mainNavigation(url, originsOf(slotOf(contents)));
+    const verdict = mainNavigation(url, originsOf(holderOf(contents)));
     if (verdict === "allow") return;
     event.preventDefault();
     if (verdict === "external" && opened && takePress(contents, OPEN_WITHIN_MS))
@@ -1230,14 +1449,14 @@ function guardContents(contents: WebContents): void {
   contents.on("will-redirect", (event) => stay(event, false));
   contents.on("will-frame-navigate", (event) => {
     if (event.isMainFrame || signInWindows.has(contents)) return;
-    if (!frameNavigation(event.url, originsOf(slotOf(contents)))) event.preventDefault();
+    if (!frameNavigation(event.url, originsOf(holderOf(contents)))) event.preventDefault();
   });
 }
 
 const prepared = new WeakSet<Session>();
 
-const verdictFor = (slot: Slot, permission: string, isMainFrame: boolean) =>
-  permissionVerdict(permission, isMainFrame, pageOriginOf(slot.window.webContents), serverOf(slot));
+const verdictFor = ({ window, server }: Holder, permission: string, isMainFrame: boolean) =>
+  permissionVerdict(permission, isMainFrame, pageOriginOf(window.webContents), server);
 
 /**
  * A session the shell's pages use: it serves the address page, a company's session (`id`) serves
@@ -1254,27 +1473,30 @@ function prepareSession(ses: Session, id: string | null): void {
     servePictures(ses, () => {
       const files = localFiles(id);
       const slot = slots.get(id);
-      const server = slot && serverOf(slot);
+      const server = slot ? serverOf(slot) : companyOf(id)?.server;
       return server && files ? { server, local: true, allows: files.allows } : null;
     });
   ses.setPermissionRequestHandler((contents, permission, callback, details) => {
-    const slot = slotOf(contents);
-    const verdict = slot && verdictFor(slot, permission, details.isMainFrame);
-    if (!slot || verdict !== "ask") return callback(verdict === "allow");
+    const holder = holderOf(contents);
+    const verdict = holder && verdictFor(holder, permission, details.isMainFrame);
+    if (!holder || verdict !== "ask") return callback(verdict === "allow");
     const types = "mediaTypes" in details ? details.mediaTypes : undefined;
-    captureGrants.request(slot.id, capturesOf(types)).then(callback, () => callback(false));
+    captureGrants
+      .request(holder.id, capturesOf(types), contents)
+      .then(callback, () => callback(false));
   });
   ses.setPermissionCheckHandler((contents, permission, _origin, details) => {
-    const slot = slotOf(contents);
-    const verdict = slot && verdictFor(slot, permission, details.isMainFrame);
-    if (!slot || verdict !== "ask") return verdict === "allow";
-    return captureGrants.granted(slot.id, capturesOf([details.mediaType ?? ""]));
+    const holder = holderOf(contents);
+    const verdict = holder && verdictFor(holder, permission, details.isMainFrame);
+    if (!holder || verdict !== "ask") return verdict === "allow";
+    return captureGrants.granted(holder.id, capturesOf([details.mediaType ?? ""]));
   });
   ses.setDevicePermissionHandler(() => false);
 }
 
 type Sender =
   | { role: "app"; slot: Slot; server: string }
+  | { role: "aside"; aside: Aside; server: string }
   | { role: "setup"; slot: Slot }
   | { role: "none" };
 
@@ -1285,8 +1507,16 @@ type Sender =
 function senderOf(event: IpcMainEvent | IpcMainInvokeEvent): Sender {
   const slot = slotOf(event.sender);
   const frame = event.senderFrame;
-  if (!slot || !frame || frame !== event.sender.mainFrame) return { role: "none" };
+  if (!frame || frame !== event.sender.mainFrame) return { role: "none" };
   const { origin } = frame;
+  const aside = asides.of(event.sender);
+  if (aside) {
+    const { server } = holderOfAside(aside);
+    return server !== null && origin === server
+      ? { role: "aside", aside, server }
+      : { role: "none" };
+  }
+  if (!slot) return { role: "none" };
   if (origin === SETUP_ORIGIN) return { role: "setup", slot };
   const server = serverOf(slot);
   return server !== null && origin === server ? { role: "app", slot, server } : { role: "none" };
@@ -1299,6 +1529,15 @@ function senderOf(event: IpcMainEvent | IpcMainInvokeEvent): Sender {
 function actorOf(event: IpcMainEvent | IpcMainInvokeEvent) {
   const sender = senderOf(event);
   return sender.role === "app" && inView(sender.slot) ? sender : null;
+}
+
+/** The same for what a small chat window may do as well: open a file, a page or another window. */
+function anyActorOf(
+  event: IpcMainEvent | IpcMainInvokeEvent,
+): (Holder & { server: string }) | null {
+  const { role } = senderOf(event);
+  const holder = role === "app" || role === "aside" ? holderOf(event.sender) : null;
+  return holder?.server && inView(holder) ? { ...holder, server: holder.server } : null;
 }
 
 /** At most this many notes a minute: pages cannot flood the notification centre. */
@@ -1350,14 +1589,16 @@ function showNote(id: string, server: string, note: Note): void {
   const window = slots.get(id)?.window;
   const inFront = window?.isVisible() && !window.isMinimized() && window.isFocused();
   if (!Notification.isSupported() || inFront || attentionOf(id) === EMPTY_ATTENTION) return;
+  if (asides.inFront(id, notePath(note))) return;
   const now = Date.now();
   while (noteTimes.length > 0 && (noteTimes[0] ?? now) < now - 60_000) noteTimes.shift();
   if (noteTimes.length >= NOTES_PER_MINUTE) return;
   const decision = "decision" in note ? note.decision : undefined;
-  const actions = decision?.actions ?? [];
+  // Locked, a note says only that there is one: its words and its answers wait behind the lock.
+  const actions = lock.locked ? [] : (decision?.actions ?? []);
   const shown = new Notification({
-    title: titleFor(id, note.title),
-    body: note.body,
+    title: lock.locked ? APP_NAME : titleFor(id, note.title),
+    body: lock.locked ? strings.t("lock.note") : note.body,
     silent: note.silent === true,
     ...(actions.length > 0
       ? { actions: actions.map((action) => ({ type: "button" as const, text: action.label })) }
@@ -1368,11 +1609,12 @@ function showNote(id: string, server: string, note: Note): void {
   if (!take) return;
   noteTimes.push(now);
   shown.on("click", () => {
-    if (take()) openFromAttention(id, server, notePath(note));
+    if (take()) lock.pass(() => openFromAttention(id, server, notePath(note)));
   });
   shown.on("action", (details) => {
     const action = decision ? actions[details.actionIndex] : undefined;
-    if (decision && action && take()) void answerFromNote(id, server, decision.id, action.id);
+    if (decision && action && !lock.locked && take())
+      void answerFromNote(id, server, decision.id, action.id);
   });
   shown.on("close", take);
   shown.show();
@@ -1393,7 +1635,7 @@ function setLook(id: string, look: CompanyLook): void {
 function listen(): void {
   ipcMain.on(CHANNELS.role, (event) => {
     const sender = senderOf(event);
-    const framed = event.senderFrame !== event.sender.mainFrame && slotOf(event.sender) !== null;
+    const framed = event.senderFrame !== event.sender.mainFrame && holderOf(event.sender) !== null;
     const role: PageRole = framed ? "frame" : sender.role;
     const answer: RoleAnswer = {
       role,
@@ -1402,7 +1644,11 @@ function listen(): void {
         sender.role === "app" &&
         companyOf(sender.slot.id)?.local === true &&
         localInstall() !== null,
-      pictures: sender.role === "app" && localFiles(sender.slot.id) !== null,
+      pictures:
+        (sender.role === "app" && localFiles(sender.slot.id) !== null) ||
+        (sender.role === "aside" && localFiles(sender.aside.company) !== null),
+      aside:
+        sender.role === "aside" ? { kind: sender.aside.kind, onTop: sender.aside.onTop } : null,
     };
     event.returnValue = answer;
     // Arrives once the preload has run, which listens for it before the page does.
@@ -1430,10 +1676,12 @@ function listen(): void {
   // A document of a company's window opens one for a press in it: a link's address, or null for a
   // script's window, which takes the name answered here. Whatever is not the page is a frame.
   ipcMain.on(CHANNELS.newWindow, (event, raw: unknown) => {
-    const slot = slotOf(event.sender);
-    const by = senderOf(event).role === "app" ? "page" : "frame";
+    const holder = holderOf(event.sender);
+    const { role } = senderOf(event);
+    const by = role === "app" || role === "aside" ? "page" : "frame";
     const url = typeof raw === "string" ? raw : null;
-    event.returnValue = slot && inView(slot) ? newWindows.announce(event.sender, by, url) : null;
+    event.returnValue =
+      holder && inView(holder) ? newWindows.announce(event.sender, by, url) : null;
   });
 
   // The page's company switcher.
@@ -1445,6 +1693,44 @@ function listen(): void {
   ipcMain.on(CHANNELS.openCompanyWindow, (event, raw: unknown) => {
     const actor = actorOf(event);
     if (actor && typeof raw === "string") openBeside(actor.slot, raw);
+  });
+
+  ipcMain.on(CHANNELS.openAside, (event, raw: unknown) => {
+    const actor = anyActorOf(event);
+    if (actor) openChatWindow(actor.id, raw);
+  });
+
+  // The title bar of a small chat window.
+  ipcMain.on(CHANNELS.asideOnTop, (event, raw: unknown) => {
+    const sender = senderOf(event);
+    if (sender.role === "aside" && typeof raw === "boolean") asides.setOnTop(sender.aside, raw);
+  });
+  ipcMain.on(CHANNELS.asideToMain, (event, raw: unknown) => {
+    const sender = senderOf(event);
+    const path = typeof raw === "string" ? linkPath(raw) : null;
+    if (sender.role !== "aside" || path === null || !anyActorOf(event)) return;
+    openIn(sender.aside.company, path);
+    asides.close(sender.aside);
+  });
+  ipcMain.on(CHANNELS.asideClose, (event) => {
+    const sender = senderOf(event);
+    if (sender.role === "aside") asides.close(sender.aside);
+  });
+
+  ipcMain.handle(CHANNELS.lockState, (event): LockState | null =>
+    senderOf(event).role === "app" ? lockState() : null,
+  );
+  // Each change asks the person: a lock Touch ID cannot open again is never set, and whoever finds
+  // the app open cannot take the lock off.
+  ipcMain.handle(CHANNELS.setLock, async (event, raw: unknown): Promise<LockState | null> => {
+    if (!actorOf(event) || (raw !== null && !isLockAfter(raw)) || !lockState()) return lockState();
+    try {
+      await systemPreferences.promptTouchID(strings.t("lock.change"));
+      settings.update({ lockAfter: raw ?? undefined });
+    } catch {
+      // The person did not go through with it.
+    }
+    return lockState();
   });
 
   ipcMain.on(CHANNELS.manageWorkspaces, (event) => {
@@ -1537,7 +1823,7 @@ function listen(): void {
   // A page of the sender's Novogent in the person's browser, such as the desktop sign-in's
   // approval page, where passkeys work; never another site.
   ipcMain.on(CHANNELS.openInBrowser, (event, raw: unknown) => {
-    const actor = actorOf(event);
+    const actor = anyActorOf(event);
     if (!actor || typeof raw !== "string") return;
     const path = appPath(raw);
     if (path !== null) void shell.openExternal(new URL(path, actor.server).toString());
@@ -1545,11 +1831,11 @@ function listen(): void {
 
   // Windows and Linux show no menu bar: the page's menu button opens the application menu under it.
   ipcMain.on(CHANNELS.menu, (event, raw: unknown) => {
-    const sender = senderOf(event);
+    const actor = anyActorOf(event);
     const at = menuPointSchema.safeParse(raw);
-    if (sender.role !== "app" || !at.success) return;
+    if (!actor || !at.success) return;
     Menu.getApplicationMenu()?.popup({
-      window: sender.slot.window,
+      window: actor.window,
       x: Math.round(at.data.x),
       y: Math.round(at.data.y),
     });
@@ -1562,14 +1848,14 @@ function listen(): void {
   });
 
   ipcMain.handle(CHANNELS.openFile, async (event, raw: unknown): Promise<OpenFileResult> => {
-    const actor = actorOf(event);
+    const actor = anyActorOf(event);
     if (!actor) return { ok: false, problem: "failed" };
-    const { window } = actor.slot;
+    const { window } = actor;
     return openFile(raw, {
       platform: process.platform,
       env: process.env,
       server: actor.server,
-      workspace: localFiles(actor.slot.id)?.workspace,
+      workspace: localFiles(actor.id)?.workspace,
       temp: app.getPath("temp"),
       language: strings.language,
       t: strings.t,
@@ -1706,25 +1992,25 @@ function showMenus(): void {
         })),
         quickChatAccelerator: QUICK_CHAT,
         actions: {
-          openHome: () => openPath(frontSlot(), "/"),
-          openSettings: () => openPath(frontSlot(), "/settings"),
-          quickChat,
-          addCompany: () => void addCompany(),
-          changeServer: () => {
+          openHome: behindLock(() => openPath(frontSlot(), "/")),
+          openSettings: behindLock(() => openPath(frontSlot(), "/settings")),
+          quickChat: behindLock(quickChat),
+          addCompany: behindLock(() => addCompany()),
+          changeServer: behindLock(() => {
             const slot = frontSlot();
             if (serverOf(slot) !== null) showSetup(slot, "change");
-          },
-          removeCompany: () => {
+          }),
+          removeCompany: behindLock(() => {
             const current = frontCompany(settings.read());
             if (current) removeCompany(current.id);
-          },
-          openCompany: (id) => {
+          }),
+          openCompany: behindLock((id: string) => {
             const company = companyOf(id);
             if (company) present(slots.get(id) ?? openCompany(company, false));
-          },
+          }),
           about: () => app.showAboutPanel(),
-          updates: () => void askForUpdates(),
-          runOnComputer,
+          updates: behindLock(askForUpdates),
+          runOnComputer: behindLock(runOnComputer),
         },
         installedHere: localInstall() !== null,
         update: menuUpdate,
@@ -1767,6 +2053,7 @@ function showAttention(): void {
           front: frontCompany(settings.read())?.id ?? null,
           t: strings.t,
           quickChatAccelerator: QUICK_CHAT,
+          locked: lock.locked,
           actions: {
             openBot: (companyId, botId, topic) => {
               const server = companyOf(companyId)?.server;
@@ -1784,6 +2071,7 @@ function showAttention(): void {
               if (company) present(slots.get(companyId) ?? openCompany(company, false));
             },
             quickChat,
+            unlock: behindLock(() => present(frontSlot())),
             quit: () => app.quit(),
           },
         }),
@@ -1832,7 +2120,11 @@ function createTray(): void {
   tray = new Tray(trayImage(0));
   trayShows = 0;
   // A Mac opens the menu on a click; elsewhere a click brings the window in front forward.
-  if (!isMac) tray.on("click", () => present(frontSlot()));
+  if (!isMac)
+    tray.on(
+      "click",
+      behindLock(() => present(frontSlot())),
+    );
 }
 
 function handleLink(raw: string): void {
@@ -1840,6 +2132,7 @@ function handleLink(raw: string): void {
     pendingLink = raw;
     return;
   }
+  if (lock.locked) return lock.pass(() => handleLink(raw));
   const link = parseDeepLink(raw);
   if (!link) return;
   if (link.kind === "connect") {
@@ -1881,9 +2174,10 @@ async function start(): Promise<void> {
   prepareSession(session.defaultSession, null);
   listen();
   void removeOldCopies(copiesRoot(app.getPath("temp")));
+  lock.lock();
   createTray();
   showMenus();
-  if (!globalShortcut.register(QUICK_CHAT, quickChat)) {
+  if (!globalShortcut.register(QUICK_CHAT, behindLock(quickChat))) {
     console.warn(`Novogent: ${QUICK_CHAT} is taken; quick chat stays in the menus.`);
   }
   // The company in front opens and shows. The others are followed without a page, so the tray count
@@ -1900,6 +2194,7 @@ async function start(): Promise<void> {
   setInterval(
     () => {
       for (const slot of slots.values()) void restIfIdle(slot);
+      asides.rest(REST_AFTER_MS);
     },
     Math.min(REST_AFTER_MS, 30_000),
   );
@@ -1908,8 +2203,12 @@ async function start(): Promise<void> {
     const wake: Wake = { reason: "resumed" };
     for (const slot of slots.values())
       if (live(slot)) slot.window.webContents.send(CHANNELS.wake, wake);
+    for (const aside of asides.list()) aside.window.webContents.send(CHANNELS.wake, wake);
     for (const follower of followers.values()) follower.wake();
   });
+  powerMonitor.on("lock-screen", () => lock.lock());
+  powerMonitor.on("suspend", () => lock.lock());
+  setInterval(() => lock.tick(powerMonitor.getSystemIdleTime()), IDLE_CHECK_MS);
 
   const link = pendingLink ?? linkInArguments(process.argv);
   pendingLink = null;
@@ -1921,6 +2220,7 @@ async function start(): Promise<void> {
     if (updates.read().local) runOnComputer("update");
   }
   updates.start();
+  if (lock.locked) void lock.unlock();
 }
 
 if (!app.requestSingleInstanceLock()) {
@@ -1940,14 +2240,20 @@ if (!app.requestSingleInstanceLock()) {
   app.on("second-instance", (_event, argv) => {
     const link = linkInArguments(argv);
     if (link) handleLink(link);
-    else if (ready) present(frontSlot());
+    else if (ready) lock.pass(() => present(frontSlot()));
   });
   app.on("did-become-active", () => {
     for (const slot of slots.values())
       if (live(slot) && slot.window.isVisible()) tellWhenBack(slot);
   });
   app.on("activate", () => {
-    if (ready) present(frontSlot());
+    if (ready) lock.pass(() => present(frontSlot()));
+  });
+  // Whatever shows a window while the app is locked (the Dock's minimized ones, a load), it goes.
+  app.on("browser-window-created", (_event, window) => {
+    const keep = () => lock.locked && cover(window);
+    window.on("show", keep);
+    window.on("restore", keep);
   });
   app.on("before-quit", () => {
     quitting = true;

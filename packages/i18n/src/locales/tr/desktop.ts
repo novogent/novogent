@@ -153,6 +153,24 @@ export const desktop: Catalog["desktop"] = {
     failed:
       "Bilgisayar bu değişikliği almadı. Tekrar dene ya da sistemin başlangıç ayarlarından değiştir.",
   },
+  lock: {
+    setting: "Novogent'i kilitle",
+    off: "Hiçbir zaman",
+    screen: "Ekran kilitlenince",
+    after_one: "{{count}} dakika uzak kalınca",
+    after_other: "{{count}} dakika uzak kalınca",
+    hint: "Novogent kilitliyken Touch ID seni tanıyana kadar pencereler ve bildirimlerin içeriği gizlenir. Başkalarının bakmasını önler, bu bilgisayardaki verileri şifrelemez.",
+    reason: "Novogent'in kilidini aç",
+    change: "Novogent'in ne zaman kilitleneceğini değiştir",
+    title: "Novogent kilitli",
+    detail:
+      "Açmak için Touch ID kullan. Touch ID çalışmıyorsa bu uygulamadaki oturumlarını kapatıp Novogent'e yeniden giriş yapabilirsin.",
+    again: "Touch ID kullan",
+    signIn: "Oturumu kapatıp yeniden gir",
+    cancel: "Şimdi değil",
+    unlock: "Novogent'in kilidini aç",
+    note: "Seni bekleyen yeni bir şey var. Görmek için Novogent'in kilidini aç.",
+  },
   files: {
     chooseApp: "Dosyayı açacak uygulamayı seç",
     chooseProgram: "Dosyayı açacak programı seç",

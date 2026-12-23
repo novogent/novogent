@@ -93,6 +93,10 @@ export const shell: Catalog["shell"] = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menü",
+  aside: {
+    onTop: "Üstte tut",
+    toMain: "Ana pencerede aç",
+  },
   rail: {
     label: "Sayfalar",
     chats: "Sohbetler",

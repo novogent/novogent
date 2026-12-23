@@ -511,6 +511,7 @@ export const chat = {
     title: "Chat with {{name}}",
     attached: "Attached: {{name}}",
     openBeside: "Open a chat beside",
+    ownWindow: "Open in its own window",
     pins: "Pinned messages",
   },
   export: {

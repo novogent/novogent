@@ -3,6 +3,7 @@
  * asks the main process once which page it is and exposes only that page's API:
  *
  *   window.novogentDesktop  on the company's Novogent in the main window (apps/web/src/lib/desktop.ts)
+ *                           and in a small chat window, whose `aside` says so
  *   window.novogentSetup    on the shell's own address page and installer (src/setup/setup.ts)
  *
  * Any other page, such as a connection's sign-in in a sign-in window, gets nothing.
@@ -64,12 +65,13 @@ function announceWindows(): void {
 
 const reply: unknown = ipcRenderer.sendSync(CHANNELS.role);
 const answer = isRoleAnswer(reply) ? reply : null;
-if (answer?.role === "app" || answer?.role === "frame") announceWindows();
+const inApp = answer?.role === "app" || answer?.role === "aside";
+if (inApp || answer?.role === "frame") announceWindows();
 
 const platform =
   process.platform === "darwin" ? "mac" : process.platform === "win32" ? "windows" : "linux";
 
-if (answer?.role === "app") {
+if (answer && inApp) {
   // An open request that arrives before the page listens waits for it.
   let listener: ((request: OpenRequest) => void) | null = null;
   let waiting: OpenRequest | null = null;
@@ -113,6 +115,23 @@ if (answer?.role === "app") {
       setTheme: (theme: unknown) => ipcRenderer.send(CHANNELS.theme, theme),
       openInBrowser: (path: unknown) =>
         gate.once(() => ipcRenderer.send(CHANNELS.openInBrowser, path), undefined),
+      aside: answer.aside
+        ? Object.freeze({
+            ...answer.aside,
+            setOnTop: (on: unknown) => ipcRenderer.send(CHANNELS.asideOnTop, on),
+            openInMain: (path: unknown) =>
+              gate.once(() => ipcRenderer.send(CHANNELS.asideToMain, path), undefined),
+            close: () => ipcRenderer.send(CHANNELS.asideClose),
+          })
+        : null,
+      openChatWindow: (path: unknown) =>
+        gate.once(() => ipcRenderer.send(CHANNELS.openAside, path), undefined),
+      lockState: () => ipcRenderer.invoke(CHANNELS.lockState),
+      // Unpressed, it only answers how things stand.
+      setLock: (after: unknown) =>
+        gate.once(() => true, false)
+          ? ipcRenderer.invoke(CHANNELS.setLock, after)
+          : ipcRenderer.invoke(CHANNELS.lockState),
       showMenu: (at: unknown) => ipcRenderer.send(CHANNELS.menu, at),
       openFile: async (request: unknown): Promise<OpenFileResult> =>
         gate.once(() => ipcRenderer.invoke(CHANNELS.openFile, request), {

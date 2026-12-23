@@ -67,7 +67,8 @@ test("a company records only after the person's yes, asked by a press in a windo
   const allowed = new Map<string, Capture[]>();
   const asked: string[] = [];
   let state = { here: false, inView: true, pressed: true, yes: false };
-  const grants = new CaptureGrants({
+  const chat = {};
+  const grants = new CaptureGrants<object>({
     onThisComputer: () => state.here,
     inView: () => state.inView,
     allowed: (id) => allowed.get(id) ?? [],
@@ -80,24 +81,28 @@ test("a company records only after the person's yes, asked by a press in a windo
   });
   const microphone = capturesOf(["audio"]);
   assert.deepEqual(capturesOf(undefined), []);
-  assert.equal(await grants.request("acme", []), false, "some other capture");
-  assert.equal(await grants.request("acme", microphone), false, "the person said no");
+  assert.equal(await grants.request("acme", [], chat), false, "some other capture");
+  assert.equal(await grants.request("acme", microphone, chat), false, "the person said no");
 
   state = { ...state, yes: true, pressed: false };
-  assert.equal(await grants.request("acme", microphone), false, "no press, no question");
+  assert.equal(await grants.request("acme", microphone, chat), false, "no press, no question");
   state = { ...state, pressed: true, inView: false };
-  assert.equal(await grants.request("acme", microphone), false, "a hidden window");
+  assert.equal(await grants.request("acme", microphone, chat), false, "a hidden window");
   assert.deepEqual(asked, ["acme: microphone"]);
 
   state = { ...state, inView: true };
-  const both = [grants.request("acme", microphone), grants.request("acme", microphone)];
+  const both = [grants.request("acme", microphone, chat), grants.request("acme", microphone, chat)];
   assert.deepEqual(await Promise.all(both), [true, true]);
   assert.equal(asked.length, 2, "two requests at once ask once");
   state = { ...state, pressed: false };
-  assert.equal(await grants.request("acme", microphone), true, "a yes is kept");
+  assert.equal(await grants.request("acme", microphone, chat), true, "a yes is kept");
   assert.equal(grants.granted("acme", ["camera"]), false, "for that device");
   assert.equal(grants.granted("north", microphone), false, "and that company");
   state = { ...state, here: true };
-  assert.equal(await grants.request("north", ["camera"]), true, "this computer's own Novogent");
+  assert.equal(
+    await grants.request("north", ["camera"], chat),
+    true,
+    "this computer's own Novogent",
+  );
   assert.equal(asked.length, 2);
 });

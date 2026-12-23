@@ -8,16 +8,17 @@ export function capturesOf(mediaTypes: readonly string[] | undefined): Capture[]
   return devices;
 }
 
-export interface CaptureHost {
+/** `W` is the window that asks: a company may have several. */
+export interface CaptureHost<W> {
   /** The company is a Novogent on this computer, which needs no question. */
   onThisComputer(id: string): boolean;
-  /** Its window is open in front of the person, neither hidden nor minimized. */
-  inView(id: string): boolean;
+  /** The window is open in front of the person, neither hidden nor minimized. */
+  inView(window: W): boolean;
   /** What the person allowed this company before. */
   allowed(id: string): readonly Capture[];
-  /** Whether a press of the person's led here; one press pays for one question. */
-  pressed(id: string): boolean;
-  ask(id: string, devices: readonly Capture[]): Promise<boolean>;
+  /** Whether a press of the person's in the window led here; one press pays for one question. */
+  pressed(window: W): boolean;
+  ask(id: string, devices: readonly Capture[], window: W): Promise<boolean>;
   allow(id: string, devices: readonly Capture[]): void;
 }
 
@@ -25,11 +26,11 @@ export interface CaptureHost {
  * Whether a company's page may start recording. Each company ships its own page, so the person
  * answers once for each, and a yes is kept. A no is not: the next press of the control asks again.
  */
-export class CaptureGrants {
+export class CaptureGrants<W> {
   private readonly asking = new Map<string, Promise<void>>();
-  private readonly host: CaptureHost;
+  private readonly host: CaptureHost<W>;
 
-  constructor(host: CaptureHost) {
+  constructor(host: CaptureHost<W>) {
     this.host = host;
   }
 
@@ -41,14 +42,14 @@ export class CaptureGrants {
     return devices.every((device) => allowed.includes(device));
   }
 
-  async request(id: string, devices: readonly Capture[]): Promise<boolean> {
-    if (devices.length === 0 || !this.host.inView(id)) return false;
+  async request(id: string, devices: readonly Capture[], window: W): Promise<boolean> {
+    if (devices.length === 0 || !this.host.inView(window)) return false;
     // A call opens the microphone twice at once; the second waits for the first's answer.
     const open = this.asking.get(id);
     if (open) await open;
     if (this.granted(id, devices)) return true;
-    if (this.asking.has(id) || !this.host.pressed(id)) return false;
-    const answer = this.host.ask(id, devices);
+    if (this.asking.has(id) || !this.host.pressed(window)) return false;
+    const answer = this.host.ask(id, devices, window);
     this.asking.set(
       id,
       answer.then(

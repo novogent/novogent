@@ -1,9 +1,10 @@
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { IconButton } from "@novogent/ui/components/button";
-import { Ellipsis } from "lucide-react";
+import { Ellipsis, PictureInPicture2 } from "lucide-react";
 
 import { BackButton } from "@/components/back-button";
+import { openChatWindow } from "@/lib/desktop";
 
 import { FaceRow } from "./faces";
 import type { MemberView } from "./members";
@@ -13,6 +14,7 @@ import type { MemberView } from "./members";
  * group's name, and a live line in the colour of whoever it is about. The name opens the group's sheet.
  */
 export function RoomHeader({
+  groupId,
   name,
   members,
   faces,
@@ -22,6 +24,7 @@ export function RoomHeader({
   scrolled,
   onOpenSheet,
 }: {
+  groupId: string;
   name: string;
   members: readonly MemberView[];
   faces: Record<string, BotFaceState>;
@@ -66,6 +69,16 @@ export function RoomHeader({
         </button>
         {/* Wide, the room between the name and the menu moves the desktop app's window. */}
         <span aria-hidden className="hidden min-w-6 flex-1 min-[900px]:block" />
+        {openChatWindow ? (
+          <IconButton
+            data-item="own-window"
+            onClick={() => openChatWindow?.(`/groups/${groupId}`)}
+            label={t("chat.menu.ownWindow")}
+            className="island-top:size-(--ng-bar-control)"
+          >
+            <PictureInPicture2 aria-hidden />
+          </IconButton>
+        ) : null}
         <IconButton
           id="group-menu"
           onClick={onOpenSheet}

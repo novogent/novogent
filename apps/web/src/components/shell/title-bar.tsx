@@ -1,7 +1,9 @@
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { Menu } from "lucide-react";
+import { AppWindow, Menu, Pin } from "lucide-react";
+import { useState } from "react";
 
+import { asideWindow } from "@/lib/desktop";
 import { useTitleBar } from "@/lib/title-bar";
 
 import { useWindowName } from "./company-switcher";
@@ -35,6 +37,43 @@ export function WindowMenuButton({ className }: { className?: string }) {
     >
       <Menu className="size-4" strokeWidth={2} aria-hidden />
     </button>
+  );
+}
+
+const BAR_BUTTON =
+  "pressable grid size-8 flex-none place-items-center rounded-lg text-ink-2 hover:bg-fill-2 hover:text-ink aria-pressed:bg-fill-2 aria-pressed:text-ink [&_svg]:size-4";
+
+/** What a small chat window of the desktop app adds to its title bar. */
+function AsideButtons({ aside }: { aside: NonNullable<typeof asideWindow> }) {
+  const { t } = useTranslation();
+  const [onTop, setOnTop] = useState(aside.onTop);
+  return (
+    <>
+      <button
+        type="button"
+        data-aside-on-top
+        aria-pressed={onTop}
+        aria-label={t("shell.aside.onTop")}
+        title={t("shell.aside.onTop")}
+        onClick={() => {
+          setOnTop(!onTop);
+          aside.setOnTop(!onTop);
+        }}
+        className={BAR_BUTTON}
+      >
+        <Pin aria-hidden fill={onTop ? "currentColor" : "none"} />
+      </button>
+      <button
+        type="button"
+        data-aside-to-main
+        aria-label={t("shell.aside.toMain")}
+        title={t("shell.aside.toMain")}
+        onClick={() => aside.openInMain(window.location.pathname + window.location.search)}
+        className={BAR_BUTTON}
+      >
+        <AppWindow aria-hidden />
+      </button>
+    </>
   );
 }
 
@@ -72,7 +111,7 @@ export function TitleStrip() {
         >
           {name}
         </span>
-        <WindowMenuButton />
+        {asideWindow ? <AsideButtons aside={asideWindow} /> : <WindowMenuButton />}
       </div>
     </div>
   );
