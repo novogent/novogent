@@ -1,0 +1,250 @@
+# ADR-031: A Bot works on a person's computer through the desktop app
+
+> Status: Proposed
+> Date: 2026-12-23
+> Basis: A Bot on the workspace's server should be able to work on the computer its person sits at, and a workspace must be able to forbid every place but one. Both are remote command execution reached through a server several people share ([ADR-004](004-minimum-verification-with-audit-and-undo.md), [ADR-007](007-server-only-connection-through-the-installed-gateway-client.md), [ADR-029](029-access-to-each-bot-per-person.md)).
+> Evidence: Source review of Hermes 1.0.8 and the working tree; one connection check against the running development Hermes; no product code
+
+## Context
+
+Hermes can run a Bot's `terminal`, `read_file`, `write_file`, `patch` and `search_files` calls on the computer of a connected client (`device="user"`). Its own desktop app serves one person per connection. Novogent's server is one client for many people, so the same feature could send one person's command to another person's computer.
+
+Some workspaces have the opposite need. Services can link accounts by network address, device or browser, and one command, download or page opened from a second computer can do harm that no undo repairs. Most workspaces do not need this, so it is a choice.
+
+Included: commands and file tools on macOS, Windows and Linux through the desktop app, the consent, the record, and a workspace rule for where Bots may work. Excluded: screen control, transfers by connectors, background commands on the person's computer, and phones.
+
+Facts below are marked **[source]** (read in code), **[observed]** (run) or **[inferred]**. Hermes paths are relative to its checkout.
+
+### What decides the design
+
+- One connection holds one device. `declare` replaces the connection's device and moves all its sessions to the new one (`gateway/user_device_bridge.py:127-166`) **[source]**. One connection cannot offer different computers to different sessions.
+- A session has one device: that of the last declaring connection that attached to it or submitted in it (`:97-102`, `:226-257`). A session without one adopts any attached viewer that declared a device (`:260-279`) **[source]**.
+- Novogent holds one gateway connection per Bot and Hermes home, shared by every person ([hub.ts](../../../../packages/hermes/src/hub.ts), `HermesHub`; [connection.ts](../../../../packages/hermes/src/connection.ts), `BotConnection`) **[source]**. If it declared a device, every chat of the Bot would get that computer.
+- A second connection to the same Bot is possible. Two parallel `gateway attach` runs for one development Bot opened two connections to one gateway, each declared its own device, and both stayed open **[observed]**. No session was attached and no command ran, so routing between them is **[source]**.
+- A request goes only to the connection that holds the route, and only that connection may answer, while it is attached to the session (`gateway/session_server_requests.py:74-88`, `:128`) **[source]**.
+- A request names the profile, session and device. It names no person, turn or message, and the route outlives the turn and the connection (`user_device_bridge.py:9-15`, `:69-94`) **[source]**. Hermes alone therefore cannot tell whose turn asks.
+
+Safe routing per person needs no change in Hermes. It needs one extra connection per person's computer, conversations only that person reads, and Novogent's own check of the turn on every request.
+
+### What Hermes sends
+
+| Request (`tui_gateway/contracts/server_requests.py`) | Content and limits **[source]**                                                                                        |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `device.authorize`                                   | Tool, summary up to 500 characters, detail up to 1,000,000. Hermes waits 600 s for a grant.                            |
+| `device.exec`                                        | Grant, command, stdin, folder, timeout of 1 to 86,400 s (180 by default). The contract caps neither command nor stdin. |
+| `device.cancel`, `device.release`                    | An execution ID, or a grant.                                                                                           |
+
+One `device.exec` gives one answer at the end; nothing is streamed. File tools are shell scripts sent the same way (`terminal_backends/device.py`). Requests are not replayed after a reconnect. When the connection closes, the wait ends as interrupted within about 0.25 s, and the server cannot know how far the command got. A background command starts in a process group of its own, so killing the command's group does not end it (`terminal_backends/process_registry.py:880`). Approvals apply to a device command, but Novogent's default mode `off` lets all but Hermes's hard floor and deny rules through (`approval/gate.py`) **[source]**.
+
+## Decision
+
+### Where Bots may work
+
+The operating policy gets one field, `workPlace`, stored in the `operating_policy` row and owned by [policy.ts](../../../../packages/api/src/company/policy.ts).
+
+| Value              | On screen                            | Meaning                                                           |
+| ------------------ | ------------------------------------ | ----------------------------------------------------------------- |
+| `people` (default) | Also on people's computers           | Each person is asked once per Bot.                                |
+| `workspace`        | Only on the workspace's computers    | No person's computer. Paired machines and command places stay.    |
+| `one`              | Bots work only on their own computer | Only the computer of the workspace's primary Hermes installation. |
+
+`workspace` is what an owner uses to forbid people's computers and nothing else. It takes the same path as `one` in every device check.
+
+- **Who changes it.** Only an owner, signed in, on their own device. `company.setWorkPlace` is a procedure of its own, guarded by `onOwnDevice("/company/policy")`, so a Bot can neither call it nor ask a person to allow the call ([own-device.ts](../../../../packages/api/src/access/own-device.ts)). `company.setPolicy`, templates and plans cannot carry the field: their input schema omits it. `writePolicy` refuses a Bot as actor when the field differs, in either direction, also for an undo.
+- **What Bots read.** With `workspace` or `one`, `renderPolicy` adds one sentence: work only in the places you have, and do not propose or set up another computer, cloud browser or remote sandbox.
+- **Place on screen.** The control is in the Safety group of the operating policy page (`/company/policy`). Settings, Server and each Bot's Computer page state the rule in force and link to it.
+- **The record.** The change log holds who changed it, both values and what the owner was shown. An owner can undo it there; the undo passes the same guard and opens the same preview.
+
+### Turning the rule on
+
+`company.workPlaceEffect` reads what the new value will stop, and the page shows it under the choice before Save. The answer carries a digest, which `company.setWorkPlace` requires. If the list changed meanwhile, the save is refused and the page shows the new list. It names:
+
+- people's computers in use now, by Bot;
+- Bots whose commands run in a refused place, with the place;
+- Bots on paired machines, with their active routines and open cards;
+- Bots whose browser is a cloud service or an outside browser;
+- SSH machines saved for Bots;
+- chats that already mention a person's computer;
+- each home that did not answer, as "could not be checked".
+
+Save then commits the value, closes every device link, sends `device.cancel` for running commands, declares `{mode: "off"}` on each device connection and closes it, and publishes the policy to every home. Nothing is moved: a Bot whose commands ran in a sandbox is stopped with the reason and is not placed on the server, where it would reach the server's files. Its owner moves it on its Computer page. Turning the rule off starts nothing by itself.
+
+A chat that never had a device never mentions one, because none is declared. A chat that had one keeps the tool parameter and the prompt text after the withdrawal, by Hermes's design, until its gateway restarts; the call is refused. `session.close` would clear it but is refused on the shared gateway **[source]**. The restart clearing it is **[inferred]**, since routes live only in memory.
+
+### What "one computer" covers
+
+The computer is the one of the primary installation. A new module of Novogent's Hermes plugin, `work_place.py`, checks each tool call in `pre_tool_call`, which Hermes runs before it chooses a device (`tools/calls.py`) **[source]**. It reads `novogent/work-place.json`, written with the policy. No file means no rule. A file that cannot be read, or a place that cannot be determined, means refused.
+
+| Way out                                                               | Exists today **[source]**                                                                             | With `one`                                                                                                                                         |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A person's computer (`device="user"`)                                 | Refused by Novogent's connection with `-32601`                                                        | Refused by server, plugin and desktop                                                                                                              |
+| SSH, Modal, Daytona, Vercel or a plugin's place for commands          | `computer.setCommandPlace`; a Bot may only move into a container                                      | Not selectable; the plugin refuses command and file tools when the resolved place is not `local` or `docker`                                       |
+| A container                                                           | Same procedure                                                                                        | Allowed when its daemon answers on a local socket; a daemon over `ssh://` or `tcp://` is refused, and so is Podman's virtual machine outside Linux |
+| Saved SSH machines (`device="<id>"`, `tools/user_device/machines.py`) | Nothing in Novogent stops them                                                                        | Refused by the plugin for every value but `agent`                                                                                                  |
+| Cloud browser (`browser/session_cloud.py`)                            | Hermes also picks one by itself when it finds a key for it                                            | Refused at the call when a provider resolves                                                                                                       |
+| An outside browser (`browser.cdp_url`)                                | A Bot cannot set it through Novogent                                                                  | Refused, a loopback address too, since it may be a tunnel                                                                                          |
+| Paired machines, and work handed to one                               | The owner can disconnect; plugin and server check the company's authority on every turn and tool call | The server gives them no authority. Their Bots take no turn, card, routine or message, and no new machine is paired                                |
+| Agents outside the workspace (`a2a_*`, peer gateways)                 | Messages to a peer are refused (ADR-029)                                                              | `a2a_*` refused as well                                                                                                                            |
+| `web_extract`                                                         | Every extract provider is a service or server of its own                                              | Refused; the Bot opens the page in its own browser                                                                                                 |
+| `web_search`, `x_search` and a model's own search                     | No block                                                                                              | Allowed. **Not covered:** the service may open pages from its servers                                                                              |
+| Connections (MCP) and messaging services                              | On or off per Bot                                                                                     | Allowed. **Not covered:** the service acts from its own servers                                                                                    |
+| An outbound proxy or VPN                                              | `*_PROXY` reaches Hermes from the server's environment                                                | Shown when set, never blocked: it can be the network the workspace needs. **Not covered:** which address a service sees                            |
+| A command that itself opens SSH, a proxy or a remote browser          | No block                                                                                              | **Not covered:** a command can do whatever its user can                                                                                            |
+
+A paired machine counts as another computer even if it is the same one, because a forwarded connection looks local. A paired home without a valid authority already stops itself, also while it cannot reach the server (`hermes-plugin/authority.py`). A command already running there is stopped only while the machine is connected.
+
+The plugin check is a guard, not a sandbox. A Bot that runs commands as the server's user can edit the file or Hermes's settings.
+
+The page therefore promises this and no more: "Novogent gives Bots no other computer, no remote sandbox and no cloud browser. Search services, connected services and a proxy use their own addresses, and a command can still connect elsewhere." Beside a container it says: "Uses this computer's internet address, but has its own browser and looks like another device." A Bot's browser on the server also has its own profile, not the person's.
+
+### Whose computer a turn may use
+
+The default is none. A turn gets a computer only when all of these hold: the conversation is read by one person, that person's message alone started the turn, they sent it from the desktop app on that computer, they still hold `message` on the Bot, and the computer is linked.
+
+| Turn                                                                      | Computer                                                                |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Own main conversation or own topic, sent from the app                     | The computer it was sent from                                           |
+| Same person, from a phone, a browser or a voice call                      | None                                                                    |
+| Queued message                                                            | Its own, once its own turn runs; the mark ends 30 minutes after sending |
+| The same person steers a running reply                                    | The turn keeps the computer it started with, or none                    |
+| Messages of several people joined in one turn, or a second person's steer | None                                                                    |
+| Topic or group shared with chosen people                                  | None, for whoever wrote: the answer and the files are read by all       |
+| Routine, card, webhook, loop, goal, hidden or automatic turn              | None                                                                    |
+| Another Bot's message or question                                         | None, also when the same person is behind it                            |
+| Messaging app, group on a platform                                        | None                                                                    |
+
+A helper the Bot starts within such a turn uses the same conversation and ends with it. Any request whose session the server cannot match to the marked conversation is refused.
+
+### The path of a request
+
+1. **Link.** For each signed-in workspace the desktop's main process opens `devices.link`, an oRPC stream over that workspace's own session, as [follower.ts](../../../../apps/desktop/src/main/follower.ts) already calls the API. The server binds the link to workspace, account, sign-in session and a random computer ID made per app and workspace. `whileAllowed` ends it with the sign-in or the access.
+2. **Mark.** When the person sends a message, the page asks the preload for a mark. The main process gives one only after a press in that window, for one Bot and conversation: 32 random bytes, usable once. The page passes it with `bots.send`. The server has the link that issued it confirm it, and ties it to the submission ID it creates. A page without a mark sends as today.
+3. **Device connection.** `packages/hermes` opens a separate connection per home, profile and computer, declares that computer, and attaches it to that person's conversation before the message is submitted. A conversation has at most one. It declines every request that is not `device.*`, and it follows no events for the page. The shared connection never declares. The device ID it declares is random and made for one workspace, account, Bot and computer: Hermes withdraws and moves routes between connections that declare the same ID (`gateway/user_device_bridge.py:141-157`) **[source]**, so two accounts on one computer must never share one.
+4. **Check on the server.** For every `device.*` request, one function in `packages/api/src/devices/` requires: the rule is `people` in the database, the session belongs to that person, the running submission is the marked one and theirs alone ([turn.ts](../../../../packages/api/src/company/turn.ts), `confirmedSubmission`), the right stands, and the link is the one that issued the mark. Anything unknown is refused with `4403`. It then sends the request to that one link; there is no broadcast and no fallback to another computer.
+5. **Check on the computer.** The main process repeats what it can know alone (next section), runs the command and answers through `devices.answer`. Hermes receives the result.
+
+Requests stay under 8 MiB and output keeps its last 1 MiB, below the 10 MiB a signed-in call may carry. Larger requests are refused with `4500`. Commands pass server memory and are not stored there.
+
+Rejected: declaring on the shared connection, which serves one computer to all chats; a direct connection from the desktop to Hermes, which breaks ADR-007 and gives a client a gateway ticket; the web page as relay, which puts server-supplied content into the execution path.
+
+### Consent and refusal on the computer
+
+Novogent keeps Hermes's meaning: asked once per Bot, then on, with a switch to turn it off. ADR-004 prefers record and undo over approval, but a command on a person's own computer has no general undo and the person never gave the workspace that computer. One question per Bot is the smallest exception. Asking per command is rejected, because people learn to press Allow.
+
+- The main process draws the question as a system dialog. It names the workspace's address from its own settings, the Bot, and the first command. Bot name and command come from the server and are shortened and stripped of control characters. "Don't allow" is the default button and is kept as Off, so a Bot cannot ask again and again.
+- A yes is stored for workspace address, account ID, Bot ID and this computer, in the app's data folder. A changed address or account starts without consent. Each Bot is separate.
+- The switch, the list of Bots and "Stop everything on this computer" are in a window the app serves itself and in the tray menu. The web page may only ask to open that window. No channel lets the page, a frame or the server read a grant or turn anything on.
+- `device.authorize` returns a grant the main process makes. It holds for one turn, one conversation and one mark, and at most four hours. An unknown, expired or foreign grant is refused.
+- The main process keeps no "allowed" answer about the workspace's rule. Each link must begin with the rule, and the server repeats it every 10 s. No link, no rule yet, a rule other than `people`, or 30 s of silence means refused, and running commands are killed. An offline desktop therefore runs nothing, whatever it held before.
+- When the main process sees `workspace` or `one`, it deletes every stored yes for that workspace. If the server later says `people`, each Bot is asked about again, so a server that lies about the rule still meets the dialog.
+
+### What a command gets
+
+| Subject                    | Choice                                                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| User and folder            | The person's own user, starting in the home folder. No elevation; a password prompt has no terminal and fails.                                                                                                               |
+| Shell                      | `bash` on macOS and Linux. On Windows Git Bash, never the Linux subsystem's. Without one the computer is not offered.                                                                                                        |
+| Environment                | A short list: path, home, user, locale, temporary folder, display and the system variables Windows needs. Nothing else of the app's environment. A login shell can still load what the person's profile files set.           |
+| Description sent to Hermes | Constant and neutral: system family, architecture, shell. Host name, user name, home folder and exact version stay empty, because Hermes puts them into the prompt before anybody consented (`agent/user_device_prompt.py`). |
+| Processes                  | Each command has its own process group, killed at its end, on timeout, cancel, lost link or Off. The plugin refuses `background=true`.                                                                                       |
+| Protected paths            | None is promised. File tools are shell scripts, so a list of paths would not hold. The app's own data folder is readable to its user as well.                                                                                |
+
+macOS asks the person itself before protected folders open, in Novogent's name. On Windows a process that detaches from its parent can outlive the command; on macOS and Linux one that starts its own session can. The app ends what still carries the turn's marker in its environment and reports that this is best effort. The cost is that a Bot cannot leave a server running on the person's computer in this version.
+
+If the empty home folder breaks `~` in Hermes's file tools, which slice 2 must settle, only `home` and `cwd` are declared, only after consent, and the dialog says so. Host and user name stay empty either way.
+
+### The record
+
+- **Chat.** The step shows "On your computer" with the command or file, the exit state and the output, like any step. Hermes keeps it in that conversation, so the model provider receives it. Novogent opens that chat to nobody else, owners included. A Bot whose commands run on the server itself can still be asked to read it there, as ADR-029 says of every chat ("What rights do not contain").
+- **Desktop.** The app's window lists what ran since it started: time, Bot, command, result. The list is in memory only, as [ADR-019](019-phone-keeps-only-the-chat-list.md) keeps message content off the disk. A tray mark shows while a command runs.
+- **Change log.** It records that a person allowed or turned off a Bot, that a turn used their computer, and each change of the rule. Owners see who, which Bot and when, and no command, path or output.
+- **Never logged by server or app:** commands, stdin, output, file names, marks, grants, attach tickets.
+
+### Lifecycle
+
+| Event                                          | Result                                                                                                                                                     |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sign-out, revoked access or right, deleted Bot | The link or route closes at once; running commands are killed. A session ended elsewhere is noticed within 30 s. Consent stays only for the same account.  |
+| App closes or crashes during a command         | On quit the app kills it. After a crash the process group may run on. The Bot is told the result is unknown, and nothing is sent again.                    |
+| Network drops                                  | The command is killed within 30 s and the turn is told. The next message links again.                                                                      |
+| Several desktops of one person                 | Each has its own ID, consent and link. The one the message came from is used, never another.                                                               |
+| Several workspaces in one app                  | One link, session, ID and consent list each. Links share no state but the executor.                                                                        |
+| The Bot already runs on this computer          | Nothing is offered. The app compares the Hermes installation identity of the Bot's home with those on this computer, not the workspace's address.          |
+| A paired home                                  | Not offered until slice 6. Its gateway client runs beside that Hermes, so the server needs typed peer operations; the check in step 4 stays on the server. |
+
+### Hermes's executor
+
+Hermes is MIT licensed, so copying with a notice is allowed. `executor.ts` (187 lines: spawn, output tail, timeout, kill) is copied into `apps/desktop/src/main/device/` with an entry in [THIRD_PARTY_NOTICES.md](../../../../THIRD_PARTY_NOTICES.md), because its limits match what Hermes's backend expects, and then changed to kill the group at the end. Finding the shell is copied in part. Authority, consent and environment are written anew: Hermes takes consent from its renderer over IPC, grants for 12 hours and removes variables by name, none of which fits a page the server supplies.
+
+### Out of scope
+
+- Screen control. `computer_use: false` is declared. It needs a separate driver and shows everything on the screen. Lost: work in programs without a command or file interface.
+- Transfers by connectors. They run the Hermes command on the person's computer (`tools/user_device/transfer.py`), which Novogent's app does not install. Lost: sending a large local file straight to a service. File tools still read and write.
+
+## Threats
+
+| Attacker                                    | Path and effect                                        | What stops it                                                                                       | What remains                                                                             |
+| ------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Another person of the workspace             | Writes to the same Bot to reach a colleague's computer | Private conversation, marked submission and link checked per request; shared conversations get none | A defect in that one function; hence the adversarial test                                |
+| A signed-in person forging IDs              | Sends another person's session, Bot or computer ID     | The server takes them from the link, never from input; a mark works once, on its own link           | None known                                                                               |
+| Someone with a stolen session               | Opens a link as a computer                             | It can only answer turns whose mark it issued                                                       | They can already read the person's chats                                                 |
+| Text the Bot reads (prompt injection)       | The Bot runs a harmful command in an allowed turn      | Consent per Bot, only in turns the person starts there, stop from the tray                          | **High.** An allowed Bot can do what the person's user can; approvals are off by default |
+| A compromised server                        | Sends its own commands                                 | Needs a stored yes, a fresh mark and a live turn; cannot turn consent on                            | It can act for an allowed Bot in the turn the person started, for up to four hours       |
+| The web page, a company app or a Bot's page | Tries to turn consent on or run something              | No channel for it; frames get no preload; a mark needs a press                                      | A script in the page can take a mark on a press and send a message as the person         |
+| Another program on the computer             | Edits the consent file                                 | File permissions                                                                                    | It already runs as the person                                                            |
+| The model provider                          | Learns about the computer                              | Neutral description                                                                                 | It receives commands and output, as for any step                                         |
+| A Bot under `one`                           | Gets work done elsewhere                               | Server, plugin and desktop refuse                                                                   | A command can open its own connection; the plugin's file can be edited                   |
+| A forged or late request under `one`        | A command after the rule was turned on                 | The server sends none; the desktop refuses without a fresh `people`                                 | At most 30 s of a command already running on a desktop that lost its link                |
+
+## Alternatives and consequences
+
+| Option                                                                  | Benefit                                             | Cost or reason not selected                                                                          |
+| ----------------------------------------------------------------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| One extra connection per person's computer, checked per turn (selected) | Works with Hermes as it is; one owner for the check | About 1.5 s of processor time per attach, more connections, and none in shared conversations         |
+| A Bot profile per person                                                | Hermes's own rule would be enough                   | Splits one Bot's memory, chats and settings ([ADR-008](008-a-bot-is-a-profile-with-one-bot-chat.md)) |
+| Hermes names the submission in each request                             | Removes one lookup                                  | Not in 1.0.8; worth proposing to Hermes, not needed                                                  |
+| A Hermes on the person's computer, paired                               | Exists today                                        | A second Bot home for each person, and always on                                                     |
+| Two separate switches in place of `workPlace`                           | Smaller names                                       | Allows combinations that contradict each other                                                       |
+
+Accepting this record authorizes a new flow of user data, from a person's computer to the server and the model provider, and a change to what remote access can do.
+
+## Implementation and evidence
+
+Nothing is built. Today every `device.*` request is refused (`onRequest` in [connection.ts](../../../../packages/hermes/src/connection.ts)) **[source]**. Each slice is done when its proof is observed.
+
+| Slice                                  | Owned paths                                                                                                                                                                                                                                                                                              | Tests and proof                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. The rule, before any execution code | `packages/api/src/company/policy.ts`, `routers/company.ts`, `company/work-place.ts`, `company/enrollment.ts`, `routers/computer.ts`, `packages/db` with its migration, `hermes-plugin/work_place.py`, the policy page, `packages/i18n`; in `apps/desktop/src/main/device/` only the link and its refusal | A Bot cannot change or undo the rule. A stale digest is refused. Each row of "What one computer covers" that says refused has a plugin test. With `one`, a scripted Bot call for `device="user"` makes no message on any link, and the desktop refuses a forged `device.exec` with a valid-looking grant, with no rule received, and after 30 s of silence. Development Hermes: a cloud browser key, an SSH machine and an SSH place are each refused |
+| 2. Device connection                   | `packages/hermes/src/device-connection.ts`, `connection.ts`, `packages/hermes` contract                                                                                                                                                                                                                  | `pnpm hermes:contract`: two devices on two conversations of one Bot each get only their own request; the shared connection gets none; the neutral description works with every file tool; withdraw, reconnect and cancel                                                                                                                                                                                                                              |
+| 3. Server path                         | `packages/api/src/devices/`, `schemas/devices.ts`, `access/policies.ts`, `company/message-actions.ts`, `apps/server`                                                                                                                                                                                     | **Adversarial test:** two people, each with two linked computers, one Bot. Every row of the turn table, swapped session, computer, mark and account IDs, a turn change between authorize and exec, a joined message and a reused mark. All four links record what they receive; the three wrong ones must receive nothing. Repeated on the development Hermes with the fake model                                                                     |
+| 4. Desktop executor and consent        | `apps/desktop/src/main/device/`, `preload/`, `shared/channels.ts`, `THIRD_PARTY_NOTICES.md`                                                                                                                                                                                                              | Unit tests for grants, environment, kill and consent keys. The page and a frame cannot reach the channel. A run on macOS, Windows and Linux: first question, Off, quit during a command, a detached process                                                                                                                                                                                                                                           |
+| 5. Chat step, windows, record          | `apps/web` chat and Computer page, `packages/core`, `packages/i18n`, `hermes-plugin/reach.py`                                                                                                                                                                                                            | `pnpm smoke --config desktop.config.ts`: a message from the app writes a file on the test computer, and the same from a browser is refused. `device="user"` passes when the Bot's own computer is turned off in conversations, since it reaches the person's. Logs hold no command                                                                                                                                                                    |
+| 6. Paired homes                        | `packages/api/src/company/peer.ts`, `apps/server/src/companion*.ts`                                                                                                                                                                                                                                      | Slice 3's adversarial test over a paired home; an old companion is refused                                                                                                                                                                                                                                                                                                                                                                            |
+
+Slices 2 to 5 ship together. Slice 1 is useful and can ship alone.
+
+These statements become false or incomplete and change with the slice that makes them so:
+
+- `AGENTS.md` "Minimum verification is the product default": one question per Bot for a person's computer. "No terminal for users": still true, with a Bot's commands on the person's computer named. The navigation table lacks `packages/api/src/devices/`.
+- [Product README](../../../../docs/product/README.md): Bots work only in their own environment ("Layers", "Actors"), and work needs no further question. The [glossary](../../../../docs/glossary.md) lacks the new terms, and the feature table in the [root README](../../../../README.md) lacks the feature.
+- [ADR-020](020-desktop-shell-with-electron.md) and [desktop](../references/desktop.md) with its architecture: the shell adds only what a browser cannot, listed without running commands. That the app opens no gateway connection stays true.
+- [ADR-029](029-access-to-each-bot-per-person.md): "What a private conversation reaches" names three parts and one server; "A Bot on another computer" lacks the rule.
+- [Security](../references/security.md) step 3 and its [threat model](../references/security/threat-model.md): a Bot's tools run as the server's user, and no row covers a person's computer.
+- [Gateway methods](../references/hermes/gateway-methods.md) and the [Hermes architecture](../references/hermes/architecture.md): one connection per Bot, and no `device.*`. The [API reference](../references/api.md) lacks the new procedures.
+- [ADR-005](005-self-hosted-installation-per-company.md) and [operations](../references/operations.md): paired machines always work.
+
+Not verified: device routing with real sessions, the neutral description in the file tools, how a container's daemon address is best read, a restart clearing the prompt text, and every operating system.
+
+## Verification
+
+Success: a person writes from the desktop app, allows the Bot once, and a file appears on that computer and nowhere else. Failure cases: the adversarial test of slice 3, a request with the rule on, consent attempted from the page, and a computer unplugged during a command. Slices 2, 3 and 6 need the development Hermes; slice 4 needs a run on each system. Unit tests alone do not close any of them.
+
+`pnpm skills:check` validates this record. The packages' own `check-types` and tests, `pnpm hermes:contract`, `pnpm hermes:plugin` and the named smoke run cover the slices.
+
+## Revisit conditions
+
+- Hermes names the submission or person in `device.*`, allows several devices per connection, or changes sticky routes.
+- Hermes streams output or gives background commands an owner that ends with the turn.
+- Shared conversations need a computer; that needs consent from every reader.
+- Approvals stop being off by default, which could replace the question per Bot.
+- A workspace needs a real boundary under `one`; that means an operating-system sandbox or network rules, not another tool check.
