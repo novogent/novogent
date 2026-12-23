@@ -141,7 +141,8 @@ export function marksOf(text: string, caret: number | null): Mark[] {
       if (!words || !parts.some((part) => part.name === "URL")) return;
       const open = parts[0]?.to ?? from;
       marks.push({ kind: "text", from: open, to: words.from, look: "link" });
-      if (!inside(node)) {
+      // A title shows nowhere once sent, so the person sees it here.
+      if (!inside(node) && !parts.some((part) => part.name === "LinkTitle")) {
         hide(from, open);
         hide(words.from, to);
       }

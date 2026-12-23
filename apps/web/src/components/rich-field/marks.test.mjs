@@ -47,6 +47,12 @@ test("the signs around words show while the caret is among them", () => {
   assert.equal(drawn("a **bold** word", 10), "a bold word", "just written, they are gone");
 });
 
+test("a link shows its words, and all of it when it carries a title", () => {
+  assert.equal(drawn("a [word](https://example.com) b"), "a word b");
+  const titled = 'a [word](https://example.com "more") b';
+  assert.equal(drawn(titled), titled);
+});
+
 test("a table is drawn whole until the caret is in it", () => {
   const text = "| A | B |\n| --- | --- |\n| **1** | 2 |\n\nafter";
   const table = marksOf(text, text.length).find((mark) => mark.kind === "table");

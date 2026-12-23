@@ -295,6 +295,12 @@ test("pasted Markdown and pasted formatting show as formatted words in the messa
   await paste("Bold words\none", "<p><b>Bold</b> words</p><ul><li>one</li></ul>");
   await expectWritten(box, "Bold words\n\n•one");
   await box.fill("");
+  const link = '<p><a href="https://example.com/a" title="unseen words">Report</a></p>';
+  await paste("Report", link);
+  await expectWritten(box, "Report");
+  await box.press("ArrowLeft");
+  await expectWritten(box, "[Report](https://example.com/a)");
+  await box.fill("");
 });
 
 test("a draft goes on at another device and is gone everywhere once it is cleared", async ({

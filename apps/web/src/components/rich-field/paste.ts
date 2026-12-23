@@ -32,6 +32,28 @@ service.addRule("item", {
 // A picture is not brought along: its address would only be a line of noise.
 service.addRule("picture", { filter: "img", replacement: () => "" });
 
+/** An address longer than this can carry a text of its own. */
+const ADDRESS_MAX = 300;
+/** The address a pasted link keeps, or null when it is none a person opens. */
+function addressOf(link: Element): string | null {
+  const href = link.getAttribute("href") ?? "";
+  const url = URL.canParse(href) ? new URL(href) : null;
+  if (!url || !["http:", "https:", "mailto:"].includes(url.protocol)) return null;
+  // The words of a prepared mail are not the person's.
+  if (url.protocol === "mailto:") url.search = "";
+  const address = url.href.replaceAll("(", "%28").replaceAll(")", "%29");
+  return address.length <= ADDRESS_MAX ? address : null;
+}
+// The field and the bubble show a link's words alone, so what a page put beside them (its title, a
+// long address) would reach the Bot in the person's name without being seen.
+service.addRule("link", {
+  filter: "a",
+  replacement: (content, node) => {
+    const address = content.trim() ? addressOf(node as Element) : null;
+    return address ? `[${content}](${address})` : content;
+  },
+});
+
 const weightOf = (style: string) => /font-weight:\s*(\w+)/i.exec(style)?.[1] ?? "";
 const isBold = (style: string) => /^(?:bold|[6-9]00)$/i.test(weightOf(style));
 
