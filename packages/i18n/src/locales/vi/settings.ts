@@ -104,7 +104,7 @@ export const settings: Translated = {
   appearance: {
     title: "Giao diện",
     theme: "Chế độ màu",
-    system: "Theo hệ thống",
+    system: "Hệ thống",
     light: "Sáng",
     dark: "Tối",
     sample: "A",

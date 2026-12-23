@@ -102,7 +102,7 @@ export const settings: Translated = {
   appearance: {
     title: "Välimus",
     theme: "Kujundus",
-    system: "Süsteemi järgi",
+    system: "Süsteem",
     light: "Hele",
     dark: "Tume",
     sample: "A",

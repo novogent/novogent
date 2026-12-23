@@ -106,7 +106,7 @@ export const settings: Translated = {
   appearance: {
     title: "Оформление",
     theme: "Тема",
-    system: "Как в системе",
+    system: "Системная",
     light: "Светлая",
     dark: "Тёмная",
     sample: "А",

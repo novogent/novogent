@@ -103,7 +103,7 @@ export const settings: Translated = {
   appearance: {
     title: "Útlit",
     theme: "Þema",
-    system: "Eins og kerfið",
+    system: "Kerfið",
     light: "Ljóst",
     dark: "Dökkt",
     sample: "A",

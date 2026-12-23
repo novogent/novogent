@@ -101,7 +101,7 @@ export const settings: Translated = {
   appearance: {
     title: "Dukja",
     theme: "Modaliteti",
-    system: "Sipas sistemit",
+    system: "Sistemi",
     light: "I çelët",
     dark: "I errët",
     sample: "A",

@@ -106,7 +106,7 @@ export const settings: Translated = {
   appearance: {
     title: "Vzhled",
     theme: "Motiv",
-    system: "Podle systému",
+    system: "Systémový",
     light: "Světlý",
     dark: "Tmavý",
     sample: "A",
