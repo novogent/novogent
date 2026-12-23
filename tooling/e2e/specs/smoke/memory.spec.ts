@@ -358,7 +358,13 @@ test("what a person saves in their chat is found in their turns and not in anoth
     await view.locator("#composer").press("Enter");
     const said = view.getByRole("log").getByText(answer).last();
     await expect(said).toBeVisible({ timeout: 120_000 });
-    return said.innerText();
+    // The reply is written word by word; its JSON reads only once all of it is there.
+    let whole = "";
+    await expect(async () => {
+      whole = await said.innerText();
+      JSON.parse(whole.slice(whole.indexOf("{")));
+    }).toPass({ timeout: 30_000 });
+    return whole;
   };
   try {
     const name = `Apart ${tag}`;
