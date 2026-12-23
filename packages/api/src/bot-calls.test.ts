@@ -163,10 +163,6 @@ test("a machine grant requires the signed-in owner even during the owner's Bot t
   assert.equal(await call(appRouter.healthCheck, undefined, { context: guest }), "OK");
   const access = await call(appRouter.access.status, undefined, { context: guest });
   assert.deepEqual(Object.keys(access).sort(), ["ownerCode", "signUp", "superadmin"]);
-  assert.deepEqual(Object.keys(await call(appRouter.privateData, undefined, { context })).sort(), [
-    "message",
-    "user",
-  ]);
 });
 
 test("the owner's request changes an owner's setting through the Bot; a member's and no one's are refused", async () => {

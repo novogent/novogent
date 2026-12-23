@@ -28,7 +28,7 @@ Settings a Bot suggests follow the same path with `offer_settings`. The ones a c
 | --- | --- |
 | `bots`, `topics`, `live`, `pins`, `drafts`, `roster`, `botAdmin`, `templates`, `plans`, `abilities`, `capabilities`, `memory`, `checkpoints`, `routines`, `cards`, `transfer`, `voice` | [Bots and their work](procedures-bots.md) |
 | `company`, `goals`, `budget`, `board`, `organization`, `hub`, `reports`, `files`, `computer`, `messaging`, `connections` | [the company and its tools](procedures-company.md) |
-| `healthCheck`, `privateData`, `access`, `invitations`, `accounts`, `settings`, `passwords`, `models`, `localModels`, `remoteAccess`, `notifications`, `devices` | [accounts, settings and the installation](procedures-installation.md) |
+| `healthCheck`, `access`, `invitations`, `accounts`, `settings`, `passwords`, `models`, `localModels`, `remoteAccess`, `notifications`, `devices` | [accounts, settings and the installation](procedures-installation.md) |
 
 ## Server mount
 
@@ -53,7 +53,6 @@ Settings a Bot suggests follow the same path with `offer_settings`. The ones a c
 
 ## Known limits
 
-- `privateData` and the native home screen that calls it are scaffold leftovers.
 - The only roles are superadmin and member; what either does with a Bot is a right an owner gives ([ADR-029](../../decisions/029-access-to-each-bot-per-person.md)). No procedure removes a member yet.
 - `bots.send` drops the Hermes admission id.
 - `/api-reference` serves the reference page in development only; its calls answer on every server, as POST, under the same session and origin rules as `/rpc`.
