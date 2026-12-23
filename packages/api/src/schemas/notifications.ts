@@ -1,11 +1,14 @@
 import { languages } from "@novogent/i18n/languages";
 import { z } from "zod";
 
+import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { botIdSchema } from "./bots";
 import type { Ask } from "./chat";
+import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { routineIdSchema } from "./routines";
 import type { RuleScope } from "./rules";
 import { isZone, wallClock } from "./time-zone";
+import { TOPIC_ID_PATTERN } from "./topic-id.ts";
 
 const base64url = (bytes: number) =>
   z
@@ -152,6 +155,9 @@ export const setRoutineNotifyInputSchema = z.object({
   muted: z.boolean(),
 });
 
+/** What the push service said about a test note: taken for the device, or not. */
+export const testNoteSchema = z.object({ sent: z.boolean() });
+
 const tabIdSchema = z
   .string()
   .min(8)
@@ -161,10 +167,22 @@ const tabIdSchema = z
 /** A tab's count of its messages; each is its own request, so the server drops one that arrives late. */
 const presenceSeqSchema = z.number().int().nonnegative();
 
+/** The conversation in front of the person: a Bot's main one by its id, `topicView` or `groupView`. */
+const viewedSchema = z
+  .string()
+  .max(300)
+  .refine((view) => {
+    const cut = view.indexOf("/");
+    if (cut < 0) return COMPANY_BOT_ID.test(view);
+    const [of, id] = [view.slice(0, cut), view.slice(cut + 1)];
+    if (of === "group") return GROUP_ID_PATTERN.test(id);
+    return COMPANY_BOT_ID.test(of) && TOPIC_ID_PATTERN.test(id);
+  }, "A conversation");
+
 /**
  * Where the person is, as one tab of the app says it on every change and every 20 seconds:
  * `active` while it is in front, focused and touched lately; `here` while the person is at that
- * device; `viewing` the Bot whose chat is open in front, about which nobody hears meanwhile.
+ * device; `viewing` the conversation open in front, about which nobody hears meanwhile.
  */
 export const presenceInputSchema = z.union([
   z.object({
@@ -173,7 +191,7 @@ export const presenceInputSchema = z.union([
     device: deviceIdSchema.optional(),
     active: z.boolean(),
     here: z.boolean(),
-    viewing: botIdSchema.optional(),
+    viewing: viewedSchema.optional(),
   }),
   z.object({ tab: tabIdSchema, seq: presenceSeqSchema, gone: z.literal(true) }),
 ]);
@@ -192,24 +210,48 @@ type About = {
   onCard?: true;
 };
 
+/**
+ * The conversation with one Bot a note is about: a person's own main one by its `session`, a
+ * `topic` by its id, or the Bot Chat with neither.
+ */
+type InChat = { session?: string; topic?: string };
+
 export type NoteFact =
   /**
-   * The Bot finished a reply in a person's main chat; `text` is the reply's Markdown. `session` is
-   * that person's own conversation, left out for the Bot Chat. `routineId` names the
-   * routine whose result, delivered to the Bot Chat, started the turn. `rowId` is the stored row the
-   * note opens the chat at: the reply's last message, else the message it answered.
+   * The Bot finished a reply in a conversation with a person; `text` is the reply's Markdown.
+   * `routineId` names the routine whose result, delivered to the Bot Chat, started the turn.
+   * `rowId` is the stored row the note opens the chat at: the reply's last message, else the
+   * message it answered.
    */
-  | {
+  | (InChat & {
       kind: "reply";
       botId: string;
       botName: string;
-      session?: string;
       text: string;
       routineId?: string;
       rowId?: number;
+    })
+  /** A reply ended by itself without an answer; one a person stopped is never told. */
+  | (InChat & {
+      kind: "replyFailed";
+      botId: string;
+      botName: string;
+      reason: string;
+      rowId?: number;
+    })
+  /** The Bot waits on the person in their conversation. */
+  | (InChat & { kind: "ask"; botId: string; botName: string; ask: Ask })
+  /** The Bot wrote in a group. `room` is what decides who takes part in it. */
+  | {
+      kind: "groupReply";
+      botId: string;
+      botName: string;
+      group: string;
+      room: { id: string; botIds: string[]; createdAt: number };
+      text: string;
     }
-  /** The Bot waits on the person in their main chat; `session` as for a reply. */
-  | { kind: "ask"; botId: string; botName: string; session?: string; ask: Ask }
+  /** The person asked for one note, to see that notes reach their device. */
+  | { kind: "test"; botId: ""; botName: "" }
   /** A routine whose results stay on the server found something. */
   | {
       kind: "routine";
@@ -327,6 +369,7 @@ export type NoteFact =
 /** What a person hears at the `needs` level: what only a person can give, and the risks. */
 const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "ask",
+  "replyFailed",
   "decision",
   "takeover",
   "review",

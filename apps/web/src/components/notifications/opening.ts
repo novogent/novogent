@@ -1,5 +1,6 @@
 import { COMPANY_BOT_ID } from "@novogent/api/schemas/bot-id";
-import { TOPIC_ID_PATTERN } from "@novogent/api/schemas/topic-id";
+import { GROUP_ID_PATTERN, groupView } from "@novogent/api/schemas/group-id";
+import { TOPIC_ID_PATTERN, topicView } from "@novogent/api/schemas/topic-id";
 
 /**
  * The page a clicked notification asked for, as the service worker keeps it (public/push-worker.js,
@@ -21,12 +22,28 @@ export function chatOnScreen(pathname: string, search: string): string | null {
   return bot;
 }
 
+/** The conversation in front of the person, as the server names it: the Bot Chat, a topic or a group. */
+export function conversationOnScreen(pathname: string, search: string): string | null {
+  const group = /^\/groups\/([^/]+)\/?$/.exec(pathname)?.[1];
+  if (group && group !== "new" && GROUP_ID_PATTERN.test(group)) return groupView(group);
+  const bot = /^\/bots\/([^/]+)\/?$/.exec(pathname)?.[1];
+  const topic = new URLSearchParams(search).get("topic");
+  if (!topic) return chatOnScreen(pathname, search);
+  return bot && COMPANY_BOT_ID.test(bot) && TOPIC_ID_PATTERN.test(topic)
+    ? topicView(bot, topic)
+    : null;
+}
+
 /** Accept only destinations the notifier can produce. Never let a malformed topic fall back to Bot Chat. */
 function pageOf(href: unknown): string | null {
   if (typeof href !== "string" || href.length > 512 || /[\s\\]/.test(href)) return null;
   if (
     href === "/company" ||
     href === "/company/budget" ||
+    href === "/company/decisions" ||
+    href === "/company/rules" ||
+    href === "/settings/notifications" ||
+    GROUP_ID_PATTERN.test(/^\/groups\/([^/?#]+)$/.exec(href)?.[1] ?? "") ||
     /^\/company\/decisions\/[\w-]{1,64}$/.test(href)
   )
     return href;

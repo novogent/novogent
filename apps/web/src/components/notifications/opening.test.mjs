@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { chatOnScreen, forgetOpenings, takeOpening } from "./opening.ts";
+import { chatOnScreen, conversationOnScreen, forgetOpenings, takeOpening } from "./opening.ts";
 
 const source = readFileSync(new URL("../../../public/push-worker.js", import.meta.url), "utf8");
 const device = "00000000-0000-4000-8000-000000000001";
@@ -158,6 +158,10 @@ test("only the main chat reports presence, and a topic never falls back to a dif
   assert.equal(chatOnScreen(path, "?topic=design"), null);
   assert.equal(chatOnScreen(path + "/about", ""), null);
   assert.equal(chatOnScreen("/bots/ada", ""), null);
+  assert.equal(conversationOnScreen(path, "?topic=design"), `${bot}/design`);
+  assert.equal(conversationOnScreen(path, "?topic=../"), null);
+  assert.equal(conversationOnScreen("/groups/g-1", ""), "group/g-1");
+  assert.equal(conversationOnScreen("/groups/new", ""), null);
   const tap = (target, at = Date.now()) =>
     takeOpening(async (id) => id === device, {
       id: "tap",
@@ -171,9 +175,13 @@ test("only the main chat reports presence, and a topic never falls back to a dif
     path + "/routines/job-1",
     "/company",
     "/company/budget",
+    "/groups/g-1",
+    "/settings/notifications",
   ])
     assert.equal(await tap(target), target);
   for (const target of [
+    "/groups/../login",
+    "/settings/security",
     "//other.example",
     "/\\other.example",
     "/bots/ada",
@@ -187,4 +195,12 @@ test("only the main chat reports presence, and a topic never falls back to a dif
   ])
     assert.equal(await tap(target), null);
   assert.equal(await tap(path, Date.now() - 121_000), null);
+});
+
+test("the pages of a waiting decision and of working rules open; another company page does not", async (t) => {
+  browser(t);
+  const open = (to) => takeOpening(async () => true, { ...note, href: to, at: Date.now() });
+  assert.equal(await open("/company/decisions"), "/company/decisions");
+  assert.equal(await open("/company/rules"), "/company/rules");
+  assert.equal(await open("/company/plan"), null);
 });

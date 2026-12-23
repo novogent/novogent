@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { afterEach, test } from "node:test";
 
+import { openSharedIn } from "@novogent/auth/shared-conversations";
 import { userAppearance } from "@novogent/db/schema/appearance";
 import { session, user } from "@novogent/db/schema/auth";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
@@ -12,6 +13,7 @@ import { testConversation, testGrant } from "../access/access.fixtures";
 import type { Moment } from "../live/watch";
 import type { Ask } from "../schemas/chat";
 import type { NoteFact, PresenceInput } from "../schemas/notifications";
+import { topicView } from "../schemas/topic-id";
 import { MAX_DEVICES, Notifier, NotificationsError, pushAddressAllowed } from "./notifier";
 import { TAB_TTL_MS } from "./presence";
 import { startPushService, testBrowser } from "./testing";
@@ -399,6 +401,101 @@ test("a reply reaches the person of its chat alone, and nobody once they lost th
   await s.hear(reply());
   await s.hear(reply(ada, "chat-1"));
   assert.deepEqual(s.to(), [colleague]);
+});
+
+test("a topic's reply reaches whoever reads that topic and nobody else, and opens it", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  const deniz = await s.person("Deniz");
+  const [phone, colleague] = [await s.device(mert), await s.device(ece)];
+  const third = await s.device(deniz);
+  let rowId = 6;
+  const inTopic = (topic: string): Moment => {
+    rowId += 1;
+    return {
+      kind: "note",
+      fact: { kind: "reply", botId: ada, botName: "ADA", topic, text: "Done", rowId },
+    };
+  };
+  await testConversation(s.store.db, mert, ada, "t-own", false);
+  await s.hear(inTopic("t-own"));
+  assert.deepEqual(s.to(), [phone]);
+  assert.equal(s.sent[0]?.payload.href, `/bots/${ada}?topic=t-own&row=7`);
+  s.clear();
+
+  for (const userId of [mert, ece, deniz])
+    await testGrant(s.store.db, userId, ada, "message", "share");
+  await s.store.db.transaction((tx) =>
+    openSharedIn(
+      tx,
+      { kind: "system", id: null },
+      { id: "t-shared", kind: "topic", createdBy: mert, botIds: [ada], people: [ece] },
+    ),
+  );
+  await s.hear(inTopic("t-shared"));
+  assert.deepEqual(s.to().sort(), [phone, colleague].sort());
+  s.clear();
+  // Looking at the topic hides its note there; the Bot's own chat in front does not.
+  await s.tab(mert, {
+    tab: "tab-topic-1",
+    device: phone,
+    active: true,
+    here: true,
+    viewing: topicView(ada, "t-shared"),
+  });
+  await s.hear(inTopic("t-shared"));
+  assert.deepEqual(s.to(), [colleague]);
+  assert.ok(!s.to().includes(third));
+});
+
+test("a Bot's reply in a group reaches the people in it alone, and opens the group", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  const phone = await s.device(mert);
+  await s.device(ece);
+  for (const userId of [mert, ece])
+    for (const botId of [ada, bora]) await testGrant(s.store.db, userId, botId, "message", "share");
+  await s.store.db.transaction((tx) =>
+    openSharedIn(
+      tx,
+      { kind: "system", id: null },
+      { id: "g-1", kind: "group", createdBy: mert, botIds: [ada, bora], people: [] },
+    ),
+  );
+  const moment: Moment = {
+    kind: "note",
+    eventId: "g-1/m2",
+    fact: {
+      kind: "groupReply",
+      botId: ada,
+      botName: "ADA",
+      group: "Launch",
+      room: { id: "g-1", botIds: [ada, bora], createdAt: 1 },
+      text: "Done",
+    },
+  };
+  await s.hear(moment);
+  await s.hear(moment);
+  assert.deepEqual(s.to(), [phone]);
+  assert.equal(s.sent[0]?.payload.href, "/groups/g-1");
+});
+
+test("a test note goes to the person's own device wherever they are, and says when it was refused", async () => {
+  const s = setup();
+  const mert = await s.person("Mert");
+  const ece = await s.person("Ece");
+  const phone = await s.device(mert);
+  await s.tab(mert, { tab: "tab-test-1", device: phone, active: true, here: true });
+  assert.deepEqual(await s.notifier.test(mert, phone), { sent: true });
+  assert.deepEqual(s.to(), [phone]);
+  await assert.rejects(
+    s.notifier.test(ece, phone),
+    (error) => error instanceof NotificationsError && error.code === "NOT_FOUND",
+  );
+  s.answer(410);
+  assert.deepEqual(await s.notifier.test(mert, phone), { sent: false });
 });
 
 test("nobody hears about the chat the person is looking at, nor where notifications are off", async () => {

@@ -19,7 +19,9 @@ import { accessFor } from "../access/access";
 import { hearsOf } from "../access/filters";
 import { activeBinding, BindingError } from "../company/bindings";
 import { personZone, serverZone } from "../company/clock";
+import { openRooms } from "../company/rooms";
 import { watchHermes, type Moment } from "../live/watch";
+import { groupView } from "../schemas/group-id";
 import {
   inQuietHours,
   type ClockedQuietHours,
@@ -33,6 +35,7 @@ import {
   type PresenceInput,
   type QuietHours,
 } from "../schemas/notifications";
+import { topicView } from "../schemas/topic-id";
 import { PresenceBoard } from "./presence";
 import {
   generateVapidKeys,
@@ -182,12 +185,22 @@ export function pushAddressAllowed(endpoint: string, allowLoopback: boolean): bo
 }
 
 /**
- * One tag per Bot Chat, so a newer note about it replaces the older one on a device; a decision,
- * a review or a takeover request keeps its own until it is answered, and a budget's stop replaces
- * its warning.
+ * One tag per conversation, so a newer note about it replaces the older one on a device; a
+ * decision, a review or a takeover request keeps its own until it is answered, and a budget's stop
+ * replaces its warning.
  */
 const tagOf = (fact: NoteFact) => {
   switch (fact.kind) {
+    case "reply":
+    case "replyFailed":
+    case "ask":
+      return fact.topic === undefined
+        ? `novogent-bot-${fact.botId}`
+        : `novogent-topic-${fact.botId}-${fact.topic}`;
+    case "groupReply":
+      return `novogent-group-${fact.room.id}`;
+    case "test":
+      return "novogent-test";
     case "routine":
     case "routineFailed":
       return `novogent-routine-${fact.botId}-${fact.routineId}`;
@@ -204,25 +217,33 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
       return `novogent-card-${fact.cardId}`;
-    default:
-      return `novogent-bot-${fact.botId}`;
   }
 };
 
 /**
- * The main chat only shows its own replies, questions and results. A decision can originate
- * in a separate topic and opens its own page, even while the main chat is in front.
+ * The conversation on screen that already shows the fact, as a tab names it. The main chat shows
+ * its own replies, questions and results; a decision can originate in a separate topic and opens
+ * its own page, even while the main chat is in front.
  */
-const shownIn = (fact: NoteFact) =>
-  fact.kind === "reply" ||
-  fact.kind === "ask" ||
-  fact.kind === "routine" ||
-  fact.kind === "routineFailed"
-    ? fact.botId
-    : "";
+const shownIn = (fact: NoteFact) => {
+  switch (fact.kind) {
+    case "reply":
+    case "replyFailed":
+    case "ask":
+      return fact.topic === undefined ? fact.botId : topicView(fact.botId, fact.topic);
+    case "routine":
+    case "routineFailed":
+      return fact.botId;
+    case "groupReply":
+      return groupView(fact.room.id);
+    default:
+      return "";
+  }
+};
 
-/** What a note may tell without a Bot: the company's or a team's budget, and working rules. */
+/** What a note may tell without a Bot: a test, the company's or a team's budget, working rules. */
 const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
+  "test",
   "budget",
   "rule",
   "rulesWaiting",
@@ -233,9 +254,18 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
 const hrefOf = (fact: NoteFact) => {
   switch (fact.kind) {
     case "reply":
-      return fact.rowId === undefined
-        ? `/bots/${encodeURIComponent(fact.botId)}`
-        : `/bots/${encodeURIComponent(fact.botId)}?row=${fact.rowId}`;
+    case "replyFailed":
+    case "ask": {
+      const at = new URLSearchParams();
+      if (fact.topic !== undefined) at.set("topic", fact.topic);
+      if ("rowId" in fact && fact.rowId !== undefined) at.set("row", String(fact.rowId));
+      const page = `/bots/${encodeURIComponent(fact.botId)}`;
+      return at.size > 0 ? `${page}?${at}` : page;
+    }
+    case "groupReply":
+      return `/groups/${encodeURIComponent(fact.room.id)}`;
+    case "test":
+      return "/settings/notifications";
     case "routine":
     case "routineFailed":
       return `/bots/${encodeURIComponent(fact.botId)}/routines/${encodeURIComponent(fact.routineId)}`;
@@ -252,8 +282,6 @@ const hrefOf = (fact: NoteFact) => {
       return "/company/budget";
     case "card":
       return "/company";
-    default:
-      return `/bots/${encodeURIComponent(fact.botId)}`;
   }
 };
 
@@ -656,6 +684,26 @@ export class Notifier {
         );
   }
 
+  /**
+   * Sends one note to the person's device now, wherever they are, and answers whether its push
+   * service took it. The device has to be theirs and on, as for any other note.
+   */
+  async test(userId: string, deviceId: string): Promise<{ sent: boolean }> {
+    const notice: Notice = {
+      fact: { kind: "test", botId: "", botName: "" },
+      id: randomUUID(),
+    };
+    const [parcel] = await this.pack({ notice, userId, ask: false }, [deviceId]);
+    if (!parcel) throw new NotificationsError("NOT_FOUND");
+    const { device, payload, options } = parcel;
+    const result = await this.deliver(device, payload, options).catch(() => ({
+      status: 0,
+      gone: false,
+    }));
+    await this.afterSend(device, result);
+    return { sent: !result.gone && result.status >= 200 && result.status < 300 };
+  }
+
   // ── Where the person is ───────────────────────────────────────────────────
 
   presenceReport(userId: string, sessionId: string, input: PresenceInput): void {
@@ -803,7 +851,8 @@ export class Notifier {
       accessFor({ db }, userId),
       readConversationsWith(db, userId, fact.botId),
     ]);
-    return hearsOf(access, fact, own.main);
+    const rooms = await openRooms(db, access, fact.kind === "groupReply" ? [fact.room] : []);
+    return hearsOf(access, fact, own, rooms);
   }
 
   /** Kept for the devices the person is not at, while they are at one but not in the app. */

@@ -19,6 +19,11 @@ import {
 const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.finished": "Finished",
   "notifications.note.replied": "Sent a reply",
+  "notifications.note.replyFailed": "Couldn’t finish its reply",
+  "notifications.note.replyFailedWhy": "Couldn’t finish its reply: {{reason}}",
+  "notifications.note.inGroup": "{{bot}} in {{group}}",
+  "notifications.note.testTitle": "Notifications work here",
+  "notifications.note.test": "What your Bots have to tell you arrives like this.",
   "notifications.note.wantsToRun": "Wants to run “{{command}}”",
   "notifications.note.needsOk": "Needs your OK",
   "notifications.note.wantsScreen": "Wants to use its computer",
@@ -114,6 +119,30 @@ test("a reply with no words says Finished; hidden content says only that a reply
     title: "Ada",
     body: "Sent a reply",
   });
+});
+
+test("a failed reply says why, and only that it failed where content is hidden", () => {
+  const failed: NoteFact = {
+    kind: "replyFailed",
+    botId: "ada",
+    botName: "Ada",
+    reason: "Out of credit",
+  };
+  assert.equal(noteText(failed, t, shown)?.body, "Couldn’t finish its reply: Out of credit");
+  assert.equal(noteText(failed, t, hidden)?.body, "Couldn’t finish its reply");
+});
+
+test("a reply in a group names the Bot and the group", () => {
+  const fact: NoteFact = {
+    kind: "groupReply",
+    botId: "ada",
+    botName: "Ada",
+    group: "Launch",
+    room: { id: "g-1", botIds: ["ada"], createdAt: 1 },
+    text: "Done.",
+  };
+  assert.deepEqual(noteText(fact, t, shown), { title: "Ada in Launch", body: "Done." });
+  assert.equal(noteText(fact, t, hidden)?.body, "Sent a reply");
 });
 
 test("asks say what the Bot waits for", () => {

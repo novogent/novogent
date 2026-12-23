@@ -1,8 +1,9 @@
 import type { NotificationsOverview } from "@novogent/api/schemas/notifications";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bell, BellOff, Bot as BotIcon, EyeOff, Moon } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Bell, BellOff, BellRing, Bot as BotIcon, EyeOff, Moon } from "lucide-react";
 import { useId, useState } from "react";
 
 import { LinkRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
@@ -157,7 +158,46 @@ function ThisDevice({ local, serverOn }: { local: DeviceState; serverOn: boolean
           />
         }
       />
+      {on && pending === null && local.device ? <TestNote device={local.device} /> : null}
     </ListGroup>
+  );
+}
+
+/** Sends this browser one note, and says under its name what became of it. */
+function TestNote({ device }: { device: string }) {
+  const { t } = useTranslation();
+  const test = useMutation(orpc.notifications.test.mutationOptions());
+  const state = test.isError || test.data?.sent === false ? "failed" : test.data ? "sent" : "idle";
+  return (
+    <Row
+      id="notifications-test"
+      icon={
+        <Tile>
+          <BellRing />
+        </Tile>
+      }
+      title={t("notifications.settings.test")}
+      subtitle={
+        <span role="status" data-state={state}>
+          {state === "failed"
+            ? t("notifications.settings.testFailed")
+            : state === "sent"
+              ? t("notifications.settings.testSent")
+              : t("notifications.settings.testNote")}
+        </span>
+      }
+      wrap
+      trailing={
+        <Button
+          variant="secondary"
+          size="sm"
+          busy={test.isPending}
+          onClick={() => test.mutate({ device })}
+        >
+          {t("notifications.settings.testSend")}
+        </Button>
+      }
+    />
   );
 }
 

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { plainLook } from "@novogent/avatar";
 
 import type { Ask, ChatEvent } from "../schemas/chat";
+import type { GroupItem, GroupsEvent } from "../schemas/groups";
 import type { SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineRun } from "../schemas/routines";
 import { BotWatch, type Moment, type TurnSource, type WatchSources } from "./watch";
@@ -19,6 +20,8 @@ interface Member {
   asks?: Ask[];
   /** The sessions of people's own conversations. */
   people?: string[];
+  /** The other sessions Hermes runs for it now. */
+  working?: string[];
 }
 
 function rosterOf(bots: Member[]): SharedRoster {
@@ -26,7 +29,7 @@ function rosterOf(bots: Member[]): SharedRoster {
     status: "ready",
     canSort: true,
     sections: [],
-    bots: bots.map(({ id, name, profileName, home, offline, asks, people }) => ({
+    bots: bots.map(({ id, name, profileName, home, offline, asks, people, working }) => ({
       bot: {
         id,
         profileName: profileName ?? id,
@@ -50,7 +53,14 @@ function rosterOf(bots: Member[]): SharedRoster {
         image: null,
       },
       live: { running: false, activity: null, asks: asks ?? [], ended: null },
-      elsewhere: [],
+      elsewhere: (working ?? []).map((session) => ({
+        kind: "chat" as const,
+        title: null,
+        groupId: null,
+        source: null,
+        waiting: false,
+        session,
+      })),
       last: null,
       people: (people ?? []).map((session) => ({
         session,
@@ -92,6 +102,8 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
   const told: Moment[] = [];
   const liveListeners = new Map<string, (event: ChatEvent) => void>();
   let rosterListener: ((roster: SharedRoster) => void) | null = null;
+  let groupsListener: ((groups: GroupsEvent) => void) | null = null;
+  const topics = new Set<string>();
   let routines: Routine[] = [];
   let offline: string[] = [];
   const runs = new Map<string, RoutineRun>();
@@ -124,6 +136,13 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     latestRun: async (botId, id) => runs.get(`${botId}/${id}`) ?? null,
     turnSource: async (botId, _session, userRowId) =>
       turnSources.get(`${botId}/${userRowId}`) ?? null,
+    subscribeGroups(listener) {
+      groupsListener = listener;
+      return () => {
+        groupsListener = null;
+      };
+    },
+    isTopic: async (botId, session) => topics.has(`${botId}/${session}`),
   };
   const watch = new BotWatch(sources, (moment) => told.push(moment), 60 * 60_000);
   watch.start();
@@ -131,8 +150,25 @@ function setup(initial: { snapshot?: Record<string, ChatEvent[]> } = {}) {
     told,
     watch,
     liveListeners,
+    topics,
     roster(bots: Member[]) {
       rosterListener?.(rosterOf(bots));
+    },
+    /** One group of Ada and Bora with what it said last. */
+    groups(recent: GroupItem[]) {
+      const seat = (id: string, name: string) => ({ botId: id, handle: id, name });
+      const group = {
+        id: "g-1",
+        name: "Launch",
+        members: [seat("ada", "Ada"), seat("bora", "Bora")],
+        createdAt: 1,
+        at: 1,
+        seq: recent.at(-1)?.seq ?? 0,
+        working: false,
+        waiting: false,
+        recent,
+      };
+      groupsListener?.({ status: "ready", groups: [group] });
     },
     event(botId: string, event: ChatEvent) {
       const listener = liveListeners.get(botId);
@@ -286,14 +322,78 @@ test("a Bot idle all along, or an ending never seen running, is never told", () 
   w.watch.stop();
 });
 
-test("a stopped or failed turn says nothing", () => {
+test("a turn that failed by itself is told with why, and one a person stopped is not", () => {
   const w = setup();
   w.roster([{ id: "ada", name: "Ada" }]);
   w.event("ada", start);
   w.event("ada", end("partial", "interrupted"));
-  w.event("ada", start);
-  w.event("ada", end("", "error"));
   assert.deepEqual(w.told, []);
+  w.event("ada", start);
+  w.event("ada", { type: "turn.end", status: "error", text: "", error: "Out of credit" });
+  assert.deepEqual(w.told, [
+    {
+      kind: "note",
+      eventId: "turn:ada:1",
+      fact: { kind: "replyFailed", botId: "ada", botName: "Ada", reason: "Out of credit" },
+    },
+  ]);
+  w.watch.stop();
+});
+
+const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test("a topic is followed while it is at work, and its reply and question are told with it", async () => {
+  const w = setup();
+  w.topics.add("ada/t-1");
+  w.roster([{ id: "ada", name: "Ada", working: ["t-1", "t-nobodys"] }]);
+  await settled();
+  assert.deepEqual([...w.liveListeners.keys()], ["ada", "ada/t-1"], "only a recorded topic");
+  w.event("ada/t-1", start);
+  w.event("ada/t-1", { type: "ask.open", ask: approval });
+  w.event("ada/t-1", { type: "ask.close", id: "ask-1", outcome: "answered" });
+  w.event("ada/t-1", end("In the topic."));
+  assert.deepEqual(
+    w.told.map((moment) => ("fact" in moment ? moment.fact : moment.kind)),
+    [
+      { kind: "ask", botId: "ada", botName: "Ada", topic: "t-1", ask: approval },
+      "answered",
+      { kind: "reply", botId: "ada", botName: "Ada", topic: "t-1", text: "In the topic." },
+    ],
+  );
+  w.roster([{ id: "ada", name: "Ada" }]);
+  assert.deepEqual([...w.liveListeners.keys()], ["ada"], "a topic at rest is let go");
+  w.watch.stop();
+});
+
+test("a Bot's reply in a group is told once, and what was there at the first look never", () => {
+  const w = setup();
+  const said = (seq: number): GroupItem => ({
+    kind: "reply",
+    id: `m${seq}`,
+    seq,
+    at: seq,
+    botId: "ada",
+    text: `Answer ${seq}`,
+    discussion: null,
+    steps: [],
+  });
+  w.groups([said(1)]);
+  w.groups([said(1), said(2)]);
+  w.groups([said(1), said(2)]);
+  assert.deepEqual(w.told, [
+    {
+      kind: "note",
+      eventId: '["g-1","m2"]',
+      fact: {
+        kind: "groupReply",
+        botId: "ada",
+        botName: "Ada",
+        group: "Launch",
+        room: { id: "g-1", botIds: ["ada", "bora"], createdAt: 1 },
+        text: "Answer 2",
+      },
+    },
+  ]);
   w.watch.stop();
 });
 

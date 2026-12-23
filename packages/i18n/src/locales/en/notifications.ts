@@ -2,6 +2,11 @@ export const notifications = {
   note: {
     finished: "Finished",
     replied: "Sent a reply",
+    replyFailed: "Couldn’t finish its reply",
+    replyFailedWhy: "Couldn’t finish its reply: {{reason}}",
+    inGroup: "{{bot}} in {{group}}",
+    testTitle: "Notifications work here",
+    test: "What your Bots have to tell you arrives like this.",
     wantsToRun: "Wants to run “{{command}}”",
     needsOk: "Needs your OK",
     wantsScreen: "Wants to use its computer",
@@ -80,6 +85,11 @@ export const notifications = {
       "This browser couldn’t sign up for notifications. In a private window, try a normal one.",
     unreachable: "Couldn’t reach Novogent to turn them on. Check your connection, then try again.",
     loadError: "Your notification settings couldn’t be loaded.",
+    test: "Send a test notification",
+    testNote: "To this device, to see that they arrive.",
+    testSend: "Send",
+    testSent: "On its way. If nothing shows up, check this device’s own notification settings.",
+    testFailed: "This device’s notification service didn’t take it. Turn notifications off and on.",
     hide: "Hide what they say",
     hideNote: "Notifications show only who they’re from.",
     quiet: "Quiet hours",
@@ -114,7 +124,7 @@ export const notifications = {
     deviceGone: "This device isn’t signed up anymore.",
     backToNotifications: "Back to notifications",
     botsNote:
-      "Everything: replies, routines and questions. Only when needed: questions, decisions, budget stops and failing routines.",
+      "Everything: replies, routines and questions. Only when needed: questions, decisions, budget stops, and replies or routines that fail.",
     botToggle: "Notifications from {{name}}",
     levels: {
       all: "Everything",

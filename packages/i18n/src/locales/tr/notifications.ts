@@ -4,6 +4,11 @@ export const notifications: Catalog["notifications"] = {
   note: {
     finished: "Bitti",
     replied: "Bir yanıt yazdı",
+    replyFailed: "Yanıtını tamamlayamadı",
+    replyFailedWhy: "Yanıtını tamamlayamadı: {{reason}}",
+    inGroup: "{{bot}}, {{group}} grubunda",
+    testTitle: "Bildirimler burada çalışıyor",
+    test: "Bot'larının sana söyleyecekleri böyle gelir.",
     wantsToRun: "“{{command}}” komutunu çalıştırmak istiyor",
     needsOk: "Onayını bekliyor",
     wantsScreen: "Bilgisayarını kullanmak istiyor",
@@ -82,6 +87,11 @@ export const notifications: Catalog["notifications"] = {
     unreachable:
       "Bildirimleri açmak için Novogent'e ulaşılamadı. Bağlantını kontrol et, sonra tekrar dene.",
     loadError: "Bildirim ayarların yüklenemedi.",
+    test: "Deneme bildirimi gönder",
+    testNote: "Geldiklerini görmek için bu cihaza gider.",
+    testSend: "Gönder",
+    testSent: "Yolda. Bir şey görünmezse bu cihazın kendi bildirim ayarlarına bak.",
+    testFailed: "Bu cihazın bildirim hizmeti almadı. Bildirimleri kapatıp yeniden aç.",
     hide: "Ne yazdıklarını gizle",
     hideNote: "Bildirimlerde yalnız kimden geldikleri görünür.",
     quiet: "Sessiz saatler",
@@ -117,7 +127,7 @@ export const notifications: Catalog["notifications"] = {
     deviceGone: "Bu cihaz artık kayıtlı değil.",
     backToNotifications: "Bildirimlere dön",
     botsNote:
-      "Hepsi: yanıtlar, rutinler ve sorular. Yalnız gerektiğinde: sorular, kararlar, bütçe durdurmaları ve hata veren rutinler.",
+      "Hepsi: yanıtlar, rutinler ve sorular. Yalnız gerektiğinde: sorular, kararlar, bütçe durdurmaları, yarım kalan yanıtlar ve hata veren rutinler.",
     botToggle: "{{name}} bildirimleri",
     levels: {
       all: "Hepsi",

@@ -9,7 +9,7 @@ interface Tab {
   device: string | null;
   active: boolean;
   here: boolean;
-  /** The Bot whose chat the tab shows in front. */
+  /** The conversation the tab shows in front, as `presenceInputSchema` names it. */
   viewing: string | null;
   seq: number;
   at: number;
@@ -31,8 +31,8 @@ export interface Audience {
 }
 
 /**
- * Where each person is, as their tabs say it. Who hears a note, in this order: nobody while that
- * Bot's chat is open in front of the person, touched lately or not; else the devices they are at
+ * Where each person is, as their tabs say it. Who hears a note, in this order: nobody while its
+ * conversation is open in front of the person, touched lately or not; else the devices they are at
  * (active or merely here) if they are at any; else every device.
  */
 export class PresenceBoard {
@@ -112,10 +112,10 @@ export class PresenceBoard {
     return this.live(userId).some((tab) => tab.active);
   }
 
-  /** The person's tabs with this Bot's chat open in front right now. */
-  viewers(userId: string, botId: string): string[] {
+  /** The person's tabs with this conversation open in front right now. */
+  viewers(userId: string, view: string): string[] {
     return this.live(userId)
-      .filter((tab) => tab.viewing === botId)
+      .filter((tab) => tab.viewing === view)
       .map((tab) => tab.tab);
   }
 
@@ -130,10 +130,10 @@ export class PresenceBoard {
     return this.live(userId).some((each) => each.tab === tab);
   }
 
-  /** Who hears a note about `botId` among `devices`; null while the person looks at that chat. */
-  audience(userId: string, botId: string, devices: readonly string[]): Audience | null {
+  /** Who hears a note of `view` among `devices`; null while the person looks at it. */
+  audience(userId: string, view: string, devices: readonly string[]): Audience | null {
     const tabs = this.live(userId);
-    if (tabs.some((tab) => tab.viewing === botId)) return null;
+    if (tabs.some((tab) => tab.viewing === view)) return null;
     const at = new Set(tabs.filter((tab) => tab.here).map((tab) => tab.device));
     if (at.size === 0) return { to: [...devices], everyone: true };
     return { to: devices.filter((device) => at.has(device)), everyone: false };

@@ -382,6 +382,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     overview: filtered("the caller's visible Bots"),
     register: account,
     remove: account,
+    test: account,
     setDevice: account,
     update: account,
     setBot: see,

@@ -12,6 +12,11 @@ export const NOTE_TITLE_MAX = 60;
 export type NoteKey =
   | "notifications.note.finished"
   | "notifications.note.replied"
+  | "notifications.note.replyFailed"
+  | "notifications.note.replyFailedWhy"
+  | "notifications.note.inGroup"
+  | "notifications.note.testTitle"
+  | "notifications.note.test"
   | "notifications.note.wantsToRun"
   | "notifications.note.needsOk"
   | "notifications.note.wantsScreen"
@@ -149,6 +154,31 @@ export function noteText(
           ? t("notifications.note.replied")
           : firstLine(fact.text) || t("notifications.note.finished"),
       };
+    case "replyFailed": {
+      const reason = oneLine(fact.reason);
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body:
+          reason && !hideContent
+            ? clip(t("notifications.note.replyFailedWhy", { reason }))
+            : t("notifications.note.replyFailed"),
+      };
+    }
+    case "groupReply":
+      return {
+        title: clip(
+          t("notifications.note.inGroup", {
+            bot: oneLine(fact.botName),
+            group: oneLine(fact.group),
+          }),
+          NOTE_TITLE_MAX,
+        ),
+        body: hideContent
+          ? t("notifications.note.replied")
+          : firstLine(fact.text) || t("notifications.note.finished"),
+      };
+    case "test":
+      return { title: t("notifications.note.testTitle"), body: t("notifications.note.test") };
     case "ask":
       return {
         title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),

@@ -256,9 +256,15 @@ export const seesRaised = (
 
 /**
  * Whether a note may tell the person `fact`, by the right that opens what it is about. What a Bot
- * writes or asks in a conversation is for the person of that conversation; `main` is theirs.
+ * writes or asks in a conversation is for whoever reads that conversation: `own` is what the person
+ * holds of the Bot, and `rooms` the groups they take part in, as `openRooms` answered it.
  */
-export function hearsOf(access: Access, fact: NoteFact, main: string | null): boolean {
+export function hearsOf(
+  access: Access,
+  fact: NoteFact,
+  own: Conversations,
+  rooms: ReadonlyMap<string, unknown>,
+): boolean {
   if (fact.kind === "decision" && fact.forOwner && access.owner) return true;
   if (fact.kind === "rule" || fact.kind === "rulesWaiting")
     return fact.forOwner ? access.owner : fact.forUser === access.person?.id;
@@ -266,10 +272,17 @@ export function hearsOf(access: Access, fact: NoteFact, main: string | null): bo
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;
   switch (fact.kind) {
     case "ruleSettled":
+    case "test":
       return true;
     case "reply":
+    case "replyFailed":
     case "ask":
-      return access.may(fact.botId, "message") && main === (fact.session ?? BOT_CHAT);
+      if (fact.topic === undefined)
+        return access.may(fact.botId, "message") && own.main === (fact.session ?? BOT_CHAT);
+      if (own.shared.has(fact.topic)) return access.may(fact.botId, "share");
+      return access.may(fact.botId, "message") && own.topics.has(fact.topic);
+    case "groupReply":
+      return rooms.has(fact.room.id);
     case "takeover":
       return access.may(fact.botId, "message");
     case "routine":

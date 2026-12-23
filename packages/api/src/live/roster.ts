@@ -10,6 +10,7 @@ import {
   sectionList,
   sectionPlacement,
   type ActiveSession,
+  type BotEvent,
   type HermesHub,
   type RosterProfile,
   type Topic,
@@ -479,9 +480,17 @@ export class RosterWatch {
       entry.release.push(
         this.hub.bot(row.profile.name).subscribe((event) => {
           if (event.type === "changed" && event.what === "sessions") this.changed(entry);
+          // A topic's turn is followed from the list of running sessions, so it is read at once.
+          if (event.type === "turn.start" && !this.inLane(entry, event)) this.changed(entry);
         }),
       );
     }
+  }
+
+  /** Whether the event is of a chat the roster follows itself. */
+  private inLane(entry: Entry, event: BotEvent): boolean {
+    const bot = this.hub.bot(entry.listed.profile.name);
+    return lanesOf(entry).some(({ session }) => bot.belongsTo(event, session));
   }
 
   private async poll(entry: Entry, now: number): Promise<void> {

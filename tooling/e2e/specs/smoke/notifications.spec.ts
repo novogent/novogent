@@ -84,6 +84,16 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     await turnOn(page);
     await expect(note(page)).toHaveAttribute("data-state", "on");
     await expect(page.locator('[id^="notifications-device-"]')).toHaveCount(1);
+    // A test note reaches this browser while the person is on the page.
+    const test = page.locator("#notifications-test");
+    await test.getByRole("button").click();
+    await expect(test.locator('[data-state="sent"]')).toBeVisible({ timeout: 30_000 });
+    expect(
+      service.received.map((each) => browser.open(each.body)),
+      "the test note arrived",
+    ).toContainEqual(
+      expect.objectContaining({ tag: "novogent-test", href: "/settings/notifications" }),
+    );
     // Keyboard: the hidden-text switch takes Space, and goes back the same way.
     const hide = page.locator('#notifications-hide [role="switch"]');
     await hide.focus();
@@ -172,6 +182,45 @@ test("turned on in Settings, this browser gets a finished reply from the server,
     "push-shown",
     "showing a delivered push and its click run in the service worker after a vendor push service delivers it, which a test browser has none of; the page the click keeps is opened above as the app opens it",
   );
+});
+
+test("a reply in a topic is told with the topic to open, wherever else the person is", async ({
+  page,
+  stack,
+  owner,
+}) => {
+  test.setTimeout(300_000);
+  const service = await pushService();
+  const browser = browserKeys();
+  const { cookies } = await owner.session();
+  const topic = (await rpc(stack, "topics/create", { botId: fixtures.ada }, cookies)) as {
+    id: string;
+  };
+  try {
+    await page.context().grantPermissions(["notifications"]);
+    await fakePushManager(page, service.endpoint, browser.keys);
+    await turnOn(page);
+    const text = `Topic check ${randomBytes(3).toString("hex")} [[scenario: long]]`;
+    await rpc(stack, "bots/send", { botId: fixtures.ada, topic: topic.id, text }, cookies, 60_000);
+    await expect
+      .poll(() => service.received.map((each) => browser.open(each.body)), { timeout: 120_000 })
+      .toContainEqual(
+        expect.objectContaining({
+          tag: `novogent-topic-${fixtures.ada}-${topic.id}`,
+          href: expect.stringContaining(`/bots/${fixtures.ada}?topic=${topic.id}`),
+        }),
+      );
+    await deviceSwitch(page).click();
+    await expect(deviceSwitch(page)).toHaveAttribute("aria-checked", "false", { timeout: 30_000 });
+  } finally {
+    await service.close();
+    await rpc(
+      stack,
+      "topics/archive",
+      { botId: fixtures.ada, topic: topic.id, archived: true },
+      cookies,
+    );
+  }
 });
 
 test("each choice changes what reaches the person's browsers: hidden text, quiet hours, a Bot and a device turned off", async ({

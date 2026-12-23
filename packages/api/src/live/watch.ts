@@ -1,7 +1,8 @@
 import type { CompanySource } from "../company/installations";
 import type { ChatEvent } from "../schemas/chat";
+import type { GroupsEvent } from "../schemas/groups";
 import type { NoteFact } from "../schemas/notifications";
-import type { RosterLive, SharedRoster } from "../schemas/roster";
+import type { RosterLive, RosterWork, SharedRoster } from "../schemas/roster";
 import type { Routine, RoutineList, RoutineRun } from "../schemas/routines";
 import { companyWatch } from "./company-watch";
 
@@ -28,9 +29,13 @@ export type Moment =
 export interface WatchSources {
   /** The roster's live view; the listener also receives the roster as it stands. */
   subscribeRoster(listener: (roster: SharedRoster) => void): () => void;
+  /** The groups list's live view, once it was read; every group of the company. */
+  subscribeGroups(listener: (groups: GroupsEvent) => void): () => void;
+  /** Whether the Bot's session is a topic somebody here reads, by the company's own records. */
+  isTopic(botId: string, session: string): Promise<boolean>;
   /**
-   * Opens with the snapshot of the Bot Chat, or of the person's own conversation `session`, and
-   * follows that binding until aborted or disconnected.
+   * Opens with the snapshot of the Bot Chat, or of the conversation `session`, and follows that
+   * binding until aborted or disconnected.
    */
   followChat(
     botId: string,
@@ -63,9 +68,10 @@ const ROUTINES_EVERY_MS = 30_000;
 /** A run that just landed is read this soon after Hermes says so. */
 const ROUTINES_SOON_MS = 1_500;
 
-/** The Bot Chat, or a person's own main conversation, by its session. */
+/** The Bot Chat, a person's own main conversation or a topic, by its session. */
 interface Chat {
   session: string | null;
+  topic: boolean;
   startedAt?: number;
   lastReply?: string;
   asks: Set<string>;
@@ -78,6 +84,8 @@ interface Followed {
   home?: string;
   routineActive: boolean;
   chats: Map<string | null, Chat>;
+  /** Sessions running now that were looked up: being checked, or no topic of anybody's. */
+  passed: Set<string>;
 }
 
 interface RoutineMemory {
@@ -90,10 +98,14 @@ interface RoutineMemory {
 
 /**
  * What the server notices by itself, so notifications reach a person with every tab closed: a Bot
- * finishing a reply in a person's main chat, a Bot starting to wait on them and their answer,
- * a routine whose results stay on the server finding something, and a routine starting to fail.
- * It follows the roster's live view and each of those chats' live view, the ones the screens show,
- * and never answers or changes anything in Hermes.
+ * finishing or failing a reply in a person's main chat or a topic, a Bot starting to wait on them
+ * and their answer, a Bot's reply in a group, a routine whose results stay on the server finding
+ * something, and a routine starting to fail. It follows the roster's live view, the groups list and
+ * each of those chats' live view, the ones the screens show, and never answers or changes anything
+ * in Hermes.
+ *
+ * A topic is followed only while the roster lists it at work: Hermes already runs its session then,
+ * so no topic holds one open for the watcher.
  *
  * What had already happened when it started is not news; a reply still being written or a question
  * still open then is told as it would have been. A Bot Chat compacted by Hermes keeps its live
@@ -110,6 +122,9 @@ export class BotWatch {
   private readingRoutines = false;
   private readonly lifetime = new AbortController();
   private releaseRoster: (() => void) | null = null;
+  private releaseGroups: (() => void) | null = null;
+  /** The newest entry seen of each group; null until the groups were read once. */
+  private groupSeqs: Map<string, number> | null = null;
 
   constructor(
     private readonly sources: WatchSources,
@@ -119,12 +134,14 @@ export class BotWatch {
 
   start(): void {
     this.releaseRoster = this.sources.subscribeRoster((roster) => this.onRoster(roster));
+    this.releaseGroups = this.sources.subscribeGroups((groups) => this.onGroups(groups));
     this.routinesSoon(0);
   }
 
   stop(): void {
     this.lifetime.abort();
     this.releaseRoster?.();
+    this.releaseGroups?.();
     for (const bot of this.followed.values()) this.disconnect(bot);
     this.followed.clear();
     if (this.routineTimer) clearTimeout(this.routineTimer);
@@ -159,7 +176,14 @@ export class BotWatch {
       const home = machine?.id ?? roster.companyId;
       let bot = this.followed.get(id);
       if (!bot) {
-        bot = { name, home, profile: profileName, chats: new Map(), routineActive: false };
+        bot = {
+          name,
+          home,
+          profile: profileName,
+          chats: new Map(),
+          routineActive: false,
+          passed: new Set(),
+        };
         this.followed.set(id, bot);
       }
       bot.name = name;
@@ -179,8 +203,13 @@ export class BotWatch {
       for (const { session, live, followed } of entry.people)
         if (followed) this.look(id, bot, session, live);
       for (const [session, chat] of bot.chats)
-        if (session !== null && !entry.people.some((each) => each.session === session))
+        if (
+          !chat.topic &&
+          session !== null &&
+          !entry.people.some((each) => each.session === session)
+        )
           this.drop(id, bot, chat);
+      this.lookAtTopics(id, bot, entry.elsewhere);
     }
     for (const [id, bot] of this.followed) {
       if (listed.has(id)) continue;
@@ -189,9 +218,50 @@ export class BotWatch {
     }
   }
 
+  /** Follows the topics at work now, and lets go of those at rest with nothing left to tell. */
+  private lookAtTopics(botId: string, bot: Followed, elsewhere: readonly RosterWork[]): void {
+    const waiting = new Map<string, boolean>();
+    for (const work of elsewhere)
+      if (work.kind === "chat" && work.session) waiting.set(work.session, work.waiting);
+    for (const session of bot.passed) if (!waiting.has(session)) bot.passed.delete(session);
+    for (const chat of bot.chats.values()) {
+      if (!chat.topic || chat.session === null || waiting.has(chat.session)) continue;
+      const telling = chat.startedAt !== undefined || chat.asks.size > 0;
+      if (!chat.release || !telling) this.drop(botId, bot, chat);
+    }
+    for (const [session, asks] of waiting) {
+      const known = bot.chats.get(session);
+      if (known) {
+        if (known.topic && !known.release) this.reopen(botId, bot, known, asks);
+        continue;
+      }
+      if (bot.passed.has(session)) continue;
+      bot.passed.add(session);
+      void this.sources.isTopic(botId, session).then(
+        (topic) => {
+          const wanted = topic && bot.passed.has(session) && this.followed.get(botId) === bot;
+          if (!wanted || bot.chats.has(session) || this.lifetime.signal.aborted) return;
+          const chat: Chat = { session, topic: true, asks: new Set() };
+          bot.chats.set(session, chat);
+          this.follow(botId, bot, chat);
+        },
+        () => bot.passed.delete(session),
+      );
+    }
+  }
+
+  /** Follows a topic again after a disconnect; one that waits for nobody now was answered. */
+  private reopen(botId: string, bot: Followed, chat: Chat, waiting: boolean): void {
+    if (!waiting) {
+      for (const ask of chat.asks) this.tell({ kind: "answered", key: askKey(botId, ask) });
+      chat.asks.clear();
+    }
+    this.follow(botId, bot, chat);
+  }
+
   /** Follows a chat that is not followed yet, or no longer. */
   private look(botId: string, bot: Followed, session: string | null, live: RosterLive): void {
-    const chat = bot.chats.get(session) ?? { session, asks: new Set() };
+    const chat = bot.chats.get(session) ?? { session, topic: false, asks: new Set() };
     bot.chats.set(session, chat);
     if (chat.release) return;
     // An open ask survives a disconnect, but can be answered while this machine is away.
@@ -260,9 +330,13 @@ export class BotWatch {
           for (const ask of chat.asks) this.tell({ kind: "answered", key: askKey(botId, ask) });
           chat.asks.clear();
         }
-        // A turn that stopped or failed is the person's to see, not news; one never seen running
-        // (an ending replayed to a late listener) is not either.
-        if (start === undefined || event.status !== "complete") return;
+        // A turn the person stopped is not news to them; one never seen running (an ending
+        // replayed to a late listener) is not either. One that failed by itself is.
+        if (start === undefined || event.status === "interrupted") return;
+        if (event.status === "error") {
+          void this.failed(botId, bot, chat, event, start);
+          return;
+        }
         const row = event.assistantRowId ?? event.userRowId;
         const key = row === undefined ? `turn:${chat.session ?? botId}:${start}` : `row:${row}`;
         if (chat.lastReply === key) return;
@@ -347,6 +421,64 @@ export class BotWatch {
     });
   }
 
+  /** A reply that ended in an error; one to another Bot is between the two of them. */
+  private async failed(
+    botId: string,
+    bot: Followed,
+    chat: Chat,
+    { error, userRowId }: Extract<ChatEvent, { type: "turn.end" }>,
+    start: number,
+  ): Promise<void> {
+    if (userRowId !== undefined) {
+      const source = await this.sources
+        .turnSource(botId, chat.session, userRowId, this.lifetime.signal)
+        .catch(() => null);
+      if (source?.via === "teammate" || this.followed.get(botId) !== bot) return;
+    }
+    this.tell({
+      kind: "note",
+      eventId: `turn:${chat.session ?? botId}:${start}`,
+      fact: {
+        kind: "replyFailed",
+        botId,
+        botName: bot.name,
+        ...inChat(chat),
+        reason: error ?? "",
+        ...(userRowId !== undefined ? { rowId: userRowId } : {}),
+      },
+    });
+  }
+
+  // ── Groups ────────────────────────────────────────────────────────────────
+
+  /** Each reply a Bot wrote in a group since the last look; what was there at the first is old. */
+  private onGroups({ status, groups }: GroupsEvent): void {
+    if (status === "unreachable" || this.lifetime.signal.aborted) return;
+    const before = this.groupSeqs;
+    this.groupSeqs = new Map(groups.map((group) => [group.id, group.seq]));
+    if (!before) return;
+    for (const { id, name, members, createdAt, recent } of groups) {
+      const seen = before.get(id) ?? 0;
+      for (const item of recent) {
+        if (item.kind !== "reply" || item.seq <= seen) continue;
+        const { botId, text } = item;
+        const seat = members.find((member) => member.botId === botId);
+        this.tell({
+          kind: "note",
+          eventId: JSON.stringify([id, item.id]),
+          fact: {
+            kind: "groupReply",
+            botId,
+            botName: this.followed.get(botId)?.name ?? seat?.name ?? botId,
+            group: name,
+            room: { id, botIds: members.map((member) => member.botId), createdAt },
+            text,
+          },
+        });
+      }
+    }
+  }
+
   private async readRoutines(): Promise<void> {
     const {
       listing: { routines: list, offline },
@@ -423,7 +555,8 @@ export class BotWatch {
   }
 }
 
-const inChat = ({ session }: Chat) => (session === null ? {} : { session });
+const inChat = ({ session, topic }: Chat) =>
+  session === null ? {} : topic ? { topic: session } : { session };
 
 const askKey = (botId: string, askId: string) => `${botId}\n${askId}`;
 

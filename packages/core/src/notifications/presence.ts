@@ -14,7 +14,7 @@ export interface PresenceReport {
   active: boolean;
   /** At this device: touched lately, in front or not, or watching a reply come in on screen. */
   here: boolean;
-  /** The Bot whose chat is open in front of the person; no note about it goes out meanwhile. */
+  /** The conversation open in front of the person; no note about it goes out meanwhile. */
   viewing?: string;
 }
 
@@ -135,9 +135,9 @@ export class PresenceTracker {
     this.tell();
   }
 
-  setViewing(botId: string | null): void {
-    if (botId === this.viewing) return;
-    this.viewing = botId;
+  setViewing(conversation: string | null): void {
+    if (conversation === this.viewing) return;
+    this.viewing = conversation;
     this.tell();
   }
 

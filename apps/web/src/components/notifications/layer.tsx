@@ -14,7 +14,7 @@ import { BotFace } from "@/components/bot-face";
 
 import { currentDevice, noteLanguageOf, shouldOffer, syncDevice, turnOff } from "./device";
 import { NotificationOffer, type OfferBot } from "./offer";
-import { chatOnScreen, takeOpening } from "./opening";
+import { chatOnScreen, conversationOnScreen, takeOpening } from "./opening";
 import { startPresence } from "./presence";
 
 /** A toast about a Bot that needs the person stays this long. */
@@ -35,6 +35,9 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   const viewing = useRouterState({
     select: ({ location }) => chatOnScreen(location.pathname, location.searchStr),
   });
+  const conversation = useRouterState({
+    select: ({ location }) => conversationOnScreen(location.pathname, location.searchStr),
+  });
   const tracker = useRef<PresenceTracker | null>(null);
   const language = noteLanguageOf(i18n.language);
   const unknownDevice = t("notifications.settings.unknownDevice");
@@ -51,7 +54,7 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
       stop();
     };
   }, []);
-  useEffect(() => tracker.current?.setViewing(viewing), [viewing]);
+  useEffect(() => tracker.current?.setViewing(conversation), [conversation]);
   const replying = roster.rows.some(
     (row) => row.id === viewing && (row.face === "thinking" || row.face === "working"),
   );

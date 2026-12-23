@@ -12,6 +12,7 @@ import {
   setBotNotifyInputSchema,
   setDeviceInputSchema,
   setRoutineNotifyInputSchema,
+  testNoteSchema,
   updateNotificationsInputSchema,
   type BotChoices,
 } from "../schemas/notifications";
@@ -80,6 +81,21 @@ export const notificationsRouter = {
     .handler(async ({ context, input }) => {
       await notifierFor(context.db).remove(context.person.id, input.device);
       return { ok: true };
+    }),
+
+  /** Sends one note to one of the person's devices, to see that notes arrive there. */
+  test: personProcedure
+    .input(z.object({ device: deviceIdSchema }))
+    .output(testNoteSchema)
+    .errors({ NOT_FOUND: {} })
+    .handler(async ({ context, input, errors }) => {
+      try {
+        return await notifierFor(context.db).test(context.person.id, input.device);
+      } catch (error) {
+        if (error instanceof NotificationsError && error.code === "NOT_FOUND")
+          throw errors.NOT_FOUND();
+        throw error;
+      }
     }),
 
   /**

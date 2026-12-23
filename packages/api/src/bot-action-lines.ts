@@ -575,6 +575,7 @@ export const ACTION_LINES: {
       register: "Turn notifications on for the device the person uses.",
       presence: "Say where the person is looking.",
       remove: "Remove one of the person's devices from notifications.",
+      test: "Send a test notification to one of the person's devices.",
       setDevice: "Turn notifications on or off for one of the person's devices.",
       update: "Set the person's quiet hours, or hide what notifications say.",
       setBot: "Set how much the person hears from one Bot: mute it or turn it up.",

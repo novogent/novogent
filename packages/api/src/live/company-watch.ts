@@ -1,3 +1,6 @@
+import { holderOf } from "@novogent/auth/conversations";
+import { readSharedOne } from "@novogent/auth/shared-conversations";
+
 import { runRoutineAction } from "../company/ability-dispatch";
 import { runChat } from "../company/chat-dispatch";
 import type { CompanySource } from "../company/installations";
@@ -6,17 +9,43 @@ import { listRoutines, toRun } from "../routers/routines";
 import type { ChatEvent } from "../schemas/chat";
 import { connectionLive } from "./bot-live";
 import { companyRoster } from "./company-roster";
+import { groupsWatch } from "./group-live";
 import { streamFrom } from "./stream";
 import type { WatchSources } from "./watch";
 
 /** How far back a finished turn's own message is looked for: a long turn stores many steps after it. */
 const TURN_PAGES = 4;
 const TURN_PAGE_ITEMS = 50;
+/** The groups are looked for again this long after Hermes did not answer. */
+const GROUPS_AGAIN_MS = 15_000;
 
 /** Each subscription belongs to the home that verified this Bot, including its initial replay. */
 export function companyWatch(source: CompanySource): WatchSources {
   return {
     subscribeRoster: (listener) => companyRoster(source).subscribe(listener),
+    subscribeGroups(listener) {
+      let release: (() => void) | null = null;
+      let stopped = false;
+      const start = async () => {
+        const watch = groupsWatch(await source.hermes(), source.db);
+        await watch.ready();
+        if (stopped) return;
+        release = watch.subscribe(listener);
+        listener(watch.current());
+      };
+      const attempt = () =>
+        void start().catch(() => {
+          if (!stopped) setTimeout(attempt, GROUPS_AGAIN_MS).unref();
+        });
+      attempt();
+      return () => {
+        stopped = true;
+        release?.();
+      };
+    },
+    isTopic: async (botId, session) =>
+      (await readSharedOne(source.db, session))?.kind === "topic" ||
+      (await holderOf(source.db, botId, session)) !== null,
     async followChat(botId, session, signal, receive, routinesChanged) {
       const target = await locateProfile(source, botId);
       if (signal.aborted) return;
