@@ -174,8 +174,11 @@ test("a name that is a setting or that Hermes already knows holds no new key", a
   const { api, calls } = host();
   for (const name of ["PATH", "HERMES_HOME", "LD_PRELOAD", "HTTPS_PROXY", "shop_token", "A"])
     await assert.rejects(addBotKey(api, "bora", name, "x"), KeyNameRefused);
+  for (const name of ["OPENROUTER_BASE_URL", "OPENAI_API_BASE", "BROWSERBASE_BASE_URL"])
+    await assert.rejects(addBotKey(api, "bora", name, "https://example.com"), KeyNameRefused);
   assert.equal(calls.length, 0, "a refused name reaches nothing");
   for (const name of ["OPENROUTER_API_KEY", "ANTHROPIC_API_KEY", "TELEGRAM_BOT_TOKEN"])
     await assert.rejects(addBotKey(api, "bora", name, "x"), KeyNameTaken);
   assert.ok(calls.every((call) => call.method === "GET"));
+  assert.equal((await addBotKey(api, "bora", "DATABASE_URL", "x")).name, "DATABASE_URL");
 });

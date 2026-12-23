@@ -50,6 +50,13 @@ const RESERVED_NAME =
   /^(HERMES|NOVOGENT|MCP|TERMINAL|BUZZ|LD|DYLD|XDG|LC|SSH|GIT|NPM|NODE|PYTHON|DOCKER)_|^(PATH|HOME|USER|SHELL|LANG|TERM|TMPDIR|PWD|IFS|ENV|BASH_ENV|EDITOR|DISPLAY|HOSTNAME|LOGNAME|MAIL|[A-Z]+_PROXY)$/;
 
 /**
+ * Names that say where a service's key is sent (`OPENROUTER_BASE_URL`), which Hermes reads without
+ * listing them. An address that is itself a secret (`DATABASE_URL`) is an ordinary key.
+ */
+const KEY_ADDRESS =
+  /_(?:(?:BASE|API|SERVER|HTTP|INFERENCE|RELAY|GATEWAY|PORTAL|CDP)_UR[LI]|API_BASE|ENDPOINT|HOST|HOMESERVER|SERVER|DOMAIN)$/;
+
+/**
  * The Bot's settings as its config file holds them. Hermes's merged view fills every `${NAME}`
  * with the key's value, so it would hand Novogent the secrets and hide which key a connection names.
  */
@@ -130,7 +137,7 @@ export class KeyNameTaken extends Error {
 /**
  * Stores a new key under a name the person chose and lets the Bot's commands read it. The value
  * goes to Hermes's credential store and is never logged or returned. `KeyNameRefused` for a name
- * that is no key name, `KeyNameTaken` for one Hermes already knows.
+ * that is no key name or says where another key is sent, `KeyNameTaken` for one Hermes already knows.
  */
 export async function addBotKey(
   api: Api,
@@ -138,7 +145,7 @@ export async function addBotKey(
   name: string,
   value: string,
 ): Promise<BotKey> {
-  if (!isKeyName(name)) throw new KeyNameRefused();
+  if (!isKeyName(name) || KEY_ADDRESS.test(name)) throw new KeyNameRefused();
   const env = await api.request("GET", "/api/env", { profile, schema: envSchema });
   if (name in env) throw new KeyNameTaken();
   await api.request("PUT", "/api/env", {
