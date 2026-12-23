@@ -16,8 +16,13 @@ logger = logging.getLogger(__name__)
 FILE_TOOLS = frozenset({"write_file", "patch"})
 REASON = "before the first file change in this folder"
 
+# Another Bot's file that goes away while git reads the folder fails its snapshot, so a later write
+# tries again. A folder Hermes will not snapshot, such as a huge one, stops costing git calls.
+TRIES = 3
+
 # (Hermes home, folder) pairs already snapshotted, so later writes cost no git call.
 _owned: set[tuple[str, str]] = set()
+_failed: dict[tuple[str, str], int] = {}
 
 
 def own_folder(manager, home: str, folder: str) -> bool:
@@ -25,11 +30,16 @@ def own_folder(manager, home: str, folder: str) -> bool:
     key = (home, folder)
     if key in _owned:
         return False
-    took = False
-    if not manager.list_checkpoints(folder):
-        took = manager.ensure_checkpoint(folder, REASON)
-    _owned.add(key)
-    return took
+    if manager.list_checkpoints(folder):
+        _owned.add(key)
+        return False
+    if manager.ensure_checkpoint(folder, REASON):
+        _owned.add(key)
+        return True
+    _failed[key] = _failed.get(key, 0) + 1
+    if _failed[key] >= TRIES:
+        _owned.add(key)
+    return False
 
 
 def working_folder(task_id: str) -> str | None:

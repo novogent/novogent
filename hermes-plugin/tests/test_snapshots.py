@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 PLUGIN_DIR = Path(__file__).resolve().parent.parent
 
@@ -47,6 +48,7 @@ class SnapshotsTest(unittest.TestCase):
         self.bot_folder.mkdir(parents=True)
         (self.bot_folder / "report.md").write_text("# Report\n", encoding="utf-8")
         snapshots._owned.clear()
+        snapshots._failed.clear()
         self.manager = hermes("agent.checkpoints.manager").CheckpointManager(enabled=True)
 
     def tearDown(self):
@@ -71,6 +73,15 @@ class SnapshotsTest(unittest.TestCase):
         self.assertFalse(snapshots.own_folder(self.manager, "home", str(self.folder)))
         listed = self.manager.list_checkpoints(str(self.folder))
         self.assertEqual([each["reason"] for each in listed], ["before write_file"])
+
+    def test_a_failed_snapshot_is_tried_again_at_later_writes_and_then_given_up(self):
+        folder = str(self.folder)
+        with mock.patch.object(self.manager, "ensure_checkpoint", return_value=False) as failing:
+            for _ in range(snapshots.TRIES + 1):
+                self.assertFalse(snapshots.own_folder(self.manager, "gone", folder))
+            self.assertEqual(failing.call_count, snapshots.TRIES)
+            self.assertFalse(snapshots.own_folder(self.manager, "home", folder))
+        self.assertTrue(snapshots.own_folder(self.manager, "home", folder))
 
     def test_the_working_folder_is_the_one_the_task_s_paths_resolve_against(self):
         terminal = hermes("tools.terminal_tool")
