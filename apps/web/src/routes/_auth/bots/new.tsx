@@ -255,7 +255,7 @@ function NewBotScreen() {
             >
               {role ? <ComesWith role={role} kept={kept} onKept={setKept} /> : null}
             </EditorFields>
-            <div className="sticky bottom-0 z-10 mt-6 bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] pt-6 pb-4">
+            <div className="sticky bottom-0 z-10 mt-6 bg-[linear-gradient(to_top,var(--ng-bg)_calc(100%-24px),transparent)] pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]">
               {failure ? (
                 <Notice tone="danger" className="mb-3">
                   {failure === "taken"
