@@ -898,12 +898,22 @@ const DELIMITER_ROW = /\|(?:\s*:?-+:?\s*\|)+/g;
 const OPEN_MARKS = /\*\*|__|`/g;
 
 /**
+ * A `::preview{…}` or widget line the parser could not read, because the preview's one line put
+ * words beside it or the cut took its end: the call's own text, never the writer's words.
+ */
+const UNREAD_CALL = /::[a-z]+\{[^}\n]*(?:\}|$)/g;
+
+/**
  * {@link readableText} as one line, read from a preview Hermes may have cut: a table flattened
- * onto one line reads as its cells' words, and a mark left open by the cut is dropped.
+ * onto one line reads as its cells' words, and a mark or a widget's call left open is dropped.
  */
 export function readableLine(source: string): string {
   const text = source.match(DELIMITER_ROW)
     ? source.replace(DELIMITER_ROW, " ").replace(/\s*\|\s*/g, " ")
     : source;
-  return readableText(text).replace(OPEN_MARKS, "").replace(/\s+/g, " ").trim();
+  return readableText(text)
+    .replace(UNREAD_CALL, "")
+    .replace(OPEN_MARKS, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
