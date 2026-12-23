@@ -182,6 +182,7 @@ const model = (over: Partial<LocalModel> = {}): LocalModel => ({
   recommended: false,
   variant: "Qwen-Small-Q4_K_M",
   downloaded: false,
+  loaded: false,
   needsNewerEngine: false,
   vision: false,
   context: "128K",
