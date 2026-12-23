@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { NoSuchBot } from "./connection";
 import { verifyHome } from "./discovery";
+import { loadGatewayClient, type GatewayClient } from "./gateway-module";
+import { GATEWAY_CLIENT_PATH } from "./install";
 import { HermesHub } from "./hub";
 import { profilesListSchema } from "./schemas";
 
@@ -161,4 +163,90 @@ test("discovery refuses another installation, malformed rows and links", async (
   assert.throws(() => list("../elsewhere"));
   await symlink(dir("ada"), dir("linked"), "dir");
   await assert.rejects(verifyHome({ home }, list("linked")), /Inconsistent/);
+});
+
+test("a manual summary leaves discovery and other Bots free on the shared gateway", async (t) => {
+  const { home, list } = await setup(t);
+  const path = join(home, GATEWAY_CLIENT_PATH);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(
+    path,
+    "export class GatewayClient { on() {} start() {} drain() {} kill() {} request() {} }",
+  );
+  const Client = await loadGatewayClient(home);
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(() => hub.close());
+  const primary = hub.bot("default");
+  t.mock.method(primary, "open", async (topic: string | null) => ({ sessionId: topic ?? "main" }));
+  const closed = new Set<GatewayClient>();
+  t.mock.method(Client.prototype, "kill", function (this: GatewayClient) {
+    closed.add(this);
+  });
+  let started = Promise.withResolvers<GatewayClient>();
+  let finish = Promise.withResolvers<void>();
+  let count = 0;
+  const rosters = new Set<GatewayClient>();
+  t.mock.method(
+    Client.prototype,
+    "request",
+    async function (
+      this: GatewayClient,
+      method: string,
+      params: Record<string, unknown>,
+      timeout?: number,
+    ) {
+      assert.ok(!closed.has(this));
+      if (method === "profiles.list") {
+        rosters.add(this);
+        return list("ada");
+      }
+      if (method === "session.resume") return { revision: 8, execution_generation: 3 };
+      if (method === "session.mutate") {
+        count++;
+        assert.equal(params.operation, "compress");
+        assert.equal(params.session_id, "main");
+        assert.equal(params.expected_revision, 8);
+        assert.equal(params.expected_generation, 3);
+        assert.equal(timeout, 660_000);
+        started.resolve(this);
+        return finish.promise;
+      }
+      assert.equal(method, "session.list");
+      return { sessions: [] };
+    },
+  );
+  await hub.listBots();
+  const first = primary.compress();
+  const worker = await started.promise;
+  const duplicate = primary.compress();
+  assert.deepEqual(
+    (await hub.listBots()).map((row) => row.name),
+    ["default", "ada"],
+  );
+  assert.equal(rosters.size, 1);
+  assert.ok(!rosters.has(worker));
+  assert.deepEqual(await hub.bot("ada").listTopics(), []);
+  assert.equal(closed.size, 0);
+  finish.resolve();
+  await Promise.all([first, duplicate]);
+  assert.equal(count, 1);
+  assert.deepEqual([...closed], [worker]);
+
+  started = Promise.withResolvers<GatewayClient>();
+  finish = Promise.withResolvers<void>();
+  const failed = primary.compress();
+  const retry = await started.promise;
+  finish.reject(new Error("summary refused"));
+  await assert.rejects(failed, /summary refused/);
+  assert.ok(closed.has(retry));
+  await hub.listBots();
+
+  started = Promise.withResolvers<GatewayClient>();
+  finish = Promise.withResolvers<void>();
+  const late = primary.compress();
+  const last = await started.promise;
+  hub.retire("default");
+  assert.ok(closed.has(last));
+  finish.resolve();
+  await assert.rejects(late, NoSuchBot);
 });

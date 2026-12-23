@@ -826,9 +826,11 @@ function replaceQuestions(state: ChatState): Pick<ChatState, "receipts" | "asks"
   };
 }
 
-/** Clears a waiting line once the turn moves on. */
+/** Hermes can resume after a summary timeout without sending a completion status. */
 const moving = (turn: LiveTurn): LiveTurn =>
-  turn.status?.kind === "waiting" ? { ...turn, status: null } : turn;
+  turn.status?.kind === "waiting" || turn.status?.kind === "summarizing"
+    ? { ...turn, status: null }
+    : turn;
 
 function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatState, "state"> {
   const turn = state.turn ?? emptyTurn(at);

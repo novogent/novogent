@@ -30,7 +30,7 @@ import { markdownReport } from "@novogent/core/markdown";
 import { requireCompatibleStore, startMigrations } from "@novogent/db/migrate";
 import { OpenAPIHandler } from "@orpc/openapi/fetch";
 import { OpenAPIReferencePlugin } from "@orpc/openapi/plugins";
-import { onError, ORPCError } from "@orpc/server";
+import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import { RPCHandler as SocketRPCHandler } from "@orpc/server/ws";
 import { ZodToJsonSchemaConverter } from "@orpc/zod/zod4";
@@ -44,7 +44,8 @@ import { workspaceContext } from "./context";
 import { liveSocketRoute } from "./live-socket";
 import {
   bodyMaximum,
-  failureText,
+  logFailure,
+  requestFailure,
   fromOwnPage,
   limitBody,
   loggedAddress,
@@ -59,12 +60,6 @@ import { createServices } from "./services";
 import { servePhoneCode } from "./phone-code";
 import { serveWebApp } from "./web-app";
 
-/** Logs a failed call. A missing Bot, group or topic is an answer the request line already shows. */
-function logFailure(error: unknown): void {
-  if (error instanceof ORPCError && error.code === "NOT_FOUND") return;
-  console.error(failureText(error));
-}
-
 /** Logs a stream that breaks off after its call answered. */
 const logStream = async ({ next }: { next(): Promise<unknown> }) =>
   watchStream(await next(), logFailure);
@@ -78,19 +73,19 @@ const apiHandlerFor = (development: boolean) =>
     plugins: development
       ? [new OpenAPIReferencePlugin({ schemaConverters: [new ZodToJsonSchemaConverter()] })]
       : [],
-    interceptors: [onError(logFailure)],
+    interceptors: [onError(requestFailure)],
     clientInterceptors: [logStream],
   });
 
 const rpcHandler = new RPCHandler(appRouter, {
   // Clients treat a live stream silent for 20 s as dead (LIVE_SILENCE_MS in packages/core).
   eventIteratorKeepAliveInterval: 5_000,
-  interceptors: [onError(logFailure)],
+  interceptors: [onError(requestFailure)],
   clientInterceptors: [logStream],
 });
 
 const liveSocketHandler = new SocketRPCHandler(appRouter, {
-  interceptors: [onError(logFailure)],
+  interceptors: [onError(requestFailure)],
   clientInterceptors: [logStream],
 });
 

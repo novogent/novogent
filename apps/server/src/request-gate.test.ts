@@ -3,12 +3,15 @@ import { test } from "node:test";
 
 import { BOT_FILE_MAX_BYTES } from "@novogent/api/schemas/bots";
 import { UPLOAD_CHUNK_BYTES } from "@novogent/api/schemas/files";
-import { ORPCError, ValidationError } from "@orpc/server";
+import { onError, ORPCError, os, ValidationError } from "@orpc/server";
+
+import { RPCHandler } from "@orpc/server/fetch";
 
 import {
   bodyMaximum,
   failureText,
   loggedAddress,
+  requestFailure,
   SIGNED_IN_BODY,
   SIGNED_OUT_BODY,
 } from "./request-gate";
@@ -44,4 +47,36 @@ test("the log names a refused input's fields and never what was typed in them", 
   const text = failureText(new ORPCError("BAD_REQUEST", { cause }));
   assert.match(text, /name/);
   assert.doesNotMatch(text, /typed-secret/);
+});
+
+test("a disconnected client gets 499 without hiding an independent procedure failure", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const controller = new AbortController();
+  const handler = new RPCHandler(
+    {
+      history: os.handler(({ signal }) => {
+        controller.abort("Client connection prematurely closed.");
+        signal?.throwIfAborted();
+      }),
+      failed: os.handler(() => {
+        throw new Error("history unavailable");
+      }),
+    },
+    { interceptors: [onError(requestFailure)] },
+  );
+  const call = async (name: string) =>
+    handler.handle(
+      new Request("http://localhost/" + name, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ json: {} }),
+        signal: controller.signal,
+      }),
+      { context: {} },
+    );
+  assert.equal((await call("history")).response?.status, 499);
+  assert.equal(logged.mock.callCount(), 0);
+  assert.equal((await call("failed")).response?.status, 500);
+  assert.equal(logged.mock.callCount(), 1);
+  assert.match(String(logged.mock.calls[0]?.arguments[0]), /history unavailable/);
 });
