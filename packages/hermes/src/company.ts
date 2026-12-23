@@ -185,17 +185,28 @@ const pluginsSchema = z.object({
 });
 
 /**
- * Keeps the guide in every conversation of a Bot that has Novogent's plugin; a Bot without it cannot
- * read the skill, and Hermes would tell its every session that one is missing.
+ * What the profile's settings say of Novogent's plugin: `off` only where somebody turned it off,
+ * which Hermes keeps in a list of its own, and `unset` where nobody chose.
  */
-export async function keepGuide(hub: HermesHub, profile: string): Promise<void> {
+export async function pluginChoice(
+  hub: HermesHub,
+  profile: string,
+): Promise<"on" | "off" | "unset"> {
   assertProfileName(profile);
   const { plugins } = await hub.api.request("GET", "/api/config", {
     profile,
     schema: pluginsSchema,
   });
-  const on = plugins?.enabled?.includes(PLUGIN) === true && !plugins.disabled?.includes(PLUGIN);
-  await keepInUse(hub, profile, GUIDE_SKILL, on);
+  if (plugins?.disabled?.includes(PLUGIN)) return "off";
+  return plugins?.enabled?.includes(PLUGIN) ? "on" : "unset";
+}
+
+/**
+ * Keeps the guide in every conversation of a Bot that has Novogent's plugin; a Bot without it cannot
+ * read the skill, and Hermes would tell its every session that one is missing.
+ */
+export async function keepGuide(hub: HermesHub, profile: string): Promise<void> {
+  await keepInUse(hub, profile, GUIDE_SKILL, (await pluginChoice(hub, profile)) === "on");
 }
 
 /** Keeps the guide with every Bot under the company; returns the Bots it did not reach. */

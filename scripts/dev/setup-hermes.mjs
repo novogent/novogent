@@ -107,7 +107,9 @@ if (existsSync(authFile)) {
 }
 
 // Novogent's Hermes plugin: the home runs the repository's copy through a link, so an edit needs only a
-// new API host (the server's restart), and the plugin is enabled for the installation's own profile.
+// new API host (the server's restart), and the plugin is enabled for the installation's own profile
+// and both test Bots, as Novogent gives it to every Bot. A companion must enforce the company policy
+// on every profile before the first turn.
 const pluginLink = join(home, "plugins", "novogent");
 const pluginSource = join(root, "hermes-plugin");
 function enablePlugin(link, source, profile) {
@@ -120,11 +122,8 @@ function enablePlugin(link, source, profile) {
   else hermes("plugins", "enable", "novogent");
 }
 enablePlugin(pluginLink, pluginSource);
-if (second) {
-  // A companion must enforce the company policy on every profile before the first turn.
-  for (const name of bots)
-    enablePlugin(join(profilesDir, name, "plugins", "novogent"), pluginLink, name);
-}
+for (const name of bots)
+  enablePlugin(join(profilesDir, name, "plugins", "novogent"), pluginLink, name);
 
 // Hermes 1.0 has no connection catalog: a Bot installs a connection from the address and key
 // names its manage_connections call carries. A home set up earlier still holds the catalog this

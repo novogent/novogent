@@ -2,6 +2,7 @@ import { acknowledged, publishCompany } from "./delivery";
 import { unavailable } from "./callbacks";
 import { activeBinding, BindingError } from "./bindings";
 import type { RemoteHome } from "./remote";
+import { followNewBots } from "./bots";
 import { discoverBots, directoryOf } from "./identity";
 
 import type { Database } from "@novogent/db";
@@ -83,8 +84,8 @@ export interface CompanyLayer {
  * keeps and the working folder written where every Bot's new sessions read them, every Bot on the
  * company's know-how in that folder, with each Bot's
  * card ratings, the review routines' current instructions and, for a Bot without a choice of its own,
- * the stop once a Claude plan is used up, and every Bot kept on the accounts connected in Novogent
- * rather than another program's login; the decision desk, which applies the deadlines
+ * the stop once a Claude plan is used up, every Bot kept on the accounts connected in Novogent
+ * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
  * the card desk, which shows postponed cards again when their time comes; and the watch that stops
  * work whose person may no longer give it. A Hermes that cannot be
@@ -134,6 +135,7 @@ export function startCompany(
   const opening = (async () => {
     try {
       const hub = await options.hermes();
+      const newBots = followNewBots(options, hub, { log: options.log });
       const writePrompts = async () => {
         const { policy } = await readPolicy(options.db);
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
@@ -206,6 +208,10 @@ export function startCompany(
           },
           (error: unknown) => options.log(`company: short list of skills (${String(error)})`),
         );
+        // Before the guide, which only a Bot with the plugin can read.
+        await newBots.start().catch((error: unknown) => {
+          options.log(`company: no look for Bots made outside Novogent (${String(error)})`);
+        });
         // A Bot brought in outside Novogent would work without knowing how Novogent works.
         await company.keepEveryGuide(hub).then(
           (unreached) => {
@@ -232,6 +238,7 @@ export function startCompany(
         whileHeld: async () => {
           if (await keepWorkPlace(options.db, hub))
             options.log("company: Hermes had lost the rule on where Bots work, and has it again");
+          await newBots.look();
         },
         log: options.log,
       });

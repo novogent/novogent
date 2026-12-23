@@ -9,9 +9,9 @@ import { Tile } from "@/components/settings/list";
 import { client, orpc } from "@/utils/orpc";
 
 /**
- * On a Bot's page, a Bot whose sessions lack Novogent's Hermes plugin: it works outside the
- * company layer (no operating policy, no company tools) until it is brought in. Nothing shows
- * while the answer is unknown or the Bot is already in.
+ * On a Bot's page, a Bot the server could not give Novogent's Hermes plugin by itself: it works
+ * outside the company layer (no operating policy, no company tools) until it is brought in. Nothing
+ * shows while the answer is unknown, or for a Bot whose plugin somebody turned off in Hermes.
  */
 export function CompanyToolsNotice({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
@@ -34,7 +34,7 @@ export function CompanyToolsNotice({ botId, name }: { botId: string; name: strin
     onError: () => toast.error(t("company.botTools.failed", { name })),
   });
 
-  if (tools.data?.on !== false) return null;
+  if (!tools.data?.failed) return null;
   return (
     <section data-company-tools="off" className="flex items-center gap-3 card px-4 py-3">
       <Tile>

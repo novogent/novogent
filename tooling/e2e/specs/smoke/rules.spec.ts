@@ -149,7 +149,6 @@ test("a rule reaches a Bot's turn, and somebody else's for everyone waits for th
   capture,
 }) => {
   const { cookies } = await owner.session();
-  // The development Bots have no Novogent plugin, which tells the rules; one made here has it.
   const bot = await createBot(
     stack,
     { profileName: `rules-${tag}`, name: `Rules ${tag}`, hue: 120, role: "", soul: "" },

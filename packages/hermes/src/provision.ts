@@ -93,6 +93,15 @@ export async function begin(
   });
 }
 
+/** Whether Novogent is still making this Bot, whose own steps give it the plugin. */
+export const beingMade = (hub: HermesHub, name: string, expected: string): Promise<boolean> =>
+  name === "default"
+    ? Promise.resolve(false)
+    : change(hub, name, async (previous) => ({
+        next: previous,
+        value: previous?.proof === expected && !previous.done.includes("company"),
+      }));
+
 /** Only a profile Novogent was creating can finish plugin setup before the peer is admitted. */
 export async function finishPlugin(
   hub: HermesHub,

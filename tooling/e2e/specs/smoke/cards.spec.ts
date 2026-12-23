@@ -10,8 +10,7 @@ import { expect, test } from "../../src/test.ts";
 
 // A card a Bot raises with Novogent's plugin tool raise_card, handled on the Company Hub: rated
 // helpful, which reaches the Bot's prompt file, postponed and brought back with Undo, then marked
-// done. The run's own Bot raises it through the fake model's card scenario; a Bot Novogent makes
-// carries the plugin, which the development Bots ada and bora do not until they join the company.
+// done. The run's own Bot raises it through the fake model's card scenario.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 

@@ -1,3 +1,8 @@
+import type { Database } from "@novogent/db";
+import { company, provision, type HermesHub } from "@novogent/hermes";
+
+import { relinkPlugins } from "@novogent/hermes/plugin-links";
+
 import { RemoteHome } from "./remote";
 import { discoverBots } from "./identity";
 import { joinMemory } from "../memory/setup";
@@ -7,6 +12,62 @@ import { acknowledgedBot, publishCompany } from "./delivery";
 import { companyHomes, type CompanySource } from "./installations";
 import { readPolicy } from "./policy";
 import { runProfile } from "./profile-dispatch";
+
+/** The Bots this server could not bring in by itself. */
+const failed = new WeakMap<Database, Set<string>>();
+
+export const joinFailed = (db: Database, botId: string): boolean =>
+  failed.get(db)?.has(botId) ?? false;
+
+const LOOK_EVERY_MS = 30_000;
+
+/**
+ * Brings every Bot of the company's own computer in that was made outside Novogent, once each: all
+ * of them when the server takes the channel (`start`), then the ones that appear (`look`). A Bot
+ * whose plugin somebody turned off in Hermes stays as it is. One that cannot be brought in is left to
+ * its page, which says so and offers to try again.
+ */
+export function followNewBots(
+  source: CompanySource,
+  hub: HermesHub,
+  {
+    log,
+    now = Date.now,
+    join = joinCompany,
+  }: { log: (line: string) => void; now?: () => number; join?: typeof joinCompany },
+) {
+  const settled = new Set<string>();
+  let next = Number.POSITIVE_INFINITY;
+  const pass = async (starting: boolean) => {
+    next = now() + LOOK_EVERY_MS;
+    for (const bot of await discoverBots(hub)) {
+      if (settled.has(bot.bindingId)) continue;
+      const { name } = bot.profile;
+      try {
+        // As the server starts, a receipt is of a Bot whose making was given up.
+        if (!starting && (await provision.beingMade(hub, name, bot.proof))) continue;
+        settled.add(bot.bindingId);
+        const choice = await company.pluginChoice(hub, name);
+        // The setting alone loads nothing: the plugin's folder has to be in the profile too.
+        if (choice === "off" || (choice === "on" && (await relinkPlugins(hub.install, name))))
+          continue;
+        await join(source, bot);
+        log(`company: ${name} has the company's tools and rules now`);
+      } catch (error) {
+        settled.add(bot.bindingId);
+        const missed = failed.get(source.db) ?? new Set();
+        failed.set(source.db, missed.add(bot.botId));
+        log(`company: ${name} works without the company's tools and rules (${String(error)})`);
+      }
+    }
+  };
+  return {
+    start: () => pass(true),
+    look: async () => {
+      if (now() >= next) await pass(false);
+    },
+  };
+}
 
 /** The effective reviewer on a home must be a member of its own verified directory. */
 export async function joinCompany(
@@ -39,6 +100,7 @@ export async function joinCompany(
   if (result.op !== "join" || !result.on || binding.bindingId !== bot.bindingId)
     throw new BindingError("changed");
   await joinMemory(source, bot.botId);
+  failed.get(db)?.delete(bot.botId);
   if (homes.length > 1) {
     await budgetDesk(source).prepare(budgetHermes(source), [bot.botId]);
     await publishCompany(source);

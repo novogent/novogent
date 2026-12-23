@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import type { Page, Route } from "@playwright/test";
@@ -37,6 +38,14 @@ let testBotId: string;
 const SET_POLICY = /\/rpc\/company\/setPolicy/;
 const POLICY = /\/rpc\/company\/policy$/;
 const AUDIT = /\/rpc\/company\/audit/;
+const BOT_TOOLS = /\/rpc\/company\/botTools/;
+
+const hermes = (...args: string[]) =>
+  execFileSync("hermes", args, {
+    env: { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks },
+    stdio: "ignore",
+    timeout: 120_000,
+  });
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null;
@@ -48,6 +57,33 @@ const toast = (page: Page) => page.locator("[data-sonner-toast]");
 const changes = (page: Page) => page.locator('main li[id^="change-"]');
 const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
+
+test("a Bot made in Hermes gets the company's tools and rules by itself", async ({
+  owner,
+  stack,
+}) => {
+  const { cookies } = await owner.session();
+  const outside = `outside-${tag}`;
+  let botId: string | undefined;
+  try {
+    hermes("profile", "create", outside, "--no-alias");
+    // A copy of the main Bot would bring the plugin along.
+    expect(existsSync(join(devHermesHome, "profiles", outside, "plugins", "novogent"))).toBe(false);
+    const tools = async () => {
+      const bots = await rpc(stack, "bots/list", undefined, cookies);
+      const made = Array.isArray(bots) ? bots.find((bot) => bot.profileName === outside) : null;
+      botId ??= made?.id;
+      return botId && rpc(stack, "company/botTools", { botId }, cookies);
+    };
+    await expect
+      .poll(tools, { timeout: 180_000, intervals: [5_000] })
+      .toEqual({ on: true, failed: false });
+  } finally {
+    if (botId)
+      await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
+    else hermes("profile", "delete", outside, "--yes");
+  }
+});
 
 async function openPolicy(page: Page): Promise<void> {
   await page.goto("/company/policy");
@@ -388,6 +424,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
   try {
     expect(await rpc(stack, "company/botTools", { botId: testBotId }, cookies)).toEqual({
       on: true,
+      failed: false,
     });
     await page.goto(`/bots/${testBotId}`);
     await expect(composer(page)).toBeVisible({ timeout: 60_000 });
@@ -492,14 +529,19 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(answer).toContainText(/"recorded":\s*true/);
     await expect(answer).toContainText(`"bot": "${testBotId}"`);
 
-    // A Bot whose profile lacks Novogent's plugin works outside the company until it is brought in.
-    execFileSync("hermes", ["-p", profileName, "plugins", "disable", "novogent"], {
-      env: { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks },
-      stdio: "ignore",
-      timeout: 60_000,
-    });
+    // Turned off in Hermes, the plugin stays off, and the Bot's page asks nothing of anybody.
+    hermes("-p", profileName, "plugins", "disable", "novogent");
     const notice = (each: Page) => each.locator('[data-company-tools="off"]');
+    const tools = page.waitForResponse((response) => BOT_TOOLS.test(response.url()));
+    await page.goto(`/bots/${testBotId}/about`);
+    expect(await (await tools).json()).toMatchObject({ json: { on: false, failed: false } });
+    await expect(notice(page)).toHaveCount(0);
+
+    // Only a Bot the server could not bring in by itself says so; the button tries again.
     const openAbout = async (each: Page) => {
+      await each.route(BOT_TOOLS, (route) =>
+        route.fulfill({ json: { json: { on: false, failed: true } } }),
+      );
       await each.goto(`/bots/${testBotId}/about`);
       await expect(notice(each)).toBeVisible({ timeout: 60_000 });
     };
@@ -510,6 +552,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(toast(page).last()).toBeVisible();
     expect(await rpc(stack, "company/botTools", { botId: testBotId }, cookies)).toEqual({
       on: true,
+      failed: false,
     });
   } finally {
     await restorePolicy(stack, cookies, initial);

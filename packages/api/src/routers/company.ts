@@ -38,7 +38,7 @@ import {
 } from "../company/audit";
 import { AnswerNotUndoable, undoAnswer } from "../company/answers";
 import { requireApart } from "../company/apart";
-import { joinCompany } from "../company/bots";
+import { joinCompany, joinFailed } from "../company/bots";
 import { budgetDesk } from "../company/budget";
 import { goalDesk } from "../company/goals";
 import { isHandOver, undoHandOver } from "../company/handover";
@@ -620,22 +620,26 @@ export const companyRouter = {
         .catch((error: unknown) => refusal(error, errors)),
     ),
 
-  /** Whether the Bot's sessions carry the operating policy and the company tools. */
+  /**
+   * Whether the Bot's sessions carry the operating policy and the company tools, and whether the
+   * server tried to give a Bot made outside Novogent both and could not.
+   */
   botTools: protectedProcedure
     .input(z.object({ botId: botIdSchema }))
-    .output(z.object({ on: z.boolean() }))
+    .output(z.object({ on: z.boolean(), failed: z.boolean() }))
     .handler(async ({ context, input }) => {
       const { result } = await runProfile(context, input.botId, { op: "tools" });
       if (result.op !== "tools") throw new BindingError("mismatch");
-      return { on: result.on };
+      return { on: result.on, failed: !result.on && joinFailed(context.db, input.botId) };
     }),
 
   /** Gives a Bot the company tools and policy, as every Bot Novogent makes gets them. */
   joinBot: superadminProcedure
     .input(z.object({ botId: botIdSchema }))
-    .output(z.object({ on: z.boolean() }))
+    .output(z.object({ on: z.boolean(), failed: z.boolean() }))
     .handler(async ({ context, input, signal }) => {
       const { binding } = await runProfile(context, input.botId, { op: "tools" }, signal);
-      return { on: await joinCompany(context, binding) };
+      const on = await joinCompany(context, binding);
+      return { on, failed: !on };
     }),
 };

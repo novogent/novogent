@@ -134,7 +134,6 @@ if (reply.status !== "complete" || !reply.text) fail("turn did not complete with
 
 // A Bot hears every language: no speech-to-text language of its own, a multilingual Edge voice,
 // and a recording heard in the language the person speaks through Novogent's plugin route. The
-// development Bots run without the plugin, so the installation's own profile answers; the
 // development Hermes may have no speech-to-text installed, which it says instead of refusing.
 await audio.keepManyLanguages(hub, "default");
 const voiceConfig = await hub.api.request("GET", "/api/config", {
@@ -590,8 +589,8 @@ console.log(
 // File snapshots: with `checkpoints.enabled` on, a topic started after it snapshots its working
 // folder before the Bot rewrites a file there. The snapshot is listed, its difference names the
 // file, the file alone goes back, every file goes back, and Hermes keeps what that replaced. The
-// development Bots lack Novogent's plugin, whose working folder snapshot `pnpm hermes:plugin` and
-// the restore smoke spec check, so the file sits in the working folder itself. That folder is one
+// file sits in the working folder itself: the snapshot of a folder below it is Novogent's plugin's,
+// which `pnpm hermes:plugin` and the restore smoke spec check. That folder is one
 // of the step's own: Hermes refuses to put every file back in a folder holding git repositories its
 // snapshot left out, which the development company's folder may hold.
 const snapshotsWere = await hub.api.request("GET", "/api/config", {

@@ -210,7 +210,6 @@ test("a Bot's request for a secret is a masked card; what is typed is saved from
   stack,
 }) => {
   test.setTimeout(300_000);
-  // The development Bots run without Novogent's plugin, whose tool asks: the spec's own Bot has it.
   const stamp = Date.now();
   const profileName = `keeper-${stamp.toString(36)}`;
   const { cookies } = await owner.session();

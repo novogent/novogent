@@ -343,7 +343,9 @@ test("a Bot is made from scratch, edited, exported, brought back in and deleted"
         timeout: 60_000,
       });
       // The file leaves out the plugin's link; bringing it in puts the copy under the company again.
-      expect(await rpc(stack, "company/botTools", { botId: copy }, cookies)).toEqual({ on: true });
+      expect(await rpc(stack, "company/botTools", { botId: copy }, cookies)).toMatchObject({
+        on: true,
+      });
     });
 
     await capture("delete-confirm", async (each) => {
@@ -408,9 +410,9 @@ test("an old chat link and action cannot reach a new Bot with the same profile n
       bot: { id: replacement },
       soul: expect.stringContaining("Read the report."),
     });
-    await expect(rpc(stack, "company/botTools", { botId: replacement }, cookies)).resolves.toEqual({
-      on: true,
-    });
+    await expect(
+      rpc(stack, "company/botTools", { botId: replacement }, cookies),
+    ).resolves.toMatchObject({ on: true });
     await expect(rpc(stack, "board/list", undefined, cookies)).resolves.toHaveProperty("columns");
   } finally {
     await remove(replacement);
