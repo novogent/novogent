@@ -193,6 +193,8 @@ export const desktop: Catalog["desktop"] = {
     workspace: "Çalışma alanı: {{host}}",
     meaning:
       "Bu Bot'a bu uygulamadan yazdığında burada komut çalıştırabilir, dosyalarını okuyabilir, değiştirebilir ve silebilir. Okudukları çalışma alanına ve Bot'un kullandığı yapay zeka modeline gider. Novogent her Bot için bir kez sorar.",
+    others:
+      "Bu Bot'a yazabilen başka kişiler, onun burada yaptıklarını etkileyebilir. Yalnızca onlara da güveniyorsan izin ver.",
     first: "İlk komut: {{command}}",
     allow: "İzin ver",
     refuse: "İzin verme",
