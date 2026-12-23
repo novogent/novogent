@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes haina modeli inayotosha kwenye seva hii. Chagua njia nyingine.",
     localStarting: "Inaanza kupakua…",
   },
+  name: {
+    title: "Ungependa kumpa Bot wako jina gani?",
+    body: "Huyu ndiye Bot utakayepiga gumzo naye kwanza. Unaweza kubadilisha jina lake wakati wowote.",
+  },
   purpose: {
     title: "Ungependa kutumia Novogent kufanya nini?",
     body: "Chaguo lako hupanga menyu na gumzo la kwanza na Bot wako. Unaweza kutumia vipengele vyote.",

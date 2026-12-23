@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "このサーバーで動くモデルがHermesにありません。別の方法を選んでください。",
     localStarting: "ダウンロードを開始中…",
   },
+  name: {
+    title: "ボットの名前は何にしますか？",
+    body: "最初にチャットするのは、このボットです。名前はいつでも変更できます。",
+  },
   purpose: {
     title: "Novogentを何に使いますか？",
     body: "選んだ内容に合わせて、メニューとボットとの最初のチャットが変わります。どれを選んでも、すべての機能を使えます。",

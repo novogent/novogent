@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermeksellä ei ole mallia, joka mahtuisi tälle palvelimelle. Valitse toinen tapa.",
     localStarting: "Aloitetaan latausta…",
   },
+  name: {
+    title: "Minkä nimen annat Botillesi?",
+    body: "Tämän Botin kanssa keskustelet ensimmäiseksi. Voit vaihtaa sen nimen milloin vain.",
+  },
   purpose: {
     title: "Mihin haluat käyttää Novogentia?",
     body: "Valintasi muokkaa valikkoa ja ensimmäistä keskustelua Bottisi kanssa. Kaikki ominaisuudet ovat silti käytössäsi.",

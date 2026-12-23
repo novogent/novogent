@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes ba shi da model ɗin da ya dace da wannan server. Ku zaɓi wata hanya.",
     localStarting: "Ana fara saukewa…",
   },
+  name: {
+    title: "Wane suna za ku ba Bot ɗinku?",
+    body: "Da wannan Bot za ku fara hira. Kuna iya canza sunansa a kowane lokaci.",
+  },
   purpose: {
     title: "Me kuke son yi da Novogent?",
     body: "Zaɓinku zai tsara menu da hirarku ta farko da Bot. Kuna iya amfani da komai duk abin da kuka zaɓa.",

@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes m’għandu l-ebda mudell li joqgħod fuq dan is-server. Agħżel mod ieħor.",
     localStarting: "It-tniżżil se jibda…",
   },
+  name: {
+    title: "X’isem trid tagħti lill-Bot tiegħek?",
+    body: "Dan hu l-ewwel Bot li se titkellem miegħu. Tista’ tibdillu ismu meta trid.",
+  },
   purpose: {
     title: "Għalxiex trid tuża Novogent?",
     body: "Skont x’tagħżel jinbidlu l-menu u l-ewwel chat mal-Bot tiegħek. Il-funzjonijiet kollha jibqgħu għad-dispożizzjoni tiegħek.",

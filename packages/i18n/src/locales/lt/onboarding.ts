@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "„Hermes“ neturi šiam serveriui tinkamų modelių. Pasirinkite kitą būdą.",
     localStarting: "Pradedama atsisiųsti…",
   },
+  name: {
+    title: "Kokį vardą duosite savo Botui?",
+    body: "Su šiuo Botu kalbėsitės pirmiausia. Vardą galėsite pakeisti bet kada.",
+  },
   purpose: {
     title: "Kam norite naudoti „Novogent“?",
     body: "Pagal jūsų pasirinkimą pritaikomas meniu ir pirmas pokalbis su Botu. Naudotis galėsite visomis funkcijomis.",

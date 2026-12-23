@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes tidak punya model yang muat di server ini. Pilih cara lain.",
     localStarting: "Memulai unduhan…",
   },
+  name: {
+    title: "Bot Anda mau diberi nama apa?",
+    body: "Ini Bot pertama yang Anda ajak chat. Namanya bisa diganti kapan saja.",
+  },
   purpose: {
     title: "Novogent akan Anda pakai untuk apa?",
     body: "Pilihan ini menentukan susunan menu dan chat pertama dengan Bot Anda. Semua fitur tetap bisa dipakai.",

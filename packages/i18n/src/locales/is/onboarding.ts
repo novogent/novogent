@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes er ekki með neitt líkan sem passar á þennan netþjón. Veldu aðra leið.",
     localStarting: "Byrjar að sækja…",
   },
+  name: {
+    title: "Hvað á Bottinn þinn að heita?",
+    body: "Þetta er Bottinn sem þú spjallar fyrst við. Þú getur alltaf breytt nafninu.",
+  },
   purpose: {
     title: "Í hvað viltu nota Novogent?",
     body: "Valið mótar valmyndina og fyrsta spjallið við Bottann þinn. Allir eiginleikar standa þér opnir.",

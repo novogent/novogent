@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "O Hermes não tem modelos que caibam neste servidor. Escolhe outra forma.",
     localStarting: "A iniciar a transferência…",
   },
+  name: {
+    title: "Que nome queres dar ao teu Bot?",
+    body: "É com este Bot que vais conversar primeiro. Podes mudar-lhe o nome quando quiseres.",
+  },
   purpose: {
     title: "Para que queres usar o Novogent?",
     body: "A tua escolha define o menu e a primeira conversa com o teu Bot. Podes usar todas as funcionalidades.",

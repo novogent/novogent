@@ -39,6 +39,10 @@ export const onboarding: Catalog["onboarding"] = {
     localEmpty: "Hermes'in bu sunucuya sığan bir modeli yok. Başka bir yol seç.",
     localStarting: "İndirme başlıyor…",
   },
+  name: {
+    title: "Bot'unun adı ne olsun?",
+    body: "İlk konuşacağın Bot bu. Adını istediğin zaman değiştirebilirsin.",
+  },
   purpose: {
     title: "Novogent'i ne için kullanmak istiyorsun?",
     body: "Seçimin menüyü ve Bot'unla ilk sohbetini şekillendirir. Tüm özellikleri kullanabilirsin.",

@@ -83,6 +83,7 @@ const keySubmit = (page: Page) => page.locator('#welcome-way-key button[type="su
 const startChat = (page: Page) => page.locator('main button[name="start-chat"]');
 const purposes = (page: Page) => page.locator('main button[id^="welcome-purpose-"]');
 const lookLanguage = (page: Page) => page.locator('main [data-name="language"]');
+const botName = (page: Page) => page.locator("main form input");
 const goOn = (page: Page) => page.locator('main button[name="continue"]');
 
 async function openLook(page: Page): Promise<void> {
@@ -159,8 +160,15 @@ async function openDone(page: Page): Promise<void> {
   await newInstallation(page);
   await page.route(START, (route) => answer(route, null));
   await fakeUpdate(page);
-  await page.goto("/welcome/done");
+  await openName(page);
+  await goOn(page).click();
   await expect(startChat(page)).toBeVisible(SLOW);
+}
+
+/** Opens the main Bot's naming, which starts with the name Novogent suggests. */
+async function openName(page: Page): Promise<void> {
+  await page.goto("/welcome/done");
+  await expect(botName(page)).toHaveValue("Nova", SLOW);
 }
 
 async function openPurpose(page: Page) {
@@ -172,7 +180,8 @@ async function openPurpose(page: Page) {
       json.model = "ready";
     }),
   );
-  await page.goto("/welcome/done");
+  await openName(page);
+  await goOn(page).click();
   await expect(purposes(page)).toHaveCount(5, SLOW);
   await expect(heading(page)).toBeFocused();
   expect(saves, "the owner chooses before the main Bot is shaped").toEqual([]);
@@ -286,16 +295,29 @@ test.describe("a new installation", () => {
         looked: true,
         skipped: ["connect"],
       });
-      await expect(heading(page)).toContainText("Nova", SLOW);
+      await expect(botName(page)).toHaveValue("Nova", SLOW);
+      await expect(heading(page)).toBeFocused();
+      expect(saves, "the owner names the main Bot before it is shaped").toEqual([]);
+      await botName(page).fill(" ");
+      await expect(goOn(page), "a Bot needs a name").toBeDisabled();
+      await botName(page).fill("Vega");
+      await botName(page).press("Enter");
+      await expect(heading(page)).toContainText("Vega", SLOW);
       await expect(heading(page)).toBeFocused();
       expect(saves, "the main Bot is saved once, in its own template").toHaveLength(1);
-      expect(saves[0]).toMatchObject({ botId: fixtures.main, name: "Nova", template: "main" });
+      expect(saves[0]).toMatchObject({ botId: fixtures.main, name: "Vega", template: "main" });
+      expect(saves[0]?.soul, "its instructions call it that too").toContain("You are Vega");
       expect(begun, "without a model the setup does not start").toEqual([]);
+      await capture("name", async (each) => {
+        await newInstallation(each);
+        await openName(each);
+      });
       await capture("done", openDone);
       await capture("done-look-failed", async (each) => {
         await newInstallation(each);
         await each.route(UPDATE, (route) => route.abort("connectionrefused"));
-        await each.goto("/welcome/done");
+        await openName(each);
+        await goOn(each).click();
         await expect(each.locator("[data-sonner-toast]")).toBeVisible(SLOW);
         await expect(startChat(each), "the owner still goes on to the chat").toBeVisible(SLOW);
       });

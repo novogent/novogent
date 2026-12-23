@@ -36,6 +36,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes ለዚህ ሰርቨር የሚመጥን ሞዴል የለውም። ሌላ መንገድ ይምረጡ።",
     localStarting: "ማውረድ በመጀመር ላይ…",
   },
+  name: {
+    title: "የቦትዎ ስም ማን ይሁን?",
+    body: "መጀመሪያ የሚወያዩት ከዚህ ቦት ጋር ነው። ስሙን በማንኛውም ጊዜ መቀየር ይችላሉ።",
+  },
   purpose: {
     title: "Novogentን ለምን መጠቀም ይፈልጋሉ?",
     body: "ምርጫዎ ምናሌውን እና ከቦትዎ ጋር የሚያደርጉትን የመጀመሪያ ውይይት ይወስናል። ሁሉንም ባህሪያት መጠቀም ይችላሉ።",

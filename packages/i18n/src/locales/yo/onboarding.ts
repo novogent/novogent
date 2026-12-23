@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes kò ní módẹ́lì tí sáfà yìí lè gbà. Yan ọ̀nà mìíràn.",
     localStarting: "Ń bẹ̀rẹ̀ sí í gbà á sílẹ̀…",
   },
+  name: {
+    title: "Orúkọ wo lo máa fún Bot rẹ?",
+    body: "Bot yìí lo máa kọ́kọ́ bá sọ̀rọ̀. O lè yí orúkọ rẹ̀ padà nígbàkígbà.",
+  },
   purpose: {
     title: "Kí lo fẹ́ fi Novogent ṣe?",
     body: "Ohun tí o bá yàn ló máa pinnu bí mẹ́nù àti ìtàkùrọ̀sọ àkọ́kọ́ pẹ̀lú Bot rẹ ṣe máa rí. O ṣì lè lo gbogbo nǹkan tó wà níbẹ̀.",

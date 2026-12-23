@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "이 서버에서 실행할 수 있는 모델이 없어요. 다른 방법을 고르세요.",
     localStarting: "다운로드 시작 중…",
   },
+  name: {
+    title: "봇 이름을 무엇으로 할까요?",
+    body: "가장 먼저 대화하게 될 봇이에요. 이름은 언제든지 바꿀 수 있어요.",
+  },
   purpose: {
     title: "Novogent를 어디에 쓰고 싶나요?",
     body: "선택에 따라 메뉴와 봇과의 첫 채팅이 달라져요. 무엇을 골라도 모든 기능을 쓸 수 있어요.",

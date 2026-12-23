@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes nav modeļu, kas ietilptu šajā serverī. Izvēlieties citu veidu.",
     localStarting: "Sāk lejupielādi…",
   },
+  name: {
+    title: "Kā sauksiet savu Botu?",
+    body: "Šis ir pirmais Bots, ar ko sarunāsieties. Tā vārdu vienmēr var mainīt.",
+  },
   purpose: {
     title: "Kam izmantosiet Novogent?",
     body: "No tā atkarīga izvēlne un pirmā saruna ar Botu. Visas iespējas būs pieejamas jebkurā gadījumā.",

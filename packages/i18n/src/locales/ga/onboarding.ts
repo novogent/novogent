@@ -39,6 +39,10 @@ export const onboarding: Translated = {
     localEmpty: "Níl aon samhail ag Hermes a oireann don fhreastalaí seo. Roghnaigh bealach eile.",
     localStarting: "Íoslódáil á tosú…",
   },
+  name: {
+    title: "Cén t-ainm a bheidh ar do Bhot?",
+    body: "Is leis an mBot seo a bheidh do chéad chomhrá. Is féidir a ainm a athrú am ar bith.",
+  },
   purpose: {
     title: "Cad ba mhaith leat a dhéanamh le Novogent?",
     body: "Múnlaíonn do rogha an roghchlár agus an chéad chomhrá le do Bhot. Tá gach gné ar fáil duit ar aon nós.",

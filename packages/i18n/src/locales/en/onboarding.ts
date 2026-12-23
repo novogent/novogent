@@ -35,6 +35,10 @@ export const onboarding = {
     localEmpty: "Hermes has no models that fit this server. Pick another way.",
     localStarting: "Starting the download…",
   },
+  name: {
+    title: "What should your Bot be called?",
+    body: "This is the Bot you talk to first. You can change its name anytime.",
+  },
   purpose: {
     title: "What would you like to use Novogent for?",
     body: "Your choice shapes the menu and the first chat with your Bot. You can use every feature.",

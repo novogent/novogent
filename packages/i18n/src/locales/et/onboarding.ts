@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermesel pole ühtegi mudelit, mis sellesse serverisse mahuks. Vali teine viis.",
     localStarting: "Allalaadimise alustamine…",
   },
+  name: {
+    title: "Mis saab sinu Boti nimeks?",
+    body: "Sinu esimene vestlus on selle Botiga. Tema nime saad igal ajal muuta.",
+  },
   purpose: {
     title: "Milleks tahad Novogenti kasutada?",
     body: "Sinu valikust sõltuvad menüü ja esimene vestlus Botiga. Kasutada saad kõiki võimalusi.",

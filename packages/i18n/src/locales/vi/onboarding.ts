@@ -38,6 +38,10 @@ export const onboarding: Translated = {
     localEmpty: "Hermes không có mô hình nào vừa với máy chủ này. Hãy chọn cách khác.",
     localStarting: "Đang bắt đầu tải xuống…",
   },
+  name: {
+    title: "Bạn muốn đặt tên Bot là gì?",
+    body: "Đây là Bot đầu tiên bạn sẽ chat cùng. Tên đổi lại được bất cứ lúc nào.",
+  },
   purpose: {
     title: "Bạn muốn dùng Novogent để làm gì?",
     body: "Menu và cuộc trò chuyện đầu tiên với Bot sẽ theo lựa chọn này. Bạn vẫn dùng được mọi tính năng.",

@@ -39,6 +39,10 @@ export const onboarding: Translated = {
       "A Hermesnek nincs olyan modellje, amely elfér ezen a szerveren. Válassz másik módot.",
     localStarting: "Letöltés indítása…",
   },
+  name: {
+    title: "Mi legyen a Botod neve?",
+    body: "Ezzel a Bottal beszélgetsz majd először. A nevét bármikor módosíthatod.",
+  },
   purpose: {
     title: "Mire szeretnéd használni a Novogentet?",
     body: "A választásod szerint alakul a menü és az első csevegés a Botoddal. Minden funkciót használhatsz.",
