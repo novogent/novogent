@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 
 import { tsImport } from "tsx/esm/api";
 
-import { GATEWAY_CLIENT_PATH } from "./install";
+import { GATEWAY_CLIENT_PATH, REQUEST_CHANNEL_PATH } from "./install";
 
 /** One raw notification from the gateway: `{type, session_id?, payload?}`. */
 export interface RawGatewayEvent {
@@ -58,7 +58,40 @@ export interface GatewayClient {
 
 export type GatewayClientConstructor = new (options: GatewayClientOptions) => GatewayClient;
 
+/** The part of Hermes' `JsonRpcRequestChannel` Novogent uses: the protocol without a socket. */
+export interface RequestChannel {
+  attach(transport: { send(text: string): void }): void;
+  detach(error: Error): void;
+  handleFrame(text: string): unknown;
+  onRequest(handler: (request: RawServerRequest) => void): unknown;
+  waitForCapabilities(): Promise<void>;
+  request<T = unknown>(
+    method: string,
+    params?: Record<string, unknown>,
+    timeoutMs?: number,
+  ): Promise<T>;
+}
+
+export type RequestChannelConstructor = new (options: {
+  clientIdentity: () => { name: string; version?: string } | null;
+  requestTimeoutMs: number;
+  unrefTimers: boolean;
+  /** The computer the channel declares. Without one it turns every `device.*` request away. */
+  userDevice: () => Record<string, unknown>;
+}) => RequestChannel;
+
 const loaded = new Map<string, Promise<GatewayClientConstructor>>();
+
+/** Loads Hermes' own request channel, from which its apps offer a person's computer. */
+export async function loadRequestChannel(agentDir: string): Promise<RequestChannelConstructor> {
+  const url = pathToFileURL(join(agentDir, REQUEST_CHANNEL_PATH)).href;
+  const { JsonRpcRequestChannel: ctor } = (await tsImport(url, import.meta.url)) as {
+    JsonRpcRequestChannel?: unknown;
+  };
+  if (typeof ctor !== "function" || typeof ctor.prototype?.redeclareDevice !== "function")
+    throw new Error(`${url} does not export a channel that declares a computer`);
+  return ctor as RequestChannelConstructor;
+}
 
 /**
  * Loads Hermes' own Node gateway client from the installed Hermes, so the protocol always matches the

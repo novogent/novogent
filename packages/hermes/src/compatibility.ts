@@ -26,6 +26,7 @@ export const HERMES_CALLS = {
     "approval.respond",
     "bot_relay.deliver",
     "clarify.respond",
+    "client.capabilities",
     "command.dispatch",
     "commands.catalog",
     "config.get",

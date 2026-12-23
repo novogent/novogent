@@ -79,7 +79,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-028](skills/novogent/decisions/028-company-apps-in-isolated-frames.md) | Company apps in isolated frames | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-029](skills/novogent/decisions/029-access-to-each-bot-per-person.md) | Each person is given each Bot by an owner | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-030](skills/novogent/decisions/030-working-rules-for-everyone-a-team-or-a-person.md) | Working rules for everyone, a team or a person | Accepted | [architecture](skills/novogent/references/architecture.md) |
-| [ADR-031](skills/novogent/decisions/031-a-bot-on-the-persons-computer.md) | A Bot works on a person's computer through the desktop app | Proposed | [security](skills/novogent/references/security.md) |
+| [ADR-031](skills/novogent/decisions/031-a-bot-on-the-persons-computer.md) | A Bot works on a person's computer through the desktop app | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-040](skills/novogent/decisions/040-agent-operated-repository.md) | One agent contract and one Novogent skill | Accepted | [work](skills/novogent/references/work.md) |
 | [ADR-041](skills/novogent/decisions/041-reachability-over-structure.md) | Consumer-level verification and evidence boundaries | Accepted | [verification](skills/novogent/references/verification.md) |
 | [ADR-042](skills/novogent/decisions/042-orchestrated-delegation.md) | Orchestrated delegation | Accepted | [delegation](skills/novogent/references/delegation.md) |

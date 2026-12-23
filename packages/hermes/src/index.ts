@@ -73,6 +73,12 @@ export {
   type TodoItem,
   type ToolArgs,
 } from "./events";
+export {
+  DeviceRefused,
+  type Computer,
+  type DeviceConnection,
+  type DeviceRequest,
+} from "./device-connection";
 export { profileDirectory } from "./discovery";
 export type { DiscoveredHome, DiscoveredProfile } from "./discovery";
 export { HermesHub, type HermesHubOptions } from "./hub";

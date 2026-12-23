@@ -44,6 +44,7 @@ import {
   type Author,
 } from "./authors";
 import { readConnectionOperation, type ConnectionOperation } from "./connectors";
+import { DeviceConnection, type DeviceConnectionOptions } from "./device-connection";
 import {
   controlSchema,
   normalizeEvent,
@@ -321,6 +322,8 @@ export class BotConnection {
   private readonly asks = new Map<string, OpenAsk>();
   /** Side answers the server waits on, by the question text Hermes sends back with the answer. */
   private readonly sideWaits = new Map<string, (answer: string | null) => void>();
+  /** The person's computer on each chat that has one, by the chat's runtime session id. */
+  private readonly computers = new Map<string, Promise<DeviceConnection>>();
 
   /**
    * What Hermes would read in words that are not the server's own, for the doors that take them:
@@ -1359,6 +1362,45 @@ export class BotConnection {
         z.unknown(),
       );
     }
+  }
+
+  /**
+   * Puts a person's own computer on one chat, on a connection of its own (ADR-031); this shared one
+   * never declares a computer. A chat has at most one, so another takes the place of the first. The
+   * caller decides on every request, and which chat may have a computer at all.
+   */
+  async openComputer(
+    computer: DeviceConnectionOptions["computer"],
+    topic: string | null,
+    answer: DeviceConnectionOptions["answer"],
+  ): Promise<DeviceConnection> {
+    const { sessionId } = await this.open(topic);
+    this.requireActive();
+    const before = this.computers.get(sessionId);
+    const opening = (async () => {
+      await (await before?.catch(() => null))?.close();
+      return DeviceConnection.open({
+        agentDir: this.options.install.agentDir,
+        profile: this.profile,
+        session: sessionId,
+        computer,
+        // The chat was just opened, so the gateway runs already.
+        connect: () => this.attach(false, false),
+        client: this.options.client,
+        answer,
+        log: (line) => this.log(line),
+        signal: this.lifetime.signal,
+      });
+    })();
+    this.computers.set(sessionId, opening);
+    const forget = () => {
+      if (this.computers.get(sessionId) === opening) this.computers.delete(sessionId);
+    };
+    void opening.then((open) => {
+      if (open.closed.aborted) forget();
+      else open.closed.addEventListener("abort", forget, { once: true });
+    }, forget);
+    return opening;
   }
 
   /**
