@@ -1,4 +1,4 @@
-import { audio, voiceStream, type HermesHub } from "@novogent/hermes";
+import { audio, voiceStream, type HermesHub, type SpeechWord } from "@novogent/hermes";
 
 import { hermesLanguage, MAX_RECORDING_BYTES, type VoiceSocketOut } from "../schemas/voice";
 import type { MediaPort, MediaSink } from "./media";
@@ -27,7 +27,12 @@ interface Sentence {
   audible: boolean;
 }
 
-export function voicePort(open: HermesHub, profile: string, sink: MediaSink): MediaPort {
+export function voicePort(
+  open: HermesHub,
+  profile: string,
+  sink: MediaSink,
+  words: readonly SpeechWord[],
+): MediaPort {
   let closed = false;
   const send = (frame: Out) => {
     if (!closed) sink.send(frame);
@@ -40,7 +45,7 @@ export function voicePort(open: HermesHub, profile: string, sink: MediaSink): Me
     turn = mine;
     const current = () => turn === mine && !closed;
     void voiceStream
-      .listen(open.api, profile, language, rate, {
+      .listen(open.api, profile, { language, words }, rate, {
         partial: (text) => current() && send({ type: "partial", turn: id, text }),
         final: (text) => current() && send({ type: "heard", turn: id, text }),
         unheard: () => current() && send({ type: "unheard", turn: id }),

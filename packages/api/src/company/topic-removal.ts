@@ -4,13 +4,14 @@ import { botConversation } from "@novogent/db/schema/conversations";
 import { lookoutNote } from "@novogent/db/schema/lookout";
 import { chatPin } from "@novogent/db/schema/pins";
 import { fileRestore } from "@novogent/db/schema/restores";
+import { chatDraft } from "@novogent/db/schema/drafts";
 import { sharedConversation } from "@novogent/db/schema/shared";
 import { topicIcon, topicOrder } from "@novogent/db/schema/topics";
 import { and, eq, isNotNull } from "drizzle-orm";
 
 /**
  * Forgets what Novogent keeps of a topic Hermes deleted: whose it was, its icon and place, its
- * pinned messages, side notes and file restores. A decision made there stays. One of a person's own
+ * pinned messages, side notes, unsent messages and file restores. A decision made there stays. One of a person's own
  * loses only the link, so an answer still owed reaches their main chat; one its readers shared keeps
  * it, because without the topic it would read as the company's.
  */
@@ -34,6 +35,7 @@ export async function forgetTopic(
         .where(and(eq(sharedConversation.id, topic), eq(sharedConversation.kind, "topic")));
       for (const table of [topicIcon, chatPin, lookoutNote, fileRestore])
         await tx.delete(table).where(and(eq(table.botId, botId), eq(table.topic, topic)));
+      await tx.delete(chatDraft).where(eq(chatDraft.chat, `${botId}/${topic}`));
       await tx
         .update(decision)
         .set({ topic: null })

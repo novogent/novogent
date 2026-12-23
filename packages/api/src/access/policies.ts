@@ -242,6 +242,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     removeKey: manage,
   },
   pins: { list: chat, add: chat, remove: chat },
+  drafts: { get: account, save: account },
   roster: {
     refresh: account,
     setPrimary: filtered("the Bots the caller may talk to"),
@@ -412,6 +413,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     status: message,
     choose: owner,
     setUp: owner,
+    words: account,
+    setWords: account,
     transcribe: message,
     warm: message,
     live: { status: message, choose: owner, grant: message, release: message },

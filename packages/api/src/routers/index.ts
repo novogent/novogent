@@ -14,6 +14,7 @@ import { connectionsRouter } from "./connections";
 import { invitationsRouter } from "./invitations";
 import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
+import { draftsRouter } from "./drafts";
 import { pinsRouter } from "./pins";
 import { plansRouter } from "./plans";
 import { rosterRouter } from "./roster";
@@ -69,6 +70,7 @@ const company = {
   memory: memoryRouter,
   passwords: passwordsRouter,
   pins: pinsRouter,
+  drafts: draftsRouter,
   roster: rosterRouter,
   routines: routinesRouter,
   cards: cardsRouter,

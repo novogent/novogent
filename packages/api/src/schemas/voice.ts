@@ -59,6 +59,13 @@ export const chooseVoiceInputSchema = voiceSelection.extend({
   key: secret(voiceKeySchema).optional(),
 });
 
+export const SPEECH_WORDS_MAX = 100;
+const spokenWord = z.string().trim().min(1).max(60);
+/** A name or a term the person says often, and what speech-to-text writes for it when they know it. */
+export const speechWordSchema = z.object({ word: spokenWord, heardAs: spokenWord.nullable() });
+export type SpeechWord = z.infer<typeof speechWordSchema>;
+export const speechWordsSchema = z.array(speechWordSchema).max(SPEECH_WORDS_MAX);
+
 export const transcribeInputSchema = z.object({
   botId: botIdSchema,
   audio: z.file().max(MAX_RECORDING_BYTES),

@@ -157,7 +157,7 @@ async function pair(t: TestContext) {
     const bound = await locateProfile(context, botId);
     const principal = screenOwner(botId, owner.user.id, { session: owner.session.id });
     const view: MediaView =
-      kind === "voice" ? { kind, owner: principal } : { kind, owner: principal, viewer };
+      kind === "voice" ? { kind, owner: principal, words: [] } : { kind, owner: principal, viewer };
     return bound.kind === "local"
       ? mediaPort(bound.hub, bound.bot.profile.name, view, sink, new AbortController().signal)
       : bound.home.openMedia(bound.bot, view, sink);

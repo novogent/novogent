@@ -243,6 +243,31 @@ test("words selected in a reply go to the message box as a quote above the draft
   await box.fill("");
 });
 
+test("a draft goes on at another device and is gone everywhere once it is cleared", async ({
+  page,
+}) => {
+  await openChat(page);
+  const saved = () => page.waitForResponse(/\/rpc\/drafts\/save/);
+  // What another device has: the account, with nothing of this chat kept in its browser.
+  const asAnotherDevice = async () => {
+    await page.evaluate(() => {
+      for (const key of Object.keys(localStorage))
+        if (key.startsWith("novogent:draft:")) localStorage.removeItem(key);
+    });
+    await openChat(page);
+  };
+  const kept = saved();
+  await composer(page).fill("Half a thought");
+  expect((await kept).ok()).toBe(true);
+  await asAnotherDevice();
+  await expect(composer(page)).toHaveValue("Half a thought");
+  const cleared = saved();
+  await composer(page).fill("");
+  expect((await cleared).ok()).toBe(true);
+  await asAnotherDevice();
+  await expect(composer(page)).toHaveValue("");
+});
+
 test("an edited message runs its turn again in sight: its new words show at once and the reply streams in", async ({
   page,
 }) => {

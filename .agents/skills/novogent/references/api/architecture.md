@@ -24,7 +24,7 @@ A code a person scans with their phone (linking WhatsApp or Telegram to a Bot) f
 
 | Routers | Read |
 | --- | --- |
-| `bots`, `topics`, `live`, `pins`, `roster`, `botAdmin`, `templates`, `plans`, `abilities`, `capabilities`, `memory`, `checkpoints`, `routines`, `cards`, `transfer`, `voice` | [Bots and their work](procedures-bots.md) |
+| `bots`, `topics`, `live`, `pins`, `drafts`, `roster`, `botAdmin`, `templates`, `plans`, `abilities`, `capabilities`, `memory`, `checkpoints`, `routines`, `cards`, `transfer`, `voice` | [Bots and their work](procedures-bots.md) |
 | `company`, `goals`, `budget`, `board`, `organization`, `hub`, `reports`, `files`, `computer`, `messaging`, `connections` | [the company and its tools](procedures-company.md) |
 | `healthCheck`, `privateData`, `access`, `invitations`, `accounts`, `settings`, `passwords`, `models`, `localModels`, `remoteAccess`, `notifications` | [accounts, settings and the installation](procedures-installation.md) |
 

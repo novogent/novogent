@@ -3,6 +3,7 @@ import { z } from "zod";
 import { CHUNK_BYTES, chunkText } from "../files/attachments";
 import { viewerKeySchema } from "../schemas/computer";
 import {
+  speechWordsSchema,
   voiceSocketInSchema,
   voiceSocketOutSchema,
   type VoiceSocketIn,
@@ -13,7 +14,7 @@ import { BindingError } from "./bindings";
 const owner = z.string().regex(/^[a-f0-9]{64}$/);
 export const mediaView = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("screen"), owner, viewer: viewerKeySchema }),
-  z.strictObject({ kind: z.literal("voice"), owner }),
+  z.strictObject({ kind: z.literal("voice"), owner, words: speechWordsSchema }),
 ]);
 export type MediaView = z.infer<typeof mediaView>;
 

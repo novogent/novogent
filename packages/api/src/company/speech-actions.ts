@@ -13,6 +13,7 @@ import {
   liveReleaseInputSchema,
   liveStatusSchema,
   MAX_RECORDING_BYTES,
+  speechWordsSchema,
   transcribeInputSchema,
   voiceOptionSchema,
   voiceStatusSchema,
@@ -48,6 +49,7 @@ export const speechAction = z.discriminatedUnion("op", [
     data: recording,
     mime: recordingMime,
     language: transcribeInputSchema.shape.language,
+    words: speechWordsSchema,
   }),
   warmInputSchema
     .omit({ botId: true })
@@ -198,13 +200,10 @@ export async function executeSpeech(
           !recordingMime.safeParse(input.mime).success
         )
           throw new BindingError("mismatch");
-        const text = await audio.transcribe(
-          hub,
-          profile,
-          bytes,
-          input.mime,
-          hermesLanguage(input.language),
-        );
+        const text = await audio.transcribe(hub, profile, bytes, input.mime, {
+          language: hermesLanguage(input.language),
+          words: input.words,
+        });
         return { op, result: { ok: true, text } };
       }
       case "warm":

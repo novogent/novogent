@@ -10,6 +10,7 @@ import {
 } from "@novogent/api/company/media";
 import { mediaPort } from "@novogent/api/company/media-host";
 import { locateProfile } from "@novogent/api/company/profile-dispatch";
+import { speechWordsOf } from "@novogent/api/company/speech-words";
 import { LIVE_CLOSE as CLOSE } from "@novogent/api/schemas/computer";
 import { voiceSocketInSchema, type VoiceSocketIn } from "@novogent/api/schemas/voice";
 import type { WebSocket } from "ws";
@@ -23,7 +24,6 @@ export function relayMedia(
   viewer?: string,
 ) {
   const owner = screenOwner(botId, person.userId, { session: person.session.session.id });
-  const view: MediaView = viewer ? { kind: "screen", owner, viewer } : { kind: "voice", owner };
   const pending: (Uint8Array | VoiceSocketIn)[] = [];
   let bytes = 0;
   let port: MediaPort | undefined;
@@ -84,7 +84,7 @@ export function relayMedia(
           ? new Uint8Array(data)
           : data;
     else {
-      if (view.kind !== "voice") return finish(1003, false);
+      if (viewer) return finish(1003, false);
       try {
         message = voiceSocketInSchema.parse(JSON.parse(String(data)));
       } catch {
@@ -99,6 +99,9 @@ export function relayMedia(
   const open = async () => {
     await permitted();
     const bound = await locateProfile(person.server, botId);
+    const view: MediaView = viewer
+      ? { kind: "screen", owner, viewer }
+      : { kind: "voice", owner, words: await speechWordsOf(person.server.db, person.userId) };
     if (ended) return;
     verify = bound.verify;
     const opened =

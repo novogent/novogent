@@ -8,6 +8,8 @@ export * from "./goals";
 export * from "./organization";
 export * from "./reports";
 export * from "./pins";
+export * from "./drafts";
+export * from "./speech";
 export * from "./restores";
 export * from "./whats-new";
 export * from "./appearance";

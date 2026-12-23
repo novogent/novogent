@@ -270,6 +270,13 @@ export const ACTION_LINES: {
       removeKey: "Remove a key a Bot holds.",
     },
   },
+  drafts: {
+    about: "Messages a person wrote and has not sent; only their own devices reach them.",
+    actions: {
+      get: "Read an unsent message of the person.",
+      save: "Keep an unsent message of the person.",
+    },
+  },
   pins: {
     about: "Pinned chat messages.",
     actions: {
@@ -611,6 +618,8 @@ export const ACTION_LINES: {
       choose: "Choose the voice every Bot speaks and hears with.",
       setUp: "Install what Hermes's own voice needs.",
       warm: "Keep a Bot's speech ready through a call.",
+      words: "Read the names and terms the person taught speech-to-text.",
+      setWords: "Teach speech-to-text the person's names and terms, or correct what it mishears.",
       transcribe: "Turn a recording into text.",
       live: {
         status: "Read how live voice calls with a Bot work.",

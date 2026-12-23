@@ -63,7 +63,7 @@ import {
   useTopic,
 } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
-import { drafts } from "@/lib/drafts";
+import { useDraft } from "@/lib/use-draft";
 import { client, orpc } from "@/utils/orpc";
 
 import "./chat.css";
@@ -348,20 +348,7 @@ export function ChatScreen({
   // change every turn reads, never holds the page still while it redraws.
   const drawn = useDeferredValue(entries);
 
-  const [draft, setDraftState] = useState(() => initialText ?? drafts.read(draftKey));
-  const setDraft = useCallback(
-    (value: string) => {
-      setDraftState(value);
-      drafts.write(draftKey, value);
-    },
-    [draftKey],
-  );
-  const brought = useRef(initialText);
-  useEffect(() => {
-    if (brought.current !== undefined) drafts.write(draftKey, brought.current);
-    else setDraftState(drafts.read(draftKey));
-    brought.current = undefined;
-  }, [draftKey]);
+  const [draft, setDraft] = useDraft(draftKey, initialText);
   const carried = carriedAt?.chat === draftKey && splitNoteQuote(draft) ? carriedAt : null;
 
   /** A stored message (`rowId`) or a queued one (`queued`, its pending id) being edited. */

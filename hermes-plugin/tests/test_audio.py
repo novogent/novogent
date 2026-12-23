@@ -56,13 +56,17 @@ class TranscribeTest(unittest.TestCase):
         from speech.transcription import transcriber
 
         self.heard = []
+        self.prompts = []
 
         def local(path, model_name, *, language=None, prompt=None):
             self.heard.append(language)
+            self.prompts.append(prompt)
             return {"success": True, "transcript": " toplantı üçte ", "provider": "local"}
 
         # The Bot's config says nothing; Hermes hands the hook's language to its local transcriber.
-        config = {"enabled": True, "provider": "local", "language": "", "local": {"model": "base"}}
+        self.config = {"enabled": True, "provider": "local", "language": "", "local": {"model": "base"}}
+        config = self.config
+        # Loaded apart from the route's own copy, as Hermes loads the plugin.
         hook = load_voice().language
         for target, name, value in (
             (transcriber, "_load_stt_config", lambda: config),
@@ -90,6 +94,17 @@ class TranscribeTest(unittest.TestCase):
         self.assertEqual(answer.status_code, 200, answer.text)
         # No override: the transcriber keeps the Bot's empty setting and detects the language.
         self.assertEqual(self.heard, [None])
+
+    def test_the_persons_words_follow_the_bots_own_hint_and_are_not_kept(self):
+        self.config["prompt"] = "A company."
+        for language, asked in (("tr", "tr"), (None, None)):
+            answer = self.client.post(
+                f"{PREFIX}/audio/transcribe",
+                json={"data_url": recording(), "language": language, "prompt": "Novogent, Bora."},
+            )
+            self.assertEqual(answer.status_code, 200, answer.text)
+            self.assertEqual((self.heard[-1], self.prompts[-1]), (asked, "A company. Novogent, Bora."))
+        self.assertEqual(load_voice()._prompts, {})
 
     def test_the_hook_answers_only_novogent_recordings(self):
         hook = load_voice().language
@@ -162,18 +177,19 @@ class ListenTest(unittest.TestCase):
 
     def test_a_turn_is_heard_live_in_the_language_of_the_person_who_says_it(self):
         with self.client.websocket_connect(f"{PREFIX}/audio/listen?language=tr") as ws:
-            ws.send_text(json.dumps({"sample_rate": 16000}))
+            ws.send_text(json.dumps({"sample_rate": 16000, "prompt": "Novogent."}))
             ws.send_bytes(b"\x00\x01" * 160)
             self.assertEqual(ws.receive_json(), {"type": "partial", "text": "toplantı"})
             ws.send_text(json.dumps({"eos": True}))
             self.assertEqual(ws.receive_json(), {"type": "final", "transcript": "toplantı üçte"})
         config, purpose = self.opened[0]
         self.assertEqual((config["language"], config["openai"]["language"], purpose), ("tr", "tr", "conversation"))
-        self.assertEqual(self.session.rate, 16000)
+        self.assertEqual((self.session.rate, config["prompt"]), (16000, "Novogent."))
 
-    def test_a_provider_with_no_live_wire_says_so_at_once(self):
+    def test_a_provider_with_no_live_wire_says_so_at_the_first_frame(self):
         self.live = False
         with self.client.websocket_connect(f"{PREFIX}/audio/listen") as ws:
+            ws.send_text(json.dumps({"sample_rate": 16000, "prompt": None}))
             self.assertEqual(ws.receive_json()["type"], "error")
         self.assertEqual(self.opened[0][0]["language"], "")
 

@@ -49,7 +49,7 @@ The owner makes a recovery key at `/settings/backups` and keeps it outside this 
 
 ## Voice
 
-`voice.status` reads it. `voice.choose` picks how every Bot hears and speaks: Hermes's own is free, OpenAI and ElevenLabs need a key. `voice.live.choose` sets how live calls talk.
+`voice.status` reads it. `voice.choose` picks how every Bot hears and speaks: Hermes's own is free, OpenAI and ElevenLabs need a key. `voice.live.choose` sets how live calls talk. When a name or a term of the person keeps being misheard, add it with `voice.setWords`; it replaces the whole list, so read `voice.words` first.
 
 ## Several people
 

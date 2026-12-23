@@ -265,6 +265,26 @@ test("the composer's microphone turns speech into text to read over, and says wh
   unreached(info(), "insecure-page", "the stack is served from this computer, a secure context");
 });
 
+test("the person teaches a name that is misheard, and the account keeps it", async ({ page }) => {
+  await page.goto("/settings/profile");
+  const row = page.locator("#speech-words");
+  await row.click();
+  const words = page.locator("[data-speech-word]");
+  await words.first().getByRole("textbox").first().fill("Novogent");
+  await words.first().getByRole("textbox").last().fill("nova gent");
+  await page.locator('[data-action="add-speech-word"]').click();
+  await expect(words.nth(1).getByRole("textbox").first()).toBeFocused();
+  await page.locator('[data-action="save-speech-words"]').click();
+  await expect(row).toContainText("1");
+  await page.reload();
+  await row.click();
+  await expect(words, "the row left empty is not kept").toHaveCount(1);
+  await expect(words.first().getByRole("textbox").last()).toHaveValue("nova gent");
+  await words.first().getByRole("button").click();
+  await page.locator('[data-action="save-speech-words"]').click();
+  await expect(words).toHaveCount(0);
+});
+
 test("dictation shows the words while they are said and needs no second transcription", async ({
   page,
 }) => {

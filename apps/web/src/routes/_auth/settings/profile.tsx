@@ -18,6 +18,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton } from "@/components/states";
 import { SpeechLanguageChoice } from "@/components/voice/speech-language";
+import { SpeechWordsRow } from "@/components/voice/speech-words";
 import { authClient } from "@/lib/auth-client";
 import { orpc } from "@/utils/orpc";
 
@@ -77,6 +78,7 @@ function ProfileScreen() {
       <ChatChoices />
       <ListGroup title={t("voice.title")} footer={t("voice.language.note")}>
         <Row title={t("voice.language.title")} trailing={<SpeechLanguageChoice />} />
+        <SpeechWordsRow />
       </ListGroup>
       <SignOut />
     </SettingsPage>

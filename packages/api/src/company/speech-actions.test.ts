@@ -8,7 +8,7 @@ import { call, ORPCError } from "@orpc/server";
 import { voiceRouter } from "../routers/voice";
 import { BindingError } from "./bindings";
 import { enrollmentFixture } from "./enrollment.fixtures";
-import { executeSpeech, speechAction, speechResult } from "./speech-actions";
+import { executeSpeech, speechAction, speechResult, type SpeechAction } from "./speech-actions";
 
 function voiceOn(hub: HermesHub) {
   const state = { valid: true, checks: 0, writes: 0, reloads: 0, fail: false };
@@ -201,7 +201,13 @@ test("recordings are scoped and malformed audio and vendor exceptions stay out o
   const { second } = await enrollmentFixture(t);
   const marker = randomUUID();
   const data = Buffer.from(marker).toString("base64");
-  const action = { op: "transcribe", mime: "audio/webm", data, language: "tr" } as const;
+  const action = {
+    op: "transcribe",
+    mime: "audio/webm",
+    data,
+    language: "tr",
+    words: [],
+  } satisfies SpeechAction;
   assert.equal(speechAction.safeParse({ ...action, mime: "text/plain" }).success, false);
   assert.equal(speechAction.safeParse({ ...action, data: "****" }).success, false);
   assert.equal(speechAction.safeParse({ ...action, profile: "bora" }).success, false);
@@ -212,6 +218,7 @@ test("recordings are scoped and malformed audio and vendor exceptions stay out o
       data_url: "data:audio/webm;base64," + data,
       mime_type: action.mime,
       language: "tr",
+      prompt: null,
     });
     return input.schema.parse({ transcript: "Words", data });
   };

@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { HermesApi } from "./api";
 import { PLUGIN } from "./plugin-links";
 import { assertProfileName } from "./profile-name";
+import { corrected, speechPrompt, type Hearing } from "./speech-words";
 
 // Speech as it happens, for a call: a turn heard while the person says it, through Novogent's
 // plugin socket (Hermes's own transcribe-stream hears one language per Bot), and a sentence said as
@@ -39,14 +40,14 @@ export interface Listening {
 }
 
 /**
- * Opens a live hearing of one turn for `profile`, in `language` or, with null, in whichever the
- * provider detects. Every way it can fail ends in `unheard`, so a call always has the recording
+ * Opens a live hearing of one turn for `profile`, in the person's language and with the words they
+ * taught it. Every way it can fail ends in `unheard`, so a call always has the recording
  * to fall back on.
  */
 export async function listen(
   api: Api,
   profile: string,
-  language: string | null,
+  { language, words }: Hearing,
   rate: number,
   events: ListenEvents,
 ): Promise<Listening> {
@@ -73,14 +74,15 @@ export async function listen(
     const frame = listenFrameSchema.safeParse(JSON.parse(String(data)));
     if (!frame.success) return;
     if (frame.data.type === "partial") {
-      if (!done) events.partial(frame.data.text);
+      if (!done) events.partial(corrected(frame.data.text, words));
     } else if (frame.data.type === "final") {
-      const words = frame.data.transcript.trim();
-      settle(() => events.final(words));
+      const said = corrected(frame.data.transcript.trim(), words);
+      settle(() => events.final(said));
     } else settle(events.unheard);
   });
   open.on("close", () => settle(events.unheard));
-  open.send(JSON.stringify({ sample_rate: rate }));
+  // The hint goes in the first frame: an address may be logged, and these are the person's words.
+  open.send(JSON.stringify({ sample_rate: rate, prompt: speechPrompt(words) }));
   return {
     push: (pcm) => {
       if (!done && open.readyState === open.OPEN) open.send(pcm, { binary: true });

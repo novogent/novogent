@@ -38,7 +38,7 @@ export async function mediaPort(
   };
   const port =
     view.kind === "voice"
-      ? voicePort(hub, profile, guarded)
+      ? voicePort(hub, profile, guarded, view.words)
       : await screenPort(hub, profile, view, guarded, signal);
   const close = (clean: boolean) => {
     if (closed) return;

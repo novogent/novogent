@@ -4,6 +4,7 @@ import { everyBot } from "./accounts";
 import { HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
 import { PLUGIN } from "./plugin-links";
+import { corrected, speechPrompt, type Hearing } from "./speech-words";
 
 // A Bot's ears and voice: Hermes's own speech-to-text and text-to-speech settings for the Bot's
 // profile (the same matrix `hermes tools` shows), and the routes that hear one recording in the
@@ -40,16 +41,16 @@ const transcriptSchema = z.object({
 });
 
 /**
- * The words in one recording, through the Bot's own speech-to-text, heard in `language` (a two- or
- * three-letter code) or, with null, in whichever language the provider detects. Hermes's own route
- * hears one language per Bot, so this goes through Novogent's plugin. Silence is an empty string.
+ * The words in one recording, through the Bot's own speech-to-text, heard in the person's language
+ * and with the words they taught it. Hermes's own route hears one language per Bot, so this goes
+ * through Novogent's plugin. Silence is an empty string.
  */
 export async function transcribe(
   hub: HermesHub,
   profile: string,
   audio: Uint8Array,
   mime: string,
-  language: string | null,
+  { language, words }: Hearing,
 ): Promise<string> {
   const type = mime.split(";")[0]?.trim().toLowerCase() || "audio/webm";
   try {
@@ -59,12 +60,13 @@ export async function transcribe(
         data_url: `data:${type};base64,${Buffer.from(audio).toString("base64")}`,
         mime_type: type,
         language,
+        prompt: speechPrompt(words),
       },
       schema: transcriptSchema,
       // A local model's first transcription loads the model first.
       timeoutMs: 120_000,
     });
-    return result.transcript?.trim() ?? "";
+    return corrected(result.transcript?.trim() ?? "", words);
   } catch (error) {
     throw refusal(error);
   }

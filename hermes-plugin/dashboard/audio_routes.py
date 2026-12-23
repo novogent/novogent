@@ -39,19 +39,25 @@ def _load_voice():
 voice = _load_voice()
 
 
+PROMPT_CHARS = 8000
+
+
 class Recording(BaseModel):
     data_url: str = Field(min_length=1)
     mime_type: Optional[str] = Field(default=None, max_length=100)
     # A two- or three-letter code; none leaves it to the provider.
     language: Optional[str] = Field(default=None, pattern=r"^[a-z]{2,3}$")
+    # The person's names and terms, as the hint a speech-to-text model reads first.
+    prompt: Optional[str] = Field(default=None, max_length=PROMPT_CHARS)
 
 
-def transcribe_file(path: str, language: Optional[str]) -> dict[str, Any]:
+def transcribe_file(path: str, language: Optional[str], prompt: Optional[str] = None) -> dict[str, Any]:
     """Hermes's transcription of one file in `language`, filtered as its own voice mode filters it."""
     from speech.transcription.transcriber import transcribe_audio
     from speech.voice_mode_transcript import is_voice_stop_phrase, is_whisper_hallucination
 
-    result = transcribe_audio(path, source=voice.source_for(language))
+    with voice.source_for(language, prompt) as source:
+        result = transcribe_audio(path, source=source)
     if result.get("success"):
         words = str(result.get("transcript") or "")
         if is_whisper_hallucination(words) and not is_voice_stop_phrase(words):
@@ -91,7 +97,7 @@ async def transcribe(recording: Recording, profile: Optional[str] = None) -> dic
         file.write(audio)
         path = file.name
     try:
-        result = await _run_config_scoped(profile, lambda: transcribe_file(path, recording.language))
+        result = await _run_config_scoped(profile, lambda: transcribe_file(path, recording.language, recording.prompt))
     finally:
         try:
             os.unlink(path)
@@ -120,8 +126,9 @@ def heard(words: str) -> str:
     return "" if is_whisper_hallucination(words) and not is_voice_stop_phrase(words) else words
 
 
-def live_session(language: Optional[str], on_partial):
-    """Hermes's live session for the Bot's speech-to-text, hearing `language` (none: detect it)."""
+def live_session(language: Optional[str], prompt: Optional[str], on_partial):
+    """Hermes's live session for the Bot's speech-to-text, hearing `language` (none: detect it) with
+    the person's words after the Bot's own hint."""
     from speech.transcription import transcriber
     from speech.transcription.streaming import open_streaming_session
 
@@ -136,15 +143,16 @@ def live_session(language: Optional[str], on_partial):
             section["language"] = language or ""
             section.pop("language_code", None)
     config["language"] = language or ""
+    config["prompt"] = voice.with_words(str(config.get("prompt") or ""), prompt)
     return open_streaming_session(on_partial=on_partial, stt_config=config, purpose="conversation")
 
 
 @router.websocket("/listen")
 async def listen(ws: WebSocket) -> None:
-    """One turn of a call heard live: Hermes's transcribe-stream protocol (`{"sample_rate": N}`,
-    then s16le mono PCM, then `{"eos": true}`; `partial`, `final` or `error` frames back) for the
+    """One turn of a call heard live: Hermes's transcribe-stream protocol (`{"sample_rate": N}`
+    with the person's words as `prompt`, then s16le mono PCM, then `{"eos": true}`; `partial`, `final` or `error` frames back) for the
     Bot `?bot=`, in `?language=` or, without one, in whichever language the provider detects. A
-    provider with no live wire answers `error` at once, and the caller sends the recording instead.
+    provider with no live wire answers `error` to the first frame, and the caller sends the recording instead.
     The socket names the Bot apart from Hermes's `?profile=`, which would send it to the Bot's own
     plugin host, where Hermes takes no plugin sockets."""
     from hermes_cli import web_server_chat as gate
@@ -174,9 +182,20 @@ async def listen(ws: WebSocket) -> None:
 
         return run
 
+    try:
+        first = json.loads(await ws.receive_text())
+        rate = int(first.get("sample_rate") or 0)
+        prompt = str(first.get("prompt") or "")[:PROMPT_CHARS]
+        if not 8000 <= rate <= 48000:
+            raise ValueError(f"unsupported sample_rate {rate}")
+    except (WebSocketDisconnect, ValueError, TypeError, AttributeError, KeyError, RuntimeError):
+        with contextlib.suppress(Exception):
+            await ws.close(code=1003)
+        return
+
     session = None
     with contextlib.suppress(Exception):
-        session = await loop.run_in_executor(None, scoped(lambda: live_session(language, on_partial)))
+        session = await loop.run_in_executor(None, scoped(lambda: live_session(language, prompt, on_partial)))
     if session is None:
         with contextlib.suppress(Exception):
             await ws.send_json({"type": "error", "message": "no live speech-to-text"})
@@ -190,10 +209,6 @@ async def listen(ws: WebSocket) -> None:
     forwarder = asyncio.ensure_future(forward_partials())
     ended = False
     try:
-        first = json.loads(await ws.receive_text())
-        rate = int(first.get("sample_rate") or 0)
-        if not 8000 <= rate <= 48000:
-            raise ValueError(f"unsupported sample_rate {rate}")
         session.set_input_rate(rate)
         while True:
             message = await ws.receive()

@@ -32,7 +32,7 @@ import { carriesFiles } from "@/components/files/drag";
 import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
-import { drafts } from "@/lib/drafts";
+import { useDraft } from "@/lib/use-draft";
 import { client } from "@/utils/orpc";
 
 import { AudienceLine } from "./audience";
@@ -78,15 +78,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     [room.items, room.status?.maxContinues],
   );
 
-  const [draft, setDraftState] = useState(() => drafts.read(groupDraftKey(groupId)));
-  const setDraft = useCallback(
-    (value: string) => {
-      setDraftState(value);
-      drafts.write(groupDraftKey(groupId), value);
-    },
-    [groupId],
-  );
-  useEffect(() => setDraftState(drafts.read(groupDraftKey(groupId))), [groupId]);
+  const [draft, setDraft] = useDraft(groupDraftKey(groupId));
   const draftRef = useRef(draft);
   draftRef.current = draft;
   const quote = useCallback(

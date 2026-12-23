@@ -13,6 +13,7 @@ import { z } from "zod";
 import { readSharedOne } from "@novogent/auth/shared-conversations";
 import { askFor } from "../access/filters";
 import { AUDIENCE_ERROR, sameAudience } from "../company/shared";
+import { speechWordsOf } from "../company/speech-words";
 import { visibleBots, type CompanySource } from "../company/installations";
 import { NotKeptApart, requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
@@ -362,9 +363,10 @@ export const botsRouter = {
       const author = authorOf(context.session.user);
       const target = await locateProfile(context, botId);
       const bytes = new Uint8Array(await input.audio.arrayBuffer());
+      const words = await speechWordsOf(context.db, context.session.user.id);
       const answer = await transferBytes(
         bytes,
-        { mime: input.audio.type, language },
+        { mime: input.audio.type, language, words },
         async (part) => {
           const reply = await runChatAt(target, {
             kind: "voice",

@@ -6,8 +6,14 @@ import { BindingError } from "../company/bindings";
 import { companyDirectory, type CompanySource } from "../company/installations";
 import { locateProfile } from "../company/profile-dispatch";
 import { recordingMime, type SpeechAction } from "../company/speech-actions";
+import { keepSpeechWords, speechWordsOf } from "../company/speech-words";
 import { digest } from "../files/attachments";
-import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
+import {
+  personProcedure,
+  protectedProcedure,
+  signedInProcedure,
+  superadminProcedure,
+} from "../index";
 import {
   chooseCallModeInputSchema,
   chooseVoiceInputSchema,
@@ -16,6 +22,7 @@ import {
   liveReleaseInputSchema,
   liveStatusSchema,
   MAX_RECORDING_BYTES,
+  speechWordsSchema,
   transcribeInputSchema,
   voiceBotInputSchema,
   voiceStatusSchema,
@@ -123,6 +130,17 @@ export const voiceRouter = {
       return { ok: true };
     }),
 
+  /** The names and terms the signed-in person taught speech-to-text, for every Bot. */
+  words: personProcedure
+    .output(speechWordsSchema)
+    .handler(({ context }) => speechWordsOf(context.db, context.person.id)),
+
+  /** Replaces the whole list; answers with it as kept. */
+  setWords: personProcedure
+    .input(z.object({ words: speechWordsSchema }))
+    .output(speechWordsSchema)
+    .handler(({ context, input }) => keepSpeechWords(context.db, context.person.id, input.words)),
+
   /** The words in one recording, through the Bot's own speech-to-text. Nothing is kept. */
   transcribe: protectedProcedure
     .input(transcribeInputSchema)
@@ -142,6 +160,7 @@ export const voiceRouter = {
           data: Buffer.from(await input.audio.arrayBuffer()).toString("base64"),
           mime: input.audio.type,
           language: input.language,
+          words: context.session ? await speechWordsOf(context.db, context.session.user.id) : [],
         },
         signal,
       );

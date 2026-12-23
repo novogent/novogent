@@ -4,7 +4,7 @@ import { z } from "zod";
 import { MAX_UPLOAD_BYTES, transfer, transferCommand, Transfers } from "../files/attachments";
 import { speechLanguageSchema } from "../schemas/appearance";
 import { topicIdSchema } from "../schemas/topics";
-import { hermesLanguage } from "../schemas/voice";
+import { hermesLanguage, speechWordsSchema } from "../schemas/voice";
 import { RECORDING_TYPE, voiceNoteName, voiceNoteText } from "../voice-note";
 import { chatAuthor, sentSchema } from "./chat-input";
 import { executeMessage } from "./message-actions";
@@ -16,6 +16,7 @@ const header = z.strictObject({
   size: z.int().positive().max(MAX_UPLOAD_BYTES),
   mime: z.string().max(255).regex(RECORDING_TYPE),
   language: speechLanguageSchema,
+  words: speechWordsSchema,
 });
 export const voiceAction = z.strictObject({
   op: z.literal("recording"),
@@ -54,13 +55,10 @@ export async function executeVoice(
     async (bytes, info) => {
       let words: string;
       try {
-        words = await audio.transcribe(
-          hub,
-          profile,
-          bytes,
-          info.mime,
-          hermesLanguage(info.language),
-        );
+        words = await audio.transcribe(hub, profile, bytes, info.mime, {
+          language: hermesLanguage(info.language),
+          words: info.words,
+        });
       } catch (error) {
         if (error instanceof audio.VoiceNotSetUp) return "VOICE_NOT_SET_UP" as const;
         if (error instanceof audio.RecordingTooLarge) return "RECORDING_TOO_LARGE" as const;

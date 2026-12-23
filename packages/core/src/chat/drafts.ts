@@ -7,13 +7,16 @@ export interface DraftStorage {
 
 const key = (chat: string) => `novogent:draft:${chat}`;
 
+/** What a device knows of a draft in the account: the version it last had, and whether its text is newer. */
+const syncKey = (chat: string) => `novogent:draft:~${chat}`;
+
 /** Where a group's unsent message is kept, apart from every Bot's and topic's. */
 export const groupDraftKey = (groupId: string) => `group/${groupId}`;
 
 /**
- * A Bot's unsent message, kept on this device only. Storage that refuses (private mode, quota)
- * reads as no draft and drops the write; a draft is a convenience, never the only copy of a sent
- * message.
+ * The unsent message of a chat, topic or group on this device. Storage that refuses (private mode,
+ * quota) reads as no draft and drops the write; a draft is a convenience, never the only copy of a
+ * sent message.
  */
 export function draftStore(storage: DraftStorage | null) {
   return {
@@ -31,6 +34,121 @@ export function draftStore(storage: DraftStorage | null) {
       } catch {
         // Unwritable storage keeps the draft in memory only.
       }
+    },
+  };
+}
+
+/** The account's copy of the drafts, as the `drafts` procedures serve it. */
+export interface DraftAccount {
+  get(chat: string): Promise<{ text: string; version: number } | null>;
+  save(chat: string, text: string): Promise<{ version: number | null }>;
+}
+
+/** A pause this long in the typing saves the draft to the account. */
+const SAVE_AFTER_MS = 800;
+
+/**
+ * Drafts kept on the device at once and in the person's account after a pause, so a message begun
+ * on one device goes on at the next. Text here that the account does not have yet wins over the
+ * account's; otherwise a newer version there, or its absence once the message was sent, wins.
+ */
+export function syncedDrafts(
+  storage: DraftStorage | null,
+  account: DraftAccount,
+  maxChars: number,
+) {
+  const local = draftStore(storage);
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const saving = new Set<string>();
+  /** Counts the writes of a chat, so an answer that comes after more typing is known as old. */
+  const writes = new Map<string, number>();
+  const memory = new Map<string, { version: number | null; unsaved: boolean }>();
+
+  const known = (chat: string) => {
+    const held = memory.get(chat);
+    if (held) return held;
+    try {
+      const [version, unsaved] = (storage?.getItem(syncKey(chat)) ?? "").split(" ");
+      return { version: version ? Number(version) : null, unsaved: unsaved === "unsaved" };
+    } catch {
+      return { version: null, unsaved: false };
+    }
+  };
+  const know = (chat: string, state: { version: number | null; unsaved: boolean }) => {
+    memory.set(chat, state);
+    try {
+      if (state.version === null && !state.unsaved) storage?.removeItem(syncKey(chat));
+      else
+        storage?.setItem(syncKey(chat), `${state.version ?? ""} ${state.unsaved ? "unsaved" : ""}`);
+    } catch {
+      // The memory above holds it for this visit.
+    }
+  };
+
+  const save = async (chat: string, through: DraftAccount): Promise<void> => {
+    clearTimeout(timers.get(chat));
+    timers.delete(chat);
+    if (saving.has(chat)) return;
+    const text = local.read(chat);
+    // Neither copy may stand in for the other here, so the longer text waits on this device.
+    if (text.length > maxChars) return;
+    const at = writes.get(chat) ?? 0;
+    saving.add(chat);
+    try {
+      const { version } = await through.save(chat, text);
+      know(chat, { version, unsaved: (writes.get(chat) ?? 0) !== at });
+    } catch {
+      // Still marked unsaved: the next pause, or the next opening of the chat, saves it.
+      return;
+    } finally {
+      saving.delete(chat);
+    }
+    if (known(chat).unsaved && !timers.has(chat)) later(chat);
+  };
+  const later = (chat: string) => {
+    clearTimeout(timers.get(chat));
+    timers.set(
+      chat,
+      setTimeout(() => void save(chat, account), SAVE_AFTER_MS),
+    );
+  };
+
+  return {
+    read: local.read,
+    write(chat: string, text: string): void {
+      if (text === local.read(chat)) return;
+      local.write(chat, text);
+      writes.set(chat, (writes.get(chat) ?? 0) + 1);
+      know(chat, { ...known(chat), unsaved: true });
+      later(chat);
+    },
+    /** The text another device left in `chat`, or null while what stands here holds. */
+    async pull(chat: string): Promise<string | null> {
+      if (known(chat).unsaved) {
+        await save(chat, account);
+        return null;
+      }
+      const at = writes.get(chat) ?? 0;
+      const found = await account.get(chat).catch(() => undefined);
+      if (found === undefined || (writes.get(chat) ?? 0) !== at) return null;
+      const here = local.read(chat);
+      const { version } = known(chat);
+      if (found ? found.version === version : version === null) {
+        // A draft from before the account kept any goes up as it is.
+        if (!found && here) {
+          know(chat, { version: null, unsaved: true });
+          later(chat);
+        }
+        return null;
+      }
+      const text = found?.text ?? "";
+      local.write(chat, text);
+      know(chat, { version: found?.version ?? null, unsaved: false });
+      return text === here ? null : text;
+    },
+    /** Saves what still waits for its pause, through `parting` as the page goes away. */
+    flush(parting: DraftAccount = account): void {
+      for (const chat of timers.keys()) void save(chat, parting);
     },
   };
 }

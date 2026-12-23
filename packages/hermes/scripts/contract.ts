@@ -159,13 +159,18 @@ header.setUint16(32, 2, true);
 header.setUint16(34, 16, true);
 [..."data"].forEach((c, i) => header.setUint8(36 + i, c.charCodeAt(0)));
 header.setUint32(40, 16_000, true);
-const transcribed = await audio.transcribe(hub, "default", silence, "audio/wav", "tr").then(
-  (text) => `heard ${JSON.stringify(text)} in tr`,
-  (error: unknown) =>
-    error instanceof audio.VoiceNotSetUp
-      ? "the route answers; no speech-to-text is set up here"
-      : fail(`transcribe: ${String(error)}`),
-);
+const transcribed = await audio
+  .transcribe(hub, "default", silence, "audio/wav", {
+    language: "tr",
+    words: [{ word: "Novogent", heardAs: null }],
+  })
+  .then(
+    (text) => `heard ${JSON.stringify(text)} in tr`,
+    (error: unknown) =>
+      error instanceof audio.VoiceNotSetUp
+        ? "the route answers; no speech-to-text is set up here"
+        : fail(`transcribe: ${String(error)}`),
+  );
 console.log(`audio: voice ${voiceConfig.tts?.edge?.voice ?? "?"}, ${transcribed}`);
 
 // A call hears a turn live through the plugin's socket, which says at once when the Bot's
@@ -178,7 +183,7 @@ const live = await new Promise<string>((done) => {
     done(outcome);
   };
   void voiceStream
-    .listen(hub.api, "default", "tr", 16_000, {
+    .listen(hub.api, "default", { language: "tr", words: [] }, 16_000, {
       partial: () => undefined,
       final: (text) => settle(`heard ${JSON.stringify(text)}`),
       unheard: () => settle("no live speech-to-text here"),
