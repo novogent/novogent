@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: ready
+status: in_progress
 priority: high
-owner: null
+owner: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
 dependsOn: []
 reason: null
 history:
@@ -23,6 +23,30 @@ history:
     action: transition
     from: draft
     to: ready
+    reason: null
+  - at: 2026-12-23T19:26:58.836Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The app has to take most updates without a new native build, which adds a task and widens the decisions.
+  - at: 2026-12-23T19:27:06.497Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:27:08.029Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+  - at: 2026-12-23T19:27:08.342Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: in_progress
     reason: null
 ---
 
@@ -66,7 +90,7 @@ Counts at planning: 517 indexed procedures and 82 web route files. Names with a 
 
 ## Delivery strategy
 
-1. [Settle the decisions behind the phone app](../tasks/2026-12-23-settle-the-decisions-behind-the-phone-app-oyhnkdvy.md) first, then [build and test the app on simulators](../tasks/2026-12-23-build-and-test-the-app-on-simulators-elm681le.md). [Let the app and server agree on versions](../tasks/2026-12-23-let-the-app-and-server-agree-on-versions-1sf7cili.md) and [draw Novogent's controls natively](../tasks/2026-12-23-draw-novogent-s-controls-natively-yvl84ory.md) can run side by side. The server half of the version answer should reach a server release early.
+1. [Settle the decisions behind the phone app](../tasks/2026-12-23-settle-the-decisions-behind-the-phone-app-oyhnkdvy.md) first, then [build and test the app on simulators](../tasks/2026-12-23-build-and-test-the-app-on-simulators-elm681le.md). [Let the app and server agree on versions](../tasks/2026-12-23-let-the-app-and-server-agree-on-versions-1sf7cili.md) and [draw Novogent's controls natively](../tasks/2026-12-23-draw-novogent-s-controls-natively-yvl84ory.md) can run side by side. The server half of the version answer should reach a server release early. [Update the app without a new build](../tasks/2026-12-23-update-the-app-without-a-new-build-wu2qkezk.md) follows it, so later tasks ship as code and the first native build already holds the modules they need.
 2. [Pair a phone and sign in](../tasks/2026-12-23-pair-a-phone-and-sign-in-7snbggj4.md), [keep the app live through sleep and network changes](../tasks/2026-12-23-keep-the-app-live-through-sleep-and-network-changes-t8h17i58.md), [open the Bots and move around the app](../tasks/2026-12-23-open-the-bots-and-move-around-the-app-nz1dg5zu.md) and [chat with a Bot](../tasks/2026-12-23-chat-with-a-bot-wyfb7mu2.md) follow in that order. At the end of this step the app is useful every day on a simulator.
 3. [Show rich replies and answer cards](../tasks/2026-12-23-show-rich-replies-and-answer-cards-lw378v0a.md), [send, receive and browse files](../tasks/2026-12-23-send-receive-and-browse-files-wtbdgqic.md), [use topics and group conversations](../tasks/2026-12-23-use-topics-and-group-conversations-6gcjza15.md), [notify a person on their phone](../tasks/2026-12-23-notify-a-person-on-their-phone-y5q9taud.md) and [create and manage Bots](../tasks/2026-12-23-create-and-manage-bots-ndkvyxz5.md) depend only on the chat. [Talk with a Bot and watch its screen](../tasks/2026-12-23-talk-with-a-bot-and-watch-its-screen-qe8qmfyr.md), [decide what waits for the person](../tasks/2026-12-23-decide-what-waits-for-the-person-uvzdcn55.md), [follow the board, goals and routines](../tasks/2026-12-23-follow-the-board-goals-and-routines-fby8mdkv.md) and [open company apps and views](../tasks/2026-12-23-open-company-apps-and-views-hnj0vpa7.md) build on them.
 4. [Run the company from the phone](../tasks/2026-12-23-run-the-company-from-the-phone-ksgbubo4.md), [set up a workspace and personal settings](../tasks/2026-12-23-set-up-a-workspace-and-personal-settings-47urwijw.md) and [look after the server from the phone](../tasks/2026-12-23-look-after-the-server-from-the-phone-tcjq1qql.md) complete the owner's work. [Prove the phone app against the whole product](../tasks/2026-12-23-prove-the-phone-app-against-the-whole-product-f9ab30aj.md) closes the plan.
@@ -77,6 +101,7 @@ If a task changes the web's code, its web smoke specs join that task's run. If a
 
 ## Acceptance criteria
 
+- [ ] A change made only in TypeScript, words, pictures or styles reaches an installed app without a new build.
 - [ ] A new phone pairs, signs in and completes a conversation with a Bot on both systems.
 - [ ] Every row of the coverage table has evidence from a native spec, or a stated reason for its absence.
 - [ ] The phone, web and desktop apps agree on the same conversation, decision and task after each of them changes it.

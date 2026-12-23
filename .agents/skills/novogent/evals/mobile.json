@@ -27,8 +27,8 @@
     "select": ["mobile", "security"],
     "reject": [],
     "expected": [
-      "Follows ADR-018: Expo push service, address stored only on the paired server, payload encrypted with the device key and decrypted on the device.",
-      "Stops at the maintainer's Expo project, APNs key and Firebase account and never creates or enters their credentials.",
+      "Follows ADR-018: Android through the server's own Web Push sender, address stored only on the paired server, payload encrypted for the device and decrypted there.",
+      "Says that a closed iPhone app cannot be reached without the maintainer's Apple Developer account, and never creates it or enters its credentials.",
       "Treats sending a real notification as real delivery that needs explicit authorization for that device."
     ]
   },

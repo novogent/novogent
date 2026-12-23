@@ -19,19 +19,20 @@
 ## Known limits
 
 - The app does not use `@novogent/core`, `@novogent/i18n` or `@novogent/tokens` yet; no Novogent screen exists.
-- `heroui-native` and `@expo/vector-icons` come from the scaffold; whether they stay beside the planned `packages/ui-native` and Novogent's own icons is undecided.
-- The bundle identifiers are placeholders; store and TestFlight builds need the maintainer's identifiers and accounts.
+- `heroui-native` and `@expo/vector-icons` come from the scaffold and leave with it; `packages/ui-native` and Novogent's own icons replace them.
+- The bundle identifiers are placeholders for `com.novogent.bot`; store and TestFlight builds need the maintainer's accounts.
 - The only check is `check-types`; there is no test script and no device test harness.
 - The server address is a build-time value; switching between the local and the outside address (plan 6.4) is not implemented.
 
 ## Planned
 
-From plan sections 4, 6.4, 6.5, 7 and phase 0 to 5:
+[The app plan](../../../../../docs/work/plans/2026-12-23-build-the-iphone-ipad-and-android-app-v18o39h1.md) orders this work, and [the store plan](../../../../../docs/work/plans/2026-12-23-publish-the-phone-app-in-the-stores-jqcv8idx.md) holds what needs an Apple or Google account:
 
 - `packages/ui-native` with React Native components on the tokens, and Expo UI for SwiftUI and Compose where needed.
 - The roster, Bot chat, Bot page, company sections and settings on native navigation.
 - QR pairing that carries the local and outside addresses, and the app lock with Face ID or a fingerprint.
-- Push through the Expo push service with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).
+- Updates of the app's code from the company's server ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
+- Push with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).
 - Live Activities, Dynamic Island and home-screen widgets through `expo-widgets`; a share extension (Swift) and an Android share target; App Intents for Siri, Shortcuts and the Action Button (Swift); an Apple Watch app (SwiftUI).
-- Open questions: where updates come from (`expo-updates` from the company's server or Expo's service, S15), how Swift targets join the Expo project (S16), the mobile end-to-end tool (S17), background upload of large files (S7).
-- Development distribution through TestFlight and signed APKs (plan section 15).
+- Open questions: who sends to a closed iPhone app, how Swift targets join the Expo project (S16), the mobile end-to-end tool (S17), background upload of large files (S7).
+- Distribution through the stores.

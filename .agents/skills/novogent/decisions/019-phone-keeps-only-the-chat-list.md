@@ -1,7 +1,7 @@
 # ADR-019: The phone keeps only the chat list and the session key
 
 > Status: Accepted
-> Date: 2026-11-26
+> Date: 2026-12-23
 > Basis: The phone stores only the chat list; content is read from the server each time a chat opens.
 > Evidence: Source review
 
@@ -11,7 +11,8 @@ Company data stays on the company's machine ([ADR-005](005-self-hosted-installat
 
 ## Decision
 
-- The phone stores only the chat list (the roster of Bots and groups, so it draws without waiting for the server) and the session key. Whether the list may keep a preview of each latest message is not settled by the plan; until it is, store none.
+- The phone stores only the chat list (the roster of Bots and groups, so it draws without waiting for the server) and the session key. It holds no preview of a message.
+- The app's own code, taken from the server under [ADR-033](033-the-phone-app-takes-its-code-from-the-server.md), is stored too. It holds no company content.
 - Message content, files and records are read from the server on every open and are not persisted on the device.
 - The session key lives in the Keychain or the Android Keystore through secure storage; the app opens behind the phone's own Face ID or fingerprint lock.
 - When a device is closed from another device, its next contact with the server clears the local chat list.

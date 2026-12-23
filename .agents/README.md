@@ -66,7 +66,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-015](skills/novogent/decisions/015-own-design-system-with-a-hue-per-bot.md) | Novogent's own design system on tokens with one hue per Bot | Accepted | [web-ui](skills/novogent/references/web-ui.md) |
 | [ADR-016](skills/novogent/decisions/016-turkish-and-english-from-the-first-release.md) | Turkish and English from the first release | Accepted | [web-ui](skills/novogent/references/web-ui.md) |
 | [ADR-017](skills/novogent/decisions/017-native-apps-with-expo-and-uniwind.md) | Native apps with Expo, React Native and Uniwind | Accepted | [mobile](skills/novogent/references/mobile.md) |
-| [ADR-018](skills/novogent/decisions/018-push-through-expo-with-encrypted-payloads.md) | Push through the Expo push service with encrypted payloads | Accepted | [mobile](skills/novogent/references/mobile.md) |
+| [ADR-018](skills/novogent/decisions/018-push-through-expo-with-encrypted-payloads.md) | Push with payloads the company's server encrypts | Accepted | [mobile](skills/novogent/references/mobile.md) |
 | [ADR-019](skills/novogent/decisions/019-phone-keeps-only-the-chat-list.md) | The phone keeps only the chat list and the session key | Accepted | [mobile](skills/novogent/references/mobile.md) |
 | [ADR-020](skills/novogent/decisions/020-desktop-shell-with-electron.md) | Desktop shell with Electron | Accepted | [desktop](skills/novogent/references/desktop.md) |
 | [ADR-021](skills/novogent/decisions/021-noncommercial-license.md) | PolyForm Noncommercial license with commercial licenses | Accepted | [operations](skills/novogent/references/operations.md) |
@@ -81,6 +81,7 @@ Each record appears once, with the area whose reference owns it. `pnpm ctx adr <
 | [ADR-030](skills/novogent/decisions/030-working-rules-for-everyone-a-team-or-a-person.md) | Working rules for everyone, a team or a person | Accepted | [architecture](skills/novogent/references/architecture.md) |
 | [ADR-031](skills/novogent/decisions/031-a-bot-on-the-persons-computer.md) | A Bot works on a person's computer through the desktop app | Accepted | [security](skills/novogent/references/security.md) |
 | [ADR-032](skills/novogent/decisions/032-the-browser-runs-where-the-person-chose.md) | The browser runs where the person chose | Proposed | [desktop](skills/novogent/references/desktop.md) |
+| [ADR-033](skills/novogent/decisions/033-the-phone-app-takes-its-code-from-the-server.md) | The phone app takes its code from the company's server | Accepted | [mobile](skills/novogent/references/mobile.md) |
 | [ADR-040](skills/novogent/decisions/040-agent-operated-repository.md) | One agent contract and one Novogent skill | Accepted | [work](skills/novogent/references/work.md) |
 | [ADR-041](skills/novogent/decisions/041-reachability-over-structure.md) | Consumer-level verification and evidence boundaries | Accepted | [verification](skills/novogent/references/verification.md) |
 | [ADR-042](skills/novogent/decisions/042-orchestrated-delegation.md) | Orchestrated delegation | Accepted | [delegation](skills/novogent/references/delegation.md) |
@@ -114,9 +115,9 @@ A domain decision adds to the shared Hermes, client and verification constraints
 | Bot output: Markdown, maths, diagrams, previews, views | ADR-025 |
 | Company apps: publishing, the app frame and its bridge, app records | ADR-004; ADR-025; ADR-028 |
 | Accessibility of web, native and desktop surfaces | ADR-050 |
-| Native screens, push and on-device storage | ADR-017; ADR-018; ADR-019 |
+| Native screens, push and on-device storage | ADR-017; ADR-018; ADR-019; ADR-033 |
 | Desktop shell | ADR-005; ADR-014; ADR-020; ADR-031; ADR-032 |
-| Installer, release, npm name, license and telemetry | ADR-005; ADR-021; ADR-022 |
+| Installer, release, npm name, license and telemetry | ADR-005; ADR-021; ADR-022; ADR-033 |
 | Agent instructions, procedures, decisions and work records | ADR-040 |
 | Proof, tests, validators and dead-code removal | ADR-041 |
 | Delegating to workers, briefs and worker models | ADR-042 |

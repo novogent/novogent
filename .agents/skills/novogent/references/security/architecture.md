@@ -63,7 +63,7 @@ Bot replies, thinking text, tool names, previews and summaries come from a model
 
 A browser's Web Push subscription is a `notification_device` row tied to the sign-in it signed up with (`session_id`, cascading), so signing out there or closing that device from another one stops its notifications, and so does better-auth deleting an expired session when the browser next calls; the browser signs up again on its next sign-in. Confirming identity in Settings moves this browser's row to the new sign-in before it closes the old one.
 
-Planned for the phone apps: push goes through the Expo push service with the payload encrypted and signed with the device's pairing key ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)). The device's push address is stored only on the server it paired with. The key agreement is X25519 with AES-GCM, or P-256 ECDH where a platform lacks it (plan S9). Web Push uses VAPID from the server.
+Planned for the phone app: Android receives the same Web Push as browsers (VAPID, RFC 8291), encrypted for the device, and the sender for a closed iPhone app is open ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)). The device's push address is stored only on the server it paired with. The app takes its code from that server and accepts only what the publisher signed ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
 
 ## Updates of Novogent
 

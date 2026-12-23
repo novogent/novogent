@@ -23,7 +23,7 @@ The people who install Novogent are often not technical. Installation must be on
 - Code decides all of this. A Bot can read the state, check, postpone and start the installation of the one verified release for an owner who asks; no procedure takes an address, a version or a file. The main Bot's messages are cards the server writes, without a model.
 - A server the desktop app installed updates itself in the same way, whether or not the app is open. A Docker image is updated by replacing it and a checkout by its code; these only announce. Replacing its own image would need the container engine's socket, which gives control of the whole machine. A security update that needs a person stays on every owner's screen until it is installed.
 - The npm package `novogent` and the `@novogent` scope are reserved in phase 7, before any public text names the install command, together with brand research for the name. Until then nothing is published.
-- The iOS and Android apps are distributed through the stores (TestFlight and signed APKs during development); the desktop app as an installer with automatic updates.
+- The iOS and Android apps are distributed through the stores, and later versions of their code arrive from the company's server ([ADR-033](033-the-phone-app-takes-its-code-from-the-server.md)); the desktop app as an installer with automatic updates.
 
 ## Alternatives and consequences
 

@@ -11,6 +11,7 @@ dependsOn:
   - hnj0vpa7
   - tcjq1qql
   - qe8qmfyr
+  - wu2qkezk
 plan: v18o39h1
 reason: null
 history:
@@ -27,6 +28,24 @@ history:
     to: draft
     reason: null
   - at: 2026-12-23T19:20:42.643Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+  - at: 2026-12-23T19:26:57.916Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The app has to take most updates without a new native build, which adds a task and widens the decisions.
+  - at: 2026-12-23T19:27:05.062Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:27:07.727Z
     actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
     action: transition
     from: draft

@@ -26,6 +26,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-23T19:26:58.227Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: draft
+    reason: The app has to take most updates without a new native build, which adds a task and widens the decisions.
+  - at: 2026-12-23T19:27:01.915Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:27:07.118Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
 ---
 
 # Build and test the app on simulators
@@ -38,7 +56,7 @@ Give every later task a working local build and a repeatable test on an iPhone s
 
 Own `apps/native` configuration, its scripts and a native test runner under `tooling/`. Set the identifier `com.novogent.bot`. Remove the scaffold screens, `heroui-native`, the unused images and the web target. Move to the latest Expo SDK 58 release. Add the root commands that build and open the app on each system, with no Expo account.
 
-Choose the end-to-end tool for simulators (Maestro is the proposal) and connect it to the isolated stack that `pnpm smoke` starts, with the development Hermes and the fake model. Install the Android emulator and one system image, which this Mac lacks. Exclude signing for devices and stores.
+Choose the end-to-end tool for simulators (Maestro is the proposal) and connect it to the isolated stack that `pnpm smoke` starts, with the development Hermes and the fake model. Install the Android emulator and one system image, which this Mac lacks. Install the native modules the whole plan needs in this first build: camera, microphone and audio, files and photos, WebView, notifications, biometrics, secure storage, sharing and updates, with their permission texts in Turkish and English. Later tasks then change code only. Exclude signing for devices and stores.
 
 ## Acceptance criteria
 
@@ -46,6 +64,7 @@ Choose the end-to-end tool for simulators (Maestro is the proposal) and connect 
 - [ ] One command starts the isolated stack, runs a native spec on both systems and stops what it started.
 - [ ] The app reaches the stack's server from the Android emulator, whose loopback address differs from the Mac's.
 - [ ] A spec that expects a missing screen fails with a screenshot and a log.
+- [ ] The first build contains every native module and permission text the plan is known to need.
 - [ ] No scaffold screen, placeholder identifier or unused dependency remains.
 
 ## Verification

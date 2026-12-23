@@ -1,8 +1,8 @@
 # ADR-017: Native apps with Expo, React Native and Uniwind
 
 > Status: Accepted
-> Date: 2026-11-28
-> Basis: The native clients are React Native with Expo and Uniwind for iOS and Android, with SwiftUI and Compose through Expo UI where needed and the watch app, share extension and Siri in Swift; iOS work runs on a Mac.
+> Date: 2026-12-23
+> Basis: The native clients are React Native with Expo and Uniwind for iOS and Android, with SwiftUI and Compose through Expo UI where needed and the watch app, share extension and Siri in Swift; iOS work runs on a Mac. Builds are local and need no hosted build service.
 > Evidence: Source review
 
 ## Context
@@ -16,6 +16,10 @@ Owners talk to their Bots mostly from a phone, and a feature is done only when i
 - Where the platform needs a real system component (the tab bar, Liquid Glass surfaces), Expo UI provides SwiftUI or Compose.
 - System extensions that React Native cannot host are written natively: the Apple Watch app in SwiftUI, the share extension and App Intents in Swift, and the notification service extension in Swift.
 - The app uses `packages/core`, `packages/i18n` and `packages/tokens` and talks only to the Novogent API ([ADR-010](010-one-orpc-api-for-every-client.md)).
+- Expo is used as a library and a local build tool only. No Expo account, project or hosted build takes part.
+- The app's identifier is `com.novogent.bot` on iOS and Android.
+- `packages/ui-native` holds Novogent's own controls. No component kit's theme stands beside it.
+- Screens, words, styles and rules are written in TypeScript even where native code could do them, because that part reaches phones without a new build ([ADR-033](033-the-phone-app-takes-its-code-from-the-server.md)).
 - iOS builds, signing and simulator tests run on a Mac.
 
 ## Alternatives and consequences
