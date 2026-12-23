@@ -236,10 +236,14 @@ export const appLock =
   bridge?.lockState && bridge.setLock ? { read: bridge.lockState, set: bridge.setLock } : null;
 
 /**
- * Escape puts a small chat window away, once nothing in its page had a use for the key: an open
- * layer, a reply to stop, an edit to leave.
+ * What a small chat window does by itself: it opens with the cursor in the message box, and Escape
+ * puts quick chat away, once nothing in its page had a use for the key (an open layer, a reply to
+ * stop, an edit to leave).
  */
-export function useAsideEscape(): void {
+export function useAsideWindow(): void {
+  useEffect(() => {
+    if (asideWindow) focusComposer(null);
+  }, []);
   useEffect(() => {
     if (asideWindow?.kind !== "quick") return;
     const onKey = (event: KeyboardEvent) => {
