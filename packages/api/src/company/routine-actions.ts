@@ -53,8 +53,16 @@ const JOB_READS_AT_ONCE = 4;
 const RUNS_PER_ROUTINE = 20;
 
 const routineId = routineIdSchema.refine((id) => id !== "." && id !== "..");
-const [time, every, once] = whenSchema.options;
-const when = z.discriminatedUnion("kind", [time.strict(), every.strict(), once.strict()]);
+const [time, every, once, times, month, year, cron] = whenSchema.options;
+const when = z.discriminatedUnion("kind", [
+  time.strict(),
+  every.strict(),
+  once.strict(),
+  times.strict(),
+  month.strict(),
+  year.strict(),
+  cron.strict(),
+]);
 const [preset, own] = createRoutineInputSchema.shape.from.options;
 const check = routineCheckSchema.strict().extend({
   file: routineCheckSchema.shape.file.refine(isFolderPath),
@@ -69,6 +77,7 @@ export const routineAction = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("runs"), routineId, limit: z.number().int().min(1).max(50) }),
   z.strictObject({ op: z.literal("setOn"), routineId, on: z.boolean() }),
   z.strictObject({ op: z.literal("runNow"), routineId }),
+  z.strictObject({ op: z.literal("stop"), routineId }),
   z.strictObject({ op: z.literal("remove"), routineId }),
   createRoutineInputSchema
     .omit({ botId: true, notify: true })
@@ -130,6 +139,7 @@ export const routineResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("update"), value: checkedJob }),
   z.strictObject({ op: z.literal("setOn"), value: checkedJob }),
   z.strictObject({ op: z.literal("runNow"), value: z.strictObject({ started: z.literal(true) }) }),
+  z.strictObject({ op: z.literal("stop"), value: z.strictObject({ stopped: z.boolean() }) }),
   z.strictObject({ op: z.literal("remove"), value: z.strictObject({ removed: z.literal(true) }) }),
   z.strictObject({ op: z.literal("runs"), value: runs.max(50) }),
   z.strictObject({
@@ -162,6 +172,16 @@ export function toHermesSchedule(when: When): string {
     case "once":
       // An instant with its offset; Hermes reads it as is, whatever zone the job keeps.
       return new Date(when.at).toISOString().replace(/\.\d{3}Z$/, "+00:00");
+    case "times": {
+      const hours = [...new Set(when.hours)].sort((a, b) => a - b);
+      return `${when.minute} ${hours.join(",")} * * ${dowField(when.days)}`;
+    }
+    case "month":
+      return `${when.minute} ${when.hour} ${when.day === "last" ? "L" : when.day} * *`;
+    case "year":
+      return `${when.minute} ${when.hour} ${when.day} ${when.month} *`;
+    case "cron":
+      return when.line.trim().split(/\s+/).join(" ");
   }
 }
 
@@ -360,6 +380,9 @@ async function applyRoutine(
     case "runNow":
       await routines.trigger(profile, input.routineId);
       return { op, value: { started: true } };
+    case "stop":
+      await routines.get(profile, input.routineId);
+      return { op, value: { stopped: await routines.cancelRun(profile, input.routineId) } };
     case "remove":
       await routines.remove(profile, input.routineId);
       if (routineHooks.JOB_ID.test(input.routineId)) {

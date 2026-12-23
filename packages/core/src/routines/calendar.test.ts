@@ -65,6 +65,40 @@ test("an hourly routine lists each run; one more often than hourly is one line",
   );
 });
 
+test("monthly, yearly and cron routines run on their own days, and a short month is skipped", () => {
+  const runs = (schedule: Routine["schedule"], months: number) =>
+    routineRuns(
+      routine({ schedule, timezone: "UTC", nextRunAt: null }),
+      now,
+      Date.UTC(2026, 11 + months, 1),
+      now,
+    ).runs.map((at) => new Date(at).toISOString().slice(0, 16));
+  assert.deepEqual(runs({ kind: "month", day: 31, hour: 9, minute: 0 }, 5), [
+    "2026-12-31T09:00",
+    "2027-01-31T09:00",
+    "2027-03-31T09:00",
+  ]);
+  assert.deepEqual(runs({ kind: "month", day: "last", hour: 9, minute: 0 }, 3).slice(1), [
+    "2027-01-31T09:00",
+    "2027-02-28T09:00",
+  ]);
+  assert.deepEqual(runs({ kind: "times", hours: [9, 17], minute: 0, days: [4] }, 1).slice(0, 2), [
+    "2026-12-03T09:00",
+    "2026-12-03T17:00",
+  ]);
+  // The first of the month or any Monday, as Hermes reads a line with both.
+  assert.deepEqual(runs({ kind: "cron", line: "0 9 1 * 1" }, 2).slice(3, 6), [
+    "2026-12-28T09:00",
+    "2027-01-01T09:00",
+    "2027-01-04T09:00",
+  ]);
+  const leap = { kind: "year", month: 2, day: 29, hour: 9, minute: 0 } as const;
+  assert.equal(
+    nextRun(routine({ schedule: leap, timezone: "UTC", status: "paused", nextRunAt: null }), now),
+    Date.UTC(2028, 1, 29, 9, 0),
+  );
+});
+
 test("a paused routine runs next when its schedule would fire if resumed now; one that is on keeps Hermes's", () => {
   const paused = (fields: Partial<Routine>) =>
     nextRun(routine({ status: "paused", nextRunAt: null, ...fields }), now);

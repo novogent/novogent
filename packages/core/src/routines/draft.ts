@@ -1,3 +1,4 @@
+import { cronFields, monthLength } from "@novogent/api/schemas/cron-line";
 import type {
   CreateRoutineInput,
   Preset,
@@ -16,8 +17,23 @@ import { EVERY_DAY, normalizeDays, routineClock, zoneCity, zoneLabel } from "./w
 // The new-routine and edit forms as data, shared by every client: what the person has picked so
 // far, whether it can be saved, and the API input it becomes.
 
-/** How often: at a time on chosen days, every few hours, once, or (editing) as it already is. */
-export type WhenKind = "time" | "every" | "once" | "keep";
+/** How often: one of the picked forms, or (editing) as it already is. */
+export type WhenKind = When["kind"] | "keep";
+
+/** The rhythms a person's own routine can have, in the order the form lists them. */
+export const WHEN_KINDS = [
+  "time",
+  "times",
+  "every",
+  "month",
+  "year",
+  "once",
+  "cron",
+] as const satisfies readonly When["kind"][];
+
+/** The rhythms whose time is read on a clock again and again. */
+const repeatsOnClock = (kind: WhenKind) =>
+  kind === "time" || kind === "times" || kind === "month" || kind === "year" || kind === "cron";
 
 export interface RoutineDraft {
   /** The person's own instruction (a new routine of their own, or editing one). */
@@ -28,8 +44,16 @@ export interface RoutineDraft {
   hour: number;
   minute: number;
   days: Weekday[];
-  /** For `every`: hours between runs. */
-  everyHours: number;
+  /** For `times`: the hours it runs at, each at `minute`. */
+  hours: number[];
+  /** For `month` and `year`: the day; `last`, the month's last, only for `month`. */
+  monthDay: number | "last";
+  /** For `year`: the month, 1 to 12. */
+  month: number;
+  /** For `every`: the time between runs, 0 while the field is empty. */
+  every: { count: number; unit: "minutes" | "hours" };
+  /** For `cron`: the line as typed. */
+  line: string;
   /** For `once`: the day, `YYYY-MM-DD` on the draft's clock. */
   onceDate: string;
   /** The time zone the time is on; null for a routine that keeps its Bot's own. */
@@ -61,8 +85,8 @@ export function checkLine(check: Routine["check"]): string {
     .join(" ");
 }
 
-/** The hours a person can pick for "every few hours". */
-export const EVERY_HOURS = [1, 2, 3, 6, 12] as const;
+/** The longest interval in each unit: a week. */
+const LONGEST_EVERY = { minutes: 7 * 24 * 60, hours: 7 * 24 } as const;
 
 /** The instant a day and time on `zone`'s clock (the reader's by default) stand for; NaN for a bad day. */
 export function onceInstant(date: string, hour: number, minute: number, zone?: string): number {
@@ -94,7 +118,7 @@ export function draftClock(
   now: number,
   routine?: Routine,
 ): { city: string; at: number } | "bot" | null {
-  if (draft.kind !== "time" && draft.kind !== "once") return null;
+  if (!repeatsOnClock(draft.kind) && draft.kind !== "once") return null;
   if (draft.zone === null) return routine && !routineClock(routine, now) ? null : "bot";
   const city = zoneLabel(draft.zone, now);
   return city ? { city, at: draftInstant(draft, now) } : null;
@@ -104,7 +128,8 @@ export function draftClock(
 export function draftInstant(draft: RoutineDraft, now: number): number {
   const zone = draftZone(draft);
   const day = draft.kind === "once" ? draft.onceDate : dayKey(now, zone);
-  return onceInstant(day, draft.hour, draft.minute, zone);
+  const hour = draft.kind === "times" ? (draft.hours[0] ?? draft.hour) : draft.hour;
+  return onceInstant(day, hour, draft.minute, zone);
 }
 
 /** A clock the draft's time can be on; null is the Bot's own, which the form only keeps. */
@@ -124,9 +149,10 @@ export function draftClocks(
   now: number,
   routine?: Routine,
 ): DraftClock[] {
-  if (draft.kind !== "time" && draft.kind !== "once") return [];
+  const repeats = repeatsOnClock(draft.kind);
+  if (!repeats && draft.kind !== "once") return [];
   const clocks: DraftClock[] = [];
-  if (routine && draft.kind === "time") {
+  if (routine && repeats) {
     const zone = routine.timezone;
     if (zone === null) {
       if (routineClock(routine, now) === "bot") clocks.push({ whose: "bot", zone, city: "" });
@@ -142,6 +168,7 @@ export function draftClocks(
 
 const blank = (now: number, zone: string = readerZone()): RoutineDraft => {
   const next = now + 60 * 60_000;
+  const today = wallClock(now, zone);
   return {
     instruction: "",
     values: {},
@@ -149,7 +176,11 @@ const blank = (now: number, zone: string = readerZone()): RoutineDraft => {
     hour: wallClock(next, zone).h,
     minute: 0,
     days: [...EVERY_DAY],
-    everyHours: 3,
+    hours: [9, 13, 17],
+    monthDay: 1,
+    month: today.mo,
+    every: { count: 3, unit: "hours" },
+    line: "",
     // The day of that next hour, so a draft opened after 23:00 starts tomorrow, not in the past.
     onceDate: dayKey(next, zone),
     zone,
@@ -206,10 +237,37 @@ export function editDraft(routine: Routine, now: number): RoutineDraft {
         days: normalizeDays(schedule.days),
         zone: routine.timezone,
       };
+    case "times":
+      return {
+        ...draft,
+        kind: "times",
+        hours: [...schedule.hours],
+        minute: schedule.minute,
+        days: normalizeDays(schedule.days),
+        zone: routine.timezone,
+      };
+    case "month":
+    case "year":
+      return {
+        ...draft,
+        kind: schedule.kind,
+        ...(schedule.kind === "year" ? { month: schedule.month } : {}),
+        monthDay: schedule.day,
+        hour: schedule.hour,
+        minute: schedule.minute,
+        zone: routine.timezone,
+      };
+    case "cron":
+      return { ...draft, kind: "cron", line: schedule.line, zone: routine.timezone };
     case "every":
-      return schedule.minutes % 60 === 0
-        ? { ...draft, kind: "every", everyHours: schedule.minutes / 60 }
-        : { ...draft, kind: "keep" };
+      return {
+        ...draft,
+        kind: "every",
+        every:
+          schedule.minutes % 60 === 0
+            ? { count: schedule.minutes / 60, unit: "hours" }
+            : { count: schedule.minutes, unit: "minutes" },
+      };
     case "once": {
       const at = wallClock(schedule.at);
       return {
@@ -225,7 +283,7 @@ export function editDraft(routine: Routine, now: number): RoutineDraft {
   }
 }
 
-/** The schedule a draft picks; null when it keeps the one the routine has. */
+/** The schedule a draft picks; null when it keeps the routine's own or does not say one yet. */
 export function draftWhen(draft: RoutineDraft): When | null {
   switch (draft.kind) {
     case "time":
@@ -235,8 +293,31 @@ export function draftWhen(draft: RoutineDraft): When | null {
         minute: draft.minute,
         days: normalizeDays(draft.days),
       };
-    case "every":
-      return { kind: "every", minutes: draft.everyHours * 60 };
+    case "times": {
+      const hours = [...new Set(draft.hours)].sort((a, b) => a - b);
+      const [only] = hours;
+      if (only === undefined) return null;
+      const { minute } = draft;
+      const days = normalizeDays(draft.days);
+      return hours.length > 1
+        ? { kind: "times", hours, minute, days }
+        : { kind: "time", hour: only, minute, days };
+    }
+    case "month":
+      return { kind: "month", day: draft.monthDay, hour: draft.hour, minute: draft.minute };
+    case "year": {
+      // A month picked after its day may be shorter than it.
+      const longest = monthLength(draft.month);
+      const day = draft.monthDay === "last" ? longest : Math.min(draft.monthDay, longest);
+      return { kind: "year", month: draft.month, day, hour: draft.hour, minute: draft.minute };
+    }
+    case "cron":
+      return cronFields(draft.line) ? { kind: "cron", line: draft.line.trim() } : null;
+    case "every": {
+      const { count, unit } = draft.every;
+      const fits = Number.isInteger(count) && count >= 1 && count <= LONGEST_EVERY[unit];
+      return fits ? { kind: "every", minutes: unit === "hours" ? count * 60 : count } : null;
+    }
     case "once":
       return { kind: "once", at: draftOnce(draft) };
     case "keep":
@@ -245,7 +326,7 @@ export function draftWhen(draft: RoutineDraft): When | null {
 }
 
 /** What stops a draft from being saved, first problem first; null when it can be saved. */
-export type DraftProblem = "instruction" | "field" | "days" | "past";
+export type DraftProblem = "instruction" | "field" | "days" | "hours" | "every" | "line" | "past";
 
 /** A one-off must be at least this far ahead, so it does not land in the past before it is saved. */
 const ONCE_LEAD_MS = 60_000;
@@ -258,7 +339,9 @@ export function draftProblem(
   if (options.preset?.fields.some((f) => !f.optional && !(draft.values[f.name] ?? "").trim())) {
     return "field";
   }
-  if (draft.kind === "time" && draft.days.length === 0) return "days";
+  if (draft.kind !== "keep" && !draftWhen(draft))
+    return draft.kind === "times" ? "hours" : draft.kind === "cron" ? "line" : "every";
+  if ((draft.kind === "time" || draft.kind === "times") && draft.days.length === 0) return "days";
   if (draft.kind === "once") {
     const at = draftOnce(draft);
     if (Number.isNaN(at) || at < options.now + ONCE_LEAD_MS) return "past";
@@ -298,24 +381,32 @@ export function createInput(
   };
 }
 
-function sameWhen(when: When, schedule: Routine["schedule"]): boolean {
-  if (when.kind !== schedule.kind) return false;
-  if (when.kind === "time" && schedule.kind === "time") {
-    const days = normalizeDays(schedule.days);
-    return (
-      when.hour === schedule.hour &&
-      when.minute === schedule.minute &&
-      when.days.length === days.length &&
-      when.days.every((d, i) => d === days[i])
-    );
+/** A schedule as one line, equal for two that say the same. */
+function whenKey(when: Routine["schedule"]): string {
+  switch (when.kind) {
+    case "time":
+      return `time ${when.hour}:${when.minute} ${normalizeDays(when.days).join()}`;
+    case "times": {
+      const hours = [...new Set(when.hours)].sort((a, b) => a - b);
+      return `times ${hours.join()}:${when.minute} ${normalizeDays(when.days).join()}`;
+    }
+    case "month":
+      return `month ${when.day} ${when.hour}:${when.minute}`;
+    case "year":
+      return `year ${when.month}-${when.day} ${when.hour}:${when.minute}`;
+    case "cron":
+      return `cron ${when.line.trim().split(/\s+/).join(" ")}`;
+    case "every":
+      return `every ${when.minutes}`;
+    case "once":
+      // The form keeps minutes only; Hermes may hold seconds.
+      return `once ${Math.floor(when.at / 60_000)}`;
+    case "other":
+      return `other ${when.text}`;
   }
-  if (when.kind === "every" && schedule.kind === "every") return when.minutes === schedule.minutes;
-  if (when.kind === "once" && schedule.kind === "once") {
-    // The form keeps minutes only; Hermes may hold seconds.
-    return Math.floor(when.at / 60_000) === Math.floor(schedule.at / 60_000);
-  }
-  return false;
 }
+
+const sameWhen = (when: When, schedule: Routine["schedule"]) => whenKey(when) === whenKey(schedule);
 
 /** The update input for an edited routine: only what changed. */
 export function updateInput(
@@ -325,7 +416,7 @@ export function updateInput(
 ): UpdateRoutineInput {
   const when = draftWhen(draft);
   // A time keeps the clock it was on until the person moves it to their own.
-  const moved = draft.kind === "time" && draft.zone !== routine.timezone;
+  const moved = repeatsOnClock(draft.kind) && draft.zone !== routine.timezone;
   const sameChannels =
     draft.channels.length === routine.delivery.channels.length &&
     draft.channels.every((c) => routine.delivery.channels.includes(c));

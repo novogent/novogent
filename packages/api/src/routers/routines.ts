@@ -22,7 +22,6 @@ import {
   EVERY_DAY,
   PRESET_DAYS,
   REASON_MAX,
-  sameDays,
   toDelivery,
   type RoutineAction,
   type RoutineResult as ActionResult,
@@ -43,6 +42,7 @@ import {
   type StoredResults,
 } from "../routines/results";
 import { botIdSchema } from "../schemas/bots";
+import { cronFields } from "../schemas/cron-line";
 import {
   createRoutineInputSchema,
   listedRunSchema,
@@ -91,9 +91,6 @@ function parseDow(field: string): Weekday[] | null {
   return out.length ? days(out) : null;
 }
 
-const whole = (field: string | undefined) =>
-  field !== undefined && /^\d{1,2}$/.test(field) ? Number(field) : null;
-
 /** A Hermes schedule in the picked forms, or Hermes's own words for one they cannot say. */
 export function toSchedule(job: Pick<CronJob, "schedule" | "schedule_display">): Schedule {
   const schedule = job.schedule;
@@ -111,21 +108,35 @@ export function toSchedule(job: Pick<CronJob, "schedule" | "schedule_display">):
     return Number.isNaN(at) ? other : { kind: "once", at };
   }
   if (schedule.kind !== "cron" || !schedule.expr) return other;
-  const [minute, hour, dom, month, dow, ...rest] = schedule.expr.trim().split(/\s+/);
-  if (rest.length || dom !== "*" || month !== "*" || dow === undefined) return other;
-  const onDays = parseDow(dow);
-  if (!onDays) return other;
-  const m = whole(minute);
-  const h = whole(hour);
-  if (m !== null && h !== null && m < 60 && h < 24) {
-    return { kind: "time", hour: h, minute: m, days: onDays };
+  const line = schedule.expr.trim().split(/\s+/).join(" ");
+  const fields = cronFields(line);
+  if (!fields) return other;
+  const { hours, minutes, monthDays, months, weekdays } = fields;
+  const [hour = 0] = hours;
+  const [minute = 0] = minutes;
+  const cron: Schedule = { kind: "cron", line };
+  // A line that leaves an uneven last gap (`*/45`) is not an interval, so it stays a line.
+  if (minutes.length > 1) {
+    const step = Number(/^\*\/(\d+) \* \* \* \*$/.exec(line)?.[1]);
+    if (line === "* * * * *") return { kind: "every", minutes: 1 };
+    return step && 60 % step === 0 ? { kind: "every", minutes: step } : cron;
   }
-  if (!sameDays(onDays, EVERY_DAY)) return other;
-  const everyMinutes = /^\*\/(\d+)$/.exec(minute ?? "");
-  if (everyMinutes && hour === "*") return { kind: "every", minutes: Number(everyMinutes[1]) };
-  const everyHours = /^\*\/(\d+)$/.exec(hour ?? "");
-  if (m !== null && everyHours) return { kind: "every", minutes: Number(everyHours[1]) * 60 };
-  return other;
+  if (monthDays === null && months === null) {
+    const onDays = weekdays ? days(weekdays) : EVERY_DAY;
+    if (hours.length === 1) return { kind: "time", hour, minute, days: onDays };
+    const step = Number(/^\d+ \*\/(\d+) \* \* \*$/.exec(line)?.[1]);
+    if (step && 24 % step === 0) return { kind: "every", minutes: step * 60 };
+    if (hours.length === 24 && !weekdays) return { kind: "every", minutes: 60 };
+    return { kind: "times", hours, minute, days: onDays };
+  }
+  if (weekdays || hours.length > 1 || monthDays === null) return cron;
+  const day = monthDays === "last" ? monthDays : monthDays.length === 1 ? monthDays[0] : undefined;
+  if (day === undefined) return cron;
+  if (months === null) return { kind: "month", day, hour, minute };
+  const [month] = months;
+  return month !== undefined && months.length === 1 && day !== "last"
+    ? { kind: "year", month, day, hour, minute }
+    : cron;
 }
 
 const ms = (iso: string | null | undefined) => {
@@ -664,6 +675,20 @@ export const routinesRouter = {
       if (found.job.enabled === false)
         await change(context, botId, { op: "setOn", routineId, on: true }, signal);
       const { value } = await request(context, botId, { op: "runNow", routineId }, signal);
+      return value;
+    }),
+
+  /**
+   * Stops a routine's run in flight; its schedule stays. Hermes ends the run at its next check, so
+   * it may show as running for a moment longer. `stopped` is false when nothing was running.
+   */
+  stop: protectedProcedure
+    .input(routineRefSchema)
+    .output(z.object({ stopped: z.boolean() }))
+    .errors(errors)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, routineId } = input;
+      const { value } = await request(context, botId, { op: "stop", routineId }, signal);
       return value;
     }),
 

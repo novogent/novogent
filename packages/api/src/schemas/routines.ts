@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { botIdSchema } from "./bots";
+import { cronFields, isMonthDay } from "./cron-line";
 import { previewRefSchema } from "./file-ref";
 import { modelPickSchema, thinkingSchema } from "./models";
 import { secret } from "./secret";
@@ -18,7 +19,6 @@ const atTimeSchema = z.object({
 });
 const everySchema = z.object({
   kind: z.literal("every"),
-  /** Hermes keeps an interval in minutes; Novogent offers whole hours. */
   minutes: z
     .number()
     .int()
@@ -31,8 +31,50 @@ const onceSchema = z.object({
   at: z.number().int().positive(),
 });
 
-/** When a routine runs, in the terms a person picks: at a time on chosen days, every few hours, or once. */
-export const whenSchema = z.discriminatedUnion("kind", [atTimeSchema, everySchema, onceSchema]);
+/** Several times a day, all at the same minute of their hour. */
+const atTimesSchema = z.object({
+  kind: z.literal("times"),
+  hours: z.array(z.number().int().min(0).max(23)).min(2).max(24),
+  minute: atTimeSchema.shape.minute,
+  days: atTimeSchema.shape.days,
+});
+const monthSchema = z.object({
+  kind: z.literal("month"),
+  /** A month without this day is skipped; `last` is the last day of every month. */
+  day: z.union([z.number().int().min(1).max(31), z.literal("last")]),
+  hour: atTimeSchema.shape.hour,
+  minute: atTimeSchema.shape.minute,
+});
+const yearSchema = z
+  .object({
+    kind: z.literal("year"),
+    month: z.number().int().min(1).max(12),
+    /** 29 February comes in leap years only. */
+    day: z.number().int().min(1).max(31),
+    hour: atTimeSchema.shape.hour,
+    minute: atTimeSchema.shape.minute,
+  })
+  .refine(({ month, day }) => isMonthDay(month, day), "This month has no such day");
+const cronSchema = z.object({
+  kind: z.literal("cron"),
+  /** Five cron fields, read on the routine's clock. */
+  line: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((line) => cronFields(line) !== null, "Not a cron line of five fields"),
+});
+
+/** When a routine runs, in the terms a person picks. */
+export const whenSchema = z.discriminatedUnion("kind", [
+  atTimeSchema,
+  everySchema,
+  onceSchema,
+  atTimesSchema,
+  monthSchema,
+  yearSchema,
+  cronSchema,
+]);
 export type When = z.infer<typeof whenSchema>;
 
 /**
@@ -40,9 +82,7 @@ export type When = z.infer<typeof whenSchema>;
  * that none of the picked forms says is `other`, with Hermes's own words for it.
  */
 export const scheduleSchema = z.discriminatedUnion("kind", [
-  atTimeSchema,
-  everySchema,
-  onceSchema,
+  ...whenSchema.options,
   z.object({ kind: z.literal("other"), text: z.string() }),
 ]);
 export type Schedule = z.infer<typeof scheduleSchema>;

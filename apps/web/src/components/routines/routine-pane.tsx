@@ -7,7 +7,7 @@ import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Pencil, Play, Trash2 } from "lucide-react";
+import { ChevronRight, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -17,7 +17,7 @@ import { ModelSheet } from "@/components/model/model-sheet";
 import { useNotificationChoices } from "@/components/notifications/use-choices";
 import { orpc } from "@/utils/orpc";
 
-import { useRoutineToggle } from "./actions";
+import { useRoutineToggle, useStopRun } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
 import { FailingNote } from "./parts";
 import { RoutineHookSection } from "./routine-hook";
@@ -80,6 +80,8 @@ export function RoutinePane({
   }, [ranAt]);
 
   const runNow = useMutation(orpc.routines.runNow.mutationOptions());
+  const stopping = useStopRun();
+  const running = { botId, routineId: routine.id };
   const remove = useMutation(orpc.routines.remove.mutationOptions());
   const save = useMutation(orpc.routines.update.mutationOptions());
   const [picked, setPicked] = useState<RoutineResult | null>(null);
@@ -228,16 +230,26 @@ export function RoutinePane({
       ) : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button
-          data-action="run"
-          variant="primary"
-          icon={<Play strokeWidth={2.5} aria-hidden />}
-          onClick={start}
-          disabled={routine.running}
-          busy={runNow.isPending}
-        >
-          {runNow.isPending ? t("routines.detail.starting") : t("routines.detail.runNow")}
-        </Button>
+        {routine.running ? (
+          <Button
+            data-action="stop"
+            icon={<Square fill="currentColor" strokeWidth={0} aria-hidden />}
+            onClick={() => stopping.stop(running)}
+            busy={stopping.pending(running)}
+          >
+            {stopping.pending(running) ? t("routines.detail.stopping") : t("routines.detail.stop")}
+          </Button>
+        ) : (
+          <Button
+            data-action="run"
+            variant="primary"
+            icon={<Play strokeWidth={2.5} aria-hidden />}
+            onClick={start}
+            busy={runNow.isPending}
+          >
+            {runNow.isPending ? t("routines.detail.starting") : t("routines.detail.runNow")}
+          </Button>
+        )}
         <Button
           data-action="edit"
           icon={<Pencil strokeWidth={2.25} aria-hidden />}

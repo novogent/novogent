@@ -7,6 +7,7 @@ import {
   draftWhen,
   editDraft,
   updateInput,
+  WHEN_KINDS,
   type RoutineDraft,
   type WhenKind,
 } from "@novogent/core";
@@ -73,9 +74,7 @@ export function EditRoutineSheet({
   }, [open]);
 
   const kinds: WhenKind[] =
-    editDraft(routine, 0).kind === "keep"
-      ? ["keep", "time", "every", "once"]
-      : ["time", "every", "once"];
+    routine.schedule.kind === "other" ? ["keep", ...WHEN_KINDS] : [...WHEN_KINDS];
   const problem = name.trim()
     ? draftProblem(draft, { now: Date.now(), needsInstruction: true })
     : "instruction";

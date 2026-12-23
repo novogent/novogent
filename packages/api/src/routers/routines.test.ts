@@ -5,6 +5,7 @@ import { routines as hermesRoutines } from "@novogent/hermes";
 import { call } from "@orpc/server";
 
 import { enrollmentFixture } from "../company/enrollment.fixtures";
+import { whenSchema, type When } from "../schemas/routines";
 import {
   blueprintValues,
   deliverTo,
@@ -94,23 +95,41 @@ test("intervals, one-offs and schedules Novogent cannot say", () => {
     { kind: "once", at },
   );
 
-  // The first of the month, or every two hours on weekdays only, is not one of the picked forms.
-  assert.deepEqual(
-    toSchedule(job({ schedule: { kind: "cron", expr: "0 9 1 * *", display: "0 9 1 * *" } })),
-    {
+  // A sixth field and the last Friday of a month are Hermes's own.
+  for (const expr of ["0 9 1 * * 30", "0 9 * * L5"])
+    assert.deepEqual(toSchedule(job({ schedule: { kind: "cron", expr, display: expr } })), {
       kind: "other",
-      text: "0 9 1 * *",
-    },
-  );
-  assert.deepEqual(
-    toSchedule(
-      job({ schedule: { kind: "cron", expr: "0 */2 * * 1-5" }, schedule_display: "0 */2 * * 1-5" }),
-    ),
-    {
-      kind: "other",
-      text: "0 */2 * * 1-5",
-    },
-  );
+      text: expr,
+    });
+});
+
+test("each picked form writes a line that reads back as the same form, and other lines stay lines", () => {
+  const read = (expr: string) => toSchedule(job({ schedule: { kind: "cron", expr } }));
+  const forms: [When, string][] = [
+    [{ kind: "times", hours: [9, 13, 17], minute: 30, days: [1, 2] }, "30 9,13,17 * * 1,2"],
+    [{ kind: "month", day: 31, hour: 9, minute: 0 }, "0 9 31 * *"],
+    [{ kind: "month", day: "last", hour: 9, minute: 0 }, "0 9 L * *"],
+    [{ kind: "year", month: 2, day: 29, hour: 7, minute: 5 }, "5 7 29 2 *"],
+    [{ kind: "cron", line: "0 9 1 * 1" }, "0 9 1 * 1"],
+  ];
+  for (const [when, line] of forms) {
+    assert.equal(toHermesSchedule(when), line);
+    assert.deepEqual(read(line), when);
+  }
+  assert.deepEqual(read("0 9 * * MON-FRI"), {
+    kind: "time",
+    hour: 9,
+    minute: 0,
+    days: [1, 2, 3, 4, 5],
+  });
+  assert.equal(read("0 */2 * * 1-5").kind, "times");
+  assert.deepEqual(read("*/45 * * * *"), { kind: "cron", line: "*/45 * * * *" });
+
+  const bad = ["60 9 * * *", "0 9 30 2 *", "0 9 * *", "0 9 * * L5", "0 9 1 13 *", "every 5m"];
+  for (const line of bad)
+    assert.equal(whenSchema.safeParse({ kind: "cron", line }).success, false, line);
+  const never = { kind: "year", month: 4, day: 31, hour: 9, minute: 0 };
+  assert.equal(whenSchema.safeParse(never).success, false);
 });
 
 test("a Bot's routine drops Hermes's tag from its name and knows its state", () => {

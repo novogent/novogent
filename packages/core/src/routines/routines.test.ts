@@ -191,10 +191,11 @@ test("a routine in the person's own words needs the words, at least one day, and
   assert.equal(draftProblem(past, { now, needsInstruction: true }), "past");
   assert.equal(draftProblem({ ...past, onceDate: "bad" }, { now, needsInstruction: true }), "past");
 
-  assert.deepEqual(draftWhen({ ...said, kind: "every", everyHours: 6 }), {
-    kind: "every",
-    minutes: 360,
-  });
+  const often = (count: number, unit: "minutes" | "hours") =>
+    ({ ...said, kind: "every", every: { count, unit } }) as const;
+  assert.deepEqual(draftWhen(often(6, "hours")), { kind: "every", minutes: 360 });
+  assert.deepEqual(draftWhen(often(20, "minutes")), { kind: "every", minutes: 20 });
+  assert.equal(draftProblem(often(0, "minutes"), { now, needsInstruction: true }), "every");
   assert.equal(
     (
       draftWhen({ ...said, kind: "once", onceDate: "2026-12-05", hour: 9, minute: 30 }) as {
@@ -210,6 +211,40 @@ test("a routine in the person's own words needs the words, at least one day, and
   assert.equal(input?.name, "Tell me if I need an umbrella");
   assert.deepEqual(input?.when, { kind: "time", hour: draft.hour, minute: 0, days: [1, 3] });
   assert.deepEqual(input?.from, { kind: "own", instruction: "Tell me if I need an umbrella." });
+});
+
+test("each repeating form reads in words with its clock, edits back to itself and needs a line that can fire", () => {
+  const forms: [Routine["schedule"], string][] = [
+    [
+      { kind: "times", hours: [9, 13], minute: 0, days: [1, 2, 3, 4, 5] },
+      "weekdaysAt(9:00 AM and 1:00 PM)",
+    ],
+    [{ kind: "month", day: 31, hour: 9, minute: 0 }, "monthDayAt(31|9:00 AM)"],
+    [{ kind: "month", day: "last", hour: 9, minute: 0 }, "monthEndAt(9:00 AM)"],
+    [{ kind: "year", month: 2, day: 29, hour: 9, minute: 0 }, "yearDayAt(February 29|9:00 AM)"],
+    [{ kind: "cron", line: "0 9 1 * 1" }, "custom"],
+  ];
+  for (const [schedule, words] of forms) {
+    const set = routine({ schedule, timezone: "Asia/Tokyo" });
+    assert.equal(describeSchedule(set, en), `inZone(${words}|Tokyo)`);
+    const draft = editDraft(set, now);
+    assert.equal(draft.kind, schedule.kind);
+    assert.deepEqual(updateInput(draft, set, set.name), { botId: "ada", routineId: "r1" });
+  }
+  const office = { kind: "times" as const, hours: [8, 9, 10, 11, 12, 13, 14], minute: 0 };
+  assert.equal(
+    describeWhen({ ...office, days: [0, 1, 2, 3, 4, 5, 6] }, en),
+    "everyDayAt(8:00 AM, 9:00 AM, 10:00 AM, and moreTimes(4))",
+  );
+  const typed = { ...ownDraft(now, "UTC"), instruction: "Hi", kind: "cron" as const };
+  assert.equal(
+    draftProblem({ ...typed, line: "0 9 31 4 *" }, { now, needsInstruction: true }),
+    "line",
+  );
+  assert.equal(
+    draftProblem({ ...typed, line: "0 9 1 * *" }, { now, needsInstruction: true }),
+    null,
+  );
 });
 
 test("a name comes from the first sentence of the person's words, kept short", () => {

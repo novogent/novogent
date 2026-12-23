@@ -1,14 +1,7 @@
 import type { Routine, RoutineChoices } from "@novogent/api/schemas/routines";
-import {
-  dayKey,
-  draftZone,
-  EVERY_HOURS,
-  withKind,
-  type RoutineDraft,
-  type WhenKind,
-} from "@novogent/core";
+import { dayKey, draftZone, withKind, type RoutineDraft, type WhenKind } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-
+import { Select } from "@novogent/ui/components/select";
 import { useId } from "react";
 
 import { ChoiceList } from "@/components/choice-list";
@@ -16,12 +9,13 @@ import { DateField } from "@/components/date-field";
 import { TimeField } from "@/components/time-field";
 
 import { ClockChoice } from "./clock-choice";
-import { Choices, DayPicker, Field } from "./controls";
+import { DayPicker, Field } from "./controls";
+import { EveryField, HoursField, LineField, MonthDayField, YearDayField } from "./rhythm-fields";
 
 /**
  * When a routine runs and how its results arrive, shared by the new-routine and edit sheets.
- * `kinds` are the rhythms offered: a ready-made routine runs at a time; the person's own may also
- * run every few hours or once; an edited one may keep a schedule set elsewhere. `notify` offers
+ * `kinds` are the rhythms offered: a ready-made routine runs at a time; the person's own may have
+ * any of them; an edited one may keep a schedule set elsewhere. `notify` offers
  * when the person hears about a run, which a new routine asks and its page changes later.
  * `routine` is the one an edit changes.
  */
@@ -56,12 +50,15 @@ export function WhenFields({
   const days = useId();
   const date = useId();
   const dateLabel = useId();
-  const often = useId();
   const set = (change: Partial<RoutineDraft>) => onChange({ ...draft, ...change });
   const kindLabel: Record<WhenKind, string> = {
     time: t("routines.form.atTime"),
+    times: t("routines.form.times"),
     every: t("routines.form.hourly"),
+    month: t("routines.form.monthly"),
+    year: t("routines.form.yearly"),
     once: t("routines.form.once"),
+    cron: t("routines.form.custom"),
     keep: t("routines.form.keep"),
   };
   const pastHint = past ? (
@@ -72,11 +69,13 @@ export function WhenFields({
     <>
       {kinds.length > 1 ? (
         <Field label={t("routines.form.when")} labelId={when}>
-          <Choices
-            labelledBy={when}
+          <Select
+            name="when"
+            aria-labelledby={when}
             value={draft.kind}
-            onChange={(kind) => onChange(withKind(draft, kind))}
+            onValueChange={(kind) => onChange(withKind(draft, kind))}
             options={kinds.map((kind) => ({ value: kind, label: kindLabel[kind] }))}
+            className="h-12"
           />
         </Field>
       ) : null}
@@ -88,17 +87,15 @@ export function WhenFields({
       ) : null}
 
       {draft.kind === "every" ? (
-        <Field label={t("routines.form.howOften")} labelId={often}>
-          <Choices
-            labelledBy={often}
-            value={draft.everyHours}
-            onChange={(everyHours) => set({ everyHours })}
-            options={EVERY_HOURS.map((hours) => ({
-              value: hours,
-              label: t("routines.when.everyHours", { count: hours }),
-            }))}
-          />
-        </Field>
+        <EveryField value={draft.every} onChange={(every) => set({ every })} />
+      ) : null}
+      {draft.kind === "times" ? <HoursField draft={draft} onChange={set} /> : null}
+      {draft.kind === "month" ? (
+        <MonthDayField value={draft.monthDay} onChange={(monthDay) => set({ monthDay })} />
+      ) : null}
+      {draft.kind === "year" ? <YearDayField draft={draft} onChange={set} /> : null}
+      {draft.kind === "cron" ? (
+        <LineField value={draft.line} onChange={(line) => set({ line })} />
       ) : null}
 
       {draft.kind === "once" ? (
@@ -113,7 +110,10 @@ export function WhenFields({
         </Field>
       ) : null}
 
-      {draft.kind === "time" || draft.kind === "once" ? (
+      {draft.kind === "time" ||
+      draft.kind === "once" ||
+      draft.kind === "month" ||
+      draft.kind === "year" ? (
         <Field
           label={t("routines.form.time")}
           labelId={time}
@@ -130,7 +130,7 @@ export function WhenFields({
 
       <ClockChoice draft={draft} routine={routine} onChange={(zone) => set({ zone })} />
 
-      {draft.kind === "time" ? (
+      {draft.kind === "time" || draft.kind === "times" ? (
         <Field
           label={singleDay ? t("routines.form.day") : t("routines.form.days")}
           labelId={days}

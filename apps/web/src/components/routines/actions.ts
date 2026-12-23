@@ -1,4 +1,4 @@
-import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
+import type { ListedRun, Routine, RoutineList } from "@novogent/api/schemas/routines";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -11,6 +11,30 @@ import { useFailureText } from "./use-words";
 /** How often a Bot's routines are read again: soon while one runs, else every half minute. */
 export const listRefresh = (data: RoutineList | undefined) =>
   data?.routines.some((routine) => routine.running) ? 5_000 : 30_000;
+
+type RunOf = Pick<ListedRun, "botId" | "routineId">;
+
+/** Stops a routine's run in progress. Hermes ends it at its next check, so it may show a while. */
+export function useStopRun() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const failureText = useFailureText();
+  const mutation = useMutation(
+    orpc.routines.stop.mutationOptions({
+      onSuccess: ({ stopped }) =>
+        toast.success(t(stopped ? "routines.detail.stopped" : "routines.detail.notRunning")),
+      onError: (error) => toast.error(failureText(error, t("routines.detail.stopFailed"))),
+      onSettled: () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() }),
+    }),
+  );
+  return {
+    pending: (run: RunOf) =>
+      mutation.isPending &&
+      mutation.variables?.botId === run.botId &&
+      mutation.variables.routineId === run.routineId,
+    stop: ({ botId, routineId }: RunOf) => mutation.mutate({ botId, routineId }),
+  };
+}
 
 /**
  * Turning a routine on or off shows at once and rolls back if Hermes refuses; every change reads

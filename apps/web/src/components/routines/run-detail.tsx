@@ -4,13 +4,14 @@ import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Play, TriangleAlert } from "lucide-react";
+import { ChevronRight, Play, Square, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 import { Markdown } from "@/components/chat/markdown";
 import { useChatWords } from "@/components/chat/words";
 import { orpc } from "@/utils/orpc";
 
+import { useStopRun } from "./actions";
 import { useFailureText, useRoutineWords } from "./use-words";
 
 /** Starts a run's routine again, with a toast either way; the lists read again once it started. */
@@ -70,6 +71,7 @@ export function RunDetail({
   const words = useRoutineWords();
   const { duration } = useChatWords();
   const again = useRunAgain();
+  const stopping = useStopRun();
   const when = run ? (run.endedAt ?? run.startedAt) : at;
   const took =
     run?.startedAt != null && run.endedAt != null && run.endedAt > run.startedAt
@@ -168,15 +170,27 @@ export function RunDetail({
 
       {run ? (
         <div className="flex flex-wrap gap-2 hairline-t pt-4">
-          <Button
-            data-action="run-again"
-            size="sm"
-            icon={<Play strokeWidth={2.5} aria-hidden />}
-            busy={again.pending(run)}
-            onClick={() => again.start(run)}
-          >
-            {t("chat.run.runAgain")}
-          </Button>
+          {run.outcome === "running" ? (
+            <Button
+              data-action="stop"
+              size="sm"
+              icon={<Square fill="currentColor" strokeWidth={0} aria-hidden />}
+              busy={stopping.pending(run)}
+              onClick={() => stopping.stop(run)}
+            >
+              {t("routines.detail.stop")}
+            </Button>
+          ) : (
+            <Button
+              data-action="run-again"
+              size="sm"
+              icon={<Play strokeWidth={2.5} aria-hidden />}
+              busy={again.pending(run)}
+              onClick={() => again.start(run)}
+            >
+              {t("chat.run.runAgain")}
+            </Button>
+          )}
           <Link
             to="/bots/$botId/routines/$routineId"
             params={{ botId: run.botId, routineId: run.routineId }}

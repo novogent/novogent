@@ -9,6 +9,7 @@ import {
   weekdayOf,
   zonedInstant,
 } from "../reader-clock.ts";
+import { firingOf, type Clocked } from "./clocked.ts";
 import { firstWeekday } from "./words.ts";
 
 // Routines on a calendar: the days a day, week or month view covers on the reader's clock, and the
@@ -47,6 +48,8 @@ const HOUR = 3_600_000;
 // A month of a routine every hour is about 750 runs; the rest of a routine's runs past this are
 // not drawn rather than freezing a phone.
 const RUNS_PER_ROUTINE = 1000;
+// 29 February can be eight years away, across a century that is no leap year.
+const LONGEST_WAIT = 8 * 366 * DAY;
 
 /** The key one span before or after `day`: the day, the week or the same day of the month. */
 export function stepSpan(day: string, span: CalendarSpan, direction: 1 | -1): string {
@@ -126,8 +129,8 @@ export function routineRuns(
       for (; at < to && runs.length < RUNS_PER_ROUTINE; at += step) runs.push(at);
       return { runs, repeat: null };
     }
-    case "time":
-      return { runs: timeRuns(schedule, routine, start, to), repeat: null };
+    default:
+      return { runs: clockRuns(schedule, routine, start, to), repeat: null };
   }
 }
 
@@ -147,58 +150,64 @@ export function nextRun(
       return schedule.at;
     case "every":
       return now + schedule.minutes * 60_000;
-    case "time": {
-      // Every day the schedule names comes within a week. With no next run to read the Bot's clock
-      // from, a routine without its own zone is read on the reader's.
-      const zone = isZone(routine.timezone) ? routine.timezone : readerZone();
-      const clock = { timezone: zone, nextRunAt: null };
-      return timeRuns(schedule, clock, now, now + 8 * DAY)[0] ?? null;
-    }
     case "other":
       return null;
+    default: {
+      // With no next run to read the Bot's clock from, a routine without its own zone is read on
+      // the reader's.
+      const zone = isZone(routine.timezone) ? routine.timezone : readerZone();
+      const clock = { timezone: zone, nextRunAt: null };
+      return clockRuns(schedule, clock, now, now + LONGEST_WAIT, 1)[0] ?? null;
+    }
   }
 }
 
-function timeRuns(
-  schedule: Extract<Routine["schedule"], { kind: "time" }>,
+function clockRuns(
+  schedule: Clocked,
   routine: Pick<Routine, "timezone" | "nextRunAt">,
   start: number,
   to: number,
+  most = RUNS_PER_ROUTINE,
 ): number[] {
-  const days = new Set<number>(schedule.days);
+  const { times, on } = firingOf(schedule);
   const zone = isZone(routine.timezone) ? routine.timezone : null;
+  const { nextRunAt } = routine;
+  // Several times a day, the next run could show any of them, so the Bot's clock stays unknown.
+  if (zone === null && times.length !== 1)
+    return nextRunAt !== null && nextRunAt >= start && nextRunAt < to ? [nextRunAt] : [];
   // Without its own zone the routine keeps the Bot's, which only its next run shows: the clock is
   // that many hours from UTC (a clock change inside the span moves later runs by its hour).
-  const offset = zone === null ? offsetFrom(schedule, routine.nextRunAt) : null;
+  const offset = zone === null ? offsetFrom(times[0] ?? 0, nextRunAt) : null;
   if (zone === null && offset === null) return [];
-  const at = (day: string) => {
+  const at = (day: string, time: number) => {
     const [y = 1970, mo = 1, d = 1] = day.split("-").map(Number);
+    const [hour, minute] = [Math.floor(time / 60), time % 60];
     return offset === null
-      ? zonedInstant(y, mo, d, schedule.hour, schedule.minute, zone ?? undefined)
-      : Date.UTC(y, mo - 1, d, schedule.hour, schedule.minute) - offset;
+      ? zonedInstant(y, mo, d, hour, minute, zone ?? undefined)
+      : Date.UTC(y, mo - 1, d, hour, minute) - offset;
   };
   const clockDay = (instant: number) =>
     offset === null ? dayKey(instant, zone ?? undefined) : dayKey(instant + offset, "UTC");
   const runs: number[] = [];
+  const last = clockDay(to);
   for (
     let day = addDays(clockDay(start), -1);
-    day <= clockDay(to) && runs.length < RUNS_PER_ROUTINE;
+    day <= last && runs.length < most;
     day = addDays(day, 1)
   ) {
-    if (!days.has(weekdayOf(day))) continue;
-    const instant = at(day);
-    if (instant >= start && instant < to) runs.push(instant);
+    if (!on(day)) continue;
+    for (const time of times) {
+      const instant = at(day, time);
+      if (instant >= start && instant < to && runs.length < most) runs.push(instant);
+    }
   }
   return runs;
 }
 
-/** How far the Bot's clock is ahead of UTC, read from a next run that shows the schedule's time. */
-function offsetFrom(
-  schedule: { hour: number; minute: number },
-  nextRunAt: number | null,
-): number | null {
+/** How far the Bot's clock is ahead of UTC, read from a next run that shows the schedule's `time`. */
+function offsetFrom(time: number, nextRunAt: number | null): number | null {
   if (nextRunAt === null) return null;
-  const wanted = (schedule.hour * 60 + schedule.minute) * 60_000;
+  const wanted = time * 60_000;
   let offset = (wanted - (((nextRunAt % DAY) + DAY) % DAY)) % DAY;
   if (offset > 14 * HOUR) offset -= DAY;
   if (offset < -12 * HOUR) offset += DAY;

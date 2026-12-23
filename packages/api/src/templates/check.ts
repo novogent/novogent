@@ -1,6 +1,7 @@
 import { skillFacts } from "@novogent/hermes";
 
 import { SKILL_DESCRIPTION_MAX } from "../schemas/abilities";
+import { cronFields } from "../schemas/cron-line";
 import { PLAN_MAIN, PLAN_OWNER } from "../schemas/template-format";
 import { viewDataProblem } from "../schemas/views";
 import { RECORDS_COMMAND } from "./catalog";
@@ -26,10 +27,29 @@ export interface PlanCost {
 
 const WEEK_MINUTES = 7 * 24 * 60;
 
-/** The runs of a week one routine makes. */
+/** The runs of a week one routine makes, to the nearest whole; none for one that runs once. */
 export function runsPerWeek(when: Plan["routines"][number]["when"]): number {
-  if (when.kind === "time") return when.days.length;
-  return when.kind === "every" ? Math.round(WEEK_MINUTES / when.minutes) : 0;
+  switch (when.kind) {
+    case "time":
+      return when.days.length;
+    case "times":
+      return when.hours.length * when.days.length;
+    case "every":
+      return Math.round(WEEK_MINUTES / when.minutes);
+    case "once":
+    case "month":
+    case "year":
+      return 0;
+    case "cron": {
+      const fields = cronFields(when.line);
+      if (!fields) return 0;
+      const { hours, minutes, monthDays, months, weekdays } = fields;
+      const inMonth = monthDays === null ? 0 : monthDays === "last" ? 1 : monthDays.length;
+      const days = weekdays || inMonth ? (weekdays?.length ?? 0) + (inMonth * 7 * 12) / 365 : 7;
+      const share = (months?.length ?? 12) / 12;
+      return Math.round(minutes.length * hours.length * Math.min(7, days) * share);
+    }
+  }
 }
 
 /** What the plan's routines cost a week; give it the starting plan for the team it begins with. */

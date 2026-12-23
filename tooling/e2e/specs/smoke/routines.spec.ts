@@ -202,7 +202,7 @@ test("something else: a time already past keeps Add off, and an hourly routine i
   };
   const pastOnce = async (each: Page) => {
     await openOwn(each);
-    await sheet(each).locator('[role="radio"][data-value="once"]').click();
+    await choose(each, selectNamed(sheet(each), "when"), "once");
     await chooseTime(each, sheet(each), "time", "00:00");
     await expect(sheet(each).locator("[data-routine-submit]")).toBeDisabled();
   };
@@ -210,8 +210,10 @@ test("something else: a time already past keeps Add off, and an hourly routine i
     await pastOnce(page);
     await capture("new-routine-past", pastOnce);
 
-    await sheet(page).locator('[role="radio"][data-value="every"]').click();
-    await sheet(page).locator('[role="radio"][data-value="6"]').click();
+    await choose(page, selectNamed(sheet(page), "when"), "every");
+    await sheet(page).locator('[data-field="every"]').fill("0");
+    await expect(sheet(page).locator("[data-routine-submit]")).toBeDisabled();
+    await sheet(page).locator('[data-field="every"]').fill("6");
     await expect(sheet(page).locator("[data-routine-submit]")).toBeEnabled();
     await sheet(page).locator("[data-routine-submit]").click();
     await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
@@ -221,6 +223,98 @@ test("something else: a time already past keeps Add off, and an hourly routine i
     await openOwn(page);
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toHaveCount(0);
+  } finally {
+    await cleanUp(stack, cookies);
+  }
+});
+
+test("a cron line that cannot run keeps Add off; one a form can say reads back as that form", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const name = `Smoke monthly ${tag()}`;
+  const field = (each: Page, named: string) => selectNamed(sheet(each), named);
+  const openOwn = async (each: Page, kind: string) => {
+    await openGallery(each);
+    await sheet(each).locator('[data-preset="own"]').click();
+    await sheet(each).locator("textarea").fill(name);
+    await choose(each, field(each, "when"), kind);
+  };
+  try {
+    await capture("new-routine-times", (each) => openOwn(each, "times"));
+    await capture("new-routine-yearly", (each) => openOwn(each, "year"));
+    await capture("new-routine-monthly", async (each) => {
+      await openOwn(each, "month");
+      await choose(each, field(each, "month-day"), "31");
+    });
+    const badLine = async (each: Page) => {
+      await openOwn(each, "cron");
+      await sheet(each).locator('[data-field="line"]').fill("0 9 31 4 *");
+      await expect(sheet(each).locator("[data-routine-submit]")).toBeDisabled();
+    };
+    await capture("new-routine-cron", badLine);
+    await badLine(page);
+    await sheet(page).locator('[data-field="line"]').fill("30 9 L * *");
+    await sheet(page).locator("[data-routine-submit]").click();
+    await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
+
+    await cardNamed(page, name).getByRole("link").click({ timeout: 60_000 });
+    await page.locator("[data-action=edit]").click({ timeout: 60_000 });
+    await expect(field(page, "when")).toHaveAttribute("data-value", "month");
+    await expect(field(page, "month-day")).toHaveAttribute("data-value", "last");
+  } finally {
+    await cleanUp(stack, cookies);
+  }
+});
+
+test("a run in progress stops from the routine's page, and its schedule stays on", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  const cookies = await cookiesOf(owner);
+  const made = await make(
+    stack,
+    cookies,
+    `Smoke stop ${tag()}`,
+    "[[scenario: plan hold]] routine smoke",
+  );
+  const read = async () => {
+    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies)) as {
+      routines: (Made & {
+        running: boolean;
+        status: string;
+        lastRun: { outcome: string | null } | null;
+      })[];
+    };
+    return list.routines.find((routine) => routine.id === made.id);
+  };
+  const openRunning = async (each: Page) => {
+    await each.goto(`/bots/${fixtures.bora}/routines/${made.id}`);
+    await expect(each.locator("[data-action=stop]").first()).toBeVisible({ timeout: 60_000 });
+  };
+  try {
+    await rpc(
+      stack,
+      "routines/runNow",
+      { botId: fixtures.bora, routineId: made.id },
+      cookies,
+      60_000,
+    );
+    await expect.poll(async () => (await read())?.running, { timeout: 60_000 }).toBe(true);
+    await capture("routine-running", openRunning);
+    await openRunning(page);
+    const answer = page.waitForResponse(/\/rpc\/routines\/stop/);
+    await page.locator("[data-action=stop]").first().click();
+    expect((await answer).ok()).toBe(true);
+    await expect(page.locator("[data-action=run]")).toBeVisible({ timeout: 60_000 });
+    const after = await read();
+    expect(after?.lastRun?.outcome, "Hermes books it as stopped, not failed").toBe("stopped");
+    expect(after?.status).toBe("on");
   } finally {
     await cleanUp(stack, cookies);
   }

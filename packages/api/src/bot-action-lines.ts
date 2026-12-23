@@ -296,6 +296,7 @@ export const ACTION_LINES: {
         "Set the check of a routine: a file of the working folder that runs before the Bot.",
       setOn: "Turn a routine on, or pause it.",
       runNow: "Run a routine now.",
+      stop: "Stop a routine's run in progress; its schedule stays.",
       remove: "Delete a routine.",
       hook: "Read a routine's webhook address.",
       saveHook: "Give a routine a webhook another service calls to start it.",

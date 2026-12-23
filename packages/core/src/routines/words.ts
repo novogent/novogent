@@ -1,6 +1,7 @@
 import type { Routine, Schedule, Weekday, When } from "@novogent/api/schemas/routines";
 
 import { dateFormat, dayKey, daysApart, isZone, readerZone, wallClock } from "../reader-clock.ts";
+import { firingOf, isClocked, type Clocked } from "./clocked.ts";
 
 // A routine's schedule, next run and last run in a person's words. The sentences live in
 // `packages/i18n` (group `routines`); the caller passes its translator as `say`, and this module
@@ -16,6 +17,11 @@ export type RoutineWordKey =
   | "routines.when.everyHours"
   | "routines.when.everyMinutes"
   | "routines.when.onceAt"
+  | "routines.when.moreTimes"
+  | "routines.when.monthDayAt"
+  | "routines.when.monthEndAt"
+  | "routines.when.yearDayAt"
+  | "routines.when.custom"
   | "routines.when.other"
   | "routines.when.inZone"
   | "routines.when.onBotClock"
@@ -143,7 +149,7 @@ export function routineClock(
   { schedule, timezone, nextRunAt }: Pick<Routine, "schedule" | "timezone" | "nextRunAt">,
   now: number,
 ): OtherClock {
-  if (schedule.kind !== "time") return null;
+  if (!isClocked(schedule)) return null;
   if (timezone) {
     const city = zoneLabel(timezone, now);
     return city ? { city } : null;
@@ -151,10 +157,10 @@ export function routineClock(
   return nextRunAt !== null && showsTime(nextRunAt, schedule) ? null : "bot";
 }
 
-/** Whether the reader's clock shows the schedule's own time at `at`. */
-const showsTime = (at: number, schedule: { hour: number; minute: number }) => {
+/** Whether the reader's clock shows one of the schedule's own times at `at`. */
+const showsTime = (at: number, schedule: Clocked) => {
   const clock = wallClock(at);
-  return clock.h === schedule.hour && clock.mi === schedule.minute;
+  return firingOf(schedule).times.includes(clock.h * 60 + clock.mi);
 };
 
 /** A routine's schedule in words, with whose clock it is on when that is not the reader's. */
@@ -163,6 +169,43 @@ export const describeSchedule = (
   words: Wording,
 ): string => describeWhen(routine.schedule, words, routineClock(routine, words.now ?? Date.now()));
 
+// A longer list of times names its first few and counts the rest.
+const TIMES_SHOWN = 6;
+const TIMES_BEFORE_REST = 3;
+
+/** Chosen days of the week with the time or times said for them. */
+function onDays(picked: readonly number[], time: string, { say, locale }: Wording): string {
+  const days = normalizeDays(picked);
+  switch (dayPreset(days)) {
+    case "everyday":
+      return say("routines.when.everyDayAt", { time });
+    case "weekdays":
+      return say("routines.when.weekdaysAt", { time });
+    case "weekends":
+      return say("routines.when.weekendsAt", { time });
+    case null:
+      break;
+  }
+  if (days.length === 1)
+    return say("routines.when.dayAt", { day: weekdayName(days[0] ?? 0, locale), time });
+  const names = weekOrder(locale)
+    .filter((day) => days.includes(day))
+    .map((day) => weekdayName(day, locale, "short"));
+  return say("routines.when.daysAt", { days: listOf(names, locale), time });
+}
+
+/** A month as the language names it on its own: "February". */
+export const monthName = (month: number, locale: string): string =>
+  new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
+    Date.UTC(2000, month - 1, 1),
+  );
+
+/** A day of the year without its year: "February 29". 2000 is a leap year. */
+const yearDay = (month: number, day: number, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" }).format(
+    Date.UTC(2000, month - 1, day),
+  );
+
 /** "Every day at 08:30", "Mon, Wed and Fri at 9:00 AM", "Every 3 hours", "Once, tomorrow at 09:00". */
 export function describeWhen(
   when: When | Schedule,
@@ -170,35 +213,40 @@ export function describeWhen(
   clock: OtherClock = null,
 ): string {
   const { say, locale } = words;
+  const onClock = (text: string) => {
+    if (!clock) return text;
+    return clock === "bot"
+      ? say("routines.when.onBotClock", { schedule: text })
+      : say("routines.when.inZone", { schedule: text, zone: clock.city });
+  };
   switch (when.kind) {
-    case "time": {
-      const time = clockTime(when.hour, when.minute, locale);
-      const days = normalizeDays(when.days);
-      const preset = dayPreset(days);
-      const order = weekOrder(locale);
-      const text =
-        preset === "everyday"
-          ? say("routines.when.everyDayAt", { time })
-          : preset === "weekdays"
-            ? say("routines.when.weekdaysAt", { time })
-            : preset === "weekends"
-              ? say("routines.when.weekendsAt", { time })
-              : days.length === 1
-                ? say("routines.when.dayAt", { day: weekdayName(days[0] ?? 0, locale), time })
-                : say("routines.when.daysAt", {
-                    days: listOf(
-                      order
-                        .filter((d) => days.includes(d))
-                        .map((d) => weekdayName(d, locale, "short")),
-                      locale,
-                    ),
-                    time,
-                  });
-      if (!clock) return text;
-      return clock === "bot"
-        ? say("routines.when.onBotClock", { schedule: text })
-        : say("routines.when.inZone", { schedule: text, zone: clock.city });
+    case "time":
+      return onClock(onDays(when.days, clockTime(when.hour, when.minute, locale), words));
+    case "times": {
+      const hours = [...new Set(when.hours)].sort((a, b) => a - b);
+      const shown = hours.length > TIMES_SHOWN ? hours.slice(0, TIMES_BEFORE_REST) : hours;
+      const times = shown.map((hour) => clockTime(hour, when.minute, locale));
+      if (shown.length < hours.length)
+        times.push(say("routines.when.moreTimes", { count: hours.length - shown.length }));
+      return onClock(onDays(when.days, listOf(times, locale), words));
     }
+    case "month": {
+      const time = clockTime(when.hour, when.minute, locale);
+      return onClock(
+        when.day === "last"
+          ? say("routines.when.monthEndAt", { time })
+          : say("routines.when.monthDayAt", { count: when.day, time }),
+      );
+    }
+    case "year":
+      return onClock(
+        say("routines.when.yearDayAt", {
+          date: yearDay(when.month, when.day, locale),
+          time: clockTime(when.hour, when.minute, locale),
+        }),
+      );
+    case "cron":
+      return onClock(say("routines.when.custom"));
     case "every":
       return when.minutes % 60 === 0
         ? say("routines.when.everyHours", { count: when.minutes / 60 })
@@ -237,5 +285,7 @@ export function describeMoment(at: number, words: Wording, withTime = true): str
 
 /** When it runs next, short: just the day when the schedule already says the time the reader sees. */
 export function describeNext(at: number, schedule: Schedule, words: Wording): string {
-  return describeMoment(at, words, schedule.kind !== "time" || !showsTime(at, schedule));
+  const saysTime =
+    schedule.kind === "time" || schedule.kind === "month" || schedule.kind === "year";
+  return describeMoment(at, words, !saysTime || !showsTime(at, schedule));
 }

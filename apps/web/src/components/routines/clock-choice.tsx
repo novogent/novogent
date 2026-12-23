@@ -48,15 +48,18 @@ export function ClockChoice({
           }).format(draftInstant(draft, now)),
         })
       : null;
+  // A line of the person's own has no one time to compare.
   const note =
     picked.whose === "bot"
       ? t("routines.form.botClock")
-      : other && other !== "bot"
-        ? t("routines.form.otherClock", {
-            zone: other.city,
-            time: messageClock(other.at, i18n.language),
-          })
-        : theirs();
+      : draft.kind === "cron"
+        ? null
+        : other && other !== "bot"
+          ? t("routines.form.otherClock", {
+              zone: other.city,
+              time: messageClock(other.at, i18n.language),
+            })
+          : theirs();
   return (
     <div data-clock-choice className="space-y-2">
       <Choices

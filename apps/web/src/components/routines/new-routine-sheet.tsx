@@ -15,6 +15,7 @@ import {
   presetDraft,
   presetNameSource,
   startValues,
+  WHEN_KINDS,
   type GalleryKey,
   type RoutineDraft,
 } from "@novogent/core";
@@ -169,7 +170,7 @@ export function NewRoutineSheet({
           <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
             {failure}
           </p>
-        ) : problem && problem !== "past" && problem !== "days" ? (
+        ) : problem === "instruction" || problem === "field" ? (
           <p className="mb-2.5 text-center text-footnote text-ink-2">
             {problem === "instruction"
               ? t("routines.form.problem.instruction", { name: botName })
@@ -411,7 +412,7 @@ function PageForm({
           <WhenFields
             draft={draft}
             onChange={onDraft}
-            kinds={view.page === "own" ? ["time", "every", "once"] : ["time"]}
+            kinds={view.page === "own" ? WHEN_KINDS : ["time"]}
             singleDay={preset?.days === "one"}
             botName={botName}
             channels={channels}

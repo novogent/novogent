@@ -101,6 +101,21 @@ test("a result kept as a card keeps word of a failed run out of the chat too", a
   assert.doesNotMatch(JSON.stringify(sent.at(-1)), /failure_deliver/);
 });
 
+test("stopping a run cancels it in Hermes and says whether one was in flight", async (t) => {
+  const { second } = await enrollmentFixture(t);
+  let live = true;
+  second.api.request = async (method, path, input) => {
+    if (method === "GET") return input.schema.parse([job]);
+    assert.equal(`${method} ${path}`, "POST /api/cron/jobs/shared/cancel");
+    assert.equal(input.profile, job.profile);
+    return input.schema.parse({ cancelled: live });
+  };
+  const stop = () => executeRoutine(second, job.profile, { op: "stop", routineId: job.id });
+  assert.deepEqual(await stop(), { op: "stop", value: { stopped: true } });
+  live = false;
+  assert.deepEqual(await stop(), { op: "stop", value: { stopped: false } });
+});
+
 test("a missing profile job cannot fall through to Hermes's cross-profile search", async (t) => {
   const { second } = await enrollmentFixture(t);
   const calls: string[] = [];
@@ -114,6 +129,7 @@ test("a missing profile job cannot fall through to Hermes's cross-profile search
     { op: "setOn", routineId: job.id, on: false },
     { op: "update", routineId: job.id, check: { file: "report.py", args: [] } },
     { op: "runNow", routineId: job.id },
+    { op: "stop", routineId: job.id },
     { op: "remove", routineId: job.id },
   ];
   for (const action of actions)
