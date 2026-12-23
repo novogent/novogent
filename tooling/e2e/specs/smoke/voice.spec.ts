@@ -239,13 +239,12 @@ test("the composer's microphone turns speech into text to read over, and says wh
   await dictate(page).click();
   await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
   await expect(dictateDone(page), "Done takes focus while it records").toBeFocused();
+  // The account answers the same until the words land: a draft gone from it was sent elsewhere.
   const kept = /\/rpc\/drafts\/get/;
-  await page.route(kept, (route) =>
-    answer(route, { text: "Please", quotes: [], version: Date.now() }),
-  );
+  const draft = { text: "Please", quotes: [], version: Date.now() };
+  await page.route(kept, (route) => answer(route, draft));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expectWritten(composer(page), "Please", { timeout: 30_000 });
-  await page.unroute(kept);
   await expect(dictateDone(page), "the recording goes on").toBeEnabled();
   if (wide) await page.setViewportSize(wide);
   await expect(dictateDone(page), "the recording goes on").toBeEnabled();
@@ -254,6 +253,7 @@ test("the composer's microphone turns speech into text to read over, and says wh
     message: "the words land in the box; nothing is sent",
     timeout: 30_000,
   });
+  await page.unroute(kept);
 
   await dictate(page).click();
   await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
