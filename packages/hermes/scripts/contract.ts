@@ -1008,8 +1008,9 @@ const fresh = await Promise.all([hub.bot(probe).openBotChat(), rival.bot(probe).
       await skillWriting.undoSkillStep(hub, skill, back);
       return (await gone(probe)) ? null : "an undone undo left the skill";
     };
-    const copied = await readSkills()
-      .then(async (wrong) => wrong ?? (await readCopy()))
+    // Settings first: a running development server soon gives a new Bot the company's approval mode.
+    const copied = await readCopy()
+      .then(async (read) => (await readSkills()) ?? read)
       .finally(() => profiles.deleteProfile(hub, copy));
     if (typeof copied === "string") return copied;
     if (copied.busy !== "queue") return "the copy lost its input mode";
