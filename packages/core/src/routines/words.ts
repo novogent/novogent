@@ -196,13 +196,11 @@ function onDays(picked: readonly number[], time: string, { say, locale }: Wordin
 
 /** A month as the language names it on its own: "February". */
 export const monthName = (month: number, locale: string): string =>
-  new Intl.DateTimeFormat(locale, { month: "long", timeZone: "UTC" }).format(
-    Date.UTC(2000, month - 1, 1),
-  );
+  dateFormat(locale, { month: "long", timeZone: "UTC" }).format(Date.UTC(2000, month - 1, 1));
 
 /** A day of the year without its year: "February 29". 2000 is a leap year. */
 const yearDay = (month: number, day: number, locale: string) =>
-  new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" }).format(
+  dateFormat(locale, { month: "long", day: "numeric", timeZone: "UTC" }).format(
     Date.UTC(2000, month - 1, day),
   );
 

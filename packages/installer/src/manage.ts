@@ -470,7 +470,8 @@ export async function restore(ui: Ui, home: string, file: string, key?: string):
     (await ui.secret(t("restore.askKey"), (value) =>
       isRecoveryKey(value) ? undefined : t("restore.notAKey"),
     ));
-  const date = (iso: string) => new Date(iso).toLocaleString(state.language);
+  const date = (iso: string) =>
+    new Date(iso).toLocaleString(state.language, { calendar: "gregory" });
   const end = await runRestore(home, { place: "file", file }, recoveryKey, {
     stage: (stage) => ui.step(t(RESTORE_STAGES[stage])),
     opened: (manifest) => {

@@ -1,3 +1,4 @@
+import { dateFormat } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import readXlsxFile, { type CellValue } from "read-excel-file/browser";
@@ -21,8 +22,8 @@ function useCellText(): (value: CellValue | null) => string {
       maximumFractionDigits: 10,
     });
     // The file stores a wall-clock time, which the reader hands over as that time in UTC.
-    const day = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeZone: "UTC" });
-    const moment = new Intl.DateTimeFormat(i18n.language, {
+    const day = dateFormat(i18n.language, { dateStyle: "medium", timeZone: "UTC" });
+    const moment = dateFormat(i18n.language, {
       dateStyle: "medium",
       timeStyle: "short",
       timeZone: "UTC",

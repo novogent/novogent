@@ -1,6 +1,6 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import { latinDigits } from "@novogent/api/schemas/fold-text";
-import { budgetStanding, centsFrom, dollarsText, wallClock } from "@novogent/core";
+import { budgetStanding, centsFrom, dateFormat, dollarsText, wallClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -41,7 +41,7 @@ export function useMonthName(month: string | undefined, withYear = false): strin
   return useMemo(() => {
     const [year, number] = (month ?? "").split("-").map(Number);
     if (!year || !number) return null;
-    return new Intl.DateTimeFormat(language, {
+    return dateFormat(language, {
       month: "long",
       year: withYear ? "numeric" : undefined,
       timeZone: "UTC",

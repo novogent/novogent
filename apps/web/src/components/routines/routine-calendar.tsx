@@ -80,7 +80,7 @@ export function RoutineCalendar({
   };
 
   const fmt = (options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" });
+    dateFormat(locale, { ...options, timeZone: "UTC" });
   const title =
     span === "day"
       ? fmt({ weekday: "long", day: "numeric", month: "long" }).format(keyDate(day))
@@ -198,7 +198,7 @@ function MonthGrid({
   const { t, i18n } = useTranslation();
   const locale = i18n.language;
   const weekday = new Intl.DateTimeFormat(locale, { weekday: "narrow", timeZone: "UTC" });
-  const long = new Intl.DateTimeFormat(locale, {
+  const long = dateFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -286,7 +286,7 @@ function DayRuns({
 }) {
   const { t, i18n } = useTranslation();
   const time = dateFormat(i18n.language, { hour: "numeric", minute: "2-digit" });
-  const date = new Intl.DateTimeFormat(i18n.language, {
+  const date = dateFormat(i18n.language, {
     weekday: "long",
     day: "numeric",
     month: "long",

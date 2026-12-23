@@ -34,6 +34,12 @@ test("times and days follow the reader's zone, formats made before it moved incl
   stop();
 });
 
+test("months are Gregorian in Persian too, as routines and budgets count them", () => {
+  const at = Date.UTC(2026, 0, 1);
+  const format = dateFormat("fa", { month: "long", day: "numeric", timeZone: "UTC" });
+  assert.equal(format.format(at), "۱ ژانویه");
+});
+
 test("no choice, or a zone this runtime lacks, reads on the device's clock", () => {
   setReaderZone("Mars/Olympus_Mons");
   assert.equal(readerZone(), deviceZone());

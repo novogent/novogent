@@ -1,6 +1,6 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 
-import { addDays, dayKey } from "../reader-clock.ts";
+import { addDays, dateFormat, dayKey } from "../reader-clock.ts";
 import { nextRun, spanDays } from "./calendar.ts";
 
 /** A routine ID belongs to one Bot. Lists across computers need both IDs. */
@@ -80,14 +80,14 @@ const keyDate = (key: string) => {
 export function groupDays(group: RoutineGroup, locale: string): string | null {
   if (!group.from || !group.to) return null;
   if (group.key === "today") {
-    return new Intl.DateTimeFormat(locale, {
+    return dateFormat(locale, {
       weekday: "long",
       day: "numeric",
       month: "long",
       timeZone: "UTC",
     }).format(keyDate(group.from));
   }
-  const format = new Intl.DateTimeFormat(locale, {
+  const format = dateFormat(locale, {
     day: "numeric",
     month: "long",
     timeZone: "UTC",

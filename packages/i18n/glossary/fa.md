@@ -144,7 +144,7 @@ Short sentences, one idea each, the verb at the end and never far from its objec
 - A noun after a number stays singular: {{count}} ربات، {{count}} روز. People are counted with نفر. Write both plural forms, usually with the same text. Persian uses `one` for 0 as well as 1, so keep {{count}} in `one` even where the English says "One".
 - Percent is ٪ right after the number with no space: {{percent}}٪, also where the English has a space. "{{done}} of {{total}}" is {{done}} از {{total}}.
 - Short times are whole words: الان، {{count}} دقیقه، {{count}} ساعت، {{value}} ثانیه، دیروز. AM and PM are ق.ظ. and ب.ظ. Sizes: مگابایت، گیگابایت. Dollars in labels: به دلار آمریکا.
-- The app writes dates in the Iranian calendar (دی ۱۴۰۵). Never type a month name yourself. Weekdays in routines run Monday to Friday, which is not the week in Iran: write دوشنبه تا جمعه, and شنبه و یکشنبه for weekends. Never روزهای کاری or آخر هفته. Ranges are از {{start}} تا {{end}}.
+- The app writes dates in the Gregorian calendar with Persian names (ژانویه ۲۰۲۷), because routines and budgets count Gregorian months. Never type a month name yourself. Weekdays in routines run Monday to Friday, which is not the week in Iran: write دوشنبه تا جمعه, and شنبه و یکشنبه for weekends. Never روزهای کاری or آخر هفته. Ranges are از {{start}} تا {{end}}.
 
 ## Punctuation and spelling
 

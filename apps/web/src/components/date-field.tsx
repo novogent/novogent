@@ -1,4 +1,4 @@
-import { addDays, dayKey, spanDays, weekOrder } from "@novogent/core";
+import { addDays, dateFormat, dayKey, spanDays, weekOrder } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Popover, PopoverContent, PopoverTrigger } from "@novogent/ui/components/popover";
 import { useDialogContainer } from "@novogent/ui/hooks/use-dialog-container";
@@ -70,21 +70,21 @@ export function DateField({
     grid.current?.querySelector<HTMLButtonElement>(`[data-day="${focus}"]`)?.focus();
   }, [focus]);
 
-  const shown = new Intl.DateTimeFormat(locale, {
+  const shown = dateFormat(locale, {
     weekday: "short",
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
-  const long = new Intl.DateTimeFormat(locale, {
+  const long = dateFormat(locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
     year: "numeric",
     timeZone: "UTC",
   });
-  const monthTitle = new Intl.DateTimeFormat(locale, {
+  const monthTitle = dateFormat(locale, {
     month: "long",
     year: "numeric",
     timeZone: "UTC",

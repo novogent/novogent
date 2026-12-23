@@ -49,6 +49,8 @@ const formats = new Map<string, DateFormat>();
 /**
  * `Intl.DateTimeFormat` on the reader's clock, or on `options.timeZone` when it names one. One
  * format is made per language and options, and it follows the reader's clock when that moves.
+ * Months are Gregorian in every language, as routines, budgets and the month grids count them;
+ * `Intl` alone would name them after the Iranian calendar in Persian.
  */
 export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions): DateFormat {
   const key = `${locale} ${JSON.stringify(options)}`;
@@ -58,7 +60,10 @@ export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions):
   const intl = () => {
     const zone = options.timeZone ?? readerZone();
     if (made?.zone !== zone)
-      made = { zone, intl: new Intl.DateTimeFormat(locale, { ...options, timeZone: zone }) };
+      made = {
+        zone,
+        intl: new Intl.DateTimeFormat(locale, { calendar: "gregory", ...options, timeZone: zone }),
+      };
     return made.intl;
   };
   const format: DateFormat = {
