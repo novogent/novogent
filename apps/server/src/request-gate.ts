@@ -97,3 +97,19 @@ export function failureText(error: unknown): string {
   }
   return cause instanceof Error ? `${line}\n${cause.stack ?? cause.message}` : line;
 }
+
+/** Logs a failed call. A missing Bot, group or topic is an answer the request line already shows. */
+export function logFailure(error: unknown): void {
+  if (error instanceof ORPCError && error.code === "NOT_FOUND") return;
+  console.error(failureText(error));
+}
+
+/** The HTTP adapter can abort with a string. Only the request's own reason identifies a disconnect. */
+export function requestFailure(
+  error: unknown,
+  { request }: { request: { signal?: AbortSignal } },
+): void {
+  if (request.signal?.aborted && request.signal.reason === error)
+    throw new ORPCError("CLIENT_CLOSED_REQUEST");
+  logFailure(error);
+}
