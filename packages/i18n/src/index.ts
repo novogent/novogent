@@ -3,7 +3,14 @@ import { initReactI18next, useTranslation } from "react-i18next";
 
 import type { Catalog } from "./locales/en";
 
-import { initOptions, loadAvatarWords, loadWords, pickLanguage, type Language } from "./catalog";
+import {
+  initOptions,
+  loadAvatarWords,
+  loadWords,
+  numbersInText,
+  pickLanguage,
+  type Language,
+} from "./catalog";
 
 export {
   directionOf,
@@ -26,10 +33,13 @@ const REWORD = "reword";
  */
 export async function createI18n(language: Language): Promise<i18n> {
   const instance = i18next.createInstance();
-  await instance.use(initReactI18next).init({
-    ...(await initOptions(language)),
-    react: { bindI18n: `languageChanged ${REWORD}` },
-  });
+  await instance
+    .use(numbersInText)
+    .use(initReactI18next)
+    .init({
+      ...(await initOptions(language)),
+      react: { bindI18n: `languageChanged ${REWORD}` },
+    });
   return instance;
 }
 

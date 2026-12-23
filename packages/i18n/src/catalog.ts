@@ -1,5 +1,6 @@
 import i18next, {
   type FormatFunction,
+  type FormatterModule,
   type Resource,
   type ResourceLanguage,
   type TFunction,
@@ -186,7 +187,16 @@ function numberFormat(language: string, useGrouping: boolean): Intl.NumberFormat
   return known;
 }
 
-/** What every i18next instance of Novogent starts from. */
+/** The formatter each instance `use`s: i18next replaces an `interpolation.format` with its own. */
+export const numbersInText: FormatterModule = {
+  type: "formatter",
+  init: () => {},
+  add: () => {},
+  addCached: () => {},
+  format: inText,
+};
+
+/** What every i18next instance of Novogent starts from, beside `numbersInText`. */
 export async function initOptions(language: Language) {
   const words = await loadWords(language);
   const resources: Resource = Object.fromEntries(
@@ -199,7 +209,7 @@ export async function initOptions(language: Language) {
     // reaches it; i18next also falls back for a plural form a translation lacks.
     fallbackLng: fallbackLanguage,
     // React escapes output.
-    interpolation: { escapeValue: false, alwaysFormat: true, format: inText },
+    interpolation: { escapeValue: false, alwaysFormat: true },
     returnNull: false,
   } as const;
 }
@@ -207,7 +217,7 @@ export async function initOptions(language: Language) {
 /** One language's `t`, for a process that renders no React. */
 export async function loadFixedT(language: Language): Promise<{ t: TFunction }> {
   const instance = i18next.createInstance();
-  await instance.init(await initOptions(language));
+  await instance.use(numbersInText).init(await initOptions(language));
   return { t: instance.getFixedT(language) };
 }
 
