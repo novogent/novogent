@@ -17,6 +17,7 @@ overrides:
   "app-builder-lib>tar": "catalog:"
   "@electron/rebuild>node-gyp": 13.2.0
   "cross-spawn@<7.1.1": ^7.1.2
+  "react-native-svg>css-select": ^7.0.0
   "plist@<5.0.1": ^5.2.2
 catalog:
   i18next: 27.1.1
