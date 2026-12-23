@@ -214,6 +214,35 @@ test("a message to ada streams the fake model's reply, and the history shows it 
   );
 });
 
+test("words selected in a reply go to the message box as a quote above the draft", async ({
+  page,
+}) => {
+  await openChat(page);
+  const box = composer(page);
+  await box.fill("What does this mean?");
+  const card = page.getByRole("log").locator("[data-reply-card]").last();
+  await expect(card).toBeVisible({ timeout: 60_000 });
+  const words = await card.evaluate((element) => {
+    element.scrollIntoView({ block: "center" });
+    const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    let node = text.nextNode();
+    while (node && (node.textContent ?? "").trim().length < 8) node = text.nextNode();
+    if (!node) throw new Error("no words to select");
+    const range = document.createRange();
+    const from = (node.textContent ?? "").search(/\S/);
+    range.setStart(node, from);
+    range.setEnd(node, from + 8);
+    document.getSelection()?.removeAllRanges();
+    document.getSelection()?.addRange(range);
+    return range.toString().trim();
+  });
+  const quote = page.locator('[data-action="quote-selection"]');
+  await quote.click();
+  await expect(box).toHaveValue(`> ${words}\n\nWhat does this mean?`);
+  await expect(quote, "the offer goes with the selection").toHaveCount(0);
+  await box.fill("");
+});
+
 test("an edited message runs its turn again in sight: its new words show at once and the reply streams in", async ({
   page,
 }) => {

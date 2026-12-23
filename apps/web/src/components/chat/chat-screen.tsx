@@ -3,7 +3,6 @@ import { noteQuote, splitNoteQuote } from "@novogent/api/schemas/lookout";
 import type { ChatPin } from "@novogent/api/schemas/pins";
 import {
   chatMarkdown,
-  draftStore,
   bySomeoneElse,
   findIn,
   lastUserRow,
@@ -64,7 +63,7 @@ import {
   useTopic,
 } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
-import { deviceStorage } from "@/lib/device-storage";
+import { drafts } from "@/lib/drafts";
 import { client, orpc } from "@/utils/orpc";
 
 import "./chat.css";
@@ -93,6 +92,7 @@ import { BotGone, CantOpen, ChatSkeleton, EmptyChat } from "./states";
 import { Thread } from "./thread";
 import { copyText } from "./use-copy";
 import { useFollowEnd } from "./use-follow-end";
+import { SelectionQuote } from "./selection-quote";
 import { useShowRow } from "./use-show-row";
 import { usePaneId } from "./pane";
 import { PanelFileContext, panelFileName, type PanelFile, type PanelItem } from "./panel-file";
@@ -123,8 +123,6 @@ const ExportSheet = lazy(() =>
  * pages: about ten phone screens, so opening a chat draws what can be read rather than its history.
  */
 const WINDOW = 40;
-
-const drafts = draftStore(typeof window === "undefined" ? null : deviceStorage());
 
 /**
  * A Bot's chat, its Bot Chat or one of its topics: the conversation, its live work, what it waits
@@ -606,6 +604,10 @@ export function ChatScreen({
   );
   const draftRef = useRef(draft);
   draftRef.current = draft;
+  const quote = useCallback(
+    (text: string) => composer.current?.setText(quoteInDraft(text, draftRef.current)),
+    [],
+  );
   const ctx = useMemo(
     () => ({
       botId,
@@ -619,7 +621,7 @@ export function ChatScreen({
         if (reaction) setPlaying({ expression: reactionExpression(reaction) });
         return react(reaction, rowId);
       },
-      onQuote: (text: string) => composer.current?.setText(quoteInDraft(text, draftRef.current)),
+      onQuote: quote,
       replyActions: voice.readAloud,
     }),
     [
@@ -632,6 +634,7 @@ export function ChatScreen({
       askFirstShown,
       setAskFirst,
       react,
+      quote,
       voice.readAloud,
     ],
   );
@@ -1083,6 +1086,8 @@ export function ChatScreen({
             </div>
           </div>
         </div>
+
+        <SelectionQuote thread={scroller} onQuote={quote} />
 
         {/* The composer stands 24 px over the bottom: 32 px in from a wide panel's sides, 16 from a
             phone's, whose bar (`ChatBar`) stands under it. */}

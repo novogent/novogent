@@ -35,10 +35,12 @@ const SpeakerSection = memo(function SpeakerSection({
   section,
   member,
   latestReply,
+  onQuote,
 }: {
   section: Section;
   member: MemberView | undefined;
   latestReply: string | undefined;
+  onQuote: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const hue = member?.hue ?? 0;
@@ -51,8 +53,9 @@ const SpeakerSection = memo(function SpeakerSection({
       receipts: noReceipts,
       onRespond: nothing,
       onReact: nothing,
+      onQuote,
     }),
-    [section.botId, hue, name],
+    [section.botId, hue, name, onQuote],
   );
   return (
     <section data-speaker={section.botId} aria-label={name} className="flex flex-col gap-3">
@@ -172,6 +175,7 @@ export const RoomThread = memo(function RoomThread({
   paused,
   onContinue,
   continuing,
+  onQuote,
   onRetrySend,
   onTakeBack,
   hasEarlier,
@@ -184,6 +188,8 @@ export const RoomThread = memo(function RoomThread({
   paused: PausedRound | null;
   onContinue: (discussion: string) => void;
   continuing: boolean;
+  /** Puts words of a reply at the top of the message box as a quote. */
+  onQuote: (text: string) => void;
   onRetrySend: (pendingId: string) => void;
   onTakeBack: (pendingId: string) => void;
   hasEarlier: boolean;
@@ -287,6 +293,7 @@ export const RoomThread = memo(function RoomThread({
                   section={entry}
                   member={members.find((member) => member.id === entry.botId)}
                   latestReply={latestReply}
+                  onQuote={onQuote}
                 />
               );
             case "note":

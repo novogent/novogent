@@ -8,6 +8,9 @@ import {
   roomLine,
   roomTimeline,
   useGroupRoom,
+  groupDraftKey,
+  quoteInDraft,
+  withoutMentions,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
@@ -20,12 +23,14 @@ import { toast } from "sonner";
 import { AskCard } from "@/components/chat/ask-card";
 import { LatestButton } from "@/components/chat/latest-button";
 import { ConnectionLine, ErrorNote } from "@/components/chat/notes";
+import { SelectionQuote } from "@/components/chat/selection-quote";
 import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
 import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
+import { drafts } from "@/lib/drafts";
 import { client } from "@/utils/orpc";
 
 import { AudienceLine } from "./audience";
@@ -69,7 +74,22 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     [room.items, room.status?.maxContinues],
   );
 
-  const [draft, setDraft] = useState("");
+  const [draft, setDraftState] = useState(() => drafts.read(groupDraftKey(groupId)));
+  const setDraft = useCallback(
+    (value: string) => {
+      setDraftState(value);
+      drafts.write(groupDraftKey(groupId), value);
+    },
+    [groupId],
+  );
+  useEffect(() => setDraftState(drafts.read(groupDraftKey(groupId))), [groupId]);
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const quote = useCallback(
+    (text: string) =>
+      composer.current?.setText(quoteInDraft(withoutMentions(text), draftRef.current)),
+    [],
+  );
   const asked = useMemo(
     () => nextSpeakers(draft, members, room.status?.settings ?? null),
     [draft, members, room.status?.settings],
@@ -125,7 +145,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       setDraft("");
       follow.stick();
     },
-    [send, members, follow, t],
+    [send, members, follow, setDraft, t],
   );
   const onStop = useCallback(() => {
     stop().catch(() => toast.error(t("groups.stopFailed")));
@@ -220,6 +240,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
                 paused={paused}
                 onContinue={onContinue}
                 continuing={continuing}
+                onQuote={quote}
                 onRetrySend={onRetrySend}
                 onTakeBack={onTakeBack}
                 hasEarlier={room.before !== null}
@@ -276,6 +297,8 @@ export function RoomScreen({ groupId }: { groupId: string }) {
           </div>
         </div>
       </div>
+
+      <SelectionQuote thread={scroller} onQuote={quote} />
 
       <div
         className={cn(

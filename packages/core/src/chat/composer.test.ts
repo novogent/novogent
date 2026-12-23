@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { questionsReady, toggleChoice } from "./asks.ts";
 import { checkAttachments, MAX_ATTACHMENT_BYTES } from "./attachments.ts";
-import { draftStore, quoteInDraft } from "./drafts.ts";
+import { draftStore, quoteInDraft, withoutMentions } from "./drafts.ts";
 import { paletteItems, paletteQuery, parseSlash } from "./slash.ts";
 
 test("a slash command needs a name; a path is a message", () => {
@@ -90,4 +90,11 @@ test("a quoted reply goes above the draft as a Markdown quote, cut to its start 
     "> First line\n>\n> Second\n\nmy answer",
   );
   assert.ok(quoteInDraft("x".repeat(900), "").startsWith(`> ${"x".repeat(500)}…`));
+});
+
+test("words quoted in a group ask nobody again, and an address keeps its sign", () => {
+  assert.equal(
+    withoutMentions("@ada and (@bora), see a@example.com"),
+    "ada and (bora), see a@example.com",
+  );
 });
