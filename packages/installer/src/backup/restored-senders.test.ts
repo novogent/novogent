@@ -100,17 +100,18 @@ test("the lists in a profile's config files close with the rest, and only those 
     closeEndedSenders(staged.home, live.home)?.settings.map(({ key }) => key),
     [
       "telegram.allow_from",
+      "telegram.allow_admin_from",
       "platforms.telegram.extra.group_allowed_chats",
       "platforms.telegram.extra.allow_bots",
       "platforms.wecom.extra.groups.sales.allow_from",
     ],
   );
-  // An empty list for one group would open the group, so nobody stands in it.
+  // An empty list would open one group, or make every sender an admin, so nobody stands in it.
   assert.equal(
-    readFileSync(file(staged.home), "utf8"),
+    readFileSync(file(staged.home), "utf8").replace(/nobody-[0-9a-f-]{36}/, "nobody-id"),
     CONFIG.replace("[1122334455667788990, 2]", "[ 1122334455667788990 ]")
       .replace('["-100"]', '[ "-100" ]')
-      .replace("admin_from: [2]", "admin_from: [ 2 ]")
+      .replace("admin_from: [2]", "admin_from: [ nobody-id ]")
       .replace('"-100,-200"', '"-200"')
       .replace("allow_bots: all", "allow_bots: false")
       .replace("- ada", "- nobody after a restore"),

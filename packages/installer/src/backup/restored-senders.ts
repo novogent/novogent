@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -27,6 +28,8 @@ const OPEN_DOOR = /_ALLOW_(?:ALL_USERS|BOTS)$/;
 const CONFIGS = ["config.yaml", "gateway.json"];
 const CONFIG_LISTS =
   /^(?:allow_from|allowFrom|group_allow_from|groupAllowFrom|group_allowed_chats|allowed_users|allowed_roles)$/;
+/** Who may run every Hermes command. Empty or absent, it would make every sender such a person. */
+const CONFIG_ADMINS = /^(?:group_)?allow_admin_from$/;
 const CONFIG_DOORS = /^(?:allow_all_users|allow_bots)$/;
 /**
  * In place of the last name of one group's own list (`groups.<id>.allow_from`). Hermes takes such
@@ -188,8 +191,7 @@ const valueAt = (data: unknown, path: string[]): unknown =>
 
 /**
  * Closes the same settings in a profile's config files, wherever a platform keeps them: Hermes asks
- * these lists once an environment list is gone. A policy (`dm_policy`) lets nobody in by itself,
- * and an admin list only narrows commands: empty, it would make every sender an admin.
+ * these lists once an environment list is gone. A policy (`dm_policy`) lets nobody in by itself.
  */
 function closeConfig(
   profile: string,
@@ -207,8 +209,11 @@ function closeConfig(
     const closeList = (node: unknown, path: string[]): boolean => {
       const platform = path.find((key) => /^whatsapp/i.test(key)) ?? "";
       const still = new Set(entriesOf(valueAt(now, path)).map((id) => sameId(platform, id)));
-      const stays = (id: string) => still.has("*") || still.has(sameId(platform, id));
-      const nobody = path.at(-3) === "groups" ? [NOBODY] : [];
+      const stays = (id: string) =>
+        (admins && id.startsWith("nobody-")) || still.has("*") || still.has(sameId(platform, id));
+      // The second is how `limitSenders` in packages/hermes writes that nobody is an admin.
+      const admins = CONFIG_ADMINS.test(path.at(-1) ?? "");
+      const nobody = admins ? [`nobody-${randomUUID()}`] : path.at(-3) === "groups" ? [NOBODY] : [];
       if (isSeq(node)) {
         const kept = node.items.filter((item) =>
           stays(stringOf(isScalar(item) ? item.value : item)),
@@ -233,7 +238,7 @@ function closeConfig(
         const at = [...path, key];
         // A shared value is closed where it stands, for every setting that points at it.
         const value = isAlias(pair.value) ? pair.value.resolve(doc) : pair.value;
-        if (CONFIG_LISTS.test(key)) {
+        if (CONFIG_LISTS.test(key) || CONFIG_ADMINS.test(key)) {
           if (closeList(value, at)) settings.push(at.join("."));
         } else if (CONFIG_DOORS.test(key)) {
           if (!isScalar(value) || !isOn(stringOf(value.value))) continue;
