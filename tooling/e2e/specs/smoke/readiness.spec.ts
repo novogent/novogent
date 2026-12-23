@@ -23,11 +23,14 @@ test("Settings leads the owner to setup, whose list asks the main Bot to finish 
   stack,
   owner,
 }, info) => {
+  // The specs before this one share its company, and one may have left the setup running.
+  const { cookies } = await owner.session();
+  await rpc(stack, "setup/closeOnboarding", undefined, cookies);
+
   await page.goto("/settings");
   await page.locator('a[href="/settings/setup"]').click(ACT);
   await expect(page.locator("#readiness-list")).toBeVisible({ timeout: 60_000 });
 
-  const { cookies } = await owner.session();
   const readiness = (await rpc(stack, "setup/readiness", undefined, cookies)) as {
     main: { id: string } | null;
     items: { id: string; optional: boolean; state: string }[];

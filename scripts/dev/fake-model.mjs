@@ -1211,8 +1211,11 @@ export function decide(body) {
     .split("\n")
     .filter((line) => !/^(User|Assistant): /.test(line))
     .join("\n");
+  // The last two brackets close the marker, so an argument may itself end in one (a JSON list).
   const found = [
-    ...ownWords.matchAll(/\[\[scenario:\s*([\w-]+)(?:\s+((?:[^\]]|\](?!\]))+?))?\s*\]\]/g),
+    ...ownWords.matchAll(
+      /\[\[scenario:\s*([\w-]+)(?:\s+((?:[^\]]|\](?!\](?!\])))+?))?\s*\]\](?!\])/g,
+    ),
   ].at(-1);
   const given = found?.[2]?.trim();
   // "hold" may follow the scenario's own argument ("[[scenario: react 1F680 hold]]").
