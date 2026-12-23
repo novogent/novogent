@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Tún un fi ránṣẹ́",
   editUnsent: "Ṣàtúnṣe",
   sendFailed: "Àtẹ̀jíṣẹ́ rẹ kò lọ. Yẹ ìsopọ̀ rẹ wò, kí o sì tún un fi ránṣẹ́.",
+  otherComputer:
+    "Kò lọ. {{name}} wà lórí kọ̀ǹpútà mìíràn. Ní ibi iṣẹ́ yìí, orí kọ̀ǹpútà tiwọn nìkan ni Bot ti ń ṣiṣẹ́.",
   notKeptApart:
     "Kò lọ. Kọ̀ǹpútà tí {{name}} wà lórí rẹ̀ kò fìdí ààtò tó ń dáàbò bo ìtàkùrọ̀sọ rẹ múlẹ̀. Tún gbìyànjú ní ìṣẹ́jú kan sí i.",
   notTaken: "{{name}} ti parí èsì yẹn kí àtẹ̀jíṣẹ́ rẹ tó dé, nítorí náà kò lọ.",
@@ -61,6 +63,23 @@ export const chat: Translated = {
   failed: "{{name}} kò lè parí èsì yìí.",
   failedDetail: "Ohun tí Hermes sọ: {{message}}",
   tryAgain: "Tún gbìyànjú",
+  failure: {
+    service: "olùpèsè módẹ́lì náà",
+    why: {
+      signIn: "Ìwọlé sí {{service}} kò ṣiṣẹ́ mọ́.",
+      changeKey: "Kọ́kọ́rọ́ náà kò ṣiṣẹ́ lọ́dọ̀ {{service}}.",
+      credit: "Owó tó wà lọ́dọ̀ {{service}} ti tán.",
+      limit: "Ìlò ti dé ààlà lọ́dọ̀ {{service}}. Tún gbìyànjú tó bá yá, tàbí kí o yí módẹ́lì padà.",
+      limitUntil:
+        "Ìlò ti dé ààlà lọ́dọ̀ {{service}}. Á tún bẹ̀rẹ̀ {{when}}. Tún gbìyànjú nígbà náà, tàbí kí o yí módẹ́lì padà.",
+      model: "Módẹ́lì yìí kò ṣeé lò lọ́dọ̀ {{service}}.",
+      summarize: "Ìtàkùrọ̀sọ yìí ti gùn jù fún módẹ́lì náà. Ṣe àkópọ̀ rẹ̀, kí o sì tún gbìyànjú.",
+    },
+    signIn: "Tún wọlé",
+    changeKey: "Yí kọ́kọ́rọ́ padà",
+    model: "Yí módẹ́lì padà",
+    summarized: "Àkópọ̀ ìtàkùrọ̀sọ náà ti wà nílẹ̀. Tún gbìyànjú báyìí.",
+  },
   connectionLost: "Ìsopọ̀ já. Ń tún un so pọ̀…",
   offline: "O kò sí lórí ayélujára. Ìtàkùrọ̀sọ yìí máa bá a lọ tí ìsopọ̀ rẹ bá padà dé.",
   cantOpen: {
@@ -156,6 +175,8 @@ export const chat: Translated = {
     hideSteps: "Bo ìgbésẹ̀ mọ́lẹ̀",
     didntFinish: "Kò parí",
     thought: "Ìrònú",
+    risky:
+      "{{name}} ka ohun kan tó wá láti ìta. Ọ̀rọ̀ kan wà nínú rẹ̀ tó lè máa gbìyànjú láti pàṣẹ fún un.",
   },
   duration: {
     s: "ìṣ àáyá {{count}}",
@@ -353,6 +374,21 @@ export const chat: Translated = {
     needsText: "Kọ ohun tó yẹ kó tẹ̀ lé /{{name}}.",
     failed: "Àṣẹ /{{name}} kò ṣiṣẹ́. Tún gbìyànjú.",
   },
+  quotes: {
+    label: "Ọ̀rọ̀ tí o fà yọ",
+    ask: "Béèrè lẹ́gbẹ̀ẹ́",
+    askPlaceholder: "Kí lo fẹ́ mọ̀?",
+    send: "Béèrè",
+    comment: "Èrò lórí àyọlò náà",
+    placeholder: "Kọ èrò rẹ, tí o bá fẹ́…",
+    done: "Parí",
+    drop: "Yọ àyọlò náà kúrò",
+    open: "Àyọlò {{number}}: {{words}}",
+    pin: "Àyọlò {{number}}, ṣí èrò rẹ̀",
+    remove: "Yọ àyọlò {{number}} kúrò",
+    tooMany: "Àtẹ̀jíṣẹ́ kan kò lè ní ju àyọlò {{count}} lọ.",
+    askFailed: "Ìbéèrè náà kò lọ. Tún gbìyànjú.",
+  },
   actions: {
     quote: "Fa ọ̀rọ̀ yọ",
     copy: "Ṣàdàkọ",
@@ -464,6 +500,7 @@ export const chat: Translated = {
     title: "Ìtàkùrọ̀sọ pẹ̀lú {{name}}",
     attached: "Ó wà mọ́ ọn: {{name}}",
     openBeside: "Ṣí ìtàkùrọ̀sọ kan sẹ́gbẹ̀ẹ́",
+    ownWindow: "Ṣí i nínú fèrèsé tirẹ̀",
     pins: "Àtẹ̀jíṣẹ́ tó wà lókè",
   },
   export: {
@@ -483,7 +520,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Ìtàkùrọ̀sọ wo ni kó wà lẹ́gbẹ̀ẹ́?",
-    subtitle: "Méjèèjì máa wà lẹ́gbẹ̀ẹ́ ara wọn níwọ̀n ìgbà tí fèrèsé bá fẹ̀ tó.",
+    subtitle: "Ìtàkùrọ̀sọ tó tó 5 lè wà ní ṣíṣí lẹ́gbẹ̀ẹ́ ara wọn, níwọ̀n ìgbà tí fèrèsé bá fẹ̀ tó.",
+    others: "Àwọn Bot mìíràn",
+    closeTopic: "Pa àkòrí {{name}} dé",
     close: "Pa ìtàkùrọ̀sọ pẹ̀lú {{name}} dé",
   },
   pins: {

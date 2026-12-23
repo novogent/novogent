@@ -25,6 +25,8 @@
   "saveFailed": "7687f07f",
   "costly": "d2da1be9",
   "costlyConfirm": "e26c80b4",
+  "trains": "2055d54c",
+  "warned": "addee5c5",
   "pinFailed": "35b9d13d",
   "unpinFailed": "92c80c87",
   "thinking": "7d37c00b",
@@ -36,5 +38,10 @@
   "hints.quick": "3eb1d026",
   "hints.deep": "9fa0eeda",
   "hints.max": "4380241b",
-  "thinkingFailed": "aac35d19"
+  "thinkingFailed": "aac35d19",
+  "helpers.title": "542fab01",
+  "helpers.description": "b955639c",
+  "helpers.note": "dc165087",
+  "helpers.saved": "df8860cb",
+  "helpers.savedOwn": "fc2f9a2c"
 }

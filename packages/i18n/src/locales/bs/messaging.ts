@@ -91,6 +91,45 @@ export const messaging: Translated = {
     saved: "Sačuvano: {{platform}}",
     failed: "Postavke nisu sačuvane. Provjerite radi li Hermes pa pokušajte ponovo.",
   },
+  rules: {
+    title: "Kad {{name}} odgovara",
+    mention: "U zajedničkim kanalima",
+    always: "Na svaku poruku",
+    mentioned: "Kad se spomene",
+    telegramPrivacy:
+      "Telegram skriva ostale poruke od Bota {{name}} dok u BotFatheru ne isključite način privatnosti za tog bota ili ga ne postavite za administratora grupe.",
+    free: "Kanali u kojima odgovara na svaku poruku",
+    freeNote: "ID-ovi kanala, odvojeni zarezima. U njima {{name}} odgovara i bez spominjanja.",
+    allowed: "Odgovaraj samo u ovim kanalima",
+    allowedNote:
+      "ID-ovi kanala, odvojeni zarezima. Ako ostavite prazno, {{name}} odgovara u svakom kanalu u kojem se nalazi.",
+    discordOpen:
+      "Ako je vaša lista ljudi s dozvolom prazna, s Botom {{name}} može razgovarati svako u ovim kanalima.",
+    together: "Ljudi u istom kanalu",
+    own: "Zasebni razgovori",
+    shared: "Jedan zajednički razgovor",
+    togetherNote:
+      "U zajedničkom razgovoru Bot pamti šta je ko rekao u kanalu. Ovo važi za svakog Bota na istom računaru.",
+    strangers: "Kad piše neko nov",
+    stranger: {
+      pair: "Pitaj me",
+      decline: "Odbij",
+      ignore: "Ne odgovaraj",
+    },
+    strangerNote: {
+      pair: "Ta osoba dobija kod, a njen zahtjev vas čeka ovdje.",
+      decline: "{{name}} toj osobi jednom kaže da odgovara samo ljudima s dozvolom.",
+      ignore: "{{name}} ne odgovara.",
+    },
+    strangersNote: "Ovo važi za svakog Bota na istom računaru koji koristi ovu aplikaciju.",
+    byHand:
+      "Ovo je postavljeno u fajlu na računaru Bota, pa se vrijednost ne prikazuje. Zamijenit će je ono što odaberete ovdje.",
+    restarts:
+      "Kad sačuvate, aplikacije za poruke se ponovo pokreću. Botovi na istom računaru pauzirat će posao u njima, a nastavit će ga kad stignu nove poruke.",
+    saved: "Sačuvano.",
+    undo: "Opozovi",
+    undone: "Promjena je opozvana.",
+  },
   owner: {
     title: "Ko odlučuje na platformi {{platform}}",
     note: "Ljudi kojima {{name}} odgovara na platformi {{platform}} mogu samo razgovarati s Botom. Kad tamo zatreba odobrenje, korak čeka dok ovdje ne navedete nekoga. Ta osoba može odobravati korake i izvršavati sve komande.",

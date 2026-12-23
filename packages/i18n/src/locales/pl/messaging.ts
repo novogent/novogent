@@ -95,6 +95,46 @@ export const messaging: Translated = {
     saved: "Zapisano: {{platform}}.",
     failed: "Nie udało się zapisać. Sprawdź, czy Hermes działa, i spróbuj ponownie.",
   },
+  rules: {
+    title: "Kiedy odpowiada {{name}}",
+    mention: "Na wspólnych kanałach",
+    always: "Na każdą wiadomość",
+    mentioned: "Po oznaczeniu",
+    telegramPrivacy:
+      "{{name}} nie zobaczy innych wiadomości w Telegramie, dopóki nie wyłączysz trybu prywatności bota w BotFatherze albo nie nadasz mu w grupie roli administratora.",
+    free: "Kanały, na których odpowiada na każdą wiadomość",
+    freeNote: "ID kanałów oddzielone przecinkami. {{name}} odpowiada na nich bez oznaczania.",
+    allowed: "Odpowiadaj tylko na tych kanałach",
+    allowedNote:
+      "ID kanałów oddzielone przecinkami. Zostaw puste, żeby Bot {{name}} odpowiadał na wszystkich swoich kanałach.",
+    discordOpen:
+      "Jeśli lista osób z dostępem jest pusta, z Botem {{name}} może rozmawiać każdy na tych kanałach.",
+    together: "Osoby na tym samym kanale",
+    own: "Osobne czaty",
+    shared: "Jeden wspólny czat",
+    togetherNote:
+      "Na wspólnym czacie Bot pamięta, co napisał każdy na kanale. Dotyczy to wszystkich Botów na tym samym komputerze.",
+    strangers: "Gdy napisze ktoś nowy",
+    stranger: {
+      pair: "Pytaj mnie",
+      decline: "Odmawiaj",
+      ignore: "Nie odpowiadaj",
+    },
+    strangerNote: {
+      pair: "Ta osoba dostanie kod, a jej prośba będzie czekać na ciebie tutaj.",
+      decline: "{{name}} raz odpisze, że odpowiada tylko wybranym osobom.",
+      ignore: "{{name}} nic nie odpisze.",
+    },
+    strangersNote:
+      "Dotyczy to wszystkich Botów na tym samym komputerze, które używają tego komunikatora.",
+    byHand:
+      "Ustawiono to w pliku na komputerze Bota, dlatego nie widać tu wartości. Twój wybór ją zastąpi.",
+    restarts:
+      "Zapisanie uruchomi komunikatory ponownie. Boty na tym samym komputerze przerwą w nich pracę i wrócą do niej, gdy przyjdą nowe wiadomości.",
+    saved: "Zapisano.",
+    undo: "Cofnij",
+    undone: "Cofnięto zmianę.",
+  },
   owner: {
     title: "Kto decyduje w komunikatorze {{platform}}",
     note: "Osoby, którym {{name}} odpowiada przez {{platform}}, mogą tylko rozmawiać z Botem. Gdy {{name}} poprosi tam o zgodę na jakiś krok, ten krok poczeka, aż wskażesz tu osobę, która może decydować. Będzie ona mogła zatwierdzać kroki i uruchamiać każde polecenie.",
@@ -107,6 +147,17 @@ export const messaging: Translated = {
     removed: "W komunikatorze {{platform}} nie decyduje już {{id}}.",
     removeNamed: "Usuń: {{id}}",
     removeFailed: "Nie udało się usunąć: {{id}}. Spróbuj ponownie.",
+    accountNote:
+      "Jeśli któreś z tych kont jest twoje, zaznacz to. Gdy napiszesz z niego do Bota {{name}} na czacie, na którym nie ma nikogo innego, będzie się to liczyć jako twoja praca: z twoimi uprawnieniami i z pamięcią, z której korzystają twoje rutyny.",
+    yours: "Twoje konto",
+    theirs: "Konto: {{person}}",
+    claim: "To ja",
+    claimNamed: "{{id}} to moje konto",
+    unclaim: "Odłącz",
+    unclaimNamed: "Odłącz konto {{id}} od przypisanej osoby",
+    claimed: "To, co piszesz z konta {{id}} ({{platform}}), liczy się teraz jako twoje.",
+    unclaimed: "Konto {{id}} ({{platform}}) nie jest już tu do nikogo przypisane.",
+    claimFailed: "Nie udało się zmienić, do kogo należy konto {{id}}. Spróbuj ponownie.",
   },
   cancel: "Anuluj",
   done: "Gotowe",

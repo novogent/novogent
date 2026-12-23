@@ -39,6 +39,17 @@ export const groups: Translated = {
   stopFailed: "An kasa tsayar da rukunin. Ku sake gwadawa.",
   sendTo: "Aika wa {{names}}",
   whichBot: "Fiye da Bot ɗaya na da wannan sunan. Ku rubuta @, sannan ku zaɓi Bot daga jerin.",
+  files: {
+    add: "Ƙara hotuna da fayiloli",
+    dropTo: "Aika wa rukuni",
+    elsewhere:
+      "Wani Bot na rukunin yana kan wata kwamfuta, don haka ba za a iya aika fayiloli a nan ba.",
+    empty: "Babu komai a cikin “{{name}}”.",
+    tooLarge: "“{{name}}” ya yi girma da yawa. Kada girman fayil a nan ya wuce {{size}}.",
+    tooMany_one: "Fayil {{count}} kawai za ku iya haɗawa a lokaci guda.",
+    tooMany_other: "Fayiloli {{count}} kawai za ku iya haɗawa a lokaci guda.",
+    tooMuch: "Babu wurin “{{name}}”. Kada jimillar girman fayilolin saƙo ɗaya ta wuce {{size}}.",
+  },
   people: {
     title: "Mutane",
     pickHint: "Za su karanta kuma su rubuta tare da ku a nan, tun daga saƙon farko.",
@@ -103,6 +114,9 @@ export const groups: Translated = {
     unavailable: "Yanzu ba za a iya haɗuwa da {{name}} ba",
     someone: "Bot",
     renamed: "An sa wa rukunin suna “{{name}}”",
+    joined: "An ƙara {{names}}",
+    left: "An cire {{names}}",
+    swapped: "An ƙara {{joined}}, an cire {{left}}",
     assigned: "An miƙa wa {{names}}",
     assignedBy: "An miƙa wa {{names}}, daga {{lead}}",
     blocked:
@@ -119,7 +133,33 @@ export const groups: Translated = {
     saveName: "Ajiye suna",
     renameFailed: "An kasa ajiye sunan. Ku sake gwadawa.",
     members: "Mambobi",
-    membersFooter: "Don canza waɗanda ke nan, ku fara sabon rukuni.",
+    changeBots: "Canza Bots",
+    changeBotsHint_one:
+      "Bot da kuka ƙara zai karanta saƙo {{count}} na ƙarshe kaɗai, ba na kafin shi ba. Abin da Bot da kuka cire ya faɗa zai zauna a nan.",
+    changeBotsHint_other:
+      "Bot da kuka ƙara zai karanta saƙonni {{count}} na ƙarshe kaɗai, ba na kafin su ba. Abin da Bot da kuka cire ya faɗa zai zauna a nan.",
+    saveBots: "Ajiye Bots",
+    botsChanged: "An canza Bots na wannan rukunin",
+    undo: "Warware",
+    botsFailed: "An kasa canza Bots. Ku sake gwadawa.",
+    lockedElsewhere: "Yana kan wata kwamfuta, don haka ba za a iya cire shi ba",
+    cannotJoinElsewhere: "Yana kan wata kwamfuta, don haka sabon rukuni kaɗai zai iya shiga",
+    lockedLead: "Shi ke karɓar saƙonnin rukunin. Ku fara zaɓar wani jagora.",
+    lockedReaders: "Akwai wanda ba shi da izinin raba wannan Bot a rukunin.",
+    checkReadersFailed: "An kasa duba masu izinin raba waɗannan Bots.",
+    problem: {
+      GROUP_BUSY: "Bots na aiki yanzu. Ku canza su idan rukunin ya yi shiru.",
+      GROUP_CHANGED: "Wani dabam ya canza wannan rukunin. Ku sake duba shi.",
+      GROUP_LEAD: "Ba za a iya cire jagora ba. Ku fara zaɓar wani jagora.",
+      GROUP_ELSEWHERE:
+        "Bot da ke kan wata kwamfuta ba zai iya shiga ko fita daga rukuni bayan an fara shi ba.",
+      GROUP_FILES_one:
+        "Sabon Bot ba zai iya buɗe fayilolin da aka aika a baya-bayan nan ba, don haka ba zai iya shiga ba tukuna. Ku ƙara shi bayan ƙarin saƙo {{count}}, ko ku fara sabon rukuni.",
+      GROUP_FILES_other:
+        "Sabon Bot ba zai iya buɗe fayilolin da aka aika a baya-bayan nan ba, don haka ba zai iya shiga ba tukuna. Ku ƙara shi bayan ƙarin saƙonni {{count}}, ko ku fara sabon rukuni.",
+      PERSON_NOT_ALLOWED:
+        "Akwai wanda ba shi da izinin raba ɗaya daga cikin waɗannan Bots a rukunin.",
+    },
     openChat: "Buɗe hirar {{name}}",
     answers: "Wanda zai amsa idan ba ku ambaci kowa ba",
     everyone: "Kowa",

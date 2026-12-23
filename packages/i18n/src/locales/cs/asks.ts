@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} říká: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Uloží klíč, který potřebuje plugin Bota",
         setUpTool: "Nastaví službu, kterou používá nástroj Bota",
       },
       accounts: {

@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "已完成",
     replied: "发来一条回复",
+    replyFailed: "没能完成回复",
+    replyFailedWhy: "没能完成回复：{{reason}}",
+    inGroup: "{{bot}}（{{group}}）",
+    testTitle: "通知可以正常接收",
+    test: "Bot 有事告诉你时，通知就会这样出现。",
     wantsToRun: "想运行“{{command}}”",
     needsOk: "需要你同意",
     wantsScreen: "想使用自己的电脑",
@@ -74,6 +79,11 @@ export const notifications: Translated = {
     noPush: "这个浏览器无法开启通知。如果正在使用无痕窗口，请换成普通窗口。",
     unreachable: "无法连接到 Novogent，通知未能开启。请检查网络，然后重试。",
     loadError: "通知设置加载失败。",
+    test: "发送测试通知",
+    testNote: "发送到这台设备，看看能否收到。",
+    testSend: "发送",
+    testSent: "已发出。如果没有看到，请检查这台设备的通知设置。",
+    testFailed: "这台设备的通知服务没有接收。请把通知关闭后重新开启。",
     hide: "隐藏通知内容",
     hideNote: "通知只显示来自谁。",
     quiet: "免打扰时段",
@@ -106,7 +116,7 @@ export const notifications: Translated = {
     deviceGone: "这台设备已不再接收通知。",
     backToNotifications: "返回通知",
     botsNote:
-      "全部：回复、定时任务和问题。仅在需要时：问题、决策、因预算用完而停止工作，以及定时任务运行失败。",
+      "全部：回复、定时任务和问题。仅在需要时：问题、决策、因预算用完而停止工作，以及回复或定时任务失败。",
     botToggle: "来自 {{name}} 的通知",
     levels: {
       all: "全部",

@@ -91,6 +91,45 @@ export const messaging: Translated = {
     saved: "{{platform}} er gemt.",
     failed: "Det kunne ikke gemmes. Tjek, at Hermes kører, og prøv igen.",
   },
+  rules: {
+    title: "Hvornår {{name}} svarer",
+    mention: "I fælles kanaler",
+    always: "På alle beskeder",
+    mentioned: "Når Botten nævnes",
+    telegramPrivacy:
+      "Telegram skjuler andre beskeder for {{name}}, til du slår bottens privatlivstilstand fra i BotFather eller gør den til administrator i gruppen.",
+    free: "Kanaler, hvor alle beskeder får svar",
+    freeNote: "Kanal-ID’er adskilt af komma. Her svarer {{name}} uden at blive nævnt.",
+    allowed: "Svar kun i disse kanaler",
+    allowedNote:
+      "Kanal-ID’er adskilt af komma. Lad feltet stå tomt for at få svar i alle kanaler, {{name}} er med i.",
+    discordOpen:
+      "Hvis din liste over tilladte personer er tom, kan alle i disse kanaler skrive med {{name}}.",
+    together: "Personer i samme kanal",
+    own: "Hver sin chat",
+    shared: "Én fælles chat",
+    togetherNote:
+      "I en fælles chat husker Botten, hvad alle i kanalen har sagt. Det gælder for alle Bots på samme computer.",
+    strangers: "Når en ny person skriver",
+    stranger: {
+      pair: "Spørg mig",
+      decline: "Afvis",
+      ignore: "Svar ikke",
+    },
+    strangerNote: {
+      pair: "Personen får en kode, og anmodningen venter på dig her.",
+      decline: "{{name}} fortæller én gang, at chatten er privat.",
+      ignore: "{{name}} svarer ikke.",
+    },
+    strangersNote: "Det gælder for alle Bots på samme computer, der bruger denne app.",
+    byHand:
+      "Det er sat i en fil på Bottens computer, så værdien vises ikke. Det, du vælger her, erstatter den.",
+    restarts:
+      "Beskedapps genstarter, når du gemmer. Bots på samme computer holder pause med deres arbejde i beskedapps og fortsætter, når der kommer nye beskeder.",
+    saved: "Gemt.",
+    undo: "Fortryd",
+    undone: "Ændringen er fortrudt.",
+  },
   owner: {
     title: "Hvem bestemmer på {{platform}}",
     note: "De personer, {{name}} svarer på {{platform}}, kan kun skrive sammen med Botten. Når {{name}} skal have et trin godkendt der, venter trinnet, til du har valgt nogen her. De kan godkende trin og køre alle kommandoer.",

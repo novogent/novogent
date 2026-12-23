@@ -213,7 +213,8 @@ export const settings: Translated = {
     s3Failed: "የመጨረሻውን ምትኬ ወደ ማከማቻው መስቀል አልተቻለም።",
     kept: {
       title: "ሰርቨሩ ላይ",
-      footer: "ሰርቨሩ ላይ በ{{location}} ውስጥ። እያንዳንዱ ቦታ የሚይዘው የቅርብ ጊዜዎቹን {{count}} ምትኬዎች ነው።",
+      footer_one: "ሰርቨሩ ላይ በ{{location}} ውስጥ። እያንዳንዱ ቦታ የሚይዘው የቅርብ ጊዜውን {{count}} ምትኬ ነው።",
+      footer_other: "ሰርቨሩ ላይ በ{{location}} ውስጥ። እያንዳንዱ ቦታ የሚይዘው የቅርብ ጊዜዎቹን {{count}} ምትኬዎች ነው።",
       incomplete: "ያልተሟላ ምትኬ",
       memory: "ከትውስታ ጋር",
       beforeRestore: "ከመመለስ በፊት የተቀመጠ",

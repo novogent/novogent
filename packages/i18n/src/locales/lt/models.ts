@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Nepavyko pakeisti modelio. Bandykite dar kartą.",
   costly: "{{model}} kainuoja gerokai daugiau nei dauguma modelių.",
   costlyConfirm: "Naudoti {{model}}",
+  trains:
+    "Šį modelį kurianti įmonė gali mokyti naujus modelius iš to, ką siunčiate ir ką šis modelis atsako. Nenaudokite jo konfidencialiems ar asmeniniams reikalams.",
+  warned: "„Hermes“ prašo tai perskaityti prieš pradedant naudoti šį modelį.",
   pinFailed: "Nepavyko prisegti modelio {{model}}. Bandykite dar kartą.",
   unpinFailed: "Nepavyko atsegti modelio {{model}}. Bandykite dar kartą.",
   thinking: "Mąstymas",
@@ -47,4 +50,12 @@ export const models: Translated = {
     max: "Mąsto tiek, kiek reikia. Lėčiausias.",
   },
   thinkingFailed: "Nepavyko pakeisti, kaip mąsto {{name}}. Bandykite dar kartą.",
+  helpers: {
+    title: "Pagalbininkų modelis",
+    description:
+      "Pagalbininkai yra Boto kopijos, kurios vienu metu dirba su skirtingomis didelės užduoties dalimis.",
+    note: "Jei pagalbininkams parinktas atskiras modelis ir jis negali atsakyti, atsarginis modelis nenaudojamas.",
+    saved: "Nauji pagalbininkai naudos {{model}}",
+    savedOwn: "Nauji pagalbininkai naudos paties Boto modelį",
+  },
 };

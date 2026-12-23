@@ -93,6 +93,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Mẹ́nù",
+  aside: {
+    onTop: "Jẹ́ kó máa wà lókè",
+    toMain: "Ṣí i nínú fèrèsé gbòógì",
+  },
   rail: {
     label: "Ojú ìwé",
     chats: "Ìtàkùrọ̀sọ",

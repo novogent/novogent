@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "다시 보내기",
   editUnsent: "수정",
   sendFailed: "메시지를 보내지 못했어요. 연결을 확인하고 다시 보내 주세요.",
+  otherComputer:
+    "보내지 않았어요. {{name}} 봇은 다른 컴퓨터에 있고, 이 워크스페이스의 봇은 자기 컴퓨터에서만 일해요.",
   notKeptApart:
     "보내지 못했어요. {{name}} 봇이 실행되는 컴퓨터에서 채팅 보호 설정을 확인하지 못했어요. 1분 후에 다시 시도해 주세요.",
   notTaken: "메시지가 도착하기 전에 {{name}} 봇이 답장을 끝내서 보내지 못했어요.",
@@ -61,6 +63,23 @@ export const chat: Translated = {
   failed: "{{name}} 봇이 답장을 끝내지 못했어요.",
   failedDetail: "Hermes 메시지: {{message}}",
   tryAgain: "다시 시도",
+  failure: {
+    service: "모델 서비스",
+    why: {
+      signIn: "{{service}}에서 로그인이 풀렸어요.",
+      changeKey: "{{service}}에서 키를 거부했어요.",
+      credit: "{{service}}에 남은 크레딧이 없어요.",
+      limit: "{{service}}의 사용 한도에 도달했어요. 나중에 다시 시도하거나 모델을 변경하세요.",
+      limitUntil:
+        "{{service}}의 사용 한도에 도달했어요. {{when}}부터 다시 쓸 수 있어요. 그때 다시 시도하거나 모델을 변경하세요.",
+      model: "{{service}}에서 이 모델을 쓸 수 없어요.",
+      summarize: "채팅이 너무 길어져서 모델이 처리할 수 없어요. 요약한 다음 다시 시도해 주세요.",
+    },
+    signIn: "다시 로그인",
+    changeKey: "키 변경",
+    model: "모델 변경",
+    summarized: "채팅을 요약했어요. 이제 다시 시도해 주세요.",
+  },
   connectionLost: "연결이 끊겼어요. 다시 연결하는 중…",
   offline: "오프라인 상태예요. 다시 연결되면 채팅이 업데이트돼요.",
   cantOpen: {
@@ -156,6 +175,7 @@ export const chat: Translated = {
     hideSteps: "단계 숨기기",
     didntFinish: "끝내지 못함",
     thought: "생각",
+    risky: "{{name}} 봇이 읽은 외부 콘텐츠에 봇에게 지시를 내리려는 듯한 글이 있어요.",
   },
   duration: {
     s: "{{count}}초",
@@ -353,6 +373,21 @@ export const chat: Translated = {
     needsText: "/{{name}} 뒤에 내용을 입력하세요.",
     failed: "/{{name}} 명령어를 실행하지 못했어요. 다시 시도해 주세요.",
   },
+  quotes: {
+    label: "인용한 부분",
+    ask: "별도로 질문하기",
+    askPlaceholder: "무엇이 궁금한가요?",
+    send: "질문하기",
+    comment: "인용에 댓글 달기",
+    placeholder: "댓글 추가 (선택 사항)…",
+    done: "완료",
+    drop: "인용 제거",
+    open: "인용 {{number}}: {{words}}",
+    pin: "인용 {{number}}, 댓글 열기",
+    remove: "인용 {{number}} 제거",
+    tooMany: "메시지 하나에 {{count}}개까지 인용할 수 있어요.",
+    askFailed: "질문을 보내지 못했어요. 다시 시도해 주세요.",
+  },
   actions: {
     quote: "인용",
     copy: "복사",
@@ -464,6 +499,7 @@ export const chat: Translated = {
     title: "{{name}} 채팅",
     attached: "첨부: {{name}}",
     openBeside: "옆에 채팅 열기",
+    ownWindow: "별도 창에서 열기",
     pins: "고정된 메시지",
   },
   export: {
@@ -483,7 +519,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "옆에 어떤 채팅을 열까요?",
-    subtitle: "창이 충분히 넓으면 두 채팅이 나란히 열려 있어요.",
+    subtitle: "창이 충분히 넓으면 채팅을 5개까지 나란히 열어 둘 수 있어요.",
+    others: "다른 봇",
+    closeTopic: "{{name}} 주제 닫기",
     close: "{{name}} 채팅 닫기",
   },
   pins: {

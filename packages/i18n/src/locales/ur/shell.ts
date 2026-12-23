@@ -94,6 +94,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "مینو",
+  aside: {
+    onTop: "سب سے اوپر رکھیں",
+    toMain: "مرکزی ونڈو میں کھولیں",
+  },
   rail: {
     label: "صفحات",
     chats: "چیٹس",

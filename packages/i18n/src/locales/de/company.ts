@@ -71,10 +71,14 @@ export const company: Translated = {
     botsNow: "Bots im Moment",
     tally: {
       label: "Was deine Bots gerade machen",
-      working: "in Arbeit",
-      waiting: "wartend",
-      idle: "frei",
-      offline: "offline",
+      working_one: "arbeitet",
+      working_other: "arbeiten",
+      waiting_one: "wartet auf dich",
+      waiting_other: "warten auf dich",
+      idle_one: "frei",
+      idle_other: "frei",
+      offline_one: "offline",
+      offline_other: "offline",
     },
     nowEmpty: "Gerade arbeitet kein Bot.",
     nowUnreachable: "Deine Bots sind gerade nicht erreichbar, deshalb fehlt hier ihre Arbeit.",
@@ -172,6 +176,8 @@ export const company: Translated = {
     title: "Für dich",
     quiet:
       "Gerade nichts von deinen Bots. Hier erscheinen der Morgenüberblick und alles, woran sie dich erinnern: offene Punkte und Fristen.",
+    later_one: "{{count}} weitere Karte kommt später wieder.",
+    later_other: "{{count}} weitere Karten kommen später wieder.",
     loadError:
       "Die Karten können gerade nicht geladen werden. Prüfe, ob der Server läuft, und versuch es noch einmal.",
     kind: {
@@ -227,16 +233,47 @@ export const company: Translated = {
       bot: "{{bot}} hat entschieden",
       reversal: "{{name}} hat eine Entscheidung aufgehoben",
       reversalSomeone: "Aufgehoben",
+      sentAllowed: "Ohne Rückfrage gesendet, wie erlaubt",
       change: "{{name}} hat es geändert",
       changeSomeone: "Geändert",
     },
     draft: {
       title: "Nachricht an {{to}}",
       send: "Senden",
+      always: "Senden und ab jetzt erlauben",
       cancel: "Verwerfen",
+      alwaysHint:
+        "Erlaubst du es ab jetzt, sendet {{bot}} auf diesem Weg ohne Rückfrage: {{ways}}. Das gilt für jede Nachricht auf diesem Weg, egal an wen. Jede steht danach unter „Entscheidungen“, und hier kannst du die Erlaubnis zurücknehmen.",
+      alwaysOnPage:
+        "Öffne die Entscheidung, wenn {{bot}} ab jetzt immer auf diesem Weg senden darf.",
+    },
+    ways: {
+      himalaya: "E-Mail über das Terminal",
+      gmail: "Gmail",
+      calendar: "Kalendereinladungen",
+      xurlPost: "Beiträge auf X",
+      xurlDm: "Direktnachrichten auf X",
+      imsg: "iMessage",
+      hermesSend: "Nachrichten über Hermes",
+      sms: "SMS",
+      call: "Telefonanrufe",
+      tool: "das Tool {{name}}",
+    },
+    permission: {
+      title: "Diese Erlaubnis zurücknehmen",
+      actionHint:
+        "{{bot}} darf das ohne Rückfrage ausführen: {{action}}. Nimmst du die Erlaubnis zurück, fragt der Bot wieder einen Admin. Was schon ausgeführt ist, bleibt.",
+      sendHint:
+        "{{bot}} darf auf diesem Weg ohne Rückfrage senden: {{ways}}. Nimmst du die Erlaubnis zurück, wartet die nächste Nachricht wieder auf eine Person. Was schon gesendet ist, bleibt.",
+      end: "Erlaubnis zurücknehmen",
+      endedToast: "Erlaubnis zurückgenommen. {{bot}} muss wieder fragen.",
+      see: "Erlaubnis ansehen",
     },
     ownerAction: {
       allow: "Einmal erlauben",
+      always: "Ab jetzt erlauben",
+      alwaysHint:
+        "Erlaubst du es ab jetzt, führt {{bot}} das mit deinen Rechten und ohne Rückfrage aus: {{action}}. Das gilt auch für andere Werte als die oben. Hat eine Einstellung einen Änderungsverlauf, steht dort {{bot}}. Hier kannst du die Erlaubnis zurücknehmen.",
       decline: "Nicht erlauben",
       open: "Öffne es und lies genau, was ausgeführt würde. Dann erlaube es oder nicht.",
     },
@@ -462,6 +499,48 @@ export const company: Translated = {
       alwaysFooter:
         "Bots sagen dir jedes Mal, wenn sie einen besseren Weg sehen, und tun dann, was du entscheidest. Sie sagen es, wenn etwas nicht stimmt, und loben nicht, um zu gefallen.",
     },
+    ownComputer: {
+      heading: "Wo Bots arbeiten",
+      title: "Bots arbeiten nur auf ihrem eigenen Computer",
+      footer:
+        "Bots bekommen keinen anderen Computer, keine externe Sandbox und keinen Cloud-Browser. Vor dem Einschalten siehst du, was dann stoppt. Die Regel wird sofort gespeichert, unabhängig vom Rest dieser Seite.",
+      lead: "Sieh dir vor dem Einschalten an, was dann stoppt.",
+      promise:
+        "Novogent gibt Bots keinen anderen Computer, keine externe Sandbox und keinen Cloud-Browser. Suchdienste, verbundene Dienste und ein Proxy nutzen eigene Adressen, und ein Befehl kann sich trotzdem mit anderen Computern verbinden.",
+      container:
+        "Nutzt die Internetadresse dieses Computers, hat aber einen eigenen Browser und wirkt wie ein anderes Gerät.",
+      stops: "Was dann stoppt",
+      nothing: "Nichts, was deine Bots heute nutzen, würde stoppen.",
+      notMoved:
+        "Nichts wird verschoben. Was stoppt, bleibt gestoppt, bis du es änderst oder die Regel ausschaltest.",
+      place: "Befehle stoppen: Sie laufen woanders ({{place}}).",
+      browser: "Der Browser stoppt: Er läuft auf einem anderen Computer.",
+      paired: "Übernimmt keine Arbeit mehr: Der Bot läuft auf einem gekoppelten Computer.",
+      pairedUnknown:
+        "Dieser Computer hat nicht geantwortet, deshalb ist die Arbeit dort nicht vollständig gezählt.",
+      routines_one: "{{count}} Routine stoppt.",
+      routines_other: "{{count}} Routinen stoppen.",
+      cards_one: "{{count}} offene Karte wartet.",
+      cards_other: "{{count}} offene Karten warten.",
+      machine: "Kein Bot kann diesen gespeicherten Computer dann erreichen.",
+      unguarded:
+        "Das Novogent-Plugin ist ausgeschaltet für: {{names}}. Befehle und Browser kann die Regel dort nicht aufhalten.",
+      unchecked:
+        "Befehle und Browser konnten nicht geprüft werden für: {{names}}. Kann das Novogent-Plugin nicht erkennen, wo etwas läuft, lehnt es den Aufruf ab.",
+      proxy: "Was diesen Computer verlässt, geht über einen Proxy. Daran ändert die Regel nichts.",
+      turnOn: "Einschalten",
+      on: "Bots arbeiten jetzt nur noch auf ihrem eigenen Computer.",
+      off: "Die Regel ist aus. Nichts wurde verschoben oder neu gestartet.",
+      offLater:
+        "Die Regel ist aus, aber Hermes hat die Änderung nicht übernommen. Deine Bots lehnen weiter ab, bis Novogent Hermes wieder erreicht.",
+      changed:
+        "Inzwischen würde etwas anderes stoppen. Sieh dir die neue Liste an und schalte die Regel dann ein.",
+      failed:
+        "Die Regel konnte nicht geändert werden. Alles ist wie vorher. Versuch es noch einmal.",
+      loadFailed: "Was stoppen würde, konnte nicht geladen werden.",
+      inForce: "In diesem Workspace arbeiten Bots nur auf ihrem eigenen Computer.",
+      open: "Regel ansehen",
+    },
     snapshots: {
       heading: "Dateien",
       title: "Zwischenstand sichern, bevor ein Bot Dateien ändert",
@@ -472,7 +551,7 @@ export const company: Translated = {
       heading: "Außerhalb des Workspace",
       title: "Fragen, bevor eine Nachricht den Workspace verlässt",
       footer:
-        "Eine E-Mail, eine Einladung, ein Beitrag oder eine Nachricht an Externe wartet als Entwurf, den du sendest oder verwirfst. Schalte das aus, damit deine Bots von selbst senden. Antworten in einem verbundenen Chat wie Telegram gehen immer raus. Was ein Bot über einen Browser oder ein eigenes Skript sendet, lässt sich nicht aufhalten.",
+        "Eine E-Mail, eine Einladung, ein Beitrag oder eine Nachricht an Externe wartet als Entwurf, den du sendest oder verwirfst. Dabei kannst du dem Bot auch erlauben, ab jetzt auf diesem Weg selbst zu senden. Schalte das hier aus, damit alle deine Bots von selbst senden. Antworten in einem verbundenen Chat wie Telegram gehen immer raus. Was ein Bot über einen Browser oder ein eigenes Skript sendet, lässt sich nicht aufhalten.",
     },
     save: "Speichern",
     saving: "Wird gespeichert…",
@@ -501,8 +580,11 @@ export const company: Translated = {
     total: "Insgesamt",
     tokens: "Tokens: Eingabe {{input}} · Ausgabe {{output}} · Aufrufe {{calls}}",
     chart: "Kosten pro Tag",
-    chartLabel: "Kosten pro Tag in den letzten {{count}} Tagen. Höchster Wert: {{day}}, {{cost}}.",
-    chartEmpty: "Kosten pro Tag in den letzten {{count}} Tagen: noch keine.",
+    chartLabel_one: "Kosten am letzten Tag. Höchster Wert: {{day}}, {{cost}}.",
+    chartLabel_other:
+      "Kosten pro Tag in den letzten {{count}} Tagen. Höchster Wert: {{day}}, {{cost}}.",
+    chartEmpty_one: "Kosten am letzten Tag: noch keine.",
+    chartEmpty_other: "Kosten pro Tag in den letzten {{count}} Tagen: noch keine.",
     byService: "Nach Dienst",
     byModel: "Nach Modell",
     byBot: "Nach Bot",
@@ -628,7 +710,9 @@ export const company: Translated = {
     legendSpent: "Ausgegeben",
     legendToday: "Heute",
     legendPace: "Tagesanteil {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Ausgaben pro Tag im {{month}}: {{total}} an einem Tag. Höchster Wert: {{day}}, {{peak}}.",
+    chartLabel_other:
       "Ausgaben pro Tag im {{month}}: {{total}} in {{count}} Tagen. Höchster Wert: {{day}}, {{peak}}.",
     chartEmpty: "Ausgaben pro Tag im {{month}}: noch keine.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1013,6 +1097,7 @@ export const company: Translated = {
     },
     sharedLeft:
       "{{person}} ist nicht mehr in einer gemeinsamen Unterhaltung, geändert von {{name}}",
+    sharedBots: "{{name}} hat die Bots einer Gruppe geändert",
     reach: "{{name}} hat geändert, was {{bot}} in Chats nutzen darf",
     reachUndo:
       "{{name}} hat eine Änderung daran rückgängig gemacht, was {{bot}} in Chats nutzen darf",
@@ -1099,6 +1184,8 @@ export const company: Translated = {
     undoneSkillToast: "Rückgängig gemacht. Der Skill ist wieder wie vor dieser Änderung.",
     hermesSetting: "{{name}} hat die Hermes-Einstellung {{key}} für {{bot}} geändert",
     hermesSettingUndo: "{{name}} hat die Hermes-Einstellung {{key}} für {{bot}} zurückgesetzt",
+    botSetting: "{{name}} hat „{{setting}}“ für {{bot}} geändert",
+    botSettingUndo: "{{name}} hat „{{setting}}“ für {{bot}} zurückgesetzt",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "an",
     settingOff: "aus",
@@ -1107,8 +1194,15 @@ export const company: Translated = {
     channelOwner: "{{name}} hat erlaubt, dass {{id}} auf {{platform}} für {{bot}} entscheidet",
     channelOwnerRemoved:
       "{{name}} hat {{id}} die Erlaubnis entzogen, auf {{platform}} für {{bot}} zu entscheiden",
+    channelAccount: "{{name}} hat {{id}} auf {{platform}} für {{bot}} als eigenes Konto angegeben",
+    channelAccountRemoved:
+      "{{name}} hat für {{bot}} die Verknüpfung von {{id}} auf {{platform}} mit einer Person gelöst",
     channelOwnerUndo:
       "{{name}} hat eine Änderung daran rückgängig gemacht, ob {{id}} auf {{platform}} für {{bot}} entscheiden darf",
+    ownComputerOn: "{{name}} hat festgelegt, dass Bots nur auf ihrem eigenen Computer arbeiten",
+    ownComputerOff: "{{name}} hat Bots wieder erlaubt, auf anderen Computern zu arbeiten",
+    undoneOwnComputerToast:
+      "Rückgängig gemacht. Bots dürfen wieder auf anderen Computern arbeiten.",
     undoneChannelOwnerToast:
       "Rückgängig gemacht. Dort entscheiden wieder dieselben Personen wie vorher.",
     handover: "{{name}} hat das Team von {{from}} an {{to}} übergeben",

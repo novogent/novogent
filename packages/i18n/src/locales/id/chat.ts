@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Kirim lagi",
   editUnsent: "Edit",
   sendFailed: "Pesan gagal terkirim. Periksa koneksi, lalu kirim lagi.",
+  otherComputer:
+    "Tidak terkirim. {{name}} ada di komputer lain, sedangkan Bot di ruang kerja ini hanya bekerja di komputernya sendiri.",
   notKeptApart:
     "Tidak terkirim. Komputer tempat {{name}} berjalan belum mengonfirmasi pengaturan yang melindungi chat Anda. Tunggu sebentar, lalu coba lagi.",
   notTaken:
@@ -62,6 +64,23 @@ export const chat: Translated = {
   failed: "{{name}} gagal menyelesaikan balasan ini.",
   failedDetail: "Pesan dari Hermes: {{message}}",
   tryAgain: "Coba lagi",
+  failure: {
+    service: "layanan model",
+    why: {
+      signIn: "Login di {{service}} sudah tidak berlaku.",
+      changeKey: "Kuncinya ditolak {{service}}.",
+      credit: "Kredit di {{service}} sudah habis.",
+      limit: "Batas penggunaan di {{service}} sudah tercapai. Coba lagi nanti atau ganti model.",
+      limitUntil:
+        "Batas penggunaan di {{service}} sudah tercapai dan direset {{when}}. Coba lagi setelah itu atau ganti model.",
+      model: "Model ini tidak bisa dipakai di {{service}}.",
+      summarize: "Chat ini sudah terlalu panjang untuk model. Ringkas dulu, lalu coba lagi.",
+    },
+    signIn: "Masuk lagi",
+    changeKey: "Ganti kunci",
+    model: "Ganti model",
+    summarized: "Chat sudah diringkas. Sekarang coba lagi.",
+  },
   connectionLost: "Koneksi terputus. Menghubungkan kembali…",
   offline: "Anda sedang offline. Chat diperbarui begitu Anda online lagi.",
   cantOpen: {
@@ -157,11 +176,13 @@ export const chat: Translated = {
     hideSteps: "Sembunyikan langkah",
     didntFinish: "Tidak selesai",
     thought: "Pemikiran",
+    risky:
+      "{{name}} membaca konten dari luar. Di dalamnya ada teks yang mungkin mencoba memberi perintah.",
   },
   duration: {
-    s: "{{count}} dtk",
-    m: "{{count}} mnt",
-    h: "{{count}} jam",
+    s: "{{count}} dtk",
+    m: "{{count}} mnt",
+    h: "{{count}} jam",
   },
   plan: {
     title: "Rencana",
@@ -355,6 +376,21 @@ export const chat: Translated = {
     needsText: "Tulis kelanjutannya setelah /{{name}}.",
     failed: "/{{name}} gagal berjalan. Coba lagi.",
   },
+  quotes: {
+    label: "Bagian yang dikutip",
+    ask: "Pertanyaan samping",
+    askPlaceholder: "Apa yang ingin Anda ketahui?",
+    send: "Tanya",
+    comment: "Komentari kutipan",
+    placeholder: "Tambahkan komentar jika perlu…",
+    done: "Selesai",
+    drop: "Hapus kutipan",
+    open: "Kutipan {{number}}: {{words}}",
+    pin: "Kutipan {{number}}, buka komentarnya",
+    remove: "Hapus kutipan {{number}}",
+    tooMany: "Satu pesan bisa memuat maksimal {{count}} kutipan.",
+    askFailed: "Pertanyaan gagal terkirim. Coba lagi.",
+  },
   actions: {
     quote: "Kutip",
     copy: "Salin",
@@ -466,6 +502,7 @@ export const chat: Translated = {
     title: "Chat dengan {{name}}",
     attached: "Lampiran: {{name}}",
     openBeside: "Buka chat berdampingan",
+    ownWindow: "Buka di jendela sendiri",
     pins: "Pesan yang disematkan",
   },
   export: {
@@ -485,7 +522,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Chat mana yang dibuka berdampingan?",
-    subtitle: "Kedua chat tetap terbuka berdampingan selama jendelanya cukup lebar.",
+    subtitle: "Sampai lima chat tetap terbuka berdampingan selama jendelanya cukup lebar.",
+    others: "Bot lainnya",
+    closeTopic: "Tutup topik {{name}}",
     close: "Tutup chat dengan {{name}}",
   },
   pins: {

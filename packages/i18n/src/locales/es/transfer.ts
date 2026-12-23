@@ -67,4 +67,10 @@ export const transfer: Translated = {
     removed: "{{name}} ahora tiene el rol de miembro.",
     failed: "No se pudo cambiar. Inténtalo de nuevo.",
   },
+  webhooks: {
+    title: "Webhooks por renovar",
+    explain:
+      "Alguien que ya no tiene el rol de propietario conoce los secretos de estos webhooks y aún puede iniciar las rutinas. Abre cada uno, crea un secreto nuevo y pégalo en el servicio que lo llama.",
+    unknown: "Ahora no se puede revisar qué webhooks necesitan un secreto nuevo.",
+  },
 };

@@ -225,8 +225,14 @@ export const settings: Translated = {
     s3Failed: "Poslednú zálohu sa nepodarilo nahrať do úložiska.",
     kept: {
       title: "Na serveri",
-      footer:
-        "Na serveri v priečinku {{location}}. Počet najnovších záloh, ktoré ostávajú na každom mieste: {{count}}.",
+      footer_one:
+        "Na serveri v priečinku {{location}}. Na každom mieste ostáva {{count}} najnovšia záloha.",
+      footer_few:
+        "Na serveri v priečinku {{location}}. Na každom mieste ostávajú {{count}} najnovšie zálohy.",
+      footer_many:
+        "Na serveri v priečinku {{location}}. Na každom mieste ostáva {{count}} najnovšej zálohy.",
+      footer_other:
+        "Na serveri v priečinku {{location}}. Na každom mieste ostáva {{count}} najnovších záloh.",
       incomplete: "Neúplná záloha",
       memory: "s pamäťou",
       beforeRestore: "vytvorená pred obnovením",

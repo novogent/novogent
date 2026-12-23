@@ -39,6 +39,18 @@ export const groups: Translated = {
   stopFailed: "Ryhmää ei voitu pysäyttää. Yritä uudelleen.",
   sendTo: "Lähetä: {{names}}",
   whichBot: "Tämä nimi on useammalla Botilla. Kirjoita @ ja valitse Botti luettelosta.",
+  files: {
+    add: "Lisää kuvia ja tiedostoja",
+    dropTo: "Lähetä ryhmälle",
+    elsewhere:
+      "Yksi ryhmän Boteista on toisella tietokoneella, joten tänne ei voi lähettää tiedostoja.",
+    empty: "”{{name}}” on tyhjä.",
+    tooLarge: "”{{name}}” on liian suuri. Tiedosto voi olla täällä enintään {{size}}.",
+    tooMany_one: "Voit liittää {{count}} tiedoston kerralla.",
+    tooMany_other: "Voit liittää enintään {{count}} tiedostoa kerralla.",
+    tooMuch:
+      "”{{name}}” ei mahdu mukaan. Yhden viestin tiedostot voivat olla yhteensä enintään {{size}}.",
+  },
   people: {
     title: "Ihmiset",
     pickHint: "He lukevat ja kirjoittavat täällä kanssasi ensimmäisestä viestistä alkaen.",
@@ -102,6 +114,9 @@ export const groups: Translated = {
     unavailable: "{{name}} ei ole tavoitettavissa juuri nyt",
     someone: "Botti",
     renamed: "Ryhmän uusi nimi on ”{{name}}”",
+    joined: "Lisätty ryhmään: {{names}}",
+    left: "Poistettu ryhmästä: {{names}}",
+    swapped: "Lisätty: {{joined}}. Poistettu: {{left}}.",
     assigned: "Työ annettu: {{names}}",
     assignedBy: "{{lead}} jakoi työn: {{names}}",
     blocked:
@@ -118,7 +133,32 @@ export const groups: Translated = {
     saveName: "Tallenna nimi",
     renameFailed: "Nimeä ei voitu tallentaa. Yritä uudelleen.",
     members: "Jäsenet",
-    membersFooter: "Jos haluat vaihtaa jäseniä, luo uusi ryhmä.",
+    changeBots: "Vaihda Botteja",
+    changeBotsHint_one:
+      "Lisäämäsi Botti lukee viimeisimmän viestin mutta ei sitä vanhempia. Poistamasi Botin viestit jäävät tänne.",
+    changeBotsHint_other:
+      "Lisäämäsi Botti lukee {{count}} viimeisintä viestiä mutta ei niitä vanhempia. Poistamasi Botin viestit jäävät tänne.",
+    saveBots: "Tallenna Botit",
+    botsChanged: "Ryhmän Botit vaihdettu",
+    undo: "Kumoa",
+    botsFailed: "Botteja ei voitu vaihtaa. Yritä uudelleen.",
+    lockedElsewhere: "Toisella tietokoneella, joten sitä ei voi poistaa",
+    cannotJoinElsewhere: "Toisella tietokoneella, joten se voi liittyä vain uuteen ryhmään",
+    lockedLead: "Ottaa vastaan ryhmän viestit. Valitse ensin toinen vetäjä.",
+    lockedReaders: "Joku ryhmässä ei saa jakaa tätä Bottia.",
+    checkReadersFailed: "Ei voitu tarkistaa, ketkä saavat jakaa nämä Botit.",
+    problem: {
+      GROUP_BUSY: "Botit työskentelevät. Vaihda niitä, kun ryhmä on hiljentynyt.",
+      GROUP_CHANGED: "Joku muu muutti tätä ryhmää. Katso se uudelleen.",
+      GROUP_LEAD: "Vetäjää ei voi poistaa. Valitse ensin toinen vetäjä.",
+      GROUP_ELSEWHERE:
+        "Toisella tietokoneella oleva Botti ei voi liittyä ryhmään eikä poistua siitä jälkikäteen.",
+      GROUP_FILES_one:
+        "Uusi Botti ei voi avata äskettäin lähetettyjä tiedostoja, joten se ei voi vielä liittyä. Lisää se, kun ryhmään on tullut vielä {{count}} viesti, tai luo uusi ryhmä.",
+      GROUP_FILES_other:
+        "Uusi Botti ei voi avata äskettäin lähetettyjä tiedostoja, joten se ei voi vielä liittyä. Lisää se, kun ryhmään on tullut vielä {{count}} viestiä, tai luo uusi ryhmä.",
+      PERSON_NOT_ALLOWED: "Joku ryhmässä ei saa jakaa yhtä näistä Boteista.",
+    },
     openChat: "Avaa keskustelu: {{name}}",
     answers: "Kuka vastaa, kun et mainitse ketään",
     everyone: "Kaikki",

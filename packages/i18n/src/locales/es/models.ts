@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "No se pudo cambiar el modelo. Inténtalo de nuevo.",
   costly: "{{model}} cuesta mucho más que la mayoría de los modelos.",
   costlyConfirm: "Usar {{model}}",
+  trains:
+    "La empresa que creó este modelo puede entrenar modelos nuevos con lo que le envías y lo que responde. No lo uses para trabajo confidencial ni personal.",
+  warned: "Hermes te pide que leas esto antes de usar este modelo.",
   pinFailed: "No se pudo fijar {{model}}. Inténtalo de nuevo.",
   unpinFailed: "No se pudo dejar de fijar {{model}}. Inténtalo de nuevo.",
   thinking: "Razonamiento",
@@ -45,4 +48,12 @@ export const models: Translated = {
     max: "Piensa todo lo que haga falta. Es el más lento.",
   },
   thinkingFailed: "No se pudo cambiar el razonamiento de {{name}}. Inténtalo de nuevo.",
+  helpers: {
+    title: "Modelo de los ayudantes",
+    description:
+      "Los ayudantes son copias del Bot que trabajan a la vez en partes de una tarea grande.",
+    note: "Si tienen su propio modelo, los ayudantes no pasan a uno de respaldo cuando ese no puede responder.",
+    saved: "Los nuevos ayudantes usarán {{model}}",
+    savedOwn: "Los nuevos ayudantes usarán el modelo del propio Bot",
+  },
 };

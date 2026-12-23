@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Pošlji znova",
   editUnsent: "Uredi",
   sendFailed: "Sporočila ni bilo mogoče poslati. Preverite povezavo in ga pošljite znova.",
+  otherComputer:
+    "Ni poslano. {{name}} je na drugem računalniku, Boti v tem delovnem prostoru pa delajo samo na svojem.",
   notKeptApart:
     "Ni poslano. Računalnik, na katerem deluje {{name}}, ni potrdil nastavitev, ki varujejo vaše klepete. Poskusite znova čez minuto.",
   notTaken:
@@ -64,6 +66,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} ni mogel dokončati tega odgovora.",
   failedDetail: "Hermes sporoča: {{message}}",
   tryAgain: "Poskusi znova",
+  failure: {
+    service: "storitev modela",
+    why: {
+      signIn: "Prijava ne velja več: {{service}}.",
+      changeKey: "Ključ je bil zavrnjen: {{service}}.",
+      credit: "Dobroimetja je zmanjkalo: {{service}}.",
+      limit: "Omejitev je dosežena: {{service}}. Poskusite znova pozneje ali zamenjajte model.",
+      limitUntil:
+        "Omejitev je dosežena: {{service}}. Spet na voljo: {{when}}. Takrat poskusite znova ali pa zamenjajte model.",
+      model: "Tega modela ni mogoče uporabiti: {{service}}.",
+      summarize: "Ta klepet je postal predolg za model. Povzemite ga in poskusite znova.",
+    },
+    signIn: "Znova se prijavi",
+    changeKey: "Zamenjaj ključ",
+    model: "Zamenjaj model",
+    summarized: "Klepet je povzet. Zdaj poskusite znova.",
+  },
   connectionLost: "Povezava je prekinjena. Vnovično povezovanje…",
   offline: "Niste povezani z internetom. Klepet se osveži, ko bo povezava spet na voljo.",
   cantOpen: {
@@ -168,6 +187,7 @@ export const chat: Translated = {
     hideSteps: "Skrij korake",
     didntFinish: "Ni dokončano",
     thought: "Razmišljanje",
+    risky: "Bot {{name}} je prebral zunanjo vsebino z besedilom, ki mu morda poskuša dajati ukaze.",
   },
   duration: {
     s: "{{count}} s",
@@ -389,6 +409,24 @@ export const chat: Translated = {
     needsText: "Za ukazom /{{name}} napišite, kaj želite.",
     failed: "Ukaza /{{name}} ni bilo mogoče izvesti. Poskusite znova.",
   },
+  quotes: {
+    label: "Citirani odlomki",
+    ask: "Vmesno vprašanje",
+    askPlaceholder: "Kaj želite vedeti?",
+    send: "Vprašaj",
+    comment: "Komentar k citatu",
+    placeholder: "Po želji dodajte komentar…",
+    done: "Končano",
+    drop: "Odstrani citat",
+    open: "Citat {{number}}: {{words}}",
+    pin: "Citat {{number}}, odpri komentar",
+    remove: "Odstrani citat {{number}}",
+    tooMany_one: "V sporočilu je lahko največ {{count}} citat.",
+    tooMany_two: "V sporočilu sta lahko največ {{count}} citata.",
+    tooMany_few: "V sporočilu so lahko največ {{count}} citati.",
+    tooMany_other: "V sporočilu je lahko največ {{count}} citatov.",
+    askFailed: "Vprašanja ni bilo mogoče poslati. Poskusite znova.",
+  },
   actions: {
     quote: "Citiraj",
     copy: "Kopiraj",
@@ -500,6 +538,7 @@ export const chat: Translated = {
     title: "Klepet z Botom {{name}}",
     attached: "Priloga: {{name}}",
     openBeside: "Odpri klepet ob strani",
+    ownWindow: "Odpri v svojem oknu",
     pins: "Pripeta sporočila",
   },
   export: {
@@ -519,7 +558,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Kateri klepet želite odpreti ob strani?",
-    subtitle: "Klepeta ostaneta odprta drug ob drugem, dokler je okno dovolj široko.",
+    subtitle: "Ko je okno dovolj široko, je lahko drug ob drugem odprtih do pet klepetov.",
+    others: "Drugi Boti",
+    closeTopic: "Zapri temo {{name}}",
     close: "Zapri klepet z Botom {{name}}",
   },
   pins: {

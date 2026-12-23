@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "A terminat",
     replied: "A trimis un răspuns",
+    replyFailed: "Nu și-a putut termina răspunsul",
+    replyFailedWhy: "Nu și-a putut termina răspunsul: {{reason}}",
+    inGroup: "{{bot}} în grupul {{group}}",
+    testTitle: "Notificările funcționează aici",
+    test: "Așa ajunge la tine ce au Boții să îți spună.",
     wantsToRun: "Vrea să ruleze „{{command}}”",
     needsOk: "Cere acordul tău",
     wantsScreen: "Vrea să își folosească computerul",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Notificările nu s-au putut activa, pentru că Novogent nu răspunde. Verifică conexiunea, apoi încearcă din nou.",
     loadError: "Setările notificărilor nu s-au putut încărca.",
+    test: "Trimite o notificare de test",
+    testNote: "Pe acest dispozitiv, ca să vezi dacă ajunge.",
+    testSend: "Trimite",
+    testSent:
+      "Este pe drum. Dacă nu apare nimic, verifică setările de notificări ale dispozitivului.",
+    testFailed:
+      "Serviciul de notificări al acestui dispozitiv nu a acceptat-o. Dezactivează notificările, apoi activează-le din nou.",
     hide: "Ascunde conținutul",
     hideNote: "Notificările arată doar de la cine sunt.",
     quiet: "Nu deranja",
@@ -124,7 +136,7 @@ export const notifications: Translated = {
     deviceGone: "Acest dispozitiv nu mai este înregistrat.",
     backToNotifications: "Înapoi la notificări",
     botsNote:
-      "Tot: răspunsuri, rutine și întrebări. Doar când este nevoie: întrebări, decizii, opriri din cauza bugetului și rutine eșuate.",
+      "Tot: răspunsuri, rutine și întrebări. Doar când este nevoie: întrebări, decizii, opriri din cauza bugetului și răspunsuri sau rutine eșuate.",
     botToggle: "Notificări de la {{name}}",
     levels: {
       all: "Tot",

@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Botok most",
     tally: {
       label: "Hogy állnak a Botjaid",
-      working: "dolgozik",
-      waiting: "rád vár",
-      idle: "szabad",
-      offline: "nem érhető el",
+      working_one: "dolgozik",
+      working_other: "dolgozik",
+      waiting_one: "rád vár",
+      waiting_other: "rád vár",
+      idle_one: "szabad",
+      idle_other: "szabad",
+      offline_one: "nem érhető el",
+      offline_other: "nem érhető el",
     },
     nowEmpty: "Most egy Bot sem dolgozik.",
     nowUnreachable: "A Botjaid most nem érhetők el, ezért a munkájuk nem látszik.",
@@ -493,6 +497,47 @@ export const company: Translated = {
         "Ha a te megoldásod hibás, költséges, kockázatos, vagy van nála egyértelműen jobb, a Botok egyszer, egy mondatban szólnak, aztán azt teszik, amit eldöntesz. Ha valami nem jó, megmondják, és nem dicsérnek csak azért, hogy örülj.",
       alwaysFooter:
         "A Botok minden alkalommal szólnak, ha jobb megoldást látnak, aztán azt teszik, amit eldöntesz. Ha valami nem jó, megmondják, és nem dicsérnek csak azért, hogy örülj.",
+    },
+    ownComputer: {
+      heading: "Hol dolgoznak a Botok",
+      title: "A Botok csak a saját számítógépükön dolgozhatnak",
+      footer:
+        "A Botok nem kapnak sem másik számítógépet, sem távoli homokozót, sem felhős böngészőt. Bekapcsolás előtt megnézheted, mi áll le. A módosítás azonnal mentve lesz, az oldal többi részétől függetlenül.",
+      lead: "Bekapcsolás előtt nézd meg, mi áll le.",
+      promise:
+        "A Novogent nem ad a Botoknak sem másik számítógépet, sem távoli homokozót, sem felhős böngészőt. A keresőszolgáltatások, a csatlakoztatott szolgáltatások és a proxyk a saját címüket használják, és egy parancs továbbra is csatlakozhat máshová.",
+      container:
+        "Ennek a számítógépnek az internetcímét használja, de saját böngészője van, és másik készüléknek látszik.",
+      stops: "Ami most leáll",
+      nothing: "Semmi sem állna le abból, amit a Botjaid most használnak.",
+      notMoved:
+        "Semmi sem kerül át máshová. Ami leáll, addig áll, amíg nem módosítod, vagy ki nem kapcsolod a szabályt.",
+      place: "A parancsai leállnak, mert máshol futnak ({{place}}).",
+      browser: "A böngészője leáll, mert egy másik számítógépen fut.",
+      paired: "Nem kap munkát, mert egy párosított számítógépen van.",
+      pairedUnknown:
+        "Az a számítógép nem válaszolt, ezért nem lehetett minden munkáját összeszámolni.",
+      routines_one: "{{count}} rutinja leáll.",
+      routines_other: "{{count}} rutinja leáll.",
+      cards_one: "{{count}} nyitott kártyája várakozik.",
+      cards_other: "{{count}} nyitott kártyája várakozik.",
+      machine: "Ezt a mentett számítógépet egy Bot sem éri el.",
+      unguarded:
+        "Náluk ki van kapcsolva a Novogent bővítménye, ezért a szabály nem tudja visszatartani a parancsaikat és a böngészőjüket: {{names}}.",
+      unchecked:
+        "Nem sikerült ellenőrizni, hol futnak a parancsaik és a böngészőjük: {{names}}. Ha a Novogent bővítménye nem tudja megállapítani a helyet, elutasítja a hívást.",
+      proxy:
+        "Ennek a számítógépnek a kimenő forgalma proxyn megy át. Ezen a szabály nem változtat.",
+      turnOn: "Bekapcsolás",
+      on: "A Botok mostantól csak a saját számítógépükön dolgoznak.",
+      off: "A szabály kikapcsolva. Semmi sem került át máshová, és semmi sem indult újra.",
+      offLater:
+        "A szabály ki van kapcsolva, de a Hermes nem vette át a módosítást. A Botjaid továbbra is elutasítják a munkát, amíg a Novogent újra el nem éri a Hermest.",
+      changed: "Közben megváltozott, mi állna le. Nézd át az új listát, majd kapcsold be.",
+      failed: "Nem sikerült módosítani a szabályt. Semmi sem változott. Próbáld újra.",
+      loadFailed: "Nem sikerült beolvasni, mi állna le.",
+      inForce: "Ezen a munkaterületen a Botok csak a saját számítógépükön dolgoznak.",
+      open: "Szabály megtekintése",
     },
     snapshots: {
       heading: "Fájlok",
@@ -1031,6 +1076,7 @@ export const company: Translated = {
       topic: "{{name}} közös beszélgetést indított",
     },
     sharedLeft: "{{person}} kikerült egy közös beszélgetésből, módosította: {{name}}",
+    sharedBots: "{{name}} módosította egy csoport Botjait",
     reach: "{{name}} módosította, mit használhat {{bot}} csevegésben",
     reachUndo: "{{name}} visszaállította, mit használhat {{bot}} csevegésben",
     reachValues: "Használhatja: {{parts}}",
@@ -1112,6 +1158,8 @@ export const company: Translated = {
     undoneSkillToast: "Visszavonva. A készség újra olyan, mint a módosítás előtt.",
     hermesSetting: "{{name}} módosította {{bot}} egyik Hermes-beállítását: {{key}}",
     hermesSettingUndo: "{{name}} visszaállította {{bot}} egyik Hermes-beállítását: {{key}}",
+    botSetting: "{{name}} módosította {{bot}} egyik beállítását: „{{setting}}”",
+    botSettingUndo: "{{name}} visszaállította {{bot}} egyik beállítását: „{{setting}}”",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "be",
     settingOff: "ki",
@@ -1126,6 +1174,9 @@ export const company: Translated = {
       "{{name}} leválasztotta ezt a fiókot arról, akihez {{bot}} Botnál tartozott: {{platform}}, {{id}}",
     channelOwnerUndo:
       "{{name}} visszavonta annak módosítását, hogy {{id}} dönthet-e {{bot}} kérdéseiben itt: {{platform}}",
+    ownComputerOn: "{{name}} beállította, hogy a Botok csak a saját számítógépükön dolgozzanak",
+    ownComputerOff: "{{name}} újra engedélyezte, hogy a Botok más számítógépeken is dolgozzanak",
+    undoneOwnComputerToast: "Visszavonva. A Botok újra dolgozhatnak más számítógépeken is.",
     undoneChannelOwnerToast: "Visszavonva. Ott újra a korábbi emberek döntenek.",
     handover: "{{name}} átadta {{from}} csapatát, az új vezető: {{to}}",
     handoverUndo: "{{name}} visszavonta a csapat átadását: {{from}} → {{to}}",

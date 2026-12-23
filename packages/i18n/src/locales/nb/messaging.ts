@@ -92,6 +92,45 @@ export const messaging: Translated = {
     saved: "{{platform}} er lagret.",
     failed: "Kunne ikke lagre. Sjekk at Hermes kjører, og prøv igjen.",
   },
+  rules: {
+    title: "Når {{name}} svarer",
+    mention: "I felles kanaler",
+    always: "På alle meldinger",
+    mentioned: "Når navnet nevnes",
+    telegramPrivacy:
+      "Telegram skjuler andre meldinger for {{name}} til du slår av botens personvernmodus i BotFather eller gjør boten til administrator i gruppen.",
+    free: "Kanaler der alle meldinger får svar",
+    freeNote: "Skill kanal-ID-ene med komma. Her svarer {{name}} uten å bli nevnt.",
+    allowed: "Svar bare i disse kanalene",
+    allowedNote:
+      "Skill kanal-ID-ene med komma. La feltet stå tomt for alle kanalene {{name}} er med i.",
+    discordOpen:
+      "Hvis listen din over hvem som er tillatt, er tom, kan alle i disse kanalene snakke med {{name}}.",
+    together: "Folk i samme kanal",
+    own: "Hver sin chat",
+    shared: "Én felles chat",
+    togetherNote:
+      "I en felles chat husker Boten hva alle i kanalen har sagt. Dette gjelder alle Boter på samme datamaskin.",
+    strangers: "Når noen nye skriver",
+    stranger: {
+      pair: "Spør meg",
+      decline: "Avslå",
+      ignore: "Ikke svar",
+    },
+    strangerNote: {
+      pair: "De får en kode, og forespørselen venter på deg her.",
+      decline: "{{name}} svarer én gang at chatten er privat.",
+      ignore: "{{name}} svarer ikke.",
+    },
+    strangersNote: "Dette gjelder alle Boter på samme datamaskin som bruker denne appen.",
+    byHand:
+      "Dette er satt i en fil på datamaskinen til Boten, så verdien vises ikke. Det du velger her, erstatter den.",
+    restarts:
+      "Når du lagrer, starter meldingstjenesten på nytt. Botene på samme datamaskin tar en pause i meldingsappene og fortsetter når det kommer nye meldinger.",
+    saved: "Lagret.",
+    undo: "Angre",
+    undone: "Endringen er angret.",
+  },
   owner: {
     title: "Hvem bestemmer på {{platform}}",
     note: "Folk som får svar fra {{name}} på {{platform}}, kan bare snakke med Boten. Når {{name}} trenger en godkjenning der, venter trinnet til du har valgt noen her. De kan godkjenne trinn og kjøre alle kommandoer.",

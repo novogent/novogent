@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Tuma tena",
   editUnsent: "Hariri",
   sendFailed: "Ujumbe haukutumwa. Angalia intaneti, kisha uutume tena.",
+  otherComputer:
+    "Haukutumwa. {{name}} yuko kwenye kompyuta nyingine, na kila Bot wa eneo hili la kazi hufanya kazi kwenye kompyuta yake tu.",
   notKeptApart:
     "Haukutumwa. Kompyuta anayotumia {{name}} haikuthibitisha mipangilio inayolinda magumzo yako. Jaribu tena baada ya dakika moja.",
   notTaken: "{{name}} alimaliza jibu hilo kabla ujumbe wako haujamfikia, kwa hiyo haukutumwa.",
@@ -62,6 +64,23 @@ export const chat: Translated = {
   failed: "{{name}} ameshindwa kumaliza jibu hili.",
   failedDetail: "Ujumbe kutoka Hermes: {{message}}",
   tryAgain: "Jaribu tena",
+  failure: {
+    service: "huduma ya modeli",
+    why: {
+      signIn: "Kuingia kwenye {{service}} kumeacha kufanya kazi.",
+      changeKey: "Ufunguo umekataliwa na {{service}}.",
+      credit: "Salio limekwisha kwenye {{service}}.",
+      limit: "Kikomo kimefikiwa kwenye {{service}}. Jaribu tena baadaye au ubadilishe modeli.",
+      limitUntil:
+        "Kikomo kimefikiwa kwenye {{service}}. Kitaanza upya {{when}}. Jaribu tena wakati huo au ubadilishe modeli.",
+      model: "Modeli hii haiwezi kutumika kwenye {{service}}.",
+      summarize: "Gumzo hili limekuwa refu mno kwa modeli. Lifupishe, kisha ujaribu tena.",
+    },
+    signIn: "Ingia tena",
+    changeKey: "Badilisha ufunguo",
+    model: "Badilisha modeli",
+    summarized: "Gumzo limefupishwa. Jaribu tena sasa.",
+  },
   connectionLost: "Muunganisho umekatika. Inaunganisha upya…",
   offline: "Huna intaneti. Gumzo litasasishwa intaneti ikirudi.",
   cantOpen: {
@@ -160,6 +179,8 @@ export const chat: Translated = {
     hideSteps: "Ficha hatua",
     didntFinish: "Haikukamilika",
     thought: "Mawazo",
+    risky:
+      "{{name}} amesoma maudhui kutoka nje yenye maandishi ambayo huenda yanajaribu kumpa amri.",
   },
   duration: {
     s: "sek {{count}}",
@@ -367,6 +388,21 @@ export const chat: Translated = {
     needsText: "Andika kinachofuata baada ya /{{name}}.",
     failed: "/{{name}} haikuendeshwa. Jaribu tena.",
   },
+  quotes: {
+    label: "Sehemu zilizonukuliwa",
+    ask: "Uliza kando",
+    askPlaceholder: "Ungependa kujua nini?",
+    send: "Uliza",
+    comment: "Maoni kuhusu nukuu",
+    placeholder: "Ongeza maoni ukitaka…",
+    done: "Nimemaliza",
+    drop: "Ondoa nukuu",
+    open: "Nukuu ya {{number}}: {{words}}",
+    pin: "Nukuu ya {{number}}, fungua maoni yake",
+    remove: "Ondoa nukuu ya {{number}}",
+    tooMany: "Ujumbe mmoja unaweza kuwa na hadi nukuu {{count}}.",
+    askFailed: "Swali halikutumwa. Jaribu tena.",
+  },
   actions: {
     quote: "Nukuu",
     copy: "Nakili",
@@ -478,6 +514,7 @@ export const chat: Translated = {
     title: "Gumzo na {{name}}",
     attached: "Kiambatisho: {{name}}",
     openBeside: "Fungua gumzo lingine kando",
+    ownWindow: "Fungua kwenye dirisha lake",
     pins: "Jumbe zilizobandikwa juu",
   },
   export: {
@@ -497,7 +534,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Ungependa kufungua gumzo lipi kando?",
-    subtitle: "Magumzo yote mawili hubaki wazi kando kwa kando dirisha likiwa na upana wa kutosha.",
+    subtitle: "Hadi magumzo matano hubaki wazi kando kwa kando dirisha likiwa na upana wa kutosha.",
+    others: "Bot wengine",
+    closeTopic: "Funga mada {{name}}",
     close: "Funga gumzo na {{name}}",
   },
   pins: {

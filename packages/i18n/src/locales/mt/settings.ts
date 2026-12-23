@@ -226,8 +226,14 @@ export const settings: Translated = {
     s3Failed: "L-aħħar backup ma ttellax fil-ħażna.",
     kept: {
       title: "Fuq is-server",
-      footer:
-        "Qegħdin fuq is-server, f’dan il-folder: {{location}}. Backups li jinżammu f’kull post, mill-iktar ġodda: {{count}}.",
+      footer_one: "Fuq is-server, fil-folder {{location}}. Kull post iżomm l-aħħar backup.",
+      footer_two: "Fuq is-server, fil-folder {{location}}. Kull post iżomm l-aħħar żewġ backups.",
+      footer_few:
+        "Fuq is-server, fil-folder {{location}}. Kull post iżomm l-aħħar {{count}} backups.",
+      footer_many:
+        "Fuq is-server, fil-folder {{location}}. Kull post iżomm l-aħħar {{count}}-il backup.",
+      footer_other:
+        "Fuq is-server, fil-folder {{location}}. Kull post iżomm l-aħħar {{count}} backup.",
       incomplete: "Backup mhux komplut",
       memory: "bil-memorja",
       beforeRestore: "sar qabel irkupru",

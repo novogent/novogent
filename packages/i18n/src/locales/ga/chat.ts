@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Seol arís",
   editUnsent: "Cuir in eagar",
   sendFailed: "Níor seoladh an teachtaireacht. Féach an bhfuil ceangal agat agus seol arís í.",
+  otherComputer:
+    "Níor seoladh an teachtaireacht. Tá {{name}} ar ríomhaire eile, agus ní oibríonn Botanna sa spás oibre seo ach ar a ríomhaire féin.",
   notKeptApart:
     "Níor seoladh í. Níor dheimhnigh an ríomhaire a bhfuil {{name}} ag rith air na socruithe a chosnaíonn do chuid comhráite. Bain triail eile as i gceann nóiméid.",
   notTaken:
@@ -65,6 +67,25 @@ export const chat: Translated = {
   failed: "Ní raibh {{name}} in ann an freagra seo a chríochnú.",
   failedDetail: "Teachtaireacht ó Hermes: {{message}}",
   tryAgain: "Bain triail eile as",
+  failure: {
+    service: "seirbhís na samhla",
+    why: {
+      signIn: "Ní ghlacann {{service}} leis an logáil isteach a thuilleadh.",
+      changeKey: "Níor ghlac {{service}} leis an eochair.",
+      credit: "Deir {{service}} nach bhfuil aon chreidmheas fágtha.",
+      limit:
+        "Deir {{service}} go bhfuil an teorainn sroichte. Bain triail eile as ar ball nó athraigh an tsamhail.",
+      limitUntil:
+        "Deir {{service}} go bhfuil an teorainn sroichte. Athshocrófar í: {{when}}. Bain triail eile as ansin nó athraigh an tsamhail.",
+      model: "Deir {{service}} nach féidir an tsamhail seo a úsáid.",
+      summarize:
+        "Tá an comhrá seo rófhada don tsamhail anois. Déan achoimre air agus bain triail eile as.",
+    },
+    signIn: "Logáil isteach arís",
+    changeKey: "Athraigh an eochair",
+    model: "Athraigh an tsamhail",
+    summarized: "Rinneadh achoimre ar an gcomhrá. Bain triail eile as anois.",
+  },
   connectionLost: "Briseadh an ceangal. Á cheangal arís…",
   offline: "Tá tú as líne. Nuashonrófar an comhrá nuair a bheidh tú ar ais.",
   cantOpen: {
@@ -177,6 +198,8 @@ export const chat: Translated = {
     hideSteps: "Folaigh na céimeanna",
     didntFinish: "Níor críochnaíodh é",
     thought: "Smaointeoireacht",
+    risky:
+      "Léigh {{name}} rud ón taobh amuigh, agus d’fhéadfadh cuid den téacs ann a bheith ag iarraidh orduithe a thabhairt.",
   },
   duration: {
     s: "{{count}} s",
@@ -411,6 +434,25 @@ export const chat: Translated = {
     needsText: "Scríobh an rud atá uait i ndiaidh /{{name}}.",
     failed: "Níor rith /{{name}}. Bain triail eile as.",
   },
+  quotes: {
+    label: "Sleachta luaite",
+    ask: "Cuir ceist thapa",
+    askPlaceholder: "Cad ba mhaith leat a fháil amach?",
+    send: "Fiafraigh",
+    comment: "Nóta tráchta ar an sliocht",
+    placeholder: "Cuir nóta tráchta leis, más mian leat…",
+    done: "Déanta",
+    drop: "Bain an sliocht",
+    open: "Sliocht {{number}}: {{words}}",
+    pin: "Sliocht {{number}}, oscail a nóta tráchta",
+    remove: "Bain sliocht {{number}}",
+    tooMany_one: "Ní féidir ach sliocht amháin a chur le teachtaireacht.",
+    tooMany_two: "Is féidir suas le {{count}} shliocht a chur le teachtaireacht.",
+    tooMany_few: "Is féidir suas le {{count}} shliocht a chur le teachtaireacht.",
+    tooMany_many: "Is féidir suas le {{count}} sliocht a chur le teachtaireacht.",
+    tooMany_other: "Is féidir suas le {{count}} sliocht a chur le teachtaireacht.",
+    askFailed: "Níor seoladh an cheist. Bain triail eile as.",
+  },
   actions: {
     quote: "Luaigh",
     copy: "Cóipeáil",
@@ -522,6 +564,7 @@ export const chat: Translated = {
     title: "Comhrá: {{name}}",
     attached: "Iatán: {{name}}",
     openBeside: "Oscail comhrá taobh leis",
+    ownWindow: "Oscail ina fhuinneog féin",
     pins: "Teachtaireachtaí pionnáilte",
   },
   export: {
@@ -542,7 +585,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Cén comhrá a osclófar taobh leis?",
-    subtitle: "Fanann an dá chomhrá oscailte taobh le taobh fad atá an fhuinneog leathan go leor.",
+    subtitle:
+      "Fanann suas le cúig chomhrá oscailte taobh le taobh fad atá an fhuinneog leathan go leor.",
+    others: "Botanna eile",
+    closeTopic: "Dún an t-ábhar “{{name}}”",
     close: "Dún an comhrá leis an mBot {{name}}",
   },
   pins: {

@@ -183,6 +183,7 @@ export const computer: Translated = {
       daytona: "サーバーにDaytonaのアカウントキーが必要です。",
       unavailable: "このサーバーでは使えません。",
     },
+    ownComputerOnly: "ボットの作業をそれぞれのコンピューターに限定している間は使えません。",
     sshTarget: "ログイン先: {{target}}。",
     stuck: "セットアップが終わるまで、{{name}}はここでコマンドを実行できません。",
     moved: "{{name}}がコマンドを実行する場所を変更しました: {{place}}。",

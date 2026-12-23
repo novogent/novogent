@@ -176,6 +176,7 @@ export const computer: Translated = {
       daytona: "צריך מפתח של חשבון Daytona בשרת.",
       unavailable: "לא יכול לפעול בשרת הזה.",
     },
+    ownComputerOnly: "לא זמין כל עוד הבוטים עובדים רק במחשב שלהם.",
     sshTarget: "נכנס בתור {{target}}.",
     stuck: "הפקודות של {{name}} ייכשלו כאן עד שזה יוגדר.",
     moved: "הפקודות של {{name}} רצות עכשיו כאן: {{place}}.",

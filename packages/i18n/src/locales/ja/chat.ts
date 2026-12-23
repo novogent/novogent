@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "再送信",
   editUnsent: "編集",
   sendFailed: "メッセージを送信できませんでした。接続を確認して、もう一度送信してください。",
+  otherComputer:
+    "送信しませんでした。{{name}}は別のコンピューターにいます。このワークスペースのボットは、自分のコンピューターだけで作業します。",
   notKeptApart:
     "送信できませんでした。{{name}}が動いているコンピューターで、チャットを保護する設定を確認できませんでした。1分ほど待ってから、もう一度お試しください。",
   notTaken: "メッセージが届く前に{{name}}が返信を終えたため、送信されませんでした。",
@@ -62,6 +64,24 @@ export const chat: Translated = {
   failed: "{{name}}は返信を完了できませんでした。",
   failedDetail: "Hermesからのメッセージ: {{message}}",
   tryAgain: "再試行",
+  failure: {
+    service: "モデルのサービス",
+    why: {
+      signIn: "{{service}}へのログインが無効になりました。",
+      changeKey: "{{service}}がキーを受け付けませんでした。",
+      credit: "{{service}}のクレジットが残っていません。",
+      limit: "{{service}}の上限に達しました。あとでもう一度試すか、モデルを変更してください。",
+      limitUntil:
+        "{{service}}の上限に達しました。リセット: {{when}}。それ以降にもう一度試すか、モデルを変更してください。",
+      model: "{{service}}ではこのモデルを使えません。",
+      summarize:
+        "チャットが長くなり、モデルが扱える量を超えました。要約してから、もう一度お試しください。",
+    },
+    signIn: "もう一度ログイン",
+    changeKey: "キーを変更",
+    model: "モデルを変更",
+    summarized: "チャットを要約しました。もう一度お試しください。",
+  },
   connectionLost: "接続が切れました。再接続中…",
   offline: "オフラインです。接続が戻るとチャットが更新されます。",
   cantOpen: {
@@ -157,6 +177,8 @@ export const chat: Translated = {
     hideSteps: "手順を非表示",
     didntFinish: "完了しませんでした",
     thought: "考えたこと",
+    risky:
+      "{{name}}が外部の内容を読みました。その中に、ボットに指示を出そうとしている可能性のある文章があります。",
   },
   duration: {
     s: "{{count}}秒",
@@ -354,6 +376,21 @@ export const chat: Translated = {
     needsText: "/{{name}}のあとに内容を入力してください。",
     failed: "/{{name}}を実行できませんでした。もう一度お試しください。",
   },
+  quotes: {
+    label: "引用した部分",
+    ask: "ちょっと質問",
+    askPlaceholder: "何を知りたいですか？",
+    send: "質問",
+    comment: "引用へのコメント",
+    placeholder: "コメントを追加（任意）…",
+    done: "完了",
+    drop: "引用を外す",
+    open: "引用{{number}}: {{words}}",
+    pin: "引用{{number}}のコメントを開く",
+    remove: "引用{{number}}を外す",
+    tooMany: "1件のメッセージに付けられる引用は{{count}}件までです。",
+    askFailed: "質問を送信できませんでした。もう一度お試しください。",
+  },
   actions: {
     quote: "引用",
     copy: "コピー",
@@ -465,6 +502,7 @@ export const chat: Translated = {
     title: "{{name}}とのチャット",
     attached: "添付: {{name}}",
     openBeside: "チャットを横に開く",
+    ownWindow: "別のウィンドウで開く",
     pins: "ピン留めしたメッセージ",
   },
   export: {
@@ -484,7 +522,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "どのチャットを横に開きますか？",
-    subtitle: "ウィンドウの幅が十分にあれば、2つのチャットを並べて表示できます。",
+    subtitle: "ウィンドウの幅が十分にあれば、チャットを5件まで並べて開いておけます。",
+    others: "その他のボット",
+    closeTopic: "{{name}}を閉じる",
     close: "{{name}}とのチャットを閉じる",
   },
   pins: {

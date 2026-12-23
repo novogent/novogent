@@ -59,10 +59,10 @@ export const company: Translated = {
     botsNow: "Àwọn Bot báyìí",
     tally: {
       label: "Ipò àwọn Bot rẹ",
-      working: "ń ṣiṣẹ́",
-      waiting: "ń dúró dè ọ́",
-      idle: "ọwọ́ dilẹ̀",
-      offline: "kò ṣeé kàn sí",
+      working_other: "ń ṣiṣẹ́",
+      waiting_other: "ń dúró dè ọ́",
+      idle_other: "ọwọ́ dilẹ̀",
+      offline_other: "kò ṣeé kàn sí",
     },
     nowEmpty: "Kò sí Bot tó ń ṣiṣẹ́ báyìí.",
     nowUnreachable: "Àwọn Bot rẹ kò ṣeé kàn sí báyìí, nítorí náà iṣẹ́ wọn kò hàn.",
@@ -465,6 +465,43 @@ export const company: Translated = {
         "Tí ọ̀nà rẹ bá ní àṣìṣe, ìnáwó, ewu tàbí ọ̀nà mìíràn tó dára jù ú lọ kedere, Bot máa sọ ọ́ lẹ́ẹ̀kan, ní gbólóhùn kan, á sì ṣe ohun tí o bá pinnu. Ó máa sọ fún ọ tí nǹkan bá ṣàṣìṣe, kì í sì í yìn ọ́ kó lè dùn mọ́ ọ.",
       alwaysFooter:
         "Bot máa sọ fún ọ nígbàkígbà tó bá rí ọ̀nà tó dára jù, á sì ṣe ohun tí o bá pinnu. Ó máa sọ fún ọ tí nǹkan bá ṣàṣìṣe, kì í sì í yìn ọ́ kó lè dùn mọ́ ọ.",
+    },
+    ownComputer: {
+      heading: "Ibi tí Bot ti ń ṣiṣẹ́",
+      title: "Orí kọ̀ǹpútà tiwọn nìkan ni kí Bot ti máa ṣiṣẹ́",
+      footer:
+        "Bot kò ní rí kọ̀ǹpútà mìíràn, sandbox òkèèrè tàbí aṣàwákiri orí sáfà ẹlòmíràn lò. Tí o bá fẹ́ tan án, wàá kọ́kọ́ rí ohun tó máa dúró. Ó máa wọ ìpamọ́ lójú ẹsẹ̀, lọ́tọ̀ sí ìyókù ojú ìwé yìí.",
+      lead: "Wo ohun tó máa dúró kí o tó tan án.",
+      promise:
+        "Novogent kò ní fún Bot ní kọ̀ǹpútà mìíràn, sandbox òkèèrè tàbí aṣàwákiri orí sáfà ẹlòmíràn. Olùpèsè àwárí, àwọn olùpèsè tó so pọ̀ àti proxy ń lo àdírẹ́sì tiwọn, àṣẹ kan sì ṣì lè kàn sí ibòmíràn.",
+      container:
+        "Ó ń lo àdírẹ́sì ayélujára kọ̀ǹpútà yìí, àmọ́ ó ní aṣàwákiri tirẹ̀, ó sì dà bí ẹ̀rọ mìíràn.",
+      stops: "Ohun tó máa dúró báyìí",
+      nothing: "Kò sí ohun tó máa dúró nínú ohun tí àwọn Bot rẹ ń lò lónìí.",
+      notMoved:
+        "Kò sí ohun tó máa kúrò níbi tó wà. Ohun tó bá dúró kò ní ṣiṣẹ́ títí o fi máa yí i padà tàbí títí o fi máa pa òfin yìí.",
+      place: "Àṣẹ rẹ̀ máa dúró: ibòmíràn ló ti ń ṣiṣẹ́ ({{place}}).",
+      browser: "Aṣàwákiri rẹ̀ máa dúró: orí kọ̀ǹpútà mìíràn ló ti ń ṣiṣẹ́.",
+      paired: "Kò ní gba iṣẹ́: orí kọ̀ǹpútà mìíràn tó so pọ̀ ló wà.",
+      pairedUnknown: "Kọ̀ǹpútà yẹn kò dáhùn, nítorí náà iye iṣẹ́ rẹ̀ lè má pé.",
+      routines_other: "Iṣẹ́ déédéé {{count}} máa dúró.",
+      cards_other: "Káàdì {{count}} tí kò tíì parí máa dúró ná.",
+      machine: "Kò sí Bot tó máa lè kàn sí kọ̀ǹpútà yìí tó wà ní ìpamọ́.",
+      unguarded:
+        "Plugin Novogent wà ní pípa fún {{names}}, nítorí náà òfin yìí kò lè dá àṣẹ àti aṣàwákiri wọn dúró.",
+      unchecked:
+        "Àṣẹ àti aṣàwákiri {{names}} kò ṣeé yẹ̀ wò. Níbi tí plugin Novogent kò bá ti mọ ibi tí wọ́n ti ń ṣiṣẹ́, kò ní gbà wọ́n láàyè.",
+      proxy: "Ohun tó ń jáde láti orí kọ̀ǹpútà yìí ń gba inú proxy kọjá. Òfin yìí kò yí ìyẹn padà.",
+      turnOn: "Tan án",
+      on: "Orí kọ̀ǹpútà tiwọn nìkan ni àwọn Bot ti ń ṣiṣẹ́ báyìí.",
+      off: "Òfin náà ti wà ní pípa. Kò sí ohun tó kúrò níbi tó wà tàbí tó tún bẹ̀rẹ̀.",
+      offLater:
+        "Òfin náà ti wà ní pípa, àmọ́ àyípadà náà kò tíì dé ọ̀dọ̀ Hermes. Àwọn Bot rẹ kò ní gba irú iṣẹ́ bẹ́ẹ̀ títí Novogent á fi tún kàn sí i.",
+      changed: "Ohun tó máa dúró ti yí padà. Wo àtòjọ tuntun, kí o sì tan án.",
+      failed: "Òfin náà kò yí padà, kò sì sí ohun mìíràn tó yí padà. Tún gbìyànjú.",
+      loadFailed: "Ohun tó máa dúró kò ṣeé kà.",
+      inForce: "Ní ibi iṣẹ́ yìí, orí kọ̀ǹpútà tiwọn nìkan ni Bot ti ń ṣiṣẹ́.",
+      open: "Wo òfin náà",
     },
     snapshots: {
       heading: "Fáìlì",
@@ -981,6 +1018,7 @@ export const company: Translated = {
       topic: "{{name}} bẹ̀rẹ̀ ìtàkùrọ̀sọ àjọpín kan",
     },
     sharedLeft: "{{name}} yọ {{person}} kúrò nínú ìtàkùrọ̀sọ àjọpín kan",
+    sharedBots: "{{name}} yí àwọn Bot inú ẹgbẹ́ kan padà",
     reach: "{{name}} yí ohun tí {{bot}} lè lò nínú ìtàkùrọ̀sọ padà",
     reachUndo: "{{name}} dá ohun tí {{bot}} lè lò nínú ìtàkùrọ̀sọ padà sí bó ṣe wà",
     reachValues: "Ó lè lo: {{parts}}",
@@ -1056,6 +1094,8 @@ export const company: Translated = {
     undoneSkillToast: "Ó ti padà. Ìmọ̀ iṣẹ́ náà ti wà bó ṣe wà kí àyípadà yìí tó wáyé.",
     hermesSetting: "{{name}} yí ààtò Hermes {{key}} padà fún {{bot}}",
     hermesSettingUndo: "{{name}} dá ààtò Hermes {{key}} fún {{bot}} padà sí bó ṣe wà",
+    botSetting: "{{name}} yí ààtò “{{setting}}” {{bot}} padà",
+    botSettingUndo: "{{name}} dá ààtò “{{setting}}” {{bot}} padà sí bó ṣe wà",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "títàn",
     settingOff: "pípa",
@@ -1068,6 +1108,9 @@ export const company: Translated = {
       "{{name}} já {{id}} lórí {{platform}} kúrò lára ẹni tó ni ín, fún {{bot}}",
     channelOwnerUndo:
       "{{name}} dá àyè {{id}} láti máa pinnu fún {{bot}} lórí {{platform}} padà sí bó ṣe wà",
+    ownComputerOn: "{{name}} ní kí Bot máa ṣiṣẹ́ lórí kọ̀ǹpútà tiwọn nìkan",
+    ownComputerOff: "{{name}} tún gba Bot láàyè láti máa ṣiṣẹ́ lórí kọ̀ǹpútà mìíràn",
+    undoneOwnComputerToast: "Ó ti padà. Bot tún lè máa ṣiṣẹ́ lórí kọ̀ǹpútà mìíràn.",
     undoneChannelOwnerToast: "Ó ti padà. Àwọn tó ń pinnu níbẹ̀ ti wà bí wọ́n ṣe wà tẹ́lẹ̀.",
     handover: "{{name}} fi ikọ̀ {{from}} lé {{to}} lọ́wọ́",
     handoverUndo: "{{name}} gba ikọ̀ {{from}} padà lọ́wọ́ {{to}}",

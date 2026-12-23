@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Enviar de novo",
   editUnsent: "Editar",
   sendFailed: "Sua mensagem não foi enviada. Confira a conexão e envie de novo.",
+  otherComputer:
+    "Não enviada. {{name}} fica em outro computador, e neste espaço de trabalho os Bots só trabalham no próprio computador.",
   notKeptApart:
     "Mensagem não enviada. O computador em que {{name}} trabalha não confirmou as configurações que protegem suas conversas. Tente de novo em um minuto.",
   notTaken: "{{name}} terminou essa resposta antes de receber sua mensagem, que não foi enviada.",
@@ -63,6 +65,24 @@ export const chat: Translated = {
   failed: "{{name}} não conseguiu terminar esta resposta.",
   failedDetail: "Resposta do Hermes: {{message}}",
   tryAgain: "Tentar de novo",
+  failure: {
+    service: "O serviço do modelo",
+    why: {
+      signIn: "{{service}} não aceita mais o login.",
+      changeKey: "{{service}} recusou a chave.",
+      credit: "{{service}} informou que os créditos acabaram.",
+      limit:
+        "{{service}} informou que o limite de uso foi atingido. Tente de novo mais tarde ou altere o modelo.",
+      limitUntil:
+        "{{service}} informou que o limite de uso foi atingido. Renovação: {{when}}. Tente de novo depois disso ou altere o modelo.",
+      model: "{{service}} não permite usar este modelo.",
+      summarize: "Esta conversa ficou longa demais para o modelo. Resuma e tente de novo.",
+    },
+    signIn: "Entrar de novo",
+    changeKey: "Alterar a chave",
+    model: "Alterar o modelo",
+    summarized: "A conversa foi resumida. Tente de novo agora.",
+  },
   connectionLost: "A conexão caiu. Reconectando…",
   offline: "Você está offline. A conversa será atualizada quando a conexão voltar.",
   cantOpen: {
@@ -164,6 +184,7 @@ export const chat: Translated = {
     hideSteps: "Ocultar etapas",
     didntFinish: "Não terminou",
     thought: "Raciocínio",
+    risky: "{{name}} leu um conteúdo de fora com um texto que pode tentar dar ordens.",
   },
   duration: {
     s: "{{count}} s",
@@ -378,6 +399,23 @@ export const chat: Translated = {
     needsText: "Escreva o que vem depois de /{{name}}.",
     failed: "Não foi possível executar /{{name}}. Tente de novo.",
   },
+  quotes: {
+    label: "Trechos citados",
+    ask: "Perguntar à parte",
+    askPlaceholder: "O que você quer saber?",
+    send: "Perguntar",
+    comment: "Comentário sobre a citação",
+    placeholder: "Adicione um comentário, se quiser…",
+    done: "Concluir",
+    drop: "Remover a citação",
+    open: "Citação {{number}}: {{words}}",
+    pin: "Citação {{number}}, abrir o comentário",
+    remove: "Remover a citação {{number}}",
+    tooMany_one: "Uma mensagem aceita até {{count}} citação.",
+    tooMany_many: "Uma mensagem aceita até {{count}} de citações.",
+    tooMany_other: "Uma mensagem aceita até {{count}} citações.",
+    askFailed: "A pergunta não foi enviada. Tente de novo.",
+  },
   actions: {
     quote: "Citar",
     copy: "Copiar",
@@ -489,6 +527,7 @@ export const chat: Translated = {
     title: "Conversa com {{name}}",
     attached: "Anexo: {{name}}",
     openBeside: "Abrir outra conversa ao lado",
+    ownWindow: "Abrir em uma janela separada",
     pins: "Mensagens fixadas",
   },
   export: {
@@ -508,7 +547,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Qual conversa abrir ao lado?",
-    subtitle: "As duas conversas ficam lado a lado enquanto a janela tiver largura suficiente.",
+    subtitle:
+      "Até cinco conversas ficam abertas lado a lado enquanto a janela tiver largura suficiente.",
+    others: "Outros Bots",
+    closeTopic: "Fechar {{name}}",
     close: "Fechar a conversa com {{name}}",
   },
   pins: {

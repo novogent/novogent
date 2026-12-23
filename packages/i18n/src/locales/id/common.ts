@@ -10,6 +10,7 @@ export const common: Translated = {
   fullScreen: "Layar penuh",
   search: "Cari",
   noMatch: "Tidak ada yang cocok dengan “{{query}}”",
+  serverDays: "Hari di sini mengikuti waktu server ({{zone}}).",
   colour: {
     system: "Buka pemilih warna",
     label: "Warna kustom, dalam hex atau rgb",

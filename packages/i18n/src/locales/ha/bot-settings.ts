@@ -1,0 +1,120 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Yadda {{name}} ke aiki",
+  rowNote: "Iyakoki, sauri da ƙari",
+  title: "Yadda {{name}} ke aiki",
+  intro:
+    "Hermes na zaɓa wa kowane saiti abin da ya dace. Ku canza saiti ne kawai idan akwai abin da bai ishe ku ba. Canji na fara aiki a sabuwar hira ta gaba, ko idan Hermes ya sake buɗe wannan.",
+  loadError: "An kasa karanta saitunan. Ku tabbatar Hermes na aiki, sannan ku sake gwadawa.",
+  groups: {
+    work: "Tsawon aikinsa",
+    summary: "Taƙaita dogayen hirarraki",
+    helpers: "Mataimaka",
+    time: "Iyakokin lokaci",
+    speed: "Sauri",
+    channels: "A manhajojin saƙo",
+  },
+  summaryNote: "Canjin da kuka yi a nan zai fara aiki daga saƙo na gaba.",
+  helpersNote: "Mataimaka kwafin Bot ɗin ne da ke yin ɓangarorin babban aiki a lokaci guda.",
+  known: {
+    maxTurns: "Matakan saƙo ɗaya",
+    maxTurnsNote:
+      "Duk kayan aikin da Bot ɗin ya yi amfani da shi mataki ɗaya ne. Yana tsayawa idan ya kai iyakar.",
+    runBudget: "Lokacin saƙo ɗaya",
+    runBudgetNote: "Idan lokacin ya kusa ƙarewa, ana ce wa Bot ɗin ya kammala aikin.",
+    summarize: "Taƙaita dogayen hirarraki",
+    summarizeNote:
+      "Ana mayar da tsofaffin saƙonni taƙaitaccen bayani, don kada hirar ta yi wa model ɗin tsawo.",
+    summarizeAt: "Taƙaita bisa cikar ƙwaƙwalwar model",
+    summarizeAtNote: "Ga models masu ƙaramar ƙwaƙwalwa, ana jira sai ta cika aƙalla 75%.",
+    helpersAtOnce: "Mataimaka a lokaci guda",
+    helpersAtOnceNote: "Idan mataimaka sun yi yawa, aiki ya fi saurin ƙarewa, kuɗi kuma ya ƙaru.",
+    helperSteps: "Matakan mataimaki ɗaya",
+    helperStepsNote: "Mataimaki na tsayawa idan ya kai iyakar.",
+    questionWait: "Jiran amsarku",
+    questionWaitNote:
+      "Idan Bot ɗin ya yi tambaya, zai ci gaba ba tare da ku ba bayan wannan lokacin.",
+    helperIdle: "Jiran mataimakin da ya maƙale",
+    helperIdleNote: "Ana tsayar da mataimakin da aikinsa bai ci gaba ba tsawon wannan lokacin.",
+    fast: "Amsoshi masu sauri",
+    fastNote: "Wasu models ne kaɗai ke iya amsawa da sauri fiye da haka, kuma yawanci ya fi tsada.",
+    streaming: "Nuna amsa yayin da ake rubuta ta",
+    streamingNote:
+      "Zai fara aiki idan an sake kunna manhajojin saƙo. Wasu manhajoji ne kaɗai ke iya nunawa.",
+    interim: "Ya riƙa faɗin abin da yake yi",
+    interimNote:
+      "Gajerun saƙonni yayin da Bot ɗin ke aiki, kafin amsarsa ta ƙarshe. Haka ma a Novogent.",
+    footer: "Ƙara bayani a ƙasan amsoshi",
+    footerNote: "Layi ɗaya da ke nuna model ɗin da yadda ƙwaƙwalwarsa ta cika.",
+  },
+  fast: {
+    off: "A kashe",
+    fast: "Koyaushe",
+    auto: "Farkon kowace amsa",
+    cold: "Amsar farko ta hira",
+  },
+  noLimit: "Babu iyaka",
+  steps_one: "Mataki {{count}}",
+  steps_other: "Matakai {{count}}",
+  helpers_one: "Mataimaki {{count}}",
+  helpers_other: "Mataimaka {{count}}",
+  full: "Ta cika {{percent}}",
+  standard: "Na asali daga Hermes: {{value}}",
+  reset: "Koma na asali",
+  resetNamed: "Mayar da “{{setting}}” na asali",
+  saved: "An ajiye “{{setting}}”.",
+  applies: {
+    now: "Zai fara aiki daga saƙo na gaba.",
+    nextSession: "Zai fara aiki a sabuwar hira ta gaba, ko idan Hermes ya sake buɗe wannan.",
+    messagingRestart: "Zai fara aiki idan an sake kunna manhajojin saƙo.",
+  },
+  undo: "Warware",
+  undone: "An warware. Saitin ya koma yadda yake a da.",
+  failed: "An kasa ajiye saitin. Ku sake gwadawa.",
+  refused: "Hermes bai karɓi wannan ba.",
+  changes: "Tarihin canje-canje",
+  advanced: {
+    title: "Ƙarin saituna",
+    note: "Duk sauran saitunan Hermes, da kalmomin Hermes kansa. Idan aka saka abin da bai dace ba, Bot ɗin na iya daina aiki.",
+    search: "Bincika duk saituna",
+    none: "Babu saitin da ya dace da waɗannan kalmomin.",
+    more_one: "An sami saiti {{count}}. Ku ƙara kalma don rage su.",
+    more_other: "An sami saituna {{count}}. Ku ƙara kalma don rage su.",
+    failed: "An kasa bincika saituna. Ku sake gwadawa.",
+    elsewhere: "A wani shafi",
+    locked: "A kulle",
+    secret: "Bayanin sirri",
+    parts: "Abubuwa da yawa",
+    on: "A kunne",
+    off: "A kashe",
+    empty: "Babu komai",
+    value: "Abin da aka saita",
+    listHint: "Ɗaya a kowane layi.",
+    anyHint: "Rubutu, lamba, true ko false. Ku bar shi babu komai idan ba kwa son saka komai.",
+    notNumber: "Ku shigar da lamba.",
+    save: "Ajiye",
+    openPage: "Buɗe shafin",
+    held: {
+      action: "Wannan saitin na da wurinsa a Novogent, a can ake canza shi.",
+      secret:
+        "Akwai kalmar sirri ko mabuɗi a nan, don haka ba a taɓa nuna shi. Ana ƙara kalmomin sirri a shafin Kalmomin sirri na Bot ɗin.",
+      shape: "Wannan saitin ya ƙunshi abubuwa da yawa, don haka ba za a iya canza shi a nan ba.",
+      bot: "Bot ba zai iya canza wannan ba.",
+    },
+    guard: {
+      approvals:
+        "Wannan ne ke ƙayyade abin da Bot ke gudanarwa ba tare da tambaya ba. A manufar aikin kamfaninku ake saita shi.",
+      allowedCommands:
+        "Umarnin da ke nan na gudana ba tare da tambaya ba. Kuna ƙara umarni ne yayin da kuke amsa buƙatar Bot ɗin.",
+      container: "Wannan zai bari umarnan Bot ɗin su fita daga killataccen wurin da suke gudana.",
+      suggestions:
+        "Novogent ba ya nuna saƙonnin da aka gabatar, don haka kowannensu zai ci kuɗi a banza.",
+      apiHost: "Novogent kansa ne ke amfani da wannan ɓangaren na Hermes.",
+      remoteAccess:
+        "Wannan zai buɗe wata hanyar shiga kwamfutar. “Shiga daga nesa” a Saituna ne ke ƙayyade wanda zai shiga.",
+      skillWords:
+        "Novogent na barin wannan da isasshen faɗi domin Bot ɗin ya san lokacin amfani da kowace ƙwarewa.",
+    },
+  },
+};

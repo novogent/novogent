@@ -35,6 +35,8 @@ export const asks: Translated = {
     field: "Clave",
     note: "Se guarda en los ajustes de {{name}}, nunca en este chat.",
     save: "Guardar",
+    waitsForManager:
+      "Solo quien administra a {{name}} puede darle una clave o un inicio de sesión para guardar. Pídele que lo agregue o elige “Ahora no” para seguir sin ese dato.",
   },
   request: {
     title: "{{name}} pide una clave o contraseña",
@@ -43,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} dice: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Guarda una clave que necesita un plugin de un Bot",
         setUpTool: "Configura el servicio que usa una herramienta de un Bot",
       },
       accounts: {

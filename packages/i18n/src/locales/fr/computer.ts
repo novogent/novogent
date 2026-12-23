@@ -184,6 +184,8 @@ export const computer: Translated = {
       daytona: "Il faut une clé de compte Daytona sur le serveur.",
       unavailable: "Impossible sur ce serveur.",
     },
+    ownComputerOnly:
+      "Impossible tant que les Bots travaillent uniquement sur leur propre ordinateur.",
     sshTarget: "Connexion avec le compte {{target}}.",
     stuck:
       "Ici, les commandes du Bot {{name}} échouent tant que cette configuration n’est pas faite.",

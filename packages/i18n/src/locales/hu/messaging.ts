@@ -95,6 +95,47 @@ export const messaging: Translated = {
     saved: "{{platform}} mentve.",
     failed: "Nem sikerült menteni. Ellenőrizd, hogy fut-e a Hermes, majd próbáld újra.",
   },
+  rules: {
+    title: "Mikor válaszol {{name}}",
+    mention: "Közös csatornákban",
+    always: "Minden üzenetre",
+    mentioned: "Ha megemlítik",
+    telegramPrivacy:
+      "A Telegram a többi üzenetet nem mutatja meg {{name}} Botnak, amíg a BotFatherben ki nem kapcsolod a bot adatvédelmi módját (privacy mode), vagy adminná nem teszed a csoportban.",
+    free: "Csatornák, ahol minden üzenetre válaszol",
+    freeNote:
+      "Csatornaazonosítók, vesszővel elválasztva. Ezekben {{name}} említés nélkül is válaszol.",
+    allowed: "Csak ezekben a csatornákban válaszoljon",
+    allowedNote:
+      "Csatornaazonosítók, vesszővel elválasztva. Ha üresen hagyod, {{name}} minden csatornában válaszol, amelynek tagja.",
+    discordOpen:
+      "Ha az engedélyezett emberek listája üres, ezekben a csatornákban bárki beszélgethet {{name}} Bottal.",
+    together: "Emberek ugyanabban a csatornában",
+    own: "Külön csevegések",
+    shared: "Egy közös csevegés",
+    togetherNote:
+      "Közös csevegésben a Bot mindenre emlékszik, amit a csatornában bárki írt. Ez az ugyanezen a számítógépen futó összes Botra vonatkozik.",
+    strangers: "Ha valaki új ír",
+    stranger: {
+      pair: "Kérdezzen meg",
+      decline: "Utasítsa el",
+      ignore: "Ne válaszoljon",
+    },
+    strangerNote: {
+      pair: "Az illető kap egy kódot, a kérése pedig itt vár rád.",
+      decline: "{{name}} egyszer megírja neki, hogy csak az engedélyezett embereknek válaszol.",
+      ignore: "{{name}} nem válaszol.",
+    },
+    strangersNote:
+      "Ez az ugyanezen a számítógépen futó összes Botra vonatkozik, aki ezt az alkalmazást használja.",
+    byHand:
+      "Ezt a Bot számítógépén egy fájlban adták meg, ezért az értéke nem látszik. Amit itt választasz, felváltja.",
+    restarts:
+      "Mentéskor az üzenetküldők újraindulnak. Az ugyanezen a számítógépen futó Botok megszakítják a munkát az üzenetküldőkben, és új üzenet érkezésekor folytatják.",
+    saved: "Mentve.",
+    undo: "Visszavonás",
+    undone: "Módosítás visszavonva.",
+  },
   owner: {
     title: "Ki dönt itt: {{platform}}",
     note: "{{platform}}: akiknek {{name}} ott válaszol, csak beszélgethetnek vele. Ha {{name}} ott jóváhagyást kér egy lépéshez, a lépés addig vár, amíg itt meg nem adsz valakit. Az illető jóváhagyhatja a lépéseket, és minden parancsot futtathat.",

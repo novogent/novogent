@@ -41,6 +41,18 @@ export const groups: Translated = {
   stopFailed: "Die Gruppe ließ sich nicht stoppen. Versuch es noch einmal.",
   sendTo: "An {{names}} senden",
   whichBot: "Mehrere Bots haben diesen Namen. Tippe @ ein und wähle einen Bot aus der Liste.",
+  files: {
+    add: "Fotos und Dateien hinzufügen",
+    dropTo: "An die Gruppe senden",
+    elsewhere:
+      "Ein Bot dieser Gruppe ist auf einem anderen Computer, deshalb kannst du hier keine Dateien senden.",
+    empty: "„{{name}}“ ist leer.",
+    tooLarge: "„{{name}}“ ist zu groß. Dateien dürfen hier höchstens {{size}} groß sein.",
+    tooMany_one: "Du kannst nur {{count}} Datei auf einmal anhängen.",
+    tooMany_other: "Du kannst höchstens {{count}} Dateien auf einmal anhängen.",
+    tooMuch:
+      "„{{name}}“ passt nicht mehr dazu. Alle Dateien einer Nachricht dürfen zusammen höchstens {{size}} groß sein.",
+  },
   people: {
     title: "Personen",
     pickHint: "Sie lesen und schreiben hier mit, von der ersten Nachricht an.",
@@ -108,6 +120,9 @@ export const groups: Translated = {
     unavailable: "{{name}} ist gerade nicht verfügbar",
     someone: "Ein Bot",
     renamed: "Neuer Gruppenname: „{{name}}“",
+    joined: "Neu dabei: {{names}}",
+    left: "Nicht mehr dabei: {{names}}",
+    swapped: "Neu dabei: {{joined}} · Nicht mehr dabei: {{left}}",
     assigned: "Übergeben an {{names}}",
     assignedBy: "{{lead}} hat das an {{names}} übergeben",
     blocked:
@@ -124,7 +139,33 @@ export const groups: Translated = {
     saveName: "Namen speichern",
     renameFailed: "Der Name konnte nicht gespeichert werden. Versuch es noch einmal.",
     members: "Mitglieder",
-    membersFooter: "Für eine andere Besetzung erstellst du eine neue Gruppe.",
+    changeBots: "Bots ändern",
+    changeBotsHint_one:
+      "Ein neuer Bot liest nur die letzte Nachricht und nichts davor. Was ein entfernter Bot gesagt hat, bleibt hier stehen.",
+    changeBotsHint_other:
+      "Ein neuer Bot liest die letzten {{count}} Nachrichten und nichts davor. Was ein entfernter Bot gesagt hat, bleibt hier stehen.",
+    saveBots: "Bots speichern",
+    botsChanged: "Die Bots dieser Gruppe wurden geändert",
+    undo: "Rückgängig",
+    botsFailed: "Die Bots konnten nicht geändert werden. Versuch es noch einmal.",
+    lockedElsewhere: "Auf einem anderen Computer, lässt sich deshalb nicht entfernen",
+    cannotJoinElsewhere:
+      "Auf einem anderen Computer, kann deshalb nur einer neuen Gruppe beitreten",
+    lockedLead: "Nimmt die Nachrichten dieser Gruppe an. Wähle zuerst einen anderen leitenden Bot.",
+    lockedReaders: "Jemand in dieser Gruppe darf diesen Bot nicht teilen.",
+    checkReadersFailed: "Wer diese Bots teilen darf, ließ sich nicht prüfen.",
+    problem: {
+      GROUP_BUSY: "Die Bots arbeiten gerade. Ändere sie, sobald in der Gruppe Ruhe ist.",
+      GROUP_CHANGED: "Jemand anderes hat diese Gruppe geändert. Sieh sie dir noch einmal an.",
+      GROUP_LEAD: "Der leitende Bot lässt sich nicht entfernen. Wähle zuerst einen anderen.",
+      GROUP_ELSEWHERE:
+        "Ein Bot auf einem anderen Computer kann einer Gruppe später nicht beitreten und sie auch nicht verlassen.",
+      GROUP_FILES_one:
+        "Ein neuer Bot kann die zuletzt gesendeten Dateien nicht öffnen und deshalb noch nicht beitreten. Füge ihn nach {{count}} weiteren Nachricht hinzu oder erstelle eine neue Gruppe.",
+      GROUP_FILES_other:
+        "Ein neuer Bot kann die zuletzt gesendeten Dateien nicht öffnen und deshalb noch nicht beitreten. Füge ihn nach {{count}} weiteren Nachrichten hinzu oder erstelle eine neue Gruppe.",
+      PERSON_NOT_ALLOWED: "Jemand in dieser Gruppe darf einen dieser Bots nicht teilen.",
+    },
     openChat: "Chat mit {{name}} öffnen",
     answers: "Wer antwortet, wenn du niemanden erwähnst",
     everyone: "Alle",

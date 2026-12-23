@@ -181,6 +181,7 @@ export const computer: Translated = {
       daytona: "Serverī vajadzīga Daytona konta atslēga.",
       unavailable: "Šajā serverī nevar darboties.",
     },
+    ownComputerOnly: "Nevar izvēlēties, kamēr Boti strādā tikai savā datorā.",
     sshTarget: "Pierakstās kā {{target}}.",
     stuck: "Kamēr tas nav iestatīts, {{name}} šeit nevar izpildīt komandas.",
     moved: "Bota {{name}} komandu izpildes vieta: {{place}}.",

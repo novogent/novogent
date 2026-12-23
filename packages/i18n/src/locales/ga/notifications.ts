@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Críochnaithe",
     replied: "D’fhreagair sé thú",
+    replyFailed: "Níor chríochnaigh sé a fhreagra",
+    replyFailedWhy: "Níor chríochnaigh sé a fhreagra: {{reason}}",
+    inGroup: "{{bot}} sa ghrúpa “{{group}}”",
+    testTitle: "Tá fógraí ag obair anseo",
+    test: "Is mar seo a thiocfaidh scéala chugat ó do chuid Botanna.",
     wantsToRun: "Ag iarraidh “{{command}}” a rith",
     needsOk: "Tá do chead ag teastáil",
     wantsScreen: "Ag iarraidh a ríomhaire a úsáid",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Níl Novogent ag freagairt, mar sin níor cuireadh ar siúl iad. Féach an bhfuil ceangal agat agus bain triail eile as.",
     loadError: "Níorbh fhéidir na socruithe fógraí a lódáil.",
+    test: "Seol fógra trialach",
+    testNote: "Chuig an ngléas seo, chun a fheiceáil an dtagann siad.",
+    testSend: "Seol",
+    testSent:
+      "Tá sé ar an mbealach. Mura bhfeiceann tú aon rud, féach ar shocruithe fógraí an ghléis seo féin.",
+    testFailed:
+      "Níor ghlac seirbhís fógraí an ghléis seo leis. Múch na fógraí agus cuir ar siúl arís iad.",
     hide: "Folaigh a bhfuil iontu",
     hideNote: "Ní thaispeánann fógraí ach cé uaidh iad.",
     quiet: "Uaireanta ciúnais",
@@ -126,7 +138,7 @@ export const notifications: Translated = {
     deviceGone: "Níl an gléas seo cláraithe a thuilleadh.",
     backToNotifications: "Ar ais go dtí fógraí",
     botsNote:
-      "Gach rud: freagraí, gnáthaimh agus ceisteanna. Nuair is gá amháin: ceisteanna, cinntí, stopanna buiséid agus gnáthaimh ar theip orthu.",
+      "Gach rud: freagraí, gnáthaimh agus ceisteanna. Nuair is gá amháin: ceisteanna, cinntí, stopanna buiséid, agus freagraí nó gnáthaimh ar theip orthu.",
     botToggle: "Fógraí ón mBot {{name}}",
     levels: {
       all: "Gach rud",

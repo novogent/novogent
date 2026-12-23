@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Ha finito",
     replied: "Ti ha risposto",
+    replyFailed: "Non ha potuto finire la risposta",
+    replyFailedWhy: "Non ha potuto finire la risposta: {{reason}}",
+    inGroup: "{{bot}} in {{group}}",
+    testTitle: "Qui le notifiche funzionano",
+    test: "Quello che i Bot hanno da dirti arriva così.",
     wantsToRun: "Vuole eseguire “{{command}}”",
     needsOk: "Serve il tuo ok",
     wantsScreen: "Vuole usare il suo computer",
@@ -87,6 +92,13 @@ export const notifications: Translated = {
     unreachable:
       "Impossibile attivare le notifiche: Novogent non risponde. Controlla la connessione e riprova.",
     loadError: "Impossibile caricare le impostazioni delle notifiche.",
+    test: "Invia una notifica di prova",
+    testNote: "Arriva su questo dispositivo, per controllare che funzioni.",
+    testSend: "Invia",
+    testSent:
+      "Notifica in arrivo. Se non compare nulla, controlla le impostazioni delle notifiche di questo dispositivo.",
+    testFailed:
+      "Il servizio di notifiche di questo dispositivo non l’ha accettata. Disattiva le notifiche e attivale di nuovo.",
     hide: "Nascondi il contenuto",
     hideNote: "Le notifiche mostrano solo da chi arrivano.",
     quiet: "Non disturbare",
@@ -125,7 +137,7 @@ export const notifications: Translated = {
     deviceGone: "Questo dispositivo non è più registrato.",
     backToNotifications: "Torna alle notifiche",
     botsNote:
-      "Tutto: risposte, routine e domande. Solo se serve: domande, decisioni, interruzioni per budget e routine non riuscite.",
+      "Tutto: risposte, routine e domande. Solo se serve: domande, decisioni, interruzioni per budget e risposte o routine non riuscite.",
     botToggle: "Notifiche da {{name}}",
     levels: {
       all: "Tutto",

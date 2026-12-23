@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Lest",
     replied: "Risposta ġdida",
+    replyFailed: "Ir-risposta ma tlestietx",
+    replyFailedWhy: "Ir-risposta ma tlestietx: {{reason}}",
+    inGroup: "{{bot}} fil-grupp {{group}}",
+    testTitle: "In-notifiki jaħdmu hawn",
+    test: "Dak li jkollhom jgħidulek il-Bots tiegħek jasal hekk.",
     wantsToRun: "Irid iħaddem “{{command}}”",
     needsOk: "Hemm bżonn l-OK tiegħek",
     wantsScreen: "Irid juża l-kompjuter tiegħu",
@@ -86,6 +91,12 @@ export const notifications: Translated = {
     unreachable:
       "In-notifiki ma nxtegħlux, għax Novogent mhux qed jirrispondi. Ara l-konnessjoni u erġa’ pprova.",
     loadError: "Is-settings tan-notifiki ma llowdjawx.",
+    test: "Ibgħat notifika ta’ prova",
+    testNote: "Tintbagħat lil dan l-apparat, biex tara li n-notifiki jaslu.",
+    testSend: "Ibgħat",
+    testSent: "Intbagħtet. Jekk ma jidher xejn, ara s-settings tan-notifiki tal-apparat stess.",
+    testFailed:
+      "Is-servizz tan-notifiki ta’ dan l-apparat ma aċċettahiex. Itfi n-notifiki u erġa’ ixgħelhom.",
     hide: "Aħbi x’jgħidu",
     hideNote: "In-notifiki juru biss mingħand min huma.",
     quiet: "Ħin il-kwiet",
@@ -124,7 +135,7 @@ export const notifications: Translated = {
     deviceGone: "Dan l-apparat m’għadux irreġistrat.",
     backToNotifications: "Lura għan-notifiki",
     botsNote:
-      "Kollox: risposti, rutini u mistoqsijiet. Meta hemm bżonn biss: mistoqsijiet, deċiżjonijiet, waqfien minħabba l-baġit u rutini li jfallu.",
+      "Kollox: risposti, rutini u mistoqsijiet. Meta hemm bżonn biss: mistoqsijiet, deċiżjonijiet, waqfien minħabba l-baġit, u risposti jew rutini li jfallu.",
     botToggle: "Notifiki minn {{name}}",
     levels: {
       all: "Kollox",

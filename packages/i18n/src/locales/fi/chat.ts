@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Lähetä uudelleen",
   editUnsent: "Muokkaa",
   sendFailed: "Viesti ei lähtenyt. Tarkista yhteys ja lähetä se uudelleen.",
+  otherComputer:
+    "Ei lähetetty. {{name}} on toisella tietokoneella, ja tässä työtilassa Botit työskentelevät vain omalla tietokoneellaan.",
   notKeptApart:
     "Ei lähetetty. Tietokone, jolla {{name}} toimii, ei vahvistanut keskustelujasi suojaavia asetuksia. Yritä uudelleen hetken päästä.",
   notTaken:
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "{{name}} ei saanut vastausta valmiiksi.",
   failedDetail: "Hermeksen viesti: {{message}}",
   tryAgain: "Yritä uudelleen",
+  failure: {
+    service: "mallin palvelu",
+    why: {
+      signIn: "Kirjautuminen ei ole enää voimassa: {{service}}.",
+      changeKey: "Avain ei kelvannut: {{service}}.",
+      credit: "Saldo on loppunut: {{service}}.",
+      limit: "Käyttöraja on täynnä: {{service}}. Yritä myöhemmin uudelleen tai vaihda mallia.",
+      limitUntil:
+        "Käyttöraja on täynnä: {{service}}. Raja nollautuu: {{when}}. Yritä silloin uudelleen tai vaihda mallia.",
+      model: "Tätä mallia ei voi käyttää: {{service}}.",
+      summarize: "Keskustelu kasvoi mallille liian pitkäksi. Tiivistä se ja yritä uudelleen.",
+    },
+    signIn: "Kirjaudu uudelleen",
+    changeKey: "Vaihda avain",
+    model: "Vaihda mallia",
+    summarized: "Keskustelu on tiivistetty. Yritä nyt uudelleen.",
+  },
   connectionLost: "Yhteys katkesi. Yhdistetään uudelleen…",
   offline: "Olet offline-tilassa. Keskustelu päivittyy, kun yhteys palaa.",
   cantOpen: {
@@ -161,6 +180,7 @@ export const chat: Translated = {
     hideSteps: "Piilota vaiheet",
     didntFinish: "Jäi kesken",
     thought: "Ajattelu",
+    risky: "{{name}} luki ulkopuolista sisältöä. Sen teksti saattaa yrittää antaa Botille käskyjä.",
   },
   duration: {
     s: "{{count}} s",
@@ -367,6 +387,22 @@ export const chat: Translated = {
     needsText: "Kirjoita asiasi komennon /{{name}} perään.",
     failed: "Komentoa /{{name}} ei voitu suorittaa. Yritä uudelleen.",
   },
+  quotes: {
+    label: "Lainatut kohdat",
+    ask: "Kysy sivussa",
+    askPlaceholder: "Mitä haluat tietää?",
+    send: "Kysy",
+    comment: "Kommentoi lainausta",
+    placeholder: "Lisää kommentti, jos haluat…",
+    done: "Valmis",
+    drop: "Poista lainaus",
+    open: "Lainaus {{number}}: {{words}}",
+    pin: "Lainaus {{number}}, avaa kommentti",
+    remove: "Poista lainaus {{number}}",
+    tooMany_one: "Viestiin mahtuu enintään {{count}} lainaus.",
+    tooMany_other: "Viestiin mahtuu enintään {{count}} lainausta.",
+    askFailed: "Kysymys ei lähtenyt. Yritä uudelleen.",
+  },
   actions: {
     quote: "Lainaa",
     copy: "Kopioi",
@@ -478,6 +514,7 @@ export const chat: Translated = {
     title: "Keskustelu: {{name}}",
     attached: "Liite: {{name}}",
     openBeside: "Avaa toinen keskustelu rinnalle",
+    ownWindow: "Avaa omassa ikkunassa",
     pins: "Kiinnitetyt viestit",
   },
   export: {
@@ -497,7 +534,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Mikä keskustelu avataan rinnalle?",
-    subtitle: "Molemmat keskustelut pysyvät auki vierekkäin, kun ikkuna on tarpeeksi leveä.",
+    subtitle: "Enintään viisi keskustelua pysyy auki vierekkäin, kun ikkuna on tarpeeksi leveä.",
+    others: "Muut Botit",
+    closeTopic: "Sulje {{name}}",
     close: "Sulje keskustelu: {{name}}",
   },
   pins: {

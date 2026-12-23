@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Končano",
     replied: "Nov odgovor",
+    replyFailed: "Odgovora ni bilo mogoče dokončati",
+    replyFailedWhy: "Odgovora ni bilo mogoče dokončati: {{reason}}",
+    inGroup: "{{bot}} v skupini {{group}}",
+    testTitle: "Obvestila tukaj delujejo",
+    test: "Tako vas bodo dosegla obvestila vaših Botov.",
     wantsToRun: "Želi zagnati »{{command}}«",
     needsOk: "Čaka na vašo odobritev",
     wantsScreen: "Želi uporabljati svoj računalnik",
@@ -84,6 +89,13 @@ export const notifications: Translated = {
     unreachable:
       "Obvestil ni bilo mogoče vklopiti, ker Novogent ni dosegljiv. Preverite povezavo in poskusite znova.",
     loadError: "Nastavitev obvestil ni bilo mogoče naložiti.",
+    test: "Pošlji preizkusno obvestilo",
+    testNote: "V to napravo, da vidite, ali obvestila prihajajo.",
+    testSend: "Pošlji",
+    testSent:
+      "Obvestilo je na poti. Če se ne prikaže, preverite nastavitve obvestil v sami napravi.",
+    testFailed:
+      "Storitev za obvestila te naprave ga ni sprejela. Obvestila izklopite in znova vklopite.",
     hide: "Skrivanje vsebine",
     hideNote: "Obvestila pokažejo samo, od koga so.",
     quiet: "Tihe ure",
@@ -122,7 +134,7 @@ export const notifications: Translated = {
     deviceGone: "Ta naprava ni več prijavljena na obvestila.",
     backToNotifications: "Nazaj na obvestila",
     botsNote:
-      "Vse: odgovori, rutine in vprašanja. Samo ko je treba: vprašanja, odločitve, ustavitve zaradi proračuna in rutine z napakami.",
+      "Vse: odgovori, rutine in vprašanja. Samo ko je treba: vprašanja, odločitve, ustavitve zaradi proračuna ter neuspeli odgovori in rutine.",
     botToggle: "Obvestila Bota {{name}}",
     levels: {
       all: "Vse",

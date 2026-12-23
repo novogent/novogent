@@ -6,7 +6,7 @@ export const localModels: Translated = {
     "Draai een model op de computer die je instelt. Dat is privé en gratis, maar wel langzamer dan de meeste onlinediensten.",
   loadError: "Hermes is nu niet bereikbaar. Controleer of Hermes draait en probeer het opnieuw.",
   unsupported: "Deze versie van Hermes kan geen modellen op deze computer draaien.",
-  readOnly: "Alleen degene die Novogent heeft geïnstalleerd, kan modellen downloaden.",
+  readOnly: "Alleen degene die Novogent heeft geïnstalleerd, kan deze modellen wijzigen.",
   empty: "Hermes heeft geen modellen voor deze computer.",
   machine: "Deze computer",
   graphics: "Grafische kaart",
@@ -66,6 +66,24 @@ export const localModels: Translated = {
       "Deze Hermes wordt beheerd door een pakketbeheerder. De instellingen kun je hier dus niet wijzigen.",
     other: "Hermes heeft dit niet gestart. Probeer het opnieuw.",
   },
+  engineOn: "Engine laten draaien",
+  engineOnNote:
+    "Zet je de engine uit, dan komt al het gebruikte geheugen vrij en blijft de engine uit. Bots die deze modellen gebruiken, antwoorden dan met hun reservemodel. Zonder reservemodel kunnen ze niet antwoorden.",
+  engineTurnedOff: "Engine uitgezet",
+  engineTurnedOn: "Engine aangezet",
+  inMemory: "In het geheugen",
+  options: "Opties voor {{name}}",
+  unload: "Geheugen vrijmaken",
+  unloaded:
+    "{{name}} is uit het geheugen gehaald. Bij het volgende bericht wordt het model opnieuw geladen.",
+  remove: "Download verwijderen",
+  removeTitle: "“{{name}}” verwijderen?",
+  removeBody:
+    "Hiermee komt {{size}} vrij op de computer. Je kunt het model altijd opnieuw downloaden.",
+  removeUsed:
+    "In gebruik bij: {{bots}}. Een Bot die dit model gebruikt, antwoordt voortaan met het reservemodel. Is dat er niet, dan kan de Bot pas weer antwoorden als je een ander model kiest of dit model opnieuw downloadt.",
+  removeConfirm: "Verwijderen",
+  removed: "{{name}} verwijderd",
   retry: "Opnieuw proberen",
   confirmTitle: "“{{name}}” downloaden?",
   confirmBody: "De download is {{size}} en gaat op deze computer door als je de pagina verlaat.",

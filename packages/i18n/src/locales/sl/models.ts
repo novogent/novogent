@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Modela ni bilo mogoče spremeniti. Poskusite znova.",
   costly: "Model {{model}} je precej dražji od večine drugih.",
   costlyConfirm: "Uporabi {{model}}",
+  trains:
+    "Podjetje, ki razvija ta model, lahko vse, kar mu pošljete, in njegove odgovore uporabi za učenje novih modelov. Ne uporabljajte ga za zaupno ali osebno delo.",
+  warned: "Hermes želi, da to preberete, preden uporabite ta model.",
   pinFailed: "Modela {{model}} ni bilo mogoče pripeti. Poskusite znova.",
   unpinFailed: "Modela {{model}} ni bilo mogoče odpeti. Poskusite znova.",
   thinking: "Razmišljanje",
@@ -47,4 +50,11 @@ export const models: Translated = {
     max: "Razmišlja, kolikor je treba. Najpočasneje.",
   },
   thinkingFailed: "Razmišljanja ni bilo mogoče spremeniti ({{name}}). Poskusite znova.",
+  helpers: {
+    title: "Model pomočnikov",
+    description: "Pomočniki so dvojniki Bota, ki hkrati delajo vsak svoj del velike naloge.",
+    note: "Pomočniki s svojim modelom ne preklopijo na rezervnega, ko njihov ne more odgovoriti.",
+    saved: "Novi pomočniki bodo uporabljali {{model}}",
+    savedOwn: "Novi pomočniki bodo uporabljali model svojega Bota",
+  },
 };

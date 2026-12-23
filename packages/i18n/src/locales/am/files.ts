@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "«{{name}}» የተባለውን ፋይል አስወግድ",
+    failed: "«{{name}}» የተባለውን ፋይል ማንበብ አልተቻለም። እንደገና ይሞክሩ።",
+  },
   title: "ፋይሎች",
   home: "ፋይሎች",
   path: "ያሉበት ቦታ",

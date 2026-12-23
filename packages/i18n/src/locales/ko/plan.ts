@@ -39,9 +39,9 @@ export const plan: Translated = {
   },
   from: "“{{title}}” 템플릿 기반",
   figures: {
-    bots: "추가 봇",
-    runs: "주간 루틴 실행",
-    waking: "그중 모델 사용",
+    bots_other: "추가되는 봇",
+    runs_other: "주간 루틴 실행",
+    waking_other: "그중 모델 사용",
   },
   figuresNote: "나머지 실행은 할 일이 있는지만 확인하고 비용이 들지 않아요.",
   apply: "설정하기",

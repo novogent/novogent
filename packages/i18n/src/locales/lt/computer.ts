@@ -182,6 +182,7 @@ export const computer: Translated = {
       daytona: "Serveryje reikia „Daytona“ paskyros rakto.",
       unavailable: "Šiame serveryje neveikia.",
     },
+    ownComputerOnly: "Negalima, kol Botai dirba tik savo kompiuteryje.",
     sshTarget: "Prisijungia kaip {{target}}.",
     stuck: "Kol tai nenustatyta, {{name}} čia negali vykdyti komandų.",
     moved: "Dabar {{name}} vykdo komandas čia: {{place}}.",

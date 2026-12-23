@@ -183,6 +183,7 @@ export const computer: Translated = {
       daytona: "Duhet një çelës llogarie Daytona në server.",
       unavailable: "Nuk punon dot në këtë server.",
     },
+    ownComputerOnly: "Nuk lejohet sa kohë Botët punojnë vetëm në kompjuterin e vet.",
     sshTarget: "Hyn si {{target}}.",
     stuck: "Komandat e Botit {{name}} dështojnë këtu derisa të konfigurohet kjo.",
     moved: "Komandat e Botit {{name}} tani ekzekutohen këtu: {{place}}.",

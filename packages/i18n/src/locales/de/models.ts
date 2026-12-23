@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Das Modell konnte nicht geändert werden. Versuch es noch einmal.",
   costly: "{{model}} kostet deutlich mehr als die meisten Modelle.",
   costlyConfirm: "{{model}} verwenden",
+  trains:
+    "Das Unternehmen hinter diesem Modell kann mit deinen Nachrichten und den Antworten darauf neue Modelle trainieren. Nutze es nicht für Vertrauliches oder Persönliches.",
+  warned: "Hermes möchte, dass du das liest, bevor du dieses Modell verwendest.",
   pinFailed: "{{model}} konnte nicht angeheftet werden. Versuch es noch einmal.",
   unpinFailed: "{{model}} konnte nicht gelöst werden. Versuch es noch einmal.",
   thinking: "Denkaufwand",
@@ -46,4 +49,12 @@ export const models: Translated = {
   },
   thinkingFailed:
     "Der Denkaufwand von {{name}} konnte nicht geändert werden. Versuch es noch einmal.",
+  helpers: {
+    title: "Modell der Helfer",
+    description:
+      "Helfer sind Kopien des Bots, die gleichzeitig an Teilen einer großen Aufgabe arbeiten.",
+    note: "Haben Helfer ein eigenes Modell und kann es nicht antworten, wechseln sie nicht zu einem Ersatzmodell.",
+    saved: "Neue Helfer nutzen ab jetzt {{model}}",
+    savedOwn: "Neue Helfer nutzen ab jetzt das Modell des Bots",
+  },
 };

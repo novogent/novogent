@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "An gama aiki",
     replied: "An aiko da amsa",
+    replyFailed: "An kasa kammala amsa",
+    replyFailedWhy: "An kasa kammala amsa: {{reason}}",
+    inGroup: "{{bot}} a rukunin {{group}}",
+    testTitle: "Sanarwa na aiki a nan",
+    test: "Haka abin da Bots ɗinku ke son gaya muku zai riƙa zuwa.",
     wantsToRun: "Ana neman izinin gudanar da “{{command}}”",
     needsOk: "Ana jiran amincewarku",
     wantsScreen: "Ana neman izinin amfani da kwamfuta",
@@ -85,6 +90,13 @@ export const notifications: Translated = {
     unreachable:
       "An kasa haɗuwa da Novogent don kunna sanarwa. Ku duba intanet, sannan ku sake gwadawa.",
     loadError: "An kasa loda saitunan sanarwarku.",
+    test: "Aika sanarwar gwaji",
+    testNote: "Zuwa wannan na’urar, don a ga ko tana isowa.",
+    testSend: "Aika",
+    testSent:
+      "Tana kan hanya. Idan babu abin da ya bayyana, ku duba saitunan sanarwa na na’urar kanta.",
+    testFailed:
+      "Sabis ɗin sanarwa na wannan na’urar bai karɓe ta ba. Ku kashe sanarwa, sannan ku sake kunnawa.",
     hide: "Ɓoye abin da sanarwar ta ƙunsa",
     hideNote: "Sanarwa za ta nuna wanda ta fito daga gare shi kawai.",
     quiet: "Lokacin shiru",
@@ -120,7 +132,7 @@ export const notifications: Translated = {
     deviceGone: "Wannan na’urar ba ta cikin jerin yanzu.",
     backToNotifications: "Koma Sanarwa",
     botsNote:
-      "Komai: amsoshi, ayyukan kullum da tambayoyi. Sai an buƙace ku: tambayoyi, shawarwarin da za ku yanke, tsayawa saboda kasafin kuɗi da ayyukan kullum da suka kasa.",
+      "Komai: amsoshi, ayyukan kullum da tambayoyi. Sai an buƙace ku: tambayoyi, shawarwarin da za ku yanke, tsayawa saboda kasafin kuɗi, da amsoshi ko ayyukan kullum da suka kasa.",
     botToggle: "Sanarwa daga {{name}}",
     levels: {
       all: "Komai",

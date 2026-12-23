@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Ekki tókst að skipta um líkan. Reyndu aftur.",
   costly: "{{model}} kostar mun meira en flest líkön.",
   costlyConfirm: "Nota {{model}}",
+  trains:
+    "Fyrirtækið sem gerir þetta líkan gæti notað það sem þú sendir og svörin sem þú færð til að þjálfa ný líkön. Ekki nota líkanið fyrir trúnaðarmál eða persónuleg mál.",
+  warned: "Hermes biður þig að lesa þetta áður en þú notar líkanið.",
   pinFailed: "Ekki tókst að festa {{model}}. Reyndu aftur.",
   unpinFailed: "Ekki tókst að losa {{model}}. Reyndu aftur.",
   thinking: "Hugsun",
@@ -45,4 +48,11 @@ export const models: Translated = {
     max: "Hugsar eins lengi og þarf. Hægast.",
   },
   thinkingFailed: "Ekki tókst að breyta því hvernig {{name}} hugsar. Reyndu aftur.",
+  helpers: {
+    title: "Líkan hjálpara",
+    description: "Hjálparar eru afrit af Bottanum sem vinna samtímis að ólíkum hlutum stórs verks.",
+    note: "Hjálparar með sitt eigið líkan skipta ekki yfir í varalíkan þó að það geti ekki svarað.",
+    saved: "Nýir hjálparar nota {{model}}",
+    savedOwn: "Nýir hjálparar nota sama líkan og Bottinn",
+  },
 };

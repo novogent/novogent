@@ -30,6 +30,9 @@ export const models: Translated = {
   saveFailed: "Modelul nu s-a putut schimba. Încearcă din nou.",
   costly: "{{model}} costă mult mai mult decât majoritatea modelelor.",
   costlyConfirm: "Folosește {{model}}",
+  trains:
+    "Compania care face acest model poate antrena modele noi cu ce îi trimiți și cu ce răspunde el. Nu îl folosi pentru lucruri confidențiale sau personale.",
+  warned: "Hermes îți cere să citești asta înainte să folosești modelul.",
   pinFailed: "Nu s-a putut fixa {{model}}. Încearcă din nou.",
   unpinFailed: "Nu s-a putut anula fixarea pentru {{model}}. Încearcă din nou.",
   thinking: "Gândire",
@@ -46,4 +49,12 @@ export const models: Translated = {
     max: "Gândește cât este nevoie. Cea mai lentă.",
   },
   thinkingFailed: "Nu s-a putut schimba felul în care gândește {{name}}. Încearcă din nou.",
+  helpers: {
+    title: "Modelul ajutoarelor",
+    description:
+      "Un ajutor este o copie a Botului. Mai multe pot lucra în același timp la părțile unei sarcini mari.",
+    note: "Ajutoarele care au un model propriu nu trec la un model de rezervă când acesta nu poate răspunde.",
+    saved: "Ajutoarele noi vor folosi {{model}}",
+    savedOwn: "Ajutoarele noi vor folosi modelul Botului",
+  },
 };

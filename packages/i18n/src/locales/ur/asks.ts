@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} کی بات: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "بوٹ کے پلگ ان کے لیے ضروری کلید محفوظ ہو گی",
         setUpTool: "بوٹ کے ٹول کی سروس سیٹ اپ ہو گی",
       },
       accounts: {

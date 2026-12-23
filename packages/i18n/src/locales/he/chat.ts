@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "שליחה חוזרת",
   editUnsent: "עריכה",
   sendFailed: "ההודעה לא נשלחה. בדקו את החיבור ושלחו אותה שוב.",
+  otherComputer:
+    "ההודעה לא נשלחה. הבוט {{name}} נמצא במחשב אחר, ובסביבת העבודה הזאת בוטים עובדים רק במחשב שלהם.",
   notKeptApart:
     "ההודעה לא נשלחה. המחשב שעליו פועל הבוט {{name}} לא אישר את ההגדרות ששומרות על פרטיות הצ׳אטים שלכם. נסו שוב בעוד דקה.",
   notTaken: "הבוט {{name}} סיים את התשובה לפני שההודעה הגיעה אליו, ולכן היא לא נשלחה.",
@@ -61,6 +63,22 @@ export const chat: Translated = {
   failed: "הבוט {{name}} לא השלים את התשובה.",
   failedDetail: "הודעה מ-Hermes: {{message}}",
   tryAgain: "ניסיון נוסף",
+  failure: {
+    service: "שירות המודל",
+    why: {
+      signIn: "הכניסה לחשבון של {{service}} כבר לא בתוקף.",
+      changeKey: "המפתח נדחה על ידי {{service}}.",
+      credit: "נגמרה היתרה בחשבון של {{service}}.",
+      limit: "המגבלה של {{service}} נוצלה. נסו שוב מאוחר יותר או החליפו מודל.",
+      limitUntil: "המגבלה של {{service}} נוצלה. מועד האיפוס: {{when}}. נסו שוב אז או החליפו מודל.",
+      model: "אי אפשר להשתמש במודל הזה דרך {{service}}.",
+      summarize: "הצ׳אט נעשה ארוך מדי למודל. סכמו אותו ונסו שוב.",
+    },
+    signIn: "כניסה מחדש",
+    changeKey: "החלפת המפתח",
+    model: "החלפת המודל",
+    summarized: "הצ׳אט סוכם. עכשיו אפשר לנסות שוב.",
+  },
   connectionLost: "החיבור נותק. מתחבר מחדש…",
   offline: "אין חיבור לאינטרנט. הצ׳אט יתעדכן כשהחיבור יחזור.",
   cantOpen: {
@@ -162,6 +180,7 @@ export const chat: Translated = {
     hideSteps: "הסתרת השלבים",
     didntFinish: "לא הושלם",
     thought: "מחשבות",
+    risky: "הבוט {{name}} קרא תוכן ממקור חיצוני, ויש בו טקסט שאולי מנסה לתת הוראות.",
   },
   duration: {
     s: "{{count}} שנ׳",
@@ -375,6 +394,23 @@ export const chat: Translated = {
     needsText: "כתבו את הבקשה אחרי /{{name}}.",
     failed: "הפקודה /{{name}} לא רצה. נסו שוב.",
   },
+  quotes: {
+    label: "קטעים מצוטטים",
+    ask: "שאלת אגב",
+    askPlaceholder: "מה תרצו לדעת?",
+    send: "שליחת השאלה",
+    comment: "הערה לציטוט",
+    placeholder: "אפשר להוסיף הערה…",
+    done: "סיום",
+    drop: "הסרת הציטוט",
+    open: "ציטוט {{number}}: {{words}}",
+    pin: "ציטוט {{number}}, פתיחת ההערה",
+    remove: "הסרת ציטוט {{number}}",
+    tooMany_one: "אפשר לצרף להודעה ציטוט אחד.",
+    tooMany_two: "אפשר לצרף להודעה עד שני ציטוטים.",
+    tooMany_other: "אפשר לצרף להודעה עד {{count}} ציטוטים.",
+    askFailed: "השאלה לא נשלחה. נסו שוב.",
+  },
   actions: {
     quote: "ציטוט",
     copy: "העתקה",
@@ -486,6 +522,7 @@ export const chat: Translated = {
     title: "צ׳אט עם {{name}}",
     attached: "קובץ מצורף: {{name}}",
     openBeside: "פתיחת צ׳אט נוסף לצד זה",
+    ownWindow: "פתיחה בחלון נפרד",
     pins: "הודעות מוצמדות",
   },
   export: {
@@ -505,7 +542,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "איזה צ׳אט לפתוח לצד זה?",
-    subtitle: "שני הצ׳אטים נשארים פתוחים זה לצד זה כל עוד החלון רחב מספיק.",
+    subtitle: "עד חמישה צ׳אטים נשארים פתוחים זה לצד זה כל עוד החלון רחב מספיק.",
+    others: "בוטים אחרים",
+    closeTopic: "סגירת הנושא {{name}}",
     close: "סגירת הצ׳אט עם {{name}}",
   },
   pins: {

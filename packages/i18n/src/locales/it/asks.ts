@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Chiave",
     note: "Resta nelle impostazioni di {{name}}, mai in questa chat.",
     save: "Salva",
-    waitsForOwner:
-      "Solo un proprietario può dare a {{name}} una chiave o delle credenziali da conservare. Chiedi a un proprietario di aggiungerle, o scegli “Non ora” per continuare senza.",
+    waitsForManager:
+      "Può affidare una chiave o delle credenziali a {{name}} solo chi gestisce questo Bot. Chiedi a chi lo gestisce di aggiungerle, oppure scegli “Non ora” per andare avanti senza.",
   },
   request: {
     title: "{{name}} chiede una chiave o una password",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} dice: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Salva una chiave che serve al plugin di un Bot",
         setUpTool: "Configura il servizio usato da uno strumento di un Bot",
       },
       accounts: {

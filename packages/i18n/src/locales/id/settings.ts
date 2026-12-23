@@ -63,6 +63,10 @@ export const settings: Translated = {
     nameHint: "Muncul di samping ikon ruang kerja, di menu, dan di halaman Ruang kerja.",
     nameFailed: "Gagal menyimpan nama. Coba lagi.",
     saveName: "Simpan nama",
+    timeZone: "Zona waktu",
+    timeZoneNote:
+      "Rutinitas baru dan laporan mingguan mengikuti zona waktu ini. Rutinitas yang sudah ada tetap memakai zona waktunya sendiri.",
+    timeZoneFailed: "Gagal menyimpan zona waktu. Coba lagi.",
     contents: "Di ruang kerja ini",
     teams: "Tim",
     budget: "Anggaran",
@@ -139,6 +143,13 @@ export const settings: Translated = {
   language: {
     title: "Bahasa",
     beta: "{{name}} (beta)",
+  },
+  timeZone: {
+    title: "Zona waktu",
+    note: "Jam ditampilkan dan diatur menurut zona waktu ini.",
+    device: "Otomatis ({{zone}})",
+    server: "Waktu server",
+    company: "Waktu ruang kerja",
   },
   signOut: "Keluar",
   signingOut: "Sedang keluar…",
@@ -234,6 +245,10 @@ export const settings: Translated = {
     keep: {
       title: "Cadangan yang disimpan",
       label: "Jumlah cadangan di setiap tempat",
+      roomLabel: "Ruang maksimal di setiap tempat (GB)",
+      roomHint:
+        "Kosongkan jika tidak ingin dibatasi. Yang terlama dihapus lebih dulu, dan yang terbaru tetap disimpan meskipun ukurannya melebihi batas.",
+      roomInvalid: "Masukkan bilangan bulat dalam GB, atau kosongkan.",
       hint: "Cadangan tertua dihapus saat ada yang baru.",
       invalid: "Masukkan bilangan bulat dari 1 sampai {{max}}.",
       save: "Simpan",
@@ -519,7 +534,7 @@ export const settings: Translated = {
     auditRunning: "Memeriksa paket yang dipakai Hermes…",
     auditNever: "Belum diperiksa",
     auditClean_other: "Tidak ada kerentanan yang diketahui di {{count}} paket",
-    auditFound_other: "{{count}} kerentanan yang diketahui di {{components}} paket",
+    auditFound_other: "{{count}} kerentanan yang diketahui, {{components}} paket diperiksa",
     auditAt: "Diperiksa {{day}}, {{time}}",
     auditFailed: "Pemeriksaan tidak selesai. Pesan dari Hermes:",
     auditStartFailed: "Gagal memulai pemeriksaan. Coba lagi.",

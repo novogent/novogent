@@ -75,6 +75,8 @@ export const installer: Translated = {
     logs: "Mostra a saída do servidor; -f acompanha ao vivo, --tunnel mostra a do túnel",
     update:
       "Instala esta versão e reinicia; antes, atualiza o Hermes se esta versão exigir ou com --hermes",
+    updateCheck:
+      "Testa a atualização em uma cópia dos dados e diz o que ela faria; a versão em execução continua como está",
     rollback: "Volta para a versão instalada antes desta",
     connect: "Muda como as pessoas acessam o Novogent",
     quick:
@@ -430,9 +432,24 @@ export const installer: Translated = {
     older_app:
       "Este app traz a versão {{version}}, mais antiga que a instalada, {{installed}}. Para voltar a uma versão anterior, abra no menu Novogent deste computador > Voltar para a versão anterior.",
     busy: "Há um backup ou uma restauração em andamento. Atualize quando terminar.",
+    checkTitle: "Testando a atualização para o Novogent {{version}}",
+    checkInstalled: "Os pacotes da nova versão podem ser instalados",
+    checkBefore: "Antes de atualizar",
+    checkOneWay:
+      "Esta atualização dá novas identidades aos Bots e, depois de concluída, não pode ser desfeita com novogent rollback. Antes, faça uma cópia do disco deste computador.",
+    checkHermes:
+      "A atualização também leva o Hermes para a versão mais recente, e isso não pode ser desfeito.",
+    checkUntried:
+      "O teste não consegue verificar se a nova versão inicia. Se ela não iniciar, a atualização traz esta versão de volta.",
+    checkDone:
+      "A atualização passou no teste em uma cópia dos seus dados. Nada mudou: o Novogent {{version}} continuou em execução. Para instalar, execute novogent update.",
+    checkFailed:
+      "A atualização pararia aqui. Nada mudou: o Novogent {{version}} continuou em execução.",
+    diskFilled:
+      "O disco ficou cheio enquanto o banco de dados da memória era salvo. Libere espaço e atualize de novo.",
     noRoom: "A atualização precisa de {{needed}} livres neste disco, e só há {{free}}.",
     hermesNeeded:
-      "Esta versão precisa do Hermes {{min}} ou mais recente, e o instalado é o {{version}}. O Hermes será atualizado primeiro.",
+      "Esta versão precisa do Hermes {{min}} ou mais recente, e o instalado é o {{version}}. O Hermes será atualizado depois que a nova versão for testada em uma cópia dos seus dados.",
     hermesOld:
       "O Hermes continua na versão {{version}}, e esta versão do Novogent precisa da {{min}} ou mais recente. O Novogent não foi alterado. Atualize o Hermes e depois o Novogent.",
     hermesUntested:
@@ -462,6 +479,29 @@ export const installer: Translated = {
       "Já existe um banco de dados anterior desta compilação. Os arquivos de recuperação dele foram mantidos.",
     uncertain:
       "Não foi possível verificar alguns registros. Use a instalação original do Hermes, com o histórico dos Bots e o espaço de trabalho originais.",
+    unverified: {
+      home: "{{subject}} não corresponde ao que esta instalação usava quando foi configurada. Coloque de volta a pasta do Hermes, o link do plugin e a pasta de trabalho originais e atualize de novo.",
+      renamed:
+        "O Bot {{subject}} já teve outro nome, então não dá para separar os registros antigos dele dos de outro Bot.",
+      older:
+        "{{subject}} existe há mais tempo que o Bot com esse nome, então pode ser de um Bot anterior. Uma pasta do Hermes copiada ou restaurada também parece mais nova que os próprios registros.",
+      history:
+        "As ações registradas para o Bot {{subject}} estão no histórico de outro Bot, então podem ser desse outro.",
+      folder: "{{subject}} é um link. Coloque a própria pasta nesse lugar e atualize de novo.",
+      database: "O banco de dados não foi gravado por uma versão publicada ({{subject}}).",
+      record: "Não foi possível ler este registro: {{subject}}.",
+      changed: "{{subject}} mudou durante a atualização. Atualize de novo.",
+    },
+    deletedBots:
+      "Os registros e arquivos dos Bots excluídos foram mantidos com a identidade de cada um: {{names}}.",
+    severalPeople:
+      "Agora cada pessoa tem as próprias conversas. As que já existiam ficam com o primeiro proprietário, e todas as outras contas podem conversar com qualquer Bot e passar trabalho para ele. Para mudar isso, abra Configurações > Pessoas.",
+    unclaimed_one:
+      "Não há registro de quem criou {{count}} rotina ou cartão que, por enquanto, só lê dados. Abra e salve para que o trabalho seja feito em seu nome.",
+    unclaimed_many:
+      "Não há registro de quem criou {{count}} de rotinas e cartões que, por enquanto, só leem dados. Abra e salve cada um para que o trabalho seja feito em seu nome.",
+    unclaimed_other:
+      "Não há registro de quem criou {{count}} rotinas e cartões que, por enquanto, só leem dados. Abra e salve cada um para que o trabalho seja feito em seu nome.",
     trialFailed: "As alterações da nova versão no banco de dados falharam na cópia",
     stoppedBy: "O que interrompeu a atualização",
     unchanged: "Nada mudou: o Novogent {{version}} voltou a funcionar, com os dados como estavam.",

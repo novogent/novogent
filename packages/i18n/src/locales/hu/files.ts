@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Eltávolítás: {{name}}",
+    failed: "Nem sikerült beolvasni: „{{name}}”. Próbáld újra.",
+  },
   title: "Fájlok",
   home: "Fájlok",
   path: "Itt vagy",

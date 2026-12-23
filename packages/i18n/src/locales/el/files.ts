@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Αφαίρεση αρχείου {{name}}",
+    failed: "Το αρχείο «{{name}}» δεν άνοιξε. Δοκιμάστε ξανά.",
+  },
   title: "Αρχεία",
   home: "Αρχεία",
   path: "Πού βρίσκεστε",

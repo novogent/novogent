@@ -180,6 +180,7 @@ export const computer: Translated = {
       daytona: "Serveris peab olema Daytona konto võti.",
       unavailable: "Selles serveris ei tööta.",
     },
+    ownComputerOnly: "Pole saadaval, kui Botid töötavad ainult oma arvutis.",
     sshTarget: "Logib sisse kasutajana {{target}}.",
     stuck: "Kuni see on seadistamata, Boti {{name}} käsud siin ei tööta.",
     moved: "Boti {{name}} käskude uus koht: {{place}}.",

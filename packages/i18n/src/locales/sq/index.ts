@@ -17,6 +17,7 @@ import { knowledge } from "./knowledge";
 import { memory } from "./memory";
 import { abilities } from "./abilities";
 import { botPage } from "./bot-page";
+import { botSettings } from "./bot-settings";
 import { botEditor } from "./bot-editor";
 import { plan } from "./plan";
 import { models } from "./models";
@@ -68,6 +69,7 @@ export const sq = {
   memory,
   abilities,
   botPage,
+  botSettings,
   botEditor,
   plan,
   models,

@@ -7,7 +7,7 @@ export const localModels: Translated = {
   loadError:
     "Níl Hermes ag freagairt faoi láthair. Féach an bhfuil sé ag rith agus bain triail eile as.",
   unsupported: "Ní féidir leis an leagan seo de Hermes samhlacha a rith ar an ríomhaire seo.",
-  readOnly: "Ní féidir ach leis an duine a shuiteáil Novogent samhlacha a íoslódáil.",
+  readOnly: "Níl ach an duine a shuiteáil Novogent in ann na samhlacha seo a athrú.",
   empty: "Níl aon samhail ag Hermes don ríomhaire seo.",
   machine: "An ríomhaire seo",
   graphics: "Cárta grafaice",
@@ -74,6 +74,23 @@ export const localModels: Translated = {
       "Bainisteoir pacáistí a bhainistíonn an Hermes seo, mar sin ní féidir a chuid socruithe a athrú anseo.",
     other: "Níor thosaigh Hermes é sin. Bain triail eile as.",
   },
+  engineOn: "Lig don inneall rith",
+  engineOnNote:
+    "Má mhúchann tú é, saortar an chuimhne ar fad a úsáideann sé agus fanann sé múchta. Freagraíonn na Botanna a úsáideann na samhlacha seo lena samhail chúltaca ansin. Bot nach bhfuil ceann aige, ní bheidh sé in ann freagairt.",
+  engineTurnedOff: "Múchadh an t-inneall",
+  engineTurnedOn: "Cuireadh an t-inneall ar siúl",
+  inMemory: "Sa chuimhne",
+  options: "Roghanna: {{name}}",
+  unload: "Saor an chuimhne",
+  unloaded:
+    "Níl {{name}} sa chuimhne a thuilleadh. Lódálfaidh an chéad teachtaireacht eile arís í.",
+  remove: "Scrios an íoslódáil",
+  removeTitle: "{{name}} a scriosadh?",
+  removeBody: "Saorfaidh sé seo {{size}} ar an ríomhaire. Is féidir leat í a íoslódáil arís.",
+  removeUsed:
+    "In úsáid ag: {{bots}}. Freagróidh Bot a úsáideann í lena shamhail chúltaca as sin amach. Mura bhfuil ceann aige, ní bheidh sé in ann freagairt go dtí go dtabharfaidh tú samhail eile dó nó go n-íoslódálfaidh tú an ceann seo arís.",
+  removeConfirm: "Scrios",
+  removed: "Scriosta: {{name}}",
   retry: "Bain triail eile as",
   confirmTitle: "{{name}} a íoslódáil?",
   confirmBody:

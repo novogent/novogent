@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "توضیح {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "کلیدی را ذخیره می‌کند که افزونهٔ یک ربات به آن نیاز دارد",
         setUpTool: "سرویسی را راه‌اندازی می‌کند که ابزار یک ربات به آن نیاز دارد",
       },
       accounts: {

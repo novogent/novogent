@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Botit nyt",
     tally: {
       label: "Bottiesi tilanne",
-      working: "työssä",
-      waiting: "odottaa sinua",
-      idle: "vapaana",
-      offline: "ei yhteyttä",
+      working_one: "työssä",
+      working_other: "työssä",
+      waiting_one: "odottaa sinua",
+      waiting_other: "odottaa sinua",
+      idle_one: "vapaana",
+      idle_other: "vapaana",
+      offline_one: "ei yhteyttä",
+      offline_other: "ei yhteyttä",
     },
     nowEmpty: "Yksikään Botti ei ole juuri nyt työssä.",
     nowUnreachable: "Botteihisi ei saada juuri nyt yhteyttä, joten niiden työt eivät näy.",
@@ -493,6 +497,47 @@ export const company: Translated = {
       alwaysFooter:
         "Botit kertovat joka kerta, kun näkevät paremman tavan, ja tekevät sitten niin kuin päätät. Virheistä ne kertovat, eivätkä ne kehu miellyttääkseen.",
     },
+    ownComputer: {
+      heading: "Missä Botit työskentelevät",
+      title: "Botit työskentelevät vain omalla tietokoneellaan",
+      footer:
+        "Boteille ei anneta toista tietokonetta, etänä toimivaa hiekkalaatikkoa eikä pilviselainta. Kun otat säännön käyttöön, näet ensin, mikä pysähtyy. Valinta tallentuu heti, erillään tämän sivun muista asetuksista.",
+      lead: "Katso, mikä pysähtyy, ennen kuin otat säännön käyttöön.",
+      promise:
+        "Novogent ei anna Boteille toista tietokonetta, etänä toimivaa hiekkalaatikkoa eikä pilviselainta. Hakupalvelut, yhdistetyt palvelut ja välityspalvelin käyttävät omia osoitteitaan, ja komento voi silti ottaa yhteyden muualle.",
+      container:
+        "Kontti käyttää tämän tietokoneen internetosoitetta, mutta sillä on oma selain ja se näyttää eri laitteelta.",
+      stops: "Mikä pysähtyy nyt",
+      nothing: "Mikään, mitä Bottisi nyt käyttävät, ei pysähtyisi.",
+      notMoved:
+        "Mitään ei siirretä muualle. Se, mikä pysähtyy, ei jatku, ennen kuin muutat sitä tai poistat säännön käytöstä.",
+      place: "Komennot pysähtyvät: ne suoritetaan muualla ({{place}}).",
+      browser: "Selain pysähtyy: se toimii toisella tietokoneella.",
+      paired: "Ei ota vastaan töitä: se on pariliitetyllä tietokoneella.",
+      pairedUnknown: "Tietokone ei vastannut, joten kaikkia sen töitä ei voitu laskea.",
+      routines_one: "{{count}} rutiini pysähtyy.",
+      routines_other: "{{count}} rutiinia pysähtyy.",
+      cards_one: "{{count}} avoin kortti jää odottamaan.",
+      cards_other: "{{count}} avointa korttia jää odottamaan.",
+      machine: "Yksikään Botti ei saa yhteyttä tähän tallennettuun tietokoneeseen.",
+      unguarded:
+        "Sääntö ei voi estää komentoja eikä selainta, kun Novogentin lisäosa on pois käytöstä: {{names}}.",
+      unchecked:
+        "Ei voitu tarkistaa, missä komennot ja selain toimivat: {{names}}. Jos Novogentin lisäosa ei tunnista paikkaa, se estää toiminnon.",
+      proxy:
+        "Tästä tietokoneesta lähtevä liikenne kulkee välityspalvelimen kautta. Sääntö ei muuta sitä.",
+      turnOn: "Ota käyttöön",
+      on: "Botit työskentelevät nyt vain omalla tietokoneellaan.",
+      off: "Sääntö on pois käytöstä. Mitään ei siirretty eikä käynnistetty uudelleen.",
+      offLater:
+        "Sääntö on pois käytöstä, mutta Hermes ei saanut muutosta. Bottisi noudattavat sääntöä, kunnes Novogent saa taas yhteyden Hermekseen.",
+      changed:
+        "Pysähtyvien asioiden luettelo on muuttunut. Katso uusi luettelo ja ota sääntö sitten käyttöön.",
+      failed: "Sääntöä ei voitu muuttaa. Kaikki on ennallaan. Yritä uudelleen.",
+      loadFailed: "Ei voitu tarkistaa, mikä pysähtyisi.",
+      inForce: "Tässä työtilassa Botit työskentelevät vain omalla tietokoneellaan.",
+      open: "Katso sääntö",
+    },
     snapshots: {
       heading: "Tiedostot",
       title: "Ota tilannevedos, ennen kuin Botti muuttaa tiedostoja",
@@ -532,8 +577,10 @@ export const company: Translated = {
     total: "Yhteensä",
     tokens: "Tokeneita sisään {{input}} · ulos {{output}} · kutsuja {{calls}}",
     chart: "Kulut päivittäin",
-    chartLabel: "Kulut päivittäin, viimeiset {{count}} päivää. Eniten {{day}}: {{cost}}.",
-    chartEmpty: "Kulut päivittäin, viimeiset {{count}} päivää: ei vielä mitään.",
+    chartLabel_one: "Kulut päivittäin, viimeisin päivä. Eniten {{day}}: {{cost}}.",
+    chartLabel_other: "Kulut päivittäin, viimeiset {{count}} päivää. Eniten {{day}}: {{cost}}.",
+    chartEmpty_one: "Kulut päivittäin, viimeisin päivä: ei vielä mitään.",
+    chartEmpty_other: "Kulut päivittäin, viimeiset {{count}} päivää: ei vielä mitään.",
     byService: "Palveluittain",
     byModel: "Malleittain",
     byBot: "Boteittain",
@@ -662,7 +709,7 @@ export const company: Translated = {
     legendToday: "Tänään",
     legendPace: "Päiväosuus {{share}}",
     chartLabel:
-      "{{month}}n kulut päivittäin: {{total}}, päiviä {{count}}, eniten {{day}}, {{peak}}.",
+      "{{month}}n kulut päivittäin: {{count}} päivässä {{total}}, eniten {{day}}, {{peak}}.",
     chartEmpty: "{{month}}n kulut päivittäin: ei vielä mitään.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1038,6 +1085,7 @@ export const company: Translated = {
       topic: "{{name}} aloitti yhteisen keskustelun",
     },
     sharedLeft: "{{person}} ei ole enää yhteisessä keskustelussa (muutoksen teki {{name}})",
+    sharedBots: "{{name}} vaihtoi ryhmän Botteja",
     reach: "{{name}} muutti sitä, mitä {{bot}} saa käyttää keskusteluissa",
     reachUndo: "{{name}} kumosi muutoksen siihen, mitä {{bot}} saa käyttää keskusteluissa",
     reachValues: "Saa käyttää: {{parts}}",
@@ -1118,6 +1166,8 @@ export const company: Translated = {
     undoneSkillToast: "Kumottu. Taito on sellainen kuin ennen tätä muutosta.",
     hermesSetting: "{{name}} muutti {{bot}}-botin Hermes-asetusta {{key}}",
     hermesSettingUndo: "{{name}} palautti {{bot}}-botin Hermes-asetuksen {{key}}",
+    botSetting: "{{name}} muutti {{bot}}-botin asetusta ”{{setting}}”",
+    botSettingUndo: "{{name}} palautti {{bot}}-botin asetuksen ”{{setting}}” ennalleen",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "päällä",
     settingOff: "pois",
@@ -1131,6 +1181,9 @@ export const company: Translated = {
     channelAccountRemoved: "{{name}} irrotti tilin {{id}} ({{platform}}) henkilöstään: {{bot}}",
     channelOwnerUndo:
       "{{name}} kumosi muutoksen tilin {{id}} ({{platform}}) lupaan päättää {{bot}}-botin asioista",
+    ownComputerOn: "{{name}} rajasi Bottien työn niiden omille tietokoneille",
+    ownComputerOff: "{{name}} salli Bottien työskennellä taas muillakin tietokoneilla",
+    undoneOwnComputerToast: "Kumottu. Botit voivat taas työskennellä muillakin tietokoneilla.",
     undoneChannelOwnerToast: "Kumottu. Siellä päättävät samat ihmiset kuin ennen.",
     handover: "{{name}} vaihtoi tiimin vetäjän: {{from}} → {{to}}",
     handoverUndo: "{{name}} kumosi tiimin vetäjän vaihdon: {{from}} → {{to}}",

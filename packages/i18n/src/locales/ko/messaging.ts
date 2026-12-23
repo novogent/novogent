@@ -89,6 +89,46 @@ export const messaging: Translated = {
     saved: "{{platform}} 설정을 저장했어요.",
     failed: "저장하지 못했어요. Hermes가 실행 중인지 확인하고 다시 시도해 주세요.",
   },
+  rules: {
+    title: "{{name}} 봇이 답하는 때",
+    mention: "공유 채널에서",
+    always: "모든 메시지",
+    mentioned: "언급될 때",
+    telegramPrivacy:
+      "BotFather에서 Telegram 봇의 개인정보 보호 모드를 끄거나 봇을 그룹 관리자로 지정할 때까지, Telegram은 나머지 메시지를 {{name}}에게 보여 주지 않아요.",
+    free: "모든 메시지에 답하는 채널",
+    freeNote:
+      "채널 ID를 쉼표로 구분해 입력하세요. 이 채널에서는 언급하지 않아도 {{name}} 봇이 답해요.",
+    allowed: "이 채널에서만 답하기",
+    allowedNote:
+      "채널 ID를 쉼표로 구분해 입력하세요. 비워 두면 {{name}} 봇이 있는 모든 채널에서 답해요.",
+    discordOpen:
+      "허용한 사람 목록이 비어 있으면 이 채널에 있는 누구나 {{name}} 봇과 대화할 수 있어요.",
+    together: "같은 채널에 있는 사람들",
+    own: "따로 대화",
+    shared: "함께 대화",
+    togetherNote:
+      "함께 대화하면 봇이 채널에 있는 모두의 말을 기억해요. 같은 컴퓨터에 있는 모든 봇에 적용돼요.",
+    strangers: "새로운 사람이 메시지를 보낼 때",
+    stranger: {
+      pair: "나에게 묻기",
+      decline: "거절",
+      ignore: "무시",
+    },
+    strangerNote: {
+      pair: "그 사람은 코드를 받고, 요청은 여기에서 확인을 기다려요.",
+      decline: "{{name}} 봇이 허용된 사람만 대화할 수 있다고 한 번 알려 줘요.",
+      ignore: "{{name}} 봇이 답장하지 않아요.",
+    },
+    strangersNote: "같은 컴퓨터에서 이 앱을 쓰는 모든 봇에 적용돼요.",
+    byHand:
+      "봇의 컴퓨터에 있는 파일에서 설정한 값이라 표시되지 않아요. 여기에서 고르면 그 값을 대신해요.",
+    restarts:
+      "저장하면 메신저가 다시 시작돼요. 같은 컴퓨터에 있는 봇이 메신저에서 하던 일을 잠시 멈추고, 새 메시지가 오면 다시 이어 가요.",
+    saved: "저장했어요.",
+    undo: "실행 취소",
+    undone: "실행을 취소하고 이전 설정으로 되돌렸어요.",
+  },
   owner: {
     title: "{{platform}}에서 결정할 사람",
     note: "{{platform}}에서 {{name}} 봇의 답장을 받는 사람은 대화만 할 수 있어요. {{name}} 봇이 그곳에서 승인이 필요한 단계를 만나면 여기서 사람을 지정할 때까지 기다려요. 지정한 사람은 단계를 승인하고 모든 명령어를 실행할 수 있어요.",
@@ -101,6 +141,17 @@ export const messaging: Translated = {
     removed: "이제 {{id}} 계정은 {{platform}}에서 결정할 수 없어요.",
     removeNamed: "{{id}} 제거",
     removeFailed: "{{id}} 계정을 제거하지 못했어요. 다시 시도해 주세요.",
+    accountNote:
+      "이 중에 내 계정이 있으면 알려 주세요. 그러면 다른 사람이 없는 채팅에서 그 계정으로 {{name}}에게 쓴 메시지는 내가 맡긴 일이 돼요. 봇은 내 권한으로 일하고, 내 루틴이 쓰는 메모리를 써요.",
+    yours: "내 계정",
+    theirs: "{{person}}님의 계정",
+    claim: "내 계정이에요",
+    claimNamed: "{{id}} 계정은 내 계정이에요",
+    unclaim: "연결 해제",
+    unclaimNamed: "{{id}} 계정 연결 해제",
+    claimed: "이제 {{platform}}에서 {{id}} 계정으로 쓴 메시지는 내가 쓴 것으로 처리돼요.",
+    unclaimed: "{{platform}}의 {{id}} 계정은 이제 여기에서 누구의 계정도 아니에요.",
+    claimFailed: "{{id}} 계정의 주인을 변경하지 못했어요. 다시 시도해 주세요.",
   },
   cancel: "취소",
   done: "완료",

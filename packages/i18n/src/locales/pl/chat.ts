@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Wyślij ponownie",
   editUnsent: "Edytuj",
   sendFailed: "Nie udało się wysłać wiadomości. Sprawdź połączenie i wyślij ją jeszcze raz.",
+  otherComputer:
+    "Nie wysłano. {{name}} działa na innym komputerze, a w tym obszarze roboczym Boty pracują tylko na swoim.",
   notKeptApart:
     "Nie wysłano. Komputer, na którym działa {{name}}, nie potwierdził ustawień chroniących twoje czaty. Spróbuj ponownie za minutę.",
   notTaken:
@@ -64,6 +66,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} nie zdołał dokończyć odpowiedzi.",
   failedDetail: "Odpowiedź Hermesa: {{message}}",
   tryAgain: "Spróbuj ponownie",
+  failure: {
+    service: "usługa modelu",
+    why: {
+      signIn: "Logowanie wygasło: {{service}}.",
+      changeKey: "Klucz został odrzucony: {{service}}.",
+      credit: "Skończyły się środki: {{service}}.",
+      limit: "Limit wyczerpany: {{service}}. Spróbuj później albo zmień model.",
+      limitUntil:
+        "Limit wyczerpany: {{service}}. Odnowi się: {{when}}. Spróbuj wtedy ponownie albo zmień model.",
+      model: "Tego modelu nie można użyć: {{service}}.",
+      summarize: "Ten czat jest już za długi dla modelu. Streść go i spróbuj ponownie.",
+    },
+    signIn: "Zaloguj się ponownie",
+    changeKey: "Zmień klucz",
+    model: "Zmień model",
+    summarized: "Streszczono czat. Możesz spróbować ponownie.",
+  },
   connectionLost: "Utracono połączenie. Ponowne łączenie…",
   offline: "Jesteś offline. Czat zaktualizuje się, gdy połączenie wróci.",
   cantOpen: {
@@ -168,6 +187,8 @@ export const chat: Translated = {
     hideSteps: "Ukryj kroki",
     didntFinish: "Nie dokończono",
     thought: "Tok myślenia",
+    risky:
+      "Treść z zewnątrz, którą czyta {{name}}, zawiera tekst, który może próbować wydawać polecenia.",
   },
   duration: {
     s: "{{count}} s",
@@ -389,6 +410,24 @@ export const chat: Translated = {
     needsText: "Dopisz treść po /{{name}}.",
     failed: "Nie udało się wykonać polecenia /{{name}}. Spróbuj ponownie.",
   },
+  quotes: {
+    label: "Cytowane fragmenty",
+    ask: "Zapytaj na boku",
+    askPlaceholder: "Co chcesz wiedzieć?",
+    send: "Zapytaj",
+    comment: "Komentarz do cytatu",
+    placeholder: "Możesz dodać komentarz…",
+    done: "Gotowe",
+    drop: "Usuń cytat",
+    open: "Cytat {{number}}: {{words}}",
+    pin: "Cytat {{number}}, otwórz komentarz",
+    remove: "Usuń cytat {{number}}",
+    tooMany_one: "Do wiadomości można dodać tylko {{count}} cytat.",
+    tooMany_few: "Do wiadomości można dodać najwyżej {{count}} cytaty.",
+    tooMany_many: "Do wiadomości można dodać najwyżej {{count}} cytatów.",
+    tooMany_other: "Do wiadomości można dodać najwyżej {{count}} cytatu.",
+    askFailed: "Nie udało się wysłać pytania. Spróbuj ponownie.",
+  },
   actions: {
     quote: "Cytuj",
     copy: "Kopiuj",
@@ -500,6 +539,7 @@ export const chat: Translated = {
     title: "Czat z Botem {{name}}",
     attached: "Załącznik: {{name}}",
     openBeside: "Otwórz czat obok",
+    ownWindow: "Otwórz w osobnym oknie",
     pins: "Przypięte wiadomości",
   },
   export: {
@@ -520,7 +560,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Który czat otworzyć obok?",
-    subtitle: "Oba czaty będą otwarte obok siebie, dopóki okno jest wystarczająco szerokie.",
+    subtitle:
+      "Obok siebie może być otwartych do pięciu czatów, dopóki okno jest wystarczająco szerokie.",
+    others: "Inne Boty",
+    closeTopic: "Zamknij temat {{name}}",
     close: "Zamknij czat z Botem {{name}}",
   },
   pins: {

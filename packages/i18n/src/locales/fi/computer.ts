@@ -183,6 +183,7 @@ export const computer: Translated = {
       daytona: "Palvelimella pitää olla Daytona-tilin avain.",
       unavailable: "Ei toimi tällä palvelimella.",
     },
+    ownComputerOnly: "Ei valittavissa, kun Botit työskentelevät vain omalla tietokoneellaan.",
     sshTarget: "Kirjautuu tunnuksella {{target}}.",
     stuck: "{{name}} ei voi suorittaa komentoja täällä, ennen kuin tämä on kunnossa.",
     moved: "{{name}} suorittaa komennot nyt täällä: {{place}}.",

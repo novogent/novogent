@@ -37,6 +37,16 @@ export const groups: Translated = {
   stopFailed: "Gagal menghentikan grup. Coba lagi.",
   sendTo: "Kirim ke {{names}}",
   whichBot: "Ada lebih dari satu Bot dengan nama itu. Ketik @ dan pilih Bot dari daftar.",
+  files: {
+    add: "Tambah foto dan file",
+    dropTo: "Kirim ke grup",
+    elsewhere:
+      "Salah satu Bot di grup ini ada di komputer lain, jadi file tidak bisa dikirim di sini.",
+    empty: "“{{name}}” kosong.",
+    tooLarge: "“{{name}}” terlalu besar. Ukuran file di sini maksimal {{size}}.",
+    tooMany_other: "Anda bisa melampirkan maksimal {{count}} file sekaligus.",
+    tooMuch: "“{{name}}” tidak muat. Ukuran semua file dalam satu pesan maksimal {{size}}.",
+  },
   people: {
     title: "Orang",
     pickHint: "Mereka ikut membaca dan menulis di sini sejak pesan pertama.",
@@ -100,6 +110,9 @@ export const groups: Translated = {
     unavailable: "{{name}} sedang tidak tersedia",
     someone: "Bot",
     renamed: "Grup diberi nama “{{name}}”",
+    joined: "{{names}} bergabung",
+    left: "{{names}} keluar",
+    swapped: "{{joined}} bergabung, {{left}} keluar",
     assigned: "Diserahkan kepada {{names}}",
     assignedBy: "{{lead}} menyerahkan ini kepada {{names}}",
     blocked:
@@ -116,7 +129,28 @@ export const groups: Translated = {
     saveName: "Simpan nama",
     renameFailed: "Gagal menyimpan nama. Coba lagi.",
     members: "Anggota",
-    membersFooter: "Untuk mengubah anggotanya, buat grup baru.",
+    changeBots: "Ubah daftar Bot",
+    changeBotsHint_other:
+      "Bot yang Anda tambahkan membaca {{count}} pesan terakhir, tidak lebih dari itu. Pesan dari Bot yang Anda keluarkan tetap ada di sini.",
+    saveBots: "Simpan daftar Bot",
+    botsChanged: "Daftar Bot di grup ini diubah",
+    undo: "Urungkan",
+    botsFailed: "Gagal mengubah daftar Bot. Coba lagi.",
+    lockedElsewhere: "Ada di komputer lain, jadi tidak bisa dikeluarkan",
+    cannotJoinElsewhere: "Ada di komputer lain, jadi hanya bisa bergabung ke grup baru",
+    lockedLead: "Bot ini menerima pesan grup. Pilih ketua lain dulu.",
+    lockedReaders: "Ada orang di grup ini yang tidak boleh memakai Bot ini bersama.",
+    checkReadersFailed: "Gagal memeriksa siapa yang boleh memakai Bot ini bersama.",
+    problem: {
+      GROUP_BUSY: "Bot sedang bekerja. Ubah daftarnya setelah grup selesai.",
+      GROUP_CHANGED: "Orang lain baru saja mengubah grup ini. Periksa lagi.",
+      GROUP_LEAD: "Ketua tidak bisa dikeluarkan. Pilih ketua lain dulu.",
+      GROUP_ELSEWHERE: "Bot di komputer lain tidak bisa bergabung atau keluar setelah grup dibuat.",
+      GROUP_FILES_other:
+        "Bot baru tidak bisa membuka file yang baru-baru ini dikirim, jadi belum bisa bergabung. Tambahkan setelah {{count}} pesan lagi, atau buat grup baru.",
+      PERSON_NOT_ALLOWED:
+        "Ada orang di grup ini yang tidak boleh memakai salah satu Bot ini bersama.",
+    },
     openChat: "Buka chat {{name}}",
     answers: "Yang menjawab saat tidak ada yang disebut",
     everyone: "Semua",

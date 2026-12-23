@@ -68,6 +68,10 @@ export const settings: Translated = {
     nameHint: "Widać ją obok ikony obszaru roboczego, w menu i na stronie „Obszar roboczy”.",
     nameFailed: "Nie udało się zapisać nazwy. Spróbuj ponownie.",
     saveName: "Zapisz nazwę",
+    timeZone: "Strefa czasowa",
+    timeZoneNote:
+      "Według niej działają nowe rutyny i raporty tygodniowe. Dotychczasowe rutyny zachowują swoją strefę.",
+    timeZoneFailed: "Nie udało się zapisać strefy czasowej. Spróbuj ponownie.",
     contents: "W tym obszarze roboczym",
     teams: "Zespoły",
     budget: "Budżet",
@@ -146,6 +150,13 @@ export const settings: Translated = {
     title: "Język",
     beta: "{{name}} (beta)",
   },
+  timeZone: {
+    title: "Strefa czasowa",
+    note: "W tej strefie widzisz i ustawiasz godziny.",
+    device: "Automatycznie ({{zone}})",
+    server: "Czas serwera",
+    company: "Czas obszaru roboczego",
+  },
   signOut: "Wyloguj się",
   signingOut: "Wylogowywanie…",
   signOutFailed: "Nie udało się wylogować. Sprawdź połączenie i spróbuj ponownie.",
@@ -214,8 +225,14 @@ export const settings: Translated = {
     s3Failed: "Nie udało się przesłać ostatniej kopii zapasowej do magazynu S3.",
     kept: {
       title: "Na serwerze",
-      footer:
-        "Na serwerze, w folderze {{location}}. Liczba najnowszych kopii w każdym miejscu: {{count}}.",
+      footer_one:
+        "Na serwerze, w folderze {{location}}. W każdym miejscu zostaje tylko najnowsza kopia.",
+      footer_few:
+        "Na serwerze, w folderze {{location}}. W każdym miejscu zostają {{count}} najnowsze kopie.",
+      footer_many:
+        "Na serwerze, w folderze {{location}}. W każdym miejscu zostaje {{count}} najnowszych kopii.",
+      footer_other:
+        "Na serwerze, w folderze {{location}}. W każdym miejscu zostaje {{count}} najnowszej kopii.",
       incomplete: "Niepełna kopia",
       memory: "z pamięcią",
       beforeRestore: "sprzed przywracania",
@@ -241,6 +258,10 @@ export const settings: Translated = {
     keep: {
       title: "Przechowywanie",
       label: "Liczba kopii w każdym miejscu",
+      roomLabel: "Łączny limit rozmiaru w każdym miejscu (GB)",
+      roomHint:
+        "Zostaw puste, jeśli nie chcesz limitu. Najpierw znikają najstarsze kopie, a najnowsza zostaje, nawet jeśli jest większa.",
+      roomInvalid: "Wpisz liczbę całkowitą w GB albo zostaw puste.",
       hint: "Nowa kopia zastępuje najstarszą.",
       invalid: "Wpisz liczbę całkowitą od 1 do {{max}}.",
       save: "Zapisz",

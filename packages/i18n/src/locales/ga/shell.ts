@@ -98,6 +98,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Roghchlár",
+  aside: {
+    onTop: "Coinnigh ar uachtar",
+    toMain: "Oscail sa phríomhfhuinneog",
+  },
   rail: {
     label: "Leathanaigh",
     chats: "Comhráite",

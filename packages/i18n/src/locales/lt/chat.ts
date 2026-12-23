@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Siųsti dar kartą",
   editUnsent: "Redaguoti",
   sendFailed: "Žinutės išsiųsti nepavyko. Patikrinkite ryšį ir siųskite dar kartą.",
+  otherComputer:
+    "Neišsiųsta. {{name}} yra kitame kompiuteryje, o šios darbo erdvės Botai dirba tik savo kompiuteryje.",
   notKeptApart:
     "Neišsiųsta. Kompiuteris, kuriame veikia {{name}}, nepatvirtino nustatymų, saugančių jūsų pokalbius. Bandykite dar kartą po minutės.",
   notTaken: "{{name}} baigė atsakymą anksčiau, nei gavo jūsų žinutę, todėl ji neišsiųsta.",
@@ -61,6 +63,23 @@ export const chat: Translated = {
   failed: "{{name}} nebaigė šio atsakymo.",
   failedDetail: "„Hermes“ pranešė: {{message}}",
   tryAgain: "Bandyti dar kartą",
+  failure: {
+    service: "modelio paslauga",
+    why: {
+      signIn: "Prisijungimas nebegalioja: {{service}}.",
+      changeKey: "Raktas nepriimtas: {{service}}.",
+      credit: "Sąskaitoje nebeliko lėšų: {{service}}.",
+      limit: "Limitas išnaudotas: {{service}}. Bandykite vėliau arba pakeiskite modelį.",
+      limitUntil:
+        "Limitas išnaudotas: {{service}}. Jis atsinaujins: {{when}}. Tada bandykite dar kartą arba pakeiskite modelį.",
+      model: "Šio modelio naudoti negalima: {{service}}.",
+      summarize: "Šis pokalbis modeliui per ilgas. Apibendrinkite jį ir bandykite dar kartą.",
+    },
+    signIn: "Prisijungti iš naujo",
+    changeKey: "Keisti raktą",
+    model: "Keisti modelį",
+    summarized: "Pokalbis apibendrintas. Dabar bandykite dar kartą.",
+  },
   connectionLost: "Ryšys nutrūko. Jungiamasi iš naujo…",
   offline: "Nėra interneto ryšio. Kai ryšys grįš, pokalbis atsinaujins.",
   cantOpen: {
@@ -165,6 +184,8 @@ export const chat: Translated = {
     hideSteps: "Slėpti žingsnius",
     didntFinish: "Nebaigta",
     thought: "Mąstymas",
+    risky:
+      "{{name}} perskaitė turinį iš išorės. Jame yra teksto, kuriuo galbūt bandoma duoti nurodymų.",
   },
   duration: {
     s: "{{count}} s",
@@ -386,6 +407,24 @@ export const chat: Translated = {
     needsText: "Po /{{name}} parašykite, ko norite.",
     failed: "Nepavyko įvykdyti /{{name}}. Bandykite dar kartą.",
   },
+  quotes: {
+    label: "Cituojamos vietos",
+    ask: "Paklausti tarp kitko",
+    askPlaceholder: "Ką norite sužinoti?",
+    send: "Klausti",
+    comment: "Citatos komentaras",
+    placeholder: "Jei norite, pridėkite komentarą…",
+    done: "Atlikta",
+    drop: "Pašalinti citatą",
+    open: "{{number}} citata: {{words}}",
+    pin: "{{number}} citata, atidaryti komentarą",
+    remove: "Pašalinti {{number}} citatą",
+    tooMany_one: "Žinutėje gali būti ne daugiau kaip {{count}} citata.",
+    tooMany_few: "Žinutėje gali būti ne daugiau kaip {{count}} citatos.",
+    tooMany_many: "Žinutėje gali būti ne daugiau kaip {{count}} citatos.",
+    tooMany_other: "Žinutėje gali būti ne daugiau kaip {{count}} citatų.",
+    askFailed: "Nepavyko išsiųsti klausimo. Bandykite dar kartą.",
+  },
   actions: {
     quote: "Cituoti",
     copy: "Kopijuoti",
@@ -497,6 +536,7 @@ export const chat: Translated = {
     title: "Pokalbis su Botu {{name}}",
     attached: "Priedas: {{name}}",
     openBeside: "Atidaryti kitą pokalbį greta",
+    ownWindow: "Atidaryti atskirame lange",
     pins: "Prisegtos žinutės",
   },
   export: {
@@ -516,7 +556,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Kurį pokalbį atidaryti greta?",
-    subtitle: "Kol langas pakankamai platus, abu pokalbiai lieka atidaryti greta.",
+    subtitle: "Kol langas pakankamai platus, greta gali būti atidaryti iki penkių pokalbių.",
+    others: "Kiti Botai",
+    closeTopic: "Uždaryti temą „{{name}}“",
     close: "Uždaryti pokalbį su Botu {{name}}",
   },
   pins: {

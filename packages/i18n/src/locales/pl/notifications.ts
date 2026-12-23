@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Praca ukończona",
     replied: "Nowa odpowiedź",
+    replyFailed: "Nie udało się dokończyć odpowiedzi",
+    replyFailedWhy: "Nie udało się dokończyć odpowiedzi: {{reason}}",
+    inGroup: "{{bot}} w grupie {{group}}",
+    testTitle: "Powiadomienia tu działają",
+    test: "Tak będą przychodzić wiadomości od twoich Botów.",
     wantsToRun: "Chce uruchomić „{{command}}”",
     needsOk: "Czeka na twoją zgodę",
     wantsScreen: "Chce użyć swojego komputera",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Nie udało się włączyć powiadomień, bo nie ma połączenia z Novogent. Sprawdź połączenie i spróbuj ponownie.",
     loadError: "Nie udało się wczytać ustawień powiadomień.",
+    test: "Wyślij próbne powiadomienie",
+    testNote: "Na to urządzenie, żeby sprawdzić, czy dochodzą.",
+    testSend: "Wyślij",
+    testSent:
+      "Już w drodze. Jeśli nic się nie pojawi, sprawdź ustawienia powiadomień tego urządzenia.",
+    testFailed:
+      "Usługa powiadomień tego urządzenia go nie przyjęła. Wyłącz powiadomienia i włącz je ponownie.",
     hide: "Ukrywaj treść",
     hideNote: "Powiadomienia pokazują tylko, od kogo są.",
     quiet: "Godziny ciszy",
@@ -125,7 +137,7 @@ export const notifications: Translated = {
     deviceGone: "Tego urządzenia nie ma już na liście.",
     backToNotifications: "Wróć do powiadomień",
     botsNote:
-      "Wszystko: odpowiedzi, rutyny i pytania. Tylko gdy trzeba: pytania, decyzje, zatrzymania przez budżet i rutyny, które się nie powiodły.",
+      "Wszystko: odpowiedzi, rutyny i pytania. Tylko gdy trzeba: pytania, decyzje, zatrzymania przez budżet oraz odpowiedzi i rutyny, które się nie powiodły.",
     botToggle: "Powiadomienia od Bota {{name}}",
     levels: {
       all: "Wszystko",

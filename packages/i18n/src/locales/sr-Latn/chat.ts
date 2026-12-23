@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Pošalji ponovo",
   editUnsent: "Izmeni",
   sendFailed: "Poruka nije poslata. Proverite vezu i pošaljite je ponovo.",
+  otherComputer:
+    "Nije poslato. {{name}} je na drugom računaru, a Botovi u ovom radnom prostoru rade samo na svom.",
   notKeptApart:
     "Nije poslato. Računar na kom radi {{name}} nije potvrdio podešavanja koja štite vaša ćaskanja. Pokušajte ponovo za minut.",
   notTaken:
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} nije uspeo da završi ovaj odgovor.",
   failedDetail: "Hermes kaže: {{message}}",
   tryAgain: "Pokušaj ponovo",
+  failure: {
+    service: "usluga modela",
+    why: {
+      signIn: "Prijava više ne važi: {{service}}.",
+      changeKey: "Ključ je odbijen: {{service}}.",
+      credit: "Nema više kredita: {{service}}.",
+      limit: "Limit je potrošen: {{service}}. Pokušajte ponovo kasnije ili promenite model.",
+      limitUntil:
+        "Limit je potrošen: {{service}}. Obnavlja se: {{when}}. Pokušajte ponovo tada ili promenite model.",
+      model: "Ovaj model ne može da se koristi: {{service}}.",
+      summarize: "Ovo ćaskanje je postalo predugačko za model. Sažmite ga i pokušajte ponovo.",
+    },
+    signIn: "Prijavi se ponovo",
+    changeKey: "Promeni ključ",
+    model: "Promeni model",
+    summarized: "Ćaskanje je sažeto. Pokušajte ponovo.",
+  },
   connectionLost: "Veza je prekinuta. Ponovo se uspostavlja…",
   offline: "Oflajn ste. Ćaskanje će se osvežiti kad se veza vrati.",
   cantOpen: {
@@ -164,6 +183,8 @@ export const chat: Translated = {
     hideSteps: "Sakrij korake",
     didntFinish: "Nije završeno",
     thought: "Razmišljanje",
+    risky:
+      "Bot {{name}} je pročitao sadržaj spolja u kom neki tekst možda pokušava da izdaje naredbe.",
   },
   duration: {
     s: "{{count}} s",
@@ -377,6 +398,23 @@ export const chat: Translated = {
     needsText: "Napišite šta želite posle /{{name}}.",
     failed: "Komanda /{{name}} nije izvršena. Pokušajte ponovo.",
   },
+  quotes: {
+    label: "Citirani delovi",
+    ask: "Pitaj usput",
+    askPlaceholder: "Šta želite da znate?",
+    send: "Pitaj",
+    comment: "Komentar na citat",
+    placeholder: "Dodajte komentar ako želite…",
+    done: "Gotovo",
+    drop: "Ukloni citat",
+    open: "Citat {{number}}: {{words}}",
+    pin: "Citat {{number}}, otvori komentar",
+    remove: "Ukloni citat {{number}}",
+    tooMany_one: "Poruka može da ima najviše {{count}} citat.",
+    tooMany_few: "Poruka može da ima najviše {{count}} citata.",
+    tooMany_other: "Poruka može da ima najviše {{count}} citata.",
+    askFailed: "Pitanje nije poslato. Pokušajte ponovo.",
+  },
   actions: {
     quote: "Citiraj",
     copy: "Kopiraj",
@@ -488,6 +526,7 @@ export const chat: Translated = {
     title: "Ćaskanje sa Botom {{name}}",
     attached: "Prilog: {{name}}",
     openBeside: "Otvori još jedno ćaskanje pored",
+    ownWindow: "Otvori u posebnom prozoru",
     pins: "Zakačene poruke",
   },
   export: {
@@ -507,7 +546,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Koje ćaskanje da stoji pored?",
-    subtitle: "Oba ćaskanja ostaju otvorena jedno pored drugog dok je prozor dovoljno širok.",
+    subtitle: "Do pet ćaskanja ostaje otvoreno jedno pored drugog dok je prozor dovoljno širok.",
+    others: "Ostali Botovi",
+    closeTopic: "Zatvori temu {{name}}",
     close: "Zatvori ćaskanje sa Botom {{name}}",
   },
   pins: {

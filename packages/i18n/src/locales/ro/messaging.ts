@@ -94,6 +94,47 @@ export const messaging: Translated = {
     saved: "Setările {{platform}} s-au salvat.",
     failed: "Setările nu s-au putut salva. Verifică dacă Hermes rulează, apoi încearcă din nou.",
   },
+  rules: {
+    title: "Când răspunde {{name}}",
+    mention: "În canalele comune",
+    always: "La fiecare mesaj",
+    mentioned: "La menționare",
+    telegramPrivacy:
+      "Telegram îi ascunde Botului {{name}} celelalte mesaje până când dezactivezi în BotFather modul de confidențialitate al botului sau îi dai rolul de administrator în grup.",
+    free: "Canale în care răspunde la fiecare mesaj",
+    freeNote:
+      "ID-uri de canale, separate prin virgulă. Aici {{name}} răspunde și fără să fie nevoie de o mențiune.",
+    allowed: "Răspunde doar în aceste canale",
+    allowedNote:
+      "ID-uri de canale, separate prin virgulă. Lasă gol ca {{name}} să răspundă în toate canalele în care se află.",
+    discordOpen:
+      "Dacă lista ta de persoane cu acces este goală, oricine din aceste canale poate vorbi cu {{name}}.",
+    together: "Persoanele din același canal",
+    own: "Conversații separate",
+    shared: "O conversație comună",
+    togetherNote:
+      "Într-o conversație comună, Botul ține minte ce a spus fiecare persoană din canal. Se aplică tuturor Boților de pe același computer.",
+    strangers: "Când scrie cineva nou",
+    stranger: {
+      pair: "Întreabă-mă",
+      decline: "Refuză",
+      ignore: "Nu răspunde",
+    },
+    strangerNote: {
+      pair: "Persoana primește un cod, iar cererea ei te așteaptă aici.",
+      decline: "{{name}} îi spune o singură dată că este un Bot privat.",
+      ignore: "{{name}} nu îi răspunde.",
+    },
+    strangersNote:
+      "Se aplică tuturor Boților de pe același computer care folosesc această aplicație.",
+    byHand:
+      "Setarea se află într-un fișier de pe computerul Botului, așa că valoarea ei nu se afișează. Ce alegi aici o înlocuiește.",
+    restarts:
+      "Salvarea repornește mesageria. Boții de pe același computer își întrerup lucrul din mesagerie și îl reiau când sosesc mesaje noi.",
+    saved: "S-a salvat.",
+    undo: "Anulează",
+    undone: "Modificare anulată.",
+  },
   owner: {
     title: "Cine decide pe {{platform}}",
     note: "Persoanele cărora {{name}} le răspunde pe {{platform}} pot doar să îi scrie. Când {{name}} are nevoie acolo de o aprobare, pasul așteaptă până alegi aici pe cineva. Persoana aleasă poate aproba pași și poate rula orice comandă.",

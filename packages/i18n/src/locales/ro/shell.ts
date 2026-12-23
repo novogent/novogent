@@ -97,6 +97,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Meniu",
+  aside: {
+    onTop: "Ține deasupra",
+    toMain: "Deschide în fereastra principală",
+  },
   rail: {
     label: "Pagini",
     chats: "Conversații",

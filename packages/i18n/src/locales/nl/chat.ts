@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Opnieuw versturen",
   editUnsent: "Bewerken",
   sendFailed: "Je bericht is niet verstuurd. Controleer je verbinding en verstuur het opnieuw.",
+  otherComputer:
+    "Niet verstuurd. {{name}} zit op een andere computer, en in deze werkruimte werken Bots alleen op hun eigen computer.",
   notKeptApart:
     "Niet verstuurd. De computer waarop {{name}} draait, heeft de instellingen die je chats beschermen niet bevestigd. Probeer het over een minuut opnieuw.",
   notTaken:
@@ -64,6 +66,25 @@ export const chat: Translated = {
   failed: "{{name}} kon dit antwoord niet afmaken.",
   failedDetail: "Melding van Hermes: {{message}}",
   tryAgain: "Opnieuw proberen",
+  failure: {
+    service: "de dienst van het model",
+    why: {
+      signIn: "Je bent niet meer ingelogd bij {{service}}.",
+      changeKey: "De sleutel is geweigerd door {{service}}.",
+      credit: "Er is geen tegoed meer bij {{service}}.",
+      limit:
+        "De limiet bij {{service}} is bereikt. Probeer het later opnieuw of kies een ander model.",
+      limitUntil:
+        "De limiet bij {{service}} is bereikt. Nieuw tegoed: {{when}}. Probeer het dan opnieuw of kies een ander model.",
+      model: "Dit model is niet te gebruiken bij {{service}}.",
+      summarize:
+        "Deze chat is te lang geworden voor het model. Vat de chat samen en probeer het opnieuw.",
+    },
+    signIn: "Opnieuw inloggen",
+    changeKey: "Sleutel wijzigen",
+    model: "Model wijzigen",
+    summarized: "De chat is samengevat. Probeer het nu opnieuw.",
+  },
   connectionLost: "Verbinding verbroken. Opnieuw verbinding maken…",
   offline: "Je bent offline. De chat wordt bijgewerkt zodra je weer verbinding hebt.",
   cantOpen: {
@@ -162,6 +183,8 @@ export const chat: Translated = {
     hideSteps: "Stappen verbergen",
     didntFinish: "Niet afgemaakt",
     thought: "Gedachten",
+    risky:
+      "{{name}} heeft iets van buiten gelezen. Er staat tekst in die misschien opdrachten probeert te geven.",
   },
   duration: {
     s: "{{count}} s",
@@ -371,6 +394,22 @@ export const chat: Translated = {
     needsText: "Schrijf wat je wilt na /{{name}}.",
     failed: "/{{name}} uitvoeren is niet gelukt. Probeer het opnieuw.",
   },
+  quotes: {
+    label: "Geciteerde stukken",
+    ask: "Vraag tussendoor",
+    askPlaceholder: "Wat wil je weten?",
+    send: "Vragen",
+    comment: "Opmerking bij het citaat",
+    placeholder: "Voeg eventueel een opmerking toe…",
+    done: "Klaar",
+    drop: "Citaat verwijderen",
+    open: "Citaat {{number}}: {{words}}",
+    pin: "Citaat {{number}}, opmerking openen",
+    remove: "Citaat {{number}} verwijderen",
+    tooMany_one: "In een bericht past maximaal {{count}} citaat.",
+    tooMany_other: "In een bericht passen maximaal {{count}} citaten.",
+    askFailed: "De vraag is niet verstuurd. Probeer het opnieuw.",
+  },
   actions: {
     quote: "Citeren",
     copy: "Kopiëren",
@@ -482,6 +521,7 @@ export const chat: Translated = {
     title: "Chat met {{name}}",
     attached: "Bijgevoegd: {{name}}",
     openBeside: "Chat ernaast openen",
+    ownWindow: "In een eigen venster openen",
     pins: "Vastgemaakte berichten",
   },
   export: {
@@ -502,7 +542,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Welke chat wil je ernaast?",
-    subtitle: "Beide chats blijven naast elkaar open zolang het venster breed genoeg is.",
+    subtitle:
+      "Er blijven maximaal vijf chats naast elkaar open zolang het venster breed genoeg is.",
+    others: "Andere Bots",
+    closeTopic: "{{name}} sluiten",
     close: "Chat met {{name}} sluiten",
   },
   pins: {

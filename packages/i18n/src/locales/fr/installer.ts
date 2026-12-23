@@ -79,6 +79,8 @@ export const installer: Translated = {
     logs: "Afficher le journal du serveur ; -f le suit en continu, --tunnel affiche celui du tunnel",
     update:
       "Installer cette version et redémarrer ; met d’abord Hermes à jour si cette version l’exige, ou avec --hermes",
+    updateCheck:
+      "Essayer la mise à jour sur une copie des données et dire ce qu’elle ferait ; la version en service reste telle quelle",
     rollback: "Revenir à la version installée avant celle-ci",
     connect: "Changer la façon d’accéder à Novogent",
     quick: "Ouvrir une adresse publique temporaire sans compte Cloudflare, jusqu’à Ctrl+C",
@@ -442,10 +444,25 @@ export const installer: Translated = {
     older_app:
       "Cette appli contient la version {{version}}, plus ancienne que la version installée {{installed}}. Pour revenir en arrière, choisissez dans le menu Novogent sur cet ordinateur > Revenir à la version précédente.",
     busy: "Une sauvegarde ou une restauration est en cours. Faites la mise à jour ensuite.",
+    checkTitle: "Essai de la mise à jour vers Novogent {{version}}",
+    checkInstalled: "Les paquets de la nouvelle version s’installent sans erreur",
+    checkBefore: "Avant la mise à jour",
+    checkOneWay:
+      "Cette mise à jour donne de nouvelles identités aux Bots, et novogent rollback ne peut plus l’annuler une fois qu’elle a réussi. Faites d’abord une copie du disque de cet ordinateur.",
+    checkHermes:
+      "La mise à jour installe aussi la dernière version d’Hermes, sans retour en arrière possible.",
+    checkUntried:
+      "L’essai ne permet pas de tester le démarrage de la nouvelle version. Si elle ne démarre pas, la mise à jour rétablit la version actuelle.",
+    checkDone:
+      "La mise à jour réussit sur une copie de vos données. Rien n’a changé : Novogent {{version}} a continué de fonctionner. Pour l’installer, lancez novogent update.",
+    checkFailed:
+      "La mise à jour s’arrêterait ici. Rien n’a changé : Novogent {{version}} a continué de fonctionner.",
+    diskFilled:
+      "Le disque s’est rempli pendant l’enregistrement de la base de données de la mémoire. Libérez de l’espace, puis relancez la mise à jour.",
     noRoom:
       "La mise à jour nécessite {{needed}} d’espace libre sur ce disque, qui n’en a que {{free}}.",
     hermesNeeded:
-      "Cette version nécessite Hermes {{min}} ou une version plus récente, et la version {{version}} est installée. Hermes est mis à jour en premier.",
+      "Cette version nécessite Hermes {{min}} ou une version plus récente, et la version {{version}} est installée. Hermes sera mis à jour une fois la nouvelle version essayée sur une copie de vos données.",
     hermesOld:
       "Hermes est toujours en version {{version}}, alors que cette version de Novogent nécessite {{min}} ou une version plus récente. Novogent n’a pas été modifié. Mettez Hermes à jour, puis relancez la mise à jour de Novogent.",
     hermesUntested:
@@ -475,6 +492,30 @@ export const installer: Translated = {
       "Il existe déjà une ancienne base de données pour cette version. Ses fichiers de récupération ont été conservés.",
     uncertain:
       "Certaines données n’ont pas pu être vérifiées. Utilisez l’installation d’Hermes, l’historique des Bots et l’espace de travail d’origine.",
+    unverified: {
+      home: "{{subject}} ne correspond pas à la configuration d’origine de cette installation. Remettez en place le dossier Hermes, le lien du plugin et le dossier de travail d’origine, puis relancez la mise à jour.",
+      renamed:
+        "Le Bot {{subject}} portait un autre nom auparavant : impossible de distinguer ses anciennes données de celles d’un autre Bot.",
+      older:
+        "{{subject}} est plus ancien que le Bot de ce nom et appartient peut-être à un Bot précédent. Un dossier Hermes copié ou restauré paraît lui aussi plus récent que ses données.",
+      history:
+        "Les actions enregistrées pour le Bot {{subject}} se trouvent dans l’historique d’un autre Bot et appartiennent peut-être à celui-ci.",
+      folder:
+        "{{subject}} est un lien. Mettez le dossier lui-même à cet endroit, puis relancez la mise à jour.",
+      database: "La base de données ne provient pas d’une version publiée ({{subject}}).",
+      record: "Impossible de lire cet enregistrement : {{subject}}.",
+      changed: "{{subject}} a changé pendant la mise à jour. Relancez-la.",
+    },
+    deletedBots:
+      "Les données et les fichiers des Bots supprimés ont été conservés sous leur propre identité : {{names}}.",
+    severalPeople:
+      "Chaque personne a maintenant ses propres discussions. Le premier propriétaire garde celles qui existent déjà, et tous les autres comptes peuvent discuter avec tous les Bots et leur confier du travail. Vous pouvez modifier cela dans Paramètres > Personnes.",
+    unclaimed_one:
+      "Rien n’indique qui a créé {{count}} routine ou carte, qui se limite donc à la lecture pour le moment. Ouvrez-la et enregistrez-la pour qu’elle agisse en votre nom.",
+    unclaimed_many:
+      "Rien n’indique qui a créé {{count}} de routines et de cartes, qui se limitent donc à la lecture pour le moment. Ouvrez chacune d’elles et enregistrez-la pour qu’elle agisse en votre nom.",
+    unclaimed_other:
+      "Rien n’indique qui a créé {{count}} routines et cartes, qui se limitent donc à la lecture pour le moment. Ouvrez chacune d’elles et enregistrez-la pour qu’elle agisse en votre nom.",
     trialFailed: "Les modifications de la base de données ont échoué sur la copie",
     stoppedBy: "Ce qui a arrêté la mise à jour",
     unchanged:

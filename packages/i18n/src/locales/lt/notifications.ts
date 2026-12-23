@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Baigė darbą",
     replied: "Atsiuntė atsakymą",
+    replyFailed: "Nepavyko užbaigti atsakymo",
+    replyFailedWhy: "Nepavyko užbaigti atsakymo: {{reason}}",
+    inGroup: "{{bot}}, grupė „{{group}}“",
+    testTitle: "Pranešimai čia veikia",
+    test: "Taip jus pasieks Botų pranešimai.",
     wantsToRun: "Nori vykdyti „{{command}}“",
     needsOk: "Reikia jūsų pritarimo",
     wantsScreen: "Nori naudotis savo kompiuteriu",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Pranešimų įjungti nepavyko, nes „Novogent“ nepasiekiamas. Patikrinkite ryšį ir bandykite dar kartą.",
     loadError: "Nepavyko įkelti pranešimų nustatymų.",
+    test: "Siųsti bandomąjį pranešimą",
+    testNote: "Į šį įrenginį, kad pamatytumėte, ar pranešimai ateina.",
+    testSend: "Siųsti",
+    testSent:
+      "Pranešimas pakeliui. Jei nieko nepasirodys, patikrinkite paties įrenginio pranešimų nustatymus.",
+    testFailed:
+      "Šio įrenginio pranešimų paslauga jo nepriėmė. Išjunkite pranešimus ir vėl įjunkite.",
     hide: "Slėpti pranešimų turinį",
     hideNote: "Pranešimuose matomas tik siuntėjas.",
     quiet: "Tylos valandos",
@@ -125,7 +137,7 @@ export const notifications: Translated = {
     deviceGone: "Šis įrenginys nebeužregistruotas.",
     backToNotifications: "Grįžti į pranešimus",
     botsNote:
-      "Viskas: atsakymai, rutinos ir klausimai. Tik kai reikia: klausimai, sprendimai, sustabdymai dėl biudžeto ir nepavykusios rutinos.",
+      "Viskas: atsakymai, rutinos ir klausimai. Tik kai reikia: klausimai, sprendimai, sustabdymai dėl biudžeto, nebaigti atsakymai ir nepavykusios rutinos.",
     botToggle: "Boto {{name}} pranešimai",
     levels: {
       all: "Viskas",

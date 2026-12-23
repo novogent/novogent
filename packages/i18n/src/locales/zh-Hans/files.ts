@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "移除 {{name}}",
+    failed: "{{name}} 读取失败，请重试。",
+  },
   title: "文件",
   home: "文件",
   path: "当前位置",

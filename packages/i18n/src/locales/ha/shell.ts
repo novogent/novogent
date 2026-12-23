@@ -95,6 +95,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menu",
+  aside: {
+    onTop: "Bar tagar a sama",
+    toMain: "Buɗe a babbar taga",
+  },
   rail: {
     label: "Shafuka",
     chats: "Hirarraki",

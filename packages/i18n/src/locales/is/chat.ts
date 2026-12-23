@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Senda aftur",
   editUnsent: "Breyta",
   sendFailed: "Skilaboðin fóru ekki. Athugaðu nettenginguna og sendu þau aftur.",
+  otherComputer:
+    "Ekki sent. {{name}} er á annarri tölvu og Bottar á þessu vinnusvæði vinna aðeins á sinni eigin.",
   notKeptApart:
     "Fór ekki. Tölvan sem {{name}} keyrir á staðfesti ekki stillingarnar sem vernda samtölin þín. Reyndu aftur eftir mínútu.",
   notTaken: "{{name}} lauk svarinu áður en skilaboðin bárust og þess vegna fóru þau ekki.",
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "{{name}} gat ekki lokið við svarið.",
   failedDetail: "Svar frá Hermes: {{message}}",
   tryAgain: "Reyna aftur",
+  failure: {
+    service: "þjónusta líkansins",
+    why: {
+      signIn: "Innskráningin gildir ekki lengur: {{service}}.",
+      changeKey: "Lyklinum var hafnað: {{service}}.",
+      credit: "Inneignin er búin: {{service}}.",
+      limit: "Hámarkinu er náð: {{service}}. Reyndu aftur síðar eða skiptu um líkan.",
+      limitUntil:
+        "Hámarkinu er náð: {{service}}. Endurstillist: {{when}}. Reyndu þá aftur eða skiptu um líkan.",
+      model: "Ekki er hægt að nota þetta líkan: {{service}}.",
+      summarize: "Spjallið er orðið of langt fyrir líkanið. Dragðu það saman og reyndu aftur.",
+    },
+    signIn: "Skrá aftur inn",
+    changeKey: "Skipta um lykil",
+    model: "Skipta um líkan",
+    summarized: "Spjallið hefur verið dregið saman. Reyndu aftur núna.",
+  },
   connectionLost: "Sambandið rofnaði. Tengist aftur…",
   offline: "Engin nettenging. Spjallið uppfærist þegar hún kemst á aftur.",
   cantOpen: {
@@ -161,6 +180,7 @@ export const chat: Translated = {
     hideSteps: "Fela skref",
     didntFinish: "Lauk ekki",
     thought: "Hugsun",
+    risky: "{{name}} las efni utan frá með texta sem gæti verið að reyna að gefa fyrirmæli.",
   },
   duration: {
     s: "{{count}} sek.",
@@ -369,6 +389,22 @@ export const chat: Translated = {
     needsText: "Skrifaðu það sem á að koma á eftir /{{name}}.",
     failed: "/{{name}} fór ekki í gang. Reyndu aftur.",
   },
+  quotes: {
+    label: "Tilvitnanir",
+    ask: "Spyrja til hliðar",
+    askPlaceholder: "Hvað viltu vita?",
+    send: "Spyrja",
+    comment: "Athugasemd við tilvitnun",
+    placeholder: "Bættu við athugasemd ef þú vilt…",
+    done: "Lokið",
+    drop: "Fjarlægja tilvitnun",
+    open: "Tilvitnun {{number}}: {{words}}",
+    pin: "Tilvitnun {{number}}, opna athugasemd",
+    remove: "Fjarlægja tilvitnun {{number}}",
+    tooMany_one: "Skilaboðum getur fylgt allt að {{count}} tilvitnun.",
+    tooMany_other: "Skilaboðum geta fylgt allt að {{count}} tilvitnanir.",
+    askFailed: "Spurningin fór ekki. Reyndu aftur.",
+  },
   actions: {
     quote: "Vitna í",
     copy: "Afrita",
@@ -480,6 +516,7 @@ export const chat: Translated = {
     title: "Spjall: {{name}}",
     attached: "Viðhengi: {{name}}",
     openBeside: "Opna spjall til hliðar",
+    ownWindow: "Opna í eigin glugga",
     pins: "Fest skilaboð",
   },
   export: {
@@ -499,7 +536,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Hvaða spjall á að opna til hliðar?",
-    subtitle: "Bæði samtölin haldast opin hlið við hlið meðan glugginn er nógu breiður.",
+    subtitle: "Allt að fimm samtöl haldast opin hlið við hlið meðan glugginn er nógu breiður.",
+    others: "Aðrir Bottar",
+    closeTopic: "Loka þræði: {{name}}",
     close: "Loka spjalli: {{name}}",
   },
   pins: {

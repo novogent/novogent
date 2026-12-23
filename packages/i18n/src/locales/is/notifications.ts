@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Verkinu er lokið",
     replied: "Sendi svar",
+    replyFailed: "Gat ekki lokið við svarið",
+    replyFailedWhy: "Gat ekki lokið við svarið: {{reason}}",
+    inGroup: "{{bot}} í hópnum „{{group}}“",
+    testTitle: "Tilkynningar virka hér",
+    test: "Svona berst þér það sem Bottarnir hafa að segja.",
     wantsToRun: "Vill keyra „{{command}}“",
     needsOk: "Þarf samþykki þitt",
     wantsScreen: "Vill nota tölvuna sína",
@@ -83,6 +88,12 @@ export const notifications: Translated = {
     unreachable:
       "Ekki náðist samband við Novogent til að kveikja á þeim. Athugaðu nettenginguna og reyndu aftur.",
     loadError: "Ekki tókst að sækja tilkynningastillingarnar.",
+    test: "Senda prufutilkynningu",
+    testNote: "Í þetta tæki, til að sjá hvort tilkynningar berist.",
+    testSend: "Senda",
+    testSent: "Á leiðinni. Ef ekkert birtist skaltu skoða tilkynningastillingar tækisins sjálfs.",
+    testFailed:
+      "Tilkynningaþjónusta tækisins tók ekki við þessu. Slökktu á tilkynningum og kveiktu aftur á þeim.",
     hide: "Fela innihald",
     hideNote: "Tilkynningar sýna aðeins frá hverjum þær eru.",
     quiet: "Kyrrðartími",
@@ -120,7 +131,7 @@ export const notifications: Translated = {
     deviceGone: "Þetta tæki er ekki lengur skráð.",
     backToNotifications: "Til baka: Tilkynningar",
     botsNote:
-      "Allt: svör, rútínur og spurningar. Aðeins þegar þarf: spurningar, ákvarðanir, stöðvun vegna fjárheimildar og rútínur sem mistakast.",
+      "Allt: svör, rútínur og spurningar. Aðeins þegar þarf: spurningar, ákvarðanir, stöðvun vegna fjárheimildar og svör eða rútínur sem mistakast.",
     botToggle: "Tilkynningar: {{name}}",
     levels: {
       all: "Allt",

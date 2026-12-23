@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "A terminé",
     replied: "A répondu",
+    replyFailed: "N’a pas pu finir sa réponse",
+    replyFailedWhy: "N’a pas pu finir sa réponse : {{reason}}",
+    inGroup: "{{bot}} dans {{group}}",
+    testTitle: "Les notifications fonctionnent ici",
+    test: "Les messages de vos Bots arriveront comme celui-ci.",
     wantsToRun: "Veut exécuter « {{command}} »",
     needsOk: "Attend votre accord",
     wantsScreen: "Veut utiliser son ordinateur",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Novogent est injoignable : impossible de les activer. Vérifiez votre connexion, puis réessayez.",
     loadError: "Impossible de charger vos paramètres de notification.",
+    test: "Envoyer une notification de test",
+    testNote: "Sur cet appareil, pour vérifier qu’elles arrivent.",
+    testSend: "Envoyer",
+    testSent:
+      "Notification envoyée. Si rien ne s’affiche, vérifiez les réglages de notification de cet appareil.",
+    testFailed:
+      "Le service de notification de cet appareil l’a refusée. Désactivez les notifications, puis réactivez-les.",
     hide: "Masquer leur contenu",
     hideNote: "Les notifications n’indiquent que leur expéditeur.",
     quiet: "Heures calmes",
@@ -125,7 +137,7 @@ export const notifications: Translated = {
     deviceGone: "Cet appareil n’est plus inscrit.",
     backToNotifications: "Retour aux notifications",
     botsNote:
-      "Tout : réponses, routines et questions. Si nécessaire : questions, décisions, arrêts dus au budget et routines en échec.",
+      "Tout : réponses, routines et questions. Si nécessaire : questions, décisions, arrêts dus au budget, et réponses ou routines en échec.",
     botToggle: "Notifications : {{name}}",
     levels: {
       all: "Tout",

@@ -47,6 +47,7 @@ export const chat: Translated = {
   sendAgain: "እንደገና ላክ",
   editUnsent: "አርትዕ",
   sendFailed: "መልዕክትዎ አልተላከም። ግንኙነትዎን ይፈትሹና እንደገና ይላኩት።",
+  otherComputer: "አልተላከም። {{name}} በሌላ ኮምፒውተር ላይ ነው፤ በዚህ የሥራ ቦታ ቦቶች የሚሠሩት በራሳቸው ኮምፒውተር ላይ ብቻ ነው።",
   notKeptApart:
     "አልተላከም። {{name}} የሚሠራበት ኮምፒውተር ውይይቶችዎን የሚጠብቁትን ቅንብሮች አላረጋገጠም። ከአንድ ደቂቃ በኋላ እንደገና ይሞክሩ።",
   notTaken: "መልዕክትዎ ከመድረሱ በፊት {{name}} ያንን ምላሽ ስለጨረሰ አልተላከም።",
@@ -60,6 +61,23 @@ export const chat: Translated = {
   failed: "{{name}} ይህን ምላሽ መጨረስ አልቻለም።",
   failedDetail: "የHermes ምላሽ፦ {{message}}",
   tryAgain: "እንደገና ሞክር",
+  failure: {
+    service: "የሞዴሉ አገልግሎት",
+    why: {
+      signIn: "{{service}} መግቢያዎን ከእንግዲህ አይቀበልም።",
+      changeKey: "{{service}} ቁልፉን አልተቀበለም።",
+      credit: "{{service}} ላይ ያለዎት ክሬዲት አልቋል።",
+      limit: "የአጠቃቀም ገደቡ ላይ ተደርሷል፦ {{service}}። በኋላ እንደገና ይሞክሩ ወይም ሞዴሉን ይቀይሩ።",
+      limitUntil:
+        "የአጠቃቀም ገደቡ ላይ ተደርሷል፦ {{service}}። የሚያበቃው፦ {{when}}። ያኔ እንደገና ይሞክሩ ወይም ሞዴሉን ይቀይሩ።",
+      model: "ይህን ሞዴል {{service}} ላይ መጠቀም አይቻልም።",
+      summarize: "ይህ ውይይት ለሞዴሉ ከመጠን በላይ ረዝሟል። ያጠቃልሉትና እንደገና ይሞክሩ።",
+    },
+    signIn: "እንደገና ግባ",
+    changeKey: "ቁልፉን ቀይር",
+    model: "ሞዴሉን ቀይር",
+    summarized: "ውይይቱ ተጠቃሏል። አሁን እንደገና ይሞክሩ።",
+  },
   connectionLost: "ግንኙነቱ ተቋርጧል። እንደገና በማገናኘት ላይ…",
   offline: "ከመስመር ውጭ ነዎት። ግንኙነቱ ሲመለስ ውይይቱ ይዘምናል።",
   cantOpen: {
@@ -158,6 +176,7 @@ export const chat: Translated = {
     hideSteps: "እርምጃዎችን ደብቅ",
     didntFinish: "አልተጠናቀቀም",
     thought: "ሐሳብ",
+    risky: "{{name}} ከውጭ የመጣ ይዘት አንብቧል። በውስጡ ያለ ጽሑፍ ቦቱን ለማዘዝ እየሞከረ ሊሆን ይችላል።",
   },
   duration: {
     s: "{{count}} ሰከንድ",
@@ -362,6 +381,22 @@ export const chat: Translated = {
     needsText: "ከ/{{name}} በኋላ የሚፈልጉትን ይጻፉ።",
     failed: "/{{name}} አልሠራም። እንደገና ይሞክሩ።",
   },
+  quotes: {
+    label: "የተጠቀሱ ጽሑፎች",
+    ask: "በጎን ጠይቅ",
+    askPlaceholder: "ምን ማወቅ ይፈልጋሉ?",
+    send: "ጠይቅ",
+    comment: "በጥቅሱ ላይ አስተያየት",
+    placeholder: "ከፈለጉ አስተያየት ያክሉ…",
+    done: "ጨርስ",
+    drop: "ጥቅሱን አስወግድ",
+    open: "ጥቅስ {{number}}፦ {{words}}",
+    pin: "ጥቅስ {{number}}፣ አስተያየቱን ክፈት",
+    remove: "ጥቅስ {{number}} አስወግድ",
+    tooMany_one: "አንድ መልዕክት የሚይዘው {{count}} ጥቅስ ብቻ ነው።",
+    tooMany_other: "አንድ መልዕክት እስከ {{count}} ጥቅሶች ይይዛል።",
+    askFailed: "ጥያቄው አልተላከም። እንደገና ይሞክሩ።",
+  },
   actions: {
     quote: "ጥቀስ",
     copy: "ቅዳ",
@@ -473,6 +508,7 @@ export const chat: Translated = {
     title: "ከ{{name}} ጋር ውይይት",
     attached: "አባሪ፦ {{name}}",
     openBeside: "ሌላ ውይይት በጎን ክፈት",
+    ownWindow: "በራሱ መስኮት ክፈት",
     pins: "የተሰኩ መልዕክቶች",
   },
   export: {
@@ -492,7 +528,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "በጎን የትኛው ውይይት ይከፈት?",
-    subtitle: "መስኮቱ በቂ ስፋት እስካለው ድረስ ሁለቱም ውይይቶች ጎን ለጎን ክፍት ይሆናሉ።",
+    subtitle: "መስኮቱ በቂ ስፋት እስካለው ድረስ እስከ አምስት ውይይቶች ጎን ለጎን ክፍት ይሆናሉ።",
+    others: "ሌሎች ቦቶች",
+    closeTopic: "{{name}}ን ዝጋ",
     close: "ከ{{name}} ጋር ያለውን ውይይት ዝጋ",
   },
   pins: {

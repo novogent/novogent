@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "完了しました",
     replied: "返信しました",
+    replyFailed: "返信を完了できませんでした",
+    replyFailedWhy: "返信を完了できませんでした: {{reason}}",
+    inGroup: "{{group}}の{{bot}}",
+    testTitle: "通知を受け取れます",
+    test: "ボットからのお知らせは、このように届きます。",
     wantsToRun: "「{{command}}」の実行に許可が必要です",
     needsOk: "承認が必要です",
     wantsScreen: "コンピューターの使用に許可が必要です",
@@ -82,6 +87,12 @@ export const notifications: Translated = {
     unreachable:
       "Novogentに接続できず、通知をオンにできませんでした。接続を確認して、もう一度お試しください。",
     loadError: "通知の設定を読み込めませんでした。",
+    test: "テスト通知を送信",
+    testNote: "このデバイスに送り、届くかどうかを確認します。",
+    testSend: "送信",
+    testSent: "送信しました。何も表示されない場合は、このデバイスの通知設定を確認してください。",
+    testFailed:
+      "このデバイスの通知サービスが受け付けませんでした。通知をいったんオフにして、もう一度オンにしてください。",
     hide: "内容を非表示",
     hideNote: "通知には、誰からのものかだけが表示されます。",
     quiet: "サイレント時間",
@@ -116,7 +127,7 @@ export const notifications: Translated = {
     deviceGone: "このデバイスの登録は解除されています。",
     backToNotifications: "通知に戻る",
     botsNote:
-      "すべて: 返信、ルーティン、質問。必要なときだけ: 質問、決定、予算による停止、失敗したルーティン。",
+      "すべて: 返信、ルーティン、質問。必要なときだけ: 質問、決定、予算による停止、失敗した返信やルーティン。",
     botToggle: "{{name}}からの通知",
     levels: {
       all: "すべて",

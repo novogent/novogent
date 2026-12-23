@@ -61,6 +61,10 @@ export const settings: Translated = {
     nameHint: "워크스페이스 아이콘 옆, 메뉴와 워크스페이스 페이지에 표시돼요.",
     nameFailed: "이름을 저장하지 못했어요. 다시 시도해 주세요.",
     saveName: "이름 저장",
+    timeZone: "시간대",
+    timeZoneNote:
+      "새 루틴과 주간 보고서는 이 시간대를 따라요. 이미 있는 루틴은 원래 시간대를 유지해요.",
+    timeZoneFailed: "시간대를 저장하지 못했어요. 다시 시도해 주세요.",
     contents: "워크스페이스 구성",
     teams: "팀",
     budget: "예산",
@@ -142,6 +146,7 @@ export const settings: Translated = {
     note: "모든 시간을 이 시간대로 표시하고 설정해요.",
     device: "자동({{zone}})",
     server: "서버 시간대",
+    company: "워크스페이스 시간대",
   },
   signOut: "로그아웃",
   signingOut: "로그아웃 중…",
@@ -211,7 +216,8 @@ export const settings: Translated = {
     s3Failed: "마지막 백업을 저장소에 업로드하지 못했어요.",
     kept: {
       title: "서버에 있는 백업",
-      footer: "서버의 {{location}}에 있어요. 저장 위치마다 최신 백업을 {{count}}개씩 보관해요.",
+      footer:
+        "서버의 {{location}} 폴더에 있어요. 저장 위치마다 최신 백업을 {{count}}개씩 보관해요.",
       incomplete: "불완전한 백업",
       memory: "메모리 포함",
       beforeRestore: "복원 직전에 만듦",
@@ -237,6 +243,10 @@ export const settings: Translated = {
     keep: {
       title: "보관 개수",
       label: "저장 위치마다 보관할 백업 수",
+      roomLabel: "저장 위치마다 백업에 쓸 최대 공간(GB)",
+      roomHint:
+        "제한이 없으면 비워 두세요. 가장 오래된 백업부터 삭제되고, 최신 백업은 이 크기를 넘어도 남아요.",
+      roomInvalid: "GB 단위의 정수를 입력하거나 비워 두세요.",
       hint: "새 백업을 만들면 가장 오래된 백업이 삭제돼요.",
       invalid: "1부터 {{max}}까지의 정수를 입력하세요.",
       save: "저장",

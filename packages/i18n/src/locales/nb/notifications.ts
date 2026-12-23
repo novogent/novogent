@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Er ferdig",
     replied: "Sendte et svar",
+    replyFailed: "Kunne ikke fullføre svaret",
+    replyFailedWhy: "Kunne ikke fullføre svaret: {{reason}}",
+    inGroup: "{{bot}} i {{group}}",
+    testTitle: "Varslene virker her",
+    test: "Slik kommer beskjedene fra Botene dine.",
     wantsToRun: "Vil kjøre «{{command}}»",
     needsOk: "Trenger OK fra deg",
     wantsScreen: "Vil bruke datamaskinen sin",
@@ -82,6 +87,11 @@ export const notifications: Translated = {
     unreachable:
       "Fikk ikke kontakt med Novogent for å slå dem på. Sjekk nettforbindelsen og prøv igjen.",
     loadError: "Kunne ikke laste inn varselinnstillingene dine.",
+    test: "Send et testvarsel",
+    testNote: "Til denne enheten, så du ser at varslene kommer frem.",
+    testSend: "Send",
+    testSent: "På vei. Hvis det ikke dukker opp noe, sjekker du enhetens egne varselinnstillinger.",
+    testFailed: "Varseltjenesten på denne enheten tok ikke imot det. Slå varslene av og på igjen.",
     hide: "Skjul innholdet",
     hideNote: "Varslene viser bare hvem de er fra.",
     quiet: "Stilletid",
@@ -118,7 +128,7 @@ export const notifications: Translated = {
     deviceGone: "Denne enheten er ikke registrert lenger.",
     backToNotifications: "Tilbake til varsler",
     botsNote:
-      "Alt: svar, rutiner og spørsmål. Bare ved behov: spørsmål, beslutninger, budsjettstopp og rutiner som mislykkes.",
+      "Alt: svar, rutiner og spørsmål. Bare ved behov: spørsmål, beslutninger, budsjettstopp og svar eller rutiner som mislykkes.",
     botToggle: "Varsler fra {{name}}",
     levels: {
       all: "Alt",

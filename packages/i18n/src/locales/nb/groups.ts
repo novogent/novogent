@@ -38,6 +38,17 @@ export const groups: Translated = {
   stopFailed: "Kunne ikke stoppe gruppen. Prøv igjen.",
   sendTo: "Send til {{names}}",
   whichBot: "Flere Boter har det navnet. Skriv @ og velg en Bot fra listen.",
+  files: {
+    add: "Legg ved bilder og filer",
+    dropTo: "Send til gruppen",
+    elsewhere: "En av Botene i gruppen er på en annen datamaskin, så du kan ikke sende filer her.",
+    empty: "«{{name}}» er tom.",
+    tooLarge: "«{{name}}» er for stor. Filer her kan være på opptil {{size}}.",
+    tooMany_one: "Du kan legge ved {{count}} fil om gangen.",
+    tooMany_other: "Du kan legge ved opptil {{count}} filer om gangen.",
+    tooMuch:
+      "Det er ikke plass til «{{name}}». Filene i én melding kan være på opptil {{size}} til sammen.",
+  },
   people: {
     title: "Personer",
     pickHint: "De leser og skriver her sammen med deg, fra første melding.",
@@ -101,6 +112,9 @@ export const groups: Translated = {
     unavailable: "{{name}} er ikke tilgjengelig akkurat nå",
     someone: "En Bot",
     renamed: "Ga gruppen navnet «{{name}}»",
+    joined: "{{names}} ble med i gruppen",
+    left: "{{names}} forlot gruppen",
+    swapped: "{{joined}} ble med, {{left}} forlot gruppen",
     assigned: "Gitt videre til {{names}}",
     assignedBy: "{{lead}} ga dette videre til {{names}}",
     blocked:
@@ -117,7 +131,32 @@ export const groups: Translated = {
     saveName: "Lagre navnet",
     renameFailed: "Kunne ikke lagre navnet. Prøv igjen.",
     members: "Medlemmer",
-    membersFooter: "Start en ny gruppe for å endre hvem som er med.",
+    changeBots: "Endre Boter",
+    changeBotsHint_one:
+      "En Bot du legger til, leser bare den siste meldingen og ingenting før den. Det en Bot du fjerner, har sagt, blir stående her.",
+    changeBotsHint_other:
+      "En Bot du legger til, leser de siste {{count}} meldingene og ingenting før dem. Det en Bot du fjerner, har sagt, blir stående her.",
+    saveBots: "Lagre Botene",
+    botsChanged: "Botene i gruppen er endret",
+    undo: "Angre",
+    botsFailed: "Kunne ikke endre Botene. Prøv igjen.",
+    lockedElsewhere: "På en annen datamaskin og kan derfor ikke fjernes",
+    cannotJoinElsewhere: "På en annen datamaskin og kan derfor bare bli med i en ny gruppe",
+    lockedLead: "Tar imot meldingene i gruppen. Velg en annen ordstyrer først.",
+    lockedReaders: "Noen i gruppen har ikke lov til å dele denne Boten.",
+    checkReadersFailed: "Kunne ikke sjekke hvem som har lov til å dele disse Botene.",
+    problem: {
+      GROUP_BUSY: "Botene jobber. Gjør endringen når det er stille i gruppen.",
+      GROUP_CHANGED: "Noen andre har endret gruppen. Se over den på nytt.",
+      GROUP_LEAD: "Ordstyreren kan ikke fjernes. Velg en annen ordstyrer først.",
+      GROUP_ELSEWHERE:
+        "En Bot på en annen datamaskin kan ikke bli med i eller forlate en gruppe i ettertid.",
+      GROUP_FILES_one:
+        "En ny Bot kan ikke åpne filene som nylig ble sendt, så den kan ikke bli med ennå. Legg den til etter {{count}} melding til, eller start en ny gruppe.",
+      GROUP_FILES_other:
+        "En ny Bot kan ikke åpne filene som nylig ble sendt, så den kan ikke bli med ennå. Legg den til etter {{count}} meldinger til, eller start en ny gruppe.",
+      PERSON_NOT_ALLOWED: "Noen i gruppen har ikke lov til å dele en av disse Botene.",
+    },
     openChat: "Åpne chatten med {{name}}",
     answers: "Hvem svarer når du ikke nevner noen",
     everyone: "Alle",

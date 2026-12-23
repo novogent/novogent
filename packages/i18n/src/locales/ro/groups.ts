@@ -41,6 +41,18 @@ export const groups: Translated = {
   stopFailed: "Grupul nu s-a putut opri. Încearcă din nou.",
   sendTo: "Trimite către {{names}}",
   whichBot: "Mai mulți Boți au acest nume. Scrie @ și alege un Bot din listă.",
+  files: {
+    add: "Adaugă poze și fișiere",
+    dropTo: "Trimite în grup",
+    elsewhere: "Un Bot din acest grup este pe alt computer, așa că aici nu se pot trimite fișiere.",
+    empty: "Fișierul „{{name}}” este gol.",
+    tooLarge: "Fișierul „{{name}}” este prea mare. Aici un fișier poate avea cel mult {{size}}.",
+    tooMany_one: "Poți atașa un singur fișier o dată.",
+    tooMany_few: "Poți atașa cel mult {{count}} fișiere o dată.",
+    tooMany_other: "Poți atașa cel mult {{count}} de fișiere o dată.",
+    tooMuch:
+      "Fișierul „{{name}}” nu mai încape. Fișierele unui mesaj pot avea împreună cel mult {{size}}.",
+  },
   people: {
     title: "Persoane",
     pickHint: "Citesc și scriu aici împreună cu tine, de la primul mesaj.",
@@ -107,6 +119,9 @@ export const groups: Translated = {
     unavailable: "{{name}} nu răspunde momentan",
     someone: "Un Bot",
     renamed: "Grupul se numește acum „{{name}}”",
+    joined: "Nou în grup: {{names}}",
+    left: "Grupul continuă fără {{names}}",
+    swapped: "Nou în grup: {{joined}}. Grupul continuă fără {{left}}.",
     assigned: "Dat mai departe către {{names}}",
     assignedBy: "{{lead}} a dat mai departe către {{names}}",
     blocked: "Grupul s-a blocat la o rundă neterminată. Reia runda ca să poată continua.",
@@ -122,7 +137,38 @@ export const groups: Translated = {
     saveName: "Salvează numele",
     renameFailed: "Numele nu s-a putut salva. Încearcă din nou.",
     members: "Membri",
-    membersFooter: "Ca să schimbi participanții, creează un grup nou.",
+    changeBots: "Schimbă Boții",
+    changeBotsHint_one:
+      "Un Bot adăugat citește doar ultimul mesaj, nimic dinaintea lui. Ce a scris aici un Bot scos din grup rămâne.",
+    changeBotsHint_few:
+      "Un Bot adăugat citește doar ultimele {{count}} mesaje, nimic dinaintea lor. Ce a scris aici un Bot scos din grup rămâne.",
+    changeBotsHint_other:
+      "Un Bot adăugat citește doar ultimele {{count}} de mesaje, nimic dinaintea lor. Ce a scris aici un Bot scos din grup rămâne.",
+    saveBots: "Salvează Boții",
+    botsChanged: "Boții acestui grup s-au schimbat",
+    undo: "Anulează",
+    botsFailed: "Boții nu s-au putut schimba. Încearcă din nou.",
+    lockedElsewhere: "Este pe alt computer, așa că nu poate ieși din grup",
+    cannotJoinElsewhere: "Este pe alt computer, așa că poate intra doar într-un grup nou",
+    lockedLead: "Preia mesajele acestui grup. Alege întâi alt coordonator.",
+    lockedReaders: "Cineva din acest grup nu are voie să folosească acest Bot împreună cu alții.",
+    checkReadersFailed:
+      "Nu s-a putut verifica cine are voie să folosească acești Boți împreună cu alții.",
+    problem: {
+      GROUP_BUSY: "Boții lucrează. Schimbă-i când se liniștește grupul.",
+      GROUP_CHANGED: "Altcineva a modificat acest grup. Verifică-l din nou.",
+      GROUP_LEAD: "Coordonatorul nu poate fi scos din grup. Alege întâi altul.",
+      GROUP_ELSEWHERE:
+        "Un Bot de pe alt computer nu poate intra într-un grup deja creat și nici nu poate ieși din el.",
+      GROUP_FILES_one:
+        "Un Bot nou nu poate deschide fișierele trimise recent, așa că nu poate intra încă. Adaugă-l după încă un mesaj sau începe un grup nou.",
+      GROUP_FILES_few:
+        "Un Bot nou nu poate deschide fișierele trimise recent, așa că nu poate intra încă. Adaugă-l după încă {{count}} mesaje sau începe un grup nou.",
+      GROUP_FILES_other:
+        "Un Bot nou nu poate deschide fișierele trimise recent, așa că nu poate intra încă. Adaugă-l după încă {{count}} de mesaje sau începe un grup nou.",
+      PERSON_NOT_ALLOWED:
+        "Cineva din acest grup nu are voie să folosească unul dintre acești Boți împreună cu alții.",
+    },
     openChat: "Deschide conversația cu {{name}}",
     answers: "Cine răspunde când nu menționezi pe nimeni",
     everyone: "Toți",

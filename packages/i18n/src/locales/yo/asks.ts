@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} ní: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Ó máa fi kọ́kọ́rọ́ tí plugin Bot kan nílò pamọ́",
         setUpTool: "Ó máa ṣètò olùpèsè tí irinṣẹ́ Bot kan ń lò",
       },
       accounts: {

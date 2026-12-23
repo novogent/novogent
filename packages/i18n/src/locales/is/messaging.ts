@@ -93,6 +93,45 @@ export const messaging: Translated = {
     saved: "Vistað: {{platform}}",
     failed: "Ekki tókst að vista. Athugaðu hvort Hermes sé í gangi og reyndu aftur.",
   },
+  rules: {
+    title: "Hvenær {{name}} svarar",
+    mention: "Í sameiginlegum rásum",
+    always: "Öllum skilaboðum",
+    mentioned: "Ef nafnið er nefnt",
+    telegramPrivacy:
+      "Telegram felur önnur skilaboð fyrir Bottanum {{name}} þar til þú slekkur á „privacy mode“ bottans í BotFather eða gerir hann að stjórnanda hópsins.",
+    free: "Rásir þar sem öllum skilaboðum er svarað",
+    freeNote: "Auðkenni rása, aðskilin með kommum. Þar svarar {{name}} án þess að nafnið sé nefnt.",
+    allowed: "Svara aðeins í þessum rásum",
+    allowedNote:
+      "Auðkenni rása, aðskilin með kommum. Hafðu reitinn auðan til að leyfa allar rásir sem {{name}} er í.",
+    discordOpen:
+      "Ef enginn er á listanum yfir þá sem mega skrifa geta allir í þessum rásum talað við Bottann {{name}}.",
+    together: "Fólk í sömu rás",
+    own: "Aðskilin samtöl",
+    shared: "Sameiginlegt spjall",
+    togetherNote:
+      "Í sameiginlegu spjalli man Bottinn það sem allir í rásinni sögðu. Þetta á við um alla Botta á sömu tölvu.",
+    strangers: "Þegar einhver nýr skrifar",
+    stranger: {
+      pair: "Spyrja mig",
+      decline: "Hafna",
+      ignore: "Svara ekki",
+    },
+    strangerNote: {
+      pair: "Viðkomandi fær kóða og beiðnin bíður þín hér.",
+      decline: "{{name}} segir viðkomandi einu sinni að þetta sé einkaspjall.",
+      ignore: "{{name}} svarar ekki.",
+    },
+    strangersNote: "Þetta á við um alla Botta á sömu tölvu sem nota þetta forrit.",
+    byHand:
+      "Þetta er stillt í skrá á tölvu Bottans og því sést gildið ekki. Það sem þú velur hér kemur í staðinn.",
+    restarts:
+      "Skilaboðaþjónustan endurræsist þegar þú vistar. Bottar á sömu tölvu gera hlé á vinnu í skilaboðaforritum og halda áfram þegar ný skilaboð berast.",
+    saved: "Vistað.",
+    undo: "Afturkalla",
+    undone: "Breytingin var afturkölluð.",
+  },
   owner: {
     title: "Hver tekur ákvarðanir á {{platform}}",
     note: "Fólk sem {{name}} svarar á {{platform}} getur aðeins spjallað. Þegar {{name}} þarf samþykki fyrir skrefi þar bíður skrefið þangað til þú tilgreinir einhvern hér. Viðkomandi getur samþykkt skref og keyrt allar skipanir.",

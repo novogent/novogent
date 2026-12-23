@@ -80,10 +80,18 @@ export const company: Translated = {
     botsNow: "Botovi sada",
     tally: {
       label: "Šta rade vaši Botovi",
-      working: "radi",
-      waiting: "čeka vas",
-      idle: "miruje",
-      offline: "nedostupno",
+      working_one: "radi",
+      working_few: "rade",
+      working_other: "radi",
+      waiting_one: "čeka vas",
+      waiting_few: "čekaju vas",
+      waiting_other: "čeka vas",
+      idle_one: "miruje",
+      idle_few: "miruju",
+      idle_other: "miruje",
+      offline_one: "nedostupan",
+      offline_few: "nedostupna",
+      offline_other: "nedostupnih",
     },
     nowEmpty: "Trenutno ne radi nijedan Bot.",
     nowUnreachable: "Vaši Botovi trenutno nisu dostupni, pa se ne vidi šta rade.",
@@ -507,6 +515,48 @@ export const company: Translated = {
       alwaysFooter:
         "Botovi vam kažu svaki put kad vide bolji način, a zatim urade kako odlučite. Reći će vam kad nešto nije u redu i ne hvale samo da bi se dopali.",
     },
+    ownComputer: {
+      heading: "Gde Botovi rade",
+      title: "Botovi rade samo na svom računaru",
+      footer:
+        "Botovi ne dobijaju drugi računar, udaljeni sandbox ni pregledač u oblaku. Pre uključivanja vidite šta će stati. Čuva se odmah, nezavisno od ostatka ove stranice.",
+      lead: "Pre uključivanja pogledajte šta će stati.",
+      promise:
+        "Novogent Botovima ne daje drugi računar, udaljeni sandbox ni pregledač u oblaku. Usluge pretrage, povezane usluge i proxy koriste svoje adrese, a komanda i dalje može da se poveže na neko drugo mesto.",
+      container:
+        "Kontejner koristi internet adresu ovog računara, ali ima svoj pregledač i izgleda kao drugi uređaj.",
+      stops: "Šta sada staje",
+      nothing: "Ništa što vaši Botovi danas koriste ne bi stalo.",
+      notMoved:
+        "Ništa se ne premešta. Ono što stane neće raditi dok to ne promenite ili ne isključite pravilo.",
+      place: "Komande staju: izvršavaju se na drugom mestu ({{place}}).",
+      browser: "Pregledač staje: radi na drugom računaru.",
+      paired: "Ne prima posao: nalazi se na uparenom računaru.",
+      pairedUnknown:
+        "Taj računar nije odgovorio, pa njegov posao nije mogao da se prebroji do kraja.",
+      routines_one: "{{count}} rutina staje.",
+      routines_few: "{{count}} rutine staju.",
+      routines_other: "{{count}} rutina staje.",
+      cards_one: "{{count}} otvorena kartica čeka.",
+      cards_few: "{{count}} otvorene kartice čekaju.",
+      cards_other: "{{count}} otvorenih kartica čeka.",
+      machine: "Nijedan Bot neće moći da pristupi ovom sačuvanom računaru.",
+      unguarded:
+        "Botovi kod kojih je Novogentov dodatak isključen: {{names}}. Pravilo ne može da zaustavi njihove komande i pregledač.",
+      unchecked:
+        "Botovi kod kojih nije provereno gde rade komande i pregledač: {{names}}. Kad Novogentov dodatak ne može da utvrdi mesto, odbija poziv.",
+      proxy: "Sve što izlazi sa ovog računara ide preko proxy servera. Pravilo to ne menja.",
+      turnOn: "Uključi",
+      on: "Botovi sada rade samo na svom računaru.",
+      off: "Pravilo je isključeno. Ništa nije premešteno ni restartovano.",
+      offLater:
+        "Pravilo je isključeno, ali Hermes nije primio promenu. Vaši Botovi će ga se držati dok Hermes ponovo ne bude dostupan.",
+      changed: "Promenilo se ono što bi stalo. Pogledajte novu listu, pa uključite pravilo.",
+      failed: "Pravilo nije promenjeno. Sve je ostalo isto. Pokušajte ponovo.",
+      loadFailed: "Lista onoga što bi stalo nije učitana.",
+      inForce: "U ovom radnom prostoru Botovi rade samo na svom računaru.",
+      open: "Pogledaj pravilo",
+    },
     snapshots: {
       heading: "Fajlovi",
       title: "Čuvaj stanje fajlova pre nego što ih Bot promeni",
@@ -547,8 +597,12 @@ export const company: Translated = {
     total: "Ukupno",
     tokens: "Ulazni tokeni: {{input}} · izlazni: {{output}} · pozivi modela: {{calls}}",
     chart: "Trošak po danu",
-    chartLabel: "Trošak po danu, za {{count}} dana. Najviše {{day}}: {{cost}}.",
-    chartEmpty: "Trošak po danu, za {{count}} dana: još ga nema.",
+    chartLabel_one: "Trošak po danu, poslednji {{count}} dan. Najviše {{day}}: {{cost}}.",
+    chartLabel_few: "Trošak po danu, poslednja {{count}} dana. Najviše {{day}}: {{cost}}.",
+    chartLabel_other: "Trošak po danu, poslednjih {{count}} dana. Najviše {{day}}: {{cost}}.",
+    chartEmpty_one: "Trošak po danu, poslednji {{count}} dan: još ga nema.",
+    chartEmpty_few: "Trošak po danu, poslednja {{count}} dana: još ga nema.",
+    chartEmpty_other: "Trošak po danu, poslednjih {{count}} dana: još ga nema.",
     byService: "Po usluzi",
     byModel: "Po modelu",
     byBot: "Po Botu",
@@ -674,8 +728,12 @@ export const company: Translated = {
     legendSpent: "Potrošeno",
     legendToday: "Danas",
     legendPace: "Dnevni deo {{share}}",
-    chartLabel:
-      "Dnevna potrošnja, {{month}}: ukupno {{total}}, broj dana: {{count}}, najviše {{day}}, {{peak}}.",
+    chartLabel_one:
+      "Dnevna potrošnja, {{month}}: {{total}} za {{count}} dan, najviše {{day}}, {{peak}}.",
+    chartLabel_few:
+      "Dnevna potrošnja, {{month}}: {{total}} za {{count}} dana, najviše {{day}}, {{peak}}.",
+    chartLabel_other:
+      "Dnevna potrošnja, {{month}}: {{total}} za {{count}} dana, najviše {{day}}, {{peak}}.",
     chartEmpty: "Dnevna potrošnja, {{month}}: još je nema.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1054,6 +1112,7 @@ export const company: Translated = {
       topic: "{{name}} započinje zajedničko ćaskanje",
     },
     sharedLeft: "{{person}} više nije u zajedničkom ćaskanju. Promena: {{name}}",
+    sharedBots: "{{name}} menja Botove u jednoj grupi",
     reach: "{{name}} menja šta {{bot}} može da koristi u ćaskanjima",
     reachUndo: "{{name}} opoziva promenu onoga što {{bot}} može da koristi u ćaskanjima",
     reachValues: "Može da koristi: {{parts}}",
@@ -1136,6 +1195,8 @@ export const company: Translated = {
     undoneSkillToast: "Promena je opozvana. Veština je ista kao pre nje.",
     hermesSetting: "{{name}} menja Hermes podešavanje {{key}} za Bota {{bot}}",
     hermesSettingUndo: "{{name}} vraća Hermes podešavanje {{key}} za Bota {{bot}}",
+    botSetting: "{{name}} menja podešavanje „{{setting}}“ za Bota {{bot}}",
+    botSettingUndo: "{{name}} vraća podešavanje „{{setting}}“ za Bota {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "uključeno",
     settingOff: "isključeno",
@@ -1151,6 +1212,10 @@ export const company: Translated = {
       "{{name}} uklanja vezu između naloga {{id}} na platformi {{platform}} i osobe, za Bota {{bot}}",
     channelOwnerUndo:
       "{{name}} opoziva promenu o tome da li {{id}} odlučuje za Bota {{bot}} na platformi {{platform}}",
+    ownComputerOn: "{{name}} uključuje pravilo da Botovi rade samo na svom računaru",
+    ownComputerOff: "{{name}} ponovo dozvoljava Botovima da rade na drugim računarima",
+    undoneOwnComputerToast:
+      "Promena je opozvana. Botovi ponovo mogu da rade i na drugim računarima.",
     undoneChannelOwnerToast: "Promena je opozvana. Tamo ponovo odlučuju isti ljudi kao ranije.",
     handover: "{{name}} predaje tim koji vodi {{from}}. Novi vođa: {{to}}",
     handoverUndo: "{{name}} opoziva predaju tima. Vođa je opet {{from}}, a ne {{to}}",

@@ -222,8 +222,9 @@ export const settings: Translated = {
     s3Failed: "Viimeisintä varmuuskopiota ei voitu lähettää tallennustilaan.",
     kept: {
       title: "Palvelimella",
-      footer:
-        "Palvelimen kansiossa {{location}}. Kussakin paikassa säilyvät uusimmat, enintään {{count}}.",
+      footer_one: "Palvelimen kansiossa {{location}}. Kussakin paikassa säilyy vain uusin.",
+      footer_other:
+        "Palvelimen kansiossa {{location}}. Kussakin paikassa säilyy {{count}} uusinta.",
       incomplete: "Vajaa varmuuskopio",
       memory: "muisti mukana",
       beforeRestore: "tehty ennen palautusta",

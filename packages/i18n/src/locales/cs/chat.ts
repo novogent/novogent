@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Odeslat znovu",
   editUnsent: "Upravit",
   sendFailed: "Zprávu se nepodařilo odeslat. Zkontrolujte připojení a pošlete ji znovu.",
+  otherComputer:
+    "Neodesláno. {{name}} je na jiném počítači a Boti v tomto pracovním prostoru pracují jen na svém vlastním.",
   notKeptApart:
     "Neodesláno. Počítač, na kterém běží {{name}}, nepotvrdil nastavení, která chrání vaše chaty. Zkuste to za minutu znovu.",
   notTaken: "Bot {{name}} dokončil odpověď dřív, než k němu zpráva dorazila, takže se neodeslala.",
@@ -62,6 +64,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} tuto odpověď nedokončil.",
   failedDetail: "Hermes hlásí: {{message}}",
   tryAgain: "Zkusit znovu",
+  failure: {
+    service: "služba modelu",
+    why: {
+      signIn: "Přihlášení přestalo platit: {{service}}.",
+      changeKey: "Klíč byl odmítnut: {{service}}.",
+      credit: "Kredit je vyčerpaný: {{service}}.",
+      limit: "Limit je vyčerpaný: {{service}}. Zkuste to později, nebo změňte model.",
+      limitUntil:
+        "Limit je vyčerpaný: {{service}}. Uvolní se: {{when}}. Zkuste to potom znovu, nebo změňte model.",
+      model: "Tento model nejde použít: {{service}}.",
+      summarize: "Tento chat už je pro model moc dlouhý. Shrňte ho a zkuste to znovu.",
+    },
+    signIn: "Přihlásit se znovu",
+    changeKey: "Změnit klíč",
+    model: "Změnit model",
+    summarized: "Chat je shrnutý. Zkuste to teď znovu.",
+  },
   connectionLost: "Připojení se přerušilo. Připojování…",
   offline: "Jste offline. Chat se aktualizuje, až se připojíte.",
   cantOpen: {
@@ -166,6 +185,7 @@ export const chat: Translated = {
     hideSteps: "Skrýt kroky",
     didntFinish: "Nedokončeno",
     thought: "Přemýšlení",
+    risky: "Bot {{name}} přečetl obsah zvenčí a je v něm text, který se možná snaží dávat pokyny.",
   },
   duration: {
     s: "{{count}} s",
@@ -387,6 +407,24 @@ export const chat: Translated = {
     needsText: "Za /{{name}} dopište, co chcete.",
     failed: "Příkaz /{{name}} se nepodařilo spustit. Zkuste to znovu.",
   },
+  quotes: {
+    label: "Citované pasáže",
+    ask: "Zeptat se bokem",
+    askPlaceholder: "Co chcete vědět?",
+    send: "Zeptat se",
+    comment: "Komentář k citaci",
+    placeholder: "Můžete přidat komentář…",
+    done: "Hotovo",
+    drop: "Odebrat citaci",
+    open: "Citace {{number}}: {{words}}",
+    pin: "Citace {{number}}, otevřít komentář",
+    remove: "Odebrat citaci {{number}}",
+    tooMany_one: "Ke zprávě můžete přidat nejvýš {{count}} citaci.",
+    tooMany_few: "Ke zprávě můžete přidat nejvýš {{count}} citace.",
+    tooMany_many: "Ke zprávě můžete přidat nejvýš {{count}} citace.",
+    tooMany_other: "Ke zprávě můžete přidat nejvýš {{count}} citací.",
+    askFailed: "Otázku se nepodařilo odeslat. Zkuste to znovu.",
+  },
   actions: {
     quote: "Citovat",
     copy: "Kopírovat",
@@ -498,6 +536,7 @@ export const chat: Translated = {
     title: "Chat s Botem {{name}}",
     attached: "Příloha: {{name}}",
     openBeside: "Otevřít vedle další chat",
+    ownWindow: "Otevřít v samostatném okně",
     pins: "Připnuté zprávy",
   },
   export: {
@@ -517,7 +556,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Který chat otevřít vedle?",
-    subtitle: "Oba chaty zůstanou otevřené vedle sebe, pokud je okno dost široké.",
+    subtitle: "Když je okno dost široké, může být vedle sebe otevřených až pět chatů.",
+    others: "Ostatní Boti",
+    closeTopic: "Zavřít téma „{{name}}“",
     close: "Zavřít chat s Botem {{name}}",
   },
   pins: {

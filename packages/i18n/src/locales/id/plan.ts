@@ -40,9 +40,9 @@ export const plan: Translated = {
   },
   from: "Berdasarkan template “{{title}}”",
   figures: {
-    bots: "Bot tambahan",
-    runs: "kali rutinitas berjalan per minggu",
-    waking: "di antaranya memakai model",
+    bots_other: "Bot tambahan",
+    runs_other: "kali rutinitas berjalan per minggu",
+    waking_other: "di antaranya memakai model",
   },
   figuresNote: "Selebihnya hanya memeriksa apakah ada pekerjaan, tanpa biaya.",
   apply: "Siapkan",

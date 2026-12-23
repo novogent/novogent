@@ -222,8 +222,12 @@ export const settings: Translated = {
     s3Failed: "Posljednja kopija nije prenesena u pohranu.",
     kept: {
       title: "Na poslužitelju",
-      footer:
-        "Mapa na poslužitelju: {{location}}. Broj najnovijih kopija koje ostaju na svakom mjestu: {{count}}.",
+      footer_one:
+        "Mapa na poslužitelju: {{location}}. Na svakom se mjestu čuva {{count}} najnovija kopija.",
+      footer_few:
+        "Mapa na poslužitelju: {{location}}. Na svakom se mjestu čuvaju {{count}} najnovije kopije.",
+      footer_other:
+        "Mapa na poslužitelju: {{location}}. Na svakom se mjestu čuva {{count}} najnovijih kopija.",
       incomplete: "Nepotpuna kopija",
       memory: "s memorijom",
       beforeRestore: "izrađena prije vraćanja",

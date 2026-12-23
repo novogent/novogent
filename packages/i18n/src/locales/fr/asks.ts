@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Clé",
     note: "Conservée dans les paramètres du Bot {{name}}, jamais dans cette discussion.",
     save: "Enregistrer",
-    waitsForOwner:
-      "Seul un propriétaire peut confier une clé ou des identifiants à {{name}}. Demandez à un propriétaire de les ajouter, ou choisissez « Pas maintenant » pour continuer sans.",
+    waitsForManager:
+      "Seule une personne qui gère {{name}} peut lui confier une clé ou des identifiants à conserver. Demandez-lui de les ajouter, ou choisissez « Pas maintenant » pour continuer sans.",
   },
   request: {
     title: "{{name}} demande une clé ou un mot de passe",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} précise : {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Enregistre une clé dont a besoin le plugin d’un Bot",
         setUpTool: "Configure le service qu’utilise un outil du Bot",
       },
       accounts: {

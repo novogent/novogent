@@ -92,6 +92,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "ምናሌ",
+  aside: {
+    onTop: "ሁልጊዜ ከላይ አቆይ",
+    toMain: "በዋናው መስኮት ክፈት",
+  },
   rail: {
     label: "ገጾች",
     chats: "ውይይቶች",

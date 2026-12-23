@@ -220,8 +220,8 @@ export const settings: Translated = {
     s3Failed: "Den seneste backup kunne ikke uploades til lageret.",
     kept: {
       title: "På serveren",
-      footer:
-        "Ligger i {{location}} på serveren. Hvert sted gemmer højst {{count}}, altid de nyeste.",
+      footer_one: "Ligger i {{location}} på serveren. Hvert sted gemmer kun den nyeste.",
+      footer_other: "Ligger i {{location}} på serveren. Hvert sted gemmer de {{count}} nyeste.",
       incomplete: "Ufuldstændig backup",
       memory: "med hukommelse",
       beforeRestore: "taget før en gendannelse",

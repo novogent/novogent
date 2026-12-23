@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Ist fertig",
     replied: "Hat geantwortet",
+    replyFailed: "Konnte die Antwort nicht abschließen",
+    replyFailedWhy: "Konnte die Antwort nicht abschließen: {{reason}}",
+    inGroup: "{{bot}} in {{group}}",
+    testTitle: "Benachrichtigungen kommen hier an",
+    test: "So sieht es aus, wenn deine Bots dir etwas zu sagen haben.",
     wantsToRun: "Möchte „{{command}}“ ausführen",
     needsOk: "Braucht dein OK",
     wantsScreen: "Möchte den eigenen Computer benutzen",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Novogent war nicht erreichbar, die Benachrichtigungen sind noch aus. Prüfe deine Verbindung und versuch es noch einmal.",
     loadError: "Deine Einstellungen für Benachrichtigungen konnten nicht geladen werden.",
+    test: "Testbenachrichtigung senden",
+    testNote: "An dieses Gerät, um zu sehen, ob sie ankommt.",
+    testSend: "Senden",
+    testSent:
+      "Ist unterwegs. Erscheint nichts, sieh in den Benachrichtigungseinstellungen dieses Geräts nach.",
+    testFailed:
+      "Der Benachrichtigungsdienst dieses Geräts hat sie nicht angenommen. Schalte die Benachrichtigungen aus und wieder ein.",
     hide: "Inhalt ausblenden",
     hideNote: "Benachrichtigungen zeigen nur, von wem sie kommen.",
     quiet: "Ruhezeiten",
@@ -123,7 +135,7 @@ export const notifications: Translated = {
     deviceGone: "Dieses Gerät ist nicht mehr registriert.",
     backToNotifications: "Zurück zu Benachrichtigungen",
     botsNote:
-      "Alles: Antworten, Routinen und Fragen. Nur wenn nötig: Fragen, Entscheidungen, Budgetstopps und fehlgeschlagene Routinen.",
+      "Alles: Antworten, Routinen und Fragen. Nur wenn nötig: Fragen, Entscheidungen, Budgetstopps sowie fehlgeschlagene Antworten und Routinen.",
     botToggle: "Benachrichtigungen von {{name}}",
     levels: {
       all: "Alles",

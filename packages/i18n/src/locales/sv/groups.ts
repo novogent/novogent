@@ -38,6 +38,18 @@ export const groups: Translated = {
   stopFailed: "Det gick inte att stoppa gruppen. Försök igen.",
   sendTo: "Skicka till {{names}}",
   whichBot: "Flera Botar har det namnet. Skriv @ och välj en Bot i listan.",
+  files: {
+    add: "Lägg till foton och filer",
+    dropTo: "Skicka till gruppen",
+    elsewhere:
+      "En av gruppens Botar finns på en annan dator, så det går inte att skicka filer här.",
+    empty: "”{{name}}” är tom.",
+    tooLarge: "”{{name}}” är för stor. Filer här får vara högst {{size}}.",
+    tooMany_one: "Du kan bifoga {{count}} fil åt gången.",
+    tooMany_other: "Du kan bifoga högst {{count}} filer åt gången.",
+    tooMuch:
+      "”{{name}}” får inte plats. Filerna i ett meddelande får vara högst {{size}} tillsammans.",
+  },
   people: {
     title: "Personer",
     pickHint: "De läser och skriver här tillsammans med dig, från första meddelandet.",
@@ -101,6 +113,9 @@ export const groups: Translated = {
     unavailable: "{{name}} går inte att nå just nu",
     someone: "En Bot",
     renamed: "Gruppen heter nu ”{{name}}”",
+    joined: "{{names}} gick med",
+    left: "{{names}} lämnade gruppen",
+    swapped: "{{joined}} gick med, {{left}} lämnade gruppen",
     assigned: "Lämnat vidare till {{names}}",
     assignedBy: "{{lead}} lämnade det här vidare till {{names}}",
     blocked:
@@ -117,7 +132,32 @@ export const groups: Translated = {
     saveName: "Spara namn",
     renameFailed: "Det gick inte att spara namnet. Försök igen.",
     members: "Medlemmar",
-    membersFooter: "Starta en ny grupp om du vill ändra vilka som är med.",
+    changeBots: "Ändra Botar",
+    changeBotsHint_one:
+      "En Bot du lägger till läser det senaste meddelandet men inget före det. Det som en Bot har skrivit finns kvar här även om du tar bort den.",
+    changeBotsHint_other:
+      "En Bot du lägger till läser de {{count}} senaste meddelandena men inget före dem. Det som en Bot har skrivit finns kvar här även om du tar bort den.",
+    saveBots: "Spara Botar",
+    botsChanged: "Gruppens Botar har ändrats",
+    undo: "Ångra",
+    botsFailed: "Det gick inte att ändra Botarna. Försök igen.",
+    lockedElsewhere: "Finns på en annan dator och går därför inte att ta bort",
+    cannotJoinElsewhere: "Finns på en annan dator och kan bara vara med i en ny grupp",
+    lockedLead: "Tar emot gruppens meddelanden. Välj en annan samordnare först.",
+    lockedReaders: "Någon i gruppen får inte dela den här Boten.",
+    checkReadersFailed: "Det gick inte att kontrollera vilka som får dela de här Botarna.",
+    problem: {
+      GROUP_BUSY: "Botarna jobbar. Ändra dem när det är lugnt i gruppen.",
+      GROUP_CHANGED: "Någon annan har ändrat gruppen. Titta igenom den igen.",
+      GROUP_LEAD: "Samordnaren går inte att ta bort. Välj en annan samordnare först.",
+      GROUP_ELSEWHERE:
+        "En Bot på en annan dator kan inte gå med i eller lämna en grupp i efterhand.",
+      GROUP_FILES_one:
+        "En ny Bot kan inte öppna filerna som skickats nyligen, så den kan inte gå med än. Lägg till den efter {{count}} meddelande till, eller skapa en ny grupp.",
+      GROUP_FILES_other:
+        "En ny Bot kan inte öppna filerna som skickats nyligen, så den kan inte gå med än. Lägg till den efter {{count}} meddelanden till, eller skapa en ny grupp.",
+      PERSON_NOT_ALLOWED: "Någon i gruppen får inte dela en av de här Botarna.",
+    },
     openChat: "Öppna chatten med {{name}}",
     answers: "Vem som svarar när du inte nämner någon",
     everyone: "Alla",

@@ -221,8 +221,12 @@ export const settings: Translated = {
     s3Failed: "Poslednja kopija nije otpremljena u skladište.",
     kept: {
       title: "Na serveru",
-      footer:
-        "Na serveru, u folderu {{location}}. Broj najnovijih kopija koje se čuvaju na svakom mestu: {{count}}.",
+      footer_one:
+        "Na serveru, u folderu {{location}}. Na svakom mestu čuva se {{count}} najnovija kopija.",
+      footer_few:
+        "Na serveru, u folderu {{location}}. Na svakom mestu čuvaju se {{count}} najnovije kopije.",
+      footer_other:
+        "Na serveru, u folderu {{location}}. Na svakom mestu čuva se {{count}} najnovijih kopija.",
       incomplete: "Nepotpuna kopija",
       memory: "sa memorijom",
       beforeRestore: "pre vraćanja",

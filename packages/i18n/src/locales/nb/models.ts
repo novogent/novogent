@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Kunne ikke bytte modell. Prøv igjen.",
   costly: "{{model}} koster mye mer enn de fleste modeller.",
   costlyConfirm: "Bruk {{model}}",
+  trains:
+    "Bedriften som lager denne modellen, kan bruke det du sender, og svarene du får, til å trene nye modeller. Ikke bruk den til noe fortrolig eller personlig.",
+  warned: "Hermes ber deg lese dette før du bruker modellen.",
   pinFailed: "Kunne ikke feste {{model}}. Prøv igjen.",
   unpinFailed: "Kunne ikke løsne {{model}}. Prøv igjen.",
   thinking: "Tenkning",
@@ -45,4 +48,12 @@ export const models: Translated = {
     max: "Tenker så lenge det trengs. Tregest.",
   },
   thinkingFailed: "Kunne ikke endre hvordan {{name}} tenker. Prøv igjen.",
+  helpers: {
+    title: "Modell for hjelperne",
+    description:
+      "Hjelpere er kopier av Boten som jobber samtidig med hver sin del av en stor oppgave.",
+    note: "Når hjelperne har sin egen modell, bytter de ikke til en reservemodell hvis den ikke kan svare.",
+    saved: "Nye hjelpere kommer til å bruke {{model}}",
+    savedOwn: "Nye hjelpere kommer til å bruke Botens egen modell",
+  },
 };

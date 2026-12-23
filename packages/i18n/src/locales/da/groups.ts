@@ -40,6 +40,17 @@ export const groups: Translated = {
   stopFailed: "Gruppen kunne ikke stoppes. Prøv igen.",
   sendTo: "Send til {{names}}",
   whichBot: "Flere Bots hedder det samme. Skriv @, og vælg en Bot på listen.",
+  files: {
+    add: "Tilføj billeder og filer",
+    dropTo: "Send til gruppen",
+    elsewhere: "En af gruppens Bots er på en anden computer, så der kan ikke sendes filer her.",
+    empty: "“{{name}}” er tom.",
+    tooLarge: "“{{name}}” er for stor. En fil må højst fylde {{size}} her.",
+    tooMany_one: "Du kan kun vedhæfte {{count}} fil ad gangen.",
+    tooMany_other: "Du kan højst vedhæfte {{count}} filer ad gangen.",
+    tooMuch:
+      "Der er ikke plads til “{{name}}”. Filerne i en besked må højst fylde {{size}} tilsammen.",
+  },
   people: {
     title: "Personer",
     pickHint: "De læser og skriver med her fra den første besked.",
@@ -104,6 +115,9 @@ export const groups: Translated = {
     unavailable: "{{name}} er ikke tilgængelig lige nu",
     someone: "En Bot",
     renamed: "Gruppen hedder nu “{{name}}”",
+    joined: "{{names}} er kommet med",
+    left: "{{names}} er ikke længere med",
+    swapped: "{{joined}} er kommet med, {{left}} er ikke længere med",
     assigned: "Givet videre til {{names}}",
     assignedBy: "{{lead}} gav det videre til {{names}}",
     blocked:
@@ -120,7 +134,31 @@ export const groups: Translated = {
     saveName: "Gem navn",
     renameFailed: "Navnet kunne ikke gemmes. Prøv igen.",
     members: "Medlemmer",
-    membersFooter: "Vil du ændre, hvem der er med, så start en ny gruppe.",
+    changeBots: "Tilføj eller fjern Bots",
+    changeBotsHint_one:
+      "En Bot, du tilføjer, læser kun den seneste besked og intet før den. Det, en Bot har skrevet her, bliver, selv om du fjerner den.",
+    changeBotsHint_other:
+      "En Bot, du tilføjer, læser de seneste {{count}} beskeder og intet før dem. Det, en Bot har skrevet her, bliver, selv om du fjerner den.",
+    saveBots: "Gem Bots",
+    botsChanged: "Gruppens Bots er ændret",
+    undo: "Fortryd",
+    botsFailed: "Gruppens Bots kunne ikke ændres. Prøv igen.",
+    lockedElsewhere: "På en anden computer og kan derfor ikke fjernes",
+    cannotJoinElsewhere: "På en anden computer og kan derfor kun være med i en ny gruppe",
+    lockedLead: "Tager imod gruppens beskeder. Vælg en anden ordstyrer først.",
+    lockedReaders: "En person i gruppen har ikke lov til at dele denne Bot.",
+    checkReadersFailed: "Det kunne ikke tjekkes, hvem der må dele disse Bots.",
+    problem: {
+      GROUP_BUSY: "Gruppens Bots arbejder. Vent med at ændre noget, til der er ro i gruppen.",
+      GROUP_CHANGED: "En anden har ændret gruppen. Se den igennem igen.",
+      GROUP_LEAD: "Ordstyreren kan ikke fjernes. Vælg en anden ordstyrer først.",
+      GROUP_ELSEWHERE: "En Bot på en anden computer kan ikke tilføjes eller fjernes senere.",
+      GROUP_FILES_one:
+        "En ny Bot kan ikke åbne de filer, der er sendt for nylig, så den kan ikke være med endnu. Tilføj den efter {{count}} besked mere, eller start en ny gruppe.",
+      GROUP_FILES_other:
+        "En ny Bot kan ikke åbne de filer, der er sendt for nylig, så den kan ikke være med endnu. Tilføj den efter {{count}} beskeder mere, eller start en ny gruppe.",
+      PERSON_NOT_ALLOWED: "En person i gruppen har ikke lov til at dele en af disse Bots.",
+    },
     openChat: "Åbn chatten med {{name}}",
     answers: "Hvem svarer, når du ikke nævner nogen",
     everyone: "Alle",

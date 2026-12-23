@@ -183,6 +183,7 @@ export const computer: Translated = {
       daytona: "Perlu kunci akun Daytona di server.",
       unavailable: "Tidak bisa berjalan di server ini.",
     },
+    ownComputerOnly: "Tidak bisa selama Bot hanya bekerja di komputernya sendiri.",
     sshTarget: "Masuk sebagai {{target}}.",
     stuck: "Perintah {{name}} akan gagal di sini sampai ini disiapkan.",
     moved: "Perintah {{name}} sekarang berjalan di: {{place}}.",

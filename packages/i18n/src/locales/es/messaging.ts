@@ -6,6 +6,8 @@ export const messaging: Translated = {
     "Escribe a {{name}} desde Telegram, WhatsApp u otra app de mensajería, con la misma memoria.",
   loadError:
     "No se pudo cargar la mensajería. Revisa que Hermes esté en marcha e inténtalo de nuevo.",
+  notKeptApart:
+    "No se activó nada. La computadora de este Bot no confirmó los ajustes que protegen tus chats. Inténtalo de nuevo en un minuto.",
   accountConflict:
     "Puede que otro Bot ya use esta cuenta o que alguien esté cambiando la conexión. Revisa los canales del otro Bot antes de vincularla aquí.",
   changed:
@@ -92,6 +94,70 @@ export const messaging: Translated = {
     saving: "Guardando…",
     saved: "Se guardó {{platform}}.",
     failed: "No se pudo guardar. Revisa que Hermes esté en marcha e inténtalo de nuevo.",
+  },
+  rules: {
+    title: "Cuándo responde {{name}}",
+    mention: "En canales compartidos",
+    always: "A cada mensaje",
+    mentioned: "Con una mención",
+    telegramPrivacy:
+      "Telegram no le muestra a {{name}} los demás mensajes hasta que desactives el modo de privacidad del bot en BotFather o lo nombres administrador del grupo.",
+    free: "Canales donde responde a cada mensaje",
+    freeNote:
+      "ID de los canales, separados por comas. En ellos {{name}} responde sin que haga falta una mención.",
+    allowed: "Responder solo en estos canales",
+    allowedNote:
+      "ID de los canales, separados por comas. Déjalo vacío para que {{name}} responda en todos los canales donde está.",
+    discordOpen:
+      "Si tu lista de personas permitidas está vacía, cualquier persona de estos canales puede hablar con {{name}}.",
+    together: "Personas del mismo canal",
+    own: "Chats separados",
+    shared: "Un chat compartido",
+    togetherNote:
+      "En un chat compartido, el Bot recuerda lo que dijo cada persona del canal. Vale para todos los Bots de la misma computadora.",
+    strangers: "Cuando escribe alguien nuevo",
+    stranger: {
+      pair: "Preguntarme",
+      decline: "Rechazar",
+      ignore: "Ignorar",
+    },
+    strangerNote: {
+      pair: "Esa persona recibe un código y su solicitud te espera aquí.",
+      decline: "{{name}} le dice una sola vez que es un chat privado.",
+      ignore: "{{name}} no responde.",
+    },
+    strangersNote: "Vale para todos los Bots de la misma computadora que usan esta app.",
+    byHand:
+      "Está definido en un archivo de la computadora del Bot, así que no se muestra su valor. Lo que elijas aquí lo reemplaza.",
+    restarts:
+      "Al guardar se reinicia la mensajería. Los Bots de la misma computadora interrumpen lo que hacen en las apps de mensajería y lo retoman cuando llegan mensajes nuevos.",
+    saved: "Guardado.",
+    undo: "Deshacer",
+    undone: "Cambio deshecho.",
+  },
+  owner: {
+    title: "Quién decide en {{platform}}",
+    note: "Las personas a las que {{name}} responde en {{platform}} solo pueden conversar. Cuando {{name}} necesita que le aprueben un paso allí, el paso espera hasta que agregues a alguien aquí. Esa persona puede aprobar pasos y ejecutar todos los comandos.",
+    linked: "Quien vinculó Telegram con el código ya puede hacerlo.",
+    field: "Su ID de usuario en {{platform}}",
+    phone: "Su número de teléfono",
+    phoneHint: "Con el código de país.",
+    add: "Permitir que decida",
+    added: "{{id}} ahora decide en {{platform}}.",
+    removed: "{{id}} ya no decide en {{platform}}.",
+    removeNamed: "Quitar {{id}}",
+    removeFailed: "No se pudo quitar {{id}}. Inténtalo de nuevo.",
+    accountNote:
+      "Si una de estas cuentas es tuya, indícalo. Lo que le escribas allí a {{name}}, en un chat sin nadie más, contará como trabajo tuyo, con tus permisos y la memoria que usan tus rutinas.",
+    yours: "Tu cuenta",
+    theirs: "Cuenta de {{person}}",
+    claim: "Es mi cuenta",
+    claimNamed: "{{id}} es mi cuenta",
+    unclaim: "Desvincular",
+    unclaimNamed: "Quitar el vínculo de {{id}} con su persona",
+    claimed: "Lo que escribas desde {{id}} en {{platform}} ahora cuenta como tuyo.",
+    unclaimed: "{{id}} en {{platform}} ya no es la cuenta de nadie aquí.",
+    claimFailed: "No se pudo cambiar de quién es la cuenta {{id}}. Inténtalo de nuevo.",
   },
   cancel: "Cancelar",
   done: "Listo",
@@ -265,6 +331,10 @@ export const messaging: Translated = {
     allowed: "{{person}} ya puede escribir a {{name}}",
     allowFailed: "No se pudo dar permiso a {{person}}. Inténtalo de nuevo.",
     gone: "La solicitud de {{person}} venció. Puede volver a escribir a {{name}} para pedir permiso.",
+    effect:
+      "Si lo permites, {{person}} también hablará con {{name}}. Entonces las notas del Bot y su búsqueda en chats anteriores se desactivan para todo el mundo.",
+    notKeptApart:
+      "No se dio acceso a nadie. La computadora de {{name}} no confirmó los ajustes que protegen tus chats. Inténtalo de nuevo en un minuto.",
   },
   person: {
     telegram: "Alguien de Telegram ({{id}})",

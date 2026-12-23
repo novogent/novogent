@@ -60,10 +60,10 @@ export const company: Translated = {
     botsNow: "Bot saat ini",
     tally: {
       label: "Keadaan Bot Anda",
-      working: "bekerja",
-      waiting: "menunggu Anda",
-      idle: "siaga",
-      offline: "offline",
+      working_other: "bekerja",
+      waiting_other: "menunggu Anda",
+      idle_other: "siaga",
+      offline_other: "offline",
     },
     nowEmpty: "Saat ini tidak ada Bot yang bekerja.",
     nowUnreachable: "Bot Anda saat ini tidak bisa dijangkau, jadi pekerjaannya tidak ditampilkan.",
@@ -155,6 +155,7 @@ export const company: Translated = {
     title: "Untuk Anda",
     quiet:
       "Belum ada apa-apa dari Bot Anda. Ringkasan pagi, tindak lanjut, dan tenggat dari Bot muncul di sini.",
+    later_other: "{{count}} kartu lagi akan muncul nanti.",
     loadError: "Saat ini tidak bisa memuat kartu. Pastikan server berjalan, lalu coba lagi.",
     kind: {
       brief: "Ringkasan pagi",
@@ -208,16 +209,46 @@ export const company: Translated = {
       bot: "Diputuskan {{bot}}",
       reversal: "{{name}} membatalkan satu keputusan",
       reversalSomeone: "Dibatalkan",
+      sentAllowed: "Dikirim tanpa bertanya, sesuai izin",
       change: "Diubah {{name}}",
       changeSomeone: "Diubah",
     },
     draft: {
       title: "Pesan untuk {{to}}",
       send: "Kirim",
+      always: "Kirim dan izinkan mulai sekarang",
       cancel: "Batal",
+      alwaysHint:
+        "Jika Anda mengizinkannya mulai sekarang, {{bot}} mengirim dengan cara ini tanpa bertanya: {{ways}}. Izin ini berlaku untuk semua pesan yang dikirim dengan cara itu, kepada siapa pun. Setiap pesan dicatat di Keputusan, dan izinnya bisa ditarik kembali di sini.",
+      alwaysOnPage: "Buka untuk mengizinkan {{bot}} mengirim dengan cara ini mulai sekarang.",
+    },
+    ways: {
+      himalaya: "email dari terminal",
+      gmail: "Gmail",
+      calendar: "undangan kalender",
+      xurlPost: "postingan di X",
+      xurlDm: "pesan langsung di X",
+      imsg: "iMessage",
+      hermesSend: "pesan lewat Hermes",
+      sms: "SMS",
+      call: "panggilan telepon",
+      tool: "alat {{name}}",
+    },
+    permission: {
+      title: "Akhiri izin ini",
+      actionHint:
+        "{{bot}} bisa menjalankan {{action}} tanpa bertanya. Setelah izin diakhiri, Bot ini bertanya lagi kepada pemilik. Yang sudah dijalankan tidak berubah.",
+      sendHint:
+        "{{bot}} bisa mengirim dengan cara ini tanpa bertanya: {{ways}}. Jika izin diakhiri, pesan berikutnya kembali menunggu persetujuan orang. Yang sudah terkirim tidak ditarik.",
+      end: "Akhiri izin",
+      endedToast: "Izin diakhiri. {{bot}} harus bertanya lagi.",
+      see: "Lihat izinnya",
     },
     ownerAction: {
       allow: "Izinkan sekali",
+      always: "Izinkan mulai sekarang",
+      alwaysHint:
+        "Jika Anda mengizinkannya mulai sekarang, {{bot}} menjalankan {{action}} dengan hak akses Anda tanpa bertanya, juga dengan nilai yang berbeda dari yang di atas. Pada pengaturan yang punya riwayat perubahan, yang tercatat adalah nama {{bot}}. Izin ini bisa ditarik kembali di sini.",
       decline: "Jangan izinkan",
       open: "Buka untuk membaca persis apa yang akan dijalankan, lalu izinkan atau tolak.",
     },
@@ -441,6 +472,44 @@ export const company: Translated = {
       alwaysFooter:
         "Bot memberi tahu setiap kali melihat cara yang lebih baik, lalu mengikuti keputusan Anda. Bot memberi tahu jika ada yang salah, dan tidak memuji hanya untuk menyenangkan.",
     },
+    ownComputer: {
+      heading: "Tempat Bot bekerja",
+      title: "Bot hanya bekerja di komputernya sendiri",
+      footer:
+        "Bot tidak mendapat komputer lain, sandbox jarak jauh, atau browser cloud. Sebelum aturan ini aktif, Anda melihat dulu apa saja yang akan berhenti. Perubahannya langsung disimpan, terpisah dari bagian lain di halaman ini.",
+      lead: "Lihat apa saja yang akan berhenti sebelum mengaktifkannya.",
+      promise:
+        "Novogent tidak memberi Bot komputer lain, sandbox jarak jauh, atau browser cloud. Layanan pencarian, layanan yang terhubung, dan proxy memakai alamatnya sendiri, dan perintah tetap bisa terhubung ke tempat lain.",
+      container:
+        "Memakai alamat internet komputer ini, tetapi punya browser sendiri dan terlihat seperti perangkat lain.",
+      stops: "Yang akan berhenti sekarang",
+      nothing: "Tidak ada yang dipakai Bot Anda saat ini yang akan berhenti.",
+      notMoved:
+        "Tidak ada yang dipindahkan. Yang berhenti tetap berhenti sampai Anda mengubahnya atau menonaktifkan aturan ini.",
+      place: "Perintahnya berhenti karena berjalan di tempat lain ({{place}}).",
+      browser: "Browsernya berhenti karena berjalan di komputer lain.",
+      paired: "Tidak menerima pekerjaan karena ada di komputer yang ditautkan.",
+      pairedUnknown:
+        "Komputer itu tidak merespons, jadi pekerjaannya tidak bisa dihitung seluruhnya.",
+      routines_other: "{{count}} rutinitas berhenti.",
+      cards_other: "{{count}} kartu yang belum selesai ditahan.",
+      machine: "Tidak ada Bot yang bisa menjangkau komputer tersimpan ini.",
+      unguarded:
+        "Plugin Novogent nonaktif untuk {{names}}, jadi aturan ini tidak bisa menahan perintah dan browsernya.",
+      unchecked:
+        "Gagal memeriksa perintah dan browser {{names}}. Jika plugin Novogent tidak bisa memastikan tempatnya, permintaan itu ditolak.",
+      proxy: "Koneksi keluar dari komputer ini melewati proxy. Aturan ini tidak mengubahnya.",
+      turnOn: "Aktifkan",
+      on: "Bot sekarang hanya bekerja di komputernya sendiri.",
+      off: "Aturan dinonaktifkan. Tidak ada yang dipindahkan atau dimulai ulang.",
+      offLater:
+        "Aturan dinonaktifkan, tetapi Hermes belum menerima perubahannya. Bot Anda tetap menolak sampai Novogent terhubung lagi ke Hermes.",
+      changed: "Daftar yang akan berhenti sudah berubah. Lihat daftar barunya, lalu aktifkan.",
+      failed: "Gagal mengubah aturan. Tidak ada yang berubah. Coba lagi.",
+      loadFailed: "Gagal memuat apa saja yang akan berhenti.",
+      inForce: "Di ruang kerja ini, Bot hanya bekerja di komputernya sendiri.",
+      open: "Lihat aturannya",
+    },
     snapshots: {
       heading: "File",
       title: "Simpan versi file sebelum Bot mengubahnya",
@@ -451,7 +520,7 @@ export const company: Translated = {
       heading: "Di luar ruang kerja",
       title: "Tanya sebelum pesan keluar dari ruang kerja ini",
       footer:
-        "Email, undangan, postingan, atau pesan kepada pihak luar menunggu sebagai draf, lalu Anda yang mengirim atau membatalkannya. Nonaktifkan agar Bot bisa mengirim sendiri. Balasan Bot di chat yang Anda hubungkan, seperti Telegram, selalu terkirim, dan yang dikirim Bot lewat browser atau script sendiri tidak bisa ditahan.",
+        "Email, undangan, postingan, atau pesan kepada pihak luar menunggu sebagai draf, lalu Anda yang mengirim atau membatalkannya. Saat menjawab salah satunya, Anda bisa mengizinkan Bot itu mengirim dengan cara yang sama mulai sekarang. Nonaktifkan agar semua Bot bisa mengirim sendiri. Balasan Bot di chat yang Anda hubungkan, seperti Telegram, selalu terkirim, dan yang dikirim Bot lewat browser atau script sendiri tidak bisa ditahan.",
     },
     save: "Simpan",
     saving: "Menyimpan…",
@@ -965,6 +1034,7 @@ export const company: Translated = {
       topic: "{{name}} memulai percakapan bersama",
     },
     sharedLeft: "{{person}} tidak lagi ikut percakapan bersama, diubah oleh {{name}}",
+    sharedBots: "{{name}} mengubah daftar Bot di satu grup",
     reach: "{{name}} mengubah apa yang bisa dipakai {{bot}} di chat",
     reachUndo: "{{name}} mengurungkan perubahan pada apa yang bisa dipakai {{bot}} di chat",
     reachValues: "Bisa memakai: {{parts}}",
@@ -1041,6 +1111,8 @@ export const company: Translated = {
     hermesSetting: "{{name}} mengubah pengaturan Hermes {{key}} untuk {{bot}}",
     hermesSettingUndo:
       "{{name}} mengembalikan pengaturan Hermes {{key}} untuk {{bot}} seperti semula",
+    botSetting: "{{name}} mengubah “{{setting}}” untuk {{bot}}",
+    botSettingUndo: "{{name}} mengembalikan “{{setting}}” untuk {{bot}} seperti semula",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "aktif",
     settingOff: "nonaktif",
@@ -1049,8 +1121,15 @@ export const company: Translated = {
     channelOwner: "{{name}} mengizinkan {{id}} memutuskan untuk {{bot}} di {{platform}}",
     channelOwnerRemoved:
       "{{name}} mencabut izin {{id}} untuk memutuskan bagi {{bot}} di {{platform}}",
+    channelAccount:
+      "{{name}} menyatakan {{id}} di {{platform}} sebagai akunnya sendiri, untuk {{bot}}",
+    channelAccountRemoved:
+      "{{name}} melepas tautan {{id}} di {{platform}} dari pemilik akunnya, untuk {{bot}}",
     channelOwnerUndo:
       "{{name}} mengurungkan perubahan izin {{id}} untuk memutuskan bagi {{bot}} di {{platform}}",
+    ownComputerOn: "{{name}} mengatur agar Bot hanya bekerja di komputernya sendiri",
+    ownComputerOff: "{{name}} mengizinkan lagi Bot bekerja di komputer lain",
+    undoneOwnComputerToast: "Diurungkan. Bot bisa bekerja lagi di komputer lain.",
     undoneChannelOwnerToast:
       "Diurungkan. Orang yang bisa memutuskan di sana kembali seperti semula.",
     handover: "{{name}} menyerahkan tim {{from}} ke {{to}}",

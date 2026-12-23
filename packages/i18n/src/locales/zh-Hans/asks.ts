@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "密钥",
     note: "保存在 {{name}} 的设置中，不会出现在这个聊天里。",
     save: "保存",
-    waitsForOwner:
-      "只有所有者可以把密钥或登录信息交给 {{name}} 保存。请所有者来添加，或选择“暂不”，先不用它继续。",
+    waitsForManager:
+      "只有管理 {{name}} 的人才能把密钥或登录信息交给它保存。请让对方来添加，或选择“暂不”，不提供也能继续。",
   },
   request: {
     title: "{{name}} 需要密钥或密码",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} 说：{{reason}}",
     for: {
       abilities: {
+        savePluginKey: "保存 Bot 的插件所需的密钥",
         setUpTool: "设置 Bot 的工具所用的服务",
       },
       accounts: {

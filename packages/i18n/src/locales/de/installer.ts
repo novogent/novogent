@@ -80,6 +80,8 @@ export const installer: Translated = {
     logs: "Die Ausgabe des Servers anzeigen; -f zeigt sie fortlaufend, --tunnel zeigt die des Tunnels",
     update:
       "Diese Version installieren und neu starten; Hermes wird zuerst aktualisiert, wenn diese Version das verlangt oder du --hermes angibst",
+    updateCheck:
+      "Das Update an einer Kopie der Daten testen und zeigen, was es tun würde; die laufende Version bleibt, wie sie ist",
     rollback: "Zur vorher installierten Version zurückkehren",
     connect: "Ändern, wie Novogent erreichbar ist",
     quick: "Eine vorübergehende öffentliche Adresse ohne Cloudflare-Konto öffnen, bis Strg+C",
@@ -434,9 +436,24 @@ export const installer: Translated = {
     older_app:
       "Diese App enthält Version {{version}}, installiert ist die neuere Version {{installed}}. Zu einer früheren Version kommst du im Menü unter „Novogent auf diesem Computer“ mit „Zur vorherigen Version zurück“.",
     busy: "Gerade läuft ein Backup oder eine Wiederherstellung. Aktualisiere, sobald das abgeschlossen ist.",
+    checkTitle: "Update auf Novogent {{version}} wird geprüft",
+    checkInstalled: "Die Pakete der neuen Version lassen sich installieren",
+    checkBefore: "Vor dem Update",
+    checkOneWay:
+      "Dieses Update gibt den Bots neue IDs. Ist es einmal gelungen, kann novogent rollback es nicht rückgängig machen. Erstelle vorher eine Kopie der Festplatte dieses Computers.",
+    checkHermes:
+      "Das Update bringt auch Hermes auf die neueste Version, und das lässt sich nicht rückgängig machen.",
+    checkUntried:
+      "Ob die neue Version startet, kann diese Prüfung nicht testen. Startet sie nicht, stellt das Update die jetzige Version wieder her.",
+    checkDone:
+      "Das Update läuft mit einer Kopie deiner Daten fehlerfrei durch. Es hat sich nichts geändert: Novogent {{version}} lief die ganze Zeit weiter. Zum Installieren führst du novogent update aus.",
+    checkFailed:
+      "Hier würde das Update abbrechen. Es hat sich nichts geändert: Novogent {{version}} lief die ganze Zeit weiter.",
+    diskFilled:
+      "Beim Sichern der Datenbank des Gedächtnisses ist die Festplatte vollgelaufen. Gib Speicherplatz frei und starte das Update noch einmal.",
     noRoom: "Das Update braucht {{needed}} freien Platz auf dieser Festplatte, frei sind {{free}}.",
     hermesNeeded:
-      "Diese Version braucht Hermes {{min}} oder neuer, installiert ist {{version}}. Hermes wird zuerst aktualisiert.",
+      "Diese Version braucht Hermes {{min}} oder neuer, installiert ist {{version}}. Hermes wird aktualisiert, sobald die neue Version an einer Kopie deiner Daten getestet ist.",
     hermesOld:
       "Hermes ist noch auf Version {{version}}, diese Version von Novogent braucht aber {{min}} oder neuer. An Novogent wurde nichts geändert. Aktualisiere Hermes und danach noch einmal Novogent.",
     hermesUntested:
@@ -465,6 +482,28 @@ export const installer: Translated = {
       "Für diesen Build gibt es schon eine frühere Datenbank. Ihre Dateien zur Wiederherstellung sind erhalten geblieben.",
     uncertain:
       "Einige Einträge konnten nicht bestätigt werden. Verwende die ursprüngliche Hermes-Installation samt Bot-Verlauf und Workspace.",
+    unverified: {
+      home: "{{subject}} entspricht nicht dem, womit diese Installation eingerichtet wurde. Stell den ursprünglichen Hermes-Ordner, die Plugin-Verknüpfung und den Arbeitsordner wieder her und starte das Update noch einmal.",
+      renamed:
+        "Der Bot {{subject}} hatte früher einen anderen Namen. Seine älteren Einträge lassen sich deshalb nicht von denen eines anderen Bots unterscheiden.",
+      older:
+        "{{subject}} ist älter als der Bot mit diesem Namen und gehört deshalb vielleicht zu einem früheren. Auch ein kopierter oder wiederhergestellter Hermes-Ordner wirkt neuer als seine Einträge.",
+      history:
+        "Die für den Bot {{subject}} aufgezeichneten Aktionen stehen im Verlauf eines anderen Bots und gehören deshalb vielleicht zu diesem.",
+      folder:
+        "{{subject}} ist nur eine Verknüpfung. Leg dort den Ordner selbst ab und starte das Update noch einmal.",
+      database: "Diese Datenbank stammt nicht von einer veröffentlichten Version ({{subject}}).",
+      record: "Dieser Eintrag konnte nicht gelesen werden: {{subject}}.",
+      changed: "{{subject}} hat sich während des Updates geändert. Starte das Update noch einmal.",
+    },
+    deletedBots:
+      "Einträge und Dateien gelöschter Bots sind unter eigener ID erhalten geblieben: {{names}}.",
+    severalPeople:
+      "Alle haben jetzt eigene Chats. Die bisherigen Chats behält das erste Admin-Konto. Alle anderen Konten dürfen mit jedem Bot chatten und ihm Arbeit geben. Ändern kannst du das unter Einstellungen > Personen.",
+    unclaimed_one:
+      "Bei {{count}} Routine oder Karte ist unklar, wer sie eingerichtet hat. Sie darf deshalb vorerst nur lesen. Öffne und speichere sie, damit sie in deinem Namen handelt.",
+    unclaimed_other:
+      "Bei {{count}} Routinen und Karten ist unklar, wer sie eingerichtet hat. Sie dürfen deshalb vorerst nur lesen. Öffne und speichere jede einzeln, damit sie in deinem Namen handelt.",
     trialFailed: "Die Datenbankänderungen der neuen Version sind an der Kopie gescheitert",
     stoppedBy: "Was das Update angehalten hat",
     unchanged:

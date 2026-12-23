@@ -94,6 +94,45 @@ export const messaging: Translated = {
     saved: "{{platform}} salvo.",
     failed: "Não foi possível salvar. Confira se o Hermes está em execução e tente de novo.",
   },
+  rules: {
+    title: "Quando {{name}} responde",
+    mention: "Em canais compartilhados",
+    always: "A todas as mensagens",
+    mentioned: "Só com menção",
+    telegramPrivacy:
+      "O Telegram oculta as outras mensagens de {{name}} até você desativar o modo de privacidade do bot no BotFather ou tornar o bot administrador do grupo.",
+    free: "Canais em que responde a todas as mensagens",
+    freeNote: "IDs dos canais, separados por vírgulas. Neles, {{name}} responde mesmo sem menção.",
+    allowed: "Responder só nestes canais",
+    allowedNote:
+      "IDs dos canais, separados por vírgulas. Deixe em branco para valer em todos os canais em que {{name}} está.",
+    discordOpen:
+      "Se a sua lista de pessoas permitidas estiver vazia, qualquer pessoa nesses canais pode conversar com {{name}}.",
+    together: "Pessoas no mesmo canal",
+    own: "Conversas separadas",
+    shared: "Uma conversa compartilhada",
+    togetherNote:
+      "Em uma conversa compartilhada, o Bot lembra o que todos no canal disseram. Isso vale para todos os Bots no mesmo computador.",
+    strangers: "Quando alguém novo escreve",
+    stranger: {
+      pair: "Perguntar antes",
+      decline: "Recusar",
+      ignore: "Não responder",
+    },
+    strangerNote: {
+      pair: "A pessoa recebe um código, e o pedido dela espera você aqui.",
+      decline: "{{name}} avisa uma única vez que a conversa é privada.",
+      ignore: "{{name}} não responde.",
+    },
+    strangersNote: "Isso vale para todos os Bots no mesmo computador que usam este app.",
+    byHand:
+      "Isto está definido em um arquivo no computador do Bot, por isso o valor não aparece. O que você escolher aqui substitui esse valor.",
+    restarts:
+      "Ao salvar, o serviço de mensagens reinicia. Os Bots no mesmo computador pausam o trabalho nos apps de mensagens e retomam quando chegarem novas mensagens.",
+    saved: "Salvo.",
+    undo: "Desfazer",
+    undone: "Alteração desfeita.",
+  },
   owner: {
     title: "Quem decide no {{platform}}",
     note: "No {{platform}}, as pessoas a quem {{name}} responde só podem conversar. Quando {{name}} precisar de aprovação para uma etapa por lá, a etapa espera até você indicar alguém aqui. Quem você indicar pode aprovar etapas e executar qualquer comando.",
@@ -106,6 +145,17 @@ export const messaging: Translated = {
     removed: "{{id}} não decide mais no {{platform}}.",
     removeNamed: "Remover {{id}}",
     removeFailed: "Não foi possível remover {{id}}. Tente de novo.",
+    accountNote:
+      "Se uma destas contas for sua, indique aqui. O que você escrever por ela para {{name}}, em uma conversa sem mais ninguém, passa a contar como trabalho seu, com as suas permissões e a memória que suas rotinas usam.",
+    yours: "Sua conta",
+    theirs: "Conta de {{person}}",
+    claim: "Sou eu",
+    claimNamed: "{{id}} é minha conta",
+    unclaim: "Desassociar",
+    unclaimNamed: "Desassociar {{id}} da pessoa",
+    claimed: "O que você escrever com {{id}} no {{platform}} agora conta como seu.",
+    unclaimed: "{{id}} no {{platform}} não é mais a conta de ninguém aqui.",
+    claimFailed: "Não foi possível alterar de quem é a conta {{id}}. Tente de novo.",
   },
   cancel: "Cancelar",
   done: "Concluir",

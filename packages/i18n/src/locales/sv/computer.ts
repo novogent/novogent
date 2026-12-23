@@ -182,6 +182,7 @@ export const computer: Translated = {
       daytona: "Kräver en kontonyckel från Daytona på servern.",
       unavailable: "Kan inte köras på den här servern.",
     },
+    ownComputerOnly: "Går inte när Botar bara jobbar på sin egen dator.",
     sshTarget: "Loggar in som {{target}}.",
     stuck: "Kommandon från {{name}} misslyckas här tills allt är inställt.",
     moved: "Kommandon från {{name}} körs nu här: {{place}}.",

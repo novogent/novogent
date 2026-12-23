@@ -132,6 +132,7 @@
   "commands.needs.modal": "a5e92a06",
   "commands.needs.daytona": "3c5231d7",
   "commands.needs.unavailable": "a0e058d3",
+  "commands.ownComputerOnly": "d317d9e5",
   "commands.sshTarget": "efef9aaa",
   "commands.stuck": "f08f8ce1",
   "commands.moved": "773f98ed",

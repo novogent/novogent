@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Erġa’ ibgħat",
   editUnsent: "Editja",
   sendFailed: "Il-messaġġ ma ntbagħatx. Ara l-konnessjoni u erġa’ ibagħtu.",
+  otherComputer:
+    "Ma ntbagħatx. Il-Bot {{name}} qiegħed fuq kompjuter ieħor, u f’dan l-ispazju tax-xogħol il-Bots jaħdmu biss fuq il-kompjuter tagħhom.",
   notKeptApart:
     "Ma ntbagħatx. Il-kompjuter li jaħdem fuqu l-Bot {{name}} ma kkonfermax is-settings li jipproteġu ċ-chats tiegħek. Erġa’ pprova wara minuta.",
   notTaken:
@@ -64,6 +66,23 @@ export const chat: Translated = {
   failed: "Ir-risposta ta’ {{name}} ma tlestietx.",
   failedDetail: "Messaġġ minn Hermes: {{message}}",
   tryAgain: "Erġa’ pprova",
+  failure: {
+    service: "is-servizz tal-mudell",
+    why: {
+      signIn: "Id-dħul m’għadux jgħodd: {{service}}.",
+      changeKey: "Iċ-ċavetta ma ġietx aċċettata: {{service}}.",
+      credit: "Spiċċa l-kreditu: {{service}}.",
+      limit: "Intlaħaq il-limitu: {{service}}. Erġa’ pprova iktar tard jew ibdel il-mudell.",
+      limitUntil:
+        "Intlaħaq il-limitu: {{service}}. Jintemm: {{when}}. Erġa’ pprova dak il-ħin jew ibdel il-mudell.",
+      model: "Dan il-mudell ma jistax jintuża: {{service}}.",
+      summarize: "Din iċ-chat saret twila wisq għall-mudell. Qassarha u erġa’ pprova.",
+    },
+    signIn: "Erġa’ idħol",
+    changeKey: "Ibdel iċ-ċavetta",
+    model: "Ibdel il-mudell",
+    summarized: "Iċ-chat tqassret. Issa erġa’ pprova.",
+  },
   connectionLost: "Il-konnessjoni nqatgħet. Qed jerġa’ jikkonnettja…",
   offline: "M’għandekx konnessjoni. Iċ-chat taġġorna ruħha malli terġa’ tiġi.",
   cantOpen: {
@@ -171,6 +190,8 @@ export const chat: Translated = {
     hideSteps: "Aħbi l-passi",
     didntFinish: "Ma tlestiex",
     thought: "Ħsieb",
+    risky:
+      "Il-Bot {{name}} qara kontenut minn barra, b’kitba li forsi qed tipprova tagħti l-ordnijiet.",
   },
   duration: {
     s: "{{count}} s",
@@ -404,6 +425,25 @@ export const chat: Translated = {
     needsText: "Ikteb x’trid wara /{{name}}.",
     failed: "/{{name}} ma ħadimx. Erġa’ pprova.",
   },
+  quotes: {
+    label: "Partijiet ikkwotati",
+    ask: "Staqsi fil-ġenb",
+    askPlaceholder: "X’tixtieq tkun taf?",
+    send: "Staqsi",
+    comment: "Kumment fuq il-parti kkwotata",
+    placeholder: "Żid kumment jekk trid…",
+    done: "Lest",
+    drop: "Neħħi l-parti kkwotata",
+    open: "Parti kkwotata {{number}}: {{words}}",
+    pin: "Parti kkwotata {{number}}, iftaħ il-kumment tagħha",
+    remove: "Neħħi l-parti kkwotata {{number}}",
+    tooMany_one: "F’messaġġ tista’ tikkwota parti waħda biss.",
+    tooMany_two: "F’messaġġ tista’ tikkwota sa żewġ partijiet.",
+    tooMany_few: "F’messaġġ tista’ tikkwota sa {{count}} partijiet.",
+    tooMany_many: "F’messaġġ tista’ tikkwota sa {{count}}-il parti.",
+    tooMany_other: "F’messaġġ tista’ tikkwota sa {{count}} parti.",
+    askFailed: "Il-mistoqsija ma ntbagħtitx. Erġa’ pprova.",
+  },
   actions: {
     quote: "Ikkwota",
     copy: "Ikkopja",
@@ -515,6 +555,7 @@ export const chat: Translated = {
     title: "Chat ma’ {{name}}",
     attached: "Mehmuż: {{name}}",
     openBeside: "Iftaħ chat maġenbha",
+    ownWindow: "Iftaħ f’tieqa għaliha",
     pins: "Messaġġi ppinnjati",
   },
   export: {
@@ -534,7 +575,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Liema chat trid maġenbha?",
-    subtitle: "Iż-żewġ chats jibqgħu miftuħin ħdejn xulxin sakemm it-tieqa tkun wiesgħa biżżejjed.",
+    subtitle:
+      "Sa ħames chats jibqgħu miftuħin ħdejn xulxin sakemm it-tieqa tkun wiesgħa biżżejjed.",
+    others: "Bots oħra",
+    closeTopic: "Agħlaq is-suġġett {{name}}",
     close: "Agħlaq iċ-chat ma’ {{name}}",
   },
   pins: {

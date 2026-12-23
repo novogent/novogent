@@ -26,6 +26,9 @@ export const desktop: Translated = {
     pasteAndMatchStyle: "スタイルを合わせて貼り付け",
     delete: "削除",
     selectAll: "すべて選択",
+    copyLink: "リンクをコピー",
+    copyImage: "画像をコピー",
+    saveImage: "画像を保存…",
     reload: "再読み込み",
     developerTools: "開発者ツール",
     actualSize: "実際のサイズ",
@@ -149,6 +152,23 @@ export const desktop: Translated = {
     approval: "macOSの「システム設定」にある「ログイン項目」で、Novogentを許可してください。",
     failed:
       "変更を反映できませんでした。もう一度試すか、システムのスタートアップ設定で変更してください。",
+  },
+  lock: {
+    setting: "Novogentをロック",
+    off: "しない",
+    screen: "画面のロックと同時",
+    after_other: "{{count}}分間離れたとき",
+    hint: "ロック中は、Touch IDで本人と確認できるまで、ウィンドウと通知の内容を非表示にします。ほかの人にのぞかれるのを防ぐためのもので、このコンピューターのデータは暗号化されません。",
+    reason: "Novogentのロックを解除",
+    change: "Novogentをロックするタイミングを変更",
+    title: "Novogentはロックされています",
+    detail:
+      "Touch IDで開いてください。Touch IDを使えない場合は、このアプリからログアウトして、Novogentにもう一度ログインしてください。",
+    again: "Touch IDを使う",
+    signIn: "ログアウトして再ログイン",
+    cancel: "今はしない",
+    unlock: "Novogentのロックを解除",
+    note: "新しいお知らせがあります。確認するには、Novogentのロックを解除してください。",
   },
   files: {
     chooseApp: "ファイルを開くアプリを選択",

@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} pravi: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Shrani ključ, ki ga potrebuje vtičnik Bota",
         setUpTool: "Nastavi storitev, ki jo uporablja orodje Bota",
       },
       accounts: {

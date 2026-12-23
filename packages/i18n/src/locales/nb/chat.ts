@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Send på nytt",
   editUnsent: "Rediger",
   sendFailed: "Meldingen ble ikke sendt. Sjekk nettforbindelsen og send den på nytt.",
+  otherComputer:
+    "Ikke sendt. {{name}} er på en annen datamaskin, og i dette arbeidsområdet jobber Botene bare på sin egen.",
   notKeptApart:
     "Ikke sendt. Datamaskinen {{name}} kjører på, bekreftet ikke innstillingene som beskytter chattene dine. Prøv igjen om et minutt.",
   notTaken: "{{name}} ble ferdig med svaret før meldingen din kom frem, så den ble ikke sendt.",
@@ -64,6 +66,23 @@ export const chat: Translated = {
   failed: "{{name}} kunne ikke fullføre dette svaret.",
   failedDetail: "Hermes svarte: {{message}}",
   tryAgain: "Prøv igjen",
+  failure: {
+    service: "modelltjenesten",
+    why: {
+      signIn: "Innloggingen hos {{service}} virker ikke lenger.",
+      changeKey: "Nøkkelen ble avvist av {{service}}.",
+      credit: "Det er ingen kreditt igjen hos {{service}}.",
+      limit: "Grensen hos {{service}} er nådd. Prøv igjen senere, eller bytt modell.",
+      limitUntil:
+        "Grensen hos {{service}} er nådd og nullstilles {{when}}. Prøv igjen da, eller bytt modell.",
+      model: "Denne modellen kan ikke brukes hos {{service}}.",
+      summarize: "Denne chatten ble for lang for modellen. Oppsummer den og prøv igjen.",
+    },
+    signIn: "Logg inn på nytt",
+    changeKey: "Bytt nøkkel",
+    model: "Bytt modell",
+    summarized: "Chatten er oppsummert. Prøv igjen nå.",
+  },
   connectionLost: "Mistet forbindelsen. Kobler til igjen…",
   offline: "Du er uten nett. Chatten oppdateres når du er tilbake.",
   cantOpen: {
@@ -162,6 +181,7 @@ export const chat: Translated = {
     hideSteps: "Skjul trinnene",
     didntFinish: "Ble ikke ferdig",
     thought: "Tenkning",
+    risky: "{{name}} leste innhold utenfra med tekst som kan være et forsøk på å gi instruksjoner.",
   },
   duration: {
     s: "{{count}} s",
@@ -370,6 +390,22 @@ export const chat: Translated = {
     needsText: "Skriv noe etter /{{name}}.",
     failed: "/{{name}} ble ikke kjørt. Prøv igjen.",
   },
+  quotes: {
+    label: "Sitater",
+    ask: "Sidespørsmål",
+    askPlaceholder: "Hva lurer du på?",
+    send: "Spør",
+    comment: "Kommentar til sitatet",
+    placeholder: "Legg til en kommentar hvis du vil…",
+    done: "Ferdig",
+    drop: "Fjern sitatet",
+    open: "Sitat {{number}}: {{words}}",
+    pin: "Sitat {{number}}, åpne kommentaren",
+    remove: "Fjern sitat {{number}}",
+    tooMany_one: "En melding har plass til {{count}} sitat.",
+    tooMany_other: "En melding har plass til opptil {{count}} sitater.",
+    askFailed: "Spørsmålet ble ikke sendt. Prøv igjen.",
+  },
   actions: {
     quote: "Siter",
     copy: "Kopier",
@@ -481,6 +517,7 @@ export const chat: Translated = {
     title: "Chat med {{name}}",
     attached: "Vedlagt: {{name}}",
     openBeside: "Åpne en chat ved siden av",
+    ownWindow: "Åpne i eget vindu",
     pins: "Festede meldinger",
   },
   export: {
@@ -500,7 +537,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Hvilken chat vil du ha ved siden av?",
-    subtitle: "Begge chattene står åpne side om side så lenge vinduet er bredt nok.",
+    subtitle: "Opptil fem chatter står åpne side om side så lenge vinduet er bredt nok.",
+    others: "Andre Boter",
+    closeTopic: "Lukk {{name}}",
     close: "Lukk chatten med {{name}}",
   },
   pins: {

@@ -7,7 +7,7 @@ export const localModels: Translated = {
   loadError:
     "Šiuo metu nepavyksta pasiekti „Hermes“. Patikrinkite, ar jis veikia, ir bandykite dar kartą.",
   unsupported: "Ši „Hermes“ versija negali paleisti modelių šiame kompiuteryje.",
-  readOnly: "Modelius atsisiųsti gali tik „Novogent“ įdiegęs žmogus.",
+  readOnly: "Šiuos modelius keisti gali tik „Novogent“ įdiegęs žmogus.",
   empty: "Šiam kompiuteriui „Hermes“ modelių pasiūlyti neturi.",
   machine: "Šis kompiuteris",
   graphics: "Vaizdo plokštė",
@@ -70,6 +70,22 @@ export const localModels: Translated = {
     managed: "Šį „Hermes“ tvarko paketų tvarkyklė, todėl jo nustatymų čia pakeisti negalima.",
     other: "„Hermes“ to nepradėjo. Bandykite dar kartą.",
   },
+  engineOn: "Leisti varikliui veikti",
+  engineOnNote:
+    "Išjungus atlaisvinama visa variklio naudojama atmintis ir jis lieka išjungtas. Tada šiuos modelius naudojantys Botai atsako naudodami atsarginį modelį, o jo neturintys atsakyti negali.",
+  engineTurnedOff: "Variklis išjungtas",
+  engineTurnedOn: "Variklis įjungtas",
+  inMemory: "Atmintyje",
+  options: "Veiksmai: {{name}}",
+  unload: "Atlaisvinti atmintį",
+  unloaded: "Modelio {{name}} atmintyje nebėra. Atėjus kitai žinutei, jis bus vėl įkeltas.",
+  remove: "Ištrinti atsisiųstą modelį",
+  removeTitle: "Ištrinti modelį {{name}}?",
+  removeBody: "Kompiuteryje atsilaisvins {{size}}. Modelį galėsite atsisiųsti dar kartą.",
+  removeUsed:
+    "Naudoja: {{bots}}. Ištrynus šį modelį, jį naudojęs Botas atsakys naudodamas atsarginį. Jei atsarginio nėra, Botas negalės atsakyti, kol neparinksite jam kito modelio arba vėl neatsisiųsite šio.",
+  removeConfirm: "Ištrinti",
+  removed: "Ištrinta: {{name}}",
   retry: "Bandyti dar kartą",
   confirmTitle: "Atsisiųsti {{name}}?",
   confirmBody:

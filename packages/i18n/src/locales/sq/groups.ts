@@ -39,6 +39,18 @@ export const groups: Translated = {
   stopFailed: "Grupi nuk u ndal. Provo përsëri.",
   sendTo: "Dërgo te {{names}}",
   whichBot: "Këtë emër e kanë disa Botë. Shkruaj @ dhe zgjidh një Bot nga lista.",
+  files: {
+    add: "Shto foto dhe skedarë",
+    dropTo: "Dërgoje te grupi",
+    elsewhere:
+      "Një Bot i këtij grupi ndodhet në një kompjuter tjetër, prandaj këtu nuk dërgohen dot skedarë.",
+    empty: "Skedari “{{name}}” është bosh.",
+    tooLarge: "Skedari “{{name}}” është shumë i madh. Kufiri këtu është {{size}} për skedar.",
+    tooMany_one: "Mund të bashkëngjitësh vetëm {{count}} skedar njëherësh.",
+    tooMany_other: "Mund të bashkëngjitësh deri në {{count}} skedarë njëherësh.",
+    tooMuch:
+      "Skedari “{{name}}” nuk hyn më. Skedarët e një mesazhi mund të jenë gjithsej deri në {{size}}.",
+  },
   people: {
     title: "Njerëzit",
     pickHint: "Lexojnë dhe shkruajnë këtu bashkë me ty, që nga mesazhi i parë.",
@@ -103,6 +115,9 @@ export const groups: Translated = {
     unavailable: "{{name}} nuk përgjigjet tani",
     someone: "Një Bot",
     renamed: "Grupi mori emrin “{{name}}”",
+    joined: "Shtuar në grup: {{names}}",
+    left: "Hequr nga grupi: {{names}}",
+    swapped: "Shtuar në grup: {{joined}} · Hequr: {{left}}",
     assigned: "E merr përsipër: {{names}}",
     assignedBy: "{{lead}} ia kaloi këtë: {{names}}",
     blocked: "Grupi ngeci në një radhë që nuk mbaroi. Provoje përsëri që grupi të vazhdojë.",
@@ -118,7 +133,32 @@ export const groups: Translated = {
     saveName: "Ruaj emrin",
     renameFailed: "Emri nuk u ruajt. Provo përsëri.",
     members: "Anëtarët",
-    membersFooter: "Për të ndryshuar kush është këtu, krijo një grup të ri.",
+    changeBots: "Ndrysho Botët",
+    changeBotsHint_one:
+      "Një Bot i ri lexon vetëm mesazhin e fundit dhe asgjë para tij. Çfarë ka thënë një Bot që heq mbetet këtu.",
+    changeBotsHint_other:
+      "Një Bot i ri lexon {{count}} mesazhet e fundit dhe asgjë para tyre. Çfarë ka thënë një Bot që heq mbetet këtu.",
+    saveBots: "Ruaj Botët",
+    botsChanged: "Botët e këtij grupi ndryshuan",
+    undo: "Zhbëj",
+    botsFailed: "Botët nuk u ndryshuan. Provo përsëri.",
+    lockedElsewhere: "Në një kompjuter tjetër, prandaj nuk hiqet dot",
+    cannotJoinElsewhere: "Në një kompjuter tjetër, prandaj hyn vetëm në një grup të ri",
+    lockedLead: "I merr mesazhet e këtij grupi. Zgjidh më parë një drejtues tjetër.",
+    lockedReaders: "Dikush në këtë grup nuk ka leje për këtë Bot.",
+    checkReadersFailed: "Nuk u kontrollua dot kush ka leje për këta Botë.",
+    problem: {
+      GROUP_BUSY: "Botët po punojnë. Ndryshoji kur të mbarojnë.",
+      GROUP_CHANGED: "Dikush tjetër e ndryshoi këtë grup. Shikoje edhe një herë.",
+      GROUP_LEAD: "Drejtuesi nuk hiqet dot. Zgjidh më parë një drejtues tjetër.",
+      GROUP_ELSEWHERE:
+        "Një Bot në një kompjuter tjetër nuk shtohet dhe nuk hiqet dot pasi grupi është krijuar.",
+      GROUP_FILES_one:
+        "Një Bot i ri nuk i hap dot skedarët e dërguar së fundi, prandaj ende nuk mund të hyjë. Shtoje pas {{count}} mesazhi tjetër ose krijo një grup të ri.",
+      GROUP_FILES_other:
+        "Një Bot i ri nuk i hap dot skedarët e dërguar së fundi, prandaj ende nuk mund të hyjë. Shtoje pas {{count}} mesazhesh të tjera ose krijo një grup të ri.",
+      PERSON_NOT_ALLOWED: "Dikush në këtë grup nuk ka leje për një nga këta Botë.",
+    },
     openChat: "Hap bisedën me {{name}}",
     answers: "Kush përgjigjet kur nuk përmend askënd",
     everyone: "Të gjithë",

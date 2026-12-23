@@ -95,6 +95,45 @@ export const messaging: Translated = {
     saved: "Definições de {{platform}} guardadas.",
     failed: "Alterações não guardadas. Confirma que o Hermes está a funcionar e tenta novamente.",
   },
+  rules: {
+    title: "Quando {{name}} responde",
+    mention: "Em canais partilhados",
+    always: "A todas as mensagens",
+    mentioned: "Só com menção",
+    telegramPrivacy:
+      "O Telegram não mostra as outras mensagens a {{name}} enquanto não desativares o modo de privacidade do bot no BotFather ou não tornares o bot administrador do grupo.",
+    free: "Canais onde responde a todas as mensagens",
+    freeNote: "ID dos canais, separados por vírgulas. Nestes, {{name}} responde mesmo sem menção.",
+    allowed: "Responder só nestes canais",
+    allowedNote:
+      "ID dos canais, separados por vírgulas. Deixa em branco para incluir todos os canais onde {{name}} está.",
+    discordOpen:
+      "Se a tua lista de pessoas autorizadas estiver vazia, toda a gente nestes canais pode falar com {{name}}.",
+    together: "Pessoas no mesmo canal",
+    own: "Conversas separadas",
+    shared: "Uma conversa partilhada",
+    togetherNote:
+      "Numa conversa partilhada, o Bot lembra-se do que toda a gente disse no canal. Aplica-se a todos os Bots do mesmo computador.",
+    strangers: "Quando alguém novo escreve",
+    stranger: {
+      pair: "Pergunta-me",
+      decline: "Recusa",
+      ignore: "Não respondas",
+    },
+    strangerNote: {
+      pair: "A pessoa recebe um código e o pedido fica aqui à tua espera.",
+      decline: "{{name}} diz uma única vez que a conversa é privada.",
+      ignore: "{{name}} não responde.",
+    },
+    strangersNote: "Aplica-se a todos os Bots do mesmo computador que usam esta app.",
+    byHand:
+      "Isto está definido num ficheiro no computador do Bot, por isso o valor não aparece. O que escolheres aqui substitui-o.",
+    restarts:
+      "Ao guardares, as apps de mensagens reiniciam. Os Bots do mesmo computador interrompem o que estão a fazer nelas e retomam quando chegarem mensagens novas.",
+    saved: "Alterações guardadas.",
+    undo: "Anular",
+    undone: "Alteração anulada.",
+  },
   owner: {
     title: "Quem decide em {{platform}}",
     note: "As pessoas a quem {{name}} responde em {{platform}} só podem conversar. Quando {{name}} precisar de aprovação para um passo, fica à espera até indicares alguém aqui. Essa pessoa pode aprovar passos e executar qualquer comando.",

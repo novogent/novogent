@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "سرور پر Daytona اکاؤنٹ کی کلید چاہیے۔",
       unavailable: "اس سرور پر نہیں چل سکتا۔",
     },
+    ownComputerOnly: "جب تک بوٹس صرف اپنے کمپیوٹر پر کام کرتے ہیں، یہ نہیں چنا جا سکتا۔",
     sshTarget: "سائن ان: {{target}}۔",
     stuck: "جب تک یہ سیٹ اپ نہ ہو، {{name}} کی کمانڈز یہاں ناکام ہوتی رہیں گی۔",
     moved: "{{name}} کی کمانڈز اب یہاں چلتی ہیں: {{place}}۔",

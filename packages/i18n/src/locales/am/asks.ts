@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "የ{{name}} ምክንያት፦ {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "የአንድ ቦት ፕለጊን የሚያስፈልገውን ቁልፍ ያስቀምጣል",
         setUpTool: "የአንድ ቦት መገልገያ የሚጠቀምበትን አገልግሎት ያዋቅራል",
       },
       accounts: {

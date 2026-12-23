@@ -32,6 +32,9 @@ export const models: Translated = {
   saveFailed: "Il-mudell ma nbidilx. Erġa’ pprova.",
   costly: "{{model}} jiswa ferm iktar mill-biċċa l-kbira tal-mudelli.",
   costlyConfirm: "Uża {{model}}",
+  trains:
+    "Il-kumpanija li tagħmel dan il-mudell tista’ tħarreġ mudelli ġodda b’dak li tibgħat u bir-risposti li tirċievi. Tużahx għal xogħol kunfidenzjali jew personali.",
+  warned: "Hermes jitolbok taqra dan qabel tuża l-mudell.",
   pinFailed: "{{model}} ma ġiex ippinnjat. Erġa’ pprova.",
   unpinFailed: "Il-pin ta’ {{model}} ma tneħħiex. Erġa’ pprova.",
   thinking: "Ħsieb",
@@ -48,4 +51,12 @@ export const models: Translated = {
     max: "Jaħseb kemm ikun hemm bżonn. L-iktar bil-mod.",
   },
   thinkingFailed: "Il-livell ta’ ħsieb ta’ {{name}} ma nbidilx. Erġa’ pprova.",
+  helpers: {
+    title: "Mudell tal-ajjutanti",
+    description:
+      "L-ajjutanti huma kopji tal-Bot li jaħdmu fl-istess ħin fuq partijiet differenti ta’ xogħol kbir.",
+    note: "Meta jkollhom mudell tagħhom, l-ajjutanti ma jaqilbux għal mudell ta’ riżerva jekk dan ma jkunx jista’ jwieġeb.",
+    saved: "Ajjutanti ġodda se jużaw {{model}}",
+    savedOwn: "Ajjutanti ġodda se jużaw il-mudell tal-Bot stess",
+  },
 };

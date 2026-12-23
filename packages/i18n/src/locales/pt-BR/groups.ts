@@ -40,6 +40,18 @@ export const groups: Translated = {
   stopFailed: "Não foi possível parar o grupo. Tente de novo.",
   sendTo: "Enviar para {{names}}",
   whichBot: "Mais de um Bot tem esse nome. Digite @ e escolha um Bot na lista.",
+  files: {
+    add: "Adicionar fotos e arquivos",
+    dropTo: "Enviar para o grupo",
+    elsewhere:
+      "Um Bot deste grupo fica em outro computador, então não dá para enviar arquivos aqui.",
+    empty: "O arquivo “{{name}}” está vazio.",
+    tooLarge: "“{{name}}” é grande demais. Aqui, cada arquivo pode ter até {{size}}.",
+    tooMany_one: "Você pode anexar {{count}} arquivo por vez.",
+    tooMany_many: "Você pode anexar até {{count}} de arquivos por vez.",
+    tooMany_other: "Você pode anexar até {{count}} arquivos por vez.",
+    tooMuch: "“{{name}}” não cabe. Os arquivos de uma mensagem podem somar até {{size}}.",
+  },
   people: {
     title: "Pessoas",
     pickHint: "Elas leem e escrevem aqui com você, desde a primeira mensagem.",
@@ -105,6 +117,9 @@ export const groups: Translated = {
     unavailable: "{{name}} não responde no momento",
     someone: "Um Bot",
     renamed: "O grupo agora se chama “{{name}}”",
+    joined: "Entrada no grupo: {{names}}",
+    left: "Saída do grupo: {{names}}",
+    swapped: "Entrada no grupo: {{joined}}. Saída: {{left}}",
     assigned: "Passado para {{names}}",
     assignedBy: "{{lead}} passou isto para {{names}}",
     blocked: "O grupo travou em uma rodada que não terminou. Tente de novo para o grupo continuar.",
@@ -120,7 +135,36 @@ export const groups: Translated = {
     saveName: "Salvar nome",
     renameFailed: "Não foi possível salvar o nome. Tente de novo.",
     members: "Membros",
-    membersFooter: "Para mudar quem participa, crie um novo grupo.",
+    changeBots: "Alterar Bots",
+    changeBotsHint_one:
+      "Um Bot adicionado lê a última {{count}} mensagem e nada antes dela. O que um Bot removido disse continua aqui.",
+    changeBotsHint_many:
+      "Um Bot adicionado lê as últimas {{count}} de mensagens e nada antes delas. O que um Bot removido disse continua aqui.",
+    changeBotsHint_other:
+      "Um Bot adicionado lê as últimas {{count}} mensagens e nada antes delas. O que um Bot removido disse continua aqui.",
+    saveBots: "Salvar Bots",
+    botsChanged: "Bots do grupo alterados",
+    undo: "Desfazer",
+    botsFailed: "Não foi possível alterar os Bots. Tente de novo.",
+    lockedElsewhere: "Fica em outro computador, então não pode ser removido",
+    cannotJoinElsewhere: "Fica em outro computador, então só pode entrar em um grupo novo",
+    lockedLead: "Recebe as mensagens deste grupo. Escolha outro líder antes.",
+    lockedReaders: "Alguém neste grupo não pode compartilhar este Bot.",
+    checkReadersFailed: "Não foi possível verificar quem pode compartilhar estes Bots.",
+    problem: {
+      GROUP_BUSY: "Os Bots estão trabalhando. Faça a alteração quando eles terminarem.",
+      GROUP_CHANGED: "Outra pessoa alterou este grupo. Confira de novo.",
+      GROUP_LEAD: "O líder não pode ser removido. Escolha outro líder antes.",
+      GROUP_ELSEWHERE:
+        "Um Bot de outro computador não pode entrar em um grupo que já existe nem sair dele.",
+      GROUP_FILES_one:
+        "Um Bot novo não consegue abrir os arquivos enviados há pouco, então ainda não pode entrar. Adicione depois de mais {{count}} mensagem ou crie um novo grupo.",
+      GROUP_FILES_many:
+        "Um Bot novo não consegue abrir os arquivos enviados há pouco, então ainda não pode entrar. Adicione depois de mais {{count}} de mensagens ou crie um novo grupo.",
+      GROUP_FILES_other:
+        "Um Bot novo não consegue abrir os arquivos enviados há pouco, então ainda não pode entrar. Adicione depois de mais {{count}} mensagens ou crie um novo grupo.",
+      PERSON_NOT_ALLOWED: "Alguém neste grupo não pode compartilhar um destes Bots.",
+    },
     openChat: "Abrir a conversa com {{name}}",
     answers: "Quem responde quando você não menciona ninguém",
     everyone: "Todos",

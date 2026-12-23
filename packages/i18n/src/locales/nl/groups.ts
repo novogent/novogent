@@ -40,6 +40,18 @@ export const groups: Translated = {
   stopFailed: "De groep stoppen is niet gelukt. Probeer het opnieuw.",
   sendTo: "Versturen naar {{names}}",
   whichBot: "Er zijn meerdere Bots met die naam. Typ @ en kies een Bot uit de lijst.",
+  files: {
+    add: "Foto’s en bestanden toevoegen",
+    dropTo: "Naar de groep versturen",
+    elsewhere:
+      "Een Bot van deze groep zit op een andere computer. Daarom kun je hier geen bestanden versturen.",
+    empty: "“{{name}}” is leeg.",
+    tooLarge: "“{{name}}” is te groot. Een bestand mag hier maximaal {{size}} zijn.",
+    tooMany_one: "Je kunt {{count}} bestand tegelijk bijvoegen.",
+    tooMany_other: "Je kunt maximaal {{count}} bestanden tegelijk bijvoegen.",
+    tooMuch:
+      "“{{name}}” past er niet meer bij. De bestanden van één bericht mogen samen maximaal {{size}} zijn.",
+  },
   people: {
     title: "Mensen",
     pickHint: "Ze lezen en schrijven hier met je mee, vanaf het eerste bericht.",
@@ -104,6 +116,9 @@ export const groups: Translated = {
     unavailable: "{{name}} is nu niet beschikbaar",
     someone: "Een Bot",
     renamed: "De groep heet nu “{{name}}”",
+    joined: "Toegevoegd: {{names}}",
+    left: "Uit de groep: {{names}}",
+    swapped: "Toegevoegd: {{joined}}. Uit de groep: {{left}}",
     assigned: "Doorgegeven aan {{names}}",
     assignedBy: "{{lead}} heeft dit doorgegeven aan {{names}}",
     blocked:
@@ -120,7 +135,32 @@ export const groups: Translated = {
     saveName: "Naam opslaan",
     renameFailed: "De naam opslaan is niet gelukt. Probeer het opnieuw.",
     members: "Leden",
-    membersFooter: "Wil je andere leden? Maak dan een nieuwe groep.",
+    changeBots: "Bots wijzigen",
+    changeBotsHint_one:
+      "Een Bot die je toevoegt, leest het laatste bericht en niets van daarvoor. Haal je een Bot uit de groep, dan blijft hier staan wat die heeft gezegd.",
+    changeBotsHint_other:
+      "Een Bot die je toevoegt, leest de laatste {{count}} berichten en niets van daarvoor. Haal je een Bot uit de groep, dan blijft hier staan wat die heeft gezegd.",
+    saveBots: "Bots opslaan",
+    botsChanged: "Bots van deze groep gewijzigd",
+    undo: "Ongedaan maken",
+    botsFailed: "De Bots wijzigen is niet gelukt. Probeer het opnieuw.",
+    lockedElsewhere: "Zit op een andere computer en kan daarom niet uit de groep",
+    cannotJoinElsewhere: "Zit op een andere computer en kan alleen meedoen aan een nieuwe groep",
+    lockedLead: "Neemt de berichten van deze groep aan. Kies eerst een andere gespreksleider.",
+    lockedReaders: "Iemand in deze groep mag deze Bot niet delen.",
+    checkReadersFailed: "Het is niet gelukt om te controleren wie deze Bots mag delen.",
+    problem: {
+      GROUP_BUSY: "De Bots zijn bezig. Wijzig ze zodra het rustig is in de groep.",
+      GROUP_CHANGED: "Iemand anders heeft deze groep gewijzigd. Kijk er nog eens naar.",
+      GROUP_LEAD: "De gespreksleider kan niet uit de groep. Kies eerst een andere gespreksleider.",
+      GROUP_ELSEWHERE:
+        "Een Bot op een andere computer kan later niet aan een groep worden toegevoegd of eruit worden gehaald.",
+      GROUP_FILES_one:
+        "Een nieuwe Bot kan de pas verstuurde bestanden niet openen en kan daarom nog niet meedoen. Voeg de Bot na nog {{count}} bericht toe of maak een nieuwe groep.",
+      GROUP_FILES_other:
+        "Een nieuwe Bot kan de pas verstuurde bestanden niet openen en kan daarom nog niet meedoen. Voeg de Bot na nog {{count}} berichten toe of maak een nieuwe groep.",
+      PERSON_NOT_ALLOWED: "Iemand in deze groep mag een van deze Bots niet delen.",
+    },
     openChat: "Chat met {{name}} openen",
     answers: "Wie antwoordt als je niemand noemt",
     everyone: "Iedereen",

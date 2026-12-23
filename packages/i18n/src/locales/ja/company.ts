@@ -61,10 +61,10 @@ export const company: Translated = {
     botsNow: "ボットの現在の様子",
     tally: {
       label: "ボットの状態",
-      working: "作業中",
-      waiting: "対応待ち",
-      idle: "待機中",
-      offline: "接続不可",
+      working_other: "作業中",
+      waiting_other: "対応待ち",
+      idle_other: "待機中",
+      offline_other: "オフライン",
     },
     nowEmpty: "現在、作業中のボットはいません。",
     nowUnreachable: "現在、ボットに接続できないため、作業の様子は表示されていません。",
@@ -212,16 +212,46 @@ export const company: Translated = {
       bot: "{{bot}}が決めました",
       reversal: "{{name}}が決定を取り消しました",
       reversalSomeone: "取り消されました",
+      sentAllowed: "許可済みのため、確認なしで送信",
       change: "{{name}}が変更しました",
       changeSomeone: "変更されました",
     },
     draft: {
       title: "{{to}}へのメッセージ",
       send: "送信",
+      always: "送信して今後も許可",
       cancel: "キャンセル",
+      alwaysHint:
+        "今後も許可すると、{{bot}}は次の方法では確認なしで送信します: {{ways}}。この方法で送るメッセージは、相手が誰でもすべて対象です。送信は毎回「決定」に記録され、許可はここで取り消せます。",
+      alwaysOnPage: "{{bot}}がこの方法で送ることを今後も許可するには、開いてください。",
+    },
+    ways: {
+      himalaya: "ターミナルからのメール",
+      gmail: "Gmail",
+      calendar: "カレンダーの招待",
+      xurlPost: "Xへの投稿",
+      xurlDm: "Xのダイレクトメッセージ",
+      imsg: "iMessage",
+      hermesSend: "Hermes経由のメッセージ",
+      sms: "SMS",
+      call: "電話",
+      tool: "ツール「{{name}}」",
+    },
+    permission: {
+      title: "この許可を取り消す",
+      actionHint:
+        "{{bot}}は次の操作を確認なしで実行できます: {{action}}。許可を取り消すと、再びオーナーに確認するようになります。実行済みの操作はそのまま残ります。",
+      sendHint:
+        "{{bot}}は次の方法で、確認なしで送信できます: {{ways}}。許可を取り消すと、次のメッセージから再び人の確認を待ちます。送信済みのメッセージは取り消されません。",
+      end: "許可を取り消す",
+      endedToast: "許可を取り消しました。{{bot}}は再び確認するようになります。",
+      see: "許可の内容を見る",
     },
     ownerAction: {
       allow: "今回だけ許可",
+      always: "今後も許可",
+      alwaysHint:
+        "今後も許可すると、{{bot}}はあなたの権限で、次の操作を確認なしで実行します: {{action}}。上とは異なる値で実行する場合も含みます。変更履歴が残る設定では、{{bot}}の名前が記録されます。許可はここで取り消せます。",
       decline: "許可しない",
       open: "開いて実行される内容を正確に確認してから、許可するかどうかを決めてください。",
     },
@@ -442,6 +472,44 @@ export const company: Translated = {
       alwaysFooter:
         "ボットはよりよい方法に気づくたびに伝え、そのあとは決定に従います。間違いがあれば伝え、機嫌を取るために褒めることはしません。",
     },
+    ownComputer: {
+      heading: "ボットが作業する場所",
+      title: "ボットの作業を、それぞれのコンピューターに限定する",
+      footer:
+        "ボットは、ほかのコンピューター、リモートのサンドボックス、クラウドブラウザを使えなくなります。オンにする前に、停止するものを確認できます。このページのほかの設定とは別に、すぐに保存されます。",
+      lead: "オンにする前に、停止するものを確認してください。",
+      promise:
+        "Novogentは、ほかのコンピューター、リモートのサンドボックス、クラウドブラウザをボットに使わせません。検索サービス、連携したサービス、プロキシはそれぞれのアドレスを使います。また、コマンドが外部に接続することはあります。",
+      container:
+        "このコンピューターのIPアドレスを使いますが、ブラウザは別のもので、ほかのデバイスとして認識されます。",
+      stops: "今すぐ停止するもの",
+      nothing: "ボットが現在使っているもので、停止するものはありません。",
+      notMoved:
+        "何も移動されません。停止したものは、設定を変えるか、このルールをオフにするまで停止したままです。",
+      place: "コマンドが停止します。別の場所（{{place}}）で実行されているためです。",
+      browser: "ブラウザが停止します。別のコンピューターで動いているためです。",
+      paired: "仕事を受けられなくなります。ペアリング済みのコンピューターにいるためです。",
+      pairedUnknown: "そのコンピューターから応答がなく、仕事の数をすべては確認できませんでした。",
+      routines_other: "{{count}}件のルーティンが停止します。",
+      cards_other: "{{count}}件の未完了のカードが保留になります。",
+      machine: "どのボットも、保存済みのこのコンピューターに接続できなくなります。",
+      unguarded:
+        "Novogentのプラグインがオフのため、次のボットのコマンドとブラウザはこのルールで止められません: {{names}}。",
+      unchecked:
+        "次のボットのコマンドとブラウザを確認できませんでした: {{names}}。Novogentのプラグインは、実行場所がわからない呼び出しを拒否します。",
+      proxy:
+        "このコンピューターからの通信はプロキシを経由しています。このルールをオンにしても変わりません。",
+      turnOn: "オンにする",
+      on: "ボットの作業を、それぞれのコンピューターに限定しました。",
+      off: "ルールをオフにしました。移動や再起動は行っていません。",
+      offLater:
+        "ルールをオフにしましたが、Hermesに変更が反映されていません。Novogentが再び接続できるまで、ボットは拒否を続けます。",
+      changed: "停止するものが変わりました。新しい一覧を確認してから、オンにしてください。",
+      failed: "ルールを変更できませんでした。何も変更されていません。もう一度お試しください。",
+      loadFailed: "停止するものを読み込めませんでした。",
+      inForce: "このワークスペースでは、ボットはそれぞれのコンピューターだけで作業します。",
+      open: "ルールを見る",
+    },
     snapshots: {
       heading: "ファイル",
       title: "ボットがファイルを変更する前にスナップショットを残す",
@@ -452,7 +520,7 @@ export const company: Translated = {
       heading: "ワークスペースの外部",
       title: "外部へのメッセージは送信前に確認する",
       footer:
-        "外部の人へのメール、招待、投稿、メッセージは下書きのまま待機し、人が送信するかキャンセルします。オフにすると、ボットが自分で送信します。Telegramなど、連携したチャットでのボットの返信は常に送信されます。ボットがブラウザや自作のスクリプトから送るものは、止められません。",
+        "外部の人へのメール、招待、投稿、メッセージは下書きのまま待機し、人が送信するかキャンセルします。回答するときに、そのボットが同じ方法で送ることを今後も許可できます。オフにすると、すべてのボットが自分で送信します。Telegramなど、連携したチャットでのボットの返信は常に送信されます。ボットがブラウザや自作のスクリプトから送るものは、止められません。",
     },
     save: "保存",
     saving: "保存中…",
@@ -960,6 +1028,7 @@ export const company: Translated = {
       topic: "{{name}}が共有の会話を開始しました",
     },
     sharedLeft: "{{person}}が共有の会話から外れました（操作: {{name}}）",
+    sharedBots: "{{name}}がグループのボットを変更しました",
     reach: "{{name}}が{{bot}}のチャットで使えるものを変更しました",
     reachUndo: "{{name}}が{{bot}}のチャットで使えるものの変更を元に戻しました",
     reachValues: "使えるもの: {{parts}}",
@@ -1035,6 +1104,8 @@ export const company: Translated = {
     undoneSkillToast: "スキルをこの変更の前の状態に戻しました。",
     hermesSetting: "{{name}}が{{bot}}のHermes設定「{{key}}」を変更しました",
     hermesSettingUndo: "{{name}}が{{bot}}のHermes設定「{{key}}」を元に戻しました",
+    botSetting: "{{name}}が{{bot}}の「{{setting}}」を変更しました",
+    botSettingUndo: "{{name}}が{{bot}}の「{{setting}}」を元に戻しました",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "オン",
     settingOff: "オフ",
@@ -1043,8 +1114,13 @@ export const company: Translated = {
     channelOwner: "{{name}}が、{{platform}}の{{id}}に{{bot}}についての判断を許可しました",
     channelOwnerRemoved:
       "{{name}}が、{{platform}}の{{id}}から{{bot}}についての判断の許可を取り消しました",
+    channelAccount: "{{name}}が、{{bot}}の{{platform}}で、{{id}}を自分のアカウントに指定しました",
+    channelAccountRemoved: "{{name}}が、{{bot}}の{{platform}}で、{{id}}の紐付けを解除しました",
     channelOwnerUndo:
       "{{name}}が、{{platform}}の{{id}}による{{bot}}についての判断の許可の変更を元に戻しました",
+    ownComputerOn: "{{name}}がボットの作業を、それぞれのコンピューターに限定しました",
+    ownComputerOff: "{{name}}がボットに、ほかのコンピューターでの作業を再び許可しました",
+    undoneOwnComputerToast: "元に戻しました。ボットは再びほかのコンピューターでも作業できます。",
     undoneChannelOwnerToast: "判断できる人を以前の状態に戻しました。",
     handover: "{{name}}が{{from}}のチームを{{to}}に引き継ぎました",
     handoverUndo: "{{name}}が{{from}}のチームの{{to}}への引き継ぎを元に戻しました",

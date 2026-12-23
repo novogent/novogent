@@ -94,6 +94,45 @@ export const messaging: Translated = {
     saved: "Paramètres enregistrés : {{platform}}.",
     failed: "Impossible d’enregistrer. Vérifiez qu’Hermes fonctionne, puis réessayez.",
   },
+  rules: {
+    title: "Quand {{name}} répond",
+    mention: "Dans les canaux partagés",
+    always: "À chaque message",
+    mentioned: "Sur mention",
+    telegramPrivacy:
+      "Telegram ne transmet pas les autres messages à {{name}} tant que vous n’avez pas désactivé le mode de confidentialité du bot dans BotFather ou nommé le bot administrateur du groupe.",
+    free: "Canaux où répondre à chaque message",
+    freeNote: "Les ID des canaux, séparés par des virgules. {{name}} y répond même sans mention.",
+    allowed: "Répondre uniquement dans ces canaux",
+    allowedNote:
+      "Les ID des canaux, séparés par des virgules. Laissez vide pour tous les canaux où se trouve {{name}}.",
+    discordOpen:
+      "Si votre liste de personnes autorisées est vide, tout le monde dans ces canaux peut discuter avec {{name}}.",
+    together: "Personnes d’un même canal",
+    own: "Discussions séparées",
+    shared: "Une discussion commune",
+    togetherNote:
+      "Dans une discussion commune, le Bot se souvient de ce que chaque personne du canal a dit. Ce choix vaut pour tous les Bots du même ordinateur.",
+    strangers: "Quand une nouvelle personne écrit",
+    stranger: {
+      pair: "Me demander",
+      decline: "Refuser",
+      ignore: "Ne pas répondre",
+    },
+    strangerNote: {
+      pair: "Cette personne reçoit un code, et sa demande vous attend ici.",
+      decline: "{{name}} lui indique une seule fois que l’accès est privé.",
+      ignore: "{{name}} ne répond pas.",
+    },
+    strangersNote: "Ce choix vaut pour tous les Bots du même ordinateur qui utilisent cette appli.",
+    byHand:
+      "Ce paramètre est défini dans un fichier sur l’ordinateur du Bot : sa valeur n’est donc pas affichée. Votre choix ici la remplacera.",
+    restarts:
+      "L’enregistrement redémarre la messagerie. Les Bots du même ordinateur interrompent leur travail dans les applis de messagerie et le reprennent à l’arrivée de nouveaux messages.",
+    saved: "Modifications enregistrées.",
+    undo: "Annuler",
+    undone: "Modification annulée.",
+  },
   owner: {
     title: "Qui décide sur {{platform}}",
     note: "Sur {{platform}}, les personnes à qui répond {{name}} peuvent seulement discuter. Quand {{name}} y a besoin d’un accord pour une étape, celle-ci attend que vous désigniez quelqu’un ici. Cette personne pourra approuver les étapes et exécuter toutes les commandes.",
@@ -106,6 +145,18 @@ export const messaging: Translated = {
     removed: "{{id}} ne décide plus sur {{platform}}.",
     removeNamed: "Retirer {{id}}",
     removeFailed: "Impossible de retirer {{id}}. Réessayez.",
+    accountNote:
+      "Si l’un de ces comptes est le vôtre, indiquez-le. Ce que vous y écrivez à {{name}}, dans une discussion sans personne d’autre, compte alors comme votre travail, avec vos droits et la mémoire qu’utilisent vos routines.",
+    yours: "Votre compte",
+    theirs: "Titulaire du compte : {{person}}",
+    claim: "C’est moi",
+    claimNamed: "{{id}} est mon compte",
+    unclaim: "Dissocier",
+    unclaimNamed: "Dissocier {{id}} de son titulaire",
+    claimed:
+      "Ce que vous écrivez depuis {{id}} sur {{platform}} compte désormais comme venant de vous.",
+    unclaimed: "{{id}} sur {{platform}} n’est plus associé à personne ici.",
+    claimFailed: "Impossible de changer le titulaire du compte {{id}}. Réessayez.",
   },
   cancel: "Annuler",
   done: "Terminé",

@@ -65,6 +65,10 @@ export const settings: Translated = {
     nameHint: "Staat naast het pictogram van de werkruimte, in menu’s en op de pagina Werkruimte.",
     nameFailed: "De naam is niet opgeslagen. Probeer het opnieuw.",
     saveName: "Naam opslaan",
+    timeZone: "Tijdzone",
+    timeZoneNote:
+      "Nieuwe routines en weekrapporten volgen deze klok. Routines die je al hebt, houden hun eigen tijdzone.",
+    timeZoneFailed: "De tijdzone is niet opgeslagen. Probeer het opnieuw.",
     contents: "In deze werkruimte",
     teams: "Teams",
     budget: "Budget",
@@ -143,6 +147,13 @@ export const settings: Translated = {
     title: "Taal",
     beta: "{{name}} (bèta)",
   },
+  timeZone: {
+    title: "Tijdzone",
+    note: "Alle tijden die je ziet en instelt, volgen deze klok.",
+    device: "Automatisch ({{zone}})",
+    server: "De klok van de server",
+    company: "De klok van de werkruimte",
+  },
   signOut: "Uitloggen",
   signingOut: "Uitloggen…",
   signOutFailed: "Uitloggen is niet gelukt. Controleer je verbinding en probeer het opnieuw.",
@@ -213,7 +224,9 @@ export const settings: Translated = {
     s3Failed: "De laatste back-up kon niet naar de opslag worden geüpload.",
     kept: {
       title: "Op de server",
-      footer: "In {{location}} op de server. Op elke plek bewaart Novogent de {{count}} nieuwste.",
+      footer_one: "In {{location}} op de server. Op elke plek bewaart Novogent alleen de nieuwste.",
+      footer_other:
+        "In {{location}} op de server. Op elke plek bewaart Novogent de {{count}} nieuwste.",
       incomplete: "Onvolledige back-up",
       memory: "met geheugen",
       beforeRestore: "vóór het terugzetten gemaakt",
@@ -239,6 +252,10 @@ export const settings: Translated = {
     keep: {
       title: "Bewaren",
       label: "Aantal back-ups per plek",
+      roomLabel: "Maximale ruimte per plek, in GB",
+      roomHint:
+        "Laat dit leeg voor geen limiet. De oudste verdwijnen eerst. De nieuwste blijft, ook als die groter is.",
+      roomInvalid: "Vul een heel aantal GB in of laat dit leeg.",
       hint: "Bij elke nieuwe back-up verdwijnt de oudste.",
       invalid: "Vul een heel getal in van 1 tot en met {{max}}.",
       save: "Opslaan",
@@ -535,8 +552,8 @@ export const settings: Translated = {
     auditNever: "Nog niet gecontroleerd",
     auditClean_one: "Geen bekende kwetsbaarheden in {{count}} pakket",
     auditClean_other: "Geen bekende kwetsbaarheden in {{count}} pakketten",
-    auditFound_one: "{{count}} bekende kwetsbaarheid (pakketten: {{components}})",
-    auditFound_other: "{{count}} bekende kwetsbaarheden (pakketten: {{components}})",
+    auditFound_one: "{{count}} bekende kwetsbaarheid, {{components}} pakketten gecontroleerd",
+    auditFound_other: "{{count}} bekende kwetsbaarheden, {{components}} pakketten gecontroleerd",
     auditAt: "Gecontroleerd: {{day}}, {{time}}",
     auditFailed: "De controle is niet afgerond. Melding van Hermes:",
     auditStartFailed: "De controle starten is niet gelukt. Probeer het opnieuw.",

@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Đã xong",
     replied: "Đã trả lời",
+    replyFailed: "Không trả lời xong được",
+    replyFailedWhy: "Không trả lời xong được: {{reason}}",
+    inGroup: "{{bot}} trong {{group}}",
+    testTitle: "Thông báo hoạt động tốt ở đây",
+    test: "Tin từ các Bot sẽ đến với bạn như thế này.",
     wantsToRun: "Muốn chạy “{{command}}”",
     needsOk: "Cần bạn duyệt",
     wantsScreen: "Muốn dùng máy tính riêng",
@@ -81,6 +86,12 @@ export const notifications: Translated = {
     unreachable:
       "Không kết nối được với Novogent để bật thông báo. Hãy kiểm tra kết nối rồi thử lại.",
     loadError: "Không tải được cài đặt thông báo.",
+    test: "Gửi thông báo thử",
+    testNote: "Gửi đến thiết bị này để xem thông báo có đến không.",
+    testSend: "Gửi",
+    testSent: "Đã gửi. Nếu không thấy gì, hãy kiểm tra cài đặt thông báo của thiết bị.",
+    testFailed:
+      "Dịch vụ thông báo của thiết bị này không nhận thông báo thử. Hãy tắt thông báo rồi bật lại.",
     hide: "Ẩn nội dung thông báo",
     hideNote: "Thông báo chỉ cho biết đến từ ai.",
     quiet: "Giờ yên tĩnh",
@@ -116,7 +127,7 @@ export const notifications: Translated = {
     deviceGone: "Thiết bị này không còn nhận thông báo nữa.",
     backToNotifications: "Quay lại Thông báo",
     botsNote:
-      "Tất cả: câu trả lời, việc định kỳ và câu hỏi. Chỉ khi cần: câu hỏi, quyết định, dừng vì hết ngân sách và việc định kỳ bị lỗi.",
+      "Tất cả: câu trả lời, việc định kỳ và câu hỏi. Chỉ khi cần: câu hỏi, quyết định, dừng vì hết ngân sách, câu trả lời dở dang và việc định kỳ bị lỗi.",
     botToggle: "Thông báo từ {{name}}",
     levels: {
       all: "Tất cả",

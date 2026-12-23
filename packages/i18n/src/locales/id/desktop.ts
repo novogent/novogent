@@ -26,6 +26,9 @@ export const desktop: Translated = {
     pasteAndMatchStyle: "Tempel dan cocokkan gaya",
     delete: "Hapus",
     selectAll: "Pilih semua",
+    copyLink: "Salin tautan",
+    copyImage: "Salin gambar",
+    saveImage: "Simpan gambar…",
     reload: "Muat ulang",
     developerTools: "Alat pengembang",
     actualSize: "Ukuran sebenarnya",
@@ -146,6 +149,23 @@ export const desktop: Translated = {
     approval: "macOS menunggu Anda mengizinkan Novogent di Item Masuk pada Pengaturan Sistem.",
     failed:
       "Komputer ini tidak menerima perubahan itu. Coba lagi, atau ubah lewat pengaturan startup sistem.",
+  },
+  lock: {
+    setting: "Kunci otomatis Novogent",
+    off: "Tidak pernah",
+    screen: "Saat layar terkunci",
+    after_other: "Setelah {{count}} menit ditinggalkan",
+    hint: "Saat terkunci, Novogent menyembunyikan jendela dan isi notifikasinya sampai Touch ID mengenali Anda. Ini mencegah orang lain melihatnya, tetapi tidak mengenkripsi data di komputer ini.",
+    reason: "membuka kunci Novogent",
+    change: "mengubah kapan Novogent terkunci",
+    title: "Novogent terkunci",
+    detail:
+      "Buka dengan Touch ID. Jika Touch ID tidak berfungsi, keluar dari akun Anda di sini, lalu masuk lagi ke Novogent.",
+    again: "Pakai Touch ID",
+    signIn: "Keluar dari akun dan masuk lagi",
+    cancel: "Nanti saja",
+    unlock: "Buka kunci Novogent",
+    note: "Ada yang baru untuk Anda. Buka kunci Novogent untuk melihatnya.",
   },
   files: {
     chooseApp: "Pilih aplikasi untuk membuka file",

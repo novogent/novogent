@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Impossible de changer de modèle. Réessayez.",
   costly: "{{model}} coûte bien plus cher que la plupart des modèles.",
   costlyConfirm: "Utiliser {{model}}",
+  trains:
+    "L’entreprise qui a créé ce modèle peut utiliser ce que vous lui envoyez et ses réponses pour entraîner de nouveaux modèles. Ne l’utilisez pas pour un travail confidentiel ou personnel.",
+  warned: "Hermes vous demande de lire ceci avant d’utiliser ce modèle.",
   pinFailed: "Impossible d’épingler {{model}}. Réessayez.",
   unpinFailed: "Impossible de désépingler {{model}}. Réessayez.",
   thinking: "Réflexion",
@@ -47,4 +50,12 @@ export const models: Translated = {
     max: "Réfléchit aussi longtemps que nécessaire. Le plus lent.",
   },
   thinkingFailed: "Impossible de modifier la réflexion pour {{name}}. Réessayez.",
+  helpers: {
+    title: "Modèle des assistants",
+    description:
+      "Les assistants sont des copies du Bot qui travaillent en même temps sur les différentes parties d’une grande tâche.",
+    note: "Quand ils ont leur propre modèle, les assistants ne passent pas à un modèle de secours si celui-ci ne peut pas répondre.",
+    saved: "Les nouveaux assistants utiliseront {{model}}",
+    savedOwn: "Les nouveaux assistants utiliseront le modèle du Bot",
+  },
 };

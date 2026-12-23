@@ -221,8 +221,9 @@ export const settings: Translated = {
     s3Failed: "Pēdējo rezerves kopiju neizdevās augšupielādēt krātuvē.",
     kept: {
       title: "Serverī",
-      footer:
-        "Servera mapē {{location}}. Katrā vietā glabājas jaunākās kopijas, ne vairāk kā {{count}}.",
+      footer_zero: "Servera mapē {{location}}. Katrā vietā glabājas {{count}} jaunākās kopijas.",
+      footer_one: "Servera mapē {{location}}. Katrā vietā glabājas {{count}} jaunākā kopija.",
+      footer_other: "Servera mapē {{location}}. Katrā vietā glabājas {{count}} jaunākās kopijas.",
       incomplete: "Nepilnīga rezerves kopija",
       memory: "ar atmiņu",
       beforeRestore: "izveidota pirms atjaunošanas",

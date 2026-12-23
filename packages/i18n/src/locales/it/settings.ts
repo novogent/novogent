@@ -68,6 +68,10 @@ export const settings: Translated = {
       "Compare accanto all’icona dello spazio di lavoro, nei menu e nella pagina Spazio di lavoro.",
     nameFailed: "Nome non salvato. Riprova.",
     saveName: "Salva nome",
+    timeZone: "Fuso orario",
+    timeZoneNote:
+      "Le nuove routine e i report settimanali seguono questo orologio. Le routine che hai già mantengono il loro.",
+    timeZoneFailed: "Fuso orario non salvato. Riprova.",
     contents: "In questo spazio di lavoro",
     teams: "Team",
     budget: "Budget",
@@ -145,6 +149,13 @@ export const settings: Translated = {
     title: "Lingua",
     beta: "{{name}} (beta)",
   },
+  timeZone: {
+    title: "Fuso orario",
+    note: "Gli orari si leggono e si impostano secondo questo orologio.",
+    device: "Automatico ({{zone}})",
+    server: "L’orologio del server",
+    company: "L’orologio dello spazio di lavoro",
+  },
   signOut: "Esci",
   signingOut: "Uscita…",
   signOutFailed: "Impossibile uscire. Controlla la connessione e riprova.",
@@ -213,8 +224,12 @@ export const settings: Translated = {
     s3Failed: "Impossibile caricare l’ultimo backup nell’archivio S3.",
     kept: {
       title: "Sul server",
-      footer:
-        "In {{location}}, sul server. In ogni posizione restano i backup più recenti, al massimo {{count}}.",
+      footer_one:
+        "In {{location}}, sul server. In ogni posizione resta solo il backup più recente.",
+      footer_many:
+        "In {{location}}, sul server. In ogni posizione restano gli ultimi {{count}} di backup.",
+      footer_other:
+        "In {{location}}, sul server. In ogni posizione restano gli ultimi {{count}} backup.",
       incomplete: "Backup incompleto",
       memory: "con la memoria",
       beforeRestore: "eseguito prima di un ripristino",
@@ -240,6 +255,10 @@ export const settings: Translated = {
     keep: {
       title: "Conservazione",
       label: "Backup conservati in ogni posizione",
+      roomLabel: "Spazio massimo in ogni posizione, in GB",
+      roomHint:
+        "Lascia vuoto per non avere limiti. I più vecchi vengono eliminati per primi, e il più recente resta anche se supera il limite.",
+      roomInvalid: "Inserisci un numero intero di GB o lascia vuoto.",
       hint: "Quando se ne crea uno nuovo, il più vecchio viene eliminato.",
       invalid: "Inserisci un numero intero da 1 a {{max}}.",
       save: "Salva",

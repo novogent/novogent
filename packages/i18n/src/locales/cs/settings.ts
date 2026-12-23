@@ -223,8 +223,14 @@ export const settings: Translated = {
     s3Failed: "Poslední zálohu se nepodařilo nahrát do úložiště.",
     kept: {
       title: "Na serveru",
-      footer:
-        "Na serveru ve složce {{location}}. Počet nejnovějších záloh, které zůstávají na každém místě: {{count}}.",
+      footer_one:
+        "Na serveru ve složce {{location}}. Na každém místě zůstává {{count}} nejnovější záloha.",
+      footer_few:
+        "Na serveru ve složce {{location}}. Na každém místě zůstávají {{count}} nejnovější zálohy.",
+      footer_many:
+        "Na serveru ve složce {{location}}. Na každém místě zůstává {{count}} nejnovější zálohy.",
+      footer_other:
+        "Na serveru ve složce {{location}}. Na každém místě zůstává {{count}} nejnovějších záloh.",
       incomplete: "Neúplná záloha",
       memory: "včetně paměti",
       beforeRestore: "vytvořená před obnovením",

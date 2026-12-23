@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Yọ {{name}} kúrò",
+    failed: "“{{name}}” kò ṣeé kà. Tún gbìyànjú.",
+  },
   title: "Fáìlì",
   home: "Fáìlì",
   path: "Ibi tí o wà",

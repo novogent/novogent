@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Amemaliza",
     replied: "Ametuma jibu",
+    replyFailed: "Ameshindwa kumaliza jibu lake",
+    replyFailedWhy: "Ameshindwa kumaliza jibu lake: {{reason}}",
+    inGroup: "{{bot}} kwenye {{group}}",
+    testTitle: "Arifa zinafanya kazi hapa",
+    test: "Bot wako wakiwa na la kukuambia, litakufikia hivi.",
     wantsToRun: "Anataka kuendesha “{{command}}”",
     needsOk: "Anahitaji idhini yako",
     wantsScreen: "Anataka kutumia kompyuta yake",
@@ -83,6 +88,11 @@ export const notifications: Translated = {
       "Kivinjari hiki kimeshindwa kujisajili kupokea arifa. Ikiwa ni dirisha la faragha, jaribu la kawaida.",
     unreachable: "Imeshindwa kufikia Novogent ili kuziwasha. Angalia intaneti, kisha ujaribu tena.",
     loadError: "Imeshindwa kupakia mipangilio yako ya arifa.",
+    test: "Tuma arifa ya majaribio",
+    testNote: "Kwenye kifaa hiki, ili uone kama arifa zinafika.",
+    testSend: "Tuma",
+    testSent: "Iko njiani. Usipoiona, angalia mipangilio ya arifa ya kifaa hiki.",
+    testFailed: "Huduma ya arifa ya kifaa hiki haikuipokea. Zima arifa, kisha uziwashe tena.",
     hide: "Ficha maudhui ya arifa",
     hideNote: "Arifa huonyesha tu zinatoka kwa nani.",
     quiet: "Saa za utulivu",
@@ -118,7 +128,7 @@ export const notifications: Translated = {
     deviceGone: "Kifaa hiki hakijasajiliwa tena.",
     backToNotifications: "Rudi kwenye Arifa",
     botsNote:
-      "Kila kitu: majibu, taratibu na maswali. Inapohitajika tu: maswali, maamuzi, kusimama kwa sababu ya bajeti na taratibu zinazoshindwa.",
+      "Kila kitu: majibu, taratibu na maswali. Inapohitajika tu: maswali, maamuzi, kusimama kwa sababu ya bajeti, na majibu au taratibu zinazoshindwa.",
     botToggle: "Arifa kutoka kwa {{name}}",
     levels: {
       all: "Kila kitu",

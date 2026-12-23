@@ -96,6 +96,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menyu",
+  aside: {
+    onTop: "Weka juu ya madirisha mengine",
+    toMain: "Fungua kwenye dirisha kuu",
+  },
   rail: {
     label: "Kurasa",
     chats: "Magumzo",

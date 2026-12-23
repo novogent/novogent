@@ -11,6 +11,22 @@ export const voice: Translated = {
     autoShort: "Automatisch",
     call: "Deine Sprache: {{language}}",
   },
+  words: {
+    title: "Namen und Begriffe",
+    note: "Namen und Begriffe, die oft falsch verstanden werden. Sie gehen zusammen mit deinen Aufnahmen an den Dienst, der Sprache in Text umwandelt.",
+    count_one: "{{count}} Wort",
+    count_other: "{{count}} Wörter",
+    none: "Noch keine",
+    word: "Richtige Schreibweise",
+    heardAs: "Verstanden als (optional)",
+    add: "Wort hinzufügen",
+    remove: "{{word}} entfernen",
+    removeEmpty: "Diese Zeile entfernen",
+    save: "Speichern",
+    saveFailed: "Deine Wörter konnten nicht gespeichert werden. Versuch es noch einmal.",
+    loadFailed:
+      "Deine Wörter konnten nicht geladen werden. Schließ das Fenster und versuch es noch einmal.",
+  },
   dictate: "Sprechen statt tippen",
   dictation: {
     listening: "Hört zu…",

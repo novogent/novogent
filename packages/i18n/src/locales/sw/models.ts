@@ -28,6 +28,9 @@ export const models: Translated = {
   saveFailed: "Imeshindwa kubadilisha modeli. Jaribu tena.",
   costly: "{{model}} ni ghali mno kuliko modeli nyingi.",
   costlyConfirm: "Tumia {{model}}",
+  trains:
+    "Kampuni iliyotengeneza modeli hii inaweza kutumia unachoiandikia na majibu yake kufunza modeli mpya. Usiitumie kwa kazi za siri wala za binafsi.",
+  warned: "Hermes inakuomba usome hili kabla ya kutumia modeli hii.",
   pinFailed: "Imeshindwa kubandika {{model}} juu. Jaribu tena.",
   unpinFailed: "Imeshindwa kubandua {{model}}. Jaribu tena.",
   thinking: "Kiwango cha kufikiria",
@@ -44,4 +47,11 @@ export const models: Translated = {
     max: "Hufikiria kwa muda wote unaohitajika. Ni polepole kuliko vyote.",
   },
   thinkingFailed: "Imeshindwa kubadilisha jinsi {{name}} anavyofikiria. Jaribu tena.",
+  helpers: {
+    title: "Modeli ya wasaidizi",
+    description: "Wasaidizi ni nakala za Bot zinazofanya sehemu za kazi kubwa kwa wakati mmoja.",
+    note: "Wasaidizi wakiwa na modeli yao wenyewe, hawahamii modeli mbadala inaposhindwa kujibu.",
+    saved: "Wasaidizi wapya watatumia {{model}}",
+    savedOwn: "Wasaidizi wapya watatumia modeli ya Bot mwenyewe",
+  },
 };

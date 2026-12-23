@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Hiervoor is een accountsleutel van Daytona op de server nodig.",
       unavailable: "Werkt niet op deze server.",
     },
+    ownComputerOnly: "Dit kan niet zolang Bots alleen op hun eigen computer werken.",
     sshTarget: "Logt in als {{target}}.",
     stuck: "Commando’s van {{name}} mislukken hier tot dit is ingesteld.",
     moved: "{{name}} voert commando’s nu hier uit: {{place}}.",

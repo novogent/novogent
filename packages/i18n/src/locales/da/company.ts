@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Bots lige nu",
     tally: {
       label: "Hvad dine Bots laver",
-      working: "arbejder",
-      waiting: "venter på dig",
-      idle: "til rådighed",
-      offline: "offline",
+      working_one: "arbejder",
+      working_other: "arbejder",
+      waiting_one: "venter på dig",
+      waiting_other: "venter på dig",
+      idle_one: "ledig",
+      idle_other: "ledige",
+      offline_one: "offline",
+      offline_other: "offline",
     },
     nowEmpty: "Ingen Bots arbejder lige nu.",
     nowUnreachable: "Der er ingen forbindelse til dine Bots lige nu, så deres arbejde vises ikke.",
@@ -488,6 +492,45 @@ export const company: Translated = {
       alwaysFooter:
         "Dine Bots siger det, hver gang de ser en bedre måde. Så gør de, som du beslutter. De siger til, når noget er forkert, og roser ikke for at behage.",
     },
+    ownComputer: {
+      heading: "Hvor Bots arbejder",
+      title: "Hold Bots på deres egen computer",
+      footer:
+        "Bots får ingen anden computer og ingen sandbox eller browser i skyen. Før du slår det til, kan du se, hvad der stopper. Valget gemmes med det samme, uafhængigt af resten af siden.",
+      lead: "Se, hvad der stopper, før du slår det til.",
+      promise:
+        "Novogent giver ikke Bots en anden computer eller en sandbox eller browser i skyen. Søgetjenester, forbundne tjenester og en proxy bruger deres egne adresser, og en kommando kan stadig oprette forbindelse til andre steder.",
+      container:
+        "Bruger denne computers internetadresse, men har sin egen browser og ligner en anden enhed.",
+      stops: "Det stopper nu",
+      nothing: "Intet af det, dine Bots bruger i dag, stopper.",
+      notMoved:
+        "Intet bliver flyttet. Det, der stopper, står stille, til du ændrer det eller slår reglen fra.",
+      place: "Kommandoerne stopper: De kører et andet sted ({{place}}).",
+      browser: "Browseren stopper: Den kører på en anden computer.",
+      paired: "Tager ikke imod arbejde: Botten er på en parret computer.",
+      pairedUnknown: "Den computer svarede ikke, så arbejdet på den kunne ikke tælles helt op.",
+      routines_one: "{{count}} rutine stopper.",
+      routines_other: "{{count}} rutiner stopper.",
+      cards_one: "{{count}} åbent kort venter.",
+      cards_other: "{{count}} åbne kort venter.",
+      machine: "Ingen Bot kan få forbindelse til denne gemte computer.",
+      unguarded:
+        "Novogents plugin er slået fra for {{names}}, så reglen kan ikke stoppe kommandoer og browser dér.",
+      unchecked:
+        "Kommandoer og browser kunne ikke tjekkes for {{names}}. Når Novogents plugin ikke kan se, hvor noget kører, afviser det kaldet.",
+      proxy: "Trafikken fra denne computer går gennem en proxy. Det ændrer reglen ikke på.",
+      turnOn: "Slå til",
+      on: "Bots arbejder nu kun på deres egen computer.",
+      off: "Reglen er slået fra. Intet er flyttet eller genstartet.",
+      offLater:
+        "Reglen er slået fra, men Hermes tog ikke imod ændringen. Dine Bots bliver ved med at afvise, til Novogent får forbindelse til Hermes igen.",
+      changed: "Der er ændret på, hvad der stopper. Se den nye liste, og slå så reglen til.",
+      failed: "Reglen kunne ikke ændres. Alt er, som det var. Prøv igen.",
+      loadFailed: "Det kunne ikke hentes, hvad der stopper.",
+      inForce: "I dette arbejdsområde arbejder Bots kun på deres egen computer.",
+      open: "Se reglen",
+    },
     snapshots: {
       heading: "Filer",
       title: "Tag et øjebliksbillede, før en Bot ændrer filer",
@@ -526,8 +569,10 @@ export const company: Translated = {
     total: "I alt",
     tokens: "Tokens ind {{input}} · ud {{output}} · kald {{calls}}",
     chart: "Pris pr. dag",
-    chartLabel: "Pris pr. dag de seneste {{count}} dage. Mest den {{day}}: {{cost}}.",
-    chartEmpty: "Pris pr. dag de seneste {{count}} dage: intet endnu.",
+    chartLabel_one: "Pris for den seneste dag. Mest den {{day}}: {{cost}}.",
+    chartLabel_other: "Pris pr. dag de seneste {{count}} dage. Mest den {{day}}: {{cost}}.",
+    chartEmpty_one: "Pris for den seneste dag: intet endnu.",
+    chartEmpty_other: "Pris pr. dag de seneste {{count}} dage: intet endnu.",
     byService: "Pr. tjeneste",
     byModel: "Pr. model",
     byBot: "Pr. Bot",
@@ -654,7 +699,9 @@ export const company: Translated = {
     legendSpent: "Brugt",
     legendToday: "I dag",
     legendPace: "Andel pr. dag: {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Forbrug pr. dag i {{month}}: {{total}} på {{count}} dag, mest den {{day}}, {{peak}}.",
+    chartLabel_other:
       "Forbrug pr. dag i {{month}}: {{total}} på {{count}} dage, mest den {{day}}, {{peak}}.",
     chartEmpty: "Forbrug pr. dag i {{month}}: intet endnu.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1027,6 +1074,7 @@ export const company: Translated = {
       topic: "{{name}} begyndte en fælles samtale",
     },
     sharedLeft: "{{person}} er ikke længere med i en fælles samtale, ændret af {{name}}",
+    sharedBots: "{{name}} ændrede, hvilke Bots der er med i en gruppe",
     reach: "{{name}} ændrede, hvad {{bot}} må bruge i chats",
     reachUndo: "{{name}} fortrød en ændring af, hvad {{bot}} må bruge i chats",
     reachValues: "Må bruge: {{parts}}",
@@ -1106,6 +1154,8 @@ export const company: Translated = {
     undoneSkillToast: "Fortrudt. Færdigheden er, som den var før ændringen.",
     hermesSetting: "{{name}} ændrede Hermes-indstillingen {{key}} for {{bot}}",
     hermesSettingUndo: "{{name}} satte Hermes-indstillingen {{key}} for {{bot}} tilbage",
+    botSetting: "{{name}} ændrede “{{setting}}” for {{bot}}",
+    botSettingUndo: "{{name}} fortrød en ændring af “{{setting}}” for {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "til",
     settingOff: "fra",
@@ -1119,6 +1169,9 @@ export const company: Translated = {
       "{{name}} fjernede tilknytningen mellem {{id}} på {{platform}} og dens person, for {{bot}}",
     channelOwnerUndo:
       "{{name}} fortrød en ændring af, om {{id}} træffer beslutninger for {{bot}} på {{platform}}",
+    ownComputerOn: "{{name}} begrænsede Bots til deres egen computer",
+    ownComputerOff: "{{name}} lod igen Bots arbejde på andre computere",
+    undoneOwnComputerToast: "Fortrudt. Bots må igen arbejde på andre computere.",
     undoneChannelOwnerToast:
       "Fortrudt. Det er de samme personer som før, der træffer beslutninger dér.",
     handover: "{{name}} overdrog teamet under {{from}} til {{to}}",

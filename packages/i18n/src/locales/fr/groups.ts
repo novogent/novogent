@@ -42,6 +42,19 @@ export const groups: Translated = {
   stopFailed: "Impossible d’arrêter le groupe. Réessayez.",
   sendTo: "Envoyer à {{names}}",
   whichBot: "Plusieurs Bots portent ce nom. Tapez @ et choisissez-en un dans la liste.",
+  files: {
+    add: "Ajouter des photos et des fichiers",
+    dropTo: "Envoyer au groupe",
+    elsewhere:
+      "Un Bot de ce groupe est sur un autre ordinateur : impossible d’envoyer des fichiers ici.",
+    empty: "« {{name}} » est vide.",
+    tooLarge: "« {{name}} » est trop volumineux. La taille maximale est de {{size}} par fichier.",
+    tooMany_one: "Vous pouvez joindre {{count}} fichier à la fois.",
+    tooMany_many: "Vous pouvez joindre jusqu’à {{count}} de fichiers à la fois.",
+    tooMany_other: "Vous pouvez joindre jusqu’à {{count}} fichiers à la fois.",
+    tooMuch:
+      "Impossible d’ajouter « {{name}} ». Les fichiers d’un même message ne peuvent pas dépasser {{size}} au total.",
+  },
   people: {
     title: "Personnes",
     pickHint: "Elles lisent et écrivent ici avec vous, dès le premier message.",
@@ -110,6 +123,9 @@ export const groups: Translated = {
     unavailable: "{{name}} ne répond pas pour le moment",
     someone: "Un Bot",
     renamed: "Le groupe s’appelle maintenant « {{name}} »",
+    joined: "Arrivée dans le groupe : {{names}}",
+    left: "Départ du groupe : {{names}}",
+    swapped: "Arrivée : {{joined}} · Départ : {{left}}",
     assigned: "Confié à {{names}}",
     assignedBy: "{{lead}} a confié ce travail à {{names}}",
     blocked:
@@ -126,7 +142,38 @@ export const groups: Translated = {
     saveName: "Enregistrer le nom",
     renameFailed: "Impossible d’enregistrer le nom. Réessayez.",
     members: "Membres",
-    membersFooter: "Pour changer les membres, créez un nouveau groupe.",
+    changeBots: "Changer les Bots",
+    changeBotsHint_one:
+      "Un Bot que vous ajoutez lit le dernier message, mais rien de ce qui précède. Ce qu’a dit un Bot que vous retirez reste ici.",
+    changeBotsHint_many:
+      "Un Bot que vous ajoutez lit les {{count}} de derniers messages, mais rien de ce qui précède. Ce qu’a dit un Bot que vous retirez reste ici.",
+    changeBotsHint_other:
+      "Un Bot que vous ajoutez lit les {{count}} derniers messages, mais rien de ce qui précède. Ce qu’a dit un Bot que vous retirez reste ici.",
+    saveBots: "Enregistrer les Bots",
+    botsChanged: "Les Bots de ce groupe ont changé",
+    undo: "Annuler",
+    botsFailed: "Impossible de changer les Bots. Réessayez.",
+    lockedElsewhere: "Sur un autre ordinateur : impossible de le retirer",
+    cannotJoinElsewhere: "Sur un autre ordinateur : ne peut rejoindre qu’un nouveau groupe",
+    lockedLead: "Reçoit les messages de ce groupe. Choisissez d’abord un autre responsable.",
+    lockedReaders: "Une personne de ce groupe n’a pas le droit de partager ce Bot.",
+    checkReadersFailed: "Impossible de vérifier qui peut partager ces Bots.",
+    problem: {
+      GROUP_BUSY: "Les Bots travaillent. Changez-les quand le groupe sera au calme.",
+      GROUP_CHANGED: "Quelqu’un d’autre a modifié ce groupe. Vérifiez-le à nouveau.",
+      GROUP_LEAD:
+        "Le responsable ne peut pas être retiré. Choisissez d’abord un autre responsable.",
+      GROUP_ELSEWHERE:
+        "Un Bot situé sur un autre ordinateur ne peut ni rejoindre ni quitter un groupe déjà créé.",
+      GROUP_FILES_one:
+        "Un nouveau Bot ne peut pas ouvrir les fichiers envoyés récemment : il ne peut pas encore rejoindre le groupe. Ajoutez-le après {{count}} message de plus, ou créez un nouveau groupe.",
+      GROUP_FILES_many:
+        "Un nouveau Bot ne peut pas ouvrir les fichiers envoyés récemment : il ne peut pas encore rejoindre le groupe. Ajoutez-le après {{count}} de messages de plus, ou créez un nouveau groupe.",
+      GROUP_FILES_other:
+        "Un nouveau Bot ne peut pas ouvrir les fichiers envoyés récemment : il ne peut pas encore rejoindre le groupe. Ajoutez-le après {{count}} messages de plus, ou créez un nouveau groupe.",
+      PERSON_NOT_ALLOWED:
+        "Une personne de ce groupe n’a pas le droit de partager l’un de ces Bots.",
+    },
     openChat: "Ouvrir la discussion avec {{name}}",
     answers: "Qui répond si vous ne mentionnez personne",
     everyone: "Tout le monde",

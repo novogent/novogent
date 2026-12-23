@@ -91,10 +91,22 @@ export const company: Translated = {
     botsNow: "Co robią Boty",
     tally: {
       label: "Stan twoich Botów",
-      working: "przy pracy",
-      waiting: "z pytaniem",
-      idle: "w gotowości",
-      offline: "offline",
+      working_one: "pracuje",
+      working_few: "pracują",
+      working_many: "pracuje",
+      working_other: "pracuje",
+      waiting_one: "czeka na ciebie",
+      waiting_few: "czekają na ciebie",
+      waiting_many: "czeka na ciebie",
+      waiting_other: "czeka na ciebie",
+      idle_one: "w gotowości",
+      idle_few: "w gotowości",
+      idle_many: "w gotowości",
+      idle_other: "w gotowości",
+      offline_one: "niedostępny",
+      offline_few: "niedostępne",
+      offline_many: "niedostępnych",
+      offline_other: "niedostępnego",
     },
     nowEmpty: "Teraz żaden Bot nie pracuje.",
     nowUnreachable: "Teraz brak połączenia z Botami, dlatego nie widać ich pracy.",
@@ -199,6 +211,10 @@ export const company: Translated = {
     title: "Dla ciebie",
     quiet:
       "Teraz nie ma nic od Botów. Tutaj pojawi się poranny skrót, a także sprawy do dopilnowania i terminy, które zgłoszą.",
+    later_one: "Jeszcze {{count}} karta wróci później.",
+    later_few: "Jeszcze {{count}} karty wrócą później.",
+    later_many: "Jeszcze {{count}} kart wróci później.",
+    later_other: "Jeszcze {{count}} karty wróci później.",
     loadError: "Teraz nie można wczytać kart. Sprawdź, czy serwer działa, i spróbuj ponownie.",
     kind: {
       brief: "Poranny skrót",
@@ -252,16 +268,46 @@ export const company: Translated = {
       bot: "Decyzja: {{bot}}",
       reversal: "{{name}} cofa decyzję",
       reversalSomeone: "Cofnięto",
+      sentAllowed: "Wysłano bez pytania, zgodnie ze stałą zgodą",
       change: "Zmienione przez: {{name}}",
       changeSomeone: "Zmieniono",
     },
     draft: {
       title: "Wiadomość do: {{to}}",
       send: "Wyślij",
+      always: "Wyślij i zawsze zezwalaj",
       cancel: "Anuluj",
+      alwaysHint:
+        "Jeśli dasz stałą zgodę, {{bot}} będzie wysyłać bez pytania w ten sposób: {{ways}}. Obejmuje to każdą wiadomość wysłaną tą drogą, do kogokolwiek. Każda zostanie zapisana na stronie „Decyzje”, a zgodę możesz tu wycofać.",
+      alwaysOnPage: "Otwórz, jeśli {{bot}} ma odtąd wysyłać w ten sposób bez pytania.",
+    },
+    ways: {
+      himalaya: "e-mail z terminala",
+      gmail: "Gmail",
+      calendar: "zaproszenia z kalendarza",
+      xurlPost: "posty na X",
+      xurlDm: "wiadomości prywatne na X",
+      imsg: "iMessage",
+      hermesSend: "wiadomości przez Hermesa",
+      sms: "SMS-y",
+      call: "rozmowy telefoniczne",
+      tool: "narzędzie {{name}}",
+    },
+    permission: {
+      title: "Wycofaj tę zgodę",
+      actionHint:
+        "{{bot}} może to robić bez pytania: {{action}}. Gdy wycofasz zgodę, Bot znów będzie pytać właściciela. To, co już zrobiono, zostanie bez zmian.",
+      sendHint:
+        "{{bot}} może wysyłać w ten sposób bez pytania: {{ways}}. Gdy wycofasz zgodę, następna wiadomość znów poczeka na człowieka. Tego, co już wysłano, nie da się cofnąć.",
+      end: "Wycofaj zgodę",
+      endedToast: "Wycofano zgodę. {{bot}} znów musi pytać.",
+      see: "Zobacz zgodę",
     },
     ownerAction: {
       allow: "Zezwól raz",
+      always: "Zawsze zezwalaj",
+      alwaysHint:
+        "Jeśli dasz stałą zgodę, {{bot}} będzie to robić bez pytania i z twoimi uprawnieniami: {{action}}. Dotyczy to też innych wartości niż podane wyżej. Jeśli ustawienie ma historię zmian, autorem będzie w niej {{bot}}. Zgodę możesz tu wycofać.",
       decline: "Nie zezwalaj",
       open: "Otwórz, żeby przeczytać, co dokładnie zostanie uruchomione, a potem zdecyduj.",
     },
@@ -486,6 +532,51 @@ export const company: Translated = {
       alwaysFooter:
         "Boty mówią o każdym lepszym sposobie, jaki zobaczą, a potem robią to, co postanowisz. Mówią, gdy coś jest nie tak, i nie chwalą po to, żeby się przypodobać.",
     },
+    ownComputer: {
+      heading: "Gdzie pracują Boty",
+      title: "Boty pracują tylko na swoim komputerze",
+      footer:
+        "Boty nie dostają innego komputera, zdalnego sandboxa ani przeglądarki w chmurze. Zanim to włączysz, zobaczysz, co przestanie działać. Zapisuje się od razu, niezależnie od reszty tej strony.",
+      lead: "Zanim to włączysz, zobacz, co przestanie działać.",
+      promise:
+        "Novogent nie daje Botom innego komputera, zdalnego sandboxa ani przeglądarki w chmurze. Usługi wyszukiwania, połączone usługi i proxy używają własnych adresów, a polecenie nadal może połączyć się z innym miejscem.",
+      container:
+        "Kontener korzysta z adresu internetowego tego komputera, ale ma własną przeglądarkę i wygląda jak inne urządzenie.",
+      stops: "Co teraz przestanie działać",
+      nothing: "Nie przestanie działać nic, czego dziś używają twoje Boty.",
+      notMoved:
+        "Nic nie zostanie przeniesione. To, co przestanie działać, nie ruszy, dopóki tego nie zmienisz albo nie wyłączysz tej zasady.",
+      place: "Polecenia przestaną działać, bo uruchamiają się gdzie indziej ({{place}}).",
+      browser: "Przeglądarka przestanie działać, bo jest na innym komputerze.",
+      paired: "Nie przyjmie pracy, bo działa na sparowanym komputerze.",
+      pairedUnknown:
+        "Tamten komputer nie odpowiedział, więc nie udało się policzyć całej jego pracy.",
+      routines_one: "Zatrzyma się {{count}} rutyna.",
+      routines_few: "Zatrzymają się {{count}} rutyny.",
+      routines_many: "Zatrzyma się {{count}} rutyn.",
+      routines_other: "Zatrzyma się {{count}} rutyny.",
+      cards_one: "{{count}} otwarta karta będzie czekać.",
+      cards_few: "{{count}} otwarte karty będą czekać.",
+      cards_many: "{{count}} otwartych kart będzie czekać.",
+      cards_other: "{{count}} otwartej karty będzie czekać.",
+      machine: "Żaden Bot nie połączy się z tym zapisanym komputerem.",
+      unguarded:
+        "Wtyczka Novogent jest wyłączona, więc zasada nie powstrzyma poleceń ani przeglądarki tych Botów: {{names}}.",
+      unchecked:
+        "Nie udało się sprawdzić poleceń i przeglądarki tych Botów: {{names}}. Gdy wtyczka Novogent nie może ustalić miejsca, odrzuca wywołanie.",
+      proxy: "Ruch wychodzący z tego komputera przechodzi przez proxy. Ta zasada tego nie zmienia.",
+      turnOn: "Włącz",
+      on: "Boty pracują teraz tylko na swoim komputerze.",
+      off: "Zasada jest wyłączona. Niczego nie przeniesiono ani nie uruchomiono ponownie.",
+      offLater:
+        "Zasada jest wyłączona, ale Hermes nie przyjął zmiany. Twoje Boty będą nadal odmawiać, dopóki Novogent znów się z nim nie połączy.",
+      changed:
+        "Lista tego, co przestanie działać, się zmieniła. Przejrzyj ją i dopiero wtedy włącz zasadę.",
+      failed: "Nie udało się zmienić zasady. Nic się nie zmieniło. Spróbuj ponownie.",
+      loadFailed: "Nie udało się sprawdzić, co przestanie działać.",
+      inForce: "W tym obszarze roboczym Boty pracują tylko na swoim komputerze.",
+      open: "Zobacz zasadę",
+    },
     snapshots: {
       heading: "Pliki",
       title: "Zapisuj wersję plików, zanim Bot je zmieni",
@@ -496,7 +587,7 @@ export const company: Translated = {
       heading: "Poza obszarem roboczym",
       title: "Pytaj, zanim wiadomość opuści ten obszar roboczy",
       footer:
-        "E-mail, zaproszenie, post lub wiadomość do osoby z zewnątrz czeka jako wersja robocza, a ty ją wysyłasz albo anulujesz. Wyłącz to, żeby Boty wysyłały samodzielnie. Odpowiedzi Bota na połączonym czacie, na przykład w Telegramie, zawsze wychodzą od razu, a tego, co Bot wysyła z przeglądarki lub własnego skryptu, nie da się wstrzymać.",
+        "E-mail, zaproszenie, post lub wiadomość do osoby z zewnątrz czeka jako wersja robocza, a ty ją wysyłasz albo anulujesz. Przy wysyłaniu możesz pozwolić temu Botowi, żeby odtąd wysyłał w ten sam sposób bez pytania. Wyłącz to, żeby wszystkie Boty wysyłały samodzielnie. Odpowiedzi Bota na połączonym czacie, na przykład w Telegramie, zawsze wychodzą od razu, a tego, co Bot wysyła z przeglądarki lub własnego skryptu, nie da się wstrzymać.",
     },
     save: "Zapisz",
     saving: "Zapisywanie…",
@@ -527,8 +618,14 @@ export const company: Translated = {
     total: "Razem",
     tokens: "Tokeny: wejście {{input}} · wyjście {{output}} · wywołania {{calls}}",
     chart: "Koszt dzienny",
-    chartLabel: "Koszt dzienny z ostatnich {{count}} dni. Najwięcej: {{day}}, {{cost}}.",
-    chartEmpty: "Koszt dzienny z ostatnich {{count}} dni: jeszcze nic.",
+    chartLabel_one: "Koszt dzienny z ostatniego dnia. Najwięcej: {{day}}, {{cost}}.",
+    chartLabel_few: "Koszt dzienny z ostatnich {{count}} dni. Najwięcej: {{day}}, {{cost}}.",
+    chartLabel_many: "Koszt dzienny z ostatnich {{count}} dni. Najwięcej: {{day}}, {{cost}}.",
+    chartLabel_other: "Koszt dzienny z ostatnich {{count}} dnia. Najwięcej: {{day}}, {{cost}}.",
+    chartEmpty_one: "Koszt dzienny z ostatniego dnia: jeszcze nic.",
+    chartEmpty_few: "Koszt dzienny z ostatnich {{count}} dni: jeszcze nic.",
+    chartEmpty_many: "Koszt dzienny z ostatnich {{count}} dni: jeszcze nic.",
+    chartEmpty_other: "Koszt dzienny z ostatnich {{count}} dnia: jeszcze nic.",
     byService: "Według usługi",
     byModel: "Według modelu",
     byBot: "Według Bota",
@@ -657,8 +754,14 @@ export const company: Translated = {
     legendSpent: "Wydano",
     legendToday: "Dziś",
     legendPace: "Dzienna pula: {{share}}",
-    chartLabel:
-      "Wydatki dzienne, {{month}}: razem {{total}}, liczba dni: {{count}}, najwięcej: {{day}}, {{peak}}.",
+    chartLabel_one:
+      "Wydatki dzienne, {{month}}: razem {{total}} w {{count}} dzień, najwięcej: {{day}}, {{peak}}.",
+    chartLabel_few:
+      "Wydatki dzienne, {{month}}: razem {{total}} w {{count}} dni, najwięcej: {{day}}, {{peak}}.",
+    chartLabel_many:
+      "Wydatki dzienne, {{month}}: razem {{total}} w {{count}} dni, najwięcej: {{day}}, {{peak}}.",
+    chartLabel_other:
+      "Wydatki dzienne, {{month}}: razem {{total}} w {{count}} dnia, najwięcej: {{day}}, {{peak}}.",
     chartEmpty: "Wydatki dzienne, {{month}}: jeszcze nic.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1052,6 +1155,7 @@ export const company: Translated = {
       topic: "{{name}} zaczyna wspólną rozmowę",
     },
     sharedLeft: "{{person}} nie bierze już udziału we wspólnej rozmowie. Zmiana: {{name}}",
+    sharedBots: "{{name}} zmienia Boty w grupie",
     reach: "{{name}} zmienia, z czego {{bot}} może korzystać na czatach",
     reachUndo: "{{name}} cofa zmianę tego, z czego {{bot}} może korzystać na czatach",
     reachValues: "Może korzystać: {{parts}}",
@@ -1132,6 +1236,8 @@ export const company: Translated = {
     undoneSkillToast: "Cofnięto. Umiejętność jest taka jak przed tą zmianą.",
     hermesSetting: "{{name}} zmienia Botowi {{bot}} ustawienie Hermesa {{key}}",
     hermesSettingUndo: "{{name}} przywraca Botowi {{bot}} poprzednie ustawienie Hermesa {{key}}",
+    botSetting: "{{name}} zmienia Botowi {{bot}} ustawienie „{{setting}}”",
+    botSettingUndo: "{{name}} przywraca Botowi {{bot}} poprzednie ustawienie „{{setting}}”",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "włączone",
     settingOff: "wyłączone",
@@ -1140,8 +1246,14 @@ export const company: Translated = {
     channelOwner: "{{name}} pozwala decydować w sprawach Bota {{bot}} przez {{platform}}: {{id}}",
     channelOwnerRemoved:
       "{{name}} nie pozwala już decydować w sprawach Bota {{bot}} przez {{platform}}: {{id}}",
+    channelAccount: "{{name}} oznacza {{id}} ({{platform}}) jako swoje konto u Bota {{bot}}",
+    channelAccountRemoved:
+      "{{name}} odłącza konto {{id}} ({{platform}}) od przypisanej osoby u Bota {{bot}}",
     channelOwnerUndo:
       "{{name}} cofa zmianę tego, kto decyduje w sprawach Bota {{bot}} przez {{platform}}: {{id}}",
+    ownComputerOn: "{{name}} ogranicza pracę Botów do ich własnego komputera",
+    ownComputerOff: "{{name}} znów pozwala Botom pracować na innych komputerach",
+    undoneOwnComputerToast: "Cofnięto. Boty znów mogą pracować na innych komputerach.",
     undoneChannelOwnerToast: "Cofnięto. Decydują te same osoby co przedtem.",
     handover: "{{name}} przekazuje zespół. Wcześniej: {{from}}, teraz: {{to}}",
     handoverUndo: "{{name}} cofa przekazanie zespołu. Prowadzi go znów {{from}}, a nie {{to}}",

@@ -6,7 +6,7 @@ export const localModels: Translated = {
     "Faites tourner un modèle sur l’ordinateur que vous configurez. C’est privé et gratuit, mais plus lent que la plupart des services en ligne.",
   loadError: "Hermes est injoignable pour le moment. Vérifiez qu’il fonctionne, puis réessayez.",
   unsupported: "Cette version d’Hermes ne peut pas faire tourner de modèles sur cet ordinateur.",
-  readOnly: "Seule la personne qui a installé Novogent peut télécharger des modèles.",
+  readOnly: "Seule la personne qui a installé Novogent peut modifier ces modèles.",
   empty: "Hermes n’a aucun modèle à proposer pour cet ordinateur.",
   machine: "Cet ordinateur",
   graphics: "Carte graphique",
@@ -69,6 +69,23 @@ export const localModels: Translated = {
       "Cette installation d’Hermes est gérée par un gestionnaire de paquets : ses paramètres ne peuvent pas être modifiés ici.",
     other: "Hermes n’a pas lancé l’opération. Réessayez.",
   },
+  engineOn: "Autoriser le moteur à fonctionner",
+  engineOnNote:
+    "Le désactiver libère toute la mémoire vive qu’il utilise, et il reste arrêté. Les Bots qui utilisent ces modèles répondent alors avec leur modèle de secours. Sans modèle de secours, ils ne peuvent pas répondre.",
+  engineTurnedOff: "Moteur désactivé",
+  engineTurnedOn: "Moteur activé",
+  inMemory: "En mémoire vive",
+  options: "Options : {{name}}",
+  unload: "Libérer la mémoire vive",
+  unloaded: "{{name}} n’est plus en mémoire vive. Le prochain message le rechargera.",
+  remove: "Supprimer le téléchargement",
+  removeTitle: "Supprimer {{name}} ?",
+  removeBody:
+    "Espace libéré sur l’ordinateur : {{size}}. Vous pourrez télécharger à nouveau ce modèle.",
+  removeUsed:
+    "Utilisé par : {{bots}}. Un Bot qui l’utilise répondra désormais avec son modèle de secours. Sans modèle de secours, il ne pourra plus répondre tant que vous ne lui donnerez pas un autre modèle ou ne téléchargerez pas à nouveau celui-ci.",
+  removeConfirm: "Supprimer",
+  removed: "Modèle supprimé : {{name}}",
   retry: "Réessayer",
   confirmTitle: "Télécharger {{name}} ?",
   confirmBody:

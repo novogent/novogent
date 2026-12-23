@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "{{name}}を外す",
+    failed: "「{{name}}」を読み込めませんでした。もう一度お試しください。",
+  },
   title: "ファイル",
   home: "ファイル",
   path: "現在の場所",

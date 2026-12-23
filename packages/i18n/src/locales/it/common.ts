@@ -10,6 +10,7 @@ export const common: Translated = {
   fullScreen: "Schermo intero",
   search: "Cerca",
   noMatch: "Nessun risultato per “{{query}}”",
+  serverDays: "Qui i giorni seguono l’orologio del server ({{zone}}).",
   colour: {
     system: "Apri il selettore dei colori",
     label: "Colore personalizzato, in formato hex o rgb",

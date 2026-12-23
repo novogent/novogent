@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Fjarlægja: {{name}}",
+    failed: "Ekki tókst að lesa „{{name}}“. Reyndu aftur.",
+  },
   title: "Skrár",
   home: "Skrár",
   path: "Staðsetning",

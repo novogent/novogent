@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Hiq skedarin {{name}}",
+    failed: "Skedari “{{name}}” nuk u lexua. Provo përsëri.",
+  },
   title: "Skedarët",
   home: "Skedarët",
   path: "Ku ndodhesh",

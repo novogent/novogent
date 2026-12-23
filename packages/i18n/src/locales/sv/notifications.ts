@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Klar",
     replied: "Skickade ett svar",
+    replyFailed: "Kunde inte slutföra svaret",
+    replyFailedWhy: "Kunde inte slutföra svaret: {{reason}}",
+    inGroup: "{{bot}} i {{group}}",
+    testTitle: "Notiserna fungerar här",
+    test: "Så här ser det ut när dina Botar har något att berätta.",
     wantsToRun: "Vill köra ”{{command}}”",
     needsOk: "Behöver ditt OK",
     wantsScreen: "Vill använda sin dator",
@@ -82,6 +87,11 @@ export const notifications: Translated = {
     unreachable:
       "Novogent gick inte att nå för att slå på notiserna. Kontrollera uppkopplingen och försök igen.",
     loadError: "Det gick inte att ladda dina notisinställningar.",
+    test: "Skicka en testnotis",
+    testNote: "Till den här enheten, så att du ser att notiserna kommer fram.",
+    testSend: "Skicka",
+    testSent: "På väg. Om inget dyker upp kan du kontrollera enhetens egna notisinställningar.",
+    testFailed: "Enhetens notistjänst tog inte emot den. Stäng av notiserna och slå på dem igen.",
     hide: "Dölj innehållet",
     hideNote: "Notiserna visar bara vem de kommer från.",
     quiet: "Tysta timmar",
@@ -117,7 +127,7 @@ export const notifications: Translated = {
     deviceGone: "Enheten är inte registrerad längre.",
     backToNotifications: "Tillbaka till notiser",
     botsNote:
-      "Allt: svar, rutiner och frågor. Bara vid behov: frågor, beslut, budgetstopp och rutiner som misslyckas.",
+      "Allt: svar, rutiner och frågor. Bara vid behov: frågor, beslut, budgetstopp och svar eller rutiner som misslyckas.",
     botToggle: "Notiser från {{name}}",
     levels: {
       all: "Allt",

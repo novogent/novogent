@@ -215,7 +215,7 @@ export const settings: Translated = {
     s3Failed: "Ẹ̀dà ìpamọ́ tó kẹ́yìn kò dé ibi ìpamọ́ náà.",
     kept: {
       title: "Lórí sáfà",
-      footer: "Ó wà ní {{location}} lórí sáfà. Ibì kọ̀ọ̀kan ń tọ́jú {{count}} tó tuntun jù.",
+      footer: "Ó wà ní {{location}} lórí sáfà. Ibì kọ̀ọ̀kan ń tọ́jú ẹ̀dà ìpamọ́ {{count}} tó tuntun jù.",
       incomplete: "Ẹ̀dà ìpamọ́ tí kò pé",
       memory: "pẹ̀lú ìrántí",
       beforeRestore: "ṣáájú ìmúpadà",

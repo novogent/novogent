@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Gửi lại",
   editUnsent: "Sửa",
   sendFailed: "Chưa gửi được tin nhắn. Hãy kiểm tra kết nối rồi gửi lại.",
+  otherComputer:
+    "Chưa gửi. {{name}} ở trên một máy tính khác, còn Bot trong không gian làm việc này chỉ làm việc trên máy tính của mình.",
   notKeptApart:
     "Chưa gửi được. Máy tính chạy {{name}} chưa xác nhận các cài đặt bảo vệ đoạn chat của bạn. Hãy thử lại sau một phút.",
   notTaken: "{{name}} đã trả lời xong trước khi nhận được tin nhắn này nên tin nhắn chưa được gửi.",
@@ -61,6 +63,23 @@ export const chat: Translated = {
   failed: "{{name}} không hoàn thành được câu trả lời này.",
   failedDetail: "Hermes báo: {{message}}",
   tryAgain: "Thử lại",
+  failure: {
+    service: "dịch vụ của mô hình",
+    why: {
+      signIn: "Phiên đăng nhập tại {{service}} không còn hiệu lực.",
+      changeKey: "Khóa không được {{service}} chấp nhận.",
+      credit: "Đã hết số dư tại {{service}}.",
+      limit: "Đã hết hạn mức tại {{service}}. Hãy thử lại sau hoặc đổi mô hình.",
+      limitUntil:
+        "Đã hết hạn mức tại {{service}}. Hạn mức làm mới lúc {{when}}. Hãy đợi đến lúc đó rồi thử lại, hoặc đổi mô hình.",
+      model: "Không dùng được mô hình này tại {{service}}.",
+      summarize: "Đoạn chat này đã quá dài với mô hình. Hãy tóm tắt rồi thử lại.",
+    },
+    signIn: "Đăng nhập lại",
+    changeKey: "Đổi khóa",
+    model: "Đổi mô hình",
+    summarized: "Đã tóm tắt đoạn chat. Giờ hãy thử lại.",
+  },
   connectionLost: "Mất kết nối. Đang kết nối lại…",
   offline: "Bạn đang ngoại tuyến. Đoạn chat sẽ cập nhật khi có mạng trở lại.",
   cantOpen: {
@@ -159,6 +178,8 @@ export const chat: Translated = {
     hideSteps: "Ẩn các bước",
     didntFinish: "Chưa hoàn thành",
     thought: "Suy nghĩ",
+    risky:
+      "{{name}} đã đọc nội dung từ bên ngoài, trong đó có đoạn văn bản có thể đang tìm cách ra lệnh cho Bot.",
   },
   duration: {
     s: "{{count}} giây",
@@ -364,6 +385,21 @@ export const chat: Translated = {
     needsText: "Viết thêm nội dung sau /{{name}}.",
     failed: "Không chạy được /{{name}}. Hãy thử lại.",
   },
+  quotes: {
+    label: "Các đoạn trích dẫn",
+    ask: "Hỏi bên lề",
+    askPlaceholder: "Bạn muốn biết điều gì?",
+    send: "Hỏi",
+    comment: "Bình luận về trích dẫn",
+    placeholder: "Thêm bình luận nếu muốn…",
+    done: "Xong",
+    drop: "Gỡ trích dẫn",
+    open: "Trích dẫn {{number}}: {{words}}",
+    pin: "Trích dẫn {{number}}, mở bình luận",
+    remove: "Gỡ trích dẫn {{number}}",
+    tooMany: "Mỗi tin nhắn có tối đa {{count}} trích dẫn.",
+    askFailed: "Chưa gửi được câu hỏi. Hãy thử lại.",
+  },
   actions: {
     quote: "Trích dẫn",
     copy: "Sao chép",
@@ -475,6 +511,7 @@ export const chat: Translated = {
     title: "Đoạn chat với {{name}}",
     attached: "Đính kèm: {{name}}",
     openBeside: "Mở thêm đoạn chat bên cạnh",
+    ownWindow: "Mở trong cửa sổ riêng",
     pins: "Tin nhắn đã ghim",
   },
   export: {
@@ -494,7 +531,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Mở đoạn chat nào bên cạnh?",
-    subtitle: "Hai đoạn chat nằm cạnh nhau khi cửa sổ đủ rộng.",
+    subtitle: "Khi cửa sổ đủ rộng, bạn mở được tối đa năm đoạn chat cạnh nhau.",
+    others: "Bot khác",
+    closeTopic: "Đóng {{name}}",
     close: "Đóng đoạn chat với {{name}}",
   },
   pins: {

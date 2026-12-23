@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "An kasa canza model ɗin. Ku sake gwadawa.",
   costly: "Farashin {{model}} ya fi na yawancin models nesa ba kusa ba.",
   costlyConfirm: "Yi amfani da {{model}}",
+  trains:
+    "Kamfanin da ya yi wannan model na iya amfani da abin da kuka aika masa da amsoshinsa wajen horar da sababbin models. Kada ku yi amfani da shi don aikin sirri ko na kanku.",
+  warned: "Hermes na so ku karanta wannan kafin ku yi amfani da wannan model.",
   pinFailed: "An kasa liƙa {{model}}. Ku sake gwadawa.",
   unpinFailed: "An kasa cire liƙin {{model}}. Ku sake gwadawa.",
   thinking: "Zurfin tunani",
@@ -45,4 +48,11 @@ export const models: Translated = {
     max: "Yana tunani iya yadda ake buƙata. Shi ya fi kowanne jinkiri.",
   },
   thinkingFailed: "An kasa canza zurfin tunanin {{name}}. Ku sake gwadawa.",
+  helpers: {
+    title: "Model na mataimaka",
+    description: "Mataimaka kwafin Bot ɗin ne da ke yin ɓangarorin babban aiki a lokaci guda.",
+    note: "Idan mataimaka na da nasu model, ba sa komawa model na ajiya idan ya kasa amsawa.",
+    saved: "Sababbin mataimaka za su yi amfani da {{model}}",
+    savedOwn: "Sababbin mataimaka za su yi amfani da model na Bot ɗin",
+  },
 };

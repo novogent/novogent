@@ -69,6 +69,10 @@ export const settings: Translated = {
       "Affiché à côté de l’icône de l’espace de travail, dans les menus et sur la page Espace de travail.",
     nameFailed: "Nom non enregistré. Réessayez.",
     saveName: "Enregistrer le nom",
+    timeZone: "Fuseau horaire",
+    timeZoneNote:
+      "Les nouvelles routines et les rapports de la semaine suivent cette heure. Les routines existantes gardent la leur.",
+    timeZoneFailed: "Fuseau horaire non enregistré. Réessayez.",
     contents: "Dans cet espace de travail",
     teams: "Équipes",
     budget: "Budget",
@@ -147,6 +151,13 @@ export const settings: Translated = {
     title: "Langue",
     beta: "{{name}} (bêta)",
   },
+  timeZone: {
+    title: "Fuseau horaire",
+    note: "Les heures s’affichent et se règlent dans ce fuseau.",
+    device: "Automatique ({{zone}})",
+    server: "Heure du serveur",
+    company: "Heure de l’espace de travail",
+  },
   signOut: "Se déconnecter",
   signingOut: "Déconnexion…",
   signOutFailed: "Impossible de se déconnecter. Vérifiez votre connexion, puis réessayez.",
@@ -216,7 +227,12 @@ export const settings: Translated = {
     s3Failed: "La dernière sauvegarde n’a pas pu être envoyée vers le stockage.",
     kept: {
       title: "Sur le serveur",
-      footer: "Sur le serveur : {{location}}. Sauvegardes gardées par emplacement : {{count}}.",
+      footer_one:
+        "Sur le serveur : {{location}}. Chaque emplacement garde {{count}} sauvegarde, la plus récente.",
+      footer_many:
+        "Sur le serveur : {{location}}. Chaque emplacement garde les {{count}} de sauvegardes les plus récentes.",
+      footer_other:
+        "Sur le serveur : {{location}}. Chaque emplacement garde les {{count}} sauvegardes les plus récentes.",
       incomplete: "Sauvegarde incomplète",
       memory: "avec la mémoire",
       beforeRestore: "faite avant une restauration",
@@ -242,6 +258,10 @@ export const settings: Translated = {
     keep: {
       title: "Conservation",
       label: "Sauvegardes gardées à chaque emplacement",
+      roomLabel: "Espace maximal par emplacement, en Go",
+      roomHint:
+        "Laissez vide pour ne pas fixer de limite. Les plus anciennes sont supprimées en premier, et la plus récente est toujours gardée, même si elle dépasse la limite.",
+      roomInvalid: "Saisissez un nombre entier de Go, ou laissez vide.",
       hint: "La plus ancienne est supprimée quand une nouvelle est faite.",
       invalid: "Saisissez un nombre entier de 1 à {{max}}.",
       save: "Enregistrer",
@@ -541,9 +561,9 @@ export const settings: Translated = {
     auditClean_one: "Aucune vulnérabilité connue dans {{count}} paquet",
     auditClean_many: "Aucune vulnérabilité connue dans {{count}} de paquets",
     auditClean_other: "Aucune vulnérabilité connue dans {{count}} paquets",
-    auditFound_one: "{{count}} vulnérabilité connue · paquets touchés : {{components}}",
-    auditFound_many: "{{count}} de vulnérabilités connues · paquets touchés : {{components}}",
-    auditFound_other: "{{count}} vulnérabilités connues · paquets touchés : {{components}}",
+    auditFound_one: "{{count}} vulnérabilité connue · paquets vérifiés : {{components}}",
+    auditFound_many: "{{count}} de vulnérabilités connues · paquets vérifiés : {{components}}",
+    auditFound_other: "{{count}} vulnérabilités connues · paquets vérifiés : {{components}}",
     auditAt: "Dernier contrôle : {{day}}, {{time}}",
     auditFailed: "Le contrôle n’est pas allé au bout. Réponse d’Hermes :",
     auditStartFailed: "Impossible de lancer le contrôle. Réessayez.",

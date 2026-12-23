@@ -92,6 +92,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "菜单",
+  aside: {
+    onTop: "窗口置顶",
+    toMain: "在主窗口中打开",
+  },
   rail: {
     label: "页面",
     chats: "聊天",

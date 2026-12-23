@@ -40,6 +40,17 @@ export const groups: Translated = {
   stopFailed: "Ekki tókst að stöðva hópinn. Reyndu aftur.",
   sendTo: "Senda til: {{names}}",
   whichBot: "Fleiri en einn Botti ber þetta nafn. Skrifaðu @ og veldu Botta af listanum.",
+  files: {
+    add: "Bæta við myndum og skrám",
+    dropTo: "Senda hópnum",
+    elsewhere: "Botti í þessum hópi er á annarri tölvu og því er ekki hægt að senda skrár hingað.",
+    empty: "„{{name}}“ er tóm skrá.",
+    tooLarge: "„{{name}}“ er of stór skrá. Hámarkið hér er {{size}}.",
+    tooMany_one: "Þú getur hengt við allt að {{count}} skrá í einu.",
+    tooMany_other: "Þú getur hengt við allt að {{count}} skrár í einu.",
+    tooMuch:
+      "„{{name}}“ kemst ekki fyrir. Skrár í einum skilaboðum mega samtals vera allt að {{size}}.",
+  },
   people: {
     title: "Fólk",
     pickHint: "Þau lesa og skrifa hér með þér, allt frá fyrstu skilaboðunum.",
@@ -103,6 +114,9 @@ export const groups: Translated = {
     unavailable: "{{name}} er ekki í sambandi núna",
     someone: "Botti",
     renamed: "Gaf hópnum nafnið „{{name}}“",
+    joined: "Inn í hópinn: {{names}}",
+    left: "Úr hópnum: {{names}}",
+    swapped: "Inn í hópinn: {{joined}}. Úr hópnum: {{left}}",
     assigned: "Falið: {{names}}",
     assignedBy: "{{lead}} fól öðrum þetta: {{names}}",
     blocked:
@@ -119,7 +133,31 @@ export const groups: Translated = {
     saveName: "Vista nafn",
     renameFailed: "Ekki tókst að vista nafnið. Reyndu aftur.",
     members: "Meðlimir",
-    membersFooter: "Stofnaðu nýjan hóp til að breyta því hverjir eru með.",
+    changeBots: "Velja Botta",
+    changeBotsHint_one:
+      "Botti sem þú bætir við les síðustu {{count}} skilaboð og ekkert eldra. Það sem Botti hefur sagt hér stendur áfram þó að þú fjarlægir hann.",
+    changeBotsHint_other:
+      "Botti sem þú bætir við les síðustu {{count}} skilaboð og ekkert eldra. Það sem Botti hefur sagt hér stendur áfram þó að þú fjarlægir hann.",
+    saveBots: "Vista Botta",
+    botsChanged: "Bottum í hópnum breytt",
+    undo: "Afturkalla",
+    botsFailed: "Ekki tókst að breyta því hvaða Bottar eru í hópnum. Reyndu aftur.",
+    lockedElsewhere: "Á annarri tölvu og því ekki hægt að fjarlægja",
+    cannotJoinElsewhere: "Á annarri tölvu og kemst aðeins í nýjan hóp",
+    lockedLead: "Tekur við skilaboðum hópsins. Veldu fyrst annan umræðustjóra.",
+    lockedReaders: "Einhver í hópnum má ekki deila þessum Botta.",
+    checkReadersFailed: "Ekki tókst að athuga hverjir mega deila þessum Bottum.",
+    problem: {
+      GROUP_BUSY: "Bottarnir eru að vinna. Breyttu hópnum þegar þeir hafa lokið því.",
+      GROUP_CHANGED: "Einhver annar breytti hópnum. Skoðaðu hann aftur.",
+      GROUP_LEAD: "Ekki er hægt að fjarlægja umræðustjórann. Veldu fyrst annan.",
+      GROUP_ELSEWHERE: "Botti á annarri tölvu getur hvorki bæst í hóp né farið úr honum eftir á.",
+      GROUP_FILES_one:
+        "Nýr Botti getur ekki opnað skrárnar sem voru sendar nýlega og kemst því ekki í hópinn enn. Bættu honum við eftir {{count}} skilaboð í viðbót eða stofnaðu nýjan hóp.",
+      GROUP_FILES_other:
+        "Nýr Botti getur ekki opnað skrárnar sem voru sendar nýlega og kemst því ekki í hópinn enn. Bættu honum við eftir {{count}} skilaboð í viðbót eða stofnaðu nýjan hóp.",
+      PERSON_NOT_ALLOWED: "Einhver í hópnum má ekki deila einum af þessum Bottum.",
+    },
     openChat: "Opna spjall: {{name}}",
     answers: "Hver svarar þegar þú nefnir engan",
     everyone: "Allir",

@@ -43,6 +43,20 @@ export const groups: Translated = {
   stopFailed: "Nepodarilo sa zastaviť skupinu. Skúste to znova.",
   sendTo: "Odoslať: {{names}}",
   whichBot: "Toto meno má viac Botov. Napíšte @ a vyberte Bota zo zoznamu.",
+  files: {
+    add: "Pridať fotky a súbory",
+    dropTo: "Odoslať skupine",
+    elsewhere:
+      "Jeden z Botov tejto skupiny je na inom počítači, preto sa sem nedajú posielať súbory.",
+    empty: "Súbor „{{name}}“ je prázdny.",
+    tooLarge: "Súbor „{{name}}“ je príliš veľký. Súbory tu môžu mať najviac {{size}}.",
+    tooMany_one: "Naraz môžete priložiť najviac {{count}} súbor.",
+    tooMany_few: "Naraz môžete priložiť najviac {{count}} súbory.",
+    tooMany_many: "Naraz môžete priložiť najviac {{count}} súboru.",
+    tooMany_other: "Naraz môžete priložiť najviac {{count}} súborov.",
+    tooMuch:
+      "Súbor „{{name}}“ sa už nezmestí. Súbory v jednej správe môžu mať spolu najviac {{size}}.",
+  },
   people: {
     title: "Ľudia",
     pickHint: "Budú tu čítať a písať spolu s vami, a to od prvej správy.",
@@ -112,6 +126,9 @@ export const groups: Translated = {
     unavailable: "{{name}} teraz nie je v dosahu",
     someone: "Bot",
     renamed: "Nový názov skupiny: „{{name}}“",
+    joined: "Pridané do skupiny: {{names}}",
+    left: "Odobraté zo skupiny: {{names}}",
+    swapped: "Pridané: {{joined}}; odobraté: {{left}}",
     assigned: "Odovzdané: {{names}}",
     assignedBy: "{{lead}} odovzdáva úlohu: {{names}}",
     blocked:
@@ -128,7 +145,39 @@ export const groups: Translated = {
     saveName: "Uložiť názov",
     renameFailed: "Nepodarilo sa uložiť názov. Skúste to znova.",
     members: "Členovia",
-    membersFooter: "Ak chcete iné zloženie, vytvorte novú skupinu.",
+    changeBots: "Zmeniť Boty",
+    changeBotsHint_one:
+      "Bot, ktorého pridáte, si prečíta poslednú správu a nič pred ňou. Čo napísal Bot, ktorého odoberiete, tu ostane.",
+    changeBotsHint_few:
+      "Bot, ktorého pridáte, si prečíta posledné {{count}} správy a nič pred nimi. Čo napísal Bot, ktorého odoberiete, tu ostane.",
+    changeBotsHint_many:
+      "Bot, ktorého pridáte, si prečíta posledných {{count}} správy a nič pred nimi. Čo napísal Bot, ktorého odoberiete, tu ostane.",
+    changeBotsHint_other:
+      "Bot, ktorého pridáte, si prečíta posledných {{count}} správ a nič pred nimi. Čo napísal Bot, ktorého odoberiete, tu ostane.",
+    saveBots: "Uložiť Boty",
+    botsChanged: "Boty v skupine zmenené",
+    undo: "Vrátiť",
+    botsFailed: "Nepodarilo sa zmeniť Boty. Skúste to znova.",
+    lockedElsewhere: "Je na inom počítači, preto sa nedá odobrať",
+    cannotJoinElsewhere: "Je na inom počítači, preto sa môže pridať iba do novej skupiny",
+    lockedLead: "Preberá správy tejto skupiny. Najprv vyberte iného vedúceho.",
+    lockedReaders: "Niekto v tejto skupine nemôže tohto Bota zdieľať.",
+    checkReadersFailed: "Nepodarilo sa overiť, kto môže tieto Boty zdieľať.",
+    problem: {
+      GROUP_BUSY: "Boty práve pracujú. Zmeňte ich, keď bude v skupine pokoj.",
+      GROUP_CHANGED: "Túto skupinu medzitým zmenil niekto iný. Pozrite si ju znova.",
+      GROUP_LEAD: "Vedúci sa nedá odobrať. Najprv vyberte iného.",
+      GROUP_ELSEWHERE: "Bot z iného počítača sa neskôr nedá do skupiny pridať ani z nej odobrať.",
+      GROUP_FILES_one:
+        "Nový Bot nedokáže otvoriť nedávno poslané súbory, preto sa ešte nemôže pridať. Pridajte ho po {{count}} ďalšej správe alebo začnite novú skupinu.",
+      GROUP_FILES_few:
+        "Nový Bot nedokáže otvoriť nedávno poslané súbory, preto sa ešte nemôže pridať. Pridajte ho po {{count}} ďalších správach alebo začnite novú skupinu.",
+      GROUP_FILES_many:
+        "Nový Bot nedokáže otvoriť nedávno poslané súbory, preto sa ešte nemôže pridať. Pridajte ho po {{count}} ďalšej správy alebo začnite novú skupinu.",
+      GROUP_FILES_other:
+        "Nový Bot nedokáže otvoriť nedávno poslané súbory, preto sa ešte nemôže pridať. Pridajte ho po {{count}} ďalších správach alebo začnite novú skupinu.",
+      PERSON_NOT_ALLOWED: "Niekto v tejto skupine nemôže niektorého z týchto Botov zdieľať.",
+    },
     openChat: "Otvoriť čet s Botom {{name}}",
     answers: "Kto odpovie, keď nikoho neoznačíte",
     everyone: "Všetky Boty",

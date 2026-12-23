@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "Saƙon {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Don ajiye mabuɗin da plugin na Bot ke buƙata",
         setUpTool: "Don kafa sabis ɗin da wani kayan aikin Bot ke amfani da shi",
       },
       accounts: {

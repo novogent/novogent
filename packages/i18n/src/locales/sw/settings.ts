@@ -220,7 +220,9 @@ export const settings: Translated = {
     s3Failed: "Nakala rudufu ya mwisho haikupakiwa kwenye hifadhi ya S3.",
     kept: {
       title: "Kwenye seva",
-      footer:
+      footer_one:
+        "Ziko kwenye {{location}} katika seva. Kila mahali hubaki na nakala {{count}} ya karibuni zaidi.",
+      footer_other:
         "Ziko kwenye {{location}} katika seva. Kila mahali hubaki na nakala {{count}} za karibuni zaidi.",
       incomplete: "Nakala isiyo kamili",
       memory: "pamoja na kumbukumbu",

@@ -186,6 +186,7 @@ export const computer: Translated = {
       daytona: "Auf dem Server muss ein Schlüssel für ein Daytona-Konto liegen.",
       unavailable: "Läuft auf diesem Server nicht.",
     },
+    ownComputerOnly: "Geht nicht, solange Bots nur auf ihrem eigenen Computer arbeiten.",
     sshTarget: "Meldet sich als {{target}} an.",
     stuck: "Befehle von {{name}} schlagen hier fehl, bis das eingerichtet ist.",
     moved: "Befehle von {{name}} laufen jetzt hier: {{place}}.",

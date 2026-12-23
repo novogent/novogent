@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Újraküldés",
   editUnsent: "Szerkesztés",
   sendFailed: "Az üzenet nem ment el. Ellenőrizd a kapcsolatot, és küldd el újra.",
+  otherComputer:
+    "Nem ment el. {{name}} egy másik számítógépen van, és ezen a munkaterületen a Botok csak a saját számítógépükön dolgoznak.",
   notKeptApart:
     "Az üzenet nem ment el. {{name}} számítógépe nem igazolta vissza a csevegéseidet védő beállításokat. Próbáld újra egy perc múlva.",
   notTaken: "{{name}} befejezte a választ, mielőtt az üzeneted odaért volna, ezért az nem ment el.",
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "{{name}} nem tudta befejezni ezt a választ.",
   failedDetail: "A Hermes válasza: {{message}}",
   tryAgain: "Újra",
+  failure: {
+    service: "a modell szolgáltatása",
+    why: {
+      signIn: "Már nem érvényes a bejelentkezés: {{service}}.",
+      changeKey: "Nem fogadta el a kulcsot: {{service}}.",
+      credit: "Elfogyott az egyenleg: {{service}}.",
+      limit: "Elérted a limitet: {{service}}. Próbáld újra később, vagy válts modellt.",
+      limitUntil:
+        "Elérted a limitet: {{service}}. Ekkor újul meg: {{when}}. Próbáld újra akkor, vagy válts modellt.",
+      model: "Ez a modell itt nem használható: {{service}}.",
+      summarize: "Ez a csevegés túl hosszú lett a modellnek. Foglald össze, majd próbáld újra.",
+    },
+    signIn: "Bejelentkezés újra",
+    changeKey: "Kulcs módosítása",
+    model: "Modell módosítása",
+    summarized: "A csevegés össze van foglalva. Most már újra próbálhatod.",
+  },
   connectionLost: "Megszakadt a kapcsolat. Újracsatlakozás…",
   offline: "Offline vagy. A csevegés frissül, amint újra van kapcsolat.",
   cantOpen: {
@@ -161,6 +180,8 @@ export const chat: Translated = {
     hideSteps: "Lépések elrejtése",
     didntFinish: "Nem fejeződött be",
     thought: "Gondolatmenet",
+    risky:
+      "{{name}} külső tartalmat olvasott, és a benne lévő szöveg talán utasításokat próbál adni.",
   },
   duration: {
     s: "{{count}} mp",
@@ -369,6 +390,21 @@ export const chat: Translated = {
     needsText: "Írd be a parancs után, mit szeretnél: /{{name}}",
     failed: "Nem futott le: /{{name}}. Próbáld újra.",
   },
+  quotes: {
+    label: "Idézett részek",
+    ask: "Közbevetett kérdés",
+    askPlaceholder: "Mire vagy kíváncsi?",
+    send: "Küldés",
+    comment: "Megjegyzés az idézethez",
+    placeholder: "Ha szeretnél, írj hozzá megjegyzést…",
+    done: "Kész",
+    drop: "Idézet eltávolítása",
+    open: "{{number}}. idézet: {{words}}",
+    pin: "{{number}}. idézet, megjegyzés megnyitása",
+    remove: "{{number}}. idézet eltávolítása",
+    tooMany: "Egy üzenetben legfeljebb {{count}} idézet lehet.",
+    askFailed: "A kérdés nem ment el. Próbáld újra.",
+  },
   actions: {
     quote: "Idézés",
     copy: "Másolás",
@@ -480,6 +516,7 @@ export const chat: Translated = {
     title: "Csevegés {{name}} Bottal",
     attached: "Melléklet: {{name}}",
     openBeside: "Csevegés megnyitása mellette",
+    ownWindow: "Megnyitás külön ablakban",
     pins: "Kitűzött üzenetek",
   },
   export: {
@@ -500,7 +537,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Melyik csevegés legyen mellette?",
-    subtitle: "A két csevegés egymás mellett marad, amíg az ablak elég széles.",
+    subtitle: "Ha az ablak elég széles, legfeljebb öt csevegés maradhat nyitva egymás mellett.",
+    others: "Többi Bot",
+    closeTopic: "Téma bezárása: {{name}}",
     close: "Csevegés bezárása: {{name}}",
   },
   pins: {

@@ -183,6 +183,7 @@ export const computer: Translated = {
       daytona: "Este nevoie de cheia unui cont Daytona pe server.",
       unavailable: "Nu poate rula pe acest server.",
     },
+    ownComputerOnly: "Nu se poate cât timp Boții lucrează doar pe computerul lor.",
     sshTarget: "Se conectează ca {{target}}.",
     stuck: "Până când termini configurarea, comenzile Botului {{name}} eșuează aici.",
     moved: "Comenzile Botului {{name}} rulează acum aici: {{place}}.",

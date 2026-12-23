@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Elkészült",
     replied: "Válaszolt",
+    replyFailed: "Nem tudta befejezni a válaszát",
+    replyFailedWhy: "Nem tudta befejezni a válaszát: {{reason}}",
+    inGroup: "{{bot}} · {{group}}",
+    testTitle: "Az értesítések itt működnek",
+    test: "Így érkezik meg, amit a Botjaid üzennek neked.",
     wantsToRun: "Ezt futtatná: „{{command}}”",
     needsOk: "A jóváhagyásodra vár",
     wantsScreen: "Használni szeretné a számítógépét",
@@ -84,6 +89,13 @@ export const notifications: Translated = {
     unreachable:
       "Nem sikerült bekapcsolni őket, mert a Novogent nem érhető el. Ellenőrizd a kapcsolatot, majd próbáld újra.",
     loadError: "Az értesítési beállításaid nem tölthetők be.",
+    test: "Próbaértesítés küldése",
+    testNote: "Erre a készülékre, hogy lásd, megérkezik-e.",
+    testSend: "Küldés",
+    testSent:
+      "Úton van. Ha nem jelenik meg semmi, nézd meg a készülék saját értesítési beállításait.",
+    testFailed:
+      "A készülék értesítési szolgáltatása nem fogadta. Kapcsold ki, majd újra be az értesítéseket.",
     hide: "Tartalom elrejtése",
     hideNote: "Az értesítéseken csak az látszik, kitől jöttek.",
     quiet: "Csendes időszak",
@@ -120,7 +132,7 @@ export const notifications: Translated = {
     deviceGone: "Ez a készülék már nincs regisztrálva.",
     backToNotifications: "Vissza az értesítésekhez",
     botsNote:
-      "Minden: válaszok, rutinok és kérdések. Csak ha kell: kérdések, döntések, a költségkeret miatti leállások és a hibás rutinok.",
+      "Minden: válaszok, rutinok és kérdések. Csak ha kell: kérdések, döntések, a költségkeret miatti leállások, valamint a sikertelen válaszok és rutinok.",
     botToggle: "{{name}} értesítései",
     levels: {
       all: "Minden",

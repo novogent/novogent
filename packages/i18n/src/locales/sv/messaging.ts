@@ -92,6 +92,45 @@ export const messaging: Translated = {
     saved: "{{platform}} har sparats.",
     failed: "Det gick inte att spara. Kontrollera att Hermes är igång och försök igen.",
   },
+  rules: {
+    title: "När {{name}} svarar",
+    mention: "I gemensamma kanaler",
+    always: "På alla meddelanden",
+    mentioned: "Vid omnämnande",
+    telegramPrivacy:
+      "Telegram döljer övriga meddelanden för {{name}} tills du stänger av Group Privacy för boten i BotFather eller gör den till administratör i gruppen.",
+    free: "Kanaler där alla meddelanden får svar",
+    freeNote: "Kanal-ID:n, åtskilda med kommatecken. Här svarar {{name}} även utan att nämnas.",
+    allowed: "Svara bara i de här kanalerna",
+    allowedNote:
+      "Kanal-ID:n, åtskilda med kommatecken. Lämna tomt för alla kanaler där {{name}} är med.",
+    discordOpen:
+      "Om listan över tillåtna personer är tom kan alla i de här kanalerna prata med {{name}}.",
+    together: "Personer i samma kanal",
+    own: "Separata chattar",
+    shared: "En gemensam chatt",
+    togetherNote:
+      "I en gemensam chatt minns Boten vad alla i kanalen har sagt. Det gäller alla Botar på samma dator.",
+    strangers: "När någon ny skriver",
+    stranger: {
+      pair: "Fråga mig",
+      decline: "Avvisa",
+      ignore: "Svara inte",
+    },
+    strangerNote: {
+      pair: "Personen får en kod, och förfrågan väntar på dig här.",
+      decline: "{{name}} säger en gång att chatten är privat.",
+      ignore: "Personen får inget svar från {{name}}.",
+    },
+    strangersNote: "Det gäller alla Botar på samma dator som använder den här appen.",
+    byHand:
+      "Det här är inställt i en fil på Botens dator, så värdet visas inte. Det du väljer här ersätter det.",
+    restarts:
+      "När du sparar startar meddelandeapparna om. Botar på samma dator pausar det de gör där och fortsätter när nya meddelanden kommer.",
+    saved: "Sparat.",
+    undo: "Ångra",
+    undone: "Ändringen har ångrats.",
+  },
   owner: {
     title: "Vem som bestämmer på {{platform}}",
     note: "De som får svar från {{name}} på {{platform}} kan bara chatta. När {{name}} behöver ett godkännande där väntar steget tills du har angett någon här. Den personen kan godkänna steg och köra alla kommandon.",

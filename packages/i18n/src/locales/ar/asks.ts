@@ -35,6 +35,8 @@ export const asks: Translated = {
     field: "المفتاح",
     note: "يُحفظ في إعدادات {{name}}، ولا يظهر أبدًا في هذه المحادثة.",
     save: "حفظ",
+    waitsForManager:
+      "وحدهم من يديرون البوت {{name}} يمكنهم تزويده بمفتاح أو بيانات دخول ليحفظها. اطلب منهم إضافتها، أو اختر «ليس الآن» للمتابعة دونها.",
   },
   request: {
     title: "يطلب البوت {{name}} مفتاحًا أو كلمة مرور",
@@ -43,6 +45,7 @@ export const asks: Translated = {
     says: "يقول البوت {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "حفظ مفتاح يحتاج إليه مكوّن إضافي لدى أحد البوتات",
         setUpTool: "إعداد الخدمة التي تستخدمها أداة أحد البوتات",
       },
       accounts: {

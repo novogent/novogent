@@ -94,6 +94,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menu",
+  aside: {
+    onTop: "Selalu di depan",
+    toMain: "Buka di jendela utama",
+  },
   rail: {
     label: "Halaman",
     chats: "Chat",

@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} säger: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Sparar en nyckel som en Bots tillägg behöver",
         setUpTool: "Ställer in tjänsten som en Bots verktyg använder",
       },
       accounts: {

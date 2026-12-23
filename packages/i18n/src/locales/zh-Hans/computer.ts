@@ -174,6 +174,7 @@ export const computer: Translated = {
       daytona: "服务器上需要 Daytona 账号密钥。",
       unavailable: "无法在这台服务器上运行。",
     },
+    ownComputerOnly: "Bot 只在自己的电脑上工作时，无法使用。",
     sshTarget: "以 {{target}} 登录。",
     stuck: "完成设置之前，{{name}} 的命令无法在这里运行。",
     moved: "{{name}} 现在运行命令的位置：{{place}}。",

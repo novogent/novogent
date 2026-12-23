@@ -41,6 +41,17 @@ export const groups: Translated = {
   stopFailed: "Nem sikerült leállítani a csoportot. Próbáld újra.",
   sendTo: "Küldés, címzett: {{names}}",
   whichBot: "Több Botnak is ez a neve. Írj be egy @ jelet, és válassz a listából.",
+  files: {
+    add: "Fotók és fájlok hozzáadása",
+    dropTo: "Küldés a csoportnak",
+    elsewhere: "A csoport egyik Botja másik számítógépen van, ezért ide nem küldhetsz fájlt.",
+    empty: "Ez a fájl üres: „{{name}}”.",
+    tooLarge: "Ez a fájl túl nagy: „{{name}}”. Itt egy fájl legfeljebb {{size}} lehet.",
+    tooMany_one: "Egyszerre {{count}} fájlt csatolhatsz.",
+    tooMany_other: "Egyszerre legfeljebb {{count}} fájlt csatolhatsz.",
+    tooMuch:
+      "Ez a fájl már nem fér bele: „{{name}}”. Egy üzenet fájljai együtt legfeljebb {{size}} méretűek lehetnek.",
+  },
   people: {
     title: "Emberek",
     pickHint: "Az első üzenettől kezdve veled együtt olvasnak és írnak itt.",
@@ -104,6 +115,9 @@ export const groups: Translated = {
     unavailable: "{{name}} most nem érhető el",
     someone: "Egy Bot",
     renamed: "A csoport új neve: „{{name}}”",
+    joined: "{{names}} csatlakozott",
+    left: "{{names}} kilépett",
+    swapped: "{{joined}} csatlakozott, {{left}} kilépett",
     assigned: "Átvette: {{names}}",
     assignedBy: "{{lead}} továbbadta. Átvette: {{names}}",
     blocked:
@@ -120,7 +134,32 @@ export const groups: Translated = {
     saveName: "Név mentése",
     renameFailed: "Nem sikerült menteni a nevet. Próbáld újra.",
     members: "Tagok",
-    membersFooter: "Ha más tagokat szeretnél, indíts új csoportot.",
+    changeBots: "Botok módosítása",
+    changeBotsHint_one:
+      "Az új Bot csak az utolsó {{count}} üzenetet olvassa el, a korábbiakat nem. Amit egy eltávolított Bot itt mondott, megmarad.",
+    changeBotsHint_other:
+      "Az új Bot csak az utolsó {{count}} üzenetet olvassa el, a korábbiakat nem. Amit egy eltávolított Bot itt mondott, megmarad.",
+    saveBots: "Botok mentése",
+    botsChanged: "Megváltoztak a csoport Botjai",
+    undo: "Visszavonás",
+    botsFailed: "Nem sikerült módosítani a Botokat. Próbáld újra.",
+    lockedElsewhere: "Másik számítógépen van, ezért nem távolítható el",
+    cannotJoinElsewhere: "Másik számítógépen van, ezért csak új csoporthoz csatlakozhat",
+    lockedLead: "Ő fogadja a csoport üzeneteit. Előbb válassz másik csoportvezetőt.",
+    lockedReaders: "A csoportból valaki nem használhatja közösen ezt a Botot.",
+    checkReadersFailed: "Nem sikerült ellenőrizni, kik használhatják közösen ezeket a Botokat.",
+    problem: {
+      GROUP_BUSY: "A Botok most dolgoznak. Akkor módosítsd őket, ha a csoport elcsendesedett.",
+      GROUP_CHANGED: "Közben valaki más módosította ezt a csoportot. Nézd meg újra.",
+      GROUP_LEAD: "A csoportvezető nem távolítható el. Előbb válassz másikat.",
+      GROUP_ELSEWHERE:
+        "Egy másik számítógépen lévő Bot később nem csatlakozhat a csoporthoz, és nem is léphet ki belőle.",
+      GROUP_FILES_one:
+        "Az új Bot nem tudja megnyitni a nemrég küldött fájlokat, ezért még nem csatlakozhat. Add hozzá {{count}} üzenettel később, vagy hozz létre új csoportot.",
+      GROUP_FILES_other:
+        "Az új Bot nem tudja megnyitni a nemrég küldött fájlokat, ezért még nem csatlakozhat. Add hozzá {{count}} üzenettel később, vagy hozz létre új csoportot.",
+      PERSON_NOT_ALLOWED: "A csoportból valaki nem használhatja közösen az egyik Botot.",
+    },
     openChat: "Csevegés megnyitása: {{name}}",
     answers: "Ki válaszoljon, ha senkit sem említesz meg",
     everyone: "Mindenki",

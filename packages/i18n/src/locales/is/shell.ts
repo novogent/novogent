@@ -94,6 +94,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Valmynd",
+  aside: {
+    onTop: "Halda fremst",
+    toMain: "Opna í aðalglugga",
+  },
   rail: {
     label: "Síður",
     chats: "Samtöl",

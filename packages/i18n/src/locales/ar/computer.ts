@@ -179,6 +179,7 @@ export const computer: Translated = {
       daytona: "يتطلب مفتاح حساب Daytona على الخادم.",
       unavailable: "لا يمكن تشغيله على هذا الخادم.",
     },
+    ownComputerOnly: "غير متاح ما دامت البوتات تعمل على كمبيوترها فقط.",
     sshTarget: "تسجيل الدخول باسم {{target}}.",
     stuck: "لن تُنفَّذ أوامر {{name}} هنا حتى يكتمل هذا الإعداد.",
     moved: "تُنفَّذ أوامر {{name}} الآن هنا: {{place}}.",

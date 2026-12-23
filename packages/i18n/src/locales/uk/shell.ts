@@ -97,6 +97,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Меню",
+  aside: {
+    onTop: "Тримати поверх інших вікон",
+    toMain: "Відкрити в головному вікні",
+  },
   rail: {
     label: "Сторінки",
     chats: "Чати",

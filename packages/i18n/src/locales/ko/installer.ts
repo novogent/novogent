@@ -70,6 +70,8 @@ export const installer: Translated = {
     logs: "서버 로그 표시. -f는 계속 이어서 표시, --tunnel은 터널 로그 표시",
     update:
       "이 버전을 설치하고 다시 시작. 이 버전에 필요하거나 --hermes를 쓰면 Hermes를 먼저 업데이트",
+    updateCheck:
+      "데이터 사본에 업데이트를 시험해 보고 결과를 알려 줌. 실행 중인 버전은 그대로 유지",
     rollback: "바로 전에 설치했던 버전으로 되돌리기",
     connect: "Novogent 접속 방법 변경",
     quick: "Cloudflare 계정 없이 임시 공개 주소 열기 (Ctrl+C를 누를 때까지)",
@@ -407,10 +409,24 @@ export const installer: Translated = {
     older_app:
       "이 앱의 {{version}} 버전은 설치된 {{installed}} 버전보다 오래됐어요. 이전 버전으로 되돌리려면 메뉴에서 이 컴퓨터의 Novogent > 이전 버전으로 되돌리기를 고르세요.",
     busy: "백업이나 복원이 진행 중이에요. 끝나면 업데이트하세요.",
+    checkTitle: "Novogent {{version}} 업데이트 시험 중",
+    checkInstalled: "새 버전의 패키지를 설치할 수 있어요",
+    checkBefore: "업데이트하기 전에",
+    checkOneWay:
+      "이번 업데이트에서는 봇의 ID가 새로 바뀌고, 업데이트가 끝나면 novogent rollback 명령어로도 되돌릴 수 없어요. 먼저 이 컴퓨터의 디스크를 복사해 두세요.",
+    checkHermes: "Hermes도 최신 버전으로 함께 업데이트되고, 이전 버전으로 되돌릴 수 없어요.",
+    checkUntried:
+      "새 버전이 제대로 시작되는지는 미리 시험할 수 없어요. 시작되지 않으면 업데이트가 지금 버전으로 되돌려요.",
+    checkDone:
+      "데이터 사본에서 업데이트가 문제없이 끝났어요. 바뀐 것은 없고 Novogent {{version}} 버전이 계속 실행되고 있어요. 설치하려면 novogent update 명령어를 실행하세요.",
+    checkFailed:
+      "업데이트하면 여기에서 멈춰요. 바뀐 것은 없고 Novogent {{version}} 버전이 계속 실행되고 있어요.",
+    diskFilled:
+      "메모리 데이터베이스를 저장하는 동안 디스크가 가득 찼어요. 공간을 확보한 다음 다시 업데이트하세요.",
     noRoom:
       "업데이트하려면 이 디스크에 여유 공간 {{needed}} 이상이 필요해요. 지금은 {{free}} 남아 있어요.",
     hermesNeeded:
-      "이 버전에는 Hermes {{min}} 이상이 필요한데 {{version}} 버전이 설치되어 있어요. Hermes를 먼저 업데이트해요.",
+      "이 버전에는 Hermes {{min}} 이상이 필요한데 {{version}} 버전이 설치되어 있어요. 데이터 사본에서 새 버전을 시험한 다음 Hermes를 업데이트해요.",
     hermesOld:
       "Hermes가 아직 {{version}} 버전이에요. 이 버전의 Novogent에는 {{min}} 이상이 필요해요. Novogent는 변경하지 않았어요. Hermes를 업데이트한 다음 Novogent를 다시 업데이트하세요.",
     hermesUntested:
@@ -433,6 +449,25 @@ export const installer: Translated = {
     protected: "이 설치에는 다른 워크스페이스도 있어요. 데이터를 삭제하지 말고 제거하세요.",
     savedTransfer: "이 빌드의 이전 데이터베이스가 이미 있어요. 복구 파일은 그대로 두었어요.",
     uncertain: "일부 기록을 확인하지 못했어요. 원래의 Hermes, 봇 기록과 워크스페이스를 쓰세요.",
+    unverified: {
+      home: "{{subject}}: 이 설치를 처음 설정할 때와 달라요. 원래의 Hermes 데이터 폴더, 플러그인 링크, 작업 폴더를 되돌려 놓은 다음 다시 업데이트하세요.",
+      renamed:
+        "{{subject}} 봇은 전에 다른 이름을 썼기 때문에 이전 기록을 다른 봇의 기록과 구별할 수 없어요.",
+      older:
+        "{{subject}}: 이 이름의 봇보다 오래돼서, 이름이 같았던 이전 봇의 것일 수 있어요. 복사하거나 복원한 Hermes 데이터 폴더도 기록보다 나중에 만든 것처럼 보여요.",
+      history:
+        "{{subject}} 봇이 한 것으로 기록된 일이 다른 봇의 기록에 있어서, 그 봇이 한 일일 수 있어요.",
+      folder:
+        "{{subject}}: 폴더가 아니라 링크예요. 그 자리에 실제 폴더를 두고 다시 업데이트하세요.",
+      database: "정식 버전에서 만든 데이터베이스가 아니에요({{subject}}).",
+      record: "이 기록을 읽지 못했어요: {{subject}}.",
+      changed: "{{subject}}: 업데이트하는 동안 바뀌었어요. 다시 업데이트하세요.",
+    },
+    deletedBots: "삭제된 봇의 기록과 파일은 각 봇의 ID로 따로 보관했어요: {{names}}.",
+    severalPeople:
+      "이제 사람마다 채팅이 따로 있어요. 지금까지의 채팅은 첫 번째 소유자에게 남고, 다른 계정도 모두 모든 봇과 대화하고 일을 맡길 수 있어요. 설정 > 사람에서 변경하세요.",
+    unclaimed_other:
+      "루틴과 카드 {{count}}개는 누가 만들었는지 알 수 없어서 지금은 읽기만 해요. 나를 대신해 일하게 하려면 하나씩 열어서 저장하세요.",
     trialFailed: "사본에서 새 버전의 데이터베이스 변경 사항을 적용하지 못했어요",
     stoppedBy: "업데이트가 중지된 이유",
     unchanged: "변경된 것은 없어요. Novogent {{version}} 버전이 원래 데이터 그대로 다시 실행돼요.",

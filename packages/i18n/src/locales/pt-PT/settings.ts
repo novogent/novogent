@@ -226,8 +226,11 @@ export const settings: Translated = {
     s3Failed: "Não foi possível carregar a última cópia para o armazenamento.",
     kept: {
       title: "No servidor",
-      footer:
-        "Em {{location}}, no servidor. Cada local guarda só as mais recentes, até um máximo de {{count}}.",
+      footer_one: "Em {{location}}, no servidor. Cada local guarda só a cópia mais recente.",
+      footer_many:
+        "Em {{location}}, no servidor. Cada local guarda as {{count}} de cópias mais recentes.",
+      footer_other:
+        "Em {{location}}, no servidor. Cada local guarda as {{count}} cópias mais recentes.",
       incomplete: "Cópia incompleta",
       memory: "com memória",
       beforeRestore: "feita antes de um restauro",

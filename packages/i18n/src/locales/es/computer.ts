@@ -182,6 +182,7 @@ export const computer: Translated = {
       daytona: "Necesita una clave de cuenta de Daytona en el servidor.",
       unavailable: "No puede ejecutarse en este servidor.",
     },
+    ownComputerOnly: "No disponible mientras los Bots solo trabajen en su propia computadora.",
     sshTarget: "Inicia sesión como {{target}}.",
     stuck: "Los comandos de {{name}} fallarán aquí hasta que esto esté configurado.",
     moved: "{{name}} ahora ejecuta sus comandos en: {{place}}.",

@@ -80,6 +80,8 @@ export const installer: Translated = {
     logs: "Mostra l’output del server; -f continua a seguirlo, --tunnel mostra quello del tunnel",
     update:
       "Installa questa versione e riavvia; aggiorna prima Hermes se questa versione lo richiede o con --hermes",
+    updateCheck:
+      "Prova l’aggiornamento su una copia dei dati e dice cosa farebbe; la versione in esecuzione resta com’è",
     rollback: "Torna alla versione installata prima di questa",
     connect: "Cambia il modo in cui le persone raggiungono Novogent",
     quick: "Apre un indirizzo pubblico temporaneo senza account Cloudflare, fino a Ctrl+C",
@@ -437,9 +439,24 @@ export const installer: Translated = {
     older_app:
       "Questa app contiene la versione {{version}}, meno recente della {{installed}} installata. Per tornare indietro, nel menu scegli Novogent su questo computer > Torna alla versione precedente.",
     busy: "È in corso un backup o un ripristino. Aggiorna quando finisce.",
+    checkTitle: "Prova dell’aggiornamento a Novogent {{version}}",
+    checkInstalled: "I pacchetti della nuova versione si installano",
+    checkBefore: "Prima di aggiornare",
+    checkOneWay:
+      "Questo aggiornamento dà ai Bot nuove identità e, una volta riuscito, novogent rollback non può annullarlo. Prima fai una copia del disco di questo computer.",
+    checkHermes:
+      "L’aggiornamento porta anche Hermes alla versione più recente, e da lì non si può tornare indietro.",
+    checkUntried:
+      "La prova non può controllare l’avvio della nuova versione. Se non si avvia, l’aggiornamento ripristina quella attuale.",
+    checkDone:
+      "L’aggiornamento funziona su una copia dei tuoi dati. Non è cambiato nulla: Novogent {{version}} è rimasto in esecuzione. Per installarlo esegui novogent update.",
+    checkFailed:
+      "L’aggiornamento si fermerebbe qui. Non è cambiato nulla: Novogent {{version}} è rimasto in esecuzione.",
+    diskFilled:
+      "Il disco si è riempito durante il salvataggio del database della memoria. Libera un po’ di spazio, poi ripeti l’aggiornamento.",
     noRoom: "L’aggiornamento richiede {{needed}} liberi su questo disco, ma ce ne sono {{free}}.",
     hermesNeeded:
-      "Questa versione richiede Hermes {{min}} o successivo, ma è installata la {{version}}. Prima si aggiorna Hermes.",
+      "Questa versione richiede Hermes {{min}} o successivo, ma è installata la {{version}}. Hermes si aggiorna dopo che la nuova versione è stata provata su una copia dei tuoi dati.",
     hermesOld:
       "Hermes è ancora alla versione {{version}}, ma questa versione di Novogent richiede la {{min}} o successiva. Novogent non è stato modificato. Aggiorna Hermes, poi di nuovo Novogent.",
     hermesUntested:
@@ -469,6 +486,30 @@ export const installer: Translated = {
       "Esiste già un database precedente per questa build. I suoi file di recupero sono stati conservati.",
     uncertain:
       "Impossibile verificare alcuni dati. Usa l’installazione di Hermes, la cronologia dei Bot e la cartella di lavoro originali.",
+    unverified: {
+      home: "{{subject}} non corrisponde alla configurazione iniziale di questa installazione. Rimetti al loro posto la cartella di Hermes, il collegamento al plugin e la cartella di lavoro originali, poi ripeti l’aggiornamento.",
+      renamed:
+        "Il Bot {{subject}} prima aveva un altro nome, quindi i suoi dati precedenti non si possono distinguere da quelli di un altro Bot.",
+      older:
+        "{{subject}} è meno recente del Bot con quel nome, quindi potrebbe appartenere a uno precedente. Anche una cartella di Hermes copiata o ripristinata risulta più recente dei suoi dati.",
+      history:
+        "Le azioni registrate per il Bot {{subject}} si trovano nella cronologia di un altro Bot, quindi potrebbero appartenere a quello.",
+      folder:
+        "{{subject}} è un collegamento. Sostituiscilo con la cartella vera e propria, poi ripeti l’aggiornamento.",
+      database: "Il database non è stato scritto da una versione pubblicata ({{subject}}).",
+      record: "Impossibile leggere questo record: {{subject}}.",
+      changed: "{{subject}} è cambiato durante l’aggiornamento. Ripeti l’aggiornamento.",
+    },
+    deletedBots:
+      "I dati e i file dei Bot eliminati sono stati conservati con la loro identità: {{names}}.",
+    severalPeople:
+      "Ora ogni persona ha le proprie chat. Quelle create finora restano al primo proprietario, e tutti gli altri account possono parlare con ogni Bot e affidargli lavoro. Puoi cambiarlo in Impostazioni > Persone.",
+    unclaimed_one:
+      "Non risulta chi ha creato {{count}} routine o scheda, quindi per ora può solo leggere. Aprila e salvala perché agisca per te.",
+    unclaimed_many:
+      "Non risulta chi ha creato {{count}} di routine e schede, quindi per ora possono solo leggere. Apri e salva ognuna perché agisca per te.",
+    unclaimed_other:
+      "Non risulta chi ha creato {{count}} routine e schede, quindi per ora possono solo leggere. Apri e salva ognuna perché agisca per te.",
     trialFailed: "Le modifiche al database della nuova versione non sono riuscite sulla copia",
     stoppedBy: "Cosa ha fermato l’aggiornamento",
     unchanged:

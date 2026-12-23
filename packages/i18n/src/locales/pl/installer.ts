@@ -76,6 +76,8 @@ export const installer: Translated = {
     logs: "Pokazuje logi serwera; z -f na bieżąco, z --tunnel logi tunelu",
     update:
       "Instaluje tę wersję i uruchamia ją ponownie; najpierw aktualizuje Hermesa, jeśli ta wersja tego wymaga albo podasz --hermes",
+    updateCheck:
+      "Sprawdza aktualizację na kopii danych i mówi, co by zrobiła; działająca wersja pozostaje bez zmian",
     rollback: "Wraca do wersji zainstalowanej przed obecną",
     connect: "Zmienia sposób dostępu do aplikacji Novogent",
     quick: "Otwiera tymczasowy adres publiczny bez konta Cloudflare, do naciśnięcia Ctrl+C",
@@ -433,9 +435,23 @@ export const installer: Translated = {
     older_app:
       "Ta aplikacja zawiera wersję {{version}}, starszą niż zainstalowana {{installed}}. Żeby wrócić do wcześniejszej wersji, wybierz w menu: Novogent na tym komputerze > Wróć do poprzedniej wersji.",
     busy: "Trwa tworzenie albo przywracanie kopii zapasowej. Zaktualizuj, gdy się skończy.",
+    checkTitle: "Sprawdzanie aktualizacji do wersji {{version}}",
+    checkInstalled: "Pakiety nowej wersji instalują się bez problemów",
+    checkBefore: "Zanim zaktualizujesz",
+    checkOneWay:
+      "Ta aktualizacja nadaje Botom nowe identyfikatory, a gdy się powiedzie, polecenie novogent rollback już jej nie cofnie. Najpierw zrób kopię dysku tego komputera.",
+    checkHermes: "Aktualizacja wprowadza też najnowszą wersję Hermesa, a tego nie można cofnąć.",
+    checkUntried:
+      "Ta próba nie pokaże, czy nowa wersja się uruchomi. Jeśli się nie uruchomi, aktualizacja przywróci obecną.",
+    checkDone:
+      "Aktualizacja przeszła pomyślnie na kopii twoich danych. Nic się nie zmieniło: Novogent {{version}} działał cały czas. Zainstalujesz ją poleceniem novogent update.",
+    checkFailed:
+      "W tym miejscu aktualizacja by się zatrzymała. Nic się nie zmieniło: Novogent {{version}} działał cały czas.",
+    diskFilled:
+      "Podczas zapisywania bazy danych pamięci zabrakło miejsca na dysku. Zwolnij trochę miejsca i zaktualizuj ponownie.",
     noRoom: "Aktualizacja wymaga {{needed}} wolnego miejsca na tym dysku, a jest {{free}}.",
     hermesNeeded:
-      "Ta wersja wymaga Hermesa {{min}} lub nowszego, a zainstalowany jest {{version}}. Novogent najpierw zaktualizuje Hermesa.",
+      "Ta wersja wymaga Hermesa {{min}} lub nowszego, a zainstalowany jest {{version}}. Hermes zaktualizuje się, gdy nowa wersja zostanie sprawdzona na kopii twoich danych.",
     hermesOld:
       "Hermes ma nadal wersję {{version}}, a ta wersja Novogent wymaga {{min}} lub nowszej. Novogent pozostał bez zmian. Zaktualizuj Hermesa, a potem jeszcze raz Novogent.",
     hermesUntested:
@@ -465,6 +481,31 @@ export const installer: Translated = {
       "Istnieje już poprzednia baza danych dla tej kompilacji. Zachowano jej pliki do odzyskiwania.",
     uncertain:
       "Części danych nie udało się zweryfikować. Użyj pierwotnej instalacji Hermesa, historii Botów i obszaru roboczego.",
+    unverified: {
+      home: "{{subject}} różni się od tego, z czym skonfigurowano tę instalację. Przywróć pierwotny folder Hermesa, link do wtyczki i folder roboczy, a potem zaktualizuj ponownie.",
+      renamed:
+        "Bot {{subject}} miał wcześniej inną nazwę, więc jego starszych rekordów nie da się odróżnić od rekordów innego Bota.",
+      older:
+        "{{subject}} pochodzi sprzed utworzenia Bota o tej nazwie, więc może należeć do wcześniejszego. Skopiowany lub przywrócony folder Hermesa też wygląda na nowszy niż jego rekordy.",
+      history:
+        "Działania zapisane dla Bota {{subject}} są w historii innego Bota, więc mogą należeć do niego.",
+      folder: "{{subject}} to link. Umieść tam sam folder i zaktualizuj ponownie.",
+      database: "Tej bazy danych nie zapisała żadna wydana wersja ({{subject}}).",
+      record: "Nie udało się odczytać tego rekordu: {{subject}}.",
+      changed: "Podczas aktualizacji zmieniono: {{subject}}. Zaktualizuj ponownie.",
+    },
+    deletedBots:
+      "Rekordy i pliki usuniętych Botów zachowano pod ich własnymi identyfikatorami: {{names}}.",
+    severalPeople:
+      "Każda osoba ma teraz własne czaty. Dotychczasowe zostają u pierwszego właściciela, a pozostałe konta mogą rozmawiać z każdym Botem i zlecać mu pracę. Zmienisz to na stronie Ustawienia > Osoby.",
+    unclaimed_one:
+      "Nie wiadomo, kto ustawił {{count}} rutynę lub kartę, więc na razie może ona tylko czytać. Otwórz ją i zapisz, żeby działała w twoim imieniu.",
+    unclaimed_few:
+      "Nie wiadomo, kto ustawił {{count}} rutyny i karty, więc na razie mogą one tylko czytać. Otwórz i zapisz każdą z nich, żeby działały w twoim imieniu.",
+    unclaimed_many:
+      "Nie wiadomo, kto ustawił {{count}} rutyn i kart, więc na razie mogą one tylko czytać. Otwórz i zapisz każdą z nich, żeby działały w twoim imieniu.",
+    unclaimed_other:
+      "Nie wiadomo, kto ustawił {{count}} rutyny i karty, więc na razie mogą one tylko czytać. Otwórz i zapisz każdą z nich, żeby działały w twoim imieniu.",
     trialFailed: "Nie udało się wprowadzić zmian z nowej wersji na kopii bazy danych",
     stoppedBy: "Co zatrzymało aktualizację",
     unchanged: "Nic się nie zmieniło: Novogent {{version}} znów działa z tymi samymi danymi.",

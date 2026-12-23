@@ -38,6 +38,17 @@ export const groups: Translated = {
   stopFailed: "Không dừng được nhóm. Hãy thử lại.",
   sendTo: "Gửi cho {{names}}",
   whichBot: "Có nhiều Bot trùng tên này. Nhập @ rồi chọn một Bot trong danh sách.",
+  files: {
+    add: "Thêm ảnh và tệp",
+    dropTo: "Gửi vào nhóm",
+    elsewhere: "Một Bot trong nhóm này ở trên máy tính khác nên không gửi tệp vào đây được.",
+    empty: "“{{name}}” là tệp trống.",
+    tooLarge: "“{{name}}” quá lớn. Mỗi tệp ở đây tối đa {{size}}.",
+    tooMany_one: "Mỗi lần đính kèm được tối đa {{count}} tệp.",
+    tooMany_other: "Mỗi lần đính kèm được tối đa {{count}} tệp.",
+    tooMuch:
+      "Không đủ chỗ cho “{{name}}”. Các tệp trong một tin nhắn có tổng dung lượng tối đa {{size}}.",
+  },
   people: {
     title: "Người tham gia",
     pickHint: "Họ đọc và viết ở đây cùng bạn, ngay từ tin nhắn đầu tiên.",
@@ -101,6 +112,9 @@ export const groups: Translated = {
     unavailable: "{{name}} hiện không có mặt",
     someone: "Một Bot",
     renamed: "Đã đặt tên nhóm là “{{name}}”",
+    joined: "{{names}} đã tham gia",
+    left: "{{names}} đã rời nhóm",
+    swapped: "{{joined}} đã tham gia, {{left}} đã rời nhóm",
     assigned: "Đã giao cho {{names}}",
     assignedBy: "{{lead}} đã giao việc này cho {{names}}",
     blocked: "Nhóm đang kẹt ở một lượt chưa xong. Thử lại lượt đó để nhóm tiếp tục.",
@@ -116,7 +130,32 @@ export const groups: Translated = {
     saveName: "Lưu tên",
     renameFailed: "Không lưu được tên. Hãy thử lại.",
     members: "Thành viên",
-    membersFooter: "Để đổi thành viên, hãy tạo nhóm mới.",
+    changeBots: "Thay đổi Bot",
+    changeBotsHint_one:
+      "Bot bạn thêm chỉ đọc được {{count}} tin nhắn gần nhất, không đọc được những gì trước đó. Những gì Bot bị gỡ đã nói vẫn còn ở đây.",
+    changeBotsHint_other:
+      "Bot bạn thêm chỉ đọc được {{count}} tin nhắn gần nhất, không đọc được những gì trước đó. Những gì Bot bị gỡ đã nói vẫn còn ở đây.",
+    saveBots: "Lưu Bot",
+    botsChanged: "Đã thay đổi các Bot trong nhóm này",
+    undo: "Hoàn tác",
+    botsFailed: "Không thay đổi được các Bot. Hãy thử lại.",
+    lockedElsewhere: "Ở trên máy tính khác nên không gỡ được",
+    cannotJoinElsewhere: "Ở trên máy tính khác nên chỉ tham gia được nhóm mới",
+    lockedLead: "Đang nhận tin nhắn của nhóm này. Hãy chọn trưởng nhóm khác trước.",
+    lockedReaders: "Có người trong nhóm này không được chat chung với Bot này.",
+    checkReadersFailed: "Không kiểm tra được ai được chat chung với các Bot này.",
+    problem: {
+      GROUP_BUSY: "Các Bot đang làm việc. Hãy thay đổi khi nhóm đã xong việc.",
+      GROUP_CHANGED: "Có người khác vừa thay đổi nhóm này. Hãy xem lại.",
+      GROUP_LEAD: "Không gỡ được trưởng nhóm. Hãy chọn trưởng nhóm khác trước.",
+      GROUP_ELSEWHERE: "Bot ở trên máy tính khác không thể vào hoặc rời nhóm sau khi nhóm đã tạo.",
+      GROUP_FILES_one:
+        "Bot mới không mở được các tệp gửi gần đây nên chưa tham gia được. Hãy thêm Bot sau {{count}} tin nhắn nữa, hoặc tạo nhóm mới.",
+      GROUP_FILES_other:
+        "Bot mới không mở được các tệp gửi gần đây nên chưa tham gia được. Hãy thêm Bot sau {{count}} tin nhắn nữa, hoặc tạo nhóm mới.",
+      PERSON_NOT_ALLOWED:
+        "Có người trong nhóm này không được chat chung với một trong các Bot này.",
+    },
     openChat: "Mở đoạn chat với {{name}}",
     answers: "Ai trả lời khi bạn không nhắc đến ai",
     everyone: "Mọi người",

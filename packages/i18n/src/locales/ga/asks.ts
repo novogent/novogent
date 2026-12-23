@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "Deir {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Eochair a theastaíonn ó bhreiseán Bot a shábháil",
         setUpTool: "Seirbhís a úsáideann uirlis de chuid Bot a shocrú",
       },
       accounts: {

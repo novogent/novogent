@@ -27,6 +27,9 @@ export const models: Translated = {
   saveFailed: "模型更改失败，请重试。",
   costly: "{{model}} 比大多数模型贵得多。",
   costlyConfirm: "使用 {{model}}",
+  trains:
+    "这个模型的开发公司可能会用你发送的内容和它的回答来训练新模型。请不要用它处理机密或私人事务。",
+  warned: "使用这个模型之前，Hermes 要求你先阅读这段说明。",
   pinFailed: "{{model}} 置顶失败，请重试。",
   unpinFailed: "{{model}} 取消置顶失败，请重试。",
   thinking: "思考深度",
@@ -43,4 +46,11 @@ export const models: Translated = {
     max: "需要多久就想多久，速度最慢。",
   },
   thinkingFailed: "{{name}} 的思考深度更改失败，请重试。",
+  helpers: {
+    title: "帮手的模型",
+    description: "帮手是 Bot 的副本，可以同时处理一项大任务的不同部分。",
+    note: "为帮手单独选择模型后，如果这个模型无法回答，帮手不会改用备用模型。",
+    saved: "新的帮手将使用 {{model}}",
+    savedOwn: "新的帮手将使用 Bot 自己的模型",
+  },
 };

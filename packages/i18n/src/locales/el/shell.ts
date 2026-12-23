@@ -74,7 +74,7 @@ export const shell: Translated = {
     weekdays: "Καθημερινές",
     weekly: "Κάθε εβδομάδα",
     day: "Ημέρα",
-    at: "στις",
+    at: "ώρα",
     boardNote: "Μπαίνει στον πίνακα ως κάρτα και την αναλαμβάνει το Bot {{name}}.",
     boardNoteChooses:
       "Μπαίνει στον πίνακα ως κάρτα και το Bot {{name}} την αναθέτει στο κατάλληλο Bot.",
@@ -97,6 +97,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Μενού",
+  aside: {
+    onTop: "Πάντα σε πρώτο πλάνο",
+    toMain: "Άνοιγμα στο κύριο παράθυρο",
+  },
   rail: {
     label: "Σελίδες",
     chats: "Συνομιλίες",

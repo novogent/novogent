@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Is klaar",
     replied: "Heeft geantwoord",
+    replyFailed: "Het antwoord afmaken is niet gelukt",
+    replyFailedWhy: "Het antwoord afmaken is niet gelukt: {{reason}}",
+    inGroup: "{{bot}} in {{group}}",
+    testTitle: "Meldingen werken hier",
+    test: "Zo komt binnen wat je Bots je te vertellen hebben.",
     wantsToRun: "Wil “{{command}}” uitvoeren",
     needsOk: "Wacht op je akkoord",
     wantsScreen: "Wil de eigen computer gebruiken",
@@ -85,6 +90,13 @@ export const notifications: Translated = {
     unreachable:
       "Meldingen aanzetten is niet gelukt, omdat Novogent niet bereikbaar is. Controleer je verbinding en probeer het opnieuw.",
     loadError: "Je instellingen voor meldingen laden is niet gelukt.",
+    test: "Testmelding versturen",
+    testNote: "Naar dit apparaat, om te zien of meldingen aankomen.",
+    testSend: "Versturen",
+    testSent:
+      "Onderweg. Verschijnt er niets, controleer dan de meldingsinstellingen van dit apparaat zelf.",
+    testFailed:
+      "De meldingsdienst van dit apparaat heeft de melding niet aangenomen. Zet meldingen uit en weer aan.",
     hide: "Inhoud verbergen",
     hideNote: "In meldingen zie je alleen van wie ze komen.",
     quiet: "Stille uren",
@@ -122,7 +134,7 @@ export const notifications: Translated = {
     deviceGone: "Dit apparaat is niet meer geregistreerd.",
     backToNotifications: "Terug naar Meldingen",
     botsNote:
-      "Alles: antwoorden, routines en vragen. Alleen als het nodig is: vragen, beslissingen, Bots die stoppen door het budget en routines die mislukken.",
+      "Alles: antwoorden, routines en vragen. Alleen als het nodig is: vragen, beslissingen, Bots die stoppen door het budget en antwoorden of routines die mislukken.",
     botToggle: "Meldingen van {{name}}",
     levels: {
       all: "Alles",

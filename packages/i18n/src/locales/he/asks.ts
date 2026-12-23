@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "מאת {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "שמירת מפתח שתוסף של בוט צריך",
         setUpTool: "הגדרת השירות שכלי של בוט משתמש בו",
       },
       accounts: {

@@ -49,6 +49,21 @@ export const groups: Translated = {
   stopFailed: "Níorbh fhéidir an grúpa a stopadh. Bain triail eile as.",
   sendTo: "Seol chuig {{names}}",
   whichBot: "Tá an t-ainm sin ar níos mó ná Bot amháin. Scríobh @ agus roghnaigh Bot ón liosta.",
+  files: {
+    add: "Cuir grianghraif agus comhaid leis",
+    dropTo: "Seol chuig an ngrúpa",
+    elsewhere:
+      "Tá Bot sa ghrúpa seo ar ríomhaire eile, agus mar sin ní féidir comhaid a sheoladh anseo.",
+    empty: "Tá “{{name}}” folamh.",
+    tooLarge: "Tá “{{name}}” rómhór. Is é {{size}} an t-uasmhéid do chomhad anseo.",
+    tooMany_one: "Ní féidir ach comhad amháin a chur leis in aon turas amháin.",
+    tooMany_two: "Is féidir suas le {{count}} chomhad a chur leis in aon turas amháin.",
+    tooMany_few: "Is féidir suas le {{count}} chomhad a chur leis in aon turas amháin.",
+    tooMany_many: "Is féidir suas le {{count}} gcomhad a chur leis in aon turas amháin.",
+    tooMany_other: "Is féidir suas le {{count}} comhad a chur leis in aon turas amháin.",
+    tooMuch:
+      "Níl spás ann do “{{name}}”. Is é {{size}} an t-uasmhéid do chomhaid uile aon teachtaireachta amháin.",
+  },
   people: {
     title: "Daoine",
     pickHint: "Léann agus scríobhann siad anseo leat, ón gcéad teachtaireacht ar aghaidh.",
@@ -125,6 +140,9 @@ export const groups: Translated = {
     unavailable: "Níl {{name}} ar fáil faoi láthair",
     someone: "Bot éigin",
     renamed: "Tugadh “{{name}}” ar an ngrúpa",
+    joined: "Tháinig {{names}} isteach sa ghrúpa",
+    left: "D’fhág {{names}} an grúpa",
+    swapped: "Tháinig {{joined}} isteach agus d’imigh {{left}}",
     assigned: "Curtha chuig {{names}}",
     assignedBy: "Chuir {{lead}} é seo chuig {{names}}",
     blocked:
@@ -141,7 +159,47 @@ export const groups: Translated = {
     saveName: "Sábháil an t-ainm",
     renameFailed: "Níorbh fhéidir an t-ainm a shábháil. Bain triail eile as.",
     members: "Baill",
-    membersFooter: "Chun na baill a athrú, cruthaigh grúpa nua.",
+    changeBots: "Athraigh na Botanna",
+    changeBotsHint_one:
+      "Má chuireann tú Bot leis, ní léann sé ach an teachtaireacht dheireanach. Má bhaineann tú Bot, fanann an méid a dúirt sé anseo.",
+    changeBotsHint_two:
+      "Má chuireann tú Bot leis, ní léann sé ach an {{count}} theachtaireacht dheireanacha. Má bhaineann tú Bot, fanann an méid a dúirt sé anseo.",
+    changeBotsHint_few:
+      "Má chuireann tú Bot leis, ní léann sé ach na {{count}} theachtaireacht dheireanacha. Má bhaineann tú Bot, fanann an méid a dúirt sé anseo.",
+    changeBotsHint_many:
+      "Má chuireann tú Bot leis, ní léann sé ach na {{count}} dteachtaireacht dheireanacha. Má bhaineann tú Bot, fanann an méid a dúirt sé anseo.",
+    changeBotsHint_other:
+      "Má chuireann tú Bot leis, ní léann sé ach na {{count}} teachtaireacht dheireanacha. Má bhaineann tú Bot, fanann an méid a dúirt sé anseo.",
+    saveBots: "Sábháil na Botanna",
+    botsChanged: "Athraíodh Botanna an ghrúpa",
+    undo: "Cuir ar ceal",
+    botsFailed: "Níorbh fhéidir na Botanna a athrú. Bain triail eile as.",
+    lockedElsewhere: "Tá sé ar ríomhaire eile, agus mar sin ní féidir é a bhaint",
+    cannotJoinElsewhere:
+      "Tá sé ar ríomhaire eile, agus mar sin ní féidir é a chur ach le grúpa nua",
+    lockedLead: "Is é a ghlacann teachtaireachtaí an ghrúpa seo. Roghnaigh ceannaire eile ar dtús.",
+    lockedReaders: "Níl cead ag duine éigin sa ghrúpa seo an Bot seo a úsáid i gcomhar.",
+    checkReadersFailed:
+      "Níorbh fhéidir a sheiceáil cé aige a bhfuil cead na Botanna seo a úsáid i gcomhar.",
+    problem: {
+      GROUP_BUSY: "Tá na Botanna ag obair. Athraigh iad nuair a bheidh an grúpa ciúin.",
+      GROUP_CHANGED: "D’athraigh duine éigin eile an grúpa seo. Féach air arís.",
+      GROUP_LEAD: "Ní féidir an ceannaire a bhaint. Roghnaigh ceannaire eile ar dtús.",
+      GROUP_ELSEWHERE:
+        "Ní féidir Bot atá ar ríomhaire eile a chur le grúpa ná a bhaint as níos déanaí.",
+      GROUP_FILES_one:
+        "Níl Bot nua in ann na comhaid a seoladh le déanaí a oscailt, agus mar sin ní féidir é a chur leis fós. Cuir leis é i ndiaidh teachtaireachta amháin eile, nó cuir tús le grúpa nua.",
+      GROUP_FILES_two:
+        "Níl Bot nua in ann na comhaid a seoladh le déanaí a oscailt, agus mar sin ní féidir é a chur leis fós. Cuir leis é i ndiaidh {{count}} theachtaireacht eile, nó cuir tús le grúpa nua.",
+      GROUP_FILES_few:
+        "Níl Bot nua in ann na comhaid a seoladh le déanaí a oscailt, agus mar sin ní féidir é a chur leis fós. Cuir leis é i ndiaidh {{count}} theachtaireacht eile, nó cuir tús le grúpa nua.",
+      GROUP_FILES_many:
+        "Níl Bot nua in ann na comhaid a seoladh le déanaí a oscailt, agus mar sin ní féidir é a chur leis fós. Cuir leis é i ndiaidh {{count}} dteachtaireacht eile, nó cuir tús le grúpa nua.",
+      GROUP_FILES_other:
+        "Níl Bot nua in ann na comhaid a seoladh le déanaí a oscailt, agus mar sin ní féidir é a chur leis fós. Cuir leis é i ndiaidh {{count}} teachtaireacht eile, nó cuir tús le grúpa nua.",
+      PERSON_NOT_ALLOWED:
+        "Níl cead ag duine éigin sa ghrúpa seo ceann de na Botanna seo a úsáid i gcomhar.",
+    },
     openChat: "Oscail an comhrá leis an mBot {{name}}",
     answers: "Cé a fhreagraíonn nuair nach luann tú aon duine",
     everyone: "Gach duine",

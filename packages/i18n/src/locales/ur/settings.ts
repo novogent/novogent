@@ -219,7 +219,9 @@ export const settings: Translated = {
     s3Failed: "پچھلا بیک اپ اسٹوریج پر اپ لوڈ نہیں ہو سکا۔",
     kept: {
       title: "سرور پر",
-      footer: "سرور کے فولڈر {{location}} میں۔ ہر جگہ سب سے نئے {{count}} بیک اپ رکھے جاتے ہیں۔",
+      footer_one: "سرور کے فولڈر {{location}} میں۔ ہر جگہ صرف سب سے نیا بیک اپ رکھا جاتا ہے۔",
+      footer_other:
+        "سرور کے فولڈر {{location}} میں۔ ہر جگہ سب سے نئے {{count}} بیک اپ رکھے جاتے ہیں۔",
       incomplete: "نامکمل بیک اپ",
       memory: "یادداشت سمیت",
       beforeRestore: "بحالی سے پہلے لیا گیا",

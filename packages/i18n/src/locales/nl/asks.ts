@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Sleutel",
     note: "Wordt bewaard bij de instellingen van {{name}}, nooit in deze chat.",
     save: "Opslaan",
-    waitsForOwner:
-      "Alleen een eigenaar kan {{name}} een sleutel of inloggegevens geven om te bewaren. Vraag een eigenaar om ze toe te voegen, of kies “Niet nu” om zonder verder te gaan.",
+    waitsForManager:
+      "Alleen iemand die {{name}} beheert, kan een sleutel of inloggegevens laten bewaren. Vraag die persoon om ze toe te voegen, of kies “Niet nu” om zonder verder te gaan.",
   },
   request: {
     title: "{{name}} vraagt om een sleutel of wachtwoord",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} zegt: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Bewaart een sleutel die een plugin van een Bot nodig heeft",
         setUpTool: "Stelt de dienst in die een tool van een Bot gebruikt",
       },
       accounts: {

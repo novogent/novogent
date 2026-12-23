@@ -93,6 +93,45 @@ export const messaging: Translated = {
     saved: "Uloženo: {{platform}}",
     failed: "Nastavení se nepodařilo uložit. Zkontrolujte, jestli Hermes běží, a zkuste to znovu.",
   },
+  rules: {
+    title: "Kdy {{name}} odpovídá",
+    mention: "Ve sdílených kanálech",
+    always: "Na každou zprávu",
+    mentioned: "Na zmínku",
+    telegramPrivacy:
+      "Ostatní zprávy Telegram Botovi {{name}} neukáže, dokud v BotFatherovi nevypnete režim soukromí jeho bota nebo z bota neuděláte správce skupiny.",
+    free: "Kanály, kde odpovídá na každou zprávu",
+    freeNote: "ID kanálů oddělená čárkami. {{name}} v nich odpovídá i bez zmínky.",
+    allowed: "Odpovídat jen v těchto kanálech",
+    allowedNote:
+      "ID kanálů oddělená čárkami. Když pole necháte prázdné, {{name}} odpovídá ve všech svých kanálech.",
+    discordOpen:
+      "Když je seznam lidí, kterým je psaní povolené, prázdný, může si s Botem {{name}} psát kdokoli z těchto kanálů.",
+    together: "Lidé ve stejném kanálu",
+    own: "Oddělené chaty",
+    shared: "Společný chat",
+    togetherNote:
+      "Ve společném chatu si Bot pamatuje, co kdo v kanálu napsal. Platí to pro všechny Boty na stejném počítači.",
+    strangers: "Když napíše někdo nový",
+    stranger: {
+      pair: "Zeptat se mě",
+      decline: "Odmítnout",
+      ignore: "Neodpovídat",
+    },
+    strangerNote: {
+      pair: "Kdo napíše, dostane kód a jeho žádost tu na vás počká.",
+      decline: "{{name}} jednou odpoví, že si píše jen s vybranými lidmi.",
+      ignore: "{{name}} neodpoví.",
+    },
+    strangersNote: "Platí to pro všechny Boty na stejném počítači, kteří tuto aplikaci používají.",
+    byHand:
+      "Toto je nastavené v souboru na počítači Bota, takže hodnota není vidět. Vaše volba tady ji nahradí.",
+    restarts:
+      "Uložením se chatovací aplikace restartují. Boti na stejném počítači v nich přeruší práci a budou pokračovat, až přijdou nové zprávy.",
+    saved: "Uloženo.",
+    undo: "Vrátit zpět",
+    undone: "Změna vrácena zpět.",
+  },
   owner: {
     title: "Kdo rozhoduje přes {{platform}}",
     note: "Lidé, kterým {{name}} odpovídá přes {{platform}}, si s ním můžou jen psát. Když tam Bot potřebuje schválit krok, čeká, dokud tu někoho neurčíte. Ten pak může schvalovat kroky a spouštět všechny příkazy.",

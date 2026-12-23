@@ -180,6 +180,7 @@ export const computer: Translated = {
       daytona: "Ó nílò kọ́kọ́rọ́ àkáǹtì Daytona lórí sáfà.",
       unavailable: "Kò lè ṣiṣẹ́ lórí sáfà yìí.",
     },
+    ownComputerOnly: "Kò ṣeé yàn nígbà tó jẹ́ pé orí kọ̀ǹpútà tiwọn nìkan ni Bot ti ń ṣiṣẹ́.",
     sshTarget: "Ó ń wọlé gẹ́gẹ́ bí {{target}}.",
     stuck: "Àṣẹ {{name}} á máa kùnà níbí títí ìṣètò yìí á fi parí.",
     moved: "Àṣẹ {{name}} ti ń ṣiṣẹ́ níbí báyìí: {{place}}.",

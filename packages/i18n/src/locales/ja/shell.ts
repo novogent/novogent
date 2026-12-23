@@ -93,6 +93,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "メニュー",
+  aside: {
+    onTop: "常に手前に表示",
+    toMain: "メインウィンドウで開く",
+  },
   rail: {
     label: "ページ",
     chats: "チャット",

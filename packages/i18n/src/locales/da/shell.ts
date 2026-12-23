@@ -95,6 +95,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menu",
+  aside: {
+    onTop: "Hold forrest",
+    toMain: "Åbn i hovedvinduet",
+  },
   rail: {
     label: "Sider",
     chats: "Chats",

@@ -71,6 +71,10 @@ export const settings: Translated = {
     nameHint: "يظهر بجانب أيقونة مساحة العمل وفي القوائم وفي صفحة مساحة العمل.",
     nameFailed: "لم يُحفظ الاسم. حاول مرة أخرى.",
     saveName: "حفظ الاسم",
+    timeZone: "المنطقة الزمنية",
+    timeZoneNote:
+      "تتبع الروتينات الجديدة والتقارير الأسبوعية هذا التوقيت. وتحتفظ الروتينات الحالية بتوقيتها.",
+    timeZoneFailed: "لم تُحفظ المنطقة الزمنية. حاول مرة أخرى.",
     contents: "في مساحة العمل هذه",
     teams: "الفرق",
     budget: "الميزانية",
@@ -147,6 +151,13 @@ export const settings: Translated = {
     title: "اللغة",
     beta: "{{name}} (تجريبية)",
   },
+  timeZone: {
+    title: "المنطقة الزمنية",
+    note: "تُعرض الأوقات وتُضبط بهذا التوقيت.",
+    device: "تلقائي ({{zone}})",
+    server: "توقيت الخادم",
+    company: "توقيت مساحة العمل",
+  },
   signOut: "تسجيل الخروج",
   signingOut: "جارٍ تسجيل الخروج…",
   signOutFailed: "تعذّر تسجيل الخروج. تحقّق من الاتصال وحاول مرة أخرى.",
@@ -213,7 +224,12 @@ export const settings: Translated = {
     s3Failed: "تعذّر رفع آخر نسخة احتياطية إلى خدمة التخزين.",
     kept: {
       title: "على الخادم",
-      footer: "المكان على الخادم: {{location}}. عدد أحدث النسخ المحفوظة في كل مكان: {{count}}.",
+      footer_zero: "المكان على الخادم: {{location}}. لا يُحتفظ بأي نسخة.",
+      footer_one: "المكان على الخادم: {{location}}. يُحتفظ بأحدث نسخة فقط في كل مكان.",
+      footer_two: "المكان على الخادم: {{location}}. يُحتفظ بأحدث نسختين في كل مكان.",
+      footer_few: "المكان على الخادم: {{location}}. يُحتفظ بأحدث {{count}} نسخ في كل مكان.",
+      footer_many: "المكان على الخادم: {{location}}. يُحتفظ بأحدث {{count}} نسخة في كل مكان.",
+      footer_other: "المكان على الخادم: {{location}}. يُحتفظ بأحدث {{count}} نسخة في كل مكان.",
       incomplete: "نسخة احتياطية غير مكتملة",
       memory: "مع الذاكرة",
       beforeRestore: "أُنشئت قبل استعادة",
@@ -238,6 +254,10 @@ export const settings: Translated = {
     keep: {
       title: "الاحتفاظ",
       label: "عدد النسخ الاحتياطية في كل مكان",
+      roomLabel: "الحد الأقصى لمساحتها في كل مكان، بالغيغابايت",
+      roomHint:
+        "اتركه فارغًا إذا كنت لا تريد حدًا. تُحذف الأقدم أولًا، وتبقى أحدث نسخة حتى إن تجاوزت الحد.",
+      roomInvalid: "أدخل عددًا صحيحًا بالغيغابايت، أو اترك الحقل فارغًا.",
       hint: "تُحذف أقدم نسخة عند إنشاء نسخة جديدة.",
       invalid: "أدخل عددًا صحيحًا من 1 إلى {{max}}.",
       save: "حفظ",
@@ -410,6 +430,8 @@ export const settings: Translated = {
     signInFirst: "تطلب Cloudflare تسجيل الدخول أولًا: سيظهر هنا رابط تختار منه النطاق ثم توافق.",
     tokenSteps:
       "في لوحة تحكم Cloudflare، افتح Zero Trust ثم Networks ثم Tunnels وأنشئ نفقًا (Cloudflared). أضف Public hostname تكون خدمته http://127.0.0.1:{{port}}، ثم انسخ الرمز المميز من أمر التثبيت الظاهر هناك: النص الطويل بعد --token.",
+    tokenStepsSocket:
+      "في لوحة تحكم Cloudflare، افتح Zero Trust ثم Networks ثم Tunnels وأنشئ نفقًا (Cloudflared). أضف Public hostname تكون خدمته unix:{{socket}}، ثم انسخ الرمز المميز من أمر التثبيت الظاهر هناك: النص الطويل بعد --token.",
     token: "الرمز المميز للنفق",
     tokenHint: "يبقى على هذا الكمبيوتر، ولا يقرؤه إلا Novogent.",
     proxyUrl: "العنوان الذي يفتحه الآخرون",

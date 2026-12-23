@@ -232,8 +232,16 @@ export const settings: Translated = {
     s3Failed: "Níorbh fhéidir an cúltaca deireanach a uaslódáil go dtí an stóras.",
     kept: {
       title: "Ar an bhfreastalaí",
-      footer:
-        "An fillteán ar an bhfreastalaí: {{location}}. Líon na gcúltacaí is nuaí a choinnítear i ngach áit: {{count}}.",
+      footer_one:
+        "An fillteán ar an bhfreastalaí: {{location}}. Coinnítear an cúltaca is nuaí i ngach áit.",
+      footer_two:
+        "An fillteán ar an bhfreastalaí: {{location}}. Coinnítear an {{count}} chúltaca is nuaí i ngach áit.",
+      footer_few:
+        "An fillteán ar an bhfreastalaí: {{location}}. Coinnítear na {{count}} chúltaca is nuaí i ngach áit.",
+      footer_many:
+        "An fillteán ar an bhfreastalaí: {{location}}. Coinnítear na {{count}} gcúltaca is nuaí i ngach áit.",
+      footer_other:
+        "An fillteán ar an bhfreastalaí: {{location}}. Coinnítear na {{count}} cúltaca is nuaí i ngach áit.",
       incomplete: "Cúltaca neamhiomlán",
       memory: "cuimhne san áireamh",
       beforeRestore: "déanta roimh athchóiriú",

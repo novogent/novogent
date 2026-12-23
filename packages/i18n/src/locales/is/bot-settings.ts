@@ -1,0 +1,120 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Svona vinnur {{name}}",
+  rowNote: "Hámörk, hraði og fleira",
+  title: "Svona vinnur {{name}}",
+  intro:
+    "Hermes velur gott gildi fyrir hverja stillingu. Breyttu aðeins því sem þér finnst ábótavant. Breytingar taka gildi þegar þú byrjar nýtt spjall eða Hermes opnar þetta aftur.",
+  loadError: "Ekki tókst að lesa stillingarnar. Athugaðu hvort Hermes sé í gangi og reyndu aftur.",
+  groups: {
+    work: "Hve lengi Bottinn vinnur",
+    summary: "Samantekt á löngum samtölum",
+    helpers: "Hjálparar",
+    time: "Tímamörk",
+    speed: "Hraði",
+    channels: "Í skilaboðaforritum",
+  },
+  summaryNote: "Breytingar hér taka gildi frá og með næstu skilaboðum.",
+  helpersNote: "Hjálparar eru afrit af Bottanum sem vinna samtímis að ólíkum hlutum stórs verks.",
+  known: {
+    maxTurns: "Skref fyrir hver skilaboð",
+    maxTurnsNote:
+      "Hver notkun á verkfæri telst eitt skref. Bottinn stöðvast þegar hámarkinu er náð.",
+    runBudget: "Tími fyrir hver skilaboð",
+    runBudgetNote: "Þegar tíminn er að renna út er Bottanum sagt að fara að ljúka verkinu.",
+    summarize: "Draga saman löng samtöl",
+    summarizeNote:
+      "Eldri skilaboð eru dregin saman svo að spjall verði aldrei of langt fyrir líkanið.",
+    summarizeAt: "Draga saman þegar minni líkansins er",
+    summarizeAtNote: "Líkön með lítið minni bíða þar til það er að minnsta kosti 75% fullt.",
+    helpersAtOnce: "Hjálparar samtímis",
+    helpersAtOnceNote: "Fleiri hjálparar flýta fyrir, en kosta meira.",
+    helperSteps: "Skref fyrir hvern hjálpara",
+    helperStepsNote: "Hjálpari stöðvast þegar hámarkinu er náð.",
+    questionWait: "Bið eftir svari frá þér",
+    questionWaitNote:
+      "Þegar Bottinn spyr þig að einhverju heldur hann áfram án þín að þessum tíma liðnum.",
+    helperIdle: "Bið eftir hjálpara sem situr fastur",
+    helperIdleNote: "Hjálpari sem kemst ekkert áfram í þennan tíma er stöðvaður.",
+    fast: "Hröð svör",
+    fastNote: "Aðeins sum líkön geta svarað hraðar og það kostar yfirleitt meira.",
+    streaming: "Sýna svör um leið og þau eru skrifuð",
+    streamingNote:
+      "Tekur gildi þegar skilaboðaþjónustan endurræsist. Aðeins sum forrit geta sýnt þetta.",
+    interim: "Segja frá því sem er í vinnslu",
+    interimNote: "Stutt skilaboð meðan Bottinn vinnur, á undan lokasvarinu. Líka í Novogent.",
+    footer: "Sýna nánari upplýsingar undir svörum",
+    footerNote: "Lína með líkaninu og því hve fullt minni þess er.",
+  },
+  fast: {
+    off: "Slökkt",
+    fast: "Alltaf",
+    auto: "Í upphafi hvers svars",
+    cold: "Í fyrsta svari spjalls",
+  },
+  noLimit: "Ekkert hámark",
+  steps_one: "{{count}} skref",
+  steps_other: "{{count}} skref",
+  helpers_one: "{{count}} hjálpari",
+  helpers_other: "{{count}} hjálparar",
+  full: "{{percent}} fullt",
+  standard: "Sjálfgefið í Hermes: {{value}}",
+  reset: "Nota sjálfgefið",
+  resetNamed: "Nota sjálfgefið: „{{setting}}“",
+  saved: "Vistað: „{{setting}}“.",
+  applies: {
+    now: "Tekur gildi frá og með næstu skilaboðum.",
+    nextSession: "Tekur gildi þegar þú byrjar nýtt spjall eða Hermes opnar þetta aftur.",
+    messagingRestart: "Tekur gildi þegar skilaboðaþjónustan endurræsist.",
+  },
+  undo: "Afturkalla",
+  undone: "Afturkallað. Stillingin er eins og hún var áður.",
+  failed: "Ekki tókst að vista stillinguna. Reyndu aftur.",
+  refused: "Hermes samþykkti ekki þetta gildi.",
+  changes: "Breytingasaga",
+  advanced: {
+    title: "Ítarlegar stillingar",
+    note: "Allar aðrar stillingar Hermes, með orðalagi Hermes. Rangt gildi getur orðið til þess að Bottinn hætti að virka.",
+    search: "Leita í öllum stillingum",
+    none: "Engin stilling fannst fyrir þessi orð.",
+    more_one: "{{count}} stilling fannst. Bættu við orði til að þrengja leitina.",
+    more_other: "{{count}} stillingar fundust. Bættu við orði til að þrengja leitina.",
+    failed: "Ekki tókst að leita í stillingunum. Reyndu aftur.",
+    elsewhere: "Á annarri síðu",
+    locked: "Læst",
+    secret: "Leynilegt",
+    parts: "Nokkur gildi",
+    on: "Kveikt",
+    off: "Slökkt",
+    empty: "Autt",
+    value: "Gildi",
+    listHint: "Eitt í hverri línu.",
+    anyHint: "Texti, tala, true eða false. Hafðu reitinn auðan ef ekkert gildi á að vera.",
+    notNumber: "Sláðu inn tölu.",
+    save: "Vista",
+    openPage: "Opna þá síðu",
+    held: {
+      action: "Þessi stilling á sinn eigin stað í Novogent og henni er breytt þar.",
+      secret:
+        "Hér er geymt lykilorð eða lykill og því birtist gildið aldrei. Lykilorðum er bætt við á síðunni „Lykilorð“ hjá Bottanum.",
+      shape:
+        "Þessi stilling er sett saman úr nokkrum gildum og því er ekki hægt að breyta henni hér.",
+      bot: "Botti getur ekki breytt þessu.",
+    },
+    guard: {
+      approvals:
+        "Þetta ræður því hvað Botti keyrir án þess að spyrja. Því er stýrt í starfsstefnunni.",
+      allowedCommands:
+        "Skipun á þessum lista keyrir án þess að spurt sé. Þú bætir skipun við þegar þú svarar beiðni Bottans.",
+      container: "Þetta myndi hleypa skipunum Bottans út úr lokaða rýminu sem þær keyra í.",
+      suggestions:
+        "Novogent sýnir ekki tillögur að skilaboðum og því myndu þær aðeins kosta peninga.",
+      apiHost: "Novogent notar þennan hluta Hermes sjálft.",
+      remoteAccess:
+        "Þetta myndi opna aðra leið inn í tölvuna. Fjaraðgangur í stillingum ræður því hverjir komast inn.",
+      skillWords:
+        "Novogent hefur þetta nógu rúmt til að Bottinn viti hvenær hver færniþáttur á við.",
+    },
+  },
+};

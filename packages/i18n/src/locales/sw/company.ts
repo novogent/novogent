@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Bot sasa hivi",
     tally: {
       label: "Hali ya Bot wako",
-      working: "kazini",
-      waiting: "wanakusubiri",
-      idle: "wako huru",
-      offline: "hawapatikani",
+      working_one: "yuko kazini",
+      working_other: "wako kazini",
+      waiting_one: "anakusubiri",
+      waiting_other: "wanakusubiri",
+      idle_one: "yuko huru",
+      idle_other: "wako huru",
+      offline_one: "hapatikani",
+      offline_other: "hawapatikani",
     },
     nowEmpty: "Hakuna Bot aliye kazini sasa hivi.",
     nowUnreachable: "Bot wako hawapatikani kwa sasa, kwa hiyo kazi zao hazionekani.",
@@ -487,6 +491,45 @@ export const company: Translated = {
       alwaysFooter:
         "Bot hukuambia kila wanapoona njia bora, kisha hufanya utakavyoamua. Hukuambia kitu kikiwa na makosa, na hawasifu ili kukufurahisha.",
     },
+    ownComputer: {
+      heading: "Mahali Bot wanapofanya kazi",
+      title: "Kila Bot afanye kazi kwenye kompyuta yake tu",
+      footer:
+        "Bot hawapewi kompyuta nyingine, sandbox ya mbali wala kivinjari cha mtandaoni. Kabla ya kuwasha, utaonyeshwa kitakachosimama. Mpangilio huu huhifadhiwa papo hapo, bila kusubiri sehemu nyingine za ukurasa.",
+      lead: "Angalia kitakachosimama kabla ya kuwasha.",
+      promise:
+        "Novogent haiwapi Bot kompyuta nyingine, sandbox ya mbali wala kivinjari cha mtandaoni. Huduma za utafutaji, huduma zilizounganishwa na proxy hutumia anwani zao zenyewe, na amri bado inaweza kuunganisha kwingine.",
+      container:
+        "Hutumia anwani ya intaneti ya kompyuta hii, lakini ina kivinjari chake na huonekana kama kifaa kingine.",
+      stops: "Kitakachosimama sasa",
+      nothing: "Hakuna kitakachosimama kati ya vile Bot wako wanavyotumia leo.",
+      notMoved:
+        "Hakuna kinachohamishwa. Kilichosimama hubaki hivyo hadi ukibadilishe au uzime kanuni hii.",
+      place: "Amri zake zitasimama: zinaendeshwa kwingine ({{place}}).",
+      browser: "Kivinjari chake kitasimama: kiko kwenye kompyuta nyingine.",
+      paired: "Hatapokea kazi: yuko kwenye kompyuta iliyooanishwa.",
+      pairedUnknown: "Kompyuta hiyo haikujibu, kwa hiyo kazi zake hazikuhesabiwa zote.",
+      routines_one: "Utaratibu {{count}} utasimama.",
+      routines_other: "Taratibu {{count}} zitasimama.",
+      cards_one: "Kadi {{count}} iliyo wazi itasubiri.",
+      cards_other: "Kadi {{count}} zilizo wazi zitasubiri.",
+      machine: "Hakuna Bot atakayeweza kufikia kompyuta hii iliyohifadhiwa.",
+      unguarded:
+        "Plugin ya Novogent imezimwa kwa {{names}}, kwa hiyo kanuni hii haiwezi kuzuia amri wala kivinjari huko.",
+      unchecked:
+        "Imeshindwa kuangalia amri na kivinjari cha {{names}}. Plugin ya Novogent isipojua mahali vinapoendeshwa, hukataa ombi.",
+      proxy: "Kinachotoka kwenye kompyuta hii hupitia proxy. Kanuni hii haibadilishi hilo.",
+      turnOn: "Washa",
+      on: "Sasa kila Bot anafanya kazi kwenye kompyuta yake tu.",
+      off: "Kanuni imezimwa. Hakuna kilichohamishwa wala kuanzishwa upya.",
+      offLater:
+        "Kanuni imezimwa, lakini Hermes haikupokea badiliko. Bot wako wataendelea kukataa hadi Novogent iifikie tena.",
+      changed: "Orodha ya kitakachosimama imebadilika. Iangalie upya, kisha uwashe.",
+      failed: "Imeshindwa kubadilisha kanuni. Hakuna kilichobadilika. Jaribu tena.",
+      loadFailed: "Imeshindwa kusoma kitakachosimama.",
+      inForce: "Kwenye eneo hili la kazi, kila Bot hufanya kazi kwenye kompyuta yake tu.",
+      open: "Angalia kanuni",
+    },
     snapshots: {
       heading: "Faili",
       title: "Hifadhi nakala ya awali kabla Bot hajabadilisha faili",
@@ -524,9 +567,12 @@ export const company: Translated = {
     total: "Jumla",
     tokens: "Tokeni zilizoingia {{input}} · zilizotoka {{output}} · maombi {{calls}}",
     chart: "Gharama kwa siku",
-    chartLabel:
+    chartLabel_one:
+      "Gharama ya kila siku kwa siku {{count}} iliyopita. Kubwa zaidi ilikuwa {{day}}: {{cost}}.",
+    chartLabel_other:
       "Gharama ya kila siku kwa siku {{count}} zilizopita. Kubwa zaidi ilikuwa {{day}}: {{cost}}.",
-    chartEmpty: "Gharama ya kila siku kwa siku {{count}} zilizopita: bado hakuna.",
+    chartEmpty_one: "Gharama ya kila siku kwa siku {{count}} iliyopita: bado hakuna.",
+    chartEmpty_other: "Gharama ya kila siku kwa siku {{count}} zilizopita: bado hakuna.",
     byService: "Kwa huduma",
     byModel: "Kwa modeli",
     byBot: "Kwa Bot",
@@ -1026,6 +1072,7 @@ export const company: Translated = {
       topic: "{{name}} alianzisha mazungumzo ya pamoja",
     },
     sharedLeft: "{{person}} hayupo tena kwenye mazungumzo ya pamoja. Aliyebadilisha: {{name}}",
+    sharedBots: "{{name}} alibadilisha Bot wa kikundi",
     reach: "{{name}} alibadilisha anachoweza kutumia {{bot}} kwenye magumzo",
     reachUndo: "{{name}} alitendua badiliko la anachoweza kutumia {{bot}} kwenye magumzo",
     reachValues: "Anaweza kutumia: {{parts}}",
@@ -1109,6 +1156,8 @@ export const company: Translated = {
     undoneSkillToast: "Imetenduliwa. Ujuzi umerudi ulivyokuwa kabla ya badiliko hili.",
     hermesSetting: "{{name}} alibadilisha mpangilio wa Hermes {{key}} wa {{bot}}",
     hermesSettingUndo: "{{name}} alirudisha mpangilio wa Hermes {{key}} wa {{bot}}",
+    botSetting: "{{name}} alibadilisha mpangilio wa “{{setting}}” kwa {{bot}}",
+    botSettingUndo: "{{name}} alirudisha mpangilio wa “{{setting}}” ulivyokuwa kwa {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "umewashwa",
     settingOff: "umezimwa",
@@ -1122,6 +1171,10 @@ export const company: Translated = {
       "{{name}} alitenganisha {{id}} kwenye {{platform}} na mtu wake, kwa {{bot}}",
     channelOwnerUndo:
       "{{name}} alitendua badiliko la ruhusa ya {{id}} kuamua kwa niaba ya {{bot}} kwenye {{platform}}",
+    ownComputerOn: "{{name}} aliweka kanuni kuwa kila Bot afanye kazi kwenye kompyuta yake tu",
+    ownComputerOff: "{{name}} aliwaruhusu tena Bot kufanya kazi kwenye kompyuta nyingine",
+    undoneOwnComputerToast:
+      "Imetenduliwa. Bot wanaweza tena kufanya kazi kwenye kompyuta nyingine.",
     undoneChannelOwnerToast: "Imetenduliwa. Wanaoamua huko ni walewale wa awali.",
     handover: "{{name}} alimkabidhi {{to}} timu ya {{from}}",
     handoverUndo: "{{name}} alitendua kumkabidhi {{to}} timu ya {{from}}",

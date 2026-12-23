@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Mbaroi",
     replied: "Të shkroi një përgjigje",
+    replyFailed: "Nuk e mbaroi dot përgjigjen",
+    replyFailedWhy: "Nuk e mbaroi dot përgjigjen: {{reason}}",
+    inGroup: "{{bot}} në grupin {{group}}",
+    testTitle: "Njoftimet punojnë këtu",
+    test: "Kështu do të të vijnë njoftimet nga Botët e tu.",
     wantsToRun: "Kërkon të ekzekutojë “{{command}}”",
     needsOk: "Kërkon miratimin tënd",
     wantsScreen: "Kërkon të përdorë kompjuterin e vet",
@@ -84,6 +89,12 @@ export const notifications: Translated = {
     unreachable:
       "Njoftimet nuk u aktivizuan, sepse Novogent nuk u përgjigj. Kontrollo lidhjen, pastaj provo përsëri.",
     loadError: "Cilësimet e njoftimeve nuk u ngarkuan.",
+    test: "Dërgo një njoftim prove",
+    testNote: "Në këtë pajisje, për të parë nëse vijnë.",
+    testSend: "Dërgo",
+    testSent: "U nis. Nëse nuk shfaqet asgjë, kontrollo cilësimet e njoftimeve të vetë pajisjes.",
+    testFailed:
+      "Shërbimi i njoftimeve i kësaj pajisjeje nuk e pranoi. Çaktivizoji njoftimet dhe aktivizoji përsëri.",
     hide: "Fshih përmbajtjen",
     hideNote: "Njoftimet tregojnë vetëm nga kush janë.",
     quiet: "Mos shqetëso",
@@ -120,7 +131,7 @@ export const notifications: Translated = {
     deviceGone: "Kjo pajisje nuk është më e regjistruar.",
     backToNotifications: "Kthehu te njoftimet",
     botsNote:
-      "Gjithçka: përgjigje, rutina dhe pyetje. Vetëm kur duhet: pyetje, vendime, ndalesa nga buxheti dhe rutina që dështojnë.",
+      "Gjithçka: përgjigje, rutina dhe pyetje. Vetëm kur duhet: pyetje, vendime, ndalesa nga buxheti, si dhe përgjigje ose rutina që dështojnë.",
     botToggle: "Njoftimet nga {{name}}",
     levels: {
       all: "Gjithçka",

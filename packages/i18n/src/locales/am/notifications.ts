@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "ጨርሷል",
     replied: "ምላሽ ልኳል",
+    replyFailed: "ምላሹን መጨረስ አልቻለም",
+    replyFailedWhy: "ምላሹን መጨረስ አልቻለም፦ {{reason}}",
+    inGroup: "{{bot}} በ{{group}} ውስጥ",
+    testTitle: "ማሳወቂያዎች እዚህ ይሠራሉ",
+    test: "ቦቶችዎ የሚነግሩዎት ነገር ሲኖር እንዲህ ይደርስዎታል።",
     wantsToRun: "«{{command}}» የሚለውን ትዕዛዝ ማስፈጸም ይፈልጋል",
     needsOk: "ይሁንታዎ ያስፈልጋል",
     wantsScreen: "ኮምፒውተሩን መጠቀም ይፈልጋል",
@@ -76,6 +81,11 @@ export const notifications: Translated = {
     noPush: "ይህ አሳሽ ለማሳወቂያዎች መመዝገብ አልቻለም። በግል መስኮት ውስጥ ከሆኑ በመደበኛ መስኮት ይሞክሩ።",
     unreachable: "ማሳወቂያዎችን ለማብራት ከNovogent ጋር መገናኘት አልተቻለም። ግንኙነትዎን ይፈትሹና እንደገና ይሞክሩ።",
     loadError: "የማሳወቂያ ቅንብሮችዎን መጫን አልተቻለም።",
+    test: "የሙከራ ማሳወቂያ ላክ",
+    testNote: "ማሳወቂያዎች እንደሚደርሱ ለማየት ወደዚህ መሣሪያ ይላካል።",
+    testSend: "ላክ",
+    testSent: "ተልኳል። ምንም ካልታየ የዚህን መሣሪያ የራሱን የማሳወቂያ ቅንብሮች ይፈትሹ።",
+    testFailed: "የዚህ መሣሪያ የማሳወቂያ አገልግሎት አልተቀበለውም። ማሳወቂያዎችን አጥፍተው እንደገና ያብሩ።",
     hide: "ይዘታቸውን መደበቅ",
     hideNote: "ማሳወቂያዎች ከማን እንደመጡ ብቻ ያሳያሉ።",
     quiet: "የጸጥታ ሰዓት",
@@ -109,7 +119,7 @@ export const notifications: Translated = {
     deviceGone: "ይህ መሣሪያ አሁን የተመዘገበ አይደለም።",
     backToNotifications: "ወደ ማሳወቂያዎች ተመለስ",
     botsNote:
-      "ሁሉም፦ ምላሾች፣ ሩቲኖች እና ጥያቄዎች። ሲያስፈልግ ብቻ፦ ጥያቄዎች፣ ውሳኔዎች፣ በበጀት ምክንያት የቆሙ ሥራዎች እና ያልተሳኩ ሩቲኖች።",
+      "ሁሉም፦ ምላሾች፣ ሩቲኖች እና ጥያቄዎች። ሲያስፈልግ ብቻ፦ ጥያቄዎች፣ ውሳኔዎች፣ በበጀት ምክንያት የቆሙ ሥራዎች እና ያልተሳኩ ምላሾች ወይም ሩቲኖች።",
     botToggle: "ከ{{name}} የሚመጡ ማሳወቂያዎች",
     levels: {
       all: "ሁሉም",

@@ -93,6 +93,45 @@ export const messaging: Translated = {
     saved: "{{platform}} u ruajt.",
     failed: "Nuk u ruajt. Kontrollo nëse Hermes po punon, pastaj provo përsëri.",
   },
+  rules: {
+    title: "Kur përgjigjet {{name}}",
+    mention: "Në kanalet e përbashkëta",
+    always: "Për çdo mesazh",
+    mentioned: "Kur përmendet",
+    telegramPrivacy:
+      "Telegram ia fsheh mesazhet e tjera Botit {{name}} derisa të çaktivizosh modalitetin e privatësisë së botit te BotFather ose ta bësh botin administrator të grupit.",
+    free: "Kanalet ku i përgjigjet çdo mesazhi",
+    freeNote: "ID-të e kanaleve, të ndara me presje. Aty {{name}} përgjigjet edhe pa u përmendur.",
+    allowed: "Përgjigju vetëm në këto kanale",
+    allowedNote:
+      "ID-të e kanaleve, të ndara me presje. Lëre bosh për çdo kanal ku ndodhet {{name}}.",
+    discordOpen:
+      "Nëse lista e njerëzve të lejuar është bosh, me {{name}} mund të bisedojë kushdo në këto kanale.",
+    together: "Njerëzit në të njëjtin kanal",
+    own: "Biseda të veçanta",
+    shared: "Një bisedë e përbashkët",
+    togetherNote:
+      "Në një bisedë të përbashkët, Boti mban mend çfarë ka thënë secili në kanal. Kjo vlen për çdo Bot në të njëjtin kompjuter.",
+    strangers: "Kur shkruan dikush i ri",
+    stranger: {
+      pair: "Më pyet",
+      decline: "Refuzo",
+      ignore: "Mos u përgjigj",
+    },
+    strangerNote: {
+      pair: "Ky person merr një kod dhe kërkesa të pret këtu.",
+      decline: "{{name}} i thotë vetëm një herë se biseda është private.",
+      ignore: "{{name}} nuk përgjigjet.",
+    },
+    strangersNote: "Kjo vlen për çdo Bot në të njëjtin kompjuter që përdor këtë aplikacion.",
+    byHand:
+      "Kjo është caktuar në një skedar në kompjuterin e Botit, ndaj vlera nuk shfaqet. Zgjedhja jote këtu e zëvendëson.",
+    restarts:
+      "Kur ruan, riniset shërbimi i mesazheve. Botët në të njëjtin kompjuter e ndërpresin punën në aplikacionet e mesazheve dhe vazhdojnë kur vijnë mesazhe të reja.",
+    saved: "U ruajt.",
+    undo: "Zhbëj",
+    undone: "Ndryshimi u zhbë.",
+  },
   owner: {
     title: "Kush vendos në {{platform}}",
     note: "Njerëzit të cilëve {{name}} u përgjigjet në {{platform}} mund vetëm të bisedojnë me të. Kur {{name}} ka nevojë për miratimin e një hapi atje, hapi pret derisa të caktosh dikë këtu. Ky person mund të miratojë hapa dhe të ekzekutojë çdo komandë.",

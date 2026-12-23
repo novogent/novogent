@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Mallia ei voitu vaihtaa. Yritä uudelleen.",
   costly: "{{model}} on paljon kalliimpi kuin useimmat mallit.",
   costlyConfirm: "Käytä: {{model}}",
+  trains:
+    "Mallin tekijä voi kouluttaa uusia malleja sillä, mitä lähetät ja mitä malli vastaa. Älä käytä mallia luottamuksellisiin tai henkilökohtaisiin asioihin.",
+  warned: "Hermes pyytää sinua lukemaan tämän, ennen kuin käytät mallia.",
   pinFailed: "Mallia {{model}} ei voitu kiinnittää. Yritä uudelleen.",
   unpinFailed: "Mallia {{model}} ei voitu irrottaa. Yritä uudelleen.",
   thinking: "Ajattelu",
@@ -45,4 +48,11 @@ export const models: Translated = {
     max: "Miettii niin kauan kuin tarvitsee. Hitain.",
   },
   thinkingFailed: "Ajattelun asetusta ei voitu muuttaa: {{name}}. Yritä uudelleen.",
+  helpers: {
+    title: "Apurien malli",
+    description: "Apurit ovat Botin kopioita, jotka tekevät ison tehtävän osia samaan aikaan.",
+    note: "Jos apureilla on oma malli, ne eivät vaihda varamalliin silloin, kun oma malli ei pysty vastaamaan.",
+    saved: "Uudet apurit käyttävät mallia {{model}}",
+    savedOwn: "Uudet apurit käyttävät Botin omaa mallia",
+  },
 };

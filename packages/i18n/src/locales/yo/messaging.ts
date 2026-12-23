@@ -90,6 +90,46 @@ export const messaging: Translated = {
     saved: "{{platform}} ti wọ ìpamọ́.",
     failed: "Kò wọ ìpamọ́. Rí i dájú pé Hermes ń ṣiṣẹ́, kí o sì tún gbìyànjú.",
   },
+  rules: {
+    title: "Ìgbà tí {{name}} máa dáhùn",
+    mention: "Nínú ìkànnì àjọpín",
+    always: "Gbogbo àtẹ̀jíṣẹ́",
+    mentioned: "Tí wọ́n bá dárúkọ rẹ̀",
+    telegramPrivacy:
+      "Telegram kò ní fi àwọn àtẹ̀jíṣẹ́ yòókù han {{name}} títí o fi máa pa “privacy mode” bot náà nínú BotFather, tàbí títí o fi máa sọ ọ́ di “admin” ẹgbẹ́ náà.",
+    free: "Ìkànnì tó ti ń dáhùn gbogbo àtẹ̀jíṣẹ́",
+    freeNote:
+      "ID àwọn ìkànnì, pẹ̀lú àmì ìdánudúró díẹ̀ (,) láàárín wọn. {{name}} máa dáhùn níbẹ̀ bí wọn kò bá tilẹ̀ dárúkọ rẹ̀.",
+    allowed: "Inú ìkànnì yìí nìkan ni kó ti máa dáhùn",
+    allowedNote:
+      "ID àwọn ìkànnì, pẹ̀lú àmì ìdánudúró díẹ̀ (,) láàárín wọn. Fi í sílẹ̀ lófìfo fún gbogbo ìkànnì tí {{name}} wà.",
+    discordOpen:
+      "Tí àtòjọ àwọn tí o gbà láàyè bá ṣófo, gbogbo èèyàn inú ìkànnì yìí ló lè bá {{name}} sọ̀rọ̀.",
+    together: "Àwọn èèyàn inú ìkànnì kan náà",
+    own: "Ìtàkùrọ̀sọ ọ̀tọ̀ọ̀tọ̀",
+    shared: "Ìtàkùrọ̀sọ àjọpín kan",
+    togetherNote:
+      "Nínú ìtàkùrọ̀sọ àjọpín, Bot náà máa ń rántí ohun tí gbogbo èèyàn inú ìkànnì náà sọ. Èyí kan gbogbo Bot tó wà lórí kọ̀ǹpútà kan náà.",
+    strangers: "Tí ẹni tuntun bá kọ̀wé",
+    stranger: {
+      pair: "Bi mí",
+      decline: "Kọ̀ ọ́",
+      ignore: "Dákẹ́",
+    },
+    strangerNote: {
+      pair: "Ẹni náà máa gba kóòdù, ìbéèrè rẹ̀ á sì dúró dè ọ́ níbí.",
+      decline: "{{name}} máa sọ fún un lẹ́ẹ̀kan pé àwọn tó ní àyè nìkan ni òun ń dá lóhùn.",
+      ignore: "{{name}} kò ní fèsì.",
+    },
+    strangersNote: "Èyí kan gbogbo Bot tó ń lo áàpù yìí lórí kọ̀ǹpútà kan náà.",
+    byHand:
+      "Inú fáìlì kan lórí kọ̀ǹpútà Bot náà ni èyí ti wá, ìdí nìyẹn tí iye rẹ̀ kò fi hàn. Ohun tí o bá yàn níbí máa rọ́pò rẹ̀.",
+    restarts:
+      "Tí o bá fi pamọ́, ìfọ̀rọ̀ránṣẹ́ máa tún bẹ̀rẹ̀. Àwọn Bot tó wà lórí kọ̀ǹpútà kan náà máa dá iṣẹ́ wọn nínú áàpù ìfọ̀rọ̀ránṣẹ́ dúró ná, wọ́n á sì tẹ̀síwájú tí àtẹ̀jíṣẹ́ tuntun bá dé.",
+    saved: "Ó ti wọ ìpamọ́.",
+    undo: "Dá padà",
+    undone: "Ó ti padà sí bó ṣe wà.",
+  },
   owner: {
     title: "Ẹni tó ń ṣe ìpinnu lórí {{platform}}",
     note: "Àwọn tí {{name}} ń dá lóhùn lórí {{platform}} kàn lè bá a sọ̀rọ̀ ni. Tí {{name}} bá nílò ìfọwọ́sí fún ìgbésẹ̀ kan níbẹ̀, ìgbésẹ̀ náà máa dúró títí o fi máa dárúkọ ẹnì kan níbí. Ẹni náà máa lè fọwọ́ sí ìgbésẹ̀, á sì lè lo gbogbo àṣẹ.",

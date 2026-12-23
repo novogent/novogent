@@ -94,6 +94,45 @@ export const messaging: Translated = {
     saved: "Lietotnes {{platform}} iestatījumi saglabāti.",
     failed: "Neizdevās saglabāt. Pārbaudiet, vai Hermes darbojas, un mēģiniet vēlreiz.",
   },
+  rules: {
+    title: "Kad atbild {{name}}",
+    mention: "Kopīgos kanālos",
+    always: "Uz katru ziņu",
+    mentioned: "Kad piemin",
+    telegramPrivacy:
+      "Pārējās ziņas Telegram Botam {{name}} nerāda, līdz ar BotFather izslēgsiet bota privātuma režīmu vai iecelsiet botu par grupas administratoru.",
+    free: "Kanāli, kuros Bots atbild uz katru ziņu",
+    freeNote: "Kanālu ID, atdalīti ar komatiem. Tajos {{name}} atbild arī tad, ja Botu nepiemin.",
+    allowed: "Atbildēt tikai šajos kanālos",
+    allowedNote:
+      "Kanālu ID, atdalīti ar komatiem. Ja atstāsiet tukšu, {{name}} atbildēs visos kanālos, kuros Bots ir pievienots.",
+    discordOpen:
+      "Ja atļauto cilvēku saraksts ir tukšs, ar Botu {{name}} var sarunāties visi šo kanālu dalībnieki.",
+    together: "Cilvēki vienā kanālā",
+    own: "Atsevišķi čati",
+    shared: "Kopīgs čats",
+    togetherNote:
+      "Kopīgā čatā Bots atceras visu, ko kanālā rakstīja ikviens. Tas attiecas uz visiem Botiem tajā pašā datorā.",
+    strangers: "Kad raksta kāds jauns",
+    stranger: {
+      pair: "Jautāt man",
+      decline: "Noraidīt",
+      ignore: "Klusēt",
+    },
+    strangerNote: {
+      pair: "Šis cilvēks saņem kodu, un pieprasījums šeit gaida jūsu atbildi.",
+      decline: "{{name}} vienreiz paskaidro, ka atbild tikai atļautiem cilvēkiem.",
+      ignore: "{{name}} neatbild.",
+    },
+    strangersNote: "Tas attiecas uz visiem Botiem tajā pašā datorā, kas izmanto šo lietotni.",
+    byHand:
+      "Tas ir iestatīts failā Bota datorā, tāpēc vērtība šeit nav redzama. To aizstās jūsu izvēle.",
+    restarts:
+      "Kad saglabāsiet, savienojums ar saziņas lietotnēm tiks restartēts. Boti tajā pašā datorā pārtrauks darbu saziņas lietotnēs un atsāks to, kad pienāks jaunas ziņas.",
+    saved: "Saglabāts.",
+    undo: "Atsaukt",
+    undone: "Izmaiņas atsauktas.",
+  },
   owner: {
     title: "Kas izlemj lietotnē {{platform}}",
     note: "Cilvēki, kuriem {{name}} atbild lietotnē {{platform}}, var ar Botu tikai sarunāties. Ja tur vajadzēs apstiprināt kādu soli, tas gaidīs, līdz šeit kādu norādīsiet. Norādītie cilvēki varēs apstiprināt soļus un izpildīt jebkuru komandu.",

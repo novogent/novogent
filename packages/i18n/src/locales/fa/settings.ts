@@ -218,7 +218,7 @@ export const settings: Translated = {
     s3Failed: "آخرین نسخهٔ پشتیبان در فضای ذخیره‌سازی آپلود نشد.",
     kept: {
       title: "روی سرور",
-      footer: "در پوشهٔ {{location}} روی سرور. هر محل {{count}} نسخهٔ آخر را نگه می‌دارد.",
+      footer: "در پوشهٔ {{location}} روی سرور. هر محل {{count}} نسخهٔ پشتیبان آخر را نگه می‌دارد.",
       incomplete: "نسخهٔ پشتیبان ناقص",
       memory: "همراه حافظه",
       beforeRestore: "پیش از بازیابی گرفته شده",

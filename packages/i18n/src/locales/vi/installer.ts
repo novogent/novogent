@@ -72,6 +72,8 @@ export const installer: Translated = {
     logs: "Hiện nhật ký của máy chủ; -f để theo dõi liên tục, --tunnel để xem nhật ký của tunnel",
     update:
       "Cài đặt phiên bản này rồi khởi động lại; cập nhật Hermes trước nếu phiên bản này cần hoặc khi có --hermes",
+    updateCheck:
+      "Thử bản cập nhật trên một bản sao dữ liệu và cho biết kết quả sẽ ra sao; phiên bản đang chạy giữ nguyên",
     rollback: "Quay lại phiên bản đã cài ngay trước phiên bản này",
     connect: "Đổi cách mọi người truy cập Novogent",
     quick: "Mở địa chỉ công khai tạm thời đến khi nhấn Ctrl+C, không cần tài khoản Cloudflare",
@@ -416,9 +418,23 @@ export const installer: Translated = {
     older_app:
       "Ứng dụng này là phiên bản {{version}}, cũ hơn phiên bản {{installed}} đang cài. Để quay lại, mở menu Novogent trên máy tính này > Quay lại phiên bản trước.",
     busy: "Đang sao lưu hoặc khôi phục. Hãy cập nhật sau khi xong.",
+    checkTitle: "Đang kiểm tra bản cập nhật lên Novogent {{version}}",
+    checkInstalled: "Cài đặt được các gói phần mềm của phiên bản mới",
+    checkBefore: "Trước khi cập nhật",
+    checkOneWay:
+      "Bản cập nhật này cấp danh tính mới cho các Bot, và khi đã cập nhật xong thì novogent rollback không hoàn tác được. Hãy tạo một bản sao ổ đĩa của máy tính này trước.",
+    checkHermes: "Bản cập nhật cũng đưa Hermes lên phiên bản mới nhất và không quay lại được.",
+    checkUntried:
+      "Lần kiểm tra này không thử được việc khởi động phiên bản mới. Nếu phiên bản mới không khởi động được, quá trình cập nhật sẽ đưa phiên bản hiện tại trở lại.",
+    checkDone:
+      "Bản cập nhật chạy tốt trên bản sao dữ liệu của bạn. Không có gì thay đổi: Novogent {{version}} vẫn chạy bình thường. Chạy novogent update để cài đặt.",
+    checkFailed:
+      "Nếu cập nhật thật, quá trình sẽ dừng ở đây. Không có gì thay đổi: Novogent {{version}} vẫn chạy bình thường.",
+    diskFilled:
+      "Ổ đĩa bị đầy trong lúc lưu cơ sở dữ liệu của bộ nhớ. Hãy giải phóng dung lượng rồi cập nhật lại.",
     noRoom: "Bản cập nhật cần {{needed}} trống trên ổ đĩa này, hiện chỉ còn {{free}}.",
     hermesNeeded:
-      "Phiên bản này cần Hermes {{min}} trở lên, trong khi máy đang có {{version}}. Hermes sẽ được cập nhật trước.",
+      "Phiên bản này cần Hermes {{min}} trở lên, trong khi máy đang có {{version}}. Hermes sẽ được cập nhật sau khi phiên bản mới được thử trên một bản sao dữ liệu của bạn.",
     hermesOld:
       "Hermes vẫn ở phiên bản {{version}}, trong khi phiên bản Novogent này cần {{min}} trở lên. Novogent chưa thay đổi gì. Hãy cập nhật Hermes rồi cập nhật lại Novogent.",
     hermesUntested:
@@ -445,6 +461,27 @@ export const installer: Translated = {
       "Đã có một cơ sở dữ liệu trước đó cho bản này. Các tệp khôi phục được giữ nguyên.",
     uncertain:
       "Có dữ liệu không xác minh được. Hãy dùng đúng bản cài đặt Hermes, lịch sử Bot và thư mục làm việc ban đầu.",
+    unverified: {
+      home: "{{subject}} không giống như lúc thiết lập bản cài đặt này. Hãy đưa thư mục dữ liệu Hermes, liên kết plugin và thư mục làm việc ban đầu về chỗ cũ rồi cập nhật lại.",
+      renamed:
+        "Bot {{subject}} trước đây có tên khác nên không phân biệt được bản ghi cũ của Bot này với bản ghi của Bot khác.",
+      older:
+        "{{subject}} cũ hơn Bot mang tên đó nên có thể thuộc về một Bot trước đây. Thư mục dữ liệu Hermes được sao chép hoặc khôi phục cũng trông mới hơn các bản ghi bên trong.",
+      history:
+        "Những thao tác được ghi cho Bot {{subject}} nằm trong lịch sử của một Bot khác nên có thể thuộc về Bot đó.",
+      folder:
+        "{{subject}} là một liên kết. Hãy thay liên kết bằng chính thư mục đó rồi cập nhật lại.",
+      database: "Cơ sở dữ liệu này không phải do một phiên bản đã phát hành tạo ra ({{subject}}).",
+      record: "Không đọc được bản ghi này: {{subject}}.",
+      changed: "{{subject}} đã thay đổi trong lúc cập nhật. Hãy cập nhật lại.",
+    },
+    deletedBots: "Bản ghi và tệp của các Bot đã xóa được giữ lại dưới danh tính riêng: {{names}}.",
+    severalPeople:
+      "Giờ mỗi người có đoạn chat riêng. Chủ sở hữu đầu tiên giữ các đoạn chat từ trước đến nay, còn mọi tài khoản khác được chat với mọi Bot và giao việc cho Bot. Thay đổi trong Cài đặt > Thành viên.",
+    unclaimed_one:
+      "Không rõ ai đã đặt {{count}} việc định kỳ hoặc thẻ nên tạm thời chúng chỉ đọc chứ không thay đổi gì. Mở từng mục rồi lưu lại để chúng làm việc thay bạn.",
+    unclaimed_other:
+      "Không rõ ai đã đặt {{count}} việc định kỳ hoặc thẻ nên tạm thời chúng chỉ đọc chứ không thay đổi gì. Mở từng mục rồi lưu lại để chúng làm việc thay bạn.",
     trialFailed: "Các thay đổi cơ sở dữ liệu của phiên bản mới bị lỗi trên bản sao",
     stoppedBy: "Nguyên nhân dừng cập nhật",
     unchanged: "Không có gì thay đổi: Novogent {{version}} đã chạy lại, dữ liệu vẫn như cũ.",

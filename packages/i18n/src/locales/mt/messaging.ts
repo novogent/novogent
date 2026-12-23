@@ -93,6 +93,46 @@ export const messaging: Translated = {
     saved: "{{platform}} ġiet issejvjata.",
     failed: "Il-bidla ma ġietx issejvjata. Ara li Hermes qed jaħdem u erġa’ pprova.",
   },
+  rules: {
+    title: "Meta jwieġeb il-Bot {{name}}",
+    mention: "F’kanali komuni",
+    always: "Kull messaġġ",
+    mentioned: "Meta jissemma",
+    telegramPrivacy:
+      "Telegram jaħbi l-messaġġi l-oħra minn {{name}} sakemm titfi l-privacy mode tal-bot f’BotFather jew tagħmlu admin tal-grupp.",
+    free: "Kanali fejn iwieġeb kull messaġġ",
+    freeNote:
+      "L-IDs tal-kanali, separati b’virgola. F’dawn, il-Bot {{name}} iwieġeb anki meta ma jissemmiex.",
+    allowed: "Wieġeb f’dawn il-kanali biss",
+    allowedNote:
+      "L-IDs tal-kanali, separati b’virgola. Ħallih vojt biex il-Bot {{name}} iwieġeb f’kull kanal li jkun fih.",
+    discordOpen:
+      "Jekk il-lista tan-nies li tħalli tkun vojta, kull min hu f’dawn il-kanali jista’ jitkellem ma’ {{name}}.",
+    together: "Nies fl-istess kanal",
+    own: "Chats separati",
+    shared: "Chat komuni waħda",
+    togetherNote:
+      "F’chat komuni waħda, il-Bot jiftakar dak li qal kulħadd fil-kanal. Dan jgħodd għall-Bots kollha fuq l-istess kompjuter.",
+    strangers: "Meta jikteb xi ħadd ġdid",
+    stranger: {
+      pair: "Staqsi lili",
+      decline: "Irrifjuta",
+      ignore: "Ibqa’ sieket",
+    },
+    strangerNote: {
+      pair: "Min jikteb jirċievi kodiċi, u t-talba tiegħu tistenniek hawn.",
+      decline: "Il-Bot {{name}} jgħid darba biss li hu privat.",
+      ignore: "Il-Bot {{name}} ma jwiġibx.",
+    },
+    strangersNote: "Dan jgħodd għall-Bots kollha fuq l-istess kompjuter li jużaw din l-app.",
+    byHand:
+      "Dan ġie ssettjat f’fajl fuq il-kompjuter tal-Bot, għalhekk il-valur tiegħu ma jidhirx. Dak li tagħżel hawn jieħu postu.",
+    restarts:
+      "Meta tissejvja, is-servizz tal-messaġġi jirristartja. Il-Bots fuq l-istess kompjuter jieqfu mix-xogħol tagħhom fl-apps tal-messaġġi u jkomplu meta jaslu messaġġi ġodda.",
+    saved: "Issejvjat.",
+    undo: "Reġġa’ lura",
+    undone: "Il-bidla treġġgħet lura.",
+  },
   owner: {
     title: "Min jiddeċiedi fuq {{platform}}",
     note: "In-nies li jwieġeb il-Bot {{name}} fuq {{platform}} jistgħu biss jitkellmu miegħu. Meta l-Bot {{name}} ikollu bżonn approvazzjoni għal pass hemmhekk, il-pass jistenna sakemm issemmi lil xi ħadd hawn. Min issemmi jista’ japprova l-passi u jħaddem il-kmandi kollha.",

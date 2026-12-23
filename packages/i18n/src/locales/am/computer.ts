@@ -174,6 +174,7 @@ export const computer: Translated = {
       daytona: "በሰርቨሩ ላይ የDaytona መለያ ቁልፍ ያስፈልጋል።",
       unavailable: "በዚህ ሰርቨር ላይ መሥራት አይችልም።",
     },
+    ownComputerOnly: "ቦቶች በራሳቸው ኮምፒውተር ላይ ብቻ እንዲሠሩ ስለተወሰነ አይቻልም።",
     sshTarget: "የሚገባበት፦ {{target}}።",
     stuck: "ይህ እስኪዋቀር ድረስ የ{{name}} ትዕዛዞች እዚህ አይሳኩም።",
     moved: "የ{{name}} ትዕዛዞች አሁን የሚሠሩት እዚህ ነው፦ {{place}}።",

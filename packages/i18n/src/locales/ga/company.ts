@@ -101,10 +101,26 @@ export const company: Translated = {
     botsNow: "Na Botanna anois",
     tally: {
       label: "Conas atá do chuid Botanna",
-      working: "ag obair",
-      waiting: "ag fanacht leat",
-      idle: "saor",
-      offline: "gan freagairt",
+      working_one: "ag obair",
+      working_two: "ag obair",
+      working_few: "ag obair",
+      working_many: "ag obair",
+      working_other: "ag obair",
+      waiting_one: "ag fanacht leat",
+      waiting_two: "ag fanacht leat",
+      waiting_few: "ag fanacht leat",
+      waiting_many: "ag fanacht leat",
+      waiting_other: "ag fanacht leat",
+      idle_one: "saor",
+      idle_two: "saor",
+      idle_few: "saor",
+      idle_many: "saor",
+      idle_other: "saor",
+      offline_one: "gan freagairt",
+      offline_two: "gan freagairt",
+      offline_few: "gan freagairt",
+      offline_many: "gan freagairt",
+      offline_other: "gan freagairt",
     },
     nowEmpty: "Níl aon Bhot ag obair faoi láthair.",
     nowUnreachable:
@@ -548,6 +564,53 @@ export const company: Translated = {
       alwaysFooter:
         "Deir na Botanna leat é gach uair a fheiceann siad bealach níos fearr, agus ansin déanann siad mar a shocraíonn tú. Insíonn siad duit nuair a bhíonn rud éigin mícheart, agus ní bhíonn siad ag plámás leat.",
     },
+    ownComputer: {
+      heading: "Cá n-oibríonn na Botanna",
+      title: "Coinnigh na Botanna ar a ríomhaire féin",
+      footer:
+        "Ní fhaigheann Botanna ríomhaire eile, bosca gainimh i gcéin ná brabhsálaí sa néal. Sula gcuirtear ar siúl é, feicfidh tú cad a stopfaidh. Sábháiltear láithreach é, ar leithligh ón gcuid eile den leathanach seo.",
+      lead: "Féach cad a stopfaidh sula gcuireann tú ar siúl é.",
+      promise:
+        "Ní thugann Novogent ríomhaire eile, bosca gainimh i gcéin ná brabhsálaí sa néal do Bhotanna. Úsáideann seirbhísí cuardaigh, seirbhísí ceangailte agus seachfhreastalaí a seoltaí féin, agus is féidir le hordú ceangal le háit eile fós.",
+      container:
+        "Úsáideann sé seoladh idirlín an ríomhaire seo, ach tá a bhrabhsálaí féin aige agus tá cuma gléis eile air.",
+      stops: "Cad a stopfaidh anois",
+      nothing: "Ní stopfaidh aon rud a úsáideann do chuid Botanna faoi láthair.",
+      notMoved:
+        "Ní bhogtar aon rud. An rud a stopann, fanann sé stoptha go dtí go n-athraíonn tú é nó go múchann tú an riail.",
+      place: "Stopfaidh a chuid orduithe: ritheann siad in áit eile ({{place}}).",
+      browser: "Stopfaidh a bhrabhsálaí: tá sé ag rith ar ríomhaire eile.",
+      paired: "Ní ghlacfaidh sé le hobair: tá sé ar ríomhaire péireáilte.",
+      pairedUnknown:
+        "Níor fhreagair an ríomhaire sin, agus mar sin níorbh fhéidir a chuid oibre a chomhaireamh ina hiomláine.",
+      routines_one: "Stopfaidh gnáthamh amháin.",
+      routines_two: "Stopfaidh {{count}} ghnáthamh.",
+      routines_few: "Stopfaidh {{count}} ghnáthamh.",
+      routines_many: "Stopfaidh {{count}} ngnáthamh.",
+      routines_other: "Stopfaidh {{count}} gnáthamh.",
+      cards_one: "Fanfaidh cárta amháin atá oscailte.",
+      cards_two: "Fanfaidh {{count}} chárta atá oscailte.",
+      cards_few: "Fanfaidh {{count}} chárta atá oscailte.",
+      cards_many: "Fanfaidh {{count}} gcárta atá oscailte.",
+      cards_other: "Fanfaidh {{count}} cárta atá oscailte.",
+      machine: "Ní bheidh aon Bhot in ann teacht ar an ríomhaire seo a shábháil tú.",
+      unguarded:
+        "Tá breiseán Novogent múchta do na Botanna seo, agus mar sin ní chuireann an riail srian lena gcuid orduithe ná lena mbrabhsálaí: {{names}}.",
+      unchecked:
+        "Níorbh fhéidir orduithe agus brabhsálaí na mBotanna seo a sheiceáil: {{names}}. Nuair nach bhfuil breiseán Novogent in ann an áit a aithint, diúltaíonn sé don iarratas.",
+      proxy:
+        "Téann gach rud a fhágann an ríomhaire seo trí sheachfhreastalaí. Ní athraíonn an riail é sin.",
+      turnOn: "Cuir ar siúl",
+      on: "Ní oibríonn Botanna ach ar a ríomhaire féin anois.",
+      off: "Tá an riail múchta. Níor bogadh ná níor atosaíodh aon rud.",
+      offLater:
+        "Tá an riail múchta, ach níor ghlac Hermes leis an athrú. Leanfaidh do chuid Botanna de bheith ag diúltú go dtí go mbeidh Novogent in ann teacht air arís.",
+      changed: "Tá athrú ar an méid a stopfaidh. Féach ar an liosta nua agus cuir ar siúl ansin é.",
+      failed: "Níorbh fhéidir an riail a athrú. Níor athraíodh aon rud. Bain triail eile as.",
+      loadFailed: "Níorbh fhéidir a léamh cad a stopfaidh.",
+      inForce: "Ní oibríonn Botanna sa spás oibre seo ach ar a ríomhaire féin.",
+      open: "Féach ar an riail",
+    },
     snapshots: {
       heading: "Comhaid",
       title: "Coinnigh seat de na comhaid sula n-athraíonn Bot iad",
@@ -593,9 +656,20 @@ export const company: Translated = {
     total: "San iomlán",
     tokens: "Token isteach {{input}} · amach {{output}} · iarratais {{calls}}",
     chart: "Costas in aghaidh an lae",
-    chartLabel:
+    chartLabel_one: "Costas in aghaidh an lae le lá anuas. An lá is airde, {{day}}: {{cost}}.",
+    chartLabel_two:
       "Costas in aghaidh an lae le {{count}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
-    chartEmpty: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
+    chartLabel_few:
+      "Costas in aghaidh an lae le {{count}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
+    chartLabel_many:
+      "Costas in aghaidh an lae le {{count}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
+    chartLabel_other:
+      "Costas in aghaidh an lae le {{count}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
+    chartEmpty_one: "Costas in aghaidh an lae le lá anuas: dada fós.",
+    chartEmpty_two: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
+    chartEmpty_few: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
+    chartEmpty_many: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
+    chartEmpty_other: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
     byService: "De réir seirbhíse",
     byModel: "De réir samhla",
     byBot: "De réir Bot",
@@ -733,7 +807,15 @@ export const company: Translated = {
     legendSpent: "Caite",
     legendToday: "Inniu",
     legendPace: "Cion an lae {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Caiteachas laethúil, {{month}}: {{total}} in aon lá amháin. An lá is airde: {{day}}, {{peak}}.",
+    chartLabel_two:
+      "Caiteachas laethúil, {{month}}: {{total}} thar {{count}} lá. An lá is airde: {{day}}, {{peak}}.",
+    chartLabel_few:
+      "Caiteachas laethúil, {{month}}: {{total}} thar {{count}} lá. An lá is airde: {{day}}, {{peak}}.",
+    chartLabel_many:
+      "Caiteachas laethúil, {{month}}: {{total}} thar {{count}} lá. An lá is airde: {{day}}, {{peak}}.",
+    chartLabel_other:
       "Caiteachas laethúil, {{month}}: {{total}} thar {{count}} lá. An lá is airde: {{day}}, {{peak}}.",
     chartEmpty: "Caiteachas laethúil, {{month}}: dada fós.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1149,6 +1231,7 @@ export const company: Translated = {
       topic: "Thosaigh {{name}} comhrá comhroinnte",
     },
     sharedLeft: "Níl {{person}} i gcomhrá comhroinnte a thuilleadh, athrú a rinne {{name}}",
+    sharedBots: "D’athraigh {{name}} na Botanna i ngrúpa",
     reach: "D’athraigh {{name}} an méid atá le húsáid ag {{bot}} i gcomhráite",
     reachUndo: "Chuir {{name}} ar ceal athrú ar an méid atá le húsáid ag {{bot}} i gcomhráite",
     reachValues: "Le húsáid aige: {{parts}}",
@@ -1241,6 +1324,8 @@ export const company: Translated = {
     undoneSkillToast: "Cuireadh ar ceal é. Tá an scil mar a bhí roimh an athrú seo.",
     hermesSetting: "D’athraigh {{name}} an socrú Hermes {{key}} don Bhot {{bot}}",
     hermesSettingUndo: "Chuir {{name}} an socrú Hermes {{key}} don Bhot {{bot}} ar ais mar a bhí",
+    botSetting: "D’athraigh {{name}} “{{setting}}” don Bhot {{bot}}",
+    botSettingUndo: "Chuir {{name}} “{{setting}}” ar ais mar a bhí don Bhot {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "ar siúl",
     settingOff: "múchta",
@@ -1255,6 +1340,9 @@ export const company: Translated = {
       "Scar {{name}} an cuntas {{id}} ar {{platform}} ón duine ar leis é, don Bhot {{bot}}",
     channelOwnerUndo:
       "Chuir {{name}} ar ceal athrú ar an gcead atá ag {{id}} cinntí a dhéanamh don Bhot {{bot}} ar {{platform}}",
+    ownComputerOn: "Shocraigh {{name}} nach n-oibríonn Botanna ach ar a ríomhaire féin",
+    ownComputerOff: "Lig {{name}} do Bhotanna oibriú ar ríomhairí eile arís",
+    undoneOwnComputerToast: "Cuireadh ar ceal é. Tá cead ag Botanna oibriú ar ríomhairí eile arís.",
     undoneChannelOwnerToast: "Cuireadh ar ceal é. Tá na daoine a dhéanann cinntí ann mar a bhí.",
     handover: "Thug {{name}} an fhoireann a bhí ag {{from}} ar láimh. Ceannaire nua: {{to}}",
     handoverUndo:

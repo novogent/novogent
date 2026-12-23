@@ -219,7 +219,8 @@ export const settings: Translated = {
     s3Failed: "Kunne ikke laste opp den siste sikkerhetskopien til lagringen.",
     kept: {
       title: "På serveren",
-      footer: "I {{location}} på serveren. Hvert sted beholder de {{count}} nyeste.",
+      footer_one: "I {{location}} på serveren. Hvert sted beholder bare den nyeste.",
+      footer_other: "I {{location}} på serveren. Hvert sted beholder de {{count}} nyeste.",
       incomplete: "Ufullstendig sikkerhetskopi",
       memory: "med minne",
       beforeRestore: "tatt før en gjenoppretting",

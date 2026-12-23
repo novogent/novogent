@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Sake aikawa",
   editUnsent: "Gyara",
   sendFailed: "Saƙon bai tafi ba. Ku duba intanet, sannan ku sake aikawa.",
+  otherComputer:
+    "Bai tafi ba. {{name}} na kan wata kwamfuta, kuma a wannan wurin aiki kowane Bot na aiki ne a kwamfutarsa kaɗai.",
   notKeptApart:
     "Bai tafi ba. Kwamfutar da {{name}} ke aiki a kanta ba ta tabbatar da saitunan da ke kare hirarrakinku ba. Ku sake gwadawa nan da minti ɗaya.",
   notTaken: "An gama waccan amsar kafin saƙonku ya isa ga {{name}}, don haka bai tafi ba.",
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} ya kasa gama wannan amsar.",
   failedDetail: "Saƙon Hermes: {{message}}",
   tryAgain: "Sake gwadawa",
+  failure: {
+    service: "sabis ɗin model",
+    why: {
+      signIn: "Lokacin shiga ya ƙare a {{service}}.",
+      changeKey: "An ƙi karɓar mabuɗin a {{service}}.",
+      credit: "Babu sauran kuɗi a {{service}}.",
+      limit: "Iyakar amfani ta ƙare a {{service}}. Ku sake gwadawa daga baya, ko ku canza model.",
+      limitUntil:
+        "Iyakar amfani ta ƙare a {{service}}. Za a sabunta ta {{when}}. Ku sake gwadawa a lokacin, ko ku canza model.",
+      model: "Ba za a iya amfani da wannan model a {{service}} ba.",
+      summarize: "Hirar ta yi wa model ɗin tsawo da yawa. Ku taƙaita ta, sannan ku sake gwadawa.",
+    },
+    signIn: "Sake shiga",
+    changeKey: "Canza mabuɗi",
+    model: "Canza model",
+    summarized: "An taƙaita hirar. Ku sake gwadawa yanzu.",
+  },
   connectionLost: "Haɗi ya katse. Ana sake haɗawa…",
   offline: "Ba ku da intanet. Za a sabunta hirar idan kun dawo.",
   cantOpen: {
@@ -161,6 +180,8 @@ export const chat: Translated = {
     hideSteps: "Ɓoye matakai",
     didntFinish: "Ba a gama ba",
     thought: "Tunani",
+    risky:
+      "Bot {{name}} ya karanta wani abu daga waje. Akwai rubutu a ciki da zai iya ƙoƙarin ba shi umarni.",
   },
   duration: {
     s: "daƙiƙa {{count}}",
@@ -367,6 +388,21 @@ export const chat: Translated = {
     needsText: "Ku rubuta abin da kuke so bayan /{{name}}.",
     failed: "Umarnin /{{name}} bai yi aiki ba. Ku sake gwadawa.",
   },
+  quotes: {
+    label: "Wuraren da aka ambata",
+    ask: "Tambaya a gefe",
+    askPlaceholder: "Me kuke so ku sani?",
+    send: "Tambaya",
+    comment: "Sharhi kan ambaton",
+    placeholder: "Ƙara sharhi idan kuna so…",
+    done: "Gama",
+    drop: "Cire ambaton",
+    open: "Ambato {{number}}: {{words}}",
+    pin: "Ambato {{number}}, buɗe sharhinsa",
+    remove: "Cire ambato {{number}}",
+    tooMany: "Saƙo ɗaya ba ya ɗaukar ambato fiye da {{count}}.",
+    askFailed: "Tambayar ba ta tafi ba. Ku sake gwadawa.",
+  },
   actions: {
     quote: "Ambata",
     copy: "Kwafa",
@@ -478,6 +514,7 @@ export const chat: Translated = {
     title: "Hira da {{name}}",
     attached: "Fayil da aka haɗa: {{name}}",
     openBeside: "Buɗe wata hira a gefe",
+    ownWindow: "Buɗe a tagarta dabam",
     pins: "Saƙonnin da aka liƙa",
   },
   export: {
@@ -497,7 +534,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Wace hira za a buɗe a gefe?",
-    subtitle: "Hirarrakin biyu za su kasance a buɗe gefe da gefe muddin faɗin taga ya isa.",
+    subtitle: "Har hirarraki biyar za su kasance a buɗe gefe da gefe muddin faɗin taga ya isa.",
+    others: "Sauran Bots",
+    closeTopic: "Rufe {{name}}",
     close: "Rufe hira da {{name}}",
   },
   pins: {

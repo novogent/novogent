@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Usuń plik {{name}}",
+    failed: "Nie udało się odczytać pliku „{{name}}”. Spróbuj ponownie.",
+  },
   title: "Pliki",
   home: "Pliki",
   path: "Bieżące miejsce",

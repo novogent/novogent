@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Modeli nuk u ndryshua. Provo përsëri.",
   costly: "{{model}} kushton shumë më tepër se shumica e modeleve.",
   costlyConfirm: "Përdor {{model}}",
+  trains:
+    "Kompania që e ka krijuar këtë model mund të përdorë çfarë i dërgon dhe çfarë të përgjigjet ai për të trajnuar modele të reja. Mos e përdor për punë konfidenciale ose personale.",
+  warned: "Hermes kërkon ta lexosh këtë para se ta përdorësh modelin.",
   pinFailed: "{{model}} nuk u fiksua. Provo përsëri.",
   unpinFailed: "Fiksimi i modelit {{model}} nuk u hoq. Provo përsëri.",
   thinking: "Të menduarit",
@@ -45,4 +48,12 @@ export const models: Translated = {
     max: "Mendon sa të jetë nevoja. Më i ngadalti.",
   },
   thinkingFailed: "Mënyra si mendon {{name}} nuk u ndryshua. Provo përsëri.",
+  helpers: {
+    title: "Modeli i ndihmësve",
+    description:
+      "Ndihmësit janë kopje të Botit që merren njëkohësisht me pjesë të ndryshme të një pune të madhe.",
+    note: "Kur kanë një model të vetin, ndihmësit nuk kalojnë te një model rezervë nëse ai nuk përgjigjet dot.",
+    saved: "Ndihmësit e rinj do të përdorin {{model}}",
+    savedOwn: "Ndihmësit e rinj do të përdorin modelin e vetë Botit",
+  },
 };

@@ -95,6 +95,46 @@ export const messaging: Translated = {
     saved: "Uložené: {{platform}}",
     failed: "Nepodarilo sa to uložiť. Skontrolujte, či Hermes beží, a skúste to znova.",
   },
+  rules: {
+    title: "Kedy {{name}} odpovedá",
+    mention: "V spoločných kanáloch",
+    always: "Na každú správu",
+    mentioned: "Po označení",
+    telegramPrivacy:
+      "Telegram nebude Botovi {{name}} ukazovať ostatné správy, kým botovi v BotFather nevypnete režim súkromia alebo ho neurobíte správcom skupiny.",
+    free: "Kanály, v ktorých odpovedá na každú správu",
+    freeNote: "ID kanálov oddeľte čiarkami. {{name}} v nich odpovie aj bez označenia.",
+    allowed: "Odpovedať iba v týchto kanáloch",
+    allowedNote:
+      "ID kanálov oddeľte čiarkami. Ak pole necháte prázdne, {{name}} bude odpovedať vo všetkých svojich kanáloch.",
+    discordOpen:
+      "Ak je váš zoznam povolených ľudí prázdny, môže Botovi {{name}} písať ktokoľvek v týchto kanáloch.",
+    together: "Ľudia v tom istom kanáli",
+    own: "Samostatné čety",
+    shared: "Spoločný čet",
+    togetherNote:
+      "V spoločnom čete si Bot pamätá, čo povedal ktokoľvek v kanáli. Platí to pre všetky Boty na tom istom počítači.",
+    strangers: "Keď napíše niekto nový",
+    stranger: {
+      pair: "Spýtať sa ma",
+      decline: "Odmietnuť",
+      ignore: "Mlčať",
+    },
+    strangerNote: {
+      pair: "Dostane kód a jeho žiadosť tu počká na vás.",
+      decline: "{{name}} mu raz napíše, že odpovedá iba ľuďom, ktorí to majú povolené.",
+      ignore: "{{name}} neodpovie.",
+    },
+    strangersNote:
+      "Platí to pre všetky Boty na tom istom počítači, ktoré používajú túto aplikáciu.",
+    byHand:
+      "Nastavené je to v súbore na počítači Bota, preto sa hodnota nezobrazuje. Nahradí ju to, čo vyberiete tu.",
+    restarts:
+      "Uložením sa reštartujú komunikačné aplikácie. Boty na tom istom počítači v nich prerušia prácu a budú pokračovať, keď prídu nové správy.",
+    saved: "Uložené",
+    undo: "Vrátiť",
+    undone: "Zmena vrátená späť",
+  },
   owner: {
     title: "Kto rozhoduje v aplikácii {{platform}}",
     note: "Ľudia, ktorým {{name}} odpovedá cez {{platform}}, si s Botom môžu iba písať. Keď tam {{name}} potrebuje súhlas s nejakým krokom, krok počká, kým tu niekoho neurčíte. Určená osoba môže schvaľovať kroky a spúšťať všetky príkazy.",

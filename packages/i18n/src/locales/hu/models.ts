@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Nem sikerült módosítani a modellt. Próbáld újra.",
   costly: "{{model}} sokkal többe kerül, mint a legtöbb modell.",
   costlyConfirm: "{{model}} használata",
+  trains:
+    "A modellt készítő cég új modelleket taníthat azon, amit küldesz neki, és amit a modell válaszol. Bizalmas vagy személyes munkára ne használd.",
+  warned: "A Hermes azt kéri, hogy olvasd el ezt, mielőtt használod a modellt.",
   pinFailed: "Nem sikerült kitűzni: {{model}}. Próbáld újra.",
   unpinFailed: "Nem sikerült megszüntetni a kitűzést: {{model}}. Próbáld újra.",
   thinking: "Gondolkodás",
@@ -47,4 +50,11 @@ export const models: Translated = {
     max: "Addig gondolkodik, amíg kell. Ez a leglassabb.",
   },
   thinkingFailed: "{{name}} gondolkodását nem sikerült módosítani. Próbáld újra.",
+  helpers: {
+    title: "A segítők modellje",
+    description: "A segítők a Bot másolatai, akik egy nagy feladat részein egyszerre dolgoznak.",
+    note: "Ha a segítőknek saját modelljük van, és az nem tud válaszolni, nem váltanak tartalék modellre.",
+    saved: "Az új segítők modellje: {{model}}",
+    savedOwn: "Az új segítők a Bot saját modelljét használják",
+  },
 };

@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Odoslať znova",
   editUnsent: "Upraviť",
   sendFailed: "Správa sa neodoslala. Skontrolujte pripojenie a pošlite ju znova.",
+  otherComputer:
+    "Neodoslané. {{name}} je na inom počítači a v tomto pracovnom priestore pracujú Boty iba na vlastnom.",
   notKeptApart:
     "Neodoslané. Počítač, na ktorom beží {{name}}, nepotvrdil nastavenia, ktoré chránia vaše čety. Skúste to znova o minútu.",
   notTaken:
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "Bot {{name}} nedokončil túto odpoveď.",
   failedDetail: "Odpoveď Hermesu: {{message}}",
   tryAgain: "Skúsiť znova",
+  failure: {
+    service: "služba modelu",
+    why: {
+      signIn: "Prihlásenie prestalo platiť: {{service}}.",
+      changeKey: "Kľúč neprešiel overením: {{service}}.",
+      credit: "Kredit je vyčerpaný: {{service}}.",
+      limit: "Limit je vyčerpaný: {{service}}. Skúste to neskôr alebo zmeňte model.",
+      limitUntil:
+        "Limit je vyčerpaný: {{service}}. Obnoví sa: {{when}}. Potom to skúste znova alebo zmeňte model.",
+      model: "Tento model sa nedá použiť: {{service}}.",
+      summarize: "Tento čet je už pre model príliš dlhý. Zhrňte ho a skúste to znova.",
+    },
+    signIn: "Prihlásiť sa znova",
+    changeKey: "Zmeniť kľúč",
+    model: "Zmeniť model",
+    summarized: "Čet je zhrnutý. Teraz to skúste znova.",
+  },
   connectionLost: "Spojenie sa prerušilo. Pripája sa znova…",
   offline: "Ste offline. Čet sa aktualizuje, keď sa znova pripojíte.",
   cantOpen: {
@@ -167,6 +186,8 @@ export const chat: Translated = {
     hideSteps: "Skryť kroky",
     didntFinish: "Nedokončené",
     thought: "Premýšľanie",
+    risky:
+      "Bot {{name}} prečítal obsah zvonka. Je v ňom text, ktorý sa možno pokúša dávať príkazy.",
   },
   duration: {
     s: "{{count}} s",
@@ -388,6 +409,24 @@ export const chat: Translated = {
     needsText: "Za /{{name}} napíšte, čo potrebujete.",
     failed: "Príkaz /{{name}} sa nespustil. Skúste to znova.",
   },
+  quotes: {
+    label: "Citované časti",
+    ask: "Spýtať sa bokom",
+    askPlaceholder: "Čo chcete vedieť?",
+    send: "Spýtať sa",
+    comment: "Komentár k citátu",
+    placeholder: "Môžete pridať komentár…",
+    done: "Hotovo",
+    drop: "Odobrať citát",
+    open: "Citát {{number}}: {{words}}",
+    pin: "Citát {{number}}, otvoriť komentár",
+    remove: "Odobrať citát {{number}}",
+    tooMany_one: "V správe môže byť najviac {{count}} citát.",
+    tooMany_few: "V správe môžu byť najviac {{count}} citáty.",
+    tooMany_many: "V správe môže byť najviac {{count}} citátu.",
+    tooMany_other: "V správe môže byť najviac {{count}} citátov.",
+    askFailed: "Otázka sa neodoslala. Skúste to znova.",
+  },
   actions: {
     quote: "Citovať",
     copy: "Kopírovať",
@@ -499,6 +538,7 @@ export const chat: Translated = {
     title: "Čet s Botom {{name}}",
     attached: "Príloha: {{name}}",
     openBeside: "Otvoriť čet vedľa",
+    ownWindow: "Otvoriť v samostatnom okne",
     pins: "Pripnuté správy",
   },
   export: {
@@ -518,7 +558,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Ktorý čet otvoriť vedľa?",
-    subtitle: "Kým je okno dosť široké, oba čety zostanú otvorené vedľa seba.",
+    subtitle: "Kým je okno dosť široké, vedľa seba môže byť otvorených až päť četov.",
+    others: "Ďalšie Boty",
+    closeTopic: "Zavrieť tému {{name}}",
     close: "Zavrieť čet s Botom {{name}}",
   },
   pins: {

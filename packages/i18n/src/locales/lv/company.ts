@@ -80,10 +80,18 @@ export const company: Translated = {
     botsNow: "Boti tagad",
     tally: {
       label: "Ko dara Boti",
-      working: "strādā",
-      waiting: "gaida jūs",
-      idle: "brīvi",
-      offline: "nesasniedzami",
+      working_zero: "strādā",
+      working_one: "strādā",
+      working_other: "strādā",
+      waiting_zero: "gaida jūs",
+      waiting_one: "gaida jūs",
+      waiting_other: "gaida jūs",
+      idle_zero: "brīvu",
+      idle_one: "brīvs",
+      idle_other: "brīvi",
+      offline_zero: "bezsaistē",
+      offline_one: "bezsaistē",
+      offline_other: "bezsaistē",
     },
     nowEmpty: "Pašlaik neviens Bots nestrādā.",
     nowUnreachable: "Boti pašlaik nav sasniedzami, tāpēc to darbs nav redzams.",
@@ -504,6 +512,47 @@ export const company: Translated = {
       alwaysFooter:
         "Boti pasaka katru reizi, kad redz labāku veidu, un tad dara, kā izlemjat. Ja kaut kas ir nepareizi, tie to pasaka un neslavē tikai tāpēc, lai izpatiktu.",
     },
+    ownComputer: {
+      heading: "Kur strādā Boti",
+      title: "Ļaut Botiem strādāt tikai savā datorā",
+      footer:
+        "Boti nevarēs izmantot ne citu datoru, ne attālu smilškasti, ne mākoņa pārlūku. Pirms ieslēgšanas redzēsiet, kas apstāsies. Šī izvēle tiek saglabāta uzreiz, atsevišķi no pārējās lapas.",
+      lead: "Pirms ieslēdzat, apskatiet, kas apstāsies.",
+      promise:
+        "Novogent nedos Botiem ne citu datoru, ne attālu smilškasti, ne mākoņa pārlūku. Meklēšanas pakalpojumi, savienotie pakalpojumi un starpniekserveris izmanto savas adreses, un komandas joprojām var savienoties ar citām vietām.",
+      container:
+        "Konteineram ir šī datora interneta adrese, bet savs pārlūks, un no malas tas izskatās pēc citas ierīces.",
+      stops: "Kas tagad apstāsies",
+      nothing: "Neapstāsies nekas no tā, ko Boti pašlaik izmanto.",
+      notMoved:
+        "Nekas netiek pārcelts. Apturētais nedarbosies, līdz to mainīsiet vai izslēgsiet šo noteikumu.",
+      place: "Komandas apstāsies, jo tās tiek izpildītas citur ({{place}}).",
+      browser: "Pārlūks apstāsies, jo tas darbojas citā datorā.",
+      paired: "Vairs nesaņems darbu, jo atrodas pārī savienotā datorā.",
+      pairedUnknown: "Šis dators neatbildēja, tāpēc visu tā darbu saskaitīt neizdevās.",
+      routines_zero: "Apstāsies {{count}} rutīnas.",
+      routines_one: "Apstāsies {{count}} rutīna.",
+      routines_other: "Apstāsies {{count}} rutīnas.",
+      cards_zero: "Gaidīs {{count}} atvērtas kartītes.",
+      cards_one: "Gaidīs {{count}} atvērta kartīte.",
+      cards_other: "Gaidīs {{count}} atvērtas kartītes.",
+      machine: "Šim saglabātajam datoram nevarēs piekļūt neviens Bots.",
+      unguarded:
+        "Novogent spraudnis ir izslēgts šiem Botiem: {{names}}. Tāpēc noteikums nevar aizturēt to komandas un pārlūku.",
+      unchecked:
+        "Neizdevās pārbaudīt, kur darbojas šo Botu komandas un pārlūks: {{names}}. Ja Novogent spraudnis nevar noteikt vietu, tas izsaukumu noraida.",
+      proxy: "Viss, ko šis dators sūta uz āru, iet caur starpniekserveri. Noteikums to nemaina.",
+      turnOn: "Ieslēgt",
+      on: "Tagad Boti strādā tikai savā datorā.",
+      off: "Noteikums izslēgts. Nekas netika pārcelts vai restartēts.",
+      offLater:
+        "Noteikums ir izslēgts, bet Hermes izmaiņas nesaņēma. Boti to turpinās ievērot, līdz Novogent atkal sasniegs Hermes.",
+      changed: "Ir mainījies tas, kas apstāsies. Apskatiet jauno sarakstu un tad ieslēdziet.",
+      failed: "Neizdevās mainīt noteikumu. Viss ir kā iepriekš. Mēģiniet vēlreiz.",
+      loadFailed: "Neizdevās noskaidrot, kas apstāsies.",
+      inForce: "Šajā darbvietā Boti strādā tikai savā datorā.",
+      open: "Skatīt noteikumu",
+    },
     snapshots: {
       heading: "Faili",
       title: "Saglabāt failu versiju, pirms Bots tos maina",
@@ -544,8 +593,15 @@ export const company: Translated = {
     total: "Kopā",
     tokens: "Ievades tokeni {{input}} · izvades {{output}} · izsaukumi {{calls}}",
     chart: "Izmaksas pa dienām",
-    chartLabel: "Izmaksas pa dienām pēdējās {{count}} dienās. Visdārgākā diena: {{day}}, {{cost}}.",
-    chartEmpty: "Izmaksas pa dienām pēdējās {{count}} dienās: pagaidām nekā nav.",
+    chartLabel_zero:
+      "Izmaksas pa dienām pēdējās {{count}} dienās. Visdārgākā diena: {{day}}, {{cost}}.",
+    chartLabel_one:
+      "Izmaksas pa dienām pēdējā {{count}} dienā. Visdārgākā diena: {{day}}, {{cost}}.",
+    chartLabel_other:
+      "Izmaksas pa dienām pēdējās {{count}} dienās. Visdārgākā diena: {{day}}, {{cost}}.",
+    chartEmpty_zero: "Izmaksas pa dienām pēdējās {{count}} dienās: pagaidām nekā nav.",
+    chartEmpty_one: "Izmaksas pa dienām pēdējā {{count}} dienā: pagaidām nekā nav.",
+    chartEmpty_other: "Izmaksas pa dienām pēdējās {{count}} dienās: pagaidām nekā nav.",
     byService: "Pa pakalpojumiem",
     byModel: "Pa modeļiem",
     byBot: "Pa Botiem",
@@ -673,8 +729,12 @@ export const company: Translated = {
     legendSpent: "Iztērēts",
     legendToday: "Šodien",
     legendPace: "Dienas daļa {{share}}",
-    chartLabel:
-      "Izdevumi pa dienām, {{month}}. Kopā {{total}}, dienu skaits: {{count}}, visvairāk: {{day}}, {{peak}}.",
+    chartLabel_zero:
+      "Izdevumi pa dienām, {{month}}: {{count}} dienās kopā {{total}}, visvairāk: {{day}}, {{peak}}.",
+    chartLabel_one:
+      "Izdevumi pa dienām, {{month}}: {{count}} dienā kopā {{total}}, visvairāk: {{day}}, {{peak}}.",
+    chartLabel_other:
+      "Izdevumi pa dienām, {{month}}: {{count}} dienās kopā {{total}}, visvairāk: {{day}}, {{peak}}.",
     chartEmpty: "Izdevumi pa dienām, {{month}}: pagaidām nekā nav.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1054,6 +1114,7 @@ export const company: Translated = {
       topic: "{{name}} sāka kopīgu sarunu",
     },
     sharedLeft: "{{person}} vairs nepiedalās kopīgā sarunā, to mainīja {{name}}",
+    sharedBots: "{{name}} mainīja grupas Botus",
     reach: "{{name}} mainīja, ko {{bot}} drīkst izmantot čatos",
     reachUndo: "{{name}} atsauca izmaiņas tajā, ko {{bot}} drīkst izmantot čatos",
     reachValues: "Drīkst izmantot: {{parts}}",
@@ -1135,6 +1196,8 @@ export const company: Translated = {
     undoneSkillToast: "Atsaukts. Prasme ir tāda kā pirms šīs izmaiņas.",
     hermesSetting: "{{name}} mainīja Bota {{bot}} Hermes iestatījumu {{key}}",
     hermesSettingUndo: "{{name}} atsauca izmaiņas Bota {{bot}} Hermes iestatījumā {{key}}",
+    botSetting: "{{name}} mainīja Bota {{bot}} iestatījumu „{{setting}}”",
+    botSettingUndo: "{{name}} atsauca izmaiņas Bota {{bot}} iestatījumā „{{setting}}”",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "ieslēgts",
     settingOff: "izslēgts",
@@ -1150,6 +1213,9 @@ export const company: Translated = {
       "{{name}} atsaistīja kontu {{id}} lietotnē {{platform}} no cilvēka (Bots {{bot}})",
     channelOwnerUndo:
       "{{name}} atsauca izmaiņas tajā, vai konts {{id}} lietotnē {{platform}} drīkst pieņemt lēmumus par Botu {{bot}}",
+    ownComputerOn: "{{name}} noteica, ka Boti strādā tikai savā datorā",
+    ownComputerOff: "{{name}} atkal atļāva Botiem strādāt citos datoros",
+    undoneOwnComputerToast: "Atsaukts. Boti atkal drīkst strādāt arī citos datoros.",
     undoneChannelOwnerToast: "Atsaukts. Lēmumus tur pieņem tie paši, kas iepriekš.",
     handover: "{{name}} nodeva komandu, ko vadīja {{from}}, tagad to vada {{to}}",
     handoverUndo: "{{name}} atsauca komandas nodošanu: {{from}} → {{to}}",

@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Trimite din nou",
   editUnsent: "Editează",
   sendFailed: "Mesajul nu s-a trimis. Verifică conexiunea și trimite-l din nou.",
+  otherComputer:
+    "Nu s-a trimis. {{name}} este pe alt computer, iar în acest spațiu de lucru Boții lucrează doar pe computerul lor.",
   notKeptApart:
     "Mesajul nu s-a trimis. Computerul pe care rulează {{name}} nu a confirmat setările care îți protejează conversațiile. Încearcă din nou peste un minut.",
   notTaken:
@@ -63,6 +65,23 @@ export const chat: Translated = {
   failed: "{{name}} nu a reușit să termine răspunsul.",
   failedDetail: "Mesaj de la Hermes: {{message}}",
   tryAgain: "Reîncearcă",
+  failure: {
+    service: "serviciul modelului",
+    why: {
+      signIn: "Conectarea la {{service}} nu mai este valabilă.",
+      changeKey: "Cheia a fost refuzată de {{service}}.",
+      credit: "Nu mai ai credit la {{service}}.",
+      limit: "Ai atins limita la {{service}}. Încearcă din nou mai târziu sau schimbă modelul.",
+      limitUntil:
+        "Ai atins limita la {{service}}. Disponibil din nou: {{when}}. Încearcă atunci sau schimbă modelul.",
+      model: "Acest model nu poate fi folosit la {{service}}.",
+      summarize: "Conversația a devenit prea lungă pentru model. Rezum-o, apoi încearcă din nou.",
+    },
+    signIn: "Conectează-te din nou",
+    changeKey: "Schimbă cheia",
+    model: "Schimbă modelul",
+    summarized: "Conversația a fost rezumată. Acum poți încerca din nou.",
+  },
   connectionLost: "Conexiune pierdută. Se reconectează…",
   offline: "Ești offline. Conversația se actualizează când revine conexiunea.",
   cantOpen: {
@@ -164,6 +183,8 @@ export const chat: Translated = {
     hideSteps: "Ascunde pașii",
     didntFinish: "Neterminat",
     thought: "Gândire",
+    risky:
+      "{{name}} a citit un conținut din afară. Un text din el ar putea încerca să îi dea ordine.",
   },
   duration: {
     s: "{{count}} s",
@@ -379,6 +400,23 @@ export const chat: Translated = {
     needsText: "Scrie ce urmează după /{{name}}.",
     failed: "Comanda /{{name}} nu a rulat. Încearcă din nou.",
   },
+  quotes: {
+    label: "Fragmente citate",
+    ask: "Întrebare rapidă",
+    askPlaceholder: "Ce vrei să afli?",
+    send: "Întreabă",
+    comment: "Comentariu la citat",
+    placeholder: "Adaugă un comentariu, dacă vrei…",
+    done: "Gata",
+    drop: "Elimină citatul",
+    open: "Citatul {{number}}: {{words}}",
+    pin: "Citatul {{number}}, deschide comentariul",
+    remove: "Elimină citatul {{number}}",
+    tooMany_one: "Un mesaj poate avea un singur citat.",
+    tooMany_few: "Un mesaj poate avea cel mult {{count}} citate.",
+    tooMany_other: "Un mesaj poate avea cel mult {{count}} de citate.",
+    askFailed: "Întrebarea nu s-a trimis. Încearcă din nou.",
+  },
   actions: {
     quote: "Citează",
     copy: "Copiază",
@@ -490,6 +528,7 @@ export const chat: Translated = {
     title: "Conversație cu {{name}}",
     attached: "Atașat: {{name}}",
     openBeside: "Deschide o conversație alături",
+    ownWindow: "Deschide în fereastră separată",
     pins: "Mesaje fixate",
   },
   export: {
@@ -509,7 +548,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Ce conversație deschizi alături?",
-    subtitle: "Cele două conversații rămân una lângă alta cât timp fereastra este destul de lată.",
+    subtitle:
+      "Cel mult cinci conversații rămân deschise una lângă alta, cât timp fereastra este destul de lată.",
+    others: "Alți Boți",
+    closeTopic: "Închide subiectul {{name}}",
     close: "Închide conversația cu {{name}}",
   },
   pins: {

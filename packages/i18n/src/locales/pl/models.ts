@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Nie udało się zmienić modelu. Spróbuj ponownie.",
   costly: "{{model}} kosztuje znacznie więcej niż większość modeli.",
   costlyConfirm: "Użyj modelu {{model}}",
+  trains:
+    "Twórca tego modelu może trenować nowe modele na tym, co wysyłasz, i na odpowiedziach. Nie używaj go do spraw poufnych ani osobistych.",
+  warned: "Hermes prosi, żeby przeczytać to przed użyciem tego modelu.",
   pinFailed: "Nie udało się przypiąć modelu {{model}}. Spróbuj ponownie.",
   unpinFailed: "Nie udało się odpiąć modelu {{model}}. Spróbuj ponownie.",
   thinking: "Myślenie",
@@ -47,4 +50,12 @@ export const models: Translated = {
     max: "Myśli tak długo, jak trzeba. Najwolniej.",
   },
   thinkingFailed: "Nie udało się zmienić sposobu myślenia Bota {{name}}. Spróbuj ponownie.",
+  helpers: {
+    title: "Model pomocników",
+    description:
+      "Pomocnicy to kopie Bota, które jednocześnie pracują nad częściami dużego zadania.",
+    note: "Gdy pomocnicy mają własny model, a on nie może odpowiedzieć, nie przełączają się na model zapasowy.",
+    saved: "Nowi pomocnicy będą używać modelu {{model}}",
+    savedOwn: "Nowi pomocnicy będą używać modelu Bota",
+  },
 };

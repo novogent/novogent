@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Ó ti parí",
     replied: "Ó fèsì",
+    replyFailed: "Kò lè parí èsì rẹ̀",
+    replyFailedWhy: "Kò lè parí èsì rẹ̀: {{reason}}",
+    inGroup: "{{bot}} nínú {{group}}",
+    testTitle: "Ìfitónilétí ń ṣiṣẹ́ níbí",
+    test: "Báyìí ni ohun tí àwọn Bot rẹ bá fẹ́ sọ fún ọ ṣe máa dé.",
     wantsToRun: "Ó fẹ́ mú “{{command}}” ṣiṣẹ́",
     needsOk: "Ó nílò ìfọwọ́sí rẹ",
     wantsScreen: "Ó fẹ́ lo kọ̀ǹpútà rẹ̀",
@@ -80,6 +85,11 @@ export const notifications: Translated = {
     unreachable:
       "Novogent kò ṣeé kàn sí láti tan ìfitónilétí. Yẹ ìsopọ̀ rẹ wò, kí o sì tún gbìyànjú.",
     loadError: "Ààtò ìfitónilétí rẹ kò ṣí.",
+    test: "Dán ìfitónilétí wò",
+    testNote: "Ọ̀kan máa wá sórí ẹ̀rọ yìí, kí o lè mọ̀ pé wọ́n ń dé.",
+    testSend: "Fi ránṣẹ́",
+    testSent: "Ó ti ń bọ̀. Tí kò bá hàn, yẹ ààtò ìfitónilétí ẹ̀rọ yìí fúnra rẹ̀ wò.",
+    testFailed: "Olùpèsè ìfitónilétí ẹ̀rọ yìí kò gbà á. Pa ìfitónilétí, kí o sì tún un tan.",
     hide: "Bo ohun tí wọ́n sọ mọ́lẹ̀",
     hideNote: "Ẹni tó fi ránṣẹ́ nìkan ló máa hàn nínú ìfitónilétí.",
     quiet: "Wákàtí ìdákẹ́jẹ́",
@@ -114,7 +124,7 @@ export const notifications: Translated = {
     deviceGone: "Ẹ̀rọ yìí kò forúkọ sílẹ̀ mọ́.",
     backToNotifications: "Padà sí ìfitónilétí",
     botsNote:
-      "Gbogbo rẹ̀: èsì, iṣẹ́ déédéé àti ìbéèrè. Tó bá pọndandan nìkan: ìbéèrè, ìpinnu, Bot tí ìṣúná dá dúró àti iṣẹ́ déédéé tó kùnà.",
+      "Gbogbo rẹ̀: èsì, iṣẹ́ déédéé àti ìbéèrè. Tó bá pọndandan nìkan: ìbéèrè, ìpinnu, Bot tí ìṣúná dá dúró, àti èsì tàbí iṣẹ́ déédéé tó kùnà.",
     botToggle: "Ìfitónilétí láti ọ̀dọ̀ {{name}}",
     levels: {
       all: "Gbogbo rẹ̀",

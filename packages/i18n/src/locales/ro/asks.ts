@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "Mesaj de la {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Salvează o cheie de care are nevoie pluginul unui Bot",
         setUpTool: "Configurează serviciul folosit de un instrument al unui Bot",
       },
       accounts: {

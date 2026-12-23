@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Klucz",
     note: "Trafi do ustawień Bota {{name}}, nigdy do tego czatu.",
     save: "Zapisz",
-    waitsForOwner:
-      "Tylko właściciel może przekazać Botowi {{name}} klucz lub dane logowania na stałe. Poproś o to właściciela albo wybierz „Nie teraz”, żeby Bot działał dalej bez nich.",
+    waitsForManager:
+      "Klucz lub dane logowania na stałe może podać tylko osoba, która zarządza Botem {{name}}. Poproś ją o to albo wybierz „Nie teraz”, żeby kontynuować bez nich.",
   },
   request: {
     title: "{{name}} prosi o klucz lub hasło",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} pisze: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Zapisuje klucz potrzebny wtyczce Bota",
         setUpTool: "Konfiguruje usługę, z której korzysta narzędzie Bota",
       },
       accounts: {

@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Sūtīt vēlreiz",
   editUnsent: "Rediģēt",
   sendFailed: "Ziņu neizdevās nosūtīt. Pārbaudiet savienojumu un sūtiet vēlreiz.",
+  otherComputer:
+    "Ziņa nav nosūtīta. {{name}} ir citā datorā, un šajā darbvietā Boti strādā tikai savā datorā.",
   notKeptApart:
     "Ziņa nav nosūtīta. Dators, kurā darbojas Bots {{name}}, neapstiprināja iestatījumus, kas aizsargā jūsu čatus. Pēc minūtes mēģiniet vēlreiz.",
   notTaken: "{{name}} pabeidza atbildi, pirms saņēma jūsu ziņu, tāpēc tā nav nosūtīta.",
@@ -61,6 +63,23 @@ export const chat: Translated = {
   failed: "{{name}} nevarēja pabeigt šo atbildi.",
   failedDetail: "Hermes ziņo: {{message}}",
   tryAgain: "Mēģināt vēlreiz",
+  failure: {
+    service: "modeļa pakalpojums",
+    why: {
+      signIn: "Pierakstīšanās vairs nav derīga: {{service}}.",
+      changeKey: "Atslēga netika pieņemta: {{service}}.",
+      credit: "Beidzies kredīts: {{service}}.",
+      limit: "Limits sasniegts: {{service}}. Mēģiniet vēlāk vai nomainiet modeli.",
+      limitUntil:
+        "Limits sasniegts: {{service}}. Atjaunosies: {{when}}. Tad mēģiniet vēlreiz vai nomainiet modeli.",
+      model: "Šo modeli nevar izmantot: {{service}}.",
+      summarize: "Šis čats modelim ir kļuvis par garu. Apkopojiet to un mēģiniet vēlreiz.",
+    },
+    signIn: "Pierakstīties vēlreiz",
+    changeKey: "Mainīt atslēgu",
+    model: "Mainīt modeli",
+    summarized: "Čats ir apkopots. Tagad mēģiniet vēlreiz.",
+  },
   connectionLost: "Savienojums pārtrūka. Savieno vēlreiz…",
   offline: "Jūs esat bezsaistē. Čats atjaunosies, kad būs savienojums.",
   cantOpen: {
@@ -162,6 +181,8 @@ export const chat: Translated = {
     hideSteps: "Paslēpt soļus",
     didntFinish: "Nav pabeigts",
     thought: "Domu gaita",
+    risky:
+      "{{name}} izlasīja saturu no ārpuses. Tajā ir teksts, kas, iespējams, mēģina dot rīkojumus.",
   },
   duration: {
     s: "{{count}} s",
@@ -375,6 +396,23 @@ export const chat: Translated = {
     needsText: "Aiz /{{name}} uzrakstiet, ko vēlaties.",
     failed: "Neizdevās izpildīt komandu /{{name}}. Mēģiniet vēlreiz.",
   },
+  quotes: {
+    label: "Citētās vietas",
+    ask: "Uzdot starpjautājumu",
+    askPlaceholder: "Ko gribat uzzināt?",
+    send: "Jautāt",
+    comment: "Komentārs par citātu",
+    placeholder: "Ja vēlaties, pievienojiet komentāru…",
+    done: "Gatavs",
+    drop: "Noņemt citātu",
+    open: "{{number}}. citāts: {{words}}",
+    pin: "{{number}}. citāts, atvērt komentāru",
+    remove: "Noņemt {{number}}. citātu",
+    tooMany_zero: "Vienā ziņā var būt ne vairāk kā {{count}} citāti.",
+    tooMany_one: "Vienā ziņā var būt ne vairāk kā {{count}} citāts.",
+    tooMany_other: "Vienā ziņā var būt ne vairāk kā {{count}} citāti.",
+    askFailed: "Neizdevās nosūtīt jautājumu. Mēģiniet vēlreiz.",
+  },
   actions: {
     quote: "Citēt",
     copy: "Kopēt",
@@ -486,6 +524,7 @@ export const chat: Translated = {
     title: "Čats ar Botu {{name}}",
     attached: "Pielikums: {{name}}",
     openBeside: "Atvērt blakus citu čatu",
+    ownWindow: "Atvērt atsevišķā logā",
     pins: "Piespraustās ziņas",
   },
   export: {
@@ -505,7 +544,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Kuru čatu atvērt blakus?",
-    subtitle: "Abi čati paliek atvērti blakus, kamēr logs ir pietiekami plats.",
+    subtitle: "Kamēr logs ir pietiekami plats, blakus var būt atvērti līdz pieciem čatiem.",
+    others: "Citi Boti",
+    closeTopic: "Aizvērt tēmu „{{name}}”",
     close: "Aizvērt čatu ar Botu {{name}}",
   },
   pins: {

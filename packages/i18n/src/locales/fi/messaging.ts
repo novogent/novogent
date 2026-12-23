@@ -94,6 +94,47 @@ export const messaging: Translated = {
     saved: "{{platform}} tallennettu.",
     failed: "Tallentaminen ei onnistunut. Tarkista, että Hermes on käynnissä, ja yritä uudelleen.",
   },
+  rules: {
+    title: "Milloin {{name}} vastaa",
+    mention: "Yhteisillä kanavilla",
+    always: "Joka viestiin",
+    mentioned: "Kun mainitaan",
+    telegramPrivacy:
+      "Telegram piilottaa muut viestit {{name}}-botilta, kunnes poistat botin yksityisyystilan käytöstä BotFatherissa tai teet siitä ryhmän ylläpitäjän.",
+    free: "Kanavat, joilla se vastaa joka viestiin",
+    freeNote:
+      "Kanavien tunnisteet pilkuilla erotettuina. Näillä kanavilla {{name}} vastaa ilman mainintaa.",
+    allowed: "Vastaa vain näillä kanavilla",
+    allowedNote:
+      "Kanavien tunnisteet pilkuilla erotettuina. Jos jätät kentän tyhjäksi, {{name}} vastaa kaikilla kanavillaan.",
+    discordOpen:
+      "Jos sallittujen ihmisten luettelosi on tyhjä, kuka tahansa näillä kanavilla voi keskustella {{name}}-botin kanssa.",
+    together: "Saman kanavan ihmiset",
+    own: "Erilliset keskustelut",
+    shared: "Yhteinen keskustelu",
+    togetherNote:
+      "Yhteisessä keskustelussa Botti muistaa, mitä kaikki kanavalla ovat sanoneet. Tämä koskee kaikkia saman tietokoneen Botteja.",
+    strangers: "Kun joku uusi kirjoittaa",
+    stranger: {
+      pair: "Kysy minulta",
+      decline: "Hylkää",
+      ignore: "Pysy hiljaa",
+    },
+    strangerNote: {
+      pair: "Kirjoittaja saa koodin, ja pyyntö odottaa sinua täällä.",
+      decline: "{{name}} kertoo kirjoittajalle kerran, että se vastaa vain sallituille ihmisille.",
+      ignore: "{{name}} ei vastaa.",
+    },
+    strangersNote:
+      "Tämä koskee kaikkia saman tietokoneen Botteja, jotka käyttävät tätä sovellusta.",
+    byHand:
+      "Tämä on määritetty tiedostossa Botin tietokoneella, joten arvoa ei näytetä. Valintasi täällä korvaa sen.",
+    restarts:
+      "Tallennus käynnistää viestisovellusten yhteyden uudelleen. Saman tietokoneen Botit keskeyttävät työnsä viestisovelluksissa ja jatkavat, kun uusia viestejä saapuu.",
+    saved: "Tallennettu.",
+    undo: "Kumoa",
+    undone: "Muutos kumottu.",
+  },
   owner: {
     title: "Kuka päättää: {{platform}}",
     note: "Ne, joille {{name}} vastaa palvelussa {{platform}}, voivat vain keskustella sen kanssa. Kun {{name}} tarvitsee siellä hyväksynnän, vaihe odottaa, kunnes nimeät tähän jonkun. Hän voi hyväksyä vaiheita ja suorittaa kaikkia komentoja.",

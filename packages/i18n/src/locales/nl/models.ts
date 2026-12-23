@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Het model wijzigen is niet gelukt. Probeer het opnieuw.",
   costly: "{{model}} is veel duurder dan de meeste modellen.",
   costlyConfirm: "{{model}} gebruiken",
+  trains:
+    "Het bedrijf achter dit model kan nieuwe modellen trainen met wat je verstuurt en wat het model antwoordt. Gebruik het niet voor vertrouwelijk of persoonlijk werk.",
+  warned: "Hermes vraagt je dit te lezen voordat je dit model gebruikt.",
   pinFailed: "{{model}} vastmaken is niet gelukt. Probeer het opnieuw.",
   unpinFailed: "{{model}} losmaken is niet gelukt. Probeer het opnieuw.",
   thinking: "Nadenken",
@@ -46,4 +49,12 @@ export const models: Translated = {
   },
   thinkingFailed:
     "Het is niet gelukt om het nadenken van {{name}} te wijzigen. Probeer het opnieuw.",
+  helpers: {
+    title: "Model van de helpers",
+    description:
+      "Helpers zijn kopieën van de Bot die tegelijk aan onderdelen van een grote taak werken.",
+    note: "Hebben helpers een eigen model, dan schakelen ze niet over op een reservemodel als dat model niet kan antwoorden.",
+    saved: "Nieuwe helpers gebruiken {{model}}",
+    savedOwn: "Nieuwe helpers gebruiken het model van de Bot zelf",
+  },
 };

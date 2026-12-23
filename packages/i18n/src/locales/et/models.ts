@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Mudelit ei õnnestunud vahetada. Proovi uuesti.",
   costly: "{{model}} on palju kallim kui enamik mudeleid.",
   costlyConfirm: "Kasuta: {{model}}",
+  trains:
+    "Selle mudeli looja võib kasutada sinu sõnumeid ja mudeli vastuseid uute mudelite treenimiseks. Ära kasuta seda konfidentsiaalse ega isikliku töö jaoks.",
+  warned: "Hermes palub sul see enne mudeli kasutamist läbi lugeda.",
   pinFailed: "Mudelit {{model}} ei õnnestunud kinnitada. Proovi uuesti.",
   unpinFailed: "Mudelit {{model}} ei õnnestunud vabastada. Proovi uuesti.",
   thinking: "Mõtlemine",
@@ -45,4 +48,11 @@ export const models: Translated = {
     max: "Mõtleb nii kaua, kui vaja. Kõige aeglasem.",
   },
   thinkingFailed: "Boti {{name}} mõtlemise seadet ei õnnestunud muuta. Proovi uuesti.",
+  helpers: {
+    title: "Abiliste mudel",
+    description: "Abilised on Boti koopiad, kes teevad suure ülesande eri osi korraga.",
+    note: "Kui abilistel on oma mudel ja see ei saa vastata, siis nad varumudelile üle ei lähe.",
+    saved: "Uued abilised kasutavad mudelit {{model}}",
+    savedOwn: "Uued abilised kasutavad Boti enda mudelit",
+  },
 };

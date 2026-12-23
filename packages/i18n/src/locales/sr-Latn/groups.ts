@@ -41,6 +41,18 @@ export const groups: Translated = {
   stopFailed: "Grupa nije zaustavljena. Pokušajte ponovo.",
   sendTo: "Pošalji za: {{names}}",
   whichBot: "Više Botova ima to ime. Otkucajte @ i izaberite Bota sa liste.",
+  files: {
+    add: "Dodaj slike i fajlove",
+    dropTo: "Pošalji grupi",
+    elsewhere: "Jedan Bot iz ove grupe je na drugom računaru, pa ovde ne mogu da se šalju fajlovi.",
+    empty: "Fajl „{{name}}“ je prazan.",
+    tooLarge: "Fajl „{{name}}“ je prevelik. Najveća dozvoljena veličina ovde je {{size}}.",
+    tooMany_one: "Možete da priložite najviše {{count}} fajl odjednom.",
+    tooMany_few: "Možete da priložite najviše {{count}} fajla odjednom.",
+    tooMany_other: "Možete da priložite najviše {{count}} fajlova odjednom.",
+    tooMuch:
+      "Fajl „{{name}}“ ne može da stane. Fajlovi u jednoj poruci zajedno mogu da imaju najviše {{size}}.",
+  },
   people: {
     title: "Ljudi",
     pickHint: "Čitaju i pišu ovde zajedno sa vama, od prve poruke.",
@@ -107,6 +119,9 @@ export const groups: Translated = {
     unavailable: "{{name}} trenutno nije na raspolaganju",
     someone: "Bot",
     renamed: "Novi naziv grupe: „{{name}}“",
+    joined: "Dodato u grupu: {{names}}",
+    left: "Uklonjeno iz grupe: {{names}}",
+    swapped: "Dodato u grupu: {{joined}}. Uklonjeno: {{left}}",
     assigned: "Predato: {{names}}",
     assignedBy: "{{lead}} predaje ovo dalje: {{names}}",
     blocked:
@@ -123,7 +138,35 @@ export const groups: Translated = {
     saveName: "Sačuvaj naziv",
     renameFailed: "Naziv nije sačuvan. Pokušajte ponovo.",
     members: "Članovi",
-    membersFooter: "Ako želite drugačiji sastav, napravite novu grupu.",
+    changeBots: "Promeni Botove",
+    changeBotsHint_one:
+      "Bot koga dodate čita poslednju {{count}} poruku i ništa pre nje. Ono što je rekao Bot koga uklonite ostaje ovde.",
+    changeBotsHint_few:
+      "Bot koga dodate čita poslednje {{count}} poruke i ništa pre njih. Ono što je rekao Bot koga uklonite ostaje ovde.",
+    changeBotsHint_other:
+      "Bot koga dodate čita poslednjih {{count}} poruka i ništa pre njih. Ono što je rekao Bot koga uklonite ostaje ovde.",
+    saveBots: "Sačuvaj Botove",
+    botsChanged: "Botovi u ovoj grupi su promenjeni",
+    undo: "Opozovi",
+    botsFailed: "Botovi nisu promenjeni. Pokušajte ponovo.",
+    lockedElsewhere: "Na drugom je računaru, pa ne može da se ukloni",
+    cannotJoinElsewhere: "Na drugom je računaru, pa može da uđe samo u novu grupu",
+    lockedLead: "Prima poruke ove grupe. Prvo izaberite drugog Bota da je vodi.",
+    lockedReaders: "Neko u ovoj grupi ne može da deli ovog Bota.",
+    checkReadersFailed: "Nije moglo da se proveri ko može da deli ove Botove.",
+    problem: {
+      GROUP_BUSY: "Botovi rade. Promenite ih kad se grupa smiri.",
+      GROUP_CHANGED: "Neko drugi je promenio ovu grupu. Pogledajte je ponovo.",
+      GROUP_LEAD: "Bot koji vodi grupu ne može da se ukloni. Prvo izaberite drugog da je vodi.",
+      GROUP_ELSEWHERE: "Bot sa drugog računara ne može naknadno da uđe u grupu ni da izađe iz nje.",
+      GROUP_FILES_one:
+        "Novi Bot ne može da otvori nedavno poslate fajlove, pa još ne može da uđe. Dodajte ga posle još {{count}} poruke ili napravite novu grupu.",
+      GROUP_FILES_few:
+        "Novi Bot ne može da otvori nedavno poslate fajlove, pa još ne može da uđe. Dodajte ga posle još {{count}} poruke ili napravite novu grupu.",
+      GROUP_FILES_other:
+        "Novi Bot ne može da otvori nedavno poslate fajlove, pa još ne može da uđe. Dodajte ga posle još {{count}} poruka ili napravite novu grupu.",
+      PERSON_NOT_ALLOWED: "Neko u ovoj grupi ne može da deli jednog od ovih Botova.",
+    },
     openChat: "Otvori ćaskanje: {{name}}",
     answers: "Ko odgovara kad nikog ne pomenete",
     everyone: "Svi",

@@ -32,6 +32,9 @@ export const models: Translated = {
   saveFailed: "Níorbh fhéidir an tsamhail a athrú. Bain triail eile as.",
   costly: "Tá {{model}} i bhfad níos daoire ná formhór na samhlacha.",
   costlyConfirm: "Úsáid {{model}}",
+  trains:
+    "D’fhéadfadh an comhlacht a rinne an tsamhail seo samhlacha nua a thraenáil leis an méid a sheolann tú chuici agus leis na freagraí a thugann sí. Ná húsáid í d’obair rúnda ná d’obair phearsanta.",
+  warned: "Iarrann Hermes ort é seo a léamh sula n-úsáideann tú an tsamhail seo.",
   pinFailed: "Níorbh fhéidir {{model}} a phionnáil. Bain triail eile as.",
   unpinFailed: "Níorbh fhéidir {{model}} a dhíphionnáil. Bain triail eile as.",
   thinking: "Smaointeoireacht",
@@ -48,4 +51,12 @@ export const models: Translated = {
     max: "Smaoineamh chomh fada agus is gá. An rogha is moille.",
   },
   thinkingFailed: "Níorbh fhéidir smaointeoireacht an Bhot {{name}} a athrú. Bain triail eile as.",
+  helpers: {
+    title: "Samhail na gcúntóirí",
+    description:
+      "Is cóipeanna den Bhot iad na cúntóirí. Oibríonn siad ar chodanna de thasc mór ag an am céanna.",
+    note: "Má tá a samhail féin ag na cúntóirí, ní bhogann siad go samhail chúltaca nuair nach bhfuil sí in ann freagairt.",
+    saved: "Úsáidfidh cúntóirí nua {{model}}",
+    savedOwn: "Úsáidfidh cúntóirí nua samhail an Bhot féin",
+  },
 };

@@ -26,6 +26,9 @@ export const desktop: Translated = {
     pasteAndMatchStyle: "스타일에 맞춰 붙여넣기",
     delete: "삭제",
     selectAll: "전체 선택",
+    copyLink: "링크 복사",
+    copyImage: "이미지 복사",
+    saveImage: "이미지 저장…",
     reload: "새로고침",
     developerTools: "개발자 도구",
     actualSize: "실제 크기",
@@ -148,6 +151,23 @@ export const desktop: Translated = {
       "macOS가 허용을 기다리고 있어요. 시스템 설정의 로그인 항목에서 Novogent를 허용하세요.",
     failed:
       "이 컴퓨터에 변경 내용을 적용하지 못했어요. 다시 시도하거나 시스템의 시작 프로그램 설정에서 변경해 주세요.",
+  },
+  lock: {
+    setting: "Novogent 잠금",
+    off: "안 함",
+    screen: "화면이 잠기면",
+    after_other: "자리를 {{count}}분 비우면",
+    hint: "잠기면 Touch ID로 확인할 때까지 Novogent의 창과 알림 내용이 보이지 않아요. 다른 사람이 보지 못하게 막아 주지만, 이 컴퓨터에 있는 데이터를 암호화하지는 않아요.",
+    reason: "Novogent 잠금 해제",
+    change: "Novogent 잠금 설정 변경",
+    title: "Novogent가 잠겨 있어요",
+    detail:
+      "Touch ID로 여세요. Touch ID가 작동하지 않으면 이 앱에서 로그아웃하고 Novogent에 다시 로그인하세요.",
+    again: "Touch ID 사용",
+    signIn: "로그아웃하고 다시 로그인",
+    cancel: "지금은 안 함",
+    unlock: "Novogent 잠금 해제",
+    note: "새 소식이 있어요. 확인하려면 Novogent의 잠금을 해제하세요.",
   },
   files: {
     chooseApp: "파일을 열 앱 선택",

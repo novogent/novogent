@@ -57,6 +57,7 @@ export const installer: Translated = {
     control: "启动、停止或重启服务器（及其隧道）",
     logs: "显示服务器输出；-f 持续跟踪，--tunnel 显示隧道的输出",
     update: "安装此版本并重启；如果此版本需要，或带有 --hermes，会先更新 Hermes",
+    updateCheck: "在数据副本上试运行更新，并说明会有哪些变化；正在运行的版本保持不变",
     rollback: "回到上一个安装的版本",
     connect: "更改 Novogent 的访问方式",
     quick: "无需 Cloudflare 账号，开放一个临时公开网址，按 Ctrl+C 结束",
@@ -381,9 +382,20 @@ export const installer: Translated = {
     older_app:
       "这个应用自带的版本是 {{version}}，比已安装的 {{installed}} 旧。要回到之前的版本，请在菜单中选择“这台电脑上的 Novogent > 回到上一个版本”。",
     busy: "正在备份或恢复，请等结束后再更新。",
+    checkTitle: "正在检查到 Novogent {{version}} 的更新",
+    checkInstalled: "新版本的软件包可以安装",
+    checkBefore: "更新之前",
+    checkOneWay:
+      "这次更新会为 Bot 分配新的身份，成功后无法用 novogent rollback 撤销。请先为本机磁盘制作一份副本。",
+    checkHermes: "这次更新还会把 Hermes 更新到最新版本，此操作无法撤销。",
+    checkUntried: "检查时无法试启动新版本。如果新版本没有启动，更新会自动回到当前版本。",
+    checkDone:
+      "更新已在数据副本上顺利通过。没有任何更改，Novogent {{version}} 一直在运行。运行 novogent update 即可安装。",
+    checkFailed: "更新会在这一步停止。没有任何更改，Novogent {{version}} 一直在运行。",
+    diskFilled: "保存记忆的数据库时，磁盘空间用完了。请腾出一些空间，然后重新更新。",
     noRoom: "更新需要 {{needed}} 磁盘空间，当前可用 {{free}}。",
     hermesNeeded:
-      "此版本需要 Hermes {{min}} 或更高版本，当前安装的是 {{version}}。会先更新 Hermes。",
+      "此版本需要 Hermes {{min}} 或更高版本，当前安装的是 {{version}}。新版本在数据副本上试运行通过后，会更新 Hermes。",
     hermesOld:
       "Hermes 仍是 {{version}}，而此版本的 Novogent 需要 {{min}} 或更高版本。Novogent 没有更改。请更新 Hermes，然后重新更新 Novogent。",
     hermesUntested:
@@ -405,6 +417,22 @@ export const installer: Translated = {
     protected: "这里还有其他工作区。卸载时请保留它们的数据。",
     savedTransfer: "这个构建已有一份之前的数据库，其恢复文件已保留。",
     uncertain: "部分记录无法核对。请使用原来的 Hermes、Bot 历史记录和工作区。",
+    unverified: {
+      home: "{{subject}} 和最初安装时的不一致。请把原来的 Hermes 主目录、插件链接和工作区放回原处，然后重新更新。",
+      renamed: "Bot {{subject}} 以前用过别的名字，因此无法区分它早期的记录和其他 Bot 的记录。",
+      older:
+        "{{subject}} 早于同名的 Bot，可能属于以前的另一个 Bot。如果 Hermes 主目录是复制或恢复的，它的日期也会晚于其中的记录。",
+      history: "Bot {{subject}} 的操作记录出现在另一个 Bot 的历史记录中，因此可能属于那个 Bot。",
+      folder: "{{subject}} 是一个链接。请换成文件夹本身，然后重新更新。",
+      database: "这个数据库不是由正式发布的版本写入的（{{subject}}）。",
+      record: "无法读取这条记录：{{subject}}。",
+      changed: "{{subject}} 在更新过程中发生了变化，请重新更新。",
+    },
+    deletedBots: "已删除的 Bot 的记录和文件已保留，仍归在各自的身份下：{{names}}。",
+    severalPeople:
+      "现在每个人都有自己的聊天。此前的聊天归第一位所有者，其他账号可以和所有 Bot 聊天并布置工作。可以在“设置 > 成员”中更改。",
+    unclaimed_other:
+      "有 {{count}} 个定时任务或卡片无法确定是谁设置的，因此目前只能读取内容。请逐个打开并保存，它们才能以你的身份执行操作。",
     trialFailed: "新版本的数据库更改在副本上失败",
     stoppedBy: "更新停止的原因",
     unchanged: "没有任何更改：Novogent {{version}} 已重新运行，数据保持原样。",

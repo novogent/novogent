@@ -91,6 +91,45 @@ export const messaging: Translated = {
     saved: "An ajiye {{platform}}.",
     failed: "An kasa ajiyewa. Ku tabbatar Hermes na aiki, sannan ku sake gwadawa.",
   },
+  rules: {
+    title: "Lokacin da {{name}} ke amsawa",
+    mention: "A tashoshin tarayya",
+    always: "Kowane saƙo",
+    mentioned: "Idan an ambace shi",
+    telegramPrivacy:
+      "Telegram na ɓoye wa {{name}} sauran saƙonni har sai kun kashe privacy mode na bot ɗin a BotFather, ko kun mai da shi admin na rukunin.",
+    free: "Tashoshin da yake amsa kowane saƙo",
+    freeNote: "ID na tashoshi, a raba su da waƙafi. Ba sai an ambaci {{name}} a waɗannan ba.",
+    allowed: "Amsa a waɗannan tashoshin kaɗai",
+    allowedNote:
+      "ID na tashoshi, a raba su da waƙafi. Idan kuka bar shi babu komai, {{name}} na iya amsawa a duk tashar da yake ciki.",
+    discordOpen:
+      "Idan babu kowa a jerin waɗanda kuka ba izini, duk wanda ke cikin waɗannan tashoshin zai iya magana da {{name}}.",
+    together: "Mutanen da ke tasha ɗaya",
+    own: "Kowa da hirarsa",
+    shared: "Hira ɗaya ta tarayya",
+    togetherNote:
+      "A hira ɗaya ta tarayya, Bot ɗin na tuna abin da kowa ya faɗa a tashar. Wannan ya shafi kowane Bot da ke kan kwamfuta ɗaya.",
+    strangers: "Idan sabon mutum ya rubuto",
+    stranger: {
+      pair: "A tambaye ni",
+      decline: "A ƙi",
+      ignore: "A yi shiru",
+    },
+    strangerNote: {
+      pair: "Za a ba su lamba, buƙatarsu kuma za ta jira ku a nan.",
+      decline: "Bot {{name}} zai gaya musu sau ɗaya cewa masu izini kaɗai yake amsa wa.",
+      ignore: "Bot {{name}} ba zai amsa ba.",
+    },
+    strangersNote: "Wannan ya shafi kowane Bot da ke amfani da wannan manhajar a kwamfuta ɗaya.",
+    byHand:
+      "An saita wannan a wani fayil a kwamfutar Bot ɗin, don haka ba a nuna abin da ke ciki. Abin da kuka zaɓa a nan zai maye gurbinsa.",
+    restarts:
+      "Ajiyewa na sake kunna manhajojin saƙo. Bots da ke kan kwamfuta ɗaya za su dakatar da aikinsu na saƙonni, su ci gaba idan sababbin saƙonni sun shigo.",
+    saved: "An ajiye.",
+    undo: "Warware",
+    undone: "An warware canjin.",
+  },
   owner: {
     title: "Mai yanke shawara a {{platform}}",
     note: "Mutanen da {{name}} ke amsa wa a {{platform}} magana kawai za su iya yi da shi. Idan {{name}} na buƙatar amincewa da wani mataki a can, matakin zai jira har sai kun sa wani a nan. Shi ne zai iya amincewa da matakai da gudanar da kowane umarni.",

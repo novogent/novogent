@@ -94,6 +94,45 @@ export const messaging: Translated = {
     saved: "Shranjeno: {{platform}}",
     failed: "Shranjevanje ni uspelo. Preverite, ali Hermes deluje, in poskusite znova.",
   },
+  rules: {
+    title: "Kdaj odgovarja {{name}}",
+    mention: "V skupnih kanalih",
+    always: "Na vsako sporočilo",
+    mentioned: "Samo ob omembi",
+    telegramPrivacy:
+      "Telegram drugih sporočil Botu {{name}} ne pokaže, dokler v BotFatherju ne izklopite načina zasebnosti ali bota ne določite za skrbnika skupine.",
+    free: "Kanali, v katerih odgovarja na vsako sporočilo",
+    freeNote: "ID-ji kanalov, ločeni z vejicami. V njih Bota {{name}} ni treba omeniti.",
+    allowed: "Kanali, v katerih sme odgovarjati",
+    allowedNote:
+      "ID-ji kanalov, ločeni z vejicami. Če pustite prazno, {{name}} odgovarja v vseh kanalih, v katerih je.",
+    discordOpen:
+      "Če je seznam dovoljenih oseb prazen, se lahko z Botom {{name}} pogovarjajo vsi v teh kanalih.",
+    together: "Ljudje v istem kanalu",
+    own: "Ločeni klepeti",
+    shared: "Skupen klepet",
+    togetherNote:
+      "V skupnem klepetu si Bot zapomni, kar je napisal kdor koli v kanalu. To velja za vse Bote na istem računalniku.",
+    strangers: "Ko piše nekdo nov",
+    stranger: {
+      pair: "Vprašaj me",
+      decline: "Zavrni",
+      ignore: "Ne odgovori",
+    },
+    strangerNote: {
+      pair: "Ta oseba dobi kodo, njena zahteva pa čaka na vas tukaj.",
+      decline: "{{name}} tej osebi enkrat sporoči, da je klepet zaseben.",
+      ignore: "{{name}} ne odgovori.",
+    },
+    strangersNote: "To velja za vse Bote na istem računalniku, ki uporabljajo to aplikacijo.",
+    byHand:
+      "To je nastavljeno v datoteki na računalniku Bota, zato vrednost ni prikazana. Nadomesti jo tisto, kar izberete tukaj.",
+    restarts:
+      "Ko shranite, se sporočanje znova zažene. Boti na istem računalniku začasno prekinejo delo v aplikacijah za sporočanje in nadaljujejo, ko prispejo nova sporočila.",
+    saved: "Shranjeno.",
+    undo: "Razveljavi",
+    undone: "Sprememba je razveljavljena.",
+  },
   owner: {
     title: "Kdo odloča v aplikaciji {{platform}}",
     note: "Ljudje, ki jim Bot {{name}} odgovarja v aplikaciji {{platform}}, se lahko z njim samo pogovarjajo. Ko Bot {{name}} tam potrebuje odobritev koraka, ta čaka, dokler tukaj nekoga ne določite. Ta oseba lahko odobri korake in zažene vsak ukaz.",

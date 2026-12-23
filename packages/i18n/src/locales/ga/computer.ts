@@ -186,6 +186,7 @@ export const computer: Translated = {
       daytona: "Teastaíonn eochair cuntais Daytona ar an bhfreastalaí.",
       unavailable: "Ní féidir é a rith ar an bhfreastalaí seo.",
     },
+    ownComputerOnly: "Ní féidir, fad nach n-oibríonn Botanna ach ar a ríomhaire féin.",
     sshTarget: "Logálann sé isteach mar {{target}}.",
     stuck: "Teipfidh ar orduithe an Bhot {{name}} anseo go dtí go socrófar é seo.",
     moved: "Ritear orduithe an Bhot {{name}} anseo anois: {{place}}.",

@@ -1,0 +1,120 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Si punon {{name}}",
+  rowNote: "Kufijtë, shpejtësia dhe të tjera",
+  title: "Si punon {{name}}",
+  intro:
+    "Hermes zgjedh një vlerë të mirë për secilin cilësim. Ndrysho ndonjë vetëm kur të mungon diçka. Ndryshimet hyjnë në fuqi me bisedën e re të radhës ose kur Hermes e rihap këtë.",
+  loadError: "Cilësimet nuk u lexuan. Kontrollo nëse Hermes po punon, pastaj provo përsëri.",
+  groups: {
+    work: "Sa gjatë punon",
+    summary: "Përmbledhja e bisedave të gjata",
+    helpers: "Ndihmësit",
+    time: "Kufijtë e kohës",
+    speed: "Shpejtësia",
+    channels: "Në aplikacionet e mesazheve",
+  },
+  summaryNote: "Ndryshimet këtu hyjnë në fuqi që nga mesazhi i radhës.",
+  helpersNote:
+    "Ndihmësit janë kopje të Botit që merren njëkohësisht me pjesë të ndryshme të një pune të madhe.",
+  known: {
+    maxTurns: "Hapat për një mesazh",
+    maxTurnsNote: "Çdo mjet që përdor Boti llogaritet si një hap. Kur arrin kufirin, Boti ndalet.",
+    runBudget: "Koha për një mesazh",
+    runBudgetNote: "Kur kjo kohë po mbaron, Botit i thuhet ta përmbyllë punën.",
+    summarize: "Përmblidh bisedat e gjata",
+    summarizeNote:
+      "Mesazhet e vjetra kthehen në përmbledhje, që biseda të mos bëhet kurrë tepër e gjatë për modelin.",
+    summarizeAt: "Përmblidh kur konteksti i modelit është",
+    summarizeAtNote:
+      "Te modelet me kontekst të vogël, përmbledhja pret derisa ai të mbushet të paktën 75%.",
+    helpersAtOnce: "Ndihmës njëkohësisht",
+    helpersAtOnceNote: "Me më shumë ndihmës puna mbaron më shpejt, por kushton më shumë.",
+    helperSteps: "Hapat për një ndihmës",
+    helperStepsNote: "Kur arrin kufirin, ndihmësi ndalet.",
+    questionWait: "Pritja për përgjigjen tënde",
+    questionWaitNote: "Kur të bën një pyetje, Boti vazhdon pa ty pasi kalon kjo kohë.",
+    helperIdle: "Pritja për një ndihmës që ka ngecur",
+    helperIdleNote: "Ndihmësi që nuk ecën përpara për kaq kohë ndalet.",
+    fast: "Përgjigje të shpejta",
+    fastNote: "Vetëm disa modele mund të përgjigjen më shpejt. Zakonisht kushton më shumë.",
+    streaming: "Shfaqi përgjigjet ndërsa shkruhen",
+    streamingNote:
+      "Hyn në fuqi kur të riniset shërbimi i mesazheve. E shfaqin vetëm disa aplikacione.",
+    interim: "Trego çfarë po bën",
+    interimNote:
+      "Mesazhe të shkurtra ndërsa Boti punon, para përgjigjes përfundimtare. Vlen edhe në Novogent.",
+    footer: "Shto detaje poshtë përgjigjeve",
+    footerNote: "Një rresht me modelin dhe sa është mbushur konteksti i tij.",
+  },
+  fast: {
+    off: "Joaktive",
+    fast: "Gjithmonë",
+    auto: "Fillimi i përgjigjes",
+    cold: "Përgjigjja e parë",
+  },
+  noLimit: "Pa kufi",
+  steps_one: "{{count}} hap",
+  steps_other: "{{count}} hapa",
+  helpers_one: "{{count}} ndihmës",
+  helpers_other: "{{count}} ndihmës",
+  full: "mbushur {{percent}}",
+  standard: "Vlera e parazgjedhur e Hermes: {{value}}",
+  reset: "Rikthe të parazgjedhurën",
+  resetNamed: "Rikthe të parazgjedhurën për “{{setting}}”",
+  saved: "“{{setting}}” u ruajt.",
+  applies: {
+    now: "Hyn në fuqi që nga mesazhi i radhës.",
+    nextSession: "Hyn në fuqi me bisedën e re të radhës ose kur Hermes e rihap këtë.",
+    messagingRestart: "Hyn në fuqi kur të riniset shërbimi i mesazheve.",
+  },
+  undo: "Zhbëj",
+  undone: "Ndryshimi u zhbë. Cilësimi është si më parë.",
+  failed: "Cilësimi nuk u ruajt. Provo përsëri.",
+  refused: "Hermes nuk e pranoi këtë vlerë.",
+  changes: "Historiku i ndryshimeve",
+  advanced: {
+    title: "Të avancuara",
+    note: "Të gjitha cilësimet e tjera të Hermes, me fjalët e vetë Hermes. Me një vlerë të gabuar, Boti mund të mos punojë më.",
+    search: "Kërko te të gjitha cilësimet",
+    none: "Asnjë cilësim nuk i ka këto fjalë.",
+    more_one: "Ka {{count}} rezultat. Për të parë më pak, shto një fjalë.",
+    more_other: "Ka {{count}} rezultate. Për të parë më pak, shto një fjalë.",
+    failed: "Kërkimi te cilësimet dështoi. Provo përsëri.",
+    elsewhere: "Në një faqe tjetër",
+    locked: "I kyçur",
+    secret: "Sekret",
+    parts: "Disa vlera",
+    on: "Aktiv",
+    off: "Joaktiv",
+    empty: "Bosh",
+    value: "Vlera",
+    listHint: "Një për rresht.",
+    anyHint: "Tekst, numër, true ose false. Lëre bosh që të mos ketë vlerë.",
+    notNumber: "Shkruaj një numër.",
+    save: "Ruaj",
+    openPage: "Hap atë faqe",
+    held: {
+      action: "Ky cilësim ka vendin e vet në Novogent dhe ndryshohet atje.",
+      secret:
+        "Këtu ruhet një fjalëkalim ose një çelës, ndaj nuk shfaqet kurrë. Fjalëkalimet shtohen te faqja Fjalëkalimet e Botit.",
+      shape: "Ky cilësim përbëhet nga disa vlera, ndaj nuk ndryshohet dot këtu.",
+      bot: "Këtë nuk e ndryshon dot një Bot.",
+    },
+    guard: {
+      approvals:
+        "Kjo përcakton çfarë ekzekuton Boti pa pyetur. Caktohet te politika operative e kompanisë.",
+      allowedCommands:
+        "Komandat në këtë listë ekzekutohen pa pyetur. Një komandë e shton kur i përgjigjesh kërkesës së Botit.",
+      container:
+        "Kjo do t’i lejonte komandat e Botit të dilnin nga mjedisi i izoluar ku ekzekutohen.",
+      suggestions: "Novogent nuk shfaq mesazhe të sugjeruara, ndaj secili do të kushtonte kot.",
+      apiHost: "Këtë pjesë të Hermes e përdor vetë Novogent.",
+      remoteAccess:
+        "Kjo do të hapte një rrugë tjetër për të hyrë në kompjuter. Kush mund të hyjë vendoset te qasja në distancë, te Cilësimet.",
+      skillWords:
+        "Novogent e mban këtë mjaft të gjerë, që Boti të dijë kur ta përdorë secilën aftësi.",
+    },
+  },
+};

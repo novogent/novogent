@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} sako: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Išsaugo Boto papildiniui reikalingą raktą",
         setUpTool: "Nustato paslaugą, kurią naudoja Boto įrankis",
       },
       accounts: {

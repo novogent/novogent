@@ -28,6 +28,9 @@ export const models: Translated = {
   saveFailed: "Módẹ́lì náà kò yí padà. Tún gbìyànjú.",
   costly: "{{model}} wọ́n gan-an ju ọ̀pọ̀ módẹ́lì lọ.",
   costlyConfirm: "Lo {{model}}",
+  trains:
+    "Ilé-iṣẹ́ tó ṣe módẹ́lì yìí lè fi ohun tí o bá kọ sí i àti ìdáhùn rẹ̀ kọ́ módẹ́lì tuntun. Má lò ó fún iṣẹ́ àṣírí tàbí ọ̀rọ̀ ara ẹni.",
+  warned: "Hermes fẹ́ kí o ka èyí kí o tó lo módẹ́lì yìí.",
   pinFailed: "{{model}} kò ṣeé kàn mọ́ òkè. Tún gbìyànjú.",
   unpinFailed: "{{model}} kò kúrò lókè. Tún gbìyànjú.",
   thinking: "Ìwọ̀n ìrònú",
@@ -44,4 +47,11 @@ export const models: Translated = {
     max: "Ó máa ronú fún gbogbo àkókò tó bá nílò. Òun ló lọ́ra jù.",
   },
   thinkingFailed: "Ìwọ̀n ìrònú {{name}} kò yí padà. Tún gbìyànjú.",
+  helpers: {
+    title: "Módẹ́lì àwọn olùrànlọ́wọ́",
+    description: "Olùrànlọ́wọ́ jẹ́ àdàkọ Bot náà. Wọ́n máa ń pín iṣẹ́ ńlá ṣe lẹ́ẹ̀kan náà.",
+    note: "Tí àwọn olùrànlọ́wọ́ bá ní módẹ́lì tiwọn, wọn kì í bọ́ sórí módẹ́lì àfirọ́pò nígbà tí kò bá lè dáhùn.",
+    saved: "Àwọn olùrànlọ́wọ́ tuntun máa lo {{model}}",
+    savedOwn: "Àwọn olùrànlọ́wọ́ tuntun máa lo módẹ́lì Bot náà fúnra rẹ̀",
+  },
 };

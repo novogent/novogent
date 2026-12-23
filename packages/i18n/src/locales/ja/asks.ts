@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "キー",
     note: "{{name}}の設定に保存され、このチャットには残りません。",
     save: "保存",
-    waitsForOwner:
-      "{{name}}にキーやログイン情報を渡せるのはオーナーだけです。オーナーに追加を頼むか、「今はしない」を選んでそのまま続けてください。",
+    waitsForManager:
+      "{{name}}にキーやログイン情報を預けられるのは、{{name}}を管理している人だけです。管理している人に追加を頼むか、「今はしない」を選んでこのまま進めてください。",
   },
   request: {
     title: "{{name}}がキーまたはパスワードを必要としています",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}}からの説明: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "ボットのプラグインに必要なキーを保存します",
         setUpTool: "ボットのツールが使うサービスをセットアップします",
       },
       accounts: {

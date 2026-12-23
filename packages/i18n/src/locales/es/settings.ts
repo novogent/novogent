@@ -67,6 +67,10 @@ export const settings: Translated = {
       "Aparece junto al icono del espacio de trabajo, en los menús y en la página Espacio de trabajo.",
     nameFailed: "El nombre no se guardó. Inténtalo de nuevo.",
     saveName: "Guardar nombre",
+    timeZone: "Zona horaria",
+    timeZoneNote:
+      "Las rutinas nuevas y los informes semanales siguen esta hora. Las rutinas que ya tienes conservan la suya.",
+    timeZoneFailed: "La zona horaria no se guardó. Inténtalo de nuevo.",
     contents: "En este espacio de trabajo",
     teams: "Equipos",
     budget: "Presupuesto",
@@ -143,6 +147,13 @@ export const settings: Translated = {
     title: "Idioma",
     beta: "{{name}} (beta)",
   },
+  timeZone: {
+    title: "Zona horaria",
+    note: "Las horas se muestran y se eligen en esta zona.",
+    device: "Automática ({{zone}})",
+    server: "La del servidor",
+    company: "La del espacio de trabajo",
+  },
   signOut: "Cerrar sesión",
   signingOut: "Cerrando sesión…",
   signOutFailed: "No se pudo cerrar sesión. Revisa la conexión e inténtalo de nuevo.",
@@ -212,8 +223,12 @@ export const settings: Translated = {
     s3Failed: "No se pudo subir la última copia al almacenamiento.",
     kept: {
       title: "En el servidor",
-      footer:
-        "En {{location}}, dentro del servidor. Cada lugar conserva solo las copias más recientes, hasta {{count}}.",
+      footer_one:
+        "En {{location}}, dentro del servidor. Cada lugar conserva solo la copia más reciente.",
+      footer_many:
+        "En {{location}}, dentro del servidor. Cada lugar conserva los últimos {{count}} de copias.",
+      footer_other:
+        "En {{location}}, dentro del servidor. Cada lugar conserva las {{count}} copias más recientes.",
       incomplete: "Copia incompleta",
       memory: "con memoria",
       beforeRestore: "hecha antes de una restauración",
@@ -239,6 +254,10 @@ export const settings: Translated = {
     keep: {
       title: "Conservar",
       label: "Copias que conserva cada lugar",
+      roomLabel: "Espacio máximo que ocupan en cada lugar, en GB",
+      roomHint:
+        "Déjalo vacío si no quieres límite. Primero se eliminan las más antiguas, y la más reciente se queda aunque ocupe más.",
+      roomInvalid: "Escribe un número entero de GB o déjalo vacío.",
       hint: "Al hacer una nueva, se elimina la más antigua.",
       invalid: "Escribe un número entero de 1 a {{max}}.",
       save: "Guardar",
@@ -421,6 +440,8 @@ export const settings: Translated = {
       "Cloudflare te pide iniciar sesión primero: aquí aparecerá un enlace para elegir el dominio y dar tu aprobación.",
     tokenSteps:
       "En el panel de Cloudflare, abre Zero Trust, Networks, Tunnels y crea un túnel (Cloudflared). Agrega un public hostname cuyo servicio sea http://127.0.0.1:{{port}} y copia el token del comando de instalación que aparece ahí: es el texto largo después de --token.",
+    tokenStepsSocket:
+      "En el panel de Cloudflare, abre Zero Trust, Networks, Tunnels y crea un túnel (Cloudflared). Agrega un public hostname cuyo servicio sea unix:{{socket}} y copia el token del comando de instalación que aparece ahí: es el texto largo después de --token.",
     token: "Token del túnel",
     tokenHint: "Se queda en esta computadora y solo Novogent puede leerlo.",
     proxyUrl: "La dirección que abren las personas",
@@ -534,9 +555,9 @@ export const settings: Translated = {
     auditClean_one: "Sin vulnerabilidades conocidas en {{count}} paquete",
     auditClean_many: "Sin vulnerabilidades conocidas en {{count}} de paquetes",
     auditClean_other: "Sin vulnerabilidades conocidas en {{count}} paquetes",
-    auditFound_one: "{{count}} vulnerabilidad conocida en {{components}} paquetes",
-    auditFound_many: "{{count}} de vulnerabilidades conocidas en {{components}} paquetes",
-    auditFound_other: "{{count}} vulnerabilidades conocidas en {{components}} paquetes",
+    auditFound_one: "{{count}} vulnerabilidad conocida, {{components}} paquetes revisados",
+    auditFound_many: "{{count}} de vulnerabilidades conocidas, {{components}} paquetes revisados",
+    auditFound_other: "{{count}} vulnerabilidades conocidas, {{components}} paquetes revisados",
     auditAt: "Última revisión: {{day}}, {{time}}",
     auditFailed: "La revisión no terminó. Hermes respondió:",
     auditStartFailed: "No se pudo iniciar la revisión. Inténtalo de nuevo.",

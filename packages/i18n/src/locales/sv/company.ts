@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Botarna just nu",
     tally: {
       label: "Läget för dina Botar",
-      working: "jobbar",
-      waiting: "väntar på dig",
-      idle: "lediga",
-      offline: "går inte att nå",
+      working_one: "jobbar",
+      working_other: "jobbar",
+      waiting_one: "väntar på dig",
+      waiting_other: "väntar på dig",
+      idle_one: "ledig",
+      idle_other: "lediga",
+      offline_one: "går inte att nå",
+      offline_other: "går inte att nå",
     },
     nowEmpty: "Ingen Bot jobbar just nu.",
     nowUnreachable: "Botarna går inte att nå just nu, så deras arbete visas inte.",
@@ -492,6 +496,46 @@ export const company: Translated = {
       alwaysFooter:
         "Botarna säger till varje gång de ser ett bättre sätt och gör därefter som du bestämmer. De säger till när något är fel, och de ger inte beröm för att vara till lags.",
     },
+    ownComputer: {
+      heading: "Här jobbar Botarna",
+      title: "Låt Botarna bara jobba på sin egen dator",
+      footer:
+        "Botarna får ingen annan dator, ingen sandbox på annat håll och ingen webbläsare i molnet. När du slår på regeln ser du först vad som slutar fungera. Den sparas direkt, oberoende av resten av sidan.",
+      lead: "Se vad som slutar fungera innan du slår på regeln.",
+      promise:
+        "Novogent ger inte Botarna en annan dator, en sandbox på annat håll eller en webbläsare i molnet. Söktjänster, anslutna tjänster och en proxy använder sina egna adresser, och ett kommando kan fortfarande ansluta någon annanstans.",
+      container:
+        "Använder den här datorns internetadress men har en egen webbläsare och ser ut som en annan enhet.",
+      stops: "Det här slutar fungera",
+      nothing: "Inget som dina Botar använder i dag slutar fungera.",
+      notMoved:
+        "Inget flyttas. Det som slutar fungera förblir stoppat tills du ändrar det eller stänger av regeln.",
+      place: "Kommandon stoppas: de körs på annat håll ({{place}}).",
+      browser: "Webbläsaren stoppas: den körs på en annan dator.",
+      paired: "Får inget nytt arbete: finns på en parkopplad dator.",
+      pairedUnknown: "Den datorn svarade inte, så allt arbete där gick inte att räkna.",
+      routines_one: "{{count}} rutin stoppas.",
+      routines_other: "{{count}} rutiner stoppas.",
+      cards_one: "{{count}} öppet kort blir väntande.",
+      cards_other: "{{count}} öppna kort blir väntande.",
+      machine: "Ingen Bot kan nå den här sparade datorn.",
+      unguarded:
+        "Novogents tillägg är avstängt, så regeln kan inte stoppa kommandon och webbläsare för: {{names}}.",
+      unchecked:
+        "Det gick inte att kontrollera var kommandon och webbläsare körs för: {{names}}. När Novogents tillägg inte kan avgöra platsen nekas anropet.",
+      proxy: "Trafiken från den här datorn går via en proxy. Det ändras inte av regeln.",
+      turnOn: "Slå på",
+      on: "Botarna jobbar nu bara på sin egen dator.",
+      off: "Regeln är av. Inget har flyttats eller startats om.",
+      offLater:
+        "Regeln är av, men ändringen nådde inte Hermes. Botarna fortsätter att neka tills Novogent når Hermes igen.",
+      changed:
+        "Det som slutar fungera har ändrats. Titta på den nya listan och slå på regeln igen.",
+      failed: "Det gick inte att ändra regeln. Allt är som förut. Försök igen.",
+      loadFailed: "Det gick inte att läsa vad som slutar fungera.",
+      inForce: "I den här arbetsytan jobbar Botar bara på sin egen dator.",
+      open: "Visa regeln",
+    },
     snapshots: {
       heading: "Filer",
       title: "Spara en ögonblicksbild innan en Bot ändrar filer",
@@ -530,8 +574,10 @@ export const company: Translated = {
     total: "Totalt",
     tokens: "Tokens in {{input}} · ut {{output}} · anrop {{calls}}",
     chart: "Kostnad per dag",
-    chartLabel: "Kostnad per dag de senaste {{count}} dagarna. Mest den {{day}}: {{cost}}.",
-    chartEmpty: "Kostnad per dag de senaste {{count}} dagarna: inget än.",
+    chartLabel_one: "Kostnad den senaste dagen, den {{day}}: {{cost}}.",
+    chartLabel_other: "Kostnad per dag de senaste {{count}} dagarna. Mest den {{day}}: {{cost}}.",
+    chartEmpty_one: "Kostnad den senaste dagen: inget än.",
+    chartEmpty_other: "Kostnad per dag de senaste {{count}} dagarna: inget än.",
     byService: "Per tjänst",
     byModel: "Per modell",
     byBot: "Per Bot",
@@ -658,7 +704,9 @@ export const company: Translated = {
     legendSpent: "Förbrukat",
     legendToday: "I dag",
     legendPace: "Andel per dag {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Utgifter per dag i {{month}}: {{total}} på {{count}} dag, mest den {{day}}, {{peak}}.",
+    chartLabel_other:
       "Utgifter per dag i {{month}}: {{total}} på {{count}} dagar, mest den {{day}}, {{peak}}.",
     chartEmpty: "Utgifter per dag i {{month}}: inget än.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1034,6 +1082,7 @@ export const company: Translated = {
       topic: "{{name}} startade en delad konversation",
     },
     sharedLeft: "{{person}} är inte längre med i en delad konversation, ändrat av {{name}}",
+    sharedBots: "{{name}} ändrade vilka Botar som är med i en grupp",
     reach: "{{name}} ändrade vad {{bot}} får använda i chattar",
     reachUndo: "{{name}} ångrade en ändring av vad {{bot}} får använda i chattar",
     reachValues: "Får använda: {{parts}}",
@@ -1115,6 +1164,8 @@ export const company: Translated = {
     undoneSkillToast: "Ångrat. Färdigheten är som före ändringen igen.",
     hermesSetting: "{{name}} ändrade Hermes-inställningen {{key}} för {{bot}}",
     hermesSettingUndo: "{{name}} återställde Hermes-inställningen {{key}} för {{bot}}",
+    botSetting: "{{name}} ändrade ”{{setting}}” för {{bot}}",
+    botSettingUndo: "{{name}} återställde ”{{setting}}” för {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "på",
     settingOff: "av",
@@ -1128,6 +1179,9 @@ export const company: Translated = {
       "{{name}} kopplade bort {{id}} på {{platform}} från personen, för {{bot}}",
     channelOwnerUndo:
       "{{name}} ångrade en ändring av om {{id}} bestämmer för {{bot}} på {{platform}}",
+    ownComputerOn: "{{name}} bestämde att Botar bara ska jobba på sin egen dator",
+    ownComputerOff: "{{name}} lät Botar jobba på andra datorer igen",
+    undoneOwnComputerToast: "Ångrat. Botar får jobba på andra datorer igen.",
     undoneChannelOwnerToast: "Ångrat. Samma personer som förut bestämmer där.",
     handover: "{{name}} lämnade över teamet från {{from}} till {{to}}",
     handoverUndo: "{{name}} ångrade överlämningen av teamet från {{from}} till {{to}}",

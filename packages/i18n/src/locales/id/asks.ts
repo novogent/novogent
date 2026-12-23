@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Kunci",
     note: "Disimpan di pengaturan {{name}}, tidak pernah di chat ini.",
     save: "Simpan",
-    waitsForOwner:
-      "Hanya pemilik yang bisa memberi {{name}} kunci atau info login untuk disimpan. Minta pemilik untuk menambahkannya, atau pilih “Nanti saja” untuk melanjutkan tanpa itu.",
+    waitsForManager:
+      "Hanya orang yang mengelola {{name}} yang bisa memberinya kunci atau info login untuk disimpan. Minta orang itu menambahkannya, atau pilih “Nanti saja” untuk lanjut tanpa itu.",
   },
   request: {
     title: "{{name}} meminta kunci atau kata sandi",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "Kata {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Menyimpan kunci yang diperlukan plugin Bot",
         setUpTool: "Menyiapkan layanan yang dipakai alat Bot",
       },
       accounts: {

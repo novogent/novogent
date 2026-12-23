@@ -180,6 +180,7 @@ export const computer: Translated = {
       daytona: "Kræver en nøgle til en Daytona-konto på serveren.",
       unavailable: "Kan ikke køre på denne server.",
     },
+    ownComputerOnly: "Ikke muligt, så længe Bots kun må arbejde på deres egen computer.",
     sshTarget: "Logger ind som {{target}}.",
     stuck: "{{name}} kan ikke køre kommandoer her, før det er sat op.",
     moved: "{{name}} kører nu kommandoer her: {{place}}.",

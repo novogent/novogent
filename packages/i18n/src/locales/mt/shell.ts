@@ -99,6 +99,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menu",
+  aside: {
+    onTop: "Żomm dejjem quddiem",
+    toMain: "Iftaħ fit-tieqa prinċipali",
+  },
   rail: {
     label: "Paġni",
     chats: "Chats",

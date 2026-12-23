@@ -47,6 +47,8 @@ export const chat: Translated = {
   sendAgain: "Saada uuesti",
   editUnsent: "Muuda",
   sendFailed: "Sõnum jäi saatmata. Kontrolli ühendust ja saada uuesti.",
+  otherComputer:
+    "Sõnum jäi saatmata. {{name}} on teises arvutis, aga selles tööruumis töötavad Botid ainult oma arvutis.",
   notKeptApart:
     "Sõnum jäi saatmata. Arvuti, kus {{name}} töötab, ei kinnitanud seadeid, mis sinu vestlusi kaitsevad. Proovi minuti pärast uuesti.",
   notTaken: "{{name}} lõpetas vastuse enne, kui sinu sõnum kohale jõudis, seega jäi see saatmata.",
@@ -60,6 +62,23 @@ export const chat: Translated = {
   failed: "{{name}} ei saanud seda vastust valmis.",
   failedDetail: "Hermese teade: {{message}}",
   tryAgain: "Proovi uuesti",
+  failure: {
+    service: "Mudeli teenus",
+    why: {
+      signIn: "{{service}} palub uuesti sisse logida.",
+      changeKey: "{{service}} ei võtnud võtit vastu.",
+      credit: "{{service}}: krediit on otsas.",
+      limit: "{{service}}: limiit on täis. Proovi hiljem uuesti või vaheta mudelit.",
+      limitUntil:
+        "{{service}}: limiit on täis. Uueneb: {{when}}. Proovi siis uuesti või vaheta mudelit.",
+      model: "{{service}} ei luba seda mudelit kasutada.",
+      summarize: "Vestlus läks mudeli jaoks liiga pikaks. Tee sellest kokkuvõte ja proovi uuesti.",
+    },
+    signIn: "Logi uuesti sisse",
+    changeKey: "Vaheta võtit",
+    model: "Vaheta mudelit",
+    summarized: "Vestlusest on kokkuvõte tehtud. Proovi nüüd uuesti.",
+  },
   connectionLost: "Ühendus katkes. Taasühendamine…",
   offline: "Sul pole internetiühendust. Vestlus uueneb, kui oled taas võrgus.",
   cantOpen: {
@@ -158,6 +177,7 @@ export const chat: Translated = {
     hideSteps: "Peida sammud",
     didntFinish: "Jäi pooleli",
     thought: "Mõttekäik",
+    risky: "{{name}} luges väljastpoolt tulnud sisu. Selle tekst võib püüda talle käske anda.",
   },
   duration: {
     s: "{{count}} s",
@@ -364,6 +384,22 @@ export const chat: Translated = {
     needsText: "Kirjuta käsu /{{name}} järele, mida soovid.",
     failed: "Käsk /{{name}} ei käivitunud. Proovi uuesti.",
   },
+  quotes: {
+    label: "Tsiteeritud lõigud",
+    ask: "Küsi vahele",
+    askPlaceholder: "Mida tahad teada?",
+    send: "Küsi",
+    comment: "Tsitaadi kommentaar",
+    placeholder: "Soovi korral lisa kommentaar…",
+    done: "Valmis",
+    drop: "Eemalda tsitaat",
+    open: "Tsitaat {{number}}: {{words}}",
+    pin: "Tsitaat {{number}}, ava kommentaar",
+    remove: "Eemalda tsitaat {{number}}",
+    tooMany_one: "Ühes sõnumis võib olla {{count}} tsitaat.",
+    tooMany_other: "Ühes sõnumis võib olla kuni {{count}} tsitaati.",
+    askFailed: "Küsimus jäi saatmata. Proovi uuesti.",
+  },
   actions: {
     quote: "Tsiteeri",
     copy: "Kopeeri",
@@ -475,6 +511,7 @@ export const chat: Translated = {
     title: "Vestlus Botiga {{name}}",
     attached: "Manus: {{name}}",
     openBeside: "Ava kõrvale teine vestlus",
+    ownWindow: "Ava eraldi aknas",
     pins: "Kinnitatud sõnumid",
   },
   export: {
@@ -494,7 +531,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Milline vestlus kõrvale avada?",
-    subtitle: "Mõlemad vestlused püsivad kõrvuti lahti, kui aken on piisavalt lai.",
+    subtitle: "Kui aken on piisavalt lai, püsib kõrvuti lahti kuni viis vestlust.",
+    others: "Teised Botid",
+    closeTopic: "Sulge teema „{{name}}“",
     close: "Sulge vestlus Botiga {{name}}",
   },
   pins: {

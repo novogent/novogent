@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Hotovo",
     replied: "Nová odpověď",
+    replyFailed: "Odpověď se nepodařilo dokončit",
+    replyFailedWhy: "Odpověď se nepodařilo dokončit: {{reason}}",
+    inGroup: "{{bot}} ve skupině {{group}}",
+    testTitle: "Oznámení tady fungují",
+    test: "Takto vám přijde, co vám Boti potřebují říct.",
     wantsToRun: "Chce spustit „{{command}}“",
     needsOk: "Čeká na váš souhlas",
     wantsScreen: "Chce používat svůj počítač",
@@ -86,6 +91,13 @@ export const notifications: Translated = {
     unreachable:
       "Oznámení se nepodařilo zapnout, Novogent neodpovídá. Zkontrolujte připojení a zkuste to znovu.",
     loadError: "Nastavení oznámení se nepodařilo načíst.",
+    test: "Odeslat zkušební oznámení",
+    testNote: "Přijde na toto zařízení a ověříte si, že oznámení chodí.",
+    testSend: "Odeslat",
+    testSent:
+      "Oznámení je na cestě. Pokud se nic neobjeví, zkontrolujte nastavení oznámení přímo v tomto zařízení.",
+    testFailed:
+      "Služba, která na toto zařízení doručuje oznámení, ho nepřijala. Vypněte oznámení a znovu je zapněte.",
     hide: "Skrývat obsah",
     hideNote: "Oznámení ukážou jen to, od koho jsou.",
     quiet: "Tiché hodiny",
@@ -124,7 +136,7 @@ export const notifications: Translated = {
     deviceGone: "Toto zařízení už oznámení nedostává.",
     backToNotifications: "Zpět na oznámení",
     botsNote:
-      "Vše: odpovědi, rutiny a otázky. Jen když je potřeba: otázky, rozhodnutí, zastavení kvůli rozpočtu a rutiny, které selhávají.",
+      "Vše: odpovědi, rutiny a otázky. Jen když je potřeba: otázky, rozhodnutí, zastavení kvůli rozpočtu a odpovědi nebo rutiny, které selžou.",
     botToggle: "Oznámení od Bota {{name}}",
     levels: {
       all: "Vše",

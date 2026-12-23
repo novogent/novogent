@@ -6,7 +6,7 @@ export const localModels: Translated = {
     "セットアップ中のコンピューターでモデルを動かします。データは外部に送られず、無料で使えますが、多くのオンラインサービスより動作は遅くなります。",
   loadError: "現在、Hermesに接続できません。起動しているか確認して、もう一度お試しください。",
   unsupported: "このバージョンのHermesは、このコンピューターでモデルを動かせません。",
-  readOnly: "モデルをダウンロードできるのは、Novogentをセットアップした人だけです。",
+  readOnly: "これらのモデルを変更できるのは、Novogentをセットアップした人だけです。",
   empty: "このコンピューターで使えるモデルは、Hermesにありません。",
   machine: "このコンピューター",
   graphics: "グラフィックス",
@@ -65,6 +65,23 @@ export const localModels: Translated = {
       "このHermesはパッケージマネージャーで管理されているため、ここでは設定を変更できません。",
     other: "Hermesで開始できませんでした。もう一度お試しください。",
   },
+  engineOn: "エンジンを動かす",
+  engineOnNote:
+    "オフにすると、使用中のRAMをすべて解放し、オフのままになります。その間、これらのモデルを使うボットは予備のモデルで返信します。予備のモデルがなければ返信できません。",
+  engineTurnedOff: "エンジンをオフにしました",
+  engineTurnedOn: "エンジンをオンにしました",
+  inMemory: "RAMに読み込み済み",
+  options: "{{name}}のその他の操作",
+  unload: "RAMを解放",
+  unloaded: "{{name}}が使っていたRAMを解放しました。次のメッセージで再び読み込まれます。",
+  remove: "ダウンロードを削除",
+  removeTitle: "{{name}}を削除しますか？",
+  removeBody:
+    "このコンピューターの空き容量が{{size}}増えます。あとからもう一度ダウンロードできます。",
+  removeUsed:
+    "使用中のボット: {{bots}}。削除すると、これらのボットは予備のモデルで返信します。予備のモデルがないボットは、別のモデルを設定するか、このモデルをもう一度ダウンロードするまで返信できません。",
+  removeConfirm: "削除",
+  removed: "{{name}}を削除しました",
   retry: "再試行",
   confirmTitle: "{{name}}をダウンロードしますか？",
   confirmBody:

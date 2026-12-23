@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Inahitaji ufunguo wa akaunti ya Daytona kwenye seva.",
       unavailable: "Haiwezi kutumika kwenye seva hii.",
     },
+    ownComputerOnly: "Haiwezekani wakati kila Bot anafanya kazi kwenye kompyuta yake tu.",
     sshTarget: "Huingia kama {{target}}.",
     stuck: "Amri za {{name}} hazitafanya kazi hapa hadi hili liwekwe.",
     moved: "Amri za {{name}} sasa huendeshwa hapa: {{place}}.",

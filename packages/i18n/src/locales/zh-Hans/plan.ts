@@ -38,9 +38,9 @@ export const plan: Translated = {
   },
   from: "基于“{{title}}”模板",
   figures: {
-    bots: "新增 Bot",
-    runs: "每周定时运行次数",
-    waking: "其中使用模型的次数",
+    bots_other: "新增 Bot",
+    runs_other: "定时任务每周运行次数",
+    waking_other: "其中使用模型的次数",
   },
   figuresNote: "其余的运行只检查有没有工作要做，不产生费用。",
   apply: "开始设置",

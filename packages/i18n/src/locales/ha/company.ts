@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Bots a yanzu",
     tally: {
       label: "Halin da Bots ɗinku ke ciki",
-      working: "na aiki",
-      waiting: "na jiranku",
-      idle: "a shirye",
-      offline: "babu haɗi",
+      working_one: "na aiki",
+      working_other: "na aiki",
+      waiting_one: "na jiranku",
+      waiting_other: "na jiranku",
+      idle_one: "a shirye",
+      idle_other: "a shirye",
+      offline_one: "ba a samunsa",
+      offline_other: "ba a samunsu",
     },
     nowEmpty: "Babu Bot da ke aiki yanzu.",
     nowUnreachable: "Yanzu ba za a iya haɗuwa da Bots ɗinku ba, don haka ba a nuna aikinsu.",
@@ -493,6 +497,46 @@ export const company: Translated = {
       alwaysFooter:
         "Bots na gaya muku duk lokacin da suka ga hanyar da ta fi, sannan su yi abin da kuka yanke. Suna gaya muku idan wani abu ba daidai ba ne, kuma ba sa yabo don faranta rai.",
     },
+    ownComputer: {
+      heading: "Inda Bots ke aiki",
+      title: "Kowane Bot ya yi aiki a kwamfutarsa kaɗai",
+      footer:
+        "Ba za a ba Bots wata kwamfuta, sandbox na nesa ko burauzar cloud ba. Kafin a kunna, za a fara nuna muku abin da zai tsaya. Ana ajiye wannan nan take, dabam da sauran shafin.",
+      lead: "Ku ga abin da zai tsaya kafin ku kunna.",
+      promise:
+        "Novogent ba zai ba Bots wata kwamfuta, sandbox na nesa ko burauzar cloud ba. Sabis na bincike, sabis da aka haɗa da proxy na amfani da nasu adireshi, kuma umarni zai iya haɗuwa da wani wuri har yanzu.",
+      container:
+        "Yana amfani da adireshin intanet na wannan kwamfutar, amma yana da tasa burauza kuma yana kama da wata na’ura dabam.",
+      stops: "Abin da zai tsaya yanzu",
+      nothing: "Babu abin da Bots ɗinku ke amfani da shi yau da zai tsaya.",
+      notMoved:
+        "Ba za a matsar da komai ba. Abin da ya tsaya ba zai koma aiki ba sai kun canza shi ko kun kashe ƙa’idar.",
+      place: "Umarnansa za su tsaya: suna gudana a wani wuri ({{place}}).",
+      browser: "Burauzarsa za ta tsaya: tana aiki a wata kwamfuta.",
+      paired: "Ba zai karɓi aiki ba: yana kan wata kwamfuta da aka haɗa.",
+      pairedUnknown: "Kwamfutar ba ta amsa ba, don haka ba a iya ƙirga duk ayyukanta ba.",
+      routines_one: "Aikin kullum {{count}} zai tsaya.",
+      routines_other: "Ayyukan kullum {{count}} za su tsaya.",
+      cards_one: "Kati {{count}} da ke buɗe zai jira.",
+      cards_other: "Katuna {{count}} da ke buɗe za su jira.",
+      machine: "Babu Bot da zai iya shiga wannan kwamfutar da aka ajiye.",
+      unguarded:
+        "Plugin na Novogent a kashe yake, don haka ƙa’idar ba za ta iya hana umarnai da burauzar waɗannan ba: {{names}}.",
+      unchecked:
+        "An kasa duba umarnai da burauzar {{names}}. Idan plugin na Novogent bai gane wurin da ake aiki ba, zai ƙi buƙatar.",
+      proxy:
+        "Abin da ke fita daga wannan kwamfutar na bi ta wani proxy. Ƙa’idar ba ta canza hakan.",
+      turnOn: "Kunna",
+      on: "Yanzu kowane Bot na aiki a kwamfutarsa kaɗai.",
+      off: "An kashe ƙa’idar. Ba a matsar ko sake kunna komai ba.",
+      offLater:
+        "An kashe ƙa’idar, amma Hermes bai karɓi canjin ba. Bots ɗinku za su ci gaba da ƙi har sai Novogent ya sake haɗuwa da shi.",
+      changed: "Abin da zai tsaya ya canza. Ku duba sabon jerin, sannan ku kunna.",
+      failed: "An kasa canza ƙa’idar. Babu abin da ya canza. Ku sake gwadawa.",
+      loadFailed: "An kasa karanta abin da zai tsaya.",
+      inForce: "A wannan wurin aiki, kowane Bot na aiki a kwamfutarsa kaɗai.",
+      open: "Duba ƙa’idar",
+    },
     snapshots: {
       heading: "Fayiloli",
       title: "Ajiye kwafi kafin Bot ya canza fayiloli",
@@ -532,8 +576,12 @@ export const company: Translated = {
     total: "Jimla",
     tokens: "Tokens na shiga {{input}} · na fita {{output}} · kira {{calls}}",
     chart: "Kuɗin kowace rana",
-    chartLabel: "Kuɗin kowace rana a kwana {{count}} da suka gabata. Mafi yawa {{day}}: {{cost}}.",
-    chartEmpty: "Kuɗin kowace rana a kwana {{count}} da suka gabata: babu komai tukuna.",
+    chartLabel_one:
+      "Kuɗin kowace rana a kwana {{count}} da ya gabata. Mafi yawa {{day}}: {{cost}}.",
+    chartLabel_other:
+      "Kuɗin kowace rana a kwana {{count}} da suka gabata. Mafi yawa {{day}}: {{cost}}.",
+    chartEmpty_one: "Kuɗin kowace rana a kwana {{count}} da ya gabata: babu komai tukuna.",
+    chartEmpty_other: "Kuɗin kowace rana a kwana {{count}} da suka gabata: babu komai tukuna.",
     byService: "Bisa sabis",
     byModel: "Bisa model",
     byBot: "Bisa Bot",
@@ -1033,6 +1081,7 @@ export const company: Translated = {
       topic: "{{name}}: an fara tattaunawa ta tarayya",
     },
     sharedLeft: "{{name}}: an cire {{person}} daga tattaunawa ta tarayya",
+    sharedBots: "{{name}}: an canza Bots na wani rukuni",
     reach: "{{name}}: an canza abin da {{bot}} ke iya amfani da shi a hira",
     reachUndo: "{{name}}: an warware canjin abin da {{bot}} ke iya amfani da shi a hira",
     reachValues: "Zai iya amfani da: {{parts}}",
@@ -1112,6 +1161,8 @@ export const company: Translated = {
     undoneSkillToast: "An warware. Ƙwarewar ta koma yadda take kafin wannan canjin.",
     hermesSetting: "{{name}}: an canza saitin Hermes {{key}} na {{bot}}",
     hermesSettingUndo: "{{name}}: an mayar da saitin Hermes {{key}} na {{bot}}",
+    botSetting: "{{name}}: an canza “{{setting}}” na {{bot}}",
+    botSettingUndo: "{{name}}: an mayar da “{{setting}}” na {{bot}} yadda yake a da",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "a kunne",
     settingOff: "a kashe",
@@ -1123,6 +1174,9 @@ export const company: Translated = {
     channelAccountRemoved: "{{name}}: an raba {{id}} a {{platform}} da mai asusun, don {{bot}}",
     channelOwnerUndo:
       "{{name}}: an warware canjin damar {{id}} ta yanke shawara a madadin {{bot}} a {{platform}}",
+    ownComputerOn: "{{name}}: an saita kowane Bot ya yi aiki a kwamfutarsa kaɗai",
+    ownComputerOff: "{{name}}: an sake barin Bots su yi aiki a wasu kwamfutoci",
+    undoneOwnComputerToast: "An warware. Bots na iya sake aiki a wasu kwamfutoci.",
     undoneChannelOwnerToast: "An warware. Masu yanke shawara a can sun koma yadda suke a da.",
     handover: "{{name}}: an miƙa tawagar {{from}} wa {{to}}",
     handoverUndo: "{{name}}: an warware miƙa tawagar {{from}} wa {{to}}",

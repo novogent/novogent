@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "Khóa",
     note: "Được giữ trong cài đặt của {{name}}, không bao giờ nằm trong đoạn chat này.",
     save: "Lưu",
-    waitsForOwner:
-      "Chỉ chủ sở hữu mới giao khóa hoặc thông tin đăng nhập cho {{name}} giữ được. Hãy nhờ chủ sở hữu thêm, hoặc nhấn “Để sau” để tiếp tục mà không cần.",
+    waitsForManager:
+      "Chỉ người quản lý {{name}} mới giao được khóa hoặc thông tin đăng nhập cho {{name}} giữ. Hãy nhờ người đó thêm, hoặc chọn “Để sau” để tiếp tục mà không có thông tin này.",
   },
   request: {
     title: "{{name}} cần một khóa hoặc mật khẩu",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} nói: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Lưu khóa mà một plugin của Bot cần",
         setUpTool: "Thiết lập dịch vụ mà một công cụ của Bot sử dụng",
       },
       accounts: {

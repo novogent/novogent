@@ -133,6 +133,25 @@ export const botEditor: Translated = {
   imported: "{{name}} ya está aquí",
   importFailed:
     "No se pudo importar ese Bot. Revisa que sea un archivo de Bot e inténtalo de nuevo.",
+  arrival: {
+    reading: "Leyendo {{name}}…",
+    title: "Lee antes qué trae {{name}}",
+    body: "Un Bot hace lo que dicen sus instrucciones y habilidades, en la computadora donde se ejecuta. Impórtalo solo si confías en todo esto.",
+    noInstructions: "No trae instrucciones.",
+    noSkills: "No trae habilidades.",
+    skillsNote: "Así se describe cada una. Lo que hace de verdad está en sus archivos, más abajo.",
+    files_one: "{{count}} archivo",
+    files_many: "{{count}} de archivos",
+    files_other: "{{count}} archivos",
+    unread_one:
+      "{{count}} archivo no se puede leer aquí. Se importa de todos modos y un Bot podría seguir lo que dice. Está marcado en la lista de archivos.",
+    unread_many:
+      "{{count}} de archivos no se pueden leer aquí. Se importan de todos modos y un Bot podría seguir lo que dicen. Están marcados en la lista de archivos.",
+    unread_other:
+      "{{count}} archivos no se pueden leer aquí. Se importan de todos modos y un Bot podría seguir lo que dicen. Están marcados en la lista de archivos.",
+    unreadable: "No se puede leer aquí",
+    accept: "Ya lo leí, importar",
+  },
   delete: "Eliminar Bot",
   deleteTitle: "¿Eliminar a {{name}}?",
   deleteBody:

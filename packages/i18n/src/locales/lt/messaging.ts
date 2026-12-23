@@ -95,6 +95,46 @@ export const messaging: Translated = {
     saved: "Išsaugota: {{platform}}.",
     failed: "Nepavyko išsaugoti. Patikrinkite, ar „Hermes“ veikia, ir bandykite dar kartą.",
   },
+  rules: {
+    title: "Kada atsako {{name}}",
+    mention: "Bendruose kanaluose",
+    always: "Į visas žinutes",
+    mentioned: "Tik paminėjus",
+    telegramPrivacy:
+      "Kitų žinučių „Telegram“ Botui {{name}} nerodys, kol per „BotFather“ neišjungsite boto privatumo režimo arba nepaskirsite boto grupės administratoriumi.",
+    free: "Kanalai, kuriuose atsako į visas žinutes",
+    freeNote: "Kanalų ID, atskirti kableliais. Čia Boto {{name}} paminėti nereikia.",
+    allowed: "Atsakyti tik šiuose kanaluose",
+    allowedNote:
+      "Kanalų ID, atskirti kableliais. Jei paliksite tuščią, {{name}} atsakys visuose kanaluose, kuriuose yra.",
+    discordOpen:
+      "Jei leidžiamų žmonių sąrašas tuščias, su Botu {{name}} gali kalbėtis visi, kas yra šiuose kanaluose.",
+    together: "Žmonės tame pačiame kanale",
+    own: "Atskiri pokalbiai",
+    shared: "Bendras pokalbis",
+    togetherNote:
+      "Bendrame pokalbyje Botas prisimena, ką kanale rašė visi. Tai galioja visiems to paties kompiuterio Botams.",
+    strangers: "Kai parašo naujas žmogus",
+    stranger: {
+      pair: "Klausti manęs",
+      decline: "Atmesti",
+      ignore: "Neatsakyti",
+    },
+    strangerNote: {
+      pair: "Žmogus gauna kodą, o jo prašymas laukia jūsų čia.",
+      decline: "{{name}} vieną kartą parašo, kad atsako tik tiems, kam leista.",
+      ignore: "{{name}} nieko neatsako.",
+    },
+    strangersNote:
+      "Tai galioja visiems to paties kompiuterio Botams, kurie naudoja šią programėlę.",
+    byHand:
+      "Tai nustatyta faile Boto kompiuteryje, todėl reikšmė nerodoma. Ją pakeis tai, ką pasirinksite čia.",
+    restarts:
+      "Išsaugojus žinučių paslauga pasileis iš naujo. To paties kompiuterio Botai pristabdys darbą žinučių programėlėse ir tęs, kai ateis naujų žinučių.",
+    saved: "Išsaugota.",
+    undo: "Anuliuoti",
+    undone: "Pakeitimas anuliuotas.",
+  },
   owner: {
     title: "Kas sprendžia per „{{platform}}“",
     note: "Žmonės, kuriems {{name}} atsako per „{{platform}}“, gali tik kalbėtis. Jei Botui ten prireiks pritarimo, darbas lauks, kol čia nurodysite, kas sprendžia. Šis žmogus galės pritarti žingsniams ir vykdyti visas komandas.",

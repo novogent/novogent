@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Ehhez Daytona-fiókkulcs kell a szerveren.",
       unavailable: "Ezen a szerveren nem futhat.",
     },
+    ownComputerOnly: "Nem választható, amíg a Botok csak a saját számítógépükön dolgozhatnak.",
     sshTarget: "Bejelentkezés: {{target}}.",
     stuck: "Amíg ez nincs beállítva, {{name}} parancsai itt nem futnak le.",
     moved: "{{name}} parancsai mostantól itt futnak: {{place}}.",

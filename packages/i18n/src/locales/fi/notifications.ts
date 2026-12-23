@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Sai työn valmiiksi",
     replied: "Lähetti vastauksen",
+    replyFailed: "Vastaus jäi kesken",
+    replyFailedWhy: "Vastaus jäi kesken: {{reason}}",
+    inGroup: "{{bot}} ryhmässä {{group}}",
+    testTitle: "Ilmoitukset toimivat täällä",
+    test: "Näin saat tiedon, kun Boteillasi on sinulle asiaa.",
     wantsToRun: "Haluaa suorittaa komennon ”{{command}}”",
     needsOk: "Tarvitsee hyväksyntäsi",
     wantsScreen: "Haluaa käyttää tietokonettaan",
@@ -84,6 +89,13 @@ export const notifications: Translated = {
     unreachable:
       "Ilmoituksia ei voitu ottaa käyttöön, koska Novogentiin ei saatu yhteyttä. Tarkista yhteys ja yritä uudelleen.",
     loadError: "Ilmoitusasetuksiasi ei voitu ladata.",
+    test: "Lähetä testi-ilmoitus",
+    testNote: "Tulee tälle laitteelle, niin näet, että ilmoitukset saapuvat perille.",
+    testSend: "Lähetä",
+    testSent:
+      "Ilmoitus on matkalla. Jos mitään ei näy, tarkista tämän laitteen omat ilmoitusasetukset.",
+    testFailed:
+      "Laitteen ilmoituspalvelu ei ottanut ilmoitusta vastaan. Poista ilmoitukset käytöstä ja ota ne uudelleen käyttöön.",
     hide: "Piilota sisältö",
     hideNote: "Ilmoituksissa näkyy vain, keneltä ne ovat.",
     quiet: "Hiljainen aika",
@@ -122,7 +134,7 @@ export const notifications: Translated = {
     deviceGone: "Tämä laite ei enää saa ilmoituksia.",
     backToNotifications: "Takaisin ilmoituksiin",
     botsNote:
-      "Kaikki: vastaukset, rutiinit ja kysymykset. Vain tarvittaessa: kysymykset, päätökset, budjetin täyttyminen ja epäonnistuvat rutiinit.",
+      "Kaikki: vastaukset, rutiinit ja kysymykset. Vain tarvittaessa: kysymykset, päätökset, budjetin täyttyminen sekä epäonnistuneet vastaukset ja rutiinit.",
     botToggle: "Ilmoitukset: {{name}}",
     levels: {
       all: "Kaikki",

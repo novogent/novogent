@@ -42,9 +42,12 @@ export const plan: Translated = {
   },
   from: "Bygger på mallen ”{{title}}”",
   figures: {
-    bots: "extra Botar",
-    runs: "rutinkörningar i veckan",
-    waking: "av dem använder modellen",
+    bots_one: "extra Bot",
+    bots_other: "extra Botar",
+    runs_one: "rutinkörning i veckan",
+    runs_other: "rutinkörningar i veckan",
+    waking_one: "av dem använder modellen",
+    waking_other: "av dem använder modellen",
   },
   figuresNote:
     "De andra körningarna tittar bara efter om det finns något att göra. De kostar inget.",

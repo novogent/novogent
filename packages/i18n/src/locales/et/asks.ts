@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} selgitab: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Salvestab võtme, mida Boti lisandmoodul vajab",
         setUpTool: "Seadistab teenuse, mida Boti tööriist kasutab",
       },
       accounts: {

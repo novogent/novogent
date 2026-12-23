@@ -185,6 +185,7 @@ export const computer: Translated = {
       daytona: "Lykill að Daytona-reikningi þarf að vera á netþjóninum.",
       unavailable: "Getur ekki keyrt á þessum netþjóni.",
     },
+    ownComputerOnly: "Ekki í boði meðan Bottar vinna aðeins á sinni eigin tölvu.",
     sshTarget: "Skráir sig inn sem {{target}}.",
     stuck: "{{name}} getur ekki keyrt skipanir hér fyrr en þetta er sett upp.",
     moved: "{{name}} keyrir skipanir núna á nýjum stað: {{place}}.",

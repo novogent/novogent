@@ -66,6 +66,10 @@ export const settings: Translated = {
       "Hiện cạnh biểu tượng không gian làm việc, trong menu và ở trang Không gian làm việc.",
     nameFailed: "Chưa lưu được tên. Hãy thử lại.",
     saveName: "Lưu tên",
+    timeZone: "Múi giờ",
+    timeZoneNote:
+      "Việc định kỳ mới và báo cáo hằng tuần theo múi giờ này. Việc định kỳ đã có giữ múi giờ riêng.",
+    timeZoneFailed: "Chưa lưu được múi giờ. Hãy thử lại.",
     contents: "Trong không gian làm việc này",
     teams: "Đội",
     budget: "Ngân sách",
@@ -148,6 +152,7 @@ export const settings: Translated = {
     note: "Giờ được hiện và đặt theo múi giờ này.",
     device: "Tự động ({{zone}})",
     server: "Giờ máy chủ",
+    company: "Giờ của không gian làm việc",
   },
   signOut: "Đăng xuất",
   signingOut: "Đang đăng xuất…",
@@ -242,6 +247,10 @@ export const settings: Translated = {
     keep: {
       title: "Giữ lại",
       label: "Số bản sao lưu mỗi nơi giữ",
+      roomLabel: "Dung lượng tối đa ở mỗi nơi, tính bằng GB",
+      roomHint:
+        "Để trống nếu không giới hạn. Bản cũ nhất bị xóa trước, còn bản mới nhất luôn được giữ dù lớn hơn giới hạn.",
+      roomInvalid: "Nhập số GB là số nguyên hoặc để trống.",
       hint: "Khi có bản mới, bản cũ nhất sẽ bị xóa.",
       invalid: "Nhập một số nguyên từ 1 đến {{max}}.",
       save: "Lưu",

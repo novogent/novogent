@@ -95,6 +95,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menü",
+  aside: {
+    onTop: "Mindig felül",
+    toMain: "Megnyitás a főablakban",
+  },
   rail: {
     label: "Oldalak",
     chats: "Csevegések",

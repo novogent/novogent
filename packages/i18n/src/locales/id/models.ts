@@ -28,6 +28,9 @@ export const models: Translated = {
   saveFailed: "Gagal mengubah model. Coba lagi.",
   costly: "{{model}} jauh lebih mahal daripada kebanyakan model.",
   costlyConfirm: "Pakai {{model}}",
+  trains:
+    "Perusahaan pembuat model ini mungkin melatih model baru dengan yang Anda kirim dan jawaban yang diberikannya. Jangan pakai untuk pekerjaan rahasia atau pribadi.",
+  warned: "Hermes meminta Anda membaca ini sebelum memakai model ini.",
   pinFailed: "Gagal menyematkan {{model}}. Coba lagi.",
   unpinFailed: "Gagal melepas sematan {{model}}. Coba lagi.",
   thinking: "Tingkat berpikir",
@@ -44,4 +47,12 @@ export const models: Translated = {
     max: "Berpikir selama yang diperlukan. Paling lambat.",
   },
   thinkingFailed: "Gagal mengubah tingkat berpikir {{name}}. Coba lagi.",
+  helpers: {
+    title: "Model asisten",
+    description:
+      "Asisten adalah salinan Bot yang mengerjakan bagian-bagian tugas besar secara bersamaan.",
+    note: "Jika punya model sendiri, asisten tidak beralih ke model cadangan saat model itu tidak bisa menjawab.",
+    saved: "Asisten baru akan memakai {{model}}",
+    savedOwn: "Asisten baru akan memakai model yang sama dengan Bot",
+  },
 };

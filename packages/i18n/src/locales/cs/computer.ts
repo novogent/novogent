@@ -182,6 +182,7 @@ export const computer: Translated = {
       daytona: "Na serveru musí být klíč k účtu Daytona.",
       unavailable: "Na tomto serveru to spustit nejde.",
     },
+    ownComputerOnly: "Nejde vybrat, dokud Boti pracují jen na svém počítači.",
     sshTarget: "Přihlašuje se jako {{target}}.",
     stuck: "Dokud to nebude nastavené, příkazy Bota {{name}} tu budou selhávat.",
     moved: "Kde teď {{name}} spouští příkazy: {{place}}.",

@@ -40,9 +40,9 @@ export const plan: Translated = {
   },
   from: "「{{title}}」テンプレートがベース",
   figures: {
-    bots: "追加のボット",
-    runs: "週のルーティン実行回数",
-    waking: "うちモデルを使う回数",
+    bots_other: "追加のボット",
+    runs_other: "1週間のルーティン実行回数",
+    waking_other: "うちモデルを使う回数",
   },
   figuresNote: "残りの実行は仕事があるかを確認するだけで、費用はかかりません。",
   apply: "セットアップ",

@@ -35,8 +35,8 @@ export const asks: Translated = {
     field: "키",
     note: "{{name}} 봇의 설정에 보관되고 이 채팅에는 남지 않아요.",
     save: "저장",
-    waitsForOwner:
-      "{{name}} 봇이 보관할 키나 로그인 정보는 소유자만 줄 수 있어요. 소유자에게 추가해 달라고 하거나 “지금은 안 함”을 눌러 없이 진행하세요.",
+    waitsForManager:
+      "{{name}} 봇이 보관할 키나 로그인 정보는 이 봇을 관리하는 사람만 줄 수 있어요. 그 사람에게 추가해 달라고 하거나, 없이 계속하려면 “지금은 안 함”을 누르세요.",
   },
   request: {
     title: "{{name}} 봇이 키나 비밀번호를 요청해요",
@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}}의 설명: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "봇의 플러그인에 필요한 키를 저장해요",
         setUpTool: "봇의 도구가 쓰는 서비스를 설정해요",
       },
       accounts: {

@@ -99,6 +99,45 @@ export const messaging: Translated = {
     saved: "Sábháladh {{platform}}.",
     failed: "Níorbh fhéidir é a shábháil. Féach an bhfuil Hermes ag rith agus bain triail eile as.",
   },
+  rules: {
+    title: "Cathain a fhreagraíonn {{name}}",
+    mention: "I gcainéil chomhroinnte",
+    always: "Gach teachtaireacht",
+    mentioned: "Nuair a luaitear é",
+    telegramPrivacy:
+      "Ní thaispeánann Telegram teachtaireachtaí eile don Bhot {{name}} go dtí go múchann tú mód príobháideachais an bhot in BotFather nó go ndéanann tú riarthóir de sa ghrúpa.",
+    free: "Cainéil ina bhfreagraíonn sé gach teachtaireacht",
+    freeNote: "IDanna na gcainéal, le camóga eatarthu. Ní gá {{name}} a lua sna cainéil seo.",
+    allowed: "Ná freagair ach sna cainéil seo",
+    allowedNote:
+      "IDanna na gcainéal, le camóga eatarthu. Fág folamh é do gach cainéal a bhfuil {{name}} ann.",
+    discordOpen:
+      "Má tá liosta na ndaoine ceadaithe folamh, is féidir le gach duine sna cainéil seo labhairt leis an mBot {{name}}.",
+    together: "Daoine sa chainéal céanna",
+    own: "Comhráite ar leith",
+    shared: "Comhrá comhroinnte",
+    togetherNote:
+      "I gcomhrá comhroinnte, cuimhníonn an Bot ar an méid a dúirt gach duine sa chainéal. Baineann sé seo le gach Bot ar an ríomhaire céanna.",
+    strangers: "Nuair a scríobhann duine nua",
+    stranger: {
+      pair: "Fiafraigh díom",
+      decline: "Diúltaigh",
+      ignore: "Ná freagair",
+    },
+    strangerNote: {
+      pair: "Faigheann an duine sin cód, agus fanann an t-iarratas leat anseo.",
+      decline: "Deir {{name}} leis an duine sin, uair amháin, gur Bot príobháideach é.",
+      ignore: "Ní fhreagraíonn {{name}}.",
+    },
+    strangersNote: "Baineann sé seo le gach Bot ar an ríomhaire céanna a úsáideann an aip seo.",
+    byHand:
+      "Tá sé seo socraithe i gcomhad ar ríomhaire an Bhot, agus mar sin ní thaispeántar a luach. Cuirfear do rogha anseo ina áit.",
+    restarts:
+      "Nuair a shábhálann tú, atosaítear na haipeanna teachtaireachtaí. Stopann Botanna ar an ríomhaire céanna dá gcuid oibre iontu, agus leanann siad ar aghaidh nuair a thagann teachtaireachtaí nua.",
+    saved: "Sábháilte.",
+    undo: "Cuir ar ceal",
+    undone: "Cuireadh an t-athrú ar ceal.",
+  },
   owner: {
     title: "Cé a dhéanann cinntí ar {{platform}}",
     note: "Ní féidir leis na daoine a bhfreagraíonn {{name}} iad ar {{platform}} ach labhairt leis. Nuair a theastaíonn faomhadh ar chéim ansin, fanann an chéim go dtí go n-ainmníonn tú duine anseo. Is féidir leis an duine sin céimeanna a fhaomhadh agus gach ordú a rith.",

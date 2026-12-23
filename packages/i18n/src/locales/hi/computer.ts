@@ -180,6 +180,7 @@ export const computer: Translated = {
       daytona: "सर्वर पर Daytona अकाउंट की कुंजी चाहिए।",
       unavailable: "इस सर्वर पर नहीं चल सकता।",
     },
+    ownComputerOnly: "जब तक बॉट सिर्फ़ अपने कंप्यूटर पर काम कर सकते हैं, इसे नहीं चुना जा सकता।",
     sshTarget: "इस यूज़र से साइन इन: {{target}}।",
     stuck: "जब तक यह सेट अप नहीं होता, {{name}} की कमांड यहाँ नहीं चलेंगी।",
     moved: "अब {{name}} की कमांड यहाँ चलेंगी: {{place}}।",

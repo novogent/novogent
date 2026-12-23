@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} üzeni: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Elment egy kulcsot, amely egy Bot bővítményéhez kell",
         setUpTool: "Beállítja a szolgáltatást, amelyet egy Bot eszköze használ",
       },
       accounts: {

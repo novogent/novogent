@@ -31,6 +31,9 @@ export const models: Translated = {
   saveFailed: "Model se nepodařilo změnit. Zkuste to znovu.",
   costly: "{{model}} je mnohem dražší než většina modelů.",
   costlyConfirm: "Použít {{model}}",
+  trains:
+    "Firma, která tento model vyvíjí, může vaše zprávy i jeho odpovědi použít k trénování nových modelů. Nepoužívejte ho na důvěrné ani osobní věci.",
+  warned: "Než tento model použijete, přečtěte si toto. Žádá vás o to Hermes.",
   pinFailed: "{{model}} se nepodařilo připnout. Zkuste to znovu.",
   unpinFailed: "{{model}} se nepodařilo odepnout. Zkuste to znovu.",
   thinking: "Přemýšlení",
@@ -47,4 +50,11 @@ export const models: Translated = {
     max: "Přemýšlí, jak dlouho potřebuje. Nejpomalejší.",
   },
   thinkingFailed: "Přemýšlení Bota {{name}} se nepodařilo změnit. Zkuste to znovu.",
+  helpers: {
+    title: "Model pomocníků",
+    description: "Pomocníci jsou kopie Bota, které současně pracují na částech velkého úkolu.",
+    note: "Když mají pomocníci vlastní model a ten nemůže odpovědět, na záložní nepřejdou.",
+    saved: "Noví pomocníci budou používat {{model}}",
+    savedOwn: "Noví pomocníci budou používat stejný model jako Bot",
+  },
 };

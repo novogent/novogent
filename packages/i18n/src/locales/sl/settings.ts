@@ -223,8 +223,14 @@ export const settings: Translated = {
     s3Failed: "Zadnje kopije ni bilo mogoče naložiti v shrambo.",
     kept: {
       title: "Na strežniku",
-      footer:
-        "V mapi {{location}} na strežniku. Na vsakem mestu ostanejo samo najnovejše kopije, največ {{count}}.",
+      footer_one:
+        "V mapi {{location}} na strežniku. Na vsakem mestu ostane {{count}} najnovejša kopija.",
+      footer_two:
+        "V mapi {{location}} na strežniku. Na vsakem mestu ostaneta {{count}} najnovejši kopiji.",
+      footer_few:
+        "V mapi {{location}} na strežniku. Na vsakem mestu ostanejo {{count}} najnovejše kopije.",
+      footer_other:
+        "V mapi {{location}} na strežniku. Na vsakem mestu ostane {{count}} najnovejših kopij.",
       incomplete: "Nepopolna kopija",
       memory: "s spominom",
       beforeRestore: "ustvarjena pred obnovitvijo",

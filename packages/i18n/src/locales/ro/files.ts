@@ -1,6 +1,10 @@
 import type { Translated } from "../../translation";
 
 export const files: Translated = {
+  sent: {
+    remove: "Elimină {{name}}",
+    failed: "Fișierul „{{name}}” nu s-a putut citi. Încearcă din nou.",
+  },
   title: "Fișiere",
   home: "Fișiere",
   path: "Unde te afli",

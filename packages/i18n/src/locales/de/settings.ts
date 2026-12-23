@@ -66,6 +66,10 @@ export const settings: Translated = {
     nameHint: "Steht neben dem Icon des Workspace, in Menüs und auf der Seite „Workspace“.",
     nameFailed: "Der Name wurde nicht gespeichert. Versuch es noch einmal.",
     saveName: "Namen speichern",
+    timeZone: "Zeitzone",
+    timeZoneNote:
+      "Neue Routinen und die Wochenberichte richten sich nach dieser Uhr. Vorhandene Routinen behalten ihre.",
+    timeZoneFailed: "Die Zeitzone wurde nicht gespeichert. Versuch es noch einmal.",
     contents: "In diesem Workspace",
     teams: "Teams",
     budget: "Budget",
@@ -143,6 +147,13 @@ export const settings: Translated = {
     title: "Sprache",
     beta: "{{name}} (Beta)",
   },
+  timeZone: {
+    title: "Zeitzone",
+    note: "In dieser Zeitzone siehst du Uhrzeiten und gibst sie ein.",
+    device: "Automatisch ({{zone}})",
+    server: "Uhr des Servers",
+    company: "Uhr des Workspace",
+  },
   signOut: "Abmelden",
   signingOut: "Wird abgemeldet…",
   signOutFailed:
@@ -214,7 +225,8 @@ export const settings: Translated = {
     s3Failed: "Das letzte Backup konnte nicht in den S3-Speicher hochgeladen werden.",
     kept: {
       title: "Auf dem Server",
-      footer:
+      footer_one: "Auf dem Server in {{location}}. An jedem Ort bleibt nur das neueste erhalten.",
+      footer_other:
         "Auf dem Server in {{location}}. An jedem Ort bleiben die neuesten {{count}} erhalten.",
       incomplete: "Unvollständiges Backup",
       memory: "mit Gedächtnis",
@@ -241,6 +253,10 @@ export const settings: Translated = {
     keep: {
       title: "Aufbewahrung",
       label: "Backups pro Ort",
+      roomLabel: "Maximaler Platz pro Ort (GB)",
+      roomHint:
+        "Ohne Angabe gibt es kein Limit. Die ältesten werden zuerst gelöscht, und das neueste bleibt, auch wenn es größer ist.",
+      roomInvalid: "Gib eine ganze Zahl in GB ein oder lass das Feld leer.",
       hint: "Kommt ein neues dazu, wird das älteste gelöscht.",
       invalid: "Gib eine ganze Zahl von 1 bis {{max}} ein.",
       save: "Speichern",
@@ -538,8 +554,8 @@ export const settings: Translated = {
     auditNever: "Noch nicht geprüft",
     auditClean_one: "Keine bekannten Sicherheitslücken in {{count}} Paket",
     auditClean_other: "Keine bekannten Sicherheitslücken in {{count}} Paketen",
-    auditFound_one: "{{count}} bekannte Sicherheitslücke, betroffene Pakete: {{components}}",
-    auditFound_other: "{{count}} bekannte Sicherheitslücken, betroffene Pakete: {{components}}",
+    auditFound_one: "{{count}} bekannte Sicherheitslücke, geprüfte Pakete: {{components}}",
+    auditFound_other: "{{count}} bekannte Sicherheitslücken, geprüfte Pakete: {{components}}",
     auditAt: "Geprüft: {{day}}, {{time}}",
     auditFailed: "Die Prüfung wurde nicht abgeschlossen. Meldung von Hermes:",
     auditStartFailed: "Die Prüfung konnte nicht gestartet werden. Versuch es noch einmal.",

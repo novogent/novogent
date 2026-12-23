@@ -30,6 +30,9 @@ export const models: Translated = {
   saveFailed: "Neizdevās nomainīt modeli. Mēģiniet vēlreiz.",
   costly: "{{model}} izmaksā daudz vairāk nekā lielākā daļa modeļu.",
   costlyConfirm: "Izmantot {{model}}",
+  trains:
+    "Uzņēmums, kas veido šo modeli, jūsu ziņas un modeļa atbildes var izmantot jaunu modeļu apmācībai. Neizmantojiet to konfidenciālam vai personīgam darbam.",
+  warned: "Hermes lūdz to izlasīt, pirms izmantojat šo modeli.",
   pinFailed: "Neizdevās piespraust modeli {{model}}. Mēģiniet vēlreiz.",
   unpinFailed: "Neizdevās atspraust modeli {{model}}. Mēģiniet vēlreiz.",
   thinking: "Domāšana",
@@ -46,4 +49,11 @@ export const models: Translated = {
     max: "Domā, cik vajag. Vislēnāk.",
   },
   thinkingFailed: "Neizdevās mainīt, kā {{name}} domā. Mēģiniet vēlreiz.",
+  helpers: {
+    title: "Palīgu modelis",
+    description: "Palīgi ir Bota kopijas, kas vienlaikus strādā pie dažādām liela uzdevuma daļām.",
+    note: "Ja palīgiem ir savs modelis un tas nevar atbildēt, tie nepāriet uz rezerves modeli.",
+    saved: "Jaunie palīgi izmantos modeli {{model}}",
+    savedOwn: "Jaunie palīgi izmantos paša Bota modeli",
+  },
 };

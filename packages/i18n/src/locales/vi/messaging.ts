@@ -92,6 +92,46 @@ export const messaging: Translated = {
     saved: "Đã lưu {{platform}}.",
     failed: "Không lưu được. Kiểm tra xem Hermes có đang chạy không rồi thử lại.",
   },
+  rules: {
+    title: "Khi nào {{name}} trả lời",
+    mention: "Trong kênh chung",
+    always: "Mọi tin nhắn",
+    mentioned: "Khi được nhắc đến",
+    telegramPrivacy:
+      "Telegram không cho {{name}} thấy các tin nhắn khác cho đến khi bạn tắt chế độ riêng tư của bot trong BotFather hoặc đặt bot làm quản trị viên của nhóm.",
+    free: "Kênh mà Bot trả lời mọi tin nhắn",
+    freeNote:
+      "ID kênh, phân cách bằng dấu phẩy. Ở các kênh này, {{name}} trả lời mà không cần được nhắc đến.",
+    allowed: "Chỉ trả lời trong các kênh này",
+    allowedNote:
+      "ID kênh, phân cách bằng dấu phẩy. Để trống nếu muốn {{name}} trả lời ở mọi kênh đang tham gia.",
+    discordOpen:
+      "Nếu danh sách người được phép để trống, ai trong các kênh này cũng chat được với {{name}}.",
+    together: "Những người trong cùng kênh",
+    own: "Đoạn chat riêng",
+    shared: "Một đoạn chat chung",
+    togetherNote:
+      "Trong một đoạn chat chung, Bot nhớ những gì mọi người trong kênh đã nói. Áp dụng cho mọi Bot trên cùng máy tính.",
+    strangers: "Khi có người mới nhắn tin",
+    stranger: {
+      pair: "Hỏi tôi",
+      decline: "Từ chối",
+      ignore: "Im lặng",
+    },
+    strangerNote: {
+      pair: "Người đó nhận một mã, còn yêu cầu của họ chờ bạn ở đây.",
+      decline: "{{name}} báo cho người đó một lần rằng đây là Bot riêng tư.",
+      ignore: "{{name}} không trả lời.",
+    },
+    strangersNote: "Áp dụng cho mọi Bot dùng ứng dụng này trên cùng máy tính.",
+    byHand:
+      "Mục này được đặt trong một tệp trên máy tính của Bot nên không hiện giá trị. Lựa chọn của bạn ở đây sẽ thay thế giá trị đó.",
+    restarts:
+      "Khi lưu, tính năng nhắn tin sẽ khởi động lại. Các Bot trên cùng máy tính tạm dừng việc trong ứng dụng nhắn tin và làm tiếp khi có tin nhắn mới.",
+    saved: "Đã lưu.",
+    undo: "Hoàn tác",
+    undone: "Đã hoàn tác thay đổi.",
+  },
   owner: {
     title: "Ai quyết định trên {{platform}}",
     note: "Những người được {{name}} trả lời trên {{platform}} chỉ có thể trò chuyện. Khi {{name}} cần duyệt một bước ở đó, bước đó sẽ chờ cho đến khi bạn chỉ định người quyết định tại đây. Người này có thể duyệt các bước và chạy mọi lệnh.",
@@ -104,6 +144,17 @@ export const messaging: Translated = {
     removed: "{{id}} không còn quyền quyết định trên {{platform}}.",
     removeNamed: "Gỡ {{id}}",
     removeFailed: "Không gỡ được {{id}}. Hãy thử lại.",
+    accountNote:
+      "Nếu một trong các tài khoản này là của bạn, hãy xác nhận. Khi đó, những gì bạn viết cho {{name}} ở đó, trong đoạn chat không có ai khác, được tính là việc của bạn: theo quyền của bạn và dùng bộ nhớ của các việc định kỳ bạn đã đặt.",
+    yours: "Tài khoản của bạn",
+    theirs: "Tài khoản của {{person}}",
+    claim: "Đây là tôi",
+    claimNamed: "{{id}} là tài khoản của tôi",
+    unclaim: "Hủy liên kết",
+    unclaimNamed: "Hủy liên kết {{id}} với chủ tài khoản",
+    claimed: "Từ giờ, những gì bạn viết từ {{id}} trên {{platform}} được tính là của bạn.",
+    unclaimed: "{{id}} trên {{platform}} không còn là tài khoản của ai ở đây.",
+    claimFailed: "Không thay đổi được chủ của tài khoản {{id}}. Hãy thử lại.",
   },
   cancel: "Hủy",
   done: "Xong",

@@ -185,6 +185,7 @@ export const computer: Translated = {
       daytona: "Na serwerze potrzebny jest klucz do konta Daytona.",
       unavailable: "Nie może działać na tym serwerze.",
     },
+    ownComputerOnly: "Niedostępne, gdy Boty pracują tylko na swoim komputerze.",
     sshTarget: "Loguje się jako {{target}}.",
     stuck: "Dopóki tego nie skonfigurujesz, polecenia Bota {{name}} nie będą tu działać.",
     moved: "Polecenia Bota {{name}} działają teraz tutaj: {{place}}.",

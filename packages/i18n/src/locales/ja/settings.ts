@@ -61,6 +61,10 @@ export const settings: Translated = {
     nameHint: "ワークスペースのアイコンの横、メニュー、「ワークスペース」ページに表示されます。",
     nameFailed: "名前を保存できませんでした。もう一度お試しください。",
     saveName: "名前を保存",
+    timeZone: "タイムゾーン",
+    timeZoneNote:
+      "新しいルーティンと週間レポートに、このタイムゾーンを使います。すでにあるルーティンのタイムゾーンは変わりません。",
+    timeZoneFailed: "タイムゾーンを保存できませんでした。もう一度お試しください。",
     contents: "このワークスペースの内容",
     teams: "チーム",
     budget: "予算",
@@ -143,6 +147,7 @@ export const settings: Translated = {
     note: "時刻の表示と設定に、このタイムゾーンを使います。",
     device: "自動（{{zone}}）",
     server: "サーバーのタイムゾーン",
+    company: "ワークスペースのタイムゾーン",
   },
   signOut: "ログアウト",
   signingOut: "ログアウト中…",
@@ -241,6 +246,10 @@ export const settings: Translated = {
     keep: {
       title: "保存数",
       label: "保存先ごとに残すバックアップの数",
+      roomLabel: "保存先ごとの容量の上限（GB）",
+      roomHint:
+        "上限を設けない場合は空欄にしてください。古いものから削除されます。最新のバックアップは、上限を超えていても残ります。",
+      roomInvalid: "GB単位の整数を入力するか、空欄にしてください。",
       hint: "新しいバックアップを作成すると、一番古いものが削除されます。",
       invalid: "1から{{max}}までの整数を入力してください。",
       save: "保存",

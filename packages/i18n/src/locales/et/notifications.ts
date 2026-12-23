@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Sai valmis",
     replied: "Saatis vastuse",
+    replyFailed: "Ei saanud vastust valmis",
+    replyFailedWhy: "Ei saanud vastust valmis: {{reason}}",
+    inGroup: "{{bot}} grupis „{{group}}“",
+    testTitle: "Teavitused jõuavad siia",
+    test: "Nii jõuab sinuni see, mida Botid sulle öelda tahavad.",
     wantsToRun: "Tahab käivitada: „{{command}}“",
     needsOk: "Ootab heakskiitu",
     wantsScreen: "Tahab kasutada oma arvutit",
@@ -81,6 +86,13 @@ export const notifications: Translated = {
     unreachable:
       "Teavituste sisselülitamiseks ei saanud Novogentiga ühendust. Kontrolli ühendust ja proovi uuesti.",
     loadError: "Sinu teavituste seadeid ei õnnestunud laadida.",
+    test: "Saada prooviteavitus",
+    testNote: "Sellesse seadmesse, et näeksid, kas teavitused jõuavad kohale.",
+    testSend: "Saada",
+    testSent:
+      "Teavitus on teel. Kui midagi ei ilmu, kontrolli selle seadme enda teavituste seadeid.",
+    testFailed:
+      "Selle seadme teavitusteenus ei võtnud seda vastu. Lülita teavitused välja ja uuesti sisse.",
     hide: "Peida teavituste sisu",
     hideNote: "Teavitustes on näha ainult see, kellelt need on.",
     quiet: "Vaikne aeg",
@@ -117,7 +129,7 @@ export const notifications: Translated = {
     deviceGone: "See seade ei saa enam teavitusi.",
     backToNotifications: "Tagasi teavituste juurde",
     botsNote:
-      "Kõik: vastused, rutiinid ja küsimused. Ainult vajadusel: küsimused, otsused, eelarve tõttu seisma jäämine ja ebaõnnestunud rutiinid.",
+      "Kõik: vastused, rutiinid ja küsimused. Ainult vajadusel: küsimused, otsused, eelarve tõttu seisma jäämine ning ebaõnnestunud vastused ja rutiinid.",
     botToggle: "Boti {{name}} teavitused",
     levels: {
       all: "Kõik",

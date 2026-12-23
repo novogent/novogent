@@ -179,6 +179,7 @@ export const computer: Translated = {
       daytona: "Cần khóa tài khoản Daytona trên máy chủ.",
       unavailable: "Không chạy được trên máy chủ này.",
     },
+    ownComputerOnly: "Không dùng được khi Bot chỉ làm việc trên máy tính của mình.",
     sshTarget: "Đăng nhập bằng {{target}}.",
     stuck: "Lệnh của {{name}} sẽ thất bại ở đây cho đến khi thiết lập xong.",
     moved: "{{name}} hiện chạy lệnh ở: {{place}}.",

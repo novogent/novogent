@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Dërgoje përsëri",
   editUnsent: "Redakto",
   sendFailed: "Mesazhi nuk u dërgua. Kontrollo lidhjen dhe dërgoje përsëri.",
+  otherComputer:
+    "Nuk u dërgua. {{name}} ndodhet në një kompjuter tjetër dhe në këtë hapësirë pune Botët punojnë vetëm në kompjuterin e vet.",
   notKeptApart:
     "Nuk u dërgua. Kompjuteri ku punon {{name}} nuk i konfirmoi cilësimet që mbrojnë bisedat e tua. Provo përsëri pas një minute.",
   notTaken:
@@ -64,6 +66,23 @@ export const chat: Translated = {
   failed: "{{name}} nuk e mbaroi dot këtë përgjigje.",
   failedDetail: "Mesazh nga Hermes: {{message}}",
   tryAgain: "Provo përsëri",
+  failure: {
+    service: "shërbimi i modelit",
+    why: {
+      signIn: "Hyrja te {{service}} nuk vlen më.",
+      changeKey: "Çelësi nuk u pranua nga {{service}}.",
+      credit: "Nuk ka mbetur kredit te {{service}}.",
+      limit: "U arrit kufiri te {{service}}. Provo përsëri më vonë ose ndrysho modelin.",
+      limitUntil:
+        "U arrit kufiri te {{service}}. Rinovohet: {{when}}. Provo përsëri atëherë ose ndrysho modelin.",
+      model: "Ky model nuk përdoret dot te {{service}}.",
+      summarize: "Kjo bisedë u bë tepër e gjatë për modelin. Përmblidhe, pastaj provo përsëri.",
+    },
+    signIn: "Hyr përsëri",
+    changeKey: "Ndrysho çelësin",
+    model: "Ndrysho modelin",
+    summarized: "Biseda u përmblodh. Tani provo përsëri.",
+  },
   connectionLost: "Lidhja u ndërpre. Po rilidhet…",
   offline: "Nuk ke lidhje interneti. Biseda përditësohet sapo të rikthehet lidhja.",
   cantOpen: {
@@ -162,6 +181,7 @@ export const chat: Translated = {
     hideSteps: "Fshih hapat",
     didntFinish: "Nuk mbaroi",
     thought: "Të menduarit",
+    risky: "{{name}} lexoi përmbajtje nga jashtë, ku ka tekst që mund të përpiqet të japë urdhra.",
   },
   duration: {
     s: "{{count}} sek",
@@ -368,6 +388,22 @@ export const chat: Translated = {
     needsText: "Shkruaj çfarë do pas /{{name}}.",
     failed: "/{{name}} nuk u ekzekutua. Provo përsëri.",
   },
+  quotes: {
+    label: "Pjesët e cituara",
+    ask: "Pyetje e shpejtë",
+    askPlaceholder: "Çfarë do të dish?",
+    send: "Pyet",
+    comment: "Komenti për citimin",
+    placeholder: "Shto një koment, nëse do…",
+    done: "U krye",
+    drop: "Hiq citimin",
+    open: "Citimi {{number}}: {{words}}",
+    pin: "Citimi {{number}}, hap komentin e tij",
+    remove: "Hiq citimin {{number}}",
+    tooMany_one: "Një mesazh mban vetëm {{count}} citim.",
+    tooMany_other: "Një mesazh mban deri në {{count}} citime.",
+    askFailed: "Pyetja nuk u dërgua. Provo përsëri.",
+  },
   actions: {
     quote: "Cito",
     copy: "Kopjo",
@@ -479,6 +515,7 @@ export const chat: Translated = {
     title: "Biseda me {{name}}",
     attached: "Bashkëngjitur: {{name}}",
     openBeside: "Hap një bisedë përbri",
+    ownWindow: "Hape në dritare më vete",
     pins: "Mesazhet e fiksuara",
   },
   export: {
@@ -499,7 +536,9 @@ export const chat: Translated = {
   beside: {
     title: "Cila bisedë të hapet përbri?",
     subtitle:
-      "Të dyja bisedat rrinë të hapura krah për krah për sa kohë dritarja është mjaft e gjerë.",
+      "Deri në pesë biseda rrinë të hapura krah për krah për sa kohë dritarja është mjaft e gjerë.",
+    others: "Botët e tjerë",
+    closeTopic: "Mbyll temën {{name}}",
     close: "Mbyll bisedën me {{name}}",
   },
   pins: {

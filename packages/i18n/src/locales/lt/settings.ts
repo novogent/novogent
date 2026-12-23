@@ -226,8 +226,14 @@ export const settings: Translated = {
     s3Failed: "Nepavyko įkelti paskutinės kopijos į saugyklą.",
     kept: {
       title: "Serveryje",
-      footer:
-        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma naujausių kopijų: {{count}}.",
+      footer_one:
+        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma {{count}} naujausia kopija.",
+      footer_few:
+        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikomos {{count}} naujausios kopijos.",
+      footer_many:
+        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma {{count}} naujausios kopijos.",
+      footer_other:
+        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma {{count}} naujausių kopijų.",
       incomplete: "Nepilna kopija",
       memory: "su atmintimi",
       beforeRestore: "sukurta prieš atkuriant",

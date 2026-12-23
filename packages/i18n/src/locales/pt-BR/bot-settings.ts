@@ -1,0 +1,123 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Como {{name}} trabalha",
+  rowNote: "Limites, velocidade e mais",
+  title: "Como {{name}} trabalha",
+  intro:
+    "O Hermes escolhe um bom valor para cada uma destas opções. Altere só se sentir falta de algo. As alterações valem a partir da próxima conversa nova ou quando o Hermes reabrir esta.",
+  loadError:
+    "Não foi possível ler as configurações. Confira se o Hermes está em execução e tente de novo.",
+  groups: {
+    work: "Quanto tempo trabalha",
+    summary: "Resumo de conversas longas",
+    helpers: "Ajudantes",
+    time: "Limites de tempo",
+    speed: "Velocidade",
+    channels: "Nos apps de mensagens",
+  },
+  summaryNote: "As alterações daqui valem a partir da próxima mensagem.",
+  helpersNote:
+    "Ajudantes são cópias do Bot que cuidam, ao mesmo tempo, de partes de uma tarefa grande.",
+  known: {
+    maxTurns: "Etapas por mensagem",
+    maxTurnsNote:
+      "Cada ferramenta que o Bot usa conta como uma etapa. Ao atingir o limite, ele para.",
+    runBudget: "Tempo por mensagem",
+    runBudgetNote: "Quando esse tempo está acabando, o Bot recebe um aviso para concluir.",
+    summarize: "Resumir conversas longas",
+    summarizeNote:
+      "As mensagens mais antigas viram um resumo, e assim a conversa nunca fica longa demais para o modelo.",
+    summarizeAt: "Resumir quando o espaço da conversa estiver",
+    summarizeAtNote: "Modelos com pouco espaço esperam até ter pelo menos 75% ocupado.",
+    helpersAtOnce: "Ajudantes ao mesmo tempo",
+    helpersAtOnceNote: "Com mais ajudantes, o trabalho termina antes e custa mais.",
+    helperSteps: "Etapas por ajudante",
+    helperStepsNote: "Ao atingir o limite, o ajudante para.",
+    questionWait: "Espera pela sua resposta",
+    questionWaitNote: "Quando o Bot faz uma pergunta, ele continua sem você depois desse tempo.",
+    helperIdle: "Espera por um ajudante travado",
+    helperIdleNote: "Um ajudante que passa todo esse tempo sem avançar é interrompido.",
+    fast: "Respostas rápidas",
+    fastNote: "Só alguns modelos conseguem responder mais rápido, e isso costuma custar mais.",
+    streaming: "Mostrar as respostas enquanto são escritas",
+    streamingNote:
+      "Vale quando o serviço de mensagens reiniciar. Só alguns apps conseguem mostrar.",
+    interim: "Contar o que está fazendo",
+    interimNote:
+      "Mensagens curtas enquanto o Bot trabalha, antes da resposta final. Vale também no Novogent.",
+    footer: "Adicionar detalhes abaixo das respostas",
+    footerNote: "Uma linha com o modelo e o espaço já ocupado na conversa.",
+  },
+  fast: {
+    off: "Desativadas",
+    fast: "Sempre",
+    auto: "No início de cada resposta",
+    cold: "Na primeira resposta da conversa",
+  },
+  noLimit: "Sem limite",
+  steps_one: "{{count}} etapa",
+  steps_many: "{{count}} de etapas",
+  steps_other: "{{count}} etapas",
+  helpers_one: "{{count}} ajudante",
+  helpers_many: "{{count}} de ajudantes",
+  helpers_other: "{{count}} ajudantes",
+  full: "{{percent}} ocupado",
+  standard: "Padrão do Hermes: {{value}}",
+  reset: "Voltar ao padrão",
+  resetNamed: "Voltar ao padrão em “{{setting}}”",
+  saved: "Configuração “{{setting}}” salva.",
+  applies: {
+    now: "Vale a partir da próxima mensagem.",
+    nextSession: "Vale a partir da próxima conversa nova ou quando o Hermes reabrir esta.",
+    messagingRestart: "Vale quando o serviço de mensagens reiniciar.",
+  },
+  undo: "Desfazer",
+  undone: "Desfeito. A configuração voltou a ser como antes.",
+  failed: "Não foi possível salvar a configuração. Tente de novo.",
+  refused: "O Hermes não aceitou este valor.",
+  changes: "Histórico de alterações",
+  advanced: {
+    title: "Avançado",
+    note: "Todas as outras configurações do Hermes, com as palavras do próprio Hermes. Um valor errado pode impedir o Bot de funcionar.",
+    search: "Buscar em todas as configurações",
+    none: "Nenhuma configuração com essas palavras.",
+    more_one: "Há {{count}} resultado. Adicione uma palavra para refinar a busca.",
+    more_many: "Há {{count}} de resultados. Adicione uma palavra para refinar a busca.",
+    more_other: "Há {{count}} resultados. Adicione uma palavra para refinar a busca.",
+    failed: "Não foi possível buscar nas configurações. Tente de novo.",
+    elsewhere: "Em outra página",
+    locked: "Bloqueada",
+    secret: "Sigilosa",
+    parts: "Vários valores",
+    on: "Ativada",
+    off: "Desativada",
+    empty: "Em branco",
+    value: "Valor",
+    listHint: "Um por linha.",
+    anyHint: "Texto, número, true ou false. Deixe em branco para não definir nada.",
+    notNumber: "Digite um número.",
+    save: "Salvar",
+    openPage: "Abrir essa página",
+    held: {
+      action: "Esta configuração tem um lugar próprio no Novogent e é alterada por lá.",
+      secret:
+        "Aqui fica uma senha ou uma chave, por isso o valor nunca aparece. As senhas são adicionadas na página Senhas do Bot.",
+      shape: "Esta configuração reúne vários valores, por isso não pode ser alterada aqui.",
+      bot: "Um Bot não pode alterar isto.",
+    },
+    guard: {
+      approvals:
+        "Isto define o que um Bot executa sem perguntar. Quem determina é a política operacional do espaço de trabalho.",
+      allowedCommands:
+        "Os comandos desta lista são executados sem perguntar. Você adiciona um ao responder a um pedido do Bot.",
+      container: "Isto deixaria os comandos do Bot saírem do espaço isolado em que são executados.",
+      suggestions: "O Novogent não mostra sugestões de mensagem, então cada uma só geraria custo.",
+      apiHost: "O próprio Novogent usa esta parte do Hermes.",
+      remoteAccess:
+        "Isto abriria outra entrada para o computador. Quem pode entrar é definido em Configurações > Acesso remoto.",
+      skillWords:
+        "O Novogent mantém este valor alto o bastante para o Bot saber quando usar cada habilidade.",
+    },
+  },
+};

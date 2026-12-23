@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} raksta: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Saglabā atslēgu, kas vajadzīga Bota spraudnim",
         setUpTool: "Iestata pakalpojumu, ko izmanto Bota rīks",
       },
       accounts: {

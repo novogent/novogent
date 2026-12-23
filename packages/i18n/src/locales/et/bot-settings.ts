@@ -1,0 +1,120 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Kuidas {{name}} töötab",
+  rowNote: "Limiidid, kiirus ja muu",
+  title: "Kuidas {{name}} töötab",
+  intro:
+    "Hermes valib igaühele neist hea väärtuse. Muuda midagi ainult siis, kui millestki puudust tunned. Muudatused hakkavad kehtima järgmises uues vestluses või siis, kui Hermes selle vestluse uuesti avab.",
+  loadError: "Seadeid ei õnnestunud lugeda. Kontrolli, kas Hermes töötab, ja proovi uuesti.",
+  groups: {
+    work: "Kui kaua Bot töötab",
+    summary: "Pikkade vestluste kokkuvõtted",
+    helpers: "Abilised",
+    time: "Ajalimiidid",
+    speed: "Kiirus",
+    channels: "Sõnumirakendustes",
+  },
+  summaryNote: "Siinsed muudatused kehtivad alates järgmisest sõnumist.",
+  helpersNote: "Abilised on Boti koopiad, kes teevad suure ülesande eri osi korraga.",
+  known: {
+    maxTurns: "Samme ühe sõnumi kohta",
+    maxTurnsNote: "Iga tööriista kasutamine loetakse sammuks. Kui limiit on täis, jääb Bot seisma.",
+    runBudget: "Aeg ühe sõnumi jaoks",
+    runBudgetNote: "Kui aeg hakkab läbi saama, palutakse Botil töö kokku võtta.",
+    summarize: "Tee pikkadest vestlustest kokkuvõtteid",
+    summarizeNote:
+      "Vanemad sõnumid asendatakse kokkuvõttega, nii ei lähe vestlus mudeli jaoks kunagi liiga pikaks.",
+    summarizeAt: "Tee kokkuvõte, kui mudeli mälu on",
+    summarizeAtNote: "Väikese mäluga mudelid ootavad, kuni see on vähemalt 75% täis.",
+    helpersAtOnce: "Abilisi korraga",
+    helpersAtOnceNote: "Mida rohkem abilisi, seda varem on töö valmis ja seda suuremad on kulud.",
+    helperSteps: "Samme ühe abilise kohta",
+    helperStepsNote: "Kui limiit on täis, jääb abiline seisma.",
+    questionWait: "Sinu vastuse ootamine",
+    questionWaitNote:
+      "Kui Bot sinult midagi küsib, ootab ta nii kaua ja jätkab siis ilma vastuseta.",
+    helperIdle: "Takerdunud abilise ootamine",
+    helperIdleNote: "Abiline, kes nii kaua edasi ei jõua, peatatakse.",
+    fast: "Kiired vastused",
+    fastNote: "Kiiremini oskavad vastata ainult mõned mudelid ja enamasti on see kallim.",
+    streaming: "Näita vastust juba kirjutamise ajal",
+    streamingNote:
+      "Hakkab kehtima, kui sõnumirakenduste ühendus taaskäivitub. Seda oskavad näidata ainult mõned rakendused.",
+    interim: "Anna töö käigust teada",
+    interimNote:
+      "Lühikesed sõnumid sel ajal, kui Bot töötab, enne lõplikku vastust. Kehtib ka Novogentis.",
+    footer: "Lisa vastuste alla üksikasjad",
+    footerNote: "Rida, millel on mudel ja see, kui täis on selle mälu.",
+  },
+  fast: {
+    off: "Väljas",
+    fast: "Alati",
+    auto: "Iga vastuse alguses",
+    cold: "Vestluse esimeses vastuses",
+  },
+  noLimit: "Limiiti pole",
+  steps_one: "{{count}} samm",
+  steps_other: "{{count}} sammu",
+  helpers_one: "{{count}} abiline",
+  helpers_other: "{{count}} abilist",
+  full: "{{percent}} täis",
+  standard: "Hermese vaikeväärtus: {{value}}",
+  reset: "Taasta vaikeväärtus",
+  resetNamed: "Taasta vaikeväärtus: „{{setting}}“",
+  saved: "„{{setting}}“ salvestatud.",
+  applies: {
+    now: "Kehtib alates järgmisest sõnumist.",
+    nextSession:
+      "Hakkab kehtima järgmises uues vestluses või siis, kui Hermes selle vestluse uuesti avab.",
+    messagingRestart: "Hakkab kehtima, kui sõnumirakenduste ühendus taaskäivitub.",
+  },
+  undo: "Võta tagasi",
+  undone: "Tagasi võetud. Seade on jälle endine.",
+  failed: "Seadet ei õnnestunud salvestada. Proovi uuesti.",
+  refused: "Hermes ei võtnud seda väärtust vastu.",
+  changes: "Muudatuste logi",
+  advanced: {
+    title: "Täpsemad seaded",
+    note: "Kõik ülejäänud Hermese seaded Hermese enda sõnastuses. Vale väärtuse korral võib Bot töötamast lakata.",
+    search: "Otsi kõigist seadetest",
+    none: "Nende sõnadega ei leitud ühtegi seadet.",
+    more_one: "Leitud {{count}} vaste. Tulemuste kitsendamiseks lisa veel üks sõna.",
+    more_other: "Leitud {{count}} vastet. Tulemuste kitsendamiseks lisa veel üks sõna.",
+    failed: "Seadetest ei õnnestunud otsida. Proovi uuesti.",
+    elsewhere: "Teisel lehel",
+    locked: "Lukus",
+    secret: "Salajane",
+    parts: "Mitu väärtust",
+    on: "Sees",
+    off: "Väljas",
+    empty: "Tühi",
+    value: "Väärtus",
+    listHint: "Iga väärtus eraldi reale.",
+    anyHint: "Tekst, arv, true või false. Kui väärtust pole vaja, jäta tühjaks.",
+    notNumber: "Sisesta arv.",
+    save: "Salvesta",
+    openPage: "Ava see leht",
+    held: {
+      action: "Sellel seadel on Novogentis oma koht ja seda saab muuta seal.",
+      secret:
+        "Siin on parool või võti, seega ei näidata seda kunagi. Paroole saab lisada Boti lehel „Paroolid“.",
+      shape: "See seade koosneb mitmest väärtusest, seega ei saa seda siin muuta.",
+      bot: "Bot ei saa seda muuta.",
+    },
+    guard: {
+      approvals:
+        "See määrab, mida Bot küsimata käivitab. Seda saab muuta ettevõtte tegevuspõhimõtetes.",
+      allowedCommands:
+        "Siin loetletud käsud käivituvad küsimata. Uue käsu saad lisada siis, kui vastad Boti küsimusele.",
+      container: "See laseks Boti käskudel väljuda suletud keskkonnast, kus need töötavad.",
+      suggestions:
+        "Novogent ei näita sõnumisoovitusi, seega kuluks iga soovituse peale ainult raha.",
+      apiHost: "Seda Hermese osa kasutab Novogent ise.",
+      remoteAccess:
+        "See avaks arvutisse veel ühe sissepääsu. Kes ligi pääseb, on määratud seadetes kaugjuurdepääsu all.",
+      skillWords:
+        "Novogent jätab siia piisavalt ruumi, et Bot teaks, millal mõnda oskust kasutada.",
+    },
+  },
+};

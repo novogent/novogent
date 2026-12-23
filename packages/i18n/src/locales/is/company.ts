@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Bottar núna",
     tally: {
       label: "Staðan hjá Bottunum",
-      working: "að vinna",
-      waiting: "að bíða eftir þér",
-      idle: "án verkefna",
-      offline: "ekki í sambandi",
+      working_one: "vinnur",
+      working_other: "vinna",
+      waiting_one: "bíður eftir þér",
+      waiting_other: "bíða eftir þér",
+      idle_one: "laus",
+      idle_other: "lausir",
+      offline_one: "ekki í sambandi",
+      offline_other: "ekki í sambandi",
     },
     nowEmpty: "Enginn Botti er að vinna núna.",
     nowUnreachable: "Ekki næst í Bottana núna og því sést vinna þeirra ekki.",
@@ -494,6 +498,46 @@ export const company: Translated = {
       alwaysFooter:
         "Bottar segja þér í hvert sinn sem þeir sjá betri leið og gera svo það sem þú ákveður. Þeir láta þig vita þegar eitthvað er rangt og hrósa ekki til að þóknast.",
     },
+    ownComputer: {
+      heading: "Hvar Bottar vinna",
+      title: "Bottar vinna aðeins á sinni eigin tölvu",
+      footer:
+        "Bottar fá enga aðra tölvu og hvorki sandkassa né vafra í skýinu. Áður en þú kveikir á þessu sérðu hvað stöðvast. Þetta vistast strax, óháð öðru á síðunni.",
+      lead: "Skoðaðu hvað stöðvast áður en þú kveikir á þessu.",
+      promise:
+        "Novogent lætur Botta ekki fá aðra tölvu og hvorki sandkassa né vafra í skýinu. Leitarþjónustur, tengdar þjónustur og proxy-þjónn nota sínar eigin IP-tölur og skipun getur samt tengst öðrum stöðum.",
+      container:
+        "Notar IP-tölu þessarar tölvu, en er með eigin vafra og lítur út eins og annað tæki.",
+      stops: "Þetta stöðvast núna",
+      nothing: "Ekkert sem Bottarnir þínir nota í dag myndi stöðvast.",
+      notMoved:
+        "Ekkert er flutt. Það sem stöðvast liggur niðri þar til þú breytir því eða slekkur á reglunni.",
+      place: "Skipanir stöðvast: þær keyra annars staðar ({{place}}).",
+      browser: "Vafrinn stöðvast: hann keyrir á annarri tölvu.",
+      paired: "Tekur ekki við verkefnum: er á paraðri tölvu.",
+      pairedUnknown: "Sú tölva svaraði ekki og því var ekki hægt að telja alla vinnu þar.",
+      routines_one: "{{count}} rútína stöðvast.",
+      routines_other: "{{count}} rútínur stöðvast.",
+      cards_one: "{{count}} opið kort bíður.",
+      cards_other: "{{count}} opin kort bíða.",
+      machine: "Enginn Botti nær sambandi við þessa vistuðu tölvu.",
+      unguarded:
+        "Slökkt er á viðbót Novogent og því nær reglan ekki til skipana og vafra: {{names}}.",
+      unchecked:
+        "Ekki tókst að athuga hvar skipanir og vafri keyra: {{names}}. Þegar viðbót Novogent getur ekki greint staðinn hafnar hún kallinu.",
+      proxy: "Það sem fer út af þessari tölvu fer um proxy-þjón. Reglan breytir því ekki.",
+      turnOn: "Kveikja",
+      on: "Bottar vinna nú aðeins á sinni eigin tölvu.",
+      off: "Slökkt er á reglunni. Ekkert var flutt eða endurræst.",
+      offLater:
+        "Slökkt er á reglunni, en Hermes tók ekki við breytingunni. Bottarnir fylgja reglunni áfram þar til Novogent nær aftur sambandi við Hermes.",
+      changed:
+        "Það sem myndi stöðvast hefur breyst. Skoðaðu nýja listann og kveiktu svo á reglunni.",
+      failed: "Ekki tókst að breyta reglunni. Ekkert breyttist. Reyndu aftur.",
+      loadFailed: "Ekki tókst að athuga hvað myndi stöðvast.",
+      inForce: "Á þessu vinnusvæði vinna Bottar aðeins á sinni eigin tölvu.",
+      open: "Skoða regluna",
+    },
     snapshots: {
       heading: "Skrár",
       title: "Taka skyndiafrit áður en Botti breytir skrám",
@@ -533,8 +577,10 @@ export const company: Translated = {
     total: "Samtals",
     tokens: "Token inn {{input}} · út {{output}} · köll {{calls}}",
     chart: "Kostnaður á dag",
-    chartLabel: "Kostnaður á dag, fjöldi daga: {{count}}. Mestur {{day}}: {{cost}}.",
-    chartEmpty: "Kostnaður á dag, fjöldi daga: {{count}}. Enginn enn.",
+    chartLabel_one: "Kostnaður á dag, tímabil: {{count}} dagur. Mestur {{day}}: {{cost}}.",
+    chartLabel_other: "Kostnaður á dag, tímabil: {{count}} dagar. Mestur {{day}}: {{cost}}.",
+    chartEmpty_one: "Kostnaður á dag, tímabil: {{count}} dagur. Enginn kostnaður enn.",
+    chartEmpty_other: "Kostnaður á dag, tímabil: {{count}} dagar. Enginn kostnaður enn.",
     byService: "Eftir þjónustu",
     byModel: "Eftir líkani",
     byBot: "Eftir Botta",
@@ -662,8 +708,10 @@ export const company: Translated = {
     legendSpent: "Notað",
     legendToday: "Í dag",
     legendPace: "Dagskammtur {{share}}",
-    chartLabel:
-      "Kostnaður á dag, {{month}}: samtals {{total}}, fjöldi daga {{count}}, mest {{day}}, {{peak}}.",
+    chartLabel_one:
+      "Kostnaður á dag, {{month}}: samtals {{total}} á {{count}} degi, mest {{day}}, {{peak}}.",
+    chartLabel_other:
+      "Kostnaður á dag, {{month}}: samtals {{total}} á {{count}} dögum, mest {{day}}, {{peak}}.",
     chartEmpty: "Kostnaður á dag, {{month}}: enginn enn.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1039,6 +1087,7 @@ export const company: Translated = {
       topic: "{{name}} hóf sameiginlegt samtal",
     },
     sharedLeft: "{{name}} fjarlægði úr sameiginlegu samtali: {{person}}",
+    sharedBots: "{{name}} breytti því hvaða Bottar eru í hópi",
     reach: "{{name}} breytti því hvað {{bot}} má nota í spjalli",
     reachUndo: "{{name}} afturkallaði breytingu á því hvað {{bot}} má nota í spjalli",
     reachValues: "Má nota: {{parts}}",
@@ -1120,6 +1169,8 @@ export const company: Translated = {
     hermesSetting: "{{name}} breytti Hermes-stillingunni {{key}} hjá Bottanum {{bot}}",
     hermesSettingUndo:
       "{{name}} færði Hermes-stillinguna {{key}} í fyrra horf hjá Bottanum {{bot}}",
+    botSetting: "{{name}} breytti stillingunni „{{setting}}“: {{bot}}",
+    botSettingUndo: "{{name}} afturkallaði breytingu á stillingunni „{{setting}}“: {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "kveikt",
     settingOff: "slökkt",
@@ -1132,6 +1183,9 @@ export const company: Translated = {
       "{{name}} aftengdi reikning á {{platform}} frá eiganda hans: {{id}}, {{bot}}",
     channelOwnerUndo:
       "{{name}} afturkallaði breytingu á ákvörðunarrétti á {{platform}}: {{id}}, {{bot}}",
+    ownComputerOn: "{{name}} lét Botta vinna aðeins á sinni eigin tölvu",
+    ownComputerOff: "{{name}} leyfði Bottum aftur að vinna á öðrum tölvum",
+    undoneOwnComputerToast: "Afturkallað. Bottar mega aftur vinna á öðrum tölvum.",
     undoneChannelOwnerToast: "Afturkallað. Sama fólk tekur þar ákvarðanir og áður.",
     handover: "{{name}} afhenti teymi: {{from}} → {{to}}",
     handoverUndo: "{{name}} afturkallaði afhendingu teymis: {{from}} → {{to}}",

@@ -44,6 +44,19 @@ export const groups: Translated = {
   stopFailed: "Skupinu se nepodařilo zastavit. Zkuste to znovu.",
   sendTo: "Komu odeslat: {{names}}",
   whichBot: "Toto jméno má víc Botů. Napište @ a vyberte Bota ze seznamu.",
+  files: {
+    add: "Přidat fotky a soubory",
+    dropTo: "Poslat do skupiny",
+    elsewhere: "Jeden z Botů v této skupině je na jiném počítači, takže sem soubory poslat nejde.",
+    empty: "Soubor „{{name}}“ je prázdný.",
+    tooLarge: "Soubor „{{name}}“ je moc velký. Limit je {{size}}.",
+    tooMany_one: "Najednou můžete přiložit jen {{count}} soubor.",
+    tooMany_few: "Najednou můžete přiložit nejvýš {{count}} soubory.",
+    tooMany_many: "Najednou můžete přiložit nejvýš {{count}} souboru.",
+    tooMany_other: "Najednou můžete přiložit nejvýš {{count}} souborů.",
+    tooMuch:
+      "Soubor „{{name}}“ se už nevejde. Soubory v jedné zprávě můžou mít dohromady nejvýš {{size}}.",
+  },
   people: {
     title: "Lidé",
     pickHint: "Budou tu s vámi číst a psát už od první zprávy.",
@@ -113,6 +126,9 @@ export const groups: Translated = {
     unavailable: "{{name}} teď není k dispozici",
     someone: "Bot z týmu",
     renamed: "Skupina se teď jmenuje „{{name}}“",
+    joined: "Nově ve skupině: {{names}}",
+    left: "Odchod ze skupiny: {{names}}",
+    swapped: "Nově ve skupině: {{joined}}. Odchod: {{left}}",
     assigned: "Předáno: {{names}}",
     assignedBy: "{{lead}} předává práci: {{names}}",
     blocked: "Skupina uvízla na kole, které neskončilo. Aby mohla pokračovat, spusťte ho znovu.",
@@ -128,7 +144,40 @@ export const groups: Translated = {
     saveName: "Uložit název",
     renameFailed: "Název se nepodařilo uložit. Zkuste to znovu.",
     members: "Členové",
-    membersFooter: "Jestli tu chcete někoho jiného, založte novou skupinu.",
+    changeBots: "Změnit Boty",
+    changeBotsHint_one:
+      "Bot, kterého přidáte, si přečte poslední {{count}} zprávu a nic před ní. Co napsal Bot, kterého odeberete, tu zůstane.",
+    changeBotsHint_few:
+      "Bot, kterého přidáte, si přečte poslední {{count}} zprávy a nic před nimi. Co napsal Bot, kterého odeberete, tu zůstane.",
+    changeBotsHint_many:
+      "Bot, kterého přidáte, si přečte poslední {{count}} zprávy a nic před nimi. Co napsal Bot, kterého odeberete, tu zůstane.",
+    changeBotsHint_other:
+      "Bot, kterého přidáte, si přečte posledních {{count}} zpráv a nic před nimi. Co napsal Bot, kterého odeberete, tu zůstane.",
+    saveBots: "Uložit Boty",
+    botsChanged: "Boti v této skupině změněni",
+    undo: "Vrátit zpět",
+    botsFailed: "Boty se nepodařilo změnit. Zkuste to znovu.",
+    lockedElsewhere: "Je na jiném počítači, takže ho nejde odebrat",
+    cannotJoinElsewhere: "Je na jiném počítači, takže se může přidat jen do nové skupiny",
+    lockedLead: "Přebírá zprávy této skupiny. Nejdřív vyberte jiného vedoucího.",
+    lockedReaders: "Někdo z této skupiny nemůže tohoto Bota sdílet.",
+    checkReadersFailed: "Nepodařilo se zkontrolovat, kdo může tyto Boty sdílet.",
+    problem: {
+      GROUP_BUSY: "Boti právě pracují. Změňte je, až bude ve skupině klid.",
+      GROUP_CHANGED: "Tuto skupinu mezitím změnil někdo jiný. Podívejte se na ni znovu.",
+      GROUP_LEAD: "Vedoucího nejde odebrat. Nejdřív vyberte jiného.",
+      GROUP_ELSEWHERE:
+        "Bota z jiného počítače nejde do skupiny později přidat ani ho z ní odebrat.",
+      GROUP_FILES_one:
+        "Nový Bot neotevře nedávno poslané soubory, takže se zatím nemůže přidat. Přidejte ho po {{count}} další zprávě, nebo vytvořte novou skupinu.",
+      GROUP_FILES_few:
+        "Nový Bot neotevře nedávno poslané soubory, takže se zatím nemůže přidat. Přidejte ho po {{count}} dalších zprávách, nebo vytvořte novou skupinu.",
+      GROUP_FILES_many:
+        "Nový Bot neotevře nedávno poslané soubory, takže se zatím nemůže přidat. Přidejte ho po {{count}} další zprávy, nebo vytvořte novou skupinu.",
+      GROUP_FILES_other:
+        "Nový Bot neotevře nedávno poslané soubory, takže se zatím nemůže přidat. Přidejte ho po {{count}} dalších zprávách, nebo vytvořte novou skupinu.",
+      PERSON_NOT_ALLOWED: "Někdo z této skupiny nemůže jednoho z těchto Botů sdílet.",
+    },
     openChat: "Otevřít chat s Botem {{name}}",
     answers: "Kdo odpovídá, když nikoho nezmíníte",
     everyone: "Všichni",

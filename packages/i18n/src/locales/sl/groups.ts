@@ -44,6 +44,20 @@ export const groups: Translated = {
   stopFailed: "Skupine ni bilo mogoče ustaviti. Poskusite znova.",
   sendTo: "Pošlji: {{names}}",
   whichBot: "To ime ima več Botov. Vnesite @ in izberite Bota s seznama.",
+  files: {
+    add: "Dodaj fotografije in datoteke",
+    dropTo: "Pošlji v skupino",
+    elsewhere:
+      "Eden od Botov v tej skupini je na drugem računalniku, zato sem ni mogoče pošiljati datotek.",
+    empty: "Datoteka »{{name}}« je prazna.",
+    tooLarge: "Datoteka »{{name}}« je prevelika. Največja dovoljena velikost je {{size}}.",
+    tooMany_one: "Naenkrat lahko priložite {{count}} datoteko.",
+    tooMany_two: "Naenkrat lahko priložite največ {{count}} datoteki.",
+    tooMany_few: "Naenkrat lahko priložite največ {{count}} datoteke.",
+    tooMany_other: "Naenkrat lahko priložite največ {{count}} datotek.",
+    tooMuch:
+      "Za datoteko »{{name}}« ni več prostora. Datoteke v enem sporočilu imajo lahko skupaj največ {{size}}.",
+  },
   people: {
     title: "Ljudje",
     pickHint: "Tukaj berejo in pišejo skupaj z vami, od prvega sporočila naprej.",
@@ -115,6 +129,9 @@ export const groups: Translated = {
     unavailable: "{{name}} trenutno ni na voljo",
     someone: "Bot",
     renamed: "Novo ime skupine: »{{name}}«",
+    joined: "Dodano v skupino: {{names}}",
+    left: "Odstranjeno iz skupine: {{names}}",
+    swapped: "Dodano v skupino: {{joined}}. Odstranjeno: {{left}}",
     assigned: "Predano: {{names}}",
     assignedBy: "{{lead}} predaja delo: {{names}}",
     blocked:
@@ -131,7 +148,40 @@ export const groups: Translated = {
     saveName: "Shrani ime",
     renameFailed: "Imena ni bilo mogoče shraniti. Poskusite znova.",
     members: "Člani",
-    membersFooter: "Za drugačno sestavo ustvarite novo skupino.",
+    changeBots: "Spremeni izbor Botov",
+    changeBotsHint_one:
+      "Bot, ki ga dodate, prebere zadnje {{count}} sporočilo, starejših pa ne. Kar je napisal Bot, ki ga odstranite, ostane tukaj.",
+    changeBotsHint_two:
+      "Bot, ki ga dodate, prebere zadnji {{count}} sporočili, starejših pa ne. Kar je napisal Bot, ki ga odstranite, ostane tukaj.",
+    changeBotsHint_few:
+      "Bot, ki ga dodate, prebere zadnja {{count}} sporočila, starejših pa ne. Kar je napisal Bot, ki ga odstranite, ostane tukaj.",
+    changeBotsHint_other:
+      "Bot, ki ga dodate, prebere zadnjih {{count}} sporočil, starejših pa ne. Kar je napisal Bot, ki ga odstranite, ostane tukaj.",
+    saveBots: "Shrani izbor",
+    botsChanged: "Izbor Botov v tej skupini je spremenjen",
+    undo: "Razveljavi",
+    botsFailed: "Izbora Botov ni bilo mogoče spremeniti. Poskusite znova.",
+    lockedElsewhere: "Na drugem računalniku, zato ga ni mogoče odstraniti",
+    cannotJoinElsewhere: "Na drugem računalniku, zato se lahko pridruži samo novi skupini",
+    lockedLead: "Prevzema sporočila te skupine. Najprej izberite drugega vodjo.",
+    lockedReaders: "Nekdo v tej skupini tega Bota ne sme deliti.",
+    checkReadersFailed: "Ni bilo mogoče preveriti, kdo sme deliti te Bote.",
+    problem: {
+      GROUP_BUSY: "Boti delajo. Izbor spremenite, ko se skupina umiri.",
+      GROUP_CHANGED: "To skupino je spremenil nekdo drug. Znova jo preglejte.",
+      GROUP_LEAD: "Vodje ni mogoče odstraniti. Najprej izberite drugega.",
+      GROUP_ELSEWHERE:
+        "Bota z drugega računalnika pozneje ni mogoče dodati v skupino ali odstraniti iz nje.",
+      GROUP_FILES_one:
+        "Nov Bot ne more odpreti nedavno poslanih datotek, zato se še ne more pridružiti. Dodajte ga čez {{count}} sporočilo ali ustvarite novo skupino.",
+      GROUP_FILES_two:
+        "Nov Bot ne more odpreti nedavno poslanih datotek, zato se še ne more pridružiti. Dodajte ga čez {{count}} sporočili ali ustvarite novo skupino.",
+      GROUP_FILES_few:
+        "Nov Bot ne more odpreti nedavno poslanih datotek, zato se še ne more pridružiti. Dodajte ga čez {{count}} sporočila ali ustvarite novo skupino.",
+      GROUP_FILES_other:
+        "Nov Bot ne more odpreti nedavno poslanih datotek, zato se še ne more pridružiti. Dodajte ga čez {{count}} sporočil ali ustvarite novo skupino.",
+      PERSON_NOT_ALLOWED: "Nekdo v tej skupini enega od teh Botov ne sme deliti.",
+    },
     openChat: "Odpri klepet z Botom {{name}}",
     answers: "Kdo odgovori, če nikogar ne omenite",
     everyone: "Vsi",

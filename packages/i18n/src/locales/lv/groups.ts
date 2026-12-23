@@ -41,6 +41,18 @@ export const groups: Translated = {
   stopFailed: "Neizdevās apturēt grupu. Mēģiniet vēlreiz.",
   sendTo: "Sūtīt: {{names}}",
   whichBot: "Šāds vārds ir vairākiem Botiem. Ierakstiet @ un izvēlieties Botu sarakstā.",
+  files: {
+    add: "Pievienot foto un failus",
+    dropTo: "Sūtīt grupai",
+    elsewhere: "Kāds no šīs grupas Botiem ir citā datorā, tāpēc failus šeit nevar sūtīt.",
+    empty: "Fails {{name}} ir tukšs.",
+    tooLarge: "Fails {{name}} ir par lielu. Šeit fails var aizņemt ne vairāk kā {{size}}.",
+    tooMany_zero: "Vienā reizē var pievienot ne vairāk kā {{count}} failus.",
+    tooMany_one: "Vienā reizē var pievienot ne vairāk kā {{count}} failu.",
+    tooMany_other: "Vienā reizē var pievienot ne vairāk kā {{count}} failus.",
+    tooMuch:
+      "Failam {{name}} nepietiek vietas. Vienas ziņas faili kopā var aizņemt ne vairāk kā {{size}}.",
+  },
   people: {
     title: "Cilvēki",
     pickHint: "Šie cilvēki šeit lasīs un rakstīs kopā ar jums jau no pirmās ziņas.",
@@ -108,6 +120,9 @@ export const groups: Translated = {
     unavailable: "{{name}} pašlaik neatbild",
     someone: "Kāds Bots",
     renamed: "Grupas nosaukums tagad ir „{{name}}”",
+    joined: "{{names}} pievienojās",
+    left: "{{names}} pameta grupu",
+    swapped: "{{joined}} pievienojās, {{left}} pameta grupu",
     assigned: "Uzdevumu saņēma {{names}}",
     assignedBy: "{{lead}} nodeva uzdevumu tālāk, to saņēma {{names}}",
     blocked: "Grupa iestrēga pie nepabeigtas kārtas. Atkārtojiet to, lai grupa varētu turpināt.",
@@ -123,7 +138,36 @@ export const groups: Translated = {
     saveName: "Saglabāt nosaukumu",
     renameFailed: "Neizdevās saglabāt nosaukumu. Mēģiniet vēlreiz.",
     members: "Dalībnieki",
-    membersFooter: "Lai mainītu dalībniekus, izveidojiet jaunu grupu.",
+    changeBots: "Mainīt Botus",
+    changeBotsHint_zero:
+      "Pievienotais Bots izlasīs pēdējās {{count}} ziņas, bet neko pirms tām. Tas, ko rakstīja noņemtais Bots, šeit paliks.",
+    changeBotsHint_one:
+      "Pievienotais Bots izlasīs pēdējo {{count}} ziņu, bet neko pirms tās. Tas, ko rakstīja noņemtais Bots, šeit paliks.",
+    changeBotsHint_other:
+      "Pievienotais Bots izlasīs pēdējās {{count}} ziņas, bet neko pirms tām. Tas, ko rakstīja noņemtais Bots, šeit paliks.",
+    saveBots: "Saglabāt Botus",
+    botsChanged: "Grupas Boti nomainīti",
+    undo: "Atsaukt",
+    botsFailed: "Neizdevās mainīt Botus. Mēģiniet vēlreiz.",
+    lockedElsewhere: "Ir citā datorā, tāpēc noņemt nevar",
+    cannotJoinElsewhere: "Ir citā datorā, tāpēc var pievienoties tikai jaunai grupai",
+    lockedLead: "Saņem šīs grupas ziņas. Vispirms izvēlieties citu vadītāju.",
+    lockedReaders: "Kāds šajā grupā nedrīkst izmantot šo Botu kopā ar citiem.",
+    checkReadersFailed: "Neizdevās pārbaudīt, kas drīkst izmantot šos Botus kopā ar citiem.",
+    problem: {
+      GROUP_BUSY: "Boti pašlaik strādā. Mainiet tos, kad darbs grupā būs beidzies.",
+      GROUP_CHANGED: "Šo grupu tikmēr mainīja kāds cits. Apskatiet to vēlreiz.",
+      GROUP_LEAD: "Vadītāju nevar noņemt. Vispirms izvēlieties citu.",
+      GROUP_ELSEWHERE:
+        "Bots, kas ir citā datorā, vēlāk nevar ne pievienoties grupai, ne to pamest.",
+      GROUP_FILES_zero:
+        "Jauns Bots nevar atvērt nesen nosūtītos failus, tāpēc pagaidām nevar pievienoties. Pievienojiet to pēc {{count}} ziņām vai izveidojiet jaunu grupu.",
+      GROUP_FILES_one:
+        "Jauns Bots nevar atvērt nesen nosūtītos failus, tāpēc pagaidām nevar pievienoties. Pievienojiet to pēc {{count}} ziņas vai izveidojiet jaunu grupu.",
+      GROUP_FILES_other:
+        "Jauns Bots nevar atvērt nesen nosūtītos failus, tāpēc pagaidām nevar pievienoties. Pievienojiet to pēc {{count}} ziņām vai izveidojiet jaunu grupu.",
+      PERSON_NOT_ALLOWED: "Kāds šajā grupā nedrīkst izmantot vienu no šiem Botiem kopā ar citiem.",
+    },
     openChat: "Atvērt čatu ar Botu {{name}}",
     answers: "Kas atbild, ja nevienu nepieminat",
     everyone: "Visi",

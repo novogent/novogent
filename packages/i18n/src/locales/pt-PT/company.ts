@@ -81,10 +81,18 @@ export const company: Translated = {
     botsNow: "Os Bots agora",
     tally: {
       label: "Em que ponto estão os teus Bots",
-      working: "a trabalhar",
-      waiting: "à tua espera",
-      idle: "à disposição",
-      offline: "sem resposta",
+      working_one: "a trabalhar",
+      working_many: "a trabalhar",
+      working_other: "a trabalhar",
+      waiting_one: "à tua espera",
+      waiting_many: "à tua espera",
+      waiting_other: "à tua espera",
+      idle_one: "disponível",
+      idle_many: "disponíveis",
+      idle_other: "disponíveis",
+      offline_one: "não responde",
+      offline_many: "não respondem",
+      offline_other: "não respondem",
     },
     nowEmpty: "De momento, nenhum Bot está a trabalhar.",
     nowUnreachable:
@@ -515,6 +523,48 @@ export const company: Translated = {
       alwaysFooter:
         "Os Bots avisam-te sempre que veem uma forma melhor e depois fazem o que decidires. Também te dizem quando algo está errado e não elogiam só para agradar.",
     },
+    ownComputer: {
+      heading: "Onde os Bots trabalham",
+      title: "Os Bots só trabalham no seu próprio computador",
+      footer:
+        "Os Bots deixam de ter acesso a outros computadores, a sandboxes remotas e a browsers na cloud. Antes de ativares a regra, vês o que vai parar. É guardada de imediato, à parte do resto desta página.",
+      lead: "Vê o que vai parar antes de ativares a regra.",
+      promise:
+        "O Novogent não dá aos Bots outros computadores, sandboxes remotas nem browsers na cloud. Os serviços de pesquisa, os serviços ligados e um proxy usam os seus próprios endereços, e um comando pode sempre ligar-se a outro lado.",
+      container:
+        "Usa o endereço de internet deste computador, mas tem um browser próprio e parece outro dispositivo.",
+      stops: "O que vai parar",
+      nothing: "Nada do que os teus Bots usam hoje vai parar.",
+      notMoved:
+        "Nada muda de sítio. O que parar fica parado até o alterares ou desativares a regra.",
+      place: "Os comandos ficam parados: são executados noutro sítio ({{place}}).",
+      browser: "O browser fica parado: funciona noutro computador.",
+      paired: "Deixa de receber trabalho: está num computador emparelhado.",
+      pairedUnknown:
+        "Esse computador não respondeu, por isso não foi possível contar todo o seu trabalho.",
+      routines_one: "{{count}} rotina fica parada.",
+      routines_many: "{{count}} de rotinas ficam paradas.",
+      routines_other: "{{count}} rotinas ficam paradas.",
+      cards_one: "{{count}} cartão em aberto fica à espera.",
+      cards_many: "{{count}} de cartões em aberto ficam à espera.",
+      cards_other: "{{count}} cartões em aberto ficam à espera.",
+      machine: "Nenhum Bot pode aceder a este computador guardado.",
+      unguarded:
+        "O plugin do Novogent está desativado, por isso a regra não consegue travar os comandos nem o browser destes Bots: {{names}}.",
+      unchecked:
+        "Não foi possível verificar os comandos e o browser destes Bots: {{names}}. Quando o plugin do Novogent não consegue saber o local, recusa a operação.",
+      proxy: "O que sai deste computador passa por um proxy. A regra não altera isso.",
+      turnOn: "Ativar",
+      on: "Agora os Bots só trabalham no seu próprio computador.",
+      off: "Regra desativada. Nada mudou de sítio nem foi reiniciado.",
+      offLater:
+        "A regra está desativada, mas o Hermes não recebeu a alteração. Os teus Bots continuam a recusar até o Novogent voltar a comunicar com ele.",
+      changed: "O que vai parar mudou. Vê a nova lista e depois ativa a regra.",
+      failed: "Não foi possível alterar a regra. Ficou tudo como estava. Tenta novamente.",
+      loadFailed: "Não foi possível ler o que vai parar.",
+      inForce: "Neste espaço de trabalho, os Bots só trabalham no seu próprio computador.",
+      open: "Ver regra",
+    },
     snapshots: {
       heading: "Ficheiros",
       title: "Guardar uma versão antes de um Bot alterar ficheiros",
@@ -555,8 +605,14 @@ export const company: Translated = {
     total: "Total",
     tokens: "Tokens de entrada: {{input}} · de saída: {{output}} · pedidos: {{calls}}",
     chart: "Custo por dia",
-    chartLabel: "Custo por dia nos últimos {{count}} dias. O valor mais alto, {{day}}: {{cost}}.",
-    chartEmpty: "Custo por dia nos últimos {{count}} dias: nada, por agora.",
+    chartLabel_one: "Custo no último dia. O valor mais alto, {{day}}: {{cost}}.",
+    chartLabel_many:
+      "Custo por dia nos últimos {{count}} de dias. O valor mais alto, {{day}}: {{cost}}.",
+    chartLabel_other:
+      "Custo por dia nos últimos {{count}} dias. O valor mais alto, {{day}}: {{cost}}.",
+    chartEmpty_one: "Custo no último dia: nada, por agora.",
+    chartEmpty_many: "Custo por dia nos últimos {{count}} de dias: nada, por agora.",
+    chartEmpty_other: "Custo por dia nos últimos {{count}} dias: nada, por agora.",
     byService: "Por serviço",
     byModel: "Por modelo",
     byBot: "Por Bot",
@@ -687,7 +743,11 @@ export const company: Translated = {
     legendSpent: "Gasto",
     legendToday: "Hoje",
     legendPace: "Parte diária: {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Gastos diários em {{month}}: {{total}} em {{count}} dia. O valor mais alto, {{day}}: {{peak}}.",
+    chartLabel_many:
+      "Gastos diários em {{month}}: {{total}} em {{count}} de dias. O valor mais alto, {{day}}: {{peak}}.",
+    chartLabel_other:
       "Gastos diários em {{month}}: {{total}} em {{count}} dias. O valor mais alto, {{day}}: {{peak}}.",
     chartEmpty: "Gastos diários em {{month}}: nada, por agora.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1080,6 +1140,7 @@ export const company: Translated = {
       topic: "{{name}} iniciou uma conversa partilhada",
     },
     sharedLeft: "{{person}} saiu de uma conversa partilhada, por ação de {{name}}",
+    sharedBots: "{{name}} alterou os Bots de um grupo",
     reach: "{{name}} alterou o que {{bot}} pode usar nas conversas",
     reachUndo: "{{name}} anulou uma alteração ao que {{bot}} pode usar nas conversas",
     reachValues: "Pode usar: {{parts}}",
@@ -1165,6 +1226,8 @@ export const company: Translated = {
     undoneSkillToast: "Alteração anulada. A competência voltou a ficar como estava.",
     hermesSetting: "{{name}} alterou a definição do Hermes {{key}} para {{bot}}",
     hermesSettingUndo: "{{name}} repôs a definição do Hermes {{key}} para {{bot}}",
+    botSetting: "{{name}} alterou a definição “{{setting}}” de {{bot}}",
+    botSettingUndo: "{{name}} anulou uma alteração à definição “{{setting}}” de {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "ativado",
     settingOff: "desativado",
@@ -1177,6 +1240,10 @@ export const company: Translated = {
       "{{name}} separou a conta {{id}} ({{platform}}) da pessoa associada, para {{bot}}",
     channelOwnerUndo:
       "{{name}} anulou uma alteração à permissão de {{id}} para decidir por {{bot}} ({{platform}})",
+    ownComputerOn: "{{name}} limitou os Bots ao seu próprio computador",
+    ownComputerOff: "{{name}} voltou a deixar os Bots trabalhar noutros computadores",
+    undoneOwnComputerToast:
+      "Alteração anulada. Os Bots voltam a poder trabalhar noutros computadores.",
     undoneChannelOwnerToast: "Alteração anulada. Quem decide nesse canal voltou a ser quem era.",
     handover: "{{name}} passou a equipa de {{from}} a {{to}}",
     handoverUndo: "{{name}} anulou a passagem da equipa de {{from}} a {{to}}",

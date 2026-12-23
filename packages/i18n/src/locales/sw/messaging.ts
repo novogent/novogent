@@ -94,6 +94,45 @@ export const messaging: Translated = {
     saved: "{{platform}} imehifadhiwa.",
     failed: "Imeshindwa kuhifadhi. Hakikisha Hermes inafanya kazi, kisha ujaribu tena.",
   },
+  rules: {
+    title: "Wakati {{name}} anapojibu",
+    mention: "Kwenye chaneli za pamoja",
+    always: "Kila ujumbe",
+    mentioned: "Akitajwa",
+    telegramPrivacy:
+      "Telegram humficha {{name}} jumbe nyingine hadi uzime hali ya faragha ya bot wake kwenye BotFather au umfanye kuwa msimamizi wa kikundi.",
+    free: "Chaneli anakojibu kila ujumbe",
+    freeNote: "ID za chaneli, zikitenganishwa kwa koma. Huko {{name}} hujibu hata bila kutajwa.",
+    allowed: "Ajibu kwenye chaneli hizi tu",
+    allowedNote:
+      "ID za chaneli, zikitenganishwa kwa koma. Ukiacha wazi, {{name}} hujibu kwenye kila chaneli aliyomo.",
+    discordOpen:
+      "Orodha yako ya watu walioruhusiwa ikiwa tupu, kila mtu aliye kwenye chaneli hizi anaweza kuzungumza na {{name}}.",
+    together: "Watu wa chaneli moja",
+    own: "Magumzo tofauti",
+    shared: "Gumzo la pamoja",
+    togetherNote:
+      "Kwenye gumzo la pamoja, Bot hukumbuka alichosema kila mtu kwenye chaneli. Hii inahusu kila Bot aliye kwenye kompyuta hiyohiyo.",
+    strangers: "Mtu mpya akiandika",
+    stranger: {
+      pair: "Niulize",
+      decline: "Mkatalie",
+      ignore: "Kaa kimya",
+    },
+    strangerNote: {
+      pair: "Mtu huyo hupata msimbo, na ombi lake hukusubiri hapa.",
+      decline: "{{name}} humwambia, mara moja tu, kuwa hujibu watu walioruhusiwa pekee.",
+      ignore: "{{name}} hajibu.",
+    },
+    strangersNote: "Hii inahusu kila Bot aliye kwenye kompyuta hiyohiyo anayetumia programu hii.",
+    byHand:
+      "Hii imewekwa ndani ya faili kwenye kompyuta ya Bot, kwa hiyo thamani yake haionyeshwi. Utakachochagua hapa kitachukua nafasi yake.",
+    restarts:
+      "Ukihifadhi, programu za ujumbe huanza upya. Bot walio kwenye kompyuta hiyohiyo husitisha kazi zao za ujumbe na huendelea jumbe mpya zikifika.",
+    saved: "Imehifadhiwa.",
+    undo: "Tendua",
+    undone: "Mabadiliko yametenduliwa.",
+  },
   owner: {
     title: "Nani anaamua kwenye {{platform}}",
     note: "Watu wanaojibiwa na {{name}} kwenye {{platform}} wanaweza kuzungumza naye tu. {{name}} akihitaji idhini ya hatua huko, hatua hiyo husubiri hadi umtaje mtu hapa. Mtu huyo anaweza kuidhinisha hatua na kuendesha kila amri.",

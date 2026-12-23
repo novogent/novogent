@@ -45,6 +45,21 @@ export const groups: Translated = {
   stopFailed: "Il-grupp ma waqafx. Erġa’ pprova.",
   sendTo: "Ibgħat lil {{names}}",
   whichBot: "Hemm iktar minn Bot wieħed b’dan l-isem. Ikteb @ u agħżel Bot mil-lista.",
+  files: {
+    add: "Żid ritratti u fajls",
+    dropTo: "Ibgħat lill-grupp",
+    elsewhere:
+      "Wieħed mill-Bots ta’ dan il-grupp qiegħed fuq kompjuter ieħor, għalhekk hawn ma jistgħux jintbagħtu fajls.",
+    empty: "Il-fajl “{{name}}” vojt.",
+    tooLarge: "Il-fajl “{{name}}” kbir wisq. Hawn, fajl jista’ jkun sa {{size}}.",
+    tooMany_one: "Tista’ tehmeż fajl wieħed kull darba.",
+    tooMany_two: "Tista’ tehmeż sa żewġ fajls f’daqqa.",
+    tooMany_few: "Tista’ tehmeż sa {{count}} fajls f’daqqa.",
+    tooMany_many: "Tista’ tehmeż sa {{count}}-il fajl f’daqqa.",
+    tooMany_other: "Tista’ tehmeż sa {{count}} fajl f’daqqa.",
+    tooMuch:
+      "Il-fajl “{{name}}” ma joqgħodx. Il-fajls ta’ messaġġ wieħed jistgħu jkunu sa {{size}} b’kollox.",
+  },
   people: {
     title: "Nies",
     pickHint: "Jaqraw u jiktbu hawn miegħek, mill-ewwel messaġġ ’il quddiem.",
@@ -119,6 +134,9 @@ export const groups: Translated = {
     unavailable: "{{name}}: mhux disponibbli bħalissa",
     someone: "Bot",
     renamed: "Il-grupp issa jismu “{{name}}”",
+    joined: "Fil-grupp issa hemm ukoll {{names}}",
+    left: "Fil-grupp m’għadx hemm {{names}}",
+    swapped: "Fil-grupp issa hemm {{joined}} minflok {{left}}",
     assigned: "Mogħti lil {{names}}",
     assignedBy: "Mogħti minn {{lead}} lil {{names}}",
     blocked: "Il-grupp weħel f’dawra li ma tlestietx. Erġa’ pprovaha biex il-grupp ikompli.",
@@ -134,7 +152,44 @@ export const groups: Translated = {
     saveName: "Issejvja l-isem",
     renameFailed: "L-isem ma ġiex issejvjat. Erġa’ pprova.",
     members: "Membri",
-    membersFooter: "Biex tibdel min qiegħed hawn, ibda grupp ġdid.",
+    changeBots: "Ibdel il-Bots",
+    changeBotsHint_one:
+      "Bot li żżid jaqra l-aħħar messaġġ u xejn iktar minn qabel. Dak li kiteb Bot li tneħħi jibqa’ hawn.",
+    changeBotsHint_two:
+      "Bot li żżid jaqra l-aħħar żewġ messaġġi u xejn iktar minn qabel. Dak li kiteb Bot li tneħħi jibqa’ hawn.",
+    changeBotsHint_few:
+      "Bot li żżid jaqra l-aħħar {{count}} messaġġi u xejn iktar minn qabel. Dak li kiteb Bot li tneħħi jibqa’ hawn.",
+    changeBotsHint_many:
+      "Bot li żżid jaqra l-aħħar {{count}}-il messaġġ u xejn iktar minn qabel. Dak li kiteb Bot li tneħħi jibqa’ hawn.",
+    changeBotsHint_other:
+      "Bot li żżid jaqra l-aħħar {{count}} messaġġ u xejn iktar minn qabel. Dak li kiteb Bot li tneħħi jibqa’ hawn.",
+    saveBots: "Issejvja l-Bots",
+    botsChanged: "Il-Bots ta’ dan il-grupp inbidlu",
+    undo: "Reġġa’ lura",
+    botsFailed: "Il-Bots ma nbidlux. Erġa’ pprova.",
+    lockedElsewhere: "Qiegħed fuq kompjuter ieħor, għalhekk ma jistax jitneħħa",
+    cannotJoinElsewhere: "Qiegħed fuq kompjuter ieħor, għalhekk jista’ jidħol biss fi grupp ġdid",
+    lockedLead: "Jieħu l-messaġġi ta’ dan il-grupp. L-ewwel agħżel kap ieħor.",
+    lockedReaders: "Xi ħadd f’dan il-grupp ma jistax juża dan il-Bot miegħek.",
+    checkReadersFailed: "Ma ġiex iċċekkjat min jista’ juża dawn il-Bots miegħek.",
+    problem: {
+      GROUP_BUSY: "Il-Bots qed jaħdmu. Ibdilhom meta jikwieta l-grupp.",
+      GROUP_CHANGED: "Xi ħadd ieħor bidel dan il-grupp. Erġa’ agħtih ħarsa.",
+      GROUP_LEAD: "Il-kap ma jistax jitneħħa. L-ewwel agħżel kap ieħor.",
+      GROUP_ELSEWHERE:
+        "Bot fuq kompjuter ieħor ma jistax jidħol fi grupp jew joħroġ minnu iktar tard.",
+      GROUP_FILES_one:
+        "Bot ġdid ma jistax jiftaħ il-fajls li ntbagħtu dan l-aħħar, għalhekk għadu ma jistax jidħol. Żidu wara messaġġ ieħor, jew ibda grupp ġdid.",
+      GROUP_FILES_two:
+        "Bot ġdid ma jistax jiftaħ il-fajls li ntbagħtu dan l-aħħar, għalhekk għadu ma jistax jidħol. Żidu wara żewġ messaġġi oħra, jew ibda grupp ġdid.",
+      GROUP_FILES_few:
+        "Bot ġdid ma jistax jiftaħ il-fajls li ntbagħtu dan l-aħħar, għalhekk għadu ma jistax jidħol. Żidu wara {{count}} messaġġi oħra, jew ibda grupp ġdid.",
+      GROUP_FILES_many:
+        "Bot ġdid ma jistax jiftaħ il-fajls li ntbagħtu dan l-aħħar, għalhekk għadu ma jistax jidħol. Żidu wara {{count}}-il messaġġ ieħor, jew ibda grupp ġdid.",
+      GROUP_FILES_other:
+        "Bot ġdid ma jistax jiftaħ il-fajls li ntbagħtu dan l-aħħar, għalhekk għadu ma jistax jidħol. Żidu wara {{count}} messaġġ ieħor, jew ibda grupp ġdid.",
+      PERSON_NOT_ALLOWED: "Xi ħadd f’dan il-grupp ma jistax juża wieħed minn dawn il-Bots miegħek.",
+    },
     openChat: "Iftaħ iċ-chat ta’ {{name}}",
     answers: "Min iwieġeb meta ma ssemmi lil ħadd",
     everyone: "Kulħadd",

@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "Messaġġ minn {{name}}: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Jissejvja ċavetta li għandu bżonnha plugin ta’ Bot",
         setUpTool: "Jissettja s-servizz li tuża għodda ta’ Bot",
       },
       accounts: {

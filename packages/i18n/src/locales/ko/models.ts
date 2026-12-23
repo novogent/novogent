@@ -27,6 +27,9 @@ export const models: Translated = {
   saveFailed: "모델을 변경하지 못했어요. 다시 시도해 주세요.",
   costly: "{{model}} 모델은 다른 모델보다 훨씬 비싸요.",
   costlyConfirm: "{{model}} 사용",
+  trains:
+    "이 모델을 만든 회사가 내가 보낸 내용과 받은 답변을 새 모델 학습에 쓸 수 있어요. 기밀이나 개인적인 일에는 쓰지 마세요.",
+  warned: "이 모델을 쓰기 전에 읽어 달라고 Hermes가 안내하는 내용이에요.",
   pinFailed: "{{model}} 모델을 고정하지 못했어요. 다시 시도해 주세요.",
   unpinFailed: "{{model}} 모델의 고정을 해제하지 못했어요. 다시 시도해 주세요.",
   thinking: "생각 수준",
@@ -43,4 +46,11 @@ export const models: Translated = {
     max: "필요한 만큼 충분히 생각해요. 가장 느려요.",
   },
   thinkingFailed: "{{name}} 봇의 생각 수준을 변경하지 못했어요. 다시 시도해 주세요.",
+  helpers: {
+    title: "도우미 모델",
+    description: "도우미는 큰 일을 나눠서 동시에 처리하는 봇의 복사본이에요.",
+    note: "도우미에 모델을 따로 정하면, 그 모델이 답하지 못해도 예비 모델로 바뀌지 않아요.",
+    saved: "새 도우미는 {{model}} 모델을 써요",
+    savedOwn: "새 도우미는 봇과 같은 모델을 써요",
+  },
 };

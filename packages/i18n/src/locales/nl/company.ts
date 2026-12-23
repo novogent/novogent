@@ -70,10 +70,14 @@ export const company: Translated = {
     botsNow: "Bots nu",
     tally: {
       label: "Wat je Bots doen",
-      working: "bezig",
-      waiting: "wachtend op jou",
-      idle: "beschikbaar",
-      offline: "niet bereikbaar",
+      working_one: "bezig",
+      working_other: "bezig",
+      waiting_one: "wacht op jou",
+      waiting_other: "wachten op jou",
+      idle_one: "beschikbaar",
+      idle_other: "beschikbaar",
+      offline_one: "niet bereikbaar",
+      offline_other: "niet bereikbaar",
     },
     nowEmpty: "Er is nu geen Bot aan het werk.",
     nowUnreachable: "Je Bots zijn nu niet bereikbaar. Daarom zie je hun werk niet.",
@@ -171,6 +175,8 @@ export const company: Translated = {
   cards: {
     title: "Voor jou",
     quiet: "Nu niets van je Bots. Hier verschijnen het ochtendoverzicht, opvolgingen en deadlines.",
+    later_one: "Er komt later nog {{count}} kaart terug.",
+    later_other: "Er komen later nog {{count}} kaarten terug.",
     loadError:
       "De kaarten laden lukt nu niet. Controleer of de server draait en probeer het opnieuw.",
     kind: {
@@ -226,16 +232,46 @@ export const company: Translated = {
       bot: "{{bot}} heeft beslist",
       reversal: "{{name}} heeft een beslissing teruggedraaid",
       reversalSomeone: "Teruggedraaid",
+      sentAllowed: "Verstuurd zonder te vragen, zoals toegestaan",
       change: "{{name}} heeft het gewijzigd",
       changeSomeone: "Gewijzigd",
     },
     draft: {
       title: "Bericht aan {{to}}",
       send: "Versturen",
+      always: "Versturen en voortaan toestaan",
       cancel: "Annuleren",
+      alwaysHint:
+        "Als je dit voortaan toestaat, verstuurt {{bot}} op deze manier zonder je iets te vragen: {{ways}}. Dat geldt voor elk bericht dat zo wordt verstuurd, aan wie dan ook. Elk bericht komt bij Beslissingen te staan, en hier kun je de toestemming weer intrekken.",
+      alwaysOnPage: "Open dit om {{bot}} voortaan zo te laten versturen.",
+    },
+    ways: {
+      himalaya: "e-mail via de terminal",
+      gmail: "Gmail",
+      calendar: "agenda-uitnodigingen",
+      xurlPost: "posts op X",
+      xurlDm: "privéberichten op X",
+      imsg: "iMessage",
+      hermesSend: "berichten via Hermes",
+      sms: "sms-berichten",
+      call: "telefoongesprekken",
+      tool: "de tool {{name}}",
+    },
+    permission: {
+      title: "Deze toestemming intrekken",
+      actionHint:
+        "{{bot}} mag dit doen zonder te vragen: {{action}}. Als je de toestemming intrekt, vraagt de Bot het weer aan een eigenaar. Wat al is uitgevoerd, blijft zo.",
+      sendHint:
+        "{{bot}} mag zo versturen zonder te vragen: {{ways}}. Als je de toestemming intrekt, wacht het volgende bericht weer op een persoon. Wat al is verstuurd, blijft verstuurd.",
+      end: "Toestemming intrekken",
+      endedToast: "Toestemming ingetrokken. {{bot}} moet het weer vragen.",
+      see: "Toestemming bekijken",
     },
     ownerAction: {
       allow: "Eén keer toestaan",
+      always: "Voortaan toestaan",
+      alwaysHint:
+        "Als je dit voortaan toestaat, voert {{bot}} dit met jouw rechten uit zonder te vragen: {{action}}. Dat geldt ook voor andere waarden dan hierboven. Bij instellingen met een logboek staat {{bot}} daar vermeld. Hier kun je de toestemming weer intrekken.",
       decline: "Niet toestaan",
       open: "Open dit om precies te lezen wat er wordt uitgevoerd. Sta het daarna toe of niet.",
     },
@@ -463,6 +499,45 @@ export const company: Translated = {
       alwaysFooter:
         "Bots zeggen het elke keer als ze een betere manier zien en doen daarna wat jij beslist. Ze zeggen het als er iets niet klopt en praten je niet naar de mond.",
     },
+    ownComputer: {
+      heading: "Waar Bots werken",
+      title: "Bots alleen op hun eigen computer laten werken",
+      footer:
+        "Bots krijgen geen andere computer, geen sandbox op afstand en geen browser in de cloud. Voordat je dit aanzet, zie je wat er stopt. Het wordt meteen opgeslagen, los van de rest van deze pagina.",
+      lead: "Bekijk wat er stopt voordat je dit aanzet.",
+      promise:
+        "Novogent geeft Bots geen andere computer, geen sandbox op afstand en geen browser in de cloud. Zoekdiensten, gekoppelde diensten en een proxy gebruiken hun eigen adressen, en een commando kan nog steeds ergens anders verbinding mee maken.",
+      container:
+        "Gebruikt het internetadres van deze computer, maar heeft een eigen browser en lijkt een ander apparaat.",
+      stops: "Wat er nu stopt",
+      nothing: "Er stopt niets van wat je Bots nu gebruiken.",
+      notMoved:
+        "Er wordt niets verplaatst. Wat stopt, blijft gestopt tot je het wijzigt of de regel uitzet.",
+      place: "Commando’s stoppen: ze worden ergens anders uitgevoerd ({{place}}).",
+      browser: "De browser stopt: die draait op een andere computer.",
+      paired: "Neemt geen werk meer aan: zit op een gekoppelde computer.",
+      pairedUnknown: "Die computer antwoordde niet. Daarom is niet al het werk geteld.",
+      routines_one: "{{count}} routine stopt.",
+      routines_other: "{{count}} routines stoppen.",
+      cards_one: "{{count}} open kaart blijft wachten.",
+      cards_other: "{{count}} open kaarten blijven wachten.",
+      machine: "Geen enkele Bot kan deze opgeslagen computer bereiken.",
+      unguarded:
+        "De plugin van Novogent staat uit, dus de regel kan commando’s en de browser niet tegenhouden bij: {{names}}.",
+      unchecked:
+        "Het is niet gelukt om te controleren waar commando’s en de browser draaien bij: {{names}}. Als de plugin van Novogent de plek niet kan bepalen, weigert die de aanroep.",
+      proxy: "Wat deze computer verlaat, gaat via een proxy. De regel verandert daar niets aan.",
+      turnOn: "Aanzetten",
+      on: "Bots werken nu alleen op hun eigen computer.",
+      off: "De regel staat uit. Er is niets verplaatst of opnieuw gestart.",
+      offLater:
+        "De regel staat uit, maar Hermes heeft de wijziging niet overgenomen. Je Bots blijven weigeren tot Novogent Hermes weer bereikt.",
+      changed: "Er zou nu iets anders stoppen. Bekijk de nieuwe lijst en zet de regel daarna aan.",
+      failed: "De regel wijzigen is niet gelukt. Er is niets gewijzigd. Probeer het opnieuw.",
+      loadFailed: "Het is niet gelukt om te laden wat er zou stoppen.",
+      inForce: "In deze werkruimte werken Bots alleen op hun eigen computer.",
+      open: "Regel bekijken",
+    },
     snapshots: {
       heading: "Bestanden",
       title: "Momentopname bewaren voordat een Bot bestanden wijzigt",
@@ -473,7 +548,7 @@ export const company: Translated = {
       heading: "Buiten de werkruimte",
       title: "Eerst vragen voordat een bericht de werkruimte verlaat",
       footer:
-        "Een e-mail, uitnodiging, socialmediabericht of ander bericht voor iemand buiten de werkruimte wacht als concept tot je het verstuurt of annuleert. Zet dit uit om je Bots zelf te laten versturen. Antwoorden van een Bot in een chat die je hebt gekoppeld, zoals Telegram, gaan altijd de deur uit. Wat een Bot via een browser of een eigen script verstuurt, kan niet worden tegengehouden.",
+        "Een e-mail, uitnodiging, socialmediabericht of ander bericht voor iemand buiten de werkruimte wacht als concept tot je het verstuurt of annuleert. Als je er een beantwoordt, kun je die Bot voortaan op dezelfde manier laten versturen. Zet dit uit om al je Bots zelf te laten versturen. Antwoorden van een Bot in een chat die je hebt gekoppeld, zoals Telegram, gaan altijd de deur uit. Wat een Bot via een browser of een eigen script verstuurt, kan niet worden tegengehouden.",
     },
     save: "Opslaan",
     saving: "Opslaan…",
@@ -502,8 +577,11 @@ export const company: Translated = {
     total: "Totaal",
     tokens: "Tokens in {{input}} · uit {{output}} · aanroepen {{calls}}",
     chart: "Kosten per dag",
-    chartLabel: "Kosten per dag over de afgelopen {{count}} dagen. Meeste op {{day}}: {{cost}}.",
-    chartEmpty: "Kosten per dag over de afgelopen {{count}} dagen: nog niets.",
+    chartLabel_one: "Kosten per dag over de afgelopen {{count}} dag. Meeste op {{day}}: {{cost}}.",
+    chartLabel_other:
+      "Kosten per dag over de afgelopen {{count}} dagen. Meeste op {{day}}: {{cost}}.",
+    chartEmpty_one: "Kosten per dag over de afgelopen {{count}} dag: nog niets.",
+    chartEmpty_other: "Kosten per dag over de afgelopen {{count}} dagen: nog niets.",
     byService: "Per dienst",
     byModel: "Per model",
     byBot: "Per Bot",
@@ -632,7 +710,9 @@ export const company: Translated = {
     legendSpent: "Uitgegeven",
     legendToday: "Vandaag",
     legendPace: "Per dag te besteden: {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Uitgaven per dag in {{month}}: {{total}} in {{count}} dag, meeste op {{day}}: {{peak}}.",
+    chartLabel_other:
       "Uitgaven per dag in {{month}}: {{total}} in {{count}} dagen, meeste op {{day}}: {{peak}}.",
     chartEmpty: "Uitgaven per dag in {{month}}: nog niets.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1012,6 +1092,7 @@ export const company: Translated = {
       topic: "{{name}} is een gedeeld gesprek begonnen",
     },
     sharedLeft: "{{name}} heeft {{person}} uit een gedeeld gesprek gehaald",
+    sharedBots: "{{name}} heeft de Bots van een groep gewijzigd",
     reach: "{{name}} heeft gewijzigd wat {{bot}} in chats mag gebruiken",
     reachUndo: "{{name}} heeft een wijziging ongedaan gemaakt: wat {{bot}} in chats mag gebruiken",
     reachValues: "Mag gebruiken: {{parts}}",
@@ -1096,6 +1177,8 @@ export const company: Translated = {
     undoneSkillToast: "Ongedaan gemaakt. De vaardigheid is weer zoals vóór deze wijziging.",
     hermesSetting: "{{name}} heeft de Hermes-instelling {{key}} voor {{bot}} gewijzigd",
     hermesSettingUndo: "{{name}} heeft de Hermes-instelling {{key}} voor {{bot}} teruggezet",
+    botSetting: "{{name}} heeft “{{setting}}” gewijzigd voor {{bot}}",
+    botSettingUndo: "{{name}} heeft een wijziging van “{{setting}}” voor {{bot}} ongedaan gemaakt",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "aan",
     settingOff: "uit",
@@ -1103,8 +1186,15 @@ export const company: Translated = {
     undoneHermesSettingToast: "Ongedaan gemaakt. De instelling is weer zoals die was.",
     channelOwner: "{{name}} laat {{id}} op {{platform}} beslissen voor {{bot}}",
     channelOwnerRemoved: "{{name}} laat {{id}} op {{platform}} niet meer beslissen voor {{bot}}",
+    channelAccount:
+      "{{name}} heeft {{id}} op {{platform}} als eigen account opgegeven, voor {{bot}}",
+    channelAccountRemoved:
+      "{{name}} heeft {{id}} op {{platform}} losgekoppeld van de persoon, voor {{bot}}",
     channelOwnerUndo:
       "{{name}} heeft een wijziging ongedaan gemaakt: of {{id}} op {{platform}} beslist voor {{bot}}",
+    ownComputerOn: "{{name}} laat Bots alleen nog op hun eigen computer werken",
+    ownComputerOff: "{{name}} laat Bots weer op andere computers werken",
+    undoneOwnComputerToast: "Ongedaan gemaakt. Bots mogen weer op andere computers werken.",
     undoneChannelOwnerToast: "Ongedaan gemaakt. Daar beslissen weer dezelfde mensen als eerst.",
     handover: "{{name}} heeft het team van {{from}} overgedragen aan {{to}}",
     handoverUndo:

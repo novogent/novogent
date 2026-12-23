@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Færdig",
     replied: "Har svaret dig",
+    replyFailed: "Kunne ikke gøre svaret færdigt",
+    replyFailedWhy: "Kunne ikke gøre svaret færdigt: {{reason}}",
+    inGroup: "{{bot}} i {{group}}",
+    testTitle: "Notifikationer virker her",
+    test: "Sådan ser det ud, når dine Bots har noget at fortælle dig.",
     wantsToRun: "Vil køre “{{command}}”",
     needsOk: "Venter på dit ok",
     wantsScreen: "Vil bruge sin computer",
@@ -82,6 +87,13 @@ export const notifications: Translated = {
     unreachable:
       "De kunne ikke slås til, fordi der ikke er forbindelse til Novogent. Tjek din internetforbindelse, og prøv igen.",
     loadError: "Dine indstillinger for notifikationer kunne ikke hentes.",
+    test: "Send en testnotifikation",
+    testNote: "Til denne enhed, så du kan se, at de når frem.",
+    testSend: "Send",
+    testSent:
+      "Den er på vej. Dukker der ikke noget op, så tjek enhedens egne indstillinger for notifikationer.",
+    testFailed:
+      "Enhedens notifikationstjeneste tog ikke imod den. Slå notifikationer fra og til igen.",
     hide: "Skjul indholdet",
     hideNote: "Notifikationer viser kun, hvem de er fra.",
     quiet: "Stille timer",
@@ -117,7 +129,7 @@ export const notifications: Translated = {
     deviceGone: "Enheden er ikke længere tilmeldt.",
     backToNotifications: "Tilbage til Notifikationer",
     botsNote:
-      "Alt: svar, rutiner og spørgsmål. Kun når du skal bruges: spørgsmål, beslutninger, budgetstop og rutiner, der fejler.",
+      "Alt: svar, rutiner og spørgsmål. Kun når du skal bruges: spørgsmål, beslutninger, budgetstop og svar eller rutiner, der fejler.",
     botToggle: "Notifikationer fra {{name}}",
     levels: {
       all: "Alt",

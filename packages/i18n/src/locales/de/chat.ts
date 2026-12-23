@@ -48,6 +48,8 @@ export const chat: Translated = {
   editUnsent: "Bearbeiten",
   sendFailed:
     "Deine Nachricht wurde nicht gesendet. Prüfe die Verbindung und sende sie noch einmal.",
+  otherComputer:
+    "Nicht gesendet. {{name}} ist auf einem anderen Computer, und in diesem Workspace arbeiten Bots nur auf ihrem eigenen.",
   notKeptApart:
     "Nicht gesendet. Der Computer, auf dem {{name}} läuft, hat die Einstellungen zum Schutz deiner Chats nicht bestätigt. Versuch es in einer Minute noch einmal.",
   notTaken:
@@ -65,6 +67,25 @@ export const chat: Translated = {
   failed: "{{name}} konnte diese Antwort nicht fertigstellen.",
   failedDetail: "Meldung von Hermes: {{message}}",
   tryAgain: "Erneut versuchen",
+  failure: {
+    service: "dem Dienst des Modells",
+    why: {
+      signIn: "Die Anmeldung bei {{service}} gilt nicht mehr.",
+      changeKey: "Der Schlüssel wurde von {{service}} abgelehnt.",
+      credit: "Das Guthaben bei {{service}} ist aufgebraucht.",
+      limit:
+        "Das Limit bei {{service}} ist aufgebraucht. Versuch es später noch einmal oder nimm ein anderes Modell.",
+      limitUntil:
+        "Das Limit bei {{service}} ist aufgebraucht. Nächste Zurücksetzung: {{when}}. Versuch es danach noch einmal oder nimm ein anderes Modell.",
+      model: "Dieses Modell lässt sich bei {{service}} nicht nutzen.",
+      summarize:
+        "Dieser Chat ist für das Modell zu lang geworden. Fass ihn zusammen und versuch es noch einmal.",
+    },
+    signIn: "Neu anmelden",
+    changeKey: "Schlüssel ändern",
+    model: "Modell ändern",
+    summarized: "Der Chat ist zusammengefasst. Versuch es jetzt noch einmal.",
+  },
   connectionLost: "Verbindung unterbrochen. Wird wiederhergestellt…",
   offline: "Du bist offline. Der Chat wird aktualisiert, sobald du wieder verbunden bist.",
   cantOpen: {
@@ -164,6 +185,8 @@ export const chat: Translated = {
     hideSteps: "Schritte ausblenden",
     didntFinish: "Nicht abgeschlossen",
     thought: "Gedankengang",
+    risky:
+      "{{name}} hat Inhalte von außen gelesen. Darin steht Text, der vielleicht versucht, Anweisungen zu geben.",
   },
   duration: {
     s: "{{count}} s",
@@ -376,6 +399,22 @@ export const chat: Translated = {
     needsText: "Schreib nach /{{name}}, was du möchtest.",
     failed: "/{{name}} wurde nicht ausgeführt. Versuch es noch einmal.",
   },
+  quotes: {
+    label: "Zitierte Stellen",
+    ask: "Zwischenfrage stellen",
+    askPlaceholder: "Was möchtest du wissen?",
+    send: "Fragen",
+    comment: "Kommentar zum Zitat",
+    placeholder: "Kommentar hinzufügen, wenn du magst…",
+    done: "Fertig",
+    drop: "Zitat entfernen",
+    open: "Zitat {{number}}: {{words}}",
+    pin: "Zitat {{number}}, Kommentar öffnen",
+    remove: "Zitat {{number}} entfernen",
+    tooMany_one: "In eine Nachricht passt höchstens {{count}} Zitat.",
+    tooMany_other: "In eine Nachricht passen höchstens {{count}} Zitate.",
+    askFailed: "Die Frage wurde nicht gesendet. Versuch es noch einmal.",
+  },
   actions: {
     quote: "Zitieren",
     copy: "Kopieren",
@@ -487,6 +526,7 @@ export const chat: Translated = {
     title: "Chat mit {{name}}",
     attached: "Anhang: {{name}}",
     openBeside: "Chat daneben öffnen",
+    ownWindow: "In eigenem Fenster öffnen",
     pins: "Angeheftete Nachrichten",
   },
   export: {
@@ -507,7 +547,9 @@ export const chat: Translated = {
   },
   beside: {
     title: "Welcher Chat soll daneben stehen?",
-    subtitle: "Beide Chats bleiben nebeneinander offen, solange das Fenster breit genug ist.",
+    subtitle: "Bis zu fünf Chats bleiben nebeneinander offen, solange das Fenster breit genug ist.",
+    others: "Andere Bots",
+    closeTopic: "Thema {{name}} schließen",
     close: "Chat mit {{name}} schließen",
   },
   pins: {

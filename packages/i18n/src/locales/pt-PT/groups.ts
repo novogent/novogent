@@ -40,6 +40,20 @@ export const groups: Translated = {
   stopFailed: "Não foi possível parar o grupo. Tenta novamente.",
   sendTo: "Enviar a {{names}}",
   whichBot: "Há mais do que um Bot com esse nome. Escreve @ e escolhe um Bot na lista.",
+  files: {
+    add: "Adicionar fotografias e ficheiros",
+    dropTo: "Enviar ao grupo",
+    elsewhere:
+      "Um Bot deste grupo está noutro computador, por isso não é possível enviar ficheiros aqui.",
+    empty: "O ficheiro “{{name}}” está vazio.",
+    tooLarge:
+      "O ficheiro “{{name}}” é demasiado grande. Aqui, cada ficheiro pode ter até {{size}}.",
+    tooMany_one: "Só podes anexar {{count}} ficheiro de cada vez.",
+    tooMany_many: "Podes anexar até {{count}} de ficheiros de cada vez.",
+    tooMany_other: "Podes anexar até {{count}} ficheiros de cada vez.",
+    tooMuch:
+      "O ficheiro “{{name}}” não cabe. Os ficheiros de uma mensagem podem ter, no total, até {{size}}.",
+  },
   people: {
     title: "Pessoas",
     pickHint: "Leem e escrevem aqui contigo desde a primeira mensagem.",
@@ -106,6 +120,9 @@ export const groups: Translated = {
     unavailable: "{{name}} não responde de momento",
     someone: "Um Bot",
     renamed: "O grupo passou a chamar-se “{{name}}”",
+    joined: "Entradas no grupo: {{names}}",
+    left: "Saídas do grupo: {{names}}",
+    swapped: "Entradas: {{joined}}. Saídas: {{left}}",
     assigned: "Atribuído a {{names}}",
     assignedBy: "{{lead}} passou isto a {{names}}",
     blocked:
@@ -122,7 +139,36 @@ export const groups: Translated = {
     saveName: "Guardar nome",
     renameFailed: "Nome não guardado. Tenta novamente.",
     members: "Membros",
-    membersFooter: "Para mudar quem está aqui, cria um novo grupo.",
+    changeBots: "Alterar Bots",
+    changeBotsHint_one:
+      "Um Bot que adicionares lê a última mensagem e nada do que ficou para trás. O que disse um Bot que retirares continua aqui.",
+    changeBotsHint_many:
+      "Um Bot que adicionares lê as últimas {{count}} de mensagens e nada do que ficou para trás. O que disse um Bot que retirares continua aqui.",
+    changeBotsHint_other:
+      "Um Bot que adicionares lê as últimas {{count}} mensagens e nada do que ficou para trás. O que disse um Bot que retirares continua aqui.",
+    saveBots: "Guardar Bots",
+    botsChanged: "Bots do grupo alterados",
+    undo: "Anular",
+    botsFailed: "Não foi possível alterar os Bots. Tenta novamente.",
+    lockedElsewhere: "Está noutro computador, por isso não pode ser retirado",
+    cannotJoinElsewhere: "Está noutro computador, por isso só pode entrar num grupo novo",
+    lockedLead: "Recebe as mensagens deste grupo. Escolhe primeiro outro responsável.",
+    lockedReaders: "Há alguém neste grupo que não pode partilhar este Bot.",
+    checkReadersFailed: "Não foi possível verificar quem pode partilhar estes Bots.",
+    problem: {
+      GROUP_BUSY: "Os Bots estão a trabalhar. Altera-os quando o grupo estiver parado.",
+      GROUP_CHANGED: "Outra pessoa alterou este grupo. Volta a verificá-lo.",
+      GROUP_LEAD: "Não é possível retirar o responsável. Escolhe primeiro outro.",
+      GROUP_ELSEWHERE:
+        "Um Bot de outro computador não pode entrar num grupo já criado nem sair dele.",
+      GROUP_FILES_one:
+        "Um Bot novo não consegue abrir os ficheiros enviados há pouco, por isso ainda não pode entrar. Adiciona-o depois de mais {{count}} mensagem ou começa um novo grupo.",
+      GROUP_FILES_many:
+        "Um Bot novo não consegue abrir os ficheiros enviados há pouco, por isso ainda não pode entrar. Adiciona-o depois de mais {{count}} de mensagens ou começa um novo grupo.",
+      GROUP_FILES_other:
+        "Um Bot novo não consegue abrir os ficheiros enviados há pouco, por isso ainda não pode entrar. Adiciona-o depois de mais {{count}} mensagens ou começa um novo grupo.",
+      PERSON_NOT_ALLOWED: "Há alguém neste grupo que não pode partilhar um destes Bots.",
+    },
     openChat: "Abrir a conversa com {{name}}",
     answers: "Quem responde quando não mencionas ninguém",
     everyone: "Todos",

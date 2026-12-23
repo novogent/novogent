@@ -71,10 +71,14 @@ export const company: Translated = {
     botsNow: "Các Bot lúc này",
     tally: {
       label: "Tình hình các Bot",
-      working: "đang làm việc",
-      waiting: "đang chờ bạn",
-      idle: "đang rảnh",
-      offline: "mất kết nối",
+      working_one: "đang làm việc",
+      working_other: "đang làm việc",
+      waiting_one: "đang chờ bạn",
+      waiting_other: "đang chờ bạn",
+      idle_one: "đang rảnh",
+      idle_other: "đang rảnh",
+      offline_one: "mất kết nối",
+      offline_other: "mất kết nối",
     },
     nowEmpty: "Lúc này không có Bot nào đang làm việc.",
     nowUnreachable: "Hiện không kết nối được với các Bot nên chưa hiện được việc đang làm.",
@@ -225,16 +229,46 @@ export const company: Translated = {
       bot: "{{bot}} đã quyết định",
       reversal: "{{name}} đã đảo ngược một quyết định",
       reversalSomeone: "Đã đảo ngược",
+      sentAllowed: "Đã tự gửi vì được cho phép từ trước",
       change: "{{name}} đã thay đổi",
       changeSomeone: "Đã thay đổi",
     },
     draft: {
       title: "Tin nhắn gửi {{to}}",
       send: "Gửi",
+      always: "Gửi và luôn cho phép",
       cancel: "Hủy",
+      alwaysHint:
+        "Khi bạn luôn cho phép, {{bot}} sẽ tự gửi theo cách này mà không hỏi bạn: {{ways}}. Quyền này áp dụng cho mọi tin nhắn gửi theo cách đó, dù gửi cho ai. Mỗi lần gửi đều được ghi lại trong Quyết định và bạn có thể rút lại quyền tại đây.",
+      alwaysOnPage: "Mở ra nếu bạn muốn từ nay {{bot}} được tự gửi theo cách này.",
+    },
+    ways: {
+      himalaya: "email từ cửa sổ dòng lệnh",
+      gmail: "Gmail",
+      calendar: "lời mời trên lịch",
+      xurlPost: "bài đăng trên X",
+      xurlDm: "tin nhắn riêng trên X",
+      imsg: "iMessage",
+      hermesSend: "tin nhắn qua Hermes",
+      sms: "tin nhắn SMS",
+      call: "cuộc gọi điện thoại",
+      tool: "công cụ {{name}}",
+    },
+    permission: {
+      title: "Rút lại quyền này",
+      actionHint:
+        "{{bot}} được chạy thao tác {{action}} mà không cần hỏi. Khi bạn rút lại quyền, Bot sẽ lại hỏi chủ sở hữu. Những gì đã chạy vẫn giữ nguyên.",
+      sendHint:
+        "{{bot}} được gửi theo cách này mà không cần hỏi: {{ways}}. Khi bạn rút lại quyền, tin nhắn tiếp theo sẽ lại chờ một người duyệt. Những gì đã gửi không thu hồi được.",
+      end: "Rút lại quyền",
+      endedToast: "Đã rút lại quyền. {{bot}} sẽ phải hỏi lại.",
+      see: "Xem quyền này",
     },
     ownerAction: {
       allow: "Cho phép một lần",
+      always: "Luôn cho phép",
+      alwaysHint:
+        "Khi bạn luôn cho phép, {{bot}} sẽ chạy thao tác {{action}} bằng quyền của bạn mà không cần hỏi, kể cả với giá trị khác những giá trị ở trên. Cài đặt nào có lịch sử thay đổi thì lịch sử sẽ ghi tên {{bot}}. Bạn có thể rút lại quyền tại đây.",
       decline: "Không cho phép",
       open: "Mở ra để đọc chính xác những gì sẽ chạy, rồi chọn cho phép hoặc không.",
     },
@@ -460,6 +494,46 @@ export const company: Translated = {
       alwaysFooter:
         "Bot nói mỗi khi thấy có cách tốt hơn, rồi làm theo quyết định của bạn. Bot báo khi có gì đó sai và không khen để lấy lòng.",
     },
+    ownComputer: {
+      heading: "Nơi Bot làm việc",
+      title: "Bot chỉ làm việc trên máy tính của mình",
+      footer:
+        "Bot không được dùng máy tính khác, sandbox từ xa hay trình duyệt trên đám mây. Trước khi bật, bạn sẽ thấy những gì phải dừng. Mục này được lưu ngay, tách riêng với phần còn lại của trang.",
+      lead: "Xem những gì sẽ dừng trước khi bật.",
+      promise:
+        "Novogent không cho Bot dùng máy tính khác, sandbox từ xa hay trình duyệt trên đám mây. Dịch vụ tìm kiếm, dịch vụ đã kết nối và proxy vẫn dùng địa chỉ riêng, và một lệnh vẫn có thể kết nối đến nơi khác.",
+      container:
+        "Dùng địa chỉ internet của máy tính này, nhưng có trình duyệt riêng và trông như một thiết bị khác.",
+      stops: "Những gì sẽ dừng ngay",
+      nothing: "Mọi thứ các Bot đang dùng vẫn chạy như cũ.",
+      notMoved:
+        "Không có gì được chuyển đi. Những gì đã dừng sẽ không chạy lại cho đến khi bạn thay đổi hoặc tắt quy tắc này.",
+      place: "Lệnh sẽ dừng vì đang chạy ở nơi khác ({{place}}).",
+      browser: "Trình duyệt sẽ dừng vì đang chạy trên một máy tính khác.",
+      paired: "Không nhận việc nữa vì ở trên một máy tính đã ghép nối.",
+      pairedUnknown: "Máy tính đó không phản hồi nên chưa đếm được hết công việc.",
+      routines_one: "{{count}} việc định kỳ sẽ dừng.",
+      routines_other: "{{count}} việc định kỳ sẽ dừng.",
+      cards_one: "{{count}} thẻ đang mở sẽ phải chờ.",
+      cards_other: "{{count}} thẻ đang mở sẽ phải chờ.",
+      machine: "Không Bot nào kết nối được với máy tính đã lưu này.",
+      unguarded:
+        "Plugin của Novogent đang tắt cho {{names}} nên quy tắc này không chặn được lệnh và trình duyệt ở đó.",
+      unchecked:
+        "Không kiểm tra được lệnh và trình duyệt của {{names}}. Khi không xác định được nơi chạy, plugin của Novogent sẽ từ chối.",
+      proxy:
+        "Kết nối ra ngoài từ máy tính này đi qua một proxy. Quy tắc này không thay đổi điều đó.",
+      turnOn: "Bật",
+      on: "Giờ Bot chỉ làm việc trên máy tính của mình.",
+      off: "Đã tắt quy tắc. Không có gì được chuyển đi hay khởi động lại.",
+      offLater:
+        "Đã tắt quy tắc nhưng Hermes chưa nhận thay đổi. Các Bot vẫn từ chối cho đến khi Novogent kết nối lại được với Hermes.",
+      changed: "Những gì sẽ dừng đã thay đổi. Hãy xem danh sách mới rồi bật.",
+      failed: "Không thay đổi được quy tắc. Mọi thứ vẫn như cũ. Hãy thử lại.",
+      loadFailed: "Không đọc được những gì sẽ dừng.",
+      inForce: "Trong không gian làm việc này, Bot chỉ làm việc trên máy tính của mình.",
+      open: "Xem quy tắc",
+    },
     snapshots: {
       heading: "Tệp",
       title: "Giữ bản lưu trước khi Bot sửa tệp",
@@ -470,7 +544,7 @@ export const company: Translated = {
       heading: "Bên ngoài không gian làm việc",
       title: "Hỏi trước khi gửi tin nhắn ra ngoài",
       footer:
-        "Email, lời mời, bài đăng hoặc tin nhắn gửi cho người bên ngoài sẽ chờ ở dạng bản nháp để bạn gửi hoặc hủy. Tắt mục này nếu muốn các Bot tự gửi. Câu trả lời của Bot trong một đoạn chat bạn đã kết nối, như Telegram, luôn được gửi đi, còn những gì Bot gửi từ trình duyệt hoặc script riêng thì không giữ lại được.",
+        "Email, lời mời, bài đăng hoặc tin nhắn gửi cho người bên ngoài sẽ chờ ở dạng bản nháp để bạn gửi hoặc hủy. Khi trả lời, bạn có thể cho phép Bot đó tự gửi theo cách ấy từ nay về sau. Tắt mục này nếu muốn mọi Bot tự gửi. Câu trả lời của Bot trong một đoạn chat bạn đã kết nối, như Telegram, luôn được gửi đi, còn những gì Bot gửi từ trình duyệt hoặc script riêng thì không giữ lại được.",
     },
     save: "Lưu",
     saving: "Đang lưu…",
@@ -998,6 +1072,7 @@ export const company: Translated = {
       topic: "{{name}} đã bắt đầu một cuộc trò chuyện chung",
     },
     sharedLeft: "{{person}} không còn trong một cuộc trò chuyện chung, người thực hiện: {{name}}",
+    sharedBots: "{{name}} đã thay đổi các Bot trong một nhóm",
     reach: "{{name}} đã thay đổi những gì {{bot}} được dùng trong đoạn chat",
     reachUndo: "{{name}} đã hoàn tác thay đổi về những gì {{bot}} được dùng trong đoạn chat",
     reachValues: "Được dùng: {{parts}}",
@@ -1079,6 +1154,8 @@ export const company: Translated = {
     undoneSkillToast: "Đã hoàn tác. Kỹ năng trở lại như trước khi có thay đổi này.",
     hermesSetting: "{{name}} đã thay đổi cài đặt Hermes {{key}} của {{bot}}",
     hermesSettingUndo: "{{name}} đã khôi phục cài đặt Hermes {{key}} của {{bot}}",
+    botSetting: "{{name}} đã thay đổi “{{setting}}” của {{bot}}",
+    botSettingUndo: "{{name}} đã đưa “{{setting}}” của {{bot}} về như trước",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "bật",
     settingOff: "tắt",
@@ -1087,8 +1164,15 @@ export const company: Translated = {
     channelOwner: "{{name}} đã cho {{id}} quyết định thay cho {{bot}} trên {{platform}}",
     channelOwnerRemoved:
       "{{name}} đã ngừng cho {{id}} quyết định thay cho {{bot}} trên {{platform}}",
+    channelAccount:
+      "Với {{bot}}, {{name}} đã xác nhận {{id}} trên {{platform}} là tài khoản của mình",
+    channelAccountRemoved:
+      "Với {{bot}}, {{name}} đã hủy liên kết {{id}} trên {{platform}} với chủ tài khoản",
     channelOwnerUndo:
       "{{name}} đã hoàn tác thay đổi về việc {{id}} quyết định thay cho {{bot}} trên {{platform}}",
+    ownComputerOn: "{{name}} đã đặt quy tắc mỗi Bot chỉ làm việc trên máy tính của chính Bot đó",
+    ownComputerOff: "{{name}} đã cho phép Bot làm việc trên máy tính khác trở lại",
+    undoneOwnComputerToast: "Đã hoàn tác. Bot lại làm việc được trên máy tính khác.",
     undoneChannelOwnerToast: "Đã hoàn tác. Những người được quyết định ở đó trở lại như trước.",
     handover: "{{name}} đã bàn giao đội của {{from}} cho {{to}}",
     handoverUndo: "{{name}} đã hoàn tác việc bàn giao đội của {{from}} cho {{to}}",

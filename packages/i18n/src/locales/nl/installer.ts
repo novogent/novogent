@@ -78,6 +78,8 @@ export const installer: Translated = {
     logs: "Toont de uitvoer van de server; -f blijft meelezen, --tunnel toont die van de tunnel",
     update:
       "Installeert deze versie en start opnieuw; werkt eerst Hermes bij als deze versie dat nodig heeft, of met --hermes",
+    updateCheck:
+      "Probeert de update uit op een kopie van de gegevens en meldt wat er zou gebeuren; de huidige versie blijft zoals die is",
     rollback: "Gaat terug naar de versie die hiervoor was geïnstalleerd",
     connect: "Wijzigt hoe mensen Novogent bereiken",
     quick: "Opent een tijdelijk openbaar adres zonder Cloudflare-account, tot Ctrl+C",
@@ -432,9 +434,24 @@ export const installer: Translated = {
     older_app:
       "Deze app bevat {{version}}, ouder dan de geïnstalleerde {{installed}}. Wil je terug naar een eerdere versie, kies dan in het menu Novogent op deze computer > Terug naar de vorige versie.",
     busy: "Er wordt een back-up gemaakt of teruggezet. Werk bij zodra dat klaar is.",
+    checkTitle: "De update naar Novogent {{version}} controleren",
+    checkInstalled: "De pakketten van de nieuwe versie zijn te installeren",
+    checkBefore: "Voordat je bijwerkt",
+    checkOneWay:
+      "Deze update geeft Bots een nieuwe identiteit. Is de update eenmaal gelukt, dan kan novogent rollback die niet meer ongedaan maken. Maak eerst een kopie van de schijf van deze computer.",
+    checkHermes:
+      "De update werkt ook Hermes bij naar de nieuwste versie. Dat kan niet worden teruggedraaid.",
+    checkUntried:
+      "Of de nieuwe versie start, kan deze controle niet uitproberen. Start die niet, dan zet de update deze versie terug.",
+    checkDone:
+      "De update werkt zonder problemen op een kopie van je gegevens. Er is niets gewijzigd: Novogent {{version}} is blijven draaien. Voer novogent update uit om de update te installeren.",
+    checkFailed:
+      "De update zou hier stoppen. Er is niets gewijzigd: Novogent {{version}} is blijven draaien.",
+    diskFilled:
+      "De schijf raakte vol tijdens het bewaren van de database van het geheugen. Maak ruimte vrij en werk opnieuw bij.",
     noRoom: "De update heeft {{needed}} vrije ruimte op deze schijf nodig, en er is {{free}} vrij.",
     hermesNeeded:
-      "Deze versie heeft Hermes {{min}} of nieuwer nodig, en {{version}} is geïnstalleerd. Eerst wordt Hermes bijgewerkt.",
+      "Deze versie heeft Hermes {{min}} of nieuwer nodig, en {{version}} is geïnstalleerd. Hermes wordt bijgewerkt zodra de nieuwe versie is uitgeprobeerd op een kopie van je gegevens.",
     hermesOld:
       "Hermes staat nog op {{version}}, en deze versie van Novogent heeft {{min}} of nieuwer nodig. Novogent is niet gewijzigd. Werk eerst Hermes bij en daarna Novogent opnieuw.",
     hermesUntested:
@@ -463,6 +480,27 @@ export const installer: Translated = {
       "Er is al een eerdere database voor deze versie. De herstelbestanden daarvan zijn bewaard.",
     uncertain:
       "Een deel van de gegevens is niet te controleren. Gebruik de oorspronkelijke Hermes-installatie, de geschiedenis van de Bots en de oorspronkelijke werkruimte.",
+    unverified: {
+      home: "{{subject}} is niet meer zoals bij het instellen van deze installatie. Zet de oorspronkelijke Hermes-map, de link naar de plugin en de werkmap terug en werk opnieuw bij.",
+      renamed:
+        "De Bot {{subject}} had eerder een andere naam. Daarom zijn de oudere gegevens niet te onderscheiden van die van een andere Bot.",
+      older:
+        "{{subject}} is ouder dan de Bot met die naam en hoort dus misschien bij een eerdere Bot. Ook een gekopieerde of teruggezette Hermes-map lijkt nieuwer dan de gegevens die erbij horen.",
+      history:
+        "De acties die voor de Bot {{subject}} zijn vastgelegd, staan in de geschiedenis van een andere Bot en horen dus misschien bij die Bot.",
+      folder: "{{subject}} is een link. Zet de map zelf op die plek en werk opnieuw bij.",
+      database: "De database is niet door een uitgebrachte versie geschreven ({{subject}}).",
+      record: "Dit item lezen is niet gelukt: {{subject}}.",
+      changed: "{{subject}} is gewijzigd terwijl de update bezig was. Werk opnieuw bij.",
+    },
+    deletedBots:
+      "De gegevens en bestanden van verwijderde Bots zijn onder hun eigen identiteit bewaard: {{names}}.",
+    severalPeople:
+      "Iedereen heeft nu eigen chats. De chats tot nu toe blijven bij de eerste eigenaar, en elk ander account mag met elke Bot praten en die werk geven. Je kunt dit wijzigen bij Instellingen > Mensen.",
+    unclaimed_one:
+      "Van {{count}} routine of kaart is niet te zien wie die heeft ingesteld. Daarom kan die voorlopig alleen lezen. Na openen en opslaan werkt die namens jou.",
+    unclaimed_other:
+      "Van {{count}} routines en kaarten is niet te zien wie ze heeft ingesteld. Daarom kunnen ze voorlopig alleen lezen. Open ze een voor een en sla ze op om ze namens jou te laten werken.",
     trialFailed: "De databasewijzigingen van de nieuwe versie zijn op de kopie mislukt",
     stoppedBy: "Waarom de update is gestopt",
     unchanged: "Er is niets gewijzigd: Novogent {{version}} draait weer, met dezelfde gegevens.",

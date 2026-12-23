@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Na serveru je potreban ključ Daytona računa.",
       unavailable: "Ne može raditi na ovom serveru.",
     },
+    ownComputerOnly: "Nije moguće dok Botovi rade samo na svom računaru.",
     sshTarget: "Prijavljuje se kao {{target}}.",
     stuck: "Dok se ovo ne postavi, {{name}} ovdje ne može izvršavati komande.",
     moved: "Komande Bota {{name}} sada se izvršavaju ovdje: {{place}}.",

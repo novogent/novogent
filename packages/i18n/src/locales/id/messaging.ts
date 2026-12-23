@@ -92,6 +92,45 @@ export const messaging: Translated = {
     saved: "{{platform}} disimpan.",
     failed: "Gagal menyimpan. Pastikan Hermes berjalan, lalu coba lagi.",
   },
+  rules: {
+    title: "Kapan {{name}} menjawab",
+    mention: "Di saluran bersama",
+    always: "Setiap pesan",
+    mentioned: "Saat disebut",
+    telegramPrivacy:
+      "Telegram menyembunyikan pesan lain dari {{name}} sampai Anda menonaktifkan mode privasi bot di BotFather atau menjadikan bot itu admin grup.",
+    free: "Saluran tempat semua pesan dijawab",
+    freeNote: "ID saluran, dipisahkan koma. Di sini {{name}} menjawab tanpa perlu disebut.",
+    allowed: "Hanya jawab di saluran ini",
+    allowedNote:
+      "ID saluran, dipisahkan koma. Kosongkan agar {{name}} menjawab di semua saluran yang diikutinya.",
+    discordOpen:
+      "Jika daftar orang yang diizinkan kosong, semua orang di saluran ini bisa chat dengan {{name}}.",
+    together: "Orang di saluran yang sama",
+    own: "Chat terpisah",
+    shared: "Satu chat bersama",
+    togetherNote:
+      "Dalam satu chat bersama, Bot mengingat yang dikatakan semua orang di saluran. Ini berlaku untuk semua Bot di komputer yang sama.",
+    strangers: "Saat orang baru mengirim pesan",
+    stranger: {
+      pair: "Tanya saya",
+      decline: "Tolak",
+      ignore: "Diam saja",
+    },
+    strangerNote: {
+      pair: "Orang itu mendapat kode, dan permintaannya menunggu Anda di sini.",
+      decline: "{{name}} memberi tahu orang itu sekali bahwa Bot ini privat.",
+      ignore: "{{name}} tidak membalas.",
+    },
+    strangersNote: "Ini berlaku untuk semua Bot di komputer yang sama yang memakai aplikasi ini.",
+    byHand:
+      "Ini diatur dalam file di komputer Bot, jadi nilainya tidak ditampilkan. Pilihan Anda di sini akan menggantikannya.",
+    restarts:
+      "Menyimpan akan memulai ulang aplikasi pesan. Bot di komputer yang sama menjeda pekerjaannya di aplikasi pesan, lalu melanjutkan saat ada pesan baru.",
+    saved: "Tersimpan.",
+    undo: "Urungkan",
+    undone: "Perubahan diurungkan.",
+  },
   owner: {
     title: "Siapa yang memutuskan di {{platform}}",
     note: "Orang yang dijawab {{name}} di {{platform}} hanya bisa chat. Saat {{name}} perlu persetujuan di sana, langkahnya menunggu sampai Anda menunjuk seseorang di sini. Orang itu bisa menyetujui langkah dan menjalankan semua perintah.",
@@ -104,6 +143,17 @@ export const messaging: Translated = {
     removed: "{{id}} tidak lagi memutuskan di {{platform}}.",
     removeNamed: "Keluarkan {{id}}",
     removeFailed: "Gagal mengeluarkan {{id}}. Coba lagi.",
+    accountNote:
+      "Jika salah satunya akun Anda sendiri, beri tahu di sini. Yang Anda tulis kepada {{name}} di sana, dalam chat tanpa orang lain, akan dihitung sebagai pekerjaan Anda, dengan izin Anda dan memori yang dipakai rutinitas Anda.",
+    yours: "Akun Anda",
+    theirs: "Akun {{person}}",
+    claim: "Ini saya",
+    claimNamed: "{{id}} adalah akun saya",
+    unclaim: "Lepas tautan",
+    unclaimNamed: "Lepas tautan {{id}} dari pemilik akunnya",
+    claimed: "Yang Anda tulis dari {{id}} di {{platform}} kini dihitung sebagai pekerjaan Anda.",
+    unclaimed: "{{id}} di {{platform}} kini bukan akun siapa pun di sini.",
+    claimFailed: "Gagal mengubah pemilik akun {{id}}. Coba lagi.",
   },
   cancel: "Batal",
   done: "Selesai",

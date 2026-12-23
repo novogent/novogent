@@ -29,6 +29,9 @@ export const models: Translated = {
   saveFailed: "Không đổi được mô hình. Hãy thử lại.",
   costly: "{{model}} đắt hơn nhiều so với phần lớn mô hình khác.",
   costlyConfirm: "Dùng {{model}}",
+  trains:
+    "Công ty tạo ra mô hình này có thể dùng những gì bạn gửi và câu trả lời của mô hình để huấn luyện mô hình mới. Đừng dùng cho việc cần bảo mật hoặc việc cá nhân.",
+  warned: "Hermes muốn bạn đọc phần này trước khi dùng mô hình.",
   pinFailed: "Không ghim được {{model}}. Hãy thử lại.",
   unpinFailed: "Không bỏ ghim được {{model}}. Hãy thử lại.",
   thinking: "Mức suy nghĩ",
@@ -45,4 +48,11 @@ export const models: Translated = {
     max: "Nghĩ đến khi thấy đủ. Chậm nhất.",
   },
   thinkingFailed: "Không đổi được mức suy nghĩ của {{name}}. Hãy thử lại.",
+  helpers: {
+    title: "Mô hình của phụ tá",
+    description: "Phụ tá là bản sao của Bot, cùng lúc làm các phần khác nhau của một việc lớn.",
+    note: "Khi có mô hình riêng, phụ tá không chuyển sang mô hình dự phòng nếu mô hình đó không trả lời được.",
+    saved: "Phụ tá mới sẽ dùng {{model}}",
+    savedOwn: "Phụ tá mới sẽ dùng mô hình của chính Bot",
+  },
 };

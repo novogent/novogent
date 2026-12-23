@@ -81,10 +81,18 @@ export const company: Translated = {
     botsNow: "I Bot adesso",
     tally: {
       label: "A che punto sono i Bot",
-      working: "al lavoro",
-      waiting: "in attesa",
-      idle: "disponibili",
-      offline: "offline",
+      working_one: "al lavoro",
+      working_many: "al lavoro",
+      working_other: "al lavoro",
+      waiting_one: "ti aspetta",
+      waiting_many: "ti aspettano",
+      waiting_other: "ti aspettano",
+      idle_one: "disponibile",
+      idle_many: "disponibili",
+      idle_other: "disponibili",
+      offline_one: "non risponde",
+      offline_many: "non rispondono",
+      offline_other: "non rispondono",
     },
     nowEmpty: "Nessun Bot è al lavoro in questo momento.",
     nowUnreachable: "Al momento i Bot non rispondono, quindi non si vede a cosa stanno lavorando.",
@@ -188,6 +196,9 @@ export const company: Translated = {
     title: "Per te",
     quiet:
       "Al momento nessuna novità dai Bot. Qui trovi il riepilogo del mattino, i follow-up e le scadenze che ti segnalano.",
+    later_one: "Un’altra scheda tornerà più tardi.",
+    later_many: "Altri {{count}} di schede torneranno più tardi.",
+    later_other: "Altre {{count}} schede torneranno più tardi.",
     loadError:
       "Impossibile caricare le schede al momento. Controlla che il server sia in esecuzione e riprova.",
     kind: {
@@ -243,16 +254,47 @@ export const company: Translated = {
       bot: "{{bot}} ha deciso",
       reversal: "{{name}} ha revocato una decisione",
       reversalSomeone: "Revocata",
+      sentAllowed: "Inviato senza chiedere, come consentito",
       change: "{{name}} ha fatto una modifica",
       changeSomeone: "Modificata",
     },
     draft: {
       title: "Messaggio per {{to}}",
       send: "Invia",
+      always: "Invia e consenti d’ora in poi",
       cancel: "Annulla",
+      alwaysHint:
+        "Se lo consenti d’ora in poi, {{bot}} invierà in questo modo senza chiederti nulla: {{ways}}. Vale per tutti i messaggi inviati così, a chiunque. Ognuno viene registrato in Decisioni e puoi revocare il permesso da qui.",
+      alwaysOnPage:
+        "Apri la decisione se vuoi che d’ora in poi {{bot}} invii in questo modo senza chiedere.",
+    },
+    ways: {
+      himalaya: "email dal terminale",
+      gmail: "Gmail",
+      calendar: "inviti del calendario",
+      xurlPost: "post su X",
+      xurlDm: "messaggi diretti su X",
+      imsg: "iMessage",
+      hermesSend: "messaggi tramite Hermes",
+      sms: "SMS",
+      call: "telefonate",
+      tool: "lo strumento {{name}}",
+    },
+    permission: {
+      title: "Revoca questo permesso",
+      actionHint:
+        "{{bot}} può farlo senza chiedere: {{action}}. Se revochi il permesso, il Bot tornerà a chiedere a un proprietario. Quello che ha già fatto resta.",
+      sendHint:
+        "{{bot}} può inviare in questo modo senza chiedere: {{ways}}. Se revochi il permesso, il prossimo messaggio aspetterà di nuovo una persona. Quelli già inviati restano.",
+      end: "Revoca permesso",
+      endedToast: "Permesso revocato. {{bot}} deve di nuovo chiedere.",
+      see: "Vedi il permesso",
     },
     ownerAction: {
       allow: "Consenti una volta",
+      always: "Consenti d’ora in poi",
+      alwaysHint:
+        "Se lo consenti d’ora in poi, {{bot}} potrà farlo con i tuoi permessi e senza chiedere: {{action}}. Vale anche con valori diversi da quelli qui sopra. Dove c’è una cronologia delle modifiche, comparirà il nome {{bot}}. Puoi revocare il permesso da qui.",
       decline: "Non consentire",
       open: "Apri per leggere esattamente cosa verrebbe eseguito, poi scegli se consentirlo.",
     },
@@ -480,6 +522,48 @@ export const company: Translated = {
       alwaysFooter:
         "Ogni volta che vedono una soluzione migliore i Bot te lo dicono, poi fanno come decidi. Se qualcosa è sbagliato te lo dicono, e non fanno complimenti per compiacerti.",
     },
+    ownComputer: {
+      heading: "Dove lavorano i Bot",
+      title: "Fai lavorare i Bot solo sul proprio computer",
+      footer:
+        "I Bot non hanno altri computer, sandbox remote o browser nel cloud. Prima di attivare la regola vedi cosa si ferma. Viene salvata subito, a parte rispetto al resto della pagina.",
+      lead: "Guarda cosa si ferma prima di attivarla.",
+      promise:
+        "Novogent non dà ai Bot altri computer, sandbox remote o browser nel cloud. I servizi di ricerca, i servizi collegati e un eventuale proxy usano i propri indirizzi, e un comando può comunque collegarsi altrove.",
+      container:
+        "Usa l’indirizzo internet di questo computer, ma ha un browser proprio e sembra un altro dispositivo.",
+      stops: "Cosa si ferma ora",
+      nothing: "Non si fermerebbe nulla di quello che i tuoi Bot usano oggi.",
+      notMoved:
+        "Non viene spostato nulla. Quello che si ferma resta fermo finché non lo modifichi o disattivi la regola.",
+      place: "I comandi si fermano: vengono eseguiti altrove ({{place}}).",
+      browser: "Il browser si ferma: è in esecuzione su un altro computer.",
+      paired: "Non riceve lavoro: è su un computer abbinato.",
+      pairedUnknown:
+        "Quel computer non ha risposto, quindi il conteggio del suo lavoro è incompleto.",
+      routines_one: "{{count}} routine si ferma.",
+      routines_many: "{{count}} di routine si fermano.",
+      routines_other: "{{count}} routine si fermano.",
+      cards_one: "{{count}} scheda aperta resta in attesa.",
+      cards_many: "{{count}} di schede aperte restano in attesa.",
+      cards_other: "{{count}} schede aperte restano in attesa.",
+      machine: "Nessun Bot può raggiungere questo computer salvato.",
+      unguarded:
+        "Il plugin di Novogent è disattivato, quindi la regola non può bloccare i comandi e il browser di questi Bot: {{names}}.",
+      unchecked:
+        "Impossibile controllare i comandi e il browser di questi Bot: {{names}}. Quando il plugin di Novogent non riesce a capire dove verrebbero eseguiti, li rifiuta.",
+      proxy: "Quello che esce da questo computer passa da un proxy. La regola non lo cambia.",
+      turnOn: "Attiva",
+      on: "Ora i Bot lavorano solo sul proprio computer.",
+      off: "Regola disattivata. Non è stato spostato né riavviato nulla.",
+      offLater:
+        "Regola disattivata, ma Hermes non ha ricevuto la modifica. I Bot continueranno a rifiutare finché Novogent non riuscirà a raggiungerlo.",
+      changed: "Quello che si fermerebbe è cambiato. Guarda il nuovo elenco, poi attiva la regola.",
+      failed: "Impossibile modificare la regola. Non è cambiato nulla. Riprova.",
+      loadFailed: "Impossibile leggere cosa si fermerebbe.",
+      inForce: "In questo spazio di lavoro i Bot lavorano solo sul proprio computer.",
+      open: "Vedi la regola",
+    },
     snapshots: {
       heading: "File",
       title: "Salva una versione prima che un Bot modifichi i file",
@@ -490,7 +574,7 @@ export const company: Translated = {
       heading: "Fuori dallo spazio di lavoro",
       title: "Chiedi prima di inviare un messaggio all’esterno",
       footer:
-        "Email, inviti, post e messaggi a persone esterne restano in bozza finché non li invii o li annulli. Disattiva l’opzione per lasciare che i Bot inviino da soli. Le risposte di un Bot in una chat che hai collegato, come Telegram, partono sempre, e quello che invia da un browser o da un suo script non si può trattenere.",
+        "Email, inviti, post e messaggi a persone esterne restano in bozza finché non li invii o li annulli. Quando rispondi a una richiesta, puoi permettere a quel Bot di inviare allo stesso modo d’ora in poi. Disattiva l’opzione per lasciare che tutti i Bot inviino da soli. Le risposte di un Bot in una chat che hai collegato, come Telegram, partono sempre, e quello che invia da un browser o da un suo script non si può trattenere.",
     },
     save: "Salva",
     saving: "Salvataggio…",
@@ -521,8 +605,14 @@ export const company: Translated = {
     total: "In totale",
     tokens: "Token in entrata {{input}} · in uscita {{output}} · chiamate {{calls}}",
     chart: "Costo al giorno",
-    chartLabel: "Costo al giorno negli ultimi {{count}} giorni. Il più alto: {{day}}, {{cost}}.",
-    chartEmpty: "Costo al giorno negli ultimi {{count}} giorni: ancora nulla.",
+    chartLabel_one: "Costo dell’ultimo giorno, {{day}}: {{cost}}.",
+    chartLabel_many:
+      "Costo al giorno negli ultimi {{count}} di giorni. Il più alto: {{day}}, {{cost}}.",
+    chartLabel_other:
+      "Costo al giorno negli ultimi {{count}} giorni. Il più alto: {{day}}, {{cost}}.",
+    chartEmpty_one: "Costo dell’ultimo giorno: ancora nulla.",
+    chartEmpty_many: "Costo al giorno negli ultimi {{count}} di giorni: ancora nulla.",
+    chartEmpty_other: "Costo al giorno negli ultimi {{count}} giorni: ancora nulla.",
     byService: "Per servizio",
     byModel: "Per modello",
     byBot: "Per Bot",
@@ -651,7 +741,11 @@ export const company: Translated = {
     legendSpent: "Speso",
     legendToday: "Oggi",
     legendPace: "Quota giornaliera {{share}}",
-    chartLabel:
+    chartLabel_one:
+      "Spesa giornaliera di {{month}}: {{total}} in {{count}} giorno, la più alta {{day}}, {{peak}}.",
+    chartLabel_many:
+      "Spesa giornaliera di {{month}}: {{total}} in {{count}} di giorni, la più alta {{day}}, {{peak}}.",
+    chartLabel_other:
       "Spesa giornaliera di {{month}}: {{total}} in {{count}} giorni, la più alta {{day}}, {{peak}}.",
     chartEmpty: "Spesa giornaliera di {{month}}: ancora nulla.",
     dayTitle: "{{day}}: {{cost}}",
@@ -1048,6 +1142,7 @@ export const company: Translated = {
     },
     sharedLeft:
       "{{person}} non fa più parte di una conversazione condivisa, per scelta di {{name}}",
+    sharedBots: "{{name}} ha cambiato i Bot di un gruppo",
     reach: "{{name}} ha cambiato cosa può usare {{bot}} nelle chat",
     reachUndo: "{{name}} ha annullato una modifica a cosa può usare {{bot}} nelle chat",
     reachValues: "Può usare: {{parts}}",
@@ -1137,6 +1232,8 @@ export const company: Translated = {
     hermesSetting: "{{name}} ha modificato l’impostazione di Hermes {{key}} per {{bot}}",
     hermesSettingUndo:
       "{{name}} ha annullato una modifica all’impostazione di Hermes {{key}} per {{bot}}",
+    botSetting: "{{name}} ha modificato “{{setting}}” per {{bot}}",
+    botSettingUndo: "{{name}} ha annullato una modifica a “{{setting}}” per {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "attiva",
     settingOff: "disattivata",
@@ -1145,8 +1242,15 @@ export const company: Translated = {
     channelOwner: "{{name}} ha autorizzato {{id}} a decidere per {{bot}} su {{platform}}",
     channelOwnerRemoved:
       "{{name}} ha tolto a {{id}} il permesso di decidere per {{bot}} su {{platform}}",
+    channelAccount: "{{name}} ha indicato {{id}} su {{platform}} come proprio account, per {{bot}}",
+    channelAccountRemoved:
+      "{{name}} ha scollegato {{id}} su {{platform}} dalla persona a cui era associato, per {{bot}}",
     channelOwnerUndo:
       "{{name}} ha annullato una modifica al permesso di {{id}} di decidere per {{bot}} su {{platform}}",
+    ownComputerOn: "{{name}} ha stabilito che i Bot lavorino solo sul proprio computer",
+    ownComputerOff: "{{name}} ha permesso di nuovo ai Bot di lavorare su altri computer",
+    undoneOwnComputerToast:
+      "Modifica annullata. I Bot possono di nuovo lavorare su altri computer.",
     undoneChannelOwnerToast: "Modifica annullata. Lì decidono di nuovo le stesse persone di prima.",
     handover: "{{name}} ha affidato il team di {{from}} a {{to}}",
     handoverUndo: "{{name}} ha annullato il passaggio del team di {{from}} a {{to}}",

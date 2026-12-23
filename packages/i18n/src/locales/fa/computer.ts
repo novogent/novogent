@@ -180,6 +180,7 @@ export const computer: Translated = {
       daytona: "کلید حساب Daytona روی سرور لازم است.",
       unavailable: "روی این سرور اجرا نمی‌شود.",
     },
+    ownComputerOnly: "تا وقتی ربات‌ها فقط روی کامپیوتر خودشان کار می‌کنند، ممکن نیست.",
     sshTarget: "ورود با {{target}}.",
     stuck: "تا این راه‌اندازی نشود، دستورهای {{name}} اینجا اجرا نمی‌شود.",
     moved: "محل تازهٔ اجرای دستورهای {{name}}: {{place}}.",

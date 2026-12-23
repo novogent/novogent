@@ -41,6 +41,19 @@ export const groups: Translated = {
   stopFailed: "Nepavyko sustabdyti grupės. Bandykite dar kartą.",
   sendTo: "Siųsti: {{names}}",
   whichBot: "Tokį vardą turi keli Botai. Įveskite @ ir pasirinkite Botą iš sąrašo.",
+  files: {
+    add: "Pridėti nuotraukų ir failų",
+    dropTo: "Siųsti grupei",
+    elsewhere: "Vienas šios grupės Botas yra kitame kompiuteryje, todėl failų čia siųsti negalima.",
+    empty: "Failas „{{name}}“ tuščias.",
+    tooLarge: "Failas „{{name}}“ per didelis. Čia galima siųsti failus iki {{size}}.",
+    tooMany_one: "Vienu metu galima pridėti ne daugiau kaip {{count}} failą.",
+    tooMany_few: "Vienu metu galima pridėti ne daugiau kaip {{count}} failus.",
+    tooMany_many: "Vienu metu galima pridėti ne daugiau kaip {{count}} failo.",
+    tooMany_other: "Vienu metu galima pridėti ne daugiau kaip {{count}} failų.",
+    tooMuch:
+      "Failas „{{name}}“ netelpa. Visi vienos žinutės failai kartu gali užimti iki {{size}}.",
+  },
   people: {
     title: "Žmonės",
     pickHint: "Nuo pat pirmos žinutės jie čia skaitys ir rašys kartu su jumis.",
@@ -109,6 +122,9 @@ export const groups: Translated = {
     unavailable: "{{name}} šiuo metu neatsako",
     someone: "Botas",
     renamed: "Grupė pavadinta „{{name}}“",
+    joined: "Prisijungė {{names}}",
+    left: "Išėjo {{names}}",
+    swapped: "Prisijungė {{joined}}, išėjo {{left}}",
     assigned: "Perduota: {{names}}",
     assignedBy: "{{lead}} perdavė, imasi {{names}}",
     blocked:
@@ -125,7 +141,40 @@ export const groups: Translated = {
     saveName: "Išsaugoti pavadinimą",
     renameFailed: "Nepavyko išsaugoti pavadinimo. Bandykite dar kartą.",
     members: "Nariai",
-    membersFooter: "Jei norite kitų narių, sukurkite naują grupę.",
+    changeBots: "Keisti Botus",
+    changeBotsHint_one:
+      "Pridėtas Botas perskaitys {{count}} paskutinę žinutę ir nieko, kas rašyta anksčiau. Tai, ką rašė pašalintas Botas, čia liks.",
+    changeBotsHint_few:
+      "Pridėtas Botas perskaitys {{count}} paskutines žinutes ir nieko, kas rašyta anksčiau. Tai, ką rašė pašalintas Botas, čia liks.",
+    changeBotsHint_many:
+      "Pridėtas Botas perskaitys {{count}} paskutinės žinutės ir nieko, kas rašyta anksčiau. Tai, ką rašė pašalintas Botas, čia liks.",
+    changeBotsHint_other:
+      "Pridėtas Botas perskaitys {{count}} paskutinių žinučių ir nieko, kas rašyta anksčiau. Tai, ką rašė pašalintas Botas, čia liks.",
+    saveBots: "Išsaugoti Botus",
+    botsChanged: "Grupės Botai pakeisti",
+    undo: "Anuliuoti",
+    botsFailed: "Nepavyko pakeisti Botų. Bandykite dar kartą.",
+    lockedElsewhere: "Yra kitame kompiuteryje, todėl pašalinti negalima",
+    cannotJoinElsewhere: "Yra kitame kompiuteryje, todėl gali dalyvauti tik naujoje grupėje",
+    lockedLead: "Priima šios grupės žinutes. Pirma pasirinkite kitą vadovą.",
+    lockedReaders: "Kažkas iš šios grupės neturi teisės kalbėtis su šiuo Botu.",
+    checkReadersFailed: "Nepavyko patikrinti, kas gali kalbėtis su šiais Botais.",
+    problem: {
+      GROUP_BUSY: "Botai dabar dirba. Pakeiskite juos, kai grupė nurims.",
+      GROUP_CHANGED: "Šią grupę pakeitė kažkas kitas. Peržiūrėkite ją dar kartą.",
+      GROUP_LEAD: "Vadovo pašalinti negalima. Pirma pasirinkite kitą.",
+      GROUP_ELSEWHERE:
+        "Botas iš kito kompiuterio negali nei vėliau prisijungti prie grupės, nei iš jos išeiti.",
+      GROUP_FILES_one:
+        "Naujas Botas negali atidaryti neseniai siųstų failų, todėl prisijungti dar negali. Pridėkite jį dar po {{count}} žinutės arba sukurkite naują grupę.",
+      GROUP_FILES_few:
+        "Naujas Botas negali atidaryti neseniai siųstų failų, todėl prisijungti dar negali. Pridėkite jį dar po {{count}} žinučių arba sukurkite naują grupę.",
+      GROUP_FILES_many:
+        "Naujas Botas negali atidaryti neseniai siųstų failų, todėl prisijungti dar negali. Pridėkite jį dar po {{count}} žinutės arba sukurkite naują grupę.",
+      GROUP_FILES_other:
+        "Naujas Botas negali atidaryti neseniai siųstų failų, todėl prisijungti dar negali. Pridėkite jį dar po {{count}} žinučių arba sukurkite naują grupę.",
+      PERSON_NOT_ALLOWED: "Kažkas iš šios grupės neturi teisės kalbėtis su vienu iš šių Botų.",
+    },
     openChat: "Atidaryti pokalbį su Botu {{name}}",
     answers: "Kas atsako, kai nieko nepaminite",
     everyone: "Visi",

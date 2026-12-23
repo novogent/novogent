@@ -40,6 +40,20 @@ export const groups: Translated = {
   stopFailed: "Nie udało się zatrzymać grupy. Spróbuj ponownie.",
   sendTo: "Wyślij do: {{names}}",
   whichBot: "Tę nazwę ma więcej niż jeden Bot. Wpisz @ i wybierz Bota z listy.",
+  files: {
+    add: "Dodaj zdjęcia i pliki",
+    dropTo: "Wyślij do grupy",
+    elsewhere:
+      "Jeden z Botów tej grupy jest na innym komputerze, więc nie można tu wysyłać plików.",
+    empty: "Plik „{{name}}” jest pusty.",
+    tooLarge: "Plik „{{name}}” jest za duży. Limit dla jednego pliku to {{size}}.",
+    tooMany_one: "Możesz dodać naraz tylko {{count}} plik.",
+    tooMany_few: "Możesz dodać naraz najwyżej {{count}} pliki.",
+    tooMany_many: "Możesz dodać naraz najwyżej {{count}} plików.",
+    tooMany_other: "Możesz dodać naraz najwyżej {{count}} pliku.",
+    tooMuch:
+      "Plik „{{name}}” już się nie zmieści. Limit dla wszystkich plików w jednej wiadomości to {{size}}.",
+  },
   people: {
     title: "Osoby",
     pickHint: "Czytają i piszą tu razem z tobą od pierwszej wiadomości.",
@@ -107,6 +121,9 @@ export const groups: Translated = {
     unavailable: "{{name}} chwilowo nie jest w zasięgu",
     someone: "Bot",
     renamed: "Nowa nazwa grupy: „{{name}}”",
+    joined: "Dodano do grupy: {{names}}",
+    left: "Usunięto z grupy: {{names}}",
+    swapped: "Dodano do grupy: {{joined}}. Usunięto: {{left}}",
     assigned: "Przekazano do: {{names}}",
     assignedBy: "{{lead}} przekazuje to do: {{names}}",
     blocked: "Grupa utknęła na niedokończonej wypowiedzi. Ponów ją, żeby rozmowa ruszyła dalej.",
@@ -122,7 +139,39 @@ export const groups: Translated = {
     saveName: "Zapisz nazwę",
     renameFailed: "Nie udało się zapisać nazwy. Spróbuj ponownie.",
     members: "Członkowie",
-    membersFooter: "Żeby zmienić skład, utwórz nową grupę.",
+    changeBots: "Zmień Boty",
+    changeBotsHint_one:
+      "Dodany Bot przeczyta tylko ostatnią wiadomość i nic, co było przed nią. Wypowiedzi usuniętego Bota tu zostaną.",
+    changeBotsHint_few:
+      "Dodany Bot przeczyta {{count}} ostatnie wiadomości i nic, co było przed nimi. Wypowiedzi usuniętego Bota tu zostaną.",
+    changeBotsHint_many:
+      "Dodany Bot przeczyta {{count}} ostatnich wiadomości i nic, co było przed nimi. Wypowiedzi usuniętego Bota tu zostaną.",
+    changeBotsHint_other:
+      "Dodany Bot przeczyta {{count}} ostatniej wiadomości i nic, co było przed nimi. Wypowiedzi usuniętego Bota tu zostaną.",
+    saveBots: "Zapisz Boty",
+    botsChanged: "Zmieniono Boty w tej grupie",
+    undo: "Cofnij",
+    botsFailed: "Nie udało się zmienić Botów. Spróbuj ponownie.",
+    lockedElsewhere: "Jest na innym komputerze, więc nie można go usunąć",
+    cannotJoinElsewhere: "Jest na innym komputerze, więc może dołączyć tylko do nowej grupy",
+    lockedLead: "Odbiera wiadomości tej grupy. Najpierw wybierz innego prowadzącego.",
+    lockedReaders: "Ktoś z tej grupy nie może wspólnie korzystać z tego Bota.",
+    checkReadersFailed: "Nie udało się sprawdzić, kto może wspólnie korzystać z tych Botów.",
+    problem: {
+      GROUP_BUSY: "Boty pracują. Zmień je, gdy skończą.",
+      GROUP_CHANGED: "Ktoś inny właśnie zmienił tę grupę. Sprawdź ją jeszcze raz.",
+      GROUP_LEAD: "Nie można usunąć prowadzącego. Najpierw wybierz innego.",
+      GROUP_ELSEWHERE: "Bot z innego komputera nie może później dołączyć do grupy ani jej opuścić.",
+      GROUP_FILES_one:
+        "Nowy Bot nie otworzy ostatnio wysłanych plików, więc nie może jeszcze dołączyć. Dodaj go po {{count}} kolejnej wiadomości albo utwórz nową grupę.",
+      GROUP_FILES_few:
+        "Nowy Bot nie otworzy ostatnio wysłanych plików, więc nie może jeszcze dołączyć. Dodaj go po {{count}} kolejnych wiadomościach albo utwórz nową grupę.",
+      GROUP_FILES_many:
+        "Nowy Bot nie otworzy ostatnio wysłanych plików, więc nie może jeszcze dołączyć. Dodaj go po {{count}} kolejnych wiadomościach albo utwórz nową grupę.",
+      GROUP_FILES_other:
+        "Nowy Bot nie otworzy ostatnio wysłanych plików, więc nie może jeszcze dołączyć. Dodaj go po {{count}} kolejnej wiadomości albo utwórz nową grupę.",
+      PERSON_NOT_ALLOWED: "Ktoś z tej grupy nie może wspólnie korzystać z jednego z tych Botów.",
+    },
     openChat: "Otwórz czat z Botem {{name}}",
     answers: "Kto odpowiada, gdy nikogo nie oznaczysz",
     everyone: "Wszystkie",

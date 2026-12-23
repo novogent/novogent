@@ -45,6 +45,7 @@ export const asks: Translated = {
     says: "{{name}} segir: {{reason}}",
     for: {
       abilities: {
+        savePluginKey: "Vistar lykil sem viðbót hjá Botta þarf",
         setUpTool: "Setur upp þjónustuna sem verkfæri Botta notar",
       },
       accounts: {

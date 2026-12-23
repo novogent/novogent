@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Selesai",
     replied: "Mengirim balasan",
+    replyFailed: "Gagal menyelesaikan balasan",
+    replyFailedWhy: "Gagal menyelesaikan balasan: {{reason}}",
+    inGroup: "{{bot}} di {{group}}",
+    testTitle: "Notifikasi berfungsi di sini",
+    test: "Kabar dari Bot Anda akan masuk seperti ini.",
     wantsToRun: "Ingin menjalankan “{{command}}”",
     needsOk: "Perlu persetujuan Anda",
     wantsScreen: "Ingin memakai komputernya",
@@ -82,6 +87,13 @@ export const notifications: Translated = {
     unreachable:
       "Tidak bisa terhubung ke Novogent untuk mengaktifkannya. Periksa koneksi, lalu coba lagi.",
     loadError: "Gagal memuat pengaturan notifikasi Anda.",
+    test: "Kirim notifikasi percobaan",
+    testNote: "Ke perangkat ini, untuk memastikan notifikasi masuk.",
+    testSend: "Kirim",
+    testSent:
+      "Sedang dikirim. Jika tidak ada yang muncul, periksa pengaturan notifikasi di perangkat ini.",
+    testFailed:
+      "Layanan notifikasi perangkat ini tidak menerimanya. Nonaktifkan notifikasi, lalu aktifkan lagi.",
     hide: "Sembunyikan isinya",
     hideNote: "Notifikasi hanya menampilkan siapa pengirimnya.",
     quiet: "Jam tenang",
@@ -118,7 +130,7 @@ export const notifications: Translated = {
     deviceGone: "Perangkat ini sudah tidak terdaftar.",
     backToNotifications: "Kembali ke notifikasi",
     botsNote:
-      "Semuanya: balasan, rutinitas, dan pertanyaan. Hanya jika perlu: pertanyaan, keputusan, penghentian karena anggaran, dan rutinitas yang gagal.",
+      "Semuanya: balasan, rutinitas, dan pertanyaan. Hanya jika perlu: pertanyaan, keputusan, penghentian karena anggaran, serta balasan atau rutinitas yang gagal.",
     botToggle: "Notifikasi dari {{name}}",
     levels: {
       all: "Semuanya",

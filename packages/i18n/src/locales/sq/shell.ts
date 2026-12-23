@@ -96,6 +96,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Menyja",
+  aside: {
+    onTop: "Mbaje gjithmonë sipër",
+    toMain: "Hape në dritaren kryesore",
+  },
   rail: {
     label: "Faqet",
     chats: "Bisedat",

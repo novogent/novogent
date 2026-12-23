@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Jeħtieġ ċavetta ta’ kont ta’ Daytona fuq is-server.",
       unavailable: "Ma jistax jaħdem fuq dan is-server.",
     },
+    ownComputerOnly: "Mhux sakemm il-Bots jaħdmu biss fuq il-kompjuter tagħhom.",
     sshTarget: "Jidħol bħala {{target}}.",
     stuck: "Il-kmandi ta’ {{name}} ifallu hawn sakemm dan jiġi ssettjat.",
     moved: "Il-kmandi ta’ {{name}} issa jitħaddmu hawn: {{place}}.",

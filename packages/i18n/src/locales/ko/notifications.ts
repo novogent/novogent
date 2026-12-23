@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "일을 마쳤어요",
     replied: "답장을 보냈어요",
+    replyFailed: "답장을 끝내지 못했어요",
+    replyFailedWhy: "답장을 끝내지 못했어요: {{reason}}",
+    inGroup: "{{group}} 그룹의 {{bot}}",
+    testTitle: "알림이 잘 도착했어요",
+    test: "봇이 전하는 소식이 이렇게 와요.",
     wantsToRun: "“{{command}}” 명령어를 실행하려고 해요",
     needsOk: "승인이 필요해요",
     wantsScreen: "컴퓨터를 쓰려고 해요",
@@ -79,6 +84,11 @@ export const notifications: Translated = {
     unreachable:
       "Novogent에 연결하지 못해 알림을 켤 수 없어요. 연결을 확인하고 다시 시도해 주세요.",
     loadError: "알림 설정을 불러오지 못했어요.",
+    test: "시험 알림 보내기",
+    testNote: "알림이 잘 오는지 이 기기로 보내 확인해요.",
+    testSend: "보내기",
+    testSent: "알림을 보냈어요. 아무것도 나타나지 않으면 이 기기의 알림 설정을 확인하세요.",
+    testFailed: "이 기기의 알림 서비스가 받지 않았어요. 알림을 껐다가 다시 켜세요.",
     hide: "알림 내용 숨기기",
     hideNote: "누가 보냈는지만 알림에 표시돼요.",
     quiet: "방해 금지 시간",
@@ -112,7 +122,7 @@ export const notifications: Translated = {
     deviceGone: "더 이상 알림에 등록된 기기가 아니에요.",
     backToNotifications: "알림으로 돌아가기",
     botsNote:
-      "모두: 답장, 루틴과 질문. 필요할 때만: 질문, 결정, 예산 때문에 멈춘 경우와 실패한 루틴.",
+      "모두: 답장, 루틴과 질문. 필요할 때만: 질문, 결정, 예산 때문에 멈춘 경우, 실패한 답장이나 루틴.",
     botToggle: "{{name}} 알림",
     levels: {
       all: "모두",

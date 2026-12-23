@@ -94,6 +94,46 @@ export const messaging: Translated = {
     saved: "{{platform}} opgeslagen.",
     failed: "Opslaan is niet gelukt. Controleer of Hermes draait en probeer het opnieuw.",
   },
+  rules: {
+    title: "Wanneer {{name}} antwoordt",
+    mention: "In gedeelde kanalen",
+    always: "Op elk bericht",
+    mentioned: "Bij een vermelding",
+    telegramPrivacy:
+      "Telegram verbergt andere berichten voor {{name}} tot je in BotFather de privacymodus van de bot uitzet of de bot beheerder van de groep maakt.",
+    free: "Kanalen met antwoord op elk bericht",
+    freeNote:
+      "Kanaal-ID’s, gescheiden door komma’s. Hier antwoordt {{name}} ook zonder vermelding.",
+    allowed: "Alleen in deze kanalen antwoorden",
+    allowedNote:
+      "Kanaal-ID’s, gescheiden door komma’s. Laat dit leeg voor alle kanalen waarin {{name}} zit.",
+    discordOpen:
+      "Staat er niemand op je lijst met toegelaten mensen, dan kan iedereen in deze kanalen met {{name}} praten.",
+    together: "Mensen in hetzelfde kanaal",
+    own: "Aparte chats",
+    shared: "Eén gedeelde chat",
+    togetherNote:
+      "In één gedeelde chat onthoudt de Bot wat iedereen in het kanaal heeft gezegd. Dit geldt voor alle Bots op dezelfde computer.",
+    strangers: "Als een onbekende schrijft",
+    stranger: {
+      pair: "Aan mij vragen",
+      decline: "Afwijzen",
+      ignore: "Niet reageren",
+    },
+    strangerNote: {
+      pair: "Die persoon krijgt een code en het verzoek wacht hier op jou.",
+      decline: "{{name}} laat één keer weten dat alleen toegelaten mensen antwoord krijgen.",
+      ignore: "{{name}} antwoordt niet.",
+    },
+    strangersNote: "Dit geldt voor alle Bots op dezelfde computer die deze app gebruiken.",
+    byHand:
+      "Dit is ingesteld in een bestand op de computer van de Bot. Daarom zie je de waarde niet. Wat je hier kiest, komt ervoor in de plaats.",
+    restarts:
+      "Als je opslaat, starten de berichtenapps opnieuw. Bots op dezelfde computer onderbreken hun werk in berichtenapps en gaan verder zodra er nieuwe berichten binnenkomen.",
+    saved: "Opgeslagen.",
+    undo: "Ongedaan maken",
+    undone: "De wijziging is ongedaan gemaakt.",
+  },
   owner: {
     title: "Wie op {{platform}} beslist",
     note: "Mensen aan wie {{name}} op {{platform}} antwoordt, kunnen alleen praten. Heeft {{name}} daar goedkeuring nodig voor een stap, dan wacht die stap tot je hier iemand aanwijst. Die persoon kan stappen goedkeuren en elk commando uitvoeren.",
@@ -106,6 +146,17 @@ export const messaging: Translated = {
     removed: "{{id}} beslist niet meer op {{platform}}.",
     removeNamed: "{{id}} verwijderen",
     removeFailed: "{{id}} verwijderen is niet gelukt. Probeer het opnieuw.",
+    accountNote:
+      "Is een van deze accounts van jou, geef dat dan aan. Wat je daar aan {{name}} schrijft in een chat zonder anderen, telt dan als jouw werk: met jouw rechten en met het geheugen dat je routines gebruiken.",
+    yours: "Jouw account",
+    theirs: "Account van {{person}}",
+    claim: "Dit ben ik",
+    claimNamed: "{{id}} is mijn account",
+    unclaim: "Ontkoppelen",
+    unclaimNamed: "{{id}} ontkoppelen van de persoon",
+    claimed: "Wat je als {{id}} schrijft op {{platform}}, telt nu als jouw werk.",
+    unclaimed: "{{id}} op {{platform}} hoort hier bij niemand meer.",
+    claimFailed: "Het is niet gelukt om te wijzigen van wie {{id}} is. Probeer het opnieuw.",
   },
   cancel: "Annuleren",
   done: "Klaar",

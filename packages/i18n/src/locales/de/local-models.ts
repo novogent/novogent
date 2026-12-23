@@ -7,7 +7,7 @@ export const localModels: Translated = {
   loadError:
     "Hermes ist gerade nicht erreichbar. Prüfe, ob Hermes läuft, und versuch es noch einmal.",
   unsupported: "Diese Version von Hermes kann auf diesem Computer keine Modelle ausführen.",
-  readOnly: "Nur die Person, die Novogent eingerichtet hat, kann Modelle herunterladen.",
+  readOnly: "Nur die Person, die Novogent eingerichtet hat, kann diese Modelle ändern.",
   empty: "Hermes hat für diesen Computer keine Modelle im Angebot.",
   machine: "Dieser Computer",
   graphics: "Grafikkarte",
@@ -68,6 +68,23 @@ export const localModels: Translated = {
       "Dieses Hermes wird von einem Paketmanager verwaltet. Die Einstellungen lassen sich deshalb hier nicht ändern.",
     other: "Hermes hat das nicht gestartet. Versuch es noch einmal.",
   },
+  engineOn: "Engine laufen lassen",
+  engineOnNote:
+    "Ausgeschaltet gibt die Engine den ganzen belegten Arbeitsspeicher frei und bleibt aus. Bots mit diesen Modellen antworten dann mit ihrem Ersatzmodell. Ohne Ersatzmodell können sie nicht antworten.",
+  engineTurnedOff: "Engine ausgeschaltet",
+  engineTurnedOn: "Engine eingeschaltet",
+  inMemory: "Im Arbeitsspeicher",
+  options: "Optionen für {{name}}",
+  unload: "Arbeitsspeicher freigeben",
+  unloaded:
+    "{{name}} ist nicht mehr im Arbeitsspeicher. Mit der nächsten Nachricht wird das Modell wieder geladen.",
+  remove: "Download löschen",
+  removeTitle: "{{name}} löschen?",
+  removeBody: "Auf dem Computer werden {{size}} frei. Du kannst das Modell wieder herunterladen.",
+  removeUsed:
+    "Verwendet von: {{bots}}. Ein Bot mit diesem Modell antwortet dann mit seinem Ersatzmodell. Hat er keins, kann er erst wieder antworten, wenn du ihm ein anderes Modell gibst oder dieses noch einmal herunterlädst.",
+  removeConfirm: "Löschen",
+  removed: "{{name}} gelöscht",
   retry: "Erneut versuchen",
   confirmTitle: "{{name}} herunterladen?",
   confirmBody:

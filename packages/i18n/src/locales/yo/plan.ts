@@ -39,9 +39,9 @@ export const plan: Translated = {
   },
   from: "Láti inú àwòṣe “{{title}}”",
   figures: {
-    bots: "Bot àfikún",
-    runs: "ìgbà tí iṣẹ́ déédéé á ṣiṣẹ́ lọ́sẹ̀",
-    waking: "nínú wọn ń lo módẹ́lì",
+    bots_other: "Bot àfikún",
+    runs_other: "ìgbà tí iṣẹ́ déédéé ń ṣiṣẹ́ lọ́sẹ̀",
+    waking_other: "nínú wọn ló ń lo módẹ́lì",
   },
   figuresNote: "Àwọn yòókù kàn ń wò bóyá iṣẹ́ wà ni, wọn kò sì ná ọ ní nǹkan kan.",
   apply: "Ṣètò rẹ̀",

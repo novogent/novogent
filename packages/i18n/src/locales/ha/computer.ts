@@ -184,6 +184,7 @@ export const computer: Translated = {
       daytona: "Ana buƙatar mabuɗin asusun Daytona a server.",
       unavailable: "Ba zai iya aiki a wannan server ba.",
     },
+    ownComputerOnly: "Ba zai yiwu ba yayin da kowane Bot ke aiki a kwamfutarsa kaɗai.",
     sshTarget: "Yana shiga a matsayin {{target}}.",
     stuck: "Umarnin {{name}} ba za su yi aiki a nan ba sai an saita wannan.",
     moved: "Yanzu umarnin {{name}} na gudana a: {{place}}.",

@@ -92,6 +92,45 @@ export const messaging: Translated = {
     saved: "{{platform}} salvestatud.",
     failed: "Salvestamine ei õnnestunud. Kontrolli, kas Hermes töötab, ja proovi uuesti.",
   },
+  rules: {
+    title: "Millal {{name}} vastab",
+    mention: "Ühistes kanalites",
+    always: "Igale sõnumile",
+    mentioned: "Mainimisel",
+    telegramPrivacy:
+      "Telegram ei näita Botile {{name}} muid sõnumeid enne, kui lülitad BotFatheris boti privaatsusrežiimi välja või teed boti grupi administraatoriks.",
+    free: "Kanalid, kus Bot vastab igale sõnumile",
+    freeNote: "Eralda kanalite ID-d komadega. Neis vastab {{name}} ka siis, kui teda ei mainita.",
+    allowed: "Vasta ainult neis kanalites",
+    allowedNote:
+      "Eralda kanalite ID-d komadega. Kui jätad tühjaks, vastab {{name}} kõigis kanalites, kus ta on.",
+    discordOpen:
+      "Kui lubatud inimeste loend on tühi, saavad Botiga {{name}} rääkida kõik, kes neis kanalites on.",
+    together: "Sama kanali inimesed",
+    own: "Eraldi vestlused",
+    shared: "Üks ühine vestlus",
+    togetherNote:
+      "Ühises vestluses mäletab Bot kõike, mida kanalis on räägitud. See kehtib kõigile sama arvuti Bottidele.",
+    strangers: "Kui kirjutab keegi uus",
+    stranger: {
+      pair: "Küsi minult",
+      decline: "Lükka tagasi",
+      ignore: "Ära vasta",
+    },
+    strangerNote: {
+      pair: "Kirjutaja saab koodi ja tema soov ootab sind siin.",
+      decline: "{{name}} ütleb kirjutajale ühe korra, et vastab ainult lubatud inimestele.",
+      ignore: "{{name}} ei vasta.",
+    },
+    strangersNote: "See kehtib kõigile sama arvuti Bottidele, kes seda rakendust kasutavad.",
+    byHand:
+      "See on määratud failis, mis asub Boti arvutis, seega väärtust ei näidata. Sinu siinne valik asendab selle.",
+    restarts:
+      "Salvestamisel sõnumirakendused taaskäivituvad. Sama arvuti Bottide töö sõnumirakendustes jääb pausile ja jätkub, kui saabub uusi sõnumeid.",
+    saved: "Salvestatud.",
+    undo: "Võta tagasi",
+    undone: "Muudatus tagasi võetud.",
+  },
   owner: {
     title: "Kes otsustab rakenduses {{platform}}",
     note: "Inimesed, kellele {{name}} rakenduses {{platform}} vastab, saavad temaga ainult vestelda. Kui {{name}} vajab seal mõne sammu jaoks heakskiitu, jääb samm ootele, kuni määrad siin kellegi. Tema saab samme heaks kiita ja kõiki käske käivitada.",

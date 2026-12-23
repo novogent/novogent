@@ -220,8 +220,8 @@ export const settings: Translated = {
     s3Failed: "Ekki tókst að hlaða síðasta öryggisafriti upp í geymsluna.",
     kept: {
       title: "Á netþjóninum",
-      footer:
-        "Í {{location}} á netþjóninum. Hver staður geymir nýjustu afritin, að hámarki {{count}}.",
+      footer_one: "Í {{location}} á netþjóninum. Hver staður geymir {{count}} nýjasta afritið.",
+      footer_other: "Í {{location}} á netþjóninum. Hver staður geymir {{count}} nýjustu afritin.",
       incomplete: "Ófullkomið afrit",
       memory: "með minni",
       beforeRestore: "tekið á undan endurheimt",

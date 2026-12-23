@@ -95,6 +95,10 @@ export const shell: Translated = {
   title: "{{name}} · {{app}}",
   titleUnread: "({{count}}) {{title}}",
   windowMenu: "Izvēlne",
+  aside: {
+    onTop: "Paturēt priekšplānā",
+    toMain: "Atvērt galvenajā logā",
+  },
   rail: {
     label: "Lapas",
     chats: "Čati",

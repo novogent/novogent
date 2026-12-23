@@ -48,6 +48,8 @@ export const chat: Translated = {
   sendAgain: "Renvoyer",
   editUnsent: "Modifier",
   sendFailed: "Message non envoyé. Vérifiez votre connexion, puis renvoyez-le.",
+  otherComputer:
+    "Message non envoyé. {{name}} est sur un autre ordinateur, et les Bots de cet espace de travail ne travaillent que sur le leur.",
   notKeptApart:
     "Message non envoyé. L’ordinateur sur lequel fonctionne {{name}} n’a pas confirmé les paramètres qui protègent vos discussions. Réessayez dans une minute.",
   notTaken: "Message non envoyé : {{name}} avait déjà terminé cette réponse.",
@@ -63,6 +65,24 @@ export const chat: Translated = {
   failed: "{{name}} n’a pas pu finir cette réponse.",
   failedDetail: "Réponse d’Hermes : {{message}}",
   tryAgain: "Réessayer",
+  failure: {
+    service: "le service du modèle",
+    why: {
+      signIn: "La connexion au compte n’est plus valable chez {{service}}.",
+      changeKey: "La clé a été refusée par {{service}}.",
+      credit: "Il ne reste plus de crédit chez {{service}}.",
+      limit: "La limite est atteinte chez {{service}}. Réessayez plus tard ou changez de modèle.",
+      limitUntil:
+        "La limite est atteinte chez {{service}}. Réinitialisation : {{when}}. Réessayez à ce moment-là ou changez de modèle.",
+      model: "Ce modèle n’est pas utilisable chez {{service}}.",
+      summarize:
+        "Cette discussion est devenue trop longue pour le modèle. Résumez-la, puis réessayez.",
+    },
+    signIn: "Se reconnecter",
+    changeKey: "Changer la clé",
+    model: "Changer de modèle",
+    summarized: "La discussion est résumée. Vous pouvez réessayer.",
+  },
   connectionLost: "Connexion perdue. Reconnexion…",
   offline: "Vous êtes hors ligne. La discussion se mettra à jour au retour de la connexion.",
   cantOpen: {
@@ -164,6 +184,8 @@ export const chat: Translated = {
     hideSteps: "Masquer les étapes",
     didntFinish: "Non terminé",
     thought: "Réflexion",
+    risky:
+      "{{name}} a lu un contenu extérieur dont une partie du texte cherche peut-être à donner des ordres.",
   },
   duration: {
     s: "{{count}} s",
@@ -380,6 +402,23 @@ export const chat: Translated = {
     needsText: "Ajoutez votre texte après /{{name}}.",
     failed: "/{{name}} n’a pas fonctionné. Réessayez.",
   },
+  quotes: {
+    label: "Passages cités",
+    ask: "Demander en aparté",
+    askPlaceholder: "Que voulez-vous savoir ?",
+    send: "Demander",
+    comment: "Commenter la citation",
+    placeholder: "Ajoutez un commentaire si vous le souhaitez…",
+    done: "Terminé",
+    drop: "Retirer la citation",
+    open: "Citation {{number}} : {{words}}",
+    pin: "Citation {{number}}, ouvrir son commentaire",
+    remove: "Retirer la citation {{number}}",
+    tooMany_one: "Un message peut contenir {{count}} citation au maximum.",
+    tooMany_many: "Un message peut contenir {{count}} de citations au maximum.",
+    tooMany_other: "Un message peut contenir {{count}} citations au maximum.",
+    askFailed: "Question non envoyée. Réessayez.",
+  },
   actions: {
     quote: "Citer",
     copy: "Copier",
@@ -491,6 +530,7 @@ export const chat: Translated = {
     title: "Discussion avec {{name}}",
     attached: "Pièce jointe : {{name}}",
     openBeside: "Ouvrir une discussion à côté",
+    ownWindow: "Ouvrir dans une fenêtre séparée",
     pins: "Messages épinglés",
   },
   export: {
@@ -511,7 +551,10 @@ export const chat: Translated = {
   },
   beside: {
     title: "Quelle discussion ouvrir à côté ?",
-    subtitle: "Les deux discussions restent côte à côte tant que la fenêtre est assez large.",
+    subtitle:
+      "Jusqu’à cinq discussions restent ouvertes côte à côte tant que la fenêtre est assez large.",
+    others: "Autres Bots",
+    closeTopic: "Fermer {{name}}",
     close: "Fermer la discussion avec {{name}}",
   },
   pins: {

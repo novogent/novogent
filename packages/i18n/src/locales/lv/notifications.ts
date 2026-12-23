@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Darbs pabeigts",
     replied: "Atbildēja jums",
+    replyFailed: "Neizdevās pabeigt atbildi",
+    replyFailedWhy: "Neizdevās pabeigt atbildi: {{reason}}",
+    inGroup: "{{bot}} grupā {{group}}",
+    testTitle: "Paziņojumi šeit darbojas",
+    test: "Tā pienāks viss, ko Boti gribēs jums pateikt.",
     wantsToRun: "Grib palaist komandu „{{command}}”",
     needsOk: "Gaida jūsu apstiprinājumu",
     wantsScreen: "Grib izmantot savu datoru",
@@ -83,6 +88,12 @@ export const notifications: Translated = {
     unreachable:
       "Neizdevās ieslēgt paziņojumus, jo Novogent neatbild. Pārbaudiet savienojumu un mēģiniet vēlreiz.",
     loadError: "Neizdevās ielādēt paziņojumu iestatījumus.",
+    test: "Nosūtīt izmēģinājuma paziņojumu",
+    testNote: "Uz šo ierīci, lai redzētu, vai paziņojumi pienāk.",
+    testSend: "Sūtīt",
+    testSent: "Nosūtīts. Ja nekas neparādās, pārbaudiet paziņojumu iestatījumus pašā ierīcē.",
+    testFailed:
+      "Šīs ierīces paziņojumu pakalpojums to nepieņēma. Izslēdziet paziņojumus un ieslēdziet tos no jauna.",
     hide: "Slēpt paziņojumu saturu",
     hideNote: "Paziņojumos redzams tikai sūtītājs.",
     quiet: "Klusuma stundas",
@@ -119,7 +130,7 @@ export const notifications: Translated = {
     deviceGone: "Šī ierīce paziņojumus vairs nesaņem.",
     backToNotifications: "Atpakaļ uz paziņojumiem",
     botsNote:
-      "Visi: atbildes, rutīnas un jautājumi. Tikai svarīgie: jautājumi, lēmumi, budžeta dēļ apturēts darbs un neizdevušās rutīnas.",
+      "Visi: atbildes, rutīnas un jautājumi. Tikai svarīgie: jautājumi, lēmumi, budžeta dēļ apturēts darbs un neizdevušās atbildes vai rutīnas.",
     botToggle: "Paziņojumi no Bota {{name}}",
     levels: {
       all: "Visi",

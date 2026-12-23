@@ -1,0 +1,123 @@
+import type { Translated } from "../../translation";
+
+export const botSettings: Translated = {
+  row: "Cum lucrează {{name}}",
+  rowNote: "Limite, viteză și altele",
+  title: "Cum lucrează {{name}}",
+  intro:
+    "Hermes alege o valoare bună pentru fiecare. Modifică una doar când îți lipsește ceva. Modificările se aplică de la următoarea conversație nouă sau când Hermes o redeschide pe aceasta.",
+  loadError: "Nu s-au putut citi setările. Verifică dacă Hermes rulează, apoi încearcă din nou.",
+  groups: {
+    work: "Cât timp lucrează",
+    summary: "Rezumarea conversațiilor lungi",
+    helpers: "Ajutoare",
+    time: "Limite de timp",
+    speed: "Viteză",
+    channels: "În aplicațiile de mesagerie",
+  },
+  summaryNote: "Modificările de aici se aplică de la următorul mesaj.",
+  helpersNote:
+    "Un ajutor este o copie a Botului. Mai multe pot lucra în același timp la părțile unei sarcini mari.",
+  known: {
+    maxTurns: "Pași pentru un mesaj",
+    maxTurnsNote:
+      "Fiecare instrument folosit de Bot este un pas. Când atinge limita, Botul se oprește.",
+    runBudget: "Timp pentru un mesaj",
+    runBudgetNote: "Spre sfârșitul acestui timp, Botului i se spune să încheie.",
+    summarize: "Rezumă conversațiile lungi",
+    summarizeNote:
+      "Mesajele mai vechi devin un rezumat, așa că o conversație nu ajunge niciodată prea lungă pentru model.",
+    summarizeAt: "Rezumă când memoria modelului este",
+    summarizeAtNote:
+      "Modelele cu memorie mică așteaptă până când aceasta este plină în proporție de cel puțin 75 %.",
+    helpersAtOnce: "Ajutoare în același timp",
+    helpersAtOnceNote: "Mai multe ajutoare termină mai repede și costă mai mult.",
+    helperSteps: "Pași pentru un ajutor",
+    helperStepsNote: "Când atinge limita, ajutorul se oprește.",
+    questionWait: "Cât așteaptă răspunsul tău",
+    questionWaitNote: "Când pune o întrebare, Botul continuă fără tine după acest timp.",
+    helperIdle: "Cât așteaptă un ajutor blocat",
+    helperIdleNote: "Un ajutor care nu avansează deloc în acest timp este oprit.",
+    fast: "Răspunsuri rapide",
+    fastNote: "Doar unele modele pot răspunde mai repede, iar asta costă de obicei mai mult.",
+    streaming: "Afișează răspunsurile pe măsură ce sunt scrise",
+    streamingNote: "Se aplică după repornirea mesageriei. Doar unele aplicații pot face asta.",
+    interim: "Spune ce faci",
+    interimNote:
+      "Mesaje scurte cât timp Botul lucrează, înainte de răspunsul final. Apar și în Novogent.",
+    footer: "Adaugă detalii sub răspunsuri",
+    footerNote: "Un rând cu modelul și cât de plină îi este memoria.",
+  },
+  fast: {
+    off: "Dezactivate",
+    fast: "Mereu",
+    auto: "La începutul fiecărui răspuns",
+    cold: "La primul răspuns din conversație",
+  },
+  noLimit: "Fără limită",
+  steps_one: "{{count}} pas",
+  steps_few: "{{count}} pași",
+  steps_other: "{{count}} de pași",
+  helpers_one: "{{count}} ajutor",
+  helpers_few: "{{count}} ajutoare",
+  helpers_other: "{{count}} de ajutoare",
+  full: "{{percent}} plină",
+  standard: "Implicit în Hermes: {{value}}",
+  reset: "Revino la valoarea implicită",
+  resetNamed: "Revino la valoarea implicită pentru „{{setting}}”",
+  saved: "S-a salvat „{{setting}}”.",
+  applies: {
+    now: "Se aplică de la următorul mesaj.",
+    nextSession:
+      "Se aplică de la următoarea conversație nouă sau când Hermes o redeschide pe aceasta.",
+    messagingRestart: "Se aplică după repornirea mesageriei.",
+  },
+  undo: "Anulează",
+  undone: "Modificare anulată. Setarea este din nou ca înainte.",
+  failed: "Nu s-a putut salva setarea. Încearcă din nou.",
+  refused: "Hermes nu a acceptat această valoare.",
+  changes: "Istoricul modificărilor",
+  advanced: {
+    title: "Setări avansate",
+    note: "Toate celelalte setări Hermes, cu textele lor originale. O valoare greșită poate împiedica Botul să lucreze.",
+    search: "Caută în toate setările",
+    none: "Nicio setare nu corespunde căutării.",
+    more_one: "Există {{count}} rezultat. Adaugă un cuvânt ca să restrângi căutarea.",
+    more_few: "Există {{count}} rezultate. Adaugă un cuvânt ca să restrângi căutarea.",
+    more_other: "Există {{count}} de rezultate. Adaugă un cuvânt ca să restrângi căutarea.",
+    failed: "Nu s-a putut căuta în setări. Încearcă din nou.",
+    elsewhere: "Pe altă pagină",
+    locked: "Blocată",
+    secret: "Confidențială",
+    parts: "Mai multe valori",
+    on: "Activată",
+    off: "Dezactivată",
+    empty: "Fără valoare",
+    value: "Valoare",
+    listHint: "Câte una pe rând.",
+    anyHint: "Text, un număr, true sau false. Lasă gol dacă nu vrei nicio valoare.",
+    notNumber: "Scrie un număr.",
+    save: "Salvează",
+    openPage: "Deschide pagina respectivă",
+    held: {
+      action: "Setarea are locul ei în Novogent și se modifică acolo.",
+      secret:
+        "Aici se află o parolă sau o cheie, așa că nu se afișează niciodată. Parolele se adaugă pe pagina Parole a Botului.",
+      shape: "Setarea este formată din mai multe valori, așa că nu poate fi modificată aici.",
+      bot: "Un Bot nu poate modifica asta.",
+    },
+    guard: {
+      approvals:
+        "Stabilește ce rulează un Bot fără să întrebe. Se alege în politica operațională a companiei.",
+      allowedCommands:
+        "O comandă din această listă rulează fără să ți se mai ceară acordul. O adaugi când răspunzi la cererea Botului.",
+      container: "Asta ar lăsa comenzile Botului să iasă din spațiul închis în care rulează.",
+      suggestions: "Novogent nu afișează mesaje sugerate, așa că fiecare ar costa bani degeaba.",
+      apiHost: "Novogent folosește chiar el această parte din Hermes.",
+      remoteAccess:
+        "Asta ar deschide încă o cale de acces la computer. Cine poate intra se stabilește în Setări, la accesul la distanță.",
+      skillWords:
+        "Novogent păstrează aici destul loc ca Botul să știe când să folosească fiecare competență.",
+    },
+  },
+};

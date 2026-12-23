@@ -95,6 +95,45 @@ export const messaging: Translated = {
     failed:
       "Das konnte nicht gespeichert werden. Prüfe, ob Hermes läuft, und versuch es noch einmal.",
   },
+  rules: {
+    title: "Wann {{name}} antwortet",
+    mention: "In gemeinsamen Kanälen",
+    always: "Auf jede Nachricht",
+    mentioned: "Bei Erwähnung",
+    telegramPrivacy:
+      "Telegram zeigt {{name}} andere Nachrichten erst, wenn du in BotFather den Privatsphäre-Modus des Bots ausschaltest oder den Bot zum Admin der Gruppe machst.",
+    free: "Kanäle, in denen der Bot auf jede Nachricht antwortet",
+    freeNote: "Kanal-IDs, durch Kommas getrennt. Hier antwortet {{name}} auch ohne Erwähnung.",
+    allowed: "Nur in diesen Kanälen antworten",
+    allowedNote:
+      "Kanal-IDs, durch Kommas getrennt. Bleibt das Feld leer, antwortet {{name}} in jedem Kanal, in dem der Bot ist.",
+    discordOpen:
+      "Ist deine Liste der erlaubten Personen leer, können in diesen Kanälen alle mit {{name}} chatten.",
+    together: "Personen im selben Kanal",
+    own: "Getrennte Chats",
+    shared: "Ein gemeinsamer Chat",
+    togetherNote:
+      "In einem gemeinsamen Chat erinnert sich der Bot an alles, was im Kanal gesagt wurde. Das gilt für alle Bots auf demselben Computer.",
+    strangers: "Wenn jemand Neues schreibt",
+    stranger: {
+      pair: "Mich fragen",
+      decline: "Ablehnen",
+      ignore: "Nicht antworten",
+    },
+    strangerNote: {
+      pair: "Die Person bekommt einen Code, und ihre Anfrage wartet hier auf dich.",
+      decline: "{{name}} teilt der Person einmal mit, dass der Chat privat ist.",
+      ignore: "{{name}} antwortet nicht.",
+    },
+    strangersNote: "Das gilt für alle Bots auf demselben Computer, die diese App nutzen.",
+    byHand:
+      "Das ist in einer Datei auf dem Computer des Bots eingestellt, deshalb wird der Wert nicht angezeigt. Was du hier auswählst, ersetzt ihn.",
+    restarts:
+      "Beim Speichern werden die Messenger neu gestartet. Die Bots auf demselben Computer unterbrechen ihre Arbeit in den Messengern und machen weiter, sobald neue Nachrichten ankommen.",
+    saved: "Gespeichert.",
+    undo: "Rückgängig",
+    undone: "Die Änderung wurde rückgängig gemacht.",
+  },
   owner: {
     title: "Wer auf {{platform}} entscheidet",
     note: "Personen, denen {{name}} auf {{platform}} antwortet, können dort nur chatten. Braucht {{name}} dort eine Freigabe, wartet der Schritt, bis du hier jemanden bestimmst. Diese Person kann Schritte freigeben und alle Befehle ausführen.",
@@ -107,6 +146,18 @@ export const messaging: Translated = {
     removed: "{{id}} entscheidet nicht mehr auf {{platform}}.",
     removeNamed: "{{id}} entfernen",
     removeFailed: "{{id}} konnte nicht entfernt werden. Versuch es noch einmal.",
+    accountNote:
+      "Ist eins davon dein eigenes Konto, gib es hier an. Was du {{name}} dort in einem Chat ohne andere Personen schreibst, zählt dann als deine Arbeit: mit deinen Rechten und mit dem Gedächtnis, das deine Routinen nutzen.",
+    yours: "Dein Konto",
+    theirs: "Konto von {{person}}",
+    claim: "Das bin ich",
+    claimNamed: "{{id}} ist mein Konto",
+    unclaim: "Verknüpfung lösen",
+    unclaimNamed: "Verknüpfung von {{id}} mit der Person lösen",
+    claimed: "Was du auf {{platform}} mit {{id}} schreibst, zählt jetzt als deins.",
+    unclaimed: "{{id}} auf {{platform}} gehört hier zu keiner Person mehr.",
+    claimFailed:
+      "Wem das Konto {{id}} gehört, konnte nicht geändert werden. Versuch es noch einmal.",
   },
   cancel: "Abbrechen",
   done: "Fertig",

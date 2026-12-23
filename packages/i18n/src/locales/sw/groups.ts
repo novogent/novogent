@@ -39,6 +39,18 @@ export const groups: Translated = {
   stopFailed: "Imeshindwa kusimamisha kikundi. Jaribu tena.",
   sendTo: "Tuma kwa {{names}}",
   whichBot: "Kuna Bot zaidi ya mmoja mwenye jina hilo. Andika @ na uchague Bot kwenye orodha.",
+  files: {
+    add: "Ongeza picha na faili",
+    dropTo: "Tuma kwenye kikundi",
+    elsewhere:
+      "Bot mmoja wa kikundi hiki yuko kwenye kompyuta nyingine, kwa hiyo faili haziwezi kutumwa hapa.",
+    empty: "Faili ya “{{name}}” ni tupu.",
+    tooLarge: "Faili ya “{{name}}” ni kubwa mno. Kikomo cha faili moja hapa ni {{size}}.",
+    tooMany_one: "Unaweza kuambatisha faili {{count}} kwa mara moja.",
+    tooMany_other: "Unaweza kuambatisha hadi faili {{count}} kwa mara moja.",
+    tooMuch:
+      "Faili ya “{{name}}” haitoshei. Faili zote za ujumbe mmoja haziwezi kuzidi {{size}} kwa jumla.",
+  },
   people: {
     title: "Watu",
     pickHint: "Watasoma na kuandika hapa pamoja nawe, kuanzia ujumbe wa kwanza.",
@@ -105,6 +117,9 @@ export const groups: Translated = {
     unavailable: "{{name}} hapatikani sasa hivi",
     someone: "Bot mmoja",
     renamed: "Kikundi kimepewa jina “{{name}}”",
+    joined: "{{names}} sasa ni sehemu ya kikundi",
+    left: "{{names}} si sehemu ya kikundi tena",
+    swapped: "{{joined}} sasa ni sehemu ya kikundi, {{left}} si sehemu yake tena",
     assigned: "Imekabidhiwa kwa {{names}}",
     assignedBy: "{{lead}} amekabidhi hii kwa {{names}}",
     blocked: "Kikundi kimekwama kwenye zamu ambayo haikukamilika. Irudie ili kikundi kiendelee.",
@@ -120,7 +135,36 @@ export const groups: Translated = {
     saveName: "Hifadhi jina",
     renameFailed: "Imeshindwa kuhifadhi jina. Jaribu tena.",
     members: "Wanachama",
-    membersFooter: "Ili kubadilisha walio hapa, anzisha kikundi kipya.",
+    changeBots: "Badilisha Bot",
+    changeBotsHint_one:
+      "Bot unayemwongeza husoma ujumbe {{count}} wa mwisho tu, si wa kabla ya hapo. Alichosema Bot unayemwondoa hubaki hapa.",
+    changeBotsHint_other:
+      "Bot unayemwongeza husoma jumbe {{count}} za mwisho tu, si za kabla ya hapo. Alichosema Bot unayemwondoa hubaki hapa.",
+    saveBots: "Hifadhi Bot",
+    botsChanged: "Bot wa kikundi hiki wamebadilishwa",
+    undo: "Tendua",
+    botsFailed: "Imeshindwa kubadilisha Bot. Jaribu tena.",
+    lockedElsewhere: "Yuko kwenye kompyuta nyingine, kwa hiyo hawezi kuondolewa",
+    cannotJoinElsewhere:
+      "Yuko kwenye kompyuta nyingine, kwa hiyo anaweza kujiunga na kikundi kipya tu",
+    lockedLead: "Hupokea jumbe za kikundi hiki. Chagua kwanza kiongozi mwingine.",
+    lockedReaders:
+      "Kuna mtu kwenye kikundi hiki asiyeruhusiwa kuwa na mazungumzo ya pamoja na Bot huyu.",
+    checkReadersFailed:
+      "Imeshindwa kuangalia nani anaruhusiwa kuwa na mazungumzo ya pamoja na Bot hawa.",
+    problem: {
+      GROUP_BUSY: "Bot wako kazini. Wabadilishe kikundi kikitulia.",
+      GROUP_CHANGED: "Mtu mwingine amebadilisha kikundi hiki. Kiangalie tena.",
+      GROUP_LEAD: "Kiongozi hawezi kuondolewa. Chagua kwanza kiongozi mwingine.",
+      GROUP_ELSEWHERE:
+        "Bot aliye kwenye kompyuta nyingine hawezi kujiunga na kikundi wala kuondoka baadaye.",
+      GROUP_FILES_one:
+        "Bot mpya hawezi kufungua faili zilizotumwa karibuni, kwa hiyo bado hawezi kujiunga. Mwongeze baada ya ujumbe mwingine {{count}}, au unda kikundi kipya.",
+      GROUP_FILES_other:
+        "Bot mpya hawezi kufungua faili zilizotumwa karibuni, kwa hiyo bado hawezi kujiunga. Mwongeze baada ya jumbe nyingine {{count}}, au unda kikundi kipya.",
+      PERSON_NOT_ALLOWED:
+        "Kuna mtu kwenye kikundi hiki asiyeruhusiwa kuwa na mazungumzo ya pamoja na mmoja wa Bot hawa.",
+    },
     openChat: "Fungua gumzo la {{name}}",
     answers: "Nani ajibu usipomtaja mtu",
     everyone: "Wote",

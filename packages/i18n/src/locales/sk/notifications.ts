@@ -4,6 +4,11 @@ export const notifications: Translated = {
   note: {
     finished: "Hotovo",
     replied: "Máte novú odpoveď",
+    replyFailed: "Nepodarilo sa dokončiť odpoveď",
+    replyFailedWhy: "Nepodarilo sa dokončiť odpoveď: {{reason}}",
+    inGroup: "{{bot}} v skupine {{group}}",
+    testTitle: "Upozornenia tu fungujú",
+    test: "Takto vám príde všetko, čo vám Boty chcú povedať.",
     wantsToRun: "Chce spustiť „{{command}}“",
     needsOk: "Čaká na váš súhlas",
     wantsScreen: "Chce použiť svoj počítač",
@@ -85,6 +90,13 @@ export const notifications: Translated = {
     unreachable:
       "Upozornenia sa nepodarilo zapnúť, lebo Novogent neodpovedá. Skontrolujte pripojenie a skúste to znova.",
     loadError: "Nastavenia upozornení sa nepodarilo načítať.",
+    test: "Poslať skúšobné upozornenie",
+    testNote: "Príde na toto zariadenie, aby ste videli, či upozornenia fungujú.",
+    testSend: "Poslať",
+    testSent:
+      "Už je na ceste. Ak sa nič nezobrazí, skontrolujte nastavenia upozornení priamo v zariadení.",
+    testFailed:
+      "Služba upozornení na tomto zariadení ho neprijala. Vypnite upozornenia a znova ich zapnite.",
     hide: "Skrývať obsah",
     hideNote: "V upozorneniach uvidíte iba to, od koho sú.",
     quiet: "Tiché hodiny",
@@ -123,7 +135,7 @@ export const notifications: Translated = {
     deviceGone: "Toto zariadenie už nie je prihlásené na odber upozornení.",
     backToNotifications: "Späť na upozornenia",
     botsNote:
-      "Všetko: odpovede, rutiny a otázky. Iba keď treba: otázky, rozhodnutia, zastavenia pre vyčerpaný rozpočet a rutiny, ktoré zlyhávajú.",
+      "Všetko: odpovede, rutiny a otázky. Iba keď treba: otázky, rozhodnutia, zastavenia pre vyčerpaný rozpočet a odpovede alebo rutiny, ktoré zlyhajú.",
     botToggle: "Upozornenia od Bota {{name}}",
     levels: {
       all: "Všetko",

@@ -74,6 +74,8 @@ export const installer: Translated = {
     logs: "Tampilkan output server; -f untuk terus mengikutinya, --tunnel untuk output tunnel",
     update:
       "Instal versi ini lalu mulai ulang; Hermes diperbarui dulu jika versi ini memerlukannya, atau dengan --hermes",
+    updateCheck:
+      "Coba pembaruan pada salinan data dan tampilkan apa yang akan terjadi; versi yang berjalan tidak diubah",
     rollback: "Kembali ke versi yang terinstal sebelum ini",
     connect: "Ubah cara orang membuka Novogent",
     quick: "Buka alamat publik sementara tanpa akun Cloudflare, sampai Ctrl+C ditekan",
@@ -418,10 +420,25 @@ export const installer: Translated = {
     older_app:
       "Aplikasi ini berisi versi {{version}}, lebih lama dari {{installed}} yang terinstal. Untuk kembali ke versi sebelumnya, pilih Novogent di komputer ini > Kembali ke versi sebelumnya di menu.",
     busy: "Pencadangan atau pemulihan sedang berjalan. Perbarui setelah selesai.",
+    checkTitle: "Memeriksa pembaruan ke Novogent {{version}}",
+    checkInstalled: "Paket versi baru berhasil diinstal",
+    checkBefore: "Sebelum memperbarui",
+    checkOneWay:
+      "Pembaruan ini memberi Bot identitas baru, dan novogent rollback tidak bisa mengembalikannya setelah pembaruan berhasil. Buat dulu salinan disk komputer ini.",
+    checkHermes:
+      "Pembaruan ini juga membawa Hermes ke versi terbaru, dan itu tidak bisa dikembalikan.",
+    checkUntried:
+      "Pemeriksaan ini tidak bisa mencoba menjalankan versi baru. Jika versi baru gagal dijalankan, pembaruan memulihkan versi sekarang.",
+    checkDone:
+      "Pembaruan berhasil pada salinan data Anda. Tidak ada yang berubah: Novogent {{version}} tetap berjalan. Jalankan novogent update untuk menginstalnya.",
+    checkFailed:
+      "Pembaruan akan berhenti di sini. Tidak ada yang berubah: Novogent {{version}} tetap berjalan.",
+    diskFilled:
+      "Disk penuh saat database memori sedang disimpan. Kosongkan sebagian ruang disk, lalu perbarui lagi.",
     noRoom:
       "Pembaruan perlu ruang kosong {{needed}} di disk ini, sedangkan yang tersedia {{free}}.",
     hermesNeeded:
-      "Versi ini perlu Hermes {{min}} atau yang lebih baru, sedangkan yang terinstal {{version}}. Hermes diperbarui dulu.",
+      "Versi ini perlu Hermes {{min}} atau yang lebih baru, sedangkan yang terinstal {{version}}. Hermes diperbarui setelah versi baru dicoba pada salinan data Anda.",
     hermesOld:
       "Hermes masih versi {{version}}, sedangkan versi Novogent ini perlu {{min}} atau yang lebih baru. Novogent tidak diubah. Perbarui Hermes, lalu perbarui Novogent lagi.",
     hermesUntested:
@@ -446,6 +463,25 @@ export const installer: Translated = {
     savedTransfer: "Database lama untuk build ini sudah ada. File pemulihannya tetap disimpan.",
     uncertain:
       "Sebagian data gagal diverifikasi. Pakai instalasi Hermes, riwayat Bot, dan ruang kerja yang asli.",
+    unverified: {
+      home: "{{subject}} berbeda dari saat instalasi ini disiapkan. Kembalikan folder data Hermes, tautan plugin, dan folder kerja yang asli, lalu perbarui lagi.",
+      renamed:
+        "Bot {{subject}} dulu punya nama lain, jadi data lamanya tidak bisa dibedakan dari data Bot lain.",
+      older:
+        "{{subject}} lebih lama daripada Bot dengan nama itu, jadi mungkin milik Bot sebelumnya. Folder data Hermes hasil salinan atau pemulihan juga terlihat lebih baru daripada datanya.",
+      history:
+        "Tindakan yang tercatat untuk Bot {{subject}} ada di riwayat Bot lain, jadi mungkin milik Bot itu.",
+      folder: "{{subject}} hanya berupa tautan. Ganti dengan folder aslinya, lalu perbarui lagi.",
+      database: "Database ini tidak dibuat oleh versi yang pernah dirilis ({{subject}}).",
+      record: "Data ini tidak bisa dibaca: {{subject}}.",
+      changed: "{{subject}} berubah saat pembaruan berjalan. Perbarui lagi.",
+    },
+    deletedBots:
+      "Data dan file Bot yang sudah dihapus disimpan dengan identitasnya masing-masing: {{names}}.",
+    severalPeople:
+      "Sekarang setiap orang punya chat sendiri. Chat yang sudah ada tetap pada pemilik pertama, dan semua akun lain bisa chat dengan setiap Bot dan memberinya tugas. Ubah ini di Pengaturan > Orang.",
+    unclaimed_other:
+      "Pembuat {{count}} rutinitas dan kartu tidak diketahui, jadi untuk sementara hanya bisa membaca. Buka dan simpan satu per satu agar bisa bertindak atas nama Anda.",
     trialFailed: "Perubahan database versi baru gagal pada salinannya",
     stoppedBy: "Penyebab pembaruan berhenti",
     unchanged:

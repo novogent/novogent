@@ -79,10 +79,18 @@ export const company: Translated = {
     botsNow: "Boții acum",
     tally: {
       label: "Ce fac Boții tăi",
-      working: "la lucru",
-      waiting: "te așteaptă",
-      idle: "fără lucru",
-      offline: "offline",
+      working_one: "lucrează",
+      working_few: "lucrează",
+      working_other: "lucrează",
+      waiting_one: "te așteaptă",
+      waiting_few: "te așteaptă",
+      waiting_other: "te așteaptă",
+      idle_one: "liber",
+      idle_few: "liberi",
+      idle_other: "liberi",
+      offline_one: "nu răspunde",
+      offline_few: "nu răspund",
+      offline_other: "nu răspund",
     },
     nowEmpty: "Momentan nu lucrează niciun Bot.",
     nowUnreachable: "Boții nu răspund momentan, așa că nu se vede la ce lucrează.",
@@ -510,6 +518,48 @@ export const company: Translated = {
       alwaysFooter:
         "Boții îți spun de fiecare dată când văd o cale mai bună, apoi fac cum decizi tu. Îți spun când ceva este greșit și nu laudă doar ca să facă pe plac.",
     },
+    ownComputer: {
+      heading: "Unde lucrează Boții",
+      title: "Boții lucrează doar pe computerul lor",
+      footer:
+        "Boții nu primesc alt computer, sandbox la distanță sau browser în cloud. Înainte să activezi regula, vezi ce se oprește. Se salvează imediat, separat de restul paginii.",
+      lead: "Vezi ce se oprește înainte să activezi regula.",
+      promise:
+        "Novogent nu le dă Boților alt computer, sandbox la distanță sau browser în cloud. Serviciile de căutare, serviciile conectate și un proxy folosesc propriile adrese, iar o comandă se poate conecta în continuare în altă parte.",
+      container:
+        "Folosește adresa de internet a acestui computer, dar are propriul browser și pare alt dispozitiv.",
+      stops: "Ce se oprește acum",
+      nothing: "Nu s-ar opri nimic din ce folosesc Boții tăi azi.",
+      notMoved:
+        "Nu se mută nimic. Ce se oprește rămâne oprit până modifici setarea respectivă sau dezactivezi regula.",
+      place: "Comenzile se opresc: rulează în altă parte ({{place}}).",
+      browser: "Browserul se oprește: rulează pe alt computer.",
+      paired: "Nu mai primește de lucru: este pe un computer asociat.",
+      pairedUnknown:
+        "Computerul respectiv nu a răspuns, așa că munca de pe el nu s-a putut număra complet.",
+      routines_one: "Se oprește o rutină.",
+      routines_few: "Se opresc {{count}} rutine.",
+      routines_other: "Se opresc {{count}} de rutine.",
+      cards_one: "Un card deschis rămâne în așteptare.",
+      cards_few: "{{count}} carduri deschise rămân în așteptare.",
+      cards_other: "{{count}} de carduri deschise rămân în așteptare.",
+      machine: "Niciun Bot nu poate ajunge la acest computer salvat.",
+      unguarded:
+        "Pluginul Novogent este dezactivat, așa că regula nu poate opri comenzile și browserul pentru: {{names}}.",
+      unchecked:
+        "Nu s-au putut verifica comenzile și browserul pentru: {{names}}. Când nu își dă seama unde ar rula ceva, pluginul Novogent refuză cererea.",
+      proxy: "Ce iese de pe acest computer trece printr-un proxy. Regula nu schimbă asta.",
+      turnOn: "Activează",
+      on: "Boții lucrează acum doar pe computerul lor.",
+      off: "Regula este dezactivată. Nu s-a mutat și nu s-a repornit nimic.",
+      offLater:
+        "Regula este dezactivată, dar Hermes nu a preluat modificarea. Boții tăi refuză în continuare până când Novogent ajunge din nou la el.",
+      changed: "S-a schimbat ce se oprește. Verifică lista nouă, apoi activează regula.",
+      failed: "Regula nu s-a putut modifica. Totul a rămas ca înainte. Încearcă din nou.",
+      loadFailed: "Nu s-a putut verifica ce se oprește.",
+      inForce: "În acest spațiu de lucru, Boții lucrează doar pe computerul lor.",
+      open: "Vezi regula",
+    },
     snapshots: {
       heading: "Fișiere",
       title: "Salvează o versiune înainte ca un Bot să modifice fișiere",
@@ -550,8 +600,12 @@ export const company: Translated = {
     total: "Total",
     tokens: "Tokenuri trimise: {{input}} · primite: {{output}} · cereri: {{calls}}",
     chart: "Cost pe zi",
-    chartLabel: "Cost pe zi, perioada în zile: {{count}}. Maximul: {{day}}, {{cost}}.",
-    chartEmpty: "Cost pe zi, perioada în zile: {{count}}. Nimic încă.",
+    chartLabel_one: "Costul din ultima zi ({{day}}): {{cost}}.",
+    chartLabel_few: "Cost pe zi în ultimele {{count}} zile. Maximul: {{day}}, {{cost}}.",
+    chartLabel_other: "Cost pe zi în ultimele {{count}} de zile. Maximul: {{day}}, {{cost}}.",
+    chartEmpty_one: "Costul din ultima zi: nimic încă.",
+    chartEmpty_few: "Cost pe zi în ultimele {{count}} zile: nimic încă.",
+    chartEmpty_other: "Cost pe zi în ultimele {{count}} de zile: nimic încă.",
     byService: "Pe servicii",
     byModel: "Pe modele",
     byBot: "Pe Boți",
@@ -680,8 +734,12 @@ export const company: Translated = {
     legendSpent: "Cheltuit",
     legendToday: "Azi",
     legendPace: "Cotă zilnică: {{share}}",
-    chartLabel:
-      "Cheltuieli zilnice în {{month}}: total {{total}}, zile: {{count}}, maximul: {{day}}, {{peak}}.",
+    chartLabel_one:
+      "Cheltuieli zilnice în {{month}}: {{total}} într-o zi. Maximul: {{day}}, {{peak}}.",
+    chartLabel_few:
+      "Cheltuieli zilnice în {{month}}: {{total}} în {{count}} zile. Maximul: {{day}}, {{peak}}.",
+    chartLabel_other:
+      "Cheltuieli zilnice în {{month}}: {{total}} în {{count}} de zile. Maximul: {{day}}, {{peak}}.",
     chartEmpty: "Cheltuieli zilnice în {{month}}: nimic încă.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
@@ -1073,6 +1131,7 @@ export const company: Translated = {
     },
     sharedLeft:
       "{{person}} nu mai face parte dintr-o conversație comună (modificare făcută de {{name}})",
+    sharedBots: "{{name}} a schimbat Boții unui grup",
     reach: "{{name}} a modificat ce poate folosi Botul {{bot}} în conversații",
     reachUndo: "{{name}} a anulat o modificare a ce poate folosi Botul {{bot}} în conversații",
     reachValues: "Poate folosi: {{parts}}",
@@ -1160,6 +1219,8 @@ export const company: Translated = {
     hermesSetting: "{{name}} a modificat setarea Hermes {{key}} pentru {{bot}}",
     hermesSettingUndo:
       "{{name}} a readus la valoarea anterioară setarea Hermes {{key}} pentru {{bot}}",
+    botSetting: "{{name}} a modificat setarea „{{setting}}” pentru {{bot}}",
+    botSettingUndo: "{{name}} a anulat o modificare a setării „{{setting}}” pentru {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "activată",
     settingOff: "dezactivată",
@@ -1174,6 +1235,9 @@ export const company: Translated = {
       "{{name}} a anulat legătura dintre contul {{id}} de pe {{platform}} și persoana lui, pentru {{bot}}",
     channelOwnerUndo:
       "{{name}} a anulat o modificare a dreptului contului {{id}} de pe {{platform}} de a decide pentru {{bot}}",
+    ownComputerOn: "{{name}} a stabilit ca Boții să lucreze doar pe computerul lor",
+    ownComputerOff: "{{name}} le-a permis din nou Boților să lucreze și pe alte computere",
+    undoneOwnComputerToast: "Modificare anulată. Boții pot lucra din nou și pe alte computere.",
     undoneChannelOwnerToast:
       "Modificare anulată. Acolo decid din nou aceleași persoane ca înainte.",
     handover: "{{name}} a mutat echipa de la {{from}} la {{to}}",

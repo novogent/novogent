@@ -39,6 +39,18 @@ export const groups: Translated = {
   stopFailed: "No se pudo detener el grupo. Inténtalo de nuevo.",
   sendTo: "Enviar a {{names}}",
   whichBot: "Hay más de un Bot con ese nombre. Escribe @ y elige uno de la lista.",
+  files: {
+    add: "Agregar fotos y archivos",
+    dropTo: "Enviar al grupo",
+    elsewhere:
+      "Un Bot de este grupo está en otra computadora, así que aquí no se pueden enviar archivos.",
+    empty: "“{{name}}” está vacío.",
+    tooLarge: "“{{name}}” es demasiado grande. Aquí los archivos pueden pesar hasta {{size}}.",
+    tooMany_one: "Puedes adjuntar {{count}} archivo a la vez.",
+    tooMany_many: "Puedes adjuntar hasta {{count}} de archivos a la vez.",
+    tooMany_other: "Puedes adjuntar hasta {{count}} archivos a la vez.",
+    tooMuch: "“{{name}}” no cabe. Los archivos de un mensaje pueden pesar hasta {{size}} en total.",
+  },
   people: {
     title: "Personas",
     pickHint: "Leen y escriben aquí contigo desde el primer mensaje.",
@@ -106,6 +118,9 @@ export const groups: Translated = {
     unavailable: "Ahora {{name}} no puede atenderte",
     someone: "Un Bot",
     renamed: "Cambió el nombre del grupo a “{{name}}”",
+    joined: "Ahora en el grupo: {{names}}",
+    left: "Fuera del grupo: {{names}}",
+    swapped: "Ahora en el grupo: {{joined}}. Fuera del grupo: {{left}}",
     assigned: "Ahora le toca a {{names}}",
     assignedBy: "{{lead}} se lo pasó a {{names}}",
     blocked: "El grupo se atascó en un turno que no terminó. Reinténtalo para que el grupo siga.",
@@ -121,7 +136,37 @@ export const groups: Translated = {
     saveName: "Guardar nombre",
     renameFailed: "No se pudo guardar el nombre. Inténtalo de nuevo.",
     members: "Miembros",
-    membersFooter: "Para cambiar quién está aquí, crea un grupo nuevo.",
+    changeBots: "Cambiar Bots",
+    changeBotsHint_one:
+      "Un Bot que agregues lee el último mensaje y nada de lo anterior. Lo que dijo un Bot que quites se queda aquí.",
+    changeBotsHint_many:
+      "Un Bot que agregues lee los últimos {{count}} de mensajes y nada de lo anterior. Lo que dijo un Bot que quites se queda aquí.",
+    changeBotsHint_other:
+      "Un Bot que agregues lee los últimos {{count}} mensajes y nada de lo anterior. Lo que dijo un Bot que quites se queda aquí.",
+    saveBots: "Guardar Bots",
+    botsChanged: "Cambiaron los Bots de este grupo",
+    undo: "Deshacer",
+    botsFailed: "No se pudieron cambiar los Bots. Inténtalo de nuevo.",
+    lockedElsewhere: "Está en otra computadora, así que no se puede quitar",
+    cannotJoinElsewhere: "Está en otra computadora, así que solo puede unirse a un grupo nuevo",
+    lockedLead: "Recibe los mensajes de este grupo. Elige antes otro líder.",
+    lockedReaders: "Alguien de este grupo no tiene permiso para compartir este Bot.",
+    checkReadersFailed: "No se pudo revisar quién puede compartir estos Bots.",
+    problem: {
+      GROUP_BUSY: "Los Bots están trabajando. Cámbialos cuando el grupo esté tranquilo.",
+      GROUP_CHANGED: "Otra persona cambió este grupo. Vuelve a revisarlo.",
+      GROUP_LEAD: "No se puede quitar al líder. Elige antes otro.",
+      GROUP_ELSEWHERE:
+        "Un Bot de otra computadora no puede unirse a un grupo ya creado ni salir de él.",
+      GROUP_FILES_one:
+        "Un Bot nuevo no puede abrir los archivos enviados hace poco, así que aún no puede unirse. Agrégalo después de {{count}} mensaje más o crea un grupo nuevo.",
+      GROUP_FILES_many:
+        "Un Bot nuevo no puede abrir los archivos enviados hace poco, así que aún no puede unirse. Agrégalo después de {{count}} de mensajes más o crea un grupo nuevo.",
+      GROUP_FILES_other:
+        "Un Bot nuevo no puede abrir los archivos enviados hace poco, así que aún no puede unirse. Agrégalo después de {{count}} mensajes más o crea un grupo nuevo.",
+      PERSON_NOT_ALLOWED:
+        "Alguien de este grupo no tiene permiso para compartir uno de estos Bots.",
+    },
     openChat: "Abrir el chat con {{name}}",
     answers: "Quién responde si no mencionas a nadie",
     everyone: "Todos",
@@ -164,5 +209,7 @@ export const groups: Translated = {
     members_many: "{{count}} de Bots",
     members_other: "{{count}} Bots",
     unread: "Mensajes nuevos",
+    closed: "Se cerró porque se eliminó uno de sus Bots",
+    delete: "Eliminar el grupo {{name}}",
   },
 };
