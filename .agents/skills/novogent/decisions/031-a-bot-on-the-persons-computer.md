@@ -240,7 +240,7 @@ These statements become false or incomplete and change with the slice that makes
 - [Security](../references/security.md) step 3 and its [threat model](../references/security/threat-model.md): a Bot's tools run as the server's user, and no row covers a person's computer.
 - [Gateway methods](../references/hermes/gateway-methods.md) and the [Hermes architecture](../references/hermes/architecture.md): one connection per Bot, and no `device.*`. The [API reference](../references/api.md) lacks the procedures of slices 2 to 5.
 
-Not verified: slice 1's refusal of a cloud browser in a chat on the development Hermes, and its smoke spec, device routing with real sessions, the neutral description in the file tools, Podman's own answer on where its containers run, a restart clearing the prompt text, and every operating system.
+Not verified: slice 1's smoke spec, so its pages in a browser, device routing with real sessions, the neutral description in the file tools, Podman's own answer on where its containers run, a restart clearing the prompt text, and every operating system.
 
 ## Verification
 
