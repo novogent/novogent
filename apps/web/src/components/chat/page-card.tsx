@@ -123,6 +123,7 @@ const PAGES = {
   "bot-routines": { title: "routines.title", Icon: AlarmClock },
   "bot-routine": { title: "chat.pages.routine", Icon: AlarmClock },
   "bot-rules": { title: "rules.title", Icon: NotebookPen },
+  "bot-settings": { title: "settings.title", Icon: Settings },
 } as const satisfies Record<AppPageKind, { title: string; Icon: LucideIcon }>;
 
 /**

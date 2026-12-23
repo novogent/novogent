@@ -80,6 +80,7 @@ const BOT_PAGES = {
   passwords: "bot-passwords",
   routines: "bot-routines",
   rules: "bot-rules",
+  settings: "bot-settings",
 } as const;
 
 export type AppPageKind =
