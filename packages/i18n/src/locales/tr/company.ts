@@ -1090,6 +1090,8 @@ export const company: Catalog["company"] = {
     undoneSkillToast: "Geri alındı. Beceri bu değişiklikten önceki haline döndü.",
     hermesSetting: "{{name}}, {{bot}} için {{key}} Hermes ayarını değiştirdi",
     hermesSettingUndo: "{{name}}, {{bot}} için {{key}} Hermes ayarını eski haline getirdi",
+    botSetting: "{{name}}, {{bot}} için “{{setting}}” ayarını değiştirdi",
+    botSettingUndo: "{{name}}, {{bot}} için “{{setting}}” ayarını eski haline getirdi",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "açık",
     settingOff: "kapalı",

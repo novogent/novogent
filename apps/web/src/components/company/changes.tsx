@@ -19,6 +19,7 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { useSettingWords } from "@/components/bot-page/settings/known";
 import { useMoney } from "@/components/company/budget";
 import { useGoalNumber } from "@/components/company/goals";
 import { rereadHandedOver } from "@/components/company/organization";
@@ -40,6 +41,7 @@ export function useChangeLines() {
   const botName = useBotNames();
   const money = useMoney();
   const number = useGoalNumber();
+  const settingWords = useSettingWords();
   // The rail keeps this list warm; a removed app keeps its name.
   const apps = useQuery(orpc.apps.list.queryOptions());
   const appTitle = (name: string) => apps.data?.find((app) => app.name === name)?.title ?? name;
@@ -207,6 +209,11 @@ export function useChangeLines() {
     }
     if (entry.subject === "hermesSetting") {
       const bot = botName(entry.botId);
+      const setting = settingWords.logged(entry.key)?.name;
+      if (setting)
+        return entry.undoes
+          ? t("company.changes.botSettingUndo", { name, bot, setting })
+          : t("company.changes.botSetting", { name, bot, setting });
       return entry.undoes
         ? t("company.changes.hermesSettingUndo", { name, bot, key: entry.key })
         : t("company.changes.hermesSetting", { name, bot, key: entry.key });
@@ -322,11 +329,13 @@ export function useChangeLines() {
             .map((part) => t(`company.access.reach.${part}`))
             .join(" · ") || t("company.access.reach.none"),
       });
-    if (entry.subject === "hermesSetting")
+    if (entry.subject === "hermesSetting") {
+      const named = settingWords.logged(entry.key);
       return t("company.changes.hermesSettingValues", {
-        before: settingValue(entry.before),
-        after: settingValue(entry.after),
+        before: named?.value(entry.before) ?? settingValue(entry.before),
+        after: named?.value(entry.after) ?? settingValue(entry.after),
       });
+    }
     if (entry.subject === "handover")
       return [
         entry.members > 0 ? t("company.changes.handoverMembers", { count: entry.members }) : null,
@@ -390,6 +399,8 @@ export function useUndoChange() {
         toast(t("company.changes.undoneSkillToast"));
       } else if (result.subject === "hermesSetting") {
         void queryClient.invalidateQueries({ queryKey: orpc.hermesSettings.key() });
+        // The rules of a messaging app are logged as settings.
+        void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
         toast(t("company.changes.undoneHermesSettingToast"));
       } else if (result.subject === "channelOwner") {
         void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });

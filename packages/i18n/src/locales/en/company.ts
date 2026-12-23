@@ -1082,6 +1082,8 @@ export const company = {
     undoneSkillToast: "Undone. The know-how is as it was before this change.",
     hermesSetting: "{{name}} changed the Hermes setting {{key}} for {{bot}}",
     hermesSettingUndo: "{{name}} put the Hermes setting {{key}} for {{bot}} back",
+    botSetting: "{{name}} changed “{{setting}}” for {{bot}}",
+    botSettingUndo: "{{name}} put “{{setting}}” back for {{bot}}",
     hermesSettingValues: "{{before}} → {{after}}",
     settingOn: "on",
     settingOff: "off",

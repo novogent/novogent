@@ -321,6 +321,33 @@ test("an owner lists the settings with Hermes's types and values, a secret's val
   );
 });
 
+test("a page asks for settings by key or by words, and puts Hermes's default back", async () => {
+  const { owner } = await people();
+  const context = { context: as(owner) };
+  const list = (wanted: { keys?: string[]; search?: string }) =>
+    call(hermesSettingsRouter.list, { botId, ...wanted }, context);
+  const picked = await list({ keys: ["approvals.mode", "compression.threshold", "gone.later"] });
+  assert.deepEqual(
+    picked.settings.map(({ key, standard, held }) => ({ key, standard, held })),
+    [
+      { key: "approvals.mode", standard: "manual", held: { by: "guard", guard: "approvals" } },
+      { key: "compression.threshold", standard: 0.5, held: null },
+    ],
+  );
+  const words = await list({ search: "vision api" });
+  assert.equal(words.found, 1);
+  assert.deepEqual(words.settings[0]?.held, { by: "secret" });
+  assert.equal(words.settings[0]?.value, null);
+  assert.doesNotMatch(JSON.stringify(words), /held-value/);
+  assert.equal((await list({ search: "no such words" })).found, 0);
+
+  const set = (value: number) =>
+    call(hermesSettingsRouter.set, { botId, key: "compression.threshold", value }, context);
+  await set(0.8);
+  assert.equal((await set(0.5)).before, 0.8);
+  assert.equal((await settingChanges(owner)).length, 2);
+});
+
 test("set checks Hermes's type, records the value before and after, and the change log puts it back", async () => {
   const { owner, member } = await people();
   const set = (value: unknown, session = owner) =>

@@ -37,6 +37,7 @@ import {
   BOT_CHAT_TITLE,
   botModels,
   budget,
+  channelRules,
   checkpoints,
   company,
   compatibility,
@@ -44,6 +45,7 @@ import {
   groups,
   HermesHub,
   hermesHealth,
+  hermesSettings,
   hermesStatus,
   kanban,
   keys,
@@ -1352,6 +1354,37 @@ try {
   if (!(await kanban.listCards(hub.api)).some((card) => card.id === cardId))
     fail(`kanban board does not list ${cardId}`);
   await kanban.activeWorkers(hub.api);
+  const second = await kanban.createCard(hub.api, {
+    title: `contract card ${randomBytes(3).toString("hex")}`,
+    body: "",
+    assignee: null,
+    goalMode: false,
+    parents: [cardId],
+  });
+  try {
+    if ((await kanban.linkCards(hub.api, cardId, second.id)) !== "cycle")
+      fail("kanban let two cards wait for each other");
+    if (!(await kanban.unlinkCards(hub.api, second.id, cardId))) fail("kanban kept a link");
+    if ((await kanban.linkCards(hub.api, second.id, cardId)) !== "linked")
+      fail("kanban linked no cards");
+    await kanban.updateCard(hub.api, second.id, { priority: 7 });
+    const until = Math.ceil(Date.now() / 1000 + 3600) * 1000;
+    const later = await kanban.schedule(hub.api, second.id, kanban.untilReason(until, "later"));
+    if (later?.scheduled_until !== until / 1000)
+      fail(`kanban put a card off until ${later?.scheduled_until}, not ${until / 1000}`);
+    const bytes = new TextEncoder().encode("Milk\n");
+    const file = { name: "list.txt", type: "text/plain", bytes, author: "novogent" };
+    const kept = await kanban.attachFile(hub.api, second.id, file);
+    if (Buffer.compare(await kanban.readFile(hub.api, kept.id), bytes) !== 0)
+      fail("a card's file came back changed");
+    const held = await kanban.readCardDetail(hub.api, second.id);
+    if (held?.task.priority !== 7 || held.attachments[0]?.uploaded_by !== "novogent")
+      fail("kanban detail lacks the priority or the file");
+    await kanban.removeFile(hub.api, kept.id);
+    console.log("kanban: a second card waited for the first, was put off and held a file");
+  } finally {
+    await kanban.updateCard(hub.api, second.id, { status: "archived" }).catch(() => undefined);
+  }
   const detail =
     (await kanban.readCardDetail(hub.api, cardId)) ?? fail(`kanban detail of ${cardId} missing`);
   if (!detail.comments.some((comment) => comment.author === "novogent"))

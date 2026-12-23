@@ -653,7 +653,7 @@ export const ACTION_LINES: {
     about:
       "Any setting of a Bot's Hermes config no other action covers (compression, delegation, browser, web, checkpoints, display, time zone and the rest): list with Hermes's types and values, set one, undone from the change log.",
     actions: {
-      list: "List the Hermes settings of a Bot with their types and values.",
+      list: "List or search the Hermes settings of a Bot with their types, values and defaults.",
       set: "Set one Hermes setting of a Bot, such as its time zone (timezone), compression or browser.",
     },
   },

@@ -1,6 +1,7 @@
 import { hermesSettings } from "@novogent/hermes";
 import type { Context } from "../context";
 import type { Actor } from "@novogent/db/audit";
+import { ORPCError } from "@orpc/server";
 import { BindingError } from "../company/bindings";
 import { applySetting, type SettingAction } from "../company/setting-actions";
 
@@ -14,7 +15,9 @@ import {
   settingsListSchema,
   settingValueSchema,
 } from "../schemas/hermes-settings";
+import { channelRuleOf, channelRulesInputSchema, type ChannelRule } from "../schemas/messaging";
 import { fromHermes } from "./memory";
+import { changePlatform } from "./messaging";
 
 async function run(context: Context, botId: string, action: SettingAction, signal?: AbortSignal) {
   const remote = await context.installations?.remoteBinding(botId);
@@ -26,6 +29,34 @@ async function run(context: Context, botId: string, action: SettingAction, signa
   return fromHermes(context, (hub) => applySetting(hub, profileName(hub, botId), action), botId);
 }
 
+/** Takes back a rule of a messaging platform, which the change log keeps beside Hermes's settings. */
+async function undoChannelRule(
+  context: Context & { actor: Actor },
+  { botId, key, value }: { botId: string; key: string; value: unknown },
+  { platform, rule }: { platform: string; rule: ChannelRule },
+  undoes: string,
+  signal?: AbortSignal,
+) {
+  const rules = channelRulesInputSchema.safeParse({ [rule]: value });
+  // What stood in the server's own files before the change was never read.
+  if (!rules.success)
+    throw new hermesSettings.SettingRefused("The stored value cannot be restored.");
+  const { result, rulesChanged } = await changePlatform(
+    context,
+    { botId, platform, values: {}, clear: [], rules: rules.data },
+    undoes,
+    signal,
+  ).catch((error: unknown) => {
+    if (error instanceof ORPCError && error.code === "BAD_REQUEST")
+      throw new hermesSettings.SettingRefused(error.message);
+    throw error;
+  });
+  if (!result.ok) throw new hermesSettings.SettingRefused(result.message);
+  // Somebody set it back in Hermes itself.
+  if (!rulesChanged) throw new hermesSettings.SettingRefused("The rule already says so.");
+  return { key, before: null, after: value, changed: true, applies: "now" as const };
+}
+
 export async function changeHermesSetting(
   context: Context,
   actor: Actor,
@@ -33,6 +64,9 @@ export async function changeHermesSetting(
   undoes: string | null = null,
   signal?: AbortSignal,
 ) {
+  const channel = undoes === null ? null : channelRuleOf(setting.key);
+  if (channel && undoes)
+    return undoChannelRule({ ...context, actor }, setting, channel, undoes, signal);
   const value = settingValueSchema.safeParse(setting.value);
   if (!value.success)
     throw new hermesSettings.SettingRefused("The stored value cannot be restored.");
@@ -57,16 +91,18 @@ export async function changeHermesSetting(
 export const hermesSettingsRouter = {
   /**
    * The sections of a Bot's Hermes config with how many settings each holds, and with `within`
-   * the settings inside it: Hermes's type, words and the Bot's value, and why `set` refuses one.
+   * the settings inside it, with `keys` exactly those, with `search` those whose key or description
+   * holds the words: Hermes's type, words and default, the Bot's value, and why `set` refuses one.
    */
   list: superadminProcedure
     .input(settingsListInputSchema)
     .output(settingsListSchema)
     .handler(async ({ context, input, signal }) => {
+      const { botId, ...wanted } = input;
       const result = await run(
         context,
-        input.botId,
-        { op: "list", actor: context.actor.kind, within: input.within },
+        botId,
+        { op: "list", actor: context.actor.kind, ...wanted },
         signal,
       );
       if (result.op !== "list") throw new BindingError("mismatch");

@@ -17,6 +17,7 @@ import { BotHero } from "@/components/bot-page/hero";
 import { LookSection, SaveBar, useBotEdit } from "@/components/bot-page/look-section";
 import { useBotRights } from "@/components/bot-page/rights";
 import { ManageSection } from "@/components/bot-page/manage-section";
+import { SettingsRow } from "@/components/bot-page/settings/row";
 import { BackButton } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
 import { BotTiles } from "@/components/bot-page/tiles";
@@ -136,6 +137,7 @@ function LoadedBotPage({
         <ListGroup>
           <RulesRow botId={botId} name={bot.name} />
           <ActionsRow botId={botId} name={bot.name} />
+          {owner ? <SettingsRow botId={botId} name={bot.name} /> : null}
         </ListGroup>
 
         <LookSection edit={edit} formId={formId} botId={botId} takenNames={others} />

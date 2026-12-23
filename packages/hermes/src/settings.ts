@@ -44,6 +44,8 @@ export interface HermesSetting {
   clearable: boolean;
   /** The value from the Bot's config.yaml, or Hermes's default when the file has none. */
   value: unknown;
+  /** Hermes's own default. */
+  standard: unknown;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -91,8 +93,9 @@ export async function readSettings(api: Api, profile: string): Promise<HermesSet
     api.request("GET", "/api/config/defaults", { schema: configResponse }),
   ]);
   return Object.entries(schema.fields).map(([key, field]) => {
+    const standard = valueAt(defaults, pathIn(defaults, key));
     // Hermes infers `string` for a setting whose default is empty (`_infer_type(None)`).
-    const untyped = field.type === "string" && valueAt(defaults, pathIn(defaults, key)) === null;
+    const untyped = field.type === "string" && standard === null;
     return {
       key,
       type: untyped ? "any" : field.type,
@@ -101,6 +104,7 @@ export async function readSettings(api: Api, profile: string): Promise<HermesSet
       options: field.type === "select" ? (field.options ?? []) : null,
       clearable: field.clearable === true,
       value: valueAt(config, pathIn(config, key)),
+      standard,
     };
   });
 }

@@ -6,7 +6,10 @@ import {
   settingValueSchema,
   settingsListSchema,
   settingSetResultSchema,
+  settingsWantedSchema,
   type HermesSettingView,
+  type SettingGuard,
+  type SettingHeld,
 } from "../schemas/hermes-settings";
 
 // Every setting of a Bot's Hermes config that no action of its own covers, read and written through
@@ -16,7 +19,7 @@ import {
 
 /** A setting `set` refuses: one guarded, with why, or one another action owns, by that action's name. */
 export type SettingRule =
-  | { keys: readonly string[]; guarded: string }
+  | { keys: readonly string[]; guard: SettingGuard; guarded: string }
   | { keys: readonly string[]; owner: string };
 
 /** The fields of a helper job's model that `accounts.setHelper` writes. */
@@ -31,11 +34,13 @@ const HELPER_FIELDS = ["provider", "model", "base_url", "api_mode"] as const;
 export const SETTING_RULES: readonly SettingRule[] = [
   {
     keys: ["approvals"],
+    guard: "approvals",
     guarded:
       "Hermes's approval rules decide what a Bot runs without asking; the approval mode is part of the operating policy (company.setPolicy).",
   },
   {
     keys: ["command_allowlist"],
+    guard: "allowedCommands",
     guarded:
       "a command on it runs without asking; a person adds one by answering the approval it asks for.",
   },
@@ -45,21 +50,25 @@ export const SETTING_RULES: readonly SettingRule[] = [
       "terminal.docker_extra_args",
       "terminal.docker_run_as_host_user",
     ],
+    guard: "container",
     guarded:
       "the Bot's commands would reach more of this machine than the container they run in (computer.setCommandPlace) lets them.",
   },
   {
     keys: ["display.prompt_suggestions"],
+    guard: "suggestions",
     guarded:
       "Novogent's chats show no suggested next message, so each one would only cost a request to the Bot's model.",
   },
   {
     keys: ["dashboard"],
+    guard: "apiHost",
     guarded:
       "the Novogent server runs this part of Hermes for itself, and its access settings are Novogent's.",
   },
   {
     keys: ["webapp", "gateway.api_port"],
+    guard: "remoteAccess",
     guarded:
       "it opens another way into this machine; how people reach the installation is remoteAccess.change.",
   },
@@ -93,6 +102,7 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { owner: "abilities.setSkill", keys: ["skills.disabled", "skills.auto_load"] },
   {
     keys: ["skills.index_desc_limit"],
+    guard: "skillWords",
     guarded:
       "it is how much of each skill's description a Bot reads before it picks one, and Novogent keeps every Bot's list wide enough to say when to use each skill.",
   },
@@ -216,46 +226,92 @@ const covers = (rule: SettingRule, key: string) =>
 const settingActor = z.enum(["person", "bot"]);
 export type SettingActor = z.infer<typeof settingActor>;
 
-/** Why `set` refuses `key` for `actor`, naming what changes it instead; null when `set` takes it. */
-export function settingRefusal(key: string, actor: SettingActor): string | null {
+/** What holds `key` back from `set` for `actor`, with the words a Bot reads; null when `set` takes it. */
+function heldBack(key: string, actor: SettingActor): { held: SettingHeld; refused: string } | null {
   const guard = SETTING_RULES.find((rule) => "guarded" in rule && covers(rule, key));
-  if (guard && "guarded" in guard) return `${key} is guarded: ${guard.guarded}`;
+  if (guard && "guarded" in guard)
+    return {
+      held: { by: "guard", guard: guard.guard },
+      refused: `${key} is guarded: ${guard.guarded}`,
+    };
   const owned = SETTING_RULES.find((rule) => "owner" in rule && covers(rule, key));
   if (owned && "owner" in owned)
-    return `${key} belongs to ${owned.owner}; change it with that action.`;
+    return {
+      held: { by: "action", action: owned.owner },
+      refused: `${key} belongs to ${owned.owner}; change it with that action.`,
+    };
   if (holdsSecret(key))
-    return (
-      `${key} holds a secret or an environment value: save it with the action that owns it ` +
-      "(passwords.addKey for a key the Bot's commands read), asking the person with request_secret."
-    );
+    return {
+      held: { by: "secret" },
+      refused:
+        `${key} holds a secret or an environment value: save it with the action that owns it ` +
+        "(passwords.addKey for a key the Bot's commands read), asking the person with request_secret.",
+    };
   if (
     actor === "bot" &&
     !BOT_SETTINGS.some((allowed) => hermesSettings.settingWithin(key, allowed))
   )
-    return (
-      `${key} is not a Bot's to change, whoever asked: it can decide what a Bot runs, reaches or ` +
-      "lets in. Look for an action that covers what the person wants, or a page under the Bot's " +
-      "page or Settings in Novogent. If there is none, say that Novogent does not change it."
-    );
+    return {
+      held: { by: "bot" },
+      refused:
+        `${key} is not a Bot's to change, whoever asked: it can decide what a Bot runs, reaches or ` +
+        "lets in. Look for an action that covers what the person wants, or a page under the Bot's " +
+        "page or Settings in Novogent. If there is none, say that Novogent does not change it.",
+    };
   return null;
 }
+
+/** Why `set` refuses `key` for `actor`, naming what changes it instead; null when `set` takes it. */
+export const settingRefusal = (key: string, actor: SettingActor): string | null =>
+  heldBack(key, actor)?.refused ?? null;
+
+/** Why `set` refuses a setting whose value is no single value: its change could not be undone. */
+const shapeRefusal = (key: string) => `${key} cannot be restored by this action.`;
 
 /** The most choices a listed setting shows; a longer list (time zones) is left to Hermes's check. */
 const OPTIONS_SHOWN = 40;
 
+/** The most settings a search lists. */
+const SEARCH_SHOWN = 40;
+
+/** The settings asked for and how many a search found; a key or description holds every word. */
+function wanted(
+  settings: hermesSettings.HermesSetting[],
+  { within, keys, search }: z.infer<typeof settingsWantedSchema>,
+): { found: number; listed: hermesSettings.HermesSetting[] } {
+  let listed: hermesSettings.HermesSetting[] = [];
+  if (within) listed = settings.filter((each) => hermesSettings.settingWithin(each.key, within));
+  else if (keys)
+    listed = keys.flatMap((key) => settings.find((setting) => setting.key === key) ?? []);
+  else if (search) {
+    const words = search.toLowerCase().split(/\s+/);
+    listed = settings.filter(({ key, description }) => {
+      const text = `${key} ${key.replaceAll(/[._]/g, " ")} ${description}`.toLowerCase();
+      return words.every((word) => text.includes(word));
+    });
+    return { found: listed.length, listed: listed.slice(0, SEARCH_SHOWN) };
+  }
+  return { found: listed.length, listed };
+}
+
 function view(setting: hermesSettings.HermesSetting, actor: SettingActor): HermesSettingView {
   const options =
     setting.options && setting.options.length <= OPTIONS_SHOWN ? setting.options : null;
+  const value = settingValueSchema.safeParse(setting.value);
+  const back =
+    heldBack(setting.key, actor) ??
+    (value.success ? null : { held: { by: "shape" as const }, refused: shapeRefusal(setting.key) });
+  const secret = holdsSecret(setting.key);
   return {
     key: setting.key,
     type: setting.type,
     description: setting.description,
     category: setting.category,
     options,
-    value: holdsSecret(setting.key)
-      ? null
-      : (settingValueSchema.safeParse(setting.value).data ?? null),
-    refused: settingRefusal(setting.key, actor),
+    value: secret ? null : (value.data ?? null),
+    standard: secret ? null : (settingValueSchema.safeParse(setting.standard).data ?? null),
+    refused: back?.refused ?? null,
+    held: back?.held ?? null,
   };
 }
 
@@ -263,7 +319,7 @@ export const settingAction = z.discriminatedUnion("op", [
   z.strictObject({
     op: z.literal("list"),
     actor: settingActor,
-    within: settingKeySchema.optional(),
+    ...settingsWantedSchema.shape,
   }),
   z.strictObject({
     op: z.literal("set"),
@@ -301,16 +357,13 @@ export async function applySetting(
       const section = key.split(".")[0] ?? key;
       counts.set(section, (counts.get(section) ?? 0) + 1);
     }
-    const { within, actor } = action;
+    const { found, listed } = wanted(settings, action);
     return {
       op: "list",
       list: {
         sections: [...counts].map(([name, count]) => ({ name, count })),
-        settings: within
-          ? settings
-              .filter((each) => hermesSettings.settingWithin(each.key, within))
-              .map((each) => view(each, actor))
-          : [],
+        settings: listed.map((each) => view(each, action.actor)),
+        found,
       },
     };
   }
@@ -324,7 +377,7 @@ export async function applySetting(
   const problem = hermesSettings.valueProblem(setting, value);
   if (problem) return { op: "refused", reason: `${key} ${problem}.` };
   if (!settingValueSchema.safeParse(setting.value).success)
-    return { op: "refused", reason: `${key} cannot be restored by this action.` };
+    return { op: "refused", reason: shapeRefusal(key) };
   try {
     const written = await hermesSettings.writeSetting(hub.api, profile, key, value);
     return settingResult.parse({
