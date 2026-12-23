@@ -513,6 +513,8 @@ test("the board shows its loading, error, offline and partial states, and a card
     status: "ready",
     botId: fixtures.ada,
     goalMode: false,
+    priority: "normal",
+    until: null,
     commentCount: 0,
     progress: null,
     summary: null,
@@ -544,6 +546,7 @@ test("the board shows its loading, error, offline and partial states, and a card
           ...remote,
           body: "",
           result: null,
+          files: [],
           comments: [],
           history: [],
           links: [{ id: local.id, title: local.title, status: local.status, relation: "waitsOn" }],
@@ -558,7 +561,7 @@ test("the board shows its loading, error, offline and partial states, and a card
   await expect(wide.locator("#card-title")).toHaveText(remote.title);
   expect(new URL(wide.url()).searchParams.get("card")).toBe(remote.id);
   await expect(wide.locator(`#card-panel a[href="/board/${remote.id}"]`)).toBeVisible();
-  await expect(wide.locator("#card-links a")).toHaveAttribute(
+  await expect(wide.locator("#card-links-waitsOn a")).toHaveAttribute(
     "href",
     new RegExp(`[?&]card=${local.id}(?:&|$)`),
   );

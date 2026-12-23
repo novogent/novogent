@@ -11,6 +11,8 @@ const card = (id: string, status: Board["columns"][number]["status"]) => ({
   status,
   botId: "ada",
   goalMode: false,
+  priority: "normal" as const,
+  until: null,
   commentCount: 0,
   progress: null,
   summary: null,

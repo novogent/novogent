@@ -34,6 +34,7 @@ import {
   CardFace,
   CommentCount,
   GoalNote,
+  PriorityMark,
   PartsBar,
   StatusChip,
   StatusMark,
@@ -213,6 +214,7 @@ function WideCard({
           </span>
         ) : null}
         <span className="mt-2.25 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-caption text-ink-3 compact:text-footnote">
+          <PriorityMark card={card} />
           {card.goalMode ? <GoalNote /> : null}
           {card.commentCount > 0 ? <CommentCount count={card.commentCount} /> : null}
           {time ? <span className="tabular-nums">{time}</span> : null}
@@ -481,6 +483,7 @@ function PhoneCard({ card, around }: { card: BoardCard; around: Around }) {
           ) : (
             <span className="flex-1" />
           )}
+          <PriorityMark card={card} big />
           {card.goalMode ? <GoalNote big /> : null}
           {card.commentCount > 0 ? <CommentCount count={card.commentCount} big /> : null}
         </span>
@@ -827,7 +830,7 @@ export function BoardScreen({
           title={blocking.title}
           onOpenChange={(open) => !open && setBlockingId(null)}
           onBlock={(reason) => {
-            move(blocking, "blocked", reason);
+            move(blocking, "blocked", { reason });
             setBlockingId(null);
           }}
         />

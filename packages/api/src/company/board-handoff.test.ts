@@ -32,6 +32,7 @@ async function setup(t: TestContext) {
     events: [{ id: 1, kind: "created", created_at: at }],
     links: { parents: [], children: [] },
     link_tasks: [],
+    attachments: [],
   });
   const id = "t-1";
   const original = detail({

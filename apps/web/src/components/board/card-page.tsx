@@ -43,6 +43,7 @@ import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
+import { AddCardWait, CardFiles, Plan, plannable, useWaits } from "./card-plan";
 import { useBoardBots, useBoardLive } from "./live";
 import { BlockSheet, errorCode, MoveItems, useCardChange, useMoveCard } from "./moves";
 import { CardFace, StatusChip, StatusMark, useWhen } from "./parts";
@@ -138,6 +139,10 @@ function History({ events, bots }: { events: CardEvent[]; bots: Bot[] }) {
           : t(`board.events.${event.kind}Plain`);
       case "held":
         return t(`board.events.held.${(event.detail as CardHold | null) ?? "other"}`);
+      case "scheduled":
+        return event.until
+          ? t("board.events.scheduledUntil", { time: when.ahead(event.until) })
+          : t("board.events.scheduled");
       default:
         return t(`board.events.${event.kind}`);
     }
@@ -497,7 +502,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
           onOpenChange={(open) => setBlocking(open)}
           onBlock={(reason) => {
             setBlocking(false);
-            move(card, "blocked", reason);
+            move(card, "blocked", { reason });
           }}
         />
       ) : null}
@@ -594,19 +599,38 @@ function Waiting({
   );
 }
 
-/** The cards this one waits for or was split into, by relation, each with where it stands. */
+/**
+ * The cards this one waits for or was split into, by relation, each with where it stands. What it
+ * waits for is changed here; its parts are its Bot's.
+ */
 function Links({ card, place }: { card: CardView; place: Place }) {
   const { t } = useTranslation();
-  const relations = (["splitInto", "waitsOn"] as const).filter((relation) =>
-    card.links.some((link) => link.relation === relation),
+  const waits = useWaits(card);
+  const relations = (["splitInto", "waitsOn"] as const).filter(
+    (relation) =>
+      card.links.some((link) => link.relation === relation) ||
+      (relation === "waitsOn" && waits.editable),
   );
   return relations.map((relation) => {
     const links = card.links.filter((link) => link.relation === relation);
     const done = links.filter((link) => link.status === "done").length;
+    const own = relation === "waitsOn";
+    if (links.length === 0)
+      return (
+        <Block
+          key={relation}
+          id={`card-links-${relation}`}
+          title={t("board.card.waitsOn")}
+          place={place}
+        >
+          <p className="text-footnote text-ink-2 compact:text-subhead">{t("board.waits.none")}</p>
+          <AddCardWait card={card} />
+        </Block>
+      );
     return (
       <Block
         key={relation}
-        id={relations.length > 1 ? `card-links-${relation}` : "card-links"}
+        id={`card-links-${relation}`}
         title={`${t(`board.card.${relation}`)} · ${done}/${links.length}`}
         place={place}
       >
@@ -626,9 +650,21 @@ function Links({ card, place }: { card: CardView; place: Place }) {
               </>
             );
             const look =
-              "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 hover:bg-fill-1 compact:min-h-10";
+              "flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 hover:bg-fill-1 compact:min-h-10";
             return (
-              <li key={link.id}>
+              <li key={link.id} data-link={link.id} className="flex items-center">
+                {own && waits.editable ? (
+                  <IconButton
+                    variant="quiet"
+                    data-action="remove-wait"
+                    disabled={waits.pending}
+                    label={t("board.waits.remove", { title: link.title })}
+                    onClick={() => waits.remove(link)}
+                    className="order-last text-ink-3 hover:text-ink compact:size-10 [&_svg]:size-4"
+                  >
+                    <X aria-hidden strokeWidth={1.8} />
+                  </IconButton>
+                ) : null}
                 {place === "panel" ? (
                   <Link
                     to="/board"
@@ -647,6 +683,7 @@ function Links({ card, place }: { card: CardView; place: Place }) {
             );
           })}
         </ul>
+        {own ? <AddCardWait card={card} /> : null}
       </Block>
     );
   });
@@ -681,6 +718,14 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
           place={place}
         >
           <Tile>{card.result ?? card.summary}</Tile>
+        </Block>
+      ) : null}
+      <Block title={t("board.files.title")} id="card-files" place={place}>
+        <CardFiles card={card} bots={bots} />
+      </Block>
+      {plannable(card) ? (
+        <Block title={t("board.priority.label")} id="card-plan" place={place}>
+          <Plan card={card} />
         </Block>
       ) : null}
       <Links card={card} place={place} />

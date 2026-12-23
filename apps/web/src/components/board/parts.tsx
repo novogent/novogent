@@ -1,10 +1,10 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BoardCard, CardStatus } from "@novogent/api/schemas/board";
-import { dateFormat, relativeTime } from "@novogent/core";
+import { dateFormat, dayKey, relativeTime } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { Check, Infinity as GoalIcon, MessageSquare } from "lucide-react";
+import { ChevronsDown, ChevronsUp, Check, Infinity as GoalIcon, MessageSquare } from "lucide-react";
 import { useMemo } from "react";
 
 import { BotFace } from "@/components/bot-face";
@@ -36,14 +36,25 @@ export function useWhen() {
     };
     // A weekday leads the Turkish line in lower case ("salı açıldı"); a line starts with a capital.
     const capital = (line: string) => line.charAt(0).toLocaleUpperCase(language) + line.slice(1);
+    const coming = dateFormat(language, {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    /** A moment still to come: the clock for later today, the day with it otherwise. */
+    const ahead = (at: number) => (dayKey(at) === dayKey(Date.now()) ? clock : coming).format(at);
     const card = (card: BoardCard): string | null => {
+      if (card.status === "scheduled" && card.until)
+        return capital(t("board.comesBackAt", { time: ahead(card.until) }));
       if (card.status === "done" && card.completedAt)
         return capital(t("board.finishedAt", { time: day(card.completedAt) }));
       if (card.status === "running" && card.startedAt)
         return capital(t("board.startedAt", { time: day(card.startedAt) }));
       return card.createdAt ? capital(t("board.openedAt", { time: day(card.createdAt) })) : null;
     };
-    return { day, stamp, card };
+    return { day, stamp, ahead, card };
   }, [language, t, words]);
 }
 
@@ -155,6 +166,25 @@ export function GoalNote({ big = false, className }: { big?: boolean; className?
         strokeWidth={2}
       />
       <span className="truncate">{t("board.goalMode")}</span>
+    </span>
+  );
+}
+
+/** A card's priority where it is not the usual one, as a mark read out in words; `big` is the phone's. */
+export function PriorityMark({ card, big = false }: { card: BoardCard; big?: boolean }) {
+  const { t } = useTranslation();
+  if (card.priority === "normal") return null;
+  const high = card.priority === "high";
+  const Icon = high ? ChevronsUp : ChevronsDown;
+  const label = t(high ? "board.priority.highOnCard" : "board.priority.lowOnCard");
+  return (
+    <span data-priority={card.priority} title={label} className="flex shrink-0 items-center">
+      <Icon
+        aria-hidden
+        className={cn(big ? "size-4" : "size-3.75", high && "text-ink")}
+        strokeWidth={2.2}
+      />
+      <span className="sr-only">{label}</span>
     </span>
   );
 }

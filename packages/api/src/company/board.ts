@@ -8,6 +8,7 @@ import {
   type BoardCard,
   type CardEvent,
   type CardHold,
+  type CardPriority,
   type CardStatus,
   type CardView,
 } from "../schemas/board";
@@ -27,6 +28,17 @@ export class CardRefused extends Error {
   override name = "CardRefused";
 }
 
+/** Why one card cannot be made to wait for another. */
+export class LinkRefused extends Error {
+  override name = "LinkRefused";
+  constructor(
+    /** They would wait for each other, a Bot works on it already, or they lie on two computers. */
+    readonly reason: "cycle" | "running" | "elsewhere",
+  ) {
+    super(reason);
+  }
+}
+
 const ms = (seconds: number | null | undefined) =>
   typeof seconds === "number" ? seconds * 1000 : null;
 
@@ -35,6 +47,12 @@ const statusOf = (value: string): CardStatus => cardStatusSchema.catch("todo").p
 
 type OwnerAt = Awaited<ReturnType<typeof ownersAt>>;
 
+/** The numbers a person's choice writes. Bots write any number, so its sign alone is read back. */
+export const PRIORITY: Readonly<Record<CardPriority, number>> = { high: 10, normal: 0, low: -10 };
+
+const priorityOf = (value: number | null | undefined): CardPriority =>
+  !value ? "normal" : value > 0 ? "high" : "low";
+
 export function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: number): BoardCard {
   return {
     id: card.id,
@@ -42,6 +60,9 @@ export function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: numb
     status: statusOf(card.status),
     botId: card.assignee ? (owner(card.assignee, ms(assignedAt ?? card.created_at)) ?? null) : null,
     goalMode: card.goal_mode === true,
+    priority: priorityOf(card.priority),
+    // Hermes leaves the date of an earlier park on a card that was moved on by hand.
+    until: card.status === "scheduled" ? ms(card.scheduled_until) : null,
     commentCount: card.comment_count ?? 0,
     progress: card.progress ?? null,
     summary: card.latest_summary?.trim() || null,
@@ -121,8 +142,13 @@ function toEvent(owner: OwnerAt, event: kanban.CardDetail["events"][number]): Ca
       return of("held", "noBot");
     case "unblocked":
       return of("unblocked");
-    case "scheduled":
-      return of("scheduled", text(payload.reason));
+    case "scheduled": {
+      const until = payload.scheduled_until;
+      return {
+        ...of("scheduled", text(kanban.withoutUntil(text(payload.reason) ?? ""))),
+        ...(typeof until === "number" ? { until: until * 1000 } : {}),
+      };
+    }
     case "review_requested":
       return of("review");
     case "completed":
@@ -159,6 +185,15 @@ export function presentCard(
     waiting: wait && { stuck: wait.stuck, reason: wait.reason },
     body: detail.task.body ?? "",
     result: detail.task.result?.trim() || null,
+    files: detail.attachments.map((file) => ({
+      id: file.id,
+      name: file.filename,
+      size: file.size,
+      mime: file.content_type || "application/octet-stream",
+      botId: (file.uploaded_by && owner(file.uploaded_by, ms(file.created_at))) || null,
+      by: file.uploaded_by || null,
+      at: ms(file.created_at),
+    })),
     comments: detail.comments.map((comment) => ({
       id: comment.id,
       author: comment.author,
@@ -182,7 +217,9 @@ export function presentCard(
  * an open card and completes (`done`) only one that is up next, running, blocked or in review.
  */
 export function stepBefore(from: string, to: string): "todo" | "ready" | null {
-  if (to === "scheduled" && ["archived", "done", "triage"].includes(from)) return "todo";
+  // A card already parked takes another date only once it is open again.
+  if (to === "scheduled" && ["archived", "done", "triage", "scheduled"].includes(from))
+    return "todo";
   if (to === "done" && ["archived", "todo", "triage", "scheduled"].includes(from)) return "ready";
   return null;
 }

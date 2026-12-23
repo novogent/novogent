@@ -487,6 +487,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     assign: filtered(WORK),
     comment: filtered(WORK),
     edit: filtered(WORK),
+    link: filtered(WORK),
+    unlink: filtered(WORK),
+    attach: filtered(WORK),
+    file: filtered(WORK),
+    detach: filtered(WORK),
   },
   reports: {
     state: filtered(BY_BOT),

@@ -1,0 +1,108 @@
+import { randomBytes } from "node:crypto";
+
+import type { Page } from "@playwright/test";
+
+import { rpc } from "../../src/account.ts";
+import { choose, selectNamed } from "../../src/controls.ts";
+import { useDevelopmentBots, expect, test } from "../../src/test.ts";
+
+useDevelopmentBots();
+
+// What a task says beyond its words, on the development Hermes: how soon it is started, the date it
+// is put off until, the tasks it waits for and its files, set in the form that makes it and changed
+// on its page. No card here is given to a Bot, so nothing runs. Elements are found by id, name and
+// data attributes, never by translated text.
+
+test.describe.configure({ mode: "serial", timeout: 240_000 });
+
+const tag = randomBytes(3).toString("hex");
+const NOTE = { name: "order.txt", mimeType: "text/plain", buffer: Buffer.from(`Two boxes ${tag}`) };
+const made: string[] = [];
+
+const idOf = (page: Page) => new URL(page.url()).pathname.split("/").at(-1) ?? "";
+const priority = (page: Page, value: string) =>
+  page.locator(`#card-plan input[type="radio"][value="${value}"]`);
+
+/** Opens the form on a phone and names the task, held by nobody. */
+async function startCard(page: Page, title: string) {
+  await page.goto("/board");
+  await page.locator('[data-action="add-card"]').first().click();
+  const sheet = page.getByRole("dialog");
+  await sheet.locator('input[name="title"]').fill(title);
+  await choose(page, selectNamed(sheet, "bot"), "");
+  return sheet;
+}
+
+async function opened(page: Page): Promise<string> {
+  await expect(page).toHaveURL(/\/board\/(?:[\w-]{1,128}|c~[a-f0-9]{32})$/, { timeout: 60_000 });
+  const id = idOf(page);
+  made.push(id);
+  return id;
+}
+
+test.afterAll(async ({ stack, owner }) => {
+  const { cookies } = await owner.session();
+  for (const id of made)
+    await rpc(stack, "board/move", { id, to: "archived" }, cookies).catch(() => undefined);
+});
+
+test("a task is made with its priority, date, waits and files, and its page changes each", async ({
+  page,
+  capture,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const plain = await startCard(page, `Smoke first ${tag}`);
+  await plain.locator('button[type="submit"]').click();
+  const first = await opened(page);
+
+  const sheet = await startCard(page, `Smoke fields ${tag}`);
+  await sheet.locator("#new-card-files").setInputFiles(NOTE);
+  await sheet.locator('input[type="radio"][value="high"]').check({ force: true });
+  await choose(page, sheet.locator('[data-action="add-wait"]'), first);
+  await sheet.getByRole("switch").first().click();
+  await expect(sheet.locator('[role="group"] [role="combobox"]').first()).toBeVisible();
+  await sheet.locator('button[type="submit"]').click();
+  await expect(page).not.toHaveURL(new RegExp(`${first}$`));
+  const id = await opened(page);
+
+  const until = page.locator("#card-plan [data-until]");
+  await expect(until).toHaveAttribute("data-until", /^\d+$/);
+  await expect(priority(page, "high")).toBeChecked();
+  await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toBeVisible();
+  const file = page.locator(`#card-files li[data-card-file="${NOTE.name}"]`);
+  await expect(file).toBeVisible();
+  await capture("card-fields", async (each) => {
+    await each.goto(`/board/${id}`);
+    await expect(each.locator(`#card-files li[data-card-file="${NOTE.name}"]`)).toBeVisible({
+      timeout: 60_000,
+    });
+  });
+
+  // The page changes what the form set.
+  await priority(page, "low").check({ force: true });
+  await expect(priority(page, "low")).toBeChecked();
+  await page.locator('#card-links-waitsOn [data-action="remove-wait"]').click();
+  await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toHaveCount(0);
+  await page.locator('[data-action="put-off"]').click();
+  await page.locator('[data-action="save-put-off"]').click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(until).toHaveAttribute("data-until", /^\d+$/);
+
+  // A file taken off comes back whole with Undo.
+  await file.locator('[data-action="remove-file"]').click();
+  await expect(file).toHaveCount(0);
+  await page.locator("[data-sonner-toast] [data-action]").first().click();
+  await expect(file).toBeVisible();
+
+  await page.reload();
+  await expect(priority(page, "low")).toBeChecked({ timeout: 60_000 });
+  await expect(file).toBeVisible();
+
+  // The task it no longer waits for cannot be made to wait back and forth.
+  await choose(page, page.locator('#card-links-waitsOn [data-action="add-wait"]'), first);
+  await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toBeVisible();
+  await page.goto(`/board/${first}`);
+  await choose(page, page.locator('#card-links-waitsOn [data-action="add-wait"]'), id);
+  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible();
+  await expect(page.locator(`#card-links-waitsOn li[data-link="${id}"]`)).toHaveCount(0);
+});

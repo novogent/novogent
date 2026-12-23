@@ -27,6 +27,7 @@ function board(hub: HermesHub, title: string) {
     events,
     links: { parents: [], children: [] },
     link_tasks: [],
+    attachments: [],
   };
   const worker = { task_id: id, task_title: title, profile: "default" };
   hub.api.request = async (method, path, input) => {

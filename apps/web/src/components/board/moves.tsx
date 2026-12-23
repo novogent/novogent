@@ -12,6 +12,8 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { MenuItem, MenuSeparator } from "@/components/shell/menu";
 import { orpc } from "@/utils/orpc";
 
+import { useWhen } from "./parts";
+
 export const errorCode = (error: unknown) =>
   typeof error === "object" && error && "code" in error ? String(error.code) : null;
 
@@ -42,6 +44,7 @@ export function useCardChange(id: string) {
  */
 export function useMoveCard() {
   const { t } = useTranslation();
+  const when = useWhen();
   const queryClient = useQueryClient();
   const listKey = orpc.board.list.queryKey();
   const mutation = useMutation(
@@ -74,24 +77,37 @@ export function useMoveCard() {
     const listed = board?.columns.flatMap((column) => column.cards).find((card) => card.id === id);
     return (listed ?? detail)?.transferTo;
   };
-  const move = (card: { id: string; status: CardStatus }, to: CardMove, reason?: string) => {
+  const move = (
+    card: { id: string; status: CardStatus; until?: number | null },
+    to: CardMove,
+    /** Why it waits, and when a card put off comes back by itself (ms). */
+    { reason, until }: { reason?: string; until?: number } = {},
+  ) => {
     if (transferring(card.id)) return;
     const before = card.status;
     mutation.mutate(
-      { id: card.id, to, ...(reason ? { reason } : {}) },
+      { id: card.id, to, ...(reason ? { reason } : {}), ...(until ? { until } : {}) },
       {
         onSuccess: (next) => {
           const undo = {
             label: t("board.card.undo"),
             onClick: () => {
-              if (!transferring(card.id))
-                mutation.mutate({ id: card.id, to: restoreTarget(before) });
+              if (transferring(card.id)) return;
+              const back = restoreTarget(before);
+              const later = back === "scheduled" && card.until && card.until > Date.now();
+              mutation.mutate({
+                id: card.id,
+                to: back,
+                ...(later && card.until ? { until: card.until } : {}),
+              });
             },
           };
           toast.success(
             to === "archived"
               ? t("board.card.archived")
-              : t("board.card.moved", { column: t(`board.columns.${next.status}`) }),
+              : next.until
+                ? t("board.putOff.done", { time: when.ahead(next.until) })
+                : t("board.card.moved", { column: t(`board.columns.${next.status}`) }),
             { action: undo },
           );
         },

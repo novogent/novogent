@@ -14,6 +14,7 @@ import {
   cardStatusSchema,
   type Board,
   type BoardCard,
+  type CardPriority,
   type CardView,
 } from "../schemas/board";
 import type { Access } from "../access/access";
@@ -27,7 +28,16 @@ import {
 import { seesCard } from "../access/filters";
 import { runBoardAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
-import { boardDesk, CardGone, CardRefused, presentCard, stepBefore, toCard } from "./board";
+import {
+  boardDesk,
+  CardGone,
+  CardRefused,
+  LinkRefused,
+  presentCard,
+  PRIORITY,
+  stepBefore,
+  toCard,
+} from "./board";
 import type { BoardAction, BoardResult } from "./board-actions";
 import { directoryOf, historicalOwners } from "./identity";
 import { companyHomes, type CompanySource } from "./installations";
@@ -201,6 +211,20 @@ export async function cardFor(source: Reader, id: string) {
   return card;
 }
 
+/** A card put off until a moment that has passed would come back at once, which nobody asks for. */
+function refusePast(until: number | undefined) {
+  if (until !== undefined && until <= Date.now())
+    throw new ORPCError("BAD_REQUEST", { message: "Pick a time that has not passed." });
+}
+
+/** The board's own id of a card another one there waits for; Hermes links cards of one board only. */
+async function cardOn(source: CompanySource, home: Home, id: string): Promise<string> {
+  const row = await findRoute(source, id);
+  if (row.handoff) throw new CardRefused(id);
+  if (row.installationId !== home.id) throw new LinkRefused("elsewhere");
+  return row.cardId;
+}
+
 export async function createCompanyCard(
   source: CompanySource,
   input: {
@@ -208,28 +232,57 @@ export async function createCompanyCard(
     title: string;
     body: string;
     goalMode: boolean;
+    priority?: CardPriority;
+    /** No Bot starts it before this moment (ms). */
+    until?: number;
+    /** Company ids of the cards it waits for, on the board it is made on. */
+    waitsOn?: readonly string[];
+    /** Its files are attached next, so no Bot starts it until it is moved on. */
+    filesFollow?: boolean;
     idempotencyKey?: string;
   },
   /** The account whose rights the card's worker acts with; null for nobody. */
   askedBy: Asker,
 ) {
-  const { botId, ...fields } = input;
+  const { botId, priority, until, waitsOn, filesFollow, ...fields } = input;
+  refusePast(until);
   const home = await homeOf(
     source,
     botId ? (await activeBinding(source.db, botId)).installationId : undefined,
   );
+  const parents = await Promise.all((waitsOn ?? []).map((id) => cardOn(source, home, id)));
+  // A Bot takes a card the moment it holds it, so one that waits is given to it only once parked.
+  const parks = until !== undefined || filesFollow === true;
   const answer = await onBoard(
     source,
     home,
-    { op: "createCard", ...fields, assign: !!botId },
+    {
+      op: "createCard",
+      ...fields,
+      ...(priority ? { priority: PRIORITY[priority] } : {}),
+      ...(parents.length ? { parents } : {}),
+      assign: !!botId && !parks,
+    },
     botId ?? undefined,
   );
   if (answer.op !== "createCard") throw new BindingError("mismatch");
   const card = boardValue(answer.outcome);
   const ref = await registerCard(source, home, card.id);
   await recordAuthority(source.db, { kind: "card", cardId: ref.id }, askedBy);
+  if (parks)
+    try {
+      await update(source, home, card.id, {
+        status: "scheduled",
+        blockReason: until === undefined ? "Its files are on the way." : kanban.untilReason(until),
+      });
+      if (botId) await update(source, home, card.id, { assign: true }, botId);
+    } catch (error) {
+      // Whoever asked is told it was not made, so half of it must not stay on the board.
+      await update(source, home, card.id, { status: "archived" }).catch(() => undefined);
+      throw error;
+    }
   boardDesk(source).changed();
-  if (card.status === "ready")
+  if (!parks && card.status === "ready")
     await onBoard(source, home, { op: "dispatchNow" }).catch(() => undefined);
   return companyCard(source, ref.id);
 }
@@ -306,10 +359,11 @@ async function refreshed(source: CompanySource, id: string, home: Home, nudge = 
 
 export function moveCard(
   source: CompanySource,
-  input: { id: string; to: NonNullable<Patch["status"]>; reason?: string },
+  input: { id: string; to: NonNullable<Patch["status"]>; reason?: string; until?: number },
   person: string,
   askedBy: Asker,
 ) {
+  refusePast(input.until);
   return withCompanyCard(source, input.id, async (home, id) => {
     const before = await companyCard(source, input.id);
     // Whoever sends a card on has its Bot start, so it starts for them.
@@ -317,7 +371,11 @@ export function moveCard(
       await handTo(source, home, { id: input.id, cardId: id }, askedBy);
     const step = stepBefore(before.status, input.to);
     if (step) await update(source, home, id, { status: step });
-    const reason = input.reason?.trim() || undefined;
+    const words = input.reason?.trim() || undefined;
+    const reason =
+      input.to === "scheduled" && input.until !== undefined
+        ? kanban.untilReason(input.until, words)
+        : words;
     await update(source, home, id, {
       status: input.to,
       ...((input.to === "blocked" || input.to === "scheduled") && reason
@@ -350,13 +408,100 @@ export function commentCard(
 
 export function editCard(
   source: CompanySource,
-  input: { id: string; title?: string; body?: string },
+  input: { id: string; title?: string; body?: string; priority?: CardPriority },
+  askedBy: Asker,
+) {
+  const { title, body, priority } = input;
+  return withCompanyCard(source, input.id, async (home, id) => {
+    // Before the change: a worker that starts meanwhile must not carry new words with old rights.
+    if (title !== undefined || body !== undefined)
+      await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+    await update(source, home, id, {
+      title,
+      body,
+      ...(priority ? { priority: PRIORITY[priority] } : {}),
+    });
+    return companyCard(source, input.id);
+  });
+}
+
+/** Makes a card wait until another of the same board is done. */
+export function linkCard(source: CompanySource, input: { id: string; waitsOn: string }) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const waitsOn = await cardOn(source, home, input.waitsOn);
+    const reply = await onBoard(source, home, { op: "linkCards", id, waitsOn });
+    if (reply.op !== "linkCards") throw new BindingError("mismatch");
+    const answer = boardValue(reply.outcome);
+    if (answer !== "linked") throw new LinkRefused(answer);
+    return companyCard(source, input.id);
+  });
+}
+
+/** Lets a card go on without one it waited for. Its Bot may start at once, so it does for `askedBy`. */
+export function unlinkCard(
+  source: CompanySource,
+  input: { id: string; waitsOn: string },
   askedBy: Asker,
 ) {
   return withCompanyCard(source, input.id, async (home, id) => {
-    // Before the change: a worker that starts meanwhile must not carry new words with old rights.
+    const waitsOn = await cardOn(source, home, input.waitsOn);
     await handTo(source, home, { id: input.id, cardId: id }, askedBy);
-    await update(source, home, id, { title: input.title, body: input.body });
+    const reply = await onBoard(source, home, { op: "unlinkCards", id, waitsOn });
+    if (reply.op !== "unlinkCards") throw new BindingError("mismatch");
+    boardValue(reply.outcome);
+    return refreshed(source, input.id, home, true);
+  });
+}
+
+/** Keeps a file with a card. Its worker follows what it says, so it does with the rights of `askedBy`. */
+export function attachToCard(
+  source: CompanySource,
+  input: { id: string; name: string; type: string; bytes: Uint8Array },
+  author: string,
+  askedBy: Asker,
+) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+    const { name, type, bytes } = input;
+    await attachAt(source, home, id, { name, type, author, data: base64(bytes) });
+    return companyCard(source, input.id);
+  });
+}
+
+const base64 = (bytes: Uint8Array) => Buffer.from(bytes).toString("base64");
+
+async function attachAt(
+  source: CompanySource,
+  home: Home,
+  id: string,
+  file: { name: string; type: string; author: string; data: string },
+) {
+  const reply = await onBoard(source, home, { op: "attachFile", id, ...file });
+  if (reply.op !== "attachFile") throw new BindingError("mismatch");
+  boardValue(reply.outcome);
+}
+
+async function fileAt(source: CompanySource, home: Home, id: string, fileId: number) {
+  const reply = await onBoard(source, home, { op: "readFile", id, fileId });
+  if (reply.op !== "readFile") throw new BindingError("mismatch");
+  return boardValue(reply.outcome);
+}
+
+/** The bytes of a file the card holds. */
+export async function readCardFile(source: CompanySource, input: { id: string; fileId: number }) {
+  const row = await findRoute(source, input.id);
+  const home = await homeOf(source, row.installationId);
+  return new Uint8Array(
+    Buffer.from(await fileAt(source, home, row.cardId, input.fileId), "base64"),
+  );
+}
+
+/** Takes a file off a card for good. */
+export function removeFromCard(source: CompanySource, input: { id: string; fileId: number }) {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const reply = await onBoard(source, home, { op: "removeFile", id, fileId: input.fileId });
+    if (reply.op !== "removeFile") throw new BindingError("mismatch");
+    boardValue(reply.outcome);
     return companyCard(source, input.id);
   });
 }
@@ -379,6 +524,31 @@ function transferable(detail: kanban.CardDetail) {
     !detail.task.project_id &&
     ["ready", "todo", "blocked", "scheduled"].includes(detail.task.status)
   );
+}
+
+type Placed = { home: Home; detail: kanban.CardDetail };
+
+/** Takes a card's files along to its copy on another computer; a retry sends only the missing ones. */
+async function copyFiles(source: CompanySource, from: Placed, to: Placed) {
+  const held = new Set(to.detail.attachments.map((file) => `${file.size} ${file.filename}`));
+  const missing = from.detail.attachments.filter(
+    (file) => !held.has(`${file.size} ${file.filename}`),
+  );
+  if (!missing.length) return;
+  // Another Bot can have the same profile name over there, so a Bot goes by its company id.
+  const owner = await historicalOwners(
+    { directory: directoryOf(source.db), installationId: from.home.id },
+    new Set(missing.flatMap((file) => file.uploaded_by ?? [])),
+  );
+  for (const file of missing) {
+    const by = file.uploaded_by ?? "";
+    await attachAt(source, to.home, to.detail.task.id, {
+      name: file.filename,
+      type: file.content_type ?? "",
+      author: owner(by, (file.created_at ?? 0) * 1000) ?? by,
+      data: await fileAt(source, from.home, from.detail.task.id, file.id),
+    });
+  }
 }
 
 /** A retry recovers an unacknowledged create by key. Only the archived source permits assignment. */
@@ -466,6 +636,7 @@ async function handOver(
       prior.body !== old.body
     )
       throw new CardRefused(row.id);
+    await copyFiles(source, { home, detail: original.detail }, { home: to, detail: copy });
     await update(source, home, row.cardId, { status: "archived" });
   }
   if ((await detailAt(source, row)).detail.task.status !== "archived")

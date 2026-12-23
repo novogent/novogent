@@ -81,6 +81,102 @@ export async function schedule(
   return task;
 }
 
+const UNTIL = /\s*SCHEDULED_UNTIL\s*[=:]\s*[\dT:.+Z-]+/g;
+
+/**
+ * The reason of a park that ends by itself at `until` (ms). Hermes's route takes no date of its
+ * own, only this marker in the reason, which arms the timer its dispatcher wakes the card by.
+ */
+export const untilReason = (until: number, reason = ""): string =>
+  `${reason} SCHEDULED_UNTIL=${new Date(until).toISOString()}`.trim();
+
+/** A park's reason as a person reads it, without the marker that carries its date. */
+export const withoutUntil = (reason: string): string => reason.replace(UNTIL, "").trim();
+
+/** What came of making one card wait for another; a card a Bot works on now cannot start waiting. */
+export const LINK_ANSWERS = ["linked", "cycle", "running"] as const;
+export type LinkAnswer = (typeof LINK_ANSWERS)[number];
+
+/** Makes `id` wait until `waitsOn` is done. Refused for two cards that would wait for each other. */
+export async function linkCards(
+  api: Pick<HermesApi, "request">,
+  id: string,
+  waitsOn: string,
+): Promise<LinkAnswer> {
+  try {
+    await api.request("POST", `${BASE}/links`, {
+      body: { parent_id: waitsOn, child_id: id },
+      schema: z.object({ ok: z.literal(true) }),
+    });
+    return "linked";
+  } catch (error) {
+    // The route gives every refusal the same status and no code, so its sentence tells them apart.
+    if (error instanceof HermesApiError && error.status === 400) {
+      if (/would create a cycle|cannot depend on itself/.test(error.reason)) return "cycle";
+      if (/already running/.test(error.reason)) return "running";
+    }
+    throw error;
+  }
+}
+
+/** Lets `id` go on without `waitsOn`; false when it did not wait for it. */
+export async function unlinkCards(
+  api: Pick<HermesApi, "request">,
+  id: string,
+  waitsOn: string,
+): Promise<boolean> {
+  const { ok } = await api.request("DELETE", `${BASE}/links`, {
+    query: { parent_id: waitsOn, child_id: id },
+    schema: z.object({ ok: z.boolean() }),
+  });
+  return ok;
+}
+
+/** The most bytes Hermes keeps as one file of a card (`KANBAN_ATTACHMENT_MAX_BYTES`). */
+export const CARD_FILE_BYTES = 25 * 1024 * 1024;
+
+export const cardFileSchema = z.object({
+  id: z.number().int(),
+  filename: z.string(),
+  content_type: z.string().nullish(),
+  size: z.number().int(),
+  uploaded_by: z.string().nullish(),
+  created_at: z.number().nullish(),
+});
+export type CardFile = z.infer<typeof cardFileSchema>;
+
+/** Keeps a file with the card, where the Bot that works on it finds it. */
+export async function attachFile(
+  api: Pick<HermesApi, "fetch">,
+  id: string,
+  file: { name: string; type: string; bytes: Uint8Array<ArrayBuffer>; author: string },
+): Promise<CardFile> {
+  const form = new FormData();
+  form.append("uploaded_by", file.author);
+  form.append("file", new Blob([file.bytes], { type: file.type }), file.name);
+  const response = await api.fetch("POST", `${cardPath(id)}/attachments`, {
+    body: form,
+    timeoutMs: 60_000,
+  });
+  return z.object({ attachment: cardFileSchema }).parse(await response.json()).attachment;
+}
+
+/** The bytes of a card's file. Hermes finds it by its number alone, so ask only for one the card lists. */
+export async function readFile(
+  api: Pick<HermesApi, "fetch">,
+  fileId: number,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const response = await api.fetch("GET", `${BASE}/attachments/${fileId}`, { timeoutMs: 60_000 });
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+/** Takes a file off its card and deletes it. */
+export async function removeFile(api: Pick<HermesApi, "request">, fileId: number): Promise<void> {
+  await api.request("DELETE", `${BASE}/attachments/${fileId}`, {
+    schema: z.object({ ok: z.literal(true) }),
+  });
+}
+
 /**
  * Ends the worker running a card (Hermes's reclaim: the worker is terminated and the card goes back
  * to `ready`, its run's progress lost). False when the card has no run to end.
@@ -166,6 +262,8 @@ export async function createCard(
     assignee: string | null;
     goalMode: boolean;
     priority?: number;
+    /** The cards of this board it waits for before a Bot starts it. */
+    parents?: readonly string[];
     /** A retry can recover a non-archived card already created on this board. */
     idempotencyKey?: string;
   },
@@ -178,6 +276,7 @@ export async function createCard(
       ...(card.assignee === null ? {} : { assignee: card.assignee }),
       goal_mode: card.goalMode,
       ...(card.priority === undefined ? {} : { priority: card.priority }),
+      ...(card.parents?.length ? { parents: card.parents } : {}),
       ...(card.idempotencyKey === undefined ? {} : { idempotency_key: card.idempotencyKey }),
     },
     schema: cardAnswer,
@@ -251,6 +350,7 @@ export const cardDetailSchema = z.object({
   events: z.array(historySchema),
   links: z.object({ parents: z.array(z.string()), children: z.array(z.string()) }),
   link_tasks: z.array(z.object({ id: z.string(), title: z.string(), status: z.string() })),
+  attachments: z.array(cardFileSchema).default([]),
 });
 export type CardDetail = z.infer<typeof cardDetailSchema>;
 
@@ -281,6 +381,7 @@ export async function updateCard(
     assignee?: string | null;
     title?: string;
     body?: string;
+    priority?: number;
     blockReason?: string;
     result?: string | null;
     summary?: string;
@@ -293,6 +394,7 @@ export async function updateCard(
       ...(patch.assignee === undefined ? {} : { assignee: patch.assignee ?? "" }),
       ...(patch.title === undefined ? {} : { title: patch.title }),
       ...(patch.body === undefined ? {} : { body: patch.body }),
+      ...(patch.priority === undefined ? {} : { priority: patch.priority }),
       ...(patch.blockReason === undefined ? {} : { block_reason: patch.blockReason }),
       ...(patch.result === undefined ? {} : { result: patch.result }),
       ...(patch.summary === undefined ? {} : { summary: patch.summary }),

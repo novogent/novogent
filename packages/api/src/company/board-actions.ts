@@ -5,6 +5,9 @@ import { cardStatusSchema, createCardInputSchema } from "../schemas/board";
 
 const id = z.string().regex(kanban.CARD_ID);
 const reason = z.string();
+const fileId = z.int().nonnegative();
+/** A file's bytes in base64, so an action reaches a board on another computer as it is. */
+const data = z.string().max(Math.ceil(kanban.CARD_FILE_BYTES / 3) * 4);
 const { title } = createCardInputSchema.shape;
 const patch = z.strictObject({
   status: cardStatusSchema.exclude(["running"]).optional(),
@@ -12,6 +15,7 @@ const patch = z.strictObject({
   assign: z.boolean().optional(),
   title: title.optional(),
   body: z.string().optional(),
+  priority: z.int().optional(),
   blockReason: reason.optional(),
   result: z.string().nullable().optional(),
   summary: z.string().optional(),
@@ -34,8 +38,21 @@ export const boardAction = z.discriminatedUnion("op", [
     assign: z.boolean(),
     goalMode: z.boolean(),
     priority: z.int().optional(),
+    parents: z.array(id).optional(),
     idempotencyKey: z.string().min(1).optional(),
   }),
+  z.strictObject({ op: z.literal("linkCards"), id, waitsOn: id }),
+  z.strictObject({ op: z.literal("unlinkCards"), id, waitsOn: id }),
+  z.strictObject({
+    op: z.literal("attachFile"),
+    id,
+    name: z.string().min(1).max(255),
+    type: z.string().max(255),
+    author: z.string(),
+    data,
+  }),
+  z.strictObject({ op: z.literal("readFile"), id, fileId }),
+  z.strictObject({ op: z.literal("removeFile"), id, fileId }),
   z.strictObject({ op: z.literal("readBoard") }),
   z.strictObject({ op: z.literal("listCards") }),
   z.strictObject({ op: z.literal("readCardDetail"), id }),
@@ -62,6 +79,7 @@ const detail = kanban.cardDetailSchema.strict().extend({
   events: z.array(events.element.strict()),
   links: z.strictObject({ parents: z.array(id), children: z.array(id) }),
   link_tasks: z.array(link_tasks.element.strict().extend({ id })),
+  attachments: z.array(kanban.cardFileSchema.strict()),
 });
 const blocked = z.strictObject({
   card: listed,
@@ -89,6 +107,11 @@ export const boardResult = z.discriminatedUnion("op", [
   reply("unfollow", z.null()),
   reply("keepWhole", z.null()),
   reply("createCard", card),
+  reply("linkCards", z.enum(kanban.LINK_ANSWERS)),
+  reply("unlinkCards", z.boolean()),
+  reply("attachFile", kanban.cardFileSchema.strict()),
+  reply("readFile", z.string()),
+  reply("removeFile", z.null()),
   reply("readBoard", board),
   reply("listCards", z.array(listed)),
   reply("readCardDetail", detail.nullable()),
@@ -98,6 +121,10 @@ export const boardResult = z.discriminatedUnion("op", [
   reply("activeWorkers", z.array(worker)),
 ]);
 export type BoardResult = z.infer<typeof boardResult>;
+
+/** Hermes finds a file by its number alone, and the caller may open only the card they named. */
+const holdsFile = async (api: HermesHub["api"], { id, fileId }: { id: string; fileId: number }) =>
+  (await kanban.readCardDetail(api, id))?.attachments.some((file) => file.id === fileId) === true;
 
 async function perform(hub: HermesHub, profile: string, action: BoardAction): Promise<BoardResult> {
   const { api } = hub;
@@ -130,10 +157,32 @@ async function perform(hub: HermesHub, profile: string, action: BoardAction): Pr
         assignee: action.assign ? profile : null,
         goalMode: action.goalMode,
         priority: action.priority,
+        parents: action.parents,
         idempotencyKey: action.idempotencyKey,
       });
       return { op, outcome: { value } };
     }
+    case "linkCards":
+      return { op, outcome: { value: await kanban.linkCards(api, action.id, action.waitsOn) } };
+    case "unlinkCards":
+      return { op, outcome: { value: await kanban.unlinkCards(api, action.id, action.waitsOn) } };
+    case "attachFile": {
+      const bytes = new Uint8Array(Buffer.from(action.data, "base64"));
+      const { id: card, name, type, author } = action;
+      return {
+        op,
+        outcome: { value: await kanban.attachFile(api, card, { name, type, bytes, author }) },
+      };
+    }
+    case "readFile": {
+      if (!(await holdsFile(api, action))) return { op, outcome: { error: "NOT_FOUND" } };
+      const bytes = await kanban.readFile(api, action.fileId);
+      return { op, outcome: { value: Buffer.from(bytes).toString("base64") } };
+    }
+    case "removeFile":
+      if (!(await holdsFile(api, action))) return { op, outcome: { error: "NOT_FOUND" } };
+      await kanban.removeFile(api, action.fileId);
+      return { op, outcome: { value: null } };
     case "readBoard":
       return { op, outcome: { value: await kanban.readBoard(api) } };
     case "listCards":
