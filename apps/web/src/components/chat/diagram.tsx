@@ -5,6 +5,7 @@ import { memo, useEffect, useRef, useState } from "react";
 
 import { useTheme } from "@/components/theme-provider";
 import type { DiagramColours, DrawnDiagram } from "@/lib/diagram";
+import { readColours } from "@/lib/token-colours";
 
 import { useCopy } from "./use-copy";
 
@@ -17,27 +18,21 @@ const SETTLE_MS = 300;
 
 /** The page's token colours as the diagram sees them, from where it sits (the Bot's hue included). */
 function coloursAt(element: HTMLElement, module: DiagramModule, dark: boolean): DiagramColours {
-  const probe = document.createElement("span");
-  element.append(probe);
-  const read = (token: string) => {
-    probe.style.color = `var(${token})`;
-    return getComputedStyle(probe).color;
-  };
-  const surface = module.hexColour(read("--ng-sunken"));
-  const colours = {
-    ink: module.hexColour(read("--ng-ink"), surface),
-    muted: module.hexColour(read("--ng-ink-2"), surface),
-    accent: module.hexColour(read("--ng-accent"), surface),
-    soft: module.hexColour(read("--ng-accent-soft"), surface),
-    line: module.hexColour(read("--ng-line-strong"), surface),
-    series: Array.from({ length: 8 }, (_, index) =>
-      module.hexColour(read(`--ng-data-${index + 1}`), surface),
-    ),
-    surface,
-    dark,
-  };
-  probe.remove();
-  return colours;
+  return readColours(element, (read) => {
+    const surface = module.hexColour(read("--ng-sunken"));
+    return {
+      ink: module.hexColour(read("--ng-ink"), surface),
+      muted: module.hexColour(read("--ng-ink-2"), surface),
+      accent: module.hexColour(read("--ng-accent"), surface),
+      soft: module.hexColour(read("--ng-accent-soft"), surface),
+      line: module.hexColour(read("--ng-line-strong"), surface),
+      series: Array.from({ length: 8 }, (_, index) =>
+        module.hexColour(read(`--ng-data-${index + 1}`), surface),
+      ),
+      surface,
+      dark,
+    };
+  });
 }
 
 /**
