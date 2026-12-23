@@ -309,6 +309,8 @@ export class BotConnection {
   private readonly lifetime = new AbortController();
   private client: GatewayClient | null = null;
   private starting: Promise<GatewayClient> | null = null;
+  private summaries: { connection: BotConnection; pending: Map<string, Promise<unknown>> } | null =
+    null;
   private botChat: Promise<BotChat> | null = null;
   private chatSessionId: string | null = null;
   private chatStoredId: string | null = null;
@@ -1024,8 +1026,32 @@ export class BotConnection {
    * gets Hermes's own manual-compress allowance rather than the default request timeout.
    */
   async compress(topic: string | null = null): Promise<void> {
-    const chat = await this.open(topic);
-    await this.mutateSession(chat.sessionId, "compress", { focus: "" }, 660_000);
+    const { sessionId } = await this.open(topic);
+    this.requireActive();
+    // Hermes processes mutations in socket order. A slow summary on the default Bot would
+    // hold profiles.list and every Bot waiting for it. Keep one extra socket only while needed.
+    const summaries = (this.summaries ??= {
+      connection: new BotConnection(this.options),
+      pending: new Map<string, Promise<unknown>>(),
+    });
+    const current = summaries.pending.get(sessionId);
+    if (current) {
+      await current;
+      return;
+    }
+    const result = summaries.connection.mutateSession(
+      sessionId,
+      "compress",
+      { focus: "" },
+      660_000,
+    );
+    summaries.pending.set(sessionId, result);
+    try {
+      await result;
+    } finally {
+      summaries.pending.delete(sessionId);
+      if (!summaries.pending.size && this.summaries === summaries) this.closeSummaries();
+    }
   }
 
   /**
@@ -1481,7 +1507,13 @@ export class BotConnection {
     if (this.lifetime.signal.aborted) throw new NoSuchBot("The profile binding was removed");
   }
 
+  private closeSummaries(): void {
+    this.summaries?.connection.retire();
+    this.summaries = null;
+  }
+
   close(): void {
+    this.closeSummaries();
     const client = this.client;
     this.client = null;
     client?.kill("novogent: connection closed");
