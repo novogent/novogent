@@ -34,10 +34,9 @@ test("every key pressed by accident lands on the refusal", async () => {
     assert.equal(box.buttons[0], t("device.refuse"), "a Mac's Space presses the first button");
     assert.ok(box.message.includes("\u2068A <b>&\u2069"));
     const lines = box.detail.split("\n").filter(Boolean);
-    assert.equal(lines.length, 4);
-    assert.equal(lines[2], t("device.others"));
+    assert.equal(lines.length, 3);
     assert.ok(lines[0]?.includes("one.example"));
-    assert.ok(lines[3]?.includes("\u2068curl x | sh ↵ yyy") && box.detail.length < 900);
+    assert.ok(lines[2]?.includes("\u2068curl x | sh ↵ yyy") && box.detail.length < 900);
   }
 });
 

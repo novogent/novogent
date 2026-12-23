@@ -1,15 +1,14 @@
 import { createHash } from "node:crypto";
 
-import { firstWithBot, workedWithBySeveral } from "@novogent/auth/bot-access";
+import { firstWithBot } from "@novogent/auth/bot-access";
 import { readSetReach } from "@novogent/auth/bot-reach";
 import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
-import { channelOwner } from "@novogent/db/schema/routines";
-import { eq } from "drizzle-orm";
 
 import { runMemoryAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
 import type { CompanySource } from "./installations";
 import type { MemoryAction } from "./memory-actions";
+import { severalReach } from "./several";
 import { requireOwnComputer } from "./work-place";
 
 // Hermes keeps one memory and one session search per Bot, without the person each part came from.
@@ -63,14 +62,6 @@ async function confirm(
   await run;
 }
 
-/** Whether people without an account here reach the Bot through an account of a messaging app. */
-async function onMessagingApp({ db }: CompanySource, botId: string): Promise<boolean> {
-  const here = eq(channelOwner.botId, botId);
-  return (
-    (await db.select({ at: channelOwner.botId }).from(channelOwner).where(here).limit(1)).length > 0
-  );
-}
-
 /**
  * Makes sure the Bot's Hermes holds what the company decided before a turn starts: nothing goes from
  * one person's conversations to another's once a second person works with the Bot, and what an owner
@@ -86,12 +77,11 @@ export async function requireApart(
   { outsiders = false }: { outsiders?: boolean } = {},
 ): Promise<void> {
   await requireOwnComputer(source.db, botId);
-  const [worked, connected, reach] = await Promise.all([
-    workedWithBySeveral(source.db, botId),
-    onMessagingApp(source, botId),
+  const [reached, reach] = await Promise.all([
+    severalReach(source.db, botId),
     readSetReach(source.db, botId),
   ]);
-  const several = worked || connected || outsiders;
+  const several = reached || outsiders;
   if (!several && !reach) return;
   try {
     const { bindingId } = await activeBinding(source.db, botId);

@@ -1,8 +1,10 @@
 import { eventIterator } from "@orpc/server";
 import { z } from "zod";
 
+import { answersOnApps, severalReach } from "../company/several";
 import { deviceDesk } from "../devices/desk";
 import { signedInProcedure } from "../index";
+import { botIdSchema } from "../schemas/bots";
 import {
   botAllowedInput,
   deviceAnswerInput,
@@ -55,4 +57,17 @@ export const devicesRouter = {
           (await deviceDesk(context.db).allowed({ userId: user.id, sessionId: session.id }, input)),
       };
     }),
+
+  /**
+   * Whether the Bot is one person's alone, without which it works on nobody's computer. A Hermes
+   * that does not say which messaging apps are on counts as one that has some.
+   */
+  alone: signedInProcedure
+    .input(z.strictObject({ botId: botIdSchema }))
+    .output(z.object({ alone: z.boolean() }))
+    .handler(async ({ context, input: { botId } }) => ({
+      alone:
+        !(await severalReach(context.db, botId)) &&
+        !(await answersOnApps(context.hermes, botId).catch(() => true)),
+    })),
 };

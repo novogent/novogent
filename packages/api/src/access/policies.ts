@@ -507,7 +507,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   live: { watch: filtered("the recipient of each event") },
   // Only the caller's own computer; `devices/check.ts` decides on each request what it may be asked.
-  devices: { link: account, answer: account, allowed: account },
+  devices: { link: account, answer: account, allowed: account, alone: bot("message") },
   remoteAccess: { status: owner, change: owner },
   secrets: { request: chat, submit: chat },
   scans: { request: chat, start: chat },

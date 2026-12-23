@@ -15,7 +15,13 @@ import AxeBuilder from "@axe-core/playwright";
 import type { ElectronApplication, Page } from "@playwright/test";
 
 import { describeViolations, scanAtRest, violationsOf, wcagTags } from "../../src/accessibility.ts";
-import { createBot, rpc } from "../../src/account.ts";
+import {
+  createBot,
+  createInvitationToken,
+  newCredentials,
+  rpc,
+  signUp,
+} from "../../src/account.ts";
 import { expect, test } from "../../src/test.ts";
 import { desktopLauncher, prepareDesktop, signInDesktop } from "./launcher.ts";
 import type { DesktopSession } from "./session.ts";
@@ -153,6 +159,18 @@ test("a message from the app works on this computer, one from a browser does not
   await ours.locator("#stop").click();
   await answered(page, 4);
   expect(readdirSync(home)).not.toContain("late.txt");
+
+  // Once somebody else works with the Bot, the yes given before opens nothing.
+  const rights = { message: true, share: false, assign: false, manage: false };
+  const token = await createInvitationToken(stack, cookies, "Device member", [
+    { botId: bot, rights },
+  ]);
+  await signUp(stack, newCredentials("Device member"), token);
+  await asks(page, "echo reached > shared.txt");
+  await answered(page, 5);
+  expect(readdirSync(home)).not.toContain("shared.txt");
+  await page.goto(`${stack.web}/bots/${bot}/computer`);
+  await expect(page.getByText("can’t work on this computer")).toBeVisible({ timeout: 60_000 });
 
   const changes = JSON.stringify(await rpc(stack, "company/audit", {}, cookies));
   expect(changes).toContain('"personComputer"');

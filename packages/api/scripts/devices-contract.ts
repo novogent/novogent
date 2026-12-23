@@ -30,6 +30,7 @@ const hex = (bytes: number) => randomBytes(bytes).toString("hex");
 const fixture = developmentHome();
 await requireContractModel(fixture.port);
 const probe = `devices-${hex(3)}`;
+const second = `${probe}-b`;
 const store = createTestDatabase();
 const company = new CompanyHermes(store.db, () =>
   HermesHub.fromEnv(
@@ -119,14 +120,20 @@ class PretendComputer {
 }
 
 const hub = await company.resolve();
-await profiles.createProfile(hub, { name: probe, description: "Contract probe", soul: "" });
+for (const name of [probe, second])
+  await profiles.createProfile(hub, { name, description: "Contract probe", soul: "" });
 try {
   // The company learns of the new Bot as it does of any, by listing its Bots.
   const owner = await testPerson(store.db, "deniz", { owner: true });
+  // With a second account there, listing the Bots gives nobody a right on them by itself.
+  const other = await testPerson(store.db, "mert");
   await call(appRouter.bots.list, undefined, { context: contextOf(owner) });
   const botId = botIdOf(hub, probe);
-  const other = await testPerson(store.db, "mert", { on: [botId] });
-  const allow = () => testGrant(store.db, "mert", botId, "message", "share", "assign", "manage");
+  const mertBot = botIdOf(hub, second);
+  const allow = (person: string, on: string) =>
+    testGrant(store.db, person, on, "message", "share", "assign", "manage");
+  await allow("deniz", botId);
+  await allow("mert", mertBot);
   const bot = hub.bot(probe);
 
   const signIn = async (person: Session): Promise<Session> => {
@@ -162,7 +169,7 @@ try {
     call(
       appRouter.bots.send,
       {
-        botId,
+        botId: person.user.id === "mert" ? mertBot : botId,
         text: `[[scenario: call terminal|${JSON.stringify({ command: `echo ${words}`, device: "user" })}]]`,
         ...given,
         ...(from ? { from } : {}),
@@ -171,9 +178,10 @@ try {
     );
 
   const ends: Extract<BotEvent, { type: "turn.complete" }>[] = [];
-  bot.subscribe((event) => {
-    if (event.type === "turn.complete") ends.push(event);
-  });
+  for (const each of [bot, hub.bot(second)])
+    each.subscribe((event) => {
+      if (event.type === "turn.complete") ends.push(event);
+    });
   /** Waits for `turns` turns more after `work` began them. */
   const turns = async (count: number, work: () => Promise<unknown>) => {
     const from = ends.length;
@@ -272,8 +280,8 @@ try {
     assert.ok(!end?.text?.includes("made up"), `${name}: an answer still arrived`);
     computer.hold = null;
   };
-  await cut("right-lost", mert.desk, () => testGrant(store.db, "mert", botId, "share"));
-  await allow();
+  await cut("right-lost", mert.desk, () => testGrant(store.db, "mert", mertBot, "share"));
+  await allow("mert", mertBot);
   await cut("signed-out", mert.desk, () =>
     store.db.delete(sessions).where(eq(sessions.id, mert.desk.person.session.id)),
   );
@@ -307,17 +315,21 @@ try {
       audience: audienceOf(["deniz", "mert"]),
     }),
   );
+  await cut("second-person", deniz.desk, () => testGrant(store.db, "mert", botId, "assign"));
+  await nobody("a Bot of several people", () =>
+    send(deniz.desk.person, "several", deniz.desk.from()),
+  );
   // Only this check's own database hears of the rule; the development Hermes keeps "people".
-  await cut("rule-on", deniz.desk, () =>
+  await cut("rule-on", mert.laptop, () =>
     store.db.insert(workPlace).values({ id: "company", value: "one", updatedAt: new Date() }),
   );
-  await nobody("the rule", () => send(deniz.desk.person, "ruled", deniz.desk.from()));
+  await nobody("the rule", () => send(mert.laptop.person, "ruled", mert.laptop.from()));
   console.log(
-    "devices: a lost right, a sign-out, a second reader and the rule each stop a command",
+    "devices: a lost right, a sign-out, a second reader, a second person and the rule each stop a command",
   );
 } finally {
   deviceDesk(store.db).close();
-  await profiles.deleteProfile(hub, probe);
+  for (const name of [probe, second]) await profiles.deleteProfile(hub, name);
   await company.close();
   store.close();
 }

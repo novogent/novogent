@@ -771,6 +771,7 @@ export const ACTION_LINES: {
       link: "Open the desktop app's link to this workspace.",
       answer: "Answer what the workspace asked on that link.",
       allowed: "Record that the person allowed or turned off a Bot on their computer.",
+      alone: "Read whether a Bot is one person's alone, which work on their computer needs.",
     },
   },
   remoteAccess: {

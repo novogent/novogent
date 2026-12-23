@@ -151,6 +151,7 @@ const computerOf = (
         { userId: context.session.user.id, sessionId: context.session.session.id },
         { botId, topic: topic ?? null },
         from,
+        context.hermes,
       )
     : null;
 

@@ -17,7 +17,9 @@ import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { activeBinding } from "../company/bindings";
+import { answersOnApps } from "../company/several";
 import { followWorkPlace, readWorkPlace } from "../company/work-place";
+import type { Context } from "../context";
 import type { botAllowedInput, DeviceAnswer, SentFrom } from "../schemas/devices";
 import { denial, runningMessage, type Place } from "./check";
 import { DeviceLink, type LinkOwner } from "./link";
@@ -495,12 +497,14 @@ export class DeviceDesk {
 
   /**
    * The computer a message was sent from; null when nothing proves it, and the message then goes as
-   * one from a browser does. `by` is the sign-in that sends it.
+   * one from a browser does. `by` is the sign-in that sends it, and `hermes` says which messaging
+   * apps reach the Bot.
    */
   async sentFrom(
     by: SignIn,
     at: Place,
     { computer, mark }: SentFrom,
+    hermes: Context["hermes"],
   ): Promise<TurnComputer | null> {
     const link = this.find(by, computer);
     if (!link) return null;
@@ -518,11 +522,12 @@ export class DeviceDesk {
       if (await denial(this.db, link, at)) return null;
       const { main } = await readConversationsWith(this.db, by.userId, at.botId);
       topic = at.topic === main ? null : at.topic;
-      const said = await link.ask(
-        { type: "confirm", mark, botId: at.botId, topic },
-        { within: CONFIRM_MS },
-      );
-      if (!results.confirm.parse(said).confirmed) return null;
+      const [said, answersElsewhere] = await Promise.all([
+        link.ask({ type: "confirm", mark, botId: at.botId, topic }, { within: CONFIRM_MS }),
+        // A slow Hermes does not hold the message back.
+        Promise.race([answersOnApps(hermes, at.botId), sleep(CONFIRM_MS, true, { ref: false })]),
+      ]);
+      if (answersElsewhere || !results.confirm.parse(said).confirmed) return null;
     } catch {
       return null;
     }

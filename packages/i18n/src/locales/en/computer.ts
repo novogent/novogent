@@ -140,6 +140,8 @@ export const computer = {
     open: "Bots on this computer",
     footer:
       "When you write to {{name}} from this app, it can ask to work on this computer. The app shows what you allowed and what ran, and stops it.",
+    shared:
+      "{{name}} can’t work on this computer: it is only for a Bot nobody else has worked with and no messaging app is connected to.",
   },
   settings: {
     title: "Browser",

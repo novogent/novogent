@@ -12,6 +12,7 @@ import { audienceOf, openSharedIn } from "@novogent/auth/shared-conversations";
 import { session as sessions } from "@novogent/db/schema/auth";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { auditEntry, workPlace } from "@novogent/db/schema/company";
+import { channelOwner } from "@novogent/db/schema/routines";
 import { hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import {
@@ -39,7 +40,7 @@ import type { DeviceMessage, SentFrom } from "../schemas/devices";
 import { deviceDesk } from "./desk";
 import { DeviceLink } from "./link";
 
-// The adversarial test of ADR-031: two people with two computers each and one Bot. The Bot's Hermes
+// The adversarial test of ADR-031: two people with two computers each and a Bot each. The Bots' Hermes
 // is made up and asks for whatever a test tells it to, also what a real one never would; each
 // computer writes down everything it receives, and only the right one may receive anything.
 
@@ -52,6 +53,9 @@ const never = () => new Promise<never>(() => undefined);
 let store: TestDatabase;
 let home: string;
 let ada: string;
+let bora: string;
+/** The messaging apps Hermes says are on. */
+let apps: { id: string; enabled: boolean; configured: boolean; gateway_running: boolean }[];
 let hermes: PretendHermes;
 let hub: HermesHub;
 let computers: PretendComputer[];
@@ -302,19 +306,23 @@ beforeEach(async () => {
     request: async (_method: string, path: string) =>
       path === "/api/profiles"
         ? { profiles: [{ name: "default", is_default: true, path: home }] }
-        : KEPT_APART_CONFIG,
+        : path === "/api/messaging/platforms"
+          ? { platforms: apps }
+          : KEPT_APART_CONFIG,
   });
-  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  apps = [{ id: "webhook", enabled: true, configured: true, gateway_running: true }];
+  await bindTestProfiles(store.db, hub, ["default", "ada", "bora"]);
   ada = botIdOf(hub, "ada");
+  bora = botIdOf(hub, "bora");
   hermes = new PretendHermes();
-  Object.assign(hub.bot("ada"), hermes.bot);
+  for (const name of ["ada", "bora"]) Object.assign(hub.bot(name), hermes.bot);
   const [one, two] = [
     await testPerson(store.db, "deniz", { owner: true, on: [ada] }),
-    await testPerson(store.db, "mert", { on: [ada] }),
+    await testPerson(store.db, "mert", { on: [bora] }),
   ];
   await testConversation(store.db, "deniz", ada);
   await testConversation(store.db, "deniz", ada, "deniz-topic");
-  await testConversation(store.db, "mert", ada, "mert-main", true);
+  await testConversation(store.db, "mert", bora, "mert-main", true);
   deniz = {
     desk: new PretendComputer(await signIn(one)),
     laptop: new PretendComputer(await signIn(one)),
@@ -334,6 +342,9 @@ afterEach(async () => {
   await rm(home, { recursive: true, force: true });
 });
 
+/** The Bot that is the person's alone. */
+const botOf = (person: Session) => (person.user.id === "mert" ? bora : ada);
+
 const send = (
   person: Session,
   from?: SentFrom,
@@ -348,7 +359,7 @@ const send = (
 ) =>
   call(
     appRouter.bots.send,
-    { botId: ada, text: "Do it", ...given, ...(from ? { from } : {}) },
+    { botId: botOf(person), text: "Do it", ...given, ...(from ? { from } : {}) },
     { context: contextOf(person) },
   );
 
@@ -509,7 +520,11 @@ test("the change log names each turn that used a computer once, and never what r
 
 test("only the computer's own link says that its person allowed a Bot, for that person", async () => {
   const say = (by: PretendComputer, computer: string, allowed = true) =>
-    call(appRouter.devices.allowed, { computer, botId: ada, allowed }, { context: by.context });
+    call(
+      appRouter.devices.allowed,
+      { computer, botId: botOf(by.person), allowed },
+      { context: by.context },
+    );
   assert.deepEqual(await say(deniz.desk, deniz.desk.id), { recorded: true });
   assert.deepEqual(await say(mert.desk, deniz.desk.id), { recorded: false });
   assert.deepEqual(await say(deniz.desk, deniz.laptop.id), { recorded: false });
@@ -566,6 +581,24 @@ test("a conversation other people read gets no computer, whoever wrote", async (
   await reachesNobody("shared", "a shared topic");
   assert.equal(hermes.opened.length, 0);
   assert.equal(deniz.desk.confirmed.length, 0);
+});
+
+test("a Bot that answers on a messaging app works on nobody's computer, nor while Hermes is silent", async () => {
+  const alone = (by: PretendComputer) =>
+    call(appRouter.devices.alone, { botId: ada }, { context: by.context });
+  const slack = { id: "slack", enabled: true, configured: true, gateway_running: true };
+  assert.deepEqual(await alone(deniz.desk), { alone: true });
+  await assert.rejects(alone(mert.desk), /No such Bot/);
+  for (const said of [[slack], null]) {
+    apps = said as typeof apps;
+    assert.deepEqual(await alone(deniz.desk), { alone: false });
+    await send(deniz.desk.person, deniz.desk.from());
+    await reachesNobody("bot-chat", "a Bot on a messaging app");
+    hermes.finish("bot-chat");
+  }
+  apps = [{ ...slack, enabled: false }];
+  await testGrant(store.db, "mert", ada, "message");
+  assert.deepEqual(await alone(deniz.desk), { alone: false });
 });
 
 test("a queued message gets its own computer once its turn runs, and a steer changes nothing", async () => {
@@ -694,12 +727,18 @@ test("a mark counts once, on the link that gave it, for its own sign-in and acco
   assert.equal(deniz.desk.got.length, got, "a used mark reached the computer");
   // Nobody gets a link by naming its sign-in, and a Bot of a paired machine gets none at all.
   const desk = deviceDesk(store.db);
-  const at = { botId: ada, topic: "deniz-topic" };
   const { id: sessionId } = deniz.desk.person.session;
-  assert.equal(await desk.sentFrom({ userId: "mert", sessionId }, at, deniz.desk.from()), null);
-  assert.ok(await desk.sentFrom({ userId: "deniz", sessionId }, at, deniz.desk.from()));
+  const from = (userId: string) =>
+    desk.sentFrom(
+      { userId, sessionId },
+      { botId: ada, topic: "deniz-topic" },
+      deniz.desk.from(),
+      async () => hub,
+    );
+  assert.equal(await from("mert"), null);
+  assert.ok(await from("deniz"));
   await store.db.update(hermesInstallation).set({ primary: false });
-  assert.equal(await desk.sentFrom({ userId: "deniz", sessionId }, at, deniz.desk.from()), null);
+  assert.equal(await from("deniz"), null);
   await store.db.update(hermesInstallation).set({ primary: true });
   // Another person cannot name a conversation of somebody else either.
   await assert.rejects(send(mert.desk.person, mert.desk.from(), { topic: "deniz-topic" }));
@@ -760,6 +799,25 @@ const changes: [string, () => Promise<unknown>, RegExp][] = [
     /not that person's own/,
   ],
   [
+    "a second person on the Bot",
+    () => testGrant(store.db, "mert", ada, "assign"),
+    /not one person's alone/,
+  ],
+  [
+    "a second person who was on the Bot",
+    async () => {
+      await testGrant(store.db, "mert", ada, "message");
+      await testGrant(store.db, "mert", ada);
+    },
+    /not one person's alone/,
+  ],
+  [
+    "a messaging app",
+    () =>
+      store.db.insert(channelOwner).values({ botId: ada, platform: "telegram", digest: "account" }),
+    /not one person's alone/,
+  ],
+  [
     "the rule",
     () => store.db.insert(workPlace).values({ id: "company", value: "one", updatedAt: new Date() }),
     /rule keeps Bots off/,
@@ -780,6 +838,7 @@ for (const [what, change, words] of changes)
       { userId: "deniz", sessionId: deniz.desk.person.session.id },
       { botId: ada, topic: "deniz-topic" },
       deniz.desk.from(),
+      async () => hub,
     );
     assert.equal(computer, null);
     assert.equal(deniz.desk.confirmed.length, 1);
@@ -825,6 +884,14 @@ const endings: [string, () => unknown, RegExp][] = [
       accessChanged(store.db);
     },
     /Other people read/,
+  ],
+  [
+    "a second person on the Bot",
+    async () => {
+      await testGrant(store.db, "mert", ada, "message");
+      accessChanged(store.db);
+    },
+    /not one person's alone/,
   ],
   ["the rule", () => ruleOn(), /rule keeps Bots off/],
 ];

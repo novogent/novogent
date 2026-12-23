@@ -51,7 +51,6 @@ export function questionBox({ host, bot, command }: Question, t: Translate) {
     detail: [
       t("device.workspace", { host }),
       t("device.meaning"),
-      t("device.others"),
       t("device.first", { command: apart(shown(command, COMMAND_MOST)) }),
     ].join("\n\n"),
     buttons: [t("device.refuse"), t("device.allow")],

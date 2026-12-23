@@ -144,6 +144,8 @@ export const computer: Catalog["computer"] = {
     open: "Bu bilgisayardaki Bot’lar",
     footer:
       "{{name}} adlı Bot’a bu uygulamadan yazdığında bu bilgisayarda çalışmak için izin isteyebilir. Uygulama neye izin verdiğini ve neyin çalıştığını gösterir, istersen durdurur.",
+    shared:
+      "{{name}} bu bilgisayarda çalışamaz: Bunun için Bot’la senden başka kimsenin çalışmamış ve Bot’a mesajlaşma uygulaması bağlanmamış olması gerekir.",
   },
   settings: {
     title: "Tarayıcı",

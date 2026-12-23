@@ -196,8 +196,6 @@ export const desktop = {
     workspace: "Workspace: {{host}}",
     meaning:
       "When you write to this Bot from this app, it can run commands here and read, change and delete your files. What it reads goes to the workspace and to the AI model the Bot uses. Novogent asks once for each Bot.",
-    others:
-      "Anyone else who can write to this Bot can influence what it does here. Allow it only if you trust them too.",
     first: "First command: {{command}}",
     allow: "Allow",
     refuse: "Don't allow",
