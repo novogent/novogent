@@ -44,6 +44,23 @@ export function isLocalHost(hostname: string): boolean {
   return !host.includes(".");
 }
 
+/**
+ * Whether an origin proves which machine answers there: https by its certificate, a loopback address
+ * by staying on this computer. On a private network anyone may hold an http address.
+ */
+export function isProvenOrigin(origin: string): boolean {
+  if (!URL.canParse(origin)) return false;
+  const { protocol, hostname } = new URL(origin);
+  if (protocol === "https:") return true;
+  return (
+    protocol === "http:" &&
+    (hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname === "[::1]" ||
+      /^127(?:\.\d+){3}$/.test(hostname))
+  );
+}
+
 /** An http(s) origin Novogent may open: https anywhere, http only on the person's own network. */
 export function isAllowedOrigin(origin: string): boolean {
   if (!URL.canParse(origin)) return false;

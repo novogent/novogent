@@ -18,7 +18,7 @@ const window = { name: "window" };
 const ada = { botId: "ada", topic: null };
 
 /** One workspace on this computer, with a server the test speaks for and a box it answers. */
-async function computer(t: TestContext, { button = 1 as number | null } = {}) {
+async function computer(t: TestContext, { button = 1 as number | null, server = SERVER } = {}) {
   const folder = realpathSync(mkdtempSync(join(tmpdir(), "novogent-workspace-")));
   const home = join(folder, "home");
   const state = {
@@ -41,10 +41,12 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
   const consents = new Consents(file, "machine", () => undefined);
   const runs = new Runs();
   let push: (message: unknown) => void = () => undefined;
+  let streams = 0;
   const workspace = new DeviceWorkspace({
-    server: SERVER,
+    server,
     account: async () => state.account,
     open: async () => {
+      streams += 1;
       const waiting: unknown[] = [];
       let wake = () => undefined as void;
       push = (message) => {
@@ -124,7 +126,7 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
   const exec = (at: object, given: string, command = "echo ran >> ran", over = {}) =>
     request("exec", at, { exec_id: `e${(count += 1)}`, grant: given, command, ...over });
   const ran = () => existsSync(join(home, "ran"));
-  const asked = { server: SERVER, account: "u1", bot: "ada", computer: consents.computer(SERVER) };
+  const asked = { server, account: "u1", bot: "ada", computer: consents.computer(server) };
   return {
     answers,
     asked,
@@ -144,6 +146,7 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
     runs,
     say,
     state,
+    streams: () => streams,
     turn,
     workspace,
   };
@@ -524,6 +527,24 @@ test("a command is cancelled only from its own conversation", async (t) => {
   assert.deepEqual(refused(await cancel(ada)), { cancelled: true });
   const done = await long;
   assert.equal("result" in done && done.result.exit_code, 130);
+});
+
+test("only an address that proves which machine answers is linked", async (t) => {
+  for (const server of ["http://192.168.1.5:5732", "http://office.local", "http://nas"]) {
+    const c = await computer(t, { server });
+    c.consents.set(c.asked, true);
+    await c.rule();
+    assert.equal(c.streams(), 0, server);
+    assert.equal(c.workspace.standing(), "plain");
+    assert.equal(c.workspace.mark(ada, window), null);
+    assert.deepEqual(c.workspace.answers(), []);
+  }
+  for (const server of ["http://localhost:5732", "http://127.0.0.1:5732", SERVER]) {
+    const c = await computer(t, { server });
+    await c.rule();
+    assert.equal(c.workspace.standing(), "open", server);
+    assert.ok(c.workspace.mark(ada, window));
+  }
 });
 
 test("no log and no file holds a command, its output, a mark or a grant", async (t) => {

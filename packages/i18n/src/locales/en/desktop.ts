@@ -209,6 +209,8 @@ export const desktop = {
     none: "Novogent asks you the first time a Bot of {{host}} needs this computer. The Bot is listed here after that.",
     closed: "The rule of {{host}} keeps its Bots off people's computers.",
     here: "The Bots of {{host}} already run on this computer.",
+    plain:
+      "Bots of {{host}} can't work here, because its address starts with http and does not prove which computer answers. Add the workspace with an address that starts with https.",
     away: "{{host}} does not answer or you are signed out, so its Bots can do nothing here now.",
     unnamed: "Bot with an unknown name",
     allowed: "{{name}} may work on this computer",

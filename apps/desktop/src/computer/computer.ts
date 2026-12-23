@@ -110,7 +110,13 @@ async function start(bridge: ComputerBridge): Promise<void> {
 
   const section = (workspace: ComputerWorkspace) => {
     const title = make("h2", "px-1 text-footnote font-medium text-ink-2", workspace.host);
-    const why = { open: "none", closed: "closed", here: "here", away: "away" } as const;
+    const why = {
+      open: "none",
+      closed: "closed",
+      here: "here",
+      plain: "plain",
+      away: "away",
+    } as const;
     const note = t(why[workspace.standing], { host: workspace.host });
     const list = make("ul", "card overflow-hidden py-1");
     list.append(...workspace.bots.map((bot) => botRow(workspace, bot)));

@@ -70,6 +70,8 @@ export interface DeviceWork {
 }
 
 export interface DeviceLinkOptions {
+  /** Whether the workspace's address proves which machine answers there (`isProvenOrigin`). */
+  proven: boolean;
   /** Opens the workspace's stream, which ends with `signal`; null while nobody is signed in. */
   open: (signal: AbortSignal) => Promise<AsyncIterable<unknown> | null>;
   answer: (answer: DeviceAnswer) => Promise<unknown>;
@@ -99,6 +101,7 @@ export class DeviceLink {
 
   /** Keeps the link open until `stop`, and opens it again after a break or 30 s without a rule. */
   async run(): Promise<void> {
+    if (!this.options.proven) return;
     let wait = RETRY_FIRST_MS;
     while (!this.lifetime.signal.aborted) {
       if (await this.follow()) wait = RETRY_FIRST_MS;
@@ -121,6 +124,7 @@ export class DeviceLink {
   /** Why nothing may be done here for this workspace now; null when its rule allows it. */
   refusal(): string | null {
     const { rule } = this;
+    if (!this.options.proven) return "The workspace's address does not prove which machine answers";
     if (!rule || !this.lasts(rule) || !this.permit)
       return "This computer does not know the workspace's rule on where Bots work";
     if (rule.value !== ALLOWED) return "The workspace's rule keeps Bots off this computer";
@@ -130,6 +134,7 @@ export class DeviceLink {
 
   /** What the app's own window says of this workspace. */
   standing(): Standing {
+    if (!this.options.proven) return "plain";
     if (this.atHome) return "here";
     if (this.refusal() === null) return "open";
     return this.rule && this.lasts(this.rule) && this.rule.value !== ALLOWED ? "closed" : "away";

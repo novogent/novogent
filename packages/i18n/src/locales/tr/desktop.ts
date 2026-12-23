@@ -206,6 +206,8 @@ export const desktop: Catalog["desktop"] = {
     none: "{{host}} adresindeki bir Bot'un bu bilgisayara ilk ihtiyacı olduğunda Novogent sana sorar. Bot ondan sonra burada görünür.",
     closed: "{{host}} adresinin kuralı, Bot'larını kişilerin bilgisayarlarından uzak tutuyor.",
     here: "{{host}} adresinin Bot'ları zaten bu bilgisayarda çalışıyor.",
+    plain:
+      "{{host}} adresinin Bot'ları burada çalışamaz, çünkü adres http ile başlıyor ve hangi bilgisayarın yanıt verdiğini kanıtlamıyor. Çalışma alanını https ile başlayan bir adresle ekle.",
     away: "{{host}} yanıt vermiyor ya da oturumun kapalı, bu yüzden Bot'ları şu anda burada bir şey yapamaz.",
     unnamed: "Adı bilinmeyen Bot",
     allowed: "{{name}} bu bilgisayarda çalışabilir",

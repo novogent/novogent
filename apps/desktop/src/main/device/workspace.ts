@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import type { Standing } from "../../shared/computer.ts";
+import { isProvenOrigin } from "../server-address.ts";
 import type { Asked, Consents } from "./consent.ts";
 import { runCommand, type RunningCommand } from "./executor.ts";
 import {
@@ -120,6 +121,7 @@ export class DeviceWorkspace {
     this.computer = options.consents.computer(options.server);
     this.marks = new Marks(this.now);
     this.link = new DeviceLink({
+      proven: isProvenOrigin(options.server),
       open: (signal) => this.open(signal),
       answer: options.answer,
       runsHere: (home) => options.runsHere(home, this.computer),

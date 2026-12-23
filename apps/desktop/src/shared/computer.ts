@@ -11,9 +11,10 @@ export const COMPUTER_CHANNELS = {
 
 /**
  * Whether a workspace's Bots may be asked to work here: `closed` by its rule, `here` when they run
- * on this computer already, `away` while it says nothing or nobody is signed in there.
+ * on this computer already, `plain` when its address does not prove which machine answers, `away`
+ * while it says nothing or nobody is signed in there.
  */
-export type Standing = "open" | "closed" | "here" | "away";
+export type Standing = "open" | "closed" | "here" | "plain" | "away";
 
 export interface ComputerWorkspace {
   id: string;

@@ -26,6 +26,7 @@ function linked(t: TestContext, { answered = async () => undefined as unknown, h
   const seen = { ended: 0, forbidden: 0 };
   const streams: { send: (message: unknown) => Promise<void> }[] = [];
   const link = new DeviceLink({
+    proven: true,
     open: async () => {
       const waiting: unknown[] = [];
       let wake = () => undefined as void;
