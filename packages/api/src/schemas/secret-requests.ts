@@ -47,6 +47,7 @@ export const cardAnswerInputSchema = requestCallInputSchema.extend({ revision: z
  * each name.
  */
 export const SECRET_ACTIONS = [
+  "abilities.savePluginKey",
   "abilities.setUpTool",
   "accounts.addKey",
   "accounts.probeServer",

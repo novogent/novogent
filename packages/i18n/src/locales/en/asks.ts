@@ -43,7 +43,10 @@ export const asks = {
     goesTo: "Goes to {{hosts}}",
     says: "{{name}} says: {{reason}}",
     for: {
-      abilities: { setUpTool: "Sets up the service a Bot’s tool uses" },
+      abilities: {
+        savePluginKey: "Saves a key a Bot’s plugin needs",
+        setUpTool: "Sets up the service a Bot’s tool uses",
+      },
       accounts: {
         addKey: "Adds a key to a model service",
         probeServer: "Checks a model server at its address",

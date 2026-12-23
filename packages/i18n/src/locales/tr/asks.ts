@@ -44,7 +44,10 @@ export const asks: Catalog["asks"] = {
     goesTo: "Gideceği yer: {{hosts}}",
     says: "{{name}} diyor ki: {{reason}}",
     for: {
-      abilities: { setUpTool: "Bir Bot’un aracının kullandığı servisi kurar" },
+      abilities: {
+        savePluginKey: "Bir Bot’un eklentisine gereken anahtarı kaydeder",
+        setUpTool: "Bir Bot’un aracının kullandığı servisi kurar",
+      },
       accounts: {
         addKey: "Bir model hizmetine anahtar ekler",
         probeServer: "Adresindeki model sunucusunu denetler",
