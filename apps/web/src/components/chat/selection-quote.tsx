@@ -98,7 +98,8 @@ export function SelectionQuote({
   if (!picked) return null;
   return createPortal(
     <div
-      className="fixed z-40 -translate-x-1/2 animate-fade rounded-full shadow-card"
+      // The button's own fill is see-through, and it stands over the thread's text.
+      className="fixed z-40 -translate-x-1/2 animate-fade rounded-full bg-elevated shadow-float"
       style={{ left: picked.x, top: picked.y }}
     >
       <Button
