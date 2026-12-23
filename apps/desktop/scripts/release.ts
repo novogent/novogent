@@ -26,6 +26,7 @@ import { z } from "zod";
 import {
   decideRelease,
   macUpdateChannel,
+  missingFiles,
   releaseFiles,
   releaseTag,
   type ExistingRelease,
@@ -199,6 +200,10 @@ try {
   const files = releaseFiles(readdirSync(output));
   if (!files.some((name) => name.startsWith("latest")))
     throw new Error(`electron-builder wrote no update file into ${output}`);
+  const missing = files
+    .filter((name) => name.endsWith(".yml"))
+    .flatMap((name) => missingFiles(readFileSync(join(output, name), "utf8"), files));
+  if (missing.length > 0) throw new Error(`no file is called ${missing.join(", ")}`);
   const decision = decideRelease({ version, latest, existing, files });
   for (const name of files)
     console.log(`  ${name}  ${Math.round(statSync(join(output, name)).size / (1 << 20))} MB`);
