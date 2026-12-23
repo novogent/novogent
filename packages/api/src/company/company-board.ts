@@ -425,6 +425,20 @@ export function editCard(
   });
 }
 
+/** Runs `change` on a card and the one it waits on, the card already handed to `askedBy`. */
+function withWait<T>(
+  source: CompanySource,
+  input: { id: string; waitsOn: string },
+  askedBy: Asker,
+  change: (home: Home, cardId: string, waitsOn: string) => Promise<T>,
+): Promise<T> {
+  return withCompanyCard(source, input.id, async (home, id) => {
+    const waitsOn = await cardOn(source, home, input.waitsOn);
+    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+    return change(home, id, waitsOn);
+  });
+}
+
 /**
  * Makes a card wait until another of the same board is done. Its worker reads the other's result
  * then, so it does with the rights of `askedBy`.
@@ -434,9 +448,7 @@ export function linkCard(
   input: { id: string; waitsOn: string },
   askedBy: Asker,
 ) {
-  return withCompanyCard(source, input.id, async (home, id) => {
-    const waitsOn = await cardOn(source, home, input.waitsOn);
-    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+  return withWait(source, input, askedBy, async (home, id, waitsOn) => {
     const reply = await onBoard(source, home, { op: "linkCards", id, waitsOn });
     if (reply.op !== "linkCards") throw new BindingError("mismatch");
     const answer = boardValue(reply.outcome);
@@ -451,9 +463,7 @@ export function unlinkCard(
   input: { id: string; waitsOn: string },
   askedBy: Asker,
 ) {
-  return withCompanyCard(source, input.id, async (home, id) => {
-    const waitsOn = await cardOn(source, home, input.waitsOn);
-    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
+  return withWait(source, input, askedBy, async (home, id, waitsOn) => {
     const reply = await onBoard(source, home, { op: "unlinkCards", id, waitsOn });
     if (reply.op !== "unlinkCards") throw new BindingError("mismatch");
     boardValue(reply.outcome);
