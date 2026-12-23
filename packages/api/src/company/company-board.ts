@@ -425,10 +425,18 @@ export function editCard(
   });
 }
 
-/** Makes a card wait until another of the same board is done. */
-export function linkCard(source: CompanySource, input: { id: string; waitsOn: string }) {
+/**
+ * Makes a card wait until another of the same board is done. Its worker reads the other's result
+ * then, so it does with the rights of `askedBy`.
+ */
+export function linkCard(
+  source: CompanySource,
+  input: { id: string; waitsOn: string },
+  askedBy: Asker,
+) {
   return withCompanyCard(source, input.id, async (home, id) => {
     const waitsOn = await cardOn(source, home, input.waitsOn);
+    await handTo(source, home, { id: input.id, cardId: id }, askedBy);
     const reply = await onBoard(source, home, { op: "linkCards", id, waitsOn });
     if (reply.op !== "linkCards") throw new BindingError("mismatch");
     const answer = boardValue(reply.outcome);

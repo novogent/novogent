@@ -50,11 +50,14 @@ export const askerOf = ({ session, bot }: Pick<Context, "session" | "bot">): str
  */
 export type Asker = string | { userId: string; outside: true } | null;
 
-/** The standing a call hands on to the work it starts, so that outside words never lose their mark. */
+/**
+ * The standing a call hands on to the work it starts, so that outside words never lose their mark.
+ * Several people's words stand in a shared conversation, so what it starts counts as outside work.
+ */
 export function standingOf(context: Pick<Context, "session" | "bot">): Asker {
   const userId = askerOf(context);
   const { person, work } = context.bot ?? {};
-  return userId && !person && work?.outside ? { userId, outside: true } : userId;
+  return userId && !person && (work?.outside || work?.shared) ? { userId, outside: true } : userId;
 }
 
 export const askerId = (asker: Asker): string | null =>

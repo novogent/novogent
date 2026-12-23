@@ -7,6 +7,7 @@ import { call, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { testPerson } from "../access/access.fixtures";
+import { authorityOf } from "../access/authority";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import type { Context } from "../context";
@@ -167,6 +168,8 @@ async function board(t: TestContext) {
   return {
     rows,
     ada,
+    db: store.db,
+    second: as(await testPerson(store.db, "nil", { on: [ada] })),
     mert: as(await testPerson(store.db, "mert", { on: [ada] })),
     outsider: as(await testPerson(store.db, "olga")),
   };
@@ -221,6 +224,17 @@ test("a task takes its priority, date, waits and files when it is made and on it
     code("NOT_FOUND"),
   );
   assert.deepEqual((await call(appRouter.board.detach, at, mert)).files, []);
+});
+
+test("a card made to wait for another runs with the rights of whoever said so", async (t) => {
+  const { db, ada, mert, second } = await board(t);
+  const plain = { body: "", botId: ada, goalMode: false };
+  const card = await call(appRouter.board.create, { ...plain, title: "Send" }, mert);
+  const other = await call(appRouter.board.create, { ...plain, title: "Collect" }, second);
+  const asker = () => authorityOf(db, { kind: "card", cardId: card.id });
+  assert.equal(await asker(), "mert");
+  await call(appRouter.board.link, { id: card.id, waitsOn: other.id }, second);
+  assert.equal(await asker(), "nil");
 });
 
 test("a person who may not give the Bot work reaches none of its card's fields", async (t) => {

@@ -157,7 +157,7 @@ export const boardRouter = {
     .errors(linkErrors)
     .handler(({ context, input, errors }) =>
       Promise.all([cardFor(context, input.id), cardFor(context, input.waitsOn)])
-        .then(() => linkCard(context, input))
+        .then(() => linkCard(context, input, standingOf(context)))
         .then((card) => linksFor(context, card))
         .catch((error: unknown) => refusal(error, errors)),
     ),

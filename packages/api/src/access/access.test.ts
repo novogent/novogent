@@ -19,6 +19,7 @@ import { appRouter } from "../routers/index";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { accessFor, accessOf } from "./access";
 import { testGrant, testPerson } from "./access.fixtures";
+import { standingOf } from "./authority";
 import { FROM_AWAY } from "./enforce";
 import { viewerOf } from "./filters";
 import { ACCESS_POLICIES } from "./policies";
@@ -281,6 +282,8 @@ test("an owner's routine manages every Bot, and one with outside words or shared
   assert.equal(await instruct(shared), "FORBIDDEN");
   assert.deepEqual(reached, []);
   assert.notEqual(await instruct(contextOf(null, caller)), "FORBIDDEN");
+  // What a shared conversation starts runs later with no more than outside work has.
+  assert.deepEqual(standingOf(shared), { userId: "olga", outside: true });
   const routine = await accessOf(contextOf(null, caller));
   assert.equal(routine?.may(bora, "manage"), true);
   assert.equal(routine?.owner, false);

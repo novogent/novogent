@@ -296,11 +296,7 @@ export async function messageReach(
 export async function standingPassedOn(source: ServerContext, caller: BotCaller): Promise<Asker> {
   const access = await turnAccess(source, caller);
   if (access.unasked || access.away) return null;
-  const standing = standingOf({ session: null, bot: caller });
-  // Several people's words stand in a shared conversation, so what it starts counts as outside work.
-  return caller.work?.shared && typeof standing === "string"
-    ? { userId: standing, outside: true }
-    : standing;
+  return standingOf({ session: null, bot: caller });
 }
 
 /** A side agent's session (`prompt.background`, `prompt.btw`), which is no conversation of its own. */
