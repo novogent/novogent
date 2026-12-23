@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 
 import { profileDirectory } from "./discovery";
 import { writeInOrder } from "./file-writes";
 import type { HermesHub } from "./hub";
-import { hermesRoot } from "./install";
+import { hermesRoot, profileFolder } from "./install";
 import { assertProfileName } from "./profile-name";
 import { ProfileRefused } from "./profiles";
 
@@ -40,17 +40,19 @@ async function change<T>(
   return writeInOrder(path, async () => {
     await mkdir(dir, { recursive: true });
     if ((await realpath(dir)) !== dir) throw conflict();
-    const proof = async () => {
-      const row = await profileDirectory(root, name).catch((error: unknown) => {
-        if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
-        throw error;
-      });
-      return row?.proof ?? null;
-    };
-    const existing = await readFile(path, "utf8").catch((error: unknown) => {
+    const absent = (error: unknown) => {
       if (error instanceof Error && "code" in error && error.code === "ENOENT") return null;
       throw error;
-    });
+    };
+    // A rename leaves the old name's deletion record unfinished for good. Hermes gives such a name
+    // out again once its directory is gone, and so does this.
+    const freed = async () =>
+      (await lstat(profileFolder({ home: root }, name)).catch(absent)) === null;
+    const proof = async () => {
+      const row = await profileDirectory(root, name, freed).catch(absent);
+      return row?.proof ?? null;
+    };
+    const existing = await readFile(path, "utf8").catch(absent);
     const previous = existing === null ? null : saved.parse(JSON.parse(existing));
     const { next, value } = await update(previous, proof);
     if (next === previous) return value;

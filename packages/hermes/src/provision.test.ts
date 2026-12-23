@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, rename, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7,6 +7,30 @@ import { test } from "node:test";
 import { HermesHub } from "./hub";
 import { ProfileRefused } from "./profiles";
 import { begin, completed, finishPlugin } from "./provision";
+
+test("a name a renamed Bot left makes a new Bot, and one still being deleted does not", async (t) => {
+  const home = await mkdtemp(join(tmpdir(), "novogent-making-"));
+  const hub = new HermesHub({ install: { home, bin: "unused", agentDir: home } });
+  t.after(async () => {
+    await hub.close();
+    await rm(home, { recursive: true, force: true });
+  });
+  const dir = join(home, "profiles", "new-bot");
+  const record = join(home, "profiles", ".deleted", "new-bot");
+  await mkdir(dir, { recursive: true });
+  await mkdir(join(home, "profiles", ".deleted"));
+  await writeFile(record, "incomplete\n");
+  const key = "1".repeat(64);
+  const refuse = async () => assert.fail("a Bot must not be made in a directory still there");
+  await assert.rejects(begin(hub, "new-bot", key, refuse), /Unfinished/);
+  await rename(dir, join(home, "profiles", "clerk"));
+  const made = await begin(hub, "new-bot", key, async () => {
+    // Hermes clears the record as it makes the profile.
+    await rm(record);
+    await mkdir(dir);
+  });
+  assert.deepEqual(made.done, []);
+});
 
 test("the receiving home resumes a matching request only on its original directory", async (t) => {
   const home = await mkdtemp(join(tmpdir(), "novogent-making-"));
