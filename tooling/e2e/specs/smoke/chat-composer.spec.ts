@@ -829,10 +829,10 @@ test("a diagram in a reply fetches no address it names, and one with a picture s
     return route.fulfill({ status: 204 });
   });
   const picture = `$$x$$ <img src='${leak}?alias'>`;
-  const escaped = Array.from(
-    picture,
+  const escaped = picture.replaceAll(
+    /[$<]/g,
     (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
-  ).join("");
+  );
   const css = `rect{mask-image:url(${leak}?css)}`;
   const sources = [
     `flowchart LR\nA@{ img: "${leak}?node", label: "x" } --> B`,
@@ -841,20 +841,22 @@ test("a diagram in a reply fetches no address it names, and one with a picture s
     `sequenceDiagram\nparticipant A@{ "alias": "${escaped}" }\nA->>B: hello`,
   ];
   await settleChat(page, fixtures.bora);
-  const asked = `diagrams ${tag()}`;
-  const blocks = sources.map((source) => `\`\`\`mermaid\n${source}\n\`\`\``);
-  await say(page, [asked, ...blocks].join("\n\n"));
-  const reply = log(page).locator("article", { hasText: `Fake reply: ${asked}` });
-  await expect(reply).toBeVisible({ timeout: 60_000 });
-  const diagrams = reply.locator("[data-diagram]");
-  await expect(diagrams).toHaveCount(sources.length);
-  // They draw one after another, so the last one drawn means the first was tried.
-  for (const index of [1, 2, 3])
-    await expect(diagrams.nth(index)).toHaveAttribute("data-diagram", "drawn", {
-      timeout: 30_000,
+  // The development model repeats 200 characters of a message, so each diagram gets its own.
+  for (const [index, source] of sources.entries()) {
+    const asked = `diagram ${tag()}`;
+    const message = `${asked}\n\n\`\`\`mermaid\n${source}\n\`\`\``;
+    expect(message.length, "the reply repeats the whole diagram").toBeLessThanOrEqual(200);
+    await say(page, message);
+    const diagram = log(page)
+      .locator("article", { hasText: `Fake reply: ${asked}` })
+      .locator("[data-diagram]");
+    await expect(diagram).toHaveAttribute("data-diagram", index === 0 ? "source" : "drawn", {
+      timeout: 60_000,
     });
-  await expect(diagrams.first()).toHaveAttribute("data-diagram", "source");
-  await expect(diagrams.first().locator("pre")).toContainText("img:");
+    if (index === 0) await expect(diagram.locator("pre")).toContainText("img:");
+    // A message that arrives as a reply ends is not sent, so the next one waits for the end.
+    await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 60_000 });
+  }
   expect(fetched, "no diagram reaches an address").toEqual([]);
 });
 

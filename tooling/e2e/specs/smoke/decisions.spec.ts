@@ -375,10 +375,9 @@ test("an answer in the chat reaches the Bot, and an escalation without a silence
 
   const missing = `No default ${tag}?`;
   await say(page, `Ask it [[scenario: escalate-incomplete ${missing}|30]]`);
-  // Hermes checks the tool's closed schema and refuses before the plugin tool runs.
+  // An action brings its own default, so the schema leaves it out and the server asks for it here.
   const refusal = log(page).locator("article").last();
-  await expect(refusal).toContainText("missing required argument(s): silence_default");
-  await expect(refusal).toContainText("NOT invoked");
+  await expect(refusal).toContainText("silence_default: must be one of the options");
   const found = await rpc(stack, "company/decisions", { query: missing, limit: 10 }, cookies);
   expect(isRecord(found) && Array.isArray(found.decisions) ? found.decisions : null).toEqual([]);
 });
