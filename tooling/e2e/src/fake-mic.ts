@@ -59,7 +59,10 @@ const voiceLike = (t: number) => {
  */
 const sentence = (seconds: number) => wav(seconds, (t) => (t > 0.5 && t < 2.3 ? voiceLike(t) : 0));
 
-/** Electron can expose a silent fake device. Feed the same samples through a real MediaStream. */
+/**
+ * Electron can expose a silent fake device, so the samples go through a real MediaStream. Each
+ * opening of the microphone says the sentence once: a repeat would be a second turn of a slow call.
+ */
 export async function desktopMicrophone(page: Page) {
   await page.addInitScript((encoded) => {
     if (window.top !== window) return;
@@ -73,7 +76,6 @@ export async function desktopMicrophone(page: Page) {
       );
       const mic = context.createMediaStreamDestination();
       source.connect(mic);
-      source.loop = true;
       await context.resume();
       source.start();
       for (const track of mic.stream.getAudioTracks()) {
@@ -85,7 +87,7 @@ export async function desktopMicrophone(page: Page) {
       }
       return mic.stream;
     };
-  }, sentence(40).toString("base64"));
+  }, sentence(3).toString("base64"));
 }
 
 export function fakeMicRecording(seconds = 40): string {
