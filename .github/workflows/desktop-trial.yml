@@ -1,0 +1,194 @@
+name: Desktop trial
+
+# Has a Bot work on the computer of the person who writes to it, with the finished app a run of
+# desktop-release.yml built, on Windows, macOS and Linux. The workspace runs on the same runner
+# with a new development Hermes and the fake model, so it needs no secret, no account and no paid
+# service, and it publishes nothing. On Windows the workspace runs in the Linux subsystem.
+#
+# A push of a branch `trial/<name>` starts it. `.github/desktop-trial.json` names the release run
+# whose apps are tried. One bit of the app differs from what ships: the fuse that lets a test hold
+# the program is switched on, because the question to the person is a window of the system's own.
+
+on:
+  push:
+    branches: ["trial/**"]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: desktop-trial-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  HERMES_COMMIT: a6a705983d77be85fa50121eb5f7768f4f6c321d # v1.0.8
+
+jobs:
+  trial:
+    name: Trial on ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x64, os: ubuntu-latest, artifact: desktop-linux }
+          - { name: macOS arm64, os: macos-15, artifact: desktop-macos-arm64 }
+          - { name: macOS Intel, os: macos-15-intel, artifact: desktop-macos-x64 }
+          - { name: Windows x64, os: windows-latest, artifact: desktop-windows }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Name the release run
+        id: built
+        run: echo "run=$(node -p 'require("./.github/desktop-trial.json").run')" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ matrix.artifact }}
+          path: built
+          run-id: ${{ steps.built.outputs.run }}
+          github-token: ${{ github.token }}
+
+      - name: Install the app as a person would
+        run: |
+          case "$RUNNER_OS" in
+            Linux)
+              sudo apt-get update -qq
+              sudo apt-get install -y -qq xvfb libnss3-tools "./$(ls built/*.deb)"
+              app="$(ls /opt/*/novogent)"; bundle="$app"; inside="$(dirname "$app")" ;;
+            macOS)
+              ditto -x -k built/*.zip "$RUNNER_TEMP/app"
+              bundle="$RUNNER_TEMP/app/Novogent.app"; app="$bundle/Contents/MacOS/Novogent"
+              inside="$bundle/Contents"
+              codesign --verify --deep --strict --verbose=1 "$bundle" ;;
+            Windows)
+              setup="$(cygpath -w "$(ls built/*.exe | head -1)")"
+              powershell -Command "Start-Process -Wait -FilePath '$setup' -ArgumentList '/S'"
+              app="$(cygpath -m "$(ls "$(cygpath "$LOCALAPPDATA")"/Programs/*/Novogent.exe)")"
+              bundle="$app"; inside="$(dirname "$app")" ;;
+          esac
+          web="$(find "$inside" -maxdepth 3 -type d -path '*/novogent/web' | head -1)"
+          test -f "$web/index.html"
+          { echo "APP=$app"; echo "BUNDLE=$bundle"; echo "WEB=$web"; } >> "$GITHUB_ENV"
+      - name: Let the test hold the program
+        run: |
+          fuse=(npx --yes @electron/fuses@1.8.0 write --app "$BUNDLE" EnableNodeCliInspectArguments=on)
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo env "PATH=$PATH" "${fuse[@]}"; else "${fuse[@]}"; fi
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            for part in "$BUNDLE/Contents/Frameworks/Electron Framework.framework" "$BUNDLE"; do
+              codesign --force --sign - --preserve-metadata=entitlements,flags "$part"
+            done
+            codesign --verify --deep --strict "$BUNDLE"
+          fi
+
+      - name: Give the workspace an address of its own with https
+        run: |
+          mkdir -p "$RUNNER_TEMP/trial"; cd "$RUNNER_TEMP/trial"
+          MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 30 \
+            -subj "/CN=novogent.test" -addext "subjectAltName=DNS:novogent.test" \
+            -addext "extendedKeyUsage=serverAuth" -keyout key.pem -out cert.pem 2>/dev/null
+          trial="$PWD"
+          case "$RUNNER_OS" in
+            Linux)
+              echo "127.0.0.1 novogent.test" | sudo tee -a /etc/hosts
+              mkdir -p "$HOME/.pki/nssdb"
+              certutil -d "sql:$HOME/.pki/nssdb" -N --empty-password
+              certutil -d "sql:$HOME/.pki/nssdb" -A -t "C,," -n trial -i cert.pem ;;
+            macOS)
+              echo "127.0.0.1 novogent.test" | sudo tee -a /etc/hosts
+              sudo security add-trusted-cert -d -r trustRoot \
+                -k /Library/Keychains/System.keychain cert.pem ;;
+            Windows)
+              printf '\r\n127.0.0.1 novogent.test\r\n' >> /c/Windows/System32/drivers/etc/hosts
+              certutil.exe -addstore -f Root "$(cygpath -w "$PWD/cert.pem")"
+              trial="$(cygpath -m "$PWD")" ;;
+          esac
+          { echo "TRIAL_DIR=$trial"; echo "NODE_EXTRA_CA_CERTS=$trial/cert.pem"; } >> "$GITHUB_ENV"
+
+      - name: Start the workspace
+        if: runner.os != 'Windows'
+        run: |
+          installer="$RUNNER_TEMP/installer"
+          git clone --quiet --filter=blob:none https://github.com/NousResearch/hermes-agent.git "$installer"
+          git -C "$installer" checkout --quiet "$HERMES_COMMIT"
+          bash "$installer/scripts/install.sh" --non-interactive --skip-browser --skip-computer-use \
+            --commit "$HERMES_COMMIT"
+          export PATH="$HOME/.local/bin:$PATH"
+          hermes --version
+          cd tooling/e2e
+          NOVOGENT_WEB_DIR="$WEB" nohup ../../packages/hermes/node_modules/.bin/tsx trial/host.ts > "$TRIAL_DIR/host.log" 2>&1 &
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        if: runner.os == 'Windows'
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 2
+          additional-packages: ca-certificates curl git xz-utils
+      - name: Start the workspace in the Linux subsystem
+        if: runner.os == 'Windows'
+        run: |
+          cat > "$TRIAL_DIR/start.sh" <<SCRIPT
+          set -euo pipefail
+          export HOME=/root TRIAL_DIR="\$(wslpath '$TRIAL_DIR')" NOVOGENT_WEB_DIR="\$(wslpath '$WEB')"
+          export PATH=/root/.local/bin:/usr/local/bin:/usr/bin:/bin
+          cd /tmp
+          curl -fsSLO https://nodejs.org/dist/latest-v24.x/SHASUMS256.txt
+          node="\$(grep -o 'node-v24.*-linux-x64.tar.xz' SHASUMS256.txt)"
+          curl -fsSLO "https://nodejs.org/dist/latest-v24.x/\$node"
+          grep "\$node" SHASUMS256.txt | sha256sum -c -
+          tar -xJf "\$node" -C /usr/local --strip-components=1
+          npm install --global --silent pnpm@11.22.0
+          git clone --quiet https://github.com/$GITHUB_REPOSITORY.git /root/novogent
+          git -C /root/novogent checkout --quiet $GITHUB_SHA
+          git clone --quiet --filter=blob:none https://github.com/NousResearch/hermes-agent.git /root/installer
+          git -C /root/installer checkout --quiet $HERMES_COMMIT
+          bash /root/installer/scripts/install.sh --non-interactive --skip-browser --skip-computer-use \
+            --commit $HERMES_COMMIT
+          hermes --version
+          cd /root/novogent
+          pnpm install --frozen-lockfile
+          cd tooling/e2e
+          exec ../../packages/hermes/node_modules/.bin/tsx trial/host.ts
+          SCRIPT
+          script="$(wsl.exe -d Ubuntu-24.04 -- wslpath "$TRIAL_DIR/start.sh" | tr -d '\r')"
+          MSYS_NO_PATHCONV=1 nohup wsl.exe -d Ubuntu-24.04 -u root -- bash "$script" \
+            > "$TRIAL_DIR/host.log" 2>&1 &
+
+      - name: Wait for the workspace
+        run: |
+          for _ in $(seq 180); do
+            [ -f "$TRIAL_DIR/workspace.json" ] && exit 0
+            sleep 5
+          done
+          exit 1
+      - name: Try the app
+        run: |
+          cd tooling/e2e
+          run=(../../packages/hermes/node_modules/.bin/tsx trial/client.ts)
+          if [ "$RUNNER_OS" = "Linux" ]; then run=(xvfb-run -a "${run[@]}"); fi
+          "${run[@]}"
+      - name: Stop the workspace and show what it said
+        if: always()
+        run: |
+          [ -n "$TRIAL_DIR" ] || exit 0
+          touch "$TRIAL_DIR/done"
+          tail -n 80 "$TRIAL_DIR/host.log" || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: trial-${{ matrix.artifact }}
+          path: |
+            ${{ runner.temp }}/trial/failed.png
+            ${{ runner.temp }}/trial/logs
+          retention-days: 3
+          if-no-files-found: ignore

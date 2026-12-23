@@ -5,5 +5,5 @@
     "noEmit": true,
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts", "specs/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "specs/**/*.ts", "trial/**/*.ts", "*.config.ts"]
 }

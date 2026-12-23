@@ -94,6 +94,7 @@
         "specs/installed/*.spec.ts",
         "eval.config.ts",
         "specs/eval/*.spec.ts",
+        "trial/*.ts",
       ],
       // The desktop spec's headless Linux session runs these system programs when present.
       "ignoreBinaries": ["mutter", "dbus-daemon", "gjs", "gdbus"],
