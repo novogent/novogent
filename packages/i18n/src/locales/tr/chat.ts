@@ -169,7 +169,7 @@ export const chat: Catalog["chat"] = {
     waitingBusy: "Model meşgul · {{time}} saatinde yeniden deneyecek",
   },
   withoutComputer:
-    "Uygulama bir tuş ya da tıklama görmediği için mesajın bu bilgisayar olmadan gitti. Onunla göndermek için mesaj kutusunda Return'e bas.",
+    "Uygulama bir tuş ya da tıklama görmediği için mesajın bu bilgisayar olmadan gitti. Onunla göndermek için mesaj kutusunda Enter'a bas.",
   work: {
     thinking: "Düşünüyor",
     thoughtFor: "{{duration}} düşündü",

@@ -169,7 +169,7 @@ export const chat = {
   },
   /** The desktop app saw no press for a message, so it went as one from a browser does. */
   withoutComputer:
-    "Your message went without this computer, because the app saw no key or click for it. Press Return in the message box to send with it.",
+    "Your message went without this computer, because the app saw no key or click for it. Press Enter in the message box to send with it.",
   work: {
     thinking: "Thinking",
     thoughtFor: "Thought for {{duration}}",
