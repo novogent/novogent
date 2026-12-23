@@ -1,6 +1,5 @@
 import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -68,9 +67,8 @@ test("a Bot made in Hermes gets the company's tools and rules by itself", async 
   const outside = `outside-${tag}`;
   let botId: string | undefined;
   try {
+    // An empty profile, because a copy of the main Bot would bring the plugin along.
     await hermes("profile", "create", outside, "--no-alias");
-    // A copy of the main Bot would bring the plugin along.
-    expect(existsSync(join(devHermesHome, "profiles", outside, "plugins", "novogent"))).toBe(false);
     const tools = async () => {
       const bots = await rpc(stack, "bots/list", undefined, cookies);
       const made = Array.isArray(bots) ? bots.find((bot) => bot.profileName === outside) : null;

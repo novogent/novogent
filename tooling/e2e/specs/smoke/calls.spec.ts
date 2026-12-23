@@ -133,19 +133,7 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
     await expect(card(page)).toHaveCount(0);
     await expect(page).toHaveURL(/\/settings\/notifications$/);
 
-    // Asked for, and answered: the conversation opens and the Bot says first why it called.
-    await askForCall({ because: "asked", matter: "backup", reason: "The backup is finished." });
-    await expect(card(page)).toContainText("The backup is finished.", { timeout: 120_000 });
-    expect(said, "nothing is spoken before the answer").toEqual([]);
-    await card(page).locator('button[name="answer"]').click();
-    await expect(page).toHaveURL(new RegExp(`/bots/${encodeURIComponent(botId)}|/bots/${botId}`));
-    await expect(page.locator("dialog[data-phase]")).toBeVisible({ timeout: 60_000 });
-    await expect
-      .poll(() => said.join(" "), { timeout: 60_000 })
-      .toContain("The backup is finished.");
-
     // "I didn't ask": the Bot rings no more as asked, until Settings allows it again.
-    await page.goto("/settings/notifications");
     await askForCall({ because: "asked", matter: "count", reason: "The count is ready." });
     await expect(card(page)).toContainText("The count is ready.", { timeout: 120_000 });
     await card(page).locator('button[name="stop-asked"]').click();
@@ -157,14 +145,29 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
       expect(describeViolations(await scanAccessibility(page))).toBe("");
     }
     await askForCall({ because: "asked", matter: "price", reason: "The price is in." });
-    const reader = await context.newPage();
-    await reader.goto(`/bots/${botId}`);
-    await expect(reader.getByRole("log")).toContainText("had not asked for an earlier call", {
-      timeout: 120_000,
-    });
+    // Read without opening the conversation: a call about one on screen does not ring.
+    await expect
+      .poll(
+        async () => JSON.stringify(await rpc(stack, "bots/history", { botId, limit: 40 }, member)),
+        {
+          timeout: 120_000,
+        },
+      )
+      .toContain("had not asked for an earlier call");
     await expect(card(page)).toHaveCount(0);
     await allowed.click();
     await expect(allowed).toHaveAttribute("aria-checked", "true");
+
+    // Asked for, and answered: the conversation opens and the Bot says first why it called.
+    await askForCall({ because: "asked", matter: "backup", reason: "The backup is finished." });
+    await expect(card(page)).toContainText("The backup is finished.", { timeout: 120_000 });
+    expect(said, "nothing is spoken before the answer").toEqual([]);
+    await card(page).locator('button[name="answer"]').click();
+    await expect(page).toHaveURL(new RegExp(`/bots/${encodeURIComponent(botId)}|/bots/${botId}`));
+    await expect(page.locator("dialog[data-phase]")).toBeVisible({ timeout: 60_000 });
+    await expect
+      .poll(() => said.join(" "), { timeout: 60_000 })
+      .toContain("The backup is finished.");
 
     // Switched off, nothing rings and the Bot reads why.
     await rpc(stack, "notifications/update", { calls: { on: false } }, member);
@@ -173,6 +176,8 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
       timeout: 60_000,
     });
     await askForCall({ because: "asked", matter: "stock", reason: "The stock is counted." });
+    const reader = await context.newPage();
+    await reader.goto(`/bots/${botId}`);
     await expect(reader.getByRole("log")).toContainText("does not let Bots call them", {
       timeout: 120_000,
     });
