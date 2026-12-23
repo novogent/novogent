@@ -14,6 +14,7 @@ import { join } from "node:path";
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   globalShortcut,
   ipcMain,
@@ -90,6 +91,7 @@ import {
   withoutCompany,
   workspaceLink,
 } from "./companies.ts";
+import { showContextMenus } from "./context-menu.ts";
 import {
   appPath,
   botChatPath,
@@ -1584,6 +1586,7 @@ if (!app.requestSingleInstanceLock()) {
   app.setAboutPanelOptions({ applicationName: APP_NAME, applicationVersion: app.getVersion() });
 
   app.on("web-contents-created", (_event, contents) => guardContents(contents));
+  showContextMenus({ app, Menu, clipboard }, () => strings.t);
   app.on("open-url", (event, url) => {
     event.preventDefault();
     handleLink(url);
