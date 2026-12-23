@@ -1,6 +1,7 @@
 import { digest } from "../files/attachments";
 import { randomUUID } from "node:crypto";
 import {
+  authoredSubmission,
   profiles,
   submissionAuthor,
   type BotConnection,
@@ -10,6 +11,7 @@ import {
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import type { TurnComputer } from "../devices/desk";
 import { connectionLive, type BotLive } from "../live/bot-live";
 import { BUSY, submitWhenFree } from "../live/submit";
 import { topicIdSchema } from "../schemas/topics";
@@ -27,7 +29,7 @@ import { rowSubmissions, runningAuthor } from "./turn";
 const topic = topicIdSchema.nullish();
 const queued = queuedInput.omit({ botId: true }).strict().extend({ author: chatAuthor });
 const delivery = sendInput
-  .omit({ botId: true, note: true })
+  .omit({ botId: true, note: true, from: true })
   .strict()
   .extend({ ...stagedFiles, author: chatAuthor });
 type Delivery = z.infer<typeof delivery>;
@@ -95,9 +97,10 @@ export async function executeMessage(
   profile: string,
   input: MessageAction,
   operation: string,
+  computer?: TurnComputer | null,
 ): Promise<MessageResult> {
   const prompt = promptOf(input);
-  if (!prompt?.clientId) return performMessage(hub, profile, input, operation);
+  if (!prompt?.clientId) return performMessage(hub, profile, input, operation, computer);
   const key = JSON.stringify([profile, operation]);
   const hash = digest(Buffer.from(JSON.stringify(input)));
   let receipts = submissions.get(hub);
@@ -110,7 +113,7 @@ export async function executeMessage(
     if (existing.hash !== hash) throw new ORPCError("CONFLICT");
     return existing.result;
   }
-  const result = performMessage(hub, profile, input, operation);
+  const result = performMessage(hub, profile, input, operation, computer);
   receipts.set(key, { hash, result });
   if (receipts.size > 4096) {
     const oldest = receipts.keys().next();
@@ -183,6 +186,7 @@ async function deliver(
   input: Delivery,
   text: string,
   operation: string,
+  computer?: TurnComputer | null,
 ): Promise<Sent> {
   const files = input.files ?? [];
   const topic = input.topic ?? null;
@@ -229,14 +233,18 @@ async function deliver(
       });
     return { mode };
   };
+  // Words said on a call come from a call, wherever it was started, so they bring no computer.
+  const own = input.voice ? null : computer;
   // The next turn is this person's when nothing runs; a failed send leaves it to no one.
   const send = async (queued: boolean) => {
+    await own?.attach(bot, authoredSubmission(author, operation));
     const idle = !live.running;
     if (idle) live.expectTurn(author ?? null);
     try {
       return await bot.send(text, queued ? { ...options, queued: true } : options);
     } catch (error) {
       if (idle) live.expectTurn(null);
+      own?.drop();
       throw error;
     }
   };
@@ -245,6 +253,7 @@ async function deliver(
   const sendInstead = async () => {
     const running = live.running ? await bot.runningAdmission(topic) : null;
     if (!running) return submitWhenFree(() => send(false));
+    await own?.attach(bot, authoredSubmission(author, operation));
     const sent = await bot.send(text, { ...options, interrupt: running });
     if (sent.admissionId) live.runsNext(sent.admissionId, author ?? null);
   };
@@ -339,10 +348,11 @@ async function performMessage(
   profile: string,
   input: MessageAction,
   operation: string,
+  computer?: TurnComputer | null,
 ): Promise<MessageResult> {
   const { op } = input;
   if (op === "send")
-    return { op, sent: await deliver(hub, profile, input.input, input.body, operation) };
+    return { op, sent: await deliver(hub, profile, input.input, input.body, operation, computer) };
   const topic = input.topic ?? null;
   const bot = hub.bot(profile);
   const live = connectionLive(hub, bot, topic);

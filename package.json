@@ -31,7 +31,7 @@
     "dev:company": "node scripts/dev/company.mjs",
     "dev:multi": "turbo run dev dev:company",
     "hermes:contract": "HERMES_HOME=\"$PWD/.dev/hermes\" HERMES_GATEWAY_LOCK_DIR=\"$PWD/.dev/locks\" NOVOGENT_WORKSPACE=\"$PWD/.dev/workspace\" pnpm --filter @novogent/hermes contract",
-    "hermes:contract:multi": "pnpm --filter @novogent/hermes contract:multi && pnpm --filter @novogent/api contract:bindings",
+    "hermes:contract:multi": "pnpm --filter @novogent/hermes contract:multi && pnpm --filter @novogent/api contract:bindings && pnpm --filter @novogent/api contract:devices",
     "hermes:plugin": "HERMES_HOME=\"$PWD/.dev/hermes\" HERMES_GATEWAY_LOCK_DIR=\"$PWD/.dev/locks\" pnpm --filter @novogent/hermes plugin-check",
     "test": "turbo run test",
     "ci": "heavy-lock node tooling/scripts/src/ci.mjs",

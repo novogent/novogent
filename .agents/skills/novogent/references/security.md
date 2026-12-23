@@ -43,4 +43,4 @@ Every entry point in scope has its trust boundary named, and each applicable cla
 - [ADR-025: Rich Bot output in isolated renderers](../decisions/025-rich-bot-output-in-isolated-renderers.md), Accepted.
 - [ADR-028: Company apps in isolated frames](../decisions/028-company-apps-in-isolated-frames.md), Accepted.
 - [ADR-029: Each person is given each Bot by an owner](../decisions/029-access-to-each-bot-per-person.md), Accepted.
-- [ADR-031: A Bot works on a person's computer through the desktop app](../decisions/031-a-bot-on-the-persons-computer.md), Accepted; slices 1 and 2 are built.
+- [ADR-031: A Bot works on a person's computer through the desktop app](../decisions/031-a-bot-on-the-persons-computer.md), Accepted; slices 1 to 3 are built, and the desktop app does not use them yet.

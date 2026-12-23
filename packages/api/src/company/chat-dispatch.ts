@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 
 import { BindingError } from "./bindings";
 import { executeChat, type ChatAction, type ChatResult } from "./chat-actions";
+import type { TurnComputer } from "../devices/desk";
 import type { CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 
@@ -37,9 +38,14 @@ export async function runMessage(
   source: CompanySource,
   id: string,
   action: MessageAction,
-  signal?: AbortSignal,
+  computer?: TurnComputer | null,
 ) {
-  const reply = await runChat(source, id, { kind: "message", action }, signal);
+  const reply = await runChatAt(
+    await locateProfile(source, id),
+    { kind: "message", action },
+    undefined,
+    computer,
+  );
   if (reply.kind !== "message") throw new BindingError("mismatch");
   return reply.result;
 }
@@ -56,6 +62,8 @@ export async function runChatAt(
   target: Awaited<ReturnType<typeof locateProfile>>,
   request: ChatAction,
   signal?: AbortSignal,
+  /** Only for a Bot on the workspace's own Hermes; a paired machine is told nothing of it. */
+  computer?: TurnComputer | null,
 ): Promise<ChatResult & { installationId: string }> {
   signal?.throwIfAborted();
   const operation = operationFor(target.db, target.bot.bindingId, request);
@@ -68,6 +76,7 @@ export async function runChatAt(
           request,
           operation,
           target.bot.bindingId,
+          computer,
         );
   if (reply.kind !== request.kind || reply.result.op !== request.action.op)
     throw new BindingError("mismatch");

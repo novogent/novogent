@@ -7,6 +7,7 @@ import { scheduleBackups } from "@novogent/api/backups/job";
 import { limitEverySender } from "@novogent/api/company/sender-limits";
 import { type CompanyLayer, startCompany } from "@novogent/api/company/start";
 import { viewDesk } from "@novogent/api/company/views";
+import { deviceDesk } from "@novogent/api/devices/desk";
 import { keepAwakeDesk } from "@novogent/api/keep-awake";
 import { watchStream } from "@novogent/api/live/stream";
 import { BOT_IMAGE_ROUTE, serveBotImage } from "@novogent/api/bot-image";
@@ -303,6 +304,7 @@ export async function workspaceApplication(
       },
       async close() {
         installations.drain();
+        deviceDesk(db).close();
         stopBackups?.();
         stopLimiting?.();
         const notifier = await push;

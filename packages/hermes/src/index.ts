@@ -74,6 +74,7 @@ export {
   type ToolArgs,
 } from "./events";
 export {
+  DEVICE_REFUSED,
   DeviceRefused,
   type Computer,
   type DeviceConnection,

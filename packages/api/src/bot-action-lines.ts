@@ -765,6 +765,13 @@ export const ACTION_LINES: {
     about: "The live stream an open app follows.",
     actions: { watch: "Follow everything live in an open app." },
   },
+  devices: {
+    about: "The desktop app's own link for work on its person's computer; only that app uses it.",
+    actions: {
+      link: "Open the desktop app's link to this workspace.",
+      answer: "Answer what the workspace asked on that link.",
+    },
+  },
   remoteAccess: {
     about: "How people reach this installation from outside (tunnel or private network).",
     actions: {

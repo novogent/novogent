@@ -17,6 +17,7 @@ import { speechWordsOf } from "../company/speech-words";
 import { visibleBots, type CompanySource } from "../company/installations";
 import { NotKeptApart, requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
+import { deviceDesk } from "../devices/desk";
 import { chatHistoryRouter } from "./chat-history";
 import { chatAnswersRouter } from "./chat-answers";
 import { protectedProcedure, signedInProcedure } from "../index";
@@ -299,7 +300,8 @@ export const botsRouter = {
    * and the message sent as the next turn (`instead`). Otherwise it starts the next turn. `images`
    * and `files` are what `bots.upload` answered in this chat; a file goes into the text as the
    * reference Hermes reads. `NOT_TAKEN` when the reply ended just before a message meant to change or join it: it was not
-   * sent, and the person sends it again.
+   * sent, and the person sends it again. `from` names the desktop app it was sent from; one that
+   * nothing proves is left out, and the message goes as from a browser.
    */
   send: signedInProcedure
     .input(sendInput)
@@ -321,16 +323,24 @@ export const botsRouter = {
       // A page writes this one, so not even an owner's rights make it a command.
       if (input.hidden && opensCommand(text)) throw commandUnavailable();
       await refuseMessage(context, input, text, errors);
-      const { botId, note, audience: _, ...fields } = input;
+      const { botId, note, from, audience: _, ...fields } = input;
       const sender = context.session.user;
       const body = input.hidden
         ? text
         : await carryNote(context, sender, botId, input.topic ?? null, note, text);
-      const result = await runMessage(context, botId, {
-        op: "send",
-        input: { ...fields, ...staged, author: authorOf(sender) },
-        body,
-      });
+      const computer = from
+        ? await deviceDesk(context.db).sentFrom(
+            { userId: sender.id, sessionId: context.session.session.id },
+            { botId, topic: input.topic ?? null },
+            from,
+          )
+        : null;
+      const result = await runMessage(
+        context,
+        botId,
+        { op: "send", input: { ...fields, ...staged, author: authorOf(sender) }, body },
+        computer,
+      );
       if (result.op !== "send") throw new BindingError("mismatch");
       return result.sent;
     }),

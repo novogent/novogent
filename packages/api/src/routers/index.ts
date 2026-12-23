@@ -14,6 +14,7 @@ import { connectionsRouter } from "./connections";
 import { invitationsRouter } from "./invitations";
 import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
+import { devicesRouter } from "./devices";
 import { draftsRouter } from "./drafts";
 import { pinsRouter } from "./pins";
 import { plansRouter } from "./plans";
@@ -86,6 +87,7 @@ const shared = {
   setup: setupRouter,
   messaging: messagingRouter,
   computer: computerRouter,
+  devices: devicesRouter,
 };
 const work = {
   notifications: notificationsRouter,

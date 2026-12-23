@@ -5,6 +5,7 @@ import { voiceAction, voiceResult, executeVoice } from "./voice-actions";
 import type { HermesHub } from "@novogent/hermes";
 import { z } from "zod";
 
+import type { TurnComputer } from "../devices/desk";
 import { controlAction, controlResult, executeControl } from "./chat-controls";
 import { messageAction, messageResult, executeMessage, promptOf } from "./message-actions";
 import { topicAction, topicResult, executeTopic } from "./topic-actions";
@@ -44,6 +45,7 @@ export async function executeChat(
   request: ChatAction,
   operation: string,
   source: string,
+  computer?: TurnComputer | null,
 ): Promise<ChatResult> {
   const { kind, action } = request;
   switch (kind) {
@@ -58,6 +60,6 @@ export async function executeChat(
     case "control":
       return { kind, result: await executeControl(hub, profile, action) };
     case "message":
-      return { kind, result: await executeMessage(hub, profile, action, operation) };
+      return { kind, result: await executeMessage(hub, profile, action, operation, computer) };
   }
 }

@@ -48,6 +48,16 @@ export async function readWorkPlace(db: Reader): Promise<Omit<WorkPlace, "others
   };
 }
 
+const followers = new WeakMap<Database, Set<() => void>>();
+
+/** Hears every change of the rule once it is recorded; returns the stop. */
+export function followWorkPlace(db: Database, heard: () => void): () => void {
+  const all = followers.get(db) ?? new Set();
+  followers.set(db, all);
+  all.add(heard);
+  return () => void all.delete(heard);
+}
+
 /** Whether Bots work only on their own computer. */
 export async function onlyOwnComputer(db: Reader): Promise<boolean> {
   return isOwn((await readWorkPlace(db)).value);
@@ -222,6 +232,7 @@ async function store(
     },
     { behavior: "immediate" },
   );
+  for (const heard of followers.get(db) ?? []) heard();
 }
 
 /**
