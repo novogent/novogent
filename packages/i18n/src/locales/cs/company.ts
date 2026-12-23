@@ -563,8 +563,8 @@ export const company: Translated = {
     total: "Celkem",
     tokens: "Tokeny: vstup {{input}} · výstup {{output}} · volání {{calls}}",
     chart: "Náklady po dnech",
-    chartLabel: "Náklady po dnech za posledních {{days}} dní. Nejvíc: {{day}}, {{cost}}.",
-    chartEmpty: "Náklady po dnech za posledních {{days}} dní: zatím nic.",
+    chartLabel: "Náklady po dnech za posledních {{count}} dní. Nejvíc: {{day}}, {{cost}}.",
+    chartEmpty: "Náklady po dnech za posledních {{count}} dní: zatím nic.",
     byService: "Podle služby",
     byModel: "Podle modelu",
     byBot: "Podle Bota",
@@ -692,7 +692,7 @@ export const company: Translated = {
     legendToday: "Dnes",
     legendPace: "Denní podíl {{share}}",
     chartLabel:
-      "Útrata po dnech, {{month}}: celkem {{total}}, počet dní {{days}}, nejvíc {{day}}, {{peak}}.",
+      "Útrata po dnech, {{month}}: celkem {{total}}, počet dní {{count}}, nejvíc {{day}}, {{peak}}.",
     chartEmpty: "Útrata po dnech, {{month}}: zatím nic.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

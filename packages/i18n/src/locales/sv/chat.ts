@@ -164,9 +164,9 @@ export const chat: Translated = {
     thought: "Tänkande",
   },
   duration: {
-    s: "{{value}} s",
-    m: "{{value}} min",
-    h: "{{value}} tim",
+    s: "{{count}} s",
+    m: "{{count}} min",
+    h: "{{count}} tim",
   },
   plan: {
     title: "Plan",

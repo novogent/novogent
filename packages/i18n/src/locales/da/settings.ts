@@ -221,7 +221,7 @@ export const settings: Translated = {
     kept: {
       title: "På serveren",
       footer:
-        "Ligger i {{location}} på serveren. Hvert sted gemmer højst {{keep}}, altid de nyeste.",
+        "Ligger i {{location}} på serveren. Hvert sted gemmer højst {{count}}, altid de nyeste.",
       incomplete: "Ufuldstændig backup",
       memory: "med hukommelse",
       beforeRestore: "taget før en gendannelse",

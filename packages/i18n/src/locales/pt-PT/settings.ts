@@ -227,7 +227,7 @@ export const settings: Translated = {
     kept: {
       title: "No servidor",
       footer:
-        "Em {{location}}, no servidor. Cada local guarda só as mais recentes, até um máximo de {{keep}}.",
+        "Em {{location}}, no servidor. Cada local guarda só as mais recentes, até um máximo de {{count}}.",
       incomplete: "Cópia incompleta",
       memory: "com memória",
       beforeRestore: "feita antes de um restauro",

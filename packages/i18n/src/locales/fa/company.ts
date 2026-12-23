@@ -519,8 +519,8 @@ export const company: Translated = {
     total: "در مجموع",
     tokens: "توکن ورودی {{input}} · خروجی {{output}} · فراخوانی {{calls}}",
     chart: "هزینهٔ روزانه",
-    chartLabel: "هزینهٔ روزانه در {{days}} روز گذشته. بیشترین در {{day}}: {{cost}}.",
-    chartEmpty: "هزینهٔ روزانه در {{days}} روز گذشته: هنوز هزینه‌ای نیست.",
+    chartLabel: "هزینهٔ روزانه در {{count}} روز گذشته. بیشترین در {{day}}: {{cost}}.",
+    chartEmpty: "هزینهٔ روزانه در {{count}} روز گذشته: هنوز هزینه‌ای نیست.",
     byService: "به تفکیک سرویس",
     byModel: "به تفکیک مدل",
     byBot: "به تفکیک ربات",
@@ -643,7 +643,7 @@ export const company: Translated = {
     legendToday: "امروز",
     legendPace: "سهم روزانه {{share}}",
     chartLabel:
-      "هزینهٔ روزانه در {{month}}: {{total}} در {{days}} روز، بیشترین در {{day}}، {{peak}}.",
+      "هزینهٔ روزانه در {{month}}: {{total}} در {{count}} روز، بیشترین در {{day}}، {{peak}}.",
     chartEmpty: "هزینهٔ روزانه در {{month}}: هنوز هزینه‌ای نیست.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

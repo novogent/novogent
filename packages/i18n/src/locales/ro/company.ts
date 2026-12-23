@@ -550,8 +550,8 @@ export const company: Translated = {
     total: "Total",
     tokens: "Tokenuri trimise: {{input}} · primite: {{output}} · cereri: {{calls}}",
     chart: "Cost pe zi",
-    chartLabel: "Cost pe zi, perioada în zile: {{days}}. Maximul: {{day}}, {{cost}}.",
-    chartEmpty: "Cost pe zi, perioada în zile: {{days}}. Nimic încă.",
+    chartLabel: "Cost pe zi, perioada în zile: {{count}}. Maximul: {{day}}, {{cost}}.",
+    chartEmpty: "Cost pe zi, perioada în zile: {{count}}. Nimic încă.",
     byService: "Pe servicii",
     byModel: "Pe modele",
     byBot: "Pe Boți",
@@ -681,7 +681,7 @@ export const company: Translated = {
     legendToday: "Azi",
     legendPace: "Cotă zilnică: {{share}}",
     chartLabel:
-      "Cheltuieli zilnice în {{month}}: total {{total}}, zile: {{days}}, maximul: {{day}}, {{peak}}.",
+      "Cheltuieli zilnice în {{month}}: total {{total}}, zile: {{count}}, maximul: {{day}}, {{peak}}.",
     chartEmpty: "Cheltuieli zilnice în {{month}}: nimic încă.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

@@ -197,11 +197,11 @@ function DayBars({ usage }: { usage: UsageHistory }) {
   const label =
     peak && top > 0
       ? t("company.usage.chartLabel", {
-          days: usage.days,
+          count: usage.days,
           day: numbers.day(peak.day),
           cost: numbers.cost(top),
         })
-      : t("company.usage.chartEmpty", { days: usage.days });
+      : t("company.usage.chartEmpty", { count: usage.days });
   const last = usage.byDay.length - 1;
   const days = usage.byDay.map((day, index) => ({
     day: day.day,

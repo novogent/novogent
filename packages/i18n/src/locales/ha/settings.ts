@@ -222,7 +222,7 @@ export const settings: Translated = {
     s3Failed: "Kwafi na ƙarshe bai shiga ma’ajiyar ba.",
     kept: {
       title: "A server",
-      footer: "Suna cikin {{location}} a server. Kowane wuri na riƙe sababbi guda {{keep}}.",
+      footer: "Suna cikin {{location}} a server. Kowane wuri na riƙe sababbi guda {{count}}.",
       incomplete: "Kwafi da bai cika ba",
       memory: "tare da ƙwaƙwalwa",
       beforeRestore: "an yi shi kafin dawo da bayanai",

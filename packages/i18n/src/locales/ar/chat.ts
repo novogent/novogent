@@ -173,9 +173,9 @@ export const chat: Translated = {
     thought: "التفكير",
   },
   duration: {
-    s: "{{value}} ث",
-    m: "{{value}} د",
-    h: "{{value}} س",
+    s: "{{count}} ث",
+    m: "{{count}} د",
+    h: "{{count}} س",
   },
   plan: {
     title: "الخطة",

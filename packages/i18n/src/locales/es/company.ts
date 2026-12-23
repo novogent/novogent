@@ -516,8 +516,8 @@ export const company: Translated = {
     total: "En total",
     tokens: "Tokens de entrada {{input}} · de salida {{output}} · llamadas {{calls}}",
     chart: "Costo por día",
-    chartLabel: "Costo por día en los últimos {{days}} días. El máximo fue el {{day}}: {{cost}}.",
-    chartEmpty: "Costo por día en los últimos {{days}} días: aún nada.",
+    chartLabel: "Costo por día en los últimos {{count}} días. El máximo fue el {{day}}: {{cost}}.",
+    chartEmpty: "Costo por día en los últimos {{count}} días: aún nada.",
     byService: "Por servicio",
     byModel: "Por modelo",
     byBot: "Por Bot",
@@ -649,7 +649,7 @@ export const company: Translated = {
     legendToday: "Hoy",
     legendPace: "Cuota diaria {{share}}",
     chartLabel:
-      "Gasto diario de {{month}}: {{total}} en {{days}} días, con el máximo el {{day}}, {{peak}}.",
+      "Gasto diario de {{month}}: {{total}} en {{count}} días, con el máximo el {{day}}, {{peak}}.",
     chartEmpty: "Gasto diario de {{month}}: aún nada.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

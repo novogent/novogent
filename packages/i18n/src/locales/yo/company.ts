@@ -502,8 +502,8 @@ export const company: Translated = {
     total: "Lápapọ̀",
     tokens: "Token wíwọlé {{input}} · jíjáde {{output}} · ìpè {{calls}}",
     chart: "Iye owó lójúmọ́",
-    chartLabel: "Iye owó lójúmọ́ láàárín ọjọ́ {{days}} tó kẹ́yìn. Ọjọ́ tó pọ̀ jù ni {{day}}: {{cost}}.",
-    chartEmpty: "Iye owó lójúmọ́ láàárín ọjọ́ {{days}} tó kẹ́yìn: kò tíì sí nǹkan kan.",
+    chartLabel: "Iye owó lójúmọ́ láàárín ọjọ́ {{count}} tó kẹ́yìn. Ọjọ́ tó pọ̀ jù ni {{day}}: {{cost}}.",
+    chartEmpty: "Iye owó lójúmọ́ láàárín ọjọ́ {{count}} tó kẹ́yìn: kò tíì sí nǹkan kan.",
     byService: "Nípa olùpèsè",
     byModel: "Nípa módẹ́lì",
     byBot: "Nípa Bot",
@@ -623,7 +623,7 @@ export const company: Translated = {
     legendToday: "Òní",
     legendPace: "Ìpín ọjọ́ kan {{share}}",
     chartLabel:
-      "Ìnáwó ojoojúmọ́ ní {{month}}: {{total}} láàárín ọjọ́ {{days}}, ọjọ́ tó pọ̀ jù ni {{day}}, {{peak}}.",
+      "Ìnáwó ojoojúmọ́ ní {{month}}: {{total}} láàárín ọjọ́ {{count}}, ọjọ́ tó pọ̀ jù ni {{day}}, {{peak}}.",
     chartEmpty: "Ìnáwó ojoojúmọ́ ní {{month}}: kò tíì sí nǹkan kan.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

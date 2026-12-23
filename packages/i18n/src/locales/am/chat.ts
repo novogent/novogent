@@ -160,9 +160,9 @@ export const chat: Translated = {
     thought: "ሐሳብ",
   },
   duration: {
-    s: "{{value}} ሰከንድ",
-    m: "{{value}} ደቂቃ",
-    h: "{{value}} ሰዓት",
+    s: "{{count}} ሰከንድ",
+    m: "{{count}} ደቂቃ",
+    h: "{{count}} ሰዓት",
   },
   plan: {
     title: "ዕቅድ",

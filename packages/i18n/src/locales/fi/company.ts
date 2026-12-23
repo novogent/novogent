@@ -532,8 +532,8 @@ export const company: Translated = {
     total: "Yhteensä",
     tokens: "Tokeneita sisään {{input}} · ulos {{output}} · kutsuja {{calls}}",
     chart: "Kulut päivittäin",
-    chartLabel: "Kulut päivittäin, viimeiset {{days}} päivää. Eniten {{day}}: {{cost}}.",
-    chartEmpty: "Kulut päivittäin, viimeiset {{days}} päivää: ei vielä mitään.",
+    chartLabel: "Kulut päivittäin, viimeiset {{count}} päivää. Eniten {{day}}: {{cost}}.",
+    chartEmpty: "Kulut päivittäin, viimeiset {{count}} päivää: ei vielä mitään.",
     byService: "Palveluittain",
     byModel: "Malleittain",
     byBot: "Boteittain",
@@ -662,7 +662,7 @@ export const company: Translated = {
     legendToday: "Tänään",
     legendPace: "Päiväosuus {{share}}",
     chartLabel:
-      "{{month}}n kulut päivittäin: {{total}}, päiviä {{days}}, eniten {{day}}, {{peak}}.",
+      "{{month}}n kulut päivittäin: {{total}}, päiviä {{count}}, eniten {{day}}, {{peak}}.",
     chartEmpty: "{{month}}n kulut päivittäin: ei vielä mitään.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

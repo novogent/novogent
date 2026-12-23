@@ -181,9 +181,9 @@ export const chat = {
     risky: "{{name}} read content from outside with text in it that may try to give orders.",
   },
   duration: {
-    s: "{{value}} s",
-    m: "{{value}} min",
-    h: "{{value}} h",
+    s: "{{count}} s",
+    m: "{{count}} min",
+    h: "{{count}} h",
   },
   plan: {
     title: "Plan",

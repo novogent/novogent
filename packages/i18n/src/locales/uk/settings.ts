@@ -217,7 +217,7 @@ export const settings: Translated = {
     s3Failed: "Не вдалося скопіювати останню копію у сховище.",
     kept: {
       title: "На сервері",
-      footer: "На сервері, у папці {{location}}. Найновіших копій у кожному місці: {{keep}}.",
+      footer: "На сервері, у папці {{location}}. Найновіших копій у кожному місці: {{count}}.",
       incomplete: "Неповна копія",
       memory: "з пам’яттю",
       beforeRestore: "створено перед відновленням",

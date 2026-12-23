@@ -163,9 +163,9 @@ export const chat: Translated = {
     thought: "Hugsun",
   },
   duration: {
-    s: "{{value}} sek.",
-    m: "{{value}} mín.",
-    h: "{{value}} klst.",
+    s: "{{count}} sek.",
+    m: "{{count}} mín.",
+    h: "{{count}} klst.",
   },
   plan: {
     title: "Áætlun",

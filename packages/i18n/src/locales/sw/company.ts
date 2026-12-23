@@ -525,8 +525,8 @@ export const company: Translated = {
     tokens: "Tokeni zilizoingia {{input}} · zilizotoka {{output}} · maombi {{calls}}",
     chart: "Gharama kwa siku",
     chartLabel:
-      "Gharama ya kila siku kwa siku {{days}} zilizopita. Kubwa zaidi ilikuwa {{day}}: {{cost}}.",
-    chartEmpty: "Gharama ya kila siku kwa siku {{days}} zilizopita: bado hakuna.",
+      "Gharama ya kila siku kwa siku {{count}} zilizopita. Kubwa zaidi ilikuwa {{day}}: {{cost}}.",
+    chartEmpty: "Gharama ya kila siku kwa siku {{count}} zilizopita: bado hakuna.",
     byService: "Kwa huduma",
     byModel: "Kwa modeli",
     byBot: "Kwa Bot",
@@ -653,7 +653,7 @@ export const company: Translated = {
     legendToday: "Leo",
     legendPace: "Kiasi cha siku {{share}}",
     chartLabel:
-      "Matumizi ya pesa ya kila siku, {{month}}: {{total}} kwa siku {{days}}, juu zaidi {{day}}, {{peak}}.",
+      "Matumizi ya pesa ya kila siku, {{month}}: {{total}} kwa siku {{count}}, juu zaidi {{day}}, {{peak}}.",
     chartEmpty: "Matumizi ya pesa ya kila siku, {{month}}: bado hakuna.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

@@ -526,8 +526,8 @@ export const company: Translated = {
     total: "I alt",
     tokens: "Tokens ind {{input}} · ud {{output}} · kald {{calls}}",
     chart: "Pris pr. dag",
-    chartLabel: "Pris pr. dag de seneste {{days}} dage. Mest den {{day}}: {{cost}}.",
-    chartEmpty: "Pris pr. dag de seneste {{days}} dage: intet endnu.",
+    chartLabel: "Pris pr. dag de seneste {{count}} dage. Mest den {{day}}: {{cost}}.",
+    chartEmpty: "Pris pr. dag de seneste {{count}} dage: intet endnu.",
     byService: "Pr. tjeneste",
     byModel: "Pr. model",
     byBot: "Pr. Bot",
@@ -655,7 +655,7 @@ export const company: Translated = {
     legendToday: "I dag",
     legendPace: "Andel pr. dag: {{share}}",
     chartLabel:
-      "Forbrug pr. dag i {{month}}: {{total}} på {{days}} dage, mest den {{day}}, {{peak}}.",
+      "Forbrug pr. dag i {{month}}: {{total}} på {{count}} dage, mest den {{day}}, {{peak}}.",
     chartEmpty: "Forbrug pr. dag i {{month}}: intet endnu.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

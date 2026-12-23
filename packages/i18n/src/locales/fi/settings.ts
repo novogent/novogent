@@ -223,7 +223,7 @@ export const settings: Translated = {
     kept: {
       title: "Palvelimella",
       footer:
-        "Palvelimen kansiossa {{location}}. Kussakin paikassa säilyvät uusimmat, enintään {{keep}}.",
+        "Palvelimen kansiossa {{location}}. Kussakin paikassa säilyvät uusimmat, enintään {{count}}.",
       incomplete: "Vajaa varmuuskopio",
       memory: "muisti mukana",
       beforeRestore: "tehty ennen palautusta",

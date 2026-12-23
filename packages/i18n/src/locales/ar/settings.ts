@@ -213,7 +213,7 @@ export const settings: Translated = {
     s3Failed: "تعذّر رفع آخر نسخة احتياطية إلى خدمة التخزين.",
     kept: {
       title: "على الخادم",
-      footer: "المكان على الخادم: {{location}}. عدد أحدث النسخ المحفوظة في كل مكان: {{keep}}.",
+      footer: "المكان على الخادم: {{location}}. عدد أحدث النسخ المحفوظة في كل مكان: {{count}}.",
       incomplete: "نسخة احتياطية غير مكتملة",
       memory: "مع الذاكرة",
       beforeRestore: "أُنشئت قبل استعادة",

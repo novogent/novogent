@@ -205,7 +205,7 @@ export const settings: Translated = {
     s3Failed: "上次备份未能上传到存储空间。",
     kept: {
       title: "在服务器上",
-      footer: "保存在服务器的 {{location}}。每个位置保留最新的 {{keep}} 个备份。",
+      footer: "保存在服务器的 {{location}}。每个位置保留最新的 {{count}} 个备份。",
       incomplete: "不完整的备份",
       memory: "包含记忆",
       beforeRestore: "恢复前创建",

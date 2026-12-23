@@ -158,9 +158,9 @@ export const chat: Translated = {
     thought: "Ìrònú",
   },
   duration: {
-    s: "ìṣ àáyá {{value}}",
-    m: "ìṣ {{value}}",
-    h: "wkt {{value}}",
+    s: "ìṣ àáyá {{count}}",
+    m: "ìṣ {{count}}",
+    h: "wkt {{count}}",
   },
   plan: {
     title: "Ètò",

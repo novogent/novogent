@@ -566,8 +566,8 @@ export const company: Translated = {
     total: "Усяго",
     tokens: "Токены: уваход {{input}} · выхад {{output}} · выклікі {{calls}}",
     chart: "Кошт па днях",
-    chartLabel: "Кошт па днях за апошнія {{days}} дзён. Найбольш: {{day}}, {{cost}}.",
-    chartEmpty: "Кошт па днях за апошнія {{days}} дзён: пакуль нічога.",
+    chartLabel: "Кошт па днях за апошнія {{count}} дзён. Найбольш: {{day}}, {{cost}}.",
+    chartEmpty: "Кошт па днях за апошнія {{count}} дзён: пакуль нічога.",
     byService: "Па сэрвісах",
     byModel: "Па мадэлях",
     byBot: "Па Ботах",
@@ -696,7 +696,7 @@ export const company: Translated = {
     legendToday: "Сёння",
     legendPace: "На дзень: {{share}}",
     chartLabel:
-      "Выдаткі па днях, {{month}}: усяго {{total}}, дзён: {{days}}, найбольш: {{day}}, {{peak}}.",
+      "Выдаткі па днях, {{month}}: усяго {{total}}, дзён: {{count}}, найбольш: {{day}}, {{peak}}.",
     chartEmpty: "Выдаткі па днях, {{month}}: пакуль нічога.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

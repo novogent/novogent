@@ -163,9 +163,9 @@ export const chat: Translated = {
     thought: "Tunani",
   },
   duration: {
-    s: "daƙiƙa {{value}}",
-    m: "minti {{value}}",
-    h: "awa {{value}}",
+    s: "daƙiƙa {{count}}",
+    m: "minti {{count}}",
+    h: "awa {{count}}",
   },
   plan: {
     title: "Tsari",

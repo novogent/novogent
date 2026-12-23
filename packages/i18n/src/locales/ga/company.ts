@@ -593,8 +593,9 @@ export const company: Translated = {
     total: "San iomlán",
     tokens: "Token isteach {{input}} · amach {{output}} · iarratais {{calls}}",
     chart: "Costas in aghaidh an lae",
-    chartLabel: "Costas in aghaidh an lae le {{days}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
-    chartEmpty: "Costas in aghaidh an lae le {{days}} lá anuas: dada fós.",
+    chartLabel:
+      "Costas in aghaidh an lae le {{count}} lá anuas. An lá is airde, {{day}}: {{cost}}.",
+    chartEmpty: "Costas in aghaidh an lae le {{count}} lá anuas: dada fós.",
     byService: "De réir seirbhíse",
     byModel: "De réir samhla",
     byBot: "De réir Bot",
@@ -733,7 +734,7 @@ export const company: Translated = {
     legendToday: "Inniu",
     legendPace: "Cion an lae {{share}}",
     chartLabel:
-      "Caiteachas laethúil, {{month}}: {{total}} thar {{days}} lá. An lá is airde: {{day}}, {{peak}}.",
+      "Caiteachas laethúil, {{month}}: {{total}} thar {{count}} lá. An lá is airde: {{day}}, {{peak}}.",
     chartEmpty: "Caiteachas laethúil, {{month}}: dada fós.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

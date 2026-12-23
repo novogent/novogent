@@ -159,9 +159,9 @@ export const chat: Translated = {
     thought: "Pemikiran",
   },
   duration: {
-    s: "{{value}} dtk",
-    m: "{{value}} mnt",
-    h: "{{value}} jam",
+    s: "{{count}} dtk",
+    m: "{{count}} mnt",
+    h: "{{count}} jam",
   },
   plan: {
     title: "Rencana",

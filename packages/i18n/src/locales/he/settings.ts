@@ -218,7 +218,7 @@ export const settings: Translated = {
     s3Failed: "הגיבוי האחרון לא הועלה לאחסון.",
     kept: {
       title: "בשרת",
-      footer: "בתיקייה {{location}} בשרת. בכל מקום נשמרים הגיבויים החדשים ביותר, עד {{keep}}.",
+      footer: "בתיקייה {{location}} בשרת. בכל מקום נשמרים הגיבויים החדשים ביותר, עד {{count}}.",
       incomplete: "גיבוי חלקי",
       memory: "כולל זיכרון",
       beforeRestore: "נוצר לפני שחזור",

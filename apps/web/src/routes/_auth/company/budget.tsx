@@ -934,7 +934,7 @@ function DailySpend({ state }: { state: BudgetState }) {
               ? t("company.budget.chartLabel", {
                   month: monthName,
                   total: money(Math.round(total * 100)),
-                  days: spentDays.length,
+                  count: spentDays.length,
                   ...peakWords,
                 })
               : t("company.budget.chartEmpty", { month: monthName ?? state.month })

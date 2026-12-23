@@ -158,9 +158,9 @@ export const chat: Translated = {
     thought: "생각",
   },
   duration: {
-    s: "{{value}}초",
-    m: "{{value}}분",
-    h: "{{value}}시간",
+    s: "{{count}}초",
+    m: "{{count}}분",
+    h: "{{count}}시간",
   },
   plan: {
     title: "계획",

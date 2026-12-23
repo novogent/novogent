@@ -530,8 +530,8 @@ export const company: Translated = {
     total: "Общо",
     tokens: "Входни токени {{input}} · изходни {{output}} · заявки {{calls}}",
     chart: "Разходи по дни",
-    chartLabel: "Разходи по дни за последните {{days}} дни. Най-много: {{day}}, {{cost}}.",
-    chartEmpty: "Разходи по дни за последните {{days}} дни: още няма.",
+    chartLabel: "Разходи по дни за последните {{count}} дни. Най-много: {{day}}, {{cost}}.",
+    chartEmpty: "Разходи по дни за последните {{count}} дни: още няма.",
     byService: "По услуги",
     byModel: "По модели",
     byBot: "По ботове",
@@ -657,7 +657,7 @@ export const company: Translated = {
     legendToday: "Днес",
     legendPace: "Дневен дял {{share}}",
     chartLabel:
-      "Разходи по дни през {{month}}: {{total}} за {{days}} дни, най-много: {{day}}, {{peak}}.",
+      "Разходи по дни през {{month}}: {{total}} за {{count}} дни, най-много: {{day}}, {{peak}}.",
     chartEmpty: "Разходи по дни през {{month}}: още няма.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

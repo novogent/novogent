@@ -216,7 +216,7 @@ export const settings: Translated = {
     s3Failed: "La dernière sauvegarde n’a pas pu être envoyée vers le stockage.",
     kept: {
       title: "Sur le serveur",
-      footer: "Sur le serveur : {{location}}. Sauvegardes gardées par emplacement : {{keep}}.",
+      footer: "Sur le serveur : {{location}}. Sauvegardes gardées par emplacement : {{count}}.",
       incomplete: "Sauvegarde incomplète",
       memory: "avec la mémoire",
       beforeRestore: "faite avant une restauration",

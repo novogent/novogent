@@ -227,7 +227,7 @@ export const settings: Translated = {
     kept: {
       title: "Fuq is-server",
       footer:
-        "Qegħdin fuq is-server, f’dan il-folder: {{location}}. Backups li jinżammu f’kull post, mill-iktar ġodda: {{keep}}.",
+        "Qegħdin fuq is-server, f’dan il-folder: {{location}}. Backups li jinżammu f’kull post, mill-iktar ġodda: {{count}}.",
       incomplete: "Backup mhux komplut",
       memory: "bil-memorja",
       beforeRestore: "sar qabel irkupru",

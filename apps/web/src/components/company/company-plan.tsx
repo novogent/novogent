@@ -471,7 +471,7 @@ export function PlanFigures({ view, className }: { view: PlanView; className?: s
       {figures.map(([id, value]) => (
         <div key={id} data-plan-figure={id} className="flex min-w-0 flex-col-reverse justify-end">
           <dt className="text-caption text-pretty text-ink-2 compact:text-footnote">
-            {t(`plan.figures.${id}`)}
+            {t(`plan.figures.${id}`, { count: Math.round(value) })}
           </dt>
           <dd className="font-heading text-headline tabular-nums">{number(Math.round(value))}</dd>
         </div>

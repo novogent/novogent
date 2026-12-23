@@ -183,9 +183,9 @@ export const chat: Catalog["chat"] = {
       "{{name}} dışarıdan gelen bir içerik okudu. İçinde talimat vermeye çalışabilecek bir metin var.",
   },
   duration: {
-    s: "{{value}} sn",
-    m: "{{value}} dk",
-    h: "{{value}} sa",
+    s: "{{count}} sn",
+    m: "{{count}} dk",
+    h: "{{count}} sa",
   },
   plan: {
     title: "Plan",

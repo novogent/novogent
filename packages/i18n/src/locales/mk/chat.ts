@@ -161,9 +161,9 @@ export const chat: Translated = {
     thought: "Размислување",
   },
   duration: {
-    s: "{{value}} сек.",
-    m: "{{value}} мин.",
-    h: "{{value}} ч.",
+    s: "{{count}} сек.",
+    m: "{{count}} мин.",
+    h: "{{count}} ч.",
   },
   plan: {
     title: "План",

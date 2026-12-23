@@ -530,8 +530,8 @@ export const company: Translated = {
     total: "סך הכול",
     tokens: "טוקנים: נכנסו {{input}} · יצאו {{output}} · קריאות {{calls}}",
     chart: "עלות ליום",
-    chartLabel: "עלות ליום ב-{{days}} הימים האחרונים. הגבוהה ביותר, {{day}}: {{cost}}.",
-    chartEmpty: "עלות ליום ב-{{days}} הימים האחרונים: אין עדיין.",
+    chartLabel: "עלות ליום ב-{{count}} הימים האחרונים. הגבוהה ביותר, {{day}}: {{cost}}.",
+    chartEmpty: "עלות ליום ב-{{count}} הימים האחרונים: אין עדיין.",
     byService: "לפי שירות",
     byModel: "לפי מודל",
     byBot: "לפי בוט",
@@ -655,7 +655,8 @@ export const company: Translated = {
     legendSpent: "הוצאות",
     legendToday: "היום",
     legendPace: "חלק יומי: {{share}}",
-    chartLabel: "הוצאות יומיות ב{{month}}: {{total}} ב-{{days}} ימים. הכי הרבה: {{day}}, {{peak}}.",
+    chartLabel:
+      "הוצאות יומיות ב{{month}}: {{total}} ב-{{count}} ימים. הכי הרבה: {{day}}, {{peak}}.",
     chartEmpty: "הוצאות יומיות ב{{month}}: אין עדיין.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

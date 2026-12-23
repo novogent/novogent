@@ -547,8 +547,8 @@ export const company: Translated = {
     total: "Ukupno",
     tokens: "Ulazni tokeni: {{input}} · izlazni: {{output}} · pozivi modela: {{calls}}",
     chart: "Trošak po danu",
-    chartLabel: "Trošak po danu, za {{days}} dana. Najviše {{day}}: {{cost}}.",
-    chartEmpty: "Trošak po danu, za {{days}} dana: još ga nema.",
+    chartLabel: "Trošak po danu, za {{count}} dana. Najviše {{day}}: {{cost}}.",
+    chartEmpty: "Trošak po danu, za {{count}} dana: još ga nema.",
     byService: "Po usluzi",
     byModel: "Po modelu",
     byBot: "Po Botu",
@@ -675,7 +675,7 @@ export const company: Translated = {
     legendToday: "Danas",
     legendPace: "Dnevni deo {{share}}",
     chartLabel:
-      "Dnevna potrošnja, {{month}}: ukupno {{total}}, broj dana: {{days}}, najviše {{day}}, {{peak}}.",
+      "Dnevna potrošnja, {{month}}: ukupno {{total}}, broj dana: {{count}}, najviše {{day}}, {{peak}}.",
     chartEmpty: "Dnevna potrošnja, {{month}}: još je nema.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

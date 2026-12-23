@@ -216,7 +216,7 @@ export const settings: Translated = {
     s3Failed: "Không tải được bản sao lưu gần nhất lên kho lưu trữ.",
     kept: {
       title: "Trên máy chủ",
-      footer: "Trong {{location}} trên máy chủ. Mỗi nơi giữ {{keep}} bản mới nhất.",
+      footer: "Trong {{location}} trên máy chủ. Mỗi nơi giữ {{count}} bản mới nhất.",
       incomplete: "Bản sao lưu chưa đầy đủ",
       memory: "có bộ nhớ",
       beforeRestore: "tạo trước khi khôi phục",

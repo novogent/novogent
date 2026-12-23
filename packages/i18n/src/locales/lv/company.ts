@@ -544,8 +544,8 @@ export const company: Translated = {
     total: "Kopā",
     tokens: "Ievades tokeni {{input}} · izvades {{output}} · izsaukumi {{calls}}",
     chart: "Izmaksas pa dienām",
-    chartLabel: "Izmaksas pa dienām pēdējās {{days}} dienās. Visdārgākā diena: {{day}}, {{cost}}.",
-    chartEmpty: "Izmaksas pa dienām pēdējās {{days}} dienās: pagaidām nekā nav.",
+    chartLabel: "Izmaksas pa dienām pēdējās {{count}} dienās. Visdārgākā diena: {{day}}, {{cost}}.",
+    chartEmpty: "Izmaksas pa dienām pēdējās {{count}} dienās: pagaidām nekā nav.",
     byService: "Pa pakalpojumiem",
     byModel: "Pa modeļiem",
     byBot: "Pa Botiem",
@@ -674,7 +674,7 @@ export const company: Translated = {
     legendToday: "Šodien",
     legendPace: "Dienas daļa {{share}}",
     chartLabel:
-      "Izdevumi pa dienām, {{month}}. Kopā {{total}}, dienu skaits: {{days}}, visvairāk: {{day}}, {{peak}}.",
+      "Izdevumi pa dienām, {{month}}. Kopā {{total}}, dienu skaits: {{count}}, visvairāk: {{day}}, {{peak}}.",
     chartEmpty: "Izdevumi pa dienām, {{month}}: pagaidām nekā nav.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

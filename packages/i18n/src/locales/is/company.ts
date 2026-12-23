@@ -533,8 +533,8 @@ export const company: Translated = {
     total: "Samtals",
     tokens: "Token inn {{input}} · út {{output}} · köll {{calls}}",
     chart: "Kostnaður á dag",
-    chartLabel: "Kostnaður á dag, fjöldi daga: {{days}}. Mestur {{day}}: {{cost}}.",
-    chartEmpty: "Kostnaður á dag, fjöldi daga: {{days}}. Enginn enn.",
+    chartLabel: "Kostnaður á dag, fjöldi daga: {{count}}. Mestur {{day}}: {{cost}}.",
+    chartEmpty: "Kostnaður á dag, fjöldi daga: {{count}}. Enginn enn.",
     byService: "Eftir þjónustu",
     byModel: "Eftir líkani",
     byBot: "Eftir Botta",
@@ -663,7 +663,7 @@ export const company: Translated = {
     legendToday: "Í dag",
     legendPace: "Dagskammtur {{share}}",
     chartLabel:
-      "Kostnaður á dag, {{month}}: samtals {{total}}, fjöldi daga {{days}}, mest {{day}}, {{peak}}.",
+      "Kostnaður á dag, {{month}}: samtals {{total}}, fjöldi daga {{count}}, mest {{day}}, {{peak}}.",
     chartEmpty: "Kostnaður á dag, {{month}}: enginn enn.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

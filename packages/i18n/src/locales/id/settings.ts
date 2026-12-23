@@ -208,7 +208,7 @@ export const settings: Translated = {
     s3Failed: "Cadangan terakhir gagal diunggah ke penyimpanan.",
     kept: {
       title: "Di server",
-      footer: "Ada di {{location}} di server. Setiap tempat menyimpan {{keep}} cadangan terbaru.",
+      footer: "Ada di {{location}} di server. Setiap tempat menyimpan {{count}} cadangan terbaru.",
       incomplete: "Cadangan tidak lengkap",
       memory: "termasuk memori",
       beforeRestore: "dibuat sebelum pemulihan",

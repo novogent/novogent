@@ -223,7 +223,7 @@ export const settings: Translated = {
     kept: {
       title: "Na poslužitelju",
       footer:
-        "Mapa na poslužitelju: {{location}}. Broj najnovijih kopija koje ostaju na svakom mjestu: {{keep}}.",
+        "Mapa na poslužitelju: {{location}}. Broj najnovijih kopija koje ostaju na svakom mjestu: {{count}}.",
       incomplete: "Nepotpuna kopija",
       memory: "s memorijom",
       beforeRestore: "izrađena prije vraćanja",

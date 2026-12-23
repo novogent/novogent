@@ -547,8 +547,8 @@ export const company: Translated = {
     total: "الإجمالي",
     tokens: "الرموز المميزة: إدخال {{input}} · إخراج {{output}} · استدعاءات {{calls}}",
     chart: "التكلفة اليومية",
-    chartLabel: "التكلفة اليومية، عدد الأيام: {{days}}. الأعلى {{day}}: {{cost}}.",
-    chartEmpty: "التكلفة اليومية، عدد الأيام: {{days}}. لا شيء بعد.",
+    chartLabel: "التكلفة اليومية، عدد الأيام: {{count}}. الأعلى {{day}}: {{cost}}.",
+    chartEmpty: "التكلفة اليومية، عدد الأيام: {{count}}. لا شيء بعد.",
     byService: "حسب الخدمة",
     byModel: "حسب النموذج",
     byBot: "حسب البوت",
@@ -682,7 +682,7 @@ export const company: Translated = {
     legendToday: "اليوم",
     legendPace: "الحصة اليومية {{share}}",
     chartLabel:
-      "الإنفاق اليومي في {{month}}: الإجمالي {{total}}، وعدد الأيام {{days}}، والأعلى {{day}}، {{peak}}.",
+      "الإنفاق اليومي في {{month}}: الإجمالي {{total}}، وعدد الأيام {{count}}، والأعلى {{day}}، {{peak}}.",
     chartEmpty: "الإنفاق اليومي في {{month}}: لا شيء بعد.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

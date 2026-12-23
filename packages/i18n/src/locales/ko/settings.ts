@@ -211,7 +211,7 @@ export const settings: Translated = {
     s3Failed: "마지막 백업을 저장소에 업로드하지 못했어요.",
     kept: {
       title: "서버에 있는 백업",
-      footer: "서버의 {{location}}에 있어요. 저장 위치마다 최신 백업을 {{keep}}개씩 보관해요.",
+      footer: "서버의 {{location}}에 있어요. 저장 위치마다 최신 백업을 {{count}}개씩 보관해요.",
       incomplete: "불완전한 백업",
       memory: "메모리 포함",
       beforeRestore: "복원 직전에 만듦",

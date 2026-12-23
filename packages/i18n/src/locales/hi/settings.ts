@@ -211,7 +211,7 @@ export const settings: Translated = {
     s3Failed: "पिछला बैकअप स्टोरेज पर अपलोड नहीं हो पाया।",
     kept: {
       title: "सर्वर पर",
-      footer: "सर्वर पर {{location}} में। हर जगह सबसे नए {{keep}} बैकअप रखे जाते हैं।",
+      footer: "सर्वर पर {{location}} में। हर जगह सबसे नए {{count}} बैकअप रखे जाते हैं।",
       incomplete: "अधूरा बैकअप",
       memory: "मेमोरी के साथ",
       beforeRestore: "रीस्टोर से पहले लिया गया",

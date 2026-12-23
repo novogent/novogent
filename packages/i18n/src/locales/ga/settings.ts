@@ -233,7 +233,7 @@ export const settings: Translated = {
     kept: {
       title: "Ar an bhfreastalaí",
       footer:
-        "An fillteán ar an bhfreastalaí: {{location}}. Líon na gcúltacaí is nuaí a choinnítear i ngach áit: {{keep}}.",
+        "An fillteán ar an bhfreastalaí: {{location}}. Líon na gcúltacaí is nuaí a choinnítear i ngach áit: {{count}}.",
       incomplete: "Cúltaca neamhiomlán",
       memory: "cuimhne san áireamh",
       beforeRestore: "déanta roimh athchóiriú",

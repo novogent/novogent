@@ -529,8 +529,8 @@ export const company: Translated = {
     total: "Kokku",
     tokens: "Tokeneid sisse {{input}} · välja {{output}} · päringuid {{calls}}",
     chart: "Kulud päevas",
-    chartLabel: "Kulud päevas, viimased {{days}} päeva. Kõige kulukam päev: {{day}}, {{cost}}.",
-    chartEmpty: "Kulud päevas, viimased {{days}} päeva: veel midagi pole.",
+    chartLabel: "Kulud päevas, viimased {{count}} päeva. Kõige kulukam päev: {{day}}, {{cost}}.",
+    chartEmpty: "Kulud päevas, viimased {{count}} päeva: veel midagi pole.",
     byService: "Teenuse järgi",
     byModel: "Mudeli järgi",
     byBot: "Boti järgi",
@@ -654,7 +654,7 @@ export const company: Translated = {
     legendToday: "Täna",
     legendPace: "Päeva osa {{share}}",
     chartLabel:
-      "Kulud päevas, {{month}}: {{days}} päevaga {{total}}, kulukaim päev {{day}}, {{peak}}.",
+      "Kulud päevas, {{month}}: {{count}} päevaga {{total}}, kulukaim päev {{day}}, {{peak}}.",
     chartEmpty: "Kulud päevas, {{month}}: veel midagi pole.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

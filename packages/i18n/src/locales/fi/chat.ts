@@ -163,9 +163,9 @@ export const chat: Translated = {
     thought: "Ajattelu",
   },
   duration: {
-    s: "{{value}} s",
-    m: "{{value}} min",
-    h: "{{value}} t",
+    s: "{{count}} s",
+    m: "{{count}} min",
+    h: "{{count}} t",
   },
   plan: {
     title: "Suunnitelma",

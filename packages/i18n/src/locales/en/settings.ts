@@ -215,7 +215,7 @@ export const settings = {
     s3Failed: "The last backup couldn’t be uploaded to the storage.",
     kept: {
       title: "On the server",
-      footer: "In {{location}} on the server. Each place keeps the newest {{keep}}.",
+      footer: "In {{location}} on the server. Each place keeps the newest {{count}}.",
       incomplete: "Incomplete backup",
       memory: "with memory",
       beforeRestore: "taken before a restore",

@@ -215,7 +215,7 @@ export const settings: Translated = {
     kept: {
       title: "Na serwerze",
       footer:
-        "Na serwerze, w folderze {{location}}. Liczba najnowszych kopii w każdym miejscu: {{keep}}.",
+        "Na serwerze, w folderze {{location}}. Liczba najnowszych kopii w każdym miejscu: {{count}}.",
       incomplete: "Niepełna kopia",
       memory: "z pamięcią",
       beforeRestore: "sprzed przywracania",

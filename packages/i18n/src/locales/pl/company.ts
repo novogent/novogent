@@ -527,8 +527,8 @@ export const company: Translated = {
     total: "Razem",
     tokens: "Tokeny: wejście {{input}} · wyjście {{output}} · wywołania {{calls}}",
     chart: "Koszt dzienny",
-    chartLabel: "Koszt dzienny z ostatnich {{days}} dni. Najwięcej: {{day}}, {{cost}}.",
-    chartEmpty: "Koszt dzienny z ostatnich {{days}} dni: jeszcze nic.",
+    chartLabel: "Koszt dzienny z ostatnich {{count}} dni. Najwięcej: {{day}}, {{cost}}.",
+    chartEmpty: "Koszt dzienny z ostatnich {{count}} dni: jeszcze nic.",
     byService: "Według usługi",
     byModel: "Według modelu",
     byBot: "Według Bota",
@@ -658,7 +658,7 @@ export const company: Translated = {
     legendToday: "Dziś",
     legendPace: "Dzienna pula: {{share}}",
     chartLabel:
-      "Wydatki dzienne, {{month}}: razem {{total}}, liczba dni: {{days}}, najwięcej: {{day}}, {{peak}}.",
+      "Wydatki dzienne, {{month}}: razem {{total}}, liczba dni: {{count}}, najwięcej: {{day}}, {{peak}}.",
     chartEmpty: "Wydatki dzienne, {{month}}: jeszcze nic.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

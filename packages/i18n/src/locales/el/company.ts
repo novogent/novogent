@@ -537,8 +537,8 @@ export const company: Translated = {
     tokens: "Token εισόδου {{input}} · εξόδου {{output}} · κλήσεις {{calls}}",
     chart: "Κόστος ανά ημέρα",
     chartLabel:
-      "Κόστος ανά ημέρα για τις τελευταίες {{days}} ημέρες. Υψηλότερο: {{day}}, {{cost}}.",
-    chartEmpty: "Κόστος ανά ημέρα για τις τελευταίες {{days}} ημέρες: τίποτα ακόμα.",
+      "Κόστος ανά ημέρα για τις τελευταίες {{count}} ημέρες. Υψηλότερο: {{day}}, {{cost}}.",
+    chartEmpty: "Κόστος ανά ημέρα για τις τελευταίες {{count}} ημέρες: τίποτα ακόμα.",
     byService: "Ανά υπηρεσία",
     byModel: "Ανά μοντέλο",
     byBot: "Ανά Bot",
@@ -669,7 +669,7 @@ export const company: Translated = {
     legendToday: "Σήμερα",
     legendPace: "Ημερήσιο μερίδιο: {{share}}",
     chartLabel:
-      "Ημερήσια έξοδα {{month}}: {{total}} σε {{days}} ημέρες, περισσότερα: {{day}}, {{peak}}.",
+      "Ημερήσια έξοδα {{month}}: {{total}} σε {{count}} ημέρες, περισσότερα: {{day}}, {{peak}}.",
     chartEmpty: "Ημερήσια έξοδα {{month}}: τίποτα ακόμα.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

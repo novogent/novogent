@@ -221,7 +221,7 @@ export const settings: Translated = {
     kept: {
       title: "Á netþjóninum",
       footer:
-        "Í {{location}} á netþjóninum. Hver staður geymir nýjustu afritin, að hámarki {{keep}}.",
+        "Í {{location}} á netþjóninum. Hver staður geymir nýjustu afritin, að hámarki {{count}}.",
       incomplete: "Ófullkomið afrit",
       memory: "með minni",
       beforeRestore: "tekið á undan endurheimt",

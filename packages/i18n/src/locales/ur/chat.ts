@@ -162,9 +162,9 @@ export const chat: Translated = {
     thought: "سوچ",
   },
   duration: {
-    s: "{{value}} سیکنڈ",
-    m: "{{value}} منٹ",
-    h: "{{value}} گھنٹے",
+    s: "{{count}} سیکنڈ",
+    m: "{{count}} منٹ",
+    h: "{{count}} گھنٹے",
   },
   plan: {
     title: "منصوبہ",

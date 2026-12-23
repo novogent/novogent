@@ -227,7 +227,7 @@ export const settings: Translated = {
     kept: {
       title: "Serveryje",
       footer:
-        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma naujausių kopijų: {{keep}}.",
+        "Serverio aplanke {{location}}. Kiekvienoje vietoje laikoma naujausių kopijų: {{count}}.",
       incomplete: "Nepilna kopija",
       memory: "su atmintimi",
       beforeRestore: "sukurta prieš atkuriant",

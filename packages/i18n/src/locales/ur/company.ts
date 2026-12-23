@@ -525,8 +525,8 @@ export const company: Translated = {
     total: "کل",
     tokens: "ٹوکنز: ان پٹ {{input}} · آؤٹ پٹ {{output}} · کالز {{calls}}",
     chart: "روزانہ کا خرچ",
-    chartLabel: "پچھلے {{days}} دنوں کا روزانہ خرچ۔ سب سے زیادہ {{day}}: {{cost}}۔",
-    chartEmpty: "پچھلے {{days}} دنوں کا روزانہ خرچ: ابھی کچھ نہیں۔",
+    chartLabel: "پچھلے {{count}} دنوں کا روزانہ خرچ۔ سب سے زیادہ {{day}}: {{cost}}۔",
+    chartEmpty: "پچھلے {{count}} دنوں کا روزانہ خرچ: ابھی کچھ نہیں۔",
     byService: "سروس کے حساب سے",
     byModel: "ماڈل کے حساب سے",
     byBot: "بوٹ کے حساب سے",
@@ -651,7 +651,7 @@ export const company: Translated = {
     legendToday: "آج",
     legendPace: "روزانہ کا حصہ {{share}}",
     chartLabel:
-      "{{month}} کا روزانہ خرچ: {{days}} دنوں میں {{total}}، سب سے زیادہ {{day}}، {{peak}}۔",
+      "{{month}} کا روزانہ خرچ: {{count}} دنوں میں {{total}}، سب سے زیادہ {{day}}، {{peak}}۔",
     chartEmpty: "{{month}} کا روزانہ خرچ: ابھی کچھ نہیں۔",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

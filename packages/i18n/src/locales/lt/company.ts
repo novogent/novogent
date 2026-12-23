@@ -566,8 +566,8 @@ export const company: Translated = {
     total: "Iš viso",
     tokens: "Įvesties tokenų {{input}} · išvesties {{output}} · užklausų {{calls}}",
     chart: "Kaina per dieną",
-    chartLabel: "Kaina per dieną, pastarosios {{days}} d. Daugiausia {{day}}: {{cost}}.",
-    chartEmpty: "Kaina per dieną, pastarosios {{days}} d.: kol kas nieko.",
+    chartLabel: "Kaina per dieną, pastarosios {{count}} d. Daugiausia {{day}}: {{cost}}.",
+    chartEmpty: "Kaina per dieną, pastarosios {{count}} d.: kol kas nieko.",
     byService: "Pagal paslaugą",
     byModel: "Pagal modelį",
     byBot: "Pagal Botą",
@@ -699,7 +699,7 @@ export const company: Translated = {
     legendToday: "Šiandien",
     legendPace: "Dienos dalis {{share}}",
     chartLabel:
-      "Dienos išlaidos, {{month}}: {{total}} per {{days}} d., daugiausia {{day}}, {{peak}}.",
+      "Dienos išlaidos, {{month}}: {{total}} per {{count}} d., daugiausia {{day}}, {{peak}}.",
     chartEmpty: "Dienos išlaidos, {{month}}: kol kas nieko.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

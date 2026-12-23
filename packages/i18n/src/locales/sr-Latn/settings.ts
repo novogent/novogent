@@ -222,7 +222,7 @@ export const settings: Translated = {
     kept: {
       title: "Na serveru",
       footer:
-        "Na serveru, u folderu {{location}}. Broj najnovijih kopija koje se čuvaju na svakom mestu: {{keep}}.",
+        "Na serveru, u folderu {{location}}. Broj najnovijih kopija koje se čuvaju na svakom mestu: {{count}}.",
       incomplete: "Nepotpuna kopija",
       memory: "sa memorijom",
       beforeRestore: "pre vraćanja",

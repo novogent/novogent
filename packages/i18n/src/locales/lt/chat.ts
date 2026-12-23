@@ -167,9 +167,9 @@ export const chat: Translated = {
     thought: "Mąstymas",
   },
   duration: {
-    s: "{{value}} s",
-    m: "{{value}} min.",
-    h: "{{value}} val.",
+    s: "{{count}} s",
+    m: "{{count}} min.",
+    h: "{{count}} val.",
   },
   plan: {
     title: "Planas",

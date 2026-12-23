@@ -213,7 +213,7 @@ export const settings: Translated = {
     s3Failed: "De laatste back-up kon niet naar de opslag worden geüpload.",
     kept: {
       title: "Op de server",
-      footer: "In {{location}} op de server. Op elke plek bewaart Novogent de {{keep}} nieuwste.",
+      footer: "In {{location}} op de server. Op elke plek bewaart Novogent de {{count}} nieuwste.",
       incomplete: "Onvolledige back-up",
       memory: "met geheugen",
       beforeRestore: "vóór het terugzetten gemaakt",

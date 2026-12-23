@@ -224,7 +224,7 @@ export const settings: Translated = {
     kept: {
       title: "Na serveru",
       footer:
-        "Na serveru ve složce {{location}}. Počet nejnovějších záloh, které zůstávají na každém místě: {{keep}}.",
+        "Na serveru ve složce {{location}}. Počet nejnovějších záloh, které zůstávají na každém místě: {{count}}.",
       incomplete: "Neúplná záloha",
       memory: "včetně paměti",
       beforeRestore: "vytvořená před obnovením",

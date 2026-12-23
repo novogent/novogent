@@ -215,7 +215,7 @@ export const settings: Translated = {
     kept: {
       title: "サーバー上",
       footer:
-        "サーバーの{{location}}にあります。保存先ごとに、新しいものから{{keep}}件が残ります。",
+        "サーバーの{{location}}にあります。保存先ごとに、新しいものから{{count}}件が残ります。",
       incomplete: "不完全なバックアップ",
       memory: "メモリを含む",
       beforeRestore: "復元前に作成",

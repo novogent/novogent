@@ -223,7 +223,7 @@ export const settings: Translated = {
     s3Failed: "A legutóbbi mentést nem sikerült feltölteni a tárhelyre.",
     kept: {
       title: "A szerveren",
-      footer: "Helye a szerveren: {{location}}. Mindenhol a legújabb {{keep}} mentés marad meg.",
+      footer: "Helye a szerveren: {{location}}. Mindenhol a legújabb {{count}} mentés marad meg.",
       incomplete: "Hiányos mentés",
       memory: "memóriával együtt",
       beforeRestore: "visszaállítás előtt készült",

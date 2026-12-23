@@ -532,8 +532,8 @@ export const company: Translated = {
     total: "Összesen",
     tokens: "Bejövő tokenek: {{input}} · kimenő: {{output}} · hívások: {{calls}}",
     chart: "Napi költség",
-    chartLabel: "Napi költség az elmúlt {{days}} napban. A legtöbb: {{day}}, {{cost}}.",
-    chartEmpty: "Napi költség az elmúlt {{days}} napban: még semmi.",
+    chartLabel: "Napi költség az elmúlt {{count}} napban. A legtöbb: {{day}}, {{cost}}.",
+    chartEmpty: "Napi költség az elmúlt {{count}} napban: még semmi.",
     byService: "Szolgáltatásonként",
     byModel: "Modellenként",
     byBot: "Botonként",
@@ -659,7 +659,7 @@ export const company: Translated = {
     legendToday: "Ma",
     legendPace: "Napi keret: {{share}}",
     chartLabel:
-      "Napi költés, {{month}}: {{days}} nap alatt {{total}}, a legtöbb: {{day}}, {{peak}}.",
+      "Napi költés, {{month}}: {{count}} nap alatt {{total}}, a legtöbb: {{day}}, {{peak}}.",
     chartEmpty: "Napi költés, {{month}}: még semmi.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

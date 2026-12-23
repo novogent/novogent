@@ -8,7 +8,7 @@ export function useChatWords() {
   const duration = useCallback(
     (seconds: number) =>
       durationParts(seconds)
-        .map(({ unit, value }) => t(`chat.duration.${unit}`, { value }))
+        .map(({ unit, value }) => t(`chat.duration.${unit}`, { count: value }))
         .join(" "),
     [t],
   );

@@ -219,7 +219,7 @@ export const settings: Translated = {
     s3Failed: "Kopja e fundit nuk u ngarkua dot në hapësirën e ruajtjes.",
     kept: {
       title: "Në server",
-      footer: "Te {{location}} në server. Në çdo vend mbahen {{keep}} kopjet më të reja.",
+      footer: "Te {{location}} në server. Në çdo vend mbahen {{count}} kopjet më të reja.",
       incomplete: "Kopje e paplotë",
       memory: "me kujtesën",
       beforeRestore: "e bërë para një restaurimi",

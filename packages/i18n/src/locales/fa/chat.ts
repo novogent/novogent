@@ -160,9 +160,9 @@ export const chat: Translated = {
     thought: "روند فکر کردن",
   },
   duration: {
-    s: "{{value}} ثانیه",
-    m: "{{value}} دقیقه",
-    h: "{{value}} ساعت",
+    s: "{{count}} ثانیه",
+    m: "{{count}} دقیقه",
+    h: "{{count}} ساعت",
   },
   plan: {
     title: "برنامه",

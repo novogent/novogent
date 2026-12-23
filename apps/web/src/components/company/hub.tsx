@@ -270,7 +270,7 @@ export function HubNow({
                   <span className="font-heading text-headline tabular-nums">{cell.count}</span>
                 </span>
                 <span className="truncate text-caption text-ink-2 compact:text-footnote">
-                  {t(`company.hub.tally.${cell.kind}`)}
+                  {t(`company.hub.tally.${cell.kind}`, { count: cell.count })}
                 </span>
               </li>
             ))}

@@ -217,7 +217,7 @@ export const settings: Catalog["settings"] = {
     s3Failed: "Son yedek depoya yüklenemedi.",
     kept: {
       title: "Sunucuda",
-      footer: "Sunucuda {{location}} klasöründe. Her yer en yeni {{keep}} yedeği tutar.",
+      footer: "Sunucuda {{location}} klasöründe. Her yer en yeni {{count}} yedeği tutar.",
       incomplete: "Eksik yedek",
       memory: "bellek dahil",
       beforeRestore: "geri yüklemeden önce alındı",

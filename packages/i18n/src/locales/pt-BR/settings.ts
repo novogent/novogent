@@ -211,7 +211,7 @@ export const settings: Translated = {
     s3Failed: "Não foi possível enviar o último backup para o armazenamento.",
     kept: {
       title: "No servidor",
-      footer: "Em {{location}}, no servidor. Cada local mantém os {{keep}} mais recentes.",
+      footer: "Em {{location}}, no servidor. Cada local mantém os {{count}} mais recentes.",
       incomplete: "Backup incompleto",
       memory: "com memória",
       beforeRestore: "feito antes de uma restauração",

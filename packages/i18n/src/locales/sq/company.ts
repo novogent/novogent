@@ -529,8 +529,8 @@ export const company: Translated = {
     total: "Gjithsej",
     tokens: "Tokenë hyrës {{input}} · dalës {{output}} · thirrje {{calls}}",
     chart: "Kosto për ditë",
-    chartLabel: "Kosto për ditë në {{days}} ditët e fundit. Më e larta, {{day}}: {{cost}}.",
-    chartEmpty: "Kosto për ditë në {{days}} ditët e fundit: ende asgjë.",
+    chartLabel: "Kosto për ditë në {{count}} ditët e fundit. Më e larta, {{day}}: {{cost}}.",
+    chartEmpty: "Kosto për ditë në {{count}} ditët e fundit: ende asgjë.",
     byService: "Sipas shërbimit",
     byModel: "Sipas modelit",
     byBot: "Sipas Botit",
@@ -655,7 +655,7 @@ export const company: Translated = {
     legendToday: "Sot",
     legendPace: "Pjesa ditore {{share}}",
     chartLabel:
-      "Shpenzimet ditore në {{month}}: {{total}} për {{days}} ditë, më shumë {{day}}, {{peak}}.",
+      "Shpenzimet ditore në {{month}}: {{total}} për {{count}} ditë, më shumë {{day}}, {{peak}}.",
     chartEmpty: "Shpenzimet ditore në {{month}}: ende asgjë.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

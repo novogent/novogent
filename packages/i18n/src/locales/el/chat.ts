@@ -162,9 +162,9 @@ export const chat: Translated = {
     thought: "Σκέψη",
   },
   duration: {
-    s: "{{value}} δ.",
-    m: "{{value}} λ.",
-    h: "{{value}} ώ.",
+    s: "{{count}} δ.",
+    m: "{{count}} λ.",
+    h: "{{count}} ώ.",
   },
   plan: {
     title: "Πλάνο",

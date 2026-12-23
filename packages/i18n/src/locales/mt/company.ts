@@ -584,8 +584,8 @@ export const company: Translated = {
     total: "B’kollox",
     tokens: "Tokens deħlin {{input}} · ħerġin {{output}} · talbiet {{calls}}",
     chart: "Spiża kuljum",
-    chartLabel: "Spiża kuljum, ġranet: {{days}}. L-ogħla: {{day}}, {{cost}}.",
-    chartEmpty: "Spiża kuljum, ġranet: {{days}}. Għad m’hemm xejn.",
+    chartLabel: "Spiża kuljum, ġranet: {{count}}. L-ogħla: {{day}}, {{cost}}.",
+    chartEmpty: "Spiża kuljum, ġranet: {{count}}. Għad m’hemm xejn.",
     byService: "Skont is-servizz",
     byModel: "Skont il-mudell",
     byBot: "Skont il-Bot",
@@ -720,7 +720,7 @@ export const company: Translated = {
     legendToday: "Illum",
     legendPace: "Sehem ta’ kuljum: {{share}}",
     chartLabel:
-      "Infiq kuljum, {{month}}: {{total}} b’kollox, ġranet: {{days}}, l-ogħla: {{day}}, {{peak}}.",
+      "Infiq kuljum, {{month}}: {{total}} b’kollox, ġranet: {{count}}, l-ogħla: {{day}}, {{peak}}.",
     chartEmpty: "Infiq kuljum, {{month}}: għad m’hemm xejn.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

@@ -163,9 +163,9 @@ export const chat: Translated = {
     thought: "Gondolatmenet",
   },
   duration: {
-    s: "{{value}} mp",
-    m: "{{value}} perc",
-    h: "{{value}} óra",
+    s: "{{count}} mp",
+    m: "{{count}} perc",
+    h: "{{count}} óra",
   },
   plan: {
     title: "Terv",

@@ -530,8 +530,8 @@ export const company: Translated = {
     total: "Totalt",
     tokens: "Tokens in {{input}} · ut {{output}} · anrop {{calls}}",
     chart: "Kostnad per dag",
-    chartLabel: "Kostnad per dag de senaste {{days}} dagarna. Mest den {{day}}: {{cost}}.",
-    chartEmpty: "Kostnad per dag de senaste {{days}} dagarna: inget än.",
+    chartLabel: "Kostnad per dag de senaste {{count}} dagarna. Mest den {{day}}: {{cost}}.",
+    chartEmpty: "Kostnad per dag de senaste {{count}} dagarna: inget än.",
     byService: "Per tjänst",
     byModel: "Per modell",
     byBot: "Per Bot",
@@ -659,7 +659,7 @@ export const company: Translated = {
     legendToday: "I dag",
     legendPace: "Andel per dag {{share}}",
     chartLabel:
-      "Utgifter per dag i {{month}}: {{total}} på {{days}} dagar, mest den {{day}}, {{peak}}.",
+      "Utgifter per dag i {{month}}: {{total}} på {{count}} dagar, mest den {{day}}, {{peak}}.",
     chartEmpty: "Utgifter per dag i {{month}}: inget än.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

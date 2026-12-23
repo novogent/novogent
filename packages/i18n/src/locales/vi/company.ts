@@ -498,8 +498,8 @@ export const company: Translated = {
     total: "Tổng cộng",
     tokens: "Token vào {{input}} · ra {{output}} · lượt gọi {{calls}}",
     chart: "Chi phí mỗi ngày",
-    chartLabel: "Chi phí mỗi ngày trong {{days}} ngày qua. Cao nhất vào {{day}}: {{cost}}.",
-    chartEmpty: "Chi phí mỗi ngày trong {{days}} ngày qua: chưa có gì.",
+    chartLabel: "Chi phí mỗi ngày trong {{count}} ngày qua. Cao nhất vào {{day}}: {{cost}}.",
+    chartEmpty: "Chi phí mỗi ngày trong {{count}} ngày qua: chưa có gì.",
     byService: "Theo dịch vụ",
     byModel: "Theo mô hình",
     byBot: "Theo Bot",
@@ -627,7 +627,7 @@ export const company: Translated = {
     legendToday: "Hôm nay",
     legendPace: "Mức mỗi ngày {{share}}",
     chartLabel:
-      "Chi tiêu mỗi ngày trong {{month}}: {{total}} trong {{days}} ngày, cao nhất vào {{day}}, {{peak}}.",
+      "Chi tiêu mỗi ngày trong {{month}}: {{total}} trong {{count}} ngày, cao nhất vào {{day}}, {{peak}}.",
     chartEmpty: "Chi tiêu mỗi ngày trong {{month}}: chưa có gì.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

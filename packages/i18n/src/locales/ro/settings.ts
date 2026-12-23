@@ -222,7 +222,7 @@ export const settings: Translated = {
     s3Failed: "Ultimul backup nu s-a putut încărca în spațiul de stocare.",
     kept: {
       title: "Pe server",
-      footer: "Pe server, în {{location}}. Backupuri recente păstrate în fiecare loc: {{keep}}.",
+      footer: "Pe server, în {{location}}. Backupuri recente păstrate în fiecare loc: {{count}}.",
       incomplete: "Backup incomplet",
       memory: "cu memorie",
       beforeRestore: "făcut înaintea unei restaurări",

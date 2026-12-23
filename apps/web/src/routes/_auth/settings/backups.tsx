@@ -309,7 +309,7 @@ function Kept({ status }: { status: BackupStatus }) {
       title={t("settings.backups.kept.title")}
       footer={t("settings.backups.kept.footer", {
         location: status.location ?? "",
-        keep: status.keep,
+        count: status.keep,
       })}
     >
       {status.backups.length === 0 ? (

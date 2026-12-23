@@ -162,9 +162,9 @@ export const chat: Translated = {
     thought: "Mawazo",
   },
   duration: {
-    s: "sek {{value}}",
-    m: "dak {{value}}",
-    h: "saa {{value}}",
+    s: "sek {{count}}",
+    m: "dak {{count}}",
+    h: "saa {{count}}",
   },
   plan: {
     title: "Mpango",

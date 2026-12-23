@@ -214,7 +214,7 @@ export const settings: Translated = {
     kept: {
       title: "Sul server",
       footer:
-        "In {{location}}, sul server. In ogni posizione restano i backup più recenti, al massimo {{keep}}.",
+        "In {{location}}, sul server. In ogni posizione restano i backup più recenti, al massimo {{count}}.",
       incomplete: "Backup incompleto",
       memory: "con la memoria",
       beforeRestore: "eseguito prima di un ripristino",

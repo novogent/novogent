@@ -477,8 +477,8 @@ export const company: Translated = {
     total: "Total",
     tokens: "Token input {{input}} · output {{output}} · panggilan {{calls}}",
     chart: "Biaya per hari",
-    chartLabel: "Biaya per hari selama {{days}} hari terakhir. Tertinggi {{day}}: {{cost}}.",
-    chartEmpty: "Biaya per hari selama {{days}} hari terakhir: belum ada.",
+    chartLabel: "Biaya per hari selama {{count}} hari terakhir. Tertinggi {{day}}: {{cost}}.",
+    chartEmpty: "Biaya per hari selama {{count}} hari terakhir: belum ada.",
     byService: "Per layanan",
     byModel: "Per model",
     byBot: "Per Bot",
@@ -601,7 +601,7 @@ export const company: Translated = {
     legendToday: "Hari ini",
     legendPace: "Jatah harian {{share}}",
     chartLabel:
-      "Pengeluaran harian {{month}}: {{total}} selama {{days}} hari, tertinggi {{day}}, {{peak}}.",
+      "Pengeluaran harian {{month}}: {{total}} selama {{count}} hari, tertinggi {{day}}, {{peak}}.",
     chartEmpty: "Pengeluaran harian {{month}}: belum ada.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

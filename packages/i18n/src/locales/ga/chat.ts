@@ -179,9 +179,9 @@ export const chat: Translated = {
     thought: "Smaointeoireacht",
   },
   duration: {
-    s: "{{value}} s",
-    m: "{{value}} nóim",
-    h: "{{value}} u",
+    s: "{{count}} s",
+    m: "{{count}} nóim",
+    h: "{{count}} u",
   },
   plan: {
     title: "Plean",

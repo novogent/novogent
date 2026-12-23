@@ -532,8 +532,8 @@ export const company: Translated = {
     total: "Jimla",
     tokens: "Tokens na shiga {{input}} · na fita {{output}} · kira {{calls}}",
     chart: "Kuɗin kowace rana",
-    chartLabel: "Kuɗin kowace rana a kwana {{days}} da suka gabata. Mafi yawa {{day}}: {{cost}}.",
-    chartEmpty: "Kuɗin kowace rana a kwana {{days}} da suka gabata: babu komai tukuna.",
+    chartLabel: "Kuɗin kowace rana a kwana {{count}} da suka gabata. Mafi yawa {{day}}: {{cost}}.",
+    chartEmpty: "Kuɗin kowace rana a kwana {{count}} da suka gabata: babu komai tukuna.",
     byService: "Bisa sabis",
     byModel: "Bisa model",
     byBot: "Bisa Bot",
@@ -661,7 +661,7 @@ export const company: Translated = {
     legendToday: "Yau",
     legendPace: "Kason rana {{share}}",
     chartLabel:
-      "Kashe kuɗin kowace rana a {{month}}: {{total}} a kwana {{days}}, mafi yawa {{day}}, {{peak}}.",
+      "Kashe kuɗin kowace rana a {{month}}: {{total}} a kwana {{count}}, mafi yawa {{day}}, {{peak}}.",
     chartEmpty: "Kashe kuɗin kowace rana a {{month}}: babu komai tukuna.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {

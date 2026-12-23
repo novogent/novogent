@@ -222,7 +222,7 @@ export const settings: Translated = {
     kept: {
       title: "Serverī",
       footer:
-        "Servera mapē {{location}}. Katrā vietā glabājas jaunākās kopijas, ne vairāk kā {{keep}}.",
+        "Servera mapē {{location}}. Katrā vietā glabājas jaunākās kopijas, ne vairāk kā {{count}}.",
       incomplete: "Nepilnīga rezerves kopija",
       memory: "ar atmiņu",
       beforeRestore: "izveidota pirms atjaunošanas",

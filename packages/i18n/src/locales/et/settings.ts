@@ -219,7 +219,7 @@ export const settings: Translated = {
     s3Failed: "Viimast varukoopiat ei õnnestunud salvestusruumi üles laadida.",
     kept: {
       title: "Serveris",
-      footer: "Serveri kaustas {{location}}. Igas kohas hoitakse alles {{keep}} uusimat.",
+      footer: "Serveri kaustas {{location}}. Igas kohas hoitakse alles {{count}} uusimat.",
       incomplete: "Puudulik varukoopia",
       memory: "koos mäluga",
       beforeRestore: "tehtud enne taastamist",

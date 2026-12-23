@@ -221,7 +221,7 @@ export const settings: Translated = {
     kept: {
       title: "Kwenye seva",
       footer:
-        "Ziko kwenye {{location}} katika seva. Kila mahali hubaki na nakala {{keep}} za karibuni zaidi.",
+        "Ziko kwenye {{location}} katika seva. Kila mahali hubaki na nakala {{count}} za karibuni zaidi.",
       incomplete: "Nakala isiyo kamili",
       memory: "pamoja na kumbukumbu",
       beforeRestore: "ilihifadhiwa kabla ya kurejesha",

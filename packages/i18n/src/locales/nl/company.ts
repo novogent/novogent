@@ -502,8 +502,8 @@ export const company: Translated = {
     total: "Totaal",
     tokens: "Tokens in {{input}} · uit {{output}} · aanroepen {{calls}}",
     chart: "Kosten per dag",
-    chartLabel: "Kosten per dag over de afgelopen {{days}} dagen. Meeste op {{day}}: {{cost}}.",
-    chartEmpty: "Kosten per dag over de afgelopen {{days}} dagen: nog niets.",
+    chartLabel: "Kosten per dag over de afgelopen {{count}} dagen. Meeste op {{day}}: {{cost}}.",
+    chartEmpty: "Kosten per dag over de afgelopen {{count}} dagen: nog niets.",
     byService: "Per dienst",
     byModel: "Per model",
     byBot: "Per Bot",
@@ -633,7 +633,7 @@ export const company: Translated = {
     legendToday: "Vandaag",
     legendPace: "Per dag te besteden: {{share}}",
     chartLabel:
-      "Uitgaven per dag in {{month}}: {{total}} in {{days}} dagen, meeste op {{day}}: {{peak}}.",
+      "Uitgaven per dag in {{month}}: {{total}} in {{count}} dagen, meeste op {{day}}: {{peak}}.",
     chartEmpty: "Uitgaven per dag in {{month}}: nog niets.",
     dayTitle: "{{day}}: {{cost}}",
     sheet: {
