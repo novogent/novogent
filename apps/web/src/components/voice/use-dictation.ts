@@ -12,16 +12,16 @@ import { useShell } from "@/components/shell/shell-context";
 import { client } from "@/utils/orpc";
 
 import { micAvailable, micProblem, newAudioContext, VOICE_CONSTRAINTS } from "./audio";
-
 import { tapSpeech } from "./pcm-tap";
 import { VoiceWire } from "./voice-wire";
+
 /** Long enough for a thought; a forgotten recording stops itself. */
 const MAX_MS = 2 * 60_000;
 /** Bars the level meter draws, newest last. */
 export const METER_BARS = 32;
-
 /** Samples in one block sent to be heard live: 20 ms, so an ended recording loses no last sound. */
 const BLOCK_SAMPLES = SPEECH_RATE / 50;
+
 type Phase = "idle" | "starting" | "recording" | "transcribing" | "sending";
 
 interface Recording {
@@ -32,11 +32,11 @@ interface Recording {
   startedAt: number;
   timer: ReturnType<typeof setInterval>;
   frame: number;
-}
   wire: VoiceWire;
   /** The same speech heard live; its words are null where the Bot's speech-to-text cannot. */
   hearing: LiveHearing;
   untap: (() => void) | null;
+}
 
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
 
@@ -62,9 +62,9 @@ export function useDictation({
   const [phase, setPhase] = useState<Phase>("idle");
   const [problem, setProblem] = useState<DictationProblem | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [words, setWords] = useState("");
   const levels = useRef<number[]>(Array.from({ length: METER_BARS }, () => 0));
   const listeners = useRef(new Set<() => void>());
-  const [words, setWords] = useState("");
   const recording = useRef<Recording | null>(null);
   const run = useRef(0);
   const deliver = useRef(onText);
@@ -76,11 +76,11 @@ export function useDictation({
     recording.current = null;
     clearInterval(current.timer);
     cancelAnimationFrame(current.frame);
-    for (const track of current.stream.getTracks()) track.stop();
-    void current.context?.close().catch(() => undefined);
     current.untap?.();
     current.hearing.drop();
     current.wire.close();
+    for (const track of current.stream.getTracks()) track.stop();
+    void current.context?.close().catch(() => undefined);
   }, []);
 
   const cancel = useCallback(() => {
@@ -106,9 +106,9 @@ export function useDictation({
     }
     const mine = ++run.current;
     setElapsed(0);
+    setWords("");
     levels.current = levels.current.map(() => 0);
     setPhase("starting");
-    setWords("");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: VOICE_CONSTRAINTS });
@@ -130,21 +130,21 @@ export function useDictation({
     };
     recorder.start(250);
     const startedAt = Date.now();
+    const wire = new VoiceWire(botId);
     const current: Recording = {
       recorder,
-    const wire = new VoiceWire(botId);
       stream,
       context: newAudioContext(),
       chunks,
       startedAt,
       frame: 0,
-      timer: setInterval(() => {
-        const ms = Date.now() - startedAt;
       wire,
       hearing: wire.listen(language, (heard) => {
         if (run.current === mine) setWords(heard.trim());
       }),
       untap: null,
+      timer: setInterval(() => {
+        const ms = Date.now() - startedAt;
         setElapsed(ms);
         if (ms >= MAX_MS) void stopRef.current();
       }, 250),
@@ -152,8 +152,6 @@ export function useDictation({
     recording.current = current;
     setPhase("recording");
     if (current.context) {
-      const analyser = current.context.createAnalyser();
-      analyser.fftSize = 1024;
       // Without the tap the live hearing never gets speech, so the recording is heard instead.
       tapSpeech(current.context, stream, BLOCK_SAMPLES, (block) =>
         current.hearing.push(encodePcm([block])),
@@ -165,6 +163,8 @@ export function useDictation({
         () => current.hearing.drop(),
       );
       // The meter: how loud, a dozen times a second, moving right to left.
+      const analyser = current.context.createAnalyser();
+      analyser.fftSize = 1024;
       current.context.createMediaStreamSource(stream).connect(analyser);
       const data = new Uint8Array(analyser.fftSize);
       let last = 0;
@@ -190,12 +190,12 @@ export function useDictation({
       if (!current) return;
       const mine = run.current;
       setPhase(as === "note" ? "sending" : "transcribing");
-      const type = current.recorder.mimeType || "audio/webm";
-      const blob = await new Promise<Blob>((done) => {
       current.untap?.();
       current.untap = null;
       // The microphone lets go at once; the wire stays for the last words.
       const heard = as === "text" ? current.hearing.end() : null;
+      const type = current.recorder.mimeType || "audio/webm";
+      const blob = await new Promise<Blob>((done) => {
         if (current.recorder.state === "inactive") done(new Blob(current.chunks, { type }));
         else {
           current.recorder.onstop = () => done(new Blob(current.chunks, { type }));
@@ -206,14 +206,14 @@ export function useDictation({
       for (const track of current.stream.getTracks()) track.stop();
       const live = heard && (await heard);
       if (run.current !== mine) return;
-      if (blob.size === 0) {
-        setPhase("idle");
       release();
       if (live) {
         setPhase("idle");
         deliver.current(live);
         return;
       }
+      if (blob.size === 0) {
+        setPhase("idle");
         setProblem("nothingHeard");
         return;
       }
@@ -279,10 +279,10 @@ export function useDictation({
   return {
     phase,
     active: phase !== "idle",
-    elapsed,
-    problem,
     /** What was heard so far, while the person speaks; empty where nothing hears live. */
     words,
+    elapsed,
+    problem,
     clearProblem: useCallback(() => setProblem(null), []),
     start,
     stop,
