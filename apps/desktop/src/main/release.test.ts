@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
   decideRelease,
   macSignatureArgs,
+  missingFiles,
   macUpdateChannel,
   releaseFiles,
 } from "../../scripts/release-plan.ts";
@@ -62,6 +63,9 @@ test("a macOS build with no certificate to sign it is signed ad hoc, never left 
     adHoc,
   );
   assert.deepEqual(macSignatureArgs({ env: {}, identities: keychain }), []);
+  const revoked = keychain.replace(/"$/m, '" (CSSMERR_TP_CERT_REVOKED)');
+  assert.notEqual(revoked, keychain);
+  assert.deepEqual(macSignatureArgs({ env: {}, identities: revoked }), adHoc);
   assert.deepEqual(
     macSignatureArgs({ env: { CSC_LINK: "certificate.p12" }, identities: none }),
     [],
@@ -133,4 +137,12 @@ test("the update files, installers and block maps go to the channel, the builder
       "latest.yml",
     ],
   );
+});
+
+test("an update file that names a file under another name is found before the release", () => {
+  const update = "version: 1.0.0\nfiles:\n  - url: Novogent-Setup-1.0.0.exe\n    sha512: x\n";
+  assert.deepEqual(missingFiles(update, ["Novogent-Setup-1.0.0.exe"]), []);
+  assert.deepEqual(missingFiles(update, ["Novogent Setup 1.0.0.exe"]), [
+    "Novogent-Setup-1.0.0.exe",
+  ]);
 });

@@ -24,9 +24,11 @@ export function macSignatureArgs(input: {
   identities: string;
 }): string[] {
   const { env, identities } = input;
-  // electron-builder falls back to any valid identity, an Apple Development one included.
+  // electron-builder falls back to any valid identity, an Apple Development one included. A
+  // revoked one is listed with its error after the name.
   const discovered =
-    env.CSC_IDENTITY_AUTO_DISCOVERY !== "false" && /^\s*\d+\) [0-9A-F]{40} "/m.test(identities);
+    env.CSC_IDENTITY_AUTO_DISCOVERY !== "false" &&
+    /^\s*\d+\) [0-9A-F]{40} "[^"]*"\s*$/m.test(identities);
   if (env.CSC_LINK?.trim() || env.CSC_NAME?.trim() || discovered) return [];
   // The hardened runtime's library validation refuses ad-hoc frameworks, which have no team.
   return ["--config.mac.identity=-", "--config.mac.hardenedRuntime=false"];
@@ -83,3 +85,12 @@ const SHIPPED = /^(latest(-[a-z0-9]+)*\.yml|.+\.(AppImage|deb|dmg|zip|exe|blockm
 /** The files of electron-builder's output folder that go to the channel. */
 export const releaseFiles = (names: readonly string[]): string[] =>
   names.filter((name) => SHIPPED.test(name)).sort();
+
+/**
+ * The files an update file names that are not among `files`. An app asks for exactly that name, and
+ * GitHub changes a name with spaces, so such a release could not update anyone.
+ */
+export const missingFiles = (updateFile: string, files: readonly string[]): string[] =>
+  [...updateFile.matchAll(/^\s*- url: (.+)$/gm)]
+    .map((match) => (match[1] ?? "").trim())
+    .filter((name) => !files.includes(name));
