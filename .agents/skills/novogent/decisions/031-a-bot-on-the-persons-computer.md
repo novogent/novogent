@@ -131,7 +131,7 @@ The default is none. A turn gets a computer only when all of these hold: the con
 | Another Bot's message or question                                         | None, also when the same person is behind it                            |
 | Messaging app, group on a platform                                        | None                                                                    |
 
-A helper the Bot starts within such a turn uses the same conversation and ends with it. Any request whose session the server cannot match to the marked conversation is refused.
+A helper the Bot starts gets no person's computer. Hermes runs helpers in the background, where one can outlast the turn that started it, so the plugin refuses their calls (`work_place.py`) and the Bot makes them itself. Any request whose session the server cannot match to the marked conversation is refused.
 
 ### The path of a request
 

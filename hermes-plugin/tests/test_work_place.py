@@ -65,6 +65,16 @@ class WorkPlaceTest(unittest.TestCase):
             self.assertEqual(self.refusal("read_file", {"path": "a"}), work_place.UNREADABLE)
             self.assertIsNone(self.refusal("web_search", {"query": "a"}))
 
+    def test_a_helper_gets_no_persons_computer_and_keeps_the_bots_own(self):
+        from agent.delegation_context import delegated_child_context
+
+        self.rule('{"value": "people"}')
+        with delegated_child_context("child"):
+            for tool in ("terminal", "read_file", "write_file", "patch", "search_files"):
+                self.assertEqual(self.refusal(tool, {"device": "user"}), work_place.NO_HELPER, tool)
+                self.assertIsNone(self.refusal(tool, {"device": "agent"}), tool)
+        self.assertIsNone(self.refusal("terminal", {"command": "ls", "device": "user"}))
+
     def test_the_workspaces_computers_only_refuses_a_persons_own_and_nothing_else(self):
         self.rule('{"value": "workspace"}')
         for tool in ("terminal", "read_file", "write_file", "patch", "search_files", "computer_use"):

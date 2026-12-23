@@ -6,8 +6,8 @@ there is no rule. `workspace` refuses a call for a person's own computer. `one` 
 would run on another computer than the Bot's: another place for commands, a container whose daemon is
 elsewhere, a saved machine, a cloud browser, a page reader that fetches from its own servers and an
 agent outside the workspace. What cannot be read or told is refused too. The rule judges the place a
-call resolves to, not what a command then does. With no rule, only a background command on a person's
-computer is refused.
+call resolves to, not what a command then does. With no rule, only a background command and a helper's call
+on a person's computer are refused.
 
 dashboard/work_place_routes.py loads this file by its path to say what the rule would stop, so nothing
 here imports a neighbour at the top.
@@ -48,6 +48,11 @@ UNKNOWN = "Novogent could not tell where this would run, so it did not run."
 NO_BACKGROUND = (
     "Nothing keeps running in the background on a person's computer, so this did not run. Run it "
     "without `background`, or on your own computer."
+)
+# Hermes lets a helper run on after the turn that started it, and only that turn may use the computer.
+NO_HELPER = (
+    "A helper gets no person's computer, so this did not run. Say in your result what has to run "
+    "there: the Bot that started you can do it in its own turn."
 )
 STAY = " Do not look for a way around it: say what could not be done."
 
@@ -169,6 +174,16 @@ def reason(tool_name: str, args: dict, task_id=None) -> str | None:
     return away or (outside_browser() if browses else None)
 
 
+def _helper() -> bool:
+    """Whether a helper another turn started makes this call; one that cannot be told counts as one."""
+    try:
+        from agent.delegation_context import is_delegated_child_process_context
+
+        return is_delegated_child_process_context()
+    except Exception:
+        return True
+
+
 def _gated(tool_name: str, args) -> bool:
     return (
         tool_name in COMMANDS
@@ -193,14 +208,18 @@ def check(root: Path, tool_name: str, args, task_id=None) -> dict | None:
         given = arguments.as_run(tool_name, args)
         person = given.get("device") == "user" and _on_device(tool_name, given)
         if value == ANYWHERE:
-            return {"action": "block", "message": NO_BACKGROUND} if person and given.get("background") else None
+            if not person:
+                return None
+            if _helper():
+                return {"action": "block", "message": NO_HELPER}
+            return {"action": "block", "message": NO_BACKGROUND} if given.get("background") else None
         if own:
             why = reason(tool_name, given, task_id)
         else:
             why = "It names a person's computer. Leave `device` out." if person else None
     except Exception:
         if value == ANYWHERE:
-            return None
+            return {"action": "block", "message": UNKNOWN} if _helper() else None
         why = UNKNOWN
     return {"action": "block", "message": f"{RULE if own else WORKSPACE_RULE}{why}{STAY}"} if why else None
 
