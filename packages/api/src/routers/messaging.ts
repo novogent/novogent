@@ -7,7 +7,7 @@ import { onOwnDevice, ownDevice } from "../access/own-device";
 import { runMessagingAction, runScanAction } from "../company/ability-dispatch";
 import { requestsChanged } from "../company/access-requests";
 import { NotKeptApart, requireApart } from "../company/apart";
-import { recordChannelOwners, replacedChannelOwner } from "../company/audit";
+import { recordChannelOwners, recordSettingChange, replacedChannelOwner } from "../company/audit";
 import { BindingError } from "../company/bindings";
 import {
   changeChannel,
@@ -25,6 +25,7 @@ import {
   allowResultSchema,
   channelCheckSchema,
   channelInputSchema,
+  channelRuleKey,
   channelSetupsSchema,
   checkInputSchema,
   gatewayResultSchema,
@@ -188,15 +189,15 @@ async function accountChange(
 
 /**
  * Saves a change of one platform at the Bot's host, and records who was named or removed there as
- * somebody who decides, and whose account it is. `ownersChanged` is false when all of it was so
- * already.
+ * somebody who decides, whose account it is, and each rule it changed. `ownersChanged` and
+ * `rulesChanged` are false when all of it was so already.
  */
 export async function changePlatform(
   context: CompanySource & { actor: Actor },
   input: z.output<typeof platformSaveInputSchema>,
   undoes: string | null = null,
   signal?: AbortSignal,
-): Promise<{ result: PlatformSaveResult; ownersChanged: boolean }> {
+): Promise<{ result: PlatformSaveResult; ownersChanged: boolean; rulesChanged: boolean }> {
   const { botId, mine: _, ...change } = input;
   const account = await accountChange(context, input, undoes);
   const save = async (apart: boolean) => {
@@ -234,11 +235,15 @@ export async function changePlatform(
           : "applied",
   );
   if (!("status" in saved)) {
-    if (!saved.ok) return { result: saved, ownersChanged: false };
-    const { owners = [], ...result } = saved;
+    if (!saved.ok) return { result: saved, ownersChanged: false, rulesChanged: false };
+    const { owners = [], rules = [], ...result } = saved;
     const { db, actor } = context;
+    for (const { rule, before, after } of rules) {
+      const key = channelRuleKey(input.platform, rule);
+      await recordSettingChange(db, actor, botId, { key, before, after, changed: true }, undoes);
+    }
     const ownersChanged = await recordChannelOwners(db, actor, input, owners, undoes, account);
-    return { result, ownersChanged };
+    return { result, ownersChanged, rulesChanged: rules.length > 0 };
   }
   if (saved.status === "letsIn") throw new BindingError("mismatch");
   if (saved.status === "notListed")

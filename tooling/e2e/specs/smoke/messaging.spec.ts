@@ -49,6 +49,7 @@ const overview = (
   restartNeeded: false,
   channels: { telegram: off, whatsapp: off, ...channels },
   platforms: [],
+  rules: {},
   owners: {},
   accounts: {},
   provesSender: ["telegram", "whatsapp", "slack"],

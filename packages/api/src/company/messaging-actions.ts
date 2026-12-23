@@ -1,4 +1,10 @@
-import { messaging, pairing, type BotConnection, type HermesHub } from "@novogent/hermes";
+import {
+  channelRules,
+  messaging,
+  pairing,
+  type BotConnection,
+  type HermesHub,
+} from "@novogent/hermes";
 import { z } from "zod";
 
 import {
@@ -6,6 +12,8 @@ import {
   allowedPersonSchema,
   channelCheckSchema,
   channelInputSchema,
+  channelRulesInputSchema,
+  channelRulesSchema,
   checkInputSchema,
   messagingOverviewSchema,
   platformSaveInputSchema,
@@ -66,8 +74,8 @@ const visibleOverview = messagingOverviewSchema
   .omit({ accounts: true, provesSender: true })
   .strict()
   .refine(
-    ({ canManage, platforms, owners }) =>
-      (canManage || Object.keys(owners).length === 0) &&
+    ({ canManage, platforms, owners, rules }) =>
+      (canManage || Object.keys(owners).length + Object.keys(rules).length === 0) &&
       platforms.every(({ fields }) =>
         canManage
           ? fields.every((field) => field.value === null || (field.list && !field.secret))
@@ -79,9 +87,21 @@ const ownerChanges = z
   .array(z.strictObject({ id: revokeInputSchema.shape.userId, named: z.boolean() }))
   .min(1)
   .optional();
+/** The rules a change left other than they were, with what each said before. */
+const ruleValue = z.union(Object.values(channelRulesSchema.shape));
+const ruleChanges = z
+  .array(
+    z.strictObject({
+      rule: channelRulesInputSchema.keyof(),
+      before: ruleValue,
+      after: ruleValue,
+    }),
+  )
+  .min(1)
+  .optional();
 const [savedSchema, refusedSchema] = platformSaveResultSchema.options;
 const saveResult = z.union([
-  savedSchema.strict().extend({ owners: ownerChanges }),
+  savedSchema.strict().extend({ owners: ownerChanges, rules: ruleChanges }),
   refusedSchema,
   z.strictObject({ status: z.literal("secret"), keys: platformSaveInputSchema.shape.clear }),
   z.strictObject({ status: z.literal("ownDevice") }),
@@ -211,8 +231,11 @@ export function toPlatform(
     hermesSays: null,
     homeChannel: report.homeChannel,
     problem: null,
+    // Hermes lets a variable win over the rule a person chose, so the rules' own are no field.
     fields: canManage
-      ? report.fields.map((field) => ({ ...field, url: webAddress(field.url) }))
+      ? report.fields
+          .filter((field) => !channelRules.ruleVariables(report.id).includes(field.key))
+          .map((field) => ({ ...field, url: webAddress(field.url) }))
       : [],
   };
   if (!report.enabled) return { ...base, state: "off" };
@@ -290,6 +313,9 @@ export function toCheck(check: messaging.ChannelCheck): ChannelCheck {
 const BOT_FIELD =
   /_(HOME_CHANNEL(_NAME|_THREAD_ID)?|HOME_ADDRESS|NICKNAME|AGENT_NAME|REPLY_MODE|REPLY_TO_MODE|REPLY_IN_THREAD|REQUIRE_MENTION|AUTO_THREAD|MARKDOWN)$/;
 
+/** The rules a Bot sets itself: what it answers unasked, never where it may be heard or by whom. */
+const BOT_RULES = new Set(["mention", "free"]);
+
 /**
  * Why a Bot's change is refused; null for one it may make. It fills only `BOT_FIELD`'s settings that
  * Hermes declares and calls no password: any other holds a credential, the address it is sent to, a
@@ -339,13 +365,15 @@ function outdatedSecrets(
 /**
  * Whether a change can leave somebody outside talking to the Bot: it turns the platform on, or
  * changes who gets in or how it signs in on one that is on afterwards. A setting a Bot may fill and
- * a removed credential let nobody in.
+ * a removed credential let nobody in. Discord answers everybody in the channels it is held to when it
+ * has no list of people, so naming one there lets them in.
  */
 function letsIn(
-  { values, clear, enabled }: Extract<MessagingAction, { op: "savePlatform" }>,
+  { platform, values, clear, enabled, rules }: Extract<MessagingAction, { op: "savePlatform" }>,
   report: messaging.PlatformReport | null,
 ): boolean {
   if (enabled !== undefined) return enabled;
+  if (platform === "discord" && rules?.allowed?.length) return true;
   const fields = report?.fields ?? [];
   const isSecret = (key: string) => fields.some((field) => field.key === key && field.secret);
   const opening = [...Object.keys(values), ...clear.filter((key) => !isSecret(key))];
@@ -386,18 +414,27 @@ async function overview(hub: HermesHub, bot: BotConnection, canManage: boolean) 
   );
   const restarted = restartedAt.get(bot) ?? 0;
   const settling = [telegram, whatsapp, ...others].some((channel) => channel.state === "starting");
+  const ids = [...messaging.CHANNELS, ...others.map(({ id }) => id)];
+  const inUse = platforms.filter(({ id, enabled }) => enabled && ids.includes(id));
+  const [owners, rules] = canManage
+    ? await Promise.all([
+        messaging.readOwners(hub, profile, ids),
+        channelRules.readRules(
+          hub,
+          profile,
+          // In the person's own WhatsApp chat nobody else ever writes.
+          inUse.flatMap(({ id }) => (id === "whatsapp" && whatsapp.mode === "self" ? [] : [id])),
+        ),
+      ])
+    : [{}, {}];
   return {
     canManage,
     gateway: gateway.running ? ("running" as const) : ("stopped" as const),
     restartNeeded: saved > restarted && settling,
     channels: { telegram, whatsapp },
     platforms: others,
-    owners: canManage
-      ? await messaging.readOwners(hub, profile, [
-          ...messaging.CHANNELS,
-          ...others.map(({ id }) => id),
-        ])
-      : {},
+    owners,
+    rules,
   };
 }
 
@@ -422,19 +459,21 @@ async function savePlatform(
   action: Extract<MessagingAction, { op: "savePlatform" }>,
   lifetime?: AbortSignal,
 ): Promise<z.infer<typeof saveResult>> {
-  const { platform, values, clear, enabled, owner, removeOwner } = action;
+  const { platform, values, clear, enabled, owner, removeOwner, rules } = action;
   const keys = Object.keys(values);
-  // A pasted Telegram token and a WhatsApp number of the Bot's own name nobody by themselves.
-  const namesOwner =
-    (owner !== undefined || removeOwner !== undefined) &&
+  // Telegram and WhatsApp have their own setups, which name nobody and set no rule by themselves.
+  const beyondSetup =
+    (owner !== undefined || removeOwner !== undefined || rules !== undefined) &&
     enabled === undefined &&
     keys.length + clear.length === 0;
-  if (NOT_LISTED.has(platform) && !(namesOwner && isChannel(platform)))
+  if (NOT_LISTED.has(platform) && !(beyondSetup && isChannel(platform)))
     return { status: "notListed" };
   if (UNPROVEN_SENDERS.has(platform) && (enabled !== false || keys.length || clear.length))
     return { status: "notListed" };
   if (action.actor === "bot") {
     if (owner !== undefined || removeOwner !== undefined) return { status: "ownDevice" };
+    if (Object.keys(rules ?? {}).some((rule) => !BOT_RULES.has(rule)))
+      return { status: "ownDevice" };
     const refused = await botRefusal(hub, bot.profile, platform, keys, clear);
     if (refused) return refused;
   }
@@ -466,6 +505,7 @@ async function savePlatform(
   if (!action.apart && letsIn(action, report)) return { status: "letsIn" };
   requireCurrent(hub, bot, lifetime);
   try {
+    const ruled = rules ? await channelRules.writeRules(hub, bot.profile, platform, rules) : [];
     const { hotServed, owners } = await messaging.savePlatform(hub, bot.profile, platform, {
       enabled,
       env: values,
@@ -475,9 +515,16 @@ async function savePlatform(
     });
     // What takes something away holds at once, not from the next restart.
     const takes = enabled === false || removeOwner !== undefined;
-    if (takes && !hotServed) await restart(hub, bot, lifetime);
-    return { ...saved(bot, hotServed || takes), ...(owners.length > 0 ? { owners } : {}) };
+    // The gateway reads its own rules only when it starts, whatever the platform picked up.
+    const starts = ruled.some(({ rule }) => channelRules.isGatewayRule(rule));
+    if (starts || (takes && !hotServed)) await restart(hub, bot, lifetime);
+    return {
+      ...saved(bot, hotServed || takes || starts),
+      ...(owners.length > 0 ? { owners } : {}),
+      ...(ruled.length > 0 ? { rules: ruled } : {}),
+    };
   } catch (error) {
+    if (error instanceof channelRules.NoSuchRule) return { status: "notListed" };
     if (!(error instanceof messaging.ChannelValueRefused)) throw error;
     requireCurrent(hub, bot, lifetime);
     const current = report ?? (await reportOf(hub, bot.profile, platform).catch(() => null));

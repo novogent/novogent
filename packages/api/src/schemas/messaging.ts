@@ -74,6 +74,63 @@ export const platformSchema = z.object({
 });
 export type Platform = z.infer<typeof platformSchema>;
 
+/**
+ * What happens when somebody the Bot does not know writes to it alone. `pair`: they get a code and
+ * their request waits for an owner; `decline`: one answer that the Bot is private; `ignore`: nothing.
+ */
+export const strangerRuleSchema = z.enum(["pair", "decline", "ignore"]);
+export type StrangerRule = z.infer<typeof strangerRuleSchema>;
+
+const channelPlaceSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(200)
+  .regex(/^[^\s,]+$/, "One id, without spaces or commas");
+const channelPlaces = z.array(channelPlaceSchema).max(200);
+
+/**
+ * When a Bot answers on a platform. A rule left out is one the platform does not have; null is one
+ * set in the server's own files, whose value Hermes does not show and a new choice replaces.
+ */
+export const channelRulesSchema = z.object({
+  /** In a shared channel the Bot answers only what mentions it. */
+  mention: z.boolean().nullable().optional(),
+  /** Channels, by the platform's own ids, where it answers everything all the same. */
+  free: z.array(z.string()).nullable().optional(),
+  /** The only channels it answers in; empty for every channel it is in. */
+  allowed: z.array(z.string()).nullable().optional(),
+  /** A channel's people share one conversation. The same for every Bot on that computer. */
+  together: z.boolean().optional(),
+  /** The same for every Bot of that computer on this platform. */
+  strangers: strangerRuleSchema.optional(),
+});
+export type ChannelRules = z.infer<typeof channelRulesSchema>;
+export type ChannelRule = keyof ChannelRules;
+
+/** The rules to change; saving `together` or `strangers` restarts messaging. */
+export const channelRulesInputSchema = z.strictObject({
+  mention: z.boolean().optional(),
+  free: channelPlaces.optional(),
+  allowed: channelPlaces.optional(),
+  together: z.boolean().optional(),
+  strangers: strangerRuleSchema.optional(),
+});
+export type ChannelRulesInput = z.infer<typeof channelRulesInputSchema>;
+
+/** The name the change log keeps a platform's rule under, beside the settings of Hermes itself. */
+export const channelRuleKey = (platform: string, rule: ChannelRule): string =>
+  `messaging.${platform}.${rule}`;
+
+/** The platform and rule behind such a name; null for a setting of Hermes. */
+export function channelRuleOf(key: string): { platform: string; rule: ChannelRule } | null {
+  const [head, platform, name, ...rest] = key.split(".");
+  const rule = channelRulesInputSchema.keyof().safeParse(name);
+  return head === "messaging" && platform && rule.success && rest.length === 0
+    ? { platform, rule: rule.data }
+    : null;
+}
+
 /** A person's own account on a messaging platform, by the platform's own id. */
 export const channelAccountSchema = z.object({
   id: z.string(),
@@ -94,6 +151,8 @@ export const messagingOverviewSchema = z.object({
   channels: z.object({ telegram: channelSchema, whatsapp: channelSchema }),
   /** Every other messaging platform Hermes offers the Bot, in Hermes's order. */
   platforms: z.array(platformSchema),
+  /** When the Bot answers, by platform. The superadmin's only: everyone else gets none. */
+  rules: z.record(platformIdSchema, channelRulesSchema),
   /**
    * Who may run every command and approve the steps that wait, by platform, each by the platform's
    * own id. The superadmin's only: everyone else gets none.
@@ -237,6 +296,8 @@ export const platformSaveInputSchema = z.object({
       .refine((values) => Object.keys(values).length <= 64),
   ).default({}),
   clear: z.array(settingKeySchema).max(64).default([]),
+  /** When the Bot answers there; a Bot itself sets `mention` and `free` alone. */
+  rules: channelRulesInputSchema.optional(),
   /**
    * The platform's own id of somebody who may run every command there and answers the steps that
    * wait for approval. Marked as a secret because only a person names them, never a Bot.

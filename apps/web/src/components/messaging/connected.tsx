@@ -9,6 +9,7 @@ import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import { ChannelOwner } from "./channel-owner";
+import { ChannelRules } from "./channel-rules";
 import { InlineConfirm } from "./confirm";
 import { CHANNEL_NAMES, CheckChannel, OpenLink, SetupHero, StatusPill } from "./parts";
 import { People } from "./people";
@@ -73,6 +74,14 @@ export function Connected({
         <p className="mt-3 px-4 text-footnote text-balance text-ink-2 first:mt-0">{note}</p>
       </div>
       <CheckChannel botId={botId} channel={channelId} name={name} />
+      {overview.canManage && !channel.shared ? (
+        <ChannelRules
+          botId={botId}
+          name={name}
+          platform={channelId}
+          rules={overview.rules[channelId]}
+        />
+      ) : null}
       {overview.canManage && !ownNumber ? (
         <People botId={botId} name={name} platform={channelId} access={access} allowed={allowed} />
       ) : null}

@@ -102,7 +102,17 @@ export const SETTING_RULES: readonly SettingRule[] = [
   { owner: "computer.setBrowserOnScreen", keys: ["browser.headed", "bot_desktop.auto_start"] },
   {
     owner: "messaging.savePlatform",
-    keys: ["discord", "slack", "telegram", "matrix", "mattermost", "whatsapp", "platforms"],
+    keys: [
+      "discord",
+      "slack",
+      "telegram",
+      "matrix",
+      "mattermost",
+      "whatsapp",
+      "platforms",
+      "group_sessions_per_user",
+      "unauthorized_dm_behavior",
+    ],
   },
   { owner: "voice.setUp", keys: ["tts", "stt"] },
   { owner: "voice.choose", keys: ["voice.voice_chat_mode"] },

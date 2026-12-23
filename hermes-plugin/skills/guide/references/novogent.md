@@ -16,7 +16,7 @@ Novogent is a workspace on a computer or server its owner runs. People talk to B
 - **While you work.** A person can stop you, or write on. `bots.setBusyInput` sets what a new message does then: wait in the queue, steer the reply or replace it.
 - **Voice.** People record a message, have a reply read aloud, or call a Bot. `voice.status` says what is set up. One voice holds for every Bot.
 - **Search.** `roster.search` finds words in the chats this person may read. In the app the search opens with Cmd or Ctrl and K.
-- **Messaging apps.** A Bot can also be reached on Telegram, WhatsApp, Slack, Discord and others. Each is linked to one Bot, and only people an owner lets in reach it. "Where you are" in the guide says what is closed to you there. For WhatsApp, advise a spare number for the Bot.
+- **Messaging apps.** A Bot can also be reached on Telegram, WhatsApp, Slack, Discord and others. Each is linked to one Bot, and only people an owner lets in reach it. Its page also sets when the Bot answers in a group, which channels it answers in, and what a stranger who writes gets, where that app has the rule (`rules` of `messaging.savePlatform`). "Where you are" in the guide says what is closed to you there. For WhatsApp, advise a spare number for the Bot.
 
 ## Getting work done
 

@@ -87,6 +87,44 @@ export const messaging = {
     saved: "{{platform}} saved.",
     failed: "Couldn’t save. Check that Hermes is running, then try again.",
   },
+  rules: {
+    title: "When {{name}} answers",
+    mention: "In shared channels",
+    always: "Every message",
+    mentioned: "When mentioned",
+    telegramPrivacy:
+      "Telegram hides other messages from {{name}} until you turn off the bot’s privacy mode in BotFather or make it an admin of the group.",
+    free: "Channels where it answers every message",
+    freeNote: "Channel IDs, separated by commas. {{name}} needs no mention in these.",
+    allowed: "Only answer in these channels",
+    allowedNote: "Channel IDs, separated by commas. Leave empty for every channel {{name}} is in.",
+    discordOpen:
+      "If your list of allowed people is empty, everyone in these channels can talk to {{name}}.",
+    together: "People in the same channel",
+    own: "Separate chats",
+    shared: "One shared chat",
+    togetherNote:
+      "In one shared chat, the Bot remembers what everyone in the channel said. This applies to every Bot on the same computer.",
+    strangers: "When someone new writes",
+    stranger: {
+      pair: "Ask me",
+      decline: "Decline",
+      ignore: "Stay silent",
+    },
+    strangerNote: {
+      pair: "They get a code, and their request waits for you here.",
+      decline: "{{name}} tells them once that it’s private.",
+      ignore: "{{name}} doesn’t reply.",
+    },
+    strangersNote: "This applies to every Bot on the same computer that uses this app.",
+    byHand:
+      "This is set in a file on the Bot’s computer, so its value isn’t shown. What you choose here replaces it.",
+    restarts:
+      "Saving restarts messaging. Bots on the same computer pause their messaging work and resume when new messages arrive.",
+    saved: "Saved.",
+    undo: "Undo",
+    undone: "The change was undone.",
+  },
   owner: {
     title: "Who decides on {{platform}}",
     note: "People {{name}} answers on {{platform}} can only talk to it. When {{name}} needs a step approved there, the step waits until you name somebody here. They can approve steps and run every command.",

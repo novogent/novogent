@@ -477,6 +477,8 @@ test("each owned setting names the action that changes it, and each guard says w
       "mattermost",
       "whatsapp",
       "platforms",
+      "group_sessions_per_user",
+      "unauthorized_dm_behavior",
     ],
     "voice.setUp": ["tts", "stt"],
     "voice.choose": ["voice.voice_chat_mode"],

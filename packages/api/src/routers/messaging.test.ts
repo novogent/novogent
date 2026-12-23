@@ -96,6 +96,7 @@ async function fakeHermes(routes: Routes) {
   process.env.HERMES_FAKE_ROUTES = JSON.stringify({
     "GET /api/config": { body: KEPT_APART_CONFIG },
     "PUT /api/config": { body: { ok: true } },
+    "GET /api/env": { body: {} },
     ...routes,
   });
   process.env.HERMES_FAKE_LOG = log;
@@ -311,6 +312,12 @@ test("the overview says how each channel stands, in Novogent's words and without
         ],
       },
     ],
+    // Discord drops strangers by itself, and a linked WhatsApp has no rule for its groups.
+    rules: {
+      telegram: { mention: false, free: [], allowed: [], together: false, strangers: "pair" },
+      whatsapp: { strangers: "pair" },
+      discord: { mention: true, free: [], allowed: [], together: false },
+    },
     owners: {},
     accounts: {},
     provesSender: ["telegram", "whatsapp", "whatsapp_cloud", "discord", "slack", "signal"],
@@ -323,6 +330,114 @@ test("the overview says how each channel stands, in Novogent's words and without
   );
   assert.equal(asMember.canManage, false);
   assert.deepEqual(asMember.platforms[0]?.fields, [], "a member sees no settings");
+  assert.deepEqual(asMember.rules, {}, "a member reads no channel ids");
+});
+
+/** A Hermes with Mattermost on, that keeps what is written to each profile's config and .env. */
+async function withRules() {
+  const { hub, bora } = await fakeHermes({});
+  const extra: Record<string, Record<string, unknown>> = {};
+  const top: Record<string, unknown> = {};
+  const env = new Set(["MATTERMOST_REQUIRE_MENTION"]);
+  const calls: string[] = [];
+  const written = z.object({
+    config: z.looseObject({
+      platforms: z
+        .object({ mattermost: z.object({ extra: z.record(z.string(), z.unknown()) }) })
+        .optional(),
+    }),
+  });
+  hub.api.request = async (method, path, input) => {
+    if (method !== "GET") calls.push(`${method} ${path} ${input.profile ?? ""}`);
+    const profile = input.profile ?? "";
+    if (path === "/api/config" && method === "PUT") {
+      const { platforms, ...rest } = written.parse(input.body).config;
+      extra[profile] = { ...extra[profile], ...platforms?.mattermost.extra };
+      Object.assign(top, rest);
+    }
+    if (path === "/api/config" && method === "GET")
+      return input.schema.parse({
+        ...KEPT_APART_CONFIG,
+        ...(profile === "default" ? top : {}),
+        platforms: { mattermost: { extra: extra[profile] ?? {} } },
+      });
+    if (path === "/api/env" && method === "DELETE")
+      env.delete(z.object({ key: z.string() }).parse(input.body).key);
+    if (path === "/api/env")
+      return input.schema.parse(Object.fromEntries([...env].map((key) => [key, { is_set: true }])));
+    if (path === "/api/messaging/platforms")
+      return input.schema.parse({
+        platforms: [platform("mattermost", { enabled: true, configured: true, env_vars: [] })],
+      });
+    return input.schema.parse({ ok: true, hot_served: true, gateway_running: true });
+  };
+  return { hub, channel: { botId: bora, platform: "mattermost" }, calls };
+}
+
+test("an owner sets when a Bot answers in an app's channels, and the change is recorded and undone", async () => {
+  const owner = await signUp();
+  const { hub, channel, calls } = await withRules();
+  const as = { context: context(owner, hub) };
+  const rules = async () =>
+    (await call(appRouter.messaging.overview, { botId: channel.botId }, as)).rules.mattermost;
+  const save = (change: Record<string, unknown>) =>
+    call(appRouter.messaging.savePlatform, { ...channel, rules: change }, as);
+  assert.equal((await rules())?.mention, null, "a value in .env is not shown");
+
+  await save({ mention: false, free: ["town-square"] });
+  assert.deepEqual(await rules(), {
+    mention: false,
+    free: ["town-square"],
+    allowed: [],
+    together: false,
+    strangers: "pair",
+  });
+  assert.ok(calls.includes("DELETE /api/env bora"), "the variable would have won over the choice");
+  assert.ok(!calls.some((each) => each.includes("restart")));
+
+  await save({ strangers: "decline", together: true });
+  assert.equal((await rules())?.strangers, "decline");
+  assert.equal((await rules())?.together, true);
+  assert.ok(calls.includes("PUT /api/config default"), "the gateway reads these on the main Bot");
+  assert.ok(calls.some((each) => each.startsWith("POST /api/gateway/restart")));
+
+  const { entries } = await call(appRouter.company.audit, { subjects: ["hermesSetting"] }, as);
+  const free = entries.find(
+    (entry) => entry.subject === "hermesSetting" && entry.key === "messaging.mattermost.free",
+  );
+  assert.ok(free);
+  await call(appRouter.company.undo, { id: free.id }, as);
+  assert.deepEqual((await rules())?.free, []);
+});
+
+test("a member changes no rule, a Bot only when it answers unasked, and a missing rule is refused", async () => {
+  const { owner, member } = await ownerAndMember();
+  const { hub, channel } = await withRules();
+  const save = (session: Session, rules: Record<string, unknown>) =>
+    call(
+      appRouter.messaging.savePlatform,
+      { ...channel, rules },
+      { context: context(session, hub) },
+    );
+  await testGrant(store.db, member.user.id, channel.botId, "manage");
+  await assert.rejects(save(member, { mention: true }), refusedWith("FORBIDDEN"));
+  await testGrant(store.db, owner.user.id, channel.botId, "message");
+  const asBot = (rules: Record<string, unknown>) =>
+    runAction(
+      context(owner, hub),
+      { profile: channel.botId, person: owner.user },
+      { action: "messaging.savePlatform", input: { ...channel, rules } },
+    );
+  await assert.rejects(asBot({ strangers: "pair" }), /own device/);
+  await asBot({ mention: true });
+  await assert.rejects(
+    call(
+      appRouter.messaging.savePlatform,
+      { ...channel, platform: "whatsapp", rules: { mention: true } },
+      { context: context(owner, hub) },
+    ),
+    refusedWith("BAD_REQUEST"),
+  );
 });
 
 test("only the superadmin sets channels up and decides who gets in; a member sees no code", async () => {

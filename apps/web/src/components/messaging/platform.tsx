@@ -18,6 +18,7 @@ import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import { ChannelOwner } from "./channel-owner";
+import { ChannelRules } from "./channel-rules";
 import {
   channelIssue,
   CheckChannel,
@@ -89,6 +90,14 @@ export function PlatformScreen({
           </OpenLink>
         ) : null}
       </div>
+      {canManage && !platform.shared ? (
+        <ChannelRules
+          botId={bot.id}
+          name={bot.name}
+          platform={platform.id}
+          rules={overview.rules[platform.id]}
+        />
+      ) : null}
       {canManage ? (
         <People
           botId={bot.id}

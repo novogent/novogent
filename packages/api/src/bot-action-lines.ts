@@ -560,7 +560,7 @@ export const ACTION_LINES: {
       check: "Check that a messaging app works for a Bot.",
       turnOff: "Disconnect a messaging app from a Bot.",
       savePlatform:
-        "Connect or change another messaging app for a Bot, such as Slack, Discord, Signal or email, with its settings. A new address needs the saved credential given again or removed.",
+        "Connect or change another messaging app for a Bot, such as Slack, Discord, Signal or email, with its settings, or when a Bot answers in a messaging app's channels (rules). A new address needs the saved credential given again or removed.",
       startGateway: "Start a Bot's messaging.",
       restartGateway: "Restart a Bot's messaging.",
       requests: "List the people waiting for leave to message a Bot.",

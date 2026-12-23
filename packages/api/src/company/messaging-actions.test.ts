@@ -108,6 +108,7 @@ function onStandby(hub: HermesHub) {
     assert.equal(input.profile, "default");
     if (path === "/api/config") return input.schema.parse(KEPT_APART_CONFIG);
     if (method === "GET") {
+      if (path === "/api/env") return input.schema.parse({});
       if (path === "/api/status") return input.schema.parse({ gateway_running: true });
       assert.equal(path, "/api/messaging/platforms");
       return input.schema.parse({
@@ -175,6 +176,7 @@ test("a name is taken back at once, and with the person who may write no more", 
     calls.push(`${method} ${path}`);
     if (path === "/api/config" && method === "GET")
       return input.schema.parse({ platforms: { mattermost: { extra } } });
+    if (path === "/api/env") return input.schema.parse({});
     if (path === "/api/config") extra = wrote.parse(input.body).config.platforms.mattermost?.extra;
     if (path === "/api/messaging/platforms")
       return input.schema.parse({

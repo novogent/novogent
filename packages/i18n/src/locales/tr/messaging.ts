@@ -92,6 +92,45 @@ export const messaging: Catalog["messaging"] = {
     saved: "{{platform}} kaydedildi.",
     failed: "Kaydedilemedi. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
   },
+  rules: {
+    title: "{{name}} ne zaman cevap verir",
+    mention: "Ortak kanallarda",
+    always: "Her mesaja",
+    mentioned: "Adı geçince",
+    telegramPrivacy:
+      "BotFather’da botun gizlilik modunu kapatana ya da onu grubun yöneticisi yapana kadar Telegram diğer mesajları {{name}} Bot’una göstermez.",
+    free: "Her mesaja cevap verdiği kanallar",
+    freeNote: "Virgülle ayrılmış kanal kimlikleri. Bunlarda {{name}} adı geçmeden de cevap verir.",
+    allowed: "Yalnızca bu kanallarda cevap versin",
+    allowedNote:
+      "Virgülle ayrılmış kanal kimlikleri. Boş bırakırsan {{name}} bulunduğu her kanalda cevap verir.",
+    discordOpen:
+      "İzin verilen kişiler listen boşsa bu kanallardaki herkes {{name}} ile konuşabilir.",
+    together: "Aynı kanaldaki kişiler",
+    own: "Ayrı sohbetler",
+    shared: "Ortak bir sohbet",
+    togetherNote:
+      "Ortak bir sohbette Bot, kanaldaki herkesin söylediğini hatırlar. Bu, aynı bilgisayardaki her Bot için geçerlidir.",
+    strangers: "Yeni biri yazınca",
+    stranger: {
+      pair: "Bana sor",
+      decline: "Geri çevir",
+      ignore: "Sessiz kal",
+    },
+    strangerNote: {
+      pair: "Yazan kişi bir kod alır, isteği burada seni bekler.",
+      decline: "{{name}} bir kez, yalnızca izinli kişilere cevap verdiğini söyler.",
+      ignore: "{{name}} cevap vermez.",
+    },
+    strangersNote: "Bu, aynı bilgisayarda bu uygulamayı kullanan her Bot için geçerlidir.",
+    byHand:
+      "Bu, Bot’un bilgisayarındaki bir dosyada ayarlı olduğu için değeri gösterilmiyor. Burada seçtiğin onun yerine geçer.",
+    restarts:
+      "Kaydedince mesajlaşma yeniden başlar. Aynı bilgisayardaki Bot’lar mesajlaşma işlerine ara verir, yeni mesaj gelince devam eder.",
+    saved: "Kaydedildi.",
+    undo: "Geri al",
+    undone: "Değişiklik geri alındı.",
+  },
   owner: {
     title: "{{platform}} üzerinde kim karar verir",
     note: "{{name}} Bot’unun {{platform}} üzerinde cevap verdiği kişiler onunla yalnızca konuşabilir. {{name}} orada bir adım için onay isterse, sen burada birini belirleyene kadar o adım bekler. Belirlediğin kişi adımları onaylayabilir ve her komutu çalıştırabilir.",
