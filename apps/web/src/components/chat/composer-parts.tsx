@@ -14,12 +14,6 @@ export type ComposerLayout = "stacked" | "pill";
 export const shortName = (name: string): string =>
   name.length > 22 ? `${name.slice(0, 21)}…` : name;
 
-/** Lines a field grows to before it scrolls, at its 24 px line. */
-export const FIELD_LINES = 8;
-export const FIELD_LINE_PX = 24;
-/** The pill's field pads 10 px above and below its line to stand 44 px tall beside its buttons. */
-export const FIELD_PAD_PX = { stacked: 0, pill: 20 } as const;
-
 /**
  * How the wide box's row gives way as the box narrows (a chat beside its side panel, a split pane),
  * whatever the window's width: under 30rem the chips keep only their icon, under 24rem Send and Stop
@@ -46,7 +40,7 @@ export function composerBox(layout: ComposerLayout, tall: boolean, working: bool
   );
 }
 
-/** The field's own box, which the group's tinted mirror repeats exactly. */
+/** The field's own box; the pill's pads its line to stand 44 px tall beside its buttons. */
 export function composerField(layout: ComposerLayout): string {
   return cn(
     "w-full resize-none text-body leading-6 break-words",

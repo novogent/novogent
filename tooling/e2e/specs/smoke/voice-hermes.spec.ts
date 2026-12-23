@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Page } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { createBot, rpc } from "../../src/account.ts";
 import { fakeMicLaunch, fakeMicRecording, receivedVoiceBytes } from "../../src/fake-mic.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
@@ -82,7 +83,7 @@ test("dictation hears through the Bot's own Hermes speech-to-text and fills the 
   hear(words);
   await openChat(page);
   await record(page, "dictate-done");
-  await expect(composer(page), "the words are in the box to read over").toHaveValue(words);
+  await expectWritten(composer(page), words, { message: "the words are in the box to read over" });
 });
 
 test("a call started from the chat's header goes on while the page is hidden, and its turn lands once", async ({

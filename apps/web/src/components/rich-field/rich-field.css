@@ -1,0 +1,121 @@
+/* The message box (rich-field.tsx). The editor's own sheet comes later in the page, so these name
+   their field to win over it. */
+[data-rich-field] .cm-editor {
+  background: none;
+  outline: none;
+}
+[data-rich-field] .cm-scroller {
+  max-height: 192px;
+  overflow-x: hidden;
+  font: inherit;
+  line-height: 24px;
+}
+[data-rich-field] .cm-content {
+  min-width: 0;
+  padding: 0;
+  caret-color: var(--ng-ink);
+}
+[data-rich-field] .cm-line {
+  padding: 0;
+  padding-inline-start: calc(var(--rf-quotes, 0) * 14px + var(--rf-depth, 0) * 24px);
+  overflow-wrap: anywhere;
+}
+[data-rich-field] .cm-placeholder {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--ng-ink-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.rf-strong,
+.rf-h1,
+.rf-h2,
+.rf-h3 {
+  font-weight: 600;
+}
+.rf-h1 {
+  font-size: 1.25em;
+}
+.rf-h2 {
+  font-size: 1.125em;
+}
+.rf-em {
+  font-style: italic;
+}
+.rf-del {
+  text-decoration: line-through;
+}
+.rf-link {
+  color: var(--ng-accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rf-sign {
+  color: var(--ng-ink-2);
+}
+.rf-code,
+.rf-mono {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+span.rf-code {
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: var(--ng-fill-2);
+}
+[data-rich-field] .cm-line.rf-code {
+  padding-inline: 10px;
+  background: var(--ng-fill-1);
+}
+
+/* A list's sign stands in the room its line leaves, so wrapped words line up under the first. */
+.cm-line.rf-item {
+  text-indent: -24px;
+}
+.rf-item .rf-sign:not(.rf-number),
+.rf-item .rf-number {
+  display: inline-block;
+  min-width: 24px;
+  text-indent: 0;
+}
+.rf-sign input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--ng-accent);
+  vertical-align: -2px;
+}
+
+.cm-line.rf-quote {
+  background: linear-gradient(var(--ng-line-strong) 0 0) no-repeat left / 3px 100%;
+  color: var(--ng-ink-2);
+}
+.cm-line.rf-quote:dir(rtl) {
+  background-position: right;
+}
+.cm-line.rf-rule {
+  background: linear-gradient(var(--ng-line-strong) 0 0) no-repeat center / 100% 1px;
+  color: transparent;
+}
+
+.rf-table {
+  max-width: 100%;
+  overflow-x: auto;
+  padding-block: 4px;
+}
+.rf-table table {
+  border-collapse: collapse;
+  font-size: 0.875em;
+}
+.rf-table :is(th, td) {
+  padding: 4px 10px;
+  border: 1px solid var(--ng-line);
+  text-align: start;
+}
+.rf-table th {
+  background: var(--ng-fill-1);
+  font-weight: 600;
+}

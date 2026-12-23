@@ -5,10 +5,10 @@ import { questionsReady, toggleChoice } from "./asks.ts";
 import { checkAttachments, MAX_ATTACHMENT_BYTES } from "./attachments.ts";
 import {
   draftStore,
-  quoteInDraft,
   syncedDrafts,
   withoutMentions,
   type DraftAccount,
+  type DraftContent,
 } from "./drafts.ts";
 import { paletteItems, paletteQuery, parseSlash } from "./slash.ts";
 
@@ -65,6 +65,8 @@ test("a question form is ready once every question has an answer; multiple choic
   assert.equal(questionsReady([q], { q: two }), true);
 });
 
+const words = (text: string): DraftContent => ({ text, quotes: [] });
+
 test("drafts are kept per Bot, and storage that refuses reads as no draft", () => {
   const map = new Map<string, string>();
   const store = draftStore({
@@ -72,10 +74,10 @@ test("drafts are kept per Bot, and storage that refuses reads as no draft", () =
     setItem: (k, v) => void map.set(k, v),
     removeItem: (k) => void map.delete(k),
   });
-  store.write("ada", "half a thought");
-  assert.equal(store.read("ada"), "half a thought");
-  assert.equal(store.read("bora"), "");
-  store.write("ada", "  ");
+  store.write("ada", words("half a thought"));
+  assert.deepEqual(store.read("ada"), words("half a thought"));
+  assert.deepEqual(store.read("bora"), words(""));
+  store.write("ada", words("  "));
   assert.equal(map.size, 0, "an empty draft is removed");
   const broken = draftStore({
     getItem: () => {
@@ -86,21 +88,21 @@ test("drafts are kept per Bot, and storage that refuses reads as no draft", () =
     },
     removeItem: () => undefined,
   });
-  assert.equal(broken.read("ada"), "");
-  broken.write("ada", "x");
+  assert.deepEqual(broken.read("ada"), words(""));
+  broken.write("ada", words("x"));
 });
 
 /** Two devices of one person over one account; `flush` stands in for the pause. */
 function devices() {
-  const rows = new Map<string, { text: string; version: number }>();
+  const rows = new Map<string, DraftContent & { version: number }>();
   let version = 0;
   const account: DraftAccount & { offline: boolean } = {
     offline: false,
     get: async (chat) => rows.get(chat) ?? null,
-    save: async (chat, text) => {
+    save: async (chat, draft) => {
       if (account.offline) throw new Error("offline");
-      if (!text) return (rows.delete(chat), { version: null });
-      rows.set(chat, { text, version: ++version });
+      if (!draft.text && !draft.quotes.length) return (rows.delete(chat), { version: null });
+      rows.set(chat, { ...draft, version: ++version });
       return { version };
     },
   };
@@ -122,50 +124,46 @@ const settled = () => new Promise((done) => setImmediate(done));
 
 test("a draft begun on one device goes on at the next, and is gone there once it was sent", async () => {
   const { phone, desk, rows } = devices();
-  phone.write("ada", "half a");
+  phone.write("ada", words("half a"));
   phone.flush();
   await settled();
-  assert.equal(await desk.pull("ada"), "half a");
-  assert.equal(desk.read("ada"), "half a");
-  desk.write("ada", "half a thought");
+  assert.deepEqual(await desk.pull("ada"), words("half a"));
+  assert.deepEqual(desk.read("ada"), words("half a"));
+  const quoted = {
+    text: "half a thought",
+    quotes: [{ id: "q", text: "Ship it", note: "When?", from: null }],
+  };
+  desk.write("ada", quoted);
   desk.flush();
   await settled();
-  assert.equal(await phone.pull("ada"), "half a thought");
-  phone.write("ada", "");
+  assert.deepEqual(await phone.pull("ada"), quoted, "its quotes come along");
+  phone.write("ada", words(""));
   phone.flush();
   await settled();
   assert.equal(rows.size, 0);
-  assert.equal(await desk.pull("ada"), "");
+  assert.deepEqual(await desk.pull("ada"), words(""));
   assert.equal(await desk.pull("ada"), null, "nothing new");
 });
 
 test("text the account does not have yet is never replaced by the account's", async () => {
   const { phone, desk, account, rows } = devices();
-  phone.write("ada", "from the phone");
+  phone.write("ada", words("from the phone"));
   phone.flush();
   await settled();
   account.offline = true;
-  desk.write("ada", "written offline");
+  desk.write("ada", words("written offline"));
   desk.flush();
   await settled();
   account.offline = false;
   assert.equal(await desk.pull("ada"), null);
   assert.equal(rows.get("ada")?.text, "written offline");
   const typing = phone.pull("ada");
-  phone.write("ada", "typed while it was asked");
+  phone.write("ada", words("typed while it was asked"));
   assert.equal(await typing, null);
-  phone.write("ada", "x".repeat(51));
+  phone.write("ada", words("x".repeat(51)));
   phone.flush();
   await settled();
   assert.equal(rows.get("ada")?.text, "written offline", "too long for the account");
-});
-
-test("a quoted reply goes above the draft as a Markdown quote, cut to its start when long", () => {
-  assert.equal(
-    quoteInDraft("First line\n\nSecond", "my answer"),
-    "> First line\n>\n> Second\n\nmy answer",
-  );
-  assert.ok(quoteInDraft("x".repeat(900), "").startsWith(`> ${"x".repeat(500)}…`));
 });
 
 test("words quoted in a group ask nobody again, and an address keeps its sign", () => {

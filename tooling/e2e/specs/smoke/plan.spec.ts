@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { botByProfile, listedBots, rpc } from "../../src/account.ts";
 import { workingFolder } from "../../src/files.ts";
 import { devHermesHome } from "../../src/paths.ts";
@@ -56,7 +57,7 @@ test("the ready-made companies show their team and hand the request to the main 
   await capture("company-templates", open);
 
   await page.locator('[data-action="use-template"]').click(ACT);
-  await expect(page.locator("#composer")).toHaveValue(/online-store/, { timeout: 60_000 });
+  await expectWritten(page.locator("#composer"), /online-store/, { timeout: 60_000 });
 });
 
 test("a plan comes in with one press once nothing in it is open", async ({

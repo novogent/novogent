@@ -3,6 +3,7 @@ export * from "./attachments.ts";
 export * from "./previews.ts";
 export * from "./changes.ts";
 export * from "./drafts.ts";
+export * from "./quotes.ts";
 export * from "./find.ts";
 export * from "./frame.ts";
 export * from "./highlight.ts";

@@ -1,4 +1,4 @@
-import type { Aside, BudgetStopper } from "@novogent/core";
+import { hasFormatting, type Aside, type BudgetStopper } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -107,6 +107,7 @@ export function AsideCard({
   const place = useChatPlace();
   const Icon = ASIDE_ICONS[aside.kind];
   const done = aside.kind === "background" && aside.text !== undefined;
+  const quoted = aside.question !== undefined && hasFormatting(aside.question);
   return (
     <section
       aria-label={t(`chat.aside.${aside.kind}`)}
@@ -117,7 +118,7 @@ export function AsideCard({
         <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-accent" />
         <p className="min-w-0 flex-1 text-footnote text-ink-2">
           <span className="font-medium text-ink">{t(`chat.aside.${aside.kind}`)}</span>
-          {aside.question ? ` · ${aside.question}` : ""}
+          {aside.question && !quoted ? ` · ${aside.question}` : ""}
         </p>
         <IconButton
           onClick={onDismiss}
@@ -128,6 +129,11 @@ export function AsideCard({
           <X aria-hidden />
         </IconButton>
       </div>
+      {quoted ? (
+        <div className="mb-3 text-ink-2">
+          <Markdown text={aside.question ?? ""} />
+        </div>
+      ) : null}
       {aside.text === undefined ? (
         <p className="text-subhead text-shimmer" role="status">
           {t(aside.kind === "background" ? "chat.aside.working" : "chat.aside.waiting")}

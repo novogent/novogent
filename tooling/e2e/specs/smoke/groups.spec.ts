@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { unreached } from "../../src/capture.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { devHermesHome } from "../../src/paths.ts";
@@ -164,7 +165,7 @@ test("naming nobody asks all three, each as itself; @ asks one, and its steps st
   await composer(page).pressSequentially("@ad");
   await expect(picker.locator(`[data-option="${fixtures.ada}"]`)).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(composer(page)).toHaveValue(/^@\S+ $/);
+  await expectWritten(composer(page), /^@\S+ $/);
   await composer(page).pressSequentially("tidy the notes [[scenario: steps]]");
   await page.keyboard.press("Enter");
   const adaSection = log(page).locator(`section[data-speaker="${fixtures.ada}"]`).last();

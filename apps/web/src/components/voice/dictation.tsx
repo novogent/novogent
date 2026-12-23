@@ -18,7 +18,7 @@ const METER_BARS_BESIDE_WORDS = 6;
 /**
  * The composer's lime microphone: speech into the box, to read over before sending, or straight to
  * the Bot as a voice note. While it records, a panel takes over the composer with the level meter,
- * the time, Cancel, Done and Send.
+ * the time, Cancel, Done and Send. With `wordsOnly` nothing is sent from it.
  */
 export function DictationButton({
   botId,
@@ -26,12 +26,14 @@ export function DictationButton({
   audience,
   disabled,
   onText,
+  wordsOnly = false,
 }: {
   botId: string;
   topic: string | null;
   audience: string | null;
   disabled?: boolean;
   onText: (text: string) => void;
+  wordsOnly?: boolean;
 }) {
   const { t } = useTranslation();
   const dictation = useDictation({ botId, topic, audience, onText });
@@ -127,17 +129,19 @@ export function DictationButton({
           >
             <Check aria-hidden strokeWidth={2.25} />
           </button>
-          <button
-            type="button"
-            data-voice="send-note"
-            disabled={dictation.phase !== "recording"}
-            onClick={() => void dictation.stop("note")}
-            aria-label={t("voice.dictation.sendNote")}
-            title={t("voice.dictation.sendNote")}
-            className={composerTool("pill", "ink")}
-          >
-            <ArrowUp aria-hidden strokeWidth={2.25} />
-          </button>
+          {wordsOnly ? null : (
+            <button
+              type="button"
+              data-voice="send-note"
+              disabled={dictation.phase !== "recording"}
+              onClick={() => void dictation.stop("note")}
+              aria-label={t("voice.dictation.sendNote")}
+              title={t("voice.dictation.sendNote")}
+              className={composerTool("pill", "ink")}
+            >
+              <ArrowUp aria-hidden strokeWidth={2.25} />
+            </button>
+          )}
         </div>
       ) : null}
     </>

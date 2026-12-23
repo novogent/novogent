@@ -22,11 +22,10 @@ import { Paperclip, Users } from "lucide-react";
 import {
   forwardRef,
   useId,
+  useCallback,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
-  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -41,14 +40,13 @@ import {
   composerField,
   composerRow,
   composerTool,
-  FIELD_LINE_PX,
-  FIELD_LINES,
-  FIELD_PAD_PX,
   SendDisc,
   SendPill,
   StopButton,
   type ComposerLayout,
 } from "@/components/chat/composer-parts";
+
+import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
 
 import type { MemberView } from "./members";
 
@@ -75,6 +73,8 @@ export const RoomComposer = forwardRef<
     machines: ReadonlyMap<string, MachineText>;
     draft: string;
     onDraft: (value: string) => void;
+    /** The passages the message quotes, over the field; with any, an empty field can be sent. */
+    quotes?: ReactNode;
     /** The group works: the rim light runs and an empty field offers Stop. */
     working: boolean;
     /** "Send to <names>" when the message asks some members; absent when it asks everyone. */
@@ -84,7 +84,7 @@ export const RoomComposer = forwardRef<
     onStop: () => void;
   }
 >(function RoomComposer(
-  { layout, members, machines, draft, onDraft, working, sendTo, onSubmit, onStop },
+  { layout, members, machines, draft, onDraft, quotes, working, sendTo, onSubmit, onStop },
   handle,
 ) {
   const { t, i18n } = useTranslation();
@@ -92,8 +92,7 @@ export const RoomComposer = forwardRef<
   const fileRef = useRef<HTMLInputElement>(null);
   const noFilesId = useId();
   const noFiles = members.some((member) => member.elsewhere);
-  const field = useRef<HTMLTextAreaElement>(null);
-  const mirror = useRef<HTMLDivElement>(null);
+  const field = useRef<RichFieldHandle>(null);
   const listId = useId();
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
@@ -102,32 +101,24 @@ export const RoomComposer = forwardRef<
   const mention = activeMention(draft, caret);
   const options = mention ? mentionOptions(mention.query, members) : [];
   const open = mention !== null && options.length > 0 && closedAt !== mention.start;
-  const empty = draft.trim().length === 0 && picked.files.length === 0;
+  const empty = draft.trim().length === 0 && picked.files.length === 0 && !quotes;
   const stacked = layout === "stacked";
-  // Field and mirror share every box metric, so the tinted names sit exactly under the typed ones.
-  const field_ = cn(
-    composerField(layout),
-    "overflow-y-auto whitespace-pre-wrap [scrollbar-gutter:stable]",
-  );
   const [tall, setTall] = useState(false);
 
-  useLayoutEffect(() => {
-    const el = field.current;
-    if (!el) return;
-    const pad = FIELD_PAD_PX[layout];
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, FIELD_LINES * FIELD_LINE_PX + pad)}px`;
-    setTall(el.scrollHeight > FIELD_LINE_PX + pad + 2);
-    if (mirror.current) mirror.current.scrollTop = el.scrollTop;
-  }, [draft, layout]);
+  const tints = useCallback(
+    (text: string) =>
+      mentionRanges(text, members).map(({ start, end, member }) => ({
+        start,
+        end,
+        ...(member ? { hue: member.hue } : {}),
+      })),
+    [members],
+  );
 
   const place = (text: string, at: number) => {
     onDraft(text);
     requestAnimationFrame(() => {
-      const el = field.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(at, at);
+      field.current?.focus(at);
       setCaret(at);
     });
   };
@@ -182,7 +173,7 @@ export const RoomComposer = forwardRef<
     if (onSubmit(draft, files)) picked.take();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (open) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -213,87 +204,36 @@ export const RoomComposer = forwardRef<
     submit();
   };
 
-  const tinted = (): ReactNode[] => {
-    const ranges = mentionRanges(draft, members);
-    const out: ReactNode[] = [];
-    let at = 0;
-    for (const range of ranges) {
-      out.push(draft.slice(at, range.start));
-      const word = draft.slice(range.start, range.end);
-      out.push(
-        range.member ? (
-          <span
-            key={range.start}
-            className="mention font-medium"
-            style={{ "--ng-mention-hue": range.member.hue } as CSSProperties}
-          >
-            {word}
-          </span>
-        ) : (
-          <span key={range.start} className="font-medium">
-            {word}
-          </span>
-        ),
-      );
-      at = range.end;
-    }
-    // A trailing space keeps a final empty line as tall as the field's.
-    out.push(`${draft.slice(at)} `);
-    return out;
-  };
-
   const activeOption = open ? Math.min(active, options.length - 1) : -1;
 
   const fieldBlock = (
-    <div className={cn("relative", !stacked && "min-w-0 flex-1")}>
-      <div
-        ref={mirror}
-        aria-hidden
-        className={cn(field_, "pointer-events-none absolute inset-0 text-ink")}
-      >
-        {tinted()}
-      </div>
-      <textarea
-        id="group-composer"
-        ref={field}
-        rows={1}
-        value={draft}
-        onChange={(event) => {
-          onDraft(event.target.value);
-          setCaret(event.target.selectionStart);
-          setClosedAt(null);
-        }}
-        onSelect={(event) => setCaret(event.currentTarget.selectionStart)}
-        onScroll={(event) => {
-          if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop;
-        }}
-        onKeyDown={onKeyDown}
-        onPaste={(event) => {
-          const files = [...event.clipboardData.files];
-          const text = event.clipboardData.getData("text/plain");
-          if (files.length) {
-            event.preventDefault();
-            addFiles(files);
-          } else if (text.length > LONG_PASTE_CHARS && !noFiles) {
-            event.preventDefault();
-            addFiles([new File([text], pastedTextName(new Date()), { type: "text/plain" })]);
-          }
-        }}
-        onBlur={() => setClosedAt(mention?.start ?? null)}
-        onFocus={() => setClosedAt(null)}
-        placeholder={t("groups.placeholder")}
-        enterKeyHint="send"
-        role={open ? "combobox" : undefined}
-        aria-expanded={open || undefined}
-        aria-controls={open ? listId : undefined}
-        aria-activedescendant={open ? `${listId}-${activeOption}` : undefined}
-        aria-autocomplete={open ? "list" : undefined}
-        className={cn(
-          field_,
-          "relative max-h-[216px] bg-transparent text-transparent caret-ink outline-none placeholder:truncate placeholder:text-ink-3 selection:text-transparent",
-        )}
-      />
-    </div>
+    <RichField
+      ref={field}
+      id="group-composer"
+      label={t("groups.placeholder")}
+      value={draft}
+      onChange={(text, at) => {
+        onDraft(text);
+        setCaret(at);
+        setClosedAt(null);
+      }}
+      onCaret={setCaret}
+      onKeyDown={onKeyDown}
+      onPaste={({ files, text }) => {
+        if (files.length) addFiles(files);
+        else if (text.length > LONG_PASTE_CHARS && !noFiles)
+          addFiles([new File([text], pastedTextName(new Date()), { type: "text/plain" })]);
+        else return false;
+        return true;
+      }}
+      tints={tints}
+      onBlur={() => setClosedAt(mention?.start ?? null)}
+      onFocus={() => setClosedAt(null)}
+      placeholder={t("groups.placeholder")}
+      list={open ? { id: listId, active: `${listId}-${activeOption}` } : undefined}
+      onTall={setTall}
+      className={cn(composerField(layout), !stacked && "min-w-0 flex-1")}
+    />
   );
   const stop =
     working && empty ? (
@@ -376,15 +316,13 @@ export const RoomComposer = forwardRef<
         </p>
       ) : null}
       <form
-        className={composerBox(layout, tall || picked.files.length > 0, working)}
+        className={composerBox(layout, tall || picked.files.length > 0 || Boolean(quotes), working)}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
         }}
       >
-        <label className="sr-only" htmlFor="group-composer">
-          {t("groups.placeholder")}
-        </label>
+        {quotes}
         <PickedFiles files={picked.files} onRemove={picked.remove} />
         <input
           ref={fileRef}

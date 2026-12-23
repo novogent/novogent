@@ -82,6 +82,15 @@ catalog:
   # Maths and diagrams in replies, each loaded the first time a reply has one (apps/web)
   katex: 0.19.1
   mermaid: 12.4.0
+  # The message box: an editor whose text stays the Markdown as typed, with the parser that says what
+  # to draw over it, and pasted rich text turned into Markdown (apps/web components/rich-field/)
+  "@codemirror/commands": 6.11.2
+  "@codemirror/state": 6.7.6
+  "@codemirror/view": 6.44.3
+  "@lezer/markdown": 1.8.3
+  turndown: 7.2.5
+  "@types/turndown": 5.0.6
+  "@joplin/turndown-plugin-gfm": 1.0.73
   # Emoji reactions in a chat: the picker (apps/web components/chat/reaction-picker.tsx), the
   # Emojibase dataset it reads, served from the web app's own origin (apps/web vite.config.ts), and
   # the hexcode helpers that spell the quick reactions (packages/core chat/reactions.ts)

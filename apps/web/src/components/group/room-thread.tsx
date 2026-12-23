@@ -7,7 +7,7 @@ import { AlertCircle, CalendarClock, Play, RotateCw } from "lucide-react";
 import { memo, useMemo } from "react";
 
 import { Markdown } from "@/components/chat/markdown";
-import { MentionText, Mentions } from "@/components/chat/mention";
+import { Mentions } from "@/components/chat/mention";
 import { ErrorNote, QuietNote } from "@/components/chat/notes";
 import { PersonBubble } from "@/components/chat/bubbles";
 import {
@@ -264,9 +264,8 @@ export const RoomThread = memo(function RoomThread({
                     <PersonBubble
                       waiting={entry.pending === "sending"}
                       failed={entry.pending === "failed"}
-                    >
-                      <MentionText text={entry.text} />
-                    </PersonBubble>
+                      text={entry.text}
+                    />
                   ) : null}
                   {entry.pending === "sending" ? (
                     <span className="inline-flex items-center gap-1 text-caption text-ink-2">

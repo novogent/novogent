@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { expect, test } from "../../src/test.ts";
@@ -40,7 +41,7 @@ test("Settings leads the owner to setup, whose list asks the main Bot to finish 
   const ask = page.locator("#readiness-ask");
   await expect(ask).toHaveAttribute("href", new RegExp(`^/bots/${readiness.main?.id}\\?text=`));
   await ask.click(ACT);
-  await expect(page.locator("#composer")).not.toHaveValue("", { timeout: 60_000 });
+  await expectWritten(page.locator("#composer"), /\S/, { timeout: 60_000 });
   await expect(page).not.toHaveURL(/[?&]text=/);
   unreached(info, "readiness-all-set", "the scratch installation has no phone and no backup run");
 });

@@ -81,6 +81,16 @@ export function useChatVoice({
         onText={insert}
       />
     ),
+    dictateInto: (onText: (text: string) => void) => (
+      <DictationButton
+        botId={botId}
+        topic={topic}
+        audience={chat.audience}
+        disabled={call.open}
+        onText={onText}
+        wordsOnly
+      />
+    ),
     readAloud,
     spoken: spokenIds,
     surface: call.open ? (

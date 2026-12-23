@@ -9,8 +9,8 @@ import {
   roomTimeline,
   useGroupRoom,
   groupDraftKey,
-  quoteInDraft,
   withoutMentions,
+  withQuotes,
   type GroupUpload,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
@@ -24,7 +24,7 @@ import { toast } from "sonner";
 import { AskCard } from "@/components/chat/ask-card";
 import { LatestButton } from "@/components/chat/latest-button";
 import { ConnectionLine, ErrorNote } from "@/components/chat/notes";
-import { SelectionQuote } from "@/components/chat/selection-quote";
+import { useQuotes } from "@/components/chat/quotes";
 import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
@@ -78,14 +78,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     [room.items, room.status?.maxContinues],
   );
 
-  const [draft, setDraft] = useDraft(groupDraftKey(groupId));
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
-  const quote = useCallback(
-    (text: string) =>
-      composer.current?.setText(quoteInDraft(withoutMentions(text), draftRef.current)),
-    [],
-  );
+  const { text: draft, setText: setDraft, quotes, setQuotes } = useDraft(groupDraftKey(groupId));
   const asked = useMemo(
     () => nextSpeakers(draft, members, room.status?.settings ?? null),
     [draft, members, room.status?.settings],
@@ -132,18 +125,30 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const [dragging, setDragging] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const follow = useFollowEnd(scroller);
+  const focusComposer = useCallback(() => composer.current?.focus(), []);
+  const quoting = useQuotes({
+    thread: scroller,
+    quotes,
+    onQuotes: setQuotes,
+    wide,
+    focus: focusComposer,
+    clean: withoutMentions,
+  });
+  const quote = quoting.add;
   const { send, stop, continueRound, approve, retryTurn, rename, setup, remove } = room;
   const submit = useCallback(
     (text: string, files: GroupUpload[] = []) => {
-      if (!send(text, members, files)) {
-        if (text.trim()) toast.error(t("groups.whichBot"));
+      const whole = withQuotes(quotes, text);
+      if (!send(whole, members, files)) {
+        if (whole) toast.error(t("groups.whichBot"));
         return false;
       }
       setDraft("");
+      setQuotes(() => []);
       follow.stick();
       return true;
     },
-    [send, members, follow, setDraft, t],
+    [send, members, follow, setDraft, quotes, setQuotes, t],
   );
   const onStop = useCallback(() => {
     stop().catch(() => toast.error(t("groups.stopFailed")));
@@ -327,7 +332,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         </div>
       </div>
 
-      <SelectionQuote thread={scroller} onQuote={quote} />
+      {quoting.surface}
 
       <div
         className={cn(
@@ -348,6 +353,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             machines={machines}
             draft={draft}
             onDraft={setDraft}
+            quotes={quoting.strip}
             working={working}
             {...(sendTo ? { sendTo } : {})}
             onSubmit={submit}

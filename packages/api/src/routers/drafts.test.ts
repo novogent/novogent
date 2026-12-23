@@ -63,15 +63,19 @@ test("a person's draft is theirs alone, each save has a later version, and an em
   const other = { ...session.user, id: "other", email: "other@example.test" };
   await store.db.insert(user).values({ id: other.id, name: other.name, email: other.email });
   const theirs = { context: context({ ...session, user: other }) };
-  const first = await call(drafts.save, { chat: ada, text: "Half a" }, mine);
-  const second = await call(drafts.save, { chat: ada, text: "Half a thought" }, mine);
+  const first = await call(drafts.save, { chat: ada, text: "Half a", quotes: [] }, mine);
+  const quotes = [{ id: "q", text: "Ship it", note: "When?", from: { id: "r1", nth: 0 } }];
+  const second = await call(drafts.save, { chat: ada, text: "Half a thought", quotes }, mine);
   assert.ok(first.version && second.version && second.version > first.version);
   assert.deepEqual(await call(drafts.get, { chat: ada }, mine), {
     text: "Half a thought",
+    quotes,
     version: second.version,
   });
   assert.equal(await call(drafts.get, { chat: ada }, theirs), null);
-  assert.deepEqual(await call(drafts.save, { chat: ada, text: " " }, mine), { version: null });
+  assert.deepEqual(await call(drafts.save, { chat: ada, text: " ", quotes: [] }, mine), {
+    version: null,
+  });
   assert.equal(await call(drafts.get, { chat: ada }, mine), null);
   await assert.rejects(
     call(drafts.get, { chat: ada }, { context: context(null) }),

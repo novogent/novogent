@@ -1,3 +1,16 @@
+import { keptDraftSchema, type DraftQuote } from "@novogent/api/schemas/drafts";
+
+/** What stands unsent in a message box: the words, and the passages quoted above them. */
+export interface DraftContent {
+  text: string;
+  quotes: DraftQuote[];
+}
+
+export const NO_DRAFT: DraftContent = { text: "", quotes: [] };
+
+const same = (one: DraftContent, other: DraftContent): boolean =>
+  one.text === other.text && JSON.stringify(one.quotes) === JSON.stringify(other.quotes);
+
 /** The part of a key-value store drafts need: the web's localStorage fits it. */
 export interface DraftStorage {
   getItem(key: string): string | null;
@@ -20,16 +33,19 @@ export const groupDraftKey = (groupId: string) => `group/${groupId}`;
  */
 export function draftStore(storage: DraftStorage | null) {
   return {
-    read(botId: string): string {
+    read(botId: string): DraftContent {
       try {
-        return storage?.getItem(key(botId)) ?? "";
+        const kept: unknown = JSON.parse(storage?.getItem(key(botId)) ?? "null");
+        const read = keptDraftSchema.safeParse(kept);
+        return read.success ? read.data : NO_DRAFT;
       } catch {
-        return "";
+        return NO_DRAFT;
       }
     },
-    write(botId: string, text: string): void {
+    write(botId: string, draft: DraftContent): void {
       try {
-        if (text.trim()) storage?.setItem(key(botId), text);
+        if (draft.text.trim() || draft.quotes.length)
+          storage?.setItem(key(botId), JSON.stringify(draft));
         else storage?.removeItem(key(botId));
       } catch {
         // Unwritable storage keeps the draft in memory only.
@@ -40,8 +56,8 @@ export function draftStore(storage: DraftStorage | null) {
 
 /** The account's copy of the drafts, as the `drafts` procedures serve it. */
 export interface DraftAccount {
-  get(chat: string): Promise<{ text: string; version: number } | null>;
-  save(chat: string, text: string): Promise<{ version: number | null }>;
+  get(chat: string): Promise<(DraftContent & { version: number }) | null>;
+  save(chat: string, draft: DraftContent): Promise<{ version: number | null }>;
 }
 
 /** A pause this long in the typing saves the draft to the account. */
@@ -89,13 +105,13 @@ export function syncedDrafts(
     clearTimeout(timers.get(chat));
     timers.delete(chat);
     if (saving.has(chat)) return;
-    const text = local.read(chat);
+    const draft = local.read(chat);
     // Neither copy may stand in for the other here, so the longer text waits on this device.
-    if (text.length > maxChars) return;
+    if (draft.text.length > maxChars) return;
     const at = writes.get(chat) ?? 0;
     saving.add(chat);
     try {
-      const { version } = await through.save(chat, text);
+      const { version } = await through.save(chat, draft);
       know(chat, { version, unsaved: (writes.get(chat) ?? 0) !== at });
     } catch {
       // Still marked unsaved: the next pause, or the next opening of the chat, saves it.
@@ -115,15 +131,15 @@ export function syncedDrafts(
 
   return {
     read: local.read,
-    write(chat: string, text: string): void {
-      if (text === local.read(chat)) return;
-      local.write(chat, text);
+    write(chat: string, draft: DraftContent): void {
+      if (same(draft, local.read(chat))) return;
+      local.write(chat, draft);
       writes.set(chat, (writes.get(chat) ?? 0) + 1);
       know(chat, { ...known(chat), unsaved: true });
       later(chat);
     },
-    /** The text another device left in `chat`, or null while what stands here holds. */
-    async pull(chat: string): Promise<string | null> {
+    /** What another device left in `chat`, or null while what stands here holds. */
+    async pull(chat: string): Promise<DraftContent | null> {
       if (known(chat).unsaved) {
         await save(chat, account);
         return null;
@@ -135,16 +151,16 @@ export function syncedDrafts(
       const { version } = known(chat);
       if (found ? found.version === version : version === null) {
         // A draft from before the account kept any goes up as it is.
-        if (!found && here) {
+        if (!found && !same(here, NO_DRAFT)) {
           know(chat, { version: null, unsaved: true });
           later(chat);
         }
         return null;
       }
-      const text = found?.text ?? "";
-      local.write(chat, text);
+      const draft = found ? { text: found.text, quotes: found.quotes } : NO_DRAFT;
+      local.write(chat, draft);
       know(chat, { version: found?.version ?? null, unsaved: false });
-      return text === here ? null : text;
+      return same(draft, here) ? null : draft;
     },
     /** Saves what still waits for its pause, through `parting` as the page goes away. */
     flush(parting: DraftAccount = account): void {
@@ -153,24 +169,8 @@ export function syncedDrafts(
   };
 }
 
-const QUOTE_CHARS = 500;
-
 /**
  * Words quoted in a group without their mentions: an @name there asks a Bot, and quoting what was
  * said before asks nobody.
  */
 export const withoutMentions = (text: string): string => text.replace(/(^|[\s(])@(?=\S)/g, "$1");
-
-/**
- * A reply quoted at the top of the draft, as Markdown the Bot reads as a quote; a long reply is cut
- * to its start, since the Bot has the whole reply in its chat anyway.
- */
-export function quoteInDraft(reply: string, draft: string): string {
-  const text = reply.trim();
-  const cut = text.length > QUOTE_CHARS ? `${text.slice(0, QUOTE_CHARS).trimEnd()}…` : text;
-  const quote = cut
-    .split("\n")
-    .map((line) => (line ? `> ${line}` : ">"))
-    .join("\n");
-  return `${quote}\n\n${draft.trimStart()}`;
-}

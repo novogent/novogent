@@ -13,13 +13,14 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 }
 
 /**
- * The floating panel on Novogent's elevated surface, anchored to its trigger. Inside a sheet, pass
+ * The floating panel on Novogent's elevated surface, anchored to its trigger or to `anchor`. Inside a sheet, pass
  * the `container` from `useDialogContainer` so the panel is not inert under the modal dialog; a
  * layer that provides `PopupLayer` (the phone's menu) needs none. `collisionBoundary` keeps the
  * panel inside an element (a chat's log) instead of the window; `collisionAvoidance` says which
  * sides it may move to when the room runs out.
  */
 function PopoverContent({
+  anchor,
   align = "start",
   side = "bottom",
   sideOffset = 6,
@@ -32,6 +33,7 @@ function PopoverContent({
 }: PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
+    | "anchor"
     | "align"
     | "side"
     | "sideOffset"
@@ -45,6 +47,7 @@ function PopoverContent({
     <PopoverPrimitive.Portal container={container ?? layer}>
       <PopoverPrimitive.Positioner
         className="isolate z-50 outline-none"
+        {...(anchor ? { anchor } : {})}
         align={align}
         side={side}
         sideOffset={sideOffset}

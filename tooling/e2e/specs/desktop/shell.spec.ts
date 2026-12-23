@@ -35,7 +35,7 @@ import {
   wcagTags,
 } from "../../src/accessibility.ts";
 import { evidenceRun, STAMP_KEYWORD, unreached } from "../../src/capture.ts";
-import { createdChat } from "../../src/chat.ts";
+import { expectWritten, createdChat } from "../../src/chat.ts";
 import { choose, selectNamed } from "../../src/controls.ts";
 import { countLiveCalls } from "../../src/live-socket.ts";
 import { checkModelHomes, checkBotPlacement } from "../../src/model-homes.ts";
@@ -912,7 +912,7 @@ setInterval(() => {
     expect(Number(await tries.textContent()), "the app went on asking").toBeGreaterThan(before);
     expect(await opened(shell), "only the link the person pressed opens").toEqual([link]);
     expect(page.url(), "the window stays on the chat").toBe(at);
-    await expect(composer).toHaveValue("Typed while the app asks");
+    await expectWritten(composer, "Typed while the app asks");
     await composer.fill("");
   } finally {
     await rpc(stack, "apps/remove", { name }, cookies).catch(() => undefined);
@@ -1695,7 +1695,7 @@ test("a running reply takes a change of course, a message at its next step, a qu
   await expect(takeBack).toBeVisible({ timeout: 30_000 });
   await takeBack.click();
   await expect(bubble(queued)).toHaveCount(0, { timeout: 30_000 });
-  await expect(composer).toHaveValue(queued);
+  await expectWritten(composer, queued);
 
   // Stop needs an empty field.
   await composer.fill("");
@@ -2452,7 +2452,7 @@ test("in the window: a link brings text to a chat, a message is pinned, two chat
       `novogent://bots/${bot}?text=${encodeURIComponent(brought)}`,
     );
     await page.waitForURL(`${stack.web}/bots/${bot}**`, { timeout: 30_000 });
-    await expect(composer).toHaveValue(brought, { timeout: 60_000 });
+    await expectWritten(composer, brought, { timeout: 60_000 });
     await expect(page).not.toHaveURL(/[?&]text=/);
     await composer.fill("");
 

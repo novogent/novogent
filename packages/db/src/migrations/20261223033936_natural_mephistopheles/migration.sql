@@ -1,0 +1,1 @@
+ALTER TABLE `chat_draft` ADD `quotes` text DEFAULT '[]' NOT NULL;

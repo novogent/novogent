@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { listedBots, type StateCookie } from "./account.ts";
 import type { StackUrls } from "./stack/stack.ts";
@@ -18,6 +18,33 @@ export async function createdChat(
   if (!bot) throw new Error("The new chat has no Bot in the company roster.");
   if (profileName !== undefined) expect(bot.profileName).toBe(profileName);
   return bot;
+}
+
+/**
+ * What a message box shows to its writer. It is a plain field until its editor has loaded; the
+ * editor draws Markdown and hides its signs, and its placeholder is not something written.
+ */
+const writtenIn = (box: Locator): Promise<string> =>
+  box.evaluate((element) => {
+    if (element instanceof HTMLTextAreaElement) return element.value;
+    return [...element.querySelectorAll(".cm-line")]
+      .map((line) => {
+        const own = line.cloneNode(true) as Element;
+        for (const hint of own.querySelectorAll(".cm-placeholder")) hint.remove();
+        return own.textContent ?? "";
+      })
+      .join("\n");
+  });
+
+/** Waits until a message box holds `text`. */
+export async function expectWritten(
+  box: Locator,
+  text: string | RegExp,
+  options: { timeout?: number; message?: string } = {},
+): Promise<void> {
+  const poll = expect.poll(() => writtenIn(box), options);
+  if (typeof text === "string") await poll.toBe(text);
+  else await poll.toMatch(text);
 }
 
 /** How long a turn still running may take to show once the history is on screen. */

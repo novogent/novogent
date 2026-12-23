@@ -24,7 +24,6 @@ import { VoiceNote } from "@/components/voice/voice-note";
 
 import { BranchAction } from "./branch";
 import { Markdown } from "./markdown";
-import { MentionText } from "./mention";
 import { useChatFileDownload } from "./chat-file";
 import { usePanelFile, type PanelFile } from "./panel-file";
 import { usePin, type PinTarget } from "./pins";
@@ -300,9 +299,8 @@ export const UserMessage = memo(function UserMessage({
             onClick={shown.toggle}
             waiting={entry.pending === "sending" || entry.pending === "queued"}
             failed={failed}
-          >
-            <MentionText text={entry.text} />
-          </PersonBubble>
+            text={entry.text}
+          />
         ) : null}
       </div>
       <Reactions reactions={entry.reactions} botName={botName} />

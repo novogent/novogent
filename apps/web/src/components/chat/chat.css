@@ -8,6 +8,24 @@
   color: inherit;
 }
 
+/* Words quoted in the message being written, each with its numbered pin. */
+::highlight(chat-quoted) {
+  background-color: var(--ng-accent-soft);
+  color: inherit;
+}
+.quote-pin::before {
+  content: attr(data-number);
+}
+
+/* Markdown in the person's own bubble: its quiet colours come from the bubble's ink. */
+.bubble-rich {
+  --ng-ink-2: color-mix(in oklab, currentColor 76%, transparent);
+  --ng-fill-1: color-mix(in oklab, currentColor 10%, transparent);
+  --ng-fill-2: color-mix(in oklab, currentColor 16%, transparent);
+  --ng-line: color-mix(in oklab, currentColor 22%, transparent);
+  --ng-line-strong: color-mix(in oklab, currentColor 40%, transparent);
+}
+
 /* The live work line rolls each new step in from below. */
 @keyframes chat-roll {
   from {

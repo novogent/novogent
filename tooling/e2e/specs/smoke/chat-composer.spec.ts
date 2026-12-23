@@ -8,7 +8,7 @@ import type { Page } from "@playwright/test";
 import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { settleChat } from "../../src/chat.ts";
+import { expectWritten, settleChat } from "../../src/chat.ts";
 import { workingFolder } from "../../src/files.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -58,7 +58,7 @@ test("typing / opens the command palette, which the keyboard walks and completes
   await composer(page).press("ArrowDown");
   await expect(palette.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
   await composer(page).press("Tab");
-  await expect(composer(page)).toHaveValue("/btw ");
+  await expectWritten(composer(page), "/btw ");
   await capture("chat-commands", async (each) => {
     await openChat(each);
     await composer(each).fill("/");
@@ -129,7 +129,7 @@ test("/model opens the Bot's model sheet, and a command that would leave the Bot
   const sheet = page.locator("dialog[open]");
   await say(page, "/model");
   await expect(sheet).toBeVisible();
-  await expect(composer(page), "the command is not sent").toHaveValue("");
+  await expectWritten(composer(page), "", { message: "the command is not sent" });
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
@@ -142,7 +142,7 @@ test("/model opens the Bot's model sheet, and a command that would leave the Bot
   const before = await log(page).locator("article").count();
   await say(page, "/new");
   await expect(page.locator("[data-sonner-toast]").filter({ hasText: "/new" })).toBeVisible();
-  await expect(composer(page), "the draft stays").toHaveValue("/new");
+  await expectWritten(composer(page), "/new", { message: "the draft stays" });
   expect(await log(page).locator("article").count(), "nothing is sent").toBe(before);
   await composer(page).fill("");
 
@@ -189,7 +189,7 @@ test("a long reply takes a message at its next step from the send menu, and the 
     log(page).locator('[data-role="user"]').filter({ hasText: steer }),
     "the running reply took the message",
   ).toHaveAttribute("data-pending", "steered", { timeout: 30_000 });
-  await expect(composer(page)).toHaveValue("");
+  await expectWritten(composer(page), "");
   await page.locator("#chat-stop").click();
   await expect(live).toHaveCount(0, { timeout: 30_000 });
 });
@@ -347,7 +347,7 @@ test("the Bot page sets what Enter does while a reply is written", async ({
     });
     await bubble.locator('button[name="take-back"]').click();
     await expect(bubble).toHaveCount(0, { timeout: 30_000 });
-    await expect(composer(page), "its words come back to the field").toHaveValue(later);
+    await expectWritten(composer(page), later, { message: "its words come back to the field" });
     await composer(page).fill("");
     await page.locator("#chat-stop").click();
     await expect(live).toHaveCount(0, { timeout: 30_000 });
@@ -376,7 +376,7 @@ test("a message queued behind the reply waits under it and runs as its own turn;
   await takeBack(dropped).focus();
   await page.keyboard.press("Enter");
   await expect(bubble(dropped)).toHaveCount(0, { timeout: 30_000 });
-  await expect(composer(page)).toHaveValue(dropped);
+  await expectWritten(composer(page), dropped);
 
   // The send menu queues as well; the queue is Hermes's, so another page sees the message waiting.
   const next = `Then say this ${tag()}`;
@@ -423,7 +423,7 @@ test("a queued message is edited or sent into the reply now, and a request done 
     timeout: 30_000,
   });
   await bubble(draft).locator('button[name="edit-queued"]').click();
-  await expect(composer(page)).toHaveValue(draft);
+  await expectWritten(composer(page), draft);
   await composer(page).fill(final);
   await composer(page).press("Enter");
   await expect(bubble(draft)).toHaveCount(0, { timeout: 30_000 });
@@ -432,7 +432,7 @@ test("a queued message is edited or sent into the reply now, and a request done 
     "queued",
     { timeout: 30_000 },
   );
-  await expect(composer(page)).toHaveValue("");
+  await expectWritten(composer(page), "");
 
   // Send now hands the waiting message to the reply being written.
   await bubble(final).locator('button[name="send-now"]').click();
@@ -548,15 +548,15 @@ test("a draft stays on the device per Bot, a link can bring one, and the last me
   const draft = `Half a thought ${tag()}`;
   await composer(page).fill(draft);
   await page.reload();
-  await expect(composer(page)).toHaveValue(draft, { timeout: 60_000 });
+  await expectWritten(composer(page), draft, { timeout: 60_000 });
 
   // What a `novogent://bots/<id>?text=` link opens: the text waits unsent and leaves the address.
   const brought = `From a link ${tag()}`;
   await page.goto(`/bots/${fixtures.bora}?text=${encodeURIComponent(brought)}`);
-  await expect(composer(page)).toHaveValue(brought, { timeout: 60_000 });
+  await expectWritten(composer(page), brought, { timeout: 60_000 });
   await expect(page).not.toHaveURL(/[?&]text=/);
   await page.reload();
-  await expect(composer(page)).toHaveValue(brought, { timeout: 60_000 });
+  await expectWritten(composer(page), brought, { timeout: 60_000 });
   await composer(page).fill("");
 
   const first = `Plan a trip ${tag()}`;
@@ -573,7 +573,7 @@ test("a draft stays on the device per Bot, a link can bring one, and the last me
   const bubble = log(page).locator('[data-role="user"]').filter({ hasText: first }).last();
   await bubble.hover();
   await bubble.locator("button").first().click();
-  await expect(composer(page)).toHaveValue(first);
+  await expectWritten(composer(page), first);
   // Editing ends with the caret placed after the text a frame later; typing before it lands would
   // add to the old words instead of replacing them.
   await expect(composer(page)).toBeFocused();

@@ -87,7 +87,7 @@ export const TurnView = memo(function TurnView({
                 key={group.id}
                 data-find={group.id}
                 data-reply-card
-                className={cn(botBubble, group.streaming && "chat-streaming")}
+                className={cn("relative", botBubble, group.streaming && "chat-streaming")}
               >
                 {group.text ? <Markdown text={group.text} at={turn.endedAt} /> : null}
                 {group.streaming ? (

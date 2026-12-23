@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { settleChat } from "../../src/chat.ts";
+import { expectWritten, settleChat } from "../../src/chat.ts";
 import { choose } from "../../src/controls.ts";
 import { browserKeys, fakePushManager, pushService } from "../../src/push.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -60,7 +60,7 @@ async function say(page: Page, bot: string, text: string): Promise<void> {
   );
   await composer.press("Enter");
   await taken;
-  await expect(composer, "the message was sent").toHaveValue("");
+  await expectWritten(composer, "", { message: "the message was sent" });
 }
 
 test("turned on in Settings, this browser gets a finished reply from the server, encrypted and signed", async ({

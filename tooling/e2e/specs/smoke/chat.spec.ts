@@ -9,8 +9,9 @@ import {
   rpc,
   signUp,
 } from "../../src/account.ts";
+import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { unreached } from "../../src/capture.ts";
-import { settleChat } from "../../src/chat.ts";
+import { expectWritten, settleChat } from "../../src/chat.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -161,7 +162,7 @@ test("a message to ada streams the fake model's reply, and the history shows it 
     log(page).getByText(message, { exact: true }),
     "the message shows at once",
   ).toBeVisible();
-  await expect(composer(page), "the composer clears after a send").toHaveValue("");
+  await expectWritten(composer(page), "", { message: "the composer clears after a send" });
   await streaming;
   await expect(log(page).locator("article").filter({ hasText: reply })).toBeVisible({
     timeout: 60_000,
@@ -214,7 +215,7 @@ test("a message to ada streams the fake model's reply, and the history shows it 
   );
 });
 
-test("words selected in a reply go to the message box as a quote above the draft", async ({
+test("words selected in a reply are quoted with a comment, and sent above the message", async ({
   page,
 }) => {
   await openChat(page);
@@ -238,8 +239,55 @@ test("words selected in a reply go to the message box as a quote above the draft
   });
   const quote = page.locator('[data-action="quote-selection"]');
   await quote.click();
-  await expect(box).toHaveValue(`> ${words}\n\nWhat does this mean?`);
   await expect(quote, "the offer goes with the selection").toHaveCount(0);
+  const comment = page.locator("[data-quote-layer] textarea");
+  await expect(comment, "the comment is ready to write").toBeFocused();
+  const remark = `Remark ${randomBytes(4).toString("hex")}`;
+  await comment.fill(remark);
+  const layer = await scanAccessibility(page);
+  expect(layer, describeViolations(layer)).toEqual([]);
+  await comment.press("Enter");
+  await expect(comment).toHaveCount(0);
+  await expect(box, "writing goes on in the message box").toBeFocused();
+  const chip = page.locator("[data-quote-chip]");
+  await expect(chip).toContainText(remark);
+  await expect(card.locator("[data-quote-pin]"), "the words carry the quote's number").toHaveCount(
+    1,
+  );
+
+  await box.press("Enter");
+  await expect(chip, "the quote leaves with the message").toHaveCount(0);
+  const sent = log(page).locator('[data-role="user"]').filter({ hasText: remark });
+  await expect(sent.locator("blockquote")).toContainText(words, { timeout: 60_000 });
+  await expect(sent).toContainText("What does this mean?");
+  await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+});
+
+test("pasted Markdown and pasted formatting show as formatted words in the message box", async ({
+  page,
+}) => {
+  await openChat(page);
+  const box = composer(page);
+  const paste = (plain: string, html: string) =>
+    box.evaluate(
+      (element, data) => {
+        const clipboardData = new DataTransfer();
+        clipboardData.setData("text/plain", data.plain);
+        if (data.html) clipboardData.setData("text/html", data.html);
+        element.dispatchEvent(
+          new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }),
+        );
+      },
+      { plain, html },
+    );
+  await box.fill("");
+  await expect(page.locator("[data-rich-field] #composer")).toBeVisible({ timeout: 30_000 });
+  await box.focus();
+  await paste("## Plan\n\n- **Ship** it", "");
+  await expectWritten(box, "Plan\n\n•Ship it");
+  await box.fill("");
+  await paste("Bold words\none", "<p><b>Bold</b> words</p><ul><li>one</li></ul>");
+  await expectWritten(box, "Bold words\n\n•one");
   await box.fill("");
 });
 
@@ -260,12 +308,12 @@ test("a draft goes on at another device and is gone everywhere once it is cleare
   await composer(page).fill("Half a thought");
   expect((await kept).ok()).toBe(true);
   await asAnotherDevice();
-  await expect(composer(page)).toHaveValue("Half a thought");
+  await expectWritten(composer(page), "Half a thought");
   const cleared = saved();
   await composer(page).fill("");
   expect((await cleared).ok()).toBe(true);
   await asAnotherDevice();
-  await expect(composer(page)).toHaveValue("");
+  await expectWritten(composer(page), "");
 });
 
 test("an edited message runs its turn again in sight: its new words show at once and the reply streams in", async ({
@@ -286,7 +334,7 @@ test("an edited message runs its turn again in sight: its new words show at once
   const mine = log(page).locator('[data-role="user"]').filter({ hasText: first });
   await mine.hover();
   await mine.getByRole("button", { name: /^(Edit|Düzenle)$/ }).click();
-  await expect(composer(page), "the composer takes the message's words").toHaveValue(first);
+  await expectWritten(composer(page), first, { message: "the composer takes the message's words" });
   await composer(page).fill(edited);
   // Mid-reply, with the new words already above it: Hermes stores them only as the turn ends.
   const streaming = page.waitForFunction(

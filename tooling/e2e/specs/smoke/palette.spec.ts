@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Locator, Page } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { resetAppearance, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
@@ -75,7 +76,7 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
   await expect(composer(page)).toBeFocused();
-  await expect(composer(page)).toHaveValue("half a thought");
+  await expectWritten(composer(page), "half a thought");
 
   // A page by keyboard: the first match is highlighted, arrows move and wrap, Enter opens.
   await openPalette(page);

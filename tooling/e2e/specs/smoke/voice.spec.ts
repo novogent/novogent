@@ -1,5 +1,6 @@
 import type { Page, Route, WebSocketRoute } from "@playwright/test";
 
+import { expectWritten } from "../../src/chat.ts";
 import { signIn } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
@@ -237,16 +238,16 @@ test("the composer's microphone turns speech into text to read over, and says wh
     await expect(dictateDone(each)).toBeEnabled({ timeout: 30_000 });
   });
   await dictateDone(page).click();
-  await expect(composer(page), "the words land in the box; nothing is sent").toHaveValue(
-    "Please Book the train for Friday",
-    { timeout: 30_000 },
-  );
+  await expectWritten(composer(page), "Please Book the train for Friday", {
+    message: "the words land in the box; nothing is sent",
+    timeout: 30_000,
+  });
 
   await dictate(page).click();
   await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
   await page.keyboard.press("Escape");
   await expect(dictateDone(page), "Esc cancels the recording").toHaveCount(0);
-  await expect(composer(page)).toHaveValue("Please Book the train for Friday");
+  await expectWritten(composer(page), "Please Book the train for Friday");
 
   // Hermes without speech-to-text refuses the recording, and the composer says so.
   await page.unroute(TRANSCRIBE);
@@ -300,9 +301,9 @@ test("dictation shows the words while they are said and needs no second transcri
   await expect(page.locator('[data-voice="heard"]')).toHaveText("Book the train", {
     timeout: 30_000,
   });
-  await expect(composer(page), "nothing lands before Done").toHaveValue("");
+  await expectWritten(composer(page), "", { message: "nothing lands before Done" });
   await dictateDone(page).click();
-  await expect(composer(page)).toHaveValue("Book the train for Friday", { timeout: 30_000 });
+  await expectWritten(composer(page), "Book the train for Friday", { timeout: 30_000 });
   expect(transcribed).toBe(0);
   await composer(page).fill("");
 });

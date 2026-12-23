@@ -15,6 +15,8 @@ export const chatDraft = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     chat: text("chat").notNull(),
     text: text("text").notNull(),
+    /** The words quoted from replies with the person's comments, as `draftQuoteSchema` reads them. */
+    quotes: text("quotes", { mode: "json" }).$type<unknown[]>().notNull().default([]),
     /** Names this version of the text; every save has a later one. */
     savedAt: integer("saved_at", { mode: "timestamp_ms" }).notNull(),
   },

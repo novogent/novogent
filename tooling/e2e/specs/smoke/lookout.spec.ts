@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
-import { settleChat } from "../../src/chat.ts";
+import { expectWritten, settleChat } from "../../src/chat.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -69,14 +69,15 @@ test("a longer turn leaves a side note that opens, explains and is quoted to the
     await expect(panel(page).getByRole("alert")).toBeVisible();
     await composer(page).fill("");
     await panel(page).locator('[data-lookout="ask"]').click();
-    await expect(composer(page)).toHaveValue(
-      /\n> \*\*[^*\n]+\*\* · The Bot saved the new draft over the old file[^\n]*\n>\n> \*\*The draft file was written over\*\*\n/,
+    await expectWritten(
+      composer(page),
+      /· The Bot saved the new draft over the old file[^\n]*\n[^\n]*\n\s*The draft file was written over\n/,
     );
     await expect(composer(page)).toBeFocused();
     await expect(noteChip(page)).toHaveCount(0);
     await page.keyboard.type("Can you bring the old draft back?");
     await composer(page).press("Enter");
-    await expect(composer(page)).toHaveValue("");
+    await expectWritten(composer(page), "");
     await expect(noteChip(page)).toHaveCount(0);
     // Once the stored history holds the message, it shows the quote apart from the words.
     const sent = log(page)

@@ -4,12 +4,12 @@ import type { ChatPin } from "@novogent/api/schemas/pins";
 import {
   chatMarkdown,
   bySomeoneElse,
+  withQuotes,
   findIn,
   lastUserRow,
   looseAsks,
   looseConnections,
   parseSlash,
-  quoteInDraft,
   reactionExpression,
   readerOf,
   mayChangeFiles,
@@ -93,7 +93,7 @@ import { BotGone, CantOpen, ChatSkeleton, EmptyChat } from "./states";
 import { Thread } from "./thread";
 import { copyText } from "./use-copy";
 import { useFollowEnd } from "./use-follow-end";
-import { SelectionQuote } from "./selection-quote";
+import { useQuotes } from "./quotes";
 import { useShowRow } from "./use-show-row";
 import { usePaneId } from "./pane";
 import { PanelFileContext, panelFileName, type PanelFile, type PanelItem } from "./panel-file";
@@ -348,7 +348,7 @@ export function ChatScreen({
   // change every turn reads, never holds the page still while it redraws.
   const drawn = useDeferredValue(entries);
 
-  const [draft, setDraft] = useDraft(draftKey, initialText);
+  const { text: draft, setText: setDraft, quotes, setQuotes } = useDraft(draftKey, initialText);
   const carried = carriedAt?.chat === draftKey && splitNoteQuote(draft) ? carriedAt : null;
 
   /** A stored message (`rowId`) or a queued one (`queued`, its pending id) being edited. */
@@ -592,10 +592,22 @@ export function ChatScreen({
   );
   const draftRef = useRef(draft);
   draftRef.current = draft;
-  const quote = useCallback(
-    (text: string) => composer.current?.setText(quoteInDraft(text, draftRef.current)),
-    [],
-  );
+  const focusComposer = useCallback(() => composer.current?.focus(), []);
+  const quoting = useQuotes({
+    thread: scroller,
+    quotes,
+    onQuotes: setQuotes,
+    wide,
+    focus: focusComposer,
+    onAsk: (asked, question) => {
+      toEnd(true);
+      chat
+        .aside(withQuotes([asked], question))
+        .catch(() => toast.error(t("chat.quotes.askFailed")));
+    },
+    mic: voice.dictateInto,
+  });
+  const quote = quoting.add;
   const ctx = useMemo(
     () => ({
       botId,
@@ -697,11 +709,20 @@ export function ChatScreen({
         });
         return;
       }
-      const background = (request: string, staged: StagedFile[] = []) => {
+      // What was quoted goes with the words, and comes back with them when they did not go out.
+      const clear = () => {
         setDraft("");
-        chat.background(request, staged).catch(() => {
+        setQuotes(() => []);
+      };
+      const restore = () => {
+        setDraft(trimmed);
+        setQuotes(() => quotes);
+      };
+      const background = (request: string, staged: StagedFile[] = []) => {
+        clear();
+        chat.background(withQuotes(quotes, request), staged).catch(() => {
           toast.error(t("chat.backgroundFailed"));
-          setDraft(trimmed);
+          restore();
         });
       };
       if (how === "background") {
@@ -738,9 +759,10 @@ export function ChatScreen({
         } else if (slash.name === "background" || slash.name === "bg") {
           background(slash.arg);
         } else if (slash.name === "btw") {
-          chat.aside(slash.arg).catch(() => {
+          clear();
+          chat.aside(withQuotes(quotes, slash.arg)).catch(() => {
             toast.error(t("chat.commands.failed", { name: slash.name }));
-            setDraft(trimmed);
+            restore();
           });
         } else {
           chat.command(slash.name, slash.arg).then(
@@ -760,10 +782,14 @@ export function ChatScreen({
         toast(t("chat.commands.unavailable", { name: slash.name }));
         return;
       }
-      setDraft("");
+      clear();
       stick();
       setCarriedAt(null);
-      void chat.send(trimmed, files, {
+      // A carried note is read from the start of the message, so the quotes come after it.
+      const whole = carried
+        ? [trimmed, withQuotes(quotes, "")].filter(Boolean).join("\n\n")
+        : withQuotes(quotes, trimmed);
+      void chat.send(whole, files, {
         ...(how ? { how } : {}),
         ...(carried ? { note: carried.id } : {}),
       });
@@ -774,6 +800,8 @@ export function ChatScreen({
       editQueued,
       commands.data,
       setDraft,
+      quotes,
+      setQuotes,
       t,
       openModel,
       manages,
@@ -1075,7 +1103,7 @@ export function ChatScreen({
           </div>
         </div>
 
-        <SelectionQuote thread={scroller} onQuote={quote} />
+        {quoting.surface}
 
         {/* The composer stands 24 px over the bottom: 32 px in from a wide panel's sides, 16 from a
             phone's, whose bar (`ChatBar`) stands under it. */}
@@ -1152,6 +1180,7 @@ export function ChatScreen({
                 : {})}
               draft={draft}
               onDraft={setDraft}
+              quotes={quoting.strip}
               busy={busy}
               working={busy}
               editing={editing !== null}

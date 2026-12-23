@@ -33,7 +33,6 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -44,6 +43,7 @@ import { toast } from "sonner";
 import { Keys } from "@/components/palette/keys";
 import { useFinePointer } from "@/components/palette/state";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
+import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
 import { usePageHold } from "@/lib/page-hold";
 
 import {
@@ -51,9 +51,6 @@ import {
   composerField,
   composerRow,
   composerTool,
-  FIELD_LINE_PX,
-  FIELD_LINES,
-  FIELD_PAD_PX,
   ROOM,
   SEND_MENU,
   SendDisc,
@@ -97,6 +94,8 @@ export interface ComposerProps {
   placeholder?: string;
   draft: string;
   onDraft: (value: string) => void;
+  /** The passages the message quotes, over the field; with any, an empty field can be sent. */
+  quotes?: ReactNode;
   busy: boolean;
   /** The Bot is working: the rim light runs. */
   working: boolean;
@@ -149,7 +148,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const fieldId = usePaneId("composer");
   const sendMenuId = usePaneId("chat-send-menu");
   const stopId = usePaneId("chat-stop");
-  const ref = useRef<HTMLTextAreaElement>(null);
+  const ref = useRef<RichFieldHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [files, setFiles] = useState<Attached[]>([]);
   usePageHold(files.length > 0);
@@ -162,7 +161,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     query === null || commands === undefined ? [] : paletteItems(query, commands).slice(0, 40);
   const paletteOpen = items.length > 0;
   const uploading = files.some((file) => !file.staged);
-  const empty = draft.trim().length === 0 && files.length === 0;
+  const quotes = editing ? null : props.quotes;
+  const empty = draft.trim().length === 0 && files.length === 0 && !quotes;
   const showStop = busy && empty && !editing;
   const canChoose = busy && !empty && !editing && query === null;
   const stacked = props.layout === "stacked";
@@ -183,15 +183,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     },
     [],
   );
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const pad = FIELD_PAD_PX[props.layout];
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, FIELD_LINES * FIELD_LINE_PX + pad)}px`;
-    setTall(el.scrollHeight > FIELD_LINE_PX + pad + 2);
-  }, [draft, props.layout]);
 
   const addFiles = (picked: File[]) => {
     if (editing || picked.length === 0) return;
@@ -252,12 +243,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     addFiles,
     setText: (text: string) => {
       onDraft(text);
-      requestAnimationFrame(() => {
-        const el = ref.current;
-        if (!el) return;
-        el.focus();
-        el.setSelectionRange(text.length, text.length);
-      });
+      requestAnimationFrame(() => ref.current?.focus(text.length));
     },
   }));
 
@@ -278,7 +264,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     ref.current?.focus();
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) return;
     if (paletteOpen) {
       if (event.key === "ArrowDown" || event.key === "ArrowUp") {
@@ -327,24 +313,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   };
 
   const field = (
-    <textarea
-      id={fieldId}
-      data-draft-kept=""
+    <RichField
       ref={ref}
-      rows={1}
+      id={fieldId}
+      label={props.placeholder ?? t("chat.placeholder", { name: botName })}
       value={draft}
-      onChange={(event) => onDraft(event.target.value)}
+      onChange={onDraft}
       onKeyDown={onKeyDown}
-      onPaste={(event) => {
-        const pasted = [...event.clipboardData.files];
-        const text = event.clipboardData.getData("text/plain");
-        if (pasted.length) {
-          event.preventDefault();
-          addFiles(pasted);
-        } else if (text.length > LONG_PASTE_CHARS) {
-          event.preventDefault();
+      onPaste={({ files: pasted, text }) => {
+        if (pasted.length) addFiles(pasted);
+        else if (text.length > LONG_PASTE_CHARS)
           addFiles([new File([text], pastedTextName(new Date()), { type: "text/plain" })]);
-        }
+        else return false;
+        return true;
       }}
       placeholder={
         props.placeholder ??
@@ -352,17 +333,9 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           name: shortName(botName),
         })
       }
-      enterKeyHint="send"
-      role={paletteOpen ? "combobox" : undefined}
-      aria-expanded={paletteOpen || undefined}
-      aria-controls={paletteOpen ? listId : undefined}
-      aria-activedescendant={paletteOpen ? `${listId}-${active}` : undefined}
-      aria-autocomplete={paletteOpen ? "list" : undefined}
-      className={cn(
-        composerField(props.layout),
-        "max-h-[216px] bg-transparent outline-none placeholder:truncate placeholder:text-ink-3",
-        !stacked && "min-w-0 flex-1",
-      )}
+      list={paletteOpen ? { id: listId, active: `${listId}-${active}` } : undefined}
+      onTall={setTall}
+      className={cn(composerField(props.layout), !stacked && "min-w-0 flex-1")}
     />
   );
 
@@ -456,7 +429,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         ) : null}
         <MenuItem
           data-how="background"
-          disabled={draft.trim().length === 0}
+          disabled={draft.trim().length === 0 && !quotes}
           onClick={() => submit("background")}
           icon={<Layers aria-hidden />}
         >
@@ -501,7 +474,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         </ul>
       ) : null}
       <form
-        className={composerBox(props.layout, tall || files.length > 0 || editing, working)}
+        className={composerBox(
+          props.layout,
+          tall || files.length > 0 || editing || Boolean(quotes),
+          working,
+        )}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -522,6 +499,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             </button>
           </div>
         ) : null}
+        {quotes}
         {files.length ? (
           <ul className={cn("flex gap-2 overflow-x-auto", !stacked && "px-1 pt-1")}>
             {files.map((item) => (
@@ -579,9 +557,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             event.target.value = "";
           }}
         />
-        <label className="sr-only" htmlFor={fieldId}>
-          {props.placeholder ?? t("chat.placeholder", { name: botName })}
-        </label>
         {stacked ? (
           <>
             {field}

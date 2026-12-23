@@ -384,6 +384,22 @@ export const chat = {
     needsText: "Write what comes after /{{name}}.",
     failed: "/{{name}} didn’t run. Try again.",
   },
+  /** Passages of a reply quoted in the message being written, each with a comment. */
+  quotes: {
+    label: "Quoted passages",
+    ask: "Ask on the side",
+    askPlaceholder: "What do you want to know?",
+    send: "Ask",
+    comment: "Comment on the quote",
+    placeholder: "Add a comment, if you like…",
+    done: "Done",
+    drop: "Remove the quote",
+    open: "Quote {{number}}: {{words}}",
+    pin: "Quote {{number}}, open its comment",
+    remove: "Remove quote {{number}}",
+    tooMany: "A message takes up to {{count}} quotes.",
+    askFailed: "The question didn’t go out. Try again.",
+  },
   actions: {
     quote: "Quote",
     copy: "Copy",

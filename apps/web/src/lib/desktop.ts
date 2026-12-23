@@ -274,7 +274,7 @@ function focusComposer(left: HTMLElement | null): void {
   let tries = 0;
   const attempt = () => {
     const composer = document.getElementById("composer");
-    if (composer instanceof HTMLTextAreaElement && composer !== left) composer.focus();
+    if (composer && composer !== left) composer.focus();
     else if (tries++ < 40) window.setTimeout(attempt, 50);
   };
   attempt();
