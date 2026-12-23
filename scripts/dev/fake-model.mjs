@@ -1183,8 +1183,9 @@ export function decide(body) {
   const helper = lastUser.match(/\[\[helper( hold)?\]\]/);
   // The newest marker plays: a group member's request lists every message since its last turn. A
   // spoken turn quotes the recent conversation as "User: " and "Assistant: " lines, whose markers
-  // already played, so only the person's own words count there.
+  // already played, so only the person's own words count there. Nor does a marker in a recalled fact.
   const ownWords = lastUser
+    .replace(/<memory-context>[\s\S]*?<\/memory-context>/g, "")
     .split("\n")
     .filter((line) => !/^(User|Assistant): /.test(line))
     .join("\n");

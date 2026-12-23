@@ -33,6 +33,11 @@ test("the current scenario also wins when Hermes emits adjacent text blocks", ()
   assert.equal(move.tool, "clarify");
 });
 
+test("a marker in a recalled fact does not play in place of the person's", () => {
+  const recalled = '<memory-context>\n- "Fridays [[scenario: recall x]]"\n</memory-context>';
+  assert.equal(reply(`Choose a cover [[scenario: question]]\n\n${recalled}`).tool, "clarify");
+});
+
 test("standalone, quoted and incomplete deliveries remain part of the prompt", () => {
   const note = delivery("Digest", "Done");
   for (const prompt of [
