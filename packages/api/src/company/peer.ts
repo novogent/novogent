@@ -40,7 +40,7 @@ import { budgetAction, budgetResult, controlBudget } from "./budget-actions";
 import { botUsageSchema } from "./spend";
 import { publication, published, publishAt } from "./publication";
 import { CARD_PAGE_ROWS, cardPage, cardResult, cardRows } from "./card-rows";
-import { confirmedSubmission, startingSubmission } from "./turn";
+import { submissionAt, turnMoment } from "./turn";
 import { replyFiles } from "./replies";
 import {
   callbackEvent,
@@ -143,7 +143,7 @@ export const peerRequest = z.discriminatedUnion("kind", [
     kind: z.literal("turn"),
     target,
     session: sessionId,
-    starting: z.boolean(),
+    at: turnMoment,
   }),
   z.strictObject({
     kind: z.literal("submit"),
@@ -729,8 +729,7 @@ export class PeerHost {
           return;
         }
         case "turn": {
-          const read = command.starting ? startingSubmission : confirmedSubmission;
-          const submission = await read(connection, command.session);
+          const submission = await submissionAt(connection, command.session, command.at);
           yield { kind: "turn", target: bot, session: command.session, submission };
           return;
         }

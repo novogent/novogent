@@ -18,6 +18,7 @@ import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
 import { followStandingWork } from "./standing-work";
+import type { TurnMoment } from "./turn";
 import { followMemoryNames } from "../memory/names";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
@@ -37,8 +38,7 @@ export async function startCompanion(services: PluginServices, id: string, home:
     const session = call.session;
     const origin = {
       signal: home.signal,
-      proof: async (starting?: boolean) =>
-        session ? home.submission(bot, session, starting) : null,
+      proof: async (at?: TurnMoment) => (session ? home.submission(bot, session, at) : null),
       verify: async () => {
         const binding = await activeBinding(db, bot.botId);
         if (binding.bindingId !== bot.bindingId) throw new BindingError("changed");

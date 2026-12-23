@@ -79,8 +79,8 @@ const tool = async (
       {
         signal: AbortSignal.timeout(10_000),
         // As a turn starts its message has no row, so only the starting proof names its writer.
-        proof: async (starting) =>
-          !person || (name === "work_rules" && !starting) ? null : `person:${person}/1`,
+        proof: async (at) =>
+          !person || (name === "work_rules" && at !== "starting") ? null : `person:${person}/1`,
         files: () => assert.fail("No files"),
       },
       { route: { kind: "tool", name }, args, ...at },

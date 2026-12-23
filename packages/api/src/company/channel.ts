@@ -2,7 +2,7 @@ import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { requireApart } from "./apart";
 import { currentAuthority } from "./delivery";
-import { confirmedSubmission, isAsked, startingSubmission, tieTurn, turnPerson } from "./turn";
+import { isAsked, submissionAt, tieTurn, turnPerson, type TurnMoment } from "./turn";
 import {
   chatStands,
   deliveryArgs,
@@ -87,6 +87,7 @@ import {
   MEMORY_ROUTE,
   memoryOp,
   memoryToolCalls,
+  memoryMoment,
   runMemoryOp,
   runMemoryTool,
 } from "../memory/channel";
@@ -344,10 +345,10 @@ export interface PluginServices {
 export interface PluginOrigin {
   signal: AbortSignal;
   /**
-   * The submission of the person's message whose turn runs in the call's session now. With
-   * `starting` it is read as the turn begins, before that message has a row.
+   * The submission of the person's message whose turn the call's session has at that moment, by
+   * default the one running now.
    */
-  proof: (starting?: boolean) => Promise<string | null>;
+  proof: (at?: TurnMoment) => Promise<string | null>;
   /** Refuses once the Bot's home is no longer the one that made the call. */
   verify?: () => Promise<void>;
   files: () => Promise<ReplyFiles>;
@@ -382,8 +383,8 @@ async function executeCall(
   input: Envelope,
 ): Promise<Record<string, unknown>> {
   const { server } = services;
-  const asking = async (): Promise<Person | null> => {
-    const person = await turnPerson(server.db, origin.proof);
+  const asking = async (at?: TurnMoment): Promise<Person | null> => {
+    const person = await turnPerson(server.db, () => origin.proof(at));
     await origin.verify?.();
     return person;
   };
@@ -393,7 +394,7 @@ async function executeCall(
     case "memory":
       return runMemoryOp(server, bot, call.value, session.id, {
         caller: async () => {
-          const person = await asking();
+          const person = await asking(memoryMoment(call.value));
           if (person && session.id) return personsTurn(server, bot, session.id, person);
           return person || !(input.run || input.sender)
             ? { profile: bot, person }
@@ -489,10 +490,10 @@ export async function handlePluginCall(
     const { hermes } = options.services.server;
     const origin: PluginOrigin = {
       signal: request.signal,
-      proof: async (starting) => {
+      proof: async (at = "running") => {
         if (!fields.session) return null;
         const bot = companyBot(await hermes(source), source);
-        return (starting ? startingSubmission : confirmedSubmission)(bot, fields.session);
+        return submissionAt(bot, fields.session, at);
       },
       files: async () => {
         const hub = await hermes(source);
@@ -595,14 +596,14 @@ async function runTool(
     case "may_teach":
       return mayTeach(options, await caller(), call.args, input.run);
     case "work_rules": {
-      const writer = input.run ? null : await turnPerson(options.db, () => proof(true));
+      const writer = input.run ? null : await turnPerson(options.db, () => proof("starting"));
       if (!writer || !input.session) return rulesNote(options.db, await caller());
       const turn = await personsTurn(options, profile, input.session, writer);
       await verify?.();
       return rulesNote(options.db, turn);
     }
     case "whose_notes": {
-      const person = await turnPerson(options.db, () => proof(true));
+      const person = await turnPerson(options.db, () => proof("starting"));
       await verify?.();
       return whoseNotes(options, { profile, person }, input.session);
     }

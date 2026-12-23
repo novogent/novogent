@@ -16,6 +16,7 @@ import { chatResult, turnOf, type ChatAction } from "./chat-actions";
 import { chatEventSchema } from "../schemas/chat";
 import type { ProfileAction } from "./profile-actions";
 import type { SettingAction } from "./setting-actions";
+import type { TurnMoment } from "./turn";
 import type { ModelAction } from "./model-host";
 import type { PickerAction } from "./model-picker";
 import type { RosterAction } from "./filing";
@@ -813,9 +814,9 @@ export class RemoteHome {
     }
   }
 
-  async submission(bot: BoundProfile, session: string, starting = false) {
+  async submission(bot: BoundProfile, session: string, at: TurnMoment = "running") {
     const result = await this.request(
-      { kind: "turn", target: destination(bot), session, starting },
+      { kind: "turn", target: destination(bot), session, at },
       randomUUID(),
     );
     if (result.kind !== "turn" || result.session !== session) throw new BindingError("mismatch");
@@ -830,6 +831,7 @@ export class RemoteHome {
       this.turns.delete(result.submission);
       return null;
     }
+    if (typeof at === "object") return result.submission;
     grant.ran = sessions;
     // One turn runs in a chat at a time, so whichever ran there before has ended. A message still
     // queued behind this one never ran and keeps its grant.

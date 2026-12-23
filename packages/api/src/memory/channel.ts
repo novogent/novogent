@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { activeBinding, BindingError } from "../company/bindings";
 import { directoryParts, type CompanySource as Options } from "../company/installations";
 import { relayDigest, teammateMessage } from "../company/teammate-message";
+import { turnMoment, type TurnMoment } from "../company/turn";
 import { seatBotId } from "../live/group-live";
 import { COMPANY_BOT_ID } from "../schemas/bot-id";
 import { groups, NoSuchBot, ROOM_SOURCE, unlabelled } from "@novogent/hermes";
@@ -90,6 +91,18 @@ export const memoryOp = z.discriminatedUnion("op", [
   }),
 ]);
 export type MemoryOp = z.infer<typeof memoryOp>;
+
+/**
+ * The moment of the turn the provider makes each call at. Hermes recalls and reads the cards before
+ * it stores the turn's message, and reports the turn once it has ended.
+ */
+export function memoryMoment(call: MemoryOp): TurnMoment {
+  if (call.op === "mirror") return "running";
+  if (call.op !== "turn") return "starting";
+  const by = turnMoment.safeParse({ by: call.args.author?.id });
+  return by.success && !call.args.author?.is_bot ? by.data : "running";
+}
+
 export const MEMORY_OPS: ReadonlySet<string> = new Set(
   memoryOp.options.map((each) => each.shape.op.value),
 );

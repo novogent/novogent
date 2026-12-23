@@ -20,6 +20,8 @@ import { ToolRefusal } from "../company/desk";
 import type { Run } from "../company/callbacks";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
+import { executePlugin } from "../company/channel";
+import { submissionAt } from "../company/turn";
 import type { BotCaller, ServerContext } from "../context";
 import { appRouter } from "../routers";
 import { runMemoryTool, type TurnBehind } from "./channel";
@@ -124,6 +126,70 @@ const save = (
     { id, title },
     behind,
   );
+
+test("a person's turn recalls before its message is stored and is kept under their name after it ended", async (t) => {
+  await testPerson(store.db, "olga", { owner: true });
+  // The memory Bot's own turns are not kept.
+  await store.db.update(memoryService).set({ memoryBot: null });
+  const sent: { path: string; body: string }[] = [];
+  t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
+    const { pathname } = new URL(url);
+    sent.push({ path: pathname, body: String(options.body ?? "") });
+    if (pathname.endsWith("/conclusions/query"))
+      return Response.json(
+        pathname.includes("/company/")
+          ? [
+              {
+                id: "c1",
+                content: "Invoices go out on Fridays.",
+                observer_id: "company",
+                observed_id: "company",
+                level: "explicit",
+                created_at: "2026-12-01T00:00:00Z",
+              },
+            ]
+          : [],
+      );
+    return Response.json({ id: "p", items: [], total: 0, page: 1, pages: 1 });
+  });
+  let running: string | null = "person:olga/1";
+  let rows: { role: string; row_id: number; display_metadata: object }[] = [];
+  const bot = {
+    runningSubmission: async () => running,
+    transcript: async () => ({ rows, nextCursor: null }),
+  };
+  const provider = (op: string, args: Record<string, unknown>) =>
+    executePlugin(
+      {
+        server: server(),
+        markdown: () => assert.fail("Unexpected reply"),
+        viewNamed: () => assert.fail("Unexpected view"),
+      },
+      ada,
+      {
+        signal: AbortSignal.timeout(10_000),
+        proof: (at = "running") => submissionAt(bot, "s1", at),
+        files: () => assert.fail("No files"),
+      },
+      { route: { kind: "memory", op }, args, session: "s1" },
+    );
+  const author = { id: "person:olga", name: "Olga" };
+  const recalled = await provider("recall", { query: "When do invoices go out?", author });
+  assert.match(JSON.stringify(recalled), /Invoices go out on Fridays/);
+
+  running = null;
+  const finished = () =>
+    provider("turn", { event_id: randomUUID(), user: "Thanks", assistant: "Sure", author });
+  const writers = () =>
+    sent
+      .filter(({ path }) => path.endsWith("/messages"))
+      .map(({ body }) => /"peer_id":"(\w+)-/.exec(body)?.[1]);
+  // A messaging app's own user may carry that ID; no message of Olga's is in this chat yet.
+  await finished();
+  rows = [{ role: "user", row_id: 1, display_metadata: { submission_id: "person:olga/1" } }];
+  await finished();
+  assert.deepEqual(writers(), ["guest", "person"]);
+});
 
 test("a card writes company memory only while somebody stands behind it", async (t) => {
   keepsFacts(t);

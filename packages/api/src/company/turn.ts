@@ -54,13 +54,14 @@ const TURN_PAGE_ROWS = 100;
  */
 export async function rowsToNewestMessage(
   read: (cursor?: string) => Promise<TranscriptPage>,
+  wanted: (row: TranscriptRow) => boolean = (row) => row.role === "user",
 ): Promise<TranscriptRow[]> {
   const rows: TranscriptRow[] = [];
   let cursor: string | undefined;
   for (let page = 0; page < TURN_PAGES; page += 1) {
     const got = await read(cursor);
     rows.push(...got.rows);
-    if (got.rows.some((row) => row.role === "user") || !got.nextCursor) break;
+    if (got.rows.some(wanted) || !got.nextCursor) break;
     cursor = got.nextCursor;
   }
   return rows;
@@ -125,6 +126,49 @@ export async function startingSubmission(
 ) {
   const running = await bot.runningSubmission(session);
   return submissionAuthor(running) ? running : null;
+}
+
+/**
+ * The newest submission `author` (`person:<user id>`) wrote in this chat. Hermes reports a finished
+ * turn when nothing runs any more, or the next one does, and names its author itself: a message of
+ * theirs here tells that name from one an outsider took on another platform.
+ */
+async function writtenSubmission(
+  bot: Pick<TurnChat, "transcript">,
+  session: string,
+  author: string,
+): Promise<string | null> {
+  const theirs = (row: TranscriptRow) =>
+    row.role === "user" ? rowSubmissions(row).filter((id) => submissionAuthor(id) === author) : [];
+  const rows = await rowsToNewestMessage(
+    (cursor) => bot.transcript(session, { limit: TURN_PAGE_ROWS, ...(cursor ? { cursor } : {}) }),
+    (row) => theirs(row).length > 0,
+  );
+  return (
+    rows
+      .filter((row) => theirs(row).length > 0)
+      .sort((a, b) => (a.row_id ?? 0) - (b.row_id ?? 0))
+      .flatMap(theirs)
+      .at(-1) ?? null
+  );
+}
+
+/** When a call asks whose turn it is: while it runs, as it begins, or once `by` has finished it. */
+export const turnMoment = z.union([
+  z.enum(["running", "starting"]),
+  z.strictObject({ by: z.string().regex(/^person:[^/\s]{1,200}$/) }),
+]);
+export type TurnMoment = z.infer<typeof turnMoment>;
+
+/** The person's submission behind the turn in `session` at that moment; null when none is proven. */
+export function submissionAt(
+  bot: TurnChat,
+  session: string,
+  at: TurnMoment,
+): Promise<string | null> {
+  if (at === "running") return confirmedSubmission(bot, session);
+  if (at === "starting") return startingSubmission(bot, session);
+  return writtenSubmission(bot, session, at.by);
 }
 
 /** The turns whose starting submission is kept per company; the oldest go first. */
