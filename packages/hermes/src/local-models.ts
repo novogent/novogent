@@ -16,6 +16,10 @@ const statusSchema = z.object({
   runtime_installed: z.boolean(),
   update_available: z.boolean().nullish(),
   server_running: z.boolean().nullish(),
+  /** The engine may run and starts with Hermes; off stays off until someone turns it on. */
+  enabled: z.boolean().nullish(),
+  /** The builds in memory now, or on their way there, by build id. */
+  loaded_models: z.record(z.string(), z.unknown()).nullish(),
   active_model_id: z.string().nullish(),
   models: z.array(z.object({ id: z.string(), size_bytes: z.number() })),
 });
@@ -173,6 +177,39 @@ export async function cancelJob(hub: HermesHub, jobId: string): Promise<void> {
   await pauseJob(hub, jobId).catch((error: unknown) => {
     // Hermes forgot it already (a restart): nothing is left to stop.
     if (!(error instanceof HermesApiError && error.status === 404)) throw error;
+  });
+}
+
+/** Hermes waits up to two minutes for the engine to stop, to start or to let a model go. */
+const ENGINE_TIMEOUT_MS = 130_000;
+
+/** Deletes a downloaded build from the disk. Bots set to it keep the setting and miss the model. */
+export async function deleteLocalModel(hub: HermesHub, variantId: string): Promise<void> {
+  await hub.api.request("DELETE", `${M}/models/${encodeURIComponent(variantId)}`, {
+    schema: z.unknown(),
+  });
+}
+
+/** Takes a model out of memory; the next message to a Bot that uses it loads it again. */
+export async function unloadLocalModel(hub: HermesHub, variantId: string): Promise<void> {
+  try {
+    await hub.api.request("POST", `${M}/eject`, {
+      body: { model_id: variantId },
+      schema: z.unknown(),
+      timeoutMs: ENGINE_TIMEOUT_MS,
+    });
+  } catch (error) {
+    // The engine is not running, so nothing is in memory.
+    if (!(error instanceof HermesApiError && error.status === 409)) throw error;
+  }
+}
+
+/** Turns the engine on or off for every Bot of this Hermes; off frees all its memory and stays. */
+export async function setEngineOn(hub: HermesHub, on: boolean): Promise<void> {
+  await hub.api.request("POST", `${M}/server`, {
+    body: { action: on ? "start" : "stop" },
+    schema: z.unknown(),
+    timeoutMs: ENGINE_TIMEOUT_MS,
   });
 }
 

@@ -61,6 +61,32 @@ export const localModelsRouter = {
       return runModelCommand(context, engineActions.localCancel, input, signal, errors);
     }),
 
+  /** Deletes a downloaded model from the computer. Bots set to it stay set to it. */
+  remove: superadminProcedure
+    .input(engineActions.localRemove.input)
+    .output(engineActions.localRemove.output)
+    .errors({ MODEL_UNKNOWN: refused.MODEL_UNKNOWN })
+    .handler(async ({ context, input, signal, errors }) => {
+      return runModelCommand(context, engineActions.localRemove, input, signal, errors);
+    }),
+
+  /** Takes a model out of the computer's memory until a Bot needs it again. */
+  unload: superadminProcedure
+    .input(engineActions.localUnload.input)
+    .output(engineActions.localUnload.output)
+    .handler(async ({ context, input, signal }) => {
+      return runModelCommand(context, engineActions.localUnload, input, signal);
+    }),
+
+  /** Turns the engine that runs models on this computer on or off. */
+  setEngine: superadminProcedure
+    .input(engineActions.localSetEngine.input)
+    .output(engineActions.localSetEngine.output)
+    .errors({ HERMES_MANAGED: refused.HERMES_MANAGED })
+    .handler(async ({ context, input, signal, errors }) => {
+      return runModelCommand(context, engineActions.localSetEngine, input, signal, errors);
+    }),
+
   /** Makes a downloaded model the main Bot's model. */
   use: superadminProcedure
     .input(engineActions.localUse.input)

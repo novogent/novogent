@@ -119,6 +119,39 @@ test("matching local model jobs stay on the selected engine through completion",
   assert.deepEqual(left.changes, ["download", "download/pause"]);
 });
 
+test("a model is unloaded and deleted by its build, the engine turns off, and an unknown model is refused", async () => {
+  const asked: string[] = [];
+  const hub = {
+    api: {
+      request: async (method: string, path: string, options: { body?: unknown }) => {
+        asked.push(`${method} ${path.slice("/api/local-models/".length)}`);
+        if (path.endsWith("/gone-q4")) throw new HermesApiError("model not found", 404);
+        // Hermes's answer when no engine runs, so nothing is in memory.
+        if (path.endsWith("/eject")) throw new HermesApiError("not running", 409);
+        return options.body;
+      },
+    },
+  } as unknown as HermesHub;
+  const as = {
+    context: {
+      session: await testPerson(store.db, "owner", { owner: true }),
+      db: store.db,
+      trustedOrigins: [],
+      hermes: () => Promise.resolve(hub),
+    } satisfies Context,
+  };
+  const api = appRouter.localModels;
+
+  await call(api.unload, { home: "primary", variant: "qwen3-8b-q4" }, as);
+  await call(api.remove, { home: "primary", variant: "qwen3-8b-q4" }, as);
+  await call(api.setEngine, { home: "primary", on: false }, as);
+  assert.deepEqual(asked, ["POST eject", "DELETE models/qwen3-8b-q4", "POST server"]);
+  await assert.rejects(
+    call(api.remove, { home: "primary", variant: "gone-q4" }, as),
+    (error) => code(error) === "MODEL_UNKNOWN",
+  );
+});
+
 /** A Hermes 1.0.7 API host that answers each local-models route with `answers[path]`'s refusal. */
 function refusingHub(answers: Record<string, HermesApiError>): HermesHub {
   const api = {

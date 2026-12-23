@@ -68,7 +68,7 @@ export function toLocalOverview(
     return {
       supported: false,
       hardware: null,
-      engine: { installed: false, updateAvailable: false, running: false },
+      engine: { installed: false, updateAvailable: false, running: false, on: false },
       active: null,
       models: [],
       jobs: [],
@@ -89,6 +89,7 @@ export function toLocalOverview(
       installed: status.runtime_installed,
       updateAvailable: status.update_available === true,
       running: status.server_running === true,
+      on: status.enabled === true,
     },
     active: status.active_model_id ?? null,
     models: catalog.map((row) => ({
@@ -101,6 +102,9 @@ export function toLocalOverview(
       recommended: row.recommended === true,
       variant: row.downloaded_model_id ?? row.model_id ?? null,
       downloaded: row.downloaded === true,
+      loaded:
+        row.downloaded_model_id != null &&
+        Object.hasOwn(status.loaded_models ?? {}, row.downloaded_model_id),
       needsNewerEngine: row.needs_engine === true,
       vision: row.vision === true,
       context: row.native_context_label ?? null,
@@ -202,6 +206,36 @@ export const engineActions = {
     okSchema,
     async (hub, input) => {
       await localModels.cancelJob(hub, jobId(hub, input.jobId));
+      return { ok: true };
+    },
+  ),
+
+  localRemove: modelCommand(
+    "localRemove",
+    z.object({ variant: localModelIdSchema }),
+    okSchema,
+    async (hub, input) => {
+      await refusals(() => localModels.deleteLocalModel(hub, input.variant));
+      return { ok: true };
+    },
+  ),
+
+  localUnload: modelCommand(
+    "localUnload",
+    z.object({ variant: localModelIdSchema }),
+    okSchema,
+    async (hub, input) => {
+      await localModels.unloadLocalModel(hub, input.variant);
+      return { ok: true };
+    },
+  ),
+
+  localSetEngine: modelCommand(
+    "localSetEngine",
+    z.object({ on: z.boolean() }),
+    okSchema,
+    async (hub, input) => {
+      await refusals(() => localModels.setEngineOn(hub, input.on));
       return { ok: true };
     },
   ),

@@ -206,7 +206,7 @@ const job = (over: Partial<LocalJob> = {}): LocalJob => ({
 const overview = (over: Partial<LocalModelsOverview> = {}): LocalModelsOverview => ({
   supported: true,
   hardware: null,
-  engine: { installed: true, updateAvailable: false, running: false },
+  engine: { installed: true, updateAvailable: false, running: false, on: true },
   active: null,
   models: [model()],
   jobs: [],
@@ -247,7 +247,9 @@ test("progress and time left come from Hermes's bytes and estimate", () => {
 });
 
 test("a setup installs the engine first, then downloads, then switches when asked", () => {
-  const bare = overview({ engine: { installed: false, updateAvailable: false, running: false } });
+  const bare = overview({
+    engine: { installed: false, updateAvailable: false, running: false, on: false },
+  });
   const intent = intentFor("qwen-small", true, bare);
   assert.deepEqual(nextStep(intent, bare), { kind: "installEngine" });
 

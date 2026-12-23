@@ -353,6 +353,10 @@ export const ACTION_LINES: {
       pause: "Pause a model's download.",
       resume: "Resume a model's download.",
       cancel: "Stop a model's download.",
+      remove:
+        "Delete a downloaded local model. Bots set to it then answer with their backup model or not at all; ask the person first.",
+      unload: "Take a local model out of memory until a Bot needs it.",
+      setEngine: "Turn the engine that runs models on this computer on or off.",
       use: "Use a downloaded local model as the main Bot's model.",
     },
   },

@@ -534,6 +534,9 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     pause: owner,
     resume: owner,
     cancel: owner,
+    remove: owner,
+    unload: owner,
+    setEngine: owner,
     use: owner,
   },
   settings: {

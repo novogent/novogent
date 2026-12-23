@@ -32,6 +32,8 @@ export const localModelSchema = z.object({
   /** The build for this machine that is on disk, or that a download would fetch. */
   variant: localModelIdSchema.nullable(),
   downloaded: z.boolean(),
+  /** It is in the computer's memory now. */
+  loaded: z.boolean(),
   /** The installed engine is too old for it. */
   needsNewerEngine: z.boolean(),
   vision: z.boolean(),
@@ -75,6 +77,8 @@ export const localModelsOverviewSchema = z.object({
     installed: z.boolean(),
     updateAvailable: z.boolean(),
     running: z.boolean(),
+    /** It may run. Off stays off until someone turns it on. */
+    on: z.boolean(),
   }),
   /** The build the main Bot thinks with, when it is a local one. */
   active: z.string().nullable(),

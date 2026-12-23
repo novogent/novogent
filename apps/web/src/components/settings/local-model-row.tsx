@@ -1,8 +1,10 @@
 import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/schemas/local-models";
 import { fitOf, offerOf, progressOf, timeLeftOf, type Fit } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
-import { Check, CircleAlert, Eye } from "lucide-react";
+import { Button, IconButton } from "@novogent/ui/components/button";
+import { Check, CircleAlert, Ellipsis, Eye, MemoryStick, Trash2 } from "lucide-react";
+
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 
 import { useFormat } from "./format";
 
@@ -18,6 +20,8 @@ export interface RowActions {
   pause: (job: LocalJob) => void;
   resume: (job: LocalJob) => void;
   cancel: (job: LocalJob) => void;
+  /** What a downloaded model's menu does; a surface that only sets one up leaves it out. */
+  downloaded?: { unload: (model: LocalModel) => void; remove: (model: LocalModel) => void };
 }
 
 /** A catalog model: what it is, whether it fits this computer, and the one thing it offers now. */
@@ -83,6 +87,11 @@ export function LocalModelRow({
                 {t("localModels.vision")}
               </span>
             ) : null}
+            {model.loaded ? (
+              <span className="rounded-full bg-fill-2 px-2 py-0.5 text-ink-2">
+                {t("localModels.inMemory")}
+              </span>
+            ) : null}
           </p>
           {fit === "tight" && offer.kind === "download" ? (
             <p className="mt-1.5 text-footnote text-ink-2">{t("localModels.tightNote")}</p>
@@ -134,6 +143,39 @@ export function LocalModelRow({
             </span>
           ) : offer.kind === "switching" ? (
             <span className="text-footnote text-shimmer">{t("localModels.switching")}</span>
+          ) : null}
+          {can && actions.downloaded && (offer.kind === "use" || offer.kind === "inUse") ? (
+            <Menu>
+              <MenuTrigger
+                render={
+                  <IconButton
+                    data-action="model-options"
+                    disabled={busy}
+                    label={t("localModels.options", { name: model.name })}
+                  />
+                }
+              >
+                <Ellipsis aria-hidden />
+              </MenuTrigger>
+              <MenuContent align="end">
+                {model.loaded ? (
+                  <MenuItem
+                    data-action="unload-model"
+                    icon={<MemoryStick aria-hidden />}
+                    onClick={() => actions.downloaded?.unload(model)}
+                  >
+                    {t("localModels.unload")}
+                  </MenuItem>
+                ) : null}
+                <MenuItem
+                  data-action="remove-model"
+                  icon={<Trash2 aria-hidden />}
+                  onClick={() => actions.downloaded?.remove(model)}
+                >
+                  {t("localModels.remove")}
+                </MenuItem>
+              </MenuContent>
+            </Menu>
           ) : null}
         </div>
       </div>

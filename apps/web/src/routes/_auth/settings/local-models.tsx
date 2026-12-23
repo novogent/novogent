@@ -2,15 +2,17 @@ import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/sc
 import { engineJob, intentFor, prettyModel, useLocalSetup } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
+import { Switch } from "@novogent/ui/components/switch";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cpu, MemoryStick, Wrench } from "lucide-react";
+import { Cpu, MemoryStick, Power, Wrench } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useFormat } from "@/components/settings/format";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
+import { LocalModelRemove } from "@/components/settings/local-model-remove";
 import { LocalModelRow, Progress } from "@/components/settings/local-model-row";
 import {
   ModelHome,
@@ -112,6 +114,33 @@ function LocalModels() {
     onError: (error) => refuse(error instanceof ORPCError ? error.code : null),
   });
 
+  const [removing, setRemoving] = useState<LocalModel | null>(null);
+  const [shownRemove, setShownRemove] = useState<LocalModel | null>(null);
+  if (removing && removing !== shownRemove) setShownRemove(removing);
+  const onDisk = useMutation({
+    mutationFn: async ({ kind, model }: { kind: "remove" | "unload"; model: LocalModel }) => {
+      if (model.variant) await client.localModels[kind]({ home, variant: model.variant });
+    },
+    onSuccess: (_, { kind, model }) => {
+      refresh();
+      setRemoving(null);
+      toast.success(
+        t(kind === "remove" ? "localModels.removed" : "localModels.unloaded", {
+          name: model.name,
+        }),
+      );
+    },
+    onError: (error) => refuse(error instanceof ORPCError ? error.code : null),
+  });
+  const power = useMutation({
+    mutationFn: (on: boolean) => client.localModels.setEngine({ home, on }),
+    onSuccess: (_, on) =>
+      toast.success(t(on ? "localModels.engineTurnedOn" : "localModels.engineTurnedOff")),
+    onError: (error) => refuse(error instanceof ORPCError ? error.code : null),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: orpc.localModels.key({ input: { home } }) }),
+  });
+
   useSettledToasts(overview.isFetchedAfterMount ? overview.data : undefined, mainName);
 
   const data = overview.data;
@@ -211,6 +240,29 @@ function LocalModels() {
                 ) : undefined
               }
             />
+            {data.engine.installed &&
+            (data.engine.on || data.models.some((model) => model.downloaded)) ? (
+              <Row
+                icon={
+                  <Tile>
+                    <Power />
+                  </Tile>
+                }
+                title={t("localModels.engineOn")}
+                wrap
+                subtitle={t("localModels.engineOnNote")}
+                trailing={
+                  <Switch
+                    id="local-engine-on"
+                    label={t("localModels.engineOn")}
+                    checked={power.isPending ? power.variables : data.engine.on}
+                    disabled={!data.canChange || engineMoving}
+                    busy={power.isPending}
+                    onCheckedChange={(on) => power.mutate(on)}
+                  />
+                }
+              />
+            ) : null}
           </ListGroup>
           {engine && engineMoving ? (
             <div className="-mt-6 px-4">
@@ -235,7 +287,11 @@ function LocalModels() {
                   model={model}
                   overview={data}
                   mainName={mainName}
-                  busy={job.isPending || (setup.busy && setup.intent?.modelId === model.id)}
+                  busy={
+                    job.isPending ||
+                    onDisk.isPending ||
+                    (setup.busy && setup.intent?.modelId === model.id)
+                  }
                   actions={{
                     download: setAsking,
                     use: (m) => m.variant && job.mutate({ kind: "use", variant: m.variant }),
@@ -245,11 +301,25 @@ function LocalModels() {
                       if (setup.intent?.modelId === j.modelId) setup.forget();
                       job.mutate({ kind: "cancel", job: j });
                     },
+                    downloaded: {
+                      unload: (m) => onDisk.mutate({ kind: "unload", model: m }),
+                      remove: setRemoving,
+                    },
                   }}
                 />
               ))}
             </ListGroup>
           )}
+
+          {shownRemove ? (
+            <LocalModelRemove
+              model={shownRemove}
+              open={removing !== null}
+              busy={onDisk.isPending}
+              onClose={() => setRemoving(null)}
+              onRemove={() => onDisk.mutate({ kind: "remove", model: shownRemove })}
+            />
+          ) : null}
 
           <Sheet
             open={asking !== null}
