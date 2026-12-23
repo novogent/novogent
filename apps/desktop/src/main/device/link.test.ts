@@ -18,7 +18,10 @@ const command = {
 const settled = () => new Promise((resolve) => setImmediate(resolve));
 
 /** A link whose stream the test writes, as a server of any kind could. */
-function linked(t: TestContext, { answered = async () => undefined as unknown, here = "" } = {}) {
+function linked(
+  t: TestContext,
+  { answered = async () => undefined as unknown, here = "", signedIn = (): boolean => true } = {},
+) {
   t.mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
   const answers: DeviceAnswer[] = [];
   const lines: string[] = [];
@@ -28,6 +31,7 @@ function linked(t: TestContext, { answered = async () => undefined as unknown, h
   const link = new DeviceLink({
     proven: true,
     open: async () => {
+      if (!signedIn()) return null;
       const waiting: unknown[] = [];
       let wake = () => undefined as void;
       streams.push({
@@ -167,6 +171,24 @@ test("another rule, an unreadable one, a new sign-in and a stop each end the wor
   assert.equal(permits.length, 4);
   assert.ok(seen.ended >= permits.length);
   assert.equal(streams.length, 2, "stopped, it opens no other");
+});
+
+test("signing in opens the link at once, however long nobody was signed in", async (t) => {
+  let signedIn = false;
+  const { link, message, permits, streams } = linked(t, { signedIn: () => signedIn });
+  for (let second = 0; second < 70; second += 1) {
+    await settled();
+    t.mock.timers.tick(1_000);
+  }
+  await settled();
+  signedIn = true;
+  link.restart();
+  await settled();
+  assert.equal(streams.length, 1);
+  await streams[0]?.send(people);
+  await streams[0]?.send(command);
+  assert.equal(message(), null);
+  assert.equal(permits.length, 1);
 });
 
 test("a message it does not know is refused, and the link goes on", async (t) => {

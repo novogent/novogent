@@ -92,6 +92,8 @@ export class DeviceLink {
   /** Lives while the stream says without a gap that people's computers may be used. */
   private permit: AbortController | null = null;
   private stream: AbortController | null = null;
+  /** Ended by `restart`, so that the wait before the next stream ends too. */
+  private again = new AbortController();
   private atHome = false;
 
   constructor(options: DeviceLinkOptions) {
@@ -104,9 +106,11 @@ export class DeviceLink {
     if (!this.options.proven) return;
     let wait = RETRY_FIRST_MS;
     while (!this.lifetime.signal.aborted) {
+      const again = new AbortController();
+      this.again = again;
       if (await this.follow()) wait = RETRY_FIRST_MS;
-      await pause(wait, this.lifetime.signal);
-      wait = Math.min(wait * 2, RETRY_MOST_MS);
+      await pause(wait, AbortSignal.any([this.lifetime.signal, again.signal]));
+      wait = again.signal.aborted ? RETRY_FIRST_MS : Math.min(wait * 2, RETRY_MOST_MS);
     }
   }
 
@@ -115,8 +119,9 @@ export class DeviceLink {
     this.revoke();
   }
 
-  /** Ends the stream that is open, with all its work; `run` opens the next one. */
+  /** Ends the stream that is open, with all its work; `run` opens the next one at once. */
   restart(): void {
+    this.again.abort();
     this.stream?.abort();
     this.revoke();
   }
