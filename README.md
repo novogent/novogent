@@ -17,9 +17,9 @@ Name your main Bot, then choose a starting point or skip straight to chat. In th
   <img src="docs/screenshots/chat-light.webp" alt="Morgan, the managing director Bot, answers the owner with the month's goals in a table and the three things that need the owner today.">
 </picture>
 
-[![Novogent in one minute: a short film of the Bots, their answers, their group talk, the board and the phone.](docs/media/novogent-poster.webp)](docs/media/novogent.mp4)
+https://github.com/user-attachments/assets/47743971-3c80-4e4d-b98e-2470a6aad261
 
-The film (74 seconds, no sound) and the pictures on this page show Northlight Studio, a sample agency with twelve Bots. Real models wrote the conversations, the live page and the app. The company's history, such as its goals, spending and records, is sample data. Each picture follows your light or dark theme.
+The film (75 seconds, no sound) and the pictures on this page show Northlight Studio, a sample agency with twelve Bots. Real models wrote the conversations, the live page and the app. The company's history, such as its goals, spending and records, is sample data. Each picture follows your light or dark theme.
 
 ## What you can do
 
