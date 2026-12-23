@@ -28,7 +28,7 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `backups.run` / `.restore` / `.followRestore` | superadmin | backup or restore selection | company progress, partial coverage or restore outcome | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `backups.upload.start` / `.chunk` / `.finish` / `.cancel` | superadmin | upload metadata, id or file chunk | upload state or receipt | [backups](../../../../../packages/api/src/routers/backups.ts) |
 | `healthCheck` | public | none | `"OK"` | none |
-| `access.status` | public | none | `{ signUp: "owner" \| "invitation", superadmin }` | `hasAccount`; the caller's session |
+| `access.status` | public | none | `{ signUp: "owner" \| "invitation", ownerCode, superadmin, version, oldestApp }`: a phone app reads the last two to tell whether it and the server fit (`appFit` in `packages/core`) | `hasAccount`; the caller's session; `packages/api/src/version.ts` |
 | `invitations.list` | superadmin | none | `Invitation[]`, newest first, at most 100 | `listInvitations` |
 | `invitations.create` | superadmin | `label` trimmed, at most 80; `bots` with the rights on each and `primaryBot`, one of them the person may talk to | `{ invitation, token }`, the token's only appearance; `NOT_FOUND` for a Bot that is gone, `NEEDS_OWN_DEVICE` for every call of a Bot | `createInvitation` |
 | `invitations.revoke` | superadmin | `id` | `Invitation`; `NOT_FOUND`, `INVITATION_NOT_PENDING` | `revokeInvitation` |

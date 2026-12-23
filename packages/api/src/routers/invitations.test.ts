@@ -8,6 +8,7 @@ import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "../context";
+import { NOVOGENT_VERSION, OLDEST_APP } from "../version";
 import { appRouter } from "./index";
 
 // The access and invitation procedures with the context the server builds per request: the
@@ -66,27 +67,32 @@ const refusedWith = (code: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === code;
 
 test("access.status offers the owner sign-up only until the first account exists", async () => {
+  const versions = { version: NOVOGENT_VERSION, oldestApp: OLDEST_APP };
   const withCode = { ...context(null), ownerCodeRequired: true };
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: context(null) }), {
     signUp: "owner",
     ownerCode: false,
     superadmin: false,
+    ...versions,
   });
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: withCode }), {
     signUp: "owner",
     ownerCode: true,
     superadmin: false,
+    ...versions,
   });
   const owner = await signUp();
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: withCode }), {
     signUp: "invitation",
     ownerCode: false,
     superadmin: false,
+    ...versions,
   });
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: context(owner) }), {
     signUp: "invitation",
     ownerCode: false,
     superadmin: true,
+    ...versions,
   });
 });
 

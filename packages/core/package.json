@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./app-bridge": "./src/apps/bridge-script.ts",
+    "./app-fit": "./src/app-fit.ts",
     "./desktop": "./src/desktop.ts",
     "./markdown": "./src/chat/markdown.ts",
     "./notifications": "./src/notifications/index.ts",

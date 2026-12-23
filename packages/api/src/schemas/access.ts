@@ -9,12 +9,15 @@ export { ACCESS_ERROR_CODES, type AccessErrorCode, DESKTOP_CLIENT_ID } from "@no
 /**
  * What this installation lets a visitor do now: create the first account (which becomes the
  * superadmin) or only accept an invitation; whether that first account needs the owner code the
- * installer printed; and whether the signed-in caller is the superadmin.
+ * installer printed; and whether the signed-in caller is the superadmin. The versions let a phone
+ * app, which updates on its own schedule, tell whether it and this server fit (`appFit` in core).
  */
 export const accessStatusSchema = z.object({
   signUp: z.enum(["owner", "invitation"]),
   ownerCode: z.boolean(),
   superadmin: z.boolean(),
+  version: z.string(),
+  oldestApp: z.string(),
 });
 export type AccessStatus = z.infer<typeof accessStatusSchema>;
 
