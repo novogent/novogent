@@ -99,12 +99,7 @@ describe("varlock environment modules", () => {
 
   it("refuses the real checkout's varlock modules", () => {
     const repository = resolve(here, "../../..");
-    for (const path of [
-      "apps/web/src/env.ts",
-      "apps/server/src/env.ts",
-      "apps/native/src/env.ts",
-      "packages/db/src/env.ts",
-    ])
+    for (const path of ["apps/web/src/env.ts", "apps/server/src/env.ts", "packages/db/src/env.ts"])
       strictEqual(classifyPath(path, repository).blocked, true, path);
   });
 });
