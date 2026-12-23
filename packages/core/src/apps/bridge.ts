@@ -256,6 +256,7 @@ export function createAppHost({
   page: opened,
   post: deliver,
   pressed,
+  pressedInside,
   navigate,
   openPage,
   storage,
@@ -272,10 +273,12 @@ export function createAppHost({
   /** Posts a message into the frame. */
   post: (message: AppHostMessage) => void;
   /**
-   * Whether the person pressed something just now. A page that only opened neither writes to its Bot
-   * in their name nor takes them elsewhere; a device that cannot tell answers true.
+   * Whether the person pressed something just now. A page that only opened does not take them
+   * elsewhere; a device that cannot tell answers true.
    */
   pressed: () => boolean;
+  /** The same of a press inside the app's own frame, which writing to its Bot in their name takes. */
+  pressedInside: () => Promise<boolean>;
   navigate: (to: string) => void;
   /** Moves Novogent's address to the app's page the app shows, in place of the last with `replace`. */
   openPage: (page: string, replace: boolean) => void;
@@ -470,7 +473,7 @@ export function createAppHost({
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
     if (text.length > APP_PROMPT_MAX)
       return fail(id, "BAD_REQUEST", `A prompt holds at most ${APP_PROMPT_MAX} characters.`);
-    if (!pressed())
+    if (!(await pressedInside()))
       return fail(id, "NEEDS_PRESS", "Call send from a press, such as a button's click.");
     const wait = lastPrompt + APP_PROMPT_GAP_MS - Date.now();
     if (wait > 0) return fail(id, "TOO_MANY_REQUESTS", `Wait ${wait} ms before the next prompt.`);

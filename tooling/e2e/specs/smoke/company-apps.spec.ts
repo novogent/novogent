@@ -85,6 +85,7 @@ at("pick").onchange = () => keep(at("pick").files[0]);
 at("photo").onclick = () => novogent.capture("photo").then(keep);
 at("voice").onclick = () => novogent.capture("audio").then(keep);
 novogent.ready.then(() => novogent.capture("photo")).catch((error) => { document.body.dataset.unpressed = error.code; });
+novogent.ready.then(() => novogent.send("Not asked for")).then(() => "sent", (error) => error.code).then((outcome) => console.info("on load: " + outcome));
 at("shape").onclick = () => answer("shaped", novogent.ask("Sort this", { schema: { type: "object" } }));
 </script></body></html>`;
 
@@ -117,7 +118,14 @@ test("an app of one page opens beside the chat, follows its records, asks a mode
     .locator("#composer")
     .fill(`Show it ${randomBytes(4).toString("hex")} [[scenario: page /apps/${TOOL}]]`);
   await page.locator("#composer").press("Enter");
+  // The press that opens the app sends no prompt of the app's. The console tells it, because the
+  // browser counts each look Playwright takes into a frame as a press there.
+  const onLoad = page.waitForEvent("console", {
+    predicate: (message) => message.text().startsWith("on load: "),
+    timeout: 90_000,
+  });
   await page.locator(`a[data-page-card][href="/apps/${TOOL}"]`).last().click({ timeout: 60_000 });
+  expect((await onLoad).text()).toBe("on load: NEEDS_PRESS");
   const panel = page.locator(`[data-panel-app="${TOOL}"]`);
   const frame = panel.locator(`[data-app-frame="${TOOL}"] iframe`).contentFrame();
   await expect(frame.locator("#edition")).toHaveText("one", { timeout: 60_000 });

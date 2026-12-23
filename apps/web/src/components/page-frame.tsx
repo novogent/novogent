@@ -11,7 +11,7 @@ import {
 import { pageFonts } from "@novogent/tokens/page";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
-import { isPressed } from "@/components/apps/pressed";
+import { isPressedIn } from "@/components/apps/pressed";
 import { pageFontFaces } from "@/lib/page-fonts";
 import { useFrameLocale } from "@/lib/page-frame";
 
@@ -43,8 +43,8 @@ const randomToken = () =>
 /**
  * A page a Bot wrote, drawn live in a closed frame that never gets this app's origin (ADR-025), and
  * the bridge between the two: it hands the page its fonts and carries the page's height, its
- * prompts and its faults out. Without `onSend`, or without a press just before them, the page's
- * prompts answer undelivered.
+ * prompts and its faults out. Without `onSend`, or without a press inside it just before them,
+ * the page's prompts answer undelivered.
  */
 export function PageFrame({
   page,
@@ -92,8 +92,9 @@ export function PageFrame({
     // the company's.
     const post = (message: unknown) => frame.current?.contentWindow?.postMessage(message, "*");
     const reply = (id: number, ack: FrameAck) => post(frameAck(token, id, ack));
-    const deliver = (id: number, prompt: string) => {
-      if (!onSend || !isPressed()) return reply(id, { ok: false, error: "undelivered" });
+    const deliver = async (id: number, prompt: string) => {
+      if (!onSend || !(await isPressedIn(frame.current)))
+        return reply(id, { ok: false, error: "undelivered" });
       if (!prompt) return reply(id, { ok: false, error: "invalid" });
       if (prompt.length > PREVIEW_PROMPT_MAX)
         return reply(id, { ok: false, error: "too_long", maxLength: PREVIEW_PROMPT_MAX });
@@ -120,7 +121,7 @@ export function PageFrame({
           onFindings?.(message.findings);
           return;
         case "novogent:send":
-          deliver(message.id, message.prompt.trim());
+          void deliver(message.id, message.prompt.trim());
       }
     };
     window.addEventListener("message", onMessage);

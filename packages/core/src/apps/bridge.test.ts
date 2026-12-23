@@ -64,6 +64,7 @@ test("the host runs the page's calls as its app, greets it with the theme and re
     page: "",
     post: (message) => posted.push(message),
     pressed: () => true,
+    pressedInside: async () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -164,6 +165,7 @@ test("a page moves the person and writes to its Bot only on a press, and never t
     page: "",
     post: (message) => posted.push(message),
     pressed: () => pressed,
+    pressedInside: async () => pressed,
     navigate: (to) => moved.push(to),
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -174,6 +176,7 @@ test("a page moves the person and writes to its Bot only on a press, and never t
   host.receive({ type: "novogent:ready" });
   host.receive({ type: "novogent:navigate", to: "/board" });
   host.receive({ type: "novogent:send", id: 1, prompt: "Hi" });
+  await new Promise((resolve) => setTimeout(resolve, 0));
   pressed = true;
   for (const to of [
     "/device?user_code=ABCD-EFGH",
@@ -251,6 +254,7 @@ test("the host keeps the app's page and Novogent's address in step and refuses a
     page: "orders",
     post: (message) => posted.push(message),
     pressed: () => true,
+    pressedInside: async () => true,
     navigate: () => undefined,
     openPage: (page, replace) => moved.push([page, replace]),
     storage: { read: () => ({}), write: () => undefined },
@@ -301,6 +305,7 @@ test("a page hears only the collections it follows, and the stream is let go wit
     page: "",
     post: (message) => posted.push(message),
     pressed: () => true,
+    pressedInside: async () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -362,6 +367,7 @@ test("a question reaches the server with the frame's grant, and a used-up day is
     page: "",
     post: (message) => posted.push(message),
     pressed: () => true,
+    pressedInside: async () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },
@@ -419,6 +425,7 @@ test("a page keeps files as its app, and gets a photo only from the person and o
     page: "",
     post: (message) => posted.push(message),
     pressed: () => true,
+    pressedInside: async () => true,
     navigate: () => undefined,
     openPage: () => undefined,
     storage: { read: () => ({}), write: () => undefined },

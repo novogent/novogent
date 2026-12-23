@@ -19,7 +19,7 @@ import { useFrameLocale, useFrameTheme } from "@/lib/page-frame";
 import { SERVER_URL } from "@/lib/server-url";
 import { client, orpc } from "@/utils/orpc";
 
-import { isPressed } from "./pressed";
+import { isPressed, isPressedIn } from "./pressed";
 
 /** Loaded the first time an app asks for a photo or a recording. */
 const CaptureSheet = lazy(() =>
@@ -142,6 +142,7 @@ export function AppFrame({
       page: pageRef.current,
       post,
       pressed: isPressed,
+      pressedInside: () => isPressedIn(element),
       navigate: (to) => void router.history.push(to),
       openPage: (next, replace) => {
         if (onPageRef.current) return onPageRef.current(next);
