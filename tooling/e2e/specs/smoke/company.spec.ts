@@ -171,12 +171,13 @@ test("the superadmin's policy change is saved, shows in the change log, and is u
       await each.goto("/settings/changes");
       await expect(changes(each).first().locator("button")).toBeVisible({ timeout: 60_000 });
     });
-    const count = await changes(page).count();
+    const undone = (await latest.getAttribute("id")) ?? "";
     await latest.locator("button").click();
     // Undoing a policy applies the earlier one to every Bot, as long as the save took.
     await expect(toast(page).last()).toBeVisible({ timeout: 60_000 });
     // The undo is a change of its own; the change it reversed can no longer be undone.
-    await expect(changes(page)).toHaveCount(count + 1);
+    // A full page of the log keeps its length, so the rows are told apart by their id.
+    await expect(changes(page).nth(1)).toHaveAttribute("id", undone);
     await expect(changes(page).nth(1).locator("button")).toHaveCount(0);
     expect((await policyNow(stack, cookies)).policy).toEqual(initial);
   } finally {
