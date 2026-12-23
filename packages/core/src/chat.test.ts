@@ -374,6 +374,24 @@ test("a waiting line clears once the turn moves on", () => {
   assert.equal(chatReducer(s, event({ type: "text", text: "Back" })).turn?.status, null);
 });
 
+test("summary progress ends when the Bot resumes without a summary result", () => {
+  const progress = event({ type: "status", kind: "summarizing", text: "Working" });
+  const state = run([event({ type: "turn.start", at: 1 }), progress, progress]);
+  assert.equal(state.turn?.status?.kind, "summarizing");
+  for (const action of [
+    event({ type: "text", text: "Back" }),
+    event({ type: "reasoning", text: "Thinking" }),
+    event({ type: "step.start", id: "t1", tool: "read_file", at: 2 }),
+  ]) {
+    assert.equal(chatReducer(state, action).turn?.status, null);
+  }
+  const note = event({ type: "status", kind: "note", text: "Context limited" });
+  assert.equal(
+    run([note, event({ type: "text", text: "Back" })], state).turn?.status?.kind,
+    "note",
+  );
+});
+
 test("a note that comes after the turn ended does not show the Bot at work", () => {
   const s = run([
     event({ type: "turn.start", at: 1 }),
