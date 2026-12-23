@@ -32,7 +32,9 @@ export const ignored = [
   "**/src/env.ts",
   // The better-auth CLI writes this schema (`pnpm auth:generate`).
   "**/db/src/schema/auth.ts",
+  // `pnpm i18n` writes both: the translated texts and the icon search words of each language.
   "**/i18n/src/locales/**",
+  "**/i18n/src/icon-words/**",
 ];
 const minTokens = "70";
 /**
