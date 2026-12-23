@@ -242,8 +242,8 @@ const Editor = forwardRef<RichFieldHandle, RichFieldProps & { start: Start }>(
         dir: "auto",
         ...(listId && active
           ? {
-              role: "combobox",
-              "aria-expanded": "true",
+              // A text box, because a combobox may hold neither several lines nor a hint in ARIA.
+              "aria-haspopup": "listbox",
               "aria-controls": listId,
               "aria-activedescendant": active,
               "aria-autocomplete": "list",
