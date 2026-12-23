@@ -1,3 +1,4 @@
+export * from "./files.ts";
 export * from "./lines.ts";
 export * from "./mentions.ts";
 export * from "./room.ts";

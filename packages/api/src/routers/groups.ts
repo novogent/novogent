@@ -14,9 +14,16 @@ import {
 import { deleteShared, keepAuthor, readSharedOne } from "@novogent/auth/shared-conversations";
 import { requireApart } from "../company/apart";
 import { budgetDesk, PAUSED_ERROR } from "../company/budget";
+import {
+  changeRoomMembers,
+  handlesFor,
+  MEMBERS_ERRORS,
+  MembersRefused,
+} from "../company/room-members";
 import { inRoom, requireEnding } from "../company/rooms";
 import { AUDIENCE_ERROR, openShared, PersonNotAllowed, sameAudience } from "../company/shared";
 import { refuseTypedFiles } from "../files/refs";
+import { uploadName } from "../files/upload-names";
 import { protectedProcedure, signedInProcedure } from "../index";
 import {
   seatBotId,
@@ -28,16 +35,19 @@ import {
   roomMemberId,
   withAuthors,
   sealSteps,
+  toGroupFile,
   withSteps,
 } from "../live/group-live";
 import { streamFrom } from "../live/stream";
 import { botIdSchema } from "../schemas/bots";
+import { GROUP_MAX_FILE_BYTES, GROUP_MAX_FILES } from "../schemas/group-limits";
 import {
   GROUP_NAME_MAX,
   GROUP_PURPOSE_MAX,
   GROUP_TEXT_MAX,
   groupAnswersSchema,
   groupEventSchema,
+  groupFileSchema,
   groupHistorySchema,
   groupIdSchema,
   groupInfoSchema,
@@ -76,24 +86,18 @@ async function activeRoom(
   return state;
 }
 
-/** A handle Hermes routes on: plain letters and digits of the Bot's name, else its profile. */
-export function handlesFor(members: { profileName: string; name: string }[]): string[] {
-  const taken = new Set(["all", "everyone"]);
-  return members.map(({ profileName, name }) => {
-    const folded = name
-      .normalize("NFKD")
-      .replace(/\p{M}/gu, "")
-      .replace(/ı/g, "i")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 32);
-    const base = /^[a-z0-9]/.test(folded) ? folded : profileName;
-    let handle = base;
-    for (let n = 2; taken.has(handle); n += 1) handle = `${base}-${n}`;
-    taken.add(handle);
-    return handle;
-  });
+/** A file's name as Hermes keeps it and as the Bots read it: one line without a path, at most 255. */
+const roomFileName = (name: string): string =>
+  uploadName(BotConnection.words.quoted(name.replace(/[\\/\p{Cc}]+/gu, " ").trim()))
+    .slice(-255)
+    .replace(/^\.+$/, "") || "file";
+
+/** Refuses files for a group with a Bot on another computer, which Hermes hands none. */
+function refuseFilesElsewhere(room: groups.HermesRoom): void {
+  if (room.members.some((seat) => seat.target?.kind === "peer"))
+    throw new ORPCError("PRECONDITION_FAILED", {
+      message: "A Bot of this group is on another computer, so the group takes no files.",
+    });
 }
 
 /** A new room id: Novogent's own prefix, a time and randomness, never reused (Hermes forbids it). */
@@ -118,8 +122,8 @@ export const groupsRouter = {
 
   /**
    * Makes a group of 2 to 6 Bots under a name (the screen sends the members' names when the
-   * person gave none), for whoever makes it and the `people` picked. Who is in it is fixed from now
-   * on: people only leave, so a larger audience is a new group.
+   * person gave none), for whoever makes it and the `people` picked. Its Bots can change
+   * (`setBots`); its people only leave, so a larger audience is a new group.
    */
   create: protectedProcedure
     .input(newGroupSchema)
@@ -215,17 +219,62 @@ export const groupsRouter = {
     }),
 
   /**
+   * Keeps a file for a message `send` then names; Hermes drops it after an hour when none does. A
+   * group with a Bot on another computer takes none (`members[].elsewhere`).
+   */
+  attach: signedInProcedure
+    .input(
+      groupInput.extend({ id: groupMessageIdSchema, file: z.file().max(GROUP_MAX_FILE_BYTES) }),
+    )
+    .output(groupFileSchema)
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      refuseFilesElsewhere((await stateOf(hub, input.groupId)).room);
+      const bytes = new Uint8Array(await input.file.arrayBuffer());
+      const kept = await inRoom(() =>
+        groups.uploadRoomFile(hub, input.groupId, {
+          uploadId: input.id,
+          name: roomFileName(input.file.name),
+          type: input.file.type,
+          bytes,
+        }),
+      );
+      return toGroupFile(kept);
+    }),
+
+  /** A file of the group's message `messageId`, for whoever takes part in the group. */
+  file: protectedProcedure
+    .input(
+      groupInput.extend({
+        messageId: z.string().min(1).max(300),
+        fileId: groupFileSchema.shape.id,
+      }),
+    )
+    .output(z.instanceof(File))
+    .handler(async ({ context, input }) => {
+      const hub = await context.hermes();
+      const { file, bytes } = await inRoom(() =>
+        groups.downloadRoomFile(hub, input.groupId, input.messageId, input.fileId),
+      );
+      return new File([bytes], file.name, { type: file.mime });
+    }),
+
+  /**
    * Posts the person's message; Hermes then gives the members their turns. Mentions are handles
-   * already (`@ada`). `id` makes a retry the same message. `audience` is the `revision` of the
-   * readers the sender saw; with other readers now, `AUDIENCE_CHANGED` and nothing is sent.
+   * already (`@ada`). `id` makes a retry the same message, `files` are what `attach` answered.
+   * `audience` is the `revision` of the readers the sender saw; with other readers now,
+   * `AUDIENCE_CHANGED` and nothing is sent.
    */
   send: signedInProcedure
     .input(
-      groupInput.extend({
-        id: groupMessageIdSchema,
-        text: z.string().trim().min(1).max(GROUP_TEXT_MAX),
-        audience: audienceRevisionSchema.optional(),
-      }),
+      groupInput
+        .extend({
+          id: groupMessageIdSchema,
+          text: z.string().trim().max(GROUP_TEXT_MAX),
+          files: z.array(groupFileSchema).max(GROUP_MAX_FILES).default([]),
+          audience: audienceRevisionSchema.optional(),
+        })
+        .refine(({ text, files }) => text.length > 0 || files.length > 0, "Nothing to send."),
     )
     .output(z.object({ seq: z.number() }))
     .errors({ ...PAUSED_ERROR, ...AUDIENCE_ERROR })
@@ -247,6 +296,7 @@ export const groupsRouter = {
         groups.withRoomRouting(hub, input.groupId, "send", async () => {
           if (await budgetDesk(context).isPaused()) throw errors.PAUSED();
           const state = await activeRoom(context, hub, groupId);
+          if (input.files.length) refuseFilesElsewhere(state.room);
           if (!(await sameAudience(context.db, groupId, input.audience, userId)))
             throw errors.AUDIENCE_CHANGED();
           if (shared)
@@ -256,7 +306,11 @@ export const groupsRouter = {
               userId,
               name,
             });
-          return groups.sendToRoom(hub, state, { eventId: input.id, text });
+          return groups.sendToRoom(hub, state, {
+            eventId: input.id,
+            text,
+            files: input.files.map(({ id, ...file }) => ({ attachment_id: id, ...file })),
+          });
         }),
       );
       void groupLive(hub, input.groupId, context).refresh();
@@ -355,6 +409,33 @@ export const groupsRouter = {
     .handler(async ({ context, input }) => {
       const hub = await context.hermes();
       await inRoom(() => groups.renameRoom(hub, input.groupId, randomUUID(), input.name));
+      void groupLive(hub, input.groupId, context).refresh();
+      void groupsWatch(hub, context.db).refresh();
+      return { ok: true };
+    }),
+
+  /**
+   * Gives the group exactly these 2 to 6 Bots, while none of them works. Whoever takes part adds
+   * only a Bot they and every other reader may share; a Bot that joins reads the last
+   * `GROUP_NEWCOMER_READS` messages and none before them.
+   */
+  setBots: protectedProcedure
+    .input(groupInput.extend({ botIds: newGroupSchema.shape.botIds }))
+    .output(okSchema)
+    .errors(MEMBERS_ERRORS)
+    .handler(async ({ context, input, errors }) => {
+      const wanted = [...new Set(input.botIds)];
+      if (wanted.length !== input.botIds.length)
+        throw new ORPCError("BAD_REQUEST", { message: "A Bot can be in a group once." });
+      const hub = await context.hermes();
+      // A message waiting behind the change goes to the Bots it leaves the group with.
+      await inRoom(() =>
+        groups.withRoomRouting(hub, input.groupId, "setup", () =>
+          changeRoomMembers(context, hub, input.groupId, wanted),
+        ),
+      ).catch((error: unknown) => {
+        throw error instanceof MembersRefused ? errors[error.problem]() : error;
+      });
       void groupLive(hub, input.groupId, context).refresh();
       void groupsWatch(hub, context.db).refresh();
       return { ok: true };

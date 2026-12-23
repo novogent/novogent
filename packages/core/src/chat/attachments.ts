@@ -13,19 +13,19 @@ export type AttachmentProblem = "empty" | "tooLarge" | "tooMany";
 
 /**
  * Which of the picked files can go with the message, and why the others cannot. `already` is how
- * many files the message carries so far.
+ * many files the message carries so far; `limits` is a Bot Chat's unless given.
  */
 export function checkAttachments<T extends { name: string; size: number }>(
   files: T[],
   already: number,
+  limits = { files: MAX_ATTACHMENTS, bytes: MAX_ATTACHMENT_BYTES },
 ): { accepted: T[]; refused: { file: T; problem: AttachmentProblem }[] } {
   const accepted: T[] = [];
   const refused: { file: T; problem: AttachmentProblem }[] = [];
   for (const file of files) {
     if (file.size === 0) refused.push({ file, problem: "empty" });
-    else if (file.size > MAX_ATTACHMENT_BYTES) refused.push({ file, problem: "tooLarge" });
-    else if (already + accepted.length >= MAX_ATTACHMENTS)
-      refused.push({ file, problem: "tooMany" });
+    else if (file.size > limits.bytes) refused.push({ file, problem: "tooLarge" });
+    else if (already + accepted.length >= limits.files) refused.push({ file, problem: "tooMany" });
     else accepted.push(file);
   }
   return { accepted, refused };

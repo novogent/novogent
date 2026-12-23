@@ -5,13 +5,15 @@ import { chatEventSchema, historyItemSchema } from "./chat";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { audienceSchema, pickedPeopleSchema } from "./shared";
 
-/** A group holds 2 to 6 Bots, fixed when it is made: changing who is in it makes a new group. */
+/** A group holds 2 to 6 Bots, which can change while none of them works; its people only leave. */
 export const GROUP_MIN_MEMBERS = 2;
 export const GROUP_MAX_MEMBERS = 6;
 export const GROUP_NAME_MAX = 40;
 export const GROUP_PURPOSE_MAX = 500;
 /** Characters of one message; the server also holds Hermes's limit of 64 KiB. */
 export const GROUP_TEXT_MAX = 60_000;
+/** The messages a Bot that joins is given to read; what came before them it never sees. */
+export const GROUP_NEWCOMER_READS = 24;
 
 /** A group's id: Hermes's room identifier, which Novogent mints as `g-…` for the groups it makes. */
 export const groupIdSchema = z.string().regex(GROUP_ID_PATTERN, "A group id is a room identifier");
@@ -20,10 +22,22 @@ export const groupIdSchema = z.string().regex(GROUP_ID_PATTERN, "A group id is a
 export const groupMemberSchema = z.object({
   botId: botIdSchema,
   handle: z.string(),
-  /** Its name when the group was made; screens prefer the Bot's name now. */
+  /** Its name when it joined; screens prefer the Bot's name now. */
   name: z.string(),
+  /** On another computer: a group with it takes no files, and it cannot be taken out. */
+  elsewhere: z.literal(true).optional(),
 });
 export type GroupMember = z.infer<typeof groupMemberSchema>;
+
+/** A file of a group's message, given back as it is by whoever sends it; read with `groups.file`. */
+export const groupFileSchema = z.object({
+  id: z.string().regex(/^att_[0-9a-f]{32}$/),
+  kind: z.enum(["image", "pdf", "file"]),
+  name: z.string().min(1).max(255),
+  size: z.number().int().nonnegative(),
+  mime: z.string().min(1).max(127),
+});
+export type GroupFile = z.infer<typeof groupFileSchema>;
 
 /** Who a group is: its name, its members in their order, and when it was made (ms). */
 export const groupInfoSchema = z.object({
@@ -40,7 +54,7 @@ export type GroupInfo = z.infer<typeof groupInfoSchema>;
  * One thing in a group's conversation, in the order it happened. `said` is the person's message, or
  * a routine's post; `reply` is a member's message with the steps it took for it; `note` is what the
  * group itself says (stopped, paused at its limit, a member who could not answer, a new name, who a
- * message was handed to, a Continue used). `seq` orders everything.
+ * message was handed to, other Bots in it, a Continue used). `seq` orders everything.
  */
 export const groupItemSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -54,7 +68,9 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
       z.object({ kind: z.literal("person"), id: z.string().nullable(), name: z.string() }),
       z.object({ kind: z.literal("routine"), name: z.string() }),
     ]),
+    /** Empty when the message is only files. */
     text: z.string(),
+    files: z.array(groupFileSchema).optional(),
   }),
   z.object({
     kind: z.literal("reply"),
@@ -81,10 +97,14 @@ export const groupItemSchema = z.discriminatedUnion("kind", [
       "unavailable",
       "renamed",
       "assigned",
+      "members",
     ]),
     /** The member the note is about; on `assigned`, the lead who handed the message on. */
     botId: botIdSchema.optional(),
+    /** Who took the message on, or on `members` the Bots that joined. */
     botIds: z.array(botIdSchema).optional(),
+    /** On `members`, the Bots taken out. */
+    leftIds: z.array(botIdSchema).optional(),
     name: z.string().optional(),
     /** What went wrong, in Hermes's words (a failed turn); data, never shown as markup. */
     detail: z.string().optional(),

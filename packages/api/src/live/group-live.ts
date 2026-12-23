@@ -14,6 +14,7 @@ import type { ChatEvent, HistoryItem } from "../schemas/chat";
 import type {
   Group,
   GroupEvent,
+  GroupFile,
   GroupInfo,
   GroupItem,
   GroupsEvent,
@@ -43,10 +44,16 @@ const LIST_IDLE_MS = 30_000;
 /** Hermes permits a colon in a member ID but refuses the tilde in a company Bot ID. */
 export const roomMemberId = (botId: string): string => botId.replace("~", ":");
 
+/** The Bot a member ID names, whether or not it still sits in the room. */
+function memberBotId(memberId: string): string | undefined {
+  const id = memberId.replace(":", "~");
+  return COMPANY_BOT_ID.test(id) && roomMemberId(id) === memberId ? id : undefined;
+}
+
 /** A retired member keeps its own history even after another Bot takes the same profile name. */
 export function seatBotId(member: groups.HermesRoom["members"][number]): string | undefined {
-  const id = member.member_id.replace(":", "~");
-  if (!COMPANY_BOT_ID.test(id) || roomMemberId(id) !== member.member_id) return;
+  const id = memberBotId(member.member_id);
+  if (!id) return;
   if (!PROFILE_NAME.test(member.profile)) return;
   if (member.target && member.target.profile !== member.profile) return;
   return id;
@@ -67,12 +74,15 @@ export async function activeMembers(hub: HermesHub, room: groups.HermesRoom): Pr
   );
 }
 
-/** The member ids of a room's roster mapped to company Bot ids. */
+/** A room's member ids mapped to company Bot ids, those of Bots no longer in it included. */
 type BotOf = (memberId: string | null | undefined) => string | undefined;
 
 function botsOf(room: groups.HermesRoom): BotOf {
   const byMember = new Map(room.members.map((member) => [member.member_id, seatBotId(member)]));
-  return (memberId) => (memberId ? byMember.get(memberId) : undefined);
+  return (memberId) => {
+    if (!memberId) return undefined;
+    return byMember.has(memberId) ? byMember.get(memberId) : memberBotId(memberId);
+  };
 }
 
 const ms = (seconds: number) => Math.round(seconds * 1000);
@@ -85,14 +95,24 @@ export function toGroupInfo(room: groups.HermesRoom): GroupInfo {
       const botId = seatBotId(member);
       if (!botId) return [];
       return [
-        { botId, handle: member.handle, name: member.display_name?.trim() || member.profile },
+        {
+          botId,
+          handle: member.handle,
+          name: member.display_name?.trim() || member.profile,
+          ...(member.target?.kind === "peer" ? { elsewhere: true as const } : {}),
+        },
       ];
     }),
     createdAt: ms(room.created_at),
   };
 }
 
-const userPayload = z.object({ text: z.string() });
+const userPayload = z.object({
+  text: z.string(),
+  attachments: z.array(groups.roomFileSchema).nullish(),
+});
+const seatIds = z.array(z.object({ member_id: z.string() }));
+const membersPayload = z.object({ previous_members: seatIds, members: seatIds });
 const memberPayload = z.object({
   text: z.string(),
   member_id: z.string(),
@@ -114,6 +134,15 @@ const routedPayload = z.object({
   lead_member_id: z.string().nullish(),
 });
 
+/** A room's file as the clients name it. */
+export const toGroupFile = ({ attachment_id: id, ...file }: groups.RoomFile): GroupFile => ({
+  id,
+  kind: file.kind,
+  name: file.name,
+  size: file.size,
+  mime: file.mime,
+});
+
 /** A reply read from the log, with the room task whose steps its member's copy keeps. */
 interface ReadEntry {
   item: GroupItem;
@@ -132,6 +161,7 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
       const actor = event.actor.id ?? "";
       // Scheduled posts are the person's kind of message, under an actor id only Hermes mints.
       const routine = actor.startsWith("cron:") || actor.startsWith("cron-notice:");
+      const files = payload.data.attachments ?? [];
       return {
         item: {
           kind: "said",
@@ -140,6 +170,7 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
             ? { kind: "routine", name: event.actor.display_name?.trim() ?? "" }
             : { kind: "person", id: null, name: "" },
           text: payload.data.text,
+          ...(files.length ? { files: files.map(toGroupFile) } : {}),
         },
         task: null,
       };
@@ -193,6 +224,20 @@ function readEntry(event: groups.HermesRoomEvent, botOf: BotOf): ReadEntry | nul
     case "room.renamed": {
       const payload = renamedPayload.safeParse(event.payload);
       return payload.success ? note({ note: "renamed", name: payload.data.name }) : null;
+    }
+    case "room.members_changed": {
+      const payload = membersPayload.safeParse(event.payload);
+      if (!payload.success) return null;
+      const { previous_members: before, members: after } = payload.data;
+      const without = (all: typeof before, others: typeof before) =>
+        all.flatMap(({ member_id: id }) =>
+          others.some((each) => each.member_id === id) ? [] : (botOf(id) ?? []),
+        );
+      return note({
+        note: "members",
+        botIds: without(after, before),
+        leftIds: without(before, after),
+      });
     }
     case "room.routed":
     case "room.assignment": {

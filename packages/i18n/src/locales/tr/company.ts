@@ -1011,6 +1011,7 @@ export const company: Catalog["company"] = {
       topic: "{{name}} ortak bir sohbet başlattı",
     },
     sharedLeft: "{{person}} ortak bir sohbetten çıktı, işlemi yapan: {{name}}",
+    sharedBots: "{{name}} bir grubun Bot’larını değiştirdi",
     reach: "{{name}}, {{bot}} Bot'unun sohbetlerde kullanabildiklerini değiştirdi",
     reachUndo:
       "{{name}}, {{bot}} Bot'unun sohbetlerde kullanabildiklerindeki değişikliği geri aldı",

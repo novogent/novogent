@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual, promisify } from "node:util";
@@ -249,6 +250,8 @@ const roomSchema = z.object({
   updated_at: z.number().nullish(),
   latest_seq: z.number().nullish(),
   disbanded_at: z.number().nullish(),
+  /** Counts the room's own changes; a change of its members names the one it was read at. */
+  revision: z.int().nullish(),
 });
 export type HermesRoom = z.infer<typeof roomSchema>;
 const createdRoom = roomSchema.required({ authority_gateway_id: true, authority_epoch: true });
@@ -667,7 +670,7 @@ export interface NewRoomMember {
 }
 
 /**
- * Makes a room with a fixed roster of 2 to 6 Bots. `roomId` is the caller's and never reused.
+ * Makes a room of 2 to 6 Bots, which `setRoomMembers` can change. `roomId` is the caller's and never reused.
  * Hermes writes a room's names, purpose and notes into its members' turns without a connection of
  * ours, so they are cleaned here.
  */
@@ -820,7 +823,7 @@ export const roomEventId = (eventId: string): string =>
 export async function sendToRoom(
   hub: HermesHub,
   state: HermesRoomState,
-  input: { eventId: string; text: string },
+  input: { eventId: string; text: string; files?: readonly RoomFile[] },
 ): Promise<{ seq: number }> {
   const result = await refusing(() =>
     owner(hub).call(
@@ -828,12 +831,181 @@ export async function sendToRoom(
       {
         room_id: state.room.room_id,
         event_id: input.eventId,
-        payload: { text: input.text, thread_id: threadFor(state, input.text, input.eventId) },
+        payload: {
+          text: input.text,
+          thread_id: threadFor(state, input.text, input.eventId),
+          ...(input.files?.length ? { attachments: input.files } : {}),
+        },
       },
       z.object({ event: z.object({ seq: z.number() }) }),
     ),
   );
   return { seq: result.event.seq };
+}
+
+/** Hermes's limits of a room message (`session_rules/hosted_attachments.py`). */
+export const ROOM_MAX_FILES = 8;
+export const ROOM_MAX_FILE_BYTES = 15_000_000;
+export const ROOM_MAX_FILES_BYTES = 25_000_000;
+/** A 15 MB file is 20 MB of base64 on one call. */
+const FILE_CALL_MS = 120_000;
+
+/** One file of a room message, in exactly the fields Hermes takes back in the message. */
+export const roomFileSchema = z.object({
+  attachment_id: z.string().regex(/^att_[0-9a-f]{32}$/),
+  kind: z.enum(["image", "pdf", "file"]),
+  name: z.string(),
+  size: z.int().nonnegative(),
+  mime: z.string(),
+});
+export type RoomFile = z.infer<typeof roomFileSchema>;
+
+const PICTURES: readonly (readonly [mime: string, starts: RegExp])[] = [
+  // eslint-disable-next-line no-control-regex
+  ["image/png", /^\x89PNG\r\n\x1a\n/],
+  ["image/jpeg", /^\xff\xd8\xff/],
+  ["image/gif", /^GIF8[79]a/],
+  ["image/bmp", /^BM/],
+  ["image/webp", /^RIFF[\s\S]{4}WEBP/],
+];
+const MIME = /^[a-z0-9][a-z0-9!#$&^_.+-]*\/[a-z0-9][a-z0-9!#$&^_.+-]*$/;
+
+/**
+ * The kind and type Hermes will take a file under. It refuses a picture or a PDF whose bytes say
+ * otherwise, and either type on any other file, so both are read from the bytes, not the name.
+ */
+export function roomFileType(bytes: Uint8Array, given: string): Pick<RoomFile, "kind" | "mime"> {
+  const head = Buffer.from(bytes.subarray(0, 16)).toString("latin1");
+  const picture = PICTURES.find(([, starts]) => starts.test(head));
+  if (picture) return { kind: "image", mime: picture[0] };
+  if (head.startsWith("%PDF-")) return { kind: "pdf", mime: "application/pdf" };
+  const mime = given.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  const claims = mime.startsWith("image/") || mime === "application/pdf" || mime.length > 127;
+  const lies = mime.startsWith("text/") && (bytes.includes(0) || !isUtf8(bytes));
+  return {
+    kind: "file",
+    mime: claims || lies || !MIME.test(mime) ? "application/octet-stream" : mime,
+  };
+}
+
+/** Keeps a file for a message to name; Hermes drops it after an hour when none does. */
+export async function uploadRoomFile(
+  hub: HermesHub,
+  roomId: string,
+  input: { uploadId: string; name: string; type: string; bytes: Uint8Array },
+): Promise<RoomFile> {
+  return refusing(() =>
+    owner(hub).call(
+      "groups.attachment.upload",
+      {
+        room_id: roomId,
+        upload_id: input.uploadId,
+        ...roomFileType(input.bytes, input.type),
+        name: input.name,
+        data_base64: Buffer.from(input.bytes).toString("base64"),
+      },
+      roomFileSchema,
+      FILE_CALL_MS,
+    ),
+  );
+}
+
+/** A file of the message `eventId` of the room's log, with its bytes. */
+export async function downloadRoomFile(
+  hub: HermesHub,
+  roomId: string,
+  eventId: string,
+  attachmentId: string,
+): Promise<{ file: RoomFile; bytes: Uint8Array<ArrayBuffer> }> {
+  const { data_base64, ...file } = await reading(() =>
+    owner(hub).call(
+      "groups.attachment.download",
+      { room_id: roomId, event_id: eventId, attachment_id: attachmentId },
+      roomFileSchema.extend({ data_base64: z.string() }),
+      FILE_CALL_MS,
+    ),
+  );
+  return { file, bytes: new Uint8Array(Buffer.from(data_base64, "base64")) };
+}
+
+export type RoomSeat = HermesRoom["members"][number];
+/** The messages of a thread Hermes hands a Bot on its first turn (`MAX_DISCUSSION_DELTA_LINES`). */
+export const ROOM_NEWCOMER_MESSAGES = 24;
+const changedMembers = z.object({ previous_members: z.array(roomMemberSchema) });
+const threadMessage = z.object({
+  thread_id: z.string().nullish(),
+  attachments: z.array(z.unknown()).nullish(),
+});
+
+/**
+ * What the room's log says to somebody joining: the seats Bots once held, which a returning Bot
+ * takes back exactly as it was, and whether a person's message a new Bot reads first carries a file.
+ * Hermes gives a message's files only to the Bots in the room when it was sent, and fails the turn
+ * of a Bot handed one it may not read.
+ */
+export async function roomPast(
+  hub: HermesHub,
+  roomId: string,
+): Promise<{ formerSeats: RoomSeat[]; recentFiles: boolean }> {
+  const formerSeats = new Map<string, RoomSeat>();
+  let thread: boolean[] = [];
+  let since = 0;
+  for (;;) {
+    const page = await roomLog(hub, roomId, since);
+    for (const event of page.events) {
+      if (event.kind === "room.members_changed") {
+        const past = changedMembers.safeParse(event.payload);
+        for (const seat of past.data?.previous_members ?? []) formerSeats.set(seat.member_id, seat);
+      }
+      if (event.kind !== "message.user" && event.kind !== "message.member") continue;
+      const said = threadMessage.safeParse(event.payload);
+      if (said.data?.thread_id !== ROOM_THREAD) continue;
+      const file = event.kind === "message.user" && !!said.data.attachments?.length;
+      thread = [...thread, file].slice(-ROOM_NEWCOMER_MESSAGES);
+    }
+    if (!page.more || page.cursor <= since) break;
+    since = page.cursor;
+  }
+  return { formerSeats: [...formerSeats.values()], recentFiles: thread.includes(true) };
+}
+
+/**
+ * Changes who sits in the room, only while nothing in it runs. Hermes wants every staying seat back
+ * unchanged and refuses with `room_membership_busy`, `_conflict` (the room changed since `state`),
+ * `_lead` (the lead stays while it leads) or `_peer` (a Bot on another computer neither joins later
+ * nor leaves).
+ */
+export async function setRoomMembers(
+  hub: HermesHub,
+  room: HermesRoom,
+  eventId: string,
+  members: readonly RoomSeat[],
+): Promise<HermesRoom> {
+  if (room.revision == null) throw new RoomRefusal("room_membership_conflict", null);
+  const held = new Set(room.members.map((seat) => seat.member_id));
+  const joining = members.filter((seat) => !held.has(seat.member_id));
+  if (joining.length)
+    await seatMembers(
+      hub,
+      joining.map((seat) => seat.profile),
+    );
+  const changed = await refusing(() =>
+    owner(hub).call(
+      "groups.members.update",
+      {
+        room_id: room.room_id,
+        event_id: eventId,
+        expected_revision: room.revision,
+        members: members.map((seat) =>
+          held.has(seat.member_id) || seat.display_name == null
+            ? seat
+            : { ...seat, display_name: quotedWords(seat.display_name) },
+        ),
+      },
+      z.object({ room: roomSchema }),
+    ),
+  );
+  return changed.room;
 }
 
 /** Stops the round: queued turns are cancelled and the running one is interrupted. */

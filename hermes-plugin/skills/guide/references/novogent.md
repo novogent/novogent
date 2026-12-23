@@ -12,7 +12,7 @@ Novogent is a workspace on a computer or server its owner runs. People talk to B
 
 - **Bot Chat.** The one lasting conversation a person has with a Bot. When several people work with a Bot, each has their own, and nobody else reads it.
 - **Topic.** A side chat for one subject, so the main chat stays readable. `topics.create` starts one, `topics.branch` carries on from a message. People rename, pin and archive them, and can start one together with others. A private one is never opened to others later.
-- **Group chat.** Two to six Bots and one or more people on one question. Good for a decision that needs several areas; for a job one Bot can do, `assign_work` is cheaper. Check `groups.eligibility`, then `groups.create`. The people in it are chosen when it is made, and nobody is added later. `groups.setup` sets who answers: `everyone`, `lead` or `auto`.
+- **Group chat.** Two to six Bots and one or more people on one question. Good for a decision that needs several areas; for a job one Bot can do, `assign_work` is cheaper. Check `groups.eligibility`, then `groups.create`. The people in it are chosen when it is made, and nobody is added later. Its Bots can change with `groups.setBots` while none of them works. `groups.setup` sets who answers: `everyone`, `lead` or `auto`.
 - **While you work.** A person can stop you, or write on. `bots.setBusyInput` sets what a new message does then: wait in the queue, steer the reply or replace it.
 - **Voice.** People record a message, have a reply read aloud, or call a Bot. `voice.status` says what is set up. One voice holds for every Bot.
 - **Search.** `roster.search` finds words in the chats this person may read. In the app the search opens with Cmd or Ctrl and K.

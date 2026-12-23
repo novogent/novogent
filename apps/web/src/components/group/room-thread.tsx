@@ -20,6 +20,7 @@ import { finishedReply, TurnView, type TurnContext } from "@/components/chat/tur
 
 import type { MemberView } from "./members";
 import { useJoinNames } from "./members";
+import { MessageFiles, PendingFiles } from "./message-files";
 
 type Section = Extract<RoomEntry, { kind: "section" }>;
 type NoteEntry = Extract<RoomEntry, { kind: "note" }>;
@@ -96,6 +97,22 @@ function NoteLine({
       return <QuietNote>{t("groups.notes.stopped")}</QuietNote>;
     case "renamed":
       return <QuietNote>{t("groups.notes.renamed", { name: note.name ?? "" })}</QuietNote>;
+    case "members": {
+      const joined = joinNames((note.botIds ?? []).map(nameOf));
+      const left = joinNames((note.leftIds ?? []).map(nameOf));
+      if (!joined && !left) return null;
+      return (
+        <div data-note="members">
+          <QuietNote>
+            {joined && left
+              ? t("groups.notes.swapped", { joined, left })
+              : joined
+                ? t("groups.notes.joined", { names: joined })
+                : t("groups.notes.left", { names: left })}
+          </QuietNote>
+        </div>
+      );
+    }
     case "assigned":
       return (
         <div data-note="assigned" data-bots={(note.botIds ?? []).join(" ")}>
@@ -169,6 +186,7 @@ function RoomTime({ at, now, language }: { at: number; now: number; language: st
 
 /** The group's conversation, oldest first. */
 export const RoomThread = memo(function RoomThread({
+  groupId,
   entries,
   members,
   mentions,
@@ -182,7 +200,9 @@ export const RoomThread = memo(function RoomThread({
   loadingEarlier,
   onEarlier,
 }: {
+  groupId: string;
   entries: RoomEntry[];
+  /** Everyone who speaks in it, Bots no longer in the group included. */
   members: readonly MemberView[];
   mentions: readonly MemberView[];
   paused: PausedRound | null;
@@ -231,12 +251,23 @@ export const RoomThread = memo(function RoomThread({
                       picture={from ? (pictures.get(personId(from.id)) ?? null) : self.picture}
                     />
                   )}
-                  <PersonBubble
-                    waiting={entry.pending === "sending"}
-                    failed={entry.pending === "failed"}
-                  >
-                    <MentionText text={entry.text} />
-                  </PersonBubble>
+                  {entry.files ? (
+                    <MessageFiles
+                      groupId={groupId}
+                      messageId={entry.files.messageId}
+                      files={entry.files.list}
+                    />
+                  ) : entry.pendingFiles ? (
+                    <PendingFiles files={entry.pendingFiles} />
+                  ) : null}
+                  {entry.text ? (
+                    <PersonBubble
+                      waiting={entry.pending === "sending"}
+                      failed={entry.pending === "failed"}
+                    >
+                      <MentionText text={entry.text} />
+                    </PersonBubble>
+                  ) : null}
                   {entry.pending === "sending" ? (
                     <span className="inline-flex items-center gap-1 text-caption text-ink-2">
                       <Spinner className="size-3" />

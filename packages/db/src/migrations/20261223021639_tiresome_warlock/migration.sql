@@ -1,0 +1,1 @@
+ALTER TABLE `shared_conversation_bot` ADD `left_at` integer;

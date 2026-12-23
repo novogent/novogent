@@ -1005,6 +1005,7 @@ export const company = {
       topic: "{{name}} started a shared conversation",
     },
     sharedLeft: "{{person}} is out of a shared conversation, by {{name}}",
+    sharedBots: "{{name}} changed the Bots of a group",
     reach: "{{name}} changed what {{bot}} may use in chats",
     reachUndo: "{{name}} undid a change to what {{bot}} may use in chats",
     reachValues: "May use: {{parts}}",

@@ -1,4 +1,8 @@
 export const files = {
+  sent: {
+    remove: "Remove {{name}}",
+    failed: "“{{name}}” could not be read. Try again.",
+  },
   title: "Files",
   home: "Files",
   path: "Where you are",

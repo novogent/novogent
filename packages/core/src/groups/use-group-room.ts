@@ -1,16 +1,30 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { GroupAnswers } from "@novogent/api/schemas/groups";
+import type { GroupAnswers, GroupFile } from "@novogent/api/schemas/groups";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 
 import { audienceChanged } from "../chat.ts";
 import { messageId } from "../chat/message-id.ts";
 import { isNotFound, keepLive } from "../live.ts";
 import { outgoingText, type Mentionable } from "./mentions.ts";
-import { initialRoomState, roomReducer, type RoomState } from "./room.ts";
+import { initialRoomState, roomReducer, type PendingGroupFile, type RoomState } from "./room.ts";
 
 export interface UseGroupRoomOptions {
   client: AppRouterClient;
   groupId: string;
+}
+
+/** A picked file, read and sent with its message. */
+export interface GroupUpload {
+  file: Parameters<AppRouterClient["groups"]["attach"]>[0]["file"];
+  /** An address of the picture on this device. */
+  preview?: string;
+}
+
+interface Outgoing {
+  id: string;
+  text: string;
+  /** Each with an id of its own, so sending again uploads the same file. */
+  files: (GroupUpload & { id: string })[];
 }
 
 export interface GroupRoom extends RoomState {
@@ -20,11 +34,12 @@ export interface GroupRoom extends RoomState {
   historyFailed: boolean;
   loadingOlder: boolean;
   /** Returns false when no unique addressee can be chosen. The composer then keeps its draft. */
-  send: (text: string, members: readonly Mentionable[]) => boolean;
+  send: (text: string, members: readonly Mentionable[], files?: readonly GroupUpload[]) => boolean;
   /** Sends a message that failed again. */
   retrySend: (pendingId: string) => Promise<void>;
-  /** Takes a failed message back; returns its text for the composer. */
-  withdraw: (pendingId: string) => string;
+  /** Takes a failed message back; returns what it held for the composer. */
+  withdraw: (pendingId: string) => { text: string; files: GroupUpload[] };
+  setBots: (botIds: string[]) => Promise<void>;
   stop: () => Promise<void>;
   continueRound: (discussion: string) => Promise<void>;
   approve: (approvalId: string, choice: "once" | "deny") => Promise<void>;
@@ -35,6 +50,13 @@ export interface GroupRoom extends RoomState {
   loadOlder: () => Promise<void>;
   retryHistory: () => void;
 }
+
+const shownFiles = (out: Outgoing): PendingGroupFile[] =>
+  out.files.map(({ file, preview }) => ({
+    name: file.name,
+    size: file.size,
+    ...(preview ? { preview } : {}),
+  }));
 
 /**
  * One group chat for any React client: its conversation, the live stream with reconnect, each
@@ -50,7 +72,7 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   const stateRef = useRef(state);
   stateRef.current = state;
   /** What each failed message carried out, so a retry sends the very same message. */
-  const outbox = useRef(new Map<string, { id: string; text: string }>());
+  const outbox = useRef(new Map<string, Outgoing>());
 
   const loadLatest = useCallback(
     async (signal?: AbortSignal) => {
@@ -105,13 +127,18 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   }, [client, groupId, loadLatest, historyTry]);
 
   const deliver = useCallback(
-    async (pendingId: string, out: { id: string; text: string }) => {
+    async (pendingId: string, out: Outgoing) => {
       try {
+        // The readers seen when it was sent, not whoever they are once the files are up.
         const audience = stateRef.current.group?.audience?.revision;
+        const files: GroupFile[] = [];
+        for (const { id, file } of out.files)
+          files.push(await client.groups.attach({ groupId, id, file }));
         const { seq } = await client.groups.send({
           groupId,
           id: out.id,
           text: out.text,
+          files,
           ...(audience === undefined ? {} : { audience }),
         });
         outbox.current.delete(pendingId);
@@ -132,13 +159,14 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
   );
 
   const send = useCallback(
-    (text: string, members: readonly Mentionable[]) => {
+    (text: string, members: readonly Mentionable[], uploads: readonly GroupUpload[] = []) => {
       const trimmed = text.trim();
-      if (!trimmed) return false;
-      const words = outgoingText(trimmed, members);
+      if (!trimmed && uploads.length === 0) return false;
+      const words = trimmed ? outgoingText(trimmed, members) : "";
       if (words === null) return false;
-      const out = { id: messageId(), text: words };
-      dispatch({ type: "sent", id: out.id, text: trimmed, at: Date.now() });
+      const files = uploads.map((upload) => ({ ...upload, id: messageId() }));
+      const out = { id: messageId(), text: words, files };
+      dispatch({ type: "sent", id: out.id, text: trimmed, files: shownFiles(out), at: Date.now() });
       void deliver(out.id, out);
       return true;
     },
@@ -152,7 +180,13 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
       const shown =
         stateRef.current.pending.find((each) => each.id === pendingId)?.text ?? out.text;
       dispatch({ type: "withdraw", id: pendingId });
-      dispatch({ type: "sent", id: pendingId, text: shown, at: Date.now() });
+      dispatch({
+        type: "sent",
+        id: pendingId,
+        text: shown,
+        files: shownFiles(out),
+        at: Date.now(),
+      });
       await deliver(pendingId, out);
     },
     [deliver],
@@ -160,9 +194,10 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
 
   const withdraw = useCallback((pendingId: string) => {
     const text = stateRef.current.pending.find((each) => each.id === pendingId)?.text ?? "";
+    const files = outbox.current.get(pendingId)?.files.map(({ id: _id, ...file }) => file) ?? [];
     outbox.current.delete(pendingId);
     dispatch({ type: "withdraw", id: pendingId });
-    return text;
+    return { text, files };
   }, []);
 
   const stop = useCallback(async () => {
@@ -183,6 +218,9 @@ export function useGroupRoom({ client, groupId }: UseGroupRoomOptions): GroupRoo
       },
       rename: async (name: string) => {
         await client.groups.rename({ groupId, name });
+      },
+      setBots: async (botIds: string[]) => {
+        await client.groups.setBots({ groupId, botIds });
       },
       setup: async (input: { answers: GroupAnswers; lead: string | null; purpose: string }) => {
         await client.groups.setup({ groupId, ...input });

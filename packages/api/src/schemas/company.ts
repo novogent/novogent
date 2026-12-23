@@ -492,8 +492,10 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     botIds: z.array(z.string()),
     /** The names of the people in it after the change, as far as their accounts still exist. */
     people: z.array(z.string()),
-    /** Who is out of it, or null when it was opened. */
+    /** Who is out of it, or null when it was opened or its Bots changed. */
     left: z.string().nullable(),
+    /** The change gave a group other Bots; `botIds` are the ones it has since. */
+    otherBots: z.literal(true).optional(),
   }),
   /** A working rule of the company, a team or a Bot; its text stays in the log and is not listed. */
   z.object({

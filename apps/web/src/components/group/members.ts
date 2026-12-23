@@ -1,5 +1,5 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { GroupMember } from "@novogent/api/schemas/groups";
+import type { GroupItem, GroupMember } from "@novogent/api/schemas/groups";
 import { shownNames } from "@novogent/core";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -15,6 +15,33 @@ export interface MemberView {
   name: string;
   hue: number;
   bot: Bot | null;
+  /** On another computer: it reads no files and cannot be taken out. */
+  elsewhere: boolean;
+}
+
+/** Bots that spoke or left here and are in the group no more, as their old messages show them. */
+export function useFormerMembers(
+  items: readonly GroupItem[],
+  members: readonly MemberView[],
+): MemberView[] {
+  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  return useMemo(() => {
+    const seen = new Set(
+      items.flatMap((item) =>
+        item.kind === "reply"
+          ? [item.botId]
+          : item.kind === "note"
+            ? [...(item.botIds ?? []), ...(item.leftIds ?? [])]
+            : [],
+      ),
+    );
+    for (const { id } of members) seen.delete(id);
+    return [...seen].flatMap((id) => {
+      const bot = bots.data?.find((each) => each.id === id);
+      if (!bot) return [];
+      return [{ id, handle: "", name: bot.name, hue: hueForBot(bot), bot, elsewhere: false }];
+    });
+  }, [items, members, bots.data]);
 }
 
 /** The members of a group with the names and colours their Bots wear now. */
@@ -30,6 +57,7 @@ export function useGroupMembers(members: readonly GroupMember[] | undefined): Me
           name: bot?.name ?? member.name,
           hue: hueForBot(bot ?? { id: member.botId }),
           bot,
+          elsewhere: member.elsewhere === true,
         };
       }),
     [members, bots.data],

@@ -11,8 +11,9 @@ import {
 } from "@novogent/db/schema/shared";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-// Conversations with chosen participants (ADR-029). Who takes part is settled when one is opened
-// and only ever shrinks, so nobody is shown what was said to a smaller audience.
+// Conversations with chosen participants (ADR-029). Which people take part is settled when one is
+// opened and only ever shrinks, so nobody is shown what was said to a smaller audience. A group's
+// Bots can change.
 
 type Reader = Pick<Database, "select">;
 
@@ -28,6 +29,7 @@ export interface SharedConversation {
   kind: SharedKind;
   /** Who may take others out: its opener, or once they left whoever is first by id. */
   host: string | null;
+  /** The Bots in it now. */
   botIds: string[];
   /** Everyone who reads it now. */
   people: Participant[];
@@ -75,6 +77,48 @@ export async function openSharedIn(
   });
 }
 
+/** Changes the Bots of a recorded group; one that leaves stays on record (`leftAt`). */
+export async function setSharedBotsIn(
+  tx: Tx,
+  actor: Actor,
+  { id, botIds }: { id: string; botIds: readonly string[] },
+): Promise<void> {
+  const before = await readSharedOne(tx, id);
+  if (!before) return;
+  const at = await entryMoment(tx, Date.now());
+  const left = before.botIds.filter((botId) => !botIds.includes(botId));
+  const joined = botIds.filter((botId) => !before.botIds.includes(botId));
+  if (left.length === 0 && joined.length === 0) return;
+  if (left.length)
+    await tx
+      .update(sharedConversationBot)
+      .set({ leftAt: at })
+      .where(
+        and(
+          eq(sharedConversationBot.conversation, id),
+          inArray(sharedConversationBot.botId, [...left]),
+        ),
+      );
+  for (const botId of joined)
+    await tx
+      .insert(sharedConversationBot)
+      .values({ conversation: id, botId })
+      .onConflictDoUpdate({
+        target: [sharedConversationBot.conversation, sharedConversationBot.botId],
+        set: { leftAt: null },
+      });
+  const after = await readSharedOne(tx, id);
+  await recordChange(tx, {
+    actor,
+    at,
+    subject: SHARED_CONVERSATION,
+    subjectId: id,
+    before: parts(before),
+    after: after && parts(after),
+    undoes: null,
+  });
+}
+
 /** Forgets a conversation that was deleted in Hermes. */
 export async function deleteShared(db: Database, id: string): Promise<void> {
   await db.delete(sharedConversation).where(eq(sharedConversation.id, id));
@@ -112,7 +156,9 @@ export async function readShared(
       const host = here.some((person) => person.id === createdBy)
         ? createdBy
         : (here[0]?.id ?? null);
-      const botIds = bots.flatMap((bot) => (bot.conversation === id ? [bot.botId] : []));
+      const botIds = bots.flatMap((bot) =>
+        bot.conversation === id && bot.leftAt === null ? [bot.botId] : [],
+      );
       return [id, { id, kind, host, botIds, people: here }];
     }),
   );

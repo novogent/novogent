@@ -6,6 +6,7 @@ import type { GroupItem, GroupStatus } from "@novogent/api/schemas/groups";
 import { plainLook } from "@novogent/avatar";
 
 import { groupRosterRow, LOOSE_PLACE, rosterBlocks, type RosterRow } from "../roster.ts";
+import { checkGroupFiles } from "./files.ts";
 import {
   groupsByActivity,
   lastLine,
@@ -49,6 +50,38 @@ const note = (kind: Extract<GroupItem, { kind: "note" }>["note"], extra = {}): G
   at: 3_000 + seq,
   note: kind,
   ...extra,
+});
+
+test("a message of files alone shows them, and a file too many says so", () => {
+  const files = [
+    { id: `att_${"0".repeat(32)}`, kind: "file", name: "plan.txt", size: 4, mime: "text/plain" },
+  ] as const;
+  const item: GroupItem = {
+    kind: "said",
+    id: "f1",
+    seq: ++seq,
+    at: 1_000,
+    from: { kind: "person", id: null, name: "" },
+    text: "",
+    files: [...files],
+  };
+  assert.equal(lastLine([item], members)?.text, "plan.txt");
+  const shown = roomTimeline({ ...initialRoomState, items: [item] }, members);
+  assert.deepEqual(
+    shown.flatMap((entry) => (entry.kind === "person" ? [entry.files] : [])),
+    [{ messageId: "f1", list: [...files] }],
+  );
+  const big = (name: string) => ({ name, size: 14_000_000 });
+  assert.deepEqual(
+    checkGroupFiles([big("a"), big("b"), { name: "c", size: 0 }], []).refused.map((each) => [
+      each.file.name,
+      each.problem,
+    ]),
+    [
+      ["c", "empty"],
+      ["b", "tooMuch"],
+    ],
+  );
 });
 
 test("a group's last line names who said it, with mentions by name, and skips a pass", () => {

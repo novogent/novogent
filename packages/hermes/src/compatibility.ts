@@ -80,6 +80,8 @@ export const HERMES_CALLS = {
   ],
   groups: [
     "groups.approve",
+    "groups.attachment.download",
+    "groups.attachment.upload",
     "groups.capabilities",
     "groups.context",
     "groups.continue",
@@ -88,6 +90,7 @@ export const HERMES_CALLS = {
     "groups.discard",
     "groups.list",
     "groups.log",
+    "groups.members.update",
     "groups.peer.invite",
     "groups.peer.register",
     "groups.peer.revoke",

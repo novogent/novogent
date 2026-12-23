@@ -137,6 +137,7 @@ export function useChangeLines() {
           name,
           person: entry.left || t("company.changes.someone"),
         });
+      if (entry.otherBots) return t("company.changes.sharedBots", { name });
       return t(`company.changes.sharedOpened.${entry.kind}`, { name });
     }
     if (entry.subject === "view") {

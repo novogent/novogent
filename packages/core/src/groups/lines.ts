@@ -27,7 +27,10 @@ export function lastLine(
   for (let i = items.length - 1; i >= 0; i--) {
     const item = items[i];
     if (!item || (item.kind !== "said" && item.kind !== "reply")) continue;
-    const text = readableLine(toNames(visibleText(item.text), members));
+    const files = item.kind === "said" ? (item.files ?? []) : [];
+    const text =
+      readableLine(toNames(visibleText(item.text), members)) ||
+      files.map((file) => file.name).join(", ");
     if (!text) continue;
     const from: LastSpeaker =
       item.kind === "reply"

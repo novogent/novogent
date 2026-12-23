@@ -11,7 +11,7 @@ import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Trash2 } from "lucide-react";
+import { ChevronRight, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -28,6 +28,7 @@ import { authClient } from "@/lib/auth-client";
 import { AudienceList } from "./audience";
 import { DeleteGroupConfirm } from "./delete-confirm";
 import { FaceRow } from "./faces";
+import { MemberEditor } from "./member-editor";
 import type { MemberView } from "./members";
 
 const ANSWERS: GroupAnswers[] = ["everyone", "lead", "auto"];
@@ -40,6 +41,7 @@ interface RoomProps {
   audience: Audience | null;
   settings: GroupSettings | null;
   onRename: (name: string) => Promise<void>;
+  onBots: (botIds: string[]) => Promise<void>;
   onSetup: (input: {
     answers: GroupAnswers;
     lead: string | null;
@@ -49,7 +51,7 @@ interface RoomProps {
 }
 
 /**
- * The group's own page, as a sheet: its name, its members (each opening that Bot's chat), who
+ * The group's own page, as a sheet: its name, its Bots (each opening its chat, and changed), who
  * answers a message that names nobody and what the group is for, and deleting it with one
  * confirmation, because it cannot be undone.
  */
@@ -62,6 +64,7 @@ export function RoomSheet({
   audience,
   settings,
   onRename,
+  onBots,
   onSetup,
   onDelete,
 }: RoomProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -75,6 +78,7 @@ export function RoomSheet({
         audience={audience}
         settings={settings}
         onRename={onRename}
+        onBots={onBots}
         onSetup={onSetup}
         onDelete={onDelete}
         onClose={() => onOpenChange(false)}
@@ -90,11 +94,13 @@ function SheetBody({
   audience,
   settings,
   onRename,
+  onBots,
   onSetup,
   onDelete,
   onClose,
 }: RoomProps & { onClose: () => void }) {
   const { t } = useTranslation();
+  const [changing, setChanging] = useState(false);
   const [draftName, setDraftName] = useState(name);
   const [renaming, setRenaming] = useState(false);
   const [answers, setAnswers] = useState<GroupAnswers>(settings?.answers ?? "everyone");
@@ -168,36 +174,57 @@ function SheetBody({
         </Field>
       </form>
 
-      <ListGroup title={t("groups.sheet.members")} footer={t("groups.sheet.membersFooter")}>
-        {members.map((member, index) => (
-          <li key={member.id}>
-            <Link
-              to="/bots/$botId"
-              params={{ botId: member.id }}
-              onClick={onClose}
-              aria-label={t("groups.sheet.openChat", { name: member.name })}
-              className="flex min-h-13 items-center gap-3 px-4 hover:bg-fill-1"
-            >
-              <BotFace botId={member.id} hue={member.hue} size={28} />
-              <span
-                className={cn(
-                  "flex min-w-0 flex-1 items-center self-stretch",
-                  index < members.length - 1 && "hairline-b",
-                )}
-              >
-                <span className="min-w-0 flex-1 py-1.5">
-                  <span className="block truncate text-body">
-                    {member.bot?.name ?? member.name}
+      {changing ? (
+        <MemberEditor
+          members={members}
+          audience={audience}
+          settings={settings}
+          onBots={onBots}
+          onSaved={onClose}
+          onClose={() => setChanging(false)}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <ListGroup title={t("groups.sheet.members")}>
+            {members.map((member, index) => (
+              <li key={member.id}>
+                <Link
+                  to="/bots/$botId"
+                  params={{ botId: member.id }}
+                  onClick={onClose}
+                  aria-label={t("groups.sheet.openChat", { name: member.name })}
+                  className="flex min-h-13 items-center gap-3 px-4 hover:bg-fill-1"
+                >
+                  <BotFace botId={member.id} hue={member.hue} size={28} />
+                  <span
+                    className={cn(
+                      "flex min-w-0 flex-1 items-center self-stretch",
+                      index < members.length - 1 && "hairline-b",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 py-1.5">
+                      <span className="block truncate text-body">
+                        {member.bot?.name ?? member.name}
+                      </span>
+                      {member.bot ? <MachineLabel machine={member.machine} /> : null}
+                      <MachineStatus machine={member.machine} />
+                    </span>
+                    <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
                   </span>
-                  {member.bot ? <MachineLabel machine={member.machine} /> : null}
-                  <MachineStatus machine={member.machine} />
-                </span>
-                <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-2" />
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ListGroup>
+                </Link>
+              </li>
+            ))}
+          </ListGroup>
+          <Button
+            id="group-change-bots"
+            className="self-start"
+            icon={<Users aria-hidden />}
+            onClick={() => setChanging(true)}
+          >
+            {t("groups.sheet.changeBots")}
+          </Button>
+        </div>
+      )}
 
       {audience && audience.people.length > 0 ? (
         <AudienceList

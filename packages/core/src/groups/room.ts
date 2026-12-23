@@ -1,6 +1,7 @@
 import type { HistoryItem } from "@novogent/api/schemas/chat";
 import type {
   GroupEvent,
+  GroupFile,
   GroupHistory,
   GroupInfo,
   GroupItem,
@@ -20,11 +21,20 @@ import type { MemberLive } from "./lines.ts";
 import { visibleText } from "./lines.ts";
 import { toNames, type Mentionable } from "./mentions.ts";
 
+/** A file of a message on its way, as this device shows it. */
+export interface PendingGroupFile {
+  name: string;
+  size: number;
+  /** An address of the picture on this device. */
+  preview?: string;
+}
+
 /** A message the person sent that the group's log does not show yet. */
 export interface PendingGroupMessage {
   id: string;
   /** As the person wrote it, with names. */
   text: string;
+  files?: readonly PendingGroupFile[];
   at: number;
   state: "sending" | "failed";
   /** Held because other people read the group now than when it was written. */
@@ -72,7 +82,7 @@ export type RoomAction =
   | { type: "history"; page: GroupHistory }
   | { type: "older"; page: GroupHistory }
   | { type: "event"; event: GroupEvent; at: number }
-  | { type: "sent"; id: string; text: string; at: number }
+  | { type: "sent"; id: string; text: string; files?: readonly PendingGroupFile[]; at: number }
   | { type: "accepted"; id: string; seq: number }
   | { type: "sendFailed"; id: string; audienceChanged?: true }
   | { type: "withdraw"; id: string }
@@ -226,7 +236,13 @@ export function roomReducer(state: RoomState, action: RoomAction): RoomState {
         ...state,
         pending: [
           ...state.pending,
-          { id: action.id, text: action.text, at: action.at, state: "sending" },
+          {
+            id: action.id,
+            text: action.text,
+            at: action.at,
+            state: "sending",
+            ...(action.files?.length ? { files: action.files } : {}),
+          },
         ],
       };
     case "accepted": {
@@ -270,6 +286,9 @@ export type RoomEntry =
       /** Who wrote it; null for the reader's own message on its way or in a group of their own. */
       from: { id: string; name: string } | null;
       text: string;
+      /** The message in the log and its files, which `groups.file` reads by both. */
+      files?: { messageId: string; list: readonly GroupFile[] };
+      pendingFiles?: readonly PendingGroupFile[];
       at: number;
       pending?: PendingGroupMessage["state"];
       pendingId?: string;
@@ -392,6 +411,7 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
                 id: item.id,
                 from: item.from.id === null ? null : { id: item.from.id, name: item.from.name },
                 text: toNames(item.text, members),
+                ...(item.files ? { files: { messageId: item.id, list: item.files } } : {}),
                 at: item.at,
               },
         );
@@ -425,6 +445,7 @@ export function roomTimeline(state: RoomState, members: readonly Mentionable[]):
       id: `pending-${message.id}`,
       from: null,
       text: message.text,
+      ...(message.files ? { pendingFiles: message.files } : {}),
       at: message.at,
       pending: message.state,
       pendingId: message.id,

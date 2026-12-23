@@ -11,6 +11,7 @@ import {
   groupDraftKey,
   quoteInDraft,
   withoutMentions,
+  type GroupUpload,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
@@ -27,6 +28,7 @@ import { SelectionQuote } from "@/components/chat/selection-quote";
 import { useFollowEnd } from "@/components/chat/use-follow-end";
 import "@/components/chat/chat.css";
 import { PausedNotice } from "@/components/company/pause";
+import { carriesFiles } from "@/components/files/drag";
 import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
@@ -34,7 +36,7 @@ import { drafts } from "@/lib/drafts";
 import { client } from "@/utils/orpc";
 
 import { AudienceLine } from "./audience";
-import { useGroupMembers, useJoinNames } from "./members";
+import { useFormerMembers, useGroupMembers, useJoinNames } from "./members";
 import { RoomComposer, type RoomComposerHandle } from "./room-composer";
 import { RoomHeader } from "./room-header";
 import { RoomSheet } from "./room-sheet";
@@ -63,6 +65,8 @@ export function RoomScreen({ groupId }: { groupId: string }) {
       }),
     [members, machines],
   );
+  const former = useFormerMembers(room.items, members);
+  const speakers = useMemo(() => [...labelled, ...former], [labelled, former]);
   const name = room.group?.name ?? listed?.name ?? "";
   const audience = room.group?.audience ?? null;
   const baseHue = members[0]?.hue ?? 265;
@@ -133,17 +137,19 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const composer = useRef<RoomComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [continuing, setContinuing] = useState(false);
   const follow = useFollowEnd(scroller);
   const { send, stop, continueRound, approve, retryTurn, rename, setup, remove } = room;
   const submit = useCallback(
-    (text: string) => {
-      if (!send(text, members)) {
+    (text: string, files: GroupUpload[] = []) => {
+      if (!send(text, members, files)) {
         if (text.trim()) toast.error(t("groups.whichBot"));
-        return;
+        return false;
       }
       setDraft("");
       follow.stick();
+      return true;
     },
     [send, members, follow, setDraft, t],
   );
@@ -161,7 +167,11 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   );
   const onRetrySend = useCallback((id: string) => void room.retrySend(id), [room]);
   const onTakeBack = useCallback(
-    (id: string) => composer.current?.setText(room.withdraw(id)),
+    (id: string) => {
+      const { text, files } = room.withdraw(id);
+      composer.current?.setText(text);
+      composer.current?.addFiles(files.map(({ file }) => file));
+    },
     [room],
   );
   const onEarlier = useCallback(() => {
@@ -201,7 +211,33 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const retries = room.status?.retries ?? [];
 
   return (
-    <div className="relative flex h-pane flex-col bg-bg">
+    <div
+      className="relative flex h-pane flex-col bg-bg"
+      onDragEnter={(event) => {
+        if (carriesFiles(event)) setDragging(true);
+      }}
+      onDragOver={(event) => {
+        if (carriesFiles(event)) event.preventDefault();
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+      }}
+      onDrop={(event) => {
+        if (!carriesFiles(event)) return;
+        event.preventDefault();
+        setDragging(false);
+        composer.current?.addFiles([...event.dataTransfer.files]);
+      }}
+    >
+      {dragging ? (
+        <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-3xl bg-accent-soft ring-2 ring-focus-ring ring-inset">
+          <p className="rounded-full bg-elevated px-5 py-2.5 text-subhead font-medium shadow-float">
+            {members.some((member) => member.elsewhere)
+              ? t("groups.files.elsewhere")
+              : t("groups.files.dropTo")}
+          </p>
+        </div>
+      ) : null}
       <h1 className="sr-only">{t("groups.heading", { name })}</h1>
       <RoomHeader
         name={name}
@@ -230,12 +266,13 @@ export function RoomScreen({ groupId }: { groupId: string }) {
               <RoomSkeleton />
             )
           ) : empty ? (
-            <RoomEmpty members={labelled} onIntroduce={submit} />
+            <RoomEmpty members={labelled} onIntroduce={(text) => void submit(text)} />
           ) : (
             <RosterMachines value={machines}>
               <RoomThread
+                groupId={groupId}
                 entries={entries}
-                members={labelled}
+                members={speakers}
                 mentions={members}
                 paused={paused}
                 onContinue={onContinue}
@@ -336,6 +373,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         audience={audience}
         settings={room.status?.settings ?? null}
         onRename={rename}
+        onBots={room.setBots}
         onSetup={setup}
         onDelete={async () => {
           await remove();

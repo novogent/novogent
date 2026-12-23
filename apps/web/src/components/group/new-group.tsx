@@ -4,29 +4,28 @@ import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
-import { cn } from "@novogent/ui/lib/utils";
 import { ORPCError } from "@orpc/client";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check } from "lucide-react";
 import { useId, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
-import { MachineLabel, MachineStatus, useBotMachines } from "@/components/roster/machines";
+import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { useRefreshTopics } from "@/components/topics/use-topics";
 import { client, orpc } from "@/utils/orpc";
 
+import { BotCheckRow } from "./bot-check-row";
 import { FaceStack } from "./faces";
 import { useJoinNames } from "./members";
 import { PeoplePicker } from "./people-picker";
 
 /**
  * Making a conversation of several: pick 2 to 6 Bots, or one with another person, name it if you
- * like, and it opens. One Bot with other people is a topic they share. Who is in it is fixed from
- * then on, but for leaving; more people is a new one. `bots` and `people` are picked at first.
+ * like, and it opens. One Bot with other people is a topic they share. Its people only leave from
+ * then on; more people is a new one. `bots` and `people` are picked at first.
  */
 export function NewGroup({
   bots,
@@ -235,58 +234,18 @@ export function NewGroup({
             <ul className="card overflow-hidden">
               {list.map((bot, index) => {
                 const on = picked.some(({ id }) => id === bot.id);
-                const machine = machines.get(bot.id);
                 const reason = problem(bot);
-                const locked = !on && (full || !!reason);
                 return (
-                  <li key={bot.id}>
-                    <label
-                      className={cn(
-                        "relative flex min-h-13 cursor-pointer items-center gap-3 px-4 py-2 transition-opacity select-none hover:bg-fill-1 has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-focus-ring",
-                        locked && "cursor-default",
-                        locked && !reason && "opacity-40",
-                      )}
-                    >
-                      <input
-                        type="checkbox"
-                        className="peer sr-only"
-                        checked={on}
-                        disabled={locked}
-                        onChange={() => toggle(bot)}
-                        data-member={bot.id}
-                      />
-                      <BotFace botId={bot.id} hue={hueForBot(bot)} size={28} />
-                      <span
-                        className={cn(
-                          "flex min-w-0 flex-1 flex-col self-stretch justify-center",
-                          index < list.length - 1 && "hairline-b",
-                        )}
-                      >
-                        <span className="truncate text-body font-medium">{bot.name}</span>
-                        <MachineLabel machine={machine} />
-                        {machine?.status ? (
-                          <MachineStatus machine={machine} />
-                        ) : reason ? (
-                          <span className="text-footnote text-ink-2">{reason}</span>
-                        ) : bot.description ? (
-                          <span className="truncate text-footnote text-ink-2">
-                            {bot.description}
-                          </span>
-                        ) : null}
-                      </span>
-                      <span
-                        aria-hidden
-                        className={cn(
-                          "grid size-6 flex-none place-items-center rounded-full transition-colors",
-                          on
-                            ? "bg-accent text-accent-ink"
-                            : "ring-[1.5px] ring-line-strong ring-inset",
-                        )}
-                      >
-                        {on ? <Check className="size-4" strokeWidth={2.75} /> : null}
-                      </span>
-                    </label>
-                  </li>
+                  <BotCheckRow
+                    key={bot.id}
+                    bot={bot}
+                    machine={machines.get(bot.id)}
+                    on={on}
+                    locked={!on && (full || !!reason)}
+                    reason={reason}
+                    last={index === list.length - 1}
+                    onToggle={() => toggle(bot)}
+                  />
                 );
               })}
             </ul>

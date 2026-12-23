@@ -15,7 +15,10 @@ export const sharedConversation = sqliteTable("shared_conversation", {
   createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
 });
 
-/** The Bots in it. Losing `share` on any of them ends a person's part. */
+/**
+ * The Bots in it, and those a group no longer has. Losing `share` on any of them ends a person's
+ * part, because what a Bot said stays in the history after it left.
+ */
 export const sharedConversationBot = sqliteTable(
   "shared_conversation_bot",
   {
@@ -23,6 +26,8 @@ export const sharedConversationBot = sqliteTable(
       .notNull()
       .references(() => sharedConversation.id, { onDelete: "cascade" }),
     botId: text("bot_id").notNull(),
+    /** When it was taken out of the group; null while it is in it. */
+    leftAt: integer("left_at", { mode: "timestamp_ms" }),
   },
   (table) => [
     primaryKey({ columns: [table.conversation, table.botId] }),

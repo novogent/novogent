@@ -1,4 +1,8 @@
 export const files = {
+  sent: {
+    remove: "{{name}} dosyasını kaldır",
+    failed: "“{{name}}” okunamadı. Tekrar dene.",
+  },
   title: "Dosyalar",
   home: "Dosyalar",
   path: "Bulunduğun yer",

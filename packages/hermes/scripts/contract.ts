@@ -1118,6 +1118,82 @@ console.log(`api host: hermes ${status.version}, profiles ${status.profiles.join
   await hub.discover([old]);
 }
 
+// A group takes a file with a message, gives it back, and changes its Bots once it is at rest.
+{
+  const roomId = `g-contract-${randomBytes(4).toString("hex")}`;
+  const seat = (name: string) => ({ memberId: name, profile: name, handle: name, name });
+  await groups.seatMembers(hub, [profile, teammate]);
+  await groups.createRoom(hub, {
+    roomId,
+    name: "Contract",
+    members: [seat(profile), seat(teammate)],
+  });
+  try {
+    const bytes = new TextEncoder().encode("Milk\n");
+    const file = await groups.uploadRoomFile(hub, roomId, {
+      uploadId: "contract-file",
+      name: "list.txt",
+      type: "text/plain",
+      bytes,
+    });
+    const eventId = "contract-message";
+    await groups.sendToRoom(hub, await groups.roomState(hub, roomId), {
+      eventId,
+      text: `@${profile} hello`,
+      files: [file],
+    });
+    const back = await groups.downloadRoomFile(hub, roomId, eventId, file.attachment_id);
+    if (
+      Buffer.compare(Buffer.from(back.bytes), Buffer.from(bytes)) !== 0 ||
+      back.file.kind !== "file"
+    )
+      fail("a group's file came back changed");
+    let state = await groups.roomState(hub, roomId);
+    for (let waited = 0; waited < 60 && state.driver_status?.working !== false; waited += 1) {
+      await new Promise((done) => setTimeout(done, 1_000));
+      state = await groups.roomState(hub, roomId);
+    }
+    const past = await groups.roomPast(hub, roomId);
+    if (!past.recentFiles) fail("a group's newest message is not seen to carry a file");
+    const kept = state.room.members.filter((each) => each.profile !== teammate);
+    const joined = { member_id: "main", profile: "default", handle: "main", display_name: "Main" };
+    const changed = await groups.setRoomMembers(hub, state.room, "contract-members", [
+      ...kept,
+      joined,
+    ]);
+    if (changed.members.map((each) => each.profile).join() !== `${profile},default`)
+      fail(`a changed group holds ${changed.members.map((each) => each.profile).join()}`);
+    const { formerSeats } = await groups.roomPast(hub, roomId);
+    if (!formerSeats.some((each) => each.profile === teammate))
+      fail("a group's log lost the seat of a Bot that left");
+    console.log(`group: a file kept, sent and read back; ${teammate} left and the main Bot joined`);
+  } finally {
+    await groups.disbandRoom(hub, roomId);
+  }
+}
+
+// A messaging app's rules: written to the Bot's profile, read back and put back, with a setting's default.
+{
+  const rulesOf = async () =>
+    (await channelRules.readRules(hub, profile, ["telegram"])).telegram ??
+    fail("no messaging rules for Telegram");
+  const { mention, free, allowed } = await rulesOf();
+  const changed = { mention: !mention, free: ["-1001"], allowed: ["-1002"] };
+  try {
+    await channelRules.writeRules(hub, profile, "telegram", changed);
+    const held = await rulesOf();
+    if (held.mention !== !mention || held.free?.[0] !== "-1001" || held.allowed?.[0] !== "-1002")
+      fail(`messaging rules came back as ${JSON.stringify(held)}`);
+  } finally {
+    await channelRules.writeRules(hub, profile, "telegram", { mention, free, allowed });
+  }
+  const limit = (await hermesSettings.readSettings(hub.api, profile)).find(
+    ({ key }) => key === "agent.clarify_timeout",
+  );
+  if (typeof limit?.standard !== "number") fail("a setting came without Hermes's default");
+  console.log("messaging rules: written, read back and put back; a setting names its default");
+}
+
 // The diagnostics file's Hermes part: the setup summary, with keys only as set or not set.
 const dump = await hermesStatus
   .readDump(hub)

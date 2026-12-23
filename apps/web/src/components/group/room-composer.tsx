@@ -1,14 +1,24 @@
 import {
+  GROUP_MAX_FILE_BYTES,
+  GROUP_MAX_FILES,
+  GROUP_MAX_FILES_BYTES,
+} from "@novogent/api/schemas/group-limits";
+import {
   activeMention,
+  checkGroupFiles,
+  fileSize,
   insertMention,
+  LONG_PASTE_CHARS,
   mentionOptions,
   mentionRanges,
   mentionWord,
+  pastedTextName,
+  type GroupUpload,
   type MentionOption,
 } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { Users } from "lucide-react";
+import { Paperclip, Users } from "lucide-react";
 import {
   forwardRef,
   useId,
@@ -20,14 +30,17 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { PickedFiles, usePickedFiles } from "@/components/files/picked-files";
 import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 
 import {
   composerBox,
   composerField,
   composerRow,
+  composerTool,
   FIELD_LINE_PX,
   FIELD_LINES,
   FIELD_PAD_PX,
@@ -45,6 +58,7 @@ const EVERYONE = "everyone";
 export interface RoomComposerHandle {
   focus: () => void;
   setText: (text: string) => void;
+  addFiles: (files: readonly File[]) => void;
 }
 
 /**
@@ -65,14 +79,19 @@ export const RoomComposer = forwardRef<
     working: boolean;
     /** "Send to <names>" when the message asks some members; absent when it asks everyone. */
     sendTo?: string;
-    onSubmit: (text: string) => void;
+    /** False when the message was not taken; its files then stay here. */
+    onSubmit: (text: string, files: GroupUpload[]) => boolean;
     onStop: () => void;
   }
 >(function RoomComposer(
   { layout, members, machines, draft, onDraft, working, sendTo, onSubmit, onStop },
   handle,
 ) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const picked = usePickedFiles();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const noFilesId = useId();
+  const noFiles = members.some((member) => member.elsewhere);
   const field = useRef<HTMLTextAreaElement>(null);
   const mirror = useRef<HTMLDivElement>(null);
   const listId = useId();
@@ -83,7 +102,7 @@ export const RoomComposer = forwardRef<
   const mention = activeMention(draft, caret);
   const options = mention ? mentionOptions(mention.query, members) : [];
   const open = mention !== null && options.length > 0 && closedAt !== mention.start;
-  const empty = draft.trim().length === 0;
+  const empty = draft.trim().length === 0 && picked.files.length === 0;
   const stacked = layout === "stacked";
   // Field and mirror share every box metric, so the tinted names sit exactly under the typed ones.
   const field_ = cn(
@@ -113,9 +132,34 @@ export const RoomComposer = forwardRef<
     });
   };
 
+  const addFiles = (files: readonly File[]) => {
+    if (files.length === 0) return;
+    if (noFiles) {
+      toast.error(t("groups.files.elsewhere"));
+      return;
+    }
+    const { accepted, refused } = checkGroupFiles(
+      [...files],
+      picked.files.map(({ file }) => file),
+    );
+    for (const { file, problem } of refused)
+      toast.error(
+        t(`groups.files.${problem}`, {
+          name: file.name,
+          count: GROUP_MAX_FILES,
+          size: fileSize(
+            problem === "tooMuch" ? GROUP_MAX_FILES_BYTES : GROUP_MAX_FILE_BYTES,
+            i18n.language,
+          ),
+        }),
+      );
+    picked.add(accepted);
+  };
+
   useImperativeHandle(handle, () => ({
     focus: () => field.current?.focus(),
     setText: (text: string) => place(text, text.length),
+    addFiles,
   }));
 
   const pick = (option: MentionOption<MemberView>) => {
@@ -131,7 +175,11 @@ export const RoomComposer = forwardRef<
 
   const submit = () => {
     if (empty) return;
-    onSubmit(draft);
+    const files = picked.files.map(({ file, preview }) => ({
+      file,
+      ...(preview ? { preview } : {}),
+    }));
+    if (onSubmit(draft, files)) picked.take();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -220,6 +268,17 @@ export const RoomComposer = forwardRef<
           if (mirror.current) mirror.current.scrollTop = event.currentTarget.scrollTop;
         }}
         onKeyDown={onKeyDown}
+        onPaste={(event) => {
+          const files = [...event.clipboardData.files];
+          const text = event.clipboardData.getData("text/plain");
+          if (files.length) {
+            event.preventDefault();
+            addFiles(files);
+          } else if (text.length > LONG_PASTE_CHARS && !noFiles) {
+            event.preventDefault();
+            addFiles([new File([text], pastedTextName(new Date()), { type: "text/plain" })]);
+          }
+        }}
         onBlur={() => setClosedAt(mention?.start ?? null)}
         onFocus={() => setClosedAt(null)}
         placeholder={t("groups.placeholder")}
@@ -240,6 +299,21 @@ export const RoomComposer = forwardRef<
     working && empty ? (
       <StopButton id="group-stop" layout={layout} label={t("groups.stop")} onStop={onStop} />
     ) : null;
+
+  const attach = (
+    <button
+      id="group-files"
+      type="button"
+      disabled={noFiles}
+      onClick={() => fileRef.current?.click()}
+      aria-label={t("groups.files.add")}
+      aria-describedby={noFiles ? noFilesId : undefined}
+      title={t("groups.files.add")}
+      className={composerTool(layout, "plain")}
+    >
+      <Paperclip aria-hidden strokeWidth={1.85} />
+    </button>
+  );
 
   return (
     <div className="relative">
@@ -296,8 +370,13 @@ export const RoomComposer = forwardRef<
           ))}
         </ul>
       ) : null}
+      {noFiles ? (
+        <p id={noFilesId} className="px-4 pb-2 text-caption text-ink-2">
+          {t("groups.files.elsewhere")}
+        </p>
+      ) : null}
       <form
-        className={composerBox(layout, tall, working)}
+        className={composerBox(layout, tall || picked.files.length > 0, working)}
         onSubmit={(event) => {
           event.preventDefault();
           submit();
@@ -306,10 +385,22 @@ export const RoomComposer = forwardRef<
         <label className="sr-only" htmlFor="group-composer">
           {t("groups.placeholder")}
         </label>
+        <PickedFiles files={picked.files} onRemove={picked.remove} />
+        <input
+          ref={fileRef}
+          type="file"
+          multiple
+          hidden
+          onChange={(event) => {
+            addFiles([...(event.target.files ?? [])]);
+            event.target.value = "";
+          }}
+        />
         {stacked ? (
           <>
             {fieldBlock}
             <div className={composerRow("stacked")}>
+              {attach}
               <span className="flex-1" />
               {stop ?? (
                 <SendPill id="group-send" disabled={empty} {...(sendTo ? { way: sendTo } : {})} />
@@ -318,6 +409,7 @@ export const RoomComposer = forwardRef<
           </>
         ) : (
           <div className={composerRow("pill")}>
+            {attach}
             {fieldBlock}
             {stop ?? (
               <SendDisc id="group-send" disabled={empty} label={sendTo ?? t("groups.send")} />

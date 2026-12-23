@@ -4,6 +4,7 @@ import {
   audienceOf,
   openSharedIn,
   readSharedOne,
+  setSharedBotsIn,
   sharedTopicsOf,
   type SharedConversation,
   type SharedKind,
@@ -91,6 +92,39 @@ export async function openShared(
       const own = await readAccess(tx, given.createdBy);
       if (!given.botIds.every((botId) => own.get(botId)?.share)) throw new PersonNotAllowed();
       await openSharedIn(tx, actor, given);
+    },
+    { behavior: "immediate" },
+  );
+  accessChanged(db);
+}
+
+/**
+ * Records other Bots for a group. Everyone who reads it must hold `share` on each of them, read in
+ * the same transaction, so nobody loses the group by a change somebody else makes. `by` started a
+ * group nobody recorded, with the Bots it held until now.
+ */
+export async function changeSharedBots(
+  db: Database,
+  actor: Actor,
+  given: { id: string; from: string[]; botIds: string[]; by: string },
+): Promise<void> {
+  const { id, from, botIds, by } = given;
+  await db.transaction(
+    async (tx) => {
+      const recorded = await readSharedOne(tx, id);
+      const readers = recorded?.people.map((person) => person.id) ?? [by];
+      const joining = botIds.filter((botId) => !(recorded?.botIds ?? from).includes(botId));
+      const allowed = new Set((await peopleFor(tx, joining, "")).map((person) => person.id));
+      if (readers.some((reader) => !allowed.has(reader))) throw new PersonNotAllowed();
+      if (!recorded)
+        await openSharedIn(tx, actor, {
+          id,
+          kind: "group",
+          createdBy: by,
+          botIds: from,
+          people: [],
+        });
+      await setSharedBotsIn(tx, actor, { id, botIds });
     },
     { behavior: "immediate" },
   );

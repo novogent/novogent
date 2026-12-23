@@ -246,6 +246,130 @@ test("a group's Bots read who wrote a message, never a mark its writer typed", a
   assert.deepEqual(said, [{ text, thread_id: "main" }]);
 });
 
+/** A group of ada and bora that mert started with deniz, on a room Hermes changes when asked. */
+async function plansRoom() {
+  await openShared(
+    store.db,
+    { kind: "person", id: "mert" },
+    { id: "g-1", kind: "group", createdBy: "mert", botIds: [ada, bora], people: ["deniz"] },
+  );
+  const seat = (id: string, name: string) => ({
+    member_id: roomMemberId(id),
+    profile: name,
+    handle: name,
+  });
+  let refuse = false;
+  const room = {
+    room_id: "g-1",
+    name: "Plans",
+    members: [seat(ada, "ada"), seat(bora, "bora")] as unknown[],
+    created_at: 1,
+    revision: 3,
+    authority_gateway_id: "install:" + "a".repeat(32),
+    authority_epoch: 1,
+  };
+  const file = {
+    attachment_id: `att_${"1".repeat(32)}`,
+    kind: "file",
+    name: "plan.txt",
+    size: 4,
+    mime: "text/plain",
+  };
+  hub.api.request = async (_method, _path, { schema }) =>
+    schema.parse({
+      ...KEPT_APART_CONFIG,
+      profiles: [{ name: "default", is_default: true, path: "/unused" }],
+    });
+  const said: unknown[] = [];
+  Object.assign(hub.bot("default"), {
+    subscribe: () => () => undefined,
+    call: async (method: string, params: Record<string, unknown>) => {
+      switch (method) {
+        case "groups.state":
+          return { room };
+        case "groups.log":
+          return { events: [], cursor: 0, more: false, latest_seq: 0 };
+        case "groups.capabilities":
+          return { driver: true, seatable_profiles: ["ada", "bora", "default"] };
+        case "groups.members.update":
+          if (refuse) throw new groups.RoomRefusal("room_membership_busy", null);
+          room.members = params.members as unknown[];
+          return { room };
+        case "groups.attachment.upload":
+          return file;
+        case "groups.attachment.download":
+          return { ...file, data_base64: Buffer.from("plan").toString("base64") };
+        case "groups.send":
+          said.push(params.payload);
+          return { event: { seq: 1 } };
+        default:
+          throw new Error(method);
+      }
+    },
+  });
+  return { said, busy: () => (refuse = true) };
+}
+
+test("a group's Bots change for its people, when each of them may share the new one", async () => {
+  const plans = await plansRoom();
+  const main = botIdOf(hub, "default");
+  const setBots = (who: Context["session"], botIds: string[]) =>
+    call(appRouter.groups.setBots, { groupId: "g-1", botIds }, as(who));
+  const recorded = async () => (await readSharedOne(store.db, "g-1"))?.botIds.toSorted();
+
+  await testGrant(store.db, "selin", bora, "share");
+  await assert.rejects(setBots(selin, [ada, bora, main]), code("NOT_FOUND"), "not in the group");
+  await testGrant(store.db, "deniz", main);
+  await testGrant(store.db, "mert", main, "share");
+  await assert.rejects(setBots(mert, [ada, main]), code("PERSON_NOT_ALLOWED"));
+  assert.deepEqual(await recorded(), [ada, bora].toSorted());
+
+  await testGrant(store.db, "deniz", main, "share");
+  await setBots(mert, [ada, main]);
+  assert.deepEqual(await recorded(), [ada, main].toSorted());
+  const { entries } = await listAudit(store.db, { limit: 1, subjects: ["sharedConversation"] });
+  assert.ok(entries[0]?.subject === "sharedConversation" && entries[0].otherBots);
+
+  plans.busy();
+  await assert.rejects(setBots(mert, [ada, bora]), code("GROUP_BUSY"));
+  assert.deepEqual(await recorded(), [ada, main].toSorted(), "the record follows Hermes");
+
+  // What bora said stays in the history, so losing it still ends the person's place.
+  await testGrant(store.db, "deniz", bora);
+  assert.deepEqual(
+    (await readSharedOne(store.db, "g-1"))?.people.map(({ id }) => id),
+    ["mert"],
+  );
+});
+
+test("a file goes with a group's message and opens for its people alone", async () => {
+  const plans = await plansRoom();
+  const audience = toAudience((await readSharedOne(store.db, "g-1"))!).revision;
+  const attach = (who: Context["session"]) =>
+    call(
+      appRouter.groups.attach,
+      { groupId: "g-1", id: "upload-0001", file: new File(["plan"], "plan.txt") },
+      as(who),
+    );
+  await assert.rejects(attach(selin), code("NOT_FOUND"));
+  const file = await attach(mert);
+  await call(
+    appRouter.groups.send,
+    { groupId: "g-1", id: "message-0001", text: "", files: [file], audience },
+    as(mert),
+  );
+  const [payload] = plans.said as { attachments: unknown[] }[];
+  assert.equal(payload?.attachments.length, 1);
+  const read = (who: Context["session"]) =>
+    call(
+      appRouter.groups.file,
+      { groupId: "g-1", messageId: "message-0001", fileId: file.id },
+      as(who),
+    );
+  assert.equal(await (await read(deniz)).text(), "plan");
+  await assert.rejects(read(selin), code("NOT_FOUND"));
+});
+
 test("a group whose Bot is gone opens for nobody, and whoever started it or an owner still ends it", async () => {
   const botIds = [ada, bora];
   await testGrant(store.db, "selin", bora, "share");

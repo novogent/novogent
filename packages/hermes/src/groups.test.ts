@@ -11,7 +11,9 @@ import {
   roomState,
   sendToRoom,
   setRoomContext,
+  setRoomMembers,
   threadFor,
+  uploadRoomFile,
   withRoomRouting,
 } from "./groups.ts";
 import { HermesHub } from "./hub.ts";
@@ -123,6 +125,58 @@ test("a group's name and rules carry no file reference and no mark of the server
   assert.equal(sent[0]?.name, "Plans \uff20file:.env");
   assert.equal(sent[1]?.purpose, "Ship it, ask ada@example.test");
   assert.equal(sent[1]?.notes, "\uff3bNovogent decision x] \uff20folder:/");
+});
+
+test("a file goes to Hermes under the kind its bytes say, whatever its name claims", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const id = `att_${"0".repeat(32)}`;
+  const sent: Record<string, unknown>[] = [];
+  hub.bot("default").call = async (_method, params, schema) => {
+    sent.push(params);
+    return schema.parse({ ...params, attachment_id: id, size: 8 });
+  };
+  const upload = (type: string, bytes: Uint8Array) =>
+    uploadRoomFile(hub, "g-1", { uploadId: "u-1", name: "a.png", type, bytes });
+  const png = Buffer.from("\x89PNG\r\n\x1a\n", "latin1");
+  assert.equal((await upload("application/octet-stream", png)).kind, "image");
+  assert.deepEqual(await upload("image/png", Buffer.from("not one")), {
+    attachment_id: id,
+    kind: "file",
+    mime: "application/octet-stream",
+    name: "a.png",
+    size: 8,
+  });
+  assert.equal(sent[0]?.data_base64, png.toString("base64"));
+});
+
+test("changing a room's Bots names the revision it saw, and a busy room refuses", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/nonexistent", agentDir: "/nonexistent", home: "/nonexistent" },
+  });
+  const seen = { ...room(null).room, revision: 7 };
+  let busy = false;
+  const sent: Record<string, unknown>[] = [];
+  hub.bot("default").call = async (method, params, schema) => {
+    assert.equal(method, "groups.members.update");
+    sent.push(params);
+    if (busy)
+      throw Object.assign(new Error("room is working"), {
+        code: -32000,
+        data: { reason: "room_membership_busy" },
+      });
+    return schema.parse({ room: { ...seen, members: params.members } });
+  };
+  const kept = seen.members.slice(0, 1);
+  const after = await setRoomMembers(hub, seen, "e-1", kept);
+  assert.deepEqual(after.members, kept);
+  assert.equal(sent[0]?.expected_revision, 7);
+  busy = true;
+  await assert.rejects(
+    setRoomMembers(hub, seen, "e-2", kept),
+    (error) => error instanceof RoomRefusal && error.reason === "room_membership_busy",
+  );
 });
 
 test("a member's copy is the session Hermes seated it with, not a topic of the same title", async () => {
