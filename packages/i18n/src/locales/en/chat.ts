@@ -158,6 +158,7 @@ export const chat = {
     hideSteps: "Hide steps",
     didntFinish: "Didn’t finish",
     thought: "Thinking",
+    risky: "{{name}} read content from outside with text in it that may try to give orders.",
   },
   duration: {
     s: "{{value}} s",
@@ -178,7 +179,6 @@ export const chat = {
     lines: "+{{added}} −{{removed}}",
     linesSpoken: "{{added}} lines added, {{removed}} removed",
     more: "The list was cut short, so the changes can be larger than shown.",
-    risky: "{{name}} read content from outside with text in it that may try to give orders.",
   },
   restore: {
     review: "See and restore",

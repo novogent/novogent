@@ -872,6 +872,11 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
         },
       });
     }
+    case "step.risk": {
+      const step = turn.steps[event.id];
+      if (!step) return state;
+      return onTurn({ ...turn, steps: { ...turn.steps, [event.id]: { ...step, risky: true } } });
+    }
     case "step.end": {
       const step = turn.steps[event.id];
       if (!step) return state;
@@ -884,11 +889,6 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           : [];
       return {
         ...state,
-    case "step.risk": {
-      const step = turn.steps[event.id];
-      if (!step) return state;
-      return onTurn({ ...turn, steps: { ...turn.steps, [event.id]: { ...step, risky: true } } });
-    }
         receipts: missed.length
           ? {
               ...state.receipts,
