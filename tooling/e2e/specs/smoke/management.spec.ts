@@ -55,7 +55,7 @@ test("a manager saves a Bot's settings without its chat, and a person with its c
     await page.goto(`/bots/${botId}/about`);
     await expect(role(page)).toHaveValue("First role", { timeout: 60_000 });
     await expect(page.locator(`main a[href="/bots/${botId}"]`)).toHaveCount(0);
-    await expect(tiles(page), "connections, abilities and messaging").toHaveCount(3);
+    await expect(tiles(page), "connections, passwords, abilities and messaging").toHaveCount(4);
     await expect(page.locator("main #bot-delete")).toHaveCount(0);
     await role(page).fill("Second role");
     await save(page).click();

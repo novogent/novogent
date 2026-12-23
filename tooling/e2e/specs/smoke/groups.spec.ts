@@ -218,7 +218,10 @@ test("with a lead, a message naming nobody goes to the lead, who hands it on", a
   await sheet.locator('input[type="radio"][value="lead"]').check({ force: true });
   await choose(page, selectNamed(sheet, "lead"), fixtures.ada);
   const save = sheet.locator('button[type="submit"]').last();
+  // The button is disabled while the lead is still being saved, too.
+  const saved = page.waitForResponse((response) => response.url().includes("/rpc/groups/setup"));
   await save.click();
+  expect((await saved).ok()).toBe(true);
   await expect(save).toBeDisabled({ timeout: 30_000 });
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
