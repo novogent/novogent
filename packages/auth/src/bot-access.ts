@@ -7,7 +7,7 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry } from "@novogent/db/schema/company";
 import { botBinding, hermesInstallation, hermesPeer } from "@novogent/db/schema/installations";
 import type { InvitedBot } from "@novogent/db/schema/invitations";
-import { and, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, min, or, sql } from "drizzle-orm";
 
 // Who may work with which Bot (ADR-029). Every grant is written here, with its audit entry, so the
 // first owner's sign-up, an invitation and the owner's own edits cannot follow different rules.
@@ -158,6 +158,35 @@ export async function workedWithBySeveral(db: Reader, botId: string): Promise<bo
   const people = new Set(ever.map((entry) => accessOfRecord(entry.record).userId));
   for (const { userId } of now) people.add(userId);
   return people.size > 1;
+}
+
+/**
+ * The person who worked with the Bot by themselves until somebody else could, whose words are the
+ * only ones in its notes. Null when nobody did, or when the server gave several accounts the Bot at
+ * once, as in a company from before rights per Bot, where any of them may have used it.
+ */
+export async function firstWithBot(db: Reader, botId: string): Promise<string | null> {
+  const record = accessRecord(botId, "");
+  const gave = (right: BotRight) => sql`json_extract(${auditEntry.after}, ${`$.${right}`})`;
+  const [first, second] = await db
+    .select({
+      record: auditEntry.subjectId,
+      at: min(auditEntry.at),
+      server: sql<number>`max(${auditEntry.actorKind} = 'system')`,
+    })
+    .from(auditEntry)
+    .where(
+      and(
+        eq(auditEntry.subject, BOT_ACCESS),
+        sql`substr(${auditEntry.subjectId}, 1, ${record.length}) = ${record}`,
+        or(gave("message"), gave("share"), gave("assign")),
+      ),
+    )
+    .groupBy(auditEntry.subjectId)
+    .orderBy(min(auditEntry.at))
+    .limit(2);
+  if (!first || (second && (second.server || Number(second.at) === Number(first.at)))) return null;
+  return accessOfRecord(first.record).userId;
 }
 
 /** The Bot the person's home opens on, while they may still talk to it. */

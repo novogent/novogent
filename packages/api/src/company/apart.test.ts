@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { NO_RIGHTS } from "@novogent/auth/bot-access";
+import { accessRecord, BOT_ACCESS, firstWithBot, NO_RIGHTS } from "@novogent/auth/bot-access";
+import { auditEntry } from "@novogent/db/schema/company";
 import { channelOwner } from "@novogent/db/schema/routines";
 import { apart } from "@novogent/hermes";
 import { call } from "@orpc/server";
+import { eq } from "drizzle-orm";
 
 import { Access } from "../access/access";
 import { testAccess, testGrant, testPerson } from "../access/access.fixtures";
@@ -85,6 +87,30 @@ test("a second person's turn waits until the Bot's Hermes keeps people apart", a
   hub.api.request = async (_method, _path, input) => input.schema.parse(config);
   assert.equal(await apart.isKeptApart(hub.api, "default"), true);
   await requireApart(source, bot.id);
+});
+
+test("the notes of a Bot belong to who had it first, and to nobody when the server gave it to several", async (t) => {
+  const { db, roster } = await enrollmentFixture(t);
+  const [bot] = await roster();
+  assert.ok(bot);
+  const botId = "b~made-later";
+  const give = (userId: string, at: number, actorKind: "person" | "system" = "person") =>
+    db.insert(auditEntry).values({
+      id: `${userId}-${at}`,
+      at: new Date(at),
+      actorKind,
+      subject: BOT_ACCESS,
+      subjectId: accessRecord(botId, userId),
+      after: TALKS,
+    });
+  assert.equal(await firstWithBot(db, botId), null);
+  await give("ada", 1_000);
+  await give("mert", 2_000);
+  await give("ada", 3_000);
+  assert.equal(await firstWithBot(db, botId), "ada");
+  await db.delete(auditEntry).where(eq(auditEntry.subjectId, accessRecord(botId, "mert")));
+  await give("mert", 2_000, "system");
+  assert.equal(await firstWithBot(db, botId), null, "any of them may have used it before");
 });
 
 test("a Bot handed from one person to another is kept apart, and one given back is not", async (t) => {

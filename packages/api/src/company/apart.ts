@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { workedWithBySeveral } from "@novogent/auth/bot-access";
+import { firstWithBot, workedWithBySeveral } from "@novogent/auth/bot-access";
 import { readSetReach } from "@novogent/auth/bot-reach";
 import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
 import { channelOwner } from "@novogent/db/schema/routines";
@@ -93,8 +93,10 @@ export async function requireApart(
   try {
     const { bindingId } = await activeBinding(source.db, botId);
     if (several) {
-      // Only somebody who was alone with the Bot holds its Bot Chat, so its notes come from them.
-      const holder = await holderOf(source.db, botId, BOT_CHAT);
+      // Only somebody who was alone with the Bot holds its Bot Chat, so its notes come from them. A
+      // Bot made in a company of several people has none, but one of them had it first.
+      const holder =
+        (await holderOf(source.db, botId, BOT_CHAT)) ?? (await firstWithBot(source.db, botId));
       const notes = holder && notesFolder(holder);
       await confirm(source, botId, bindingId, { op: "keepApart", notes });
     }

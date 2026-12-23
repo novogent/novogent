@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import type { Page } from "@playwright/test";
 
@@ -9,6 +11,7 @@ import {
   rpc,
   signUp,
 } from "../../src/account.ts";
+import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A Bot one person uses keeps notes in Hermes's own memory and is given them in every session. Once
@@ -25,6 +28,15 @@ const RECALL = `What do you know? [[scenario: recall marker ${tag}]]`;
 const THEIRS = `Sailor ${tag} is learning to sail`;
 const RECALL_THEIRS = `What do you know? [[scenario: recall sailor ${tag}]]`;
 const log = (page: Page) => page.getByRole("log");
+
+/** How many people's folders of the Bot hold `note`. */
+function foldersWith(profileName: string, note: string): number {
+  const people = join(devHermesHome, "profiles", profileName, "memories", "people");
+  return readdirSync(people, { recursive: true, withFileTypes: true }).filter(
+    (each) =>
+      each.isFile() && readFileSync(join(each.parentPath, each.name), "utf8").includes(note),
+  ).length;
+}
 
 async function say(page: Page, url: string, text: string, answer: RegExp): Promise<void> {
   await page.goto(url);
@@ -105,6 +117,8 @@ test("what one person told a Bot stays out of a second person's turns", async ({
       await context.close();
     }
 
+    expect(foldersWith(profileName, NOTE), "the first person's note is kept, for one").toBe(1);
+    expect(foldersWith(profileName, THEIRS), "the second's is too").toBe(1);
     await say(page, await topic(), RECALL, new RegExp(`I remember: .*${NOTE}`));
     await say(
       page,
