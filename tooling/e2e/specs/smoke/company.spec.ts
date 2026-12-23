@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { promisify } from "node:util";
 
 import type { Page, Route } from "@playwright/test";
 
@@ -40,10 +41,11 @@ const POLICY = /\/rpc\/company\/policy$/;
 const AUDIT = /\/rpc\/company\/audit/;
 const BOT_TOOLS = /\/rpc\/company\/botTools/;
 
+const run = promisify(execFile);
+/** Not the blocking kind: this process would miss the server closing its idle connections. */
 const hermes = (...args: string[]) =>
-  execFileSync("hermes", args, {
+  run("hermes", args, {
     env: { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks },
-    stdio: "ignore",
     timeout: 120_000,
   });
 
@@ -66,7 +68,7 @@ test("a Bot made in Hermes gets the company's tools and rules by itself", async 
   const outside = `outside-${tag}`;
   let botId: string | undefined;
   try {
-    hermes("profile", "create", outside, "--no-alias");
+    await hermes("profile", "create", outside, "--no-alias");
     // A copy of the main Bot would bring the plugin along.
     expect(existsSync(join(devHermesHome, "profiles", outside, "plugins", "novogent"))).toBe(false);
     const tools = async () => {
@@ -81,7 +83,7 @@ test("a Bot made in Hermes gets the company's tools and rules by itself", async 
   } finally {
     if (botId)
       await rpc(stack, "botAdmin/delete", { botId }, cookies, 300_000).catch(() => undefined);
-    else hermes("profile", "delete", outside, "--yes");
+    else await hermes("profile", "delete", outside, "--yes");
   }
 });
 
@@ -530,7 +532,7 @@ test("a new Bot works under the policy, follows a change in its open chat, and r
     await expect(answer).toContainText(`"bot": "${testBotId}"`);
 
     // Turned off in Hermes, the plugin stays off, and the Bot's page asks nothing of anybody.
-    hermes("-p", profileName, "plugins", "disable", "novogent");
+    await hermes("-p", profileName, "plugins", "disable", "novogent");
     const notice = (each: Page) => each.locator('[data-company-tools="off"]');
     const tools = page.waitForResponse((response) => BOT_TOOLS.test(response.url()));
     await page.goto(`/bots/${testBotId}/about`);
