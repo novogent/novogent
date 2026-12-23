@@ -880,6 +880,18 @@ export const settings = {
         title: "Your language and look from the start",
         body: "A new person picks the language and look of their device first. The language starts as the device’s own, else English.",
       },
+      securityUpdates: {
+        title: "Security updates install themselves",
+        body: "Novogent now installs its own security updates and tells the owner. Where it can’t, as in Docker, the owner sees a notice with what to do. The owner can switch this off under Settings, Server.",
+      },
+      botsCall: {
+        title: "Bots can call you",
+        body: "A Bot can ring you in Novogent when you asked it to or when something is important. You choose which Bots may call, and when.",
+      },
+      setupInChat: {
+        title: "Set up by talking to a Bot",
+        body: "The main Bot leads the owner through the setup in the chat and does most of it itself after a yes.",
+      },
       designedCards: {
         title: "Better-looking cards from your Bots",
         body: "What a Bot draws in a reply now sits on a card with room at its edges, with its own fonts and icons. Bots start from fifteen finished designs, and hear of it when text was hard to read or ran off the card.",

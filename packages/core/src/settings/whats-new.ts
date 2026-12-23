@@ -23,6 +23,24 @@ export const RELEASES: readonly Release[] = [
     version: "0.0.7",
     notes: [
       {
+        id: "security-updates",
+        title: "settings.whatsNew.notes.securityUpdates.title",
+        body: "settings.whatsNew.notes.securityUpdates.body",
+        page: "/settings/server",
+      },
+      {
+        id: "bots-call",
+        title: "settings.whatsNew.notes.botsCall.title",
+        body: "settings.whatsNew.notes.botsCall.body",
+        page: "/settings/notifications",
+      },
+      {
+        id: "setup-in-chat",
+        title: "settings.whatsNew.notes.setupInChat.title",
+        body: "settings.whatsNew.notes.setupInChat.body",
+        page: null,
+      },
+      {
         id: "designed-cards",
         title: "settings.whatsNew.notes.designedCards.title",
         body: "settings.whatsNew.notes.designedCards.body",

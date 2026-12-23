@@ -884,6 +884,18 @@ export const settings: Catalog["settings"] = {
         title: "Baştan kendi dilin ve görünümün",
         body: "Yeni gelen kişi önce cihazının dilini ve görünümünü seçer. Dil, cihazın kendi dili olarak başlar; o yoksa İngilizce.",
       },
+      securityUpdates: {
+        title: "Güvenlik güncellemeleri kendiliğinden kurulur",
+        body: "Novogent artık kendi güvenlik güncellemelerini kurar ve sahibine haber verir. Kuramadığı yerde, örneğin Docker’da, sahibi ne yapacağını anlatan bir uyarı görür. Sahibi bunu Ayarlar, Sunucu bölümünden kapatabilir.",
+      },
+      botsCall: {
+        title: "Botlar seni arayabilir",
+        body: "Bir Bot, sen istediğinde ya da önemli bir şey olduğunda seni Novogent’te arayabilir. Hangi Botların ne zaman arayabileceğini sen seçersin.",
+      },
+      setupInChat: {
+        title: "Kurulumu bir Botla konuşarak yap",
+        body: "Ana Bot, sahibine kurulumda sohbetin içinde yol gösterir ve bir onaydan sonra çoğunu kendisi yapar.",
+      },
       designedCards: {
         title: "Botlarından daha güzel kartlar",
         body: "Bir Botun yanıtında çizdiği şey artık kenarlarında boşluk olan bir kartta, kendi yazı tipleri ve simgeleriyle durur. Botlar on beş hazır tasarımdan başlar; yazı zor okunduğunda ya da karttan taştığında bunu öğrenir.",
