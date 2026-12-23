@@ -1,6 +1,6 @@
 ---
 schemaVersion: 1
-status: ready
+status: done
 priority: high
 owner: null
 dependsOn:
@@ -26,6 +26,24 @@ history:
     from: draft
     to: ready
     reason: null
+  - at: 2026-12-23T22:37:49.456Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-23T22:37:51.192Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-23T22:37:51.414Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Let the app and server agree on versions
@@ -42,10 +60,10 @@ Exclude the rule that the API stays compatible across releases. It starts with t
 
 ## Acceptance criteria
 
-- [ ] A server that answers without the new fields is treated as too old, not as unreachable.
-- [ ] An app below the server's minimum shows the update page and sends no other request.
-- [ ] A server below the app's minimum shows who can update it and lets the person switch workspace.
-- [ ] The web and desktop apps keep working against the extended answer.
+- [x] A server that answers without the new fields is treated as too old, not as unreachable.
+- [x] An app below the server's minimum shows the update page and sends no other request.
+- [x] A server below the app's minimum shows who can update it and lets the person switch workspace.
+- [x] The web and desktop apps keep working against the extended answer.
 
 ## Verification
 
@@ -53,7 +71,12 @@ Core tests for each version relation, including a missing field and a malformed 
 
 ## Evidence
 
-<!-- Actual results go here. -->
+Checked on 2026-12-23.
+
+- The tests of `packages/core/src/app-fit.ts` cover both sides being new enough, each side being behind, a missing field and a version nobody can read.
+- `packages/api/src/routers/invitations.test.ts` covers the public answer with the two versions.
+- `pnpm smoke:native versions` passes on a simulated iPhone, iPad and Android phone. It opens a server without the new fields, then one that has left the app behind, and goes to another workspace from both. The runner fails when the app asks either server anything besides the versions and, where the app is too old, its own code.
+- The web and desktop apps passed the types, tests and build of `pnpm run ci` with the extended answer. The desktop shell was not opened for this.
 
 ## Notes
 
