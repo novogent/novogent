@@ -1,5 +1,4 @@
-import ts from "../compiler";
-import { getLineAndColumn, walkAst } from "../parser";
+import { getLineAndColumn, walkText } from "../parser";
 import type { CheckDefinition, Violation } from "../types";
 import { isConfigFile, isDeclarationFile, isTestPath } from "../utils";
 
@@ -64,16 +63,7 @@ export const physicalDirection: CheckDefinition = {
 
   check: (ctx): Violation[] => {
     const violations: Violation[] = [];
-    walkAst(ctx.sourceFile, (node) => {
-      if (
-        !ts.isStringLiteral(node) &&
-        !ts.isNoSubstitutionTemplateLiteral(node) &&
-        !ts.isTemplateHead(node) &&
-        !ts.isTemplateMiddle(node) &&
-        !ts.isTemplateTail(node)
-      )
-        return;
-      if (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) return;
+    walkText(ctx.sourceFile, (node) => {
       const names = node.text.split(/\s+/);
       const report = (message: string, suggestion: string) =>
         violations.push({

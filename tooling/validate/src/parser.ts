@@ -83,6 +83,27 @@ export const walkAst = (root: TS.Node, callback: (node: TS.Node) => void): void 
   ts.forEachChild(root, visit);
 };
 
+/**
+ * Visit every string literal and template part of a file, where class names and style values live.
+ * The specifier of an import or export is a path, so it is not visited.
+ */
+export const walkText = (
+  sourceFile: TS.SourceFile,
+  callback: (node: TS.LiteralLikeNode) => void,
+): void =>
+  walkAst(sourceFile, (node) => {
+    if (
+      !ts.isStringLiteral(node) &&
+      !ts.isNoSubstitutionTemplateLiteral(node) &&
+      !ts.isTemplateHead(node) &&
+      !ts.isTemplateMiddle(node) &&
+      !ts.isTemplateTail(node)
+    )
+      return;
+    if (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) return;
+    callback(node);
+  });
+
 /** The text of a string literal or a template without substitutions; undefined otherwise. */
 export const literalText = (node: TS.Node | undefined): string | undefined =>
   node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node))

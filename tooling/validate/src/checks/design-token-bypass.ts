@@ -1,5 +1,4 @@
-import ts from "../compiler";
-import { getLineAndColumn, lineAndColumnOfOffset, walkAst } from "../parser";
+import { getLineAndColumn, lineAndColumnOfOffset, walkText } from "../parser";
 import type { CheckDefinition, Violation } from "../types";
 import { isConfigFile, isDeclarationFile, isTestPath } from "../utils";
 
@@ -68,19 +67,10 @@ export const designTokenBypass: CheckDefinition = {
     if (isCss) {
       scan(blankComments(ctx.content), (index) => index, occurrences);
     } else {
-      walkAst(ctx.sourceFile, (node) => {
-        if (
-          ts.isStringLiteral(node) ||
-          ts.isNoSubstitutionTemplateLiteral(node) ||
-          ts.isTemplateHead(node) ||
-          ts.isTemplateMiddle(node) ||
-          ts.isTemplateTail(node)
-        ) {
-          if (ts.isImportDeclaration(node.parent) || ts.isExportDeclaration(node.parent)) return;
-          // Report at the literal's start: its raw text and `.text` differ by quotes and escapes.
-          const start = node.getStart(ctx.sourceFile);
-          scan(node.text, () => start, occurrences);
-        }
+      walkText(ctx.sourceFile, (node) => {
+        // Report at the literal's start: its raw text and `.text` differ by quotes and escapes.
+        const start = node.getStart(ctx.sourceFile);
+        scan(node.text, () => start, occurrences);
       });
     }
     occurrences.sort((a, b) => a.offset - b.offset);
