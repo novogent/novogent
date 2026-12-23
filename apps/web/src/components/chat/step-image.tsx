@@ -109,7 +109,7 @@ export function StepImage({
 }
 
 /** A picture in its box that opens in the lightbox, with a download where the page can give one. */
-function Picture({
+export function Picture({
   src,
   alt,
   name,
