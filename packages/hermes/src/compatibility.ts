@@ -158,6 +158,7 @@ export const HERMES_CALLS = {
     "DELETE /api/env",
   ],
   abilities: [
+    "plugins.manage",
     "GET /api/skills",
     "POST /api/skills",
     "GET /api/skills/content",

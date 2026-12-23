@@ -2,9 +2,10 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { ownDevice } from "../access/own-device";
-import { runToolAction } from "../company/ability-dispatch";
+import { runPluginAction, runToolAction } from "../company/ability-dispatch";
 import { BindingError } from "../company/bindings";
 import { callerPlaceAway } from "../company/command-place";
+import { keyValue } from "../company/password-actions";
 import { namesAddress } from "../company/saved-address";
 import { catalogQuery, installAction, installState, toolToggle } from "../company/tool-actions";
 import type { Context } from "../context";
@@ -15,7 +16,11 @@ import {
   hubIdentifierSchema,
   hubScanSchema,
   hubSkillSchema,
+  pluginKeySchema,
   pluginNameSchema,
+  pluginUpdateAcceptSchema,
+  pluginUpdateProgressSchema,
+  pluginUpdatesSchema,
   toolFamilySchema,
   toolNameSchema,
   toolSetUpInputSchema,
@@ -23,6 +28,7 @@ import {
   toolSetupSchema,
 } from "../schemas/abilities";
 import { botIdSchema } from "../schemas/bots";
+import { keyNameSchema } from "../schemas/passwords";
 import { secretRefusal } from "../schemas/secret";
 
 const botInput = z.object({ botId: botIdSchema });
@@ -329,5 +335,83 @@ export const abilityToolsRouter = {
       );
       if (reply.op !== "pluginInstallState") throw new BindingError("mismatch");
       return { state: reply.state };
+    }),
+
+  /** Which of the Bot's plugins have a newer version, and whether Hermes updates them by itself. */
+  pluginUpdates: protectedProcedure
+    .input(botInput)
+    .output(pluginUpdatesSchema)
+    .handler(
+      async ({ context, input, signal }) =>
+        (await runPluginAction(context, input.botId, { op: "updates" }, signal)).updates,
+    ),
+
+  /**
+   * Starts updating one plugin, or every one that has an update. An update that adds something or
+   * that Hermes's check questions changes nothing until a person, never a Bot, sends the same
+   * plugin again with their yes in `accept`.
+   */
+  updatePlugins: superadminProcedure
+    .input(
+      z.union([
+        pluginInput.extend({ accept: pluginUpdateAcceptSchema.optional() }).strict(),
+        botInput.strict(),
+      ]),
+    )
+    .output(z.object({ job: z.uuid() }))
+    .handler(async ({ context, input, signal }) => {
+      const { botId, ...choice } = input;
+      if (context.bot && "accept" in choice && choice.accept)
+        throw ownDevice(`/bots/${botId}/abilities`, "A person reads what this update adds.");
+      await mayInstall(context, botId, signal);
+      const { job } = await runPluginAction(context, botId, { op: "update", ...choice }, signal);
+      return { job };
+    }),
+
+  /** Where a plugin update stands and what came of each plugin. */
+  pluginUpdateState: superadminProcedure
+    .input(botInput.extend({ job: z.uuid() }))
+    .output(pluginUpdateProgressSchema)
+    .handler(async ({ context, input, signal }) => {
+      const action = { op: "updateState", job: input.job } as const;
+      return (await runPluginAction(context, input.botId, action, signal)).progress;
+    }),
+
+  /** Turns Hermes's daily updates of the Bot's plugins on or off. */
+  setPluginAutoUpdate: superadminProcedure
+    .input(botInput.extend({ on: z.boolean() }))
+    .output(z.object({ on: z.boolean() }))
+    .handler(async ({ context, input, signal }) => {
+      const action = { op: "setAuto", on: input.on } as const;
+      return { on: (await runPluginAction(context, input.botId, action, signal)).on };
+    }),
+
+  /** Removes an installed plugin with its settings; the keys a person saved for it stay. */
+  removePlugin: superadminProcedure
+    .input(pluginInput)
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ context, input, signal }) => {
+      await runPluginAction(context, input.botId, { op: "remove", name: input.name }, signal);
+      return { ok: true as const };
+    }),
+
+  /** The keys an installed plugin reads and whether the Bot holds each, never a value. */
+  pluginKeys: protectedProcedure
+    .input(pluginInput)
+    .output(z.array(pluginKeySchema))
+    .handler(
+      async ({ context, input, signal }) =>
+        (await runPluginAction(context, input.botId, { op: "keys", name: input.name }, signal))
+          .keys,
+    ),
+
+  /** Saves a key an installed plugin reads. Only a name `pluginKeys` lists is written. */
+  savePluginKey: superadminProcedure
+    .input(pluginInput.extend({ key: keyNameSchema, value: keyValue }))
+    .output(z.object({ ok: z.literal(true) }))
+    .handler(async ({ context, input, signal }) => {
+      const { botId, ...rest } = input;
+      await runPluginAction(context, botId, { op: "saveKey", ...rest }, signal);
+      return { ok: true as const };
     }),
 };

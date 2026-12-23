@@ -28,6 +28,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { capabilitiesSchema } from "../schemas/capabilities";
+import { pluginAction, pluginResult, executePlugin } from "./plugin-actions";
 import { toolAction, toolResult, executeTool } from "./tool-actions";
 import { skillAction, skillResult, executeSkill } from "./skill-actions";
 
@@ -51,6 +52,7 @@ export const abilityRequest = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("memory"), action: memoryAction }),
   z.strictObject({ kind: z.literal("template"), action: templateAction }),
   z.strictObject({ kind: z.literal("tool"), action: toolAction }),
+  z.strictObject({ kind: z.literal("plugin"), action: pluginAction }),
   z.strictObject({ kind: z.literal("skill"), action: skillAction }),
   z.strictObject({ kind: z.literal("capabilities") }),
   z.strictObject({ kind: z.literal("knowledge"), value: knowledge }),
@@ -75,6 +77,7 @@ export const abilityReply = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("memory"), result: memoryResult }),
   z.strictObject({ kind: z.literal("template"), result: templateResult }),
   z.strictObject({ kind: z.literal("tool"), result: toolResult }),
+  z.strictObject({ kind: z.literal("plugin"), result: pluginResult }),
   z.strictObject({ kind: z.literal("skill"), result: skillResult }),
   z.strictObject({ kind: z.literal("capabilities"), result: capabilitiesSchema }),
   z.strictObject({ kind: z.literal("knowledge"), revision: z.string().regex(/^[0-9a-f]{64}$/) }),
@@ -129,6 +132,8 @@ export async function executeAbility(
       return { kind, result: await executeMemory(hub, profile, input.action) };
     case "tool":
       return { kind, result: await executeTool(hub, profile, input.action) };
+    case "plugin":
+      return { kind, result: await executePlugin(hub, profile, input.action) };
     case "skill":
       return { kind, result: await executeSkill(hub, profile, input.action) };
     case "knowledge":

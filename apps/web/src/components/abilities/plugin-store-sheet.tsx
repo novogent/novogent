@@ -11,6 +11,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { orpc } from "@/utils/orpc";
 
 import { useRefreshWhenDone, whileRunning } from "./install-progress";
+import { PluginKeys } from "./plugin-sheet";
 
 const TIERS = new Set(["official", "verified", "community"]);
 
@@ -240,9 +241,14 @@ function PluginDetail({
 
       <div className="mt-6">
         {installed ? (
-          <p role="status" className="text-center text-subhead text-ink-2">
-            {t("abilities.plugins.store.installedFor", { name })}
-          </p>
+          <div className="space-y-6">
+            <p role="status" className="text-center text-subhead text-ink-2">
+              {t("abilities.plugins.store.installedFor", { name })}
+            </p>
+            {owner && plugin.needsKeys.length > 0 ? (
+              <PluginKeys botId={botId} plugin={plugin.name} />
+            ) : null}
+          </div>
         ) : plugin.tooNew ? (
           <p className="text-center text-subhead text-pretty text-ink-2">
             {t("abilities.plugins.store.tooNew")}

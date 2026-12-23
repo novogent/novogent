@@ -106,6 +106,15 @@ export const ACTION_LINES: {
       pluginInstall:
         "Install a plugin from the catalog into a Bot. A Bot whose commands run apart from the server leaves an install to an owner.",
       pluginInstallState: "Read how a plugin's installation is going.",
+      pluginUpdates:
+        "List which of a Bot's plugins have a newer version and whether they update by themselves.",
+      updatePlugins:
+        "Update one of a Bot's plugins, or all of them. What an update adds is accepted by a person.",
+      pluginUpdateState: "Read how a plugin update is going.",
+      setPluginAutoUpdate: "Turn a Bot's automatic plugin updates on or off.",
+      removePlugin: "Remove a plugin from a Bot with its settings. Ask the person first.",
+      pluginKeys: "List the keys a Bot's plugin needs and whether each is saved.",
+      savePluginKey: "Save a key a Bot's plugin needs.",
     },
   },
   bots: {

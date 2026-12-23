@@ -1,17 +1,24 @@
 import type { BotPlugin } from "@novogent/api/schemas/abilities";
 import { countOn, readableName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { IconButton } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
-import { Plus, TriangleAlert } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Ellipsis, Plus, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
+import { toast } from "sonner";
 
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
-import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
+import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
+import { usePluginUpdate } from "./use-plugin-update";
 import { useSwitching } from "./use-switching";
+
+const PluginSheet = lazy(() =>
+  import("./plugin-sheet").then((module) => ({ default: module.PluginSheet })),
+);
 
 const PluginStoreSheet = lazy(() =>
   import("./plugin-store-sheet").then((module) => ({ default: module.PluginStoreSheet })),
@@ -36,6 +43,26 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
     failed: (plugin) => t("abilities.plugins.changeFailed", { plugin: readableName(plugin.name) }),
     retry: t("common.retry"),
   });
+  const queryClient = useQueryClient();
+  const updates = useQuery({
+    ...orpc.abilities.pluginUpdates.queryOptions({ input }),
+    enabled: (plugins.data?.length ?? 0) > 0,
+    meta: { ownErrorState: true },
+  });
+  const updateOf = (plugin: string) => updates.data?.available.find((each) => each.name === plugin);
+  const auto = useMutation(
+    orpc.abilities.setPluginAutoUpdate.mutationOptions({
+      onError: () => toast.error(t("abilities.plugins.autoFailed")),
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: orpc.abilities.pluginUpdates.key({ input }) }),
+    }),
+  );
+  const every = usePluginUpdate(botId);
+  const waiting = new Set(
+    every.results?.flatMap((each) => (each.state === "review" ? each.name : [])),
+  );
+  const [opened, setOpened] = useState<string | null>(null);
+  const shown = plugins.data?.find((plugin) => plugin.name === opened);
 
   return (
     <section aria-labelledby="plugins-title" className="space-y-3">
@@ -77,10 +104,68 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
                 plugin={plugin}
                 locked={!owner}
                 busy={switching.pending.has(plugin.name)}
+                hasUpdate={updateOf(plugin.name) !== undefined}
+                needsYou={waiting.has(plugin.name)}
                 onToggle={(on) => void switching.change(plugin, { ...plugin, on })}
+                onOpen={() => setOpened(plugin.name)}
               />
             ))}
           </ListGroup>
+          {updates.data ? (
+            <ListGroup footer={t("abilities.plugins.autoNote")}>
+              <Row
+                wrap
+                title={t("abilities.plugins.auto")}
+                trailing={
+                  <Switch
+                    id="plugins-auto"
+                    checked={auto.isPending ? auto.variables.on : updates.data.auto}
+                    label={t("abilities.plugins.auto")}
+                    disabled={!owner}
+                    busy={auto.isPending}
+                    onCheckedChange={(on) => auto.mutate({ botId, on })}
+                  />
+                }
+              />
+              {owner && (updates.data.available.length > 0 || every.running) ? (
+                <ButtonRow
+                  id="plugins-update-all"
+                  title={
+                    <span className="text-accent">
+                      {t(
+                        every.running
+                          ? "abilities.plugins.updating"
+                          : "abilities.plugins.updateAll",
+                      )}
+                    </span>
+                  }
+                  disabled={every.running}
+                  onClick={() => every.run(null)}
+                />
+              ) : null}
+            </ListGroup>
+          ) : null}
+          {every.failed ? (
+            <p role="alert" className="px-4 text-footnote text-danger">
+              {t("abilities.plugins.updateAllFailed")}
+            </p>
+          ) : every.results ? (
+            <ul role="status" className="space-y-1 px-4 text-footnote text-pretty text-ink-2">
+              {every.results.length === 0 ? (
+                <li>{t("abilities.plugins.allCurrent")}</li>
+              ) : (
+                every.results.map(({ name: plugin, state }) => (
+                  <li key={plugin}>
+                    {state === "updated" || state === "current"
+                      ? t(`abilities.plugins.${state}`, { plugin: readableName(plugin) })
+                      : state === "failed"
+                        ? t("abilities.plugins.updateFailed", { plugin: readableName(plugin) })
+                        : `${readableName(plugin)}: ${t("abilities.plugins.needsYou")}`}
+                  </li>
+                ))
+              )}
+            </ul>
+          ) : null}
         </>
       )}
 
@@ -100,6 +185,18 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
           />
         </ListGroup>
       )}
+      {shown ? (
+        <Suspense fallback={null}>
+          <PluginSheet
+            key={shown.name}
+            botId={botId}
+            name={name}
+            plugin={shown}
+            update={updateOf(shown.name)}
+            onClose={() => setOpened(null)}
+          />
+        </Suspense>
+      ) : null}
       {storeLoaded ? (
         <Suspense fallback={null}>
           <PluginStoreSheet
@@ -118,12 +215,19 @@ function PluginRow({
   plugin,
   locked,
   busy,
+  hasUpdate,
+  needsYou,
   onToggle,
+  onOpen,
 }: {
   plugin: BotPlugin;
   locked: boolean;
   busy: boolean;
+  hasUpdate: boolean;
+  /** Updating every plugin left this one for a person to decide. */
+  needsYou: boolean;
   onToggle: (on: boolean) => void;
+  onOpen: () => void;
 }) {
   const { t } = useTranslation();
   const title = readableName(plugin.name);
@@ -151,7 +255,21 @@ function PluginRow({
             {note}
           </p>
         ) : null}
+        {hasUpdate ? (
+          <p className="mt-0.5 text-footnote font-medium">
+            {t(needsYou ? "abilities.plugins.needsYou" : "abilities.plugins.hasUpdate")}
+          </p>
+        ) : null}
       </div>
+      {locked ? null : (
+        <IconButton
+          data-action="plugin-options"
+          label={t("abilities.plugins.manage", { plugin: title })}
+          onClick={onOpen}
+        >
+          <Ellipsis aria-hidden />
+        </IconButton>
+      )}
       <Switch
         checked={plugin.on}
         label={title}

@@ -1136,6 +1136,20 @@ const catalog = await plugins
   .searchPluginCatalog(hub, profile, "calendar")
   .catch((error: unknown) => fail(`plugin catalog: ${String(error)}`));
 if (catalog.length === 0) fail("plugin catalog search found nothing for calendar");
+const updates = await plugins
+  .pluginUpdates(bot)
+  .catch((error: unknown) => fail(`plugin updates: ${String(error)}`));
+if (updates.available.some(({ name }) => !installedPlugins.some((plugin) => plugin.name === name)))
+  fail("plugin updates name a plugin the Bot's list leaves out");
+const flipped = await plugins.setPluginAutoUpdate(bot, !updates.auto);
+if ((await plugins.setPluginAutoUpdate(bot, updates.auto)) === flipped)
+  fail("the plugins' automatic updates did not switch");
+await plugins.removePlugin(hub, profile, "novogent-memory").then(
+  () => fail("Novogent's own plugin was removed"),
+  (error: unknown) => {
+    if (!(error instanceof plugins.PluginUnknown)) fail(`plugin removal: ${String(error)}`);
+  },
+);
 console.log(`plugins: ${installedPlugins.length} installed, ${catalog.length} catalog matches`);
 
 // The models screen's company-wide settings, written on every Bot and read back on this one: the

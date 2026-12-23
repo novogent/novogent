@@ -138,7 +138,7 @@ export async function addBotKey(
   name: string,
   value: string,
 ): Promise<BotKey> {
-  if (!OWN_KEY_NAME.test(name) || RESERVED_NAME.test(name)) throw new KeyNameRefused();
+  if (!isKeyName(name)) throw new KeyNameRefused();
   const env = await api.request("GET", "/api/env", { profile, schema: envSchema });
   if (name in env) throw new KeyNameTaken();
   await api.request("PUT", "/api/env", {
@@ -149,6 +149,38 @@ export async function addBotKey(
   const readable = await passthrough(api, profile);
   if (!readable.includes(name)) await writePassthrough(api, profile, [...readable, name]);
   return { name, connection: null, provider: null, description: "", commands: true };
+}
+
+/** Whether a name can hold a key: a variable name no program reads as its own setting. */
+export const isKeyName = (name: string): boolean =>
+  OWN_KEY_NAME.test(name) && !RESERVED_NAME.test(name);
+
+/** Which of the names the Bot holds a value under. */
+export async function botHasKeys(
+  api: Api,
+  profile: string,
+  names: readonly string[],
+): Promise<Set<string>> {
+  const env = await api.request("GET", "/api/env", { profile, schema: envSchema });
+  return new Set(names.filter((name) => env[name]?.is_set));
+}
+
+/**
+ * Stores a key under a name something the Bot has installed reads, without letting the Bot's own
+ * commands read it. The caller checks that the name is asked for.
+ */
+export async function saveNamedKey(
+  api: Api,
+  profile: string,
+  name: string,
+  value: string,
+): Promise<void> {
+  if (!isKeyName(name)) throw new KeyNameRefused();
+  await api.request("PUT", "/api/env", {
+    profile,
+    body: { key: name, value },
+    schema: z.unknown(),
+  });
 }
 
 /** The Bot's list does not show this key, so changing it would write some other setting. */

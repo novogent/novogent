@@ -29,6 +29,7 @@ import { BindingError } from "./bindings";
 import { selectedHome, type CompanySource } from "./installations";
 import { locateProfile } from "./profile-dispatch";
 import { executeAbility, type AbilityRequest } from "./ability-actions";
+import type { PluginAction, PluginResult } from "./plugin-actions";
 import type { ToolAction, ToolResult } from "./tool-actions";
 import type { SkillAction, SkillResult } from "./skill-actions";
 
@@ -279,6 +280,19 @@ export async function runToolAction(
 ): Promise<ToolResult> {
   const reply = await atBot(source, id, { kind: "tool", action }, signal);
   if (reply.kind !== "tool" || reply.result.op !== action.op) throw new BindingError("mismatch");
+  return reply.result;
+}
+
+export async function runPluginAction<T extends PluginAction>(
+  source: CompanySource,
+  id: string,
+  action: T,
+  signal?: AbortSignal,
+): Promise<Extract<PluginResult, { op: T["op"] }>> {
+  const isAnswer = (result: PluginResult): result is Extract<PluginResult, { op: T["op"] }> =>
+    result.op === action.op;
+  const reply = await atBot(source, id, { kind: "plugin", action }, signal);
+  if (reply.kind !== "plugin" || !isAnswer(reply.result)) throw new BindingError("mismatch");
   return reply.result;
 }
 

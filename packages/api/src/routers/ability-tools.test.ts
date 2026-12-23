@@ -98,6 +98,69 @@ const refused = (error: unknown) =>
   error.code === "NEEDS_OWN_DEVICE" &&
   error.message.includes(`/bots/${ada}/abilities`);
 
+test("a plugin's update that adds something waits for a person's yes, and Novogent's own plugin stays", async () => {
+  const asked: Record<string, unknown>[] = [];
+  Object.assign(hub.bot("ada"), {
+    call: async (
+      method: string,
+      params: Record<string, unknown>,
+      schema: { parse: (value: unknown) => unknown },
+    ) => {
+      if (method !== "plugins.manage") return {};
+      asked.push(params);
+      const row = (name: string) => ({ name, source: "user", update_available: true });
+      switch (params.action) {
+        case "list":
+          return schema.parse({ plugins: [row("notes"), row("novogent"), row("novogent-memory")] });
+        case "auto_update":
+          return schema.parse({ auto_apply: params.enable ?? true });
+        case "update":
+          return schema.parse(
+            params.accept_capabilities
+              ? { ok: true, unchanged: false }
+              : { ok: false, consent_required: true, delta_lines: ["tools: send_note"] },
+          );
+        default:
+          return schema.parse({ ok: true });
+      }
+    },
+  });
+  place = "local";
+  const owner = as("owner");
+  const update = async (accept?: "adds") => {
+    const { job } = await call(
+      abilities.updatePlugins,
+      { botId: ada, name: "notes", ...(accept ? { accept } : {}) },
+      owner,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return call(abilities.pluginUpdateState, { botId: ada, job }, owner);
+  };
+
+  assert.deepEqual(await call(abilities.pluginUpdates, { botId: ada }, owner), {
+    auto: true,
+    available: [{ name: "notes", version: null }],
+  });
+  assert.deepEqual(await update(), {
+    state: "done",
+    results: [{ name: "notes", state: "adds", notes: ["tools: send_note"] }],
+  });
+  await assert.rejects(
+    call(abilities.updatePlugins, { botId: ada, name: "notes", accept: "adds" }, as("bot")),
+    refused,
+  );
+  assert.equal((await update("adds")).results[0]?.state, "updated");
+
+  await assert.rejects(call(abilities.updatePlugins, { botId: ada, name: "novogent" }, owner));
+  await assert.rejects(
+    call(abilities.removePlugin, { botId: ada, name: "novogent-memory" }, owner),
+    { code: "NOT_FOUND" },
+  );
+  assert.ok(!asked.some(({ action }) => action === "remove"));
+  await call(abilities.removePlugin, { botId: ada, name: "notes" }, owner);
+  assert.deepEqual(asked.at(-1), { action: "remove", name: "notes" });
+});
+
 test("a Bot whose commands run in a container installs no plugin and no tool's program", async () => {
   place = "docker";
   const turnOn = { botId: ada, name: "computer_use", on: true };

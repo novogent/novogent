@@ -298,6 +298,37 @@ export const botPluginSchema = z.object({
 });
 export type BotPlugin = z.infer<typeof botPluginSchema>;
 
+/** The newer versions of a Bot's plugins, and whether Hermes installs them by itself once a day. */
+export const pluginUpdatesSchema = z.object({
+  auto: z.boolean(),
+  available: z.array(z.object({ name: z.string(), version: z.string().nullable() })),
+});
+
+/** A person's yes to what an update answered: that it adds something, or what the check found. */
+export const pluginUpdateAcceptSchema = z.enum(["adds", "caution"]);
+
+/** What came of updating one plugin; in every state but `updated` it stayed as it was. */
+export const pluginUpdateSchema = z.object({
+  name: z.string(),
+  /**
+   * `adds` and `caution` wait for a person's yes, `refused` takes none, and `review` is one of the
+   * three found while updating every plugin: updating that plugin alone says which.
+   */
+  state: z.enum(["updated", "current", "adds", "caution", "refused", "review", "failed"]),
+  /** What it adds, what Hermes's check found or why it failed, in Hermes's words. */
+  notes: z.array(z.string()),
+});
+export type PluginUpdate = z.infer<typeof pluginUpdateSchema>;
+
+export const pluginUpdateProgressSchema = z.object({
+  state: z.enum(["running", "done", "failed"]),
+  results: z.array(pluginUpdateSchema),
+});
+
+/** A key an installed plugin reads, and whether the Bot holds it; never its value. */
+export const pluginKeySchema = z.object({ name: z.string(), saved: z.boolean() });
+export type PluginKey = z.infer<typeof pluginKeySchema>;
+
 /** An entry of Hermes's curated plugin catalog. */
 export const catalogPluginSchema = z.object({
   name: pluginNameSchema,
