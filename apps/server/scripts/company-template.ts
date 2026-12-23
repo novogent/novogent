@@ -11,6 +11,7 @@ import { dirname, join, relative, resolve } from "node:path";
 
 import { bindPrimary, botIdOf, discoverBots } from "@novogent/api/company/identity";
 import type { Context } from "@novogent/api/context";
+import { startNotifications } from "@novogent/api/push/notifier";
 import { appRouter } from "@novogent/api/routers/index";
 import { newProfileNameSchema } from "@novogent/api/schemas/bots";
 import { companyManifestSchema, PLAN_MAIN } from "@novogent/api/schemas/template-format";
@@ -106,6 +107,16 @@ const context: Context = {
 };
 const actor: ApplyContext["actor"] = { kind: "person", id: owner.id };
 const api = createRouterClient(appRouter, { context });
+// A routine stores its notification setting through these. Nobody has a device yet, so they tell
+// no one and watch nothing.
+const notifications = startNotifications({
+  db,
+  hermes: context.hermes,
+  compose: () => null,
+  subject: "https://novogent.invalid",
+  watch: async () => ({ stop() {} }),
+  log,
+});
 
 try {
   const install = (await currentPlan(db)) ?? (await startPlan(template));
@@ -138,6 +149,7 @@ try {
   if (demo) await liveIn(demo);
   log("applied");
 } finally {
+  notifications.stop();
   await removeStandIn();
   await hub.close();
 }
