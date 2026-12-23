@@ -572,11 +572,16 @@ const said = (id: number, by: Person, key: string): TranscriptRow => ({
 });
 
 /** The person of a call from a chat whose turn Hermes says `running` started, over its `rows`. */
-const personOf = (running: string | null, rows: TranscriptRow[]) =>
+const personOf = (
+  running: string | null,
+  rows: TranscriptRow[],
+  redirects: Record<string, string> = {},
+) =>
   turnPerson(store.db, () =>
     confirmedSubmission(
       {
         runningSubmission: () => Promise.resolve(running),
+        redirectedBy: (_session, text) => Promise.resolve(redirects[text] ?? null),
         transcript: () => Promise.resolve({ rows, nextCursor: null }),
       },
       "s1",
@@ -606,12 +611,32 @@ test("a call whose turn names no author acts for no person", async () => {
   assert.equal(await personOf("person:gone/a", [said(1, { ...owner, id: "gone" }, "a")]), null);
 });
 
+test("a turn its own person redirected stays theirs, and another's words in it make it nobody's", async () => {
+  const { owner, member } = await people();
+  const running = `person:${owner.id}/a`;
+  const redirects = { mine: `person:${owner.id}`, theirs: `person:${member.id}` };
+  const rows = [
+    said(1, member, "z"),
+    said(2, owner, "a"),
+    { role: "assistant", row_id: 3 },
+    { role: "user", row_id: 4, text: "mine" },
+  ];
+  assert.equal((await personOf(running, rows, redirects))?.id, owner.id);
+  for (const text of ["theirs", "from elsewhere"])
+    assert.equal(
+      await personOf(running, [...rows, { role: "user", row_id: 5, text }], redirects),
+      null,
+    );
+  assert.equal(await personOf(`person:${member.id}/z`, rows, redirects), null);
+});
+
 test("a turn replaced during transcript verification cannot lend its author to the next one", async () => {
   const { owner } = await people();
   let active: string | null = `person:${owner.id}/a`;
   const proof = await confirmedSubmission(
     {
       runningSubmission: async () => active,
+      redirectedBy: async () => null,
       transcript: async () => {
         active = null;
         return { rows: [said(1, owner, "a")], nextCursor: null };

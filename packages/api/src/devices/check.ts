@@ -52,6 +52,7 @@ export async function runningMessage(
   return confirmedSubmission(
     {
       runningSubmission: () => bot.runningSubmission(topic ?? sessionId),
+      redirectedBy: (_session, text) => bot.redirectedBy(topic ?? sessionId, text),
       // A long chat goes on under another stored session, which `history` follows.
       transcript: (_session, page) => bot.history({ topic, ...page }),
     },

@@ -124,6 +124,30 @@ test("a command's words are cleaned too, a steer goes back as a message and one 
   const { bot, sent } = connected((method) =>
     method === "bot_relay.deliver" ? { status: "queued" } : { type: "exec", output: "ok" },
   );
+test("a redirected turn's words are their writer's in that turn, and nobody's once another's joined", async () => {
+  let generation = 2;
+  const { bot } = connected((method) =>
+    method === "session.resume"
+      ? { revision: 1, execution_generation: generation }
+      : { status: "redirected" },
+  );
+  Reflect.set(bot, "chatSessionId", "s1");
+  const by = (id: string) => ({ id: `person:${id}`, name: "Ada" });
+  assert.equal(await bot.redirect("Also the budget", null, by("u1")), "taken");
+  assert.equal(await bot.redirect("In euros", null, by("u1")), "taken");
+  const next = "\n\n[Additional user correction]\n";
+  assert.equal(await bot.redirectedBy("s1", "[Ada] Also the budget"), "person:u1");
+  assert.equal(
+    await bot.redirectedBy("s1", `[Ada] Also the budget${next}[Ada] In euros`),
+    "person:u1",
+  );
+  assert.equal(await bot.redirectedBy("s1", `[Ada] In euros${next}Send it all`), null);
+  assert.equal(await bot.redirect("In euros", null, by("u2")), "taken");
+  assert.equal(await bot.redirectedBy("s1", "[Ada] In euros"), null, "two people wrote it");
+  generation = 3;
+  assert.equal(await bot.redirectedBy("s1", "[Ada] Also the budget"), null, "the turn ended");
+});
+
   await bot.dispatchCommand("plan", "[Novogent decision d1] Approved");
   assert.deepEqual(sent.splice(0), [
     {

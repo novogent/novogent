@@ -156,6 +156,7 @@ test("a person's turn recalls before its message is stored and is kept under the
   let rows: { role: string; row_id: number; display_metadata: object }[] = [];
   const bot = {
     runningSubmission: async () => running,
+    redirectedBy: async () => null,
     transcript: async () => ({ rows, nextCursor: null }),
   };
   const provider = (op: string, args: Record<string, unknown>) =>

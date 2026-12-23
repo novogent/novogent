@@ -16,7 +16,8 @@ import type { Person, ServerContext } from "../context";
  * The account id of the person whose message started the running turn: `running` is the submission
  * Hermes names as that turn's start, and it counts only while it is also the newest message row's.
  * The newest row alone names whoever wrote before a hidden turn, whose row Hermes leaves out. Null
- * for that turn, a routine, a card, another Bot, a messaging app, and once another message joined.
+ * for that turn, a routine, a card, another Bot, a messaging app, and once another message joined
+ * (`confirmedSubmission` first leaves out those the turn's own person redirected it with).
  * Hermes stores messages it ran as one turn in one row, so every submission of it must be theirs.
  */
 export function turnAuthor(rows: readonly TranscriptRow[], running: string | null): string | null {
@@ -98,20 +99,31 @@ export const plainName = (name: string): string =>
     .trim();
 
 /** What `turnPerson` reads of a Bot's connection to Hermes. */
-type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript">;
+type TurnChat = Pick<BotConnection, "runningSubmission" | "transcript" | "redirectedBy">;
 
 /**
  * Read the turn again after paging. A later turn in the same chat never inherits its predecessor. A
  * teammate's delivery needs no transcript: Hermes names it only while it is all the turn runs for.
+ * Words that changed the turn's course on the way leave it the person's only when they wrote them.
  */
 export async function confirmedSubmission(bot: TurnChat, session: string) {
   const running = await bot.runningSubmission(session);
   if (teammates.deliveryOf(running)) return running;
-  if (!running || !submissionAuthor(running)) return null;
-  const rows = await rowsToNewestMessage((cursor) =>
-    bot.transcript(session, { limit: TURN_PAGE_ROWS, ...(cursor ? { cursor } : {}) }),
+  const author = submissionAuthor(running);
+  if (!running || !author) return null;
+  const rows = await rowsToNewestMessage(
+    (cursor) => bot.transcript(session, { limit: TURN_PAGE_ROWS, ...(cursor ? { cursor } : {}) }),
+    (row) => row.role === "user" && rowSubmissions(row).length > 0,
   );
-  return turnAuthor(rows, running) && (await bot.runningSubmission(session)) === running
+  const started = Math.max(
+    ...rows.map((row) => (rowSubmissions(row).length > 0 ? (row.row_id ?? 0) : 0)),
+    0,
+  );
+  const redirects = rows.filter((row) => row.role === "user" && (row.row_id ?? 0) > started);
+  for (const { text } of redirects)
+    if (!text || (await bot.redirectedBy(session, text)) !== author) return null;
+  const own = rows.filter((row) => !redirects.includes(row));
+  return turnAuthor(own, running) && (await bot.runningSubmission(session)) === running
     ? running
     : null;
 }

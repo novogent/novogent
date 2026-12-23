@@ -296,6 +296,9 @@ export class NoSuchBot extends Error {}
  */
 export class CommandRefused extends Error {}
 
+/** What Hermes puts between corrections it takes into a turn at once (`_redirect_text`). */
+const NEXT_CORRECTION = "\n\n[Additional user correction]\n";
+
 /** Hermes's names for the command that joins a message to the running turn. */
 const STEERS: ReadonlySet<string> = new Set(["steer", "s"]);
 
@@ -313,6 +316,14 @@ export class BotConnection {
   private readonly topics = new Map<string, Promise<BotChat>>();
   /** Each open chat's newest execution generation, from resume snapshots and event stamps. */
   private readonly generations = new Map<string, number>();
+  /**
+   * The words people changed each chat's running turn with (`redirect`). Hermes stores them in a row
+   * that names nobody, so whose they are is known here alone, and for that turn alone.
+   */
+  private readonly corrections = new Map<
+    string,
+    { generation: number; said: { author: string; text: string }[] }
+  >();
   private readyCount = 0;
   /** Chats whose turn kept the old settings through a `reattach`; reattached when that turn ends. */
   private readonly unsettled = new Set<string>();
@@ -771,11 +782,7 @@ export class BotConnection {
    * holds (its Bot Chat, a topic it opened): asking about another would attach to it.
    */
   async runningSubmission(sessionId: string): Promise<string | null> {
-    const topic = this.topics.get(sessionId);
-    const held =
-      sessionId === this.chatSessionId || sessionId === this.chatStoredId
-        ? this.chatSessionId
-        : topic && (await topic).sessionId;
+    const held = await this.heldSession(sessionId);
     if (!held) return null;
     const state = await this.request(
       "session.resume",
@@ -783,6 +790,13 @@ export class BotConnection {
       sessionPendingSchema,
     );
     return turnInput(state.pending ?? []);
+  }
+
+  /** The runtime id of a chat this connection holds, by that id, its stored one or its topic's. */
+  private async heldSession(sessionId: string): Promise<string | null> {
+    if (sessionId === this.chatSessionId || sessionId === this.chatStoredId)
+      return this.chatSessionId;
+    return (await this.topics.get(sessionId))?.sessionId ?? null;
   }
 
   /**
@@ -876,7 +890,25 @@ export class BotConnection {
    */
   redirect(text: string, topic: string | null = null, author?: Author): Promise<Correction> {
     const words = author ? labelled(author, text) : unsignedWords(text);
-    return this.correct("session.redirect", words, topic);
+    return this.correct("session.redirect", words, topic, [], author);
+  }
+
+  /**
+   * The author id (`person:<user id>`) of a row the running turn was redirected with, by its text.
+   * Null when this connection did not send every part of it in this turn, or several people did.
+   */
+  async redirectedBy(sessionId: string, text: string): Promise<string | null> {
+    const held = await this.heldSession(sessionId);
+    const noted = held && this.corrections.get(held);
+    if (!noted) return null;
+    if ((await this.sessionState(held)).execution_generation !== noted.generation) return null;
+    const parts = text
+      .split(NEXT_CORRECTION)
+      .map((part) =>
+        noted.said.filter((each) => each.text === part.trim()).map((each) => each.author),
+      );
+    const [author, ...others] = new Set(parts.flat());
+    return author && others.length === 0 && parts.every((by) => by.length > 0) ? author : null;
   }
 
   private async correct(
@@ -884,10 +916,18 @@ export class BotConnection {
     text: string,
     topic: string | null,
     attachments: StagedImage[] = [],
+    author?: Author,
   ) {
     const chat = await this.open(topic);
-    const result = await this.fenced(chat.sessionId, (generation) =>
-      this.request(
+    const result = await this.fenced(chat.sessionId, (generation) => {
+      // Noted first: the Bot can answer the words with a tool before Hermes answers this request.
+      if (author) {
+        const noted = this.corrections.get(chat.sessionId);
+        const said = noted?.generation === generation ? noted.said : [];
+        const own = { author: author.id, text: text.trim() };
+        this.corrections.set(chat.sessionId, { generation, said: [...said, own] });
+      }
+      return this.request(
         method,
         {
           session_id: chat.sessionId,
@@ -896,8 +936,8 @@ export class BotConnection {
           ...(attachments.length ? { attachments } : {}),
         },
         steerResultSchema,
-      ),
-    );
+      );
+    });
     // Hermes checks the turn before it hands the words on, so a turn that ended first saw none.
     if (!result) return "refused";
     if (!("status" in result) || result.status !== "rejected") return "taken";
@@ -1451,6 +1491,7 @@ export class BotConnection {
     this.chatStoredId = null;
     this.topics.clear();
     this.generations.clear();
+    this.corrections.clear();
     this.unsettled.clear();
     this.readyCount = 0;
     for (const id of this.asks.keys()) this.closeAsk(id, "cancelled");
@@ -1738,6 +1779,7 @@ export class BotConnection {
       this.chatStoredId = null;
     }
     this.topics.delete(sessionId);
+    this.corrections.delete(sessionId);
   }
 
   private async gateway(): Promise<GatewayClient> {
