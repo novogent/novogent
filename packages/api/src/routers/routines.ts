@@ -53,8 +53,10 @@ import {
   routineHookSchema,
   routineRunSchema,
   routineSchema,
+  hookTrialSchema,
   saveHookInputSchema,
   savedHookSchema,
+  tryHookInputSchema,
   setRoutineCheckInputSchema,
   updateRoutineInputSchema,
   type ListedRun,
@@ -481,19 +483,23 @@ const botInput = z.object({ botId: botIdSchema });
 /** Routines are work given to a Bot, so whoever may give it work reads them. */
 const assignable = (access: Access) => (botId: string) => access.may(botId, "assign");
 
+function hookRefusal(status: "missing" | "refused") {
+  return status === "missing"
+    ? new ORPCError("NOT_FOUND")
+    : new ORPCError("ROUTINE_REFUSED", { status: 422, data: { reason: "" } });
+}
+
 async function companyHook(
   source: CompanySource,
   botId: string,
-  action: Exclude<HookAction, { op: "forward" }>,
+  action: Exclude<HookAction, { op: "forward" | "try" }>,
   signal?: AbortSignal,
 ) {
   if (!routineHooks.JOB_ID.test(action.routineId)) throw new ORPCError("NOT_FOUND");
   const answer = await runHookAction(source, botId, action, signal);
-  if (answer.op === "forward") throw new BindingError("mismatch");
+  if (answer.op === "forward" || answer.op === "try") throw new BindingError("mismatch");
   const result = answer.result;
-  if (result.status === "missing") throw new ORPCError("NOT_FOUND");
-  if (result.status !== "ok")
-    throw new ORPCError("ROUTINE_REFUSED", { status: 422, data: { reason: "" } });
+  if (result.status !== "ok") throw hookRefusal(result.status);
   const hook = result.hook;
   return {
     hook: hook && { ...hook, path: `${HOOK_PATH}/${botId}/${action.routineId}` },
@@ -744,4 +750,17 @@ export const routinesRouter = {
     .handler(({ context, input: { botId, ...fields }, signal }) =>
       companyHook(context, botId, { op: "setOn", ...fields, port: context.hookPort }, signal),
     ),
+
+  /** Sends the webhook a signed call with a sample in it, which runs the routine as a real one does. */
+  tryHook: superadminProcedure
+    .input(tryHookInputSchema)
+    .output(z.object({ trial: hookTrialSchema }))
+    .errors(errors)
+    .handler(async ({ context, input: { botId, ...fields }, signal }) => {
+      if (!routineHooks.JOB_ID.test(fields.routineId)) throw new ORPCError("NOT_FOUND");
+      const answer = await runHookAction(context, botId, { op: "try", ...fields }, signal);
+      if (answer.op !== "try") throw new BindingError("mismatch");
+      if (answer.result.status !== "ok") throw hookRefusal(answer.result.status);
+      return { trial: answer.result.trial };
+    }),
 };

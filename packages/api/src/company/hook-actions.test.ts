@@ -9,6 +9,7 @@ const routineId = "shared";
 const read = { op: "read", routineId } as const;
 const save = { op: "save", routineId, signer: "github", events: [], newSecret: false } as const;
 const toggle = { op: "setOn", routineId, on: false } as const;
+const attempt = { op: "try", routineId, event: "push", sample: "{}" } as const;
 const forward = { op: "forward", routineId, headers: {}, body: "" } as const;
 
 test("only the binding chooses a destination and only save may return a generated secret", () => {
@@ -16,6 +17,7 @@ test("only the binding chooses a destination and only save may return a generate
     { ...read, profile: "other" },
     { ...save, host: "other" },
     { ...toggle, port: 65536 },
+    { ...attempt, sample: "[1]" },
     { ...forward, port: 5735 },
     { ...forward, headers: { authorization: "private" } },
     { ...forward, body: Buffer.alloc(1_048_577).toString("base64") },
@@ -46,12 +48,12 @@ test("no subscription or listener operation follows a same-ID job in another pro
     assert.equal(input.query?.profile, "default");
     return input.schema.parse([{ id: routineId, profile: "other" }]);
   };
-  for (const action of [read, { ...save, events: [] }, toggle, forward]) {
+  for (const action of [read, { ...save, events: [] }, toggle, attempt, forward]) {
     const reply = await executeHook(second, "default", action);
     if (reply.op === "forward") assert.equal(reply.result.code, 404);
     else assert.equal(reply.result.status, "missing");
   }
-  assert.deepEqual(paths, Array(4).fill("/api/cron/jobs"));
+  assert.deepEqual(paths, Array(5).fill("/api/cron/jobs"));
 });
 
 test("a static route or a foreign subscription cannot take over a routine's address", async (t) => {

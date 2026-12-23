@@ -321,6 +321,7 @@ export const ACTION_LINES: {
       hook: "Read a routine's webhook address.",
       saveHook: "Give a routine a webhook another service calls to start it.",
       setHookOn: "Turn a routine's webhook on or off.",
+      tryHook: "Try a routine's webhook with a sample call, which runs the routine.",
     },
   },
   accounts: {

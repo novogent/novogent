@@ -1,10 +1,10 @@
-import type { HookSigner, RoutineHook } from "@novogent/api/schemas/routines";
+import { sampleOf, type HookSigner, type RoutineHook } from "@novogent/api/schemas/routines";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
-import { Input } from "@novogent/ui/components/field";
+import { Input, Textarea } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, Copy, KeyRound, Webhook } from "lucide-react";
+import { Check, Copy, FlaskConical, KeyRound, Webhook } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
@@ -53,6 +53,7 @@ export function RoutineHookSection({
   routineName,
   heading: Heading,
   headingClass,
+  onStarted,
 }: {
   botId: string;
   routineId: string;
@@ -60,6 +61,8 @@ export function RoutineHookSection({
   /** The level of the section's heading inside the routine's card. */
   heading: "h2" | "h3";
   headingClass: string;
+  /** A trial call started a run. */
+  onStarted: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const queryClient = useQueryClient();
@@ -74,6 +77,7 @@ export function RoutineHookSection({
       query.state.data?.listener === "starting" ? STARTING_POLL_MS : false,
   });
   const [editing, setEditing] = useState(false);
+  const [trying, setTrying] = useState(false);
   const [secret, setSecret] = useState<string | null>(null);
   const toggle = useMutation(orpc.routines.setHookOn.mutationOptions());
   const renew = useMutation(orpc.routines.saveHook.mutationOptions());
@@ -147,6 +151,15 @@ export function RoutineHookSection({
               <Button data-action="hook-change" onClick={() => setEditing(true)}>
                 {t("routines.hook.change")}
               </Button>
+              {current.on && hook.data.listener === "listening" ? (
+                <Button
+                  data-action="hook-try"
+                  icon={<FlaskConical strokeWidth={2.25} aria-hidden />}
+                  onClick={() => setTrying(true)}
+                >
+                  {t("routines.hook.trial.open")}
+                </Button>
+              ) : null}
               <Button
                 data-action="hook-new-secret"
                 icon={<KeyRound strokeWidth={2.25} aria-hidden />}
@@ -184,6 +197,20 @@ export function RoutineHookSection({
             setSecret(made);
             setEditing(false);
             toast.success(t("routines.hook.saved"));
+          }}
+        />
+      ) : null}
+      {superadmin && current ? (
+        <TrialSheet
+          open={trying}
+          onOpenChange={setTrying}
+          routineName={routineName}
+          botId={botId}
+          routineId={routineId}
+          events={current.events}
+          onStarted={() => {
+            setTrying(false);
+            onStarted();
           }}
         />
       ) : null}
@@ -291,6 +318,128 @@ function SecretPanel({
         {t("routines.hook.secret.done")}
       </Button>
     </div>
+  );
+}
+
+/** Sends the webhook a signed call with a sample in it, so a rule is seen to work before a service calls. */
+function TrialSheet({
+  open,
+  onOpenChange,
+  routineName,
+  botId,
+  routineId,
+  events,
+  onStarted,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  routineName: string;
+  botId: string;
+  routineId: string;
+  events: string[];
+  onStarted: () => void;
+}) {
+  const { t } = useTranslation();
+  const failureText = useFailureText();
+  const formId = useId();
+  const eventId = useId();
+  const sampleId = useId();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [written, setWritten] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const attempt = useMutation(orpc.routines.tryHook.mutationOptions());
+
+  const event = picked && events.includes(picked) ? picked : events[0];
+  const sample = written ?? JSON.stringify({ message: t("routines.hook.trial.example") }, null, 2);
+  const bad = sampleOf(sample) === null;
+
+  const submit = () => {
+    if (bad || attempt.isPending) return;
+    setFailure(null);
+    attempt.mutate(
+      { botId, routineId, sample, ...(event ? { event } : {}) },
+      {
+        onSuccess: ({ trial }) => {
+          if (trial === "started") onStarted();
+          else setFailure(t(`routines.hook.trial.${trial}`));
+        },
+        onError: (error) => setFailure(failureText(error, t("routines.hook.trial.failed"))),
+      },
+    );
+  };
+
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => {
+        setFailure(null);
+        onOpenChange(next);
+      }}
+      title={t("routines.hook.trial.title", { name: routineName })}
+      description={t("routines.hook.trial.intro")}
+      footer={
+        <div>
+          {failure ? (
+            <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
+              {failure}
+            </p>
+          ) : null}
+          <Button
+            type="submit"
+            form={formId}
+            data-action="hook-try-send"
+            variant="primary"
+            size="lg"
+            disabled={bad}
+            busy={attempt.isPending}
+          >
+            {t("routines.hook.trial.send")}
+          </Button>
+        </div>
+      }
+    >
+      <form
+        id={formId}
+        className="space-y-6"
+        onSubmit={(submitted) => {
+          submitted.preventDefault();
+          submit();
+        }}
+      >
+        {event && events.length > 1 ? (
+          <Field label={t("routines.hook.trial.event")} labelId={eventId}>
+            <Choices
+              labelledBy={eventId}
+              value={event}
+              options={events.map((each) => ({ value: each, label: each }))}
+              onChange={setPicked}
+            />
+          </Field>
+        ) : null}
+        <Field
+          label={t("routines.hook.trial.sample")}
+          labelFor={sampleId}
+          hint={t("routines.hook.trial.sampleHint")}
+        >
+          <Textarea
+            id={sampleId}
+            value={sample}
+            maxLength={100_000}
+            autoComplete="off"
+            spellCheck={false}
+            dir="ltr"
+            aria-invalid={bad}
+            onChange={(changed) => setWritten(changed.target.value)}
+            className="max-h-80 font-mono text-footnote"
+          />
+          {bad ? (
+            <p role="alert" className="px-4 text-footnote text-danger">
+              {t("routines.hook.trial.sampleBad")}
+            </p>
+          ) : null}
+        </Field>
+      </form>
+    </Sheet>
   );
 }
 

@@ -336,6 +336,22 @@ export const routines = {
       save: "Save",
       saving: "Saving…",
     },
+    trial: {
+      open: "Try it",
+      title: "Try the webhook of {{name}}",
+      intro:
+        "Sends a signed call with this sample. The routine runs for real, and the Bot can see that the call is a trial.",
+      event: "Event",
+      sample: "What the service sends",
+      sampleHint: "Paste a call from the service’s delivery log to try with real content.",
+      sampleBad: "This isn’t a JSON object. It starts with { and ends with }.",
+      example: "A trial call",
+      send: "Send the call",
+      ignored: "The call arrived, but the webhook doesn’t start for this event.",
+      off: "Not sent: Hermes isn’t listening for webhooks right now.",
+      failed:
+        "Couldn’t tell whether the call arrived. Check the routine’s runs before trying again.",
+    },
     saved: "Webhook saved",
     saveFailed: "Webhook not saved. Try again.",
     toggleFailed: "Couldn’t change the webhook. Try again.",

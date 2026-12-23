@@ -392,6 +392,27 @@ export const saveHookInputSchema = routineRefSchema.extend({
 });
 export type SaveHookInput = z.input<typeof saveHookInputSchema>;
 
+/** The object in a pasted JSON text, or null when it is none. */
+export function sampleOf(text: string): Record<string, unknown> | null {
+  try {
+    return z.record(z.string(), z.unknown()).safeParse(JSON.parse(text)).data ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export const tryHookInputSchema = routineRefSchema.extend({
+  /** Which event the trial call is; a webhook that takes only some events ignores the others. */
+  event: hookEventSchema.default("test"),
+  /** What the service would send: a JSON object. */
+  sample: z
+    .string()
+    .max(100_000)
+    .refine((text) => sampleOf(text) !== null),
+});
+/** `off`: Hermes does not listen yet or the webhook is off, so nothing was sent. */
+export const hookTrialSchema = z.enum(["started", "ignored", "off"]);
+
 export const savedHookSchema = routineHookSchema.extend({
   /** A secret made here, shown this once; null when none was made. */
   secret: secret(z.string().nullable()),

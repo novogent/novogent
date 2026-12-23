@@ -336,6 +336,22 @@ export const routines: Catalog["routines"] = {
       save: "Kaydet",
       saving: "Kaydediliyor…",
     },
+    trial: {
+      open: "Dene",
+      title: "Webhook’u dene: {{name}}",
+      intro:
+        "Bu örnekle imzalı bir çağrı gönderir. Rutin gerçekten çalışır; Bot bunun bir deneme olduğunu görür.",
+      event: "Olay",
+      sample: "Servisin gönderdiği",
+      sampleHint: "Gerçek içerikle denemek için servisin gönderim kaydından bir çağrı yapıştır.",
+      sampleBad: "Bu bir JSON nesnesi değil. { ile başlar, } ile biter.",
+      example: "Deneme çağrısı",
+      send: "Çağrıyı gönder",
+      ignored: "Çağrı ulaştı ama webhook bu olayda başlamıyor.",
+      off: "Gönderilmedi: Hermes şu anda webhook’ları dinlemiyor.",
+      failed:
+        "Çağrının ulaşıp ulaşmadığı anlaşılamadı. Yeniden denemeden önce rutinin çalışmalarına bak.",
+    },
     saved: "Webhook kaydedildi",
     saveFailed: "Webhook kaydedilmedi. Tekrar dene.",
     toggleFailed: "Webhook değiştirilemedi. Tekrar dene.",

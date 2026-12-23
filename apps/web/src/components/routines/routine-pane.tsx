@@ -102,29 +102,30 @@ export function RoutinePane({
     );
   };
 
+  const started = () => {
+    setRanAt(Date.now());
+    refresh();
+    if (routine.result === "list") {
+      toast.success(t("routines.detail.started", { name: botName }), {
+        action: {
+          label: t("routines.runs.title"),
+          onClick: () => void navigate({ to: "/routines", search: { view: "runs" } }),
+        },
+      });
+      return;
+    }
+    toast.success(t("routines.detail.startedChat", { name: botName }), {
+      action: {
+        label: t("routines.detail.openChat"),
+        onClick: () => void navigate({ to: "/bots/$botId", params: { botId } }),
+      },
+    });
+  };
   const start = () =>
     runNow.mutate(
       { botId, routineId: routine.id },
       {
-        onSuccess: () => {
-          setRanAt(Date.now());
-          refresh();
-          if (routine.result === "list") {
-            toast.success(t("routines.detail.started", { name: botName }), {
-              action: {
-                label: t("routines.runs.title"),
-                onClick: () => void navigate({ to: "/routines", search: { view: "runs" } }),
-              },
-            });
-            return;
-          }
-          toast.success(t("routines.detail.startedChat", { name: botName }), {
-            action: {
-              label: t("routines.detail.openChat"),
-              onClick: () => void navigate({ to: "/bots/$botId", params: { botId } }),
-            },
-          });
-        },
+        onSuccess: started,
         onError: (error) => toast.error(failureText(error, t("routines.detail.runFailed"))),
       },
     );
@@ -318,6 +319,7 @@ export function RoutinePane({
         routineName={words.name(routine)}
         heading={Heading}
         headingClass={sectionTitle}
+        onStarted={started}
       />
 
       <details className="mt-3 rounded-xl bg-fill-1 px-4">

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { once } from "node:events";
 import { mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -16,6 +16,7 @@ import {
   openListener,
   readListener,
   removeHook,
+  sampleCall,
   saveHook,
   setHookOn,
 } from "./routine-hooks";
@@ -60,6 +61,25 @@ test("a webhook's secret reaches Hermes's own file and never a command line", as
   // Without a new secret, the one the route has stays.
   await saveHook(hub, "ada", "job1", { signer: "github", events: [] });
   assert.equal((await held())["ada-job1"]?.secret, "made");
+});
+
+test("a trial call is signed with the route's own secret and names its event where the service would", async (t) => {
+  const { hub } = await subscriber(t);
+  await saveHook(hub, "ada", "job1", { signer: "github", events: ["push"] });
+  const mac = (text: string) => createHmac("sha256", "made").update(text).digest("hex");
+  const push = await sampleCall(hub, "ada", "job1", "github", "push", { ref: "main" });
+  assert.equal(push.headers["x-github-event"], "push");
+  assert.equal(push.headers["x-hub-signature-256"], `sha256=${mac(push.body)}`);
+  assert.equal(JSON.parse(push.body).ref, "main");
+  const again = await sampleCall(hub, "ada", "job1", "github", "push", { ref: "main" });
+  assert.notEqual(again.body, push.body, "Hermes drops a body it has seen");
+  const plain = await sampleCall(hub, "ada", "job1", "standard", "done", {});
+  assert.equal(JSON.parse(plain.body).event_type, "done");
+  assert.equal(
+    plain.headers["x-webhook-signature-v2"],
+    mac(`${plain.headers["x-webhook-timestamp"]}.${plain.body}`),
+  );
+  await assert.rejects(sampleCall(hub, "ada", "job2", "github", "push", {}), HookRefused);
 });
 
 test("a webhook turned off or removed while another is saved stays so", async (t) => {

@@ -9,7 +9,14 @@ import {
 } from "@novogent/hermes";
 import { z } from "zod";
 
-import { hookListenerSchema, routineHookSchema, saveHookInputSchema } from "../schemas/routines";
+import {
+  hookListenerSchema,
+  hookTrialSchema,
+  routineHookSchema,
+  sampleOf,
+  saveHookInputSchema,
+  tryHookInputSchema,
+} from "../schemas/routines";
 import { secret } from "../schemas/secret";
 import { BindingError } from "./bindings";
 
@@ -77,6 +84,10 @@ export const hookAction = z.discriminatedUnion("op", [
     .strict()
     .extend({ op: z.literal("save"), routineId, port }),
   z.strictObject({ op: z.literal("setOn"), routineId, on: z.boolean(), port }),
+  tryHookInputSchema
+    .omit({ botId: true })
+    .strict()
+    .extend({ op: z.literal("try"), routineId }),
   forward,
 ]);
 export type HookAction = z.infer<typeof hookAction>;
@@ -100,6 +111,10 @@ export const hookResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("read"), result: z.union([current, refused]) }),
   z.strictObject({ op: z.literal("save"), result: z.union([saved, refused]) }),
   z.strictObject({ op: z.literal("setOn"), result: z.union([current, refused]) }),
+  z.strictObject({
+    op: z.literal("try"),
+    result: z.union([z.strictObject({ status: z.literal("ok"), trial: hookTrialSchema }), refused]),
+  }),
   z.strictObject({
     op: z.literal("forward"),
     result: z.union([
@@ -138,7 +153,7 @@ export async function readHookBody(message: Request | Response, limit = MAX_BODY
 async function deliver(
   hub: HermesHub,
   bot: BotConnection,
-  action: z.infer<typeof forward>,
+  action: Pick<z.infer<typeof forward>, "routineId" | "headers" | "body">,
   listener: routineHooks.Listener,
 ): Promise<Extract<HookResult, { op: "forward" }>["result"]> {
   const address = await routineHooks.listenerAddress(hub, listener);
@@ -221,6 +236,32 @@ export async function executeHook(
       case "forward":
         if (!existing) return { op, result: { code: 404, status: "rejected" } };
         return { op, result: await deliver(hub, bot, action, listener) };
+      case "try": {
+        const payload = sampleOf(action.sample);
+        if (!existing || !payload) return { op, result: { status: "missing" } };
+        if (!existing.on || !(await routineHooks.listening(hub, listener)))
+          return { op, result: { status: "ok", trial: "off" } };
+        const { headers, body } = await routineHooks.sampleCall(
+          hub,
+          profile,
+          routineId,
+          existing.signer,
+          action.event,
+          payload,
+        );
+        const sent = await deliver(
+          hub,
+          bot,
+          { routineId, headers, body: Buffer.from(body).toString("base64") },
+          listener,
+        );
+        if (sent.status === "unavailable") return { op, result: { status: "ok", trial: "off" } };
+        if (sent.status === "ignored") return { op, result: { status: "ok", trial: "ignored" } };
+        if (sent.status === "rejected") return { op, result: { status: "refused" } };
+        // The listener may have started the routine without saying so.
+        if (sent.status === "unknown") throw new BindingError("unreachable");
+        return { op, result: { status: "ok", trial: "started" } };
+      }
       case "save": {
         routineHooks.assertSigningSecret(action.secret);
         const made =

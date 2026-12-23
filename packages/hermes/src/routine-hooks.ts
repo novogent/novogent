@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readFile, rename, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:net";
@@ -328,6 +328,18 @@ const storedHookSchema = z.looseObject({
   secret: z.string(),
 });
 
+const storedHook = (name: string, store: string, profile: string, jobId: string) => {
+  const hooks = z.record(z.string(), z.unknown()).parse(JSON.parse(store));
+  const hook = storedHookSchema.parse(hooks[name]);
+  if (
+    hook.description !== description(profile, jobId) ||
+    hook.profile !== profile ||
+    hook.cron_job !== jobId
+  )
+    throw new HookRefused();
+  return { hooks, hook };
+};
+
 const storePath = (hub: HermesHub) => join(hermesRoot(hub.install), STORE);
 
 /**
@@ -352,15 +364,8 @@ async function writeSecret(
   const path = storePath(hub);
   const name = hookName(profile, jobId);
   const before = await readFile(path, "utf8");
-  const store = z.record(z.string(), z.unknown()).parse(JSON.parse(before));
-  const hook = storedHookSchema.parse(store[name]);
-  if (
-    hook.description !== description(profile, jobId) ||
-    hook.profile !== profile ||
-    hook.cron_job !== jobId
-  )
-    throw new HookRefused();
-  const after = `${JSON.stringify({ ...store, [name]: { ...hook, secret } }, null, 2)}\n`;
+  const { hooks, hook } = storedHook(name, before, profile, jobId);
+  const after = `${JSON.stringify({ ...hooks, [name]: { ...hook, secret } }, null, 2)}\n`;
   const next = `${path}.${randomUUID()}.tmp`;
   try {
     await writeFile(next, after, { flag: "wx", mode: 0o600 });
@@ -421,6 +426,47 @@ export async function saveHook(
 /** Hermes refused the subscription, for instance because the routine is gone. */
 export class HookRefused extends Error {
   override name = "HookRefused";
+}
+
+/**
+ * A call as the routine's service would send it, signed with the route's own secret. `hermes webhook
+ * test` always names the event "test", which a route that takes only some events ignores. The mark
+ * in the body tells the Bot it is a trial, and keeps Hermes from dropping a second one as a repeat.
+ */
+export async function sampleCall(
+  hub: HermesHub,
+  profile: string,
+  jobId: string,
+  signer: Signer,
+  event: string,
+  payload: Record<string, unknown>,
+): Promise<{ headers: Record<string, string>; body: string }> {
+  let secret: string;
+  try {
+    const store = await readFile(storePath(hub), "utf8");
+    secret = storedHook(hookName(profile, jobId), store, profile, jobId).hook.secret;
+  } catch {
+    // A parse error may quote the store with every route's secret.
+    throw new HookRefused();
+  }
+  const inBody = signer === "standard" || signer === "linear";
+  const body = JSON.stringify({
+    ...payload,
+    ...(inBody ? { event_type: event } : {}),
+    novogent_trial: randomUUID(),
+  });
+  const mac = (text: string) => createHmac("sha256", secret).update(text).digest("hex");
+  const at = String(Math.floor(Date.now() / 1000));
+  const signed: Record<Signer, () => Record<string, string>> = {
+    standard: () => ({
+      "x-webhook-timestamp": at,
+      "x-webhook-signature-v2": mac(`${at}.${body}`),
+    }),
+    github: () => ({ "x-hub-signature-256": `sha256=${mac(body)}`, "x-github-event": event }),
+    gitlab: () => ({ "x-gitlab-token": secret, "x-gitlab-event": event }),
+    linear: () => ({ "linear-signature": mac(body) }),
+  };
+  return { headers: { "content-type": "application/json", ...signed[signer]() }, body };
 }
 
 export async function setHookOn(

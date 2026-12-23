@@ -1033,6 +1033,15 @@ test("a routine's webhook is set up on its page, a signed call runs the routine,
       { timeout: 120_000 },
     );
 
+    const ran = await runs.count();
+    await page.locator("[data-action=hook-try]").click();
+    await sheet(page).locator("textarea").fill("not JSON");
+    await expect(sheet(page).locator("[data-action=hook-try-send]")).toBeDisabled();
+    await sheet(page).locator("textarea").fill('{ "note": "a sample" }');
+    await sheet(page).locator("[data-action=hook-try-send]").click();
+    await expect(sheet(page)).toBeHidden({ timeout: 30_000 });
+    await expect(runs, "a trial call runs the routine").toHaveCount(ran + 1, { timeout: 120_000 });
+
     const off = page.waitForResponse(/\/rpc\/routines\/setHookOn/);
     await page.locator('[data-hook] [role="switch"]').click();
     expect((await off).ok()).toBe(true);

@@ -265,6 +265,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     hook: assign,
     saveHook: owner,
     setHookOn: owner,
+    tryHook: owner,
   },
   cards: {
     list: filtered(BY_BOT),
