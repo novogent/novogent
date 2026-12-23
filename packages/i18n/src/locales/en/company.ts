@@ -526,6 +526,20 @@ export const company = {
       loadFailed: "Couldn’t read what would stop.",
       inForce: "Bots work only on their own computer in this workspace.",
       open: "See the rule",
+      held: "Your Bots still work only on their own computer. This workspace’s rule is off, but their Hermes still has one from another Novogent, or one whose origin can’t be told.",
+      heldAdvice:
+        "Remove it only if no other workspace needs it. A Novogent that still uses this Hermes sets its rule again when it next starts.",
+      lift: "Remove that rule",
+      missing:
+        "This workspace’s rule is on, but the Hermes of your Bots doesn’t have it, so it doesn’t hold back their commands and browser.",
+      missingOthers:
+        "This workspace’s rule is on, but the Hermes of your Bots doesn’t have it. Only a rule from another Novogent, or one whose origin can’t be told, holds them back now.",
+      missingAdvice:
+        "Novogent puts it back within a minute while it runs these Bots. If this notice stays, another Novogent runs them now: stop that one, or turn the rule on there too.",
+      unseen:
+        "This workspace’s rule is on, but Novogent can’t reach the Hermes of your Bots to see whether it has the rule.",
+      unseenAdvice: "Check that Hermes is installed and running on the server.",
+      lifted: "That rule is gone. Your Bots may work on other computers again.",
     },
     snapshots: {
       heading: "Files",
@@ -1140,7 +1154,7 @@ export const company = {
       "{{name}} undid a change to whether {{id}} decides for {{bot}} on {{platform}}",
     ownComputerOn: "{{name}} set Bots to work only on their own computer",
     ownComputerOff: "{{name}} let Bots work on other computers again",
-    undoneOwnComputerToast: "Undone. Bots may work on other computers again.",
+    undoneOwnComputerToast: "Undone. This workspace’s rule is off.",
     undoneChannelOwnerToast: "Undone. The people who decide there are as they were.",
     handover: "{{name}} handed {{from}}’s team to {{to}}",
     handoverUndo: "{{name}} undid handing {{from}}’s team to {{to}}",

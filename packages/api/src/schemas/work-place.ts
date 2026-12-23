@@ -14,6 +14,13 @@ export const workPlaceSchema = z.object({
   value: workPlaceValueSchema,
   updatedAt: z.number().nullable(),
   updatedBy: z.string().nullable(),
+  /** The Hermes also holds a rule this workspace did not set, so its Bots are held either way. */
+  others: z.boolean(),
+  /**
+   * Whether this workspace's Hermes has the rule as set here. False while the rule is on means its
+   * plugin holds no Bot back for it; null when Hermes could not be read.
+   */
+  onHermes: z.boolean().nullable(),
 });
 export type WorkPlace = z.infer<typeof workPlaceSchema>;
 
@@ -53,6 +60,7 @@ export type WorkPlaceEffect = z.infer<typeof workPlaceEffectSchema>;
 /** Turning the rule on needs the preview its owner saw. Turning it off starts nothing by itself. */
 export const setWorkPlaceInputSchema = z.discriminatedUnion("value", [
   z.object({ value: z.literal("one"), digest: workPlaceEffectSchema.shape.digest }),
-  z.object({ value: z.literal("people") }),
+  /** `others` also ends the rules this workspace did not set (`WorkPlace.others`). */
+  z.object({ value: z.literal("people"), others: z.literal(true).optional() }),
 ]);
 export type SetWorkPlaceInput = z.infer<typeof setWorkPlaceInputSchema>;

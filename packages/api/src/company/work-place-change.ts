@@ -1,5 +1,5 @@
 import type { Actor } from "@novogent/db/audit";
-import { novogentPlugin, skills } from "@novogent/hermes";
+import { novogentPlugin } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 
 import { digest } from "../files/attachments";
@@ -12,7 +12,14 @@ import type {
 import { runRoutineAction } from "./ability-dispatch";
 import { companyBoard } from "./company-board";
 import { directoryParts, type CompanySource } from "./installations";
-import { readWorkPlace, turnOffWorkPlace, turnOnWorkPlace } from "./work-place";
+import {
+  liftWorkPlace,
+  oneChange,
+  readWorkPlace,
+  standingWorkPlace,
+  turnOffWorkPlace,
+  turnOnWorkPlace,
+} from "./work-place";
 
 type Named = { botId: string; name: string };
 
@@ -100,7 +107,7 @@ export function changeWorkPlace(
   input: SetWorkPlaceInput,
   { signal, undoes = null }: { signal?: AbortSignal; undoes?: string | null } = {},
 ): Promise<{ rule: WorkPlace; delivered: boolean }> {
-  return skills.inTurn("company:work-place", async () => {
+  return oneChange(async () => {
     let delivered = true;
     if (input.value === "one") {
       const { stops: shown, digest: current } = await workPlaceEffect(source, signal);
@@ -109,7 +116,8 @@ export function changeWorkPlace(
           message: "What the rule would stop has changed. Read it again before turning it on.",
         });
       await turnOnWorkPlace(source, actor, shown);
-    } else delivered = await turnOffWorkPlace(source, actor, undoes);
-    return { rule: await readWorkPlace(source.db), delivered };
+    } else if (input.others) await liftWorkPlace(source, actor);
+    else delivered = await turnOffWorkPlace(source, actor, undoes);
+    return { rule: await standingWorkPlace(source), delivered };
   });
 }

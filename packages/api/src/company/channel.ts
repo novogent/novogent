@@ -186,6 +186,8 @@ export async function openToolChannel(
     port: number;
     take?: boolean;
     onHold?: () => Promise<void>;
+    /** Runs at each regular check while this server holds the channel, never twice at a time. */
+    whileHeld?: () => Promise<void>;
     log?: (line: string) => void;
     checkMs?: number;
     /** A companion proves its local profile. Only the company maps a proof to a Bot. */
@@ -200,6 +202,7 @@ export async function openToolChannel(
   let waiting = false;
   let running: Promise<void> = Promise.resolve();
   let publishing: Promise<void> = Promise.resolve();
+  let keeping: Promise<void> | null = null;
   tiePromptFiles(hub, () => holds);
 
   // Publishing to every profile may outlast STALE_MS. Serialize those writes separately
@@ -216,6 +219,14 @@ export async function openToolChannel(
         log(`company: the prompt files were not written (${String(error)})`);
       });
   };
+  // Not awaited by the check, which must go on marking the file in time.
+  const keep = () => {
+    if (closed || !options.whileHeld) return;
+    keeping ??= options
+      .whileHeld()
+      .catch((error: unknown) => log(`company: the prompt files were not kept (${String(error)})`))
+      .finally(() => (keeping = null));
+  };
   const hold = async () => {
     if (closed) return;
     token = randomBytes(32).toString("base64url");
@@ -230,7 +241,8 @@ export async function openToolChannel(
     if (token && holder?.token === token) {
       const now = new Date();
       await utimes(path, now, now).catch(() => {});
-      if (!holds) took();
+      if (holds) keep();
+      else took();
       return;
     }
     holds = false;
@@ -285,6 +297,7 @@ export async function openToolChannel(
     async check() {
       await check();
       await publishing;
+      await keeping;
     },
     async close() {
       closed = true;
@@ -292,6 +305,7 @@ export async function openToolChannel(
       clearInterval(timer);
       await running.catch(() => {});
       await publishing;
+      await keeping;
       if (token && (await holderOf(path))?.token === token) await unlink(path).catch(() => {});
       token = "";
     },

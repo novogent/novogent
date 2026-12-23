@@ -72,7 +72,7 @@ import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
 import { NotTheirBot, NotTheirTeam, ruleDesk, RuleIsBinding, RulesFull } from "../company/rules";
 import { rulesFullSchema } from "../schemas/rules";
-import { readWorkPlace, RuleNotDelivered } from "../company/work-place";
+import { RuleNotDelivered, standingWorkPlace } from "../company/work-place";
 import { changeWorkPlace, workPlaceEffect } from "../company/work-place-change";
 import {
   setWorkPlaceInputSchema,
@@ -279,7 +279,7 @@ export const companyRouter = {
   /** Whether Bots work only on their own computer, for every page that says so. */
   workPlace: protectedProcedure
     .output(workPlaceSchema)
-    .handler(({ context }) => readWorkPlace(context.db)),
+    .handler(({ context }) => standingWorkPlace(context)),
 
   /** What that rule would stop as things stand, with the digest that turning it on asks for. */
   workPlaceEffect: superadminProcedure

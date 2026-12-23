@@ -129,7 +129,7 @@ test("the owner sees what stops, turns the rule on, and a member cannot change i
   await page.locator('[data-action="turn-on-own-computer"]').click();
   await expect(preview).toHaveCount(0, { timeout: 60_000 });
   await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "true");
-  expect(ruleFile()).toEqual({ value: "one" });
+  expect(ruleFile()).toMatchObject({ value: "one" });
 
   const context = await browser.newContext({
     baseURL: stack.web,
@@ -178,10 +178,27 @@ test("a cloud browser, a saved machine and a place over SSH are each refused", a
   await expect(page.locator("#pair-machine")).toBeDisabled();
 });
 
+test("a rule Hermes lost comes back by itself", async () => {
+  writeFileSync(RULE_FILE, JSON.stringify({ value: "people" }));
+  await expect.poll(ruleFile, { timeout: 60_000 }).toMatchObject({ value: "one" });
+});
+
 test("undoing the change turns the rule off", async ({ page }) => {
   await page.goto("/settings/changes");
   await page.locator('li[id^="change-"] [data-action="undo"]').first().click({ timeout: 60_000 });
   await expect.poll(ruleFile, { timeout: 30_000 }).toEqual({ value: "people" });
   await openPolicy(page);
   await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "false");
+});
+
+test("a rule of another installation holds the Bots until the owner removes it", async ({
+  page,
+}) => {
+  // The stack's own rule is off, so the file is as a second installation on this Hermes leaves it.
+  writeFileSync(RULE_FILE, JSON.stringify({ value: "one", by: ["another-installation"] }));
+  await openPolicy(page);
+  await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await page.locator('[data-other-rule] [data-action="lift-other-rule"]').click();
+  await expect(page.locator("[data-other-rule]")).toHaveCount(0, { timeout: 30_000 });
+  expect(ruleFile()).toEqual({ value: "people" });
 });

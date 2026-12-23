@@ -1,4 +1,4 @@
-import type { WorkPlaceStops } from "@novogent/api/schemas/work-place";
+import type { WorkPlace, WorkPlaceStops } from "@novogent/api/schemas/work-place";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { ORPCError } from "@orpc/client";
@@ -12,22 +12,42 @@ import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
-/** Whether Bots work only on their own computer; undefined until it is known. */
-export function useOnlyOwnComputer(): boolean | undefined {
-  const { data } = useQuery({
+const useRule = () =>
+  useQuery({
     ...orpc.company.workPlace.queryOptions(),
     meta: { ownErrorState: true },
-  });
-  return data && data.value === "one";
+    // The server puts a lost rule back by itself, and the warning goes with it.
+    refetchInterval: ({ state: { data } }) => (data && !data.onHermes ? 10_000 : false),
+  }).data;
+
+/** What is true of the rule beside the switch; null while Hermes holds just what is set here. */
+function exception(rule: WorkPlace) {
+  if (rule.value === "one") {
+    if (rule.onHermes === null) return "company.policy.ownComputer.unseen";
+    if (rule.onHermes) return null;
+    return rule.others
+      ? "company.policy.ownComputer.missingOthers"
+      : "company.policy.ownComputer.missing";
+  }
+  if (rule.others) return "company.policy.ownComputer.held";
+  return rule.onHermes === false ? "company.policy.ownComputer.offLater" : null;
+}
+
+/** Whether Bots work only on their own computer; undefined until it is known. */
+export function useOnlyOwnComputer(): boolean | undefined {
+  const rule = useRule();
+  return rule && rule.value === "one";
 }
 
 /** States the rule where it holds a page's choices back, with the way to it; nothing while it is off. */
 export function OwnComputerNotice() {
   const { t } = useTranslation();
-  if (!useOnlyOwnComputer()) return null;
+  const rule = useRule();
+  const other = rule ? exception(rule) : null;
+  if (!other && rule?.value !== "one") return null;
   return (
-    <Notice data-own-computer>
-      {t("company.policy.ownComputer.inForce")}{" "}
+    <Notice tone={other ? "warning" : undefined} data-own-computer>
+      {t(other ?? "company.policy.ownComputer.inForce")}{" "}
       <Link to="/company/policy" hash="own-computer" className="font-medium text-ink underline">
         {t("company.policy.ownComputer.open")}
       </Link>
@@ -43,14 +63,19 @@ export function useOwnComputerRule() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [looking, setLooking] = useState(false);
-  const rule = useOnlyOwnComputer();
+  const rule = useRule();
+  const other = rule ? exception(rule) : null;
   const change = useMutation(
     orpc.company.setWorkPlace.mutationOptions({
-      onSuccess: ({ rule: next, delivered }) => {
+      onSuccess: ({ rule: next, delivered }, input) => {
         queryClient.setQueryData(orpc.company.workPlace.queryKey(), next);
         void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
         setLooking(false);
-        if (delivered) {
+        if (input.value === "people" && input.others)
+          toast.success(t("company.policy.ownComputer.lifted"));
+        else if (delivered && next.value === "people" && next.others)
+          toast.warning(t("company.policy.ownComputer.held"));
+        else if (delivered) {
           toast.success(
             t(
               next.value === "one"
@@ -69,13 +94,49 @@ export function useOwnComputerRule() {
   );
   return {
     known: rule !== undefined,
-    on: rule === true,
+    on: rule?.value === "one",
     busy: change.isPending,
     set: (on: boolean) => {
       change.reset();
       if (on) setLooking(true);
       else change.mutate({ value: "people" });
     },
+    /**
+     * Warns that Hermes does not hold what the switch says, with what an owner does next. Another
+     * installation's rule on a workspace whose own is off can be ended here.
+     */
+    warning: (canEdit: boolean) =>
+      other && other !== "company.policy.ownComputer.held" ? (
+        <Notice tone="warning" data-rule-astray>
+          <p>{t(other)}</p>
+          {canEdit && rule?.value === "one" ? (
+            <p className="mt-1">
+              {t(
+                rule.onHermes === null
+                  ? "company.policy.ownComputer.unseenAdvice"
+                  : "company.policy.ownComputer.missingAdvice",
+              )}
+            </p>
+          ) : null}
+        </Notice>
+      ) : other ? (
+        <Notice tone="warning" data-other-rule>
+          <p>{t("company.policy.ownComputer.held")}</p>
+          {canEdit ? (
+            <>
+              <p className="mt-1">{t("company.policy.ownComputer.heldAdvice")}</p>
+              <Button
+                className="mt-3"
+                data-action="lift-other-rule"
+                busy={change.isPending}
+                onClick={() => change.mutate({ value: "people", others: true })}
+              >
+                {t("company.policy.ownComputer.lift")}
+              </Button>
+            </>
+          ) : null}
+        </Notice>
+      ) : null,
     sheet: (
       <Sheet
         open={looking}

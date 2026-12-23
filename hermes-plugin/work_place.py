@@ -1,11 +1,12 @@
 """Bots work only on their own computer while the workspace's rule says so (ADR-031).
 
 The Novogent server writes the rule to `novogent/work-place.json` in the Hermes root every profile
-shares. Without that file there is no rule. While it stands, a call that would run on another computer
-is refused before it runs: another place for commands, a container whose daemon is elsewhere, a saved
-machine, a cloud browser, a page reader that fetches from its own servers and an agent outside the
-workspace. What cannot be read or told is refused too. The rule judges the place a call resolves to,
-not what a command then does.
+shares, with the installations that have it on (`by`), which only the servers read. Without that file
+there is no rule. While it stands, a call that would run on another computer is refused before it
+runs: another place for commands, a container whose daemon is elsewhere, a saved machine, a cloud
+browser, a page reader that fetches from its own servers and an agent outside the workspace. What
+cannot be read or told is refused too. The rule judges the place a call resolves to, not what a
+command then does.
 
 dashboard/work_place_routes.py loads this file by its path to say what the rule would stop, so nothing
 here imports a neighbour at the top.
@@ -33,7 +34,8 @@ BROWSER = "browser_"
 OUTSIDE_AGENTS = "a2a_"
 PAGE_READER = "web_extract"
 
-RULE = "This workspace's rule is that Bots work only on their own computer. "
+# Another installation on this Hermes may have set it, so the text names no workspace.
+RULE = "The rule here is that Bots work only on their own computer. "
 UNREADABLE = (
     "Novogent could not read this workspace's rule on where Bots work, so nothing that could reach "
     "another computer runs. Tell the person an owner needs to look at it."
@@ -43,7 +45,7 @@ STAY = " Do not look for a way around it: say what could not be done."
 
 TAG = "novogent-work-place"
 TOLD = (
-    "This workspace's rule is that you work only on your own computer, in the place your commands "
+    "The rule here is that you work only on your own computer, in the place your commands "
     "already run. Do not use, set up or propose another computer, a cloud browser or a remote "
     "sandbox. A call that would run elsewhere is refused. Only an owner changes this, on their own device."
 )

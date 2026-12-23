@@ -528,6 +528,20 @@ export const company: Catalog["company"] = {
       loadFailed: "Nelerin duracağı okunamadı.",
       inForce: "Bu çalışma alanında Bot’lar yalnızca kendi bilgisayarında çalışır.",
       open: "Kurala bak",
+      held: "Bot’ların yine yalnızca kendi bilgisayarında çalışıyor. Bu çalışma alanının kuralı kapalı, ama Hermes’te başka bir Novogent’in koyduğu ya da nereden geldiği anlaşılamayan bir kural var.",
+      heldAdvice:
+        "Yalnızca başka bir çalışma alanının ihtiyacı yoksa kaldır. Bu Hermes’i kullanmayı sürdüren bir Novogent, yeniden başladığında kuralını tekrar koyar.",
+      lift: "O kuralı kaldır",
+      missing:
+        "Bu çalışma alanının kuralı açık, ama Bot’larının Hermes’inde yok. Bu yüzden komutlarını ve tarayıcılarını durdurmuyor.",
+      missingOthers:
+        "Bu çalışma alanının kuralı açık, ama Bot’larının Hermes’inde yok. Onları şu an yalnızca başka bir Novogent’in koyduğu ya da nereden geldiği anlaşılamayan bir kural tutuyor.",
+      missingAdvice:
+        "Bu Bot’ları bu Novogent çalıştırıyorsa kuralı bir dakika içinde geri koyar. Bu uyarı kalırsa Bot’ları artık başka bir Novogent çalıştırıyordur: onu durdur ya da kuralı orada da aç.",
+      unseen:
+        "Bu çalışma alanının kuralı açık, ama Novogent Bot’larının Hermes’ine ulaşamıyor ve kuralın orada olup olmadığını göremiyor.",
+      unseenAdvice: "Hermes’in sunucuda kurulu ve çalışır olduğuna bak.",
+      lifted: "O kural kalktı. Bot’ların yeniden başka bilgisayarlarda da çalışabilir.",
     },
     snapshots: {
       heading: "Dosyalar",
@@ -1150,7 +1164,7 @@ export const company: Catalog["company"] = {
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerdeki bir değişikliği geri aldı: {{id}}",
     ownComputerOn: "{{name}}, Bot’ların yalnızca kendi bilgisayarında çalışmasını istedi",
     ownComputerOff: "{{name}}, Bot’ların başka bilgisayarlarda da çalışmasına yeniden izin verdi",
-    undoneOwnComputerToast: "Geri alındı. Bot’lar yeniden başka bilgisayarlarda da çalışabilir.",
+    undoneOwnComputerToast: "Geri alındı. Bu çalışma alanının kuralı kapalı.",
     undoneChannelOwnerToast: "Geri alındı. Orada karar verenler eskisi gibi.",
     handover: "{{name}}, {{from}} ekibini {{to}} yönetimine devretti",
     handoverUndo: "{{name}}, {{from}} ekibinin {{to}} yönetimine devrini geri aldı",

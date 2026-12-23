@@ -19,7 +19,7 @@ import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy
 import { rewordReviews } from "./review-prompts";
 import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
-import { readWorkPlace, workPlaceFile } from "./work-place";
+import { keepWorkPlace, publishWorkPlace } from "./work-place";
 import { followMemoryNames } from "../memory/names";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
@@ -139,8 +139,10 @@ export function startCompany(
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
         await writePromptFile(hub, "conduct.md", renderConduct(policy));
         await writePromptFile(hub, "held-sends.json", heldSendsFile(policy));
-        const { value } = await readWorkPlace(options.db);
-        await writePromptFile(hub, "work-place.json", workPlaceFile(value));
+        if (await publishWorkPlace(options.db, hub))
+          options.log(
+            "company: the rule that Bots work only on their own computer also stands for another installation on this Hermes, and was left in place",
+          );
         // Goals change only through the holding server, so a Bot Chat's prompt is current.
         await writePromptFile(hub, "goals.md", await goals.rendered());
         await cards.publishRatings();
@@ -227,6 +229,10 @@ export function startCompany(
         port: options.port,
         take: options.takeChannel,
         onHold: writePrompts,
+        whileHeld: async () => {
+          if (await keepWorkPlace(options.db, hub))
+            options.log("company: Hermes had lost the rule on where Bots work, and has it again");
+        },
         log: options.log,
       });
     } catch (error) {

@@ -568,6 +568,7 @@ function PolicyForm({
         onChange={ownComputer.set}
         wide={wide}
       />
+      {ownComputer.warning(canEdit)}
       {ownComputer.sheet}
     </>
   );

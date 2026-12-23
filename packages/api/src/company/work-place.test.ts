@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
-import type { HermesHub } from "@novogent/hermes";
+import { createTestDatabase } from "@novogent/db/testing";
+import { HermesHub } from "@novogent/hermes";
+import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import { call, ORPCError } from "@orpc/server";
 
 import type { Context } from "../context";
@@ -16,6 +18,9 @@ import { currentAuthority } from "./delivery";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { tiePromptFiles } from "./files";
 import { directoryOf } from "./identity";
+import { bindTestProfiles } from "./identity.fixtures";
+import { startCompany } from "./start";
+import { keepWorkPlace, standingWorkPlace, turnOffWorkPlace, turnOnWorkPlace } from "./work-place";
 
 const code = (expected: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === expected;
@@ -62,7 +67,7 @@ async function workspace(t: TestContext) {
     const { digest } = await call(companyRouter.workPlaceEffect, undefined, { context });
     return call(companyRouter.setWorkPlace, { value: "one", digest }, { context });
   };
-  return { ...fixture, hub, survey, context, asBot, bot, file, turnOn };
+  return { ...fixture, home, hub, survey, context, asBot, bot, file, turnOn };
 }
 
 test("an owner turns the rule on from the preview they saw, and undoing that turns it off", async (t) => {
@@ -78,7 +83,7 @@ test("an owner turns the rule on from the preview they saw, and undoing that tur
 
   const { rule, delivered } = await turnOn();
   assert.deepEqual([rule.value, rule.updatedBy, delivered], ["one", "Owner", true]);
-  assert.deepEqual(file(), { value: "one" });
+  assert.equal(file().value, "one");
 
   const [change] = (await call(companyRouter.audit, {}, { context })).entries;
   assert.ok(change?.subject === "workPlace" && change.undoable);
@@ -113,6 +118,118 @@ test("a Hermes another server holds leaves the rule as it was", async (t) => {
   tiePromptFiles(hub, () => false);
   await assert.rejects(turnOn(), code("NOT_DELIVERED"));
   assert.equal((await call(companyRouter.workPlace, undefined, { context })).value, "people");
+});
+
+/** Another Novogent on the same Hermes home, with a database of its own, that takes the channel. */
+async function another(t: TestContext, home: string) {
+  const store = createTestDatabase();
+  const hub = new HermesHub({
+    install: { home, bin: "unused", agentDir: "unused", version: HERMES_MIN_VERSION },
+  });
+  await bindTestProfiles(store.db, hub, ["default"]);
+  t.after(async () => {
+    await hub.close();
+    store.close();
+  });
+  const open = async () => {
+    const lines: string[] = [];
+    const layer = startCompany({
+      db: store.db,
+      hermes: async () => hub,
+      port: 5790,
+      takeChannel: true,
+      log: (line) => lines.push(line),
+    });
+    while (!layer.channel()) await new Promise((resolve) => setImmediate(resolve));
+    return { lines, layer };
+  };
+  const start = async () => {
+    const { lines, layer } = await open();
+    await layer.stop();
+    // The channel closed with the layer; the tests go on as if this server still held it.
+    tiePromptFiles(hub, () => true);
+    return lines;
+  };
+  return { db: store.db, hub, open, start };
+}
+
+test("a server that starts ends no rule but its own, and an owner may end another's", async (t) => {
+  const { db, home, hub, context, file, turnOn } = await workspace(t);
+  await turnOn();
+  const other = await another(t, home);
+  const lines = await other.start();
+  assert.equal(file().value, "one");
+  assert.ok(lines.some((line) => line.includes("was left in place")));
+
+  // The second installation turns its own on and off; the first one's outlasts both.
+  const named = file().by;
+  const system = { kind: "system", id: null } as const;
+  const theirs = { db: other.db, hermes: async () => other.hub };
+  const { stops: none } = await call(companyRouter.workPlaceEffect, undefined, { context });
+  await turnOnWorkPlace(theirs, system, none);
+  assert.equal(file().by.length, 2);
+  assert.equal(await turnOffWorkPlace(theirs, system), true);
+  assert.deepEqual(file(), { value: "one", by: named });
+  assert.equal((await standingWorkPlace(theirs)).others, true);
+  assert.equal((await standingWorkPlace({ db, hermes: async () => hub })).others, false);
+
+  // An end that never reached Hermes still gets through when its server takes the channel.
+  await turnOnWorkPlace(theirs, system, none);
+  const gone = { db: other.db, hermes: () => Promise.reject(new Error("away")) };
+  assert.equal(await turnOffWorkPlace(gone, system), false);
+  assert.equal(file().by.length, 2);
+  await other.start();
+  assert.deepEqual(file(), { value: "one", by: named });
+
+  // A file that says no installation, or cannot be read, counts as somebody else's.
+  await turnOffWorkPlace({ db, hermes: async () => hub }, system);
+  for (const left of ['{"value":"one"}', "{"]) {
+    writeFileSync(join(home, "novogent", "work-place.json"), left);
+    await other.start();
+    assert.equal(file().value, "one");
+    const seen = await call(companyRouter.workPlace, undefined, { context });
+    assert.deepEqual([seen.value, seen.others], ["people", true]);
+  }
+  const lift = { value: "people", others: true } as const;
+  const { rule } = await call(companyRouter.setWorkPlace, lift, { context });
+  assert.deepEqual([rule.value, rule.others, file()], ["people", false, { value: "people" }]);
+  const [change] = (await call(companyRouter.audit, {}, { context })).entries;
+  assert.ok(change?.subject === "workPlace" && !change.undoable);
+  assert.deepEqual([change.before, change.after], ["one", "people"]);
+});
+
+test("a rule Hermes no longer has never reads as held, and the server with the channel puts it back", async (t) => {
+  const { home, context, file } = await workspace(t);
+  const other = await another(t, home);
+  await other.start();
+  const theirs = { db: other.db, hermes: async () => other.hub };
+  const { stops: none } = await call(companyRouter.workPlaceEffect, undefined, { context });
+  await turnOnWorkPlace(theirs, { kind: "system", id: null }, none);
+  const seen = async (from = theirs) => {
+    const { value, onHermes, others } = await standingWorkPlace(from);
+    return [value, onHermes, others];
+  };
+  assert.deepEqual(await seen(), ["one", true, false]);
+
+  // The first installation holds the channel, and its owner removes every rule.
+  tiePromptFiles(other.hub, () => false);
+  const lift = { value: "people", others: true } as const;
+  await call(companyRouter.setWorkPlace, lift, { context });
+  assert.deepEqual(await seen(), ["one", false, false]);
+  assert.equal(await keepWorkPlace(other.db, other.hub), false);
+  assert.deepEqual(file(), { value: "people" }, "only the server with the channel writes");
+  const away = { db: other.db, hermes: () => Promise.reject(new Error("away")) };
+  assert.deepEqual(await seen(away), ["one", null, false]);
+
+  // Once the second takes the channel its rule is back, and it outlasts a lost file.
+  const { layer, lines } = await other.open();
+  t.after(() => layer.stop());
+  assert.deepEqual(await seen(), ["one", true, false]);
+  rmSync(join(home, "novogent", "work-place.json"));
+  assert.deepEqual(await seen(), ["one", false, false]);
+  await layer.channel()?.check();
+  assert.deepEqual(await seen(), ["one", true, false]);
+  assert.ok(lines.some((line) => line.includes("has it again")));
 });
 
 test("the rule refuses another place, a new pairing and all work on a paired computer", async (t) => {
