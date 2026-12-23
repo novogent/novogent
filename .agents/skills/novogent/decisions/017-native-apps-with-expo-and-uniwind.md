@@ -28,7 +28,7 @@ Owners talk to their Bots mostly from a phone, and a feature is done only when i
 
 ## Implementation and evidence
 
-[apps/native](../../../../apps/native/package.json) is the Expo app with Uniwind ([metro.config.js](../../../../apps/native/metro.config.js)), expo-router and the oRPC and better-auth clients. It holds only scaffold screens and does not yet use core, i18n or tokens; `packages/ui-native`, Expo UI use and every Swift target are missing. The [native architecture](../references/mobile/architecture.md) lists the gaps and open questions S15 to S17.
+[apps/native](../../../../apps/native/package.json) is the Expo app with Uniwind ([metro.config.js](../../../../apps/native/metro.config.js)), expo-router and the oRPC and better-auth clients. It holds only scaffold screens and its screens do not yet use core, i18n or tokens; `packages/ui-native`, Expo UI use and every Swift target are missing. The [native architecture](../references/mobile/architecture.md) lists the gaps and open questions S15 to S17.
 
 ## Verification
 

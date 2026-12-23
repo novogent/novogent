@@ -7,7 +7,7 @@
 
 ## Context
 
-The web app is the first surface a new owner sees after installation (plan 6.3 opens the browser to the founding Bot's chat), and the planned desktop shell wraps it. It must feel like an app on a phone browser, share types and logic with the native app, and run against a server on the company's own machine.
+The web app is the first surface a new owner sees after installation (plan 6.3 opens the browser to the founding Bot's chat), and the desktop shell wraps it. It must feel like an app on a phone browser, share types and logic with the native app, and run against a server on the company's own machine.
 
 ## Decision
 
@@ -28,7 +28,7 @@ The web app is the first surface a new owner sees after installation (plan 6.3 o
 
 ## Implementation and evidence
 
-[vite.config.ts](../../../../apps/web/vite.config.ts) configures the router plugin, Tailwind, React and the PWA; [main.tsx](../../../../apps/web/src/main.tsx) composes the router, query client and translations; the [routes](../../../../apps/web/src/routes/) hold sign-in, the roster and the chat. The server does not serve the built web app yet, although plan section 6 places the web files on the Novogent server. Web Push is planned. The [web architecture](../references/web-ui/architecture.md) lists the known limits.
+[vite.config.ts](../../../../apps/web/vite.config.ts) configures the router plugin, Tailwind, React and the PWA; [main.tsx](../../../../apps/web/src/main.tsx) composes the router, query client and translations; the [routes](../../../../apps/web/src/routes/) hold sign-in, the roster and the chat. An installed server serves the built web app ([web-app.ts](../../../../apps/server/src/web-app.ts)), and Web Push sends its notifications ([web-push.ts](../../../../packages/api/src/push/web-push.ts)). The [web architecture](../references/web-ui/architecture.md) lists the known limits.
 
 ## Verification
 

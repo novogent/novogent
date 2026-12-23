@@ -15,9 +15,9 @@ Read the [root manifest](../../../../../package.json), the [workspace catalog](.
 | User-facing text | `packages/i18n` |
 | Colour, type, space, radius, motion and the Bot hue | `packages/tokens` |
 | Web primitives / native primitives | `packages/ui` / `packages/ui-native` (planned) |
-| Routes, screens, providers and device integrations | `apps/web`, `apps/native`, `apps/desktop` (planned) |
+| Routes, screens, providers and device integrations | `apps/web`, `apps/native`, `apps/desktop` |
 | Company-layer work Hermes lacks that Bots or Hermes call | Novogent's Hermes plugin `hermes-plugin/` |
-| Installation, user service and updates | the planned installer ([operations](../operations.md)) |
+| Installation, user service and updates | `packages/installer` ([operations](../operations.md)) |
 
 `packages/core` shows the dependency-inversion pattern: `useBotChat` takes the oRPC client as a parameter, so each platform brings its own transport and core imports no platform code. Prefer that shape over a platform import in a shared owner.
 

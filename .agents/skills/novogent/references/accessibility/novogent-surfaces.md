@@ -25,6 +25,6 @@ How the criteria apply to the parts of Novogent that have no counterpart in an o
 - Announce asynchronous outcomes with `AccessibilityInfo.announceForAccessibility`; move focus to a new screen's title with `setAccessibilityFocus` after navigation.
 - Evidence level: VoiceOver on a Mac-hosted iOS simulator or device, TalkBack on an emulator or device. Without them the native result is source review, and the report says so (AGENTS.md "Name the evidence level").
 
-## Desktop (planned)
+## Desktop
 
-The desktop shell wraps the web client, so the web criteria apply unchanged. Add the platform's own checks when it exists: system menu and shortcut conflicts, window focus restoration and the platform high-contrast mode.
+The desktop shell wraps the web client, so the web criteria apply unchanged. Add the platform's own checks: system menu and shortcut conflicts, window focus restoration and the platform high-contrast mode.

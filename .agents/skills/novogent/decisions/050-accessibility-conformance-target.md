@@ -9,7 +9,7 @@
 
 Novogent is the interface people use to run a company with Bots: they read a Bot's replies, answer what a Bot is waiting for and make decisions from a phone, a browser or a desktop window. Some of those people rely on assistive technology, and the interface is written entirely by agents, so without a named standard each agent would choose its own bar and nothing would check it. AGENTS.md "UI completion" already requires WCAG 2.2 AA accessible interactions and "Done means every platform" requires dynamic type and reduced motion, but neither records what conformance covers or how it is proven.
 
-Scope: `apps/web`, the shared web components in `packages/ui`, the native app in `apps/native` and the planned desktop shell. Generated documents and email follow the same target where their format allows.
+Scope: `apps/web`, the shared web components in `packages/ui`, the native app in `apps/native` and the desktop shell in `apps/desktop`. Generated documents and email follow the same target where their format allows.
 
 ## Decision
 

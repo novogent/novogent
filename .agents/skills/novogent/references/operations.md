@@ -4,7 +4,7 @@
 
 Use when planning or changing how Novogent is installed, run, exposed, updated and released on a company's machine: the installer in packages/installer that apps/cli and the desktop app run (onboard, connect, update, the user service), the `novogent` package, the deploy/ containers (Docker, Coolify), Cloudflare Tunnel or private-network setup, installing or updating Hermes there, the Novogent-to-Hermes compatibility table, backups, release packaging, the license, commercial licensing and notices, or telemetry defaults. Remote access trust is [security](security.md); the development Hermes is [hermes](hermes.md).
 
-Inputs are the operation (install, update, remote access, backup, release, license, telemetry), the target operating systems, the plan section and phase that defines it, and the authority the operation needs. Output is a bounded operational change or a read-only plan with its proof requirements. The installer exists and the release is planned: read the [operations architecture](operations/architecture.md) for what exists today. The root contract's lifecycle, publishing and security boundaries apply to every step.
+Inputs are the operation (install, update, remote access, backup, release, license, telemetry), the target operating systems, the plan section and phase that defines it, and the authority the operation needs. Output is a bounded operational change or a read-only plan with its proof requirements. The installer, the desktop releases and the signed release package exist, and publication on npm is planned: read the [operations architecture](operations/architecture.md) for what exists today. The root contract's lifecycle, publishing and security boundaries apply to every step.
 
 ## Procedure
 

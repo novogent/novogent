@@ -15,7 +15,7 @@ Methods Novogent calls, with their status in the installed docs at Hermes 1.0.8:
 
 | Method | Status | Caller |
 | --- | --- | --- |
-| `profiles.list` | Served | `BotConnection.listProfiles` |
+| `profiles.list` | Served | `HermesHub.listBots`, `readProfileRow` |
 | `session.list`, `session.resume`, `session.create` | Served | Bot Chat lookup and creation; a titled create resolves, creates and titles under the profile owner's lock, so concurrent creators get one session, which is how `personChat` finds a person's own chat; `session.resume` with `omit_messages` also names the running turn's submission (its started admission's `input_id`), the person a Bot's action runs for (`runningSubmission`); queued messages of one person that Hermes runs as one turn are all `started` under one `execution_generation`, and the earliest person's entry names the turn (`turnInput`) |
 | `client.capabilities` (`device`) | Served | `DeviceConnection` ([device-connection.ts](../../../../../packages/hermes/src/device-connection.ts)): declares a person's computer on a connection of its own and takes it away with `mode: "off"`. Hermes then sends `device.authorize`, `device.exec`, `device.cancel` and `device.release` to that connection only, for the conversation it resumed. The shared connection declares none and answers `device.*` with `-32601` ([ADR-031](../../decisions/031-a-bot-on-the-persons-computer.md)) |
 | `session.detach` | Served | `reattach`: a chat detached and resumed anew takes up its profile's settings again (the gateway re-reads `terminal.backend`, toolsets and the rest only for a client attaching, and keeps a running or queued turn's policy, so a busy chat is reattached when its turn completes) |

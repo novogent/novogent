@@ -40,7 +40,7 @@ Use repository-relative Markdown links. Link maintained sources rather than mach
 
 Verify a command against the current manifest and its target. Use the actual owning package name. Label service lifecycle, data mutation, generation and publishing effects before a copyable command. Defaults are configuration facts, not observed listening addresses.
 
-Use the root command table for common commands and link deeper operational details from references. Avoid duplicating a complete option or route schema in prose when the owned zod schema or the generated API reference (`/api-reference` on the server) already supplies it. Keep secret values and personal data out of examples.
+Use the root command table for common commands and link deeper operational details from references. Avoid duplicating a complete option or route schema in prose when the owned zod schema or the generated API reference (`/api-reference` on a development server) already supplies it. Keep secret values and personal data out of examples.
 
 ## Update with the affected change
 

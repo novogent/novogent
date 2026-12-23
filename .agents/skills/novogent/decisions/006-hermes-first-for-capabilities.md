@@ -37,7 +37,7 @@ The single-engine dependency is a named risk in plan section 14; its mitigations
 
 ## Implementation and evidence
 
-The first capability built on the ladder is the Bot list and Bot Chat: [connection.ts](../../../../packages/hermes/src/connection.ts) uses `profiles.list` and Hermes Bot Mode's Bot Chat rather than Novogent records, and its commit names the rung ("Hermes API + Hermes' own client"). No catalog plugin is used yet, and Novogent's Hermes plugin does not exist. The [ladder reference](../references/hermes/ladder.md) owns the procedure.
+The first capability built on the ladder is the Bot list and Bot Chat: [connection.ts](../../../../packages/hermes/src/connection.ts) uses `profiles.list` and Hermes Bot Mode's Bot Chat rather than Novogent records, and its commit names the rung ("Hermes API + Hermes' own client"). Novogent's Hermes plugin is [hermes-plugin/](../../../../hermes-plugin/). The [ladder reference](../references/hermes/ladder.md) owns the procedure.
 
 ## Verification
 
