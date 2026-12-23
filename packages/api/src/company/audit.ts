@@ -58,7 +58,9 @@ import { restoreViewIn, ViewNotFound } from "./views";
 import { ruleValuesSchema } from "../schemas/rules";
 import { restoreRuleIn, RULE_SUBJECT, RuleNotFound, type RuleEffects } from "./rules";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
+import { workPlaceValueSchema, type WorkPlaceValue } from "../schemas/work-place";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
+import { WORK_PLACE } from "./work-place";
 
 /** The entry is not the latest change of its record, so undoing it would lose a later one. */
 export class NotUndoable extends Error {
@@ -109,6 +111,8 @@ const accessValues = (value: unknown): BotRights =>
 const ruleValues = (value: unknown) => ruleValuesSchema.nullable().catch(null).parse(value);
 const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
+const workPlaceOf = (value: unknown): WorkPlaceValue =>
+  z.object({ value: workPlaceValueSchema }).catch({ value: "people" }).parse(value).value;
 const channelOwnerValues = (value: unknown) =>
   channelOwnerValuesSchema.catch({ named: false, account: null }).parse(value);
 
@@ -415,6 +419,18 @@ export async function listAudit(
           botIds: after.botIds,
           people: after.people.flatMap((id) => nameOf(id) ?? []),
           left: left === undefined ? null : (nameOf(left) ?? ""),
+          ...(before && left === undefined ? { otherBots: true as const } : {}),
+        };
+      }
+      case WORK_PLACE: {
+        const [before, after] = [workPlaceOf(entry.before), workPlaceOf(entry.after)];
+        // Turning the rule on takes a look at what stops, on its own page; undo only turns it off.
+        return {
+          ...base,
+          undoable: base.undoable && after === "one",
+          subject: WORK_PLACE,
+          before,
+          after,
         };
       }
       case "instructions":
@@ -625,6 +641,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           APP_ASK_LIMITS,
           ANSWER_SUBJECT,
           CHANNEL_OWNER,
+          WORK_PLACE,
         ].includes(entry.subject)
       )
         throw new ORPCError("FORBIDDEN", {
@@ -634,8 +651,9 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
       if (latest.get(recordKey(entry)) !== entry.id) throw new NotUndoable(id);
       // Instructions, skills, Hermes settings and who decides on a channel live in Hermes, so their
       // undo writes there first (company/instructions.ts, company/skills.ts, `changeHermesSetting`,
-      // `changePlatform`); a hand-over moves memory in Honcho too (company/handover.ts), and an
-      // answer is taken back at the Bot (`isAnswer`).
+      // `changePlatform`), and so does the rule on where Bots work (company/work-place-change.ts); a
+      // hand-over moves memory in Honcho too (company/handover.ts), and an answer is taken back at
+      // the Bot (`isAnswer`).
       // A person out of a conversation stays out: the others may have written for the readers left.
       if (
         [
@@ -647,6 +665,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           SHARED_CONVERSATION,
           RESTORED_SENDERS,
           ANSWER_SUBJECT,
+          WORK_PLACE,
         ].includes(entry.subject)
       )
         throw new NotUndoable(id);
@@ -892,6 +911,16 @@ export async function replacedHermesSetting(
 ): Promise<{ botId: string; key: string; value: unknown } | null> {
   const entry = await latestEntry(db, id, HERMES_SETTING);
   return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
+}
+
+/** Whether `id` turned on the rule that keeps Bots on their own computer, which its undo turns off. */
+export async function turnedOnWorkPlace(
+  db: Pick<Database, "select">,
+  id: string,
+): Promise<boolean> {
+  const entry = await latestEntry(db, id, WORK_PLACE);
+  if (entry && workPlaceOf(entry.after) !== "one") throw new NotUndoable(id);
+  return entry !== null;
 }
 
 /**

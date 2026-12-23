@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ChoiceList } from "@/components/choice-list";
+import { OwnComputerNotice, useOnlyOwnComputer } from "@/components/company/work-place";
 import { LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -25,6 +26,7 @@ export function CommandPlaces({ botId, name }: { botId: string; name: string }) 
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
   const owner = access.data?.superadmin === true;
   const words = usePlaceWords(name);
+  const ownOnly = useOnlyOwnComputer() === true;
   const change = useMutation(
     orpc.computer.setCommandPlace.mutationOptions({
       onSuccess: (next, { place }) => {
@@ -79,18 +81,24 @@ export function CommandPlaces({ botId, name }: { botId: string; name: string }) 
   // The radio follows the pick while it is saved, and falls back to the saved place on a refusal.
   const value = change.isPending ? change.variables.place : active;
   return (
-    <section id="command-places" aria-busy={change.isPending}>
+    <section id="command-places" aria-busy={change.isPending} className="space-y-3">
+      <OwnComputerNotice />
       <ChoiceList
         legend={t("computer.commands.title", { name })}
         value={value}
         options={places.data.places.map((place) => {
-          const { label, hint, note } = words(place);
+          const { label, hint, note } = words(place, ownOnly);
+          const elsewhere = ownOnly && place.name !== "local" && place.name !== "docker";
           return {
             value: place.name,
             label,
             hint,
             note,
-            disabled: !owner || change.isPending || (!place.active && place.status !== "ready"),
+            disabled:
+              !owner ||
+              change.isPending ||
+              elsewhere ||
+              (!place.active && place.status !== "ready"),
           };
         })}
         onChange={(place) => change.mutate({ botId, place })}
@@ -121,17 +129,19 @@ function usePlaceWords(name: string) {
     }
     return t(`computer.commands.needs.${key}`);
   };
-  return (place: CommandPlace) => {
+  return (place: CommandPlace, ownOnly = false) => {
     const key = known(place.name) ? place.name : null;
-    const need = needOf(place, key);
-    const stuck = place.active && place.status !== "ready";
+    const elsewhere = ownOnly && key !== "local" && key !== "docker";
+    const need = elsewhere ? t("computer.commands.ownComputerOnly") : needOf(place, key);
+    const stuck = place.active && (elsewhere || place.status !== "ready");
+    const hint = key ? t(`computer.commands.places.${key}.hint`, { name }) : place.description;
     return {
       label: key ? t(`computer.commands.places.${key}.label`) : place.label,
-      hint: key ? t(`computer.commands.places.${key}.hint`, { name }) : place.description,
+      hint: key === "docker" ? `${hint} ${t("company.policy.ownComputer.container")}` : hint,
       note:
         need === null ? undefined : (
           <span className={stuck ? "text-danger" : "text-ink-2"}>
-            {stuck ? `${need} ${t("computer.commands.stuck", { name })}` : need}
+            {stuck && !elsewhere ? `${need} ${t("computer.commands.stuck", { name })}` : need}
           </span>
         ),
     };

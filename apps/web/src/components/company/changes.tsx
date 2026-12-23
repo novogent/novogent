@@ -218,6 +218,11 @@ export function useChangeLines() {
         ? t("company.changes.hermesSettingUndo", { name, bot, key: entry.key })
         : t("company.changes.hermesSetting", { name, bot, key: entry.key });
     }
+    if (entry.subject === "workPlace")
+      return t(
+        entry.after === "one" ? "company.changes.ownComputerOn" : "company.changes.ownComputerOff",
+        { name },
+      );
     if (entry.subject === "channelOwner") {
       const names = {
         name,
@@ -274,6 +279,7 @@ export function useChangeLines() {
       entry.subject === "project" ||
       entry.subject === "owner" ||
       entry.subject === "channelOwner" ||
+      entry.subject === "workPlace" ||
       entry.subject === "instructions" ||
       entry.subject === "skill" ||
       entry.subject === "view" ||
@@ -402,6 +408,9 @@ export function useUndoChange() {
         // The rules of a messaging app are logged as settings.
         void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
         toast(t("company.changes.undoneHermesSettingToast"));
+      } else if (result.subject === "workPlace") {
+        void queryClient.invalidateQueries({ queryKey: orpc.company.workPlace.key() });
+        toast(t("company.changes.undoneOwnComputerToast"));
       } else if (result.subject === "channelOwner") {
         void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
         toast(t("company.changes.undoneChannelOwnerToast"));

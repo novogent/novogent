@@ -1,7 +1,7 @@
 import type { Access } from "../access/access";
 import { askerOf, recordAuthority } from "../access/authority";
 import { seesDecision, viewerOf, worksWithBots } from "../access/filters";
-import { ownDevice } from "../access/own-device";
+import { onOwnDevice, ownDevice } from "../access/own-device";
 import type { CompanySource } from "../company/installations";
 import { changeHermesSetting } from "./hermes-settings";
 import { changePlatform } from "./messaging";
@@ -33,6 +33,7 @@ import {
   NotUndoable,
   replacedChannelOwner,
   replacedHermesSetting,
+  turnedOnWorkPlace,
   undoChange,
 } from "../company/audit";
 import { AnswerNotUndoable, undoAnswer } from "../company/answers";
@@ -71,6 +72,13 @@ import { withOwnChats } from "../company/conversations";
 import { viewDesk } from "../company/views";
 import { NotTheirBot, NotTheirTeam, ruleDesk, RuleIsBinding, RulesFull } from "../company/rules";
 import { rulesFullSchema } from "../schemas/rules";
+import { readWorkPlace, RuleNotDelivered } from "../company/work-place";
+import { changeWorkPlace, workPlaceEffect } from "../company/work-place-change";
+import {
+  setWorkPlaceInputSchema,
+  workPlaceEffectSchema,
+  workPlaceSchema,
+} from "../schemas/work-place";
 import { appDesk } from "../apps/desk";
 import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -179,6 +187,8 @@ const DECISION_ERRORS = {
   NOT_REVERSIBLE: { status: 409 },
   RULES_FULL: { status: 422, data: rulesFullSchema },
 } as const;
+/** Where an owner turns the rule on where Bots work on and off. */
+const WORK_PLACE_PAGE = "/company/policy";
 const tooLong = { status: 422, data: z.object({ chars: z.number(), max: z.number() }) };
 
 export const companyRouter = {
@@ -266,6 +276,32 @@ export const companyRouter = {
       return { view: await viewOf(context.db), applied };
     }),
 
+  /** Whether Bots work only on their own computer, for every page that says so. */
+  workPlace: protectedProcedure
+    .output(workPlaceSchema)
+    .handler(({ context }) => readWorkPlace(context.db)),
+
+  /** What that rule would stop as things stand, with the digest that turning it on asks for. */
+  workPlaceEffect: superadminProcedure
+    .use(onOwnDevice(WORK_PLACE_PAGE))
+    .output(workPlaceEffectSchema)
+    .handler(({ context, signal }) => workPlaceEffect(context, signal)),
+
+  /**
+   * Turns the rule on or off. Nothing is moved and nothing starts by itself. `delivered` is false
+   * when Hermes did not take an end of the rule, so its Bots go on refusing until it does.
+   */
+  setWorkPlace: superadminProcedure
+    .use(onOwnDevice(WORK_PLACE_PAGE))
+    .input(setWorkPlaceInputSchema)
+    .output(z.object({ rule: workPlaceSchema, delivered: z.boolean() }))
+    .errors({ NOT_DELIVERED: { status: 503 } })
+    .handler(({ context, input, signal, errors }) =>
+      changeWorkPlace(context, context.actor, input, { signal }).catch((error: unknown) => {
+        throw error instanceof RuleNotDelivered ? errors.NOT_DELIVERED() : error;
+      }),
+    ),
+
   /** A page of the audit log, newest first; `cursor` reads the page after it. */
   audit: superadminProcedure
     .input(
@@ -283,7 +319,8 @@ export const companyRouter = {
    * Undoes a record's latest change: the value before it comes back, as a change of its own. A
    * policy undo reaches the Bots like any policy change, a budget undo applies at once, a goal
    * or project undo reaches every Bot's prompt, and an instructions, Hermes setting or
-   * channel owner undo is written to the Bot in Hermes before it is recorded.
+   * channel owner undo is written to the Bot in Hermes before it is recorded. Undoing the rule that
+   * keeps Bots on their own computer turns it off; it is turned on again only after a look at what stops.
    */
   undo: superadminProcedure
     .input(z.object({ id: z.string().min(1).max(64) }))
@@ -305,6 +342,7 @@ export const companyRouter = {
             "skill",
             "hermesSetting",
             "channelOwner",
+            "workPlace",
             "view",
             "rule",
             "app",
@@ -393,6 +431,15 @@ export const companyRouter = {
           },
         );
         return { subject: "hermesSetting" as const };
+      }
+      const ownComputer = await turnedOnWorkPlace(context.db, input.id).catch((error: unknown) => {
+        if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();
+        throw error;
+      });
+      if (ownComputer) {
+        if (context.actor.kind === "bot") throw ownDevice(WORK_PLACE_PAGE);
+        await changeWorkPlace(context, context.actor, { value: "people" }, { undoes: input.id });
+        return { subject: "workPlace" as const };
       }
       const decider = await replacedChannelOwner(context.db, input.id).catch((error: unknown) => {
         if (error instanceof NotUndoable) throw errors.NOT_UNDOABLE();

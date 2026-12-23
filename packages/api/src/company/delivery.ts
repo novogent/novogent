@@ -21,6 +21,7 @@ import { companyZone } from "./clock";
 import { applyHomePolicy, readPolicy, type PolicyChange } from "./policy";
 import { publication, publishAt } from "./publication";
 import { RemoteHome } from "./remote";
+import { onlyOwnComputer } from "./work-place";
 
 const generations = new WeakMap<Database, number>();
 
@@ -83,6 +84,8 @@ export async function currentAuthority(
 ) {
   const { db, installations } = source;
   const { installationId, bindingId, primary } = await activeBinding(db, botId);
+  // A paired computer has no authority while the workspace keeps Bots on their own.
+  if (!primary && (await onlyOwnComputer(db))) return false;
   const proof = accepted(db).get(installationId);
   if (revision === null) return primary && !proof;
   if (!proof || proof.revision !== revision || proof.members.get(botId) !== bindingId) return false;

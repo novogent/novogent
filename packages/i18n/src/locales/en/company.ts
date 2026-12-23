@@ -484,6 +484,45 @@ export const company = {
       alwaysFooter:
         "Bots tell you each time they see a better way, then do what you decide. They tell you when something is wrong, and they don’t praise to please.",
     },
+    ownComputer: {
+      heading: "Where Bots work",
+      title: "Bots work only on their own computer",
+      footer:
+        "Bots get no other computer, no remote sandbox and no cloud browser. Turning it on first shows what stops. It is saved at once, apart from the rest of this page.",
+      lead: "See what stops before you turn it on.",
+      promise:
+        "Novogent gives Bots no other computer, no remote sandbox and no cloud browser. Search services, connected services and a proxy use their own addresses, and a command can still connect elsewhere.",
+      container:
+        "Uses this computer’s internet address, but has its own browser and looks like another device.",
+      stops: "What stops now",
+      nothing: "Nothing your Bots use today would stop.",
+      notMoved:
+        "Nothing is moved. What stops stays stopped until you change it or turn the rule off.",
+      place: "Commands stop: they run elsewhere ({{place}}).",
+      browser: "The browser stops: it runs on another computer.",
+      paired: "Takes no work: it is on a paired computer.",
+      pairedUnknown: "That computer did not answer, so its work could not be counted in full.",
+      routines_one: "{{count}} routine stops.",
+      routines_other: "{{count}} routines stop.",
+      cards_one: "{{count}} open card waits.",
+      cards_other: "{{count}} open cards wait.",
+      machine: "No Bot can reach this saved computer.",
+      unguarded:
+        "Novogent’s plugin is off for {{names}}, so the rule can’t hold back their commands and browser.",
+      unchecked:
+        "Couldn’t check the commands and browser of {{names}}. Where Novogent’s plugin can’t tell the place, it refuses the call.",
+      proxy: "What leaves this computer goes through a proxy. The rule does not change that.",
+      turnOn: "Turn on",
+      on: "Bots now work only on their own computer.",
+      off: "The rule is off. Nothing was moved or restarted.",
+      offLater:
+        "The rule is off, but Hermes didn’t take the change. Your Bots keep refusing until Novogent reaches it again.",
+      changed: "What would stop has changed. Look at the new list, then turn it on.",
+      failed: "Couldn’t change the rule. Nothing changed. Try again.",
+      loadFailed: "Couldn’t read what would stop.",
+      inForce: "Bots work only on their own computer in this workspace.",
+      open: "See the rule",
+    },
     snapshots: {
       heading: "Files",
       title: "Keep a snapshot before a Bot changes files",
@@ -1095,6 +1134,9 @@ export const company = {
     channelAccountRemoved: "{{name}} unlinked {{id}} on {{platform}} from its person, for {{bot}}",
     channelOwnerUndo:
       "{{name}} undid a change to whether {{id}} decides for {{bot}} on {{platform}}",
+    ownComputerOn: "{{name}} set Bots to work only on their own computer",
+    ownComputerOff: "{{name}} let Bots work on other computers again",
+    undoneOwnComputerToast: "Undone. Bots may work on other computers again.",
     undoneChannelOwnerToast: "Undone. The people who decide there are as they were.",
     handover: "{{name}} handed {{from}}’s team to {{to}}",
     handoverUndo: "{{name}} undid handing {{from}}’s team to {{to}}",

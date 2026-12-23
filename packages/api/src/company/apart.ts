@@ -10,6 +10,7 @@ import { runMemoryAction } from "./ability-dispatch";
 import { activeBinding, BindingError } from "./bindings";
 import type { CompanySource } from "./installations";
 import type { MemoryAction } from "./memory-actions";
+import { requireOwnComputer } from "./work-place";
 
 // Hermes keeps one memory and one session search per Bot, without the person each part came from.
 // A Bot that several people work with therefore takes a turn only while its Hermes has both off.
@@ -76,13 +77,15 @@ async function onMessagingApp({ db }: CompanySource, botId: string): Promise<boo
  * turned off in conversations is off. Asks nothing for a Bot one person uses with everything on.
  * Whoever writes from a messaging app counts as another person. `outsiders` says so for one about to
  * be let in on an app Novogent keeps no record of, such as Slack or Discord. Throws
- * {@link NotKeptApart} when Hermes does not confirm.
+ * {@link NotKeptApart} when Hermes does not confirm. A Bot on another computer starts no turn at all
+ * while the workspace keeps Bots on their own.
  */
 export async function requireApart(
   source: CompanySource,
   botId: string,
   { outsiders = false }: { outsiders?: boolean } = {},
 ): Promise<void> {
+  await requireOwnComputer(source.db, botId);
   const [worked, connected, reach] = await Promise.all([
     workedWithBySeveral(source.db, botId),
     onMessagingApp(source, botId),

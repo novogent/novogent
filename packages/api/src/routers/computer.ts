@@ -7,6 +7,7 @@ import { runComputerAction } from "../company/ability-dispatch";
 import { screenOwner, type ComputerAction, type ComputerResult } from "../company/computer-actions";
 import { BindingError } from "../company/bindings";
 import { decisionDesk, waitingTakeover } from "../company/decisions";
+import { requireOwnPlace } from "../company/work-place";
 import type { Context, Person } from "../context";
 import { protectedProcedure, signedInProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
@@ -235,7 +236,8 @@ export const computerRouter = {
    * Runs the Bot's commands in another ready place from its next command on, in this Bot's own
    * settings only. A chat busy with a turn moves once that turn ends. A computer that runs in the
    * place the commands leave is turned off first. A Bot moves them only from this machine into a
-   * container; any other move is an owner's, on their own device.
+   * container; any other move is an owner's, on their own device. While the workspace keeps Bots on
+   * their own computer nobody moves them to another one.
    */
   setCommandPlace: superadminProcedure
     .input(botInput.extend({ place: commandPlaceNameSchema }))
@@ -246,6 +248,7 @@ export const computerRouter = {
       PLACE_REFUSED: { status: 422, data: z.object({ reason: z.string() }) },
     })
     .handler(async ({ context, input, signal, errors }) => {
+      await requireOwnPlace(context.db, input.place);
       const result = await runComputerAction(
         context,
         input.botId,

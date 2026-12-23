@@ -24,6 +24,7 @@ import { selectedHome, type CompanySource } from "./installations";
 import { beginProfile, type editDraft } from "./profile-actions";
 import { locateProfile, profileChanged, runProfile, showProfile } from "./profile-dispatch";
 import { limitSendersOf } from "./sender-limits";
+import { requireNoOtherComputer, requireOwnPlace } from "./work-place";
 
 /** The company and the call that makes the Bot, whose person receives every right on it. */
 export type Maker = CompanySource & Pick<Context, "session" | "bot">;
@@ -151,6 +152,8 @@ async function create(
   const place =
     (await callerPlaceAway(source)) ??
     (creation.mode === "duplicate" ? await placeAway(source, creation.draft.botId) : null);
+  if (target.kind === "remote") await requireNoOtherComputer(source.db);
+  if (place) await requireOwnPlace(source.db, place);
   const key = digest(
     Buffer.from(
       JSON.stringify([

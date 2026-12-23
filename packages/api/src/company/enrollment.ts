@@ -30,6 +30,7 @@ import type { CompanyHermes, CompanySource } from "./installations";
 import type { Tx } from "@novogent/db/audit";
 import type { RemoteHome } from "./remote";
 import { revokeRoomPeers } from "./room-peers";
+import { requireNoOtherComputer } from "./work-place";
 
 type Actor = { person: string; session: string };
 type Grant = {
@@ -251,6 +252,7 @@ export class Enrollment {
     const { company, previous } = await this.db.transaction(
       async (tx) => {
         await requireOwner(tx, actor);
+        await requireNoOtherComputer(tx);
         const company = await primaryId(tx);
         let previous: string | null = null;
         if (id) {
@@ -364,6 +366,8 @@ export class Enrollment {
           let target: string;
           if (grant && key) {
             await requireOwner(tx, grant.actor);
+            // A code issued before the rule was turned on lets nobody in after it.
+            await requireNoOtherComputer(tx);
             if ("id" in grant.request) {
               target = grant.request.id;
               const { identity } = await activePeer(tx, target);

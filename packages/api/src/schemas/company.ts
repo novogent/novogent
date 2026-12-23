@@ -1,6 +1,7 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
+import { workPlaceValueSchema } from "@novogent/api/schemas/work-place";
 import { BOT_HUES } from "@novogent/tokens";
 import { z } from "zod";
 
@@ -364,6 +365,13 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     userId: z.string(),
     before: channelOwnerValuesSchema,
     after: channelOwnerValuesSchema,
+  }),
+  /** Where Bots may work: the rule before and after (ADR-031). */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("workPlace"),
+    before: workPlaceValueSchema,
+    after: workPlaceValueSchema,
   }),
   z.object({
     ...auditEntryBase,

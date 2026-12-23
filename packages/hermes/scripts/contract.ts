@@ -1308,6 +1308,13 @@ const offered =
 if (offered.version !== health.version)
   fail(`plugin versions differ: ${health.version}, ${offered.version}`);
 console.log(`plugin: novogent ${health.version}, modules: ${offered.modules.join(", ") || "none"}`);
+const surveyed = await novogentPlugin
+  .surveyWorkPlace(hub.api, ["default", profile])
+  .catch((error: unknown) => fail(`where Bots work: ${String(error)}`));
+for (const name of ["default", profile])
+  if (surveyed.bots[name]?.commands !== false || surveyed.bots[name].browser === null)
+    fail(`where ${name} works could not be told: ${JSON.stringify(surveyed.bots[name])}`);
+console.log(`where Bots work: ${JSON.stringify(surveyed)}`);
 
 // `novogent update` has the running gateway load the plugin again; Hermes keeps `reload-plugins`
 // internal, so every Hermes version must pass this.

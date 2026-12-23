@@ -177,6 +177,7 @@ export const computer = {
       daytona: "Needs a Daytona account key on the server.",
       unavailable: "Can’t run on this server.",
     },
+    ownComputerOnly: "Not while Bots work only on their own computer.",
     sshTarget: "Signs in as {{target}}.",
     stuck: "{{name}}’s commands fail here until this is set up.",
     moved: "{{place}} now runs {{name}}’s commands.",

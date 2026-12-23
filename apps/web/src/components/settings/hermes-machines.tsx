@@ -7,6 +7,7 @@ import { Monitor, Plus, RefreshCw, Server } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
+import { useOnlyOwnComputer } from "@/components/company/work-place";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
@@ -71,6 +72,7 @@ export function HermesMachines() {
     meta: { ownErrorState: true },
   });
   const [selected, setSelected] = useState<string | null>(null);
+  const ownOnly = useOnlyOwnComputer() === true;
   const refresh = () => void machines.refetch();
   const close = () => {
     setSelected(null);
@@ -142,6 +144,7 @@ export function HermesMachines() {
             </Tile>
           }
           wrap
+          disabled={ownOnly}
           onClick={() => setSelected("new")}
         />
       </ListGroup>

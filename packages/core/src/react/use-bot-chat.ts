@@ -21,6 +21,7 @@ import {
   initialChatState,
   audienceChanged,
   notKeptApart,
+  onOtherComputer,
   notTakenSend,
   rowReactions,
   type ChatAction,
@@ -317,6 +318,7 @@ export function useBotChat({
           id,
           ...(stoppedBy ? { stoppedBy } : notTakenSend(error) ? { notTaken: true as const } : {}),
           ...(notKeptApart(error) ? { notKeptApart: true as const } : {}),
+          ...(onOtherComputer(error) ? { otherComputer: true as const } : {}),
           ...(audienceChanged(error) ? { audienceChanged: true as const } : {}),
         });
         if (audienceChanged(error)) onAudienceRef.current?.();

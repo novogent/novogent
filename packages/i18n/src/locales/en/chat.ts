@@ -45,6 +45,8 @@ export const chat = {
   sendAgain: "Send again",
   editUnsent: "Edit",
   sendFailed: "Your message wasn’t sent. Check the connection, then send it again.",
+  otherComputer:
+    "Not sent. {{name}} is on another computer, and Bots in this workspace work only on their own.",
   notKeptApart:
     "Not sent. The computer {{name}} runs on didn’t confirm the settings that protect your chats. Try again in a minute.",
   notTaken: "{{name}} finished that reply before your message reached it, so it wasn’t sent.",

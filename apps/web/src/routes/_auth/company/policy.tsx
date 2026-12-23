@@ -48,6 +48,7 @@ import { z } from "zod";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { RecentChanges, useRecentChanges, useUndoChange } from "@/components/company/changes";
+import { useOwnComputerRule } from "@/components/company/work-place";
 import { IconDisc } from "@/components/icon-disc";
 import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
@@ -71,6 +72,8 @@ type Saved = { at: number | null; words: string };
 
 const heading = "font-heading text-body compact:text-title";
 const POLICY_ONLY = ["policy"] as const;
+/** The page's history also shows the rule on where Bots work, which its own switch saves. */
+const PAGE_CHANGES = ["policy", "workPlace"] as const;
 const note = "text-footnote text-pretty text-ink-2 compact:text-subhead";
 
 /**
@@ -202,6 +205,7 @@ function PolicyForm({
 
   // The change log keeps every change; Undo puts back the policy's latest, the one saved here.
   const recent = useRecentChanges(POLICY_ONLY);
+  const ownComputer = useOwnComputerRule();
   const latest = recent.data?.entries[0];
   const undoChange = useUndoChange();
   const undo = () => {
@@ -554,6 +558,17 @@ function PolicyForm({
         onChange={(holdSends) => change({ ...draft, holdSends })}
         wide={wide}
       />
+      <ToggleCard
+        id="own-computer"
+        heading={t("company.policy.ownComputer.heading")}
+        title={t("company.policy.ownComputer.title")}
+        footer={t("company.policy.ownComputer.footer")}
+        checked={ownComputer.on}
+        disabled={!canEdit || !ownComputer.known || ownComputer.busy}
+        onChange={ownComputer.set}
+        wide={wide}
+      />
+      {ownComputer.sheet}
     </>
   );
 
@@ -710,7 +725,7 @@ function PolicyForm({
               id="policy-history"
               title={t("company.policy.history")}
               link={t("company.policy.all")}
-              subjects={POLICY_ONLY}
+              subjects={PAGE_CHANGES}
               lead={
                 reach ? (
                   <>

@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Activity, Blocks, Database, HardDrive, MemoryStick, MessageCircle } from "lucide-react";
 
+import { OwnComputerNotice } from "@/components/company/work-place";
 import { HomeChoice } from "@/components/roster/home-choice";
 import { useFormat } from "@/components/settings/format";
 import { HermesMachines } from "@/components/settings/hermes-machines";
@@ -80,6 +81,7 @@ function ServerScreen() {
   return (
     <SettingsPage title={t("settings.server.title")} intro={t("settings.server.intro")}>
       {owner ? <Workspaces /> : null}
+      <OwnComputerNotice />
       {owner ? (
         <HomeChoice
           id="server-home"

@@ -182,6 +182,7 @@ export const computer: Catalog["computer"] = {
       daytona: "Sunucuda bir Daytona hesap anahtarı gerekir.",
       unavailable: "Bu sunucuda çalışamaz.",
     },
+    ownComputerOnly: "Bot’lar yalnızca kendi bilgisayarında çalışırken olmaz.",
     sshTarget: "{{target}} olarak oturum açar.",
     stuck: "Bu ayarlanana kadar {{name}} Bot’unun komutları burada çalışmaz.",
     moved: "{{name}} Bot’unun komutları artık şurada çalışıyor: {{place}}.",

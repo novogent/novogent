@@ -297,6 +297,8 @@ export type ChatAction =
       stoppedBy?: SendStop;
       notTaken?: true;
       notKeptApart?: true;
+      /** The Bot is on another computer while the workspace keeps Bots on their own. */
+      otherComputer?: true;
       /** Other people read the conversation now than when it was written. */
       audienceChanged?: true;
       text?: string;
@@ -540,6 +542,7 @@ const SEND_ERRORS = new Set([
   "send_failed",
   "not_taken",
   "not_kept_apart",
+  "other_computer",
   "audience_changed",
   "paused",
   "budget_bot",
@@ -561,6 +564,13 @@ export const audienceChanged = (error: unknown): boolean =>
  */
 export const notKeptApart = (error: unknown): boolean =>
   typeof error === "object" && error !== null && "code" in error && error.code === "NOT_KEPT_APART";
+
+/** The server's `OWN_COMPUTER_ONLY`: this Bot is on another computer, where the workspace's rule lets none work. */
+export const onOtherComputer = (error: unknown): boolean =>
+  typeof error === "object" &&
+  error !== null &&
+  "code" in error &&
+  error.code === "OWN_COMPUTER_ONLY";
 
 /**
  * The server's `NOT_TAKEN`: the running reply declined a message meant to change or join it (it
@@ -653,13 +663,15 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
             ? "not_taken"
             : action.notKeptApart
               ? "not_kept_apart"
-              : action.audienceChanged
-                ? "audience_changed"
-                : action.stoppedBy === "paused"
-                  ? "paused"
-                  : action.stoppedBy
-                    ? `budget_${action.stoppedBy}`
-                    : "send_failed",
+              : action.otherComputer
+                ? "other_computer"
+                : action.audienceChanged
+                  ? "audience_changed"
+                  : action.stoppedBy === "paused"
+                    ? "paused"
+                    : action.stoppedBy
+                      ? `budget_${action.stoppedBy}`
+                      : "send_failed",
           pending: state.pending.map((message): PendingMessage => {
             if (message.id !== action.id) return message;
             // A queued message whose change failed after it left the queue is in it no more.

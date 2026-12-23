@@ -487,6 +487,44 @@ export const company: Catalog["company"] = {
       alwaysFooter:
         "Bot’lar daha iyi bir yol gördükleri her seferde söyler, sonra senin kararını uygular. Bir şey yanlışsa söylerler ve hoşa gitmek için övmezler.",
     },
+    ownComputer: {
+      heading: "Bot’lar nerede çalışır",
+      title: "Bot’lar yalnızca kendi bilgisayarında çalışsın",
+      footer:
+        "Bot’lara başka bilgisayar, uzak kum havuzu ve bulut tarayıcısı verilmez. Açmadan önce nelerin duracağını görürsün. Bu sayfanın geri kalanından ayrı, hemen kaydedilir.",
+      lead: "Açmadan önce nelerin duracağına bak.",
+      promise:
+        "Novogent, Bot’lara başka bilgisayar, uzak kum havuzu ve bulut tarayıcısı vermez. Arama hizmetleri, bağlı hizmetler ve vekil sunucu kendi adreslerini kullanır; bir komut yine de başka yere bağlanabilir.",
+      container:
+        "Bu bilgisayarın internet adresini kullanır ama kendi tarayıcısı vardır ve başka bir cihaz gibi görünür.",
+      stops: "Şimdi duracaklar",
+      nothing: "Bot’larının bugün kullandığı hiçbir şey durmaz.",
+      notMoved: "Hiçbir şey taşınmaz. Duranlar, sen değiştirene ya da kuralı kapatana kadar durur.",
+      place: "Komutları durur: başka yerde çalışıyor ({{place}}).",
+      browser: "Tarayıcısı durur: başka bir bilgisayarda çalışıyor.",
+      paired: "İş almaz: eşleştirilmiş bir bilgisayarda.",
+      pairedUnknown: "O bilgisayar yanıt vermedi, bu yüzden işleri tam sayılamadı.",
+      routines_one: "{{count}} rutini durur.",
+      routines_other: "{{count}} rutini durur.",
+      cards_one: "{{count}} açık kartı bekler.",
+      cards_other: "{{count}} açık kartı bekler.",
+      machine: "Kayıtlı bu bilgisayara hiçbir Bot ulaşamaz.",
+      unguarded:
+        "Novogent eklentisi kapalı, bu yüzden kural komutları ve tarayıcıyı durduramaz: {{names}}.",
+      unchecked:
+        "Komutların ve tarayıcının nerede çalıştığına bakılamadı: {{names}}. Novogent eklentisi yeri anlayamadığında çağrıyı reddeder.",
+      proxy: "Bu bilgisayardan çıkanlar bir vekil sunucudan geçiyor. Kural bunu değiştirmez.",
+      turnOn: "Aç",
+      on: "Bot’lar artık yalnızca kendi bilgisayarında çalışıyor.",
+      off: "Kural kapandı. Hiçbir şey taşınmadı ya da yeniden başlatılmadı.",
+      offLater:
+        "Kural kapandı ama Hermes değişikliği almadı. Novogent ona yeniden ulaşana kadar Bot’ların reddetmeyi sürdürür.",
+      changed: "Duracaklar değişti. Yeni listeye bak, sonra aç.",
+      failed: "Kural değiştirilemedi. Hiçbir şey değişmedi. Tekrar dene.",
+      loadFailed: "Nelerin duracağı okunamadı.",
+      inForce: "Bu çalışma alanında Bot’lar yalnızca kendi bilgisayarında çalışır.",
+      open: "Kurala bak",
+    },
     snapshots: {
       heading: "Dosyalar",
       title: "Bir Bot dosyaları değiştirmeden önce kopyasını al",
@@ -1106,6 +1144,9 @@ export const company: Catalog["company"] = {
       "{{name}}, {{bot}} için {{platform}} üzerindeki {{id}} hesabının kişiyle bağını kaldırdı",
     channelOwnerUndo:
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerdeki bir değişikliği geri aldı: {{id}}",
+    ownComputerOn: "{{name}}, Bot’ların yalnızca kendi bilgisayarında çalışmasını istedi",
+    ownComputerOff: "{{name}}, Bot’ların başka bilgisayarlarda da çalışmasına yeniden izin verdi",
+    undoneOwnComputerToast: "Geri alındı. Bot’lar yeniden başka bilgisayarlarda da çalışabilir.",
     undoneChannelOwnerToast: "Geri alındı. Orada karar verenler eskisi gibi.",
     handover: "{{name}}, {{from}} ekibini {{to}} yönetimine devretti",
     handoverUndo: "{{name}}, {{from}} ekibinin {{to}} yönetimine devrini geri aldı",

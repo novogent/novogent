@@ -1052,6 +1052,8 @@ export function ChatScreen({
                 <ErrorNote text={t("groups.people.changed")} />
               ) : chat.error === "not_kept_apart" ? (
                 <ErrorNote text={t("chat.notKeptApart", { name })} />
+              ) : chat.error === "other_computer" ? (
+                <ErrorNote text={t("chat.otherComputer", { name })} />
               ) : chat.error && chat.error !== "paused" && !chat.error.startsWith("budget_") ? (
                 <ErrorNote text={t("chat.failed", { name })} detail={chat.error} />
               ) : null}

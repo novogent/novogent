@@ -19,6 +19,7 @@ import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy
 import { rewordReviews } from "./review-prompts";
 import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
+import { readWorkPlace, workPlaceFile } from "./work-place";
 import { followMemoryNames } from "../memory/names";
 
 /** Hold callbacks until this connection has acknowledged the current policy and budget. */
@@ -138,6 +139,8 @@ export function startCompany(
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
         await writePromptFile(hub, "conduct.md", renderConduct(policy));
         await writePromptFile(hub, "held-sends.json", heldSendsFile(policy));
+        const { value } = await readWorkPlace(options.db);
+        await writePromptFile(hub, "work-place.json", workPlaceFile(value));
         // Goals change only through the holding server, so a Bot Chat's prompt is current.
         await writePromptFile(hub, "goals.md", await goals.rendered());
         await cards.publishRatings();

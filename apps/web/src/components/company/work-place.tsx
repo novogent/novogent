@@ -1,0 +1,201 @@
+import type { WorkPlaceStops } from "@novogent/api/schemas/work-place";
+import { joinList, useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui/components/button";
+import { ORPCError } from "@orpc/client";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
+
+import { Sheet } from "@/components/bot-page/sheet";
+import { ListGroup, Row } from "@/components/settings/list";
+import { ListSkeleton, LoadError, Notice } from "@/components/states";
+import { orpc } from "@/utils/orpc";
+
+/** Whether Bots work only on their own computer; undefined until it is known. */
+export function useOnlyOwnComputer(): boolean | undefined {
+  const { data } = useQuery({
+    ...orpc.company.workPlace.queryOptions(),
+    meta: { ownErrorState: true },
+  });
+  return data && data.value === "one";
+}
+
+/** States the rule where it holds a page's choices back, with the way to it; nothing while it is off. */
+export function OwnComputerNotice() {
+  const { t } = useTranslation();
+  if (!useOnlyOwnComputer()) return null;
+  return (
+    <Notice data-own-computer>
+      {t("company.policy.ownComputer.inForce")}{" "}
+      <Link to="/company/policy" hash="own-computer" className="font-medium text-ink underline">
+        {t("company.policy.ownComputer.open")}
+      </Link>
+    </Notice>
+  );
+}
+
+/**
+ * The rule's switch on the policy page. It saves by itself, apart from the page's draft: off at
+ * once, on after a sheet shows what stops.
+ */
+export function useOwnComputerRule() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [looking, setLooking] = useState(false);
+  const rule = useOnlyOwnComputer();
+  const change = useMutation(
+    orpc.company.setWorkPlace.mutationOptions({
+      onSuccess: ({ rule: next, delivered }) => {
+        queryClient.setQueryData(orpc.company.workPlace.queryKey(), next);
+        void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
+        setLooking(false);
+        if (delivered) {
+          toast.success(
+            t(
+              next.value === "one"
+                ? "company.policy.ownComputer.on"
+                : "company.policy.ownComputer.off",
+            ),
+          );
+        } else toast.warning(t("company.policy.ownComputer.offLater"));
+      },
+      onError: (error, { value }) => {
+        if (value === "people") toast.error(t("company.policy.ownComputer.failed"));
+        // The sheet stays open and says why; the owner looks at the new list before trying again.
+        else void queryClient.invalidateQueries({ queryKey: orpc.company.workPlaceEffect.key() });
+      },
+    }),
+  );
+  return {
+    known: rule !== undefined,
+    on: rule === true,
+    busy: change.isPending,
+    set: (on: boolean) => {
+      change.reset();
+      if (on) setLooking(true);
+      else change.mutate({ value: "people" });
+    },
+    sheet: (
+      <Sheet
+        open={looking}
+        onOpenChange={setLooking}
+        title={t("company.policy.ownComputer.title")}
+        description={t("company.policy.ownComputer.lead")}
+      >
+        <Preview
+          saving={change.isPending}
+          failure={change.isPending ? null : change.error}
+          onTurnOn={(digest) => change.mutate({ value: "one", digest })}
+        />
+      </Sheet>
+    ),
+  };
+}
+
+function Preview({
+  saving,
+  failure,
+  onTurnOn,
+}: {
+  saving: boolean;
+  failure: unknown;
+  onTurnOn: (digest: string) => void;
+}) {
+  const { t } = useTranslation();
+  const effect = useQuery({
+    ...orpc.company.workPlaceEffect.queryOptions(),
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+    meta: { ownErrorState: true },
+  });
+  const changed = failure instanceof ORPCError && failure.code === "CONFLICT";
+  if (effect.isPending) return <ListSkeleton rows={3} />;
+  if (!effect.data)
+    return (
+      <LoadError
+        message={t("company.policy.ownComputer.loadFailed")}
+        onRetry={() => void effect.refetch()}
+      />
+    );
+  const { stops, digest } = effect.data;
+  return (
+    <div className="space-y-4" data-own-computer-preview>
+      {failure ? (
+        <Notice tone={changed ? "warning" : "danger"} role="alert">
+          {t(changed ? "company.policy.ownComputer.changed" : "company.policy.ownComputer.failed")}
+        </Notice>
+      ) : null}
+      <Stops stops={stops} />
+      <p className="px-1 text-footnote text-pretty text-ink-2">
+        {t("company.policy.ownComputer.promise")}
+      </p>
+      <Button
+        size="lg"
+        variant="primary"
+        data-action="turn-on-own-computer"
+        busy={saving}
+        disabled={effect.isFetching}
+        onClick={() => onTurnOn(digest)}
+      >
+        {t("company.policy.ownComputer.turnOn")}
+      </Button>
+    </div>
+  );
+}
+
+/** One row for each Bot the rule changes, with every reason in it, then what no Bot can use. */
+function Stops({ stops }: { stops: WorkPlaceStops }) {
+  const { t, i18n } = useTranslation();
+  const bots = new Map<string, { name: string; why: string[] }>();
+  const add = ({ botId, name }: { botId: string; name: string }, why: string) => {
+    const row = bots.get(botId) ?? { name, why: [] };
+    row.why.push(why);
+    bots.set(botId, row);
+  };
+  for (const bot of stops.places)
+    add(bot, t("company.policy.ownComputer.place", { place: bot.place }));
+  for (const bot of stops.browsers) add(bot, t("company.policy.ownComputer.browser"));
+  for (const bot of stops.paired) {
+    add(bot, t("company.policy.ownComputer.paired"));
+    if (bot.routines === null || bot.cards === null)
+      add(bot, t("company.policy.ownComputer.pairedUnknown"));
+    if (bot.routines) add(bot, t("company.policy.ownComputer.routines", { count: bot.routines }));
+    if (bot.cards) add(bot, t("company.policy.ownComputer.cards", { count: bot.cards }));
+  }
+  const names = (list: { name: string }[]) =>
+    joinList(
+      list.map(({ name }) => name),
+      i18n.language,
+    );
+  const nothing = bots.size === 0 && stops.machines.length === 0;
+  return (
+    <>
+      <ListGroup
+        title={t("company.policy.ownComputer.stops")}
+        footer={nothing ? undefined : t("company.policy.ownComputer.notMoved")}
+      >
+        {nothing ? <Row title={t("company.policy.ownComputer.nothing")} wrap /> : null}
+        {[...bots].map(([botId, { name, why }]) => (
+          <Row key={botId} id={`stops-${botId}`} title={name} subtitle={why.join(" ")} wrap />
+        ))}
+        {stops.machines.map((label) => (
+          <Row key={label} title={label} subtitle={t("company.policy.ownComputer.machine")} wrap />
+        ))}
+      </ListGroup>
+      {stops.unguarded.length > 0 ? (
+        <Notice tone="warning" data-unguarded>
+          {t("company.policy.ownComputer.unguarded", { names: names(stops.unguarded) })}
+        </Notice>
+      ) : null}
+      {stops.unchecked.length > 0 ? (
+        <Notice tone="warning" data-unchecked>
+          {t("company.policy.ownComputer.unchecked", { names: names(stops.unchecked) })}
+        </Notice>
+      ) : null}
+      {stops.proxy ? <Notice>{t("company.policy.ownComputer.proxy")}</Notice> : null}
+    </>
+  );
+}

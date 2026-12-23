@@ -62,6 +62,18 @@ export const operatingPolicy = sqliteTable("operating_policy", {
 });
 
 /**
+ * Where Bots may work (ADR-031), one row with the id `company`; a missing row means `people`, no
+ * rule. `one` keeps every Bot on its own computer. Apart from the operating policy, so that no
+ * draft, template, plan or settings file that carries a policy can turn it on or off.
+ */
+export const workPlace = sqliteTable("work_place", {
+  id: text("id").primaryKey(),
+  value: text("value", { enum: ["people", "one"] }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  updatedBy: text("updated_by"),
+});
+
+/**
  * How the company looks in every app, one row with the id `company`: its name, its hue, one of the
  * Bot hues in packages/tokens, or a `#rrggbb` colour of the owner's own, which the apps show exactly
  * instead, and its logo, a small PNG, JPEG or WebP as a data URL (`pictureSchema` in packages/api).

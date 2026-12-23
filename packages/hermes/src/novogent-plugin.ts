@@ -53,6 +53,37 @@ export function readCapabilities(api: Api): Promise<NovogentPluginCapabilities |
   );
 }
 
+/** Null where the profile's Hermes could not tell. */
+const told = z.boolean().nullable();
+const workPlaceSurveySchema = z.object({
+  bots: z.record(
+    z.string(),
+    z.object({
+      /** Hermes's name of the place the profile's commands run in. */
+      place: z.string().nullable(),
+      /** Its commands run on another computer. */
+      commands: told,
+      /** Its browser runs in the cloud, or is one Hermes connects to. */
+      browser: told,
+      /** The profile has the plugin on, so the plugin's checks see its calls. */
+      gated: told,
+    }),
+  ),
+  /** The SSH machines saved for Bots, by the name a person gave them. */
+  machines: z.array(z.string()),
+  /** Hermes sends what leaves this computer through a proxy. */
+  proxy: z.boolean(),
+});
+export type WorkPlaceSurvey = z.infer<typeof workPlaceSurveySchema>;
+
+/** Where the profiles' commands and browsers run, as the plugin's own check judges it (ADR-031). */
+export function surveyWorkPlace(api: Api, profiles: readonly string[]): Promise<WorkPlaceSurvey> {
+  return api.request("POST", `/api/plugins/${PLUGIN}/work-place/survey`, {
+    body: { profiles },
+    schema: workPlaceSurveySchema,
+  });
+}
+
 /** The installation's main profile has no Novogent plugin to give a new Bot. */
 export class NovogentPluginMissing extends Error {
   override name = "NovogentPluginMissing";

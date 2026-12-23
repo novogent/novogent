@@ -47,6 +47,8 @@ export const chat: Catalog["chat"] = {
   sendAgain: "Yeniden gönder",
   editUnsent: "Düzenle",
   sendFailed: "Mesajın gönderilmedi. Bağlantını kontrol et, sonra yeniden gönder.",
+  otherComputer:
+    "Gönderilmedi. {{name}} başka bir bilgisayarda; bu çalışma alanında Bot’lar yalnızca kendi bilgisayarında çalışır.",
   notKeptApart:
     "Gönderilmedi. {{name}} Bot'unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   notTaken: "{{name}} mesajın ulaşmadan o cevabı bitirdi, bu yüzden mesajın gönderilmedi.",
