@@ -78,7 +78,8 @@ def gate(session_id="", turn_id="", tool_name="", **_kwargs):
                 root, "check_authority", company._profile(),
                 {"revision": policy[0] if policy else None, **acts},
                 session=session_id or None, turn=turn_id or None, run=run,
-                timeout=15 if acts else 5,
+                # A busy server may answer late, and a call that needs a verdict ends without one.
+                timeout=15 if acts else max(5, until - time.monotonic()) if needed else 5,
             )
             now = _policy(root)
             match answer:

@@ -65,11 +65,19 @@ class AuthorityTest(unittest.TestCase):
             [
                 mock.call(
                     self.root, "check_authority", "ada", {"revision": revision},
-                    session="warm", turn=None, run=None, timeout=5,
+                    session="warm", turn=None, run=None, timeout=mock.ANY,
                 )
                 for revision in (REVISION, REVISION, NEXT)
             ],
         )
+        # A busy server's late answer still counts, and Hermes gives up on a hook after 30 s.
+        for call in self.server.call_args_list:
+            self.assertTrue(10 < call.kwargs["timeout"] <= module("authority").SETTLE_S)
+
+    def test_an_ordinary_turn_without_a_grant_waits_only_briefly(self):
+        (self.root / "novogent" / company.channel.CHANNEL_FILE).write_text("{}", encoding="utf-8")
+        self.assertIsNone(self.turn(session_id="warm"))
+        self.assertEqual(self.server.call_args.kwargs["timeout"], 5)
 
     def test_missing_inconsistent_and_malformed_files_never_authorize_work(self):
         self.publish()
