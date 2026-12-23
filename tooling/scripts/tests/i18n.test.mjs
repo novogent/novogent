@@ -66,9 +66,13 @@ test("a text is pending until it is written, and again once its English changes"
     chat: { send: "Отправить {{name}}", done, "nested.days": days },
   });
   assert.deepEqual(await workspace.pending("ru", ["chat"]), { chat: {} });
+  assert.deepEqual(await workspace.incomplete(), [{ language: "ru", missing: 1, changed: 0 }]);
+  await workspace.write("ru", { "templates/roles/sales": { title: "Продажи" } });
+  assert.deepEqual(await workspace.incomplete(), []);
 
   changeDays("{{count}} full days");
   const again = await workspace.pending("ru", ["chat"]);
+  assert.deepEqual(await workspace.incomplete(), [{ language: "ru", missing: 0, changed: 1 }]);
   assert.deepEqual(Object.keys(again.chat), ["nested.days"]);
   assert.deepEqual(again.chat["nested.days"].was, days);
 });

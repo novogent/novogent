@@ -6,7 +6,7 @@
  * the working tree, and builds the installers of the system it runs on. With `--publish-dir` it
  * publishes the release files already built in that folder, as the hosted workflow does after the
  * macOS, Windows and Linux jobs upload their artifacts. Both refuse a commit without a green
- * `pnpm run ci`, a version the channel already has above it, and a release that already holds
+ * `pnpm run ci`, a text a translated language still lacks (`pnpm i18n check`), a version the channel already has above it, and a release that already holds
  * this system's files. `--dry-run` lists what it would publish and keeps the build or the files.
  * Publishing needs `gh` signed in with the right to the channel.
  */
@@ -56,6 +56,18 @@ const fail = (message: string): never => {
   console.error(`desktop:release: ${message}`);
   process.exit(1);
 };
+
+/** Between releases a new text shows in English; a release has every text in every language. */
+function requireTranslations(root: string): void {
+  const check = spawnSync("node", ["tooling/scripts/src/i18n.mjs", "check"], {
+    cwd: root,
+    encoding: "utf8",
+  });
+  if (check.status === 0) return;
+  const message = `pnpm i18n check: ${check.stderr.trim()}`;
+  if (!dryRun) throw new Error(message);
+  console.warn(`desktop:release: ${message}`);
+}
 
 const commit = sh("git", [
   "-C",
@@ -132,6 +144,7 @@ try {
   let output: string;
   if (publishDir) {
     console.log(`desktop:release: publishing files from ${publishDir}`);
+    requireTranslations(repository);
     output = publishDir;
   } else {
     console.log(`desktop:release: building in ${build}`);
@@ -140,6 +153,7 @@ try {
     });
     if (archive.status !== 0) throw new Error(`git archive: ${String(archive.stderr)}`);
     sh("tar", ["-x", "-C", build!], { input: archive.stdout });
+    requireTranslations(build!);
     const inherit: SpawnSyncOptions = { cwd: build!, stdio: "inherit" };
     sh("pnpm", ["install", "--frozen-lockfile"], inherit);
     const dist = ["--filter", "desktop", "run", "dist"];

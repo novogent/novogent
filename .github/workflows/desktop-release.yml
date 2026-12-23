@@ -42,6 +42,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm deps:audit
+      # A dry run lists what is untranslated and goes on; a release stops here, before any build.
+      - run: pnpm i18n check
+        continue-on-error: ${{ inputs.dry_run }}
       - run: pnpm run ci
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

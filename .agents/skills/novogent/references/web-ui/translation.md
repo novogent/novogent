@@ -5,7 +5,7 @@ Read this when translating the interface into a language other than Turkish and 
 ## How the languages are kept
 
 - English and Turkish are the source languages. Every change writes both, and `locale-parity` refuses a key only one of them has.
-- Every other language is translated from them in batches. A text it lacks shows in English, so a change never waits for a translation.
+- Every other language is translated from them in one batch before each release, when its texts no longer change. Until then a text it lacks shows in English, so a change never waits for a translation. `pnpm i18n check` fails while any language has a text to translate, and `pnpm desktop:release` refuses to publish then.
 - [languages.ts](../../../../../packages/i18n/src/languages.ts) is the one list of languages, with those a native speaker has read through (`proofread`). The interface marks the others as a beta; add a language there only after a native speaker approved it.
 - A unit is one catalog group (`chat`), one template (`templates/roles/sales`) or the name and search words of one category of icons (`icons/finance`). Each unit is a file of its own in each language, so translators of different units work at the same time.
 - `packages/i18n/sources/<language>/` keeps a hash of the English each text was translated from. `pnpm i18n` writes it, and nobody edits it.
@@ -17,7 +17,7 @@ Read this when translating the interface into a language other than Turkish and 
 3. **Take a unit.** `pnpm i18n status <language>` lists what is pending with its size. `pnpm i18n pending <language> <unit>...` prints each text with its English, its Turkish and, where the English changed, the translation it `was`. Read the comments of the English group file and, where a short text is ambiguous, the component that calls the key.
 4. **Translate.** Write a JSON file `{ "<unit>": { "<key>": "text" } }` and store it with `pnpm i18n write <language> <file>`. An entry with `forms` takes an object with exactly those plural forms. One with `formsIfNeeded` takes one text, or an object with exactly those forms where the words around the number change with it. A refused text stops the whole file: correct it and write again.
 5. **Review the language as a whole.** A second reader checks each unit against the glossary, for meaning, for one word per term, and for labels much longer than the English. Corrections go through `pnpm i18n write` too.
-6. **Check once.** `pnpm i18n status` shows nothing pending, then `pnpm validate` and `pnpm --filter @novogent/i18n check-types`.
+6. **Check once.** `pnpm i18n check` passes, then `pnpm validate` and `pnpm --filter @novogent/i18n check-types`.
 
 ## Terms every glossary settles
 

@@ -27,6 +27,7 @@ const PLURAL = /_(zero|one|two|few|many|other)$/;
 
 const USAGE = `Usage:
   pnpm i18n status [<language>]            what each language, or each unit of one, still lacks
+  pnpm i18n check                          refuse a release while a language has a text to translate
   pnpm i18n add <language>...              set up new languages (BCP 47: es, pt-BR, zh-Hans)
   pnpm i18n pending <language> <unit>...   the texts to translate, as JSON
   pnpm i18n write <language> <file.json>   check translations ({ unit: { key: text } }) and store them
@@ -261,6 +262,16 @@ export function workspaceAt(root = REPOSITORY) {
     return file;
   }
 
+  async function totalOf(language) {
+    const total = { missing: 0, changed: 0 };
+    for (const unit of units()) {
+      const { missing, changed } = await compare(language, unit);
+      total.missing += missing.length;
+      total.changed += changed.length;
+    }
+    return total;
+  }
+
   const mustTranslate = (language) => {
     if (!translated().includes(language))
       throw new I18nError(
@@ -297,6 +308,16 @@ export function workspaceAt(root = REPOSITORY) {
           };
         }),
       );
+    },
+
+    /** How many texts each language that is not complete still has to translate. */
+    async incomplete() {
+      const found = [];
+      for (const language of translated()) {
+        const { missing, changed } = await totalOf(language);
+        if (missing + changed > 0) found.push({ language, missing, changed });
+      }
+      return found;
     },
 
     /** The texts of `wanted` that `language` lacks or translated from an older English. */
@@ -469,6 +490,20 @@ async function main([command, ...rest]) {
             if (missing + changed > 0)
               console.log(`  ${unit}: ${missing + changed} texts, ${characters} characters`);
       }
+      return;
+    }
+    case "check": {
+      const lacking = await workspace.incomplete();
+      if (lacking.length > 0)
+        throw new I18nError(
+          `${lacking.length} languages are not complete; translate them before a release:\n${lacking
+            .map(
+              ({ language, missing, changed }) =>
+                `  ${language}: ${missing} missing, ${changed} to translate again`,
+            )
+            .join("\n")}`,
+        );
+      console.log(`every text is translated in ${workspace.translated().length} languages`);
       return;
     }
     case "add":
