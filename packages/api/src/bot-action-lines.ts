@@ -191,6 +191,8 @@ export const ACTION_LINES: {
       cancelSignIn: "Stop a connection's sign-in.",
       finishSignIn: "Hand a connection's sign-in answer over from its return page.",
       setEnabled: "Turn one of a Bot's connections on or off.",
+      tools: "List a connection's tools and which of them a Bot gets.",
+      setTools: "Choose which of a connection's tools a Bot gets.",
       remove: "Remove a connection from a Bot.",
       operation: "Read a connection the Bot asked for in its chat.",
       respond:

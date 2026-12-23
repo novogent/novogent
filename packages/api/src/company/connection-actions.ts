@@ -16,6 +16,8 @@ import {
   connectionHealthSchema,
   connectionNameSchema,
   connectionOperationSchema,
+  connectionToolChoiceSchema,
+  connectionToolsSchema,
   botConnectionSchema,
   connectResultSchema,
   returnOriginSchema,
@@ -135,6 +137,12 @@ export const connectionAction = z.discriminatedUnion("op", [
   callback.extend({ op: z.literal("finish"), signInId, owner }),
   z.strictObject({ op: z.literal("enable"), connection, enabled: z.boolean() }),
   z.strictObject({ op: z.literal("remove"), connection }),
+  z.strictObject({ op: z.literal("tools"), connection }),
+  z.strictObject({
+    op: z.literal("chooseTools"),
+    connection,
+    ...connectionToolChoiceSchema.shape,
+  }),
   z.strictObject({ op: z.literal("operation"), operationId }),
   z.strictObject({ op: z.literal("respond"), operationId, answer: connectionAnswerSchema }),
 ]);
@@ -158,6 +166,8 @@ export const connectionResult = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("finish"), result: signInReturnSchema }),
   z.strictObject({ op: z.literal("enable"), enabled: z.boolean() }),
   z.strictObject({ op: z.literal("remove"), removed: z.boolean() }),
+  z.strictObject({ op: z.literal("tools"), offer: connectionToolsSchema }),
+  z.strictObject({ op: z.literal("chooseTools"), saved: z.boolean() }),
   z.strictObject({ op: z.literal("operation"), card: connectionOperationSchema.nullable() }),
   z.strictObject({ op: z.literal("respond"), settled: z.boolean() }),
 ]);
@@ -267,6 +277,32 @@ export async function executeConnection(
         await mcp.removeServer(hub.api, profile, input.connection);
         mcp.refreshServers(bot);
         return { op, removed: true };
+      case "tools": {
+        const server = (await mcp.botServers(hub.api, profile)).find(
+          (s) => s.name === input.connection,
+        );
+        if (!server) throw new ORPCError("NOT_FOUND");
+        const { filter } = server;
+        const { health, tools } = await inLine(hub, () => mcp.testServer(hub.api, profile, server));
+        return {
+          op,
+          offer: {
+            health,
+            tools: tools.map((tool) => ({ ...tool, on: mcp.letsTool(filter, tool.name) })),
+            later: filter === null || "exclude" in filter,
+          },
+        };
+      }
+      case "chooseTools": {
+        const { connection: name, on, off, later } = input;
+        if (on.some((tool) => off.includes(tool))) throw new ORPCError("BAD_REQUEST");
+        const server = (await mcp.botServers(hub.api, profile)).find((s) => s.name === name);
+        if (!server) throw new ORPCError("NOT_FOUND");
+        const filter = mcp.toolFilter(server.filter, { on, off, later });
+        await mcp.setServerTools(hub.api, profile, name, filter);
+        mcp.refreshServers(bot);
+        return { op, saved: true };
+      }
       case "operation": {
         const card = await connections
           .connectionStatus(bot, input.operationId)

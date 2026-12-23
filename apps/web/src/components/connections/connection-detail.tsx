@@ -19,6 +19,7 @@ import { Notice } from "@/components/states";
 import { client, orpc } from "@/utils/orpc";
 
 import { ConnectionMark } from "./connection-mark";
+import { ConnectionTools } from "./connection-tools";
 import { openSignInWindow } from "./sign-in-window";
 
 /** One connection on the Connections page: connect it, or manage it once the Bot has it. */
@@ -218,8 +219,24 @@ function Manage({
     signingIn,
   );
 
+  const tools = connection.enabled ? (
+    <div className="mt-8">
+      <ConnectionTools
+        botId={botId}
+        name={name}
+        connection={connection.name}
+        canChange={canChange}
+      />
+    </div>
+  ) : null;
+
   if (connection.managed) {
-    return <Notice>{t("connections.detail.managed")}</Notice>;
+    return (
+      <>
+        <Notice>{t("connections.detail.managed")}</Notice>
+        {tools}
+      </>
+    );
   }
 
   return (
@@ -264,6 +281,8 @@ function Manage({
               ? t("connections.detail.checkDown", { service: label })
               : null}
       </p>
+
+      {tools}
 
       {canChange && others.length > 0 ? (
         <div className="mt-8">

@@ -183,6 +183,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     // Answered only for the person who started that sign-in.
     finishSignIn: account,
     setEnabled: owner,
+    tools: manage,
+    setTools: owner,
     remove: owner,
     operation: owner,
     respond: owner,

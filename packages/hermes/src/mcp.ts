@@ -17,7 +17,10 @@ const serverSchema = z.object({
   enabled: z.boolean(),
   source: z.string().nullish(),
   plugin: z.string().nullish(),
+  tools: z.unknown().optional(),
 });
+const names = z.union([z.string().transform((name) => [name]), z.array(z.coerce.string())]);
+const filterSchema = z.object({ include: names.nullish(), exclude: names.nullish() });
 const serversSchema = z.object({ servers: z.array(serverSchema) });
 
 const testSchema = z.object({
@@ -41,9 +44,17 @@ export interface BotServer {
   url: string | null;
   auth: "oauth" | "header" | "none";
   enabled: boolean;
-  /** A plugin brought it; the person cannot change or remove it. */
+  /** A plugin brought it; the person cannot switch or remove it, only choose its tools. */
   plugin: string | null;
+  /** Which of its tools the Bot gets; null for every one. */
+  filter: ToolFilter | null;
 }
+
+/**
+ * Hermes's filter on a server's tools, by exact name or a pattern with `*`, `?` or `[`. `include`
+ * names what the Bot gets, so a tool the server adds later stays off; with `exclude` it comes on.
+ */
+export type ToolFilter = { include: string[] } | { exclude: string[] };
 
 /** How a test connection went; Hermes's own error text stays on the server. */
 export type ServerHealth = "ok" | "signin" | "down";
@@ -65,7 +76,77 @@ export async function botServers(
     auth: server.auth === "oauth" ? "oauth" : server.auth === "header" ? "header" : "none",
     enabled: server.enabled,
     plugin: server.source === "plugin" ? (server.plugin ?? "plugin") : null,
+    filter: readFilter(server.tools),
   }));
+}
+
+/** Reads a filter as Hermes applies it: `include` decides alone, an empty one letting nothing in. */
+function readFilter(raw: unknown): ToolFilter | null {
+  const { include, exclude } = filterSchema.catch({}).parse(raw);
+  if (include) return { include };
+  return exclude?.length ? { exclude } : null;
+}
+
+/** Whether a filter entry names the tool, as Hermes reads one (Python's `fnmatchcase`). */
+function namesTool(entry: string, tool: string): boolean {
+  if (entry === tool) return true;
+  if (!/[*?[]/.test(entry)) return false;
+  const pattern = entry.replace(/\[(!?)([^\]]+)\]|[\\^$.|()+{}[\]*?]/g, (part, not, set) =>
+    set
+      ? `[${not ? "^" : ""}${String(set).replace(/[\\^[\]]/g, "\\$&")}]`
+      : part === "*"
+        ? ".*"
+        : part === "?"
+          ? "."
+          : `\\${part}`,
+  );
+  return new RegExp(`^${pattern}$`, "s").test(tool);
+}
+
+/** Whether the Bot gets a tool of this name. */
+export const letsTool = (filter: ToolFilter | null, tool: string): boolean =>
+  filter === null
+    ? true
+    : "include" in filter
+      ? filter.include.some((entry) => namesTool(entry, tool))
+      : !filter.exclude.some((entry) => namesTool(entry, tool));
+
+/**
+ * The filter that gives the Bot the tools `on` and none of `off`, and those added later when
+ * `later`. What `before` says of a tool in neither list stays, a pattern included.
+ */
+export function toolFilter(
+  before: ToolFilter | null,
+  { on, off, later }: { on: readonly string[]; off: readonly string[]; later: boolean },
+): ToolFilter | null {
+  const [listed, unlisted] = later ? [off, on] : [on, off];
+  const had =
+    before && "include" in before === !later
+      ? "include" in before
+        ? before.include
+        : before.exclude
+      : [];
+  const kept = had.filter((entry) => !unlisted.some((tool) => namesTool(entry, tool)));
+  const entries = [
+    ...kept,
+    ...listed.filter((tool) => !kept.some((entry) => namesTool(entry, tool))),
+  ];
+  if (!later) return { include: entries };
+  return entries.length > 0 ? { exclude: entries } : null;
+}
+
+/** Saves which of a server's tools the Bot gets; null gives it every one, later ones included. */
+export async function setServerTools(
+  api: Pick<HermesApi, "request">,
+  profile: string,
+  name: string,
+  filter: ToolFilter | null,
+): Promise<void> {
+  await api.request("PUT", `/api/mcp/servers/${encodeURIComponent(name)}/tools`, {
+    profile,
+    body: { ...filter, profile },
+    schema: okSchema,
+  });
 }
 
 /** Adds a server by its address; a key, when given, is kept in the profile's `.env` only. */
@@ -112,12 +193,15 @@ export async function removeServer(api: HermesApi, profile: string, name: string
   }
 }
 
-/** Hermes connects to the server for real; several at once stumble, so callers test one at a time. */
+/**
+ * Hermes connects to the server for real; several at once stumble, so callers test one at a time.
+ * It answers with every tool the server offers, whatever the filter leaves out.
+ */
 export async function testServer(
-  api: HermesApi,
+  api: Pick<HermesApi, "request">,
   profile: string,
   server: Pick<BotServer, "name" | "auth">,
-): Promise<{ health: ServerHealth; tools: string[] }> {
+): Promise<{ health: ServerHealth; tools: { name: string; description: string }[] }> {
   const result = await api.request(
     "POST",
     `/api/mcp/servers/${encodeURIComponent(server.name)}/test`,
@@ -127,7 +211,14 @@ export async function testServer(
       timeoutMs: 60_000,
     },
   );
-  if (result.ok) return { health: "ok", tools: (result.tools ?? []).map((tool) => tool.name) };
+  if (result.ok)
+    return {
+      health: "ok",
+      tools: (result.tools ?? []).map(({ name, description }) => ({
+        name,
+        description: description?.trim() ?? "",
+      })),
+    };
   const signIn = /oauth|token|authori[sz]|regist|redirect|401|403/i.test(result.error ?? "");
   return { health: server.auth === "oauth" && signIn ? "signin" : "down", tools: [] };
 }

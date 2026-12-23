@@ -197,6 +197,58 @@ test("a Bot's call adds an open connection but starts no browser sign-in, even n
   );
 });
 
+test("a Bot gets the tools an owner chose, and an unknown connection changes nothing", async () => {
+  const session = await owner();
+  let filter: unknown = { exclude: ["delete_*"] };
+  const api = {
+    request: async <T>(
+      method: string,
+      path: string,
+      { body, schema }: { body?: Record<string, unknown>; schema: { parse: (v: unknown) => T } },
+    ) => {
+      if (method === "GET")
+        return schema.parse({
+          servers: [{ name: "notes", url: "http://localhost:9/mcp", enabled: true, tools: filter }],
+        });
+      if (path.endsWith("/test"))
+        return schema.parse({
+          ok: true,
+          tools: ["read", "write", "delete_note"].map((name) => ({ name })),
+        });
+      assert.equal(`${method} ${path}`, "PUT /api/mcp/servers/notes/tools");
+      const { profile, ...saved } = body ?? {};
+      assert.equal(profile, "ada");
+      filter = saved;
+      return schema.parse({ ok: true });
+    },
+  };
+  const bot = { profile: "ada", call: async () => ({}) };
+  const hub = { api, bot: () => bot } as unknown as HermesHub;
+  await bindTestProfiles(store.db, hub, ["default", "ada"]);
+  const options = { context: { ...context(session), hermes: () => Promise.resolve(hub) } };
+  const notes = { botId: botIdOf(hub, "ada"), connection: "notes" };
+  const given = async () => {
+    const { tools, later } = await call(appRouter.connections.tools, notes, options);
+    return { on: tools.flatMap((tool) => (tool.on ? tool.name : [])), later };
+  };
+  const set = (choice: { on: string[]; off: string[]; later: boolean }, connection = "notes") =>
+    call(appRouter.connections.setTools, { ...notes, connection, ...choice }, options);
+
+  assert.deepEqual(await given(), { on: ["read", "write"], later: true });
+  await set({ on: ["read"], off: ["write", "delete_note"], later: true });
+  assert.deepEqual(filter, { exclude: ["delete_*", "write"] }, "a pattern stays");
+  await set({ on: ["read"], off: ["write", "delete_note"], later: false });
+  assert.deepEqual(filter, { include: ["read"] });
+  assert.deepEqual(await given(), { on: ["read"], later: false });
+  await set({ on: ["read", "write", "delete_note"], off: [], later: true });
+  assert.deepEqual(filter, {}, "every tool, later ones too, is no filter");
+
+  await assert.rejects(set({ on: [], off: ["read"], later: false }, "gone"), {
+    code: "NOT_FOUND",
+  });
+  assert.deepEqual(filter, {});
+});
+
 test("a connection Novogent does not offer is refused and nothing is added", async () => {
   const session = await owner();
   const { hub, posted, botId } = await connectionsHub();

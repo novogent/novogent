@@ -12,6 +12,8 @@ import { METER_BARS, useDictation } from "./use-dictation";
 
 /** The recording panel's round controls, the composer's 40 px tools (44 px under a finger). */
 const TOOL_SIZE = "size-10 pointer-coarse:size-11";
+/** The meter's newest bars, kept beside the words once they arrive. */
+const METER_BARS_BESIDE_WORDS = 6;
 
 /**
  * The composer's lime microphone: speech into the box, to read over before sending, or straight to
@@ -83,17 +85,31 @@ export function DictationButton({
             <X aria-hidden />
           </IconButton>
           {dictation.phase === "transcribing" || dictation.phase === "sending" ? (
-            <p role="status" className="text-shimmer min-w-0 flex-1 truncate text-subhead">
-              {dictation.phase === "sending"
-                ? t("voice.dictation.sending")
-                : t("voice.dictation.working")}
-            </p>
+            dictation.phase === "transcribing" && dictation.words ? (
+              <>
+                <span role="status" className="sr-only">
+                  {t("voice.dictation.working")}
+                </span>
+                <Heard words={dictation.words} settling />
+              </>
+            ) : (
+              <p role="status" className="text-shimmer min-w-0 flex-1 truncate text-subhead">
+                {dictation.phase === "sending"
+                  ? t("voice.dictation.sending")
+                  : t("voice.dictation.working")}
+              </p>
+            )
           ) : (
             <>
               <span role="status" className="sr-only">
                 {t("voice.dictation.listening")}
               </span>
-              <Meter levels={dictation.levels} subscribe={dictation.subscribe} />
+              {dictation.words ? <Heard words={dictation.words} /> : null}
+              <Meter
+                levels={dictation.levels}
+                subscribe={dictation.subscribe}
+                bars={dictation.words ? METER_BARS_BESIDE_WORDS : METER_BARS}
+              />
               <span className="shrink-0 text-footnote text-ink-2 tabular-nums">
                 {callClock(dictation.elapsed)}
               </span>
@@ -128,13 +144,30 @@ export function DictationButton({
   );
 }
 
+/**
+ * The words heard so far on one line, its end always in view. Not announced while they change: the
+ * finished text lands in the message box, where it is read.
+ */
+function Heard({ words, settling = false }: { words: string; settling?: boolean }) {
+  return (
+    <p
+      data-voice="heard"
+      className="flex min-w-0 flex-1 justify-end overflow-hidden text-subhead whitespace-nowrap"
+    >
+      <bdi className={cn("me-auto shrink-0", settling ? "text-shimmer" : "text-ink")}>{words}</bdi>
+    </p>
+  );
+}
+
 /** The live level as bars moving right to left; drawn outside React so it never re-renders the chat. */
 function Meter({
   levels,
   subscribe,
+  bars: count,
 }: {
   levels: { current: number[] };
   subscribe: (listener: () => void) => () => void;
+  bars: number;
 }) {
   const { t } = useTranslation();
   const bars = useRef<HTMLSpanElement>(null);
@@ -142,7 +175,7 @@ function Meter({
     const draw = () => {
       const children = bars.current?.children;
       if (!children) return;
-      levels.current.forEach((level, index) => {
+      levels.current.slice(-count).forEach((level, index) => {
         const bar = children[index];
         if (bar instanceof HTMLElement)
           bar.style.transform = `scaleY(${Math.max(0.08, level).toFixed(3)})`;
@@ -150,15 +183,18 @@ function Meter({
     };
     draw();
     return subscribe(draw);
-  }, [levels, subscribe]);
+  }, [levels, subscribe, count]);
   return (
     <span
       ref={bars}
       role="img"
       aria-label={t("voice.dictation.level")}
-      className="flex h-7 min-w-0 flex-1 items-center justify-end gap-[3px] overflow-hidden"
+      className={cn(
+        "flex h-7 min-w-0 items-center justify-end gap-[3px] overflow-hidden",
+        count === METER_BARS ? "flex-1" : "shrink-0",
+      )}
     >
-      {Array.from({ length: METER_BARS }, (_, index) => (
+      {Array.from({ length: count }, (_, index) => (
         <span
           key={index}
           className="h-full w-[3px] shrink-0 origin-center scale-y-[0.08] rounded-full bg-accent"

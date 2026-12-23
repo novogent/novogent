@@ -20,6 +20,8 @@ import {
   connectionHealthSchema,
   connectionNameSchema,
   connectionOperationSchema,
+  connectionToolChoiceSchema,
+  connectionToolsSchema,
   connectionsOverviewSchema,
   connectResultSchema,
   returnOriginSchema,
@@ -205,6 +207,40 @@ export const connectionsRouter = {
       );
       if (reply.op !== "remove") throw new BindingError("mismatch");
       return { removed: reply.removed };
+    }),
+
+  /** Connects to the service once and says which of its tools the Bot gets. */
+  tools: protectedProcedure
+    .input(connectionInput)
+    .output(connectionToolsSchema)
+    .handler(async ({ context, input, signal }) => {
+      const reply = await runConnectionAction(
+        context,
+        input.botId,
+        { op: "tools", connection: input.connection },
+        signal,
+      );
+      if (reply.op !== "tools") throw new BindingError("mismatch");
+      return reply.offer;
+    }),
+
+  /**
+   * Chooses which of a connection's tools the Bot gets, and whether one the service adds later comes
+   * on. The choice before it is its undo. Open chats follow from their next message.
+   */
+  setTools: superadminProcedure
+    .input(connectionInput.extend(connectionToolChoiceSchema.shape))
+    .output(z.object({ saved: z.boolean() }))
+    .handler(async ({ context, input, signal }) => {
+      const { botId, ...choice } = input;
+      const reply = await runConnectionAction(
+        context,
+        botId,
+        { op: "chooseTools", ...choice },
+        signal,
+      );
+      if (reply.op !== "chooseTools") throw new BindingError("mismatch");
+      return { saved: reply.saved };
     }),
 
   /** The current state of a connection the Bot asked for in its chat, or null once Hermes let it go. */

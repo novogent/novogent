@@ -30,10 +30,33 @@ export const botConnectionSchema = z.object({
   host: z.string().nullable(),
   signIn: z.enum(["browser", "key", "none"]),
   enabled: z.boolean(),
-  /** Set when a plugin brought the connection: the person cannot change or remove it. */
+  /** Set when a plugin brought the connection: a person only chooses its tools. */
   managed: z.boolean(),
 });
 export type BotConnection = z.infer<typeof botConnectionSchema>;
+
+/** A tool's name as its service gives it. */
+export const connectionToolNameSchema = z.string().trim().min(1).max(256);
+
+/** What a connection offers and which of it the Bot gets. */
+export const connectionToolsSchema = z.object({
+  /** Whether the service answered; no tools are known while it did not. */
+  health: z.enum(["ok", "signin", "down"]),
+  tools: z.array(
+    z.object({ name: connectionToolNameSchema, description: z.string(), on: z.boolean() }),
+  ),
+  /** Whether a tool the service adds later comes on by itself. */
+  later: z.boolean(),
+});
+export type ConnectionTools = z.infer<typeof connectionToolsSchema>;
+
+/** A choice of tools: those the Bot gets and those it does not, by name. */
+export const connectionToolChoiceSchema = z.object({
+  on: z.array(connectionToolNameSchema).max(2000),
+  off: z.array(connectionToolNameSchema).max(2000),
+  later: z.boolean(),
+});
+export type ConnectionToolChoice = z.infer<typeof connectionToolChoiceSchema>;
 
 export const connectionsOverviewSchema = z.discriminatedUnion("available", [
   z.object({

@@ -142,6 +142,7 @@ export const HERMES_CALLS = {
     "POST /api/mcp/servers/{}/auth",
     "PUT /api/mcp/servers/{}/enabled",
     "POST /api/mcp/servers/{}/test",
+    "PUT /api/mcp/servers/{}/tools",
   ],
   passwords: [
     "reload.env",

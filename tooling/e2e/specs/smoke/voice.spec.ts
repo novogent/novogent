@@ -44,6 +44,16 @@ const speech = (socket: WebSocketRoute) =>
     socket.send(SPOKEN);
     socket.send(JSON.stringify({ type: "said", id: frame.id }));
   });
+/** A Bot whose speech-to-text hears live: the words come in two parts, whole once the turn is done. */
+const hearsLive = (parts: [string, string]) => (socket: WebSocketRoute) =>
+  socket.onMessage((message) => {
+    if (typeof message !== "string") return;
+    const { type, turn } = JSON.parse(message) as { type: string; turn?: number };
+    const say = (kind: string, text: string) =>
+      socket.send(JSON.stringify({ type: kind, turn, text }));
+    if (type === "listen") say("partial", parts[0]);
+    if (type === "done") say("heard", parts.join(" "));
+  });
 /** An oRPC refusal with a code the procedure declares. */
 const refuse = (code: string, status: number) => (route: Route) =>
   route.fulfill({
@@ -253,6 +263,28 @@ test("the composer's microphone turns speech into text to read over, and says wh
   await composer(page).fill("");
   unreached(info(), "microphone-refused", "the browser's fake device always lends the microphone");
   unreached(info(), "insecure-page", "the stack is served from this computer, a secure context");
+});
+
+test("dictation shows the words while they are said and needs no second transcription", async ({
+  page,
+}) => {
+  let transcribed = 0;
+  await page.route(TRANSCRIBE, (route) => {
+    transcribed += 1;
+    return answer(route, { text: "the recording" });
+  });
+  await page.routeWebSocket(VOICE_SOCKET, hearsLive(["Book the train", "for Friday"]));
+  await openChat(page);
+  await composer(page).fill("");
+  await dictate(page).click();
+  await expect(page.locator('[data-voice="heard"]')).toHaveText("Book the train", {
+    timeout: 30_000,
+  });
+  await expect(composer(page), "nothing lands before Done").toHaveValue("");
+  await dictateDone(page).click();
+  await expect(composer(page)).toHaveValue("Book the train for Friday", { timeout: 30_000 });
+  expect(transcribed).toBe(0);
+  await composer(page).fill("");
 });
 
 /** A call on a Hermes that cannot hear yet: what it hears stays unsent. */

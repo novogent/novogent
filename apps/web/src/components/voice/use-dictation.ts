@@ -1,4 +1,11 @@
-import { errorCode, voiceProblem, type DictationProblem } from "@novogent/core";
+import {
+  encodePcm,
+  errorCode,
+  SPEECH_RATE,
+  voiceProblem,
+  type DictationProblem,
+  type LiveHearing,
+} from "@novogent/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useShell } from "@/components/shell/shell-context";
@@ -6,11 +13,15 @@ import { client } from "@/utils/orpc";
 
 import { micAvailable, micProblem, newAudioContext, VOICE_CONSTRAINTS } from "./audio";
 
+import { tapSpeech } from "./pcm-tap";
+import { VoiceWire } from "./voice-wire";
 /** Long enough for a thought; a forgotten recording stops itself. */
 const MAX_MS = 2 * 60_000;
 /** Bars the level meter draws, newest last. */
 export const METER_BARS = 32;
 
+/** Samples in one block sent to be heard live: 20 ms, so an ended recording loses no last sound. */
+const BLOCK_SAMPLES = SPEECH_RATE / 50;
 type Phase = "idle" | "starting" | "recording" | "transcribing" | "sending";
 
 interface Recording {
@@ -22,12 +33,17 @@ interface Recording {
   timer: ReturnType<typeof setInterval>;
   frame: number;
 }
+  wire: VoiceWire;
+  /** The same speech heard live; its words are null where the Bot's speech-to-text cannot. */
+  hearing: LiveHearing;
+  untap: (() => void) | null;
 
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
 
 /**
- * Speech into the composer: records from the microphone with a level meter, then hands the words
- * back to be read over, or sends the recording as a voice note when the person asks for that.
+ * Speech into the composer: records from the microphone with a level meter and shows the words as
+ * they are heard, then hands them back to be read over, or sends the recording as a voice note when
+ * the person asks for that. Where nothing hears live, the recording is transcribed at the end.
  * `botId` is whose speech-to-text Hermes uses.
  */
 export function useDictation({
@@ -48,6 +64,7 @@ export function useDictation({
   const [elapsed, setElapsed] = useState(0);
   const levels = useRef<number[]>(Array.from({ length: METER_BARS }, () => 0));
   const listeners = useRef(new Set<() => void>());
+  const [words, setWords] = useState("");
   const recording = useRef<Recording | null>(null);
   const run = useRef(0);
   const deliver = useRef(onText);
@@ -61,6 +78,9 @@ export function useDictation({
     cancelAnimationFrame(current.frame);
     for (const track of current.stream.getTracks()) track.stop();
     void current.context?.close().catch(() => undefined);
+    current.untap?.();
+    current.hearing.drop();
+    current.wire.close();
   }, []);
 
   const cancel = useCallback(() => {
@@ -88,6 +108,7 @@ export function useDictation({
     setElapsed(0);
     levels.current = levels.current.map(() => 0);
     setPhase("starting");
+    setWords("");
     let stream: MediaStream;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: VOICE_CONSTRAINTS });
@@ -111,6 +132,7 @@ export function useDictation({
     const startedAt = Date.now();
     const current: Recording = {
       recorder,
+    const wire = new VoiceWire(botId);
       stream,
       context: newAudioContext(),
       chunks,
@@ -118,16 +140,31 @@ export function useDictation({
       frame: 0,
       timer: setInterval(() => {
         const ms = Date.now() - startedAt;
+      wire,
+      hearing: wire.listen(language, (heard) => {
+        if (run.current === mine) setWords(heard.trim());
+      }),
+      untap: null,
         setElapsed(ms);
         if (ms >= MAX_MS) void stopRef.current();
       }, 250),
     };
     recording.current = current;
     setPhase("recording");
-    // The meter: how loud, a dozen times a second, moving right to left.
     if (current.context) {
       const analyser = current.context.createAnalyser();
       analyser.fftSize = 1024;
+      // Without the tap the live hearing never gets speech, so the recording is heard instead.
+      tapSpeech(current.context, stream, BLOCK_SAMPLES, (block) =>
+        current.hearing.push(encodePcm([block])),
+      ).then(
+        (untap) => {
+          if (recording.current === current) current.untap = untap;
+          else untap();
+        },
+        () => current.hearing.drop(),
+      );
+      // The meter: how loud, a dozen times a second, moving right to left.
       current.context.createMediaStreamSource(stream).connect(analyser);
       const data = new Uint8Array(analyser.fftSize);
       let last = 0;
@@ -143,8 +180,8 @@ export function useDictation({
         for (const listener of listeners.current) listener();
       };
       current.frame = requestAnimationFrame(tick);
-    }
-  }, []);
+    } else current.hearing.drop();
+  }, [botId, language]);
 
   /** Ends the recording: its words go into the box, or with `note` it goes as a voice note. */
   const stop = useCallback(
@@ -155,16 +192,28 @@ export function useDictation({
       setPhase(as === "note" ? "sending" : "transcribing");
       const type = current.recorder.mimeType || "audio/webm";
       const blob = await new Promise<Blob>((done) => {
+      current.untap?.();
+      current.untap = null;
+      // The microphone lets go at once; the wire stays for the last words.
+      const heard = as === "text" ? current.hearing.end() : null;
         if (current.recorder.state === "inactive") done(new Blob(current.chunks, { type }));
         else {
           current.recorder.onstop = () => done(new Blob(current.chunks, { type }));
           current.recorder.stop();
         }
       });
-      release();
+      clearInterval(current.timer);
+      for (const track of current.stream.getTracks()) track.stop();
+      const live = heard && (await heard);
       if (run.current !== mine) return;
       if (blob.size === 0) {
         setPhase("idle");
+      release();
+      if (live) {
+        setPhase("idle");
+        deliver.current(live);
+        return;
+      }
         setProblem("nothingHeard");
         return;
       }
@@ -232,6 +281,8 @@ export function useDictation({
     active: phase !== "idle",
     elapsed,
     problem,
+    /** What was heard so far, while the person speaks; empty where nothing hears live. */
+    words,
     clearProblem: useCallback(() => setProblem(null), []),
     start,
     stop,
