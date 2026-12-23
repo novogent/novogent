@@ -10,7 +10,7 @@ Write the brief in the session, or in a work record when work records were reque
 ## Actor and job
 
 - Actor population: company owner | team member | Bot (a flow a Bot starts still has a person at its end)
-- Surfaces: web | iOS | iPadOS | Android | desktop (planned); a flow lists which of these it covers and the same-day plan for the rest (AGENTS.md "Done means every platform")
+- Surfaces: web | iOS | iPadOS | Android | desktop; a flow lists which of these it covers and the same-day plan for the rest (AGENTS.md "Done means every platform")
 - Trigger: the event that starts the job
 - Result: the observable state that ends it
 - Frequency and stakes: how often, and what a mistake costs

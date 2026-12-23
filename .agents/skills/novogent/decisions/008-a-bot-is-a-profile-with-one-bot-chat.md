@@ -21,7 +21,7 @@ Novogent's main object is the Bot, not the session. Hermes Bot Mode already make
 - The Bot Chat is one person's. Everyone else who may talk with the Bot has a main conversation of their own, a session Hermes finds by the title `Private chat <16 hex digits>`, made from the Bot and the account so that two first opens get one session. Whose each session is, Novogent records ([ADR-029](029-access-to-each-bot-per-person.md)).
 - Opening the Bot Chat or a topic takes the `message` right on the Bot ([ADR-029](029-access-to-each-bot-per-person.md)). A Bot shared by two people is still one profile.
 - Routine runs, messaging chats, group seats and tool runs are never topics; an id that is not one of the Bot's topics is refused before it is opened, renamed or archived.
-- A Bot's name and avatar come from the profile (`display_name`, `profiles.get_asset`); its title and colour are Novogent's Bot record (planned, [data](../references/data.md)).
+- A Bot's name and avatar come from the profile (`display_name`, `profiles.get_asset`); its title and colour are kept beside it ([data](../references/data.md)).
 - Routines, group chats and Bot-to-Bot messages are Hermes's (cron, `groups.*`, `message_agent`); Novogent shows them and does not reimplement them. `message_agent` exists only in the Bot Chat, so a message from another Bot always lands there.
 
 ## Alternatives and consequences

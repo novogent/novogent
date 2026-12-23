@@ -65,13 +65,13 @@ Send one message and wait for the person's yes:
 1. The machine (`hostname`) and the agents that become Bots.
 2. How people reach Novogent, with your recommendation. The link must open where the person is: when they write to you from another device, `local` does not reach them.
 
-   | `--access`   | Address                                                                                  | Needs                                                                                                                                                                              |
-   | ------------ | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `local`      | `http://localhost:5831` (the next free port when 5831 is taken), this machine only       | Nothing                                                                                                                                                                            |
-   | `lan`        | The machine's address on the network; sign-in with a password, since passkeys need HTTPS | A network address on this machine                                                                                                                                                  |
-   | `tailscale`  | An `https` address only the tailnet's devices open                                       | `tailscale status` answers on this machine                                                                                                                                         |
-   | `cloudflare` | A fixed `https` address on their domain                                                  | This machine signed in to Cloudflare before, as the person tells you; `--hostname`                                                                                                 |
-   | `proxy`      | Their domain behind their own reverse proxy                                              | `--url https://...`; `--remote-proxy <ip>` with the proxy's IP address when it runs on another machine; their proxy set up like the examples onboard writes to `~/.novogent/proxy` |
+   | `--access`   | Address                                                                                                                          | Needs                                                                                                                                                                              |
+   | ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+   | `local`      | `http://localhost:5831` (a free port from 5741 to 5799 when 5831 is taken; read the address `onboard` prints), this machine only | Nothing                                                                                                                                                                            |
+   | `lan`        | The machine's address on the network; sign-in with a password, since passkeys need HTTPS                                         | A network address on this machine                                                                                                                                                  |
+   | `tailscale`  | An `https` address only the tailnet's devices open                                                                               | `tailscale status` answers on this machine                                                                                                                                         |
+   | `cloudflare` | A fixed `https` address on their domain                                                                                          | This machine signed in to Cloudflare before, as the person tells you; `--hostname`                                                                                                 |
+   | `proxy`      | Their domain behind their own reverse proxy                                                                                      | `--url https://...`; `--remote-proxy <ip>` with the proxy's IP address when it runs on another machine; their proxy set up like the examples onboard writes to `~/.novogent/proxy` |
 
    Cloudflare's first sign-in needs a browser and a tunnel token is a credential, so onboard cannot do either for you; without an earlier sign-in it stops with "Signing in to Cloudflare needs a browser". Install with another way now; the owner switches later in the app under Settings, Remote access, which opens the Cloudflare sign-in on any device and takes a token there.
 
@@ -81,7 +81,7 @@ Send one message and wait for the person's yes:
 
 ### 4. Get Novogent
 
-The `novogent` package has no release channel yet, so build it from the source repository. This step is the one that changes once the package is released.
+The `novogent` package is not on npm yet, so build it from the source repository. This step is the one that changes once the package is released.
 
 ```bash
 git clone --depth 1 https://github.com/novogent/novogent.git ~/.novogent-build/novogent

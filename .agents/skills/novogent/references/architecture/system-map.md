@@ -33,12 +33,12 @@ This is a logical map. The diagram shows the initial local home. A server hosts 
 | [Runtime composition](runtime-composition.md) | Workspace, package graph, processes, server startup and generated files |
 | [Hermes connection](../hermes/architecture.md) | Install discovery, gateway attach and tickets, Bot Chat, events, the development Hermes |
 | [API](../api/architecture.md) | oRPC procedures, zod schemas, event streams, the server mount and typed clients |
-| [Data](../data/architecture.md) | SQLite through libSQL and Drizzle, better-auth tables, migrations, planned company records |
+| [Data](../data/architecture.md) | SQLite through libSQL and Drizzle, better-auth tables, migrations, the company records |
 | [Security](../security/architecture.md) | Trust boundaries, sessions, secrets, tickets, Bot authority on the host, remote access |
 | [Web interface](../web-ui/architecture.md) | Web composition, routes, tokens, the Bot face, translations, packages/ui and the PWA |
 | [Native apps](../mobile/architecture.md) | The Expo app, Uniwind, native transport and session storage, planned push and extensions |
 | [Desktop](../desktop/architecture.md) | The Electron shell around the web app |
-| [Operations](../operations/architecture.md) | The installer, updates and remote access setup; planned Hermes compatibility table and release; license |
+| [Operations](../operations/architecture.md) | The installer, updates, signed releases and remote access setup; the Hermes versions Novogent works with; license |
 
 ## Current and planned owners
 
@@ -59,10 +59,10 @@ This is a logical map. The diagram shows the initial local home. A server hosts 
 | `packages/i18n`, `packages/tokens`, `packages/ui` | Current | [web-ui](../web-ui.md) |
 | `packages/avatar` | Current | [web-ui](../web-ui.md) |
 | `packages/ui-native` | Planned | [mobile](../mobile.md) |
-| `hermes-plugin/` | Current (Python); skeleton | [hermes](../hermes.md) |
+| `hermes-plugin/` | Current (Python) | [hermes](../hermes.md) |
 | `templates/` (ready-made companies, Bots and views) | Current | [its README](../../../../../templates/README.md), [ADR-027](../../decisions/027-templates-as-files-adapted-by-the-main-bot.md) |
 | `packages/config` | Current | [architecture](../architecture.md) |
-| installer (`npx novogent onboard`) | Planned, phase 4 and 7 | [operations](../operations.md) |
+| `novogent` on npm (`npx novogent onboard`) | Planned, phase 7; the installer itself is `packages/installer` | [operations](../operations.md) |
 
 The [workspace reference](../../../../../docs/reference/workspace.md) lists each package with its manifest. Plan section 6.1 names the planned additions; a name in the plan is not proof that the owner exists.
 
@@ -70,7 +70,7 @@ The [workspace reference](../../../../../docs/reference/workspace.md) lists each
 
 [AGENTS.md](../../../../../AGENTS.md) and the accepted [architecture decisions](../../../../README.md#architecture-decisions) govern changes. Each area's `architecture.md` explains current connections and links implementation sources; the area reference above it owns the construction, diagnosis and verification procedure.
 
-Capabilities come from Hermes first ([ADR-006](../../decisions/006-hermes-first-for-capabilities.md)). A screen that shows a Hermes capability still belongs to Novogent ([ADR-001](../../decisions/001-novogent-is-the-only-interface.md)). The `hermes-server-only` validator refuses `@novogent/hermes` outside the server and `packages/api`, the `core-platform-free` validator keeps platform imports out of `packages/core`, and the `client-bundle-purity` validator keeps server-only imports out of clients.
+Capabilities come from Hermes first ([ADR-006](../../decisions/006-hermes-first-for-capabilities.md)). A screen that shows a Hermes capability still belongs to Novogent ([ADR-001](../../decisions/001-novogent-is-the-only-interface.md)). The `hermes-server-only` validator refuses `@novogent/hermes` outside the server, `packages/api`, `packages/installer` and `apps/cli`, the `core-platform-free` validator keeps platform imports out of `packages/core`, and the `client-bundle-purity` validator keeps server-only imports out of clients.
 
 ## Reading implementation evidence
 

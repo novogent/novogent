@@ -18,8 +18,8 @@ Inputs are the fact to store, its owner and actor, the records that must change 
 
 ## References
 
-- Read the [data architecture](data/architecture.md) for the connection, tables, migrations, consumers, known limits and the planned company-layer records.
-- Use [api](api.md) for the procedures that read and write the tables, [security](security.md) for credentials, device keys and push tokens, and [architecture](architecture.md) when it is unsettled whether Novogent, Hermes or the planned plugin owns a record.
+- Read the [data architecture](data/architecture.md) for the connection, tables, migrations, consumers, known limits and the records still to come.
+- Use [api](api.md) for the procedures that read and write the tables, [security](security.md) for credentials, device keys and push tokens, and [architecture](architecture.md) when it is unsettled whether Novogent, Hermes or the plugin owns a record.
 
 ## Failure handling
 

@@ -17,8 +17,8 @@ Give each reconnaissance worker these starting points with its prompt. They are 
 | --- | --- |
 | 1a: product, stack and local operation | The [system map](../architecture/system-map.md), the [workspace](../../../../../docs/reference/workspace.md) and [commands and environment](../../../../../docs/reference/commands-and-environment.md) references. |
 | 1b: principals, authority and controls | The [security architecture](../security/architecture.md), `packages/auth/src/index.ts` for sessions, [origins.ts](../../../../../packages/auth/src/origins.ts) for `TRUSTED_ORIGINS`, `protectedProcedure` in [packages/api](../../../../../packages/api/src/index.ts), and [ADR-012](../../decisions/012-better-auth-sessions-with-passkeys.md). |
-| 1c: entry surfaces, copies and sinks | `/api/auth/*`, `/rpc` and `/api-reference` in [apps/server/src/index.ts](../../../../../apps/server/src/index.ts); the routers under `packages/api/src/routers`; the Hermes connection in `packages/hermes/src` (`connection.ts`, `events.ts`, `hub.ts`); the web chat route and every component that renders Bot output; the native session storage in `apps/native/lib/auth-client.ts`; the planned pairing and push paths. |
-| 1d: local execution and deployment | Package `test` and `check-types` scripts run through `heavy-lock`. Server configuration is in each app's `.env.schema` (varlock); the generated `src/env.ts` modules and `.env` files are never read. The tunnel, the installer and notifications are planned, so their facts end as `needs_validation`. |
+| 1c: entry surfaces, copies and sinks | `/api/auth/*`, `/rpc`, `/api-reference`, `/hooks/*`, `/api/templates/*`, `/app-frame/*`, `/files/raw` and the plugin routes in [apps/server/src/application.ts](../../../../../apps/server/src/application.ts); the routers under `packages/api/src/routers`; the Hermes connection in `packages/hermes/src` (`connection.ts`, `events.ts`, `hub.ts`); the web chat route and every component that renders Bot output; the native session storage in `apps/native/lib/auth-client.ts`; web push in `packages/api/src/push`; the desktop app's device link in `packages/api/src/devices`; the planned pairing path. |
+| 1d: local execution and deployment | Package `test` and `check-types` scripts run through `heavy-lock`. Server configuration is in each app's `.env.schema` (varlock); the generated `src/env.ts` modules and `.env` files are never read. The installer and the tunnel setup are in `packages/installer`; what an installation really exposes ends as `needs_validation`. |
 
 Every reconnaissance worker also receives the [threat model](../security/threat-model.md) as the baseline of shared controls. A class marked there as planned is a coverage unit, not an exemption.
 
@@ -32,9 +32,9 @@ Lower-trust principals, from least to most trusted by design:
 - a Bot, which runs tools as the server's OS user on Hermes's local backend and can reach whatever that user reaches;
 - an invited member signed in through a client (web, native or desktop), with the role the invitation gave;
 - the first superadmin, whose authority reaches every Bot and every account by design;
-- push transport (Expo, Apple, Google) and the tunnel edge (planned), which carry bytes and never authority.
+- push transport (Expo, Apple, Google) and the tunnel edge, which carry bytes and never authority.
 
-Protected resources: sessions and `BETTER_AUTH_SECRET`; the Hermes attach ticket, which is single-use authority and is never logged, persisted or returned; model and provider credentials kept by Hermes; the company's working folder and Novogent's SQLite records; Hermes profiles (memory, persona, skills); device pairing keys and push tokens (planned); notification content (planned); the host the server runs on.
+Protected resources: sessions and `BETTER_AUTH_SECRET`; the Hermes attach ticket, which is single-use authority and is never logged, persisted or returned; model and provider credentials kept by Hermes; the company's working folder and Novogent's SQLite records; Hermes profiles (memory, persona, skills); web push subscriptions and notification content; device pairing keys and Expo push tokens (planned); the host the server runs on.
 
 Calibrate impact against these boundaries:
 
@@ -53,12 +53,12 @@ A full run normally selects the companions below except cloud, memory safety and
 | [Web protocol and auth](web-protocol-and-auth.md) | The better-auth surfaces and cookies (`SameSite=None`, `Secure`), CORS and `TRUSTED_ORIGINS`, `HOST` binding, invitations and passkeys, the pairing path (planned). |
 | [Client side](client-side.md) | The web app and PWA service worker, Bot output rendered on screen, the oRPC event streams, browser storage of session state, the native secure store. |
 | [AI and LLM](ai-and-llm.md) | Bot replies and tool output as untrusted content, what a Bot reaches on the host, prompts that carry company data, Hermes memory and skills as persisted model-written content. |
-| [Supply chain and release](supply-chain-and-release.md) | The pnpm catalog and lockfile, the banned-import and bundle-purity validators, the installer and release path (planned), Hermes updates and the gateway client loaded from Hermes. |
-| [Protocols, RPC and messaging](protocols-rpc-and-messaging.md) | The oRPC procedures and event streams, the gateway websocket and its attach ticket, `hermes` child processes, the planned push messages. |
-| [Resource exhaustion and availability](resource-exhaustion-and-availability.md) | Bot turns and spend, event streams and long-lived sockets, request body sizes, sign-in attempts (rate limits are planned), the single SQLite file. |
+| [Supply chain and release](supply-chain-and-release.md) | The pnpm catalog and lockfile, the banned-import and bundle-purity validators, the installer and the signed release path, Hermes updates and the gateway client loaded from Hermes. |
+| [Protocols, RPC and messaging](protocols-rpc-and-messaging.md) | The oRPC procedures and event streams, the gateway websocket and its attach ticket, `hermes` child processes, push messages. |
+| [Resource exhaustion and availability](resource-exhaustion-and-availability.md) | Bot turns and spend, event streams and long-lived sockets, request body sizes, sign-in attempts (`signInLimits` in `packages/auth`), the single SQLite file. |
 | [Data isolation and lifecycle](data-isolation-and-lifecycle.md) | Per-member access to Bots and records inside one installation, audit and undo records, deletion of Bots and profiles, backups and the working folder. |
-| [Desktop, mobile and local IPC](desktop-mobile-and-local-ipc.md) | The Expo app (the `novogent://` scheme, secure storage, push, pairing) and the planned Electron shell; the local control socket of the gateway for same-user processes. |
-| [Cloud and deployment](cloud-and-deployment.md) | Only the planned tunnel and installer; a scoped run records what exists and ends the rest as `needs_validation`. |
+| [Desktop, mobile and local IPC](desktop-mobile-and-local-ipc.md) | The Expo app (the `novogent://` scheme, secure storage, push, pairing) and the Electron shell, which can run a Bot's commands on the person's computer (ADR-031); the local control socket of the gateway for same-user processes. |
+| [Cloud and deployment](cloud-and-deployment.md) | The installer, the tunnel setup and the containers in `deploy/`; what a given installation runs ends as `needs_validation`. |
 | [Memory safety and binary](memory-safety-and-binary.md) | Excluded by default: Novogent has no first-party native code. |
 
 ## Controls by class
@@ -71,8 +71,8 @@ For each class, the hunter finds the shared control on the reached path and comp
 | Access control | `protectedProcedure` and `requireAuth`, the session read in the oRPC context, and the role checks that invitation-only accounts add; every procedure and event stream is checked, not only the ones the web app calls. |
 | Resource and file handling | Any server-side fetch or file read driven by a Bot, a path under the working folder built from input, and uploads once they exist. |
 | Cryptography and secrets | `BETTER_AUTH_SECRET` handling, session and cookie attributes, the attach ticket parsing that keeps it only in `protocols`, the Hermes child environment allowlist (`hermesProcessEnv` in `packages/hermes/src/install.ts`), and log output. |
-| Business logic | The first-superadmin creation and invitation redemption (single use, expiry, role binding), Bot start and stop, Bot Chat session selection, budgets and the audit and undo records (planned). |
-| Feature abuse and data leakage | oRPC error objects printed by `onError`, event streams that include another member's data, Bot summaries and previews in lists, and notification payloads (planned). |
+| Business logic | The first-superadmin creation and invitation redemption (single use, expiry, role binding), Bot start and stop, Bot Chat session selection, budgets and the audit and undo records. |
+| Feature abuse and data leakage | oRPC error objects printed by `onError`, event streams that include another member's data, Bot summaries and previews in lists, and notification payloads. |
 | Chained vulnerabilities and trust boundaries | Bot output to Novogent action, a signed-in browser plus a permissive origin to the Bot's host authority, a Bot's file access to `.env` or the SQLite file, and `HOST` plus the tunnel to an exposed server port. |
 | Obvious things | Tracked environment files and keys, default credentials, `/api-reference` exposure, `HOST` empty outside development, `TRUSTED_ORIGINS` parsing in `packages/auth/src/origins.ts`, and development-only origins that survive into production. |
 

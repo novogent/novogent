@@ -11,7 +11,7 @@ Hermes ships its own interfaces: a dashboard, a desktop app with Bot Mode and a 
 
 ## Decision
 
-Every screen a person sees is Novogent's own, built in `apps/web`, `apps/native` and the planned `apps/desktop` on Novogent's design system.
+Every screen a person sees is Novogent's own, built in `apps/web`, `apps/native` and `apps/desktop` on Novogent's design system.
 
 - Never use, embed, frame, deep-link or redirect to the Hermes dashboard or desktop app as a user interface.
 - The Hermes dashboard runs only on 127.0.0.1 as an API host behind the Novogent server. The server calls its API and its plugin routes (`/api/plugins/novogent/*` for Novogent's Hermes plugin) and exposes results through its own oRPC API.

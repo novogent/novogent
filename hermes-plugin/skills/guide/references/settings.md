@@ -50,6 +50,7 @@ The owner makes a recovery key at `/settings/backups` and keeps it outside this 
 
 - `settings.server` reads how it does, `settings.hermesReach` whether the engine answers, `settings.repairHermes` repairs that connection, `settings.configIssues` lists faulty settings, `settings.serverLog` reads the logs.
 - `settings.hermesUpdate` says whether a newer Hermes exists and whether this Novogent was tested with it. Advise only a tested one. An update waits for running work, so pick a quiet hour. Never end that wait with `settings.stopWorkForHermesUpdate` unless the owner asks.
+- `updates.state` reads Novogent's own updates. A security update installs itself where Novogent runs as a service; in a container the owner has to. `updates.install` installs a waiting version now, which restarts the server, `updates.postpone` puts it off, and `updates.setAutomatic` turns this off. Advise leaving it on.
 - `settings.keepAwake`: a laptop that sleeps runs no routine. Advise `settings.setKeepAwake`, or a computer that stays on.
 - `settings.runSecurityAudit` checks the packages Hermes uses. `settings.diagnostics` writes a file for support.
 

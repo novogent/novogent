@@ -17,7 +17,7 @@ Each way ends the same: you open the address it gives, create the company's owne
 
 The desktop app carries the `novogent` package and runs the same installer as the command. On its first page, under the address field, **Install Novogent on this computer** asks the same questions as `onboard`, shows each step and the output of the programs it runs, installs the background service and opens the owner link in the app. Afterwards **This computer's Novogent** in the menu (File, or the app menu on a Mac) shows the status, starts, stops and restarts it, updates it to the app's version, changes how people reach it, shows the server's output, goes back to the previous version, checks the computer and removes it, keeping the company's data. The server runs on the Node that Hermes's package manager keeps, installed with `hermes pm install node` when Hermes has none, so the app needs no Node of its own. It is verified on Linux and on macOS (Apple silicon).
 
-Build it from this repository with `pnpm --filter desktop dist`, which builds the `novogent` package first.
+Download it from the [releases](https://github.com/novogent/novogent/releases) of this repository when they hold a file for your system, or build it here with `pnpm --filter desktop dist`, which builds the `novogent` package first.
 
 ## The `novogent` command
 
@@ -49,7 +49,11 @@ How people reach Novogent, chosen at install or later with `novogent connect`:
 
 `novogent tunnel --quick` opens a temporary public address until Ctrl+C, without a Cloudflare account, for a first try from a phone.
 
-Other commands include `novogent status` (and the owner link until the first account exists), `start`, `stop`, `restart`, `logs [-f]`, `update`, `rollback`, `backup`, `restore <file>`, `doctor` (checks and changes nothing), `uninstall [--purge]`. `--home <folder>` runs a second installation beside the first.
+Other commands include `novogent status` (and the owner link until the first account exists), `start`, `stop`, `restart`, `logs [-f]`, `update`, `repair` (finds and links Hermes again), `rollback`, `backup`, `restore <file>`, `doctor` (checks and changes nothing), `uninstall [--purge]`. `--home <folder>` runs a second installation beside the first.
+
+### Security updates
+
+The server looks for a new release every six hours and trusts it only by its signature. An installation that runs as a service installs a security update by itself: an hour after it is first seen, once no Bot is working, and after three days at the latest. An urgent one goes sooner. The owners read about it from the main Bot, and in **Settings > Server** they can put it off or turn automatic installation off. A container and a checkout are never updated this way: the owner sees a notice with what to do.
 
 ### Connect another Hermes
 

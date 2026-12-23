@@ -2,7 +2,7 @@
 
 ## Scope
 
-Use when changing or verifying Novogent's desktop app: the Electron shell in apps/desktop that opens the company's Novogent web app and adds the address page, a tray icon with the waiting count, the Dock or taskbar badge, a global shortcut for quick chat, native notifications, novogent:// links and, later, automatic updates. The pages inside it are [web-ui](web-ui.md), the oRPC contract is [api](api.md), and packaging and release are [operations](operations.md).
+Use when changing or verifying Novogent's desktop app: the Electron shell in apps/desktop that opens the company's Novogent web app and adds the address page, a tray icon with the waiting count, the Dock or taskbar badge, a global shortcut for quick chat, native notifications, novogent:// links, a Bot's commands on this computer and automatic updates. The pages inside it are [web-ui](web-ui.md), the oRPC contract is [api](api.md), and packaging and release are [operations](operations.md).
 
 Inputs are the desktop capability, the operating systems it must run on and the web pages it shows. Output is a change to the Electron shell in `apps/desktop` with evidence on each operating system ([ADR-020](../decisions/020-desktop-shell-with-electron.md)). Read the [desktop architecture](desktop/architecture.md) first: it lists the pieces, their behavior, the Linux findings of plan S18 and what is open.
 

@@ -24,6 +24,8 @@ Novogent keeps its own records in one SQLite database on the company's machine. 
 | `session` | A signed-in session | Unique token, expiry, IP and user agent; cascade on user delete; indexed by user |
 | `account` | A sign-in method for a user (the email-and-password credential today) | Provider id, tokens and password hash; cascade on user delete; indexed by user |
 | `verification` | Short-lived verification values | Indexed by identifier |
+| `passkey` | A passkey a person signs in with | Bound to the trusted address it was made at ([ADR-012](../../decisions/012-better-auth-sessions-with-passkeys.md)) |
+| `device_code` | A desktop app's sign-in waiting for approval in the browser | Short-lived; the device-code flow of the client `novogent-desktop` |
 
 The `superadmin` column comes from the `additionalFields` entry in [createAuth](../../../../../packages/auth/src/index.ts). Members leave it empty, never false, and several accounts may hold `true`; the server, not the column, keeps two racing first sign-ups from both becoming owners ([ADR-023](../../decisions/023-invite-only-accounts-with-a-first-superadmin.md)).
 
@@ -56,7 +58,7 @@ Status is derived, never stored: used, else revoked, else pending until `expires
 | `file_restore` | A restore of a chat's files to a snapshot | Id; `bot_id`, `topic` (null for the Bot Chat), indexed with `at`; `checkpoint` (Hermes's snapshot hash) and `checkpoint_at`; `file` (null for every file); `restored_by` (set null); kept because Hermes keeps no record and a restore may take turns out of the chat |
 | `push_key` | The installation's VAPID key pair, made once | One row `vapid`; base64url `public_key` and `private_key`; replacing it silences every signed-up browser until it signs up again |
 
-Only [packages/api/src/push/notifier.ts](../../../../../packages/api/src/push/notifier.ts) reads and writes these tables. A person has at most 24 devices: signing up a 25th deletes the oldest by `created_at`. A push service that calls a device gone (404, 410) or refuses the key (401, 403) deletes its row.
+[packages/api/src/push/](../../../../../packages/api/src/push/notifier.ts) alone reads and writes the notification, call and push key tables. A person has at most 24 devices: signing up a 25th deletes the oldest by `created_at`. A push service that calls a device gone (404, 410) or refuses the key (401, 403) deletes its row.
 
 [schema/company.ts](../../../../../packages/db/src/schema/company.ts) holds the company layer's own records ([ADR-024](../../decisions/024-company-layer-on-hermes.md)):
 
@@ -96,6 +98,21 @@ The goal desk ([goals.ts](../../../../../packages/api/src/company/goals.ts)) and
 
 The report desk ([reports.ts](../../../../../packages/api/src/company/reports.ts)) writes it. A report is a Bot's own record and has no undo. The weekly scorecard is not stored: the goal desk composes it from `goal_measurement` when it is read. The review routines are Hermes cron jobs on the Bot `review_bot` names, not rows here.
 
+The remaining tables, each documented where its schema file declares it:
+
+| Schema | Tables | Read |
+| --- | --- | --- |
+| [access.ts](../../../../../packages/db/src/schema/access.ts) | `bot_access`, `bot_link`, `bot_reach`, `primary_bot`, `work_authority` | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
+| [conversations.ts](../../../../../packages/db/src/schema/conversations.ts), [shared.ts](../../../../../packages/db/src/schema/shared.ts) | `bot_conversation`, `shared_conversation`, `shared_conversation_person`, `shared_conversation_bot`, `group_message` | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
+| [apps.ts](../../../../../packages/db/src/schema/apps.ts) | `app_version`, `app_access`, `app_reader`, `app_ask_limit`, `app_ask_usage`, `app_file`, `app_record`, `app_upload`, `app_problem` | [ADR-028](../../decisions/028-company-apps-in-isolated-frames.md) |
+| [memory.ts](../../../../../packages/db/src/schema/memory.ts) | `memory_service`, `memory_space`, `memory_model`, `memory_usage`, `memory_receipt` | [ADR-026](../../decisions/026-memory-on-honcho.md) |
+| [installations.ts](../../../../../packages/db/src/schema/installations.ts) | `hermes_peer`, `hermes_trust_event`, `teammate_receipt` | [ADR-005](../../decisions/005-self-hosted-installation-per-company.md) |
+| [routines.ts](../../../../../packages/db/src/schema/routines.ts), [messaging.ts](../../../../../packages/db/src/schema/messaging.ts) | `routine_setting`, `routine_hook_secret`, `channel_owner`, `messaging_account` | [ADR-029](../../decisions/029-access-to-each-bot-per-person.md) |
+| [company.ts](../../../../../packages/db/src/schema/company.ts), [server.ts](../../../../../packages/db/src/schema/server.ts) | `work_place`, `server_setting` | [ADR-031](../../decisions/031-a-bot-on-the-persons-computer.md) for the place Bots work in |
+| [views.ts](../../../../../packages/db/src/schema/views.ts), [topics.ts](../../../../../packages/db/src/schema/topics.ts), [lookout.ts](../../../../../packages/db/src/schema/lookout.ts), [goals.ts](../../../../../packages/db/src/schema/goals.ts), [budget.ts](../../../../../packages/db/src/schema/budget.ts) | `chat_view`, `topic_icon`, `topic_order`, `lookout_note`, `board_route`, `company_pause_event` | the schema file |
+
+`pnpm ctx table <name>` prints a table's columns, writers and readers.
+
 `authRelations` declares user-to-sessions and user-to-accounts, and `invitationRelations` the `invitee` (the account a used invitation created); [relations.ts](../../../../../packages/db/src/relations.ts) merges both with `defineRelations(schema)`, and [schema/index.ts](../../../../../packages/db/src/schema/index.ts) exports every schema file.
 
 ## Consumers
@@ -118,7 +135,7 @@ The [installer](../../../../../packages/installer/src/single-home/transfer.ts) c
 - The `libsql` package is a dependency of `packages/db` and `apps/server` without a direct import in their source; prove its use or non-use before changing it.
 - The [installed backup](../operations/architecture.md) checks the company database and the Hermes registry together. A server using an externally managed volume relies on the operator for that volume.
 
-## Planned company-layer records
+## Records still to come
 
 Plan section 6.6 lists what the server's SQLite will hold, and [ADR-024](../../decisions/024-company-layer-on-hermes.md) places each company-layer record beside what Hermes keeps (Kanban cards, claims and runs, cron, usage). The operating policy, decisions, the audit log, budgets, goals, the organization and reports exist (above); these are still to come:
 
@@ -126,4 +143,3 @@ Plan section 6.6 lists what the server's SQLite will hold, and [ADR-024](../../d
 - **Native devices**: the phone apps' paired devices with their pairing keys and push addresses, delivery receipts read after 15 minutes, and removal of unregistered addresses (plan 6.5); browsers and the installed web app are in `notification_device` already.
 - **Tool-call review**: Hermes tool calls are reviewed through a Hermes plugin before Novogent writes its own (plan S10).
 - **Roles**: roles beyond superadmin and member, and removing a member (plan 5.7, phase 4).
-- **Backup**: one command that saves the SQLite database, the working folder and the Hermes profiles, with keys encrypted (plan 6.6).
