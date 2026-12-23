@@ -223,7 +223,10 @@ test("the environment on Windows, whose names come in any case", () => {
 test("output is bounded while it streams, and need not be text", async (t) => {
   const { run } = place(t);
   const before = process.memoryUsage().rss;
-  const long = await run("head -c 200000000 /dev/zero | tr '\\0' 'a'; echo end").done;
+  // The size is the test, not the speed: a loaded machine needs over 20 s for it.
+  const long = await run("head -c 200000000 /dev/zero | tr '\\0' 'a'; echo end", {
+    timeoutMs: 180_000,
+  }).done;
   assert.ok(process.memoryUsage().rss - before < 150_000_000, "200 MB went by");
   assert.equal(long.output.length, OUTPUT_BYTES);
   assert.ok(long.truncated && long.output.endsWith("aaaend\n"));
