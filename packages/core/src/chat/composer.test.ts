@@ -166,6 +166,19 @@ test("text the account does not have yet is never replaced by the account's", as
   assert.equal(rows.get("ada")?.text, "written offline", "too long for the account");
 });
 
+test("an answer that comes after a later question's is not taken", async () => {
+  const { desk, account } = devices();
+  const answers: ((draft: (DraftContent & { version: number }) | null) => void)[] = [];
+  account.get = () => new Promise((resolve) => answers.push(resolve));
+  const first = desk.pull("ada");
+  const second = desk.pull("ada");
+  answers[1]?.({ ...words("half a"), version: 1 });
+  assert.deepEqual(await second, words("half a"));
+  answers[0]?.(null);
+  assert.equal(await first, null);
+  assert.deepEqual(desk.read("ada"), words("half a"));
+});
+
 test("words quoted in a group ask nobody again, and an address keeps its sign", () => {
   assert.equal(
     withoutMentions("@ada and (@bora), see a@example.com"),

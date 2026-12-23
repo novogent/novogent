@@ -78,6 +78,8 @@ export function syncedDrafts(
   const saving = new Set<string>();
   /** Counts the writes of a chat, so an answer that comes after more typing is known as old. */
   const writes = new Map<string, number>();
+  /** Counts the questions to the account about a chat: only the last one's answer is taken. */
+  const pulls = new Map<string, number>();
   const memory = new Map<string, { version: number | null; unsaved: boolean }>();
 
   const known = (chat: string) => {
@@ -145,8 +147,11 @@ export function syncedDrafts(
         return null;
       }
       const at = writes.get(chat) ?? 0;
+      const asked = (pulls.get(chat) ?? 0) + 1;
+      pulls.set(chat, asked);
       const found = await account.get(chat).catch(() => undefined);
-      if (found === undefined || (writes.get(chat) ?? 0) !== at) return null;
+      if (found === undefined || (writes.get(chat) ?? 0) !== at || pulls.get(chat) !== asked)
+        return null;
       const here = local.read(chat);
       const { version } = known(chat);
       if (found ? found.version === version : version === null) {
