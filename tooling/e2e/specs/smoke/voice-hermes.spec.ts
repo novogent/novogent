@@ -15,7 +15,8 @@ import { expect, test } from "../../src/test.ts";
 // never reports a page as hidden, so the background test sets the page's visibility itself; the
 // desktop spec hides a real window.
 
-test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
+// The recording loops, so it outlasts a slow call: said again, the sentence is a second turn.
+test.use({ launchOptions: fakeMicLaunch(fakeMicRecording(300)) });
 test.describe.configure({ mode: "serial", timeout: 600_000 });
 
 const tag = randomBytes(3).toString("hex");
