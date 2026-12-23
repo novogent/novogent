@@ -756,7 +756,6 @@ export const settings: Translated = {
     way: {
       container:
         "Wannan Novogent na aiki ne daga Docker image. Don samun sababbin sigogi, ku sabunta image ɗin a inda kuke gudanar da shi.",
-      app: "Manhajar Novogent ta wannan kwamfutar ce ke girka sababbin sigogin wannan server. Ku buɗe manhajar a can don sabuntawa.",
       noService:
         "Wannan server ba shi da sabis na bayan fage, don haka ba zai iya sake kunna kansa ba. Ku gudanar da novogent update a server don samun sababbin sigogi.",
       development:
@@ -804,7 +803,6 @@ export const settings: Translated = {
         shared:
           "Wani Novogent a wannan kwamfutar na amfani da wannan Hermes ma, don haka ba za a girka shi kai tsaye ba. Ku zaɓi lokacin da ya dace, ku girka shi a Saituna > Server.",
         off: "Girkawa ta atomatik a kashe take. Ku girka shi a Saituna > Server.",
-        app: "Ku buɗe manhajar Novogent a kwamfutar da wannan server ke aiki a kanta. Manhajar za ta girka shi.",
         container:
           "Wannan Novogent na aiki ne daga Docker image. Ku sabunta image ɗin a inda kuke gudanar da shi.",
         noService: "Ku gudanar da novogent update a server don girka shi.",

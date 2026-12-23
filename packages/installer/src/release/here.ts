@@ -14,7 +14,6 @@ export function updateWay(home: string | undefined): UpdateWay | "workspace" {
   if (serviceHome(home) !== home) return "workspace";
   const state = readInstallation(layoutOf(home));
   if (!state) return "container";
-  if (state.maintainer === "app") return "app";
   return servicesFor(state.service) ? "here" : "noService";
 }
 

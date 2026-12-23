@@ -773,7 +773,6 @@ export const settings: Translated = {
     way: {
       container:
         "Tento Novogent beží z obrazu Dockera. Nové verzie dostanete, keď obraz aktualizujete tam, kde ho prevádzkujete.",
-      app: "Nové verzie tohto servera inštaluje aplikácia Novogent na počítači, na ktorom server beží. Ak chcete aktualizovať, otvorte ju tam.",
       noService:
         "Tento server nebeží ako služba na pozadí, preto sa nedokáže sám reštartovať. Nové verzie nainštalujete na serveri príkazom novogent update.",
       development: "Toto je vývojová kópia. Nové verzie dostáva spolu s kódom.",
@@ -820,7 +819,6 @@ export const settings: Translated = {
         shared:
           "Ten istý Hermes používa na tomto počítači aj iný Novogent, preto sa aktualizácia nenainštaluje sama. Vyberte si vhodný čas a nainštalujte ju v časti Nastavenia > Server.",
         off: "Automatická inštalácia je vypnutá. Aktualizáciu nainštalujte v časti Nastavenia > Server.",
-        app: "Na počítači, na ktorom beží tento server, otvorte aplikáciu Novogent. Tá aktualizáciu nainštaluje.",
         container:
           "Tento Novogent beží z obrazu Dockera. Aktualizujte obraz tam, kde ho prevádzkujete.",
         noService: "Nainštalujete ho na serveri príkazom novogent update.",

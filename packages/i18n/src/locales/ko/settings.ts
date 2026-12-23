@@ -738,7 +738,6 @@ export const settings: Translated = {
     way: {
       container:
         "이 Novogent는 Docker 이미지로 실행되고 있어요. 새 버전을 쓰려면 호스팅하는 곳에서 이미지를 업데이트하세요.",
-      app: "이 서버의 새 버전은 서버 컴퓨터에 있는 Novogent 데스크톱 앱이 설치해요. 업데이트하려면 그 컴퓨터에서 앱을 여세요.",
       noService:
         "이 서버에는 백그라운드 서비스가 없어서 스스로 다시 시작할 수 없어요. 새 버전을 쓰려면 서버에서 novogent update 명령어를 실행하세요.",
       development: "개발용 사본이에요. 코드를 업데이트하면 새 버전이 돼요.",
@@ -783,7 +782,6 @@ export const settings: Translated = {
         shared:
           "서버 컴퓨터의 다른 Novogent도 같은 Hermes를 쓰고 있어서 자동으로 설치되지 않아요. 편한 때에 설정 > 서버에서 설치하세요.",
         off: "자동 설치가 꺼져 있어요. 설정 > 서버에서 설치하세요.",
-        app: "이 서버가 실행되는 컴퓨터에서 Novogent 데스크톱 앱을 여세요. 앱이 업데이트를 설치해요.",
         container:
           "이 Novogent는 Docker 이미지로 실행되고 있어요. 호스팅하는 곳에서 이미지를 업데이트하세요.",
         noService: "설치하려면 서버에서 novogent update 명령어를 실행하세요.",

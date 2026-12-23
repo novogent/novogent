@@ -773,7 +773,6 @@ export const settings: Translated = {
     way: {
       container:
         "Dieses Novogent läuft aus einem Docker-Image. Neue Versionen bekommst du, wenn du das Image dort aktualisierst, wo du es hostest.",
-      app: "Neue Versionen dieses Servers installiert die Novogent-Desktop-App auf diesem Computer. Öffne zum Aktualisieren dort die App.",
       noService:
         "Dieser Server hat keinen Hintergrunddienst und kann sich deshalb nicht selbst neu starten. Neue Versionen bekommst du, wenn du auf dem Server novogent update ausführst.",
       development: "Das ist eine Entwicklungskopie. Neue Versionen kommen mit dem Code.",
@@ -820,7 +819,6 @@ export const settings: Translated = {
         shared:
           "Ein anderes Novogent auf diesem Computer nutzt dasselbe Hermes, deshalb installiert sich das Update nicht von selbst. Installiere es unter Einstellungen > Server, wenn es gut passt.",
         off: "Die automatische Installation ist aus. Installiere das Update unter Einstellungen > Server.",
-        app: "Öffne die Novogent-Desktop-App auf dem Computer, auf dem dieser Server läuft. Die App installiert das Update.",
         container:
           "Dieses Novogent läuft aus einem Docker-Image. Aktualisiere das Image dort, wo du es hostest.",
         noService: "Führe zum Installieren auf dem Server novogent update aus.",

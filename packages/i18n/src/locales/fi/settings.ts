@@ -765,7 +765,6 @@ export const settings: Translated = {
     way: {
       container:
         "Tämä Novogent on käynnistetty Docker-levykuvasta. Saat uudet versiot päivittämällä levykuvan siellä, missä ylläpidät sitä.",
-      app: "Palvelimen tietokoneella oleva Novogent-työpöytäsovellus asentaa tämän palvelimen uudet versiot. Päivitä avaamalla sovellus siellä.",
       noService:
         "Tällä palvelimella ei ole taustapalvelua, joten se ei voi käynnistää itseään uudelleen. Saat uudet versiot suorittamalla palvelimella komennon novogent update.",
       development: "Tämä on kehitysversio. Se saa uudet versiot koodinsa mukana.",
@@ -811,7 +810,6 @@ export const settings: Translated = {
         shared:
           "Toinen Novogent tällä tietokoneella käyttää samaa Hermestä, joten päivitys ei asennu itsestään. Valitse sopiva hetki ja asenna se kohdassa Asetukset > Palvelin.",
         off: "Automaattinen asennus on pois käytöstä. Asenna päivitys kohdassa Asetukset > Palvelin.",
-        app: "Avaa Novogent-työpöytäsovellus tietokoneella, jolla tämä palvelin toimii. Sovellus asentaa päivityksen.",
         container:
           "Tämä Novogent on käynnistetty Docker-levykuvasta. Päivitä levykuva siellä, missä ylläpidät sitä.",
         noService: "Asenna päivitys suorittamalla palvelimella komento novogent update.",

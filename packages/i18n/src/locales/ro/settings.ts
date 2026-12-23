@@ -770,7 +770,6 @@ export const settings: Translated = {
     way: {
       container:
         "Acest Novogent rulează dintr-o imagine Docker. Ca să primești versiuni noi, actualizează imaginea acolo unde o găzduiești.",
-      app: "Versiunile noi ale acestui server le instalează aplicația desktop Novogent de pe computerul lui. Ca să actualizezi, deschide aplicația acolo.",
       noService:
         "Acest server nu are un serviciu în fundal, așa că nu poate reporni automat. Ca să primești versiuni noi, rulează novogent update pe server.",
       development: "Aceasta este o copie de dezvoltare. Versiunile noi vin odată cu codul ei.",
@@ -817,7 +816,6 @@ export const settings: Translated = {
         shared:
           "Alt Novogent de pe acest computer folosește același Hermes, așa că versiunea nu se instalează automat. Alege un moment potrivit și instaleaz-o din Setări > Server.",
         off: "Instalarea automată este dezactivată. Instalează versiunea din Setări > Server.",
-        app: "Deschide aplicația desktop Novogent pe computerul pe care rulează acest server. Ea instalează versiunea nouă.",
         container:
           "Acest Novogent rulează dintr-o imagine Docker. Actualizează imaginea acolo unde o găzduiești.",
         noService: "Ca să instalezi versiunea nouă, rulează novogent update pe server.",

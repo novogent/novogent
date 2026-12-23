@@ -46,6 +46,7 @@ import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
+import { SecurityUpdateNotice } from "@/components/update/security";
 import { authClient } from "@/lib/auth-client";
 import { useServerZone } from "@/lib/server-clock";
 import { orpc } from "@/utils/orpc";
@@ -141,6 +142,7 @@ export function ForYouScreen({ open }: { open?: string }) {
       width="wide"
     >
       <div id="for-you" aria-busy={busy} className="flex flex-col gap-4">
+        <SecurityUpdateNotice />
         {decisions.isError ? (
           <LoadError
             message={t("company.hub.waitingError")}

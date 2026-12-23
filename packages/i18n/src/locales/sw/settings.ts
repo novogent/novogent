@@ -767,7 +767,6 @@ export const settings: Translated = {
     way: {
       container:
         "Novogent hii inaendeshwa kutoka kwenye image ya Docker. Ili upate matoleo mapya, sasisha image hiyo mahali unapoiendeshea.",
-      app: "Matoleo mapya ya seva hii husakinishwa na programu ya Novogent iliyo kwenye kompyuta ya seva. Ili usasishe, ifungue huko.",
       noService:
         "Seva hii haina huduma ya chinichini, kwa hiyo haiwezi kujianzisha upya. Ili upate matoleo mapya, endesha novogent update kwenye seva.",
       development:
@@ -815,7 +814,6 @@ export const settings: Translated = {
         shared:
           "Novogent nyingine kwenye kompyuta hii inatumia Hermes hiyohiyo, kwa hiyo toleo hili halitajisakinisha lenyewe. Chagua wakati unaofaa, kisha ulisakinishe kwenye Mipangilio > Seva.",
         off: "Usakinishaji wa kiotomatiki umezimwa. Isakinishe kwenye Mipangilio > Seva.",
-        app: "Fungua programu ya Novogent kwenye kompyuta inayoendesha seva hii. Programu hiyo itaisakinisha.",
         container:
           "Novogent hii inaendeshwa kutoka kwenye image ya Docker. Sasisha image hiyo mahali unapoiendeshea.",
         noService: "Ili uisakinishe, endesha novogent update kwenye seva.",

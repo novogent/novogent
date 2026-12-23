@@ -762,7 +762,6 @@ export const settings: Translated = {
     way: {
       container:
         "Ovaj Novogent radi iz Docker slike. Da biste dobijali nove verzije, ažurirajte sliku tamo gde je pokrećete.",
-      app: "Nove verzije instalira aplikacija Novogent na računaru na kom radi ovaj server. Otvorite je tamo da biste ažurirali server.",
       noService:
         "Ovaj server nema pozadinsku uslugu, pa ne može sam da se restartuje. Da biste dobili nove verzije, pokrenite novogent update na serveru.",
       development: "Ovo je razvojna kopija. Nove verzije stižu zajedno sa kodom.",
@@ -807,7 +806,6 @@ export const settings: Translated = {
         shared:
           "Još jedan Novogent na ovom računaru koristi isti Hermes, pa se ova verzija ne instalira automatski. Izaberite zgodno vreme i instalirajte je u Podešavanja > Server.",
         off: "Automatska instalacija je isključena. Instalirajte ga u Podešavanja > Server.",
-        app: "Otvorite aplikaciju Novogent na računaru na kom radi ovaj server. Ona će instalirati novu verziju.",
         container: "Ovaj Novogent radi iz Docker slike. Ažurirajte sliku tamo gde je pokrećete.",
         noService: "Da biste ga instalirali, pokrenite novogent update na serveru.",
       },

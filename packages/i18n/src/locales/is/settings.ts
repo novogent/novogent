@@ -750,7 +750,6 @@ export const settings: Translated = {
     way: {
       container:
         "Þetta Novogent keyrir úr Docker-gámamynd. Uppfærðu gámamyndina þar sem þú hýsir hana til að fá nýjar útgáfur.",
-      app: "Tölvuforrit Novogent setur upp nýjar útgáfur af þessum netþjóni. Opnaðu það á tölvunni sem netþjónninn keyrir á til að uppfæra.",
       noService:
         "Þessi netþjónn er ekki með bakgrunnsþjónustu og getur því ekki endurræst sig. Keyrðu novogent update á netþjóninum til að fá nýjar útgáfur.",
       development: "Þetta er þróunareintak. Nýjar útgáfur koma með kóðanum.",
@@ -796,7 +795,6 @@ export const settings: Translated = {
         shared:
           "Annað Novogent á þessari tölvu notar sama Hermes og því er uppfærslan ekki sett upp sjálfkrafa. Veldu hentugan tíma og settu hana upp undir Stillingar > Netþjónn.",
         off: "Slökkt er á sjálfvirkri uppsetningu. Settu uppfærsluna upp undir Stillingar > Netþjónn.",
-        app: "Opnaðu tölvuforrit Novogent á tölvunni sem þessi netþjónn keyrir á. Forritið setur uppfærsluna upp.",
         container:
           "Þetta Novogent keyrir úr Docker-gámamynd. Uppfærðu gámamyndina þar sem þú hýsir hana.",
         noService: "Keyrðu novogent update á netþjóninum til að setja uppfærsluna upp.",

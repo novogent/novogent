@@ -93,6 +93,34 @@ test("the owner puts a security update off, switches it off and installs it", as
   await expect(waiting(page)).toHaveCount(0);
 });
 
+test("a security update only a person can install stays on the owner's screens", async ({
+  page,
+}) => {
+  const held = { ...stateOf().waiting, hold: "way", from: null, latest: null, postponeTo: null };
+  let state = stateOf({ way: "container", waiting: { ...held, canInstall: false } });
+  await page.route(/\/rpc\/updates\/state/, (route) => answer(state)(route));
+  const notice = page.locator('[data-security-notice="container"]');
+  for (const path of ["/", "/waiting"]) {
+    await page.goto(path);
+    await expect(notice).toBeVisible({ timeout: 60_000 });
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      const found = await scanAccessibility(page);
+      expect(found, describeViolations(found)).toEqual([]);
+    }
+  }
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/files");
+  await page.locator("[data-security-update]").focus();
+  await page.keyboard.press("Enter");
+  await expect(waiting(page)).toHaveAttribute("data-hold", "way", { timeout: 60_000 });
+
+  state = stateOf();
+  await page.goto("/files");
+  await expect(page.locator('a[href="/settings"]').first()).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator("[data-security-update]")).toHaveCount(0);
+});
+
 test("a refused press says so and the page reads the state again", async ({ page }) => {
   await page.route(/\/rpc\/updates\/state/, answer(stateOf()));
   await page.route(/\/rpc\/updates\/install/, (route) =>

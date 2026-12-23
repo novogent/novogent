@@ -313,8 +313,6 @@ export const update = (
 export interface UpdateOptions {
   /** Never updates Hermes: a version that needs a newer one is refused, for a run nobody watches. */
   keepHermes?: boolean;
-  /** The desktop app updates this installation from now on; left out, the `novogent` command does. */
-  maintainer?: InstallState["maintainer"];
 }
 
 /**
@@ -678,7 +676,6 @@ async function switchVersion(
     ...state,
     node,
     version: built.version,
-    maintainer: options.maintainer,
     updatedAt: new Date().toISOString(),
   };
   let answered = false;

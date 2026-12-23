@@ -287,7 +287,7 @@ test("what needs a person does not install itself", () => {
   assert.equal(holdOf({ ...security, minHermes: "1.0.6" }), "hermes");
   assert.equal(holdOf(security, { hermes: null }), "hermes");
   assert.equal(holdOf(security, { hermesShared: true }), "shared");
-  assert.equal(holdOf(security, { way: "app" }), "way");
+  assert.equal(holdOf(security, { way: "container" }), "way");
   assert.equal(holdOf(security, { takenBack: true }), "takenBack");
   assert.equal(holdOf(security, {}, { ...seen(security), automatic: false }), "off");
 });

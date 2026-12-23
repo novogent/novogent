@@ -741,7 +741,6 @@ export const settings: Catalog["settings"] = {
     way: {
       container:
         "Bu Novogent bir Docker imajından çalışıyor. Yeni sürümler için barındırdığınız yerde imajı güncelleyin.",
-      app: "Bu sunucunun yeni sürümlerini bu bilgisayardaki Novogent masaüstü uygulaması kurar. Güncellemek için uygulamayı orada açın.",
       noService:
         "Bu sunucunun arka plan hizmeti olmadığı için kendini yeniden başlatamaz. Yeni sürümler için sunucuda novogent update komutunu çalıştırın.",
       development: "Bu bir geliştirme kopyası. Yeni sürümler koduyla birlikte gelir.",
@@ -787,7 +786,6 @@ export const settings: Catalog["settings"] = {
         shared:
           "Bu bilgisayardaki başka bir Novogent aynı Hermes’i kullandığı için kendiliğinden kurulmaz. Uygun bir zamanda Ayarlar, Sunucu sayfasından kurun.",
         off: "Otomatik kurulum kapalı. Ayarlar, Sunucu sayfasından kurun.",
-        app: "Bu sunucunun çalıştığı bilgisayarda Novogent masaüstü uygulamasını açın. Uygulama kurar.",
         container:
           "Bu Novogent bir Docker imajından çalışıyor. Barındırdığınız yerde imajı güncelleyin.",
         noService: "Kurmak için sunucuda novogent update komutunu çalıştırın.",

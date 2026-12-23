@@ -763,7 +763,6 @@ export const settings: Translated = {
     way: {
       container:
         "Ez a Novogent Docker-lemezképből fut. Az új verziókhoz ott frissítsd a lemezképet, ahol futtatod.",
-      app: "Az új verziókat a szerver gépén lévő asztali Novogent alkalmazás telepíti. A frissítéshez ott nyisd meg az alkalmazást.",
       noService:
         "Ennek a szervernek nincs háttérszolgáltatása, ezért nem tudja újraindítani magát. Az új verziókhoz futtasd a szerveren a novogent update parancsot.",
       development: "Ez egy fejlesztői példány. Az új verziókat a kódjával együtt kapja meg.",
@@ -809,7 +808,6 @@ export const settings: Translated = {
         shared:
           "Ugyanezt a Hermest egy másik Novogent is használja ezen a számítógépen, ezért ez a verzió nem települ magától. Válassz egy alkalmas időpontot, és telepítsd itt: Beállítások > Szerver.",
         off: "Az automatikus telepítés ki van kapcsolva. Itt telepítheted: Beállítások > Szerver.",
-        app: "Nyisd meg az asztali Novogent alkalmazást azon a számítógépen, amelyen ez a szerver fut. Az alkalmazás telepíti az új verziót.",
         container:
           "Ez a Novogent Docker-lemezképből fut. Ott frissítsd a lemezképet, ahol futtatod.",
         noService: "A telepítéshez futtasd a szerveren a novogent update parancsot.",

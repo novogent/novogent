@@ -752,7 +752,6 @@ export const settings: Translated = {
     way: {
       container:
         "Ky Novogent punon nga një imazh Docker. Për versionet e reja, përditëso imazhin atje ku e mban.",
-      app: "Versionet e reja të këtij serveri i instalon aplikacioni Novogent në këtë kompjuter. Hape atje për të përditësuar.",
       noService:
         "Ky server nuk ka shërbim në sfond, ndaj nuk riniset dot vetë. Për versionet e reja, ekzekuto novogent update në server.",
       development: "Kjo është një kopje zhvillimi. Versionet e reja i vijnë bashkë me kodin.",
@@ -799,7 +798,6 @@ export const settings: Translated = {
         shared:
           "Një Novogent tjetër në këtë kompjuter përdor të njëjtin Hermes, ndaj përditësimi nuk instalohet vetë. Zgjidh një kohë të përshtatshme dhe instaloje te Cilësimet > Serveri.",
         off: "Instalimi automatik është joaktiv. Instaloje te Cilësimet > Serveri.",
-        app: "Hap aplikacionin Novogent në kompjuterin ku punon ky server. Përditësimin e instalon aplikacioni.",
         container: "Ky Novogent punon nga një imazh Docker. Përditëso imazhin atje ku e mban.",
         noService: "Për ta instaluar, ekzekuto novogent update në server.",
       },

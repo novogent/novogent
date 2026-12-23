@@ -750,7 +750,6 @@ export const settings: Translated = {
     way: {
       container:
         "Novogent này chạy từ một image Docker. Để có phiên bản mới, hãy cập nhật image ở nơi bạn đang chạy Novogent.",
-      app: "Ứng dụng Novogent trên máy tính này cài đặt các phiên bản mới của máy chủ. Hãy mở ứng dụng ở đó để cập nhật.",
       noService:
         "Máy chủ này không có dịch vụ nền nên không tự khởi động lại được. Để có phiên bản mới, hãy chạy lệnh novogent update trên máy chủ.",
       development: "Đây là bản dành cho phát triển. Phiên bản mới đi kèm với mã nguồn.",
@@ -796,7 +795,6 @@ export const settings: Translated = {
         shared:
           "Một Novogent khác trên máy tính này dùng chung Hermes nên bản này không tự cài đặt. Hãy chọn lúc thuận tiện rồi vào Cài đặt > Máy chủ để cài đặt.",
         off: "Tính năng tự động cài đặt đang tắt. Hãy vào Cài đặt > Máy chủ để cài đặt bản này.",
-        app: "Hãy mở ứng dụng Novogent trên máy tính đang chạy máy chủ này. Ứng dụng sẽ cài đặt bản mới.",
         container:
           "Novogent này chạy từ một image Docker. Hãy cập nhật image ở nơi bạn đang chạy Novogent.",
         noService: "Để cài đặt, hãy chạy lệnh novogent update trên máy chủ.",

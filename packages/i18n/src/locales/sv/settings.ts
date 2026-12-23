@@ -757,7 +757,6 @@ export const settings: Translated = {
     way: {
       container:
         "Novogent körs här från en Docker-avbildning. Uppdatera avbildningen där du kör den för att få nya versioner.",
-      app: "Novogents datorapp på serverns dator installerar nya versioner av servern. Öppna appen där för att uppdatera.",
       noService:
         "Servern har ingen bakgrundstjänst och kan därför inte starta om sig själv. Kör novogent update på servern för att få nya versioner.",
       development: "Det här är en utvecklingskopia. Nya versioner kommer med koden.",
@@ -803,7 +802,6 @@ export const settings: Translated = {
         shared:
           "Ett annat Novogent på serverns dator använder samma Hermes, så versionen installeras inte av sig själv. Välj ett tillfälle som passar och installera den under Inställningar > Server.",
         off: "Automatisk installation är avstängd. Installera versionen under Inställningar > Server.",
-        app: "Öppna Novogents datorapp på datorn där servern körs. Appen installerar versionen.",
         container:
           "Novogent körs här från en Docker-avbildning. Uppdatera avbildningen där du kör den.",
         noService: "Kör novogent update på servern för att installera versionen.",

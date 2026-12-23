@@ -26,11 +26,11 @@ const AFTER_POSTPONE = 12 * HOUR;
 const MAX_FAILURES = 3;
 
 /**
- * Whether this installation can update itself. `container`, `development`, `app` and `noService`
- * only announce: the image is replaced, a checkout pulled, the desktop app updates what it
- * installed, and without a service nothing would start the server again.
+ * Whether this installation can update itself. `container`, `development` and `noService` only
+ * announce: the image is replaced, a checkout pulled, and without a service nothing would start the
+ * server again.
  */
-export type UpdateWay = "here" | "container" | "development" | "app" | "noService";
+export type UpdateWay = "here" | "container" | "development" | "noService";
 
 /**
  * Why a waiting release does not install itself. `takenBack` is a release that ran here until a

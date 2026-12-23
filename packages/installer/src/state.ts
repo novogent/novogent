@@ -73,8 +73,6 @@ export const installStateSchema = z.object({
   service: z.enum(["systemd", "launchd", "schtasks", "none"]),
   /** Hermes's own gateway runs as its own service (`hermes gateway install`). */
   gatewayService: z.boolean(),
-  /** The desktop app installed or last updated it and keeps doing so; else the command, or itself. */
-  maintainer: z.literal("app").optional(),
   installedAt: z.string(),
   updatedAt: z.string(),
 });

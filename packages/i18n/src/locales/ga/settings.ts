@@ -803,7 +803,6 @@ export const settings: Translated = {
     way: {
       container:
         "Tá an Novogent seo ag rith ó íomhá Docker. Chun leaganacha nua a fháil, nuashonraigh an íomhá san áit a bhfuil sí á hóstáil agat.",
-      app: "Is í aip deisce Novogent ar ríomhaire an fhreastalaí a shuiteálann na leaganacha nua. Oscail an aip ansin chun Novogent a nuashonrú.",
       noService:
         "Níl seirbhís chúlra ag an bhfreastalaí seo, agus mar sin ní féidir leis atosú uaidh féin. Rith novogent update ar an bhfreastalaí chun leaganacha nua a fháil.",
       development: "Cóip forbartha í seo. Tagann leaganacha nua in éineacht lena cód.",
@@ -851,7 +850,6 @@ export const settings: Translated = {
         shared:
           "Tá Novogent eile ar an ríomhaire seo ag úsáid an Hermes chéanna, agus mar sin ní shuiteálfar é seo go huathoibríoch. Roghnaigh am a oireann duit agus suiteáil é in Socruithe > Freastalaí.",
         off: "Tá an tsuiteáil uathoibríoch múchta. Suiteáil é in Socruithe > Freastalaí.",
-        app: "Oscail aip deisce Novogent ar an ríomhaire a bhfuil an freastalaí seo ag rith air. Suiteálfaidh an aip é.",
         container:
           "Tá an Novogent seo ag rith ó íomhá Docker. Nuashonraigh an íomhá san áit a bhfuil sí á hóstáil agat.",
         noService: "Rith novogent update ar an bhfreastalaí chun é a shuiteáil.",

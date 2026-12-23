@@ -747,7 +747,6 @@ export const settings: Translated = {
     way: {
       container:
         "Novogent ini berjalan dari image Docker. Untuk mendapatkan versi baru, perbarui image-nya di tempat Anda menjalankannya.",
-      app: "Versi baru server ini diinstal lewat aplikasi desktop Novogent di komputer server. Buka aplikasi itu di sana untuk memperbarui.",
       noService:
         "Server ini tidak punya layanan latar belakang, jadi tidak bisa memulai ulang sendiri. Jalankan novogent update di server untuk mendapatkan versi baru.",
       development: "Ini salinan pengembangan. Versi barunya datang bersama kodenya.",
@@ -794,7 +793,6 @@ export const settings: Translated = {
         shared:
           "Novogent lain di komputer ini memakai Hermes yang sama, jadi versi ini tidak diinstal otomatis. Pilih waktu yang tepat, lalu instal di Pengaturan > Server.",
         off: "Instalasi otomatis nonaktif. Instal versi ini di Pengaturan > Server.",
-        app: "Buka aplikasi desktop Novogent di komputer tempat server ini berjalan. Aplikasi itu yang akan menginstalnya.",
         container:
           "Novogent ini berjalan dari image Docker. Perbarui image-nya di tempat Anda menjalankannya.",
         noService: "Jalankan novogent update di server untuk menginstalnya.",

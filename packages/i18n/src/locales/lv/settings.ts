@@ -762,7 +762,6 @@ export const settings: Translated = {
     way: {
       container:
         "Šis Novogent darbojas no Docker attēla. Lai saņemtu jaunas versijas, atjauniniet attēlu tur, kur tas darbojas.",
-      app: "Jaunas versijas šim serverim instalē Novogent datora lietotne tajā pašā datorā. Lai atjauninātu, atveriet lietotni tur.",
       noService:
         "Šim serverim nav fona pakalpojuma, tāpēc tas nevar pats restartēties. Lai saņemtu jaunas versijas, serverī palaidiet komandu novogent update.",
       development: "Šī ir izstrādes kopija. Jaunas versijas tā saņem kopā ar kodu.",
@@ -808,7 +807,6 @@ export const settings: Translated = {
         shared:
           "To pašu Hermes izmanto vēl viens Novogent šajā datorā, tāpēc šī versija netiks instalēta automātiski. Izvēlieties piemērotu brīdi un instalējiet to sadaļā Iestatījumi > Serveris.",
         off: "Automātiskā instalēšana ir izslēgta. Instalējiet to sadaļā Iestatījumi > Serveris.",
-        app: "Atveriet Novogent datora lietotni datorā, kurā darbojas šis serveris. Lietotne to instalēs.",
         container:
           "Šis Novogent darbojas no Docker attēla. Atjauniniet attēlu tur, kur tas darbojas.",
         noService: "Lai to instalētu, serverī palaidiet komandu novogent update.",

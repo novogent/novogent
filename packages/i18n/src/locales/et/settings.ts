@@ -753,7 +753,6 @@ export const settings: Translated = {
     way: {
       container:
         "See Novogent töötab Dockeri tõmmisest. Uute versioonide saamiseks uuenda tõmmist seal, kus Novogent töötab.",
-      app: "Selle serveri uued versioonid installib Novogenti töölauarakendus serveri arvutis. Uuendamiseks ava rakendus seal.",
       noService:
         "Sellel serveril pole taustateenust, seega ei saa see ennast taaskäivitada. Uute versioonide saamiseks käivita serveris novogent update.",
       development: "See on arenduskoopia. Uued versioonid tulevad koos koodiga.",
@@ -800,7 +799,6 @@ export const settings: Translated = {
         shared:
           "Sama Hermest kasutab selles arvutis veel üks Novogent, seepärast see uuendus end ise ei installi. Vali sobiv aeg ja installi see siin: Seaded > Server.",
         off: "Automaatne installimine on väljas. Installi uuendus siin: Seaded > Server.",
-        app: "Ava Novogenti töölauarakendus arvutis, kus see server töötab. Rakendus installib uuenduse.",
         container:
           "See Novogent töötab Dockeri tõmmisest. Uuenda tõmmist seal, kus Novogent töötab.",
         noService: "Installimiseks käivita serveris novogent update.",

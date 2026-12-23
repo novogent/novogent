@@ -24,7 +24,6 @@ export const updateWaySchema = z.enum([
   "here",
   "container",
   "development",
-  "app",
   "noService",
   /** One of several workspaces of an installation, whose first one looks after updates. */
   "workspace",

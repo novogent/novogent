@@ -22,6 +22,7 @@ import { deferPopup } from "@/components/deferred-popup";
 import { useForYou } from "@/components/for-you/use-for-you";
 import { PaletteButton } from "@/components/palette/button";
 import { UpdateButton } from "@/components/update/button";
+import { SecurityUpdateRow } from "@/components/update/security";
 import { orpc } from "@/utils/orpc";
 
 import { useChatPage } from "./chat-page";
@@ -343,6 +344,7 @@ export function Rail({
             <Divider data-rail-room="" className="my-2" />
           ) : null}
           <div className={cn("flex flex-none flex-col", iconOnly ? "gap-1" : "gap-px")}>
+            <SecurityUpdateRow place={at} />
             {drawer ? null : <UpdateButton size="rail" />}
             <PausedRow place={at} />
           </div>

@@ -325,11 +325,7 @@ export class UpdateDesk {
     if (plan.hold === "off" && state.told[`will:${build}`]) return state;
     const way = this.parts.way(this.source.home);
     const why =
-      plan.hold !== "way"
-        ? plan.hold
-        : way === "app" || way === "noService" || way === "container"
-          ? way
-          : null;
+      plan.hold !== "way" ? plan.hold : way === "noService" || way === "container" ? way : null;
     return why
       ? this.tellOnce(state, `needs:${build}`, { kind: "needs", version, why, minHermes, security })
       : state;

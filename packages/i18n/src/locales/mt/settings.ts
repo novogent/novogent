@@ -779,7 +779,6 @@ export const settings: Translated = {
     way: {
       container:
         "Dan Novogent jaħdem minn image ta’ Docker. Biex tikseb verżjonijiet ġodda, aġġorna l-image fejn qed tħaddimha.",
-      app: "Il-verżjonijiet ġodda ta’ dan is-server tinstallahom l-app tad-desktop ta’ Novogent fuq dan il-kompjuter. Biex taġġorna, iftaħ l-app hemmhekk.",
       noService:
         "Dan is-server m’għandux servizz fl-isfond, għalhekk ma jistax jirristartja waħdu. Biex tikseb verżjonijiet ġodda, ħaddem novogent update fuq is-server.",
       development: "Din hija kopja tal-iżvilupp. Il-verżjonijiet ġodda jaslu mal-kodiċi tagħha.",
@@ -826,7 +825,6 @@ export const settings: Translated = {
         shared:
           "Novogent ieħor fuq dan il-kompjuter juża l-istess Hermes, għalhekk l-aġġornament ma jinstallax ruħu. Agħżel ħin tajjeb u installah minn Settings > Server.",
         off: "L-installazzjoni awtomatika mitfija. Installah minn Settings > Server.",
-        app: "Iftaħ l-app tad-desktop ta’ Novogent fuq il-kompjuter li jħaddem dan is-server. L-app tinstalla l-aġġornament hi stess.",
         container: "Dan Novogent jaħdem minn image ta’ Docker. Aġġorna l-image fejn qed tħaddimha.",
         noService: "Biex tinstallah, ħaddem novogent update fuq is-server.",
       },

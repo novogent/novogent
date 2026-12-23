@@ -23,7 +23,7 @@ export type UpdateNews =
   | { kind: "failed"; version: string; from: string; again: boolean }
   | { kind: "quiet" };
 type Notes = { en: string; tr: string };
-type Need = "hermes" | "shared" | "off" | "app" | "container" | "noService";
+type Need = "hermes" | "shared" | "off" | "container" | "noService";
 
 const languageOf = (value: string | null | undefined): Language | null =>
   languages.find((language) => language === value) ?? null;

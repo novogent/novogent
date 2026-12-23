@@ -740,7 +740,6 @@ export const settings = {
     way: {
       container:
         "This Novogent runs from a Docker image. Update the image where you host it to get new versions.",
-      app: "The Novogent desktop app on this computer installs new versions of this server. Open the app there to update.",
       noService:
         "This server has no background service, so it can’t restart itself. Run novogent update on the server to get new versions.",
       development: "This is a development copy. It gets new versions with its code.",
@@ -785,7 +784,6 @@ export const settings = {
         shared:
           "Another Novogent on this computer uses the same Hermes, so it does not install by itself. Pick a good time and install it in Settings, Server.",
         off: "Automatic installation is off. Install it in Settings, Server.",
-        app: "Open the Novogent desktop app on the computer this server runs on. The app installs it.",
         container: "This Novogent runs from a Docker image. Update the image where you host it.",
         noService: "Run novogent update on the server to install it.",
       },

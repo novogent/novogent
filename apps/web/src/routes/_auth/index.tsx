@@ -26,6 +26,7 @@ import { NewMenu } from "@/components/shell/new-menu";
 import { useShell } from "@/components/shell/shell-context";
 import { TitleSpace } from "@/components/shell/title-bar";
 import { UpdateButton } from "@/components/update/button";
+import { SecurityUpdateNotice } from "@/components/update/security";
 import { DictationButton } from "@/components/voice/dictation";
 import { useSentFrom } from "@/lib/sent-from";
 import { useScrolled } from "@/lib/use-scrolled";
@@ -84,6 +85,7 @@ function PhoneHome() {
       <main>
         <p className="px-5 pt-2 text-footnote text-ink-2">{today}</p>
         <h1 className="px-5 pb-4 font-heading text-large">{t("bots.title")}</h1>
+        <SecurityUpdateNotice className="mx-4 mb-4" />
         <TodayWork density="roomy" />
         <ListFilter density="roomy" />
         <RosterBody density="roomy" />

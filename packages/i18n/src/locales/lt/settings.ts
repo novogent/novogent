@@ -776,7 +776,6 @@ export const settings: Translated = {
     way: {
       container:
         "Šis „Novogent“ veikia iš „Docker“ atvaizdo. Kad gautumėte naujas versijas, atnaujinkite atvaizdą ten, kur jį laikote.",
-      app: "Naujas šio serverio versijas diegia „Novogent“ darbalaukio programa, esanti serverio kompiuteryje. Jei norite atnaujinti, atidarykite ją ten.",
       noService:
         "Šis serveris neveikia kaip foninė paslauga, todėl pats iš naujo pasileisti negali. Kad gautumėte naujas versijas, serveryje įvykdykite novogent update.",
       development: "Tai kūrimo kopija. Naujas versijas ji gauna kartu su kodu.",
@@ -821,7 +820,6 @@ export const settings: Translated = {
         shared:
           "Tą patį „Hermes“ naudoja ir kitas šio kompiuterio „Novogent“, todėl automatiškai nediegiama. Pasirinkite tinkamą laiką ir įdiekite puslapyje Nustatymai > Serveris.",
         off: "Automatinis diegimas išjungtas. Įdiekite puslapyje Nustatymai > Serveris.",
-        app: "Kompiuteryje, kuriame veikia šis serveris, atidarykite „Novogent“ darbalaukio programą. Ji įdiegs naujinį.",
         container:
           "Šis „Novogent“ veikia iš „Docker“ atvaizdo. Atnaujinkite atvaizdą ten, kur jį laikote.",
         noService: "Kad įdiegtumėte, serveryje įvykdykite novogent update.",

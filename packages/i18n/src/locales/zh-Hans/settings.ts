@@ -697,7 +697,6 @@ export const settings: Translated = {
     },
     way: {
       container: "这个 Novogent 通过 Docker 镜像运行。要获取新版本，请在运行它的平台上更新镜像。",
-      app: "这台服务器的新版本由这台电脑上的 Novogent 桌面应用安装。要更新，请在这台电脑上打开应用。",
       noService:
         "这台服务器没有后台服务，无法自动重启。要获取新版本，请在服务器上运行 novogent update。",
       development: "这是开发版本，新版本随代码一起更新。",
@@ -741,7 +740,6 @@ export const settings: Translated = {
         shared:
           "这台电脑上的另一个 Novogent 也在使用同一个 Hermes，因此不会自动安装。请选个合适的时间，在“设置 > 服务器”中安装。",
         off: "自动安装已关闭，请在“设置 > 服务器”中安装。",
-        app: "请在运行这台服务器的电脑上打开 Novogent 桌面应用，由它来安装。",
         container: "这个 Novogent 通过 Docker 镜像运行，请在运行它的平台上更新镜像。",
         noService: "请在服务器上运行 novogent update 来安装。",
       },

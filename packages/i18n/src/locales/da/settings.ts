@@ -757,7 +757,6 @@ export const settings: Translated = {
     way: {
       container:
         "Denne Novogent kører fra et Docker-image. Opdater imaget dér, hvor du hoster det, for at få nye versioner.",
-      app: "Novogents desktopapp på denne computer installerer nye versioner af serveren. Åbn appen dér for at opdatere.",
       noService:
         "Serveren har ingen baggrundstjeneste og kan derfor ikke genstarte sig selv. Kør novogent update på serveren for at få nye versioner.",
       development: "Dette er en udviklingskopi. Den får nye versioner sammen med sin kode.",
@@ -803,7 +802,6 @@ export const settings: Translated = {
         shared:
           "En anden Novogent på denne computer bruger den samme Hermes, så opdateringen installeres ikke automatisk. Find et godt tidspunkt, og installer den under Indstillinger > Server.",
         off: "Automatisk installation er slået fra. Installer den under Indstillinger > Server.",
-        app: "Åbn Novogents desktopapp på den computer, serveren kører på. Så installerer appen den.",
         container:
           "Denne Novogent kører fra et Docker-image. Opdater imaget dér, hvor du hoster det.",
         noService: "Kør novogent update på serveren for at installere den.",

@@ -735,7 +735,6 @@ export const settings: Translated = {
     way: {
       container:
         "Inú Docker image ni Novogent yìí ti ń ṣiṣẹ́. Láti gba ẹ̀yà tuntun, mú image náà dójú ìwọ̀n níbi tí o gbé e sí.",
-      app: "Áàpù kọ̀ǹpútà Novogent tó wà lórí kọ̀ǹpútà yìí ló ń fi ẹ̀yà tuntun sáfà yìí sórí ẹ̀rọ. Ṣí áàpù náà níbẹ̀ láti mú un dójú ìwọ̀n.",
       noService:
         "Sáfà yìí kò ní ètò abẹ́lẹ̀, nítorí náà kò lè tún ara rẹ̀ bẹ̀rẹ̀. Láti gba ẹ̀yà tuntun, lo àṣẹ novogent update lórí sáfà.",
       development: "Ẹ̀dà tí àwọn olùgbéejáde ń lò ni èyí. Kóòdù rẹ̀ ló ń mú ẹ̀yà tuntun wá.",
@@ -781,7 +780,6 @@ export const settings: Translated = {
         shared:
           "Novogent mìíràn lórí kọ̀ǹpútà yìí ń lo Hermes kan náà, nítorí náà kò ní wọ ẹ̀rọ fúnra rẹ̀. Yan àkókò tó dára, kí o sì fi í sórí ẹ̀rọ ní Ààtò > Sáfà.",
         off: "Ìmúdójúìwọ̀n tó ń wọ ẹ̀rọ fúnra rẹ̀ wà ní pípa. Fi èyí sórí ẹ̀rọ ní Ààtò > Sáfà.",
-        app: "Ṣí áàpù kọ̀ǹpútà Novogent lórí kọ̀ǹpútà tí sáfà yìí ti ń ṣiṣẹ́. Áàpù náà máa fi í sórí ẹ̀rọ.",
         container:
           "Inú Docker image ni Novogent yìí ti ń ṣiṣẹ́. Mú image náà dójú ìwọ̀n níbi tí o gbé e sí.",
         noService: "Lo àṣẹ novogent update lórí sáfà láti fi í sórí ẹ̀rọ.",
