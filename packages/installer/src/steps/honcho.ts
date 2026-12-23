@@ -44,11 +44,11 @@ const HOST_COMPOSE = `# Honcho for Novogent's memory (ADR-026), on the machine N
 #
 # Settings, Memory in Novogent shows the model route's address and key. Set:
 #   HONCHO_DB_PASSWORD     a password for Honcho's database
-#   HONCHO_JWT_SECRET      a long random secret; Novogent's admin key is signed with it
+#   HONCHO_JWT_SECRET      a long random secret; every key of this Honcho is signed with it
 #   NOVOGENT_MODEL_ADDRESS  the address Settings, Memory shows (http://127.0.0.1:5831/memory-model/v1)
 #   NOVOGENT_MODEL_KEY      the key Settings, Memory shows
-# Then turn memory on in Settings, Memory with http://127.0.0.1:5836 and an admin key: a JWT of
-# {"t":"<now>","ad":true} signed with HONCHO_JWT_SECRET (HS256), as deploy/README.md shows.
+# Then turn memory on in Settings, Memory with http://127.0.0.1:5836, two workspaces and the key of
+# each, which deploy/README.md shows how to make.
 
 x-honcho: &honcho
   image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0

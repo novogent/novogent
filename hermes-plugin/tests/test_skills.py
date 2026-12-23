@@ -50,6 +50,12 @@ class PluginSkillsTest(unittest.TestCase):
         widgets = {f"assets/widgets/{path.name}" for path in (GUIDE / "assets/widgets").iterdir()}
         self.assertEqual(named["references/live-pages.md"] & widgets, widgets)
 
+    def test_the_guides_honcho_runs_the_image_novogent_runs(self):
+        image = re.compile(r"image: (\S+/honcho@\S+|pgvector/\S+)")
+        own = (GUIDE.parents[2] / "deploy/honcho/compose.yaml").read_text(encoding="utf-8")
+        remote = (GUIDE / "assets/honcho/compose.yaml").read_text(encoding="utf-8")
+        self.assertEqual(image.findall(remote), image.findall(own))
+
 
 if __name__ == "__main__":
     unittest.main()

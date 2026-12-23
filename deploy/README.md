@@ -144,12 +144,16 @@ On Linux and macOS with Docker and Compose, Novogent sets Honcho up itself, and 
 1. In Novogent, open Settings, Memory as the owner and choose the thinking model (a small one is enough) and the search model. Connect a service that makes embeddings under Settings, Models first, such as OpenRouter: the search model's sheet lists that service's embedding models with their prices and suggests one (`qwen/qwen3-embedding-8b` on OpenRouter), and a model it does not list can be typed by name. Honcho asks the search model for 1536 dimensions (`HONCHO_EMBEDDING_DIMENSIONS`, fixed when its database is made), so Novogent tries the model at that size and keeps it only if it answers in it. Pick it once: facts kept with one model are found poorly by another.
 2. Copy the model address and the model key under For Honcho's settings, and set them with two secrets of your own in the compose file's environment: `NOVOGENT_MODEL_ADDRESS`, `NOVOGENT_MODEL_KEY`, `HONCHO_DB_PASSWORD` and `HONCHO_JWT_SECRET` (a long random value).
 3. Start it. Honcho listens on `http://127.0.0.1:5836` and its database on `127.0.0.1:5837`; every container uses the machine's network, because the model route answers this machine only, and nothing listens on another interface. The database keeps the `HONCHO_DB_PASSWORD` it was made with and asks every connection for it, so do not change the value afterwards.
-4. Make an admin key, a JWT signed with `HONCHO_JWT_SECRET`:
+4. Make a key for each of two workspaces, a shared one and this computer's own. Each is a JWT signed with `HONCHO_JWT_SECRET`; Novogent refuses an admin key:
 
    ```bash
-   node -e 'const c=require("crypto"),b=x=>Buffer.from(JSON.stringify(x)).toString("base64url"),h=b({alg:"HS256",typ:"JWT"})+"."+b({t:new Date().toISOString(),ad:true});console.log(h+"."+c.createHmac("sha256",process.argv[1]).update(h).digest("base64url"))' "$HONCHO_JWT_SECRET"
+   node -e 'const c=require("crypto"),b=x=>Buffer.from(JSON.stringify(x)).toString("base64url"),h=b({alg:"HS256",typ:"JWT"})+"."+b({t:new Date().toISOString(),w:process.argv[2]});console.log(h+"."+c.createHmac("sha256",process.argv[1]).update(h).digest("base64url"))' "$HONCHO_JWT_SECRET" novogent-company
    ```
 
-5. In Settings, Memory, enter `http://127.0.0.1:5836` and that key, and turn memory on. Novogent makes the Memory Bot, which reviews the day's conversations every night at 03:00.
+   Run it again with `novogent-private` for the second.
 
-A Novogent that runs in a container does not answer the model route for a Honcho beside it; such a Honcho needs model keys of its own in its environment.
+5. In Settings, Memory, enter `http://127.0.0.1:5836`, both workspaces and their keys, and turn memory on. Novogent makes the Memory Bot, which reviews the day's conversations every night at 03:00.
+
+### Honcho on another server, on Coolify or as a service
+
+The model route answers its own machine only, so a Honcho on another machine, or beside a Novogent that runs in a container, needs a model service's key of its own. [The guide's compose file](../hermes-plugin/skills/guide/assets/honcho/compose.yaml) runs one behind HTTPS: as a Docker Compose Empty resource on Coolify, or with [https.yaml](../hermes-plugin/skills/guide/assets/honcho/https.yaml) on a server with Docker. Its first lines name the settings, and `/app/.venv/bin/python -c "$NOVOGENT_KEYS"` in its `honcho` container prints the two workspaces and their keys. [Honcho's hosted service](https://honcho.dev) is `https://api.honcho.dev`, with two workspaces and a key limited to each from app.honcho.dev. The main Bot offers all of these when it sets memory up.

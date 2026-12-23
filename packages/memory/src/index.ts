@@ -3,6 +3,7 @@ export {
   Honcho,
   HonchoError,
   HonchoUnreachable,
+  checkWorkspaceKey,
   createWorkspaceKey,
   keyScopeProblem,
   signedWith,

@@ -1,0 +1,20 @@
+# HTTPS in front of compose.yaml on a server without a proxy of its own (Coolify has one):
+#   docker compose -f compose.yaml -f https.yaml up -d
+# HONCHO_DOMAIN is a name whose DNS record points to the server; ports 80 and 443 have to be free and
+# open. Caddy gets the certificate and renews it.
+services:
+  https:
+    image: caddy@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 # v2
+    restart: unless-stopped
+    command: ["caddy", "reverse-proxy", "--from", "${HONCHO_DOMAIN:?}", "--to", "honcho:8000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      honcho:
+        condition: service_healthy
+    volumes:
+      - https-data:/data
+
+volumes:
+  https-data:

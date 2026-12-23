@@ -194,7 +194,7 @@ async function tools(reads: Reads): Promise<Shape> {
 
 const NO_DOCKER = new Set(["noDocker", "dockerStopped", "dockerDenied"]);
 const CONNECT =
-  "connect a memory service (Honcho) running elsewhere with memory.connect, which takes its address and keys";
+  "connect a memory service (Honcho) that runs elsewhere, such as its cloud service, a server or Coolify, with memory.connect, which takes its address and keys (references/memory.md)";
 
 async function memory(reads: Reads): Promise<Shape> {
   const [service, host] = await Promise.all([

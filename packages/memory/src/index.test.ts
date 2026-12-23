@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { keyScopeProblem, signedWith } from "./honcho.ts";
+import { checkWorkspaceKey, keyScopeProblem, signedWith } from "./honcho.ts";
 import { authorPeer, groupOfTitle, parseMemoryKey, peerOf, refOfPeer } from "./names.ts";
 import { formatCards, formatRecall } from "./recall.ts";
 
@@ -48,6 +48,25 @@ test("only a workspace-scoped key for the named workspace is accepted", () => {
   assert.equal(keyScopeProblem(token({ t: "", w: "w2" }), "w1"), "wrongWorkspace");
   assert.equal(keyScopeProblem(token({ t: "", w: "w1", p: "company" }), "w1"), "narrow");
   assert.equal(keyScopeProblem("not-a-jwt", "w1"), "malformed");
+});
+
+test("a key that hides its scope is taken only when it opens no other workspace", async () => {
+  const check = (opens: (workspace: string) => boolean) =>
+    checkWorkspaceKey({ url: "http://honcho.test", key: "opaque" }, "w1", {
+      fetch: async (input) =>
+        opens(/workspaces\/([^/]+)/.exec(String(input))?.[1] ?? "")
+          ? Response.json({ items: [], total: 0, page: 1, size: 1, pages: 0 })
+          : new Response(null, { status: 401 }),
+    });
+  await check((workspace) => workspace === "w1");
+  await assert.rejects(
+    check(() => true),
+    { status: 403 },
+  );
+  await assert.rejects(
+    check(() => false),
+    { status: 401 },
+  );
 });
 
 test("recall takes facts by rank across memories and stays within its budget", () => {

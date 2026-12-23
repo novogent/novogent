@@ -96,7 +96,7 @@ const HOW: Record<Exclude<OnboardingStep, "memory" | "safety">, string> = {
 };
 
 const howToRemember = (item: ReadinessItem | undefined) =>
-  `Follow "Setting it up" in references/memory.md: say in two sentences what it gives them and what it costs, and on their yes do all of it yourself. ${item?.detail ?? "Read setup.readiness for how it stands."} It settles once memory is on.`;
+  `Follow "Setting it up" in references/memory.md: say in two sentences what it gives them, ask where it should run (this computer, Honcho's cloud service, their own server or Coolify, or a Honcho they have), take this computer when they do not know and it can run it, say what it costs, and on their yes do all you can of it yourself. ${item?.detail ?? "Read setup.readiness for how it stands."} It settles once memory is on.`;
 
 function howToSecure(items: readonly ReadinessItem[]): string {
   const open = items.filter(waits).map(({ id, reason }) => `${id} (${reason})`);

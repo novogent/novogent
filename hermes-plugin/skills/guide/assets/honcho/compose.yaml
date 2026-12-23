@@ -1,0 +1,102 @@
+# Honcho for Novogent's memory on a server of its own: a Coolify "Docker Compose Empty" resource, or a
+# server with Docker beside https.yaml in this folder. On the computer Novogent runs on, Novogent
+# sets Honcho up itself and needs none of this.
+#
+# Novogent's own model route answers its own computer only, so this Honcho calls a model service with
+# a key of its own, and that use is billed there. Set:
+#   HONCHO_MODEL_KEY               an API key of OpenAI, or of a service that speaks its protocol
+# and for a service other than OpenAI (these are OpenRouter's):
+#   HONCHO_MODEL_ADDRESS           https://openrouter.ai/api/v1
+#   HONCHO_MODEL                   openai/gpt-5.4-mini
+#   HONCHO_SEARCH_MODEL            openai/text-embedding-3-small
+# Coolify makes these itself; elsewhere set each to a long random value of letters and digits:
+#   SERVICE_PASSWORD_HONCHODB      the database's password, kept from its first start on
+#   SERVICE_PASSWORD_64_HONCHOJWT  what every key of this Honcho is signed with
+#
+# Nothing but Honcho is reachable, through the HTTPS proxy in front of it, and only with a key.
+
+x-honcho: &honcho
+  image: ghcr.io/plastic-labs/honcho@sha256:eb906a2d251aa48b22347e4465b40785ea7a84e2bfd1105780416bf1f0121099 # v3.6.0
+  restart: unless-stopped
+
+x-environment: &environment
+  DB_CONNECTION_URI: postgresql+psycopg://honcho:${SERVICE_PASSWORD_HONCHODB}@database:5432/honcho
+  CACHE_ENABLED: "false"
+  PYTHON_DOTENV_DISABLED: "1"
+  HONCHO_CONFIG_TOML_DISABLED: "1"
+  AUTH_USE_AUTH: "true"
+  AUTH_JWT_SECRET: ${SERVICE_PASSWORD_64_HONCHOJWT}
+  LLM_OPENAI_API_KEY: ${HONCHO_MODEL_KEY:?}
+  LLM_OPENAI_BASE_URL: ${HONCHO_MODEL_ADDRESS:-https://api.openai.com/v1}
+  DERIVER_MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  SUMMARY_MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DREAM_DEDUCTION_MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DREAM_INDUCTION_MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DIALECTIC_LEVELS__minimal__MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DIALECTIC_LEVELS__low__MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DIALECTIC_LEVELS__medium__MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DIALECTIC_LEVELS__high__MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  DIALECTIC_LEVELS__max__MODEL_CONFIG__MODEL: ${HONCHO_MODEL:-gpt-5.4-mini}
+  EMBEDDING_MODEL_CONFIG__MODEL: ${HONCHO_SEARCH_MODEL:-text-embedding-3-small}
+  EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL: ${HONCHO_MODEL_ADDRESS:-https://api.openai.com/v1}
+  EMBEDDING_VECTOR_DIMENSIONS: "1536"
+
+services:
+  database:
+    image: pgvector/pgvector@sha256:e0b617fffc06dd37323ee99873c7a8683f19f1dce34633670262b0113ce32638 # pg15
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      POSTGRES_DB: honcho
+      POSTGRES_USER: honcho
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_HONCHODB}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    volumes:
+      - honcho-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U honcho -d honcho"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  honcho:
+    <<: *honcho
+    entrypoint:
+      - sh
+      - -c
+      - /app/.venv/bin/python scripts/provision_db.py && exec /app/.venv/bin/fastapi run --host 0.0.0.0 --port 8000 src/main.py
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/health", timeout=2).read()
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+    environment:
+      <<: *environment
+      # Coolify gives the service its domain and HTTPS from this name.
+      SERVICE_URL_HONCHO_8000: ${SERVICE_URL_HONCHO_8000:-}
+      # Prints the two workspaces and their keys, for the person who types them into Novogent:
+      #   /app/.venv/bin/python -c "$NOVOGENT_KEYS"
+      NOVOGENT_KEYS: |
+        from src.security import JWTParams, create_jwt
+        for label, name in (("Shared", "novogent-company"), ("This computer", "novogent-private")):
+            print(f"{label} workspace: {name}\n{label} workspace key: {create_jwt(JWTParams(w=name))}\n")
+
+  deriver:
+    <<: *honcho
+    entrypoint: ["/app/.venv/bin/python", "-m", "src.deriver"]
+    depends_on:
+      honcho:
+        condition: service_healthy
+    environment:
+      <<: *environment
+
+volumes:
+  honcho-db:

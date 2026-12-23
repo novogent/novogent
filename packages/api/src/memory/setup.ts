@@ -7,8 +7,8 @@ import {
   Honcho,
   HonchoError,
   HonchoUnreachable,
+  checkWorkspaceKey,
   createWorkspaceKey,
-  keyScopeProblem,
   signedWith,
 } from "@novogent/memory";
 import { eq } from "drizzle-orm";
@@ -164,14 +164,11 @@ export interface ConnectInput {
 
 /** Checks that a key is a workspace-scoped key for `workspace` and that Honcho accepts it. */
 async function checkSpace(url: string, workspace: string, key: string): Promise<void> {
-  const problem = keyScopeProblem(key, workspace);
-  if (problem)
-    throw new MemoryKeyRefused(`Honcho key is not a workspace key for ${workspace}: ${problem}`);
   try {
-    await new Honcho({ url, key }, workspace, { timeoutMs: 10_000 }).check();
+    await checkWorkspaceKey({ url, key }, workspace, { timeoutMs: 10_000 });
   } catch (error) {
     if (error instanceof HonchoError && (error.status === 401 || error.status === 403))
-      throw new MemoryKeyRefused("Honcho refused the key", { cause: error });
+      throw new MemoryKeyRefused(`Not a workspace key for ${workspace}`, { cause: error });
     throw new MemoryNotReachable("Honcho did not answer as a Honcho", { cause: error });
   }
 }

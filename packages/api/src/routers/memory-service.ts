@@ -14,11 +14,10 @@ import { HONCHO_DIMENSIONS } from "@novogent/installer/honcho";
 import {
   DEFAULT_RECALL_TOKENS,
   DEFAULT_TEAM_LEARNING,
-  Honcho,
   HonchoError,
   MemoryRefusal,
   MemoryUnavailable,
-  keyScopeProblem,
+  checkWorkspaceKey,
   memoryKey,
   parseMemoryKey,
   refOfPeer,
@@ -423,9 +422,8 @@ export const memoryServiceProcedures = {
       const key = input.key.trim();
       if (spaces.some((space) => space.workspace === workspace))
         throw errors.MEMORY_SPACE_CONFLICT();
-      if (keyScopeProblem(key, workspace)) throw errors.MEMORY_KEY_REFUSED();
       try {
-        await new Honcho({ url: row.url, key }, workspace, { timeoutMs: 10_000 }).check();
+        await checkWorkspaceKey({ url: row.url, key }, workspace, { timeoutMs: 10_000 });
       } catch (error) {
         if (error instanceof HonchoError && (error.status === 401 || error.status === 403))
           throw errors.MEMORY_KEY_REFUSED();

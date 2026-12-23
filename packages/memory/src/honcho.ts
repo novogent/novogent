@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 import { z } from "zod";
 
@@ -92,6 +92,30 @@ export async function createWorkspaceKey(
     .safeParse(await response.json().catch(() => undefined));
   if (!parsed.success) throw new HonchoError("Honcho's answer to the key did not parse", null);
   return parsed.data.key;
+}
+
+/**
+ * Checks that `address` answers and its key opens `workspace` and no other; throws HonchoError with
+ * status 401 or 403 for a key Novogent does not take. A key that says nothing of its scope, as Honcho's
+ * hosted service may give, is tried on a workspace nobody has: only a scoped key is refused there.
+ */
+export async function checkWorkspaceKey(
+  address: HonchoAddress,
+  workspace: string,
+  options: { timeoutMs?: number; fetch?: typeof fetch } = {},
+): Promise<void> {
+  const problem = keyScopeProblem(address.key, workspace);
+  if (problem && problem !== "malformed")
+    throw new HonchoError(`Not a workspace key for ${workspace}: ${problem}`, 403);
+  await new Honcho(address, workspace, options).check();
+  if (!problem) return;
+  try {
+    await new Honcho(address, `novogent-scope-${randomUUID()}`, options).check();
+  } catch (error) {
+    if (error instanceof HonchoError && (error.status === 401 || error.status === 403)) return;
+    throw error;
+  }
+  throw new HonchoError(`The key opens more than ${workspace}`, 403);
 }
 
 export const conclusionSchema = z.object({

@@ -60,9 +60,22 @@ Give names, dates and units: "Deniz approves supplier orders over 2,000 EUR, sin
 
 ## Setting it up
 
-The shared memory runs on a service called Honcho on this computer. It is the owner's to turn on, and you do the work: they need to know nothing about Docker, models or keys. It helps most when several Bots or people need the same facts. For one person with one Bot, say that your own notes already remember them and let them choose.
+The shared memory runs on a service called Honcho. It is the owner's to turn on, and you do the work: they need to know nothing about Docker, models or keys. It helps most when several Bots or people need the same facts. For one person with one Bot, say that your own notes already remember them and let them choose.
 
-Say before you start what it gives and what it costs. It needs a search model, and a plan such as ChatGPT's does not include one. It takes an account at a service that bills by use, such as OpenRouter or OpenAI, and usually a payment method there. Read the price from `memory.embeddingModels`. Go on after their yes.
+Say in one short message what it gives, and ask where it should run:
+
+| Where                                 | What it means for them                                                                                                    |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| This computer (recommended)           | You set all of it up. What is remembered stays here, and it works while this computer is on.                              |
+| Honcho's own cloud service            | Nothing to install or keep running. What is remembered is kept by that company, and it bills by use.                      |
+| A server of theirs: a VPS, or Coolify | It stays on their server and runs all the time. They need the server, a domain name for it and a model service's API key. |
+| A Honcho they already have            | You only connect it.                                                                                                      |
+
+"This computer" is the one Novogent runs on, which may itself be a server. When they do not know or do not mind, take this computer. When `memory.host` answers `unsupported` or `notInstalled`, it cannot run here, so leave that row out and recommend the cloud service. Then follow the part below for their choice.
+
+### On this computer
+
+Say what it costs. It needs a search model, and a plan such as ChatGPT's does not include one. It takes an account at a service that bills by use, such as OpenRouter or OpenAI, and usually a payment method there. Read the price from `memory.embeddingModels`. Go on after their yes.
 
 1. Read `memory.service` (is it on?), `memory.host` (can this computer run it?) and `memory.model` (are its two models chosen?).
 2. A service for the search model. `accounts.overview` lists what is connected, and `memory.embeddingModels` says whether one of them `embeds`. When none does, connect one with `accounts.addKey`, with a key you make ("Keys you make" in references/setup.md) or one they type on a `request_secret` card.
@@ -76,4 +89,25 @@ Say before you start what it gives and what it costs. It needs a search model, a
 5. `memory.setUpHere` with a `keeper`: the name, role and `hue` of the Bot that keeps memory tidy, such as "Memory". It downloads Honcho, makes its database, passwords and keys, and turns memory on. No key of Honcho's is ever asked for. The first download can take longer than your call waits, and it goes on without you: read `memory.host` until `setup` is no longer `running`.
 6. Read `memory.service` back. Then save one fact they told you with `memory_save`, find it with `memory_search`, and tell them in one sentence that every Bot remembers now.
 
-When `memory.host` answers `unsupported` or `notInstalled`, this computer cannot run it from Novogent. `memory.connect` takes a Honcho that runs elsewhere, whose address and keys the owner types on a card, because the workspace's memory goes to that address.
+### Honcho's cloud service
+
+Its own models do the work, so steps 2 to 4 above fall away. Read today's prices and the free credit at honcho.dev and say them first.
+
+1. The person signs up at app.honcho.dev, on your computer's screen (`ask_to_take_over`) or their own, and adds a payment method if it asks for one.
+2. Two workspaces are needed there: a shared one, such as `novogent-company`, and this computer's own, such as `novogent-private`. Each gets an API key limited to that workspace. A key for everything is refused.
+3. Connect it as below, with `https://api.honcho.dev`.
+
+### A server of theirs, or Coolify
+
+`assets/honcho/compose.yaml` in this guide's folder runs Honcho on a server, and its first lines name the settings. This Honcho cannot use the models chosen in Novogent. It needs an API key of a model service, OpenAI's or OpenRouter's, and its use is billed there and does not show on Novogent's Usage page. Make a key for it alone.
+
+- **Coolify.** Create a resource of the kind Docker Compose Empty with that file, set the settings its first lines name, give the `honcho` service a domain and deploy. Coolify makes the passwords and HTTPS.
+- **Another server with Docker.** Put that file and `https.yaml` beside it in one folder, with the settings and `HONCHO_DOMAIN` in a `.env` file only its owner can read. The domain has to point to the server, and ports 80 and 443 have to be free. Run `docker compose -f compose.yaml -f https.yaml up -d`. When the server has a proxy already, add Honcho to that one and leave `https.yaml` out.
+
+You need their yes for the server, and access they give you: Coolify's page after they signed in, or an SSH login this computer already has. Change nothing else on it. Without access, give them the steps one at a time. Then open `https://<domain>/health`, which answers `ok`.
+
+The two workspaces and their keys come from one command inside the `honcho` container, `/app/.venv/bin/python -c "$NOVOGENT_KEYS"`. The person runs it, in Coolify under the resource's Terminal, because it prints the keys. Never run it yourself: the keys would be in this chat.
+
+### Connecting a Honcho that runs elsewhere
+
+`memory.connect` with its address, the two workspaces and a `keeper` as in step 5 above. Ask for both workspaces' keys with one `request_secret`; `find_novogent_action` lists their fields under `secrets`. The person types them even when you did the rest, because everything remembered goes to the address the card shows. Then do step 6.
