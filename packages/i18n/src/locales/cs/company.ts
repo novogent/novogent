@@ -575,6 +575,20 @@ export const company: Translated = {
       loadFailed: "Nepodařilo se zjistit, co by se zastavilo.",
       inForce: "V tomto pracovním prostoru pracují Boti jen na svém počítači.",
       open: "Zobrazit pravidlo",
+      held: "Boti dál pracují jen na svém počítači. Pravidlo tohoto pracovního prostoru je vypnuté, ale v jejich Hermesu zůstalo pravidlo z jiného Novogentu nebo pravidlo, u kterého nejde zjistit původ.",
+      heldAdvice:
+        "Odeberte ho, jen když ho nepotřebuje žádný jiný pracovní prostor. Pokud tento Hermes dál používá jiný Novogent, při příštím spuštění si pravidlo zase nastaví.",
+      lift: "Odebrat toto pravidlo",
+      missing:
+        "Pravidlo tohoto pracovního prostoru je zapnuté, ale v Hermesu vašich Botů chybí, takže jejich příkazy ani prohlížeč nezadrží.",
+      missingOthers:
+        "Pravidlo tohoto pracovního prostoru je zapnuté, ale v Hermesu vašich Botů chybí. Boty teď omezuje jen pravidlo z jiného Novogentu nebo pravidlo, u kterého nejde zjistit původ.",
+      missingAdvice:
+        "Pokud tito Boti běží pod tímto Novogentem, pravidlo se do minuty samo vrátí. Když toto upozornění nezmizí, běží teď pod jiným Novogentem: zastavte ho, nebo pravidlo zapněte i v něm.",
+      unseen:
+        "Pravidlo tohoto pracovního prostoru je zapnuté, ale Hermes vašich Botů neodpovídá, takže Novogent nemůže zjistit, jestli v něm pravidlo je.",
+      unseenAdvice: "Zkontrolujte, jestli je Hermes na serveru nainstalovaný a jestli běží.",
+      lifted: "Pravidlo je odebrané. Boti zase můžou pracovat i na jiných počítačích.",
     },
     snapshots: {
       heading: "Soubory",
@@ -1240,7 +1254,7 @@ export const company: Translated = {
       "Vrácení změny, jestli {{id}} může přes {{platform}} rozhodovat u Bota {{bot}}: {{name}}",
     ownComputerOn: "Boti teď pracují jen na svém počítači. Změna: {{name}}",
     ownComputerOff: "Boti zase můžou pracovat i na jiných počítačích. Změna: {{name}}",
-    undoneOwnComputerToast: "Vráceno zpět. Boti zase můžou pracovat i na jiných počítačích.",
+    undoneOwnComputerToast: "Vráceno zpět. Pravidlo tohoto pracovního prostoru je vypnuté.",
     undoneChannelOwnerToast: "Vráceno zpět. Rozhodují tam zase stejní lidé jako předtím.",
     handover: "Předání týmu, předává {{from}}, přebírá {{to}}: {{name}}",
     handoverUndo: "Vrácení předání týmu, předává {{from}}, přebírá {{to}}: {{name}}",

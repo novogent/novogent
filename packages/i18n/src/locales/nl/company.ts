@@ -537,6 +537,20 @@ export const company: Translated = {
       loadFailed: "Het is niet gelukt om te laden wat er zou stoppen.",
       inForce: "In deze werkruimte werken Bots alleen op hun eigen computer.",
       open: "Regel bekijken",
+      held: "Je Bots werken nog steeds alleen op hun eigen computer. De regel van deze werkruimte staat uit, maar in hun Hermes staat nog een regel van een andere Novogent of van onbekende herkomst.",
+      heldAdvice:
+        "Verwijder die regel alleen als geen andere werkruimte hem nodig heeft. Een Novogent die deze Hermes nog gebruikt, zet de eigen regel terug bij de volgende start.",
+      lift: "Die regel verwijderen",
+      missing:
+        "De regel van deze werkruimte staat aan, maar ontbreekt in de Hermes van je Bots. Hun commando’s en browser worden dus niet tegengehouden.",
+      missingOthers:
+        "De regel van deze werkruimte staat aan, maar ontbreekt in de Hermes van je Bots. Alleen een regel van een andere Novogent of van onbekende herkomst houdt ze nu nog tegen.",
+      missingAdvice:
+        "Zolang deze Novogent de Bots laat draaien, staat de regel binnen een minuut weer op zijn plek. Blijft deze waarschuwing staan, dan draaien de Bots nu onder een andere Novogent: stop die, of zet de regel daar ook aan.",
+      unseen:
+        "De regel van deze werkruimte staat aan, maar Novogent kan de Hermes van je Bots niet bereiken om te zien of de regel daar ook staat.",
+      unseenAdvice: "Controleer of Hermes op de server is geïnstalleerd en draait.",
+      lifted: "Die regel is weg. Je Bots mogen weer op andere computers werken.",
     },
     snapshots: {
       heading: "Bestanden",
@@ -1194,7 +1208,7 @@ export const company: Translated = {
       "{{name}} heeft een wijziging ongedaan gemaakt: of {{id}} op {{platform}} beslist voor {{bot}}",
     ownComputerOn: "{{name}} laat Bots alleen nog op hun eigen computer werken",
     ownComputerOff: "{{name}} laat Bots weer op andere computers werken",
-    undoneOwnComputerToast: "Ongedaan gemaakt. Bots mogen weer op andere computers werken.",
+    undoneOwnComputerToast: "Ongedaan gemaakt. De regel van deze werkruimte staat uit.",
     undoneChannelOwnerToast: "Ongedaan gemaakt. Daar beslissen weer dezelfde mensen als eerst.",
     handover: "{{name}} heeft het team van {{from}} overgedragen aan {{to}}",
     handoverUndo:

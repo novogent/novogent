@@ -578,6 +578,20 @@ export const company: Translated = {
       loadFailed: "Nepavyko įkelti, kas sustos.",
       inForce: "Šioje darbo erdvėje Botai dirba tik savo kompiuteryje.",
       open: "Žiūrėti taisyklę",
+      held: "Jūsų Botai vis dar dirba tik savo kompiuteryje. Šios darbo erdvės taisyklė išjungta, bet jų „Hermes“ tebeturi taisyklę, kurią nustatė kitas „Novogent“ arba kurios kilmė neaiški.",
+      heldAdvice:
+        "Pašalinkite ją tik tada, jei jos nereikia jokiai kitai darbo erdvei. Jei šį „Hermes“ tebenaudoja kitas „Novogent“, kitą kartą paleistas jis vėl nustatys savo taisyklę.",
+      lift: "Pašalinti tą taisyklę",
+      missing:
+        "Šios darbo erdvės taisyklė įjungta, bet jūsų Botų „Hermes“ jos neturi, todėl ji nesustabdo jų komandų ir naršyklės.",
+      missingOthers:
+        "Šios darbo erdvės taisyklė įjungta, bet jūsų Botų „Hermes“ jos neturi. Dabar Botus riboja tik taisyklė, kurią nustatė kitas „Novogent“ arba kurios kilmė neaiški.",
+      missingAdvice:
+        "Jei šie Botai veikia per šį „Novogent“, jis grąžins taisyklę per minutę. Jei įspėjimas neišnyksta, Botai dabar veikia per kitą „Novogent“: sustabdykite jį arba įjunkite taisyklę ir ten.",
+      unseen:
+        "Šios darbo erdvės taisyklė įjungta, bet „Novogent“ nepasiekia jūsų Botų „Hermes“ ir negali patikrinti, ar taisyklė ten yra.",
+      unseenAdvice: "Patikrinkite, ar „Hermes“ įdiegtas ir veikia serveryje.",
+      lifted: "Ta taisyklė pašalinta. Jūsų Botai vėl gali dirbti ir kituose kompiuteriuose.",
     },
     snapshots: {
       heading: "Failai",
@@ -1264,7 +1278,7 @@ export const company: Translated = {
       "{{name}} anuliavo pakeitimą, ar paskyra {{id}} per „{{platform}}“ sprendžia dėl Boto {{bot}}",
     ownComputerOn: "{{name}} nustatė, kad Botai dirbtų tik savo kompiuteryje",
     ownComputerOff: "{{name}} vėl leido Botams dirbti kituose kompiuteriuose",
-    undoneOwnComputerToast: "Anuliuota. Botai vėl gali dirbti kituose kompiuteriuose.",
+    undoneOwnComputerToast: "Anuliuota. Šios darbo erdvės taisyklė išjungta.",
     undoneChannelOwnerToast: "Anuliuota. Ten vėl sprendžia tie patys žmonės.",
     handover: "{{name}} perdavė komandą: vadovavo {{from}}, dabar vadovauja {{to}}",
     handoverUndo: "{{name}} anuliavo komandos perdavimą: vėl vadovauja {{from}}, o ne {{to}}",

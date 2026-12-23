@@ -610,6 +610,21 @@ export const company: Translated = {
       loadFailed: "Níorbh fhéidir a léamh cad a stopfaidh.",
       inForce: "Ní oibríonn Botanna sa spás oibre seo ach ar a ríomhaire féin.",
       open: "Féach ar an riail",
+      held: "Is ar a ríomhaire féin amháin a oibríonn do chuid Botanna fós. Tá riail an spáis oibre seo múchta, ach tá riail eile in Hermes na mBotanna. Tháinig sí ó Novogent eile, nó ní fios cad as di.",
+      heldAdvice:
+        "Ná bain í má tá sí ag teastáil ó spás oibre eile. Má tá Novogent eile fós ag úsáid an Hermes seo, cuirfidh sé a riail féin ar ais an chéad uair eile a thosóidh sé.",
+      lift: "Bain an riail sin",
+      missing:
+        "Tá riail an spáis oibre seo ar siúl, ach níl sí in Hermes na mBotanna, agus mar sin ní chuireann sí srian lena gcuid orduithe ná lena mbrabhsálaí.",
+      missingOthers:
+        "Tá riail an spáis oibre seo ar siúl, ach níl sí in Hermes na mBotanna. Níl de shrian orthu anois ach riail eile. Tháinig sí ó Novogent eile, nó ní fios cad as di.",
+      missingAdvice:
+        "Más é an Novogent seo atá ag rith na mBotanna, cuirfidh sé an riail ar ais laistigh de nóiméad. Má fhanann an fógra seo, is Novogent eile atá á rith anois: stop é, nó cuir an riail ar siúl ann freisin.",
+      unseen:
+        "Tá riail an spáis oibre seo ar siúl, ach níl Hermes na mBotanna ag freagairt, agus mar sin ní féidir le Novogent a fheiceáil an bhfuil an riail ann.",
+      unseenAdvice:
+        "Féach an bhfuil Hermes suiteáilte ar an bhfreastalaí agus an bhfuil sé ag rith.",
+      lifted: "Baineadh an riail sin. Tá cead ag do chuid Botanna oibriú ar ríomhairí eile arís.",
     },
     snapshots: {
       heading: "Comhaid",
@@ -1342,7 +1357,7 @@ export const company: Translated = {
       "Chuir {{name}} ar ceal athrú ar an gcead atá ag {{id}} cinntí a dhéanamh don Bhot {{bot}} ar {{platform}}",
     ownComputerOn: "Shocraigh {{name}} nach n-oibríonn Botanna ach ar a ríomhaire féin",
     ownComputerOff: "Lig {{name}} do Bhotanna oibriú ar ríomhairí eile arís",
-    undoneOwnComputerToast: "Cuireadh ar ceal é. Tá cead ag Botanna oibriú ar ríomhairí eile arís.",
+    undoneOwnComputerToast: "Cuireadh ar ceal é. Tá riail an spáis oibre seo múchta.",
     undoneChannelOwnerToast: "Cuireadh ar ceal é. Tá na daoine a dhéanann cinntí ann mar a bhí.",
     handover: "Thug {{name}} an fhoireann a bhí ag {{from}} ar láimh. Ceannaire nua: {{to}}",
     handoverUndo:

@@ -490,6 +490,20 @@ export const company: Translated = {
       loadFailed: "无法读取哪些工作会停止。",
       inForce: "这个工作区的 Bot 只在自己的电脑上工作。",
       open: "查看规则",
+      held: "你的 Bot 仍然只在自己的电脑上工作。这个工作区的规则已关闭，但它们的 Hermes 中还留有一条规则，来自另一个 Novogent，或者来源不明。",
+      heldAdvice:
+        "确定其他工作区都不需要它，再移除。如果还有别的 Novogent 在使用这个 Hermes，它下次启动时会重新加上自己的规则。",
+      lift: "移除那条规则",
+      missing:
+        "这个工作区的规则已开启，但你的 Bot 所用的 Hermes 中没有这条规则，因此拦不住它们的命令和浏览器。",
+      missingOthers:
+        "这个工作区的规则已开启，但你的 Bot 所用的 Hermes 中没有这条规则。目前限制它们的只有另一条规则，来自另一个 Novogent，或者来源不明。",
+      missingAdvice:
+        "如果这些 Bot 由这个 Novogent 运行，规则会在一分钟内自动恢复。如果这条提示一直不消失，说明它们现在由另一个 Novogent 运行：请停止那个 Novogent，或者在那里也开启这条规则。",
+      unseen:
+        "这个工作区的规则已开启，但 Novogent 无法连接到你的 Bot 所用的 Hermes，因此无法确认其中有没有这条规则。",
+      unseenAdvice: "请确认服务器上已安装 Hermes，并且它正在运行。",
+      lifted: "那条规则已移除，你的 Bot 可以重新在其他电脑上工作。",
     },
     snapshots: {
       heading: "文件",
@@ -1074,7 +1088,7 @@ export const company: Translated = {
     channelOwnerUndo: "{{name}} 撤销了对 {{id}} 能否在 {{platform}} 上为 {{bot}} 做决定的更改",
     ownComputerOn: "{{name}} 设定 Bot 只在自己的电脑上工作",
     ownComputerOff: "{{name}} 重新允许 Bot 在其他电脑上工作",
-    undoneOwnComputerToast: "已撤销，Bot 可以重新在其他电脑上工作。",
+    undoneOwnComputerToast: "已撤销，这个工作区的规则已关闭。",
     undoneChannelOwnerToast: "已撤销，那里可以做决定的人已恢复原样。",
     handover: "{{name}} 把 {{from}} 的团队移交给了 {{to}}",
     handoverUndo: "{{name}} 撤销了把 {{from}} 的团队移交给 {{to}} 的操作",

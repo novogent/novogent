@@ -556,6 +556,20 @@ export const company: Translated = {
       loadFailed: "Lista onoga što bi stalo nije učitana.",
       inForce: "U ovom radnom prostoru Botovi rade samo na svom računaru.",
       open: "Pogledaj pravilo",
+      held: "Vaši Botovi i dalje rade samo na svom računaru. Pravilo ovog radnog prostora je isključeno, ali u njihovom Hermesu i dalje stoji pravilo koje je postavio drugi Novogent ili pravilo nepoznatog porekla.",
+      heldAdvice:
+        "Uklonite ga samo ako nije potrebno nijednom drugom radnom prostoru. Novogent koji i dalje koristi ovaj Hermes vratiće svoje pravilo kad se sledeći put pokrene.",
+      lift: "Ukloni to pravilo",
+      missing:
+        "Pravilo ovog radnog prostora je uključeno, ali ga nema u Hermesu vaših Botova, pa ne zaustavlja njihove komande i pregledač.",
+      missingOthers:
+        "Pravilo ovog radnog prostora je uključeno, ali ga nema u Hermesu vaših Botova. Trenutno ih ograničava samo pravilo koje je postavio drugi Novogent ili pravilo nepoznatog porekla.",
+      missingAdvice:
+        "Ako Botovi rade preko ovog Novogenta, pravilo će se vratiti u roku od jednog minuta. Ako ovo upozorenje ostane, Botovi sada rade preko drugog Novogenta: zaustavite ga ili i tamo uključite pravilo.",
+      unseen:
+        "Pravilo ovog radnog prostora je uključeno, ali Hermes vaših Botova nije dostupan, pa Novogent ne može da proveri da li je pravilo tamo.",
+      unseenAdvice: "Proverite da li je Hermes instaliran na serveru i da li radi.",
+      lifted: "To pravilo je uklonjeno. Vaši Botovi ponovo mogu da rade i na drugim računarima.",
     },
     snapshots: {
       heading: "Fajlovi",
@@ -1214,8 +1228,7 @@ export const company: Translated = {
       "{{name}} opoziva promenu o tome da li {{id}} odlučuje za Bota {{bot}} na platformi {{platform}}",
     ownComputerOn: "{{name}} uključuje pravilo da Botovi rade samo na svom računaru",
     ownComputerOff: "{{name}} ponovo dozvoljava Botovima da rade na drugim računarima",
-    undoneOwnComputerToast:
-      "Promena je opozvana. Botovi ponovo mogu da rade i na drugim računarima.",
+    undoneOwnComputerToast: "Promena je opozvana. Pravilo ovog radnog prostora je isključeno.",
     undoneChannelOwnerToast: "Promena je opozvana. Tamo ponovo odlučuju isti ljudi kao ranije.",
     handover: "{{name}} predaje tim koji vodi {{from}}. Novi vođa: {{to}}",
     handoverUndo: "{{name}} opoziva predaju tima. Vođa je opet {{from}}, a ne {{to}}",

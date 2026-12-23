@@ -532,6 +532,20 @@ export const company: Translated = {
       loadFailed: "Kunne ikke lese hva som kommer til å stoppe.",
       inForce: "I dette arbeidsområdet jobber Botene bare på sin egen datamaskin.",
       open: "Se regelen",
+      held: "Botene dine jobber fortsatt bare på sin egen datamaskin. Regelen for dette arbeidsområdet er slått av, men i Hermes ligger det fortsatt en regel fra en annen Novogent eller av ukjent opphav.",
+      heldAdvice:
+        "Fjern den bare hvis ingen andre arbeidsområder trenger den. En Novogent som fortsatt bruker denne Hermes, legger inn regelen sin igjen neste gang den starter.",
+      lift: "Fjern den regelen",
+      missing:
+        "Regelen for dette arbeidsområdet er slått på, men den mangler i Hermes. Derfor stopper den ikke kommandoene og nettleseren til Botene dine.",
+      missingOthers:
+        "Regelen for dette arbeidsområdet er slått på, men den mangler i Hermes. Akkurat nå er det bare en regel fra en annen Novogent eller av ukjent opphav som holder Botene dine tilbake.",
+      missingAdvice:
+        "Hvis Botene kjører på denne Novogent-installasjonen, er regelen på plass igjen innen ett minutt. Blir varselet stående, kjører de nå på en annen: Stopp den, eller slå på regelen der også.",
+      unseen:
+        "Regelen for dette arbeidsområdet er slått på, men Novogent får ikke kontakt med Hermes og kan ikke se om regelen gjelder for Botene dine.",
+      unseenAdvice: "Sjekk at Hermes er installert og kjører på serveren.",
+      lifted: "Regelen er fjernet. Botene dine kan jobbe på andre datamaskiner igjen.",
     },
     snapshots: {
       heading: "Filer",
@@ -1173,7 +1187,7 @@ export const company: Translated = {
       "{{name}} angret en endring av om {{id}} bestemmer for {{bot}} på {{platform}}",
     ownComputerOn: "{{name}} bestemte at Botene bare skal jobbe på sin egen datamaskin",
     ownComputerOff: "{{name}} lot Botene jobbe på andre datamaskiner igjen",
-    undoneOwnComputerToast: "Angret. Botene kan jobbe på andre datamaskiner igjen.",
+    undoneOwnComputerToast: "Angret. Regelen for dette arbeidsområdet er slått av.",
     undoneChannelOwnerToast: "Angret. De som bestemmer der, er de samme som før.",
     handover: "{{name}} ga {{to}} ansvaret for teamet til {{from}}",
     handoverUndo: "{{name}} angret at {{to}} fikk ansvaret for teamet til {{from}}",

@@ -537,6 +537,20 @@ export const company: Translated = {
       loadFailed: "Ei voitu tarkistaa, mikä pysähtyisi.",
       inForce: "Tässä työtilassa Botit työskentelevät vain omalla tietokoneellaan.",
       open: "Katso sääntö",
+      held: "Bottisi työskentelevät yhä vain omalla tietokoneellaan. Tämän työtilan sääntö on pois käytöstä, mutta Bottiesi Hermeksessä on vielä toisen Novogentin asettama sääntö tai sääntö, jonka alkuperää ei saada selville.",
+      heldAdvice:
+        "Poista se vain, jos mikään muu työtila ei tarvitse sitä. Jos toinen Novogent käyttää yhä tätä Hermestä, se asettaa sääntönsä uudelleen seuraavalla käynnistyskerralla.",
+      lift: "Poista tämä sääntö",
+      missing:
+        "Tämän työtilan sääntö on käytössä, mutta se puuttuu Bottiesi Hermeksestä. Siksi se ei estä Bottien komentoja eikä selainta.",
+      missingOthers:
+        "Tämän työtilan sääntö on käytössä, mutta se puuttuu Bottiesi Hermeksestä. Botteja rajoittaa nyt vain toisen Novogentin asettama sääntö tai sääntö, jonka alkuperää ei saada selville.",
+      missingAdvice:
+        "Jos nämä Botit toimivat tämän Novogentin kautta, sääntö palautuu minuutin kuluessa. Jos varoitus ei katoa, Botit toimivat nyt toisen Novogentin kautta: pysäytä se tai ota sääntö käyttöön sielläkin.",
+      unseen:
+        "Tämän työtilan sääntö on käytössä, mutta Novogent ei saa yhteyttä Bottiesi Hermekseen eikä voi tarkistaa, onko sääntö siellä.",
+      unseenAdvice: "Tarkista, että Hermes on asennettu palvelimelle ja käynnissä.",
+      lifted: "Sääntö on poistettu. Bottisi voivat taas työskennellä muillakin tietokoneilla.",
     },
     snapshots: {
       heading: "Tiedostot",
@@ -1183,7 +1197,7 @@ export const company: Translated = {
       "{{name}} kumosi muutoksen tilin {{id}} ({{platform}}) lupaan päättää {{bot}}-botin asioista",
     ownComputerOn: "{{name}} rajasi Bottien työn niiden omille tietokoneille",
     ownComputerOff: "{{name}} salli Bottien työskennellä taas muillakin tietokoneilla",
-    undoneOwnComputerToast: "Kumottu. Botit voivat taas työskennellä muillakin tietokoneilla.",
+    undoneOwnComputerToast: "Kumottu. Tämän työtilan sääntö on pois käytöstä.",
     undoneChannelOwnerToast: "Kumottu. Siellä päättävät samat ihmiset kuin ennen.",
     handover: "{{name}} vaihtoi tiimin vetäjän: {{from}} → {{to}}",
     handoverUndo: "{{name}} kumosi tiimin vetäjän vaihdon: {{from}} → {{to}}",

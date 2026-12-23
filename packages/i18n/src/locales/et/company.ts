@@ -533,6 +533,20 @@ export const company: Translated = {
       loadFailed: "Ei õnnestunud laadida, mis jääks seisma.",
       inForce: "Selles tööruumis töötavad Botid ainult oma arvutis.",
       open: "Vaata reeglit",
+      held: "Sinu Botid töötavad endiselt ainult oma arvutis. Selle tööruumi reegel on väljas, aga Hermeses kehtib veel mõne teise Novogenti reegel või reegel, mille päritolu pole teada.",
+      heldAdvice:
+        "Eemalda see ainult siis, kui ükski teine tööruum seda ei vaja. Novogent, mis seda Hermest veel kasutab, lisab oma reegli järgmisel käivitumisel uuesti.",
+      lift: "Eemalda see reegel",
+      missing:
+        "Selle tööruumi reegel on sees, aga sinu Bottide Hermeses seda pole. Seetõttu ei peata see nende käske ega brauserit.",
+      missingOthers:
+        "Selle tööruumi reegel on sees, aga sinu Bottide Hermeses seda pole. Praegu piirab Botte ainult mõne teise Novogenti reegel või reegel, mille päritolu pole teada.",
+      missingAdvice:
+        "Kui need Botid töötavad selle Novogenti all, on reegel minuti jooksul tagasi. Kui hoiatus ei kao, töötavad nad nüüd mõne teise Novogenti all: peata see või lülita reegel ka seal sisse.",
+      unseen:
+        "Selle tööruumi reegel on sees, aga Novogent ei saa sinu Bottide Hermesega ühendust ega näe, kas reegel on seal olemas.",
+      unseenAdvice: "Kontrolli, kas Hermes on serverisse installitud ja töötab.",
+      lifted: "Reegel eemaldatud. Sinu Botid võivad jälle teistes arvutites töötada.",
     },
     snapshots: {
       heading: "Failid",
@@ -1168,7 +1182,7 @@ export const company: Translated = {
       "{{name}} võttis tagasi muudatuse selles, kas konto {{id}} ({{platform}}) otsustab Boti {{bot}} küsimusi",
     ownComputerOn: "{{name}} määras, et Botid töötavad ainult oma arvutis",
     ownComputerOff: "{{name}} lubas Bottidel jälle teistes arvutites töötada",
-    undoneOwnComputerToast: "Tagasi võetud. Botid võivad jälle teistes arvutites töötada.",
+    undoneOwnComputerToast: "Tagasi võetud. Selle tööruumi reegel on väljas.",
     undoneChannelOwnerToast: "Tagasi võetud. Otsustajad on seal jälle endised.",
     handover: "{{name}} andis tiimi üle: {{from}} → {{to}}",
     handoverUndo: "{{name}} võttis tagasi tiimi üleandmise: {{from}} → {{to}}",

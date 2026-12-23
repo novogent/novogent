@@ -536,6 +536,20 @@ export const company: Translated = {
       loadFailed: "An kasa karanta abin da zai tsaya.",
       inForce: "A wannan wurin aiki, kowane Bot na aiki a kwamfutarsa kaɗai.",
       open: "Duba ƙa’idar",
+      held: "Har yanzu kowane Bot na aiki a kwamfutarsa kaɗai. Ƙa’idar wannan wurin aiki a kashe take, amma akwai wata a Hermes na Bots ɗinku, wadda wani Novogent ya saka ko ba a san inda ta fito ba.",
+      heldAdvice:
+        "Ku cire ta ne kawai idan babu wani wurin aiki da ke buƙatarta. Duk Novogent da ke amfani da wannan Hermes har yanzu zai mayar da tasa ƙa’idar idan aka sake kunna shi.",
+      lift: "Cire waccan ƙa’idar",
+      missing:
+        "Ƙa’idar wannan wurin aiki a kunne take, amma babu ita a Hermes na Bots ɗinku, don haka ba ta hana umarnansu da burauzarsu aiki.",
+      missingOthers:
+        "Ƙa’idar wannan wurin aiki a kunne take, amma babu ita a Hermes na Bots ɗinku. Abin da ke hana su yanzu shi ne kawai wata ƙa’ida da wani Novogent ya saka ko ba a san inda ta fito ba.",
+      missingAdvice:
+        "Idan wannan Novogent ne ke gudanar da waɗannan Bots, zai mayar da ƙa’idar cikin minti ɗaya. Idan gargaɗin bai tafi ba, to yanzu wani Novogent ne ke gudanar da su: ku tsayar da shi, ko ku kunna ƙa’idar a can ma.",
+      unseen:
+        "Ƙa’idar wannan wurin aiki a kunne take, amma Novogent ya kasa haɗuwa da Hermes na Bots ɗinku don ganin ko tana can.",
+      unseenAdvice: "Ku tabbatar an girka Hermes a server kuma yana aiki.",
+      lifted: "An cire waccan ƙa’idar. Bots ɗinku na iya sake aiki a wasu kwamfutoci.",
     },
     snapshots: {
       heading: "Fayiloli",
@@ -1176,7 +1190,7 @@ export const company: Translated = {
       "{{name}}: an warware canjin damar {{id}} ta yanke shawara a madadin {{bot}} a {{platform}}",
     ownComputerOn: "{{name}}: an saita kowane Bot ya yi aiki a kwamfutarsa kaɗai",
     ownComputerOff: "{{name}}: an sake barin Bots su yi aiki a wasu kwamfutoci",
-    undoneOwnComputerToast: "An warware. Bots na iya sake aiki a wasu kwamfutoci.",
+    undoneOwnComputerToast: "An warware. Ƙa’idar wannan wurin aiki a kashe take.",
     undoneChannelOwnerToast: "An warware. Masu yanke shawara a can sun koma yadda suke a da.",
     handover: "{{name}}: an miƙa tawagar {{from}} wa {{to}}",
     handoverUndo: "{{name}}: an warware miƙa tawagar {{from}} wa {{to}}",

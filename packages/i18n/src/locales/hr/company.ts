@@ -556,6 +556,20 @@ export const company: Translated = {
       loadFailed: "Ne može se učitati što bi prestalo raditi.",
       inForce: "U ovom radnom prostoru Botovi rade samo na svom računalu.",
       open: "Pogledaj pravilo",
+      held: "Vaši Botovi i dalje rade samo na svom računalu. Pravilo ovog radnog prostora je isključeno, ali u njihovu Hermesu još postoji pravilo drugog Novogenta ili pravilo nepoznatog podrijetla.",
+      heldAdvice:
+        "Uklonite ga samo ako nije potrebno nijednom drugom radnom prostoru. Novogent koji još koristi ovaj Hermes ponovno će postaviti svoje pravilo kad se sljedeći put pokrene.",
+      lift: "Ukloni to pravilo",
+      missing:
+        "Pravilo ovog radnog prostora je uključeno, ali ga nema u Hermesu vaših Botova pa ne zaustavlja njihove naredbe i preglednik.",
+      missingOthers:
+        "Pravilo ovog radnog prostora je uključeno, ali ga nema u Hermesu vaših Botova. Trenutačno ih ograničava samo pravilo drugog Novogenta ili pravilo nepoznatog podrijetla.",
+      missingAdvice:
+        "Ako ove Botove pokreće ovaj Novogent, vratit će pravilo u roku od jedne minute. Ako upozorenje ne nestane, sada ih pokreće drugi Novogent: zaustavite ga ili i tamo uključite pravilo.",
+      unseen:
+        "Pravilo ovog radnog prostora je uključeno, ali Hermes vaših Botova nije dostupan pa Novogent ne može provjeriti postoji li pravilo i u njemu.",
+      unseenAdvice: "Provjerite je li Hermes instaliran i radi li na poslužitelju.",
+      lifted: "To je pravilo uklonjeno. Vaši Botovi opet mogu raditi i na drugim računalima.",
     },
     snapshots: {
       heading: "Datoteke",
@@ -1219,7 +1233,7 @@ export const company: Translated = {
       "{{name}} poništava promjenu o tome odlučuje li {{id}} za Bota {{bot}} na platformi {{platform}}",
     ownComputerOn: "{{name}} dopušta Botovima rad samo na njihovu računalu",
     ownComputerOff: "{{name}} opet dopušta Botovima rad na drugim računalima",
-    undoneOwnComputerToast: "Poništeno. Botovi opet mogu raditi i na drugim računalima.",
+    undoneOwnComputerToast: "Poništeno. Pravilo ovog radnog prostora je isključeno.",
     undoneChannelOwnerToast: "Poništeno. Tamo opet odlučuju isti ljudi kao prije.",
     handover: "{{name}} predaje tim. Prije: {{from}}, sada: {{to}}",
     handoverUndo: "{{name}} poništava predaju tima. Opet ga vodi {{from}}, a ne {{to}}",

@@ -552,6 +552,20 @@ export const company: Translated = {
       loadFailed: "Neizdevās noskaidrot, kas apstāsies.",
       inForce: "Šajā darbvietā Boti strādā tikai savā datorā.",
       open: "Skatīt noteikumu",
+      held: "Boti joprojām strādā tikai savā datorā. Šīs darbvietas noteikums ir izslēgts, bet jūsu Botu Hermes iestatījumos vēl ir cita Novogent noteikums vai noteikums, kura izcelsmi nevar noteikt.",
+      heldAdvice:
+        "Noņemiet to tikai tad, ja tas nav vajadzīgs nevienai citai darbvietai. Ja šo Hermes joprojām izmanto cits Novogent, tas nākamajā palaišanas reizē savu noteikumu iestatīs vēlreiz.",
+      lift: "Noņemt šo noteikumu",
+      missing:
+        "Šīs darbvietas noteikums ir ieslēgts, bet jūsu Botu Hermes iestatījumos tā nav, tāpēc tas neaiztur Botu komandas un pārlūku.",
+      missingOthers:
+        "Šīs darbvietas noteikums ir ieslēgts, bet jūsu Botu Hermes iestatījumos tā nav. Pašlaik Botus ierobežo tikai cita Novogent noteikums vai noteikums, kura izcelsmi nevar noteikt.",
+      missingAdvice:
+        "Ja šos Botus darbina šis Novogent, tas noteikumu atjaunos minūtes laikā. Ja brīdinājums nepazūd, Botus tagad darbina cits Novogent: apturiet to vai ieslēdziet noteikumu arī tur.",
+      unseen:
+        "Šīs darbvietas noteikums ir ieslēgts, bet jūsu Botu Hermes neatbild, tāpēc Novogent nevar pārbaudīt, vai noteikums tur ir iestatīts.",
+      unseenAdvice: "Pārbaudiet, vai serverī ir instalēts Hermes un vai tas darbojas.",
+      lifted: "Šis noteikums ir noņemts. Boti atkal drīkst strādāt arī citos datoros.",
     },
     snapshots: {
       heading: "Faili",
@@ -1215,7 +1229,7 @@ export const company: Translated = {
       "{{name}} atsauca izmaiņas tajā, vai konts {{id}} lietotnē {{platform}} drīkst pieņemt lēmumus par Botu {{bot}}",
     ownComputerOn: "{{name}} noteica, ka Boti strādā tikai savā datorā",
     ownComputerOff: "{{name}} atkal atļāva Botiem strādāt citos datoros",
-    undoneOwnComputerToast: "Atsaukts. Boti atkal drīkst strādāt arī citos datoros.",
+    undoneOwnComputerToast: "Atsaukts. Šīs darbvietas noteikums ir izslēgts.",
     undoneChannelOwnerToast: "Atsaukts. Lēmumus tur pieņem tie paši, kas iepriekš.",
     handover: "{{name}} nodeva komandu, ko vadīja {{from}}, tagad to vada {{to}}",
     handoverUndo: "{{name}} atsauca komandas nodošanu: {{from}} → {{to}}",

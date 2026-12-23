@@ -559,6 +559,20 @@ export const company: Translated = {
       loadFailed: "Nu s-a putut verifica ce se oprește.",
       inForce: "În acest spațiu de lucru, Boții lucrează doar pe computerul lor.",
       open: "Vezi regula",
+      held: "Boții tăi lucrează în continuare doar pe computerul lor. Regula acestui spațiu de lucru este dezactivată, dar în Hermes a rămas o regulă de la alt Novogent sau de proveniență necunoscută.",
+      heldAdvice:
+        "Elimin-o doar dacă niciun alt spațiu de lucru nu are nevoie de ea. Un Novogent care încă folosește acest Hermes își pune regula la loc la următoarea pornire.",
+      lift: "Elimină regula respectivă",
+      missing:
+        "Regula acestui spațiu de lucru este activată, dar lipsește din Hermes, așa că nu oprește comenzile și browserul Boților tăi.",
+      missingOthers:
+        "Regula acestui spațiu de lucru este activată, dar lipsește din Hermes. Boții tăi sunt opriți acum doar de o regulă de la alt Novogent sau de proveniență necunoscută.",
+      missingAdvice:
+        "Dacă Boții rulează prin acest Novogent, regula revine în cel mult un minut. Dacă avertismentul nu dispare, înseamnă că rulează acum prin alt Novogent: oprește-l sau activează regula și acolo.",
+      unseen:
+        "Regula acestui spațiu de lucru este activată, dar Novogent nu poate ajunge la Hermes ca să verifice dacă regula se aplică Boților tăi.",
+      unseenAdvice: "Verifică dacă Hermes este instalat și rulează pe server.",
+      lifted: "Ai eliminat regula respectivă. Boții tăi pot lucra din nou și pe alte computere.",
     },
     snapshots: {
       heading: "Fișiere",
@@ -1237,7 +1251,7 @@ export const company: Translated = {
       "{{name}} a anulat o modificare a dreptului contului {{id}} de pe {{platform}} de a decide pentru {{bot}}",
     ownComputerOn: "{{name}} a stabilit ca Boții să lucreze doar pe computerul lor",
     ownComputerOff: "{{name}} le-a permis din nou Boților să lucreze și pe alte computere",
-    undoneOwnComputerToast: "Modificare anulată. Boții pot lucra din nou și pe alte computere.",
+    undoneOwnComputerToast: "Modificare anulată. Regula acestui spațiu de lucru este dezactivată.",
     undoneChannelOwnerToast:
       "Modificare anulată. Acolo decid din nou aceleași persoane ca înainte.",
     handover: "{{name}} a mutat echipa de la {{from}} la {{to}}",

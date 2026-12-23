@@ -580,6 +580,20 @@ export const company: Translated = {
       loadFailed: "Ni bilo mogoče prebrati, kaj bi se ustavilo.",
       inForce: "V tem delovnem prostoru Boti delajo samo na svojem računalniku.",
       open: "Pokaži pravilo",
+      held: "Vaši Boti še vedno delajo samo na svojem računalniku. Pravilo tega delovnega prostora je izklopljeno, vendar je v njihovem Hermesu še pravilo drugega Novogenta ali pravilo neznanega izvora.",
+      heldAdvice:
+        "Odstranite ga samo, če ga ne potrebuje noben drug delovni prostor. Novogent, ki še uporablja ta Hermes, ob naslednjem zagonu znova nastavi svoje pravilo.",
+      lift: "Odstrani to pravilo",
+      missing:
+        "Pravilo tega delovnega prostora je vklopljeno, vendar ga v Hermesu vaših Botov ni, zato ne ustavlja njihovih ukazov in brskalnika.",
+      missingOthers:
+        "Pravilo tega delovnega prostora je vklopljeno, vendar ga v Hermesu vaših Botov ni. Trenutno jih omejuje samo pravilo drugega Novogenta ali pravilo neznanega izvora.",
+      missingAdvice:
+        "Če te Bote poganja ta Novogent, pravilo vrne v eni minuti. Če to opozorilo ne izgine, jih zdaj poganja drug Novogent: ustavite ga ali vklopite pravilo tudi tam.",
+      unseen:
+        "Pravilo tega delovnega prostora je vklopljeno, vendar se Novogent ne more povezati s Hermesom vaših Botov, da bi preveril, ali je pravilo tam.",
+      unseenAdvice: "Preverite, ali je Hermes nameščen na strežniku in ali deluje.",
+      lifted: "Pravilo je odstranjeno. Vaši Boti lahko spet delajo na drugih računalnikih.",
     },
     snapshots: {
       heading: "Datoteke",
@@ -1264,7 +1278,7 @@ export const company: Translated = {
       "{{name}}: razveljavljena sprememba tega, ali {{id}} odloča za Bota {{bot}} v aplikaciji {{platform}}",
     ownComputerOn: "{{name}}: določeno, da Boti delajo samo na svojem računalniku",
     ownComputerOff: "{{name}}: Botom spet dovoljeno delo na drugih računalnikih",
-    undoneOwnComputerToast: "Razveljavljeno. Boti lahko spet delajo na drugih računalnikih.",
+    undoneOwnComputerToast: "Razveljavljeno. Pravilo tega delovnega prostora je izklopljeno.",
     undoneChannelOwnerToast: "Razveljavljeno. Tam spet odločajo isti ljudje kot prej.",
     handover: "{{name}}: predana ekipa, prejšnji vodja {{from}}, novi vodja {{to}}",
     handoverUndo: "{{name}}: razveljavljena predaja ekipe, spet jo vodi {{from}} in ne {{to}}",

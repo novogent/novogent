@@ -540,6 +540,20 @@ export const company: Translated = {
       loadFailed: "Was stoppen würde, konnte nicht geladen werden.",
       inForce: "In diesem Workspace arbeiten Bots nur auf ihrem eigenen Computer.",
       open: "Regel ansehen",
+      held: "Deine Bots arbeiten weiterhin nur auf ihrem eigenen Computer. Die Regel dieses Workspace ist aus, aber in ihrem Hermes gilt noch eine Regel, die von einem anderen Novogent stammt oder deren Herkunft sich nicht feststellen lässt.",
+      heldAdvice:
+        "Entferne sie nur, wenn kein anderer Workspace sie braucht. Ein Novogent, das dieses Hermes noch nutzt, setzt seine Regel beim nächsten Start wieder.",
+      lift: "Diese Regel entfernen",
+      missing:
+        "Die Regel dieses Workspace ist an, fehlt aber im Hermes deiner Bots. Deshalb hält sie Befehle und Browser der Bots nicht auf.",
+      missingOthers:
+        "Die Regel dieses Workspace ist an, fehlt aber im Hermes deiner Bots. Im Moment werden sie nur von einer Regel aufgehalten, die von einem anderen Novogent stammt oder deren Herkunft sich nicht feststellen lässt.",
+      missingAdvice:
+        "Novogent setzt die Regel innerhalb einer Minute wieder, solange diese Bots hier laufen. Bleibt dieser Hinweis stehen, laufen sie inzwischen über ein anderes Novogent: Stoppe es oder schalte die Regel auch dort ein.",
+      unseen:
+        "Die Regel dieses Workspace ist an, aber Novogent erreicht das Hermes deiner Bots nicht und kann nicht sehen, ob die Regel dort gilt.",
+      unseenAdvice: "Prüfe, ob Hermes auf dem Server installiert ist und läuft.",
+      lifted: "Die Regel ist entfernt. Deine Bots dürfen wieder auf anderen Computern arbeiten.",
     },
     snapshots: {
       heading: "Dateien",
@@ -1201,8 +1215,7 @@ export const company: Translated = {
       "{{name}} hat eine Änderung daran rückgängig gemacht, ob {{id}} auf {{platform}} für {{bot}} entscheiden darf",
     ownComputerOn: "{{name}} hat festgelegt, dass Bots nur auf ihrem eigenen Computer arbeiten",
     ownComputerOff: "{{name}} hat Bots wieder erlaubt, auf anderen Computern zu arbeiten",
-    undoneOwnComputerToast:
-      "Rückgängig gemacht. Bots dürfen wieder auf anderen Computern arbeiten.",
+    undoneOwnComputerToast: "Rückgängig gemacht. Die Regel dieses Workspace ist aus.",
     undoneChannelOwnerToast:
       "Rückgängig gemacht. Dort entscheiden wieder dieselben Personen wie vorher.",
     handover: "{{name}} hat das Team von {{from}} an {{to}} übergeben",

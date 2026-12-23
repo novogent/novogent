@@ -538,6 +538,20 @@ export const company: Translated = {
       loadFailed: "Nem sikerült beolvasni, mi állna le.",
       inForce: "Ezen a munkaterületen a Botok csak a saját számítógépükön dolgoznak.",
       open: "Szabály megtekintése",
+      held: "A Botjaid továbbra is csak a saját számítógépükön dolgoznak. Ennek a munkaterületnek a szabálya ki van kapcsolva, de a Hermesükben még érvényben van egy olyan, amely egy másik Novogenttől vagy ismeretlen helyről származik.",
+      heldAdvice:
+        "Csak akkor távolítsd el, ha egyetlen másik munkaterületnek sincs rá szüksége. Ha egy másik Novogent még használja ezt a Hermest, a következő indulásakor újra beállítja a szabályát.",
+      lift: "Szabály eltávolítása",
+      missing:
+        "Ennek a munkaterületnek a szabálya be van kapcsolva, de a Botjaid Hermesében nincs meg, ezért nem tartja vissza a parancsaikat és a böngészőjüket.",
+      missingOthers:
+        "Ennek a munkaterületnek a szabálya be van kapcsolva, de a Botjaid Hermesében nincs meg. Most csak egy másik Novogenttől vagy ismeretlen helyről származó szabály tartja vissza őket.",
+      missingAdvice:
+        "Ha ezeket a Botokat ez a Novogent futtatja, egy percen belül visszateszi a szabályt. Ha a figyelmeztetés nem tűnik el, már egy másik Novogent futtatja őket: állítsd le azt, vagy kapcsold be ott is a szabályt.",
+      unseen:
+        "Ennek a munkaterületnek a szabálya be van kapcsolva, de a Novogent nem éri el a Botjaid Hermesét, ezért nem látja, hogy ott megvan-e a szabály.",
+      unseenAdvice: "Ellenőrizd, hogy a Hermes telepítve van-e a szerveren, és hogy fut-e.",
+      lifted: "Szabály eltávolítva. A Botjaid újra dolgozhatnak más számítógépeken is.",
     },
     snapshots: {
       heading: "Fájlok",
@@ -1176,7 +1190,7 @@ export const company: Translated = {
       "{{name}} visszavonta annak módosítását, hogy {{id}} dönthet-e {{bot}} kérdéseiben itt: {{platform}}",
     ownComputerOn: "{{name}} beállította, hogy a Botok csak a saját számítógépükön dolgozzanak",
     ownComputerOff: "{{name}} újra engedélyezte, hogy a Botok más számítógépeken is dolgozzanak",
-    undoneOwnComputerToast: "Visszavonva. A Botok újra dolgozhatnak más számítógépeken is.",
+    undoneOwnComputerToast: "Visszavonva. Ennek a munkaterületnek a szabálya ki van kapcsolva.",
     undoneChannelOwnerToast: "Visszavonva. Ott újra a korábbi emberek döntenek.",
     handover: "{{name}} átadta {{from}} csapatát, az új vezető: {{to}}",
     handoverUndo: "{{name}} visszavonta a csapat átadását: {{from}} → {{to}}",

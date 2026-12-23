@@ -565,6 +565,20 @@ export const company: Translated = {
       inForce:
         "Dans cet espace de travail, les Bots travaillent uniquement sur leur propre ordinateur.",
       open: "Voir la règle",
+      held: "Vos Bots travaillent toujours uniquement sur leur propre ordinateur. La règle de cet espace de travail est désactivée, mais leur installation d’Hermes en contient encore une, posée par un autre Novogent ou d’origine inconnue.",
+      heldAdvice:
+        "Supprimez-la seulement si aucun autre espace de travail n’en a besoin. Un Novogent qui utilise encore cette installation d’Hermes y remettra sa règle à son prochain démarrage.",
+      lift: "Supprimer cette règle",
+      missing:
+        "La règle de cet espace de travail est activée, mais elle est absente de l’installation d’Hermes de vos Bots. Elle ne bloque donc ni leurs commandes ni leur navigateur.",
+      missingOthers:
+        "La règle de cet espace de travail est activée, mais elle est absente de l’installation d’Hermes de vos Bots. Pour le moment, seule une règle posée par un autre Novogent ou d’origine inconnue les limite.",
+      missingAdvice:
+        "Si ces Bots fonctionnent avec ce Novogent, il remet la règle en place en moins d’une minute. Si cet avertissement reste affiché, c’est qu’ils fonctionnent maintenant avec un autre Novogent : arrêtez-le ou activez-y aussi la règle.",
+      unseen:
+        "La règle de cet espace de travail est activée, mais l’installation d’Hermes de vos Bots est injoignable. Novogent ne peut pas vérifier que la règle y est en place.",
+      unseenAdvice: "Vérifiez qu’Hermes est installé et qu’il fonctionne sur le serveur.",
+      lifted: "Règle supprimée. Vos Bots peuvent à nouveau travailler sur d’autres ordinateurs.",
     },
     snapshots: {
       heading: "Fichiers",
@@ -1259,7 +1273,7 @@ export const company: Translated = {
     ownComputerOn: "{{name}} a limité les Bots à leur propre ordinateur",
     ownComputerOff: "{{name}} a de nouveau permis aux Bots de travailler sur d’autres ordinateurs",
     undoneOwnComputerToast:
-      "Modification annulée. Les Bots peuvent à nouveau travailler sur d’autres ordinateurs.",
+      "Modification annulée. La règle de cet espace de travail est désactivée.",
     undoneChannelOwnerToast:
       "Modification annulée. Les personnes qui y décident sont les mêmes qu’avant.",
     handover: "{{name}} a transmis à {{to}} l’équipe que dirigeait {{from}}",

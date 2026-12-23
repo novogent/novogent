@@ -537,6 +537,20 @@ export const company: Translated = {
       loadFailed: "Ekki tókst að athuga hvað myndi stöðvast.",
       inForce: "Á þessu vinnusvæði vinna Bottar aðeins á sinni eigin tölvu.",
       open: "Skoða regluna",
+      held: "Bottarnir þínir vinna enn aðeins á sinni eigin tölvu. Slökkt er á reglu þessa vinnusvæðis, en í Hermes hjá þeim er enn regla frá öðru Novogent eða regla af óþekktum uppruna.",
+      heldAdvice:
+        "Fjarlægðu hana aðeins ef ekkert annað vinnusvæði þarf á henni að halda. Ef annað Novogent notar þetta Hermes enn setur það regluna sína aftur inn næst þegar það ræsist.",
+      lift: "Fjarlægja þessa reglu",
+      missing:
+        "Kveikt er á reglu þessa vinnusvæðis, en hana vantar í Hermes hjá Bottunum þínum. Hún stöðvar því hvorki skipanir þeirra né vafra.",
+      missingOthers:
+        "Kveikt er á reglu þessa vinnusvæðis, en hana vantar í Hermes hjá Bottunum þínum. Núna takmarkar þá aðeins regla frá öðru Novogent eða regla af óþekktum uppruna.",
+      missingAdvice:
+        "Ef þetta Novogent keyrir Bottana setur það regluna aftur inn innan mínútu. Ef viðvörunin hverfur ekki er það annað Novogent sem keyrir þá núna: stöðvaðu það eða kveiktu líka á reglunni þar.",
+      unseen:
+        "Kveikt er á reglu þessa vinnusvæðis, en Novogent nær ekki sambandi við Hermes hjá Bottunum þínum og getur því ekki séð hvort reglan er þar.",
+      unseenAdvice: "Athugaðu hvort Hermes sé uppsett og í gangi á netþjóninum.",
+      lifted: "Sú regla hefur verið fjarlægð. Bottarnir þínir mega aftur vinna á öðrum tölvum.",
     },
     snapshots: {
       heading: "Skrár",
@@ -1185,7 +1199,7 @@ export const company: Translated = {
       "{{name}} afturkallaði breytingu á ákvörðunarrétti á {{platform}}: {{id}}, {{bot}}",
     ownComputerOn: "{{name}} lét Botta vinna aðeins á sinni eigin tölvu",
     ownComputerOff: "{{name}} leyfði Bottum aftur að vinna á öðrum tölvum",
-    undoneOwnComputerToast: "Afturkallað. Bottar mega aftur vinna á öðrum tölvum.",
+    undoneOwnComputerToast: "Afturkallað. Slökkt er á reglu þessa vinnusvæðis.",
     undoneChannelOwnerToast: "Afturkallað. Sama fólk tekur þar ákvarðanir og áður.",
     handover: "{{name}} afhenti teymi: {{from}} → {{to}}",
     handoverUndo: "{{name}} afturkallaði afhendingu teymis: {{from}} → {{to}}",

@@ -599,6 +599,20 @@ export const company: Translated = {
       loadFailed: "Ma nqarax x’se jieqaf.",
       inForce: "F’dan l-ispazju tax-xogħol, il-Bots jaħdmu biss fuq il-kompjuter tagħhom.",
       open: "Ara r-regola",
+      held: "Il-Bots tiegħek għadhom jaħdmu biss fuq il-kompjuter tagħhom. Ir-regola ta’ dan l-ispazju tax-xogħol hija mitfija, imma f’Hermes tagħhom għad hemm regola ta’ Novogent ieħor, jew waħda li mhux magħruf minn fejn ġiet.",
+      heldAdvice:
+        "Neħħiha biss jekk l-ebda spazju tax-xogħol ieħor ma għandu bżonnha. Jekk Novogent ieħor għadu juża din l-installazzjoni ta’ Hermes, jerġa’ jpoġġi r-regola d-darba li jmiss li jibda.",
+      lift: "Neħħi dik ir-regola",
+      missing:
+        "Ir-regola ta’ dan l-ispazju tax-xogħol hija mixgħula, imma mhix f’Hermes tal-Bots tiegħek, għalhekk ma żżommx lura l-kmandi u l-browser tagħhom.",
+      missingOthers:
+        "Ir-regola ta’ dan l-ispazju tax-xogħol hija mixgħula, imma mhix f’Hermes tal-Bots tiegħek. Bħalissa żżommhom lura biss regola ta’ Novogent ieħor, jew waħda li mhux magħruf minn fejn ġiet.",
+      missingAdvice:
+        "Jekk Novogent qed iħaddem dawn il-Bots minn hawn, jerġa’ jpoġġi r-regola fi żmien minuta. Jekk dan l-avviż ma jitlaqx, issa qed iħaddimhom Novogent ieħor: waqqfu, jew ixgħel ir-regola hemmhekk ukoll.",
+      unseen:
+        "Ir-regola ta’ dan l-ispazju tax-xogħol hija mixgħula, imma Novogent ma jistax jaqbad ma’ Hermes tal-Bots tiegħek biex jara jekk ir-regola hijiex hemm.",
+      unseenAdvice: "Ara li Hermes huwa installat fuq is-server u li qed jaħdem.",
+      lifted: "Ir-regola tneħħiet. Il-Bots tiegħek jistgħu jerġgħu jaħdmu fuq kompjuters oħra.",
     },
     snapshots: {
       heading: "Fajls",
@@ -1311,7 +1325,7 @@ export const company: Translated = {
     ownComputerOn: "{{name}}: il-Bots jaħdmu biss fuq il-kompjuter tagħhom",
     ownComputerOff: "{{name}}: il-Bots jistgħu jerġgħu jaħdmu fuq kompjuters oħra",
     undoneOwnComputerToast:
-      "Il-bidla treġġgħet lura. Il-Bots jistgħu jerġgħu jaħdmu fuq kompjuters oħra.",
+      "Il-bidla treġġgħet lura. Ir-regola ta’ dan l-ispazju tax-xogħol hija mitfija.",
     undoneChannelOwnerToast: "Il-bidla treġġgħet lura. Min jiddeċiedi hemmhekk reġa’ kif kien.",
     handover: "{{name}}: it-tim ta’ {{from}} mogħti lil {{to}}",
     handoverUndo: "{{name}}: l-għoti tat-tim ta’ {{from}} lil {{to}} imreġġa’ lura",

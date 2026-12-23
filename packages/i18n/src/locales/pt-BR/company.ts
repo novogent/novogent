@@ -562,6 +562,20 @@ export const company: Translated = {
       loadFailed: "Não foi possível verificar o que vai parar.",
       inForce: "Neste espaço de trabalho, os Bots só trabalham no próprio computador.",
       open: "Ver a regra",
+      held: "Seus Bots continuam trabalhando só no próprio computador. A regra deste espaço de trabalho está desativada, mas o Hermes deles ainda tem uma regra de outro Novogent ou de origem desconhecida.",
+      heldAdvice:
+        "Só remova essa regra se nenhum outro espaço de trabalho precisar dela. Se outro Novogent ainda usa este Hermes, ele coloca a regra de volta na próxima vez que iniciar.",
+      lift: "Remover essa regra",
+      missing:
+        "A regra deste espaço de trabalho está ativada, mas não está no Hermes dos seus Bots. Por isso, ela não bloqueia os comandos nem o navegador deles.",
+      missingOthers:
+        "A regra deste espaço de trabalho está ativada, mas não está no Hermes dos seus Bots. No momento, só uma regra de outro Novogent ou de origem desconhecida limita o que eles fazem.",
+      missingAdvice:
+        "Se é este Novogent que executa esses Bots, ele coloca a regra de volta em até um minuto. Se este aviso não sumir, é porque outro Novogent executa os Bots agora: pare esse outro ou ative a regra nele também.",
+      unseen:
+        "A regra deste espaço de trabalho está ativada, mas o Novogent está sem conexão com o Hermes dos seus Bots e não consegue verificar se ela está lá.",
+      unseenAdvice: "Confira se o Hermes está instalado e em execução no servidor.",
+      lifted: "Regra removida. Seus Bots podem trabalhar em outros computadores de novo.",
     },
     snapshots: {
       heading: "Arquivos",
@@ -1239,7 +1253,7 @@ export const company: Translated = {
       "{{name}} desfez uma alteração em quem toma decisões para {{bot}} no {{platform}}: {{id}}",
     ownComputerOn: "{{name}} limitou os Bots ao próprio computador",
     ownComputerOff: "{{name}} voltou a permitir que os Bots trabalhem em outros computadores",
-    undoneOwnComputerToast: "Desfeito. Os Bots podem trabalhar em outros computadores de novo.",
+    undoneOwnComputerToast: "Desfeito. A regra deste espaço de trabalho está desativada.",
     undoneChannelOwnerToast: "Desfeito. Quem decide por lá voltou a ser como antes.",
     handover: "{{name}} transferiu a equipe de {{from}} para {{to}}",
     handoverUndo: "{{name}} desfez a transferência da equipe de {{from}} para {{to}}",

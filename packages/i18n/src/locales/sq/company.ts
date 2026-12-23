@@ -533,6 +533,20 @@ export const company: Translated = {
       loadFailed: "Nuk u lexua dot çfarë do të ndalej.",
       inForce: "Në këtë hapësirë pune, Botët punojnë vetëm në kompjuterin e vet.",
       open: "Shiko rregullin",
+      held: "Botët e tu punojnë ende vetëm në kompjuterin e vet. Rregulli i kësaj hapësire pune është joaktiv, por te Hermes i tyre ka ende një rregull nga një Novogent tjetër ose me origjinë të panjohur.",
+      heldAdvice:
+        "Hiqe vetëm nëse nuk i duhet asnjë hapësire tjetër pune. Një Novogent që e përdor ende këtë Hermes e vendos përsëri rregullin e vet herën tjetër që niset.",
+      lift: "Hiq atë rregull",
+      missing:
+        "Rregulli i kësaj hapësire pune është aktiv, por mungon te Hermes i Botëve të tu, ndaj nuk i ndal komandat dhe shfletuesin e tyre.",
+      missingOthers:
+        "Rregulli i kësaj hapësire pune është aktiv, por mungon te Hermes i Botëve të tu. Tani ata i ndal vetëm një rregull nga një Novogent tjetër ose me origjinë të panjohur.",
+      missingAdvice:
+        "Nëse këta Botë punojnë me këtë Novogent, rregulli kthehet brenda një minute. Nëse ky paralajmërim nuk zhduket, Botët tani punojnë me një Novogent tjetër: ndale atë ose aktivizoje rregullin edhe atje.",
+      unseen:
+        "Rregulli i kësaj hapësire pune është aktiv, por Hermes i Botëve të tu nuk i përgjigjet Novogent, ndaj nuk dihet nëse rregulli është edhe atje.",
+      unseenAdvice: "Kontrollo nëse Hermes është i instaluar dhe po punon në server.",
+      lifted: "Ai rregull u hoq. Botët e tu mund të punojnë përsëri në kompjuterë të tjerë.",
     },
     snapshots: {
       heading: "Skedarët",
@@ -1173,8 +1187,7 @@ export const company: Translated = {
       "{{name}} zhbëri një ndryshim te e drejta e llogarisë {{id}} për të vendosur për {{bot}} në {{platform}}",
     ownComputerOn: "{{name}} vendosi që Botët të punojnë vetëm në kompjuterin e vet",
     ownComputerOff: "{{name}} i lejoi përsëri Botët të punojnë në kompjuterë të tjerë",
-    undoneOwnComputerToast:
-      "Ndryshimi u zhbë. Botët mund të punojnë përsëri në kompjuterë të tjerë.",
+    undoneOwnComputerToast: "Ndryshimi u zhbë. Rregulli i kësaj hapësire pune është joaktiv.",
     undoneChannelOwnerToast: "Ndryshimi u zhbë. Atje vendosin të njëjtët njerëz si më parë.",
     handover: "{{name}} e kaloi te {{to}} ekipin që drejtonte {{from}}",
     handoverUndo: "{{name}} zhbëri kalimin e ekipit nga {{from}} te {{to}}",

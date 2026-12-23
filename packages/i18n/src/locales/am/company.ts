@@ -513,6 +513,19 @@ export const company: Translated = {
       loadFailed: "ምን እንደሚቆም ማንበብ አልተቻለም።",
       inForce: "በዚህ የሥራ ቦታ ቦቶች የሚሠሩት በራሳቸው ኮምፒውተር ላይ ብቻ ነው።",
       open: "ደንቡን አሳይ",
+      held: "ቦቶችዎ አሁንም የሚሠሩት በራሳቸው ኮምፒውተር ላይ ብቻ ነው። የዚህ የሥራ ቦታ ደንብ ጠፍቷል፤ ግን በቦቶቹ Hermes ውስጥ ከሌላ Novogent የመጣ ወይም ምንጩ የማይታወቅ ደንብ አሁንም አለ።",
+      heldAdvice:
+        "ሌላ የሥራ ቦታ የማይፈልገው ከሆነ ብቻ ያስወግዱት። ይህን Hermes አሁንም የሚጠቀም ሌላ Novogent ካለ፣ በሚቀጥለው ጊዜ ሲጀምር የራሱን ደንብ ይመልሳል።",
+      lift: "ያን ደንብ አስወግድ",
+      missing: "የዚህ የሥራ ቦታ ደንብ በርቷል፤ ግን በቦቶችዎ Hermes ውስጥ የለም። ስለዚህ ትዕዛዞቻቸውን እና አሳሻቸውን አያግድም።",
+      missingOthers:
+        "የዚህ የሥራ ቦታ ደንብ በርቷል፤ ግን በቦቶችዎ Hermes ውስጥ የለም። አሁን የሚያግዳቸው ከሌላ Novogent የመጣ ወይም ምንጩ የማይታወቅ ደንብ ብቻ ነው።",
+      missingAdvice:
+        "እነዚህን ቦቶች የሚያስኬደው ይህ Novogent ከሆነ ደንቡን በአንድ ደቂቃ ውስጥ ይመልሳል። ይህ ማስጠንቀቂያ ካልጠፋ ቦቶቹን አሁን የሚያስኬደው ሌላ Novogent ነው፦ ያንን ያቁሙ ወይም ደንቡን እዚያም ያብሩ።",
+      unseen:
+        "የዚህ የሥራ ቦታ ደንብ በርቷል፤ ግን Novogent ከቦቶችዎ Hermes ጋር መገናኘት ስላልቻለ ደንቡ እዚያ መኖሩን ማየት አልተቻለም።",
+      unseenAdvice: "Hermes በሰርቨሩ ላይ መጫኑን እና እየሠራ መሆኑን ያረጋግጡ።",
+      lifted: "ያ ደንብ ተወግዷል። ቦቶችዎ በሌሎች ኮምፒውተሮች ላይም እንደገና መሥራት ይችላሉ።",
     },
     snapshots: {
       heading: "ፋይሎች",
@@ -1121,7 +1134,7 @@ export const company: Translated = {
     channelOwnerUndo: "{{id}} በ{{platform}} ላይ ለ{{bot}} የመወሰን ፈቃድ ለውጥ በ{{name}} ተቀልብሷል",
     ownComputerOn: "ቦቶች በራሳቸው ኮምፒውተር ላይ ብቻ እንዲሠሩ በ{{name}} ተወስኗል",
     ownComputerOff: "ቦቶች በሌሎች ኮምፒውተሮች ላይም እንዲሠሩ በ{{name}} እንደገና ተፈቅዷል",
-    undoneOwnComputerToast: "ተቀልብሷል። ቦቶች በሌሎች ኮምፒውተሮች ላይም እንደገና መሥራት ይችላሉ።",
+    undoneOwnComputerToast: "ተቀልብሷል። የዚህ የሥራ ቦታ ደንብ ጠፍቷል።",
     undoneChannelOwnerToast: "ተቀልብሷል። እዚያ የሚወስኑት ሰዎች እንደነበሩት ሆነዋል።",
     handover: "የ{{from}} ቡድን በ{{name}} ለ{{to}} ተላልፏል",
     handoverUndo: "የ{{from}} ቡድን ለ{{to}} መተላለፉ በ{{name}} ተቀልብሷል",

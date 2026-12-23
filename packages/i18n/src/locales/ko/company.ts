@@ -497,6 +497,20 @@ export const company: Translated = {
       loadFailed: "무엇이 멈추는지 불러오지 못했어요.",
       inForce: "이 워크스페이스의 봇은 자기 컴퓨터에서만 일해요.",
       open: "규칙 보기",
+      held: "봇이 아직 자기 컴퓨터에서만 일해요. 이 워크스페이스의 규칙은 꺼져 있지만, 다른 Novogent가 설정했거나 출처를 알 수 없는 규칙이 봇의 Hermes에 남아 있어요.",
+      heldAdvice:
+        "이 규칙이 필요한 다른 워크스페이스가 없을 때만 제거하세요. 이 Hermes를 계속 쓰는 Novogent가 있으면 다음에 시작할 때 규칙을 다시 설정해요.",
+      lift: "남아 있는 규칙 제거",
+      missing:
+        "이 워크스페이스의 규칙은 켜져 있지만 봇의 Hermes에는 없어요. 그래서 봇의 명령어와 브라우저를 막지 못해요.",
+      missingOthers:
+        "이 워크스페이스의 규칙은 켜져 있지만 봇의 Hermes에는 없어요. 지금은 다른 Novogent가 설정했거나 출처를 알 수 없는 규칙만 봇을 막고 있어요.",
+      missingAdvice:
+        "이 Novogent가 봇을 실행하고 있으면 1분 안에 규칙을 다시 설정해요. 이 안내가 사라지지 않으면 다른 Novogent가 지금 봇을 실행하고 있는 거예요. 그 Novogent를 중지하거나 거기에서도 규칙을 켜세요.",
+      unseen:
+        "이 워크스페이스의 규칙은 켜져 있지만, Novogent가 봇의 Hermes에 연결할 수 없어서 규칙이 거기에 있는지 확인하지 못했어요.",
+      unseenAdvice: "서버에 Hermes가 설치되어 있고 실행 중인지 확인하세요.",
+      lifted: "규칙을 제거했어요. 봇이 다시 다른 컴퓨터에서도 일할 수 있어요.",
     },
     snapshots: {
       heading: "파일",
@@ -1096,7 +1110,7 @@ export const company: Translated = {
     channelOwnerUndo: "{{name}} · {{platform}}에서 {{bot}} 봇 결정 권한 변경 실행 취소: {{id}}",
     ownComputerOn: "{{name}} · 봇이 자기 컴퓨터에서만 일하도록 변경",
     ownComputerOff: "{{name}} · 봇이 다른 컴퓨터에서도 일하도록 다시 허용",
-    undoneOwnComputerToast: "실행을 취소했어요. 봇이 다시 다른 컴퓨터에서도 일할 수 있어요.",
+    undoneOwnComputerToast: "실행을 취소했어요. 이 워크스페이스의 규칙은 꺼져 있어요.",
     undoneChannelOwnerToast: "실행을 취소하고 그 채널의 결정 권한을 이전 상태로 되돌렸어요.",
     handover: "{{name}} · {{from}} 팀을 {{to}}에게 넘김",
     handoverUndo: "{{name}} · {{to}}에게 넘긴 {{from}} 팀을 되돌림",

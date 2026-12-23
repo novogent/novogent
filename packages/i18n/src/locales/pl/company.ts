@@ -576,6 +576,20 @@ export const company: Translated = {
       loadFailed: "Nie udało się sprawdzić, co przestanie działać.",
       inForce: "W tym obszarze roboczym Boty pracują tylko na swoim komputerze.",
       open: "Zobacz zasadę",
+      held: "Twoje Boty nadal pracują tylko na swoim komputerze. Zasada tego obszaru roboczego jest wyłączona, ale w ich Hermesie wciąż jest zasada z innej instalacji Novogent albo taka, której pochodzenia nie da się ustalić.",
+      heldAdvice:
+        "Usuń ją tylko wtedy, gdy nie potrzebuje jej żaden inny obszar roboczy. Jeśli inna instalacja Novogent nadal korzysta z tego Hermesa, przy następnym uruchomieniu przywróci swoją zasadę.",
+      lift: "Usuń tę zasadę",
+      missing:
+        "Zasada tego obszaru roboczego jest włączona, ale brakuje jej w Hermesie twoich Botów, więc nie powstrzymuje ich poleceń ani przeglądarki.",
+      missingOthers:
+        "Zasada tego obszaru roboczego jest włączona, ale brakuje jej w Hermesie twoich Botów. Teraz powstrzymuje je tylko zasada z innej instalacji Novogent albo taka, której pochodzenia nie da się ustalić.",
+      missingAdvice:
+        "Jeśli te Boty działają w tej instalacji Novogent, zasada wróci w ciągu minuty. Jeśli to ostrzeżenie nie zniknie, Boty działają teraz w innej instalacji: zatrzymaj ją albo włącz zasadę także tam.",
+      unseen:
+        "Zasada tego obszaru roboczego jest włączona, ale Novogent nie może połączyć się z Hermesem twoich Botów, więc nie wiadomo, czy zasada też tam jest.",
+      unseenAdvice: "Sprawdź, czy Hermes jest zainstalowany i działa na serwerze.",
+      lifted: "Tej zasady już nie ma. Twoje Boty znów mogą pracować na innych komputerach.",
     },
     snapshots: {
       heading: "Pliki",
@@ -1253,7 +1267,7 @@ export const company: Translated = {
       "{{name}} cofa zmianę tego, kto decyduje w sprawach Bota {{bot}} przez {{platform}}: {{id}}",
     ownComputerOn: "{{name}} ogranicza pracę Botów do ich własnego komputera",
     ownComputerOff: "{{name}} znów pozwala Botom pracować na innych komputerach",
-    undoneOwnComputerToast: "Cofnięto. Boty znów mogą pracować na innych komputerach.",
+    undoneOwnComputerToast: "Cofnięto. Zasada tego obszaru roboczego jest wyłączona.",
     undoneChannelOwnerToast: "Cofnięto. Decydują te same osoby co przedtem.",
     handover: "{{name}} przekazuje zespół. Wcześniej: {{from}}, teraz: {{to}}",
     handoverUndo: "{{name}} cofa przekazanie zespołu. Prowadzi go znów {{from}}, a nie {{to}}",

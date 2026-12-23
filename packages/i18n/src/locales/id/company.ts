@@ -509,6 +509,20 @@ export const company: Translated = {
       loadFailed: "Gagal memuat apa saja yang akan berhenti.",
       inForce: "Di ruang kerja ini, Bot hanya bekerja di komputernya sendiri.",
       open: "Lihat aturannya",
+      held: "Bot Anda masih hanya bekerja di komputernya sendiri. Aturan ruang kerja ini nonaktif, tetapi di Hermes masih ada aturan dari Novogent lain atau aturan yang asalnya tidak diketahui.",
+      heldAdvice:
+        "Hapus aturan itu hanya jika tidak ada ruang kerja lain yang memerlukannya. Novogent yang masih memakai Hermes ini akan menerapkan aturannya lagi begitu dijalankan kembali.",
+      lift: "Hapus aturan itu",
+      missing:
+        "Aturan ruang kerja ini aktif, tetapi tidak ada di Hermes yang dipakai Bot Anda, jadi perintah dan browser Bot tidak ditahan.",
+      missingOthers:
+        "Aturan ruang kerja ini aktif, tetapi tidak ada di Hermes yang dipakai Bot Anda. Saat ini Bot hanya ditahan oleh aturan dari Novogent lain atau aturan yang asalnya tidak diketahui.",
+      missingAdvice:
+        "Selama Bot dijalankan dari sini, Novogent mengembalikan aturannya dalam satu menit. Jika peringatan ini tetap muncul, Bot sekarang dijalankan oleh Novogent lain: hentikan Novogent itu atau aktifkan juga aturannya di sana.",
+      unseen:
+        "Aturan ruang kerja ini aktif, tetapi Novogent tidak bisa terhubung ke Hermes yang dipakai Bot Anda untuk memeriksa apakah aturannya ada di sana.",
+      unseenAdvice: "Pastikan Hermes terinstal dan berjalan di server.",
+      lifted: "Aturan itu sudah dihapus. Bot Anda bisa bekerja lagi di komputer lain.",
     },
     snapshots: {
       heading: "File",
@@ -1129,7 +1143,7 @@ export const company: Translated = {
       "{{name}} mengurungkan perubahan izin {{id}} untuk memutuskan bagi {{bot}} di {{platform}}",
     ownComputerOn: "{{name}} mengatur agar Bot hanya bekerja di komputernya sendiri",
     ownComputerOff: "{{name}} mengizinkan lagi Bot bekerja di komputer lain",
-    undoneOwnComputerToast: "Diurungkan. Bot bisa bekerja lagi di komputer lain.",
+    undoneOwnComputerToast: "Diurungkan. Aturan ruang kerja ini nonaktif.",
     undoneChannelOwnerToast:
       "Diurungkan. Orang yang bisa memutuskan di sana kembali seperti semula.",
     handover: "{{name}} menyerahkan tim {{from}} ke {{to}}",

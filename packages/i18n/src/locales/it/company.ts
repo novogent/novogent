@@ -563,6 +563,20 @@ export const company: Translated = {
       loadFailed: "Impossibile leggere cosa si fermerebbe.",
       inForce: "In questo spazio di lavoro i Bot lavorano solo sul proprio computer.",
       open: "Vedi la regola",
+      held: "I tuoi Bot lavorano ancora solo sul proprio computer. La regola di questo spazio di lavoro è disattivata, ma nel loro Hermes ne resta una impostata da un altro Novogent o di origine sconosciuta.",
+      heldAdvice:
+        "Rimuovila solo se non serve a nessun altro spazio di lavoro. Se un altro Novogent usa ancora questo Hermes, al prossimo avvio imposterà di nuovo la sua regola.",
+      lift: "Rimuovi quella regola",
+      missing:
+        "La regola di questo spazio di lavoro è attiva, ma nell’Hermes dei tuoi Bot non c’è, quindi non blocca i loro comandi e il loro browser.",
+      missingOthers:
+        "La regola di questo spazio di lavoro è attiva, ma nell’Hermes dei tuoi Bot non c’è. Al momento li blocca solo una regola impostata da un altro Novogent o di origine sconosciuta.",
+      missingAdvice:
+        "Se è questo Novogent a far lavorare i Bot, rimette la regola entro un minuto. Se l’avviso resta, ora li fa lavorare un altro Novogent: fermalo oppure attiva la regola anche lì.",
+      unseen:
+        "La regola di questo spazio di lavoro è attiva, ma Novogent non riesce a raggiungere l’Hermes dei tuoi Bot per controllare se la regola c’è.",
+      unseenAdvice: "Controlla che Hermes sia installato e in esecuzione sul server.",
+      lifted: "Quella regola non c’è più. I tuoi Bot possono di nuovo lavorare su altri computer.",
     },
     snapshots: {
       heading: "File",
@@ -1250,7 +1264,7 @@ export const company: Translated = {
     ownComputerOn: "{{name}} ha stabilito che i Bot lavorino solo sul proprio computer",
     ownComputerOff: "{{name}} ha permesso di nuovo ai Bot di lavorare su altri computer",
     undoneOwnComputerToast:
-      "Modifica annullata. I Bot possono di nuovo lavorare su altri computer.",
+      "Modifica annullata. La regola di questo spazio di lavoro è disattivata.",
     undoneChannelOwnerToast: "Modifica annullata. Lì decidono di nuovo le stesse persone di prima.",
     handover: "{{name}} ha affidato il team di {{from}} a {{to}}",
     handoverUndo: "{{name}} ha annullato il passaggio del team di {{from}} a {{to}}",

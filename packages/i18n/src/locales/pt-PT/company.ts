@@ -564,6 +564,21 @@ export const company: Translated = {
       loadFailed: "Não foi possível ler o que vai parar.",
       inForce: "Neste espaço de trabalho, os Bots só trabalham no seu próprio computador.",
       open: "Ver regra",
+      held: "Os teus Bots continuam a trabalhar só no seu próprio computador. A regra deste espaço de trabalho está desativada, mas o Hermes que usam ainda tem uma regra de outro Novogent ou de origem desconhecida.",
+      heldAdvice:
+        "Remove-a só se mais nenhum espaço de trabalho precisar dela. Um Novogent que ainda use este Hermes volta a aplicar a sua regra da próxima vez que iniciar.",
+      lift: "Remover essa regra",
+      missing:
+        "A regra deste espaço de trabalho está ativa, mas não está no Hermes dos teus Bots, por isso não lhes trava os comandos nem o browser.",
+      missingOthers:
+        "A regra deste espaço de trabalho está ativa, mas não está no Hermes dos teus Bots. De momento, só os trava uma regra de outro Novogent ou de origem desconhecida.",
+      missingAdvice:
+        "Se é este Novogent que executa estes Bots, a regra é reposta em menos de um minuto. Se este aviso não desaparecer, é porque agora é outro Novogent que os executa: tens de o parar ou de ativar a regra também nele.",
+      unseen:
+        "A regra deste espaço de trabalho está ativa, mas o Novogent não consegue comunicar com o Hermes dos teus Bots para confirmar se a regra lá está.",
+      unseenAdvice: "Confirma que o Hermes está instalado e a funcionar no servidor.",
+      lifted:
+        "Essa regra foi removida. Os teus Bots voltam a poder trabalhar noutros computadores.",
     },
     snapshots: {
       heading: "Ficheiros",
@@ -1242,8 +1257,7 @@ export const company: Translated = {
       "{{name}} anulou uma alteração à permissão de {{id}} para decidir por {{bot}} ({{platform}})",
     ownComputerOn: "{{name}} limitou os Bots ao seu próprio computador",
     ownComputerOff: "{{name}} voltou a deixar os Bots trabalhar noutros computadores",
-    undoneOwnComputerToast:
-      "Alteração anulada. Os Bots voltam a poder trabalhar noutros computadores.",
+    undoneOwnComputerToast: "Alteração anulada. A regra deste espaço de trabalho está desativada.",
     undoneChannelOwnerToast: "Alteração anulada. Quem decide nesse canal voltou a ser quem era.",
     handover: "{{name}} passou a equipa de {{from}} a {{to}}",
     handoverUndo: "{{name}} anulou a passagem da equipa de {{from}} a {{to}}",

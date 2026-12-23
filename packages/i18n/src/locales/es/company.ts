@@ -559,6 +559,20 @@ export const company: Translated = {
       loadFailed: "No se pudo consultar qué se detendría.",
       inForce: "En este espacio de trabajo, los Bots solo trabajan en su propia computadora.",
       open: "Ver la regla",
+      held: "Tus Bots siguen trabajando solo en su propia computadora. La regla de este espacio de trabajo está desactivada, pero su Hermes aún tiene otra, puesta por otro Novogent o de origen desconocido.",
+      heldAdvice:
+        "Quítala solo si ningún otro espacio de trabajo la necesita. Si otro Novogent todavía usa este Hermes, volverá a poner su regla la próxima vez que se inicie.",
+      lift: "Quitar esa regla",
+      missing:
+        "La regla de este espacio de trabajo está activada, pero el Hermes de tus Bots no la tiene, así que no frena sus comandos ni su navegador.",
+      missingOthers:
+        "La regla de este espacio de trabajo está activada, pero el Hermes de tus Bots no la tiene. Ahora solo los frena una regla de otro Novogent o de origen desconocido.",
+      missingAdvice:
+        "Si es este Novogent el que ejecuta estos Bots, la repone en menos de un minuto. Si el aviso no desaparece, ahora los ejecuta otro Novogent: detenlo o activa la regla también allí.",
+      unseen:
+        "La regla de este espacio de trabajo está activada, pero no hay conexión con el Hermes de tus Bots y Novogent no puede ver si la tiene.",
+      unseenAdvice: "Revisa que Hermes esté instalado y en marcha en el servidor.",
+      lifted: "Esa regla ya no está. Tus Bots pueden volver a trabajar en otras computadoras.",
     },
     snapshots: {
       heading: "Archivos",
@@ -1233,7 +1247,7 @@ export const company: Translated = {
     ownComputerOn: "{{name}} hizo que los Bots solo trabajen en su propia computadora",
     ownComputerOff: "{{name}} volvió a permitir que los Bots trabajen en otras computadoras",
     undoneOwnComputerToast:
-      "Cambio deshecho. Los Bots pueden volver a trabajar en otras computadoras.",
+      "Cambio deshecho. La regla de este espacio de trabajo está desactivada.",
     undoneChannelOwnerToast: "Cambio deshecho. Allí deciden las mismas personas que antes.",
     handover: "{{name}} traspasó el equipo de {{from}} a {{to}}",
     handoverUndo: "{{name}} deshizo el traspaso del equipo de {{from}} a {{to}}",

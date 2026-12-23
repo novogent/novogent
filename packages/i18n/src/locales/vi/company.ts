@@ -533,6 +533,20 @@ export const company: Translated = {
       loadFailed: "Không đọc được những gì sẽ dừng.",
       inForce: "Trong không gian làm việc này, Bot chỉ làm việc trên máy tính của mình.",
       open: "Xem quy tắc",
+      held: "Bot vẫn chỉ làm việc trên máy tính của mình. Quy tắc của không gian làm việc này đang tắt, nhưng Hermes của các Bot vẫn còn một quy tắc do một Novogent khác đặt hoặc không rõ nguồn gốc.",
+      heldAdvice:
+        "Chỉ gỡ nếu không có không gian làm việc nào khác cần quy tắc đó. Novogent nào còn dùng Hermes này sẽ đặt lại quy tắc của mình vào lần khởi động tới.",
+      lift: "Gỡ quy tắc đó",
+      missing:
+        "Quy tắc của không gian làm việc này đang bật, nhưng Hermes của các Bot không có quy tắc đó nên lệnh và trình duyệt của Bot không bị chặn.",
+      missingOthers:
+        "Quy tắc của không gian làm việc này đang bật, nhưng Hermes của các Bot không có quy tắc đó. Hiện chỉ còn một quy tắc do một Novogent khác đặt hoặc không rõ nguồn gốc đang chặn các Bot.",
+      missingAdvice:
+        "Nếu các Bot này đang chạy trên Novogent này, quy tắc sẽ được đặt lại trong vòng một phút. Nếu thông báo này vẫn còn, các Bot đang chạy trên một Novogent khác: hãy dừng Novogent đó hoặc bật quy tắc ở cả hai nơi.",
+      unseen:
+        "Quy tắc của không gian làm việc này đang bật, nhưng Novogent không kết nối được với Hermes của các Bot để xem quy tắc đã có ở đó chưa.",
+      unseenAdvice: "Kiểm tra xem Hermes đã được cài đặt và đang chạy trên máy chủ không.",
+      lifted: "Đã gỡ quy tắc đó. Bot lại làm việc được trên máy tính khác.",
     },
     snapshots: {
       heading: "Tệp",
@@ -1172,7 +1186,7 @@ export const company: Translated = {
       "{{name}} đã hoàn tác thay đổi về việc {{id}} quyết định thay cho {{bot}} trên {{platform}}",
     ownComputerOn: "{{name}} đã đặt quy tắc mỗi Bot chỉ làm việc trên máy tính của chính Bot đó",
     ownComputerOff: "{{name}} đã cho phép Bot làm việc trên máy tính khác trở lại",
-    undoneOwnComputerToast: "Đã hoàn tác. Bot lại làm việc được trên máy tính khác.",
+    undoneOwnComputerToast: "Đã hoàn tác. Quy tắc của không gian làm việc này đang tắt.",
     undoneChannelOwnerToast: "Đã hoàn tác. Những người được quyết định ở đó trở lại như trước.",
     handover: "{{name}} đã bàn giao đội của {{from}} cho {{to}}",
     handoverUndo: "{{name}} đã hoàn tác việc bàn giao đội của {{from}} cho {{to}}",

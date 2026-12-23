@@ -535,6 +535,20 @@ export const company: Translated = {
       loadFailed: "Det gick inte att läsa vad som slutar fungera.",
       inForce: "I den här arbetsytan jobbar Botar bara på sin egen dator.",
       open: "Visa regeln",
+      held: "Dina Botar jobbar fortfarande bara på sin egen dator. Den här arbetsytans regel är av, men i Botarnas Hermes finns det kvar en regel från ett annat Novogent eller en regel med okänt ursprung.",
+      heldAdvice:
+        "Ta bort den bara om ingen annan arbetsyta behöver den. Ett Novogent som fortfarande använder samma Hermes lägger in sin regel igen nästa gång det startar.",
+      lift: "Ta bort den regeln",
+      missing:
+        "Den här arbetsytans regel är på, men den finns inte i Botarnas Hermes och stoppar därför inte deras kommandon och webbläsare.",
+      missingOthers:
+        "Den här arbetsytans regel är på, men den finns inte i Botarnas Hermes. Just nu begränsas de bara av en regel från ett annat Novogent eller en regel med okänt ursprung.",
+      missingAdvice:
+        "Så länge Botarna körs härifrån lägger Novogent tillbaka regeln inom en minut. Om varningen ligger kvar körs de nu av ett annat Novogent: stoppa det eller slå på regeln där också.",
+      unseen:
+        "Den här arbetsytans regel är på, men Novogent når inte Botarnas Hermes och kan inte se om regeln finns där.",
+      unseenAdvice: "Kontrollera att Hermes är installerat och igång på servern.",
+      lifted: "Den regeln är borta. Dina Botar får jobba på andra datorer igen.",
     },
     snapshots: {
       heading: "Filer",
@@ -1181,7 +1195,7 @@ export const company: Translated = {
       "{{name}} ångrade en ändring av om {{id}} bestämmer för {{bot}} på {{platform}}",
     ownComputerOn: "{{name}} bestämde att Botar bara ska jobba på sin egen dator",
     ownComputerOff: "{{name}} lät Botar jobba på andra datorer igen",
-    undoneOwnComputerToast: "Ångrat. Botar får jobba på andra datorer igen.",
+    undoneOwnComputerToast: "Ångrat. Den här arbetsytans regel är av.",
     undoneChannelOwnerToast: "Ångrat. Samma personer som förut bestämmer där.",
     handover: "{{name}} lämnade över teamet från {{from}} till {{to}}",
     handoverUndo: "{{name}} ångrade överlämningen av teamet från {{from}} till {{to}}",

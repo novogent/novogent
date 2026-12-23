@@ -530,6 +530,20 @@ export const company: Translated = {
       loadFailed: "Det kunne ikke hentes, hvad der stopper.",
       inForce: "I dette arbejdsområde arbejder Bots kun på deres egen computer.",
       open: "Se reglen",
+      held: "Dine Bots arbejder stadig kun på deres egen computer. Reglen for dette arbejdsområde er slået fra, men i deres Hermes ligger der stadig en regel, som kommer fra en anden Novogent eller har ukendt oprindelse.",
+      heldAdvice:
+        "Slet den kun, hvis ingen andre arbejdsområder har brug for den. En Novogent, der stadig bruger denne Hermes, lægger sin regel ind igen, næste gang den starter.",
+      lift: "Slet den regel",
+      missing:
+        "Reglen for dette arbejdsområde er slået til, men den mangler i den Hermes, dine Bots kører på. Derfor stopper den ikke deres kommandoer og browser.",
+      missingOthers:
+        "Reglen for dette arbejdsområde er slået til, men den mangler i den Hermes, dine Bots kører på. Lige nu er det kun en regel fra en anden Novogent eller af ukendt oprindelse, der holder dem tilbage.",
+      missingAdvice:
+        "Hvis det er denne Novogent, der kører dine Bots, lægger den reglen ind igen inden for et minut. Bliver advarslen stående, er det nu en anden Novogent, der kører dem: Stop den, eller slå også reglen til dér.",
+      unseen:
+        "Reglen for dette arbejdsområde er slået til, men Novogent har ingen forbindelse til den Hermes, dine Bots kører på, og kan ikke se, om reglen findes dér.",
+      unseenAdvice: "Tjek, at Hermes er installeret og kører på serveren.",
+      lifted: "Den regel er slettet. Dine Bots må igen arbejde på andre computere.",
     },
     snapshots: {
       heading: "Filer",
@@ -1171,7 +1185,7 @@ export const company: Translated = {
       "{{name}} fortrød en ændring af, om {{id}} træffer beslutninger for {{bot}} på {{platform}}",
     ownComputerOn: "{{name}} begrænsede Bots til deres egen computer",
     ownComputerOff: "{{name}} lod igen Bots arbejde på andre computere",
-    undoneOwnComputerToast: "Fortrudt. Bots må igen arbejde på andre computere.",
+    undoneOwnComputerToast: "Fortrudt. Reglen for dette arbejdsområde er slået fra.",
     undoneChannelOwnerToast:
       "Fortrudt. Det er de samme personer som før, der træffer beslutninger dér.",
     handover: "{{name}} overdrog teamet under {{from}} til {{to}}",

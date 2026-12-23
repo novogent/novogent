@@ -502,6 +502,20 @@ export const company: Translated = {
       loadFailed: "Ohun tó máa dúró kò ṣeé kà.",
       inForce: "Ní ibi iṣẹ́ yìí, orí kọ̀ǹpútà tiwọn nìkan ni Bot ti ń ṣiṣẹ́.",
       open: "Wo òfin náà",
+      held: "Orí kọ̀ǹpútà tiwọn nìkan ni àwọn Bot rẹ ṣì ti ń ṣiṣẹ́. Òfin ibi iṣẹ́ yìí wà ní pípa, àmọ́ Hermes wọn ṣì ní òfin kan tó wá láti Novogent mìíràn, tàbí tí a kò mọ ibi tó ti wá.",
+      heldAdvice:
+        "Má yọ ọ́ kúrò àfi tí kò bá sí ibi iṣẹ́ mìíràn tó nílò rẹ̀. Tí Novogent mìíràn bá ṣì ń lo Hermes yìí, ó máa tún fi òfin tirẹ̀ síbẹ̀ nígbà tó bá tún bẹ̀rẹ̀.",
+      lift: "Yọ òfin yẹn kúrò",
+      missing:
+        "Òfin ibi iṣẹ́ yìí wà ní títàn, àmọ́ kò sí nínú Hermes àwọn Bot rẹ, nítorí náà kò lè dá àṣẹ àti aṣàwákiri wọn dúró.",
+      missingOthers:
+        "Òfin ibi iṣẹ́ yìí wà ní títàn, àmọ́ kò sí nínú Hermes àwọn Bot rẹ. Òfin tó wá láti Novogent mìíràn, tàbí tí a kò mọ ibi tó ti wá, nìkan ló ń ká wọn lọ́wọ́ kò báyìí.",
+      missingAdvice:
+        "Tó bá jẹ́ Novogent yìí ló ń mú àwọn Bot yìí ṣiṣẹ́, ó máa tún fi òfin náà síbẹ̀ láàárín ìṣẹ́jú kan. Tí ìkìlọ̀ yìí kò bá kúrò, Novogent mìíràn ló ń mú wọn ṣiṣẹ́ báyìí: dá a dúró, tàbí kí o tan òfin náà níbẹ̀ pẹ̀lú.",
+      unseen:
+        "Òfin ibi iṣẹ́ yìí wà ní títàn, àmọ́ Novogent kò lè kàn sí Hermes àwọn Bot rẹ láti mọ̀ bóyá òfin náà wà níbẹ̀.",
+      unseenAdvice: "Rí i dájú pé Hermes ti wà lórí sáfà, ó sì ń ṣiṣẹ́.",
+      lifted: "Òfin yẹn ti kúrò. Àwọn Bot rẹ tún lè máa ṣiṣẹ́ lórí kọ̀ǹpútà mìíràn.",
     },
     snapshots: {
       heading: "Fáìlì",
@@ -1110,7 +1124,7 @@ export const company: Translated = {
       "{{name}} dá àyè {{id}} láti máa pinnu fún {{bot}} lórí {{platform}} padà sí bó ṣe wà",
     ownComputerOn: "{{name}} ní kí Bot máa ṣiṣẹ́ lórí kọ̀ǹpútà tiwọn nìkan",
     ownComputerOff: "{{name}} tún gba Bot láàyè láti máa ṣiṣẹ́ lórí kọ̀ǹpútà mìíràn",
-    undoneOwnComputerToast: "Ó ti padà. Bot tún lè máa ṣiṣẹ́ lórí kọ̀ǹpútà mìíràn.",
+    undoneOwnComputerToast: "Ó ti padà. Òfin ibi iṣẹ́ yìí wà ní pípa.",
     undoneChannelOwnerToast: "Ó ti padà. Àwọn tó ń pinnu níbẹ̀ ti wà bí wọ́n ṣe wà tẹ́lẹ̀.",
     handover: "{{name}} fi ikọ̀ {{from}} lé {{to}} lọ́wọ́",
     handoverUndo: "{{name}} gba ikọ̀ {{from}} padà lọ́wọ́ {{to}}",

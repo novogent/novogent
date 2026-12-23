@@ -529,6 +529,21 @@ export const company: Translated = {
       loadFailed: "Imeshindwa kusoma kitakachosimama.",
       inForce: "Kwenye eneo hili la kazi, kila Bot hufanya kazi kwenye kompyuta yake tu.",
       open: "Angalia kanuni",
+      held: "Kila Bot wako bado anafanya kazi kwenye kompyuta yake tu. Kanuni ya eneo hili la kazi imezimwa, lakini Hermes ya Bot wako bado ina kanuni ya Novogent nyingine, au isiyojulikana ilikotoka.",
+      heldAdvice:
+        "Iondoe tu ikiwa hakuna eneo lingine la kazi linaloihitaji. Kama kuna Novogent nyingine inayoendelea kutumia Hermes hii, itaweka kanuni yake tena itakapoanzishwa upya.",
+      lift: "Ondoa kanuni hiyo",
+      missing:
+        "Kanuni ya eneo hili la kazi imewashwa, lakini haipo kwenye Hermes ya Bot wako, kwa hiyo haizuii amri zao wala kivinjari chao.",
+      missingOthers:
+        "Kanuni ya eneo hili la kazi imewashwa, lakini haipo kwenye Hermes ya Bot wako. Kwa sasa wanazuiwa tu na kanuni ya Novogent nyingine, au isiyojulikana ilikotoka.",
+      missingAdvice:
+        "Ikiwa Novogent hii ndiyo inayoendesha Bot hawa, itarudisha kanuni ndani ya dakika moja. Onyo hili lisipoondoka, Novogent nyingine ndiyo inayowaendesha sasa: isimamishe hiyo, au uwashe kanuni huko pia.",
+      unseen:
+        "Kanuni ya eneo hili la kazi imewashwa, lakini Novogent imeshindwa kufikia Hermes ya Bot wako ili kuona kama kanuni hiyo ipo.",
+      unseenAdvice: "Hakikisha Hermes imesakinishwa na inafanya kazi kwenye seva.",
+      lifted:
+        "Kanuni hiyo imeondolewa. Bot wako wanaweza tena kufanya kazi kwenye kompyuta nyingine.",
     },
     snapshots: {
       heading: "Faili",
@@ -1173,8 +1188,7 @@ export const company: Translated = {
       "{{name}} alitendua badiliko la ruhusa ya {{id}} kuamua kwa niaba ya {{bot}} kwenye {{platform}}",
     ownComputerOn: "{{name}} aliweka kanuni kuwa kila Bot afanye kazi kwenye kompyuta yake tu",
     ownComputerOff: "{{name}} aliwaruhusu tena Bot kufanya kazi kwenye kompyuta nyingine",
-    undoneOwnComputerToast:
-      "Imetenduliwa. Bot wanaweza tena kufanya kazi kwenye kompyuta nyingine.",
+    undoneOwnComputerToast: "Imetenduliwa. Kanuni ya eneo hili la kazi imezimwa.",
     undoneChannelOwnerToast: "Imetenduliwa. Wanaoamua huko ni walewale wa awali.",
     handover: "{{name}} alimkabidhi {{to}} timu ya {{from}}",
     handoverUndo: "{{name}} alitendua kumkabidhi {{to}} timu ya {{from}}",
