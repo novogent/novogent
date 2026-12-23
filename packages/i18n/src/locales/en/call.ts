@@ -30,6 +30,9 @@ export const call = {
     decline: "Decline",
     hidden: "Answer to talk, or decline.",
     stopOwn: "Don’t let this Bot call on its own",
+    notAsked: "I didn’t ask for this call",
+    notAskedDone:
+      "{{name}} won’t ring for calls you asked for. You can allow it again in Settings.",
     over: "That call is already over.",
     failed: "That didn’t reach Novogent. Try again.",
   },

@@ -144,6 +144,10 @@ export const notifications = {
       onOwnQuiet: "Rings where Novogent is open. In quiet hours, only for something important.",
       asked: "When I ask for a call",
       askedNote: "For example, “call me when it’s done”.",
+      notAskedBots: "Bots that no longer ring when you ask",
+      notAskedBotsNote:
+        "You said you hadn’t asked for their call. They leave a notification instead.",
+      notAskedBotToggle: "{{name}} may ring when I ask for a call",
       waiting: "When a Bot waits for me",
       waitingNote: "A question, a decision, a review or its computer.",
       wait: "Ring after",

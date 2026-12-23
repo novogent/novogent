@@ -32,6 +32,9 @@ export const call: Catalog["call"] = {
     decline: "Reddet",
     hidden: "Konuşmak için yanıtla ya da reddet.",
     stopOwn: "Bu Bot kendi kararıyla aramasın",
+    notAsked: "Bu aramayı ben istemedim",
+    notAskedDone:
+      "{{name}} artık “aramamı istedin” diyerek aramaz. Ayarlar'dan yeniden izin verebilirsin.",
     over: "Bu arama çoktan bitti.",
     failed: "Bu, Novogent'e ulaşmadı. Tekrar dene.",
   },
