@@ -25,7 +25,7 @@ async function open(page: Page, failure: object | undefined) {
   await page.goto(`/bots/${fixtures.ada}`);
 }
 
-const card = (page: Page, cause: string) => page.locator(`main [data-failure="${cause}"]`);
+const card = (page: Page, cause: string) => page.locator(`[data-failure="${cause}"]`);
 
 test("a chat too long for the model is summarized from its failed reply", async ({
   page,
