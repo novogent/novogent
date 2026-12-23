@@ -76,6 +76,25 @@ test("the messages Hermes titles a topic from are stored without the writer's na
   assert.deepEqual(await send("And the budget"), labelled("[Ada] And the budget"));
 });
 
+test("a request to act on a person's device is refused, and nobody is asked", () => {
+  const { bot } = connected();
+  const refused: number[] = [];
+  const events: unknown[] = [];
+  bot.subscribe((event) => events.push(event));
+  const receive: unknown = Reflect.get(bot, "onRequest");
+  assert.ok(typeof receive === "function");
+  for (const method of ["device.exec", "device.fs.read", "device.info"])
+    receive.call(bot, {
+      id: method,
+      method,
+      params: { session_id: "s1" },
+      respond: () => assert.fail(`${method} was answered`),
+      fail: (code: number) => refused.push(code),
+    });
+  assert.deepEqual(refused, [-32601, -32601, -32601]);
+  assert.deepEqual(events, []);
+});
+
 test("new settings reach the other chats when one was deleted outside, and any other failure is told", async () => {
   let reason = "storage_unavailable";
   const { bot, sent } = connected((method, params) => {
@@ -105,25 +124,6 @@ test("new settings reach the other chats when one was deleted outside, and any o
   await assert.rejects(bot.reattach(), /permission_denied/);
 });
 
-test("words for a reply that ended first are refused, a stop then is done, and another failure is told", async () => {
-  let reason = "stale_generation";
-  const { bot, sent } = connected((method) => {
-    if (method === "session.resume") return { revision: 1, execution_generation: 2 };
-    throw Object.assign(new Error(reason), { data: { reason } });
-  });
-  assert.equal(await bot.redirect("Also the budget"), "refused");
-  assert.equal(await bot.steer("Also the budget"), "refused");
-  await bot.interrupt();
-  assert.equal(sent.filter(({ method }) => method === "session.interrupt").length, 2);
-  reason = "permission_denied";
-  await assert.rejects(bot.redirect("Also the budget"), /permission_denied/);
-  await assert.rejects(bot.interrupt(), /permission_denied/);
-});
-
-test("a command's words are cleaned too, a steer goes back as a message and one kept for later is refused", async () => {
-  const { bot, sent } = connected((method) =>
-    method === "bot_relay.deliver" ? { status: "queued" } : { type: "exec", output: "ok" },
-  );
 test("a redirected turn's words are their writer's in that turn, and nobody's once another's joined", async () => {
   let generation = 2;
   const { bot } = connected((method) =>
@@ -148,6 +148,25 @@ test("a redirected turn's words are their writer's in that turn, and nobody's on
   assert.equal(await bot.redirectedBy("s1", "[Ada] Also the budget"), null, "the turn ended");
 });
 
+test("words for a reply that ended first are refused, a stop then is done, and another failure is told", async () => {
+  let reason = "stale_generation";
+  const { bot, sent } = connected((method) => {
+    if (method === "session.resume") return { revision: 1, execution_generation: 2 };
+    throw Object.assign(new Error(reason), { data: { reason } });
+  });
+  assert.equal(await bot.redirect("Also the budget"), "refused");
+  assert.equal(await bot.steer("Also the budget"), "refused");
+  await bot.interrupt();
+  assert.equal(sent.filter(({ method }) => method === "session.interrupt").length, 2);
+  reason = "permission_denied";
+  await assert.rejects(bot.redirect("Also the budget"), /permission_denied/);
+  await assert.rejects(bot.interrupt(), /permission_denied/);
+});
+
+test("a command's words are cleaned too, a steer goes back as a message and one kept for later is refused", async () => {
+  const { bot, sent } = connected((method) =>
+    method === "bot_relay.deliver" ? { status: "queued" } : { type: "exec", output: "ok" },
+  );
   await bot.dispatchCommand("plan", "[Novogent decision d1] Approved");
   assert.deepEqual(sent.splice(0), [
     {
