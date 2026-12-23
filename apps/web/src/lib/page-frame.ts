@@ -7,18 +7,17 @@ import { useEffect, useState, type RefObject } from "react";
 
 import { useTheme } from "@/components/theme-provider";
 
+import { readColours } from "./token-colours";
+
 /** Each frame colour as the token it reads resolves inside `element`. */
 function colorsAt(element: HTMLElement): Record<FrameColor, string> {
-  const probe = document.createElement("span");
-  element.append(probe);
-  const colors = Object.fromEntries(
-    Object.entries(FRAME_COLORS).map(([name, token]) => {
-      probe.style.color = `var(${token})`;
-      return [name, getComputedStyle(probe).color];
-    }),
-  ) as Record<FrameColor, string>;
-  probe.remove();
-  return colors;
+  return readColours(
+    element,
+    (read) =>
+      Object.fromEntries(
+        Object.entries(FRAME_COLORS).map(([name, token]) => [name, read(token)]),
+      ) as Record<FrameColor, string>,
+  );
 }
 
 /** The app's own light or dark theme, whichever of them the person has chosen. */

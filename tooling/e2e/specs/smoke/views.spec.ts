@@ -79,6 +79,18 @@ test("a reply draws its data with a registered view, which the Views page shows 
   expect((await drawn.boundingBox())?.width, "a card takes the width it asks for").toBe(320);
   expect((await measured).postData(), "an icon that does not exist is found").toContain('"icon"');
 
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  const inkOnGround = () =>
+    clicks.evaluate((element) => {
+      const theme = getComputedStyle(element.ownerDocument.documentElement);
+      return theme.getPropertyValue("--foreground") !== theme.getPropertyValue("--card");
+    });
+  await expect
+    .poll(inkOnGround, { message: "a view keeps its colours with reduced motion", timeout: 60_000 })
+    .toBe(true);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+
   const start = page.viewportSize();
   await page.setViewportSize({ width: 1280, height: 1000 });
   await page.goto("/settings/profile");
