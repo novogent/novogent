@@ -91,18 +91,26 @@ test("a task is made with its priority, date, waits and files, and its page chan
   // A file taken off comes back whole with Undo.
   await file.locator('[data-action="remove-file"]').click();
   await expect(file).toHaveCount(0);
-  await page.locator("[data-sonner-toast] [data-action]").first().click();
+  await page
+    .locator("[data-sonner-toast]", { hasText: NOTE.name })
+    .locator("[data-action]")
+    .click();
   await expect(file).toBeVisible();
 
   await page.reload();
   await expect(priority(page, "low")).toBeChecked({ timeout: 60_000 });
   await expect(file).toBeVisible();
 
-  // The task it no longer waits for cannot be made to wait back and forth.
+  // Two tasks cannot be made to wait for each other: the list leaves out the one that waits already.
+  const other = await startCard(page, `Smoke other ${tag}`);
+  await other.locator('button[type="submit"]').click();
+  const third = await opened(page);
+  await page.goto(`/board/${id}`);
   await choose(page, page.locator('#card-links-waitsOn [data-action="add-wait"]'), first);
   await expect(page.locator(`#card-links-waitsOn li[data-link="${first}"]`)).toBeVisible();
   await page.goto(`/board/${first}`);
-  await choose(page, page.locator('#card-links-waitsOn [data-action="add-wait"]'), id);
-  await expect(page.locator('[data-sonner-toast][data-type="error"]')).toBeVisible();
-  await expect(page.locator(`#card-links-waitsOn li[data-link="${id}"]`)).toHaveCount(0);
+  await expect(page.locator(`li[data-link="${id}"]`)).toBeVisible();
+  await page.locator('#card-links-waitsOn [data-action="add-wait"]').click();
+  await expect(page.locator(`[role="option"][data-value="${third}"]`)).toBeVisible();
+  await expect(page.locator(`[role="option"][data-value="${id}"]`)).toHaveCount(0);
 });
