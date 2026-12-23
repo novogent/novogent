@@ -2,12 +2,16 @@
   "name": "native",
   "version": "1.0.0",
   "private": true,
-  "main": "expo-router/entry",
+  "main": "index.ts",
   "scripts": {
     "dev": "expo start --clear --port 5733",
     "ios": "node scripts/native.mts open ios",
     "android": "node scripts/native.mts open android",
     "icon": "node scripts/app-icon.mts",
+    "native-version": "node scripts/native-version.mts",
+    "phone:code": "node scripts/phone-code.mts",
+    "phone:key": "node scripts/phone-key.mts",
+    "test": "heavy-lock node --test 'scripts/**/*.test.mts'",
     "check-types": "heavy-lock sh -c 'tsc -b ../../packages/api ../../packages/core ../../packages/i18n && tsc --noEmit'"
   },
   "dependencies": {

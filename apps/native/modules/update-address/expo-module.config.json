@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["UpdateAddressModule"],
+    "appDelegateSubscribers": ["UpdateAddressSubscriber"]
+  },
+  "android": {
+    "modules": ["com.novogent.updateaddress.UpdateAddressModule"]
+  }
+}

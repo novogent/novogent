@@ -64,6 +64,9 @@ copy(join(root, "hermes-plugin"), "hermes-plugin", (path) => {
 });
 copy(join(root, "packages", "db", "src", "migrations"), "migrations");
 copy(join(root, "templates"), "templates");
+// The phone app's code is signed, so only a release brings it: `--phone=<folder>`.
+const phone = process.argv.find((arg) => arg.startsWith("--phone="))?.slice(8);
+if (phone) copy(phone, "phone");
 copy(join(root, "LICENSE.md"), "LICENSE.md");
 copy(join(root, "THIRD_PARTY_NOTICES.md"), "THIRD_PARTY_NOTICES.md");
 
@@ -143,6 +146,7 @@ const manifest = {
     "hermes-plugin",
     "migrations",
     "templates",
+    ...(phone ? ["phone"] : []),
     "npm-shrinkwrap.json",
     "LICENSE.md",
     "THIRD_PARTY_NOTICES.md",

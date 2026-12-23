@@ -1,7 +1,8 @@
 /**
- * `pnpm release:package --key <private key> --notes <notes.json> --out <folder> [--security |
- * --urgent] [--first] [--commit <sha>]`: builds the `novogent` package of a commit with a green
- * `pnpm run ci` from `git archive` and signs it. `--security` marks a release that fixes a security
+ * `pnpm release:package --key <private key> --phone-key <private key> --notes <notes.json> --out
+ * <folder> [--security | --urgent] [--first] [--commit <sha>]`: builds the `novogent` package of a
+ * commit with a green `pnpm run ci` from `git archive` and signs it, the phone app's code in it with
+ * its own key. `--security` marks a release that fixes a security
  * problem and `--urgent` one that installations take within a day. The marks of the release before
  * it carry over from the channel; `--first` says there is none. `notes.json` holds `en` and `tr`.
  * The folder gets the package and its signed manifest, checked as an installation checks them.
@@ -50,6 +51,7 @@ const { values } = parseArgs({
   args: process.argv.slice(2).filter((arg) => arg !== "--"),
   options: {
     key: { type: "string" },
+    "phone-key": { type: "string" },
     notes: { type: "string" },
     out: { type: "string" },
     commit: { type: "string", default: "HEAD" },
@@ -128,6 +130,20 @@ async function signAgain(out: string): Promise<void> {
   );
 }
 
+/** Signs the phone app's code into the build, once the app has a certificate to check it against. */
+function phoneCode(build: string, inherit: ExecFileSyncOptions): string[] {
+  if (!existsSync(join(build, "apps", "native", "certificate.pem"))) {
+    console.warn(
+      "release:package: the phone app has no certificate, so this release has no code for it",
+    );
+    return [];
+  }
+  const out = join(build, "phone");
+  const signing = ["--key", given(need(values["phone-key"], "--phone-key")), "--out", out];
+  execFileSync("pnpm", ["--filter", "native", "phone:code", ...signing], inherit);
+  return [`--phone=${out}`];
+}
+
 async function signNew(out: string): Promise<void> {
   const key = signingKey();
   const notes = JSON.parse(readFileSync(given(need(values.notes, "--notes")), "utf8")) as {
@@ -164,7 +180,9 @@ async function signNew(out: string): Promise<void> {
     execFileSync("tar", ["-x", "-C", build], { input: archive.stdout });
     const inherit: ExecFileSyncOptions = { cwd: build, stdio: "inherit" };
     execFileSync("pnpm", ["install", "--frozen-lockfile"], inherit);
-    execFileSync("pnpm", ["--filter", "@novogent/cli", "bundle", `--commit=${commit}`], inherit);
+    const phone = phoneCode(build, inherit);
+    const bundle = ["--filter", "@novogent/cli", "bundle", `--commit=${commit}`, ...phone];
+    execFileSync("pnpm", bundle, inherit);
     const dist = join(build, "apps", "cli", "dist");
     const built = readPackage(join(dist, "package"));
     if (built.version !== version || built.commit !== commit || !built.builtAt)

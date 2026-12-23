@@ -182,6 +182,7 @@ export async function startWorkspaceServer(env: CoercedEnvSchema) {
       TRUSTED_PROXIES: [env.TRUSTED_PROXIES, settings.TRUSTED_PROXIES].filter(Boolean).join(","),
       NODE_ENV: env.NODE_ENV,
       NOVOGENT_WEB_DIR: env.NOVOGENT_WEB_DIR,
+      NOVOGENT_PHONE_DIR: env.NOVOGENT_PHONE_DIR,
       NOVOGENT_TEMPLATES_DIR: env.NOVOGENT_TEMPLATES_DIR,
       NOVOGENT_MIGRATIONS_DIR: env.NOVOGENT_MIGRATIONS_DIR,
     };

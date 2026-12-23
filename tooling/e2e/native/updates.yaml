@@ -1,0 +1,172 @@
+# The app takes newer code from the workspace's server without a new build, and only code its
+# publisher signed. Each refusal goes the same way as the update that follows it and works.
+appId: com.novogent.bot
+---
+- runScript:
+    file: offer.js
+    env:
+      CODE: none
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 20000
+# A manifest without a signature.
+- runScript:
+    file: offer.js
+    env:
+      CODE: unsigned
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+# Time to look for the code and download it.
+- waitForAnimationToEnd:
+    timeout: 8000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+- assertNotVisible:
+    id: "newCode"
+# A manifest changed after it was signed.
+- runScript:
+    file: offer.js
+    env:
+      CODE: altered
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+# Time to look for the code and download it.
+- waitForAnimationToEnd:
+    timeout: 8000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+- assertNotVisible:
+    id: "newCode"
+# A genuine manifest whose files are others.
+- runScript:
+    file: offer.js
+    env:
+      CODE: replaced
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+# Time to look for the code and download it.
+- waitForAnimationToEnd:
+    timeout: 8000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+- assertNotVisible:
+    id: "newCode"
+# The publisher's code: downloaded at one start, running from the next.
+- runScript:
+    file: offer.js
+    env:
+      CODE: changed
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: "newCode"
+    timeout: 1000
+# Time to look for the code and download it.
+- waitForAnimationToEnd:
+    timeout: 8000
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "newCode"
+    commands:
+      - stopApp
+      - launchApp
+      - extendedWaitUntil:
+          visible:
+            id: "fits"
+          timeout: 30000
+- assertVisible:
+    id: "newCode"
+# A workspace with an older release does not take the app back.
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "address"
+- inputText: ${OLDER_SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "serverTooOld"
+    timeout: 20000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "serverTooOld"
+    timeout: 30000
+- assertVisible:
+    id: "newCode"
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 20000
+# Code that crashes at start is left behind, for the last code that worked.
+- runScript:
+    file: offer.js
+    env:
+      CODE: crashing
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+# Time to look for the code and download it.
+- waitForAnimationToEnd:
+    timeout: 8000
+- stopApp
+- launchApp
+- waitForAnimationToEnd:
+    timeout: 8000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 30000
+- assertVisible:
+    id: "newCode"

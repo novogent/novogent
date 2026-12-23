@@ -10,7 +10,10 @@ export const phone: Catalog["phone"] = {
     },
     appTooOld: {
       title: "Bu uygulamanın güncellenmesi gerekiyor",
-      body: "{{host}} bu uygulamanın çalıştığından daha yeni bir Novogent kullanıyor. Uygulamayı güncelle, sonra tekrar aç.",
+      reopen:
+        "{{host}} daha yeni bir Novogent kullanıyor ve güncelleme onda hazır. Uygulamayı kapatıp yeniden aç.",
+      install:
+        "{{host}} bu uygulamanın çalıştığından daha yeni bir Novogent kullanıyor. En yeni uygulamayı kur, sonra tekrar aç.",
     },
   },
   notFound: {

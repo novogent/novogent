@@ -60,6 +60,7 @@
     // before a screen imports them (ADR-033); take a line out when code uses the module. Uniwind's
     // Metro plugin reads Tailwind and the tokens from global.css.
     "apps/native": {
+      "entry": ["scripts/**/*.test.mts"],
       "ignoreDependencies": [
         "@expo/ui",
         "@shopify/flash-list",
@@ -72,7 +73,6 @@
         "expo-keep-awake",
         "expo-network",
         "expo-sharing",
-        "expo-updates",
         "react-native-webrtc",
         "react-native-webview",
         "tailwindcss",
@@ -100,6 +100,8 @@
     // the two-home and the installed app's run with `pnpm smoke --config desktop.config.ts`,
     // `--config multi.config.ts` and `--config installed.config.ts`. The smoke script runs src/smoke.ts behind heavy-lock, whose arguments knip does not read as a command.
     "tooling/e2e": {
+      // Maestro and the phone app's compiler run these by path.
+      "ignore": ["native/**"],
       "entry": [
         "src/smoke.ts",
         "src/native.ts",

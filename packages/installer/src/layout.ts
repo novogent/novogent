@@ -135,6 +135,7 @@ export function packageParts(root: string) {
     plugin: join(root, "hermes-plugin"),
     migrations: join(root, "migrations"),
     templates: join(root, "templates"),
+    phone: join(root, "phone"),
     manifest: join(root, "package.json"),
   };
 }

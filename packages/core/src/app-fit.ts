@@ -23,3 +23,18 @@ export function appFit(
   if (compareVersions(server.version, oldestServer) < 0) return "serverTooOld";
   return compareVersions(app, server.oldestApp) < 0 ? "appTooOld" : "fits";
 }
+
+/**
+ * Whether the app should take its code from this server from now on. With several workspaces the
+ * newest release serves them all, so an app that has a source leaves it only for a newer one: the
+ * update library takes code of any age after its address changed (ADR-033).
+ */
+export function takesCodeFrom(
+  app: string,
+  server: { version?: unknown },
+  hasSource: boolean,
+): boolean {
+  if (!isVersion(server.version)) return false;
+  const ahead = compareVersions(server.version, app);
+  return hasSource ? ahead > 0 : ahead >= 0;
+}

@@ -60,6 +60,7 @@ test("the gate runs the brief's steps in order, ending with the turbo tasks", ()
       "attribution",
       "deps",
       "app-kit",
+      "native",
       "migrations",
       "ctx",
       "validate",

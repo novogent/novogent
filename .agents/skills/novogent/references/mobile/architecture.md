@@ -7,13 +7,23 @@
 - [package.json](../../../../../apps/native/package.json) takes Expo SDK 58, React Native 0.88 and every native module the app plan needs from the workspace catalog. Modules no screen uses yet are there on purpose: they are part of the signed program, and adding one later needs a new build ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)). `react-native-webrtc` carries the `gpt-live` calls, which have no other line, and `react-native-audio-api` gives the other engines their audio frames.
 - [app.config.ts](../../../../../apps/native/app.config.ts): the identifier `com.novogent.bot`, the scheme `novogent`, tablet support, light and dark, permissions and plugins. The words the system shows for a permission come from `phonePermissions` in `packages/i18n`, in files that hold nothing else, because they count as a native change. iOS allows plain http only on the local network and under the names `isLocalHost` knows; Android has no such rule, so `parseServerAddress` is what refuses it there.
 - Its icons in `assets/images` are written by [scripts/app-icon.mts](../../../../../apps/native/scripts/app-icon.mts) (`pnpm --filter native icon`) from the mark (`MARK_PATHS` in `packages/avatar`, its colours in `packages/tokens`): the iOS icon (lime square, and a dark variant of the lime mark alone that iOS lays over its own dark ground), the Android adaptive foreground and monochrome layers, and the splash icon. Run it again after the mark or its colours change and commit what it writes.
-- [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) loads the words in the phone's language under the splash screen and holds a stack. [app/index.tsx](../../../../../apps/native/app/index.tsx) asks for the workspace's address and remembers it.
+- [index.ts](../../../../../apps/native/index.ts) starts the app: under the splash screen it loads the first screen's code and the words in the phone's language, and draws nothing before both are there. An update that crashes is left behind only while nothing was drawn, so keep that order. [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) holds a stack. [app/index.tsx](../../../../../apps/native/app/index.tsx) asks for the workspace's address and remembers it.
 - hermes-engine has no `Intl.Locale`, `Intl.PluralRules` or `Intl.ListFormat`, and shared code asks for all three: without `Locale` every phone reads English. [lib/intl.ts](../../../../../apps/native/lib/intl.ts) adds them, with the data of the phone's language, before the words load. An `Intl` part no screen used before needs a check on a simulator, not only in Node.
 - Styling: [global.css](../../../../../apps/native/global.css) imports Tailwind, Uniwind and [native.css](../../../../../packages/tokens/src/native.css), the tokens worked out for light and dark because React Native has no cascade and no `rem`. [metro.config.js](../../../../../apps/native/metro.config.js) wraps the config with Uniwind and Reanimated.
 
 ## Builds
 
 [scripts/native.mts](../../../../../apps/native/scripts/native.mts) builds on this computer with no Expo account. It writes `ios/` and `android/` with `expo prebuild`, which git ignores, and writes them again when the fingerprint of the native part changes. `pnpm native:ios` and `pnpm native:android` open the development app with Metro on port 5733. `build` makes a release build for a simulator, which `pnpm smoke:native` installs.
+
+## Updates without a build
+
+An installed app takes newer code from the server it follows ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
+
+- [scripts/phone-code.mts](../../../../../apps/native/scripts/phone-code.mts) compiles the code for both systems and signs a manifest for each. `pnpm release:package` runs it, and [phone-code.ts](../../../../../apps/server/src/phone-code.ts) in the server answers `/phone/code` and `/phone/assets/`. The files lie gzipped and are served with `no-store`, because iOS otherwise reads a damaged download from its cache for ever. They take 21 MB for both systems, because the words of every language are in the code.
+- [modules/update-address](../../../../../apps/native/modules/update-address) is the one native module of our own. It gives `expo-updates` the server's address before React Native starts, so a new address counts from the next start. The first start after it changed waits up to eight seconds for the server.
+- [lib/updates.ts](../../../../../apps/native/lib/updates.ts) decides which server to follow (`takesCodeFrom` in `packages/core`) and what a person with an app that is too old has to do.
+- [native-version.json](../../../../../apps/native/native-version.json) holds the version of the native part and its fingerprint for each system. `pnpm native:check`, part of `pnpm run ci`, refuses a changed fingerprint. Take the change back when TypeScript can do the job; otherwise run `pnpm native:raise` and commit the file, knowing that every installed app then needs a new build.
+- An app built without `apps/native/certificate.pem` takes no code from anyone. `NOVOGENT_PHONE_CERTIFICATE` names a test's own certificate for one build, and `phone-code.mts` refuses a key that does not belong to the certificate.
 
 ## Transport
 
@@ -22,6 +32,7 @@
 
 ## Known limits
 
+- On Android an update that crashes at start can leave the app on its splash screen until the person closes it; the next start runs the earlier code. The library's own restart does not finish there.
 - There is no sign-in, so the app shows nothing of a workspace.
 - Builds are for simulators and development. Store and TestFlight builds need the maintainer's accounts.
 - Only one address is kept; switching between the local and the outside address (plan 6.4) is not implemented.
@@ -33,7 +44,6 @@
 - `packages/ui-native` with React Native components on the tokens, and Expo UI for SwiftUI and Compose where needed.
 - The roster, Bot chat, Bot page, company sections and settings on native navigation.
 - QR pairing that carries the local and outside addresses, and the app lock with Face ID or a fingerprint.
-- Updates of the app's code from the company's server ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
 - Push with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).
 - Live Activities, Dynamic Island and home-screen widgets through `expo-widgets`; a share extension (Swift) and an Android share target; App Intents for Siri, Shortcuts and the Action Button (Swift); an Apple Watch app (SwiftUI).
 - Open questions: who sends to a closed iPhone app, how Swift targets join the Expo project (S16), background upload of large files (S7).

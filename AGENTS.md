@@ -20,6 +20,7 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | Install workspace dependencies (also writes each app's `src/env.ts` through varlock) | `pnpm install` |
 | Run web, server and native together, or one of them | `pnpm dev` / `pnpm dev:web` / `pnpm dev:server` / `pnpm dev:native` |
 | Build the phone app and open it in a simulator with the development server (`--device <name>` picks one); no Expo account takes part | `pnpm native:ios` / `pnpm native:android` |
+| Refuse a change of the phone app's native part that has no new native version, or give it the next one, which ends updates without a build for every installed app | `pnpm native:check` / `pnpm native:raise` |
 | Create the development Hermes home in `.dev/hermes` with the Bots `ada` and `bora` (once) | `pnpm dev:setup-hermes` |
 | Run the fake OpenAI-compatible model on 127.0.0.1:5734 for the development Hermes | `pnpm dev:fake-model` |
 | Run another development company beside the first, with its own Hermes home, database and `<name>.localhost` addresses, optionally set up from a company template in `templates/companies/` (with no name: `agency`, from the agency template) | `pnpm dev:company [name] [--template <template>]` |
@@ -37,7 +38,7 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | Apply the schema to the development database, generate a migration, or check that the committed migrations reach the schema | `pnpm db:push` / `pnpm db:generate` / `pnpm db:check` |
 | Build the `novogent` package (the installer command, server, web app, Hermes plugin and migrations) into `apps/cli/dist` | `pnpm novogent:pack` |
 | Publish the desktop app of a commit with a green `pnpm run ci` to its release channel, or build it and list what would go | `pnpm desktop:release --signed <dir> [--dry-run]` (publishing: needs authorization each time) |
-| Make the key pair that signs releases, build and sign a release's `novogent` package, or check a signed one as an installation does | `pnpm release:key <path outside the repository>` / `pnpm release:package --key <file> --notes <json> --out <dir> [--security \| --urgent]` (the maintainer's own; an agent never makes or reads the private key) / `pnpm release:verify <dir>` |
+| Make the key pairs that sign releases and the phone app's code, build and sign a release's `novogent` package, or check a signed one as an installation does | `pnpm release:key <path outside the repository>` / `pnpm release:phone-key <new folder outside the repository>` (signs the phone app's code) / `pnpm release:package --key <file> --phone-key <file> --notes <json> --out <dir> [--security \| --urgent]` (the maintainer's own; an agent never makes or reads the private key) / `pnpm release:verify <dir>` |
 | Regenerate the better-auth schema after changing its plugins | `pnpm auth:generate` |
 | Regenerate the varlock environment modules | `pnpm env:generate` |
 | Scaffold a workspace package with the repository conventions | `pnpm gen` |

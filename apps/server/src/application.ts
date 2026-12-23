@@ -56,6 +56,7 @@ import { voiceRoute } from "./voice-relay";
 import type { CoercedEnvSchema } from "./env";
 import { startPush } from "./push/start";
 import { createServices } from "./services";
+import { servePhoneCode } from "./phone-code";
 import { serveWebApp } from "./web-app";
 
 /** Logs a failed call. A missing Bot, group or topic is an answer the request line already shows. */
@@ -270,6 +271,7 @@ export async function workspaceApplication(
       });
     });
 
+    servePhoneCode(app, ENV.NOVOGENT_PHONE_DIR || undefined);
     if (ENV.NOVOGENT_WEB_DIR) serveWebApp(app, ENV.NOVOGENT_WEB_DIR);
     else app.get("/", (c) => c.text("OK"));
 

@@ -58,6 +58,7 @@ export function serverEnvironment(
   env.CORS_ORIGIN ||= url;
   env.TRUSTED_ORIGINS = trustedOrigins(env.TRUSTED_ORIGINS, env.CORS_ORIGIN, port);
   env.NOVOGENT_WEB_DIR ||= pkg.web;
+  if (existsSync(pkg.phone)) env.NOVOGENT_PHONE_DIR ||= pkg.phone;
   env.NOVOGENT_MIGRATIONS_DIR ||= pkg.migrations;
   env.NOVOGENT_TEMPLATES_DIR ||= pkg.templates;
   env.NOVOGENT_WORKSPACE ||= join(layout.home, "workspace");

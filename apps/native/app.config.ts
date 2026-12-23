@@ -1,6 +1,9 @@
 import { phonePermissions } from "@novogent/i18n/phone-permissions";
 import type { ExpoConfig } from "expo/config";
 
+import native from "./native-version.json";
+import { certificate } from "./scripts/certificate.mts";
+
 // Everything here goes into the signed program: changing it needs a new native build (ADR-033).
 
 /** The highlight's lime (`--ng-highlight`), the ground of the app's icon. */
@@ -24,6 +27,17 @@ const config: ExpoConfig = {
   name: "Novogent",
   slug: "novogent",
   version: "1.0.0",
+  // Code from a server reaches only apps with the same native part (`scripts/native-version.mts`).
+  runtimeVersion: String(native.version),
+  // The address comes from `modules/update-address`. Without a certificate to check against, the
+  // app takes no code from anyone.
+  updates: certificate
+    ? {
+        enabled: true,
+        codeSigningCertificate: certificate,
+        codeSigningMetadata: { keyid: "novogent", alg: "rsa-v1_5-sha256" },
+      }
+    : { enabled: false },
   orientation: "default",
   icon: "./assets/images/icon.png",
   scheme: "novogent",

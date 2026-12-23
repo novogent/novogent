@@ -19,6 +19,7 @@ const SERVER_PATHS = [
   "/app-frame/",
   "/screen/",
   "/voice/",
+  "/phone/",
 ];
 
 /** Hashed build output never changes under its name; everything else is checked on each load. */

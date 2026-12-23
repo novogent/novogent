@@ -39,6 +39,7 @@ export const steps = [
   { id: "attribution", title: "no attribution to a person", script: "attribution:check" },
   { id: "deps", title: "dependency catalog", script: "deps:check" },
   { id: "app-kit", title: "app template kit", script: "app-kit:check" },
+  { id: "native", title: "native version of the phone app", script: "native:check" },
   { id: "migrations", title: "migrations reach the schema", script: "db:check" },
   { id: "ctx", title: "knowledge index and memory", script: "ctx:check" },
   { id: "validate", title: "architecture validators", script: "validate" },

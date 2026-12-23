@@ -10,6 +10,7 @@ const { repository, runPaths } = await import("./paths.ts");
 const { startStack } = await import("./stack/stack.ts");
 const { prepareWorkspace } = await import("./workspaces.ts");
 const { otherVersion } = await import("./native-versions.ts");
+const { codeOffers, testCertificate } = await import("./native-code.ts");
 
 // `pnpm smoke:native [spec…] [--ios] [--ipad] [--android] [--no-build]`: the phone app's specs
 // (native/*.yaml) on an iPhone, an iPad and an Android phone, simulated on this Mac, against the
@@ -208,9 +209,11 @@ const paths = runPaths();
 mkdirSync(paths.results, { recursive: true });
 let stack: Awaited<ReturnType<typeof startStack>> | undefined;
 let others: Awaited<ReturnType<typeof otherVersion>>[] = [];
+let offers: Awaited<ReturnType<typeof codeOffers>> | undefined;
 let stopping: Promise<unknown> | undefined;
 const stop = () => {
   for (const other of others) other.close();
+  offers?.close();
   return (stopping ??= Promise.all([...started.map((device) => device.stop()), stack?.stop()]));
 };
 for (const signal of ["SIGINT", "SIGTERM"] as const)
@@ -218,24 +221,38 @@ for (const signal of ["SIGINT", "SIGTERM"] as const)
 
 try {
   const program = await maestro();
+  // The build under test takes code signed with a throwaway key.
+  process.env.NOVOGENT_PHONE_CERTIFICATE = await testCertificate();
   if (!flags.has("--no-build")) {
     if (wants("--ios") || wants("--ipad")) await build("ios");
     if (wants("--android")) await build("android");
   }
   await prepareWorkspace(workspace);
+  if (specs.includes("updates.yaml")) {
+    offers = await codeOffers(paths.dir);
+    process.env.NOVOGENT_PHONE_DIR = offers.folder;
+  }
   stack = await startStack({
     webMode: "dev",
     logDir: paths.logs,
     buildDir: join(paths.dir, "web-build"),
   });
   const { server } = stack;
-  // One from before servers named their version, and one that has left this app behind.
+  // One from before servers named their version, one that has left this app behind and an older one.
   others = [
     await otherVersion(server, {}),
     await otherVersion(server, { version: "99.0.0", oldestApp: "99.0.0" }),
+    await otherVersion(server, { version: "0.0.1", oldestApp: "0.0.1" }),
   ];
-  const [old, ahead] = others.map(({ url }) => url);
-  const addresses = { SERVER: server, OLD_SERVER: old ?? "", NEW_SERVER: ahead ?? "" };
+  const [old = "", ahead = "", older = ""] = others.map(({ url }) => url);
+  const addresses = {
+    SERVER: server,
+    OLD_SERVER: old,
+    NEW_SERVER: ahead,
+    OLDER_SERVER: older,
+    // Maestro itself asks this one, from this Mac.
+    ...(offers ? { OFFERS: offers.url } : {}),
+  };
   const devices = [
     ...(wants("--ios") ? [() => simulator("Novogent iPhone", "iPhone-18-Pro")] : []),
     ...(wants("--ipad") ? [() => simulator("Novogent iPad", "iPad-A16")] : []),
@@ -248,6 +265,8 @@ try {
     for (const address of Object.values(addresses)) await device.reach(new URL(address).port);
     for (const spec of specs) {
       const name = basename(spec, ".yaml");
+      // The spec before may have left code on offer.
+      offers?.offer("none");
       const results = join(paths.results, `${device.name.replace(/\W+/g, "-")}-${name}`);
       mkdirSync(results, { recursive: true });
       console.log(`smoke native: ${name} on ${device.name}`);

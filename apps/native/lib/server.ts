@@ -8,6 +8,8 @@ import { RPCLink } from "@orpc/client/fetch";
 import { fetch as expoFetch } from "expo/fetch";
 import * as SecureStore from "expo-secure-store";
 
+import { followCode, type Way } from "@/lib/updates";
+
 const ADDRESS_KEY = "novogent.address";
 const PROBE_TIMEOUT_MS = 8_000;
 
@@ -77,8 +79,16 @@ export async function findServer(candidates: readonly string[]): Promise<Found> 
   return { ok: false, problem: answered ? "notNovogent" : "unreachable" };
 }
 
+export interface Read {
+  fit: AppFit | "unreachable";
+  /** How an app that is too old gets newer code. */
+  way: Way;
+}
+
 /** Whether this app and the server at `origin` can work together; asked before anything else. */
-export async function readFit(origin: string): Promise<AppFit | "unreachable"> {
+export async function readFit(origin: string): Promise<Read> {
   const { status } = await ask(origin);
-  return status ? appFit(NOVOGENT_VERSION, status) : "unreachable";
+  if (!status) return { fit: "unreachable", way: "install" };
+  const fit = appFit(NOVOGENT_VERSION, status);
+  return { fit, way: await followCode(origin, status, fit) };
 }

@@ -9,7 +9,9 @@ export const phone = {
     },
     appTooOld: {
       title: "This app needs an update",
-      body: "{{host}} runs a newer Novogent than this app works with. Update the app, then open it again.",
+      reopen: "{{host}} runs a newer Novogent and has the update. Close the app and open it again.",
+      install:
+        "{{host}} runs a newer Novogent than this app works with. Install the newest app, then open it again.",
     },
   },
   notFound: {

@@ -13,14 +13,13 @@ import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createFingerprintAsync, SourceSkips } from "@expo/fingerprint";
+import { certificate } from "./certificate.mts";
+import { fingerprint, type System } from "./fingerprint.mts";
 
 const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const METRO_PORT = "5733";
 /** The Java the Android build tools are tested with; a newer default breaks Gradle. */
 const JAVA = 21;
-
-export type System = "ios" | "android";
 
 export function androidHome(): string {
   const home = process.env.ANDROID_HOME ?? join(homedir(), "Library/Android/sdk");
@@ -70,13 +69,17 @@ const expo = join(app, "node_modules/.bin/expo");
 /** Writes the native project when there is none or when what it is made of changed. */
 async function prepare(system: System): Promise<void> {
   const mark = join(app, system, ".novogent-fingerprint");
-  const { hash } = await createFingerprintAsync(app, {
-    platforms: [system],
-    // Neither the package's scripts nor what git ignores is part of the native project.
-    sourceSkips: SourceSkips.PackageJsonScriptsAll | SourceSkips.GitIgnore,
-  });
-  if (existsSync(mark) && readFileSync(mark, "utf8") === hash) return;
-  run(system, expo, ["prebuild", "--clean", "--platform", system]);
+  const signer = certificate ? readFileSync(join(app, certificate), "utf8") : "";
+  const { version } = JSON.parse(readFileSync(join(app, "native-version.json"), "utf8")) as {
+    version: number;
+  };
+  // What the fingerprint leaves out or knows by its path alone, and the project still holds.
+  const hash = [await fingerprint(system), version, signer].join("\n");
+  const last = existsSync(mark) ? readFileSync(mark, "utf8") : "";
+  if (last === hash) return;
+  // Another version or certificate is a line in the project, which need not be compiled anew.
+  const clean = last.split("\n")[0] === hash.split("\n")[0] ? [] : ["--clean"];
+  run(system, expo, ["prebuild", ...clean, "--platform", system]);
   writeFileSync(mark, hash);
 }
 

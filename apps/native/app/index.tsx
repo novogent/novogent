@@ -7,7 +7,14 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useCSSVariable, withUniwind } from "uniwind";
 
 import { Mark } from "@/components/mark";
-import { findServer, forgetAddress, readFit, storeAddress, storedAddress } from "@/lib/server";
+import {
+  findServer,
+  forgetAddress,
+  type Read,
+  readFit,
+  storeAddress,
+  storedAddress,
+} from "@/lib/server";
 
 const Page = withUniwind(KeyboardAwareScrollView);
 
@@ -122,24 +129,25 @@ function AddressForm({ onFound }: { onFound: (origin: string) => void }) {
 /** Asks whether the app and the workspace fit before anything else goes to its server. */
 function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void }) {
   const { t } = useTranslation();
-  const [fit, setFit] = useState<Awaited<ReturnType<typeof readFit>>>();
+  const [read, setRead] = useState<Read>();
   const host = hostOf(origin);
 
   useEffect(() => {
-    if (fit !== undefined) return;
+    if (read !== undefined) return;
     let left = false;
-    void readFit(origin).then((read) => left || setFit(read));
+    void readFit(origin).then((found) => left || setRead(found));
     return () => {
       left = true;
     };
-  }, [fit, origin]);
+  }, [read, origin]);
 
-  if (fit === undefined)
+  if (read === undefined)
     return (
       <Text accessibilityLiveRegion="polite" className="text-body text-ink-2">
         {t("desktop.setup.connecting")}
       </Text>
     );
+  const { fit, way } = read;
   const said = {
     fits: { title: t("phone.start.connected", { host }), body: undefined },
     unreachable: {
@@ -152,7 +160,7 @@ function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void })
     },
     appTooOld: {
       title: t("phone.start.appTooOld.title"),
-      body: t("phone.start.appTooOld.body", { host }),
+      body: t(`phone.start.appTooOld.${way}`, { host }),
     },
   }[fit];
   return (
@@ -168,7 +176,7 @@ function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void })
           <Pressable
             testID="retry"
             accessibilityRole="button"
-            onPress={() => setFit(undefined)}
+            onPress={() => setRead(undefined)}
             className="min-h-control-lg items-center justify-center rounded-full bg-accent px-4 active:opacity-80"
           >
             <Text className="text-body font-medium text-accent-ink">
