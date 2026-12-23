@@ -1,7 +1,7 @@
 import { runTeammateAction } from "./ability-dispatch";
 import { workerCardId } from "./company-board";
 import { requireApart } from "./apart";
-import { currentAuthority } from "./delivery";
+import { currentAuthority, publicationPending } from "./delivery";
 import { isAsked, submissionAt, tieTurn, turnPerson, type TurnMoment } from "./turn";
 import {
   chatStands,
@@ -588,8 +588,10 @@ async function runTool(
   switch (call.name) {
     case "check_authority": {
       const { session: chat, turn, run } = input;
+      // Read first: a publication that ends during the check still explains its answer.
+      const pending = publicationPending(options.db);
       if (!(await currentAuthority(options, profile, call.args.revision)))
-        return { allowed: false };
+        return { allowed: false, ...(pending ? { changing: true } : {}) };
       const stands = run
         ? await runStands(options, profile, run)
         : !chat || (await chatStands(options, profile, chat));

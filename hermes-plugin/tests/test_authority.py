@@ -125,13 +125,32 @@ class AuthorityTest(unittest.TestCase):
             lambda: self.held.write_text('{"hold":true}', encoding="utf-8"),
             self.grant.unlink,
         ):
+            answers = iter((ALLOW, {"ok": True, "result": {"allowed": False}}))
+
             def changed(*_args, **_kwargs):
                 change()
-                return ALLOW
+                return next(answers)
 
             self.publish()
             self.server.side_effect = changed
             self.blocked(self.tool())
+
+    def test_a_call_waits_for_a_change_that_is_being_published(self):
+        changing = {"ok": True, "result": {"allowed": False, "changing": True}}
+        self.publish()
+
+        def published(_root, _name, _profile, args, **_kwargs):
+            if args["revision"] == NEXT:
+                return ALLOW
+            self.publish(NEXT)
+            return changing
+
+        self.server.side_effect = published
+        self.assertIsNone(self.turn(session_id="warm"))
+        self.server.side_effect = None
+        self.server.return_value = changing
+        with mock.patch.object(module("authority"), "SETTLE_S", 0.5):
+            self.blocked(self.turn(session_id="warm"))
 
 
 if __name__ == "__main__":

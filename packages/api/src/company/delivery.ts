@@ -35,11 +35,12 @@ export function invalidateKnowledge(db: Database) {
 export function changeKnowledge<T>(source: CompanySource, change: () => Promise<T>) {
   return skills.inTurn("company:knowledge", async () => {
     invalidateKnowledge(source.db);
+    changing.add(source.db);
     try {
       return await change();
     } finally {
       invalidateKnowledge(source.db);
-      await publishCompany(source);
+      await publishCompany(source).finally(() => changing.delete(source.db));
     }
   });
 }
@@ -54,6 +55,11 @@ interface Receipt {
 
 const receipts = new WeakMap<Database, Map<string, Receipt>>();
 const publishing = new WeakMap<Database, Promise<unknown>>();
+/** Databases whose know-how is being changed, before the publication that follows. */
+const changing = new WeakSet<Database>();
+
+/** Whether a new revision is on its way, so authority that is missing now may be back in a moment. */
+export const publicationPending = (db: Database) => publishing.has(db) || changing.has(db);
 
 function accepted(db: Database) {
   let records = receipts.get(db);

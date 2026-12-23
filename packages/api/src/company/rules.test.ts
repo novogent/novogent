@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { userAppearance } from "@novogent/db/schema/appearance";
@@ -19,6 +20,7 @@ import { undoChange } from "./audit";
 import type { Run } from "./callbacks";
 import { executePlugin } from "./channel";
 import { DecisionDesk, decisionDesk } from "./decisions";
+import { publishCompany } from "./delivery";
 import { botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { holdRoutine } from "./routines.fixtures";
@@ -92,6 +94,19 @@ const tool = async (
   if (name !== "work_rules" && !work) await call("check_authority", { revision: null, acts: true });
   return call(name, args);
 };
+
+test("a grant that a publication is replacing is refused as one that changes", async () => {
+  const revision = randomUUID();
+  const check = () => tool(null, "check_authority", { revision });
+  const refused = (more = {}) => ({ ok: true, body: { result: { allowed: false, ...more } } });
+  const held = Promise.withResolvers<HermesHub>();
+  const publishing = publishCompany({ db: store.db, hermes: () => held.promise });
+  assert.deepEqual(await check(), refused({ changing: true }));
+  held.reject(new Error("Hermes went away"));
+  await publishing;
+  assert.deepEqual(await check(), refused());
+});
+
 const run = async <T>(
   person: string | null,
   action: string,
