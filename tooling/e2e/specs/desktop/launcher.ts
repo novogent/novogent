@@ -1,7 +1,8 @@
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import { createRequire } from "node:module";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve } from "node:path";
+import { promisify } from "node:util";
 import { _electron, expect, type ElectronApplication, type Page } from "@playwright/test";
 import { answerDesktopCode, type StateCookie } from "../../src/account.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
@@ -20,7 +21,12 @@ export function serveCompanyManifest(request: IncomingMessage, response: ServerR
 }
 
 export async function prepareDesktop() {
-  execFileSync("pnpm", ["--filter", "desktop", "build"], { cwd: repository, stdio: "pipe" });
+  // Not the blocking call: the server closes idle connections meanwhile, and a stopped process
+  // would not notice and send its next request on one of them.
+  await promisify(execFile)("pnpm", ["--filter", "desktop", "build"], {
+    cwd: repository,
+    maxBuffer: 16 << 20,
+  });
   return openDesktopSession();
 }
 
