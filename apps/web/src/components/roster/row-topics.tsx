@@ -40,7 +40,7 @@ const FOOT =
 
 /**
  * A Bot's topics under its row: stops on a rail that starts at the Bot's face (`--rail`, `--words`
- * from the row), the pinned and most recent three with the open one, more on request, a step at a
+ * from the row), the first three with the open one and the one active last, more on request, a step at a
  * time under a field that finds the others, and a new one at the end. A topic opens beside the main chat; its "…", a right click or a held finger
  * renames, pins or archives it.
  */
@@ -65,8 +65,10 @@ export function RowTopics({
   const { pins } = usePinOrder(botId);
   const [renaming, setRenaming] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
+  // However many are pinned, the one active last shows after them.
+  const latest = filter.shown.find((topic) => !topic.pinned)?.id;
   const shown = filter.shown.filter(
-    (topic, at) => at < room || (topic.id === open && !filter.words),
+    (topic, at) => at < room || (!filter.words && (topic.id === open || topic.id === latest)),
   );
   const hidden = filter.shown.length - shown.length;
 

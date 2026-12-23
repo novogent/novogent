@@ -55,7 +55,18 @@ export async function writeTopicOrder(
     .onConflictDoUpdate({ target: [topicOrder.userId, topicOrder.botId], set: { topics } });
 }
 
-/** A person's `topics` with their icons, and the pinned ones in the person's own order. */
+/** When a topic last moved; one at work moves now. */
+const movedAt = (topic: Topic): number =>
+  topic.running ? Number.POSITIVE_INFINITY : (topic.at ?? topic.startedAt ?? 0);
+
+/** The later number first; equal ones, two infinite ones included, keep their order. */
+const latestFirst = (a: number, b: number): number => (a === b ? 0 : b - a);
+
+/**
+ * A person's `topics` with their icons: the pinned ones first in the person's own order, then the
+ * most recently active. Hermes lists open conversations before closed ones, so its order says
+ * nothing of that.
+ */
 export async function withLooks(
   db: Database,
   at: { userId: string; botId: string },
@@ -80,8 +91,5 @@ export async function withLooks(
       const icon = icons.get(topic.id);
       return icon ? { ...topic, icon } : topic;
     })
-    .sort((a, b) => {
-      const [first, second] = [place(a), place(b)];
-      return first === second ? 0 : first - second;
-    });
+    .sort((a, b) => latestFirst(place(b), place(a)) || latestFirst(movedAt(a), movedAt(b)));
 }

@@ -238,8 +238,12 @@ export function ChatScreen({
   const topicTitle = useTopic(botId, topic)?.title ?? null;
   const branch = useBranchTopic(botId, topic);
 
+  const refreshTopics = useRefreshTopics();
   const onEvent = useCallback(
     (event: ChatEvent) => {
+      // The lists put the topic active last on top, so it moves up as its turn starts.
+      if (topic && (event.type === "turn.start" || event.type === "turn.end"))
+        void refreshTopics(botId);
       if (event.type === "notice") {
         const id = `hermes-notice:${event.key}`;
         const show =
@@ -264,7 +268,7 @@ export function ChatScreen({
         });
       }
     },
-    [queryClient, at],
+    [queryClient, at, botId, topic, refreshTopics],
   );
   // Several people may share the chat: their messages carry their names, and only the reader's own
   // can be edited, taken back or sent again.
@@ -274,7 +278,6 @@ export function ChatScreen({
     [user?.id, user?.name],
   );
   const audience = useAudience(botId, topic);
-  const refreshTopics = useRefreshTopics();
   const chat = useBotChat({
     client,
     botId,

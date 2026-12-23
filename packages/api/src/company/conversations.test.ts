@@ -212,6 +212,26 @@ test("a person's pinned topics keep their order and icons, and nobody else's are
   );
 });
 
+test("topics follow the pinned ones by their last activity, one at work first", async () => {
+  await grantSoleOwner(store.db);
+  const own = { context: contextOf(deniz) };
+  for (const title of ["Pinned", "Old", "Quiet", "Recent", "Working"])
+    await call(appRouter.topics.create, { botId: ada, title }, own);
+  const moved: Record<string, Partial<Topic>> = {
+    Pinned: { at: 1, pinned: true },
+    Old: { at: 2 },
+    Quiet: { at: null, startedAt: 1 },
+    Recent: { at: 9 },
+    Working: { at: 3, running: true },
+  };
+  for (const row of rows) Object.assign(row, moved[row.title ?? ""]);
+  const listed = await call(appRouter.topics.list, { botId: ada }, own);
+  assert.deepEqual(
+    listed.map(({ title }) => title),
+    ["Pinned", "Working", "Recent", "Old", "Quiet"],
+  );
+});
+
 test("the same topic title gives two people two topics, and each reads the title they gave", async () => {
   await grantSoleOwner(store.db);
   const context = contextOf(deniz);
