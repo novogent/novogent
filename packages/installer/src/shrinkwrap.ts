@@ -21,6 +21,7 @@ const lockSchema = z.object({
     z.object({
       resolution: z.object({ integrity: z.string().optional(), tarball: z.string().optional() }),
       engines: z.record(z.string(), z.string()).optional(),
+      hasBin: z.boolean().default(false),
       cpu: limits,
       os: limits,
       libc: limits,
@@ -47,6 +48,7 @@ interface Entry {
   dependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
   engines?: Record<string, string>;
+  bin?: Record<string, string>;
   cpu?: string[];
   os?: string[];
   libc?: string[];
@@ -64,8 +66,17 @@ function identity(key: string): { name: string; version: string; id: string } {
  * The npm shrinkwrap of `manifest`, whose dependencies are those of `importer` in the pnpm lockfile
  * `lockfile`. Packages for every system are in it, since each machine picks its own. Throws on a
  * package the lockfile does not hold with a content hash, or at another version than `manifest`.
+ *
+ * npm links only the commands the shrinkwrap names, and the server runs one as it starts, while the
+ * lockfile says only that a package has some. `binOf` answers them from the package's own manifest,
+ * or null for one this machine did not install, which only an optional package may be.
  */
-export function shrinkwrap(lockfile: string, importer: string, manifest: PinnedPackage) {
+export function shrinkwrap(
+  lockfile: string,
+  importer: string,
+  manifest: PinnedPackage,
+  binOf: (name: string, version: string) => string | Record<string, string> | null,
+) {
   const lock = lockSchema.parse(parse(lockfile));
   const direct = lock.importers[importer]?.dependencies;
   if (!direct) throw new Error(`The lockfile has no ${importer}`);
@@ -105,6 +116,9 @@ export function shrinkwrap(lockfile: string, importer: string, manifest: PinnedP
     const held = lock.packages[id];
     if (!held?.resolution.integrity) throw new Error(`The lockfile has no content hash for ${id}`);
     const { resolution, engines, cpu, os, libc } = held;
+    const bin = held.hasBin ? binOf(real, version) : null;
+    if (held.hasBin && !bin && requiredIds.has(id))
+      throw new Error(`The commands of ${id} are not known; install the workspace first`);
     const file = `${real.split("/").at(-1)}-${version}.tgz`;
     packages.set(at, {
       ...(real === name ? {} : { name: real }),
@@ -113,6 +127,7 @@ export function shrinkwrap(lockfile: string, importer: string, manifest: PinnedP
       integrity: held.resolution.integrity,
       ...(requiredIds.has(id) ? {} : { optional: true as const }),
       ...(engines ? { engines } : {}),
+      ...(bin ? { bin: typeof bin === "string" ? { [real.split("/").at(-1)!]: bin } : bin } : {}),
       ...(cpu ? { cpu } : {}),
       ...(os ? { os } : {}),
       ...(libc ? { libc } : {}),

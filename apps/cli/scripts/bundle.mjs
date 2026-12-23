@@ -151,10 +151,21 @@ const manifest = {
   dependencies,
   novogent: { workspaces: 1, commit, builtAt: new Date().toISOString() },
 };
+// pnpm keeps each package it installed under `<name>@<version>`, with its peers behind a `_`.
+const store = join(root, "node_modules", ".pnpm");
+const stored = readdirSync(store);
+const binOf = (name, at) => {
+  const start = `${name.replace("/", "+")}@${at}`;
+  const folder = stored.find((entry) => entry === start || entry.startsWith(`${start}_`));
+  if (!folder) return null;
+  const file = join(store, folder, "node_modules", name, "package.json");
+  return JSON.parse(readFileSync(file, "utf8")).bin ?? null;
+};
 const pinned = shrinkwrap(
   readFileSync(join(root, "pnpm-lock.yaml"), "utf8"),
   "apps/server",
   manifest,
+  binOf,
 );
 const write = (name, data) => writeFileSync(join(out, name), `${JSON.stringify(data, null, 2)}\n`);
 write("package.json", manifest);
