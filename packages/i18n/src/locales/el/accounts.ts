@@ -89,7 +89,7 @@ export const accounts: Translated = {
     empty: "Εξαντλήθηκε",
     resetsMinutes_one: "ανανεώνεται σε {{count}} λ.",
     resetsMinutes_other: "ανανεώνεται σε {{count}} λ.",
-    resetsToday: "ανανεώνεται στις {{time}}",
+    resetsToday: "ανανέωση: {{time}}",
     resetsTomorrow: "ανανεώνεται αύριο",
     resetsDay: "ανανέωση: {{day}}",
     resting: "Εξαντλήθηκε το όριο · ανανέωση {{time}}",

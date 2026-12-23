@@ -166,11 +166,11 @@ export const computer: Translated = {
       },
       modal: {
         label: "Bosc gainimh i néal Modal",
-        hint: "Ritheann na horduithe i mbosc gainimh i néal Modal.",
+        hint: "Ritheann na horduithe i mbosca gainimh i néal Modal.",
       },
       daytona: {
         label: "Bosc gainimh i néal Daytona",
-        hint: "Ritheann na horduithe i mbosc gainimh i néal Daytona.",
+        hint: "Ritheann na horduithe i mbosca gainimh i néal Daytona.",
       },
       ssh: {
         label: "Ríomhaire eile thar SSH",
@@ -202,7 +202,7 @@ export const computer: Translated = {
     sizeValue: "{{width}} × {{height}}",
     placement: "An áit a ritheann sé",
     placementGateway: "an freastalaí Hermes",
-    placementSandbox: "an bosc gainimh {{backend}}",
+    placementSandbox: "an bosca gainimh {{backend}}",
     memory: "Cuimhne RAM saor ar an bhfreastalaí",
     memoryValue: "{{value}} MB",
     missing: "Ríomhchláir ar iarraidh",

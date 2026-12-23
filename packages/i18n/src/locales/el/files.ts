@@ -50,10 +50,10 @@ export const files: Translated = {
     today_other: "{{count, number}} άλλαξαν σήμερα",
   },
   when: {
-    today: "Σήμερα στις {{time}}",
+    today: "Σήμερα, {{time}}",
     yesterday: "Χθες",
-    yesterdayAt: "Χθες στις {{time}}",
-    weekday: "{{day}} στις {{time}}",
+    yesterdayAt: "Χθες, {{time}}",
+    weekday: "{{day}}, {{time}}",
   },
   columns: {
     name: "Όνομα",
