@@ -491,8 +491,22 @@ export const company = {
     ownComputer: {
       heading: "Where Bots work",
       title: "Bots work only on their own computer",
-      footer:
-        "Bots get no other computer, no remote sandbox and no cloud browser. Turning it on first shows what stops. It is saved at once, apart from the rest of this page.",
+      question: "Which computers may Bots work on?",
+      saved: "This is saved at once, apart from the rest of this page.",
+      choice: {
+        people: "Anywhere",
+        peopleName: "Anywhere, also on people’s own computers",
+        peopleFooter:
+          "In the desktop app, a person can let a Bot work on their own computer. Novogent asks them once for each Bot.",
+        workspace: "Workspace",
+        workspaceName: "Only on the workspace’s computers",
+        workspaceFooter:
+          "No Bot works on a person’s own computer. Paired computers and other places for commands stay.",
+        one: "Their own",
+        oneName: "Only on their own computer",
+        oneFooter:
+          "Bots get no other computer, no remote sandbox and no cloud browser. You see what stops before it is turned on.",
+      },
       lead: "See what stops before you turn it on.",
       promise:
         "Novogent gives Bots no other computer, no remote sandbox and no cloud browser. Search services, connected services and a proxy use their own addresses, and a command can still connect elsewhere.",
@@ -503,6 +517,7 @@ export const company = {
       notMoved:
         "Nothing is moved. What stops stays stopped until you change it or turn the rule off.",
       place: "Commands stop: they run elsewhere ({{place}}).",
+      person: "Stops working on a person’s own computer.",
       browser: "The browser stops: it runs on another computer.",
       paired: "Takes no work: it is on a paired computer.",
       pairedUnknown: "That computer did not answer, so its work could not be counted in full.",
@@ -518,6 +533,7 @@ export const company = {
       proxy: "What leaves this computer goes through a proxy. The rule does not change that.",
       turnOn: "Turn on",
       on: "Bots now work only on their own computer.",
+      onWorkspace: "Bots no longer work on people’s own computers.",
       off: "The rule is off. Nothing was moved or restarted.",
       offLater:
         "The rule is off, but Hermes didn’t take the change. Your Bots keep refusing until Novogent reaches it again.",
@@ -526,7 +542,9 @@ export const company = {
       loadFailed: "Couldn’t read what would stop.",
       inForce: "Bots work only on their own computer in this workspace.",
       open: "See the rule",
-      held: "Your Bots still work only on their own computer. This workspace’s rule is off, but their Hermes still has one from another Novogent, or one whose origin can’t be told.",
+      held: "Your Bots still work only on their own computer. This workspace’s rule allows more, but their Hermes still has one from another Novogent, or one whose origin can’t be told.",
+      heldWorkspace:
+        "Your Bots still can’t work on people’s own computers. This workspace’s rule is off, but their Hermes still has one from another Novogent, or one whose origin can’t be told.",
       heldAdvice:
         "Remove it only if no other workspace needs it. A Novogent that still uses this Hermes sets its rule again when it next starts.",
       lift: "Remove that rule",
@@ -1154,6 +1172,12 @@ export const company = {
       "{{name}} undid a change to whether {{id}} decides for {{bot}} on {{platform}}",
     ownComputerOn: "{{name}} set Bots to work only on their own computer",
     ownComputerOff: "{{name}} let Bots work on other computers again",
+    ownComputerWorkspace: "{{name}} set Bots to work only on the workspace’s computers",
+    personComputer: {
+      allowed: "{{name}} let {{bot}} work on their own computer",
+      turnedOff: "{{name}} stopped {{bot}} from working on their own computer",
+      used: "{{bot}} used the computer of {{name}} for a message",
+    },
     undoneOwnComputerToast: "Undone. This workspace’s rule is off.",
     undoneChannelOwnerToast: "Undone. The people who decide there are as they were.",
     handover: "{{name}} handed {{from}}’s team to {{to}}",

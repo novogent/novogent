@@ -24,6 +24,8 @@ export interface Strings {
   t: Translate;
   /** A whole group of the catalog in this language, for the address page. */
   setupStrings(): Record<string, string>;
+  /** The same for the window about Bots on this computer. */
+  computerStrings(): Record<string, string>;
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -36,13 +38,18 @@ export function isLanguage(value: unknown): value is Language {
  */
 export async function createStrings(language: Language): Promise<Strings> {
   const [english, { t: fixed }] = await Promise.all([loadEnglish(), loadFixedT(language)]);
-  const setupKeys = Object.keys(english.desktop.setup) as (keyof typeof english.desktop.setup)[];
+  // Key by key, so a text the language lacks arrives in English.
+  const group = <G extends "setup" | "work">(name: G) => {
+    const keys = Object.keys(english.desktop[name]) as (keyof (typeof en)["desktop"][G] & string)[];
+    return Object.fromEntries(
+      keys.map((key) => [key, fixed(`desktop.${name}.${key}` as `desktop.${DesktopKey}`)]),
+    );
+  };
   return {
     language,
     t: (key, values) => fixed(`desktop.${key}`, values ?? {}),
-    // Key by key, so a text the language lacks arrives in English.
-    setupStrings: () =>
-      Object.fromEntries(setupKeys.map((key) => [key, fixed(`desktop.setup.${key}`)])),
+    setupStrings: () => group("setup"),
+    computerStrings: () => group("work"),
   };
 }
 

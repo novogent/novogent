@@ -16,12 +16,13 @@ import {
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
-// The rule that Bots work only on their own computer (ADR-031), on the development Hermes with the
-// fake model. The owner sees what stops before turning it on; then a cloud browser that a key alone
-// chooses, a saved SSH machine and a place over SSH are each refused in a chat, a move there is
-// refused by the server, and an invited member reads the switch and cannot change it. Undoing the
-// change turns the rule off. The keys and addresses are made up. Elements are found by id and data
-// attributes, never by translated text.
+// The rule on which computers Bots may work (ADR-031), on the development Hermes with the fake
+// model. The owner sees what stops before Bots are held to their own computer; then a cloud browser
+// that a key alone chooses, a saved SSH machine and a place over SSH are each refused in a chat, a
+// move there is refused by the server, and an invited member reads the choice and cannot change it.
+// Undoing the change turns the rule off. The choice between saves at once and leaves the other
+// places open. The keys and addresses are made up. Elements are found by id and data attributes,
+// never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -45,7 +46,13 @@ const hermes = (...args: string[]) =>
   });
 const ruleFile = (): unknown => JSON.parse(readFileSync(RULE_FILE, "utf8"));
 const log = (page: Page) => page.getByRole("log");
-const ruleSwitch = (page: Page) => page.locator('form#policy #own-computer [role="switch"]');
+const rule = (page: Page) => page.locator('form#policy [data-section="work-place"]');
+const ruleValue = (page: Page, value: "people" | "workspace" | "one") =>
+  rule(page).locator(`input[value="${value}"]`);
+const chooseRule = (page: Page, value: "people" | "workspace" | "one") =>
+  rule(page)
+    .locator("label", { has: page.locator(`input[value="${value}"]`) })
+    .click();
 
 async function openPolicy(page: Page): Promise<void> {
   await page.goto("/company/policy");
@@ -53,7 +60,7 @@ async function openPolicy(page: Page): Promise<void> {
   // The wide page shows one part of the policy at a time; a phone shows every part at once.
   const safety = page.locator('form#policy [data-group="safety"]');
   if (await safety.isVisible()) await safety.click();
-  await expect(ruleSwitch(page)).toBeVisible();
+  await expect(rule(page)).toBeVisible();
 }
 
 /** Has the Bot call a tool with the fake model, whose reply repeats what the tool answered. */
@@ -114,21 +121,18 @@ test("the owner sees what stops, turns the rule on, and a member cannot change i
   stack,
 }) => {
   await openPolicy(page);
-  await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await ruleSwitch(page).click();
+  await expect(ruleValue(page, "people")).toBeChecked();
+  await chooseRule(page, "one");
   const preview = page.locator("[data-own-computer-preview]");
   await expect(preview.locator(`[id="stops-${ids.remote}"]`)).toContainText("ssh", {
     timeout: 60_000,
   });
   await expect(preview.locator(`[id="stops-${ids.cloud}"]`)).toBeVisible();
   await expect(preview).toContainText(MACHINE);
-  await expect(ruleSwitch(page), "looking changes nothing").toHaveAttribute(
-    "aria-checked",
-    "false",
-  );
+  await expect(ruleValue(page, "people"), "looking changes nothing").toBeChecked();
   await page.locator('[data-action="turn-on-own-computer"]').click();
   await expect(preview).toHaveCount(0, { timeout: 60_000 });
-  await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "true");
+  await expect(ruleValue(page, "one")).toBeChecked();
   expect(ruleFile()).toMatchObject({ value: "one" });
 
   const context = await browser.newContext({
@@ -139,8 +143,8 @@ test("the owner sees what stops, turns the rule on, and a member cannot change i
   try {
     const view = await context.newPage();
     await openPolicy(view);
-    await expect(ruleSwitch(view)).toHaveAttribute("aria-checked", "true");
-    await expect(ruleSwitch(view)).toBeDisabled();
+    await expect(ruleValue(view, "one")).toBeChecked();
+    await expect(ruleValue(view, "people")).toBeDisabled();
   } finally {
     await context.close();
   }
@@ -186,19 +190,36 @@ test("a rule Hermes lost comes back by itself", async () => {
 test("undoing the change turns the rule off", async ({ page }) => {
   await page.goto("/settings/changes");
   await page.locator('li[id^="change-"] [data-action="undo"]').first().click({ timeout: 60_000 });
-  await expect.poll(ruleFile, { timeout: 30_000 }).toEqual({ value: "people" });
+  await expect.poll(ruleFile, { timeout: 30_000 }).toEqual({ value: "people", by: {} });
   await openPolicy(page);
-  await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await expect(ruleValue(page, "people")).toBeChecked();
+});
+
+test("only the workspace's computers keeps a person's out and the other places open", async ({
+  page,
+}) => {
+  await openPolicy(page);
+  await chooseRule(page, "workspace");
+  await expect(ruleValue(page, "workspace")).toBeChecked();
+  await expect.poll(ruleFile, { timeout: 30_000 }).toMatchObject({ value: "workspace" });
+  const answer = log(page).locator("article").last();
+  await calls(page, ids.cloud, "terminal", { command: "echo reached", device: "user" });
+  await expect(answer).toContainText("never on a person's own");
+  await calls(page, ids.cloud, "terminal", { command: "echo reached-$((40 + 2))" });
+  await expect(answer).toContainText("reached-42");
+  await openPolicy(page);
+  await chooseRule(page, "people");
+  await expect.poll(ruleFile, { timeout: 30_000 }).toEqual({ value: "people", by: {} });
 });
 
 test("a rule of another installation holds the Bots until the owner removes it", async ({
   page,
 }) => {
   // The stack's own rule is off, so the file is as a second installation on this Hermes leaves it.
-  writeFileSync(RULE_FILE, JSON.stringify({ value: "one", by: ["another-installation"] }));
+  writeFileSync(RULE_FILE, JSON.stringify({ value: "one", by: { "another-installation": "one" } }));
   await openPolicy(page);
-  await expect(ruleSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await expect(ruleValue(page, "people")).toBeChecked();
   await page.locator('[data-other-rule] [data-action="lift-other-rule"]').click();
   await expect(page.locator("[data-other-rule]")).toHaveCount(0, { timeout: 30_000 });
-  expect(ruleFile()).toEqual({ value: "people" });
+  expect(ruleFile()).toEqual({ value: "people", by: {} });
 });

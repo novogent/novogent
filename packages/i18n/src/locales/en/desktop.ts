@@ -89,6 +89,9 @@ export const desktop = {
     line: "{{name}}: {{line}}",
     more_one: "{{count}} more",
     more_other: "{{count}} more",
+    computer: "Bots on this computer…",
+    working_one: "{{count}} command of a Bot is running on this computer",
+    working_other: "{{count}} commands of Bots are running on this computer",
   },
   setup: {
     title: "Which Novogent?",
@@ -196,5 +199,25 @@ export const desktop = {
     first: "First command: {{command}}",
     allow: "Allow",
     refuse: "Don't allow",
+  },
+  work: {
+    title: "Bots on this computer",
+    intro:
+      "A Bot you allowed can run commands here when you write to it from this app. Turn it off to take that back.",
+    shell:
+      "Bots need Git for Windows to work on this computer. Install it, then open Novogent again.",
+    none: "Novogent asks you the first time a Bot of {{host}} needs this computer. The Bot is listed here after that.",
+    closed: "The rule of {{host}} keeps its Bots off people's computers.",
+    here: "The Bots of {{host}} already run on this computer.",
+    away: "{{host}} does not answer or you are signed out, so its Bots can do nothing here now.",
+    unnamed: "Bot with an unknown name",
+    allowed: "{{name}} may work on this computer",
+    ran: "Commands since Novogent opened",
+    nothing: "No Bot has run anything here.",
+    running: "Running",
+    done: "Done",
+    ended: "Ended with code {{code}}",
+    stop: "Stop everything on this computer",
+    stopped: "Everything Bots were running here was stopped.",
   },
 } as const;

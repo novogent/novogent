@@ -27,6 +27,8 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
     button,
     /** How long the person looks at a box, on the test's clock. */
     looks: 5_000,
+    /** Whether the workspace takes what the app reports to it. */
+    takes: true,
     boxes: [] as { bot: string; command: string; window: object }[],
     during: () => undefined as void | Promise<void>,
   };
@@ -34,6 +36,7 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
   const answers = new Map<string, DeviceAnswer>();
   const heard = new Map<string, (answer: DeviceAnswer) => void>();
   const lines: string[] = [];
+  const reports: { botId: string; allowed: boolean }[] = [];
   const file = join(folder, "device.json");
   const consents = new Consents(file, "machine", () => undefined);
   const runs = new Runs();
@@ -59,6 +62,11 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
       answers.set(answer.id, answer);
       heard.get(answer.id)?.(answer);
     },
+    report: async ({ botId, allowed }) => {
+      if (!state.takes) throw new Error("offline");
+      reports.push({ botId, allowed });
+    },
+    changed: () => undefined,
     botName: async (id) => (id === "ghost" ? null : id),
     ask: async (question, at) => {
       state.boxes.push({ ...question, window: at });
@@ -130,6 +138,7 @@ async function computer(t: TestContext, { button = 1 as number | null } = {}) {
     lines,
     push,
     ran,
+    reports,
     request,
     rule,
     runs,
@@ -143,6 +152,53 @@ const settled = async () => {
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
 };
 const refused = (answer: DeviceAnswer) => ("error" in answer ? answer.error.code : answer.result);
+
+test("the end of a turn closes its question and keeps no late yes", async (t) => {
+  const { asked, consents, grant, push, request, rule, state, turn } = await computer(t);
+  await rule();
+  const first = await turn();
+  state.during = async () => {
+    push({ type: "over", turn: first.turn });
+    await settled();
+  };
+  assert.equal(await grant(first), "");
+  assert.equal(state.boxes.length, 1);
+  assert.equal(consents.answer(asked), null);
+  assert.ok("error" in (await request("authorize", first, {})), "a turn that is over asks again");
+});
+
+test("what the person allowed or took back is told to the workspace, once it answers", async (t) => {
+  const { asked, consents, grant, reports, rule, state, turn, workspace } = await computer(t);
+  await rule();
+  assert.ok(await grant(await turn()));
+  assert.deepEqual(reports, [{ botId: "ada", allowed: true }]);
+
+  state.takes = false;
+  workspace.setAllowed("ada", false);
+  await settled();
+  assert.deepEqual(workspace.answers(), [{ bot: "ada", allowed: false }]);
+  state.takes = true;
+  await rule();
+  assert.equal(reports.length, 1, "the same stream says nothing twice");
+  workspace.signInChanged();
+  workspace.setAllowed("ada", true);
+  assert.equal(consents.answer(asked), false, "allowed while the workspace is away");
+  await wait(1_100);
+  await rule();
+  assert.deepEqual(reports.at(-1), { botId: "ada", allowed: false });
+
+  // Another person's sign-in hears nothing of it and sees none of the answers.
+  state.takes = false;
+  workspace.setAllowed("ada", true);
+  assert.equal(consents.answer(asked), true);
+  state.takes = true;
+  state.account = "u2";
+  workspace.signInChanged();
+  await wait(1_100);
+  await rule();
+  assert.equal(reports.length, 2);
+  assert.deepEqual(workspace.answers(), []);
+});
 
 test("a person's yes lets one Bot's turn run commands, and is asked for once", async (t) => {
   const { exec, grant, home, runs, state, rule, turn } = await computer(t);
@@ -160,8 +216,12 @@ test("a person's yes lets one Bot's turn run commands, and is asked for once", a
   assert.equal(readFileSync(join(home, "made"), "utf8"), "x\n");
   assert.deepEqual(
     runs.read().map(({ bot, command, result }) => [bot, command, result]),
-    [["ada", "echo hello; echo x > made", 0]],
+    [["ada", "ls ~", 0]],
   );
+  await exec(first, given, "exit 3");
+  assert.equal(runs.read().length, 1, "the scripts of one call are one entry");
+  assert.deepEqual(runs.read()[0]?.scripts, ["echo hello; echo x > made", "exit 3"]);
+  assert.equal(runs.read()[0]?.result, 3);
   assert.ok(await grant(await turn()));
   assert.equal(state.boxes.length, 1, "one question for each Bot");
   assert.ok(await grant(await turn({ botId: "bora", topic: null })));

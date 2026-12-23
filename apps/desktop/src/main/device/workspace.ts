@@ -2,7 +2,8 @@ import { randomBytes } from "node:crypto";
 
 import { z } from "zod";
 
-import type { Consents } from "./consent.ts";
+import type { Standing } from "../../shared/computer.ts";
+import type { Asked, Consents } from "./consent.ts";
 import { runCommand, type RunningCommand } from "./executor.ts";
 import {
   DeviceLink,
@@ -23,6 +24,7 @@ const TURN_MS = 4 * 3_600_000;
 const ASK_MS = 580_000;
 
 const authorizeSchema = z.object({
+  tool: z.string().nullish(),
   summary: z.string().nullish(),
   detail: z.string().nullish(),
 });
@@ -54,6 +56,12 @@ interface Turn extends Place {
   refused: boolean;
 }
 
+/** One tool call the person's yes covers, under a grant of its own. */
+interface Call {
+  turn: Turn;
+  command: string;
+}
+
 export interface DeviceWorkspaceOptions {
   /** The workspace's address, from the app's settings. */
   server: string;
@@ -61,6 +69,10 @@ export interface DeviceWorkspaceOptions {
   account: (signal: AbortSignal) => Promise<string | null>;
   open: (computer: string, signal: AbortSignal) => Promise<AsyncIterable<unknown>>;
   answer: (answer: DeviceAnswer) => Promise<unknown>;
+  /** Tells the workspace that its person turned a Bot on or off here, for its change log. */
+  report: (said: { computer: string; botId: string; allowed: boolean }) => Promise<unknown>;
+  /** What the app's own window shows of this workspace may have changed. */
+  changed: () => void;
   /** The name the server gives a Bot, or null when it lists none with this id. */
   botName: (botId: string) => Promise<string | null>;
   /** Shows the question in `window` and gives the pressed button; null when it cannot be shown. */
@@ -90,11 +102,15 @@ export class DeviceWorkspace {
   private readonly marks: Marks;
   /** Who is signed in on the open stream. */
   private account: string | null = null;
+  /** The last account that was signed in, whose answers stay in view while the workspace is away. */
+  private person: string | null = null;
+  /** What the change log has yet to hear, by Bot. */
+  private readonly unreported = new Map<string, boolean>();
   /** By the digest of their mark. */
   private readonly turns = new Map<string, Turn>();
   /** The turn each conversation last asked for; a later one means that the earlier is over. */
   private readonly latest = new Map<string, Turn>();
-  private readonly grants = new Map<string, Turn>();
+  private readonly grants = new Map<string, Call>();
   private readonly commands = new Map<string, { place: string; running: RunningCommand }>();
   private readonly asking = new Map<string, Promise<void>>();
 
@@ -110,7 +126,15 @@ export class DeviceWorkspace {
       work: {
         confirm: (asked) => this.confirm(asked),
         request: (asked, permit) => this.request(asked, permit),
-        ended: () => this.stopEverything(),
+        over: (turn) => this.turns.get(turn)?.end.abort(),
+        began: () => {
+          this.report();
+          options.changed();
+        },
+        ended: () => {
+          this.stopEverything();
+          options.changed();
+        },
         forbidden: () => {
           this.marks.clear();
           options.consents.withdraw(options.server);
@@ -145,12 +169,47 @@ export class DeviceWorkspace {
     this.grants.clear();
   }
 
-  /** The person turned a Bot on or off in the app's own window. */
+  standing(): Standing {
+    return this.link.standing();
+  }
+
+  /** What the last person signed in there answered about each Bot. */
+  answers(): { bot: string; allowed: boolean }[] {
+    const { person: account } = this;
+    if (account === null) return [];
+    return this.options.consents.answers({ server: this.options.server, account });
+  }
+
+  /**
+   * The person turned a Bot on or off in the app's own window: on only while their sign-in and the
+   * rule stand, off also while the workspace is away.
+   */
   setAllowed(botId: string, allowed: boolean): void {
-    if (this.account === null) return;
-    this.options.consents.set(this.asked(botId, this.account), allowed);
+    const account = allowed && this.link.refusal() !== null ? null : (this.account ?? this.person);
+    if (account === null) return;
+    this.answer(this.asked(botId, account), allowed);
     if (!allowed)
       for (const turn of this.turns.values()) if (turn.botId === botId) turn.end.abort();
+  }
+
+  private answer(about: Asked, allowed: boolean): void {
+    if (this.options.consents.answer(about) === allowed) return;
+    this.options.consents.set(about, allowed);
+    this.unreported.set(about.bot, allowed);
+    this.report();
+    this.options.changed();
+  }
+
+  /** What does not arrive is said again once the workspace answers anew. */
+  private report(): void {
+    if (this.account === null) return;
+    for (const [botId, allowed] of this.unreported)
+      this.options.report({ computer: this.computer, botId, allowed }).then(
+        () => {
+          if (this.unreported.get(botId) === allowed) this.unreported.delete(botId);
+        },
+        () => undefined,
+      );
   }
 
   /** What a page passes with one message sent from `window`; the caller has spent a press for it. */
@@ -162,12 +221,15 @@ export class DeviceWorkspace {
   private async open(signal: AbortSignal): Promise<AsyncIterable<unknown> | null> {
     this.account = null;
     const account = await this.options.account(signal);
-    if (account === null || signal.aborted) return null;
+    if (signal.aborted) return null;
+    if (account !== this.person) this.unreported.clear();
+    this.person = account;
+    if (account === null) return null;
     this.account = account;
     return this.options.open(this.computer, signal);
   }
 
-  private asked(bot: string, account: string) {
+  private asked(bot: string, account: string): Asked {
     return { server: this.options.server, account, bot, computer: this.computer };
   }
 
@@ -179,8 +241,9 @@ export class DeviceWorkspace {
     if (!window || this.options.consents.answer(this.asked(botId, account)) === false) return false;
     const sentAt = this.now();
     const gone = (turn: Turn) => turn.end.signal.aborted || this.age(turn) >= TURN_MS;
-    for (const held of [this.turns, this.latest, this.grants])
+    for (const held of [this.turns, this.latest])
       for (const [key, turn] of held) if (gone(turn)) held.delete(key);
+    for (const [key, { turn }] of this.grants) if (gone(turn)) this.grants.delete(key);
     this.turns.set(markDigest(mark), {
       botId,
       topic,
@@ -217,7 +280,7 @@ export class DeviceWorkspace {
       }
       case "device.release": {
         const { grant } = read(releaseSchema, asked.params);
-        const own = this.grants.get(grant);
+        const own = this.grants.get(grant)?.turn;
         const released = own !== undefined && own === this.turns.get(asked.turn);
         if (released) this.grants.delete(grant);
         return { released };
@@ -245,14 +308,14 @@ export class DeviceWorkspace {
     const turn = this.turnOf(asked);
     if (account === null) throw new Refusal("Nobody is signed in on this computer");
     if (this.age(turn) >= OPENS_MS) throw new Refusal("The message was sent too long ago");
-    const { summary, detail } = read(authorizeSchema, asked.params);
+    const command = named(read(authorizeSchema, asked.params));
     const about = this.asked(turn.botId, account);
     const signal = AbortSignal.any([permit, turn.end.signal, AbortSignal.timeout(ASK_MS)]);
     while (this.options.consents.answer(about) === null && !turn.refused) {
       const open = this.asking.get(turn.botId);
       if (open) await until(signal, open);
       else {
-        const mine = this.askPerson(turn, about, detail || summary || "", signal).finally(() =>
+        const mine = this.askPerson(turn, about, command, signal).finally(() =>
           this.asking.delete(turn.botId),
         );
         this.asking.set(turn.botId, mine);
@@ -266,17 +329,18 @@ export class DeviceWorkspace {
     if (this.options.consents.answer(about) !== true)
       return { denied: true, reason: "The person has not allowed this Bot on this computer" };
     const grant = randomBytes(32).toString("hex");
-    this.grants.set(grant, turn);
+    this.grants.set(grant, { turn, command });
     return {
       grant,
-      scope: "session",
+      // For this call alone, so each later one of the turn says what it is.
+      scope: "once",
       expires_in_s: Math.floor((TURN_MS - this.age(turn)) / 1000),
     };
   }
 
   private async askPerson(
     turn: Turn,
-    about: Parameters<Consents["set"]>[0],
+    about: Asked,
     command: string,
     signal: AbortSignal,
   ): Promise<void> {
@@ -290,10 +354,9 @@ export class DeviceWorkspace {
             signal,
           );
     if (signal.aborted) return;
-    if (verdict === "no") this.options.consents.set(about, false);
+    if (verdict === "no") this.answer(about, false);
     // A rule that grew old while the box was up allows no yes.
-    else if (verdict === "yes" && this.link.refusal() === null)
-      this.options.consents.set(about, true);
+    else if (verdict === "yes" && this.link.refusal() === null) this.answer(about, true);
     else turn.refused = true;
   }
 
@@ -302,7 +365,8 @@ export class DeviceWorkspace {
     const turn = this.turnOf(asked);
     const params = read(execSchema, asked.params);
     const age = this.age(turn);
-    if (this.grants.get(params.grant) !== turn || age >= TURN_MS)
+    const call = this.grants.get(params.grant);
+    if (call?.turn !== turn || age >= TURN_MS)
       throw new Refusal("This computer has not allowed this in this turn");
     if (account === null || this.options.consents.answer(this.asked(turn.botId, account)) !== true)
       throw new Refusal("This computer has not allowed this Bot");
@@ -320,7 +384,13 @@ export class DeviceWorkspace {
       env: machine.env(),
       home: machine.home,
     });
-    const ended = runs.begin({ at: this.now(), server, bot: turn.botId, command });
+    const ended = runs.begin(call, {
+      at: this.now(),
+      server,
+      bot: turn.botId,
+      command: call.command,
+      script: command,
+    });
     this.commands.set(params.exec_id, { place: placeKey(turn), running });
     const over = AbortSignal.any([permit, turn.end.signal]);
     over.addEventListener("abort", running.cancel, { once: true });
@@ -330,6 +400,12 @@ export class DeviceWorkspace {
     ended(result.exit_code);
     return { ...result };
   }
+}
+
+/** What a call is about: a terminal's command alone, else the act and its file, then the content. */
+function named({ tool, summary, detail }: z.infer<typeof authorizeSchema>): string {
+  if (!summary || (tool === "terminal" && detail)) return detail ?? "";
+  return !detail || summary.includes(detail) ? summary : `${summary}\n${detail}`;
 }
 
 /** Waits for `work` or the end of `signal`, whichever comes first. */

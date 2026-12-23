@@ -53,6 +53,8 @@ async function until(done: () => boolean, what: string) {
 class PretendComputer {
   readonly id = hex(16);
   readonly got: Asked[] = [];
+  readonly over: string[] = [];
+  home: string | undefined;
   /** Keeps a command that holds these words unanswered until `let` is called. */
   hold: string | null = null;
   let: () => void = () => undefined;
@@ -70,7 +72,14 @@ class PretendComputer {
 
   private async read(stream: AsyncIterable<DeviceMessage>) {
     for await (const message of stream) {
-      if (message.type === "rule") continue;
+      if (message.type === "rule") {
+        this.home = message.home;
+        continue;
+      }
+      if (message.type === "over") {
+        this.over.push(message.turn);
+        continue;
+      }
       if (message.type === "confirm") {
         await this.say(message.id, { confirmed: true });
         continue;
@@ -196,6 +205,11 @@ try {
   only("for-deniz", deniz.desk);
   only("for-mert", mert.laptop);
   assert.deepEqual([deniz.laptop.got.length, mert.desk.got.length], [0, 0]);
+  for (const computer of [deniz.desk, mert.laptop]) {
+    const turn = computer.got.find(({ method }) => method === "device.exec")?.turn ?? "";
+    await until(() => computer.over.includes(turn), "the word that the turn is over");
+    assert.match(computer.home ?? "", /^[0-9a-f]{64}$/, "the rule does not name the Bots' Hermes");
+  }
   console.log("devices: two people at once, each on the computer the message came from");
 
   // The connection of the turn before still stands in each of these.

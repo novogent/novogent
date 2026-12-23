@@ -172,10 +172,14 @@ if (answer && inApp) {
         };
       },
       checkForUpdates: (): Promise<void> => ipcRenderer.invoke(CHANNELS.updateCheck),
-      // What `bots.send` takes as `from` when a Bot may work on this computer, once for each press;
-      // null otherwise. Nothing here tells the page what the person allowed.
-      markMessage: async (place: unknown): Promise<unknown> =>
-        gate.once(() => ipcRenderer.invoke(CHANNELS.deviceMark, place).catch(() => null), null),
+      // What `bots.send` takes as `from` when a Bot may work on this computer, once for each press
+      // the main process itself saw. Nothing here tells the page what the person allowed.
+      markMessage: (place: unknown): Promise<unknown> =>
+        ipcRenderer.invoke(CHANNELS.deviceMark, place).catch(() => null),
+      // Bots of this computer's own Novogent run here already.
+      openComputer: answer.pictures
+        ? null
+        : () => gate.once(() => ipcRenderer.send(CHANNELS.openComputer), undefined),
       installUpdate: async (): Promise<boolean> =>
         gate.once(() => ipcRenderer.invoke(CHANNELS.updateInstall), false),
       onOpen: (next: (request: OpenRequest) => void) => {

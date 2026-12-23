@@ -25,6 +25,7 @@ import {
   type NoteTranslate,
   type RosterState,
 } from "@novogent/core";
+import type { SentFrom } from "@novogent/api/schemas/devices";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -192,6 +193,20 @@ export interface DesktopBridge {
   onUpdate(listener: (status: UpdateStatus) => void): () => void;
   /** Asks the release channel now. */
   checkForUpdates(): Promise<void>;
+  /**
+   * What names this computer in one message to exactly this Bot and conversation (`from` of
+   * `bots.send`), given once for each press the app itself saw; null when a Bot can do nothing on
+   * this computer for it, and `missed` when only the press was missing.
+   */
+  markMessage?(place: {
+    botId: string;
+    topic: string | null;
+  }): Promise<SentFrom | { missed: true } | null>;
+  /**
+   * Opens the app's own window about Bots on this computer; the page learns nothing of it. Null on
+   * this computer's own Novogent, whose Bots run here already.
+   */
+  readonly openComputer?: (() => void) | null;
   /**
    * Installs what waits: a `ready` update quits, installs and reopens the app; with only `local`
    * the window turns to the installer page updating this computer's Novogent. False when there

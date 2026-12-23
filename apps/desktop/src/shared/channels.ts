@@ -53,6 +53,8 @@ export const CHANNELS = {
   updateInstall: "novogent:update-install",
   /** Asks for the mark of one message to one Bot and conversation (`main/device/index.ts`). */
   deviceMark: "novogent:device-mark",
+  /** Asks for the app's own window about Bots on this computer, whose answers no page can read. */
+  openComputer: "novogent:open-computer",
 } as const;
 
 /**

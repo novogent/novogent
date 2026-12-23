@@ -167,6 +167,9 @@ export const chat = {
     waitingLimit: "Waiting for the model’s limit · until {{time}}",
     waitingBusy: "The model is busy · trying again at {{time}}",
   },
+  /** The desktop app saw no press for a message, so it went as one from a browser does. */
+  withoutComputer:
+    "Your message went without this computer, because the app saw no key or click for it. Press Return in the message box to send with it.",
   work: {
     thinking: "Thinking",
     thoughtFor: "Thought for {{duration}}",
@@ -176,6 +179,8 @@ export const chat = {
     steps_other: "{{count}} steps",
     showSteps: "Show steps",
     hideSteps: "Hide steps",
+    /** Beside a step that ran on the person's own computer. */
+    yourComputer: "On your computer",
     didntFinish: "Didn’t finish",
     thought: "Thinking",
     risky: "{{name}} read content from outside with text in it that may try to give orders.",

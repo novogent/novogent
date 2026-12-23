@@ -56,10 +56,25 @@ class WorkPlaceTest(unittest.TestCase):
         for off in ('{"value": "people"}', None):
             self.rule(off) if off else (self.root / "novogent" / work_place.RULE_FILE).unlink()
             self.assertIsNone(self.refusal("terminal", {"command": "ls", "device": "build-box"}, "ssh"))
+            self.assertIsNone(self.refusal("terminal", {"command": "ls", "device": "user"}))
+            kept = {"command": "serve", "device": "user", "background": True}
+            self.assertEqual(self.refusal("terminal", kept), work_place.NO_BACKGROUND)
+            self.assertIsNone(self.refusal("terminal", {**kept, "device": "agent"}))
         for broken in ("", "[]", '{"value": "elsewhere"}'):
             self.rule(broken)
             self.assertEqual(self.refusal("read_file", {"path": "a"}), work_place.UNREADABLE)
             self.assertIsNone(self.refusal("web_search", {"query": "a"}))
+
+    def test_the_workspaces_computers_only_refuses_a_persons_own_and_nothing_else(self):
+        self.rule('{"value": "workspace"}')
+        for tool in ("terminal", "read_file", "write_file", "patch", "search_files", "computer_use"):
+            self.assertIn("person's computer", self.refusal(tool, {"device": "user"}) or "", tool)
+        for tool, args, place in (
+            ("terminal", {"command": "ls"}, "ssh"),
+            ("terminal", {"command": "ls", "device": "build-box"}, "local"),
+            ("web_extract", {}, "local"),
+        ):
+            self.assertIsNone(self.refusal(tool, args, place), tool)
 
     def test_the_bots_own_computer_stays_open(self):
         for tool, args in (
@@ -152,6 +167,8 @@ class WorkPlaceTest(unittest.TestCase):
             held = [{"role": "user", "content": first["context"]}]
             self.assertIn(work_place.TOLD, first["context"])
             self.assertIsNone(work_place.tell(conversation_history=held))
+            self.rule('{"value": "workspace"}')
+            self.assertIn(work_place.TOLD_WORKSPACE, work_place.tell(conversation_history=held)["context"])
             self.rule('{"value": "people"}')
             self.assertIn(work_place.LIFTED, work_place.tell(conversation_history=held)["context"])
             self.assertIsNone(work_place.tell(conversation_history=[]))

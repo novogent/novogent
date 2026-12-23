@@ -145,17 +145,33 @@ export function macIcon(size: number): Bitmap {
   return rasterize(size, onTile(100 / 1024, 924 / 1024, APP_ICON.inset));
 }
 
-/** The tray icon on Windows and Linux: the app icon, with a count badge when anything waits. */
-export function trayIcon(size: number, count: number): Bitmap {
+/** Where the tray's mark for a Bot at work on this computer stands, and the gap around it. */
+const WORK = { cx: 0.79, cy: 0.79, r: 0.17 };
+const WORK_GAP = 0.07;
+
+/**
+ * The tray icon on Windows and Linux: the app icon, with a count badge when anything waits and a
+ * white dot in a black ring while a Bot runs a command on this computer.
+ */
+export function trayIcon(size: number, count: number, working = false): Bitmap {
   const layers = onTile(0, 1, 0.12);
+  if (working)
+    layers.push(
+      { color: BLACK, shapes: [{ kind: "circle", ...WORK, r: WORK.r + WORK_GAP }] },
+      { color: WHITE, shapes: [{ kind: "circle", ...WORK }] },
+    );
   if (count > 0) layers.push(...badge(countLabel(count), 0.7, 0.3, 0.3));
   return rasterize(size, layers);
 }
 
-/** The macOS menu bar icon: the mark alone, black, for a template image the system tints. */
-export function templateIcon(size: number): Bitmap {
-  const { ink, ball } = markShapes(0, 1);
-  return rasterize(size, [{ color: BLACK, shapes: [...ink, ...ball] }]);
+/**
+ * The macOS menu bar icon: the mark alone, black, for a template image the system tints. While a
+ * Bot runs a command on this computer the mark is smaller and a dot stands beside its foot.
+ */
+export function templateIcon(size: number, working = false): Bitmap {
+  const { ink, ball } = markShapes(0, working ? 0.72 : 1);
+  const dot: RasterShape[] = working ? [{ kind: "circle", ...WORK }] : [];
+  return rasterize(size, [{ color: BLACK, shapes: [...ink, ...ball, ...dot] }]);
 }
 
 /** The Windows taskbar overlay: the count alone, filling the small square. */

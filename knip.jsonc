@@ -48,7 +48,7 @@
     // The address page's stylesheet imports Tailwind and the tokens from CSS, which
     // scripts/setup-css.ts compiles; knip does not read CSS.
     "apps/desktop": {
-      "ignore": ["src/setup/setup.css"],
+      "ignore": ["src/setup/setup.css", "src/computer/computer.css"],
       "ignoreDependencies": ["tailwindcss", "@novogent/tokens"],
     },
     // The auth:generate script reads the better-auth instance by path. @libsql/client is bundled

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useSentFrom } from "@/lib/sent-from";
 import { client, orpc } from "@/utils/orpc";
 
 import { PAGE_VIEWER } from "./screen-stream";
@@ -51,11 +52,13 @@ export function useComputer(botId: string, name: string, options: { refresh?: bo
     void status.refetch();
   };
 
+  const sentFrom = useSentFrom();
   const [carrying, setCarrying] = useState(false);
   const carryOn = async () => {
     setCarrying(true);
     try {
-      await client.bots.send({ botId, text: CARRY_ON_MESSAGE });
+      const from = await sentFrom({ botId, topic: null });
+      await client.bots.send({ botId, text: CARRY_ON_MESSAGE, ...from });
       toast(t("computer.toast.carriedOn", { name }));
     } catch {
       toast.error(t("computer.toast.changeFailed"));

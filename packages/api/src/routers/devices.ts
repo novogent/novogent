@@ -3,7 +3,12 @@ import { z } from "zod";
 
 import { deviceDesk } from "../devices/desk";
 import { signedInProcedure } from "../index";
-import { deviceAnswerInput, deviceMessageSchema, openDeviceLinkInput } from "../schemas/devices";
+import {
+  botAllowedInput,
+  deviceAnswerInput,
+  deviceMessageSchema,
+  openDeviceLinkInput,
+} from "../schemas/devices";
 
 /** What a person's desktop app opens and answers for the computer it runs on (ADR-031). */
 export const devicesRouter = {
@@ -31,6 +36,23 @@ export const devicesRouter = {
       const { user, session } = context.session;
       return {
         taken: deviceDesk(context.db).answer({ userId: user.id, sessionId: session.id }, input),
+      };
+    }),
+
+  /**
+   * Puts into the change log that the caller allowed or turned off a Bot on this computer. The switch
+   * itself is on the computer, and nothing here turns it. `recorded` is false without the computer's
+   * open link, or for a Bot the caller does not see.
+   */
+  allowed: signedInProcedure
+    .input(botAllowedInput)
+    .output(z.object({ recorded: z.boolean() }))
+    .handler(async ({ context, input }) => {
+      const { user, session } = context.session;
+      return {
+        recorded:
+          context.access.sees(input.botId) &&
+          (await deviceDesk(context.db).allowed({ userId: user.id, sessionId: session.id }, input)),
       };
     }),
 };

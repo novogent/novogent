@@ -12,7 +12,7 @@ const UNREAD_RULE_MS = 30_000;
 
 type Without<T, Key extends string> = T extends unknown ? Omit<T, Key> : never;
 /** A message that waits for an answer, before the link gives it its ID. */
-export type Question = Without<Exclude<DeviceMessage, { type: "rule" }>, "id">;
+export type Question = Without<Exclude<DeviceMessage, { type: "rule" | "over" }>, "id">;
 
 interface Waiting {
   resolve: (result: Record<string, unknown>) => void;
@@ -44,11 +44,11 @@ export class DeviceLink implements AsyncIteratorObject<DeviceMessage, void> {
   }
 
   /** Says the rule in force. An unread earlier one is replaced, so the newest is what is read. */
-  rule(value: Extract<DeviceMessage, { type: "rule" }>["value"]): void {
+  rule(rule: Omit<Extract<DeviceMessage, { type: "rule" }>, "type">): void {
     const held = this.unread.find(({ message }) => message.type === "rule");
     if (held && Date.now() - held.at >= UNREAD_RULE_MS) return this.close();
-    if (held) held.message = { type: "rule", value };
-    else this.push({ type: "rule", value });
+    if (held) held.message = { type: "rule", ...rule };
+    else this.push({ type: "rule", ...rule });
   }
 
   /** Asks this computer and nobody else. `signal` and `within` give up; the answer then goes nowhere. */
@@ -78,6 +78,11 @@ export class DeviceLink implements AsyncIteratorObject<DeviceMessage, void> {
   /** Ends a command without waiting for the computer to say so. */
   tell(question: Question): void {
     this.push({ ...question, id: randomUUID() });
+  }
+
+  /** Says that a mark's turn is over, so that nothing it asked stays open on the computer. */
+  over(turn: string): void {
+    this.push({ type: "over", turn });
   }
 
   /** Takes an answer to a question this link asked; false for any other. */
@@ -123,9 +128,12 @@ export class DeviceLink implements AsyncIteratorObject<DeviceMessage, void> {
       return true;
     }
     const bytes = Buffer.byteLength(JSON.stringify(message));
-    const urgent = message.type === "request" && message.method === "device.cancel";
+    const urgent =
+      message.type === "rule" ||
+      message.type === "over" ||
+      (message.type === "request" && message.method === "device.cancel");
     const full = this.bytes + bytes > UNREAD_BYTES || this.unread.length >= UNREAD_MESSAGES;
-    if (full && !urgent && message.type !== "rule") return false;
+    if (full && !urgent) return false;
     this.unread.push({ message, bytes, at: Date.now() });
     this.bytes += bytes;
     return true;

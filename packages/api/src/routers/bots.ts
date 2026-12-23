@@ -51,6 +51,7 @@ import {
   requeuedSchema,
   sentSchema,
 } from "../company/chat-input";
+import { sentFromSchema } from "../schemas/devices";
 import { RECORDING_TYPE } from "../voice-note";
 
 /**
@@ -140,11 +141,38 @@ const stagedIn = (
   ...(input.files ? { files: input.files.map((each) => stagedPath(context, input, each)) } : {}),
 });
 
+/** The computer a message was sent from, when its desktop app proves it (ADR-031). */
+const computerOf = (
+  context: CompanySource & { session: { user: { id: string }; session: { id: string } } },
+  { botId, topic, from }: Pick<z.infer<typeof sendInput>, "botId" | "topic" | "from">,
+) =>
+  from
+    ? deviceDesk(context.db).sentFrom(
+        { userId: context.session.user.id, sessionId: context.session.session.id },
+        { botId, topic: topic ?? null },
+        from,
+      )
+    : null;
+
 /** How Hermes names the person writing a turn (ADR-026). */
 const authorOf = (user: { id: string; name: string }) => ({
   id: personId(user.id),
   name: user.name,
 });
+
+/** What the person rewrote, once nothing refuses it: the text, who wrote it and from where. */
+async function rewritten(
+  context: Parameters<typeof refuseMessage>[0] &
+    Parameters<typeof computerOf>[0] & { session: { user: { name: string } } },
+  input: Parameters<typeof refuseMessage>[1] & Parameters<typeof computerOf>[1],
+  errors: TurnErrors,
+) {
+  await refuseMessage(context, input, input.text, errors);
+  return {
+    computer: await computerOf(context, input),
+    words: { text: typed(input.text), author: authorOf(context.session.user) },
+  };
+}
 
 /**
  * Saves a file a person sends in the Bot's own folder of the working folder, under a free name, and
@@ -323,18 +351,12 @@ export const botsRouter = {
       // A page writes this one, so not even an owner's rights make it a command.
       if (input.hidden && opensCommand(text)) throw commandUnavailable();
       await refuseMessage(context, input, text, errors);
-      const { botId, note, from, audience: _, ...fields } = input;
+      const { botId, note, from: _from, audience: _, ...fields } = input;
       const sender = context.session.user;
       const body = input.hidden
         ? text
         : await carryNote(context, sender, botId, input.topic ?? null, note, text);
-      const computer = from
-        ? await deviceDesk(context.db).sentFrom(
-            { userId: sender.id, sessionId: context.session.session.id },
-            { botId, topic: input.topic ?? null },
-            from,
-          )
-        : null;
+      const computer = await computerOf(context, input);
       const result = await runMessage(
         context,
         botId,
@@ -463,19 +485,17 @@ export const botsRouter = {
         text: z.string().trim().min(1).max(100_000),
         /** The app's own id for the new message, which the chat's `said` event carries back. */
         clientId: z.string().min(1).max(100).optional(),
+        /** As with `send`. */
+        from: sentFromSchema.optional(),
       }),
     )
     .output(z.object({ accepted: z.boolean() }))
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      await refuseMessage(context, input, input.text, errors);
-      const { botId, audience: _, ...fields } = input;
-      const reply = await runMessage(context, botId, {
-        op: "resend",
-        ...fields,
-        text: typed(input.text),
-        author: authorOf(context.session.user),
-      });
+      const { computer, words } = await rewritten(context, input, errors);
+      const { botId, audience: _, from: _from, ...fields } = input;
+      const work = { op: "resend", ...fields, ...words } as const;
+      const reply = await runMessage(context, botId, work, computer);
       if (reply.op !== "resend") throw new BindingError("mismatch");
       return { accepted: reply.accepted };
     }),
@@ -514,15 +534,10 @@ export const botsRouter = {
     .output(requeuedSchema)
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
-      await refuseMessage(context, input, input.text, errors);
-      const { botId, audience: _, ...fields } = input;
-      const reply = await runMessage(context, botId, {
-        op: "requeue",
-        ...fields,
-        text: typed(input.text),
-        author: authorOf(context.session.user),
-        how: "queue",
-      });
+      const { computer, words } = await rewritten(context, input, errors);
+      const { botId, audience: _, from: _from, ...fields } = input;
+      const work = { op: "requeue", ...fields, ...words, how: "queue" } as const;
+      const reply = await runMessage(context, botId, work, computer);
       if (reply.op !== "requeue") throw new BindingError("mismatch");
       return reply.result;
     }),
@@ -539,13 +554,15 @@ export const botsRouter = {
     .errors(stopped)
     .handler(async ({ context, input, errors }) => {
       await refuseStopped(context, input, errors);
-      const { botId, audience: _, ...fields } = input;
-      const reply = await runMessage(context, botId, {
-        op: "requeue",
-        ...fields,
-        author: authorOf(context.session.user),
-        how: "steer",
-      });
+      const { botId, audience: _, from: _from, ...fields } = input;
+      const computer = await computerOf(context, input);
+      const author = authorOf(context.session.user);
+      const reply = await runMessage(
+        context,
+        botId,
+        { op: "requeue", ...fields, author, how: "steer" },
+        computer,
+      );
       if (reply.op !== "requeue") throw new BindingError("mismatch");
       return reply.result;
     }),

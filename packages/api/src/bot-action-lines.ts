@@ -682,11 +682,11 @@ export const ACTION_LINES: {
       setPolicy:
         "Read company.policy first. Send the full policy with its unchanged updatedAt to lower the spending limit, add a closed-list topic, hold messages or change advice. Only a person raises the limit, rewords what Bots decide alone or loosens the rest, on the operating policy page. On conflict, read again and reconcile the changes.",
       workPlace:
-        "Read whether the workspace keeps Bots on their own computer, with no other computer, cloud browser or remote sandbox.",
+        "Read where Bots may work: only on their own computer (`one`, with no cloud browser or remote sandbox), only on the workspace's computers (`workspace`) or without a rule (`people`).",
       workPlaceEffect:
         "Only an owner reads this, on the operating policy page: what keeping Bots on their own computer would stop.",
       setWorkPlace:
-        "Only an owner does this, on the operating policy page: keep Bots on their own computer, or end that rule.",
+        "Only an owner does this, on the operating policy page: keep Bots on their own computer or on the workspace's, or end that rule.",
       audit: "Read the change log: who changed what and when.",
       undo: "Undo a change from the change log.",
       decisions:
@@ -770,6 +770,7 @@ export const ACTION_LINES: {
     actions: {
       link: "Open the desktop app's link to this workspace.",
       answer: "Answer what the workspace asked on that link.",
+      allowed: "Record that the person allowed or turned off a Bot on their computer.",
     },
   },
   remoteAccess: {

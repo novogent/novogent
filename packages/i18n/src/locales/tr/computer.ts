@@ -139,6 +139,12 @@ export const computer: Catalog["computer"] = {
     close: "Kapat",
     closeAndGiveBack: "Geri ver ve kapat",
   },
+  yours: {
+    title: "Senin bilgisayarın",
+    open: "Bu bilgisayardaki Bot’lar",
+    footer:
+      "{{name}} adlı Bot’a bu uygulamadan yazdığında bu bilgisayarda çalışmak için izin isteyebilir. Uygulama neye izin verdiğini ve neyin çalıştığını gösterir, istersen durdurur.",
+  },
   settings: {
     title: "Tarayıcı",
     browserOnScreen: "{{name}} Bot’unun tarayıcısını burada aç",

@@ -68,7 +68,7 @@ export const operatingPolicy = sqliteTable("operating_policy", {
  */
 export const workPlace = sqliteTable("work_place", {
   id: text("id").primaryKey(),
-  value: text("value", { enum: ["people", "one"] }).notNull(),
+  value: text("value", { enum: ["people", "workspace", "one"] }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
   updatedBy: text("updated_by"),
 });

@@ -11,19 +11,30 @@ const node: UserConfig = {
   deps: { neverBundle: ["electron"], alwaysBundle: [/^(?!electron$)/] },
 };
 
+/** The shell's own pages, each a plain browser module beside its HTML. */
+const page: UserConfig = {
+  format: "esm",
+  platform: "browser",
+  target: "chrome150",
+  clean: false,
+  dts: false,
+};
+
 export default defineConfig([
   { ...node, entry: { main: "src/main/index.ts" }, clean: true },
   // Its own build: a sandboxed preload cannot require a shared chunk, so it must be one file.
   { ...node, entry: { preload: "src/preload/index.ts" } },
+  { ...node, entry: { computer: "src/preload/computer.ts" } },
   {
-    // The address page, a plain browser module beside its HTML.
+    ...page,
     entry: { setup: "src/setup/setup.ts" },
-    format: "esm",
-    platform: "browser",
-    target: "chrome150",
     outDir: "dist/setup",
-    clean: false,
-    dts: false,
     copy: [{ from: "src/setup/index.html", to: "dist/setup" }],
+  },
+  {
+    ...page,
+    entry: { computer: "src/computer/computer.ts" },
+    outDir: "dist/computer",
+    copy: [{ from: "src/computer/index.html", to: "dist/computer" }],
   },
 ]);

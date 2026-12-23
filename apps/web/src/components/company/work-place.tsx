@@ -1,4 +1,4 @@
-import type { WorkPlace, WorkPlaceStops } from "@novogent/api/schemas/work-place";
+import type { WorkPlace, WorkPlaceStops, WorkPlaceValue } from "@novogent/api/schemas/work-place";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { ORPCError } from "@orpc/client";
@@ -20,7 +20,7 @@ const useRule = () =>
     refetchInterval: ({ state: { data } }) => (data && !data.onHermes ? 10_000 : false),
   }).data;
 
-/** What is true of the rule beside the switch; null while Hermes holds just what is set here. */
+/** What is true of the rule beside the choice; null while Hermes holds just what is set here. */
 function exception(rule: WorkPlace) {
   if (rule.value === "one") {
     if (rule.onHermes === null) return "company.policy.ownComputer.unseen";
@@ -29,8 +29,11 @@ function exception(rule: WorkPlace) {
       ? "company.policy.ownComputer.missingOthers"
       : "company.policy.ownComputer.missing";
   }
-  if (rule.others) return "company.policy.ownComputer.held";
-  return rule.onHermes === false ? "company.policy.ownComputer.offLater" : null;
+  if (rule.others === "one") return "company.policy.ownComputer.held";
+  if (rule.others && rule.value === "people") return "company.policy.ownComputer.heldWorkspace";
+  return rule.value === "people" && rule.onHermes === false
+    ? "company.policy.ownComputer.offLater"
+    : null;
 }
 
 /** Whether Bots work only on their own computer; undefined until it is known. */
@@ -55,9 +58,15 @@ export function OwnComputerNotice() {
   );
 }
 
+const DONE = {
+  people: "company.policy.ownComputer.off",
+  workspace: "company.policy.ownComputer.onWorkspace",
+  one: "company.policy.ownComputer.on",
+} as const;
+
 /**
- * The rule's switch on the policy page. It saves by itself, apart from the page's draft: off at
- * once, on after a sheet shows what stops.
+ * The rule's choice on the policy page. It saves by itself, apart from the page's draft: at once, or
+ * for Bots on their own computer only after a sheet shows what stops.
  */
 export function useOwnComputerRule() {
   const { t } = useTranslation();
@@ -73,20 +82,13 @@ export function useOwnComputerRule() {
         setLooking(false);
         if (input.value === "people" && input.others)
           toast.success(t("company.policy.ownComputer.lifted"));
-        else if (delivered && next.value === "people" && next.others)
-          toast.warning(t("company.policy.ownComputer.held"));
-        else if (delivered) {
-          toast.success(
-            t(
-              next.value === "one"
-                ? "company.policy.ownComputer.on"
-                : "company.policy.ownComputer.off",
-            ),
-          );
-        } else toast.warning(t("company.policy.ownComputer.offLater"));
+        else if (delivered && next.value !== "one" && exception(next))
+          toast.warning(t(exception(next) ?? DONE[next.value]));
+        else if (delivered) toast.success(t(DONE[next.value]));
+        else toast.warning(t("company.policy.ownComputer.offLater"));
       },
       onError: (error, { value }) => {
-        if (value === "people") toast.error(t("company.policy.ownComputer.failed"));
+        if (value !== "one") toast.error(t("company.policy.ownComputer.failed"));
         // The sheet stays open and says why; the owner looks at the new list before trying again.
         else void queryClient.invalidateQueries({ queryKey: orpc.company.workPlaceEffect.key() });
       },
@@ -94,19 +96,19 @@ export function useOwnComputerRule() {
   );
   return {
     known: rule !== undefined,
-    on: rule?.value === "one",
+    value: rule?.value ?? "people",
     busy: change.isPending,
-    set: (on: boolean) => {
+    set: (value: WorkPlaceValue) => {
       change.reset();
-      if (on) setLooking(true);
-      else change.mutate({ value: "people" });
+      if (value === "one") setLooking(true);
+      else change.mutate({ value });
     },
     /**
-     * Warns that Hermes does not hold what the switch says, with what an owner does next. Another
+     * Warns that Hermes does not hold what the choice says, with what an owner does next. Another
      * installation's rule on a workspace whose own is off can be ended here.
      */
     warning: (canEdit: boolean) =>
-      other && other !== "company.policy.ownComputer.held" ? (
+      other && (rule?.value === "one" || !rule?.others) ? (
         <Notice tone="warning" data-rule-astray>
           <p>{t(other)}</p>
           {canEdit && rule?.value === "one" ? (
@@ -121,8 +123,8 @@ export function useOwnComputerRule() {
         </Notice>
       ) : other ? (
         <Notice tone="warning" data-other-rule>
-          <p>{t("company.policy.ownComputer.held")}</p>
-          {canEdit ? (
+          <p>{t(other)}</p>
+          {canEdit && rule?.value === "people" ? (
             <>
               <p className="mt-1">{t("company.policy.ownComputer.heldAdvice")}</p>
               <Button
@@ -218,6 +220,7 @@ function Stops({ stops }: { stops: WorkPlaceStops }) {
   };
   for (const bot of stops.places)
     add(bot, t("company.policy.ownComputer.place", { place: bot.place }));
+  for (const bot of stops.people) add(bot, t("company.policy.ownComputer.person"));
   for (const bot of stops.browsers) add(bot, t("company.policy.ownComputer.browser"));
   for (const bot of stops.paired) {
     add(bot, t("company.policy.ownComputer.paired"));

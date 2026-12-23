@@ -373,6 +373,16 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     before: workPlaceValueSchema,
     after: workPlaceValueSchema,
   }),
+  /**
+   * A person allowed or turned off a Bot on their own computer, or a turn of theirs used it
+   * (ADR-031). What ran there is not in the log.
+   */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("personComputer"),
+    botId: botIdSchema,
+    kind: z.enum(["allowed", "turnedOff", "used"]),
+  }),
   z.object({
     ...auditEntryBase,
     subject: z.literal("budget"),

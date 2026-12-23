@@ -58,6 +58,7 @@ import { restoreViewIn, ViewNotFound } from "./views";
 import { ruleValuesSchema } from "../schemas/rules";
 import { restoreRuleIn, RULE_SUBJECT, RuleNotFound, type RuleEffects } from "./rules";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
+import { PERSON_COMPUTER, personComputerKind } from "../devices/record";
 import { workPlaceValueSchema, type WorkPlaceValue } from "../schemas/work-place";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
 import { WORK_PLACE } from "./work-place";
@@ -424,15 +425,24 @@ export async function listAudit(
       }
       case WORK_PLACE: {
         const [before, after] = [workPlaceOf(entry.before), workPlaceOf(entry.after)];
-        // Turning the rule on takes a look at what stops, on its own page; undo only turns it off.
+        // Every step to a stricter rule has its own page; undo only turns one off that was turned on.
         return {
           ...base,
-          undoable: base.undoable && after === "one",
+          undoable: base.undoable && turnedOn(before, after),
           subject: WORK_PLACE,
           before,
           after,
         };
       }
+      case PERSON_COMPUTER:
+        // Only the person changes this, on that computer.
+        return {
+          ...base,
+          undoable: false,
+          subject: PERSON_COMPUTER,
+          botId: entry.subjectId,
+          kind: personComputerKind.parse(z.object({ kind: z.unknown() }).parse(entry.after).kind),
+        };
       case "instructions":
         return {
           ...base,
@@ -666,6 +676,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           RESTORED_SENDERS,
           ANSWER_SUBJECT,
           WORK_PLACE,
+          PERSON_COMPUTER,
         ].includes(entry.subject)
       )
         throw new NotUndoable(id);
@@ -913,13 +924,18 @@ export async function replacedHermesSetting(
   return entry && { ...settingOf(entry.subjectId), value: settingValue(entry.before) };
 }
 
-/** Whether `id` turned on the rule that keeps Bots on their own computer, which its undo turns off. */
+/** Undoing one strict rule set over another would set the other without the look at what it stops. */
+const turnedOn = (before: WorkPlaceValue, after: WorkPlaceValue) =>
+  before === "people" && after !== "people";
+
+/** Whether `id` turned on a rule on where Bots work, which its undo turns off. */
 export async function turnedOnWorkPlace(
   db: Pick<Database, "select">,
   id: string,
 ): Promise<boolean> {
   const entry = await latestEntry(db, id, WORK_PLACE);
-  if (entry && workPlaceOf(entry.after) !== "one") throw new NotUndoable(id);
+  if (entry && !turnedOn(workPlaceOf(entry.before), workPlaceOf(entry.after)))
+    throw new NotUndoable(id);
   return entry !== null;
 }
 

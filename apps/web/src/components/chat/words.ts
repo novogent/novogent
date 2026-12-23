@@ -1,4 +1,10 @@
-import { durationParts, stepLabel, type Step, type StepPhase } from "@novogent/core";
+import {
+  durationParts,
+  onPersonsComputer,
+  stepLabel,
+  type Step,
+  type StepPhase,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useCallback } from "react";
 
@@ -15,7 +21,8 @@ export function useChatWords() {
   const step = useCallback(
     (each: Pick<Step, "tool" | "args" | "context" | "label">, phase: StepPhase) => {
       const { key, detail } = stepLabel(each, phase);
-      return { words: t(key), detail };
+      const parts = onPersonsComputer(each) ? [t("chat.work.yourComputer"), detail] : [detail];
+      return { words: t(key), detail: parts.filter(Boolean).join(" · ") };
     },
     [t],
   );

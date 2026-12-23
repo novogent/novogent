@@ -4,13 +4,13 @@ import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
+import { Check, Laptop } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { useBotRights } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
-import { ListGroup, Row } from "@/components/settings/list";
+import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { changeCached } from "@/lib/change-cached";
 import { orpc } from "@/utils/orpc";
@@ -133,7 +133,34 @@ export function ComputerPage({ botId, watch = false }: { botId: string; watch?: 
       intro={<p>{t("computer.intro", { name })}</p>}
     >
       {body()}
+      <PersonsComputer name={name} />
     </BotSubpage>
+  );
+}
+
+/**
+ * In the desktop app, the way to its own window about Bots on the person's computer. The page knows
+ * nothing of what they allowed there and says only where it stands.
+ */
+function PersonsComputer({ name }: { name: string }) {
+  const { t } = useTranslation();
+  const open = window.novogentDesktop?.openComputer;
+  if (!open) return null;
+  return (
+    <ListGroup title={t("computer.yours.title")} footer={t("computer.yours.footer", { name })}>
+      <ButtonRow
+        id="your-computer"
+        icon={
+          <Tile>
+            <Laptop strokeWidth={1.75} />
+          </Tile>
+        }
+        title={t("computer.yours.open")}
+        // The press event itself cannot pass into the shell.
+        onClick={() => open()}
+        chevron
+      />
+    </ListGroup>
   );
 }
 

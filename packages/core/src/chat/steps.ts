@@ -92,6 +92,19 @@ const clip = (text: string) => {
 
 const fileName = (path: string) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 
+/** What Hermes runs on the computer its `device` argument names. */
+const ON_A_COMPUTER: ReadonlySet<StepFamily> = new Set([
+  "command",
+  "read",
+  "write",
+  "edit",
+  "searchFiles",
+]);
+
+/** Whether a step was for the person's own computer, linked through the desktop app. */
+export const onPersonsComputer = ({ tool, args }: { tool: string; args?: Args }): boolean =>
+  args?.device === "user" && ON_A_COMPUTER.has(stepFamily(tool));
+
 /** The host of a web address, without "www.". */
 export function siteOf(url: string): string | undefined {
   try {

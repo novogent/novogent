@@ -1,12 +1,13 @@
-"""Bots work only on their own computer while the workspace's rule says so (ADR-031).
+"""Bots work only where the workspace's rule says (ADR-031).
 
 The Novogent server writes the rule to `novogent/work-place.json` in the Hermes root every profile
-shares, with the installations that have it on (`by`), which only the servers read. Without that file
-there is no rule. While it stands, a call that would run on another computer is refused before it
-runs: another place for commands, a container whose daemon is elsewhere, a saved machine, a cloud
-browser, a page reader that fetches from its own servers and an agent outside the workspace. What
-cannot be read or told is refused too. The rule judges the place a call resolves to, not what a
-command then does.
+shares, with the installations that have one (`by`), which only the servers read. Without that file
+there is no rule. `workspace` refuses a call for a person's own computer. `one` refuses every call that
+would run on another computer than the Bot's: another place for commands, a container whose daemon is
+elsewhere, a saved machine, a cloud browser, a page reader that fetches from its own servers and an
+agent outside the workspace. What cannot be read or told is refused too. The rule judges the place a
+call resolves to, not what a command then does. With no rule, only a background command on a person's
+computer is refused.
 
 dashboard/work_place_routes.py loads this file by its path to say what the rule would stop, so nothing
 here imports a neighbour at the top.
@@ -19,6 +20,7 @@ from pathlib import Path
 
 RULE_FILE = "work-place.json"
 ANYWHERE = "people"
+WORKSPACE = "workspace"
 OWN = "one"
 
 # The places for commands that are on this computer; a container only when its daemon is (`_container`).
@@ -36,11 +38,17 @@ PAGE_READER = "web_extract"
 
 # Another installation on this Hermes may have set it, so the text names no workspace.
 RULE = "The rule here is that Bots work only on their own computer. "
+WORKSPACE_RULE = "The rule here is that Bots work only on the workspace's computers, never on a person's own. "
 UNREADABLE = (
     "Novogent could not read this workspace's rule on where Bots work, so nothing that could reach "
     "another computer runs. Tell the person an owner needs to look at it."
 )
 UNKNOWN = "Novogent could not tell where this would run, so it did not run."
+# The desktop app ends everything a command started once that command is over.
+NO_BACKGROUND = (
+    "Nothing keeps running in the background on a person's computer, so this did not run. Run it "
+    "without `background`, or on your own computer."
+)
 STAY = " Do not look for a way around it: say what could not be done."
 
 TAG = "novogent-work-place"
@@ -49,19 +57,24 @@ TOLD = (
     "already run. Do not use, set up or propose another computer, a cloud browser or a remote "
     "sandbox. A call that would run elsewhere is refused. Only an owner changes this, on their own device."
 )
-LIFTED = "The rule that you work only on your own computer no longer applies."
+TOLD_WORKSPACE = (
+    "The rule here is that you work only on the workspace's computers. Do not use or ask for a "
+    "person's own computer. A call that would run there is refused. Only an owner changes this, on "
+    "their own device."
+)
+LIFTED = "The rule on which computers you work no longer applies."
 
 
-def stands(root: Path) -> bool:
-    """Whether the rule is on; raises when the file does not say, which its readers take as a refusal."""
+def rule(root: Path) -> str:
+    """The rule in force; raises when the file does not say, which its readers take as a refusal."""
     try:
         record = json.loads((root / "novogent" / RULE_FILE).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return False
+        return ANYWHERE
     value = record.get("value") if isinstance(record, dict) else None
-    if value not in (ANYWHERE, OWN):
+    if value not in (ANYWHERE, WORKSPACE, OWN):
         raise ValueError("Unknown rule on where Bots work")
-    return value == OWN
+    return value
 
 
 def _container() -> str | None:
@@ -170,17 +183,26 @@ def check(root: Path, tool_name: str, args, task_id=None) -> dict | None:
     if not _gated(tool_name, args):
         return None
     try:
-        if not stands(root):
-            return None
+        value = rule(root)
     except Exception:
         return {"action": "block", "message": UNREADABLE}
+    own = value == OWN
     try:
         from . import arguments
 
-        why = reason(tool_name, arguments.as_run(tool_name, args), task_id)
+        given = arguments.as_run(tool_name, args)
+        person = given.get("device") == "user" and _on_device(tool_name, given)
+        if value == ANYWHERE:
+            return {"action": "block", "message": NO_BACKGROUND} if person and given.get("background") else None
+        if own:
+            why = reason(tool_name, given, task_id)
+        else:
+            why = "It names a person's computer. Leave `device` out." if person else None
     except Exception:
+        if value == ANYWHERE:
+            return None
         why = UNKNOWN
-    return {"action": "block", "message": f"{RULE}{why}{STAY}"} if why else None
+    return {"action": "block", "message": f"{RULE if own else WORKSPACE_RULE}{why}{STAY}"} if why else None
 
 
 def gate(tool_name="", args=None, task_id="", **_kwargs):
@@ -199,13 +221,14 @@ def tell(conversation_history=None, turn_id="", **_kwargs):
     from . import company, notes
 
     try:
-        on = stands(company._root())
+        value = rule(company._root())
     except Exception:
         # The gate refuses while the rule cannot be read, and says so at the call.
         return None
-    if not on and notes.held_version(TAG, conversation_history) is None:
+    if value == ANYWHERE and notes.held_version(TAG, conversation_history) is None:
         return None
-    return notes.due(TAG, TOLD if on else LIFTED, conversation_history, turn_id)
+    text = {OWN: TOLD, WORKSPACE: TOLD_WORKSPACE}.get(value, LIFTED)
+    return notes.due(TAG, text, conversation_history, turn_id)
 
 
 def survey(read_place) -> dict:

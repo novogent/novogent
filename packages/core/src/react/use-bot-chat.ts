@@ -1,5 +1,6 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import type { BusyInput } from "@novogent/api/schemas/bots";
+import type { SentFrom } from "@novogent/api/schemas/devices";
 import type {
   Ask,
   AskAnswer,
@@ -38,6 +39,15 @@ import { isNotFound, isRefused, keepLive } from "../live";
 /** How long live events gather before the chat takes them together. */
 const LIVE_BATCH_MS = 80;
 
+/**
+ * What names the computer a message leaves from, for exactly this Bot and conversation: the desktop
+ * app answers it once for each press. It never rejects and never takes long.
+ */
+export type MarkMessage = (place: {
+  botId: string;
+  topic: string | null;
+}) => Promise<{ from?: SentFrom }>;
+
 /** The chat is gone, or this person may no longer read it: nothing of it stays on the screen. */
 const isClosed = (error: unknown) => isNotFound(error) || isRefused(error);
 
@@ -59,6 +69,8 @@ export interface UseBotChatOptions {
   audience?: string | null;
   /** Called when a message was held because other people read the topic now. */
   onAudienceChanged?: () => void;
+  /** Asked as a message leaves, in a client that lets a Bot work on this computer. */
+  sentFrom?: MarkMessage;
 }
 
 /** A file staged with `upload`, with what the device shows for it until the history does. */
@@ -170,6 +182,7 @@ export function useBotChat({
   reader = null,
   audience = null,
   onAudienceChanged,
+  sentFrom,
 }: UseBotChatOptions): BotChat {
   const [state, take] = useReducer(chatReducer, initialChatState);
   // The live events heard and not yet taken. What happens here (an answer, a history read) goes
@@ -196,6 +209,12 @@ export function useBotChat({
   stateRef.current = state;
   // What a failed message carried, so a retry sends the same message.
   const outbox = useRef(new Map<string, OutgoingMessage>());
+  const markRef = useRef(sentFrom);
+  markRef.current = sentFrom;
+  const marked = useCallback(
+    async () => (await markRef.current?.({ botId, topic: topic ?? null })) ?? {},
+    [botId, topic],
+  );
 
   // A turn's end and a refresh each read the history; only the newest read may land, so a slow
   // earlier read cannot replace a page that already holds a newer reply.
@@ -301,6 +320,7 @@ export function useBotChat({
           ...stagedInput(files),
           ...(how ? { how } : {}),
           ...(note ? { note } : {}),
+          ...(await marked()),
           ...seen,
         });
         outbox.current.delete(id);
@@ -324,7 +344,7 @@ export function useBotChat({
         if (audienceChanged(error)) onAudienceRef.current?.();
       }
     },
-    [client, botId, topic, seen],
+    [client, botId, topic, seen, marked],
   );
 
   const submit = useCallback(
@@ -438,20 +458,41 @@ export function useBotChat({
     (pendingId: string, text: string) =>
       requeue(
         pendingId,
-        (id) => client.bots.editQueued({ botId, topic, id, text, clientId: pendingId, ...seen }),
+        async (id) => {
+          const from = await marked();
+          return client.bots.editQueued({
+            botId,
+            topic,
+            id,
+            text,
+            clientId: pendingId,
+            ...from,
+            ...seen,
+          });
+        },
         () => text.trim(),
       ),
-    [requeue, client, botId, topic, seen],
+    [requeue, client, botId, topic, seen, marked],
   );
 
   const sendQueuedNow = useCallback(
     (pendingId: string) =>
       requeue(
         pendingId,
-        (id) => client.bots.sendQueuedNow({ botId, topic, id, clientId: pendingId, ...seen }),
+        async (id) => {
+          const from = await marked();
+          return client.bots.sendQueuedNow({
+            botId,
+            topic,
+            id,
+            clientId: pendingId,
+            ...from,
+            ...seen,
+          });
+        },
         (message) => message.text,
       ),
-    [requeue, client, botId, topic, seen],
+    [requeue, client, botId, topic, seen, marked],
   );
 
   const upload = useCallback(
@@ -464,7 +505,8 @@ export function useBotChat({
       const id = messageId();
       dispatch({ type: "rewound", rowId, id, text, at: Date.now() });
       try {
-        await client.bots.resend({ botId, topic, rowId, text, clientId: id, ...seen });
+        const from = await marked();
+        await client.bots.resend({ botId, topic, rowId, text, clientId: id, ...from, ...seen });
       } catch (error) {
         if (audienceChanged(error)) onAudienceRef.current?.();
         // Nothing changed in Hermes: the message and what followed it come back from the history.
@@ -475,7 +517,7 @@ export function useBotChat({
       dispatch({ type: "accepted", id, mode: "sent" });
       await loadLatest().catch(() => undefined);
     },
-    [client, botId, topic, loadLatest, seen],
+    [client, botId, topic, loadLatest, seen, marked],
   );
 
   const stop = useCallback(async () => {

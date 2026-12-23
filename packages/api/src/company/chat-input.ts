@@ -83,6 +83,8 @@ export type Sent = z.infer<typeof sentSchema>;
 export const queuedInput = outgoingInput.extend({
   id: z.string().min(1).max(200),
   clientId: z.string().min(1).max(100).optional(),
+  /** As with a message: what is sent again is a message of its own, with a computer of its own. */
+  from: sentFromSchema.optional(),
 });
 /** `taken` is false when the message already began its turn, and stands as it was sent. */
 export const requeuedSchema = z.object({ taken: z.boolean(), sent: sentSchema.optional() });

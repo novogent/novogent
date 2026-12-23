@@ -17,7 +17,6 @@ import {
   previewPaths,
   startHit,
   stepHit,
-  stepLabel,
   threadWithoutCallMarks,
   timeHeader,
   timeline,
@@ -63,6 +62,7 @@ import {
   useTopic,
 } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
+import { useSentFrom } from "@/lib/sent-from";
 import { useDraft } from "@/lib/use-draft";
 import { client, orpc } from "@/utils/orpc";
 
@@ -101,6 +101,7 @@ import { ChatRunsContext, PanelRunContext, type PanelRun } from "./panel-run";
 import { useChatPanel, type PanelTab } from "./panel-state";
 import { snapshotKeys, SnapshotsContext, type Snapshots } from "./restore";
 import { ChatTray } from "./chat-tray";
+import { useChatWords } from "./words";
 
 // Sheets a person opens now and then load on first use, so the chat itself starts lighter.
 const ModelSheet = lazy(() =>
@@ -156,6 +157,7 @@ export function ChatScreen({
   onOpenBeside?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const { step: stepWords } = useChatWords();
   const dockId = usePaneId("chat-dock");
   const queryClient = useQueryClient();
   const wide = useWide();
@@ -277,6 +279,7 @@ export function ChatScreen({
     [user?.id, user?.name],
   );
   const audience = useAudience(botId, topic);
+  const sentFrom = useSentFrom();
   const chat = useBotChat({
     client,
     botId,
@@ -285,6 +288,7 @@ export function ChatScreen({
     reader,
     audience: audience?.revision ?? null,
     onAudienceChanged: () => void refreshTopics(botId),
+    sentFrom,
   });
   // The pause and the budgets as the server keeps them win over a refused send, so a company or a
   // Bot let work again since shows no stop; before they load, the refusal names what held it.
@@ -466,8 +470,8 @@ export function ChatScreen({
   const status =
     faceState === "working" && liveStep
       ? (() => {
-          const { key, detail } = stepLabel(liveStep, "running");
-          return [t(key), detail].filter(Boolean).join(" · ");
+          const { words, detail } = stepWords(liveStep, "running");
+          return [words, detail].filter(Boolean).join(" · ");
         })()
       : faceState === "idle" || faceState === "typing"
         ? (bot?.description ?? "")

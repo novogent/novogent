@@ -3,10 +3,10 @@ import { z } from "zod";
 import { botIdSchema } from "@novogent/api/schemas/bots";
 
 /**
- * Where Bots may work (ADR-031): `one` keeps every Bot on its own computer, the workspace's own,
- * and `people` sets no rule.
+ * Where Bots may work (ADR-031), from the loosest: `people` sets no rule, `workspace` keeps Bots off
+ * people's own computers, and `one` keeps every Bot on its own computer, the workspace's own.
  */
-export const workPlaceValueSchema = z.enum(["people", "one"]);
+export const workPlaceValueSchema = z.enum(["people", "workspace", "one"]);
 export type WorkPlaceValue = z.infer<typeof workPlaceValueSchema>;
 
 /** The rule in force, when it last changed and the name of who changed it. */
@@ -14,8 +14,11 @@ export const workPlaceSchema = z.object({
   value: workPlaceValueSchema,
   updatedAt: z.number().nullable(),
   updatedBy: z.string().nullable(),
-  /** The Hermes also holds a rule this workspace did not set, so its Bots are held either way. */
-  others: z.boolean(),
+  /**
+   * The strictest rule the Hermes holds that this workspace did not set, so its Bots are held either
+   * way; null without one.
+   */
+  others: workPlaceValueSchema.exclude(["people"]).nullable(),
   /**
    * Whether this workspace's Hermes has the rule as set here. False while the rule is on means its
    * plugin holds no Bot back for it; null when Hermes could not be read.
@@ -39,6 +42,8 @@ export const workPlaceStopsSchema = z.object({
   paired: z.array(
     named.extend({ routines: z.number().int().nullable(), cards: z.number().int().nullable() }),
   ),
+  /** Bots that have a person's own computer in a conversation now. */
+  people: z.array(named),
   /** The SSH machines saved for Bots, by name. */
   machines: z.array(z.string()),
   /** Bots without the workspace rules, whose calls nothing checks. */
@@ -57,9 +62,13 @@ export const workPlaceEffectSchema = z.object({
 });
 export type WorkPlaceEffect = z.infer<typeof workPlaceEffectSchema>;
 
-/** Turning the rule on needs the preview its owner saw. Turning it off starts nothing by itself. */
+/**
+ * `one` needs the preview its owner saw. `workspace` stops only people's own computers, which its
+ * choice says, and ending a rule starts nothing by itself.
+ */
 export const setWorkPlaceInputSchema = z.discriminatedUnion("value", [
   z.object({ value: z.literal("one"), digest: workPlaceEffectSchema.shape.digest }),
+  z.object({ value: z.literal("workspace") }),
   /** `others` also ends the rules this workspace did not set (`WorkPlace.others`). */
   z.object({ value: z.literal("people"), others: z.literal(true).optional() }),
 ]);

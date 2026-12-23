@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novogent</title>
+    <link rel="stylesheet" href="computer.css" />
+    <script type="module" src="computer.js"></script>
+  </head>
+  <body>
+    <main id="page" class="mx-auto min-h-dvh w-full max-w-160 space-y-6 px-4 pt-6 pb-10" hidden>
+      <header>
+        <h1 id="title" class="text-large font-semibold tracking-[-0.025em]"></h1>
+        <p id="intro" class="mt-2 text-subhead text-pretty text-ink-2"></p>
+      </header>
+      <p
+        id="shell"
+        class="rounded-lg bg-warning-soft px-4 py-3 text-subhead text-pretty text-ink"
+        hidden
+      ></p>
+      <div id="workspaces" class="space-y-6"></div>
+      <section aria-labelledby="ran" class="space-y-1.5">
+        <h2 id="ran" class="px-1 text-footnote font-medium text-ink-2"></h2>
+        <ul id="runs" class="card overflow-hidden py-1"></ul>
+      </section>
+      <div>
+        <button
+          id="stop"
+          type="button"
+          class="pressable min-h-11 w-full rounded-full bg-accent px-5 py-2 text-subhead font-medium text-accent-ink"
+        ></button>
+        <p id="said" role="status" class="mt-2 min-h-5 text-center text-footnote text-ink-2"></p>
+      </div>
+    </main>
+  </body>
+</html>

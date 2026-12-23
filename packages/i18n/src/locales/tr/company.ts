@@ -494,8 +494,22 @@ export const company: Catalog["company"] = {
     ownComputer: {
       heading: "Bot’lar nerede çalışır",
       title: "Bot’lar yalnızca kendi bilgisayarında çalışsın",
-      footer:
-        "Bot’lara başka bilgisayar, uzak kum havuzu ve bulut tarayıcısı verilmez. Açmadan önce nelerin duracağını görürsün. Bu sayfanın geri kalanından ayrı, hemen kaydedilir.",
+      question: "Bot’lar hangi bilgisayarlarda çalışabilir?",
+      saved: "Bu, sayfanın geri kalanından ayrı, hemen kaydedilir.",
+      choice: {
+        people: "Her yerde",
+        peopleName: "Her yerde, kişilerin kendi bilgisayarlarında da",
+        peopleFooter:
+          "Masaüstü uygulamasında bir kişi, bir Bot’un kendi bilgisayarında çalışmasına izin verebilir. Novogent her Bot için bir kez sorar.",
+        workspace: "Çalışma alanı",
+        workspaceName: "Yalnızca çalışma alanının bilgisayarlarında",
+        workspaceFooter:
+          "Hiçbir Bot bir kişinin kendi bilgisayarında çalışmaz. Eşleştirilmiş bilgisayarlar ve komutların diğer yerleri kalır.",
+        one: "Kendi",
+        oneName: "Yalnızca kendi bilgisayarında",
+        oneFooter:
+          "Bot’lara başka bilgisayar, uzak kum havuzu ve bulut tarayıcısı verilmez. Açılmadan önce nelerin duracağını görürsün.",
+      },
       lead: "Açmadan önce nelerin duracağına bak.",
       promise:
         "Novogent, Bot’lara başka bilgisayar, uzak kum havuzu ve bulut tarayıcısı vermez. Arama hizmetleri, bağlı hizmetler ve vekil sunucu kendi adreslerini kullanır; bir komut yine de başka yere bağlanabilir.",
@@ -505,6 +519,7 @@ export const company: Catalog["company"] = {
       nothing: "Bot’larının bugün kullandığı hiçbir şey durmaz.",
       notMoved: "Hiçbir şey taşınmaz. Duranlar, sen değiştirene ya da kuralı kapatana kadar durur.",
       place: "Komutları durur: başka yerde çalışıyor ({{place}}).",
+      person: "Bir kişinin kendi bilgisayarında çalışmayı bırakır.",
       browser: "Tarayıcısı durur: başka bir bilgisayarda çalışıyor.",
       paired: "İş almaz: eşleştirilmiş bir bilgisayarda.",
       pairedUnknown: "O bilgisayar yanıt vermedi, bu yüzden işleri tam sayılamadı.",
@@ -520,6 +535,7 @@ export const company: Catalog["company"] = {
       proxy: "Bu bilgisayardan çıkanlar bir vekil sunucudan geçiyor. Kural bunu değiştirmez.",
       turnOn: "Aç",
       on: "Bot’lar artık yalnızca kendi bilgisayarında çalışıyor.",
+      onWorkspace: "Bot’lar artık kişilerin kendi bilgisayarlarında çalışmıyor.",
       off: "Kural kapandı. Hiçbir şey taşınmadı ya da yeniden başlatılmadı.",
       offLater:
         "Kural kapandı ama Hermes değişikliği almadı. Novogent ona yeniden ulaşana kadar Bot’ların reddetmeyi sürdürür.",
@@ -528,7 +544,9 @@ export const company: Catalog["company"] = {
       loadFailed: "Nelerin duracağı okunamadı.",
       inForce: "Bu çalışma alanında Bot’lar yalnızca kendi bilgisayarında çalışır.",
       open: "Kurala bak",
-      held: "Bot’ların yine yalnızca kendi bilgisayarında çalışıyor. Bu çalışma alanının kuralı kapalı, ama Hermes’te başka bir Novogent’in koyduğu ya da nereden geldiği anlaşılamayan bir kural var.",
+      held: "Bot’ların yine yalnızca kendi bilgisayarında çalışıyor. Bu çalışma alanının kuralı daha fazlasına izin veriyor, ama Hermes’te başka bir Novogent’in koyduğu ya da nereden geldiği anlaşılamayan bir kural var.",
+      heldWorkspace:
+        "Bot’ların yine kişilerin kendi bilgisayarlarında çalışamıyor. Bu çalışma alanının kuralı kapalı, ama Hermes’te başka bir Novogent’in koyduğu ya da nereden geldiği anlaşılamayan bir kural var.",
       heldAdvice:
         "Yalnızca başka bir çalışma alanının ihtiyacı yoksa kaldır. Bu Hermes’i kullanmayı sürdüren bir Novogent, yeniden başladığında kuralını tekrar koyar.",
       lift: "O kuralı kaldır",
@@ -1164,6 +1182,13 @@ export const company: Catalog["company"] = {
       "{{name}}, {{platform}} üzerinde {{bot}} için karar verenlerdeki bir değişikliği geri aldı: {{id}}",
     ownComputerOn: "{{name}}, Bot’ların yalnızca kendi bilgisayarında çalışmasını istedi",
     ownComputerOff: "{{name}}, Bot’ların başka bilgisayarlarda da çalışmasına yeniden izin verdi",
+    ownComputerWorkspace:
+      "{{name}}, Bot’ların yalnızca çalışma alanının bilgisayarlarında çalışmasını istedi",
+    personComputer: {
+      allowed: "{{name}}, kendi bilgisayarında çalışması için {{bot}} adlı Bot’a izin verdi",
+      turnedOff: "{{name}}, kendi bilgisayarında çalışma iznini {{bot}} adlı Bot’tan geri aldı",
+      used: "{{bot}}, bir mesaj için {{name}} adlı kişinin bilgisayarını kullandı",
+    },
     undoneOwnComputerToast: "Geri alındı. Bu çalışma alanının kuralı kapalı.",
     undoneChannelOwnerToast: "Geri alındı. Orada karar verenler eskisi gibi.",
     handover: "{{name}}, {{from}} ekibini {{to}} yönetimine devretti",

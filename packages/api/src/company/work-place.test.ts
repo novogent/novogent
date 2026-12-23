@@ -20,7 +20,13 @@ import { tiePromptFiles } from "./files";
 import { directoryOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { startCompany } from "./start";
-import { keepWorkPlace, standingWorkPlace, turnOffWorkPlace, turnOnWorkPlace } from "./work-place";
+import {
+  keepWorkPlace,
+  requireOwnPlace,
+  standingWorkPlace,
+  turnOffWorkPlace,
+  turnOnWorkPlace,
+} from "./work-place";
 
 const code = (expected: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === expected;
@@ -89,13 +95,35 @@ test("an owner turns the rule on from the preview they saw, and undoing that tur
   assert.ok(change?.subject === "workPlace" && change.undoable);
   assert.deepEqual([change.before, change.after], ["people", "one"]);
   await call(companyRouter.undo, { id: change.id }, { context });
-  assert.deepEqual(file(), { value: "people" });
+  assert.deepEqual(file(), { value: "people", by: {} });
   const [undone] = (await call(companyRouter.audit, {}, { context })).entries;
   assert.ok(undone && !undone.undoable, "turning it on again needs the preview");
   await assert.rejects(
     call(companyRouter.undo, { id: undone.id }, { context }),
     code("NOT_UNDOABLE"),
   );
+});
+
+test("keeping Bots off people's computers needs no preview, and stops nothing else", async (t) => {
+  const { db, context, file, turnOn } = await workspace(t);
+  const set = (value: "workspace" | "people") =>
+    call(companyRouter.setWorkPlace, { value }, { context });
+  const latest = async () => {
+    const [entry] = (await call(companyRouter.audit, {}, { context })).entries;
+    assert.ok(entry?.subject === "workPlace");
+    return entry;
+  };
+  const { rule } = await set("workspace");
+  assert.deepEqual([rule.value, rule.onHermes, file().value], ["workspace", true, "workspace"]);
+  await requireOwnPlace(db, "ssh");
+  assert.ok((await latest()).undoable);
+  await turnOn();
+  await assert.rejects(requireOwnPlace(db, "ssh"), code("OWN_COMPUTER_ONLY"));
+  assert.ok(!(await latest()).undoable, "an undo would set the other rule");
+  await set("workspace");
+  assert.equal(file().value, "workspace");
+  await call(companyRouter.setWorkPlace, { value: "people" }, { context });
+  assert.equal(file().value, "people");
 });
 
 test("no Bot reads the preview, changes the rule or undoes a change of it", async (t) => {
@@ -162,24 +190,32 @@ test("a server that starts ends no rule but its own, and an owner may end anothe
   assert.ok(lines.some((line) => line.includes("was left in place")));
 
   // The second installation turns its own on and off; the first one's outlasts both.
-  const named = file().by;
+  const [first = ""] = Object.keys(file().by);
   const system = { kind: "system", id: null } as const;
   const theirs = { db: other.db, hermes: async () => other.hub };
   const { stops: none } = await call(companyRouter.workPlaceEffect, undefined, { context });
-  await turnOnWorkPlace(theirs, system, none);
-  assert.equal(file().by.length, 2);
+  await turnOnWorkPlace(theirs, system, "one", none);
+  assert.equal(Object.keys(file().by).length, 2);
   assert.equal(await turnOffWorkPlace(theirs, system), true);
-  assert.deepEqual(file(), { value: "one", by: named });
-  assert.equal((await standingWorkPlace(theirs)).others, true);
-  assert.equal((await standingWorkPlace({ db, hermes: async () => hub })).others, false);
+  assert.deepEqual(file(), { value: "one", by: { [first]: "one" } });
+  assert.equal((await standingWorkPlace(theirs)).others, "one");
+  const ours = { db, hermes: async () => hub };
+  assert.equal((await standingWorkPlace(ours)).others, null);
+
+  // The strictest of them holds, whichever came last.
+  await turnOnWorkPlace(theirs, system, "workspace");
+  assert.equal(file().value, "one");
+  assert.deepEqual(Object.values(file().by).toSorted(), ["one", "workspace"]);
+  assert.equal((await standingWorkPlace(ours)).others, "workspace");
+  await turnOffWorkPlace(theirs, system);
 
   // An end that never reached Hermes still gets through when its server takes the channel.
-  await turnOnWorkPlace(theirs, system, none);
+  await turnOnWorkPlace(theirs, system, "one", none);
   const gone = { db: other.db, hermes: () => Promise.reject(new Error("away")) };
   assert.equal(await turnOffWorkPlace(gone, system), false);
-  assert.equal(file().by.length, 2);
+  assert.equal(Object.keys(file().by).length, 2);
   await other.start();
-  assert.deepEqual(file(), { value: "one", by: named });
+  assert.deepEqual(file(), { value: "one", by: { [first]: "one" } });
 
   // A file that says no installation, or cannot be read, counts as somebody else's.
   await turnOffWorkPlace({ db, hermes: async () => hub }, system);
@@ -188,11 +224,14 @@ test("a server that starts ends no rule but its own, and an owner may end anothe
     await other.start();
     assert.equal(file().value, "one");
     const seen = await call(companyRouter.workPlace, undefined, { context });
-    assert.deepEqual([seen.value, seen.others], ["people", true]);
+    assert.deepEqual([seen.value, seen.others], ["people", "one"]);
   }
   const lift = { value: "people", others: true } as const;
   const { rule } = await call(companyRouter.setWorkPlace, lift, { context });
-  assert.deepEqual([rule.value, rule.others, file()], ["people", false, { value: "people" }]);
+  assert.deepEqual(
+    [rule.value, rule.others, file()],
+    ["people", null, { value: "people", by: {} }],
+  );
   const [change] = (await call(companyRouter.audit, {}, { context })).entries;
   assert.ok(change?.subject === "workPlace" && !change.undoable);
   assert.deepEqual([change.before, change.after], ["one", "people"]);
@@ -204,31 +243,31 @@ test("a rule Hermes no longer has never reads as held, and the server with the c
   await other.start();
   const theirs = { db: other.db, hermes: async () => other.hub };
   const { stops: none } = await call(companyRouter.workPlaceEffect, undefined, { context });
-  await turnOnWorkPlace(theirs, { kind: "system", id: null }, none);
+  await turnOnWorkPlace(theirs, { kind: "system", id: null }, "one", none);
   const seen = async (from = theirs) => {
     const { value, onHermes, others } = await standingWorkPlace(from);
     return [value, onHermes, others];
   };
-  assert.deepEqual(await seen(), ["one", true, false]);
+  assert.deepEqual(await seen(), ["one", true, null]);
 
   // The first installation holds the channel, and its owner removes every rule.
   tiePromptFiles(other.hub, () => false);
   const lift = { value: "people", others: true } as const;
   await call(companyRouter.setWorkPlace, lift, { context });
-  assert.deepEqual(await seen(), ["one", false, false]);
+  assert.deepEqual(await seen(), ["one", false, null]);
   assert.equal(await keepWorkPlace(other.db, other.hub), false);
-  assert.deepEqual(file(), { value: "people" }, "only the server with the channel writes");
+  assert.deepEqual(file(), { value: "people", by: {} }, "only the server with the channel writes");
   const away = { db: other.db, hermes: () => Promise.reject(new Error("away")) };
-  assert.deepEqual(await seen(away), ["one", null, false]);
+  assert.deepEqual(await seen(away), ["one", null, null]);
 
   // Once the second takes the channel its rule is back, and it outlasts a lost file.
   const { layer, lines } = await other.open();
   t.after(() => layer.stop());
-  assert.deepEqual(await seen(), ["one", true, false]);
+  assert.deepEqual(await seen(), ["one", true, null]);
   rmSync(join(home, "novogent", "work-place.json"));
-  assert.deepEqual(await seen(), ["one", false, false]);
+  assert.deepEqual(await seen(), ["one", false, null]);
   await layer.channel()?.check();
-  assert.deepEqual(await seen(), ["one", true, false]);
+  assert.deepEqual(await seen(), ["one", true, null]);
   assert.ok(lines.some((line) => line.includes("has it again")));
 });
 

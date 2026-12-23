@@ -56,6 +56,8 @@ function linked(t: TestContext, { answered = async () => undefined as unknown, h
         permits.push(permit);
         return { done: true };
       },
+      over: () => undefined,
+      began: () => undefined,
       ended: () => void (seen.ended += 1),
       forbidden: () => void (seen.forbidden += 1),
     },

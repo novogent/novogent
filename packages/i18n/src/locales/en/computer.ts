@@ -134,6 +134,13 @@ export const computer = {
     close: "Close",
     closeAndGiveBack: "Give it back and close",
   },
+  /** The person's own computer, in the desktop app only. */
+  yours: {
+    title: "Your computer",
+    open: "Bots on this computer",
+    footer:
+      "When you write to {{name}} from this app, it can ask to work on this computer. The app shows what you allowed and what ran, and stops it.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Open {{name}}’s browser here",

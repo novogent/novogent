@@ -26,7 +26,15 @@ const asked = z.string().min(1).max(200);
 
 /** What the server sends on `devices.link`. The rule comes first, and again every 10 s. */
 export const deviceMessageSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("rule"), value: workPlaceValueSchema }),
+  z.object({
+    type: z.literal("rule"),
+    value: workPlaceValueSchema,
+    /**
+     * The Hermes the workspace's own Bots live in, as the SHA-256 of `<computer>:<its ID>`, by which
+     * an app sees that the Bots already run where it does. Left out while the server does not know it.
+     */
+    home: z.string().optional(),
+  }),
   /** Whether the app gave this mark, for this Bot and conversation; `topic` null is the main one. */
   z.object({
     type: z.literal("confirm"),
@@ -45,8 +53,17 @@ export const deviceMessageSchema = z.discriminatedUnion("type", [
     /** The SHA-256 of the mark whose turn asks, which a grant is bound to. */
     turn: z.string(),
   }),
+  /** The turn of a mark is over, or never came: nothing more is asked for it. */
+  z.object({ type: z.literal("over"), turn: z.string() }),
 ]);
 export type DeviceMessage = z.infer<typeof deviceMessageSchema>;
+
+/** The person's switch for a Bot on one of their computers, which only that computer's app says. */
+export const botAllowedInput = z.strictObject({
+  computer: computerIdSchema,
+  botId: botIdSchema,
+  allowed: z.boolean(),
+});
 
 /** The app's answer to a `confirm` or a `request`; the method decides what `result` must hold. */
 export const deviceAnswerInput = z.union([

@@ -220,9 +220,15 @@ export function useChangeLines() {
     }
     if (entry.subject === "workPlace")
       return t(
-        entry.after === "one" ? "company.changes.ownComputerOn" : "company.changes.ownComputerOff",
+        entry.after === "one"
+          ? "company.changes.ownComputerOn"
+          : entry.after === "workspace"
+            ? "company.changes.ownComputerWorkspace"
+            : "company.changes.ownComputerOff",
         { name },
       );
+    if (entry.subject === "personComputer")
+      return t(`company.changes.personComputer.${entry.kind}`, { name, bot: botName(entry.botId) });
     if (entry.subject === "channelOwner") {
       const names = {
         name,
@@ -280,6 +286,7 @@ export function useChangeLines() {
       entry.subject === "owner" ||
       entry.subject === "channelOwner" ||
       entry.subject === "workPlace" ||
+      entry.subject === "personComputer" ||
       entry.subject === "instructions" ||
       entry.subject === "skill" ||
       entry.subject === "view" ||

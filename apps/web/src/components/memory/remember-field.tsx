@@ -5,6 +5,7 @@ import { Input } from "@novogent/ui/components/field";
 import { ArrowUp, Check, CircleAlert } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { useSentFrom } from "@/lib/sent-from";
 import { client } from "@/utils/orpc";
 
 /**
@@ -21,6 +22,7 @@ export function RememberField({
   onSent: () => void;
 }) {
   const { t } = useTranslation();
+  const sentFrom = useSentFrom();
   const [text, setText] = useState("");
   const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -32,7 +34,8 @@ export function RememberField({
     if (!ready) return;
     setState("sending");
     try {
-      await client.bots.send({ botId, text: rememberRequest(text) });
+      const from = await sentFrom({ botId, topic: null });
+      await client.bots.send({ botId, text: rememberRequest(text), ...from });
       setText("");
       setState("sent");
       onSent();

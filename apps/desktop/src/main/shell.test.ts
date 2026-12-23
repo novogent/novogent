@@ -71,6 +71,8 @@ const trayActions: TrayActions = {
   openBot: noop,
   open: noop,
   quickChat: noop,
+  computer: null,
+  stopWork: noop,
   unlock: noop,
   quit: noop,
 };
@@ -240,6 +242,28 @@ test("a locked app's tray says how many wait and names nobody", async () => {
   );
   press(template.find((entry) => entry.id === "unlock"));
   assert.equal(unlocked, 1);
+});
+
+test("a command of a Bot on this computer can be ended from the tray, also behind the lock", async () => {
+  const { t } = await createStrings("en");
+  let stopped = 0;
+  for (const locked of [false, true]) {
+    const template = trayTemplate({
+      companies: [],
+      front: null,
+      t,
+      quickChatAccelerator: "x",
+      locked,
+      working: 2,
+      actions: { ...trayActions, stopWork: () => (stopped += 1) },
+    });
+    assert.equal(template[0]?.label, "2 commands of Bots are running on this computer");
+    press(template.find((entry) => entry.id === "stop-work"));
+  }
+  assert.equal(stopped, 2);
+  assert.match(trayTooltip([], t, "Novogent", 1), /^1 command/);
+  assert.notDeepEqual(templateIcon(16, true).data, templateIcon(16).data);
+  assert.notDeepEqual(trayIcon(16, 0, true).data, trayIcon(16, 0).data);
 });
 
 test("the chat windows open chats and nothing else", () => {

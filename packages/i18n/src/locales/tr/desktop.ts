@@ -88,6 +88,9 @@ export const desktop: Catalog["desktop"] = {
     line: "{{name}}: {{line}}",
     more_one: "{{count}} tane daha",
     more_other: "{{count}} tane daha",
+    computer: "Bu bilgisayardaki Bot'lar…",
+    working_one: "Bu bilgisayarda bir Bot'un {{count}} komutu çalışıyor",
+    working_other: "Bu bilgisayarda Bot'ların {{count}} komutu çalışıyor",
   },
   setup: {
     title: "Hangi Novogent?",
@@ -193,5 +196,25 @@ export const desktop: Catalog["desktop"] = {
     first: "İlk komut: {{command}}",
     allow: "İzin ver",
     refuse: "İzin verme",
+  },
+  work: {
+    title: "Bu bilgisayardaki Bot'lar",
+    intro:
+      "İzin verdiğin bir Bot, ona bu uygulamadan yazdığında burada komut çalıştırabilir. İzni geri almak için kapat.",
+    shell:
+      "Bot'ların bu bilgisayarda çalışması için Git for Windows gerekir. Kur, sonra Novogent'i yeniden aç.",
+    none: "{{host}} adresindeki bir Bot'un bu bilgisayara ilk ihtiyacı olduğunda Novogent sana sorar. Bot ondan sonra burada görünür.",
+    closed: "{{host}} adresinin kuralı, Bot'larını kişilerin bilgisayarlarından uzak tutuyor.",
+    here: "{{host}} adresinin Bot'ları zaten bu bilgisayarda çalışıyor.",
+    away: "{{host}} yanıt vermiyor ya da oturumun kapalı, bu yüzden Bot'ları şu anda burada bir şey yapamaz.",
+    unnamed: "Adı bilinmeyen Bot",
+    allowed: "{{name}} bu bilgisayarda çalışabilir",
+    ran: "Novogent açıldığından beri çalışan komutlar",
+    nothing: "Burada hiçbir Bot bir şey çalıştırmadı.",
+    running: "Çalışıyor",
+    done: "Bitti",
+    ended: "{{code}} koduyla bitti",
+    stop: "Bu bilgisayardaki her şeyi durdur",
+    stopped: "Bot'ların burada çalıştırdığı her şey durduruldu.",
   },
 };

@@ -141,6 +141,7 @@ import {
   windowOpen,
   type Origins,
 } from "./navigation.ts";
+import { followDevices, type Devices } from "./device/index.ts";
 import { appName, localHome, quickChatShortcut } from "./identity.ts";
 import { InstallSession, runFlow } from "./installer.ts";
 import { NewWindows } from "./new-windows.ts";
@@ -209,6 +210,9 @@ let loginItem: LoginItem | null = null;
 let tray: Tray | null = null;
 /** The count the tray's image shows. Linux's tray logs a GTK warning for every new image. */
 let trayShows = 0;
+let trayWorks = false;
+/** Bots' work on this computer, once the menus stand. */
+let devices: Devices | null = null;
 let quitting = false;
 let ready = false;
 let pendingLink: string | null = null;
@@ -1700,6 +1704,11 @@ function listen(): void {
     if (actor) openChatWindow(actor.id, raw);
   });
 
+  // The page may ask for the app's own window about Bots on this computer, and learns nothing of it.
+  ipcMain.on(CHANNELS.openComputer, (event) => {
+    if (anyActorOf(event)) devices?.open();
+  });
+
   // The title bar of a small chat window.
   ipcMain.on(CHANNELS.asideOnTop, (event, raw: unknown) => {
     const sender = senderOf(event);
@@ -1979,6 +1988,22 @@ function listen(): void {
 
 function showMenus(): void {
   const front = frontCompany(settings.read());
+  devices = followDevices(companies(), {
+    session: (id) => session.fromPartition(partitionOf(id)),
+    pageOf: anyActorOf,
+    windowOf: (contents) => {
+      const holder = holderOf(contents);
+      return holder && inView(holder) && !lock.locked ? holder.window : null;
+    },
+    strings: () => strings,
+    directory: __dirname,
+    look: () => ({
+      backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors),
+      ...(isMac ? {} : { icon: windowIcon() }),
+    }),
+    changed: showAttention,
+    novogentHomes: [localHome(true), localHome(false)],
+  });
   menuUpdate = menuUpdateOf(updates.read());
   Menu.setApplicationMenu(
     Menu.buildFromTemplate(
@@ -2022,13 +2047,13 @@ function showMenus(): void {
   showAttention();
 }
 
-function trayImage(count: number): NativeImage {
+function trayImage(count: number, working: boolean): NativeImage {
   if (isMac) {
-    const template = image(templateIcon, 16);
+    const template = image((size) => templateIcon(size, working), 16);
     template.setTemplateImage(true);
     return template;
   }
-  return image((size) => trayIcon(size, count), isWindows ? 16 : 32);
+  return image((size) => trayIcon(size, count, working), isWindows ? 16 : 32);
 }
 
 /** Every company in the app with what its page last reported waits there. */
@@ -2043,10 +2068,13 @@ function showAttention(): void {
   const list = trayCompanies();
   const count = trayCount(list);
   if (tray && !tray.isDestroyed()) {
-    if (count !== trayShows) tray.setImage(trayImage(count));
+    const working = devices?.working ?? 0;
+    if (count !== trayShows || working > 0 !== trayWorks)
+      tray.setImage(trayImage(count, working > 0));
     trayShows = count;
+    trayWorks = working > 0;
     if (isMac) tray.setTitle(count > 0 ? String(count) : "");
-    tray.setToolTip(trayTooltip(list, strings.t, APP_NAME));
+    tray.setToolTip(trayTooltip(list, strings.t, APP_NAME, working));
     tray.setContextMenu(
       Menu.buildFromTemplate(
         trayTemplate({
@@ -2055,6 +2083,7 @@ function showAttention(): void {
           t: strings.t,
           quickChatAccelerator: QUICK_CHAT,
           locked: lock.locked,
+          working,
           actions: {
             openBot: (companyId, botId, topic) => {
               const server = companyOf(companyId)?.server;
@@ -2072,6 +2101,8 @@ function showAttention(): void {
               if (company) present(slots.get(companyId) ?? openCompany(company, false));
             },
             quickChat,
+            computer: devices?.any ? () => devices?.open() : null,
+            stopWork: () => devices?.stopEverything(),
             unlock: behindLock(() => present(frontSlot())),
             quit: () => app.quit(),
           },
@@ -2118,7 +2149,7 @@ function tellCompanies(to?: Slot): void {
 }
 
 function createTray(): void {
-  tray = new Tray(trayImage(0));
+  tray = new Tray(trayImage(0, false));
   trayShows = 0;
   // A Mac opens the menu on a click; elsewhere a click brings the window in front forward.
   if (!isMac)

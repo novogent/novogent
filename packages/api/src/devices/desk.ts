@@ -4,20 +4,24 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { followAccess } from "@novogent/auth/bot-access";
 import { readConversationsWith } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
+import { hermesInstallation } from "@novogent/db/schema/installations";
 import {
   DeviceRefused,
+  installIdSchema,
   type BotConnection,
   type DeviceConnection,
   type DeviceRequest,
 } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
 import { activeBinding } from "../company/bindings";
 import { followWorkPlace, readWorkPlace } from "../company/work-place";
-import type { DeviceAnswer, SentFrom } from "../schemas/devices";
+import type { botAllowedInput, DeviceAnswer, SentFrom } from "../schemas/devices";
 import { denial, runningMessage, type Place } from "./check";
 import { DeviceLink, type LinkOwner } from "./link";
+import { recordComputer } from "./record";
 
 // Whose computer a turn may use (ADR-031). A person's desktop app holds a link; a message sent from
 // it carries a mark that link confirms; and every request Hermes makes in the message's turn is
@@ -84,7 +88,12 @@ interface Mark {
   digest: string;
   sentAt: number;
   started: boolean;
+  /** The change log names the turn once; commands that start together wait for the same entry. */
+  recorded: Promise<void> | null;
 }
+
+/** Tells the mark's computer that its turn is over, so a question it still shows closes. */
+const over = (mark: Mark) => mark.link.over(mark.digest);
 
 const names = (mark: Mark, running: string | null) =>
   running !== null && (running === mark.submission || running.startsWith(`${mark.submission}/`));
@@ -102,6 +111,8 @@ class Route {
   private readonly ended = new AbortController();
   private readonly grants = new Map<string, Mark>();
   private readonly commands = new Set<string>();
+  /** The marks this route asked its computer about. */
+  private readonly asked = new Set<Mark>();
   private readonly stops: (() => void)[] = [];
   private connection: Promise<DeviceConnection> | null = null;
 
@@ -151,6 +162,7 @@ class Route {
     this.ended.abort(new DeviceRefused(why));
     for (const stop of this.stops) stop();
     this.grants.clear();
+    for (const mark of this.asked) over(mark);
     void this.connection?.then((open) => open.close()).catch(() => undefined);
   }
 
@@ -180,6 +192,7 @@ class Route {
     if (Buffer.byteLength(JSON.stringify(params)) > REQUEST_BYTES)
       throw new Error("The request is larger than a computer is sent");
     const mark = await this.chat.markFor(this);
+    this.asked.add(mark);
     const age = Date.now() - mark.sentAt;
     if (method === "device.authorize") {
       if (age >= MARK_MS) throw new DeviceRefused("The message was sent too long ago");
@@ -191,6 +204,18 @@ class Route {
     }
     if (this.grants.get(digest(params.grant)) !== mark || age >= GRANT_MS)
       throw new DeviceRefused("The computer has not allowed this in this turn");
+    // Before the command, which does not run when nobody could read later that it did.
+    mark.recorded ??= recordComputer(
+      this.db,
+      this.link.owner.userId,
+      this.chat.at.botId,
+      "used",
+    ).catch((error: unknown) => {
+      mark.recorded = null;
+      throw error;
+    });
+    await mark.recorded;
+    until.throwIfAborted();
     this.commands.add(params.exec_id);
     let finished = false;
     try {
@@ -282,8 +307,15 @@ class Chat {
     });
   }
 
+  /** Whether a person's computer is on this conversation now. */
+  get inUse(): boolean {
+    return this.routes.some((route) => !route.over);
+  }
+
   drop(mark: Mark): void {
+    if (!this.marks.includes(mark)) return;
     this.marks = this.marks.filter((each) => each !== mark);
+    over(mark);
   }
 
   private async running(bot: BotConnection): Promise<string | null> {
@@ -323,7 +355,9 @@ class Chat {
       this.marks = this.marks.filter((mark) => {
         if (mark.link.closed.aborted) return false;
         if (names(mark, running)) return (mark.started = true);
-        return !mark.started && now - mark.sentAt < MARK_MS;
+        if (!mark.started && now - mark.sentAt < MARK_MS) return true;
+        over(mark);
+        return false;
       });
       const own = this.marks.find((mark) => names(mark, running));
       this.routes = this.routes.filter((route, at) => {
@@ -361,6 +395,7 @@ class Chat {
     this.unfollow?.();
     this.unfollow = null;
     this.bot = null;
+    for (const mark of this.marks) over(mark);
     this.marks = [];
     for (const route of this.routes) route.end(why);
     this.routes = [];
@@ -379,7 +414,13 @@ export class DeviceDesk {
   /** Opens a computer's stream, in place of an earlier one of the same sign-in and computer. */
   async open(owner: LinkOwner, signal?: AbortSignal): Promise<DeviceLink> {
     const link = new DeviceLink(owner);
-    const say = async () => link.rule((await readWorkPlace(this.db)).value);
+    const say = async () => {
+      const [{ value }, home] = await Promise.all([
+        readWorkPlace(this.db),
+        this.homeOf(owner.computer),
+      ]);
+      link.rule({ value, ...(home ? { home } : {}) });
+    };
     // A rule that cannot be read is not said, and the app refuses everything once 30 s have passed.
     const again = () => void say().catch(() => undefined);
     const release = followWorkPlace(this.db, again);
@@ -409,6 +450,30 @@ export class DeviceDesk {
       link.close();
       throw error;
     }
+  }
+
+  /** The Hermes of the workspace's own Bots, named for one computer; null before it is enrolled. */
+  private async homeOf(computer: string): Promise<string | null> {
+    const [row] = await this.db
+      .select({ identity: hermesInstallation.identity })
+      .from(hermesInstallation)
+      .where(and(eq(hermesInstallation.primary, true), isNull(hermesInstallation.revokedAt)))
+      .limit(1);
+    const identity = installIdSchema.safeParse(row?.identity).data;
+    return identity ? digest(`${computer}:${identity}`) : null;
+  }
+
+  /**
+   * Records that the person allowed or turned off a Bot on this computer. Only the app that has the
+   * computer's link open says it, for the account of its own sign-in; `false` without such a link.
+   */
+  async allowed(
+    by: SignIn,
+    { computer, botId, allowed }: z.infer<typeof botAllowedInput>,
+  ): Promise<boolean> {
+    if (!this.find(by, computer)) return false;
+    await recordComputer(this.db, by.userId, botId, allowed ? "allowed" : "turnedOff");
+    return true;
   }
 
   /** Takes a computer's answer; only a link of the same sign-in can have been asked. */
@@ -467,7 +532,14 @@ export class DeviceDesk {
       attach: async (bot, submission) => {
         // Hermes is given a message again while it still ends the turn before.
         if (held) return;
-        held = { link, submission, digest: key, sentAt: Date.now(), started: false };
+        held = {
+          link,
+          submission,
+          digest: key,
+          sentAt: Date.now(),
+          started: false,
+          recorded: null,
+        };
         // A slow Hermes does not hold the message back; its turn then has no computer.
         await Promise.race([chat.attach(bot, held), sleep(ATTACH_MS, undefined, { ref: false })]);
       },
@@ -475,6 +547,11 @@ export class DeviceDesk {
         if (held) chat.drop(held);
       },
     };
+  }
+
+  /** The Bots with a person's computer in a conversation now. */
+  botsInUse(): Set<string> {
+    return new Set([...this.chats.values()].filter((chat) => chat.inUse).map(({ at }) => at.botId));
   }
 
   private chatAt(at: Place, topic: string | null): Chat {

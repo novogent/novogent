@@ -8,6 +8,7 @@ import {
   type PolicyApplied,
   type PolicyView,
 } from "@novogent/api/schemas/company";
+import { workPlaceValueSchema } from "@novogent/api/schemas/work-place";
 import {
   addTopic,
   centsFrom,
@@ -72,7 +73,7 @@ type Saved = { at: number | null; words: string };
 
 const heading = "font-heading text-body compact:text-title";
 const POLICY_ONLY = ["policy"] as const;
-/** The page's history also shows the rule on where Bots work, which its own switch saves. */
+/** The page's history also shows the rule on where Bots work, which its own choice saves. */
 const PAGE_CHANGES = ["policy", "workPlace"] as const;
 const note = "text-footnote text-pretty text-ink-2 compact:text-subhead";
 
@@ -484,6 +485,7 @@ function PolicyForm({
     options,
     onChange,
     footer,
+    disabled = false,
   }: {
     id: string;
     section: string;
@@ -494,13 +496,14 @@ function PolicyForm({
     options: { value: T; label: string; name: string }[];
     onChange: (value: T) => void;
     footer: string;
+    disabled?: boolean;
   }) => (
     <section aria-labelledby={id} data-section={section} className={card}>
       <h2 id={id} className={heading}>
         {title}
       </h2>
       <p className="mt-0.5 mb-2.5 text-footnote compact:mb-3 compact:text-subhead">{question}</p>
-      <fieldset disabled={!canEdit} className="min-w-0 disabled:opacity-60">
+      <fieldset disabled={!canEdit || disabled} className="min-w-0 disabled:opacity-60">
         <Segmented legend={legend} value={value} options={options} onChange={onChange} />
       </fieldset>
       <p className={cn("mt-2.5 compact:mt-3", note)}>{footer}</p>
@@ -558,16 +561,22 @@ function PolicyForm({
         onChange={(holdSends) => change({ ...draft, holdSends })}
         wide={wide}
       />
-      <ToggleCard
-        id="own-computer"
-        heading={t("company.policy.ownComputer.heading")}
-        title={t("company.policy.ownComputer.title")}
-        footer={t("company.policy.ownComputer.footer")}
-        checked={ownComputer.on}
-        disabled={!canEdit || !ownComputer.known || ownComputer.busy}
-        onChange={ownComputer.set}
-        wide={wide}
-      />
+      {choice({
+        id: "own-computer",
+        section: "work-place",
+        title: t("company.policy.ownComputer.heading"),
+        question: t("company.policy.ownComputer.question"),
+        legend: t("company.policy.ownComputer.question"),
+        value: ownComputer.value,
+        options: workPlaceValueSchema.options.map((value) => ({
+          value,
+          label: t(`company.policy.ownComputer.choice.${value}`),
+          name: t(`company.policy.ownComputer.choice.${value}Name`),
+        })),
+        onChange: ownComputer.set,
+        footer: `${t(`company.policy.ownComputer.choice.${ownComputer.value}Footer`)} ${t("company.policy.ownComputer.saved")}`,
+        disabled: !ownComputer.known || ownComputer.busy,
+      })}
       {ownComputer.warning(canEdit)}
       {ownComputer.sheet}
     </>

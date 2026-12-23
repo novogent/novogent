@@ -203,9 +203,19 @@ def _action_needs(args: dict) -> str | None:
     return ACTIONS.get(name) or ACTIONS.get(name.split(".", 1)[0], "computer")
 
 
+def _on_persons_computer(tool_name: str, args: dict) -> bool:
+    """Whether Hermes runs the call on the person's own computer, or refuses it, but never here."""
+    from tools.user_device.descriptor import DEVICE_TOOL_NAMES
+
+    return args.get("device") == "user" and tool_name in DEVICE_TOOL_NAMES
+
+
 def uses(tool_name: str, args) -> str | None:
     """The part a call needs, or None for a call that needs none."""
     args = arguments.as_run(tool_name, args)
+    # The person allows that computer themselves (ADR-031); the parts here are the Bot's own.
+    if _on_persons_computer(tool_name, args):
+        return None
     if tool_name == connections.TOOL and connections.runs_program(args):
         return "computer"
     if tool_name in ACCOUNTS or tool_name.startswith(CONNECTED):

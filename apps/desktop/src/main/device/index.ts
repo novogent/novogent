@@ -1,6 +1,6 @@
 /**
  * Bots' work on this computer, for every workspace in the app (ADR-031). `followDevices` is the one
- * way in: until the shell calls it, no link is open, no mark is given and nothing is drawn.
+ * way in.
  */
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -20,17 +20,19 @@ import {
 import { z } from "zod";
 
 import { CHANNELS } from "../../shared/channels.ts";
+import type { ComputerState } from "../../shared/computer.ts";
 import { Press } from "../../shared/press.ts";
 import { companyClient, type SessionFetch } from "../follower.ts";
 import type { Company } from "../state.ts";
-import type { Translate } from "../strings.ts";
+import type { Strings } from "../strings.ts";
 import { Consents, machineName } from "./consent.ts";
 import { commandEnvironment } from "./environment.ts";
 import { killAllNow } from "./executor.ts";
 import { hermesHomes, runsHere } from "./homes.ts";
-import { Questions, questionBox } from "./question.ts";
+import { Questions, questionBox, shown } from "./question.ts";
 import { Runs } from "./runs.ts";
 import { findShell } from "./shell.ts";
+import { ComputerWindow, type ComputerWindowOptions } from "./window.ts";
 import { DeviceWorkspace } from "./workspace.ts";
 
 /** What this needs of the shell. */
@@ -41,7 +43,12 @@ export interface DeviceShell {
   pageOf: (event: IpcMainInvokeEvent) => { id: string; server: string } | null;
   /** The window that shows `contents` while the person sees it and the app is not locked. */
   windowOf: (contents: WebContents) => BrowserWindow | null;
-  t: () => Translate;
+  strings: () => Strings;
+  /** Where the built preloads and pages lie. */
+  directory: string;
+  look: ComputerWindowOptions["look"];
+  /** The first command started or the last one ended. */
+  changed: () => void;
   /** The folders a Novogent installed on this computer may keep its files in. */
   novogentHomes: readonly string[];
 }
@@ -64,15 +71,24 @@ const placeSchema = z.strictObject({
 });
 const signedInSchema = z.object({ user: z.object({ id: z.string().min(1) }) }).nullable();
 
+const NAME_MOST = 60;
+const COMMAND_MOST = 400;
+const SCRIPT_MOST = 8_000;
+
 interface Followed {
   server: string;
+  /** The Bots' names as the workspace last gave them. */
+  names: Map<string, string>;
+  /** Reads the names again. */
+  learn: () => void;
   workspace: DeviceWorkspace;
   stop: () => void;
 }
 
 class Devices {
-  /** What ran since the app started, for the app's own window. */
-  readonly runs = new Runs();
+  private readonly runs = new Runs();
+  private readonly window: ComputerWindow;
+  private running = 0;
   private readonly shell: DeviceShell;
   private readonly bash = findShell();
   private readonly consents: Consents;
@@ -91,6 +107,15 @@ class Devices {
       machineName(),
       console.warn,
     );
+    this.window = new ComputerWindow({
+      directory: shell.directory,
+      title: () => shell.strings().t("work.title"),
+      look: shell.look,
+      state: () => this.state(),
+      allow: (id, bot, allowed) => this.followed.get(id)?.workspace.setAllowed(bot, allowed),
+      stop: () => this.stopEverything(),
+    });
+    this.runs.follow(() => this.tell());
     for (const contents of webContents.getAllWebContents()) this.hear(contents);
     app.on("web-contents-created", (_event, contents) => this.hear(contents));
     app.on("will-quit", () => this.quit());
@@ -105,10 +130,25 @@ class Devices {
       this.followed.delete(id);
       this.consents.forget(server);
     }
-    if (this.bash === null) return;
     for (const { id, server, local } of companies)
       if (!local && !this.followed.has(id))
-        this.followed.set(id, this.open(this.shell.session(id), server, this.bash));
+        this.followed.set(id, this.link(this.shell.session(id), server, this.bash));
+  }
+
+  /** Whether a workspace is linked whose Bots could work here. */
+  get any(): boolean {
+    return this.followed.size > 0;
+  }
+
+  /** How many commands run on this computer now, for the tray. */
+  get working(): number {
+    return this.runs.running;
+  }
+
+  /** Opens the app's own window about Bots on this computer. */
+  open(): void {
+    for (const { learn } of this.followed.values()) learn();
+    this.window.open();
   }
 
   /** Ends every command, question and grant of every workspace. */
@@ -116,9 +156,54 @@ class Devices {
     for (const { workspace } of this.followed.values()) workspace.stopEverything();
   }
 
-  private open(ses: Session, server: string, shell: string): Followed {
+  private tell(): void {
+    this.window.tell();
+    if (this.running === this.runs.running) return;
+    this.running = this.runs.running;
+    this.shell.changed();
+  }
+
+  private state(): ComputerState {
+    const { language, computerStrings } = this.shell.strings();
+    const followed = [...this.followed];
+    const hostOf = (server: string) => new URL(server).host;
+    const nameIn = (names: Map<string, string> | undefined, bot: string) => names?.get(bot) ?? null;
+    return {
+      language,
+      strings: computerStrings(),
+      shell: this.bash !== null,
+      workspaces: followed.map(([id, { server, names, workspace }]) => ({
+        id,
+        host: hostOf(server),
+        standing: workspace.standing(),
+        bots: workspace
+          .answers()
+          .map(({ bot, allowed }) => ({ id: bot, name: nameIn(names, bot), allowed })),
+      })),
+      running: this.runs.running,
+      runs: this.runs.read().map(({ id, at, server, bot, command, scripts, result }) => ({
+        id,
+        at,
+        host: followed.length > 1 ? hostOf(server) : null,
+        bot: nameIn(followed.find(([, each]) => each.server === server)?.[1].names, bot),
+        command: shown(command, COMMAND_MOST),
+        script: scripts.map((each) => shown(each, SCRIPT_MOST)).join("\n\n"),
+        result,
+      })),
+    };
+  }
+
+  private link(ses: Session, server: string, shell: string | null): Followed {
     const fetch: SessionFetch = (url, init) => ses.fetch(url, init);
     const client = companyClient(server, fetch);
+    const names = new Map<string, string>();
+    const list = async () => {
+      const bots = await client.bots.list();
+      names.clear();
+      for (const { id, name } of bots) names.set(id, shown(name, NAME_MOST));
+      this.window.tell();
+    };
+    const learn = () => void list().catch(() => undefined);
     const workspace = new DeviceWorkspace({
       server,
       account: async (signal) => {
@@ -131,17 +216,26 @@ class Devices {
       },
       open: (computer, signal) => client.devices.link({ computer, ...SYSTEM }, { signal }),
       answer: (answer) => client.devices.answer(answer),
-      botName: async (id) => (await client.bots.list()).find((bot) => bot.id === id)?.name ?? null,
+      report: (said) => client.devices.allowed(said),
+      changed: () => this.window.tell(),
+      botName: async (id) => {
+        await list();
+        return names.get(id) ?? null;
+      },
       ask: async (question, contents, signal) => {
         const window = this.shell.windowOf(contents as WebContents);
         if (!window) return null;
-        const box = questionBox(question, this.shell.t());
+        const box = questionBox(question, this.shell.strings().t);
         const { response } = await dialog.showMessageBox(window, { ...box, signal });
         // Locked or put away meanwhile, nobody who may answer has seen it.
         return this.shell.windowOf(contents as WebContents) === window ? response : null;
       },
       runsHere: (home, computer) => runsHere(home, computer, hermesHomes(this.shell.novogentHomes)),
-      machine: { shell, home: homedir(), env: () => commandEnvironment(process.env, appFolders()) },
+      machine: {
+        shell: shell ?? "",
+        home: homedir(),
+        env: () => commandEnvironment(process.env, appFolders()),
+      },
       consents: this.consents,
       questions: this.questions,
       runs: this.runs,
@@ -161,9 +255,12 @@ class Devices {
       workspace.signInChanged();
     };
     ses.cookies.on("changed", changed);
-    void workspace.run();
+    // Without a shell this computer is not offered, and the app's window says why.
+    if (shell !== null) void workspace.run();
     return {
       server,
+      names,
+      learn,
       workspace,
       stop: () => {
         ses.cookies.off("changed", changed);
@@ -186,7 +283,9 @@ class Devices {
     const place = placeSchema.safeParse(raw);
     const followed = page && this.followed.get(page.id);
     if (!followed || followed.server !== page.server || !place.success) return null;
-    if (!this.presses.get(event.sender)?.take(Date.now(), SEND_WITHIN_MS)) return null;
+    // Without a press the page learns only that, and only where the workspace's rule allows a mark.
+    if (!this.presses.get(event.sender)?.take(Date.now(), SEND_WITHIN_MS))
+      return followed.workspace.standing() === "open" ? { missed: true } : null;
     return followed.workspace.mark(place.data, event.sender);
   }
 
@@ -217,6 +316,8 @@ const appFolders = (): string[] => [
 ];
 
 let devices: Devices | null = null;
+
+export type { Devices };
 
 /** Follows the workspaces in the app, now and at each later call with the list as it then is. */
 export function followDevices(companies: readonly Company[], shell: DeviceShell): Devices {

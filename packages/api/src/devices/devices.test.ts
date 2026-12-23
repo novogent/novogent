@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +11,7 @@ import { accessChanged } from "@novogent/auth/bot-access";
 import { audienceOf, openSharedIn } from "@novogent/auth/shared-conversations";
 import { session as sessions } from "@novogent/db/schema/auth";
 import { botConversation } from "@novogent/db/schema/conversations";
-import { workPlace } from "@novogent/db/schema/company";
+import { auditEntry, workPlace } from "@novogent/db/schema/company";
 import { hermesInstallation } from "@novogent/db/schema/installations";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import {
@@ -28,10 +28,12 @@ import { eq } from "drizzle-orm";
 
 import { testConversation, testGrant, testPerson } from "../access/access.fixtures";
 import { KEPT_APART_CONFIG } from "../company/apart.fixtures";
+import { listAudit } from "../company/audit";
 import { botIdOf } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { turnOnWorkPlace } from "../company/work-place";
 import type { Context } from "../context";
+import { botLive } from "../live/bot-live";
 import { appRouter } from "../routers/index";
 import type { DeviceMessage, SentFrom } from "../schemas/devices";
 import { deviceDesk } from "./desk";
@@ -194,6 +196,9 @@ class PretendComputer {
   readonly got: Asked[] = [];
   readonly confirmed: Extract<DeviceMessage, { type: "confirm" }>[] = [];
   readonly rules: string[] = [];
+  /** The digests of the marks whose turns the server said are over. */
+  readonly over: string[] = [];
+  home: string | undefined;
   reply: Answer = plain;
   confirms = true;
   ended: unknown;
@@ -213,6 +218,7 @@ class PretendComputer {
     const first = await stream.next();
     assert.ok(!first.done && first.value.type === "rule", "a link begins with the rule");
     this.rules.push(first.value.value);
+    this.home = first.value.home;
     void this.read(stream);
   }
 
@@ -220,6 +226,7 @@ class PretendComputer {
     try {
       for await (const message of stream) {
         if (message.type === "rule") this.rules.push(message.value);
+        else if (message.type === "over") this.over.push(message.turn);
         else if (message.type === "confirm") {
           this.confirmed.push(message);
           await this.say({ id: message.id, result: { confirmed: this.confirms } });
@@ -413,6 +420,108 @@ test("a message from the app reaches the computer it was sent from, for both peo
   assert.ok(!computers.some(({ id }) => ids.includes(id)), "Hermes is told the app's own ID");
   // The app hears its main conversation without the session the server keeps for it.
   assert.deepEqual([mert.laptop.confirmed[0]?.topic, mert.laptop.got[0]?.topic], [null, null]);
+});
+
+const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
+const logged = async () =>
+  (await listAudit(store.db, { limit: 50, subjects: ["personComputer"] })).entries;
+
+test("the link says which Hermes the Bots live in, only as this computer's own digest", async () => {
+  const identity = hex(16);
+  await store.db.update(hermesInstallation).set({ identity });
+  await Promise.all([deniz.desk.link(), deniz.laptop.link()]);
+  assert.equal(deniz.desk.home, sha256(`${deniz.desk.id}:${identity}`));
+  assert.equal(deniz.laptop.home, sha256(`${deniz.laptop.id}:${identity}`));
+  await store.db.update(hermesInstallation).set({ identity: "not one of Hermes's" });
+  await deniz.desk.link();
+  assert.equal(deniz.desk.home, undefined);
+});
+
+test("a computer hears that a turn is over, also while its person is still asked", async () => {
+  const mark = hex(32);
+  await send(deniz.desk.person, deniz.desk.from(mark));
+  deniz.desk.reply = never;
+  const asked = assert.rejects(authorize("bot-chat"));
+  await until(() => deniz.desk.got.length === 1, "the question");
+  assert.deepEqual(deniz.desk.over, []);
+  hermes.finish("bot-chat");
+  await until(() => deniz.desk.over.length > 0, "the end of the turn");
+  assert.deepEqual([...new Set(deniz.desk.over)], [sha256(mark)]);
+  // A sign-out reaches it as well, before the link itself ends.
+  const next = hex(32);
+  await send(deniz.desk.person, deniz.desk.from(next));
+  void authorize("bot-chat").catch(() => undefined);
+  await until(() => deniz.desk.got.length === 2, "the next question");
+  await ruleOn();
+  await until(() => deniz.desk.over.includes(sha256(next)), "the end by the rule");
+  deviceDesk(store.db).close();
+  await asked;
+  onlyReached(deniz.desk);
+});
+
+test("an edited message is sent from its own computer, and one taken back leaves none", async () => {
+  await send(deniz.desk.person);
+  const queued = await send(deniz.laptop.person, deniz.laptop.from(), { how: "queue" });
+  assert.ok(queued.id);
+  const live = botLive(hub, ada, null);
+  assert.ok(live.waiting().some(({ id }) => id === queued.id));
+  Object.assign(hub.bot("ada"), {
+    cancelQueued: async () => hermes.queue.splice(0).length > 0,
+  });
+  const again = await call(
+    appRouter.bots.editQueued,
+    { botId: ada, id: queued.id, text: "Do that", from: deniz.desk.from() },
+    { context: deniz.desk.context },
+  );
+  assert.equal(again.sent?.mode, "queued");
+  assert.equal(deniz.laptop.over.length, 1, "the message that was taken back still waits");
+  hermes.finish("bot-chat");
+  await until(() => hermes.opened.length >= 2, "the edited message's computer");
+  await work("bot-chat", "edited");
+  assert.deepEqual(deniz.desk.commands(), ["edited"]);
+  hermes.finish("bot-chat");
+
+  const { row_id = 0 } = hermes.chat("bot-chat").rows[0] ?? {};
+  await call(
+    appRouter.bots.resend,
+    { botId: ada, rowId: row_id ?? 0, text: "Do it so", from: deniz.laptop.from() },
+    { context: deniz.laptop.context },
+  );
+  await work("bot-chat", "rewound");
+  assert.deepEqual(deniz.laptop.commands(), ["rewound"]);
+  assert.deepEqual(deniz.desk.commands(), ["edited"]);
+});
+
+test("the change log names each turn that used a computer once, and never what ran", async () => {
+  await send(deniz.desk.person, deniz.desk.from());
+  await authorize("bot-chat");
+  assert.deepEqual(await logged(), [], "a question alone used nothing");
+  await Promise.all([work("bot-chat", "secret-command"), work("bot-chat", "secret-command")]);
+  await work("bot-chat", "secret-command");
+  const entries = await logged();
+  assert.equal(entries.length, 1);
+  const [used] = entries;
+  assert.ok(used?.subject === "personComputer" && !used.undoable);
+  assert.deepEqual([used.kind, used.botId, used.actor.id], ["used", ada, "deniz"]);
+  const rows = await store.db.select().from(auditEntry);
+  assert.ok(!JSON.stringify(rows).includes("secret-command"));
+});
+
+test("only the computer's own link says that its person allowed a Bot, for that person", async () => {
+  const say = (by: PretendComputer, computer: string, allowed = true) =>
+    call(appRouter.devices.allowed, { computer, botId: ada, allowed }, { context: by.context });
+  assert.deepEqual(await say(deniz.desk, deniz.desk.id), { recorded: true });
+  assert.deepEqual(await say(mert.desk, deniz.desk.id), { recorded: false });
+  assert.deepEqual(await say(deniz.desk, deniz.laptop.id), { recorded: false });
+  assert.deepEqual(await say(mert.desk, mert.desk.id, false), { recorded: true });
+  assert.deepEqual(
+    (await logged()).map((each) => [each.actor.id, each.subject === "personComputer" && each.kind]),
+    [
+      ["mert", "turnedOff"],
+      ["deniz", "allowed"],
+    ],
+  );
+  onlyReached(null);
 });
 
 test("no turn but one started from the app gets a computer", async () => {
@@ -725,15 +834,7 @@ const ruleOn = () =>
   turnOnWorkPlace(
     { db: store.db, hermes: async () => hub },
     { kind: "person", id: "deniz" },
-    {
-      places: [],
-      browsers: [],
-      paired: [],
-      machines: [],
-      unguarded: [],
-      unchecked: [],
-      proxy: false,
-    },
+    "workspace",
   );
 
 for (const [what, happen, words] of endings)
@@ -830,8 +931,8 @@ test("a computer that reads nothing fills no memory, and what it never read is n
   const asks = [1, 2].map(() => link.ask(request(big), { within: 60_000, signal: stop.signal }));
   const ended = Promise.allSettled(asks);
   await assert.rejects(link.ask(request(big), { within: 60_000 }), /does not take more/);
-  link.rule("people");
-  link.rule("one");
+  link.rule({ value: "people" });
+  link.rule({ value: "one" });
   stop.abort(new Error("given up"));
   await ended;
   assert.deepEqual(await link.next(), { done: false, value: { type: "rule", value: "one" } });

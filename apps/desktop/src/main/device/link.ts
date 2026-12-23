@@ -5,6 +5,8 @@
  */
 import { z } from "zod";
 
+import type { Standing } from "../../shared/computer.ts";
+
 /** The one rule under which a person's computer may do work; every other value refuses. */
 const ALLOWED = "people";
 /** The server repeats the rule every 10 s. One older than this no longer counts. */
@@ -36,6 +38,7 @@ const messageSchema = z.discriminatedUnion("type", [
   }),
   confirmSchema,
   requestSchema,
+  z.object({ type: z.literal("over"), turn: z.string() }),
 ]);
 export type DeviceConfirm = z.infer<typeof confirmSchema>;
 export type DeviceRequest = z.infer<typeof requestSchema>;
@@ -56,6 +59,10 @@ export interface DeviceWork {
   confirm: (asked: DeviceConfirm) => boolean;
   /** `permit` ends with the stream and with the rule; what the request started ends with it. */
   request: (asked: DeviceRequest, permit: AbortSignal) => Promise<Record<string, unknown>>;
+  /** The turn that a marked message started is over, by the digest of its mark. */
+  over: (turn: string) => void;
+  /** The stream said its first rule, so the server knows this link. */
+  began: () => void;
   /** The permit ended. Nothing of it counts under a later one, as the server keeps nothing either. */
   ended: () => void;
   /** The workspace said a rule that keeps Bots off people's computers. */
@@ -83,6 +90,7 @@ export class DeviceLink {
   /** Lives while the stream says without a gap that people's computers may be used. */
   private permit: AbortController | null = null;
   private stream: AbortController | null = null;
+  private atHome = false;
 
   constructor(options: DeviceLinkOptions) {
     this.options = options;
@@ -120,6 +128,13 @@ export class DeviceLink {
     return null;
   }
 
+  /** What the app's own window says of this workspace. */
+  standing(): Standing {
+    if (this.atHome) return "here";
+    if (this.refusal() === null) return "open";
+    return this.rule && this.lasts(this.rule) && this.rule.value !== ALLOWED ? "closed" : "away";
+  }
+
   /** A clock set back makes the age negative, which says as little as a rule too old. */
   private lasts(rule: Rule): boolean {
     const age = this.now() - rule.at;
@@ -144,6 +159,7 @@ export class DeviceLink {
     this.permit ??= new AbortController();
     if (value !== ALLOWED) this.options.work.forbidden();
     if (home && this.options.runsHere(home)) {
+      this.atHome = true;
       this.options.log("device link: closed, the workspace's Bots already run on this computer");
       this.stop();
     }
@@ -167,8 +183,10 @@ export class DeviceLink {
         if (next.done) break;
         const message = messageSchema.safeParse(next.value);
         if (!message.success) this.refuseUnread(next.value);
+        else if (message.data.type === "over") this.options.work.over(message.data.turn);
         else if (message.data.type === "rule") {
           this.hear(message.data);
+          if (!told) this.options.work.began();
           told = true;
           clearTimeout(timer);
           timer = setTimeout(() => own.abort(), RULE_LASTS_MS);

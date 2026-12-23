@@ -65,6 +65,17 @@ export class Consents {
     return said?.allowed ?? null;
   }
 
+  /** Every Bot this person answered about, in the order of their last answers. */
+  answers({ server, account }: Pick<Asked, "server" | "account">): {
+    bot: string;
+    allowed: boolean;
+  }[] {
+    const known = this.kept.workspaces.find((each) => each.server === server);
+    return (known?.answers ?? [])
+      .filter((each) => each.account === account)
+      .map(({ bot, allowed }) => ({ bot, allowed }));
+  }
+
   set({ server, account, bot, computer }: Asked, allowed: boolean): void {
     const known = this.workspace(server);
     if (known.computer !== computer) return;
