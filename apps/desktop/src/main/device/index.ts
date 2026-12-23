@@ -195,7 +195,7 @@ class Devices {
 
   private link(ses: Session, server: string, shell: string | null): Followed {
     const fetch: SessionFetch = (url, init) => ses.fetch(url, init);
-    const client = companyClient(server, fetch);
+    const client = companyClient(server, apart(ses));
     const names = new Map<string, string>();
     const list = async () => {
       const bots = await client.bots.list();
@@ -296,6 +296,21 @@ class Devices {
     this.followed.clear();
   }
 }
+
+/**
+ * Requests on connections of their own. Chromium opens six to a server without HTTP/2, and a page
+ * that waits for slow answers holds them all: the word that a message came from here, or that a
+ * command ended, would wait behind it. Requests without the session's credentials do not share
+ * them, so the sign-in is added by hand, and no redirect may carry it elsewhere.
+ */
+const apart =
+  (ses: Session): SessionFetch =>
+  async (url, init) => {
+    const headers = new Headers(init.headers);
+    const cookies = await ses.cookies.get({ url });
+    headers.set("cookie", cookies.map(({ name, value }) => `${name}=${value}`).join("; "));
+    return ses.fetch(url, { ...init, headers, credentials: "omit", redirect: "error" });
+  };
 
 const SYSTEM = {
   os:
