@@ -32,6 +32,7 @@ import AxeBuilder from "@axe-core/playwright";
 import {
   type AccessibilityViolation,
   describeViolations,
+  scanAtRest,
   violationsOf,
   wcagTags,
 } from "../../src/accessibility.ts";
@@ -337,11 +338,13 @@ async function shoot(
  * which an Electron window cannot.
  */
 async function scanInPage(page: Page): Promise<AccessibilityViolation[]> {
-  const result = await new AxeBuilder({ page })
-    .setLegacyMode(true)
-    .withTags([...wcagTags])
-    .analyze();
-  return violationsOf(result.violations);
+  return scanAtRest(page, async () => {
+    const result = await new AxeBuilder({ page })
+      .setLegacyMode(true)
+      .withTags([...wcagTags])
+      .analyze();
+    return violationsOf(result.violations);
+  });
 }
 
 async function closedPort(): Promise<number> {
@@ -723,8 +726,10 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
   // The desktop window uses the same personal menu as the browser.
   await company.click();
   const account = page.locator("[data-account-card]");
+  // The menu's module comes with its first press, over the same six connections that the page's
+  // first reads hold while the development Hermes still loads its profiles.
+  await expect(account.locator('[data-action="add-company"]')).toBeVisible({ timeout: 60_000 });
   await expect(account.locator("[data-company]")).toHaveCount(0);
-  await expect(account.locator('[data-action="add-company"]')).toBeVisible();
   await account.locator('[data-account="profile"]').click();
   const editMenu = page.locator("#edit-menu");
   const waitingLink = page.locator('[data-rail-link="/waiting"]');
@@ -1473,29 +1478,32 @@ test("a Bot's page in the window changes its name, title, look, model, abilities
     await page.goto(new URL(`/bots/${id}/about`, stack.web).href);
     const editor = page.locator("main #look");
     await expect(editor.locator("input").first()).toBeVisible({ timeout: 60_000 });
+    // A new Bot's shape comes from its id, and the drawer saves only a look that differs from it.
+    const worn = await page
+      .locator('main [role="img"][data-shape]')
+      .first()
+      .getAttribute("data-shape");
+    const shape = worn === "retro-bot" ? "ghost" : "retro-bot";
     await editor.locator("input").first().fill(`Desk renamed ${tag}`);
     await editor.locator('input[name="role"]').fill(`Works at the desk ${tag}`);
     await editor.locator('button[name="edit-look"]').click();
     const drawer = page.locator("dialog[data-avatar-drawer]");
-    await drawer.locator('[role="radio"]:has([data-shape-option="retro-bot"])').click();
+    await drawer.locator(`[role="radio"]:has([data-shape-option="${shape}"])`).click();
     await drawer.locator('button[name="look-done"]').click();
     await expect(drawer).toHaveCount(0, { timeout: 60_000 });
 
     await expect(page.locator("main h1")).toHaveText(`Desk renamed ${tag}`, { timeout: 60_000 });
-    await expect(page.locator('main [role="img"]').first()).toHaveAttribute(
-      "data-shape",
-      "retro-bot",
-    );
+    await expect(page.locator('main [role="img"]').first()).toHaveAttribute("data-shape", shape);
     await expect(row, "the Bot list in the window shows the new name").toContainText(
       `Desk renamed ${tag}`,
       { timeout: 30_000 },
     );
     await expect(row, "and the new title").toContainText(`Works at the desk ${tag}`);
     const face = row.locator("xpath=..").locator("[data-shape]").first();
-    await expect(face).toHaveAttribute("data-shape", "retro-bot");
+    await expect(face).toHaveAttribute("data-shape", shape);
     const yaml = readFileSync(join(devHermesHome, "profiles", profileName, "profile.yaml"), "utf8");
     expect(yaml, "Hermes keeps the name and the look").toContain(`Desk renamed ${tag}`);
-    expect(yaml).toContain("retro-bot");
+    expect(yaml).toContain(`shape: ${shape}`);
 
     // The model, a tool family, a skill and a connection (an MCP server) change in the window too.
     const config = () =>
@@ -1807,7 +1815,10 @@ test("a chat exports from the window as a file named after it", async () => {
 });
 
 async function openWorkspace(page: Page) {
-  await page.locator('[data-rail] [data-menu="rail-more"]').click({ timeout: 60_000 });
+  // The list stays open once pressed, so a second press would fold it.
+  const more = page.locator('[data-rail] [data-menu="rail-more"]');
+  await expect(more).toBeVisible({ timeout: 60_000 });
+  if ((await more.getAttribute("aria-expanded")) !== "true") await more.click();
   await page.locator('[data-rail-more="/company"]').click();
 }
 
@@ -2122,11 +2133,10 @@ test("a goal and its project are set in the window, the Hub and the week's score
     ).toBeVisible();
     await shoot(shell, page, info, "company-organization", "en", { widths: [1280] });
 
-    // Reports: who writes the reviews, and this week's scorecard with the goal on it.
+    // Reports: who writes the reviews, and this week's scorecard with the goal at the top.
     await openWorkspace(page);
     await page.locator("main a#company-reports").click();
     await expect(selectNamed(page, "review-bot")).toBeVisible({ timeout: 30_000 });
-    await page.locator('main a[id^="scorecard-"]').first().click();
     await expect(page.locator(`#scorecard-line-${goalId}`)).toBeVisible({ timeout: 30_000 });
     await shoot(shell, page, info, "company-scorecard", "en", { widths: [1280] });
   } finally {
@@ -2356,6 +2366,25 @@ test("a Bot's login step reaches a native note, the window's card takes the comp
     }
     const log = page.getByRole("log");
     const card = log.locator(`section[data-event="takeover"][data-decision="${id}"]`);
+    // Hermes runs a Bot's computer on Linux hosts only; elsewhere nobody can take it over.
+    const computer = await rpc(stack, "computer/status", { botId: bot }, cookies);
+    if (
+      !(
+        typeof computer === "object" &&
+        computer !== null &&
+        "supported" in computer &&
+        computer.supported === true
+      )
+    ) {
+      await expect(card).toHaveAttribute("data-state", "unavailable", { timeout: 60_000 });
+      await expect(card).toContainText(step);
+      unreached(
+        info,
+        "takeover-card",
+        "Hermes runs a Bot's computer on Linux hosts only, and this run's development Hermes is on another",
+      );
+      return;
+    }
     await expect(card).toHaveAttribute("data-state", "off", { timeout: 60_000 });
     await expect(card).toContainText(step);
     await shoot(shell, page, info, "takeover-card", "en", { widths: [1280] });

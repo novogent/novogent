@@ -34,34 +34,27 @@ const POPOVER_SELECTOR = '[data-slot="popover-content"][data-open]';
 /** Rules measured inside an open overlay only; see `scanAccessibility`. */
 const OVERLAY_RULES = ["color-contrast", "target-size"];
 
-/**
- * Runs axe against the page as it rests, with the WCAG 2.2 AA rule set. Something can start
- * animating while axe runs, such as the notification offer that pops in after a Bot's reply lands,
- * and axe then measures it mid-fade: the page settles and is scanned again, so a colour it rests at
- * still fails.
- */
-export async function scanAccessibility(
+/** Runs axe against the page as it rests, with the WCAG 2.2 AA rule set. */
+export const scanAccessibility = (
   page: Page,
   options: AccessibilityOptions = {},
+): Promise<AccessibilityViolation[]> => scanAtRest(page, () => scanOnce(page, options));
+
+/**
+ * Runs `scan` once the page rests, and again when it finds something: what fades in or out while
+ * axe runs, such as a passing notice, is measured half drawn and may be gone by the end. A colour
+ * the page rests at fails both times.
+ */
+export async function scanAtRest(
+  page: Page,
+  scan: () => Promise<AccessibilityViolation[]>,
 ): Promise<AccessibilityViolation[]> {
   await settleAnimations(page);
-  const since = await timelineNow(page);
-  const found = await scanOnce(page, options);
+  const found = await scan();
   if (found.length === 0) return found;
-  const startedDuring = await page.evaluate(
-    (from) =>
-      document
-        .getAnimations()
-        .some((animation) => animation.startTime === null || Number(animation.startTime) > from),
-    since,
-  );
-  if (!startedDuring) return found;
   await settleAnimations(page);
-  return scanOnce(page, options);
+  return scan();
 }
-
-/** The document timeline's time, in ms; an animation's start time is on the same clock. */
-const timelineNow = (page: Page) => page.evaluate(() => Number(document.timeline.currentTime ?? 0));
 
 /**
  * Waits up to 5 s for every finite animation to end: a shot or a contrast scan
