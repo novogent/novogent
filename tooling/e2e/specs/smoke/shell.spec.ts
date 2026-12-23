@@ -1108,8 +1108,11 @@ test("pinned topics are put in order by dragging and from the menu, and a topic 
     await openWide(page, `/bots/${fixtures.bora}`);
     const row = sidebar(page).locator(`[data-roster-item="${fixtures.bora}"]`);
     const links = row.locator("[data-row-topic]");
-    const order = () =>
-      links.evaluateAll((all) => all.map((each) => each.getAttribute("data-row-topic")));
+    // The topic active last shows after the pinned ones, whichever it is.
+    const order = async () =>
+      (
+        await links.evaluateAll((all) => all.map((each) => each.getAttribute("data-row-topic")))
+      ).filter((id) => id !== null && made.includes(id));
     await expect.poll(order, { timeout: 30_000 }).toEqual([one, two, three]);
 
     // A pointer drags the first under the last, and the release opens nothing.
@@ -1130,6 +1133,7 @@ test("pinned topics are put in order by dragging and from the menu, and a topic 
     await row.locator(`[data-topic-menu="${two}"]`).press("Enter");
     await expect(action(page, "topic-up")).toHaveAttribute("aria-disabled", "true");
     await page.keyboard.press("Escape");
+    await expect(action(page, "topic-up")).toHaveCount(0);
     await row.locator(`[data-topic-menu="${one}"]`).press("Enter");
     await action(page, "topic-up").click();
     await expect.poll(order).toEqual([two, one, three]);
@@ -1153,6 +1157,8 @@ test("pinned topics are put in order by dragging and from the menu, and a topic 
     await expect(sheet.locator('[data-topic-icon="paw-print"]')).toBeVisible();
     await expect(sheet.locator("[data-icon-category]")).toHaveCount(1);
     await shot("topic-icons-category");
+    // The search stays inside the chosen category, and a rocket is no animal.
+    await choose(page, sheet.locator('[data-action="icon-category"]'), "all");
     await sheet.getByRole("searchbox").fill("rocket");
     await sheet.locator('[data-topic-icon="rocket"]').click();
     await expect(sheet).toHaveCount(0);
