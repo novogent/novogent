@@ -24,6 +24,8 @@ interface SetupBridge {
   back(): void;
   /** Asks the company that did not answer again; true when it answered and its page opens. */
   check(): Promise<unknown>;
+  /** Leaves this page for the settings of this computer's Novogent, where a workspace is created. */
+  createWorkspace(): void;
   /** Opens the Novogent installed on this computer in this window. */
   openLocal(openAtLogin: boolean | null): Promise<unknown>;
   install: InstallBridge;
@@ -48,6 +50,7 @@ function isState(value: unknown): value is SetupState {
     (state.openAtLogin === null || typeof state.openAtLogin === "boolean") &&
     (state.flow === null || isInstallFlow(state.flow)) &&
     typeof state.installedHere === "boolean" &&
+    typeof state.createHere === "boolean" &&
     typeof state.localHere === "boolean" &&
     typeof state.strings === "object" &&
     state.strings !== null &&
@@ -193,9 +196,15 @@ async function start(bridge: SetupBridge): Promise<void> {
     },
   });
 
+  const creates = () => installedHere && state.createHere;
   const showHere = () => {
-    hereIntro.textContent = t(installedHere ? "hereInstalledIntro" : "hereIntro");
-    hereButton.textContent = t(installedHere ? "openHere" : "installHere");
+    const [introKey, buttonKey] = creates()
+      ? ["createHereIntro", "createHere"]
+      : installedHere
+        ? ["hereInstalledIntro", "openHere"]
+        : ["hereIntro", "installHere"];
+    hereIntro.textContent = t(introKey);
+    hereButton.textContent = t(buttonKey);
     hereError.textContent = "";
   };
 
@@ -247,6 +256,7 @@ async function start(bridge: SetupBridge): Promise<void> {
       installer.run("onboard");
       return;
     }
+    if (creates()) return bridge.createWorkspace();
     hereButton.disabled = true;
     hereError.textContent = "";
     void bridge.openLocal(startAtLogin()).then((result) => {

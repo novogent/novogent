@@ -22,7 +22,7 @@ export type Translate = (key: DesktopKey, values?: Record<string, string | numbe
 export interface Strings {
   language: Language;
   t: Translate;
-  /** A whole group of the catalog in this language, for the address page. */
+  /** The address page's words in this language: its group of the catalog and what it borrows. */
   setupStrings(): Record<string, string>;
   /** The same for the window about Bots on this computer. */
   computerStrings(): Record<string, string>;
@@ -48,7 +48,12 @@ export async function createStrings(language: Language): Promise<Strings> {
   return {
     language,
     t: (key, values) => fixed(`desktop.${key}`, values ?? {}),
-    setupStrings: () => group("setup"),
+    // The settings page this leads to owns the words, so both say the same.
+    setupStrings: () => ({
+      ...group("setup"),
+      createHere: fixed("settings.workspaces.create"),
+      createHereIntro: fixed("settings.workspaces.hint"),
+    }),
     computerStrings: () => group("work"),
   };
 }

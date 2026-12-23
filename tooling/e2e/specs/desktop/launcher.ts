@@ -31,11 +31,15 @@ export async function prepareDesktop() {
 }
 
 export function desktopLauncher(session: DesktopSession, configHome: string) {
-  /** Starts the app on `userData` with the system language `language`; links to the browser are recorded. */
+  /**
+   * Starts the app on `userData` with the system language `language`; links to the browser are
+   * recorded. `home` is the folder it finds this computer's Novogent in, instead of the usual one.
+   */
   return async function launch(
     userData: string,
     language: "en" | "tr",
     switches: string[] = [],
+    home?: string,
   ): Promise<ElectronApplication> {
     if (typeof electronBinary !== "string") throw new Error("apps/desktop has no Electron binary.");
     // An empty path opens the app on the person's own data; shell.spec's first run makes this one.
@@ -49,6 +53,7 @@ export function desktopLauncher(session: DesktopSession, configHome: string) {
         XDG_CONFIG_HOME: configHome,
         LANGUAGE: `${locale}:${language}`,
         LANG: `${locale}.UTF-8`,
+        ...(home ? { NOVOGENT_HOME: home } : {}),
       },
       timeout: 60_000,
     });

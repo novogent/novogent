@@ -1165,6 +1165,19 @@ function runOnComputer(flow: InstallFlow): void {
   showSetup(slot, mode, "", true, flow);
 }
 
+/** The company of the app that is this computer's Novogent, or null while the app has none. */
+const localCompany = (): Company | null => companies().find((company) => company.local) ?? null;
+
+/**
+ * Opens the settings that create and open this computer's workspaces, at its localhost address: only
+ * a page there may open one (`workspaceLink`).
+ */
+function showWorkspaces(slot: Slot, state: InstallState): void {
+  const origin = `http://localhost:${state.port}`;
+  slot.managementOrigin = origin;
+  loadCompany(slot, origin + "/settings/server#workspaces");
+}
+
 /** The origin this computer opens its own Novogent at: its HTTPS address, else localhost. */
 function localAddress(state: InstallState): string {
   const url = planOf(state).url;
@@ -1841,9 +1854,7 @@ function listen(): void {
       (sender.server !== localAddress(state) && sender.server !== sender.slot.managementOrigin)
     )
       return;
-    const origin = `http://localhost:${state.port}`;
-    sender.slot.managementOrigin = origin;
-    loadCompany(sender.slot, origin + "/settings/server#workspaces");
+    showWorkspaces(sender.slot, state);
   });
 
   ipcMain.handle(CHANNELS.openWorkspace, (event, raw: unknown): boolean => {
@@ -1991,6 +2002,7 @@ function listen(): void {
       openAtLogin: slot.setup.mode === "first" && loginItem ? true : null,
       flow: slot.setup.flow,
       installedHere: local !== null,
+      createHere: slot.setup.mode === "add" && local !== null && localCompany() !== null,
       localHere:
         local !== null &&
         (companyOf(slot.id)?.local === true || (own !== null && own === localAddress(local))),
@@ -2077,6 +2089,17 @@ function listen(): void {
     return true;
   });
 
+  ipcMain.on(CHANNELS.setupCreateWorkspace, (event) => {
+    const sender = senderOf(event);
+    const state = localInstall();
+    const company = localCompany();
+    if (sender.role !== "setup" || companyOf(sender.slot.id) || !state || !company) return;
+    leaveSetup(sender.slot);
+    const open = slots.get(company.id);
+    const slot = open && live(open) ? open : openCompany(company, false);
+    showWorkspaces(slot, state);
+    present(slot);
+  });
   ipcMain.on(CHANNELS.setupBack, (event) => {
     const sender = senderOf(event);
     if (sender.role === "setup") leaveSetup(sender.slot);

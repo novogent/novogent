@@ -3030,6 +3030,76 @@ test("the address page in Turkish, and an unanswered Novogent", async ({}, info)
   shell = null;
 });
 
+// oxlint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from this pattern.
+test("adding a workspace offers a new one on this computer once the app has its Novogent", async ({}, info) => {
+  const standIn = createHttpServer((request, response) => {
+    if (serveCompanyManifest(request, response)) return;
+    response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
+    response.end("<!doctype html><title>Local</title><h1>Local</h1>");
+  });
+  await new Promise<void>((done) => standIn.listen(0, done));
+  const address = standIn.address();
+  if (address === null || typeof address === "string") throw new Error("No port");
+  const server = `http://localhost:${address.port}`;
+  const home = userDataDir();
+  mkdirSync(join(home, "current"));
+  const now = new Date().toISOString();
+  writeFileSync(
+    join(home, "install.json"),
+    JSON.stringify({
+      schema: 1,
+      version: "0.0.1",
+      language: "tr",
+      port: address.port,
+      workspace: join(home, "workspace"),
+      hermes: {
+        mode: "separate",
+        bin: "hermes",
+        agentDir: home,
+        home: join(home, "hermes"),
+        lockDir: null,
+        version: null,
+      },
+      node: { source: "system", folder: dirname(process.execPath), version: process.version },
+      access: { kind: "local" },
+      service: "none",
+      gatewayService: false,
+      installedAt: now,
+      updatedAt: now,
+    }),
+  );
+  const addPage = async (app: ElectronApplication) => {
+    const adding = app.waitForEvent("window");
+    await clickMenu(app, { id: "add-company" });
+    const add = await adding;
+    await add.waitForURL("novogent-shell://setup/**");
+    return add;
+  };
+  try {
+    const other = { id: randomUUID(), server: `http://127.0.0.1:${address.port}` };
+    shell = await launch(userDataDir({ companies: [other], language: "tr" }), "tr", [], home);
+    await shell.firstWindow();
+    let add = await addPage(shell);
+    await expect(add.locator("#here-button")).toHaveText("Bu bilgisayardaki Novogent'i aç");
+    await shell.close();
+
+    const local = { id: randomUUID(), server, local: true };
+    shell = await launch(userDataDir({ companies: [local], language: "tr" }), "tr", [], home);
+    const page = await shell.firstWindow();
+    await page.waitForURL(`${server}/`);
+    add = await addPage(shell);
+    await expect(add.locator("#here-button")).toHaveText("Çalışma alanı oluştur");
+    await shoot(shell, add, info, "address-add-create", "tr");
+    await add.locator("#here-button").click();
+    await page.waitForURL(`${server}/settings/server#workspaces`);
+    await expect.poll(() => add.isClosed()).toBe(true);
+    await shell.close();
+  } finally {
+    shell = null;
+    standIn.close();
+  }
+});
+
 test("a company whose tunnel answers an error while its server starts opens by itself once it answers", async () => {
   // A stand-in for a tunnel or proxy: an empty 502 while the server behind it is down, then a
   // Novogent, as under `pnpm dev` when the window opens before the web app's server is up.

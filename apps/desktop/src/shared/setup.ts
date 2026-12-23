@@ -26,9 +26,14 @@ export interface SetupState {
   flow: InstallFlow | null;
   /** Novogent is installed on this computer, so the page offers to open it rather than install it. */
   installedHere: boolean;
+  /**
+   * The app already has the Novogent on this computer, so the page for another workspace offers to
+   * create one there in place of opening it.
+   */
+  createHere: boolean;
   /** The window's company is the Novogent on this computer, so the offline page offers its repair. */
   localHere: boolean;
-  /** The `desktop.setup` group in the person's language. */
+  /** The `desktop.setup` group in the person's language, with the words for `createHere`. */
   strings: Record<string, string>;
 }
 
