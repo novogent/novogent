@@ -1269,6 +1269,57 @@ test("a page whose code an update removed loads the new version and opens; code 
   await expect(budget).toBeAttached({ timeout: 30_000 });
 });
 
+test.describe("the menu under a finger", () => {
+  test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
+
+  test("a held page is dragged out of More onto the menu and back, and the menu stays open", async ({
+    page,
+    owner,
+    stack,
+  }) => {
+    const { cookies } = await owner.session();
+    await setMenu(stack, cookies, [{ title: null, items: ["waiting", "board", "routines"] }]);
+    await page.goto("/");
+    await page.locator("header [data-menu-open]").tap({ timeout: 60_000 });
+    const rail = page.locator("dialog[open] [data-rail]");
+    const more = rail.locator('[data-menu="rail-more"]');
+    const pinned = rail.locator('[data-rail-item="goals"]');
+    const cdp = await page.context().newCDPSession(page);
+    /** Holds `from` until it lifts, then carries it to a share of the height of `to`. */
+    const carry = async (from: Locator, to: Locator, share: number) => {
+      // A trial click waits until a row that is still sliding in stands where it stays.
+      await from.click({ trial: true });
+      const [start, end] = [await from.boundingBox(), await to.boundingBox()];
+      if (!start || !end) throw new Error("Nothing to drag on screen.");
+      const [x, y] = [start.x + 50, start.y + start.height / 2];
+      const [toX, toY] = [end.x + end.width / 2, end.y + end.height * share];
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      await page.waitForTimeout(400);
+      for (let step = 1; step <= 12; step += 1)
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x + ((toX - x) * step) / 12, y: y + ((toY - y) * step) / 12 }],
+        });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    await more.tap();
+    const listed = page.locator('[data-rail-more="/company/goals"]');
+    await expect(listed).toBeVisible();
+    await carry(listed, rail.locator('[data-rail-item="board"]'), 0.8);
+    await expect(pinned).toBeVisible();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(rail, "the drop does not close the menu").toBeVisible();
+
+    await carry(pinned, more, 0.5);
+    await expect(pinned).toHaveCount(0);
+    await expect(rail).toBeVisible();
+
+    // The next test starts from the standard menu.
+    await setMenu(stack, cookies, null);
+  });
+});
+
 test.describe("installed on a phone's home screen", () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });
 
