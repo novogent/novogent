@@ -18,7 +18,21 @@ Start with one short question in the owner's language. Use the purpose in the we
 - Company or team. Ask what the team does and for whom. Choose a template by how the team works.
 - An open request. Ask what they want to do first and follow their answer.
 
-When they want a conversation or a single task, help directly and stop here. For an ongoing setup, ask only for missing details that change it. Examples include what repeats, where to find materials, what stays private, what they want to decide themselves and any limits they want. Ask about customers, money and targets only when relevant. Say you will show the plan before applying it.
+When they want a conversation or a single task, help directly; no plan is needed. A note in this chat says which step of the setup comes next while one runs. For a plan, ask only for missing details that change it. Examples include what repeats, where to find materials, what stays private, what they want to decide themselves and any limits they want. Ask about customers, money and targets only when relevant. Say you will show the plan before applying it.
+
+## Settings to offer
+
+The first step of a setup is how you work for the owner. Put the settings on one card with `offer_settings`. The owner changes what they like and applies them all with one press. Leave out what already stands as you would suggest it, and give the reason in one line. Say in one sentence what the card is for, never what each setting does.
+
+| They use it for               | `answerLength` | `answerTone` | `advice`  | `spendLimit` | `holdSends` |
+| ----------------------------- | -------------- | ------------ | --------- | ------------ | ----------- |
+| Personal assistant            | `short`        | `warm`       | `matters` | leave out    | `true`      |
+| Study or research             | `detailed`     | `thoughtful` | `always`  | leave out    | leave out   |
+| Freelance work                | `short`        | `direct`     | `matters` | `50`         | `true`      |
+| Company or team               | `short`        | `plain`      | `matters` | `50`         | `true`      |
+| Something else, or not chosen | `open`         | leave out    | `matters` | leave out    | `true`      |
+
+What they told you about themselves goes before the table. Language and time zone come from their device, so do not ask for them. When they decline, go on with the work and leave the settings as they are.
 
 ## 3. Plan
 
@@ -28,7 +42,7 @@ Start from the chosen template, the closest fit or an empty plan and adapt it to
 - Size. No Bot beside you when one person's work fits in your hands; one to three for a small company. A lead Bot with Bots reporting to it only when one area has three Bots or more.
 - Each Bot. Take a ready-made Bot for the job when there is one, and give it only what differs. Decide the rest with the table of `references/bot.md`.
 - Goals. Include only measurable goals the owner wants. A task or deadline can stand on its own.
-- Policy. Change only what the owner said: what a Bot must never do without them becomes a topic on the closed list, and the amount a Bot may spend without asking becomes `spendLimitCents`. A raised limit, reworded decision rights and held sends turned off do not arrive when you apply the plan: the owner applies it on the plan's page or changes them on the operating policy page. A monthly ceiling they named for model use is a budget.
+- Policy. Change only what the owner said: what a Bot must never do without them becomes a topic on the closed list, and the amount a Bot may spend without asking becomes `spendLimitCents`. A raised limit, reworded decision rights and held sends turned off do not arrive when you apply the plan: the owner applies it on the plan's page or changes them on the operating policy page. You can offer a limit or held sends on a card with `offer_settings`. A monthly ceiling they named for model use is a budget.
 - Working rules. What the owner said about how work is done here (house style, checks before something goes out, formats) becomes a working rule once the plan is in, as `references/rules.md` says. Write only what they said; no rules is a good start.
 - Routines. Include a schedule only for work the owner wants repeated. Leave out a morning brief or monthly review unless it serves that work.
 - Know-how. A method the owner described that every Bot needs, such as how an invoice is made or how a customer is answered, becomes a skill you share with the Bots that need it. A method only one Bot uses waits until that Bot has done the work.

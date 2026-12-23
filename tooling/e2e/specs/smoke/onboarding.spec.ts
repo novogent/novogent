@@ -24,6 +24,7 @@ const BOT_LIST = /\/rpc\/bots\/list/;
 const ADD_KEY = /\/rpc\/accounts\/addKey/;
 const UPDATE = /\/rpc\/botAdmin\/update/;
 const BEGIN = /\/rpc\/setup\/begin/;
+const START = /\/rpc\/setup\/startOnboarding/;
 const MEMORY_KEY = "novogent:welcome";
 const SLOW = { timeout: 60_000 };
 /** The most Bot faces the arrival shows (`ARRIVAL_FACES` in packages/core); more become a +N. */
@@ -145,6 +146,8 @@ async function fakeUpdate(page: Page): Promise<Json[]> {
 /** Answers the setup start at the network level, so no turn reaches the development Hermes; returns what was sent. */
 async function fakeBegin(page: Page): Promise<unknown[]> {
   const begun: unknown[] = [];
+  // The smoke company keeps no setup of its own running: its main Bot answers other specs too.
+  await page.route(START, (route) => answer(route, null));
   await page.route(BEGIN, async (route) => {
     begun.push(route.request().postDataJSON());
     await answer(route, { started: true });
@@ -154,6 +157,7 @@ async function fakeBegin(page: Page): Promise<unknown[]> {
 
 async function openDone(page: Page): Promise<void> {
   await newInstallation(page);
+  await page.route(START, (route) => answer(route, null));
   await fakeUpdate(page);
   await page.goto("/welcome/done");
   await expect(startChat(page)).toBeVisible(SLOW);
@@ -302,9 +306,13 @@ test.describe("a new installation", () => {
       await capture("purpose", async (each) => {
         await openPurpose(each);
       });
+      const started = page.waitForRequest(START);
       await page.locator('main button[name="skip"]').click();
       await expect(startChat(page)).toBeVisible(SLOW);
       expect(saves).toHaveLength(1);
+      expect((await started).postDataJSON(), "the Bot still leads the setup").toEqual({
+        json: { purpose: null },
+      });
       await startChat(page).click();
       await expect(page).toHaveURL(new RegExp(`/bots/${fixtures.main}$`), SLOW);
       expect(begun).toEqual([]);

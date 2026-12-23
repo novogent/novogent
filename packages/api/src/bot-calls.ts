@@ -55,6 +55,7 @@ import {
   type ScanRequest,
   type ScanStart,
 } from "./schemas/scan-requests";
+import type { OfferAnswer } from "./schemas/settings-offers";
 import { SECRET_MARK, secretRefusal, SOME_SECRETS } from "./schemas/secret";
 import {
   SECRET_FIELDS_MAX,
@@ -905,7 +906,7 @@ export interface RequestChat {
 }
 
 /** The context of a person's own call from their device, which a card's answer runs with. */
-type SignedInContext = Context & { session: NonNullable<Context["session"]> };
+export type SignedInContext = Context & { session: NonNullable<Context["session"]> };
 
 /** How far back a request's call is looked for: pages of the chat's newest rows. */
 const REQUEST_PAGES = 5;
@@ -924,7 +925,7 @@ interface StoredCall<A, E> {
  * The call of `tool` a call id names in a chat's stored rows, read with `args`, and the newest
  * answer `answerOf` finds for it; null when the chat holds no such call.
  */
-async function storedCall<A, E extends { call: string }>(
+export async function storedCall<A, E extends { call: string }>(
   chat: RequestChat,
   callId: string,
   tool: string,
@@ -968,12 +969,13 @@ function newRequestState() {
     starting: new Set<string>(),
     following: new Map<string, () => ReturnType<ScanLook>>(),
     endings: new Map<string, ScanEnd>(),
+    offers: new Map<string, OfferAnswer["outcome"]>(),
   };
 }
 
 const requests = new WeakMap<RequestChat["db"], ReturnType<typeof newRequestState>>();
 
-function requestState({ db }: RequestChat, context?: SignedInContext) {
+export function requestState({ db }: RequestChat, context?: SignedInContext) {
   if (context && context.db !== db) throw new ORPCError("FORBIDDEN");
   let state = requests.get(db);
   if (!state) {
@@ -983,7 +985,11 @@ function requestState({ db }: RequestChat, context?: SignedInContext) {
   return state;
 }
 
-const requestKey = (chat: RequestChat, callId: string, stored?: StoredCall<unknown, unknown>) =>
+export const requestKey = (
+  chat: RequestChat,
+  callId: string,
+  stored?: StoredCall<unknown, unknown>,
+) =>
   createHash("sha256")
     .update(JSON.stringify([chat.key, callId, stored?.row, stored?.at, stored?.args]))
     .digest("hex");
@@ -999,7 +1005,7 @@ function viewerKey(
   return JSON.stringify([requestKey(chat, callId, stored), chat.connection, person.id]);
 }
 
-function cardRevision(
+export function cardRevision(
   chat: RequestChat,
   callId: string,
   stored: StoredCall<unknown, unknown>,
@@ -1018,7 +1024,7 @@ function cardRevision(
   return revision;
 }
 
-function consumeRevision(
+export function consumeRevision(
   chat: RequestChat,
   callId: string,
   stored: StoredCall<unknown, unknown>,

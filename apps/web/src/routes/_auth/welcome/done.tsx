@@ -55,7 +55,13 @@ function DoneScreen() {
       .then((bot) => {
         setShaped(bot);
         void queryClient.invalidateQueries({ queryKey: orpc.setup.key() });
-        if (purpose && state.model !== "missing") begin(purpose);
+        if (purpose && state.model !== "missing") {
+          begin(purpose);
+          return;
+        }
+        // Nothing is sent without a choice; the Bot still leads the setup once the owner writes.
+        // Settings, Setup starts it where this call did not arrive.
+        void client.setup.startOnboarding({ purpose: null }).catch(() => {});
       });
   }, [state, fresh, ask, purpose, begin, t, language, queryClient]);
 

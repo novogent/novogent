@@ -119,6 +119,12 @@ export const chat = {
       failed: "{{app}} did not link",
       someone: "Someone",
     },
+    settings: {
+      applied_one: "{{name}} applied {{count}} setting",
+      applied_other: "{{name}} applied {{count}} settings",
+      declined: "{{name}} left the settings as they were",
+      someone: "Someone",
+    },
   },
   run: {
     failed: "Failed",

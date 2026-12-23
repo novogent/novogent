@@ -92,6 +92,11 @@ export const steps = {
     done: "Asked for a code to be scanned",
     failed: "Couldn’t ask for the code to be scanned",
   },
+  settings: {
+    running: "Suggesting settings",
+    done: "Suggested settings",
+    failed: "Couldn’t suggest the settings",
+  },
   checkReply: {
     running: "Checking how the reply looks",
     done: "Checked how the reply looks",

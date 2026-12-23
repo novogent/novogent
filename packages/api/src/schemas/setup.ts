@@ -166,5 +166,35 @@ export const beginSetupInputSchema = z.object({
   purpose: z.enum(WORKSPACE_PURPOSES),
 });
 
+/** The steps the main Bot takes the owner through after the welcome, in their order. */
+export const ONBOARDING_STEPS = ["preferences", "firstWork", "team", "safety"] as const;
+export const onboardingStepSchema = z.enum(ONBOARDING_STEPS);
+export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
+
+export const onboardingStepStateSchema = z.enum(["open", "done", "skipped"]);
+export type OnboardingStepState = z.infer<typeof onboardingStepStateSchema>;
+
+/** The owner's setup with the main Bot: the steps of the purpose they chose and how each stands. */
+export const onboardingSchema = z.object({
+  /** The main Bot that leads it. */
+  botId: botIdSchema,
+  purpose: z.enum(WORKSPACE_PURPOSES).nullable(),
+  /** `running` until every step is settled (`done`) or the owner ends it (`closed`). */
+  status: z.enum(["running", "done", "closed"]),
+  steps: z.array(z.object({ id: onboardingStepSchema, state: onboardingStepStateSchema })),
+});
+export type Onboarding = z.infer<typeof onboardingSchema>;
+
+export const startOnboardingInputSchema = z.object({
+  /** Left out, the purpose chosen before stays; null for none. */
+  purpose: z.enum(WORKSPACE_PURPOSES).nullable().optional(),
+});
+
+export const markStepInputSchema = z.object({
+  step: onboardingStepSchema,
+  /** `skipped` when the owner does not want it; `open` brings it back. */
+  state: onboardingStepStateSchema,
+});
+
 /** Whether the main Bot started it: false for a company already set up, or made from a template. */
 export const beginSetupSchema = z.object({ started: z.boolean() });

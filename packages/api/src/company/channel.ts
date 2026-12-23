@@ -50,6 +50,7 @@ import {
   runActionArgs,
 } from "../bot-calls";
 import type { Person, ServerContext } from "../context";
+import { offerSettings, offerSettingsArgs } from "../settings-offers";
 import { profileNameSchema } from "../schemas/bots";
 import type { PageProof } from "../schemas/pages";
 import {
@@ -80,6 +81,7 @@ import {
   type ViewNamed,
 } from "./replies";
 import { publishArgs, reportDesk } from "./reports";
+import { onboardingNote } from "./onboarding";
 import { rulesNote } from "./rules";
 import { askTeammate, teammateArgs } from "./teammates";
 import {
@@ -127,6 +129,7 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("may_teach"), args: teachArgs }),
   z.object({ name: z.literal("whose_notes"), args: z.strictObject({}) }),
   z.object({ name: z.literal("work_rules"), args: z.strictObject({}) }),
+  z.object({ name: z.literal("onboarding_note"), args: z.strictObject({}) }),
   z.object({ name: z.literal("record_decision"), args: recordArgs }),
   z.object({ name: z.literal("escalate"), args: escalationArgs }),
   z.object({ name: z.literal("find_precedent"), args: precedentArgs }),
@@ -143,6 +146,7 @@ const toolCall = z.discriminatedUnion("name", [
   z.object({ name: z.literal("run_novogent_action"), args: runActionArgs }),
   z.object({ name: z.literal("request_secret"), args: requestSecretArgs }),
   z.object({ name: z.literal("request_scan"), args: requestScanArgs }),
+  z.object({ name: z.literal("offer_settings"), args: offerSettingsArgs }),
   ...memoryToolCalls,
 ]);
 type ToolCall = z.infer<typeof toolCall>;
@@ -619,6 +623,12 @@ async function runTool(
       await verify?.();
       return rulesNote(options.db, turn);
     }
+    case "onboarding_note": {
+      if (input.run || !input.session) return { text: "" };
+      const person = await turnPerson(options.db, () => proof("starting"));
+      await verify?.();
+      return onboardingNote(options, profile, input.session, person);
+    }
     case "whose_notes": {
       const person = await turnPerson(options.db, () => proof("starting"));
       await verify?.();
@@ -709,6 +719,8 @@ async function runTool(
       return requestSecret(await caller(), call.args);
     case "request_scan":
       return requestScan(await caller(), call.args);
+    case "offer_settings":
+      return offerSettings(await caller(), call.args);
     case "find_precedent": {
       const access = await turnAccess(options, await caller());
       const precedents = await findPrecedents(options.db, call.args.query, {

@@ -24,6 +24,7 @@ import type { ReactNode } from "react";
 import { StatusDot } from "@/components/settings/frame";
 import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
+import { OnboardingProgress } from "@/components/settings/onboarding-progress";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { orpc } from "@/utils/orpc";
 
@@ -153,6 +154,7 @@ export function ReadinessScreen() {
         <LoadError message={t("readiness.failed")} onRetry={() => void readiness.refetch()} />
       ) : groups ? (
         <div id="readiness-list" className="space-y-8">
+          {owner && main ? <OnboardingProgress main={main} /> : null}
           {groups.todo.length === 0 ? <Notice>{t("readiness.allSet")}</Notice> : null}
           {READINESS_GROUPS.map((group) =>
             groups[group].length > 0 ? (

@@ -15,6 +15,7 @@ import {
   NotebookPen,
   Scale,
   ScanQrCode,
+  SlidersHorizontal,
   ScrollText,
   Send,
   Sparkles,
@@ -28,6 +29,7 @@ import { ReviewCard } from "@/components/company/review-card";
 
 import { PageButton } from "./page-card";
 import { SnapshotsContext } from "./restore";
+import { OfferCard } from "./offer-card";
 import { ScanCard } from "./scan-card";
 import { SecretCard } from "./secret-card";
 
@@ -49,6 +51,7 @@ const ICONS = {
   review: ListChecks,
   secret: KeyRound,
   scan: ScanQrCode,
+  settings: SlidersHorizontal,
   goal: Target,
   bot: Bot,
   policy: ScrollText,
@@ -61,8 +64,8 @@ const ICONS = {
  * A routine the Bot set up, a task it opened, the Bot it became when made by chat, or what it
  * changed through a Novogent action (opening the page that shows it), as one quiet line in the
  * reply where it happened; a decision it brought to a person, options it asked them to review,
- * its request to have its computer taken over, or its request for a secret or for a code to scan,
- * is a card to answer.
+ * its request to have its computer taken over, its request for a secret or for a code to scan, or
+ * the settings it offers, is a card to answer.
  */
 export function EventLine({ event, botId }: { event: StepEvent; botId: string }) {
   const { t } = useTranslation();
@@ -72,6 +75,8 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
     return <SecretCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
   if (event.event === "scan" && event.call && chat)
     return <ScanCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
+  if (event.event === "settings" && event.call && chat)
+    return <OfferCard botId={chat.botId} topic={chat.topic} callId={event.call} />;
   if ((event.event === "escalation" || event.event === "draft") && event.decision)
     return <EscalationCard decisionId={event.decision} title={event.title} />;
   if (event.event === "review" && event.decision)
@@ -106,7 +111,8 @@ export function EventLine({ event, botId }: { event: StepEvent; botId: string })
                 : event.event === "takeover" ||
                     event.event === "review" ||
                     event.event === "secret" ||
-                    event.event === "scan"
+                    event.event === "scan" ||
+                    event.event === "settings"
                   ? t(`steps.${event.event}.done`)
                   : t(`chat.events.${event.event}`)}
             </span>

@@ -34,6 +34,8 @@ export const invitation = sqliteTable(
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     usedAt: integer("used_at", { mode: "timestamp_ms" }),
     usedBy: text("used_by").references(() => user.id, { onDelete: "set null" }),
+    /** The short start a Bot gives whoever used it: `open` until it ends; null when it never began. */
+    introduction: text("introduction", { enum: ["open", "done"] }),
     revokedAt: integer("revoked_at", { mode: "timestamp_ms" }),
   },
   (table) => [index("invitation_createdAt_idx").on(table.createdAt)],

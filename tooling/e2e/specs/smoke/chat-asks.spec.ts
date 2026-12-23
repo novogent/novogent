@@ -365,3 +365,54 @@ test("a Bot's request for a scan is a card; the code shows on the person's own s
     await rpc(stack, "botAdmin/delete", { botId: bot }, cookies, 300_000).catch(() => undefined);
   }
 });
+
+test("settings a Bot offers are one card the owner changes and applies, and the Bot hears the choice", async ({
+  page,
+  capture,
+  owner,
+  stack,
+}) => {
+  test.setTimeout(300_000);
+  const stamp = Date.now();
+  const { cookies } = await owner.session();
+  const bot = await createBot(
+    stack,
+    {
+      profileName: `advisor-${stamp.toString(36)}`,
+      name: `Advisor ${stamp}`,
+      hue: 60,
+      role: "",
+      soul: "",
+    },
+    cookies,
+  );
+  try {
+    await openChat(page, bot);
+    await say(
+      page,
+      'Suit yourself to me [[scenario: settings [{"setting":"answerLength","value":"short"},{"setting":"answerTone","value":"direct"}]]]',
+    );
+    const offer = (on: Page, state: string) =>
+      on.getByRole("log").locator(`[data-offer="${state}"]`);
+    const length = offer(page, "waiting").locator('[data-setting="answerLength"]');
+    await expect(length).toHaveAttribute("data-value", "short", { timeout: 60_000 });
+    await capture("chat-settings-offer", async (each) => {
+      await openChat(each, bot);
+      await expect(offer(each, "waiting")).toBeVisible({ timeout: 60_000 });
+    });
+    await length.locator('input[value="detailed"]').check({ force: true });
+    await expect(length).toHaveAttribute("data-value", "detailed");
+    await offer(page, "waiting").locator('button[name="apply"]').click();
+    await expect(offer(page, "applied")).toBeVisible({ timeout: 60_000 });
+    await expect(log(page).locator('[data-wake="settings"][data-outcome="applied"]')).toBeVisible({
+      timeout: 60_000,
+    });
+    await expect(log(page)).toContainText("answerLength: detailed; answerTone: direct", {
+      timeout: 60_000,
+    });
+    const saved = await rpc(stack, "botAdmin/get", { botId: bot }, cookies);
+    expect(saved).toMatchObject({ answerStyle: { length: "detailed", tone: "direct" } });
+  } finally {
+    await rpc(stack, "botAdmin/delete", { botId: bot }, cookies, 300_000).catch(() => undefined);
+  }
+});

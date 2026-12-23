@@ -54,7 +54,7 @@ FREE = frozenset({
     "kanban_show", "kanban_list", "kanban_attachments", "kanban_block", "kanban_heartbeat",
     "set_up_bot", "record_decision", "escalate", "ask_review", "find_precedent", "report_metric",
     "publish_report", "ask_to_take_over", "ask_teammate", "raise_card",
-    "update_directory", "find_novogent_action", "request_secret", "request_scan",
+    "update_directory", "find_novogent_action", "request_secret", "request_scan", "offer_settings",
     "react_with_emoji", "check_reply", "keep_notes",
     "memory_search", "memory_save", "memory_update", "memory_forget", "memory_ask",
     "memory_sessions", "memory_read_session", "memory_consolidate",
@@ -122,7 +122,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "settings": "server hermesReach hermesUpdate cancelHermesUpdate keepAwake setKeepAwake configIssues "
                 "securityAudit runSecurityAudit about whatsNew markWhatsNew menu setMenu undoMenu "
                 "appearance setAppearance setPicture",
-    "setup": "state readiness",
+    "setup": "state readiness onboarding startOnboarding markStep closeOnboarding finishIntroduction",
     "shared": "people",
     "templates": "catalog role company text views addView sources shares share stop read",
     "topics": "list create branch rename archive pin icons setIcon order",

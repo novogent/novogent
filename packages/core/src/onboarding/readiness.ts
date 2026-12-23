@@ -1,4 +1,9 @@
-import type { FixInput, ReadinessItem } from "@novogent/api/schemas/setup";
+import type {
+  FixInput,
+  Onboarding,
+  OnboardingStep,
+  ReadinessItem,
+} from "@novogent/api/schemas/setup";
 
 // How a client lays out `setup.readiness`: what still needs doing first, then what is ready, what
 // is optional and what this installation does not have. An optional item that could not be read
@@ -19,6 +24,10 @@ export function readinessGroupOf(item: Pick<ReadinessItem, "state" | "optional">
   if (item.optional) return "optional";
   return item.state === "unknown" ? "todo" : "ready";
 }
+
+/** The step the main Bot brings up next; null once every step is settled. */
+export const nextOnboardingStep = ({ steps }: Onboarding): OnboardingStep | null =>
+  steps.find(({ state }) => state === "open")?.id ?? null;
 
 /** The items by group, each in the order the server listed them. */
 export function readinessGroups(

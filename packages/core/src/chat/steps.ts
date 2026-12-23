@@ -38,6 +38,7 @@ export type StepFamily =
   | "review"
   | "secret"
   | "scan"
+  | "settings"
   | "checkReply"
   | "other";
 
@@ -72,6 +73,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^ask_review$/, "review"],
   [/^request_secret$/, "secret"],
   [/^request_scan$/, "scan"],
+  [/^offer_settings$/, "settings"],
   [/^check_reply$/, "checkReply"],
 ];
 
@@ -174,6 +176,7 @@ export function stepDetail(step: {
         return text(args, "title");
       case "secret":
       case "scan":
+      case "settings":
         return text(args, "reason");
       case "plan":
       case "helpers":
@@ -217,6 +220,7 @@ export interface StepEvent {
     | "review"
     | "secret"
     | "scan"
+    | "settings"
     | ActionPageEvent;
   /** The routine's or the task's name, or the name a Bot gave itself, when the step named one. */
   title: string | null;
@@ -225,7 +229,7 @@ export interface StepEvent {
    * waiting or answered.
    */
   decision?: string;
-  /** The call a request for a secret or a scan was made with, which names it to the server. */
+  /** The call a request for a secret or a scan, or an offer of settings, was made with, which names it to the server. */
   call?: string;
   /** The page that shows what a Novogent action changed, which the line opens. */
   page?: AppPage;
@@ -249,7 +253,7 @@ const named = (value: unknown) => (typeof value === "string" && value.trim() ? c
  * proposed (Novogent's plugin tool `set_up_bot`), brought a decision to a person (its `escalate`
  * tool), asked a person to take its computer over (`ask_to_take_over`), was held as a draft for
  * a person to send, asked a person for a secret (`request_secret`) or to scan a code with their
- * phone (`request_scan`), or changed through a Novogent action what a page of the company shows
+ * phone (`request_scan`), offered a person settings (`offer_settings`), or changed through a Novogent action what a page of the company shows
  * (`ACTION_PAGES`); null for every other step.
  */
 export function stepEvent(step: {
@@ -274,6 +278,8 @@ export function stepEvent(step: {
     return { event: "secret", title: named(step.args?.reason), call: step.id };
   if (step.tool === "request_scan" && step.id)
     return { event: "scan", title: named(step.args?.reason), call: step.id };
+  if (step.tool === "offer_settings" && step.id)
+    return { event: "settings", title: named(step.args?.reason), call: step.id };
   if (step.tool === "set_up_bot") return { event: "setup", title: named(step.args?.name) };
   if (step.tool === "cronjob_manage" && step.args?.action === "create")
     return { event: "routine", title: named(step.args.name) ?? named(step.args.prompt) };

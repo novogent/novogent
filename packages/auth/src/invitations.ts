@@ -246,7 +246,7 @@ export async function recordInvitee(database: Database, id: string, userId: stri
   await grantInvited(database, userId, async (tx) => {
     const [row] = await tx
       .update(invitation)
-      .set({ usedBy: userId })
+      .set({ usedBy: userId, introduction: "open" })
       .where(and(eq(invitation.id, id), isNull(invitation.usedBy), isNotNull(invitation.usedAt)))
       .returning({
         invitedBy: invitation.createdBy,

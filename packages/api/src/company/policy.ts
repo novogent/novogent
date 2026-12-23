@@ -69,7 +69,7 @@ export class ApprovalsNeedAPerson extends Error {
   override name = "ApprovalsNeedAPerson";
   constructor() {
     super(
-      "Only a person makes the approval mode looser, lets held sends go out alone, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
+      "Only a person makes the approval mode looser, lets held sends go out alone, raises the spending limit, rewords what Bots decide alone, or takes a topic off the closed list or rewords it: they change it on the operating policy page, or apply a limit or held sends you suggest with offer_settings. A Bot may lower the limit, add topics and make the approval mode and held sends stricter.",
     );
   }
 }

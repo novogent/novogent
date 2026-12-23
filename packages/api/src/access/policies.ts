@@ -364,6 +364,11 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     state: filtered("the main Bot, and the caller's visible Bots"),
     readiness: filtered("the main Bot, and an owner's details"),
     begin: owner,
+    onboarding: owner,
+    startOnboarding: owner,
+    markStep: owner,
+    closeOnboarding: owner,
+    finishIntroduction: account,
   },
   messaging: {
     overview: manage,
@@ -513,6 +518,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   remoteAccess: { status: owner, change: owner },
   secrets: { request: chat, submit: chat },
   scans: { request: chat, start: chat },
+  offers: { request: chat, answer: chat },
   rules: {
     list: filtered(RULES),
     get: filtered(RULES),

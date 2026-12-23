@@ -1,11 +1,16 @@
 import { setup } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
+import { z } from "zod";
 
 import { accessAfterRoster } from "../access/access";
+import { freshBots } from "../bot-record";
 import { directoryParts } from "../company/installations";
+import { finishIntroduction } from "../company/introduction";
+import { readOnboarding } from "../company/onboarding";
+import { endRecord, markRecord, startRecord } from "../company/onboarding-record";
 import { readReadiness } from "../company/readiness";
 import { beginSetup } from "../company/setup";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { changeMenu } from "../menu";
 import { companyMain } from "../schemas/bot-id";
 import type { Bot } from "../schemas/bots";
@@ -13,8 +18,11 @@ import { startingMenu } from "../schemas/menu";
 import {
   beginSetupInputSchema,
   beginSetupSchema,
+  markStepInputSchema,
+  onboardingSchema,
   readinessSchema,
   setupStateSchema,
+  startOnboardingInputSchema,
   type SetupState,
 } from "../schemas/setup";
 
@@ -106,5 +114,50 @@ export const setupRouter = {
         }
       }
       return { started };
+    }),
+
+  /** The owner's setup with the main Bot: its steps and how each stands; null while none started. */
+  onboarding: superadminProcedure
+    .output(onboardingSchema.nullable())
+    .handler(({ context }) => readOnboarding(context)),
+
+  /**
+   * Starts the setup with the main Bot, or starts it again with what was skipped. The Bot brings it
+   * up in the owner's next conversation; nothing is sent.
+   */
+  startOnboarding: superadminProcedure
+    .input(startOnboardingInputSchema)
+    .output(onboardingSchema.nullable())
+    .handler(async ({ context, input }) => {
+      const main = companyMain(await freshBots(await context.hermes()));
+      if (!main) throw new Error("Cannot identify the main Bot");
+      await startRecord(context.db, context.person.id, { botId: main.id, purpose: input.purpose });
+      return readOnboarding(context);
+    }),
+
+  /** Settles a step of the running setup, or opens it again. */
+  markStep: superadminProcedure
+    .input(markStepInputSchema)
+    .output(onboardingSchema.nullable())
+    .handler(async ({ context, input }) => {
+      if (!(await markRecord(context.db, context.person.id, input.step, input.state)))
+        throw new ORPCError("CONFLICT", { message: "No setup is running." });
+      return readOnboarding(context);
+    }),
+
+  /** Ends the setup before its last step; the Bot brings none of it up again. */
+  closeOnboarding: superadminProcedure
+    .output(onboardingSchema.nullable())
+    .handler(async ({ context }) => {
+      await endRecord(context.db, "closed", context.person.id);
+      return readOnboarding(context);
+    }),
+
+  /** Ends the introduction a Bot gives a person who came with an invitation, for that person. */
+  finishIntroduction: personProcedure
+    .output(z.object({ finished: z.literal(true) }))
+    .handler(async ({ context }) => {
+      await finishIntroduction(context.db, context.person.id);
+      return { finished: true as const };
     }),
 };

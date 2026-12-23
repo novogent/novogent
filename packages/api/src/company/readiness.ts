@@ -48,7 +48,7 @@ const OPTIONAL: ReadonlySet<ReadinessItemId> = new Set([
 type Shape = Pick<ReadinessItem, "state" | "reason" | "detail"> &
   Partial<Pick<ReadinessItem, "bots" | "count" | "fixes">>;
 
-interface Reads {
+export interface Reads {
   context: ReadinessContext;
   hub: () => Promise<HermesHub>;
   bots: () => Promise<Bot[]>;
@@ -579,8 +579,8 @@ function forMember(item: ReadinessItem): ReadinessItem {
   };
 }
 
-/** How ready the installation is, every item read at once. */
-export async function readReadiness(context: ReadinessContext): Promise<Readiness> {
+/** What the items are read from; each part is read once however many items need it. */
+export function readsOf(context: ReadinessContext): Reads {
   const hub = once(() => context.hermes());
   const bots = once(() => companyBots(context));
   const main = once(async () => {
@@ -589,10 +589,17 @@ export async function readReadiness(context: ReadinessContext): Promise<Readines
     if (!found) throw new Error("Cannot identify the main Bot");
     return found;
   });
-  const reads: Reads = { context, hub, bots, main };
+  return { context, hub, bots, main };
+}
+
+/** The items of `ids` as an owner reads them. */
+export async function readItems(
+  reads: Reads,
+  ids: readonly ReadinessItemId[],
+): Promise<ReadinessItem[]> {
   const failed: string[] = [];
   const items = await Promise.all(
-    READINESS_ITEMS.map(async (id): Promise<ReadinessItem> => {
+    ids.map(async (id): Promise<ReadinessItem> => {
       const shape = await READERS[id](reads).catch((error: unknown) => {
         failed.push(`${id} (${error instanceof Error ? error.message : String(error)})`);
         return unread();
@@ -602,7 +609,14 @@ export async function readReadiness(context: ReadinessContext): Promise<Readines
   );
   // @allow-console
   if (failed.length > 0) console.error(`Readiness could not read ${failed.join(", ")}`);
-  const found = await main().catch(() => null);
+  return items;
+}
+
+/** How ready the installation is, every item read at once. */
+export async function readReadiness(context: ReadinessContext): Promise<Readiness> {
+  const reads = readsOf(context);
+  const items = await readItems(reads, READINESS_ITEMS);
+  const found = await reads.main().catch(() => null);
   const { owner } = context.access;
   return {
     main: found && context.access.sees(found.id) ? { id: found.id, name: found.name } : null,

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -6,6 +7,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { createBot, rpc } from "../../src/account.ts";
 import { workingFolder } from "../../src/files.ts";
+import { devHermesHome } from "../../src/paths.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A reply that changed a file is read and put back from under it, live and read back from the
@@ -38,6 +40,13 @@ const card = (page: Page) => log(page).locator("[data-changes]");
 const review = (page: Page) => log(page).locator('[data-restore="open"]');
 const sheet = (page: Page) => page.getByRole("dialog");
 const fileOf = (page: Page) => sheet(page).locator(`[data-restore-file="${NOTES}"]`);
+
+/** The Bot's snapshots with the files each one added, for the message of a failed comparison. */
+function snapshots(): string {
+  const store = join(devHermesHome, "profiles", profileName, "checkpoints", "store");
+  const args = ["--git-dir", store, "log", "--all", "--name-status", "--format=%h %cI %s"];
+  return execFileSync("git", args, { encoding: "utf8" }).slice(0, 4000);
+}
 
 /** Opens the chat as its history reads back, and the restore of the reply that rewrote the notes. */
 async function openChanges(page: Page): Promise<void> {
@@ -80,6 +89,7 @@ test("a reply's file changes are read and put back from its card, and the chat r
   capture,
 }) => {
   await page.goto(`/bots/${testBotId}`);
+  expect(readFileSync(notes, "utf8"), "the notes stand before the reply").toBe(`${BEFORE}\n`);
   await tidy(page);
   await expect(card(page), "the reply's write shows as a change card").toBeVisible({
     timeout: 120_000,
@@ -91,7 +101,7 @@ test("a reply's file changes are read and put back from its card, and the chat r
 
   // The difference is Hermes's: the line the snapshot holds, and the one the reply wrote.
   await openChanges(page);
-  await expect(fileOf(page)).toContainText(BEFORE);
+  await expect(fileOf(page), `the snapshots:\n${snapshots()}`).toContainText(BEFORE);
   await expect(fileOf(page)).toContainText(AFTER);
   await capture("restore-difference", async (each) => {
     await openChanges(each);

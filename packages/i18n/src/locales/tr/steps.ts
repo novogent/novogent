@@ -85,6 +85,11 @@ export const steps: Catalog["steps"] = {
     done: "Bir kodun taranmasını istedi",
     failed: "Kodun taranmasını isteyemedi",
   },
+  settings: {
+    running: "Ayar öneriyor",
+    done: "Ayar önerdi",
+    failed: "Ayarları öneremedi",
+  },
   checkReply: {
     running: "Yanıtın nasıl göründüğüne bakıyor",
     done: "Yanıtın nasıl göründüğüne baktı",

@@ -7,6 +7,7 @@ import { setup, type HermesHub } from "@novogent/hermes";
 import { primaryProfile } from "../bot-record";
 import { sendToChat } from "../live/submit";
 import type { WorkspacePurpose } from "../schemas/setup";
+import { startRecord } from "./onboarding-record";
 import { savedRoster } from "./bindings";
 import { conversationFor } from "./conversations";
 import { companyHomes, type CompanySource } from "./installations";
@@ -55,8 +56,11 @@ export function setupPrompt(owner: string, language: string, purpose: WorkspaceP
   const name = new Intl.DisplayNames(["en"], { type: "language" }).of(language) ?? language;
   return [
     `${owner}, the owner, has just installed Novogent and finished its welcome. You are the main Bot, who takes the work nobody keeps yet, and nothing beyond you is set up yet.`,
-    "Read references/company.md of your guide (skill_view, name novogent:guide). Read what exists, then greet the owner and ask about their work. Do not apply a plan until they agree.",
+    "Read references/company.md of your guide (skill_view, name novogent:guide) and what exists.",
+    'Greet the owner in one sentence and say that you start with how you work for them. Then offer the settings that suit this purpose with `offer_settings`, as "Settings to offer" there says, and end your turn.',
+    "Once they answered the card, go on to their first piece of work.",
     firstQuestion[purpose],
+    "If they write about work instead, do that first. Do not apply a plan until they agree.",
     `Write to them in ${name}.`,
   ].join(" ");
 }
@@ -136,6 +140,8 @@ async function startIfNew(
   const hub = await source.hermes();
   const facts = await readCompanyFacts(source.db, hub);
   if (!facts || !isNewCompany(facts)) return false;
+  // The owner's first answer already needs the note on where the setup stands.
+  await startRecord(source.db, owner.id, { botId: facts.main, purpose });
   const topic = await conversationFor(source, facts.main, owner.id, null);
   await sendToChat(hub, { botId: facts.main, topic }, setupPrompt(owner.name, language, purpose), {
     hidden: true,

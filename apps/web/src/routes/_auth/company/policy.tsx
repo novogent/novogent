@@ -49,6 +49,7 @@ import { z } from "zod";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { RecentChanges, useRecentChanges, useUndoChange } from "@/components/company/changes";
+import { SpendInput } from "@/components/company/spend-input";
 import { useOwnComputerRule } from "@/components/company/work-place";
 import { IconDisc } from "@/components/icon-disc";
 import { Page } from "@/components/page";
@@ -955,51 +956,6 @@ function SpendFigure({ amount }: { amount: string }) {
       <span className="font-heading text-large tabular-nums">{amount}</span>{" "}
       <span className="text-caption text-ink-3">{t("company.policy.spend.perDecision")}</span>
     </>
-  );
-}
-
-/** The limit per decision in dollars, as the person types it. */
-function SpendInput({
-  id,
-  errorId,
-  value,
-  invalid,
-  disabled,
-  onChange,
-  full = false,
-}: {
-  id: string;
-  errorId: string;
-  value: string;
-  invalid: boolean;
-  disabled: boolean;
-  onChange: (value: string) => void;
-  full?: boolean;
-}) {
-  return (
-    <span className="relative block">
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-body text-ink-2"
-      >
-        $
-      </span>
-      <Input
-        id={id}
-        name="spend"
-        inputMode="decimal"
-        autoComplete="off"
-        value={value}
-        disabled={disabled}
-        aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? errorId : undefined}
-        onChange={(event) => onChange(event.target.value)}
-        className={cn(
-          "h-11 rounded-xl bg-fill-1 ps-7.5 font-heading text-title tabular-nums compact:h-11",
-          full ? "w-full" : "w-33",
-        )}
-      />
-    </span>
   );
 }
 

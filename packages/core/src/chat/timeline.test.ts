@@ -798,6 +798,42 @@ test("a request for a scan shows as its card where the Bot asked, and how the li
   assert.deepEqual([ended.origin, ended.by?.name, ended.scan], ["scan", "Deniz", linked]);
 });
 
+test("offered settings show as their card where the Bot offered them, and the answer as an event", () => {
+  const offer = {
+    call: "call-1",
+    outcome: "applied" as const,
+    choices: [{ setting: "advice" as const, value: "always" as const }],
+  };
+  const entries = timeline(
+    withItems([
+      user("1", 1000),
+      step("call-1", 1001, { tool: "offer_settings", args: { reason: "They suit you" } }),
+      reply("2", 1002, "Have a look."),
+      {
+        kind: "message",
+        id: "3",
+        rowId: 3,
+        role: "user",
+        text: "",
+        at: 1003,
+        via: "settings",
+        author: { name: "Deniz", id: "person:u1" },
+        offer,
+      },
+    ]),
+  );
+  const asked = entries[2];
+  assert.ok(asked?.kind === "turn");
+  const card = asked.groups.find((group) => group.kind === "event");
+  assert.deepEqual(card && [card.event, card.call], ["settings", "call-1"]);
+  const answered = entries[3];
+  assert.ok(answered?.kind === "wake");
+  assert.deepEqual(
+    [answered.origin, answered.by?.name, answered.offer],
+    ["settings", "Deniz", offer],
+  );
+});
+
 test("what the review learned shows after the reply it followed, without a time header", () => {
   const day = new Date(2026, 10, 2, 10, 0).getTime() / 1000;
   let state = withItems([user("1", day), reply("2", day + 10), user("3", day + 3 * HOUR)]);

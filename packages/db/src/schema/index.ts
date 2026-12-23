@@ -13,6 +13,7 @@ export * from "./speech";
 export * from "./restores";
 export * from "./whats-new";
 export * from "./appearance";
+export * from "./onboarding";
 export * from "./templates";
 export * from "./cards";
 export * from "./conversations";

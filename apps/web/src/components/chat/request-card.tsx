@@ -11,7 +11,7 @@ import { orpc } from "@/utils/orpc";
 import { SnapshotsContext } from "./restore";
 
 /**
- * A Bot's request that a person answers on their own device (a secret, a code to scan), in the
+ * A Bot's request that a person answers on their own device (a secret, a code, settings), in the
  * permission card: `what` names it in the app's own words first, then the Bot's reason in its own.
  */
 export function RequestFrame({
@@ -51,6 +51,9 @@ export function RequestFrame({
   );
 }
 
+/** The event each kind of request ends in, as the chat's line names it. */
+const WAKES = { scans: "scan", secrets: "secret", offers: "settings" } as const;
+
 /**
  * The line in the chat that says how a request ended. It arrives once Hermes has stored the turn
  * that told the Bot, so a card that read its request earlier reads it again then.
@@ -63,7 +66,7 @@ export function RequestEndLine({
   dimmed,
   children,
 }: {
-  request: "scans" | "secrets";
+  request: keyof typeof WAKES;
   call: string;
   outcome: string;
   icon: LucideIcon;
@@ -77,10 +80,11 @@ export function RequestEndLine({
   useEffect(() => {
     if (botId === undefined || topic === undefined) return;
     const input = { botId, topic, callId: call };
-    const queryKey =
-      request === "scans"
-        ? orpc.scans.request.queryKey({ input })
-        : orpc.secrets.request.queryKey({ input });
+    const queryKey = {
+      scans: () => orpc.scans.request.queryKey({ input }),
+      secrets: () => orpc.secrets.request.queryKey({ input }),
+      offers: () => orpc.offers.request.queryKey({ input }),
+    }[request]();
     if (queryClient.getQueryState(queryKey)?.status === "success")
       void queryClient.invalidateQueries({ queryKey });
   }, [queryClient, request, botId, topic, call, outcome]);
@@ -92,11 +96,7 @@ export function RequestEndLine({
       )}
     >
       <Icon aria-hidden className="size-3.5 shrink-0" />
-      <span
-        className="min-w-0 text-pretty"
-        data-wake={request === "scans" ? "scan" : "secret"}
-        data-outcome={outcome}
-      >
+      <span className="min-w-0 text-pretty" data-wake={WAKES[request]} data-outcome={outcome}>
         {children}
       </span>
     </p>

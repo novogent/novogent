@@ -101,6 +101,22 @@ export const asks: Catalog["asks"] = {
     ownerAtIt: "Bir sahip şu an tarıyor.",
     failed: "Başlatılamadı. Tekrar dene.",
   },
+  offer: {
+    title: "{{name}} şu ayarları öneriyor",
+    now: "Şu an: {{value}}",
+    on: "Açık",
+    off: "Kapalı",
+    spendLimit: "Bir Bot’un tek kararda sormadan harcayabileceği tutar",
+    apply: "Uygula",
+    applied: "Ayarlar uygulandı",
+    appliedLine: "{{name}} bundan sonra bunlara göre çalışır.",
+    declined: "Olduğu gibi bırakıldı",
+    declinedLine: "{{name}} hiçbir şeyi değiştirmedi.",
+    forbidden: "Bunları yalnızca bir sahip uygulayabilir",
+    forbiddenLine:
+      "Bot’ların burada nasıl çalıştığını değiştirir. Bir sahipten bu sohbeti açmasını iste.",
+    failed: "Ayarların tümü kaydedilemedi. Tekrar dene.",
+  },
   sudo: {
     title: "{{name}} bilgisayarın parolasını istiyor",
     field: "Parola",

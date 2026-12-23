@@ -48,6 +48,7 @@ import { reportsRouter } from "./reports";
 import { liveRouter } from "./live";
 import { topicsRouter } from "./topics";
 import { remoteAccessRouter } from "./remote-access";
+import { offersRouter } from "./offers";
 import { scansRouter } from "./scans";
 import { secretsRouter } from "./secrets";
 import { rulesRouter } from "./rules";
@@ -107,6 +108,7 @@ const work = {
   remoteAccess: remoteAccessRouter,
   secrets: secretsRouter,
   scans: scansRouter,
+  offers: offersRouter,
   rules: rulesRouter,
   views: viewsRouter,
   pages: pagesRouter,

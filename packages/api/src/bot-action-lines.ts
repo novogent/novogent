@@ -565,6 +565,14 @@ export const ACTION_LINES: {
       readiness:
         "Read the setup's status: how ready the whole installation is and what is missing: models, tools, memory, remote access, backups, phone, workspace, updates, messaging, voice, computer, each with the action that fixes it.",
       begin: "Start workspace setup with the main Bot for the owner's chosen purpose.",
+      onboarding:
+        "Read which steps of the owner's setup with the main Bot are done, skipped or open.",
+      startOnboarding: "Start the owner's setup with the main Bot, or start it again.",
+      markStep:
+        "Mark a step of the owner's setup done or skipped, or open it again: preferences, firstWork, team, safety.",
+      closeOnboarding: "End the owner's setup, so that you bring none of its steps up again.",
+      finishIntroduction:
+        "End the introduction of the person you talk with, who came with an invitation.",
     },
   },
   messaging: {
@@ -811,6 +819,13 @@ export const ACTION_LINES: {
     actions: {
       request: "Read what a scan card asks for.",
       start: "Show a scan card's code.",
+    },
+  },
+  offers: {
+    about: "The cards a person applies settings on when a Bot offers them with offer_settings.",
+    actions: {
+      request: "Read which settings a card offers.",
+      answer: "Apply or decline the settings of a card.",
     },
   },
   rules: {

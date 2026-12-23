@@ -11,6 +11,7 @@ import { DecisionMadeLine } from "@/components/company/decisions";
 import { UserMessage } from "./message";
 import { RestoreLine } from "./restore";
 import { RoutineResult } from "./routine-result";
+import { OfferAnswerLine } from "./offer-card";
 import { ScanEndLine } from "./scan-card";
 import { SecretAnswerLine } from "./secret-card";
 import { BotSpeaker, usePeoplePictures, useReaderMark } from "./speaker";
@@ -204,6 +205,15 @@ export const Thread = memo(function Thread({
             if (entry.origin === "scan")
               return entry.scan ? (
                 <ScanEndLine key={entry.id} end={entry.scan} by={entry.by?.name} dimmed={dimmed} />
+              ) : null;
+            if (entry.origin === "settings")
+              return entry.offer ? (
+                <OfferAnswerLine
+                  key={entry.id}
+                  answer={entry.offer}
+                  by={entry.by?.name}
+                  dimmed={dimmed}
+                />
               ) : null;
             return (
               <p

@@ -7,6 +7,7 @@ import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
 import { thinkingSchema } from "./models";
 import { scanEndSchema } from "./scan-requests";
+import { offerAnswerSchema } from "./settings-offers";
 import { turnFailureSchema } from "./turn-failure";
 
 /** A tool call's arguments as the step shows them: scalar values only, cut to a readable length. */
@@ -508,7 +509,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
      * Bot's message to this one (`teammate`), the board telling the Bot about its tasks, a person
      * taking back an answer to the Bot's ask (`answer`), or the server telling the Bot how a
      * person's answer to its request for a secret went (`secret`, by `author`, with no `text`) or
-     * how the link a person started on its scan card ended (`scan`, the same way).
+     * how the link a person started on its scan card ended (`scan`, the same way), or what they did
+     * with the settings it offered (`settings`, the same way).
      */
     via: z
       .enum([
@@ -522,6 +524,7 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
         "answer",
         "secret",
         "scan",
+        "settings",
       ])
       .optional(),
     /** The routine a `routine` message came from, by its name. */
@@ -536,6 +539,8 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     secret: secretAnswerSchema.optional(),
     /** What a `scan` message reports. */
     scan: scanEndSchema.optional(),
+    /** What a `settings` message reports. */
+    offer: offerAnswerSchema.optional(),
     /** The lookout note the message opened with, quoted (Markdown); `text` holds their words. */
     note: z.string().optional(),
   }),

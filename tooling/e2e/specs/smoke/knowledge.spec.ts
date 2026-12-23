@@ -510,10 +510,15 @@ test("bora's video tools get their service from the tools page: FAL with its key
   };
   await openAbilities(page, fixtures.bora);
   await expect(row.locator("[role='switch']")).toHaveAttribute("aria-checked", "false");
-  await expect(
-    page.locator("li[data-tool='image_gen'] a[data-action='set-up-tool']"),
-    "pictures are set up for every Bot on the Models page",
-  ).toHaveAttribute("href", "/settings/models");
+  // A model account signed in to this development home can make pictures already.
+  const pictures = page.locator("li[data-tool='image_gen']");
+  await expect(pictures.locator("button[data-action='set-up-tool']")).toHaveCount(0);
+  if ((await pictures.locator("[id$='-note']").count()) > 0)
+    await expect(
+      pictures.locator("a[data-action='set-up-tool']"),
+      "pictures are set up for every Bot on the Models page",
+    ).toHaveAttribute("href", "/settings/models");
+  else unreached(info, "pictures-set-up", "an account of this development home makes pictures");
   await openSetup(page);
   await capture("tool-setup", openSetup);
 

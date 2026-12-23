@@ -107,6 +107,9 @@
 //              messaging.whatsAppStart|{"botId":"bora","mode":"spare"}]]": the action and its input
 //              as JSON) and repeats what the tool answered; the turn that says how the link ended
 //              repeats it
+//   settings   offers settings with the plugin's offer_settings ("[[scenario: settings
+//              [{"setting":"advice","value":"always"}]]]": the settings as JSON) and repeats what the
+//              tool answered; the turn that says what the person chose repeats it
 //   remember   writes the text after the scenario to memory with Hermes's memory tool
 //   page       sends the person to the app page after the scenario ("[[scenario: page
 //              /company/usage]]"): a link inside a sentence, then the same link on its own line
@@ -695,6 +698,22 @@ function scenario(
         { text: `The request says: ${results.at(-1) ?? "nothing"}` },
       ];
     }
+    case "settings":
+      return [
+        {
+          tool: "offer_settings",
+          args: {
+            settings: arg?.trim()
+              ? JSON.parse(arg)
+              : [
+                  { setting: "answerLength", value: "short" },
+                  { setting: "advice", value: "always" },
+                ],
+            reason: "You like short answers and a second opinion.",
+          },
+        },
+        { text: `The offer says: ${results.at(-1) ?? "nothing"}` },
+      ];
     case "remember":
       return [
         {
@@ -1160,6 +1179,9 @@ export function decide(body) {
   // The link a person started on a scan card ended (packages/api/src/bot-calls.ts words that turn).
   const scanned = /^\[Novogent scan \S+ (done|expired|failed)\]\n([\s\S]+)$/.exec(lastUser);
   if (scanned) return { text: `About the code (${scanned[1]}) I was told: ${scanned[2]}` };
+  // A person answered offered settings (packages/api/src/settings-offers.ts words that turn).
+  const offered = /^\[Novogent settings \S+ (applied|declined)\]\n([\s\S]+)$/.exec(lastUser);
+  if (offered) return { text: `About the settings (${offered[1]}) I was told: ${offered[2]}` };
   // Hermes's dispatcher opens a Kanban worker's turn with the card's header and "work kanban task
   // <id>" (gateway/session_kanban.py), and nudges a worker that stopped without a board call; either
   // way a card given to a Bot is worked without a scenario marker.

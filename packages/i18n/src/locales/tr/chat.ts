@@ -120,6 +120,12 @@ export const chat: Catalog["chat"] = {
       failed: "{{app}} bağlanmadı",
       someone: "Biri",
     },
+    settings: {
+      applied_one: "{{name}} {{count}} ayarı uyguladı",
+      applied_other: "{{name}} {{count}} ayarı uyguladı",
+      declined: "{{name}} ayarları olduğu gibi bıraktı",
+      someone: "Biri",
+    },
   },
   run: {
     failed: "Başarısız",

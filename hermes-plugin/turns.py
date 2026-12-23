@@ -15,6 +15,7 @@ ACTING = frozenset({
     "run_novogent_action",
     "request_secret",
     "request_scan",
+    "offer_settings",
     "assign_work",
     "ask_teammate",
     "message_agent",

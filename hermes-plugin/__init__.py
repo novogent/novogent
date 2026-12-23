@@ -1,7 +1,7 @@
 """Novogent's Hermes plugin: backend routes (dashboard/plugin_api.py) and the tools Bots use."""
 
 from . import actions, api, approvals, bots, budget, chat, company, computer, facts, guide, reactions, replies, sends, snapshots, style, teammates, voice
-from . import apart, authority, connections, messages, notes, own_notes, reach, readings, rules, scan_requests, secret_requests, standing, turns, work, work_place
+from . import apart, authority, connections, messages, notes, onboarding, own_notes, reach, readings, rules, scan_requests, secret_requests, settings_offers, standing, turns, work, work_place
 
 
 def register(ctx):
@@ -30,6 +30,7 @@ def register(ctx):
         (api.RUN_NOVOGENT_ACTION, api.run_novogent_action),
         (secret_requests.REQUEST_SECRET, secret_requests.request_secret),
         (scan_requests.REQUEST_SCAN, scan_requests.request_scan),
+        (settings_offers.OFFER_SETTINGS, settings_offers.offer_settings),
         (company.RECORD_DECISION, company.record_decision),
         (company.ESCALATE, company.escalate),
         (company.ASK_REVIEW, company.ask_review),
@@ -81,6 +82,8 @@ def register(ctx):
     ctx.register_hook("pre_llm_call", rules.telling(ctx.in_delegated_child))
     # What the Bot noted for a person reaches that person's own conversations with it.
     ctx.register_hook("pre_llm_call", own_notes.telling(ctx.get_config))
+    # Where the owner's setup stands, or that a person is new here, reaches their own conversations.
+    ctx.register_hook("pre_llm_call", onboarding.telling(ctx.in_delegated_child))
     # How Novogent's chat reads reaches the conversations people have there.
     ctx.register_hook("pre_llm_call", chat.tell)
     # A file of a skill the Bot read and a summary took out is named to it, to be read again.

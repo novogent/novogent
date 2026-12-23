@@ -23,8 +23,10 @@ import {
   markedTurns,
   readAnswerMark,
   readDecisionMark,
+  readOfferMark,
   readScanMark,
   readSecretMark,
+  type OfferMark,
   type ScanMark,
   type SecretMark,
 } from "../company/decision-mark";
@@ -413,6 +415,14 @@ export function scanEndOf(row: TranscriptRow): ScanMark | null {
   return mark;
 }
 
+/** A person's answer to offered settings, as a stored row reports it, the way `secretAnswerOf` reads one. */
+export function offerAnswerOf(row: TranscriptRow): OfferMark | null {
+  const read = row.role === "user" ? readOfferMark(rowText(row)) : null;
+  if (!read) return null;
+  const { rest: _rest, ...mark } = read;
+  return mark;
+}
+
 /** The plan a todo step wrote, from its arguments (the list Hermes was given). */
 function planOf(row: TranscriptRow): PlanItem[] | undefined {
   const todos = row.args?.todos;
@@ -671,6 +681,21 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
       via: "scan",
       author: authorOfRow(row, by),
       scan,
+    };
+  }
+  const offered = offerAnswerOf(row);
+  if (offered) {
+    const { by, ...offer } = offered;
+    return {
+      kind: "message",
+      id,
+      rowId: row.row_id ?? null,
+      role: "user",
+      text: "",
+      at,
+      via: "settings",
+      author: authorOfRow(row, by),
+      offer,
     };
   }
   // The server sends these turns under nobody's label; behind a label the words are the person's.

@@ -36,7 +36,18 @@ test("Settings leads the owner to setup, whose list asks the main Bot to finish 
     await expect(page.locator(`#readiness-${item.id}`)).toBeVisible(ACT);
     if (item.optional) expect(item.state, item.id).not.toBe("missing");
   }
+
+  // The owner starts the setup with the main Bot, whose chat opens with the message unsent, and
+  // closes it again, so the smoke company's main Bot goes on without its note.
+  await page.locator("#onboarding-start").click(ACT);
+  await expectWritten(page.locator("#composer"), /\S/, { timeout: 60_000 });
+  await open(page);
+  const progress = page.locator("#onboarding-progress");
+  await expect(progress).toHaveAttribute("data-status", "running", ACT);
+  await expect(page.locator("#onboarding-preferences")).toBeVisible(ACT);
   await capture("readiness-list", open);
+  await progress.locator('button[name="close-onboarding"]').click(ACT);
+  await expect(progress).toHaveAttribute("data-status", "closed", ACT);
 
   const ask = page.locator("#readiness-ask");
   await expect(ask).toHaveAttribute("href", new RegExp(`^/bots/${readiness.main?.id}\\?text=`));

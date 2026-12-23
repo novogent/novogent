@@ -13,6 +13,7 @@ import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import { personId } from "@novogent/api/schemas/person";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
+import type { OfferAnswer } from "@novogent/api/schemas/settings-offers";
 
 import {
   TURN_START_SLACK_MS,
@@ -106,7 +107,8 @@ export type TimelineEntry =
    * (`routine`, by its name) brought a result, a decision (`decision`, by its id) was made, the
    * board told it about its tasks (`board`), a person (`by`) answered its request for a secret
    * (`secret`: what it asked for and whether the action took the value), or the link a person
-   * (`by`) started on its scan card ended (`scan`: how, and what it linked).
+   * (`by`) started on its scan card ended (`scan`: how, and what it linked), or they answered the
+   * settings it offered (`settings`, with what they chose as `offer`).
    */
   | {
       kind: "wake";
@@ -120,13 +122,15 @@ export type TimelineEntry =
         | "board"
         | "answer"
         | "secret"
-        | "scan";
+        | "scan"
+        | "settings";
       at: number | null;
       routine?: string;
       decision?: string;
       board?: BoardEvent[];
       secret?: SecretAnswer;
       scan?: ScanEnd;
+      offer?: OfferAnswer;
       by?: Author;
     }
   | {
@@ -329,6 +333,19 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
             origin: "scan",
             at: ms(item.at),
             scan: item.scan,
+            ...(item.author ? { by: item.author } : {}),
+          });
+          break;
+        }
+        // A person applied or declined the settings the Bot offered, told the same way.
+        if (item.role === "user" && item.via === "settings" && item.offer) {
+          flush();
+          out.push({
+            kind: "wake",
+            id: `wake-${item.id}`,
+            origin: "settings",
+            at: ms(item.at),
+            offer: item.offer,
             ...(item.author ? { by: item.author } : {}),
           });
           break;

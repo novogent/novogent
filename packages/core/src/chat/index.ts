@@ -9,6 +9,7 @@ export * from "./frame.ts";
 export * from "./highlight.ts";
 export * from "./info.ts";
 export * from "./markdown.ts";
+export * from "./offers.ts";
 export * from "./pages.ts";
 export * from "./reactions.ts";
 export * from "./scans.ts";
