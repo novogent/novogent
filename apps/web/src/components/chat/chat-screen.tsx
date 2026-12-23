@@ -78,6 +78,7 @@ import { FindBar } from "./find-bar";
 import { ChatHeader } from "./header";
 import { HelperCards } from "./helpers";
 import { LatestButton } from "./latest-button";
+import { FailureCard } from "./failure-card";
 import {
   AsideCard,
   BudgetNote,
@@ -1027,15 +1028,13 @@ export function ChatScreen({
                 <QuietNote>{t("chat.stopped")}</QuietNote>
               ) : null}
               {chat.ended?.status === "error" && !chat.turn ? (
-                <ErrorNote
-                  text={t("chat.failed", { name })}
-                  {...(chat.ended.error
-                    ? {
-                        detail: t("chat.failedDetail", {
-                          message: chat.ended.error.split("\n")[0]?.slice(0, 160) ?? "",
-                        }),
-                      }
-                    : {})}
+                <FailureCard
+                  botId={botId}
+                  topic={topic}
+                  name={name}
+                  error={chat.ended.error}
+                  failure={chat.ended.failure}
+                  onModel={() => openModel()}
                   {...(lastUser?.text && !bySomeoneElse(lastUser.author, reader)
                     ? { onRetry: () => void chat.send(lastUser.text) }
                     : {})}

@@ -60,6 +60,24 @@ export const chat = {
   failed: "{{name}} couldn’t finish this reply.",
   failedDetail: "Hermes said: {{message}}",
   tryAgain: "Try again",
+  /** Beside Try again on a reply that failed for a cause Hermes named. */
+  failure: {
+    service: "the model’s service",
+    why: {
+      signIn: "The sign-in stopped working at {{service}}.",
+      changeKey: "The key was refused by {{service}}.",
+      credit: "There is no credit left at {{service}}.",
+      limit: "The limit is used up at {{service}}. Try again later or switch the model.",
+      limitUntil:
+        "The limit is used up at {{service}}. It ends {{when}}. Try again then or switch the model.",
+      model: "This model can’t be used at {{service}}.",
+      summarize: "This chat got too long for the model. Summarize it, then try again.",
+    },
+    signIn: "Sign in again",
+    changeKey: "Change the key",
+    model: "Switch the model",
+    summarized: "The chat is summarized. Try again now.",
+  },
   connectionLost: "Connection lost. Reconnecting…",
   offline: "You’re offline. The chat updates once you’re back.",
   cantOpen: {

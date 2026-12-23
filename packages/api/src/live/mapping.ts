@@ -178,6 +178,7 @@ export function toChatEvent(event: BotEvent, at: number): ChatEvent | null {
         status: event.status,
         text: event.text,
         ...(event.error ? { error: event.error } : {}),
+        ...(event.failure ? { failure: event.failure } : {}),
         ...(event.recoverable != null ? { recoverable: event.recoverable } : {}),
         ...(event.warning ? { warning: event.warning } : {}),
         ...(event.userRowId != null ? { userRowId: event.userRowId } : {}),

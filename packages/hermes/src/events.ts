@@ -4,6 +4,7 @@ import { readConnectionOperation, type ConnectionOperation } from "./connectors"
 import type { RawGatewayEvent } from "./gateway-module";
 import { cacheOf, pendingAdmissionSchema, readPending, type PendingAdmissions } from "./schemas";
 import { readInlineDiff, type FileChanges } from "./changes";
+import { turnFailure, type TurnFailure } from "./turn-failure";
 
 /** A short, size-capped copy of a tool call's arguments: enough to describe the step. */
 export type ToolArgs = Record<string, string | number | boolean | null>;
@@ -147,6 +148,8 @@ export type HermesEvent =
       text: string;
       status: "complete" | "error" | "interrupted";
       error?: string;
+      /** The cause Hermes named for a failed turn. */
+      failure?: TurnFailure;
       recoverable?: boolean;
       warning?: string;
       userRowId?: number;
@@ -323,6 +326,7 @@ const turnComplete = z.object({
   status: z.enum(["complete", "error", "interrupted"]).nullish(),
   error: nullishString,
   failure_reason: nullishString,
+  error_surface: z.unknown().optional(),
   recoverable: z.boolean().nullish(),
   warning: nullishString,
   usage: usage.nullish(),
@@ -776,6 +780,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
       const p = turnComplete.safeParse(payload);
       if (!p.success) return null;
       const turn = p.data.persisted_turn;
+      const failure = turnFailure(p.data.error_surface);
       return {
         type: "turn.complete",
         sessionId,
@@ -784,6 +789,7 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         ...((p.data.error ?? p.data.failure_reason)
           ? { error: p.data.error ?? p.data.failure_reason ?? "" }
           : {}),
+        ...(failure ? { failure } : {}),
         ...(p.data.recoverable != null ? { recoverable: p.data.recoverable } : {}),
         ...(p.data.warning ? { warning: p.data.warning } : {}),
         ...(turn?.user_row_id != null ? { userRowId: turn.user_row_id } : {}),

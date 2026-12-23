@@ -13,6 +13,7 @@ import type {
 import type { ConnectionOperation } from "@novogent/api/schemas/connections";
 import type { PreviewRef } from "@novogent/api/schemas/file-ref";
 import type { LookoutNote } from "@novogent/api/schemas/lookout";
+import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
 import type { SendStop } from "./company/budget.ts";
 import { newerOperation } from "./connections/connection.ts";
@@ -221,6 +222,8 @@ export interface ChatState {
   ended: {
     status: "complete" | "error" | "interrupted";
     error?: string;
+    /** The cause Hermes named, which picks the action the chat offers. */
+    failure?: TurnFailure;
     recoverable?: boolean;
     /** Stopped because the person wrote instead of answering; no "Stopped" note. */
     quiet?: boolean;
@@ -1037,6 +1040,7 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           status: event.status,
           at,
           ...(event.error ? { error: event.error } : {}),
+          ...(event.failure ? { failure: event.failure } : {}),
           ...(event.recoverable != null ? { recoverable: event.recoverable } : {}),
           ...(interrupted && state.quietStop ? { quiet: true } : {}),
         },

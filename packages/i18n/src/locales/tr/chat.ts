@@ -62,6 +62,23 @@ export const chat: Catalog["chat"] = {
   failed: "{{name}} bu cevabı bitiremedi.",
   failedDetail: "Hermes’in dediği: {{message}}",
   tryAgain: "Tekrar dene",
+  failure: {
+    service: "modelin hizmeti",
+    why: {
+      signIn: "Oturum artık geçerli değil: {{service}}.",
+      changeKey: "Anahtar kabul edilmedi: {{service}}.",
+      credit: "Kredi kalmadı: {{service}}.",
+      limit: "Sınır doldu: {{service}}. Daha sonra tekrar dene ya da modeli değiştir.",
+      limitUntil:
+        "Sınır doldu: {{service}}. Biteceği zaman: {{when}}. O zaman tekrar dene ya da modeli değiştir.",
+      model: "Bu model kullanılamıyor: {{service}}.",
+      summarize: "Bu sohbet modele fazla uzun geldi. Özetle, sonra tekrar dene.",
+    },
+    signIn: "Yeniden oturum aç",
+    changeKey: "Anahtarı değiştir",
+    model: "Modeli değiştir",
+    summarized: "Sohbet özetlendi. Şimdi tekrar dene.",
+  },
   connectionLost: "Bağlantı koptu. Yeniden bağlanıyor…",
   offline: "Çevrimdışısın. Bağlantı gelince sohbet güncellenir.",
   cantOpen: {

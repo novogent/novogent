@@ -7,6 +7,7 @@ import { cardIdSchema } from "./hub";
 import { lookoutNoteSchema } from "./lookout";
 import { thinkingSchema } from "./models";
 import { scanEndSchema } from "./scan-requests";
+import { turnFailureSchema } from "./turn-failure";
 
 /** A tool call's arguments as the step shows them: scalar values only, cut to a readable length. */
 export const toolArgsSchema = z.record(
@@ -319,6 +320,7 @@ export const chatEventSchema = z.discriminatedUnion("type", [
     status: z.enum(["complete", "error", "interrupted"]),
     text: z.string(),
     error: z.string().optional(),
+    failure: turnFailureSchema.optional(),
     recoverable: z.boolean().optional(),
     warning: z.string().optional(),
     userRowId: z.number().optional(),
