@@ -88,7 +88,7 @@ Composite widgets, meaning tabs, menus, toolbars and radio groups, occupy one Ta
 </div>
 ```
 
-A combobox keeps DOM focus in its input instead. Point `aria-activedescendant` on the input at the `id` of the highlighted option and update it on arrow keys.
+A combobox keeps DOM focus in its input instead. Point `aria-activedescendant` on the input at the `id` of the highlighted option and update it on arrow keys. A box of several lines, such as the message box, stays a text box and names its list the same way, because a combobox holds one line. The browser scrolls to neither choice by itself, so scroll the highlighted option into view (`RichField` does it for its lists).
 
 ## Focus trapping and restoration
 

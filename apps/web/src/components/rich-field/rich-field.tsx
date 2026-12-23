@@ -92,6 +92,12 @@ export const RichField = forwardRef<RichFieldHandle, RichFieldProps>(
       };
     }, [Editor, settled]);
 
+    // Focus stays in the field, so the browser does not scroll the list to the choice by itself.
+    const active = props.list?.active;
+    useEffect(() => {
+      if (active) document.getElementById(active)?.scrollIntoView({ block: "nearest" });
+    }, [active]);
+
     if (Editor) return <Editor {...props} ref={ref} start={start.current} />;
     return (
       <PlainField
@@ -180,8 +186,8 @@ const PlainField = forwardRef<
         }}
         {...(list
           ? {
-              role: "combobox",
-              "aria-expanded": true,
+              // A text box, as in the editor.
+              "aria-haspopup": "listbox" as const,
               "aria-controls": list.id,
               "aria-activedescendant": list.active,
               "aria-autocomplete": "list" as const,

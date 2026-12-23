@@ -55,7 +55,12 @@ test("typing / opens the command palette, which the keyboard walks and completes
   const palette = page.getByRole("listbox");
   await expect(palette).toBeVisible();
   await expect(palette.getByRole("option").first()).toHaveAttribute("aria-selected", "true");
-  await composer(page).press("ArrowDown");
+  // The list scrolls along with the choice, down to its last command and back.
+  const last = (await palette.getByRole("option").count()) - 1;
+  for (let step = 0; step < last; step += 1) await composer(page).press("ArrowDown");
+  await expect(palette.getByRole("option").nth(last)).toHaveAttribute("aria-selected", "true");
+  await expect(palette.getByRole("option").nth(last)).toBeInViewport({ ratio: 0.9 });
+  for (let step = last; step > 1; step -= 1) await composer(page).press("ArrowUp");
   await expect(palette.getByRole("option").nth(1)).toHaveAttribute("aria-selected", "true");
   await composer(page).press("Tab");
   await expectWritten(composer(page), "/btw ");

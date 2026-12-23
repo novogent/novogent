@@ -109,7 +109,45 @@ async function scanOnce(
           ...(await scan((b) => b.include(POPOVER_SELECTOR).withRules(["target-size"]))).violations,
         ]
       : (await scan((b) => b.withTags([...wcagTags]))).violations;
-  return violationsOf(violations);
+  return violationsOf(await withoutDrivenLists(page, violations));
+}
+
+/**
+ * axe lets a list scroll without a tab stop of its own only when a combobox names it. A box of
+ * several lines cannot be a combobox, so the same holds here for a list that a focusable text box
+ * names in `aria-controls` while `aria-activedescendant` names a choice in it that is in view.
+ */
+async function withoutDrivenLists(page: Page, violations: AxeViolations): Promise<AxeViolations> {
+  const kept: AxeViolations = [];
+  for (const violation of violations) {
+    if (violation.id !== "scrollable-region-focusable") {
+      kept.push(violation);
+      continue;
+    }
+    const driven = await page.evaluate(
+      (selectors) =>
+        selectors.map((selector) => {
+          const list = selector ? document.querySelector(selector) : null;
+          if (!list?.id || list.getAttribute("role") !== "listbox") return false;
+          const boxes = document.querySelectorAll(
+            `:is(textarea, [role="textbox"][contenteditable="true"]):not([tabindex="-1"])[aria-controls~="${CSS.escape(list.id)}"]`,
+          );
+          return [...boxes].some((box) => {
+            const id = box.getAttribute("aria-activedescendant");
+            const choice = id ? document.getElementById(id) : null;
+            if (!choice || !list.contains(choice)) return false;
+            const [outer, inner] = [list.getBoundingClientRect(), choice.getBoundingClientRect()];
+            return inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1;
+          });
+        }),
+      violation.nodes.map(({ target }) =>
+        target.length === 1 && typeof target[0] === "string" ? target[0] : null,
+      ),
+    );
+    const nodes = violation.nodes.filter((_, index) => !driven[index]);
+    if (nodes.length > 0) kept.push({ ...violation, nodes });
+  }
+  return kept;
 }
 
 type AxeViolations = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
