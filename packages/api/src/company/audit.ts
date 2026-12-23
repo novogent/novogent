@@ -413,6 +413,7 @@ export async function listAudit(
         const { before, after } = sharedValues.parse({ before: entry.before, after: entry.after });
         const nameOf = (id: string) => people.get(`person:${id}`);
         const left = before?.people.find((id) => !after.people.includes(id));
+        const joined = before ? after.people.filter((id) => !before.people.includes(id)) : [];
         return {
           ...base,
           undoable: false,
@@ -421,7 +422,11 @@ export async function listAudit(
           botIds: after.botIds,
           people: after.people.flatMap((id) => nameOf(id) ?? []),
           left: left === undefined ? null : (nameOf(left) ?? ""),
-          ...(before && left === undefined ? { otherBots: true as const } : {}),
+          ...(joined.length > 0
+            ? { joined: joined.flatMap((id) => nameOf(id) ?? []) }
+            : before && left === undefined
+              ? { otherBots: true as const }
+              : {}),
         };
       }
       case WORK_PLACE: {

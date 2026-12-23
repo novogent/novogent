@@ -54,6 +54,7 @@ import { useOnline, useWide } from "@/components/shell/browser";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicAudience } from "@/components/group/audience";
+import { OwnTopicReaders } from "@/components/group/readers-choice";
 import {
   useAudience,
   useBranchTopic,
@@ -1176,6 +1177,8 @@ export function ChatScreen({
                 audience={audience}
                 onChanged={() => void refreshTopics(botId)}
               />
+            ) : topic && empty ? (
+              <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
             ) : null}
             <Composer
               ref={composer}

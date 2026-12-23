@@ -970,7 +970,7 @@ export const company = {
     },
     hints: {
       message: "Talk with it in their own chat.",
-      share: "Bring it into a chat with other people.",
+      share: "Bring it into a chat with other people, and read all of its topics open to everyone.",
       assign: "Give it tasks and routines.",
       manage: "Change its settings. Opens nobody’s chat.",
     },
@@ -1080,6 +1080,7 @@ export const company = {
       topic: "{{name}} started a shared conversation",
     },
     sharedLeft: "{{person}} is out of a shared conversation, by {{name}}",
+    sharedJoined: "{{name}} added people to a shared conversation: {{people}}",
     sharedBots: "{{name}} changed the Bots of a group",
     reach: "{{name}} changed what {{bot}} may use in chats",
     reachUndo: "{{name}} undid a change to what {{bot}} may use in chats",

@@ -164,7 +164,12 @@ test("a group that lost a Bot is named to its host and an owner alone, with noth
     name: "Launch",
     createdAt: 1,
     members,
-    audience: { people: [{ id: "ece", name: "Ece" }], host: "mert", revision: "r" },
+    audience: {
+      people: [{ id: "ece", name: "Ece" }],
+      everyone: false,
+      host: "mert",
+      revision: "r",
+    },
     at: 9,
     seq: 7,
     working: true,

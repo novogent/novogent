@@ -974,7 +974,8 @@ export const company: Catalog["company"] = {
     },
     hints: {
       message: "Kendi sohbetinde onunla konuşur.",
-      share: "Onu başkalarının da olduğu bir sohbete katar.",
+      share:
+        "Onu başkalarının da olduğu bir sohbete katar, herkese açık konularının tamamını okur.",
       assign: "Ona görev ve rutin verir.",
       manage: "Ayarlarını değiştirir. Kimsenin sohbetini açmaz.",
     },
@@ -1085,6 +1086,7 @@ export const company: Catalog["company"] = {
       topic: "{{name}} ortak bir sohbet başlattı",
     },
     sharedLeft: "{{person}} ortak bir sohbetten çıktı, işlemi yapan: {{name}}",
+    sharedJoined: "{{name}} ortak bir sohbete kişi ekledi: {{people}}",
     sharedBots: "{{name}} bir grubun Bot’larını değiştirdi",
     reach: "{{name}}, {{bot}} Bot'unun sohbetlerde kullanabildiklerini değiştirdi",
     reachUndo:

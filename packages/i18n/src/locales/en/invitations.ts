@@ -5,7 +5,8 @@ export const invitations = {
   label: "Who is it for?",
   labelHint: "Optional. Only you see it.",
   bots: "Bots for this person",
-  botsHint: "They see only the Bots you open here. You can change this later in Organization.",
+  botsHint:
+    "They see only the Bots you open here. Each person has chats of their own: nobody else’s are shown to them. With Shared chats they also read a Bot’s topics that are open to everyone, from the first message on. You can change this later in Organization.",
   newPerson: "The new person",
   first: "Opens first",
   theyChoose: "They choose",

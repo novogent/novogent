@@ -167,6 +167,71 @@ test("whoever is out stays out, the rest go on, and a message for the old reader
   );
 });
 
+test("a topic open to everyone takes in whoever is given the Bot later, with what was said", async () => {
+  await call(appRouter.topics.create, { botId: ada, title: "Mine" }, as(deniz));
+  const { id, audience } = await call(
+    appRouter.topics.create,
+    { botId: ada, everyone: true },
+    as(deniz),
+  );
+  assert.equal(audience?.everyone, true);
+  assert.deepEqual(
+    audience?.people.map((each) => each.id),
+    ["deniz", "mert", "selin"],
+  );
+  const picked = await start([]).catch(code("BAD_REQUEST"));
+  assert.equal(picked, true, "a topic for picked people names somebody");
+  const other = await start(["mert"]);
+
+  const ece = await testPerson(store.db, "ece");
+  await testGrant(store.db, "ece", ada, "message");
+  assert.deepEqual(await idsFor(ece), []);
+  await testGrant(store.db, "ece", ada, "message", "share");
+  assert.deepEqual(await idsFor(ece), [id], "neither a private topic nor one for picked people");
+  const [topic] = await call(appRouter.topics.list, { botId: ada }, as(ece));
+  assert.equal(topic?.audience?.people.find((each) => each.id === "ece")?.joined?.by, null);
+  assert.equal(await sameAudience(store.db, id, audience?.revision, "deniz"), false);
+
+  // Access that ends and comes back opens it again, but not for somebody its host took out.
+  await testGrant(store.db, "ece", ada);
+  await assert.rejects(idsFor(ece), code("NOT_FOUND"));
+  await testGrant(store.db, "ece", ada, "share");
+  assert.deepEqual(await idsFor(ece), [id]);
+  await call(appRouter.shared.remove, { id, userId: "ece" }, as(deniz));
+  await testGrant(store.db, "ece", ada);
+  await testGrant(store.db, "ece", ada, "share");
+  assert.deepEqual(await idsFor(ece), []);
+  assert.ok(!(await idsFor(ece)).includes(other.id));
+});
+
+test("only the host adds people later, and everyone sees who came in", async () => {
+  const { id } = await start(["mert"]);
+  const add = (who: Context["session"], people: string[]) =>
+    call(appRouter.shared.add, { id, people }, as(who));
+  await assert.rejects(add(selin, ["selin"]), code("NOT_FOUND"));
+  await assert.rejects(add(mert, ["selin"]), code("FORBIDDEN"));
+  await testPerson(store.db, "ece");
+  await testGrant(store.db, "ece", ada, "message");
+  assert.deepEqual(
+    (await call(appRouter.shared.addable, { id }, as(deniz))).map((each) => each.id),
+    ["selin"],
+  );
+  await assert.rejects(add(deniz, ["selin", "ece"]), code("PERSON_NOT_ALLOWED"));
+  assert.deepEqual(await idsFor(selin), []);
+
+  await add(deniz, ["selin"]);
+  assert.deepEqual(await idsFor(selin), [id]);
+  const [topic] = await call(appRouter.topics.list, { botId: ada }, as(mert));
+  assert.equal(topic?.audience?.people.find((each) => each.id === "selin")?.joined?.by, "deniz");
+  await call(appRouter.shared.remove, { id, userId: "selin" }, as(deniz));
+  await add(deniz, ["selin"]);
+  assert.deepEqual(await idsFor(selin), [id], "the host lets somebody back in");
+  const { entries } = await listAudit(store.db, { limit: 1, subjects: ["sharedConversation"] });
+  const [entry] = entries;
+  assert.ok(entry?.subject === "sharedConversation" && !entry.undoable);
+  assert.deepEqual(entry.joined, ["selin"]);
+});
+
 test("a group opens for its people alone, and one nobody recorded for who was alone then", async () => {
   await openShared(
     store.db,

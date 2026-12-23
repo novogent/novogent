@@ -16,6 +16,8 @@ export function PeoplePicker({
   picked,
   onToggle,
   disabled,
+  none,
+  hint,
 }: {
   /** Undefined while they are read. */
   people: readonly Participant[] | undefined;
@@ -24,21 +26,25 @@ export function PeoplePicker({
   picked: ReadonlySet<string>;
   onToggle: (id: string) => void;
   disabled: boolean;
+  /** What stands in place of an empty list, and below the list, when a new conversation's words do not fit. */
+  none?: string;
+  hint?: string;
 }) {
   const { t } = useTranslation();
   const pictures = usePeoplePictures((people?.length ?? 0) > 0);
   return (
     <fieldset disabled={disabled} className="min-w-0">
-      <legend className="flex w-full items-baseline justify-between px-4 pb-2 text-footnote font-semibold text-ink-2">
-        <span>{t("groups.people.title")}</span>
-        <span className="font-normal">{t("groups.optional")}</span>
+      <legend className="px-4 pb-2 text-footnote font-semibold text-ink-2">
+        {t("groups.people.title")}
       </legend>
       {failed ? (
         <LoadError message={t("groups.people.loadFailed")} onRetry={onRetry} />
       ) : !people ? (
         <ListSkeleton rows={2} />
       ) : people.length === 0 ? (
-        <p className="card px-4 py-3.5 text-subhead text-ink-2">{t("groups.people.none")}</p>
+        <p className="card px-4 py-3.5 text-subhead text-ink-2">
+          {none ?? t("groups.people.none")}
+        </p>
       ) : (
         <ul className="card overflow-hidden">
           {people.map(({ id, name }, index) => {
@@ -81,7 +87,9 @@ export function PeoplePicker({
           })}
         </ul>
       )}
-      <p className="px-4 pt-2 text-footnote text-ink-2">{t("groups.people.pickHint")}</p>
+      <p className="px-4 pt-2 text-footnote text-pretty text-ink-2">
+        {hint ?? t("groups.people.pickHint")}
+      </p>
     </fieldset>
   );
 }

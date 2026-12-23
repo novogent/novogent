@@ -2,6 +2,7 @@ import { accessChanged, readAccess } from "@novogent/auth/bot-access";
 import { BOT_CHAT, readConversationsWith } from "@novogent/auth/conversations";
 import {
   audienceOf,
+  botsEverIn,
   openSharedIn,
   readSharedOne,
   setSharedBotsIn,
@@ -21,9 +22,10 @@ import type { CompanySource } from "./installations";
 // Conversations with chosen participants (ADR-029), as the server answers for one caller. Taking
 // part needs both: being one of its people, and holding `share` on every Bot in it.
 
-export function toAudience({ people, host }: SharedConversation): Audience {
+export function toAudience({ people, host, everyone }: SharedConversation): Audience {
   return {
-    people: people.map(({ id, name }) => ({ id, name })),
+    people,
+    everyone,
     host,
     revision: audienceOf(people.map(({ id }) => id)),
   };
@@ -74,28 +76,47 @@ export class PersonNotAllowed extends Error {
 }
 
 /**
- * Records who a new conversation is for. Everyone's right is read in the same transaction, so a
- * right taken away meanwhile leaves its person out rather than in.
+ * Records who a new conversation is for: the people picked, or everyone who may share its Bots.
+ * Everyone's right is read in the same transaction, so a right taken away meanwhile leaves its
+ * person out rather than in.
  */
 export async function openShared(
   db: Database,
   actor: Actor,
-  given: { id: string; kind: SharedKind; createdBy: string; botIds: string[]; people: string[] },
+  given: {
+    id: string;
+    kind: SharedKind;
+    createdBy: string;
+    botIds: string[];
+    people: string[] | "everyone";
+  },
 ): Promise<void> {
   await db.transaction(
     async (tx) => {
       const allowed = new Set(
         (await peopleFor(tx, given.botIds, given.createdBy)).map(({ id }) => id),
       );
-      if (given.people.some((id) => id !== given.createdBy && !allowed.has(id)))
+      const everyone = given.people === "everyone";
+      const people = given.people === "everyone" ? [...allowed] : given.people;
+      if (people.some((id) => id !== given.createdBy && !allowed.has(id)))
         throw new PersonNotAllowed();
       const own = await readAccess(tx, given.createdBy);
       if (!given.botIds.every((botId) => own.get(botId)?.share)) throw new PersonNotAllowed();
-      await openSharedIn(tx, actor, given);
+      await openSharedIn(tx, actor, { ...given, people, everyone });
     },
     { behavior: "immediate" },
   );
   accessChanged(db);
+}
+
+/** Who the host may still add: whoever may share every Bot whose words the conversation holds. */
+export async function peopleToAdd(
+  db: Pick<Database, "select" | "selectDistinct">,
+  conversation: SharedConversation,
+): Promise<{ id: string; name: string }[]> {
+  const here = new Set(conversation.people.map(({ id }) => id));
+  const allowed = await peopleFor(db, await botsEverIn(db, conversation.id), "");
+  return allowed.filter(({ id }) => !here.has(id));
 }
 
 /**

@@ -447,6 +447,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   },
   shared: {
     people: bot("share", "botIds"),
+    addable: filtered("the conversations the caller started"),
+    add: filtered("the conversations the caller started"),
     remove: filtered("the conversations the caller takes part in"),
   },
   hermesSettings: { list: owner, set: owner },

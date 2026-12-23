@@ -68,20 +68,22 @@ export const topicsRouter = {
 
   /**
    * Starts a topic; a title another of the caller's own topics has opens that topic instead. With
-   * `people` it is a new conversation they all read. A topic never gets readers later, so nothing
-   * said to a smaller audience reaches a larger one.
+   * `people` it is a new conversation they all read, and with `everyone` one that whoever may share
+   * the Bot reads, now or later. A person's own topic never gets readers.
    */
   create: protectedProcedure
     .input(
       botInput.extend({
         title: topicTitleSchema.optional(),
         people: pickedPeopleSchema.min(1).optional(),
+        everyone: z.literal(true).optional(),
       }),
     )
     .output(topicSchema)
     .errors({ ...titleTaken, PERSON_NOT_ALLOWED: { status: 409 } })
     .handler(async ({ context, input, errors, signal }) => {
-      const { botId, title, people } = input;
+      const { botId, title } = input;
+      const people = input.everyone ? "everyone" : input.people;
       const { id: userId } = context.access.requirePerson();
       context.access.require(botId, people ? "share" : "message");
       if (title !== undefined && !people) {

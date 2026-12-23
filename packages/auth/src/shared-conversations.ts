@@ -9,19 +9,29 @@ import {
   sharedConversationBot,
   sharedConversationPerson,
 } from "@novogent/db/schema/shared";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
+import { alias } from "drizzle-orm/sqlite-core";
 
-// Conversations with chosen participants (ADR-029). Which people take part is settled when one is
-// opened and only ever shrinks, so nobody is shown what was said to a smaller audience. A group's
-// Bots can change.
+// Conversations with chosen participants (ADR-029). Whoever comes in later reads what was said
+// before, so only the host adds somebody, and only a topic opened to everyone with its Bot takes
+// people in by itself. A group's Bots can change.
 
 type Reader = Pick<Database, "select">;
+
+const adder = alias(user, "adder");
 
 export type SharedKind = "group" | "topic";
 
 export interface Participant {
   id: string;
   name: string;
+}
+
+/** How somebody who was not there from the start came in. */
+export interface Joined {
+  at: number;
+  /** The name of who added them; null when they came in with their access to the Bot. */
+  by: string | null;
 }
 
 export interface SharedConversation {
@@ -31,8 +41,10 @@ export interface SharedConversation {
   host: string | null;
   /** The Bots in it now. */
   botIds: string[];
+  /** Whoever is given `share` on its Bot later reads it too. */
+  everyone: boolean;
   /** Everyone who reads it now. */
-  people: Participant[];
+  people: (Participant & { joined?: Joined })[];
 }
 
 /** Names one set of readers, so a sender can say whom they had in front of them. */
@@ -45,9 +57,10 @@ export const audienceOf = (userIds: readonly string[]): string =>
 /** The audit subject of who takes part in a conversation; its entries hold nothing that was said. */
 export const SHARED_CONVERSATION = "sharedConversation";
 
-const parts = ({ kind, botIds, people }: Omit<SharedConversation, "id" | "host">) => ({
+const parts = ({ kind, botIds, everyone, people }: Omit<SharedConversation, "id" | "host">) => ({
   kind,
   botIds,
+  everyone,
   people: people.map(({ id }) => id),
 });
 
@@ -55,10 +68,17 @@ const parts = ({ kind, botIds, people }: Omit<SharedConversation, "id" | "host">
 export async function openSharedIn(
   tx: Tx,
   actor: Actor,
-  given: { id: string; kind: SharedKind; createdBy: string; botIds: string[]; people: string[] },
+  given: {
+    id: string;
+    kind: SharedKind;
+    createdBy: string;
+    botIds: string[];
+    people: string[];
+    everyone?: boolean;
+  },
 ): Promise<void> {
-  const { id, kind, createdBy, botIds, people } = given;
-  await tx.insert(sharedConversation).values({ id, kind, createdBy });
+  const { id, kind, createdBy, botIds, people, everyone } = given;
+  await tx.insert(sharedConversation).values({ id, kind, createdBy, everyone });
   await tx
     .insert(sharedConversationBot)
     .values([...new Set(botIds)].map((botId) => ({ conversation: id, botId })));
@@ -139,9 +159,16 @@ export async function readShared(
       .where(inArray(sharedConversationBot.conversation, wanted))
       .orderBy(sharedConversationBot.botId),
     db
-      .select({ of: sharedConversationPerson.conversation, id: user.id, name: user.name })
+      .select({
+        of: sharedConversationPerson.conversation,
+        id: user.id,
+        name: user.name,
+        at: sharedConversationPerson.joinedAt,
+        by: adder.name,
+      })
       .from(sharedConversationPerson)
       .innerJoin(user, eq(user.id, sharedConversationPerson.userId))
+      .leftJoin(adder, eq(adder.id, sharedConversationPerson.addedBy))
       .where(
         and(
           inArray(sharedConversationPerson.conversation, wanted),
@@ -151,15 +178,17 @@ export async function readShared(
       .orderBy(user.id),
   ]);
   return new Map(
-    rows.map(({ id, kind, createdBy }) => {
-      const here = people.flatMap(({ of, ...person }) => (of === id ? [person] : []));
+    rows.map(({ id, kind, createdBy, everyone }) => {
+      const here = people.flatMap(({ of, at, by, ...person }) =>
+        of === id ? [{ ...person, ...(at ? { joined: { at: at.getTime(), by } } : {}) }] : [],
+      );
       const host = here.some((person) => person.id === createdBy)
         ? createdBy
         : (here[0]?.id ?? null);
       const botIds = bots.flatMap((bot) =>
         bot.conversation === id && bot.leftAt === null ? [bot.botId] : [],
       );
-      return [id, { id, kind, host, botIds, people: here }];
+      return [id, { id, kind, host, botIds, everyone, people: here }];
     }),
   );
 }
@@ -244,7 +273,75 @@ export async function endPartIn(
   return true;
 }
 
-/** Ends the person's part in every conversation with the Bot; a right given back opens none again. */
+/** Every Bot whose words the conversation holds, those a group no longer has included. */
+export async function botsEverIn(db: Reader, id: string): Promise<string[]> {
+  const rows = await db
+    .select({ botId: sharedConversationBot.botId })
+    .from(sharedConversationBot)
+    .where(eq(sharedConversationBot.conversation, id));
+  return rows.map(({ botId }) => botId);
+}
+
+/** Lets people into a conversation that goes on, also somebody who was out of it. */
+export async function addPeopleIn(
+  tx: Tx,
+  actor: Actor,
+  { id, people, by }: { id: string; people: readonly string[]; by: string },
+): Promise<void> {
+  const before = await readSharedOne(tx, id);
+  const joining = [...new Set(people)].filter(
+    (userId) => !before?.people.some((person) => person.id === userId),
+  );
+  if (!before || joining.length === 0) return;
+  const at = await entryMoment(tx, Date.now());
+  const part = { joinedAt: at, addedBy: by, endedAt: null, endedBy: null };
+  await tx
+    .insert(sharedConversationPerson)
+    .values(joining.map((userId) => ({ conversation: id, userId, ...part })))
+    .onConflictDoUpdate({
+      target: [sharedConversationPerson.conversation, sharedConversationPerson.userId],
+      set: part,
+    });
+  const after = await readSharedOne(tx, id);
+  await recordChange(tx, {
+    actor,
+    at,
+    subject: SHARED_CONVERSATION,
+    subjectId: id,
+    before: parts(before),
+    after: after && parts(after),
+    undoes: null,
+  });
+}
+
+/**
+ * Lets somebody who was given `share` on the Bot into its topics that are open to everyone. Whoever
+ * left one or was taken out of it stays out until its host adds them.
+ */
+export async function joinOpenTopicsIn(
+  tx: Tx,
+  { userId, botId, at }: { userId: string; botId: string; at: Date },
+): Promise<void> {
+  const open = await tx
+    .select({ id: sharedConversation.id })
+    .from(sharedConversation)
+    .innerJoin(sharedConversationBot, eq(sharedConversationBot.conversation, sharedConversation.id))
+    .where(and(eq(sharedConversation.everyone, true), eq(sharedConversationBot.botId, botId)));
+  if (open.length === 0) return;
+  await tx
+    .insert(sharedConversationPerson)
+    .values(open.map(({ id }) => ({ conversation: id, userId, joinedAt: at })))
+    .onConflictDoUpdate({
+      target: [sharedConversationPerson.conversation, sharedConversationPerson.userId],
+      set: { joinedAt: at, addedBy: null, endedAt: null },
+      setWhere: and(
+        isNotNull(sharedConversationPerson.endedAt),
+        isNull(sharedConversationPerson.endedBy),
+      ),
+    });
+}
+
+/** Ends the person's part in every conversation with the Bot. */
 export async function endPartsIn(
   tx: Tx,
   { userId, botId, at }: { userId: string; botId: string; at: Date },

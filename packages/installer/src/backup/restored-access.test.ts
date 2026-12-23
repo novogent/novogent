@@ -61,7 +61,7 @@ test("a restore gives back no access that ended after its backup, and records wh
     DELETE FROM bot_access WHERE user_id = 'mert' AND bot_id = 'b~1';
     UPDATE bot_access SET can_assign = 0, can_manage = 1 WHERE user_id = 'mert';
     DELETE FROM bot_link WHERE from_bot = 'b~2';
-    UPDATE shared_conversation_person SET ended_at = 5 WHERE user_id = 'mert';
+    UPDATE shared_conversation_person SET ended_at = 5, ended_by = 'ece' WHERE user_id = 'mert';
     UPDATE app_access SET everyone = 0;
     INSERT INTO app_reader (app, user_id) VALUES ('orders', 'mert');
     DELETE FROM app_reader WHERE app = 'leads';
@@ -70,6 +70,12 @@ test("a restore gives back no access that ended after its backup, and records wh
   closeEndedAccess(saved.file, live.file);
   assert.deepEqual(grants(saved.db), ["ece b~1 1111", "mert b~2 1000"]);
   assert.deepEqual(apps(saved.db), ["leads0", "orders0mert"]);
+  // Taken out by its host: the right to the Bot alone never brings them back in.
+  assert.equal(
+    saved.db.prepare("SELECT ended_by FROM shared_conversation_person WHERE user_id = 'mert'").get()
+      ?.ended_by,
+    "ece",
+  );
   assert.equal(saved.db.prepare("SELECT 1 FROM primary_bot").get(), undefined);
   assert.deepEqual(
     saved.db

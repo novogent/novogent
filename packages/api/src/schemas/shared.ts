@@ -13,8 +13,18 @@ export const sharedIdSchema = z.union([
 
 /** Who reads a conversation now. */
 export const audienceSchema = z.object({
-  people: z.array(participantSchema),
-  /** The participant who may take others out and delete the conversation. */
+  people: z.array(
+    participantSchema.extend({
+      /**
+       * When somebody who was not there from the start came in (ms), and who added them; null when
+       * they came in with their access to the Bot.
+       */
+      joined: z.object({ at: z.number(), by: z.string().nullable() }).optional(),
+    }),
+  ),
+  /** Whoever may share the Bot later reads it too, from its first message on. */
+  everyone: z.boolean(),
+  /** The participant who may add people, take others out and delete the conversation. */
   host: z.string().nullable(),
   /** Names this set of readers; a message carries it, so it reaches nobody its writer did not see. */
   revision: z.string(),

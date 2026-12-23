@@ -139,6 +139,12 @@ export function useChangeLines() {
           name,
           person: entry.left || t("company.changes.someone"),
         });
+      if (entry.joined)
+        return t("company.changes.sharedJoined", {
+          name,
+          people:
+            new Intl.ListFormat(i18n.language).format(entry.joined) || t("company.changes.someone"),
+        });
       if (entry.otherBots) return t("company.changes.sharedBots", { name });
       return t(`company.changes.sharedOpened.${entry.kind}`, { name });
     }

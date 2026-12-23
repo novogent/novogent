@@ -157,7 +157,8 @@ export const ACTION_LINES: {
     about: "A Bot's topics (side chats): list, create, rename, archive, pin, order, icons.",
     actions: {
       list: "List a Bot's topics (side chats).",
-      create: "Start a new topic with a Bot.",
+      create:
+        "Start a new topic with a Bot: the person's own, one shared with chosen `people`, or with `everyone` one that whoever may share the Bot reads, people given it later included.",
       branch: "Continue a chat in a new topic from one of its messages.",
       rename: "Rename a topic.",
       archive: "Archive a topic, or bring an archived one back.",
@@ -680,6 +681,8 @@ export const ACTION_LINES: {
     about: "Who reads a conversation several people take part in, a group chat or a shared topic.",
     actions: {
       people: "List the people who may be brought into a new conversation with these Bots.",
+      addable: "List the people the host may still add to a shared conversation.",
+      add: "Add people to a shared conversation its host started; they read all of it.",
       remove: "Take a person out of a shared conversation, or leave it.",
     },
   },

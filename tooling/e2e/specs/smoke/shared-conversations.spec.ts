@@ -13,8 +13,9 @@ import {
 import { expect, test } from "../../src/test.ts";
 
 // The owner opens a conversation with one Bot, then one with two, for a person they pick. A third
-// person holds every right on the same Bots and is not picked, so neither exists for them. The Bots
-// are the spec's own.
+// person holds every right on the same Bots and is not picked, so neither exists for them. Then a
+// topic open to everyone takes in somebody invited after it, and a host adds a person to one that
+// goes on. The Bots are the spec's own.
 
 test.describe.configure({ timeout: 420_000 });
 test.use({ actionTimeout: 30_000 });
@@ -22,6 +23,7 @@ test.use({ actionTimeout: 30_000 });
 const tag = randomBytes(3).toString("hex");
 const MATE = `Mate ${tag}`;
 const OTHER = `Other ${tag}`;
+const LATE = `Late ${tag}`;
 const log = (page: Page) => page.getByRole("log");
 
 interface Someone {
@@ -212,8 +214,47 @@ test("a conversation is read by the people picked for it and by nobody else", as
     const groupId = group.split("/").pop();
     await expect(rpc(stack, "groups/history", { groupId }, other.cookies)).rejects.toThrow(/404/);
 
+    // An empty topic of one's own offers other readers; open to everyone, it takes in who comes later.
+    await page.goto(`/bots/${first}`);
+    const own = (await rpc(stack, "topics/create", { botId: first }, cookies)) as Shown;
+    await page.goto(`/bots/${first}?topic=${own.id}`);
+    await page.locator("[data-own-topic]").click();
+    await page.locator('[data-readers] input[value="everyone"]').check({ force: true });
+    await page.locator('[data-action="set-readers"]').click();
+    await expect(page).not.toHaveURL(new RegExp(own.id), { timeout: 60_000 });
+    await expect(page.locator("[data-audience]")).toContainText(OTHER);
+    const open = new URL(page.url());
+    await send(page, "#composer", `For the team ${tag}`);
+    await expect(
+      log(page)
+        .getByText(/Fake reply: .*For the team/)
+        .last(),
+    ).toBeVisible({ timeout: 120_000 });
+    const late = await invited(browser, LATE, { message: true, share: true });
+    await late.page.goto(open.pathname + open.search);
+    await expect(
+      log(late.page)
+        .locator('[data-role="user"]')
+        .filter({ hasText: `For the team ${tag}` }),
+    ).toBeVisible({ timeout: 60_000 });
+
+    // The host adds them to the first topic, which they could not open until then.
+    await expect(history(late.cookies)).rejects.toThrow(/404/);
+    await page.goto(path);
+    await page.locator("[data-audience]").click();
+    await page.locator('[data-action="add-people"]').click();
+    await page.locator("[data-add-people] label").filter({ hasText: LATE }).click();
+    await page.locator("[data-confirm-add]").click();
+    await expect(page.locator("[data-participant]").filter({ hasText: LATE })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.locator("[data-joined]")).toHaveCount(1);
+    expect(await read(late.cookies)).toEqual(await read(mate.cookies));
+
     // Taken out, the mate reads and writes no more; a message for the old readers is not sent.
-    const [before] = (await rpc(stack, "topics/list", { botId: first }, cookies)) as Shown[];
+    const before = ((await rpc(stack, "topics/list", { botId: first }, cookies)) as Shown[]).find(
+      ({ id }) => id === topic,
+    );
     await page.goto(path);
     await page.locator("[data-audience]").click();
     await page.locator(`[data-remove-person="${mateId}"]`).click();

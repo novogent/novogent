@@ -132,7 +132,7 @@ function writer(db: DatabaseSync) {
   const audience = db.prepare("UPDATE main.app_access SET everyone = ? WHERE app = ?");
   const noReaders = db.prepare("DELETE FROM main.app_reader WHERE app = ?");
   const reader = db.prepare("INSERT INTO main.app_reader (app, user_id) VALUES (?, ?)");
-  const end = db.prepare(`UPDATE main.shared_conversation_person SET ended_at = ?
+  const end = db.prepare(`UPDATE main.shared_conversation_person SET ended_at = ?, ended_by = ?
     WHERE conversation = ? AND user_id = ?`);
   const now = Date.now();
   return {
@@ -147,7 +147,9 @@ function writer(db: DatabaseSync) {
       for (const userId of people) reader.run(app, userId);
     },
     unlink: (from: string, to: string) => void unlink.run(from, to),
-    endPart: (conversation: string, userId: string) => void end.run(now, conversation, userId),
+    /** `by` took them out or left, which keeps them out when their right to the Bot comes back. */
+    endPart: (conversation: string, userId: string, by: string | null) =>
+      void end.run(now, by, conversation, userId),
   };
 }
 
@@ -169,10 +171,13 @@ function closeEndedSince(db: DatabaseSync): void {
     write.unlink(from, to);
     record("botLink", `${from}:${to}`, { allowed: true }, { allowed: false });
   }
-  const partNow = db.prepare(`SELECT 1 FROM live.shared_conversation_person
-    WHERE conversation = ? AND user_id = ? AND ended_at IS NULL`);
-  for (const { conversation, userId } of partsOf(db))
-    if (!partNow.get(conversation, userId)) write.endPart(conversation, userId);
+  const partNow = db.prepare(`SELECT ended_at, ended_by FROM live.shared_conversation_person
+    WHERE conversation = ? AND user_id = ?`);
+  for (const { conversation, userId } of partsOf(db)) {
+    const live = partNow.get(conversation, userId) as Row | undefined;
+    if (live && live.ended_at === null) continue;
+    write.endPart(conversation, userId, live?.ended_by ? String(live.ended_by) : null);
+  }
 
   const accounts = new Set(
     (db.prepare("SELECT id FROM main.user").all() as Row[]).map(({ id }) => String(id)),
@@ -238,7 +243,7 @@ function closeUnconfirmed(db: DatabaseSync): void {
   const none = flags(RIGHTS, () => false);
   for (const { userId, botId } of grants) write.grant(userId, botId, none);
   for (const { from, to } of links) write.unlink(from, to);
-  for (const { conversation, userId } of parts) write.endPart(conversation, userId);
+  for (const { conversation, userId } of parts) write.endPart(conversation, userId, null);
   for (const { app, people: named } of apps)
     write.openApp(
       app,

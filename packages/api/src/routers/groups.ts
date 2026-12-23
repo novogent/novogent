@@ -123,7 +123,7 @@ export const groupsRouter = {
   /**
    * Makes a group of 2 to 6 Bots under a name (the screen sends the members' names when the
    * person gave none), for whoever makes it and the `people` picked. Its Bots can change
-   * (`setBots`); its people only leave, so a larger audience is a new group.
+   * (`setBots`), and its host adds people (`shared.add`).
    */
   create: protectedProcedure
     .input(newGroupSchema)

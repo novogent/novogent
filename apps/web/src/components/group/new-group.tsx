@@ -21,11 +21,12 @@ import { BotCheckRow } from "./bot-check-row";
 import { FaceStack } from "./faces";
 import { useJoinNames } from "./members";
 import { PeoplePicker } from "./people-picker";
+import { ReadersChoice, toggled, type Readers } from "./readers-choice";
 
 /**
  * Making a conversation of several: pick 2 to 6 Bots, or one with another person, name it if you
- * like, and it opens. One Bot with other people is a topic they share. Its people only leave from
- * then on; more people is a new one. `bots` and `people` are picked at first.
+ * like, and it opens. One Bot with other people is a topic they share, or one open to everyone who
+ * may share that Bot. `bots` and `people` are picked at first.
  */
 export function NewGroup({
   bots,
@@ -61,6 +62,7 @@ export function NewGroup({
     roster.rows.flatMap(({ id, bot }) => (bots.includes(id) ? [bot] : [])),
   );
   const [people, setPeople] = useState<ReadonlySet<string>>(() => new Set(invited));
+  const [readers, setReaders] = useState<Readers>("people");
   const refresh = useRefreshTopics();
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,9 @@ export function NewGroup({
   const others = picked.length === 0 ? [] : allowed.data;
   // Somebody picked who may not share a Bot picked later is left out, as the list shows.
   const joining = (others ?? []).flatMap(({ id }) => (people.has(id) ? [id] : []));
-  const pair = picked.length === 1 && joining.length > 0;
+  // Only a conversation with one Bot can be open to everyone who may share it.
+  const everyone = picked.length === 1 && readers === "everyone";
+  const pair = everyone || (picked.length === 1 && joining.length > 0);
 
   const current = new Map(roster.rows.map((row) => [row.id, row]));
   // Keep a vanished selection on screen until the person unchecks it.
@@ -123,6 +127,18 @@ export function NewGroup({
     );
   };
 
+  const picker = {
+    people: others,
+    failed: allowed.isError,
+    onRetry: () => void allowed.refetch(),
+    picked: people,
+    onToggle: (id: string) => {
+      setFailure(null);
+      setPeople((prior) => toggled(prior, id));
+    },
+    disabled: busy,
+  };
+
   const create = async () => {
     if (blocked || busy) return;
     setBusy(true);
@@ -133,7 +149,7 @@ export function NewGroup({
         const title = name.trim();
         const topic = await client.topics.create({
           botId: only.id,
-          people: joining,
+          ...(everyone ? { everyone: true } : { people: joining }),
           ...(title ? { title } : {}),
         });
         void refresh(only.id);
@@ -255,22 +271,16 @@ export function NewGroup({
           </p>
         </fieldset>
 
-        {picked.length > 0 ? (
-          <PeoplePicker
-            people={others}
-            failed={allowed.isError}
-            onRetry={() => void allowed.refetch()}
-            picked={people}
-            onToggle={(id) => {
-              setFailure(null);
-              setPeople((prior) => {
-                const next = new Set(prior);
-                if (!next.delete(id)) next.add(id);
-                return next;
-              });
-            }}
-            disabled={busy}
+        {picked.length === 1 ? (
+          <ReadersChoice
+            choices={["people", "everyone"]}
+            value={readers}
+            onChange={setReaders}
+            surface="ground"
+            {...picker}
           />
+        ) : picked.length > 1 ? (
+          <PeoplePicker {...picker} />
         ) : null}
 
         <div className="space-y-2">

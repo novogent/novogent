@@ -1,10 +1,11 @@
 import type { Audience } from "@novogent/api/schemas/shared";
 import { personId } from "@novogent/api/schemas/person";
-import { shownNames } from "@novogent/core";
+import { dateFormat, shownNames } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
+import { ORPCError } from "@orpc/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, LogOut, UserPlus } from "lucide-react";
 import { useId, useMemo, useState } from "react";
@@ -15,7 +16,10 @@ import { usePeoplePictures } from "@/components/chat/speaker";
 import { PersonMark } from "@/components/person-mark";
 import { ListGroup } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
-import { client } from "@/utils/orpc";
+import { client, orpc } from "@/utils/orpc";
+
+import { PeoplePicker } from "./people-picker";
+import { toggled } from "./readers-choice";
 
 /** The names of who reads a conversation, the reader last as "you". */
 function useReaders(audience: Audience): string {
@@ -54,7 +58,11 @@ export function AudienceLine({ audience, onOpen }: { audience: Audience; onOpen:
           />
         ))}
       </span>
-      <span className="truncate">{t("groups.people.readBy", { names: readers })}</span>
+      <span className="truncate">
+        {t(audience.everyone ? "groups.people.readByEveryone" : "groups.people.readBy", {
+          names: readers,
+        })}
+      </span>
       <ChevronRight aria-hidden className="size-3.5 flex-none" />
     </button>
   );
@@ -63,8 +71,9 @@ export function AudienceLine({ audience, onOpen }: { audience: Audience; onOpen:
 type Leaving = { id: string; name: string; me: boolean };
 
 /**
- * Everyone who reads the conversation. Its host takes a person out and anyone leaves, each asked
- * once more because nobody comes back in; more people means a new conversation.
+ * Everyone who reads the conversation, and how somebody who came later got in. Its host adds
+ * people, told first that they read all of it, and takes one out; anyone leaves, asked once more
+ * because only the host lets them back in.
  */
 export function AudienceList({
   id,
@@ -78,7 +87,7 @@ export function AudienceList({
   audience: Audience;
   onChanged: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const titleId = useId();
@@ -86,7 +95,10 @@ export function AudienceList({
   const pictures = usePeoplePictures(true);
   const [asked, setAsked] = useState<Leaving | null>(null);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const alone = audience.people.length < 2;
+  const hosts = me !== undefined && audience.host === me;
+  const day = dateFormat(i18n.language, { dateStyle: "medium" });
 
   const end = async ({ id: userId, name, me: mine }: Leaving) => {
     setBusy(true);
@@ -106,8 +118,11 @@ export function AudienceList({
 
   return (
     <div className="flex flex-col gap-3">
-      <ListGroup title={t("groups.people.title")} footer={t("groups.people.footer")}>
-        {audience.people.map(({ id: userId, name }, index) => {
+      <ListGroup
+        title={t("groups.people.title")}
+        footer={t(audience.everyone ? "groups.people.footerEveryone" : "groups.people.footer")}
+      >
+        {audience.people.map(({ id: userId, name, joined }, index) => {
           const mine = userId === me;
           return (
             <li
@@ -134,9 +149,18 @@ export function AudienceList({
                     <span className="block text-footnote text-ink-2">
                       {t("groups.people.host")}
                     </span>
+                  ) : joined ? (
+                    <span data-joined className="block text-footnote text-ink-2">
+                      {joined.by === null
+                        ? t("groups.people.joined", { date: day.format(joined.at) })
+                        : t("groups.people.addedBy", {
+                            name: joined.by,
+                            date: day.format(joined.at),
+                          })}
+                    </span>
                   ) : null}
                 </span>
-                {!mine && audience.host === me ? (
+                {!mine && hosts ? (
                   <Button
                     variant="quiet"
                     size="sm"
@@ -176,20 +200,32 @@ export function AudienceList({
             </Button>
           </div>
         </section>
+      ) : adding ? (
+        <AddPeople id={id} onClose={() => setAdding(false)} onChanged={onChanged} />
       ) : (
         <div className="flex flex-wrap gap-2">
-          <Link
-            to="/groups/new"
-            search={{
-              bots: [...botIds],
-              people: audience.people.flatMap((each) => (each.id === me ? [] : [each.id])),
-            }}
-            data-action="more-people"
-            className={buttonVariants()}
-          >
-            <UserPlus aria-hidden />
-            {t("groups.people.startMore")}
-          </Link>
+          {hosts ? (
+            <Button
+              data-action="add-people"
+              icon={<UserPlus aria-hidden />}
+              onClick={() => setAdding(true)}
+            >
+              {t("groups.people.add")}
+            </Button>
+          ) : (
+            <Link
+              to="/groups/new"
+              search={{
+                bots: [...botIds],
+                people: audience.people.flatMap((each) => (each.id === me ? [] : [each.id])),
+              }}
+              data-action="more-people"
+              className={buttonVariants()}
+            >
+              <UserPlus aria-hidden />
+              {t("groups.people.startMore")}
+            </Link>
+          )}
           {alone || !me ? null : (
             <Button
               variant="quietDanger"
@@ -203,6 +239,76 @@ export function AudienceList({
         </div>
       )}
     </div>
+  );
+}
+
+/** The host picks who else reads the conversation from now on, with all that was said in it. */
+function AddPeople({
+  id,
+  onClose,
+  onChanged,
+}: {
+  id: string;
+  onClose: () => void;
+  onChanged: () => void;
+}) {
+  const { t } = useTranslation();
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const addable = useQuery({
+    ...orpc.shared.addable.queryOptions({ input: { id } }),
+    meta: { ownErrorState: true },
+  });
+  const joining = (addable.data ?? []).filter((person) => picked.has(person.id));
+
+  const add = async () => {
+    setBusy(true);
+    try {
+      await client.shared.add({ id, people: joining.map((person) => person.id) });
+      toast(t("groups.people.added", { count: joining.length }));
+      onChanged();
+      onClose();
+    } catch (error) {
+      void addable.refetch();
+      toast.error(
+        t(
+          error instanceof ORPCError && error.code === "PERSON_NOT_ALLOWED"
+            ? "groups.people.notAllowed"
+            : "groups.people.failed",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section aria-label={t("groups.people.add")} data-add-people className="flex flex-col gap-4">
+      <PeoplePicker
+        people={addable.data}
+        failed={addable.isError}
+        onRetry={() => void addable.refetch()}
+        picked={picked}
+        onToggle={(person) => setPicked((prior) => toggled(prior, person))}
+        disabled={busy}
+        none={t("groups.people.noneToAdd")}
+        hint={t("groups.people.addHint")}
+      />
+      <div className="flex flex-col-reverse gap-2 min-[640px]:flex-row min-[640px]:justify-end">
+        <Button onClick={onClose} disabled={busy}>
+          {t("groups.sheet.cancel")}
+        </Button>
+        <Button
+          variant="primary"
+          data-confirm-add
+          disabled={joining.length === 0}
+          busy={busy}
+          onClick={() => void add()}
+        >
+          {t("groups.people.addConfirm")}
+        </Button>
+      </div>
+    </section>
   );
 }
 

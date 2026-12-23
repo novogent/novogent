@@ -509,7 +509,7 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     botId: z.string(),
     after: chatReachSchema,
   }),
-  /** Who takes part in a conversation several people read: opened, or a person out of it. */
+  /** Who takes part in a conversation several people read: opened, people added, or one out of it. */
   z.object({
     ...auditEntryBase,
     subject: z.literal("sharedConversation"),
@@ -517,8 +517,10 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     botIds: z.array(z.string()),
     /** The names of the people in it after the change, as far as their accounts still exist. */
     people: z.array(z.string()),
-    /** Who is out of it, or null when it was opened or its Bots changed. */
+    /** Who is out of it; null for any other change. */
     left: z.string().nullable(),
+    /** Who its host added. */
+    joined: z.array(z.string()).optional(),
     /** The change gave a group other Bots; `botIds` are the ones it has since. */
     otherBots: z.literal(true).optional(),
   }),
