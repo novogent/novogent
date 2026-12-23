@@ -1,4 +1,9 @@
-import i18next, { type Resource, type ResourceLanguage, type TFunction } from "i18next";
+import i18next, {
+  type FormatFunction,
+  type Resource,
+  type ResourceLanguage,
+  type TFunction,
+} from "i18next";
 
 import type { en as english } from "./locales/en";
 import type { avatar } from "./locales/en/avatar";
@@ -159,6 +164,28 @@ export const loadWords = (language: Language): Promise<Words> => load(catalogs, 
 /** The words the avatar editor needs in `language`. */
 export const loadAvatarWords = (language: Language): Promise<Words> => load(avatarWords, language);
 
+/**
+ * How a value stands in a text: `{{count, number}}` grouped, and any other number in the language's
+ * own digits, as `Intl` writes the dates and amounts beside it. A port is part of an address, which
+ * keeps 0 to 9.
+ */
+const inText: FormatFunction = (value: unknown, format, language, options) => {
+  if (typeof value !== "number" || !language) return value as string;
+  if (format === "number") return numberFormat(language, true).format(value);
+  return options?.interpolationkey === "port"
+    ? String(value)
+    : numberFormat(language, false).format(value);
+};
+
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(language: string, useGrouping: boolean): Intl.NumberFormat {
+  const key = `${language} ${useGrouping}`;
+  const known = numberFormats.get(key) ?? new Intl.NumberFormat(language, { useGrouping });
+  numberFormats.set(key, known);
+  return known;
+}
+
 /** What every i18next instance of Novogent starts from. */
 export async function initOptions(language: Language) {
   const words = await loadWords(language);
@@ -171,7 +198,8 @@ export async function initOptions(language: Language) {
     // A source language has every key (the `locale-parity` validator), so only a translated one
     // reaches it; i18next also falls back for a plural form a translation lacks.
     fallbackLng: fallbackLanguage,
-    interpolation: { escapeValue: false }, // React escapes output.
+    // React escapes output.
+    interpolation: { escapeValue: false, alwaysFormat: true, format: inText },
     returnNull: false,
   } as const;
 }

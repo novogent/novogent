@@ -1,5 +1,6 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
 import { memberKeySchema } from "@novogent/api/schemas/company";
+import { latinDigits } from "@novogent/api/schemas/fold-text";
 import type { GoalView } from "@novogent/api/schemas/goals";
 import type { OrgMember } from "@novogent/api/schemas/organization";
 
@@ -150,15 +151,6 @@ function numberMarks(language: string) {
   return { group: mark("group", ","), decimal: mark("decimal", ".") };
 }
 
-/** Zero in each script a keyboard may type digits in: Latin, Arabic, Persian, Devanagari. */
-const ZEROS = [0x30, 0x660, 0x6f0, 0x966];
-
-function latinDigit(typed: string): string | null {
-  const code = typed.codePointAt(0) ?? 0;
-  const zero = ZEROS.find((each) => code >= each && code < each + 10);
-  return zero === undefined ? null : String(code - zero);
-}
-
 /**
  * A number from what the person typed in their language, or null when it is not one. Turkish
  * groups thousands with a point and writes a decimal comma ("10.000", "12,5"); English the other
@@ -168,10 +160,10 @@ function latinDigit(typed: string): string | null {
 export function numberFrom(text: string, language: string): number | null {
   const { group, decimal } = numberMarks(language);
   // A space between groups (French, Russian) is dropped with every other one.
-  const typed = Array.from(text.replace(/\s/g, ""), (each) => {
+  const typed = Array.from(latinDigits(text).replace(/\s/g, ""), (each) => {
     if (each === group || each === "٬") return ",";
     if (each === decimal || each === "٫") return ".";
-    return latinDigit(each) ?? each;
+    return each;
   }).join("");
   if (!/^-?(\d{1,3}(,\d{2,3})*,\d{3}|\d+)(\.\d+)?$/.test(typed)) return null;
   const value = Number(typed.replaceAll(",", ""));

@@ -4,6 +4,7 @@ import {
   BACKUP_SCHEDULE_SHORTCUTS,
   backupKeepSchema,
 } from "@novogent/api/schemas/backups";
+import { latinDigits } from "@novogent/api/schemas/fold-text";
 import { dateFormat, isZone, readerZone } from "@novogent/core";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -166,10 +167,10 @@ export function KeepPlace({ status }: { status: BackupStatus }) {
       onError: () => toast.error(t("settings.loadError")),
     }),
   );
-  const typed = keep.trim();
+  const typed = latinDigits(keep.trim());
   const parsed = /^\d+$/.test(typed) ? backupKeepSchema.safeParse(Number(typed)) : null;
   const value = parsed?.success ? parsed.data : null;
-  const typedRoom = room.trim();
+  const typedRoom = latinDigits(room.trim());
   const roomValid = typedRoom === "" || /^[1-9]\d*$/.test(typedRoom);
   // An untouched field sends what is set, which a Bot may have set to a part of a gigabyte.
   const maxBytes =

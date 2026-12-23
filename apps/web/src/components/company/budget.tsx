@@ -1,4 +1,5 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
+import { latinDigits } from "@novogent/api/schemas/fold-text";
 import { budgetStanding, centsFrom, dollarsText, wallClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
@@ -424,7 +425,8 @@ export function BudgetEditor({
   const warnNote = useId();
 
   const cents = centsFrom(amount);
-  const percent = /^\d{1,2}$/.test(warn.trim()) ? Number(warn.trim()) : null;
+  const typedWarn = latinDigits(warn.trim());
+  const percent = /^\d{1,2}$/.test(typedWarn) ? Number(typedWarn) : null;
   const amountOk = cents !== null && cents >= 1;
   const warnOk = percent !== null && percent >= 1 && percent <= 99;
   const changed = cents !== (rule?.limitCents ?? null) || percent !== (rule?.warnPercent ?? null);

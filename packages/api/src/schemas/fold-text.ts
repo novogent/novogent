@@ -33,11 +33,21 @@ const LETTERS: Record<string, string> = {
   "\u0640": "",
 };
 
+/** Zero in the other scripts a keyboard may type digits in: Arabic, Persian, Devanagari. */
+const ZEROS = [0x660, 0x6f0, 0x966];
+
+/** The text with every digit written as 0 to 9, for a number to be read from it. */
+export const latinDigits = (text: string): string =>
+  text.replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code - (ZEROS.find((zero) => code >= zero && code < zero + 10) ?? code));
+  });
+
 /**
- * Accents, Arabic vowel signs and Hebrew points, which people leave out. A vowel sign of Hindi or a
- * voicing mark of Japanese makes another letter, so those stay.
+ * Accents, Arabic vowel signs and Hebrew points, and the half-space of Persian, which people leave out.
+ * A vowel sign of Hindi or a voicing mark of Japanese makes another letter, so those stay.
  */
-const ACCENTS = /[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670]/g;
+const ACCENTS = /[\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670\u200c]/g;
 
 /** One character as matching sees it; may be empty (a lone accent) or longer (ß, İ). */
 function fold(char: string): string {
@@ -46,7 +56,7 @@ function fold(char: string): string {
   const plain = char.normalize("NFD").replace(ACCENTS, "").normalize("NFC");
   // A capital İ leaves its dot behind when it turns small.
   const small = plain.toLocaleLowerCase("en").replace(ACCENTS, "");
-  return LETTERS[small] ?? small;
+  return LETTERS[small] ?? latinDigits(small);
 }
 
 /** The folded text and, for each folded character, the index of the original character it came from. */

@@ -15,6 +15,7 @@ test("matching joins the spellings of a script and keeps the marks that make ano
   assert.equal(findIn("مَكْتبة", "مكتبه").length, 1);
   assert.equal(findIn("إعدادات", "اعدادات").length, 1);
   assert.equal(findIn("Łódź, Đà Nẵng, ƙofa", "da nang").length, 1);
+  assert.equal(findIn("می\u200cخواهم ۱۲", "میخواهم 12").length, 1);
   assert.equal(findIn("की", "का").length, 0);
   assert.equal(findIn("がく", "かく").length, 0);
 });

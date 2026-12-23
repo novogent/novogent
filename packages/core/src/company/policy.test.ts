@@ -37,6 +37,7 @@ test("the limit reads and writes as dollars", () => {
   assert.equal(centsFrom(" $1,200.5 "), 120_050);
   // Turkish writes the decimal comma and a dot between thousands.
   assert.equal(centsFrom("12,50"), 1_250);
+  assert.equal(centsFrom("۱٬۲۰۰٫۵۰"), 120_050);
   assert.equal(centsFrom("12,5"), 1_250);
   assert.equal(centsFrom("1.200,50"), 120_050);
   assert.equal(centsFrom("1,200"), 120_000);

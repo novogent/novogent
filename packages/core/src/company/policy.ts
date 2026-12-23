@@ -4,6 +4,7 @@ import {
   type BuiltInTopic,
   type OperatingPolicy,
 } from "@novogent/api/schemas/company";
+import { latinDigits } from "@novogent/api/schemas/fold-text";
 
 // The operating policy's editor as data, shared by every client: the spending limit as the person
 // types it, the closed list's own topics, and whether there is anything to save.
@@ -23,7 +24,12 @@ export function dollarsText(cents: number): string {
  * is the decimal comma; any other comma separates thousands.
  */
 export function centsFrom(text: string): number | null {
-  const typed = text.trim().replace(/^\$/, "").replace(/\s/g, "");
+  const typed = latinDigits(text)
+    .trim()
+    .replace(/^\$/, "")
+    .replace(/\s/g, "")
+    .replaceAll("٬", "")
+    .replace("٫", ".");
   const plain = /,\d{1,2}$/.test(typed)
     ? typed.replaceAll(".", "").replace(",", ".")
     : typed.replaceAll(",", "");
