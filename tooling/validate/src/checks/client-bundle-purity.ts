@@ -73,7 +73,7 @@ export const isClientSurface = (relativePath: string): boolean =>
   // the app icons) run in Node, not in the bundle; Metro bundles only what the entry imports.
   !isConfigFile(relativePath) &&
   !relativePath.startsWith("apps/native/babel-plugins/") &&
-  !relativePath.startsWith("apps/native/scripts/");
+  !/^(?:apps|packages)\/[^/]+\/scripts\//.test(relativePath);
 
 interface Leak {
   specifier: string;

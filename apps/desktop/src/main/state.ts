@@ -5,7 +5,7 @@ import { languages } from "@novogent/i18n";
 import { z } from "zod";
 
 import { isLockAfter, type LockAfter } from "../shared/channels.ts";
-import { isAllowedOrigin } from "./server-address.ts";
+import { isAllowedOrigin } from "@novogent/core/server-address";
 
 const boundsSchema = z.object({
   x: z.number().int(),

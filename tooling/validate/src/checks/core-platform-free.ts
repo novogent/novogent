@@ -43,7 +43,6 @@ const REFUSALS: Refusal[] = [
         name.startsWith("react-native-") ||
         name.startsWith("@react-native") ||
         name === "uniwind" ||
-        name === "heroui-native" ||
         name.startsWith("@gorhom/")
       );
     },

@@ -19,6 +19,7 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | --- | --- |
 | Install workspace dependencies (also writes each app's `src/env.ts` through varlock) | `pnpm install` |
 | Run web, server and native together, or one of them | `pnpm dev` / `pnpm dev:web` / `pnpm dev:server` / `pnpm dev:native` |
+| Build the phone app and open it in a simulator with the development server (`--device <name>` picks one); no Expo account takes part | `pnpm native:ios` / `pnpm native:android` |
 | Create the development Hermes home in `.dev/hermes` with the Bots `ada` and `bora` (once) | `pnpm dev:setup-hermes` |
 | Run the fake OpenAI-compatible model on 127.0.0.1:5734 for the development Hermes | `pnpm dev:fake-model` |
 | Run another development company beside the first, with its own Hermes home, database and `<name>.localhost` addresses, optionally set up from a company template in `templates/companies/` (with no name: `agency`, from the agency template) | `pnpm dev:company [name] [--template <template>]` |
@@ -51,6 +52,7 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | Replay decision scenarios against this contract | `pnpm agents:eval --export <file>` / `pnpm agents:eval --replies <file>` (`pnpm agents:eval` alone is a paid model call) |
 | Count the refusals the guards recorded locally | `pnpm hooks:report [--since 7d]` |
 | Run browser smoke specs on an isolated stack, or with stamped screenshots of every state for a visual judgment | `pnpm smoke [spec…]` / `pnpm smoke --evidence [spec…]` / `pnpm smoke:list` / `pnpm smoke:browsers` (reports the Chromium the specs launch) |
+| Build the phone app and run its specs on a simulated iPhone, iPad and Android phone against an isolated stack | `pnpm smoke:native [spec…] [--ios] [--ipad] [--android] [--no-build]` |
 | Replay how Bots judge (what they add, what they propose, whether they name an error) on the smoke stack with a real model the run names | `BOT_EVAL_MODEL=<service>/<model> pnpm bots:eval [-g <scenario>]` (paid model use; transcripts in `.cache/bot-eval/`) |
 | Check route byte budgets of a build, or measure LCP, CLS and TBT on the smoke stack | `pnpm perf:check` / `pnpm perf [surface…]` |
 | Show what the translated languages lack, set one up, print and store translations, drop outdated ones, or refuse a release while one is not complete | `pnpm i18n status` / `pnpm i18n add <language>` / `pnpm i18n pending <language> <unit>` / `pnpm i18n write <language> <file>` / `pnpm i18n prune` / `pnpm i18n check` |

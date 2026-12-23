@@ -1,12 +1,1 @@
-{
-  "apps/native/app/(drawer)/(tabs)/_layout.tsx": 2,
-  "apps/native/app/(drawer)/(tabs)/index.tsx": 1,
-  "apps/native/app/(drawer)/(tabs)/two.tsx": 1,
-  "apps/native/app/(drawer)/_layout.tsx": 4,
-  "apps/native/app/(drawer)/index.tsx": 11,
-  "apps/native/app/+not-found.tsx": 4,
-  "apps/native/app/_layout.tsx": 1,
-  "apps/native/app/modal.tsx": 3,
-  "apps/native/components/sign-in.tsx": 5,
-  "apps/native/components/sign-up.tsx": 7
-}
+{}

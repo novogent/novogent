@@ -40,12 +40,13 @@ const WORKSPACE: Record<string, string> = {
 describe("client-bundle-purity", () => {
   it("reads web, native, ui, i18n, tokens and core code, not tests or build config", () => {
     expect(filterAccepts(clientBundlePurity, "apps/web/src/routes/_auth/index.tsx")).toBe(true);
-    expect(filterAccepts(clientBundlePurity, "apps/native/lib/auth-client.ts")).toBe(true);
+    expect(filterAccepts(clientBundlePurity, "apps/native/lib/server.ts")).toBe(true);
     expect(filterAccepts(clientBundlePurity, "packages/ui/src/components/button.tsx")).toBe(true);
     expect(filterAccepts(clientBundlePurity, "packages/i18n/src/index.ts")).toBe(true);
     expect(filterAccepts(clientBundlePurity, "packages/tokens/src/index.ts")).toBe(true);
     expect(filterAccepts(clientBundlePurity, "packages/tokens/src/index.test.ts")).toBe(false);
     expect(filterAccepts(clientBundlePurity, "apps/native/metro.config.js")).toBe(false);
+    expect(filterAccepts(clientBundlePurity, "packages/tokens/scripts/native-css.mts")).toBe(false);
     expect(filterAccepts(clientBundlePurity, "apps/server/src/index.ts")).toBe(false);
   });
 

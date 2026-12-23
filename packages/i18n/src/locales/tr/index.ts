@@ -49,6 +49,8 @@ import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { rules } from "./rules";
+import { phone } from "./phone";
+import { phonePermissions } from "./phone-permissions";
 
 /** Turkish catalog, one file per group, with the English catalog's keys. */
 export const tr: Catalog = {
@@ -102,4 +104,6 @@ export const tr: Catalog = {
   readiness,
   views,
   rules,
+  phone,
+  phonePermissions,
 };

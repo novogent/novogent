@@ -1,6 +1,7 @@
 {
   "extends": "@novogent/config/tsconfig.base.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "composite": true,
     "declaration": true,
     "declarationMap": true,

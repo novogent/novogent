@@ -151,7 +151,7 @@ import { NewWindows } from "./new-windows.ts";
 import { copiesRoot, openFile, removeOldCopies } from "./open-file.ts";
 import { PICTURE_PRIVILEGES, servePictures } from "./pictures.ts";
 import { probeServer } from "./probe.ts";
-import { hostOf, parseServerAddress } from "./server-address.ts";
+import { hostOf, parseServerAddress } from "@novogent/core/server-address";
 import { serveSetupPage, SETUP_PRIVILEGES } from "./setup-page.ts";
 import {
   besideBounds,

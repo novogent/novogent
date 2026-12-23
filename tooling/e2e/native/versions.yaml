@@ -1,0 +1,41 @@
+# A server too old for the app and one that has left the app behind each say who has to update, and
+# the person can go to another workspace from there. The runner refuses any other request to them.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- tapOn:
+    id: "address"
+- inputText: ${OLD_SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "serverTooOld"
+    timeout: 20000
+- tapOn:
+    id: "retry"
+- extendedWaitUntil:
+    visible:
+      id: "serverTooOld"
+    timeout: 20000
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "address"
+- inputText: ${NEW_SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "appTooOld"
+    timeout: 20000
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 20000

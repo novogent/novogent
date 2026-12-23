@@ -28,7 +28,7 @@ Company data stays on the company's machine ([ADR-005](005-self-hosted-installat
 
 ## Implementation and evidence
 
-The native app stores the better-auth session in `expo-secure-store` ([lib/auth-client.ts](../../../../apps/native/lib/auth-client.ts)) and keeps query results only in memory. No chat list cache, app lock or remote device closing exists yet. The web app keeps the theme choice in browser storage and query results in memory.
+The native app keeps the workspace's address in `expo-secure-store` ([lib/server.ts](../../../../apps/native/lib/server.ts)) and has no sign-in yet. No chat list cache, app lock or remote device closing exists yet. The web app keeps the theme choice in browser storage and query results in memory.
 
 ## Verification
 

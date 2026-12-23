@@ -4,13 +4,13 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 
 ## Apps
 
-| Path                               | Package         | Role                                                                                                                                                          |
-| ---------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [apps/server](../../apps/server)   | `server`        | Hono on Node: better-auth, the oRPC API at `/rpc` with its reference at `/api-reference`, and the Hermes hub.                                                 |
-| [apps/web](../../apps/web)         | `web`           | React, TanStack Router file routes, Vite, Tailwind, PWA. Sign-in and sign-up, the Bot roster, the Bot chat and the superadmin's invitations.                  |
-| [apps/native](../../apps/native)   | `native`        | Expo and React Native with Uniwind for iOS, iPadOS and Android. Scaffold screens; the Novogent screens are phase 0 work.                                      |
-| [apps/desktop](../../apps/desktop) | `desktop`       | Electron shell around the company's Novogent web app: address page, tray with what waits, badge, notes, quick chat, `novogent://` links.                      |
-| [apps/cli](../../apps/cli)         | `@novogent/cli` | The `novogent` command: runs the installer (`packages/installer`) in a terminal and the server (`serve`); `pnpm novogent:pack` builds the `novogent` package. |
+| Path                               | Package         | Role                                                                                                                                                                                                                                                  |
+| ---------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [apps/server](../../apps/server)   | `server`        | Hono on Node: better-auth, the oRPC API at `/rpc` with its reference at `/api-reference` (development only), the installed web app's files, one application for each workspace, and the Hermes hub.                                                   |
+| [apps/web](../../apps/web)         | `web`           | React, TanStack Router file routes, Vite, Tailwind, PWA. Every screen of the product: sign-in and the welcome, Bots and their chats, groups, the company pages, board, routines, files, company apps and Settings.                                    |
+| [apps/native](../../apps/native)   | `native`        | Expo and React Native with Uniwind for iOS, iPadOS and Android. It finds a workspace by its address; the other screens are not built.                                                                                                                 |
+| [apps/desktop](../../apps/desktop) | `desktop`       | Electron shell around the company's Novogent web app: address page, tray with what waits, badge, notes, quick chat, `novogent://` links, its own updates, the installer for the Novogent on this computer, and a Bot's work on the person's computer. |
+| [apps/cli](../../apps/cli)         | `@novogent/cli` | The `novogent` command: runs the installer (`packages/installer`) in a terminal and the server (`serve`); `pnpm novogent:pack` builds the `novogent` package.                                                                                         |
 
 ## Packages
 
@@ -20,7 +20,7 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [packages/auth](../../packages/auth)           | `@novogent/auth`      | better-auth configuration, the invite-only sign-up rules and the invitation records.                                                                                               |
 | [packages/db](../../packages/db)               | `@novogent/db`        | Drizzle schema and migrations on SQLite through libSQL; `@novogent/db/testing` gives package tests a fresh database.                                                               |
 | [packages/hermes](../../packages/hermes)       | `@novogent/hermes`    | The server's Hermes connection: loads the installed Hermes's gateway client at runtime; `BotConnection`, `HermesHub`. Server only.                                                 |
-| [packages/core](../../packages/core)           | `@novogent/core`      | Client logic shared by web, native and desktop: the chat reducer and `useBotChat`. No platform imports.                                                                            |
+| [packages/core](../../packages/core)           | `@novogent/core`      | Client logic shared by web, native and desktop: the chat reducer and `useBotChat`, the roster, onboarding, palette, notifications, settings and voice logic. No platform imports.  |
 | [packages/i18n](../../packages/i18n)           | `@novogent/i18n`      | i18next setup, the language list and the catalogs.                                                                                                                                 |
 | [packages/tokens](../../packages/tokens)       | `@novogent/tokens`    | Design tokens as `--ng-*` custom properties and TypeScript values, including the Bot hues and the two densities.                                                                   |
 | [packages/memory](../../packages/memory)       | `@novogent/memory`    | Memory on Honcho (ADR-026): its own Honcho client, memory naming, recall in a token budget, memory writes. Server only.                                                            |

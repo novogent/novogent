@@ -1,0 +1,36 @@
+# The first screen finds the workspace at the address a person types, and says so when it cannot.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- assertVisible:
+    id: "address"
+- tapOn:
+    id: "address"
+- inputText: "localhost:1"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "problem"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- eraseText: 40
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 20000
+# The phone remembers the address.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "fits"
+    timeout: 20000
+- tapOn:
+    id: "another"
+- assertVisible:
+    id: "address"

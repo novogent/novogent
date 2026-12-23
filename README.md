@@ -266,22 +266,23 @@ pnpm run dev                                                # web, server and na
 
 - Web: http://localhost:5732
 - Server: http://localhost:5731
-- Mobile: from `apps/native`, run the `ios` or `android` script.
+- Mobile: `pnpm native:ios` or `pnpm native:android` builds the app and opens it in a simulator. iOS needs a Mac with Xcode and
+  CocoaPods, Android needs the Android SDK and Java 21. No Expo account takes part.
 
 Each app keeps its environment schema in `.env.schema` (varlock). Secrets live in ignored `.env` files.
 Run `pnpm run env:generate` after changing a schema.
 
-| Script                                                   | What                                                      |
-| -------------------------------------------------------- | --------------------------------------------------------- |
-| `pnpm run dev` / `dev:web` / `dev:server` / `dev:native` | Development servers                                       |
-| `pnpm run dev:multi`                                     | Development servers and the `agency` company together     |
-| `pnpm run dev:setup-hermes` / `dev:fake-model`           | Development Hermes home and its stand-in model            |
-| `pnpm run ci`                                            | Every repository gate; run it before each push            |
-| `pnpm run check`                                         | Lint and format in place (oxlint, oxfmt)                  |
-| `pnpm smoke`                                             | Browser smoke specs with screenshots on an isolated stack |
-| `pnpm work` / `pnpm ctx`                                 | Work records and the knowledge index                      |
-| `pnpm run db:generate` / `db:migrate` / `db:studio`      | Database tools                                            |
-| `pnpm run auth:generate`                                 | Regenerate the auth schema                                |
+| Script                                                   | What                                                  |
+| -------------------------------------------------------- | ----------------------------------------------------- |
+| `pnpm run dev` / `dev:web` / `dev:server` / `dev:native` | Development servers                                   |
+| `pnpm run dev:multi`                                     | Development servers and the `agency` company together |
+| `pnpm run dev:setup-hermes` / `dev:fake-model`           | Development Hermes home and its stand-in model        |
+| `pnpm run ci`                                            | Every repository gate; run it before each push        |
+| `pnpm run check`                                         | Lint and format in place (oxlint, oxfmt)              |
+| `pnpm smoke` / `pnpm smoke:native`                       | Browser specs, and phone app specs on simulators      |
+| `pnpm work` / `pnpm ctx`                                 | Work records and the knowledge index                  |
+| `pnpm run db:generate` / `db:migrate` / `db:studio`      | Database tools                                        |
+| `pnpm run auth:generate`                                 | Regenerate the auth schema                            |
 
 The full command list is in [AGENTS.md](AGENTS.md#important-cli-commands).
 

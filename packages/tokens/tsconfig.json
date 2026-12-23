@@ -8,5 +8,5 @@
     "outDir": "dist",
     "allowImportingTsExtensions": true
   },
-  "include": ["src/**/*.ts"]
+  "include": ["src/**/*.ts", "scripts/**/*.mts"]
 }

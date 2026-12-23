@@ -50,6 +50,8 @@ import { actions } from "./actions";
 import { readiness } from "./readiness";
 import { views } from "./views";
 import { rules } from "./rules";
+import { phone } from "./phone";
+import { phonePermissions } from "./phone-permissions";
 
 /** English catalog, one file per group. Turkish has exactly these keys, a translated language no others. */
 export const en = {
@@ -103,6 +105,8 @@ export const en = {
   readiness,
   views,
   rules,
+  phone,
+  phonePermissions,
 } as const;
 
 /** The shape of a catalog that has every key. */

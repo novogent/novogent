@@ -4,7 +4,7 @@ import { memberKeySchema } from "@novogent/api/schemas/company";
 import { topicIdSchema } from "@novogent/api/schemas/topics";
 
 import { isServerPath, plainPath } from "./navigation.ts";
-import { isAllowedOrigin } from "./server-address.ts";
+import { isAllowedOrigin } from "@novogent/core/server-address";
 import type { Company } from "./state.ts";
 
 /**

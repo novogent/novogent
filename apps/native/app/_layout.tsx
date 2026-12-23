@@ -1,38 +1,36 @@
 import "@/global.css";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { createI18n, I18nextProvider } from "@novogent/i18n";
 import { Stack } from "expo-router";
-import { HeroUINativeProvider } from "heroui-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import * as SplashScreen from "expo-splash-screen";
+import { useEffect, useState } from "react";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
-import { AppThemeProvider } from "@/contexts/app-theme-context";
-import { queryClient } from "@/utils/orpc";
+import { loadIntl } from "@/lib/intl";
+import { deviceLanguage } from "@/lib/language";
 
-export const unstable_settings = {
-  anchor: "(drawer)",
-};
+void SplashScreen.preventAutoHideAsync();
 
-function StackLayout() {
-  return (
-    <Stack screenOptions={{}}>
-      <Stack.Screen name="(drawer)" options={{ headerShown: false }} />
-      <Stack.Screen name="modal" options={{ title: "Modal", presentation: "modal" }} />
-    </Stack>
-  );
-}
+type Words = Awaited<ReturnType<typeof createI18n>>;
 
 export default function Layout() {
+  const [words, setWords] = useState<Words>();
+  useEffect(() => {
+    const language = deviceLanguage();
+    void loadIntl(language)
+      .then(() => createI18n(language))
+      .then(setWords);
+  }, []);
+  useEffect(() => {
+    if (words) SplashScreen.hide();
+  }, [words]);
+
+  // The splash screen covers the app until its words are loaded.
+  if (!words) return null;
   return (
-    <QueryClientProvider client={queryClient}>
-      <GestureHandlerRootView style={{ flex: 1 }}>
-        <KeyboardProvider>
-          <AppThemeProvider>
-            <HeroUINativeProvider>
-              <StackLayout />
-            </HeroUINativeProvider>
-          </AppThemeProvider>
-        </KeyboardProvider>
-      </GestureHandlerRootView>
-    </QueryClientProvider>
+    <I18nextProvider i18n={words}>
+      <KeyboardProvider>
+        <Stack screenOptions={{ headerShown: false }} />
+      </KeyboardProvider>
+    </I18nextProvider>
   );
 }

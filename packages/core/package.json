@@ -9,7 +9,8 @@
     "./desktop": "./src/desktop.ts",
     "./markdown": "./src/chat/markdown.ts",
     "./notifications": "./src/notifications/index.ts",
-    "./preferences": "./src/settings/preferences.ts"
+    "./preferences": "./src/settings/preferences.ts",
+    "./server-address": "./src/server-address.ts"
   },
   "scripts": {
     "build": "tsc -b",

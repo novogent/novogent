@@ -9,10 +9,6 @@
   // hermes: Hermes Agent is installed outside the repository; ctx: the root script
   // the session-start hook runs through pnpm.
   "ignoreBinaries": ["hermes", "ctx"],
-  "ignoreDependencies": [
-    // Knip's expo plugin assumes expo-updates; the app ships no OTA updates.
-    "expo-updates",
-  ],
   "ignoreExportsUsedInFile": true,
   "workspaces": {
     ".": {
@@ -60,6 +56,28 @@
       "entry": ["src/services.ts", "src/auth-schema.ts", "scripts/*.ts"],
       "ignoreDependencies": ["@libsql/client", "@iconify-json/lucide", "tailwindcss"],
     },
+    // Native modules are part of the signed app, so the first build holds those the app plan needs
+    // before a screen imports them (ADR-033); take a line out when code uses the module. Uniwind's
+    // Metro plugin reads Tailwind and the tokens from global.css.
+    "apps/native": {
+      "ignoreDependencies": [
+        "@expo/ui",
+        "@shopify/flash-list",
+        "expo-clipboard",
+        "expo-document-picker",
+        "expo-file-system",
+        "expo-glass-effect",
+        "expo-haptics",
+        "expo-image",
+        "expo-keep-awake",
+        "expo-network",
+        "expo-sharing",
+        "expo-updates",
+        "react-native-webrtc",
+        "react-native-webview",
+        "tailwindcss",
+      ],
+    },
     // contract:bindings runs its script behind heavy-lock, whose arguments knip does not read.
     "packages/api": {
       "entry": ["scripts/*.ts"],
@@ -84,6 +102,7 @@
     "tooling/e2e": {
       "entry": [
         "src/smoke.ts",
+        "src/native.ts",
         "perf.config.ts",
         "perf-check.config.ts",
         "desktop.config.ts",

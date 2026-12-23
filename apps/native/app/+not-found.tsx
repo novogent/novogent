@@ -1,26 +1,17 @@
-import { Link, Stack } from "expo-router";
-import { Button, Surface } from "heroui-native";
+import { useTranslation } from "@novogent/i18n";
+import { Link } from "expo-router";
 import { Text, View } from "react-native";
 
-import { Container } from "@/components/container";
-
-export default function NotFoundScreen() {
+export default function NotFound() {
+  const { t } = useTranslation();
   return (
-    <>
-      <Stack.Screen options={{ title: "Not Found" }} />
-      <Container>
-        <View className="flex-1 justify-center items-center p-4">
-          <Surface variant="secondary" className="items-center p-6 max-w-sm rounded-lg">
-            <Text className="text-foreground font-medium text-lg mb-1">Page Not Found</Text>
-            <Text className="text-muted text-sm text-center mb-4">
-              The page you're looking for doesn't exist.
-            </Text>
-            <Link href="/" asChild>
-              <Button size="sm">Go Home</Button>
-            </Link>
-          </Surface>
-        </View>
-      </Container>
-    </>
+    <View className="flex-1 items-center justify-center gap-4 bg-bg p-6">
+      <Text accessibilityRole="header" className="text-large text-ink">
+        {t("phone.notFound.title")}
+      </Text>
+      <Link href="/" className="p-3 text-body text-ink underline">
+        {t("phone.notFound.home")}
+      </Link>
+    </View>
   );
 }

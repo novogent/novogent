@@ -3,6 +3,7 @@
     "**/*.hbs",
     "LICENSE.md",
     "packages/db/src/migrations/**",
+    "packages/tokens/src/native.css",
     "hermes-plugin/skills/guide/assets/app/src/novogent/**",
     ".agents/skills/mcp-builder/**",
     ".agents/skills/novogent/references/writing/technical-writing.md",

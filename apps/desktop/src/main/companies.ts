@@ -6,7 +6,7 @@ import { isPicture } from "@novogent/api/schemas/picture";
 import { BOT_HUES } from "@novogent/tokens";
 
 import type { CompanyLook } from "../shared/channels.ts";
-import { hostOf } from "./server-address.ts";
+import { hostOf } from "@novogent/core/server-address";
 import type { Capture, Company, Settings } from "./state.ts";
 
 /*

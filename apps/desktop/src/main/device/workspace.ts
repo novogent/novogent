@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { z } from "zod";
 
 import type { Standing } from "../../shared/computer.ts";
-import { isProvenOrigin } from "../server-address.ts";
+import { isProvenOrigin } from "@novogent/core/server-address";
 import type { Asked, Consents } from "./consent.ts";
 import { runCommand, type RunningCommand } from "./executor.ts";
 import {

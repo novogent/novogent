@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isAllowedOrigin } from "./server-address.ts";
+import { isAllowedOrigin } from "@novogent/core/server-address";
 
 export type ProbeResult =
   | { ok: true; origin: string }

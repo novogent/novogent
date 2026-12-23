@@ -1,7 +1,7 @@
 /**
  * Writes the phone app's icons into assets/images from Novogent's mark (`MARK_PATHS` in
  * packages/avatar, its colours and `APP_ICON` in packages/tokens), drawn by the same `rasterize`
- * the desktop shell uses, so every platform shows one icon. app.json names the files; run
+ * the desktop shell uses, so every platform shows one icon. app.config.ts names the files; run
  * `pnpm --filter native icon` after the mark or its colours change, and commit the files it writes.
  */
 import { writeFileSync } from "node:fs";
@@ -52,7 +52,7 @@ const files: Record<string, { size: number; layers: RasterLayer[] }> = {
   "icon.png": { size: 1024, layers: [tile(0, 1, 0), mark(INK, 0, 1)] },
   // The system lays a dark icon over its own dark ground, so only the mark is drawn, in lime.
   "ios-dark.png": { size: 1024, layers: [mark(LIME, 0, 1)] },
-  // On Android the lime is the adaptive icon's background colour in app.json.
+  // On Android the lime is the adaptive icon's background colour in app.config.ts.
   "android-icon-foreground.png": {
     size: 1024,
     layers: [mark(INK, ADAPTIVE.from, ADAPTIVE.to)],
@@ -66,7 +66,6 @@ const files: Record<string, { size: number; layers: RasterLayer[] }> = {
     size: 1024,
     layers: [tile(SPLASH.from, SPLASH.to, APP_ICON.radius), mark(INK, SPLASH.from, SPLASH.to)],
   },
-  "favicon.png": { size: 48, layers: [tile(0, 1, APP_ICON.radius), mark(INK, 0, 1)] },
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

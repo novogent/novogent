@@ -4,25 +4,27 @@
 
 ## Composition
 
-- [package.json](../../../../../apps/native/package.json) pins Expo SDK 58, React Native 0.88 and React 19.3, with expo-router as the entry, `expo-secure-store`, `expo-dev-client`, Reanimated, Gesture Handler, the keyboard controller, `react-native-svg` and `heroui-native`.
-- [app.json](../../../../../apps/native/app.json): name Novogent, scheme `novogent`, tablet support, automatic light and dark, typed routes and the React Compiler experiment. The iOS bundle identifier and Android package are the placeholder `com.anonymous.novogent`. Its icons in `assets/images` are written by [scripts/app-icon.mts](../../../../../apps/native/scripts/app-icon.mts) (`pnpm --filter native icon`) from the mark (`MARK_PATHS` in `packages/avatar`, its colours in `packages/tokens`): the iOS icon (lime square, and a dark variant of the lime mark alone that iOS lays over its own dark ground), the Android adaptive foreground and monochrome layers on the lime `backgroundColor`, the splash icon and the web favicon. Run it again after the mark or its colours change and commit what it writes.
-- [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) wraps the app in the query client, gesture and keyboard providers, the theme context and the HeroUI provider, with a stack over a drawer group, tabs and a modal. These screens are the scaffold: a health check, a call to the scaffold `privateData` procedure, and sign-in and sign-up forms with literal English text.
-- Styling: [global.css](../../../../../apps/native/global.css) imports Tailwind, Uniwind and HeroUI's styles; [metro.config.js](../../../../../apps/native/metro.config.js) wraps the config with Uniwind, Reanimated and varlock.
+- [package.json](../../../../../apps/native/package.json) takes Expo SDK 58, React Native 0.88 and every native module the app plan needs from the workspace catalog. Modules no screen uses yet are there on purpose: they are part of the signed program, and adding one later needs a new build ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)). `react-native-webrtc` carries the `gpt-live` calls, which have no other line, and `react-native-audio-api` gives the other engines their audio frames.
+- [app.config.ts](../../../../../apps/native/app.config.ts): the identifier `com.novogent.bot`, the scheme `novogent`, tablet support, light and dark, permissions and plugins. The words the system shows for a permission come from `phonePermissions` in `packages/i18n`, in files that hold nothing else, because they count as a native change. iOS allows plain http only on the local network and under the names `isLocalHost` knows; Android has no such rule, so `parseServerAddress` is what refuses it there.
+- Its icons in `assets/images` are written by [scripts/app-icon.mts](../../../../../apps/native/scripts/app-icon.mts) (`pnpm --filter native icon`) from the mark (`MARK_PATHS` in `packages/avatar`, its colours in `packages/tokens`): the iOS icon (lime square, and a dark variant of the lime mark alone that iOS lays over its own dark ground), the Android adaptive foreground and monochrome layers, and the splash icon. Run it again after the mark or its colours change and commit what it writes.
+- [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) loads the words in the phone's language under the splash screen and holds a stack. [app/index.tsx](../../../../../apps/native/app/index.tsx) asks for the workspace's address and remembers it.
+- hermes-engine has no `Intl.Locale`, `Intl.PluralRules` or `Intl.ListFormat`, and shared code asks for all three: without `Locale` every phone reads English. [lib/intl.ts](../../../../../apps/native/lib/intl.ts) adds them, with the data of the phone's language, before the words load. An `Intl` part no screen used before needs a check on a simulator, not only in Node.
+- Styling: [global.css](../../../../../apps/native/global.css) imports Tailwind, Uniwind and [native.css](../../../../../packages/tokens/src/native.css), the tokens worked out for light and dark because React Native has no cascade and no `rem`. [metro.config.js](../../../../../apps/native/metro.config.js) wraps the config with Uniwind and Reanimated.
 
-## Transport and session
+## Builds
 
-- [utils/orpc.ts](../../../../../apps/native/utils/orpc.ts): an `RPCLink` to `EXPO_PUBLIC_SERVER_URL/rpc` through `expo/fetch`. On iOS and Android it omits browser credentials and sends the cookie that `authClient.getCookie()` returns.
-- [lib/auth-client.ts](../../../../../apps/native/lib/auth-client.ts): better-auth's React client with the Expo plugin, storing the session in `expo-secure-store` under the app's scheme.
-- [.env.schema](../../../../../apps/native/.env.schema) declares the public `EXPO_PUBLIC_SERVER_URL`; varlock's Babel plugin and Metro integration inject it.
+[scripts/native.mts](../../../../../apps/native/scripts/native.mts) builds on this computer with no Expo account. It writes `ios/` and `android/` with `expo prebuild`, which git ignores, and writes them again when the fingerprint of the native part changes. `pnpm native:ios` and `pnpm native:android` open the development app with Metro on port 5733. `build` makes a release build for a simulator, which `pnpm smoke:native` installs.
+
+## Transport
+
+- [lib/server.ts](../../../../../apps/native/lib/server.ts): an `RPCLink` through `expo/fetch` to the address the person typed, which it keeps in `expo-secure-store`. The rules of an address are [server-address.ts](../../../../../packages/core/src/server-address.ts) in core, the desktop app's too.
 - [babel-plugins/hermes-async-arrow-rest-params.js](../../../../../apps/native/babel-plugins/hermes-async-arrow-rest-params.js) works around a hermes-engine compile failure for async arrow functions with rest parameters in the oRPC client. The name refers to React Native's JavaScript engine, not Hermes Agent.
 
 ## Known limits
 
-- The app does not use `@novogent/core`, `@novogent/i18n` or `@novogent/tokens` yet; no Novogent screen exists.
-- `heroui-native` and `@expo/vector-icons` come from the scaffold and leave with it; `packages/ui-native` and Novogent's own icons replace them.
-- The bundle identifiers are placeholders for `com.novogent.bot`; store and TestFlight builds need the maintainer's accounts.
-- The only check is `check-types`; there is no test script and no device test harness.
-- The server address is a build-time value; switching between the local and the outside address (plan 6.4) is not implemented.
+- There is no sign-in, so the app shows nothing of a workspace.
+- Builds are for simulators and development. Store and TestFlight builds need the maintainer's accounts.
+- Only one address is kept; switching between the local and the outside address (plan 6.4) is not implemented.
 
 ## Planned
 
@@ -34,5 +36,5 @@
 - Updates of the app's code from the company's server ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)).
 - Push with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).
 - Live Activities, Dynamic Island and home-screen widgets through `expo-widgets`; a share extension (Swift) and an Android share target; App Intents for Siri, Shortcuts and the Action Button (Swift); an Apple Watch app (SwiftUI).
-- Open questions: who sends to a closed iPhone app, how Swift targets join the Expo project (S16), the mobile end-to-end tool (S17), background upload of large files (S7).
+- Open questions: who sends to a closed iPhone app, how Swift targets join the Expo project (S16), background upload of large files (S7).
 - Distribution through the stores.

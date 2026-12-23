@@ -20,7 +20,7 @@ import {
   signInNavigation,
   windowOpen,
 } from "./navigation.ts";
-import { isAllowedOrigin, isLocalHost, parseServerAddress } from "./server-address.ts";
+import { isAllowedOrigin, isLocalHost, parseServerAddress } from "@novogent/core/server-address";
 
 const SERVER = "https://novogent.example.com";
 const BOT = "b~0123456789abcdef0123456789abcdef";
