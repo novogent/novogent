@@ -15,8 +15,8 @@
  *
  * `heavy-lock --lock <name> <command...>` takes a separate lock of that name
  * (`.cache/<name>.lock`) instead. `pnpm smoke` uses `--lock smoke`: its runs
- * must not overlap each other, because their specs talk to the same
- * development Bots, but they need not hold back typechecks and unit tests.
+ * must not overlap each other, because their specs talk to the same Bots of
+ * the smoke workspaces, but they need not hold back typechecks and unit tests.
  * `HEAVY_LOCK_HELD` lists the locks a process already holds, comma-separated,
  * so a nested command waits only for the others. `holds` and `holding` are the
  * one reader and writer of that list; `ci.mjs` uses them too.

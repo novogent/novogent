@@ -13,6 +13,11 @@ const repository = fileURLToPath(new URL("../../../..", import.meta.url));
 export default {
   ...web,
   root: resolve(repository, "apps/web"),
-  cacheDir: resolve(repository, ".cache/smoke/vite"),
+  // Two Vite servers on one cache would each clear what the other serves.
+  cacheDir: resolve(
+    repository,
+    ".cache/smoke/vite",
+    process.env.NOVOGENT_SMOKE_HERMES ?? "primary",
+  ),
   server: { ...web.server, watch: null },
 };

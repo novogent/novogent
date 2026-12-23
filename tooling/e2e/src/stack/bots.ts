@@ -1,9 +1,11 @@
 import { execFile } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import { devHermesHome, devHermesLocks } from "../paths.ts";
+import { isSmokeWorkspace } from "@novogent/scripts/src/dev-hermes.mjs";
+
+import { devHermesHome, devHermesLocks, devHermesVariant } from "../paths.ts";
 
 const run = promisify(execFile);
 const env = { ...process.env, HERMES_HOME: devHermesHome, HERMES_GATEWAY_LOCK_DIR: devHermesLocks };
@@ -34,5 +36,8 @@ export async function restoreMemory(): Promise<void> {
     if (!/^\s+kept_apart:/m.test(config)) continue;
     for (const key of SETTINGS)
       await run("hermes", ["-p", profile, "config", "unset", key], { env, timeout: 60_000 });
+    // What each person's notes hold there came from a spec. The development home may hold others.
+    if (isSmokeWorkspace(devHermesVariant))
+      rmSync(join(devHermesHome, folder, "memories", "people"), { recursive: true, force: true });
   }
 }

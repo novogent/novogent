@@ -9,12 +9,19 @@ export const fakeModelScript = join(repository, "scripts/dev/fake-model.mjs");
 export const fakeModelSource = () =>
   createHash("sha256").update(readFileSync(fakeModelScript)).digest("hex").slice(0, 16);
 
+/** One of the workspaces `pnpm smoke` divides its specs over: `smoke-1`, `smoke-2` and so on. */
+export const isSmokeWorkspace = (variant) => /^smoke-[1-9]$/.test(variant);
+
 export function developmentPaths(root, variant = "primary", company) {
+  if (variant !== "primary" && variant !== "second" && !isSmokeWorkspace(variant))
+    throw new Error("Unknown development home");
   const relative = company
     ? ["companies", company]
     : variant === "second"
       ? ["multi-hermes", "second"]
-      : [];
+      : variant === "primary"
+        ? []
+        : ["companies", variant];
   const base = join(root, ".dev", ...relative);
   const data =
     process.platform === "win32"

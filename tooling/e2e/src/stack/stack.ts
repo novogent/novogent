@@ -11,6 +11,7 @@ import {
   fakeModelSource,
 } from "@novogent/scripts/src/dev-hermes.mjs";
 import { devHermesHome, devHermesLocks, devHermesVariant, repository } from "../paths.ts";
+import { hookPort } from "../workspaces.ts";
 import { restoreMemory } from "./bots.ts";
 import { scratchInstallation } from "./installation.ts";
 import {
@@ -92,6 +93,54 @@ async function runToCompletion(options: Parameters<typeof startProcess>[0]): Pro
     throw new Error(`${options.name} failed (${outcome}); see ${started.log}`);
 }
 
+/** Has the current fake model answer on `modelPort`, as a development home's turns need. */
+export async function ensureFakeModel(
+  modelPort: number,
+  logDir: string,
+): Promise<Stack["fakeModel"]> {
+  let fakeModel: Stack["fakeModel"] = "reused";
+  let running = await fakeModelAt(modelPort);
+  if (running === false)
+    throw new Error(
+      `127.0.0.1:${modelPort} answers, but not as the fake model; the development Hermes sends its turns there. Free the port or rerun \`pnpm dev:setup-hermes\`.`,
+    );
+  if (running && running.source !== fakeModelSource()) {
+    if (!running.idleExit)
+      throw new Error(
+        `The fake model on 127.0.0.1:${modelPort} runs older code than scripts/dev/fake-model.mjs; restart \`pnpm dev:fake-model\`.`,
+      );
+    // A copy an earlier run left running: replace it with the current script.
+    await fetch(`http://127.0.0.1:${modelPort}/quit`, {
+      method: "POST",
+      signal: AbortSignal.timeout(3_000),
+    }).catch(() => undefined);
+    const deadline = Date.now() + 10_000;
+    while ((running = await fakeModelAt(modelPort)) !== undefined && Date.now() < deadline)
+      await new Promise((wake) => setTimeout(wake, 100));
+    if (running !== undefined)
+      throw new Error(`The fake model on 127.0.0.1:${modelPort} did not stop when asked.`);
+  }
+  if (running === undefined) {
+    fakeModel = "started";
+    const model = startProcess({
+      name: "fake-model",
+      command: process.execPath,
+      args: [fakeModelScript, String(modelPort), "--idle-exit", String(FAKE_MODEL_IDLE_S)],
+      cwd: repository,
+      env: { ...process.env, NODE_ENV: "development", HERMES_HOME: undefined },
+      logDir,
+      outlive: true,
+    });
+    await waitForHttp(
+      `http://127.0.0.1:${modelPort}/v1/models`,
+      model,
+      async () => Boolean(await fakeModelAt(modelPort)),
+      15_000,
+    );
+  }
+  return fakeModel;
+}
+
 /**
  * Starts the isolated smoke stack: the fake model (reused when already
  * listening on the port the development Hermes needs), the server on a free
@@ -126,46 +175,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
     // Only the server gets a Hermes home, and only the development one.
     delete base.HERMES_HOME;
 
-    let fakeModel: Stack["fakeModel"] = "reused";
-    let running = await fakeModelAt(modelPort);
-    if (running === false)
-      throw new Error(
-        `127.0.0.1:${modelPort} answers, but not as the fake model; the development Hermes sends its turns there. Free the port or rerun \`pnpm dev:setup-hermes\`.`,
-      );
-    if (running && running.source !== fakeModelSource()) {
-      if (!running.idleExit)
-        throw new Error(
-          `The fake model on 127.0.0.1:${modelPort} runs older code than scripts/dev/fake-model.mjs; restart \`pnpm dev:fake-model\`.`,
-        );
-      // A copy an earlier run left running: replace it with the current script.
-      await fetch(`http://127.0.0.1:${modelPort}/quit`, {
-        method: "POST",
-        signal: AbortSignal.timeout(3_000),
-      }).catch(() => undefined);
-      const deadline = Date.now() + 10_000;
-      while ((running = await fakeModelAt(modelPort)) !== undefined && Date.now() < deadline)
-        await new Promise((wake) => setTimeout(wake, 100));
-      if (running !== undefined)
-        throw new Error(`The fake model on 127.0.0.1:${modelPort} did not stop when asked.`);
-    }
-    if (running === undefined) {
-      fakeModel = "started";
-      const model = startProcess({
-        name: "fake-model",
-        command: process.execPath,
-        args: [fakeModelScript, String(modelPort), "--idle-exit", String(FAKE_MODEL_IDLE_S)],
-        cwd: repository,
-        env: base,
-        logDir: options.logDir,
-        outlive: true,
-      });
-      await waitForHttp(
-        `http://127.0.0.1:${modelPort}/v1/models`,
-        model,
-        async () => Boolean(await fakeModelAt(modelPort)),
-        15_000,
-      );
-    }
+    const fakeModel = await ensureFakeModel(modelPort, options.logDir);
 
     // A run that was killed left them as they were.
     await restoreMemory();
@@ -213,6 +223,7 @@ export async function startStack(options: StackOptions): Promise<Stack> {
         HERMES_HOME: devHermesHome,
         HERMES_GATEWAY_LOCK_DIR: devHermesLocks,
         NOVOGENT_WORKSPACE: workspace,
+        ...hookPort(devHermesVariant),
         NOVOGENT_HOME: scratchInstallation(join(temp, "installation"), serverPort),
         NOVOGENT_TAKE_CHANNEL: "true",
       },

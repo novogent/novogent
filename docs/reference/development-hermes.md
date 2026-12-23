@@ -43,4 +43,4 @@ Both contracts take the same `smoke` lock as `pnpm smoke` and `pnpm bots:eval`. 
 
 The demo of `agency` is Northlight Studio, a digital marketing and software agency with its whole team at work: clients with records of leads, hours, invoices, ad spend, rankings, content and posts, and two client software projects with tests. `node company/bin/records.mjs help` in its working folder lists its reports.
 
-`pnpm smoke` uses the same home and model through its own isolated stack ([tooling/e2e](../../tooling/e2e/README.md)). The connection itself, Bot Mode and the Hermes update procedure are owned by [hermes](../../.agents/skills/novogent/references/hermes.md); recorded traps are in [docs/memory](../memory/README.md) (`pnpm ctx recall packages/hermes`).
+`pnpm smoke` runs its specs in workspaces of their own, `.dev/companies/smoke-<n>`, made by the same script on the same installed Hermes ([tooling/e2e](../../tooling/e2e/README.md)). The connection itself, Bot Mode and the Hermes update procedure are owned by [hermes](../../.agents/skills/novogent/references/hermes.md); recorded traps are in [docs/memory](../memory/README.md) (`pnpm ctx recall packages/hermes`).

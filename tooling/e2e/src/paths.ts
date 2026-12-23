@@ -9,9 +9,11 @@ export const repository = resolve(dirname(fileURLToPath(import.meta.url)), "../.
 /** Every output of a smoke or perf run lives under the ignored repository cache. */
 export const cacheDir = resolve(repository, ".cache/smoke");
 
-/** Only a checked fixture may receive a smoke run that changes every profile. */
-export const devHermesVariant =
-  process.env.NOVOGENT_SMOKE_HERMES === "second" ? "second" : "primary";
+/**
+ * Only a checked fixture may receive a smoke run that changes every profile: the development home,
+ * the second one, or the workspace `smoke-<n>` that src/smoke.ts gives each part of a run.
+ */
+export const devHermesVariant = process.env.NOVOGENT_SMOKE_HERMES ?? "primary";
 const development = developmentPaths(repository, devHermesVariant);
 export const devHermesHome = development.home;
 export const devHermesLocks = development.locks;
@@ -47,7 +49,7 @@ export function runPaths(): RunPaths {
   };
 }
 
-function pruneRuns(current: string): void {
+export function pruneRuns(current: string): void {
   const runs = resolve(cacheDir, "runs");
   try {
     for (const name of readdirSync(runs)) {

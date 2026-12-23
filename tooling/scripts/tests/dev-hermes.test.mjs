@@ -56,6 +56,15 @@ test("two development roots use distinct local paths and only the fake provider"
   assert.throws(check, /local fake model/);
 });
 
+test("each smoke workspace has a home of its own, and an unknown name has none", () => {
+  const homes = ["primary", "smoke-1", "smoke-2"].map(
+    (name) => developmentPaths("/repo", name).home,
+  );
+  assert.equal(new Set(homes).size, 3);
+  assert.equal(homes[1], developmentPaths("/repo", "primary", "smoke-1").home);
+  assert.throws(() => developmentPaths("/repo", "../production"), /Unknown development home/);
+});
+
 test("a companion cannot enable a profile plugin outside the development checkout", (t) => {
   const { second, check } = fixture(t);
   const plugins = join(second.home, "profiles/ada/plugins");

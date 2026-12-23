@@ -16,7 +16,7 @@ The maintainer's machine also runs Hermes homes for real work, and the Hermes in
 - Before any Hermes action, check the exact allowlisted root and lock paths, resolved workspace target, and fake provider. Refuse missing, aliased, escaped, or shared locations. The single-home contract still accepts only its original root. A second process on one machine cannot prove a remote transport.
 - A production Hermes home is never pointed at, started, stopped or restarted from this repository.
 - Bot Chats open with the working path of their own development root.
-- The isolated smoke stack uses the same home and model through its own processes.
+- The isolated smoke stack runs its specs in workspaces of its own (`.dev/companies/smoke-<n>`), each a development home from the same setup script with its own fake model.
 
 ## Alternatives and consequences
 
