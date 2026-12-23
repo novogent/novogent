@@ -1414,11 +1414,11 @@ test("a routine set up in the window's chat runs on time, and its result arrives
   const cookies = (await owner.session()).cookies;
   const name = `Desktop routine ${Date.now().toString(36)}`;
   const removeMine = async () => {
-    const list = (await rpc(stack, "routines/list", { botId: fixtures.bora }, cookies, 60_000)) as {
-      routines: { id: string; name: string }[];
+    const list = (await rpc(stack, "routines/all", undefined, cookies, 60_000)) as {
+      routines: { id: string; name: string; botId: string }[];
     };
-    for (const routine of list.routines.filter((each) => each.name === name))
-      await rpc(stack, "routines/remove", { botId: fixtures.bora, routineId: routine.id }, cookies);
+    for (const { botId, id } of list.routines.filter((each) => each.name === name))
+      await rpc(stack, "routines/remove", { botId, routineId: id }, cookies);
   };
   try {
     shell = await launch(shellData, "en");
@@ -1426,10 +1426,11 @@ test("a routine set up in the window's chat runs on time, and its result arrives
     const row = page.locator(`a[href="/bots/${fixtures.bora}"]`).first();
     await expect(row).toBeVisible({ timeout: 60_000 });
     await row.click();
-    // The chat open before it has the same composer, and would set the routine up on its own Bot.
+    // The chat open before it has the same composer for a moment after the address changed, and
+    // would set the routine up on its own Bot.
     await expect(page).toHaveURL(`${stack.web}/bots/${fixtures.bora}`);
     const composer = page.locator("#composer");
-    await expect(composer).toBeVisible({ timeout: 60_000 });
+    await expect(composer).toHaveAccessibleName(/bora/i, { timeout: 60_000 });
     await composer.fill(`Every minute, please [[scenario: routine-soon ${name}]]`);
     await composer.press("Enter");
     const log = page.getByRole("log");
