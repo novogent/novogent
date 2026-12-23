@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { COMPANY_BOT_ID } from "./bot-id.ts";
 import { botIdSchema } from "./bots";
+import { callChoicesSchema, callSettingsSchema } from "./calls";
 import type { Ask } from "./chat";
 import { GROUP_ID_PATTERN } from "./group-id.ts";
 import { routineIdSchema } from "./routines";
@@ -108,6 +109,8 @@ export const notificationsOverviewSchema = z.object({
   bots: botChoicesSchema,
   /** Routines whose results this person muted. */
   mutedRoutines: z.array(z.object({ botId: botIdSchema, routineId: z.string() })),
+  /** Whether and why Bots may call this person inside the app. */
+  calls: callSettingsSchema,
 });
 export type NotificationsOverview = z.infer<typeof notificationsOverviewSchema>;
 
@@ -122,14 +125,27 @@ export const registerDeviceInputSchema = z.object({
 export const updateNotificationsInputSchema = z.object({
   hideContent: z.boolean().optional(),
   quietHours: quietHoursSchema.nullable().optional(),
+  calls: callChoicesSchema.partial().optional(),
 });
 
-/** One Bot's level, for the person or, with `device`, for that device alone. */
-export const setBotNotifyInputSchema = z.object({
-  botId: botIdSchema,
-  level: botNotifyLevelSchema,
-  device: deviceIdSchema.optional(),
-});
+/**
+ * One Bot's level, for the person or, with `device`, for that device alone, and whether the Bot may
+ * call the person, for the reasons they switched on and on its own judgment.
+ */
+export const setBotNotifyInputSchema = z
+  .object({
+    botId: botIdSchema,
+    level: botNotifyLevelSchema.optional(),
+    device: deviceIdSchema.optional(),
+    mayCall: z.boolean().optional(),
+    callsOnItsOwn: z.boolean().optional(),
+  })
+  .refine(
+    (input) =>
+      input.level !== undefined || input.mayCall !== undefined || input.callsOnItsOwn !== undefined,
+    "Nothing to set",
+  )
+  .refine((input) => input.device === undefined || input.level !== undefined, "A device's level");
 
 /** The level of every Bot not chosen for, for the person or, with `device`, for that device. */
 export const setBotDefaultInputSchema = z.object({
@@ -182,7 +198,8 @@ const viewedSchema = z
 /**
  * Where the person is, as one tab of the app says it on every change and every 20 seconds:
  * `active` while it is in front, focused and touched lately; `here` while the person is at that
- * device; `viewing` the conversation open in front, about which nobody hears meanwhile.
+ * device; `viewing` the conversation open in front, about which nobody hears meanwhile; `onCall`
+ * while the person talks with a Bot there, so no other Bot rings.
  */
 export const presenceInputSchema = z.union([
   z.object({
@@ -192,6 +209,7 @@ export const presenceInputSchema = z.union([
     active: z.boolean(),
     here: z.boolean(),
     viewing: viewedSchema.optional(),
+    onCall: z.literal(true).optional(),
   }),
   z.object({ tab: tabIdSchema, seq: presenceSeqSchema, gone: z.literal(true) }),
 ]);
@@ -356,6 +374,20 @@ export type NoteFact =
       limitCents: number;
       plan: { name: string; left: number } | null;
     }
+  /**
+   * The Bot called the person `forUser` and nobody took the call, or, with `rang` false, a setting
+   * or a limit held it back. `ifWaits` is what a Bot that called on its own says waiting costs.
+   */
+  | {
+      kind: "call";
+      botId: string;
+      botName: string;
+      forUser: string;
+      topic?: string;
+      text: string;
+      ifWaits: string | null;
+      rang: boolean;
+    }
   /** A routine started failing; told once per run of failures. */
   | {
       kind: "routineFailed";
@@ -377,6 +409,7 @@ const NEEDS: ReadonlySet<NoteFact["kind"]> = new Set([
   "rulesWaiting",
   "budget",
   "routineFailed",
+  "call",
 ]);
 
 /** Whether a Bot set to `level` tells the person a note of `kind`. */

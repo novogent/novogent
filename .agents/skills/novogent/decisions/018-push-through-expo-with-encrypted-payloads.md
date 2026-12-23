@@ -20,6 +20,7 @@ A notification to an app distributed through the stores can only be sent with th
 - Delivery receipts are read after 15 minutes, and addresses no longer registered are deleted.
 - Expo accepts 600 notifications per second per project, shared by all installations; the server applies a per-installation rate limit and retries, and a second path is prepared if usage approaches the limit (S19).
 - Decision options appear as action buttons that answer without opening the app. The default per Bot is "tell me when done or when waiting for me", with quiet hours, device choice and a "hide content" option.
+- A Bot may call a person inside their open web and desktop apps, never on a phone number and not through push. Nothing rings until the person switches calls on, and every other case leaves an ordinary notification. A Bot calls on its own judgment only where the person chose that Bot for it. The server owns each call, in memory, and the first device to answer gets it.
 - Someone who builds their own app uses their own Expo project.
 - The one-time publisher setup (APNs key and Firebase account linked to the Expo project) is the maintainer's.
 
@@ -32,6 +33,8 @@ A notification to an app distributed through the stores can only be sent with th
 | Each company brings its own APNs and FCM keys | No shared service.                                           | Impossible for an app distributed through the stores. |
 
 ## Implementation and evidence
+
+Calls are built in [push/calls.ts](../../../../packages/api/src/push/calls.ts), with their rules in [push/call-rules.ts](../../../../packages/api/src/push/call-rules.ts). Hermes and its plugin catalog offer only calls to phone numbers.
 
 The existing push path still needs distinct Bot bindings for same-named profiles.
 

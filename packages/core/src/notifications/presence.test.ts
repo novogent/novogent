@@ -107,6 +107,22 @@ test("a reply coming in on screen keeps the person here, untouched, for two minu
   assert.equal(last()?.here, false);
 });
 
+test("a call keeps the tab reporting without a touch, until it ends", () => {
+  const { presence, sent, advance, last } = tracker(false);
+  presence.setOnCall(true);
+  advance(ACTIVE_FOR_MS * 3);
+  assert.equal(last()?.here, false);
+  assert.equal(last()?.onCall, true);
+  const during = sent.length;
+  advance(REPORT_EVERY_MS);
+  assert.equal(sent.length, during + 1);
+  presence.setOnCall(false);
+  assert.equal(last()?.onCall, undefined);
+  const after = sent.length;
+  advance(REPORT_EVERY_MS * 3);
+  assert.equal(sent.length, after);
+});
+
 test("a reply coming in behind is not watched", () => {
   const { presence, advance, last } = tracker(false);
   presence.setReplying(true);

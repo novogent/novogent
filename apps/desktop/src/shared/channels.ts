@@ -12,6 +12,9 @@ export const CHANNELS = {
   theme: "novogent:theme",
   open: "novogent:open",
   answer: "novogent:answer",
+  /** A Bot's ringing call from the page, or null; and back, Decline pressed on its note. */
+  ring: "novogent:ring",
+  decline: "novogent:decline",
   wake: "novogent:wake",
   /** Each press of the person in a document of the window, a frame's included. */
   press: "novogent:press",

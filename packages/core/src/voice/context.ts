@@ -102,10 +102,16 @@ export function liveVoiceContext(exchange: SpokenLine[], request?: string): stri
 
 /**
  * The context a spoken turn carries to the Bot: how to end the call, the language it hears the
- * person in, then what was said lately.
+ * person in, then what was said lately. `opening` is what the Bot said when it called the person,
+ * which no message holds.
  */
-export function voiceContext(entries: TimelineEntry[], language: SpeechLanguage): string {
+export function voiceContext(
+  entries: TimelineEntry[],
+  language: SpeechLanguage,
+  opening?: string | null,
+): string {
   const notes = [HANGUP_NOTE, languageNote(language)];
+  if (opening) notes.push(`(You called the person, and opened the call with: ${opening})`);
   const budget = VOICE_CONTEXT_CHARS - notes.join("\n").length - 1;
   const lines = recentLines(spokenLines(entries), { chars: budget }).map(
     (line) => `${line.who === "person" ? "User" : "Assistant"}: ${line.text}`,

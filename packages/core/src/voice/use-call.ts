@@ -112,7 +112,8 @@ export interface Call {
   state: CallState;
   /** True from `start` until the call has ended and folded away. */
   open: boolean;
-  start: () => void;
+  /** `opening` is what the Bot says first, once the call can hear the person: why it called. */
+  start: (opening?: string) => void;
   /** Starts the call over on the line it is on, for a client that changed how it talks. */
   restart: () => void;
   /** The person hangs up. */
@@ -166,6 +167,7 @@ export function useCall(options: UseCallOptions): Call {
   const openRef = useRef(false);
   const lease = useRef<{ botId: string; id: string } | null>(null);
   const run = useRef(0);
+  const opening = useRef<{ text: string; said: boolean } | null>(null);
   const sentences = useRef(0);
   const levelNow = useRef(0);
   const listeners = useRef(new Set<() => void>());
@@ -223,7 +225,8 @@ export function useCall(options: UseCallOptions): Call {
         text,
         ...(chat.audience === null ? {} : { audience: chat.audience }),
         voice: {
-          context: spoken ?? voiceContext(entries, stateRef.current.language),
+          context:
+            spoken ?? voiceContext(entries, stateRef.current.language, opening.current?.text),
           ...(interrupted ? { interrupted: true } : {}),
         },
       });
@@ -262,7 +265,15 @@ export function useCall(options: UseCallOptions): Call {
     close();
   }, [close]);
 
-  const start = useCallback(() => {
+  const ready = useCallback(() => {
+    dispatch({ type: "ready" });
+    const first = opening.current;
+    if (!first || first.said) return;
+    first.said = true;
+    mouth.current?.say(first.text);
+  }, []);
+
+  const begin = useCallback(() => {
     if (openRef.current) return;
     release();
     const mine = run.current;
@@ -354,7 +365,7 @@ export function useCall(options: UseCallOptions): Call {
     ear.current = microphone;
     microphone.open().then(
       () => {
-        if (mine === run.current) dispatch({ type: "ready" });
+        if (mine === run.current) ready();
         else microphone.close();
       },
       (error: unknown) => {
@@ -363,24 +374,33 @@ export function useCall(options: UseCallOptions): Call {
       },
     );
     rerender();
-  }, [end, heard, release, send, warm]);
+  }, [end, heard, ready, release, send, warm]);
+
+  const start = useCallback(
+    (words?: string) => {
+      if (openRef.current) return;
+      opening.current = words ? { text: words, said: false } : null;
+      begin();
+    },
+    [begin],
+  );
 
   const restart = useCallback(() => {
     openRef.current = false;
-    start();
-  }, [start]);
+    begin();
+  }, [begin]);
 
   const retry = useCallback(() => {
     const microphone = ear.current;
     if (!microphone) return;
     const mine = run.current;
     microphone.open().then(
-      () => mine === run.current && dispatch({ type: "ready" }),
+      () => mine === run.current && ready(),
       (error: unknown) =>
         mine === run.current &&
         dispatch({ type: "problem", problem: opts.current.micProblem(error) }),
     );
-  }, []);
+  }, [ready]);
 
   // The microphone follows the call: the person's turn, talking over the Bot, or nothing.
   const mode = listenModeFor(state);

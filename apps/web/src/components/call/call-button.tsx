@@ -29,7 +29,7 @@ export function CallButton({
       type="button"
       id={id}
       disabled={call.open}
-      onClick={call.start}
+      onClick={() => call.start()}
       aria-label={t("call.startLabel", { name })}
       title={t("call.startLabel", { name })}
       className={className}

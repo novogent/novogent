@@ -73,8 +73,60 @@ export const notificationSetting = sqliteTable("notification_setting", {
    */
   quietStart: integer("quiet_start"),
   quietEnd: integer("quiet_end"),
+  /** Whether Bots may call at all; the reasons below count only while this is on. */
+  calls: integer("calls", { mode: "boolean" }).default(false).notNull(),
+  /** The person asked the Bot to call them. */
+  callAsked: integer("call_asked", { mode: "boolean" }).default(true).notNull(),
+  /** A Bot waits for the person, once `callWaitMinutes` passed without an answer. */
+  callWaiting: integer("call_waiting", { mode: "boolean" }).default(true).notNull(),
+  callWaitMinutes: integer("call_wait_minutes").default(5).notNull(),
+  /** A reply failed, a routine started failing or a budget stopped a Bot. */
+  callStopped: integer("call_stopped", { mode: "boolean" }).default(false).notNull(),
+  /** A Bot chosen in `notification_call_bot.own` calls on its own judgment. */
+  callOwn: integer("call_own", { mode: "boolean" }).default(false).notNull(),
+  /** Those calls ring in quiet hours too; no other call ever does. */
+  callOwnQuiet: integer("call_own_quiet", { mode: "boolean" }).default(false).notNull(),
   updatedAt: updatedAt(),
 });
+
+/**
+ * What one Bot may do about calling the person. A Bot without a row may call for the reasons the
+ * person switched on, and never on its own judgment.
+ */
+export const notificationCallBot = sqliteTable(
+  "notification_call_bot",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    botId: text("bot_id").notNull(),
+    may: integer("may", { mode: "boolean" }).default(true).notNull(),
+    /** The person chose it for calls on its own judgment. */
+    own: integer("own", { mode: "boolean" }).default(false).notNull(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.botId] })],
+);
+
+/**
+ * Each matter a Bot tried to call about on its own judgment, so a restart neither resets the day's
+ * limit nor lets one matter ring or leave a note twice.
+ */
+export const notificationOwnCall = sqliteTable(
+  "notification_own_call",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    botId: text("bot_id").notNull(),
+    /** The Bot's own short name for the matter. */
+    matter: text("matter").notNull(),
+    /** The day it rang, `YYYY-MM-DD` on the person's clock; null when a setting or limit held it. */
+    rangOn: text("rang_on"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).default(now).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.botId, table.matter] })],
+);
 
 /**
  * How much a person hears from one Bot: `all`, only what `needs` them (questions, decisions,

@@ -44,6 +44,10 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.takeoverHidden": "Needs you on its computer",
   "notifications.note.review": "Wants your review: {{title}}",
   "notifications.note.reviewHidden": "Wants your review",
+  "notifications.note.called": "Called you: {{reason}}",
+  "notifications.note.calledHidden": "Called you",
+  "notifications.note.wantedToCall": "Wanted to call you: {{reason}}",
+  "notifications.note.wantedToCallHidden": "Wanted to call you",
   "notifications.note.cardHidden": "Has a card for you",
   "notifications.note.ruleTitle": "Working rules",
   "notifications.note.ruleHidden": "A rule changed",
@@ -119,6 +123,24 @@ test("a reply with no words says Finished; hidden content says only that a reply
     title: "Ada",
     body: "Sent a reply",
   });
+});
+
+test("a call nobody took says why, both sentences ended, and nothing of them where content is hidden", () => {
+  const call: NoteFact = {
+    kind: "call",
+    botId: "ada",
+    botName: "Ada",
+    forUser: "user-1",
+    text: "The invoice is due at five",
+    ifWaits: "The order is cancelled tonight.",
+    rang: true,
+  };
+  assert.deepEqual(noteText(call, t, shown), {
+    title: "Ada",
+    body: "Called you: The invoice is due at five. The order is cancelled tonight.",
+  });
+  assert.equal(noteText(call, t, hidden)?.body, "Called you");
+  assert.equal(noteText({ ...call, rang: false }, t, hidden)?.body, "Wanted to call you");
 });
 
 test("a failed reply says why, and only that it failed where content is hidden", () => {

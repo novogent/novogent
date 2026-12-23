@@ -11,6 +11,8 @@ interface Tab {
   here: boolean;
   /** The conversation the tab shows in front, as `presenceInputSchema` names it. */
   viewing: string | null;
+  /** The person talks with a Bot in it. */
+  onCall: boolean;
   seq: number;
   at: number;
 }
@@ -22,6 +24,7 @@ export interface TabReport {
   active: boolean;
   here: boolean;
   viewing?: string;
+  onCall?: true;
 }
 
 /** Who hears a note now: these devices, and whether that is every device the person has. */
@@ -57,6 +60,7 @@ export class PresenceBoard {
       // A tab in front and in use is also a tab the person is at.
       here: active || report.here,
       viewing: report.viewing ?? null,
+      onCall: report.onCall ?? false,
       seq: report.seq,
       at: this.now(),
     });
@@ -110,6 +114,10 @@ export class PresenceBoard {
 
   isActive(userId: string): boolean {
     return this.live(userId).some((tab) => tab.active);
+  }
+
+  isOnCall(userId: string): boolean {
+    return this.live(userId).some((tab) => tab.onCall);
   }
 
   /** The person's tabs with this conversation open in front right now. */

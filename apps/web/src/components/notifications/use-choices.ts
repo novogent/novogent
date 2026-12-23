@@ -1,3 +1,4 @@
+import type { CallChoices, CallSettings } from "@novogent/api/schemas/calls";
 import type { BotChoices, BotNotifyLevel, QuietHours } from "@novogent/api/schemas/notifications";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -60,9 +61,27 @@ export function useNotificationChoices() {
       const next = setBotDefault.isPending ? setBotDefault.variables : undefined;
       if (next && next.device === device) out = { ...out, default: next.level };
       const bot = setBot.isPending ? setBot.variables : undefined;
-      if (bot && bot.device === device)
+      if (bot?.level !== undefined && bot.device === device)
         out = { ...out, bots: { ...out.bots, [bot.botId]: bot.level } };
       return out;
+    },
+    setCalls: (calls: Partial<CallChoices>) => update.mutate({ calls }),
+    setCallBot: (botId: string, change: { mayCall?: boolean; callsOnItsOwn?: boolean }) =>
+      setBot.mutate({ botId, ...change }),
+    /** `base` with the change to calls on its way laid over it. */
+    shownCalls: (base: CallSettings): CallSettings => {
+      const change = update.isPending ? update.variables.calls : undefined;
+      const bot = setBot.isPending ? setBot.variables : undefined;
+      const listed = (ids: string[], on: boolean | undefined) =>
+        bot === undefined || on === undefined
+          ? ids
+          : [...ids.filter((id) => id !== bot.botId), ...(on ? [bot.botId] : [])];
+      return {
+        ...base,
+        ...change,
+        offBots: listed(base.offBots, bot?.mayCall === undefined ? undefined : !bot.mayCall),
+        ownBots: listed(base.ownBots, bot?.callsOnItsOwn),
+      };
     },
     /** The device change on its way, so its switches show the new value at once. */
     pendingDevice,

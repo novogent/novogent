@@ -22,6 +22,7 @@ import { groupsWatch } from "../live/group-live";
 import { companyRoster } from "../live/company-roster";
 import { streamFrom } from "../live/stream";
 import { watchMenu } from "../menu";
+import { notifierFor } from "../push/notifier";
 import { liveEventSchema, type LiveEvent } from "../schemas/live";
 import { companyRequests } from "./messaging";
 
@@ -145,8 +146,8 @@ export const liveRouter = {
   /**
    * Everything an open app follows, until the client disconnects: the roster and the list of groups
    * as this person may see them on every change, each company record that changes, each page a Bot that answers
-   * this person wants drawn before it sends it, and for the superadmin the people waiting to message
-   * a Bot. It is one stream because a browser keeps at most six HTTP/1.1 connections to a server and
+   * this person wants drawn before it sends it, a Bot calling them, and for the superadmin the
+   * people waiting to message a Bot. It is one stream because a browser keeps at most six HTTP/1.1 connections to a server and
    * every open stream holds one, across all of its tabs.
    */
   watch: signedInProcedure.output(eventIterator(liveEventSchema)).handler(async function* ({
@@ -163,7 +164,9 @@ export const liveRouter = {
       const proofs = pageProofs(context.db).subscribe(context.session.user.id, (id) =>
         emit({ type: "proof", id }),
       );
+      const calls = notifierFor(context.db).calls.subscribe(context.session.user.id, emit);
       return () => {
+        calls();
         company();
         records();
         menu();

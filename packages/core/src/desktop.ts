@@ -5,6 +5,7 @@
  */
 export * from "./live-feed.ts";
 export { isRefused, watchSilence } from "./live.ts";
+export * from "./notifications/calls.ts";
 export * from "./notifications/desktop.ts";
 export {
   rosterRows,

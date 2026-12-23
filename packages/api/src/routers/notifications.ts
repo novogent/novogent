@@ -1,8 +1,17 @@
 import { activeBinding } from "../company/bindings";
+import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { personProcedure, signedInProcedure } from "../index";
+import { companyDirectory } from "../company/installations";
+import { personProcedure, protectedProcedure, signedInProcedure } from "../index";
+import { runningTopic } from "../live/running-topic";
 import { notifierFor, NotificationsError } from "../push/notifier";
+import {
+  callPersonInputSchema,
+  callPersonResultSchema,
+  settleCallInputSchema,
+  settleCallResultSchema,
+} from "../schemas/calls";
 import {
   deviceIdSchema,
   notificationsOverviewSchema,
@@ -18,6 +27,13 @@ import {
 } from "../schemas/notifications";
 
 const okSchema = z.object({ ok: z.boolean() });
+
+/** Words a Bot read could ask it to give itself this, so only the person's own device does. */
+const onlyTheirDevice = () =>
+  new ORPCError("FORBIDDEN", {
+    message:
+      "Only the person lets a Bot call on its own judgment, in Settings, Notifications, on their own device.",
+  });
 
 /** Runs a change to one of the person's devices; a device that is not theirs is NOT_FOUND. */
 async function onDevice(work: () => Promise<void>, notFound: () => Error): Promise<{ ok: true }> {
@@ -52,6 +68,11 @@ export const notificationsRouter = {
         bots: visible(seen.bots),
         devices: seen.devices.map((each) => ({ ...each, bots: each.bots && visible(each.bots) })),
         mutedRoutines: seen.mutedRoutines.filter(({ botId }) => access.sees(botId)),
+        calls: {
+          ...seen.calls,
+          offBots: seen.calls.offBots.filter((id) => access.sees(id)),
+          ownBots: seen.calls.ownBots.filter((id) => access.sees(id)),
+        },
       };
     }),
 
@@ -113,16 +134,18 @@ export const notificationsRouter = {
       ),
     ),
 
-  /** Hides what notes say, or sets or clears the quiet hours. */
+  /** Hides what notes say, sets or clears the quiet hours, or sets what Bots may call about. */
   update: personProcedure
     .input(updateNotificationsInputSchema)
     .output(okSchema)
     .handler(async ({ context, input }) => {
+      if (context.bot && (input.calls?.own || input.calls?.ownInQuietHours))
+        throw onlyTheirDevice();
       await notifierFor(context.db).update(context.person.id, input);
       return { ok: true };
     }),
 
-  /** How much the person, or one of their devices, hears from this Bot. */
+  /** How much the person, or one of their devices, hears from this Bot, and whether it may call. */
   setBot: personProcedure
     .input(setBotNotifyInputSchema)
     .output(okSchema)
@@ -130,13 +153,16 @@ export const notificationsRouter = {
     .handler(({ context, input, errors }) =>
       onDevice(
         async () => {
-          await activeBinding(context.db, input.botId);
-          return notifierFor(context.db).setBot(
-            context.person.id,
-            input.botId,
-            input.level,
-            input.device,
-          );
+          const { botId, level, device, mayCall, callsOnItsOwn } = input;
+          if (context.bot && callsOnItsOwn) throw onlyTheirDevice();
+          await activeBinding(context.db, botId);
+          const notifier = notifierFor(context.db);
+          if (level !== undefined) await notifier.setBot(context.person.id, botId, level, device);
+          if (mayCall !== undefined || callsOnItsOwn !== undefined)
+            await notifier.calls.setBot(context.person.id, botId, {
+              may: mayCall,
+              own: callsOnItsOwn,
+            });
         },
         () => errors.NOT_FOUND(),
       ),
@@ -181,4 +207,46 @@ export const notificationsRouter = {
       );
       return { ok: true };
     }),
+
+  /**
+   * A Bot rings the person its turn, routine or card runs for, on their open apps: because they
+   * asked for the call, or on its own judgment where they allowed it that.
+   */
+  callPerson: protectedProcedure
+    .input(callPersonInputSchema)
+    .output(callPersonResultSchema)
+    .handler(async ({ context, input }) => {
+      const { bot, db } = context;
+      const userId = bot?.person?.id ?? bot?.work?.userId;
+      if (!bot || !userId)
+        throw new ORPCError("FORBIDDEN", {
+          message: "A Bot calls the person its own turn runs for, and this turn runs for nobody.",
+        });
+      const botId = bot.profile;
+      const talking = bot.person !== null || bot.work?.shared === true;
+      const [name, topic] = await Promise.all([
+        companyDirectory(context)
+          .then(({ bots }) => bots.find((each) => each.id === botId)?.name)
+          .catch(() => undefined),
+        talking ? runningTopic(context, userId, botId) : undefined,
+      ]);
+      return notifierFor(db).calls.place(
+        {
+          userId,
+          botId,
+          botName: name || botId,
+          topic,
+          unprompted: bot.person === null && bot.work?.outside === true,
+        },
+        input,
+      );
+    }),
+
+  /** Answers or declines the call ringing for the person; the first device to answer gets it. */
+  settleCall: signedInProcedure
+    .input(settleCallInputSchema)
+    .output(settleCallResultSchema)
+    .handler(async ({ context, input }) => ({
+      call: await notifierFor(context.db).calls.settle(context.session.user.id, input),
+    })),
 };

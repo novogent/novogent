@@ -1,8 +1,11 @@
 import type { LiveEngine } from "@novogent/api/schemas/voice";
 import {
+  callReason,
+  inSentences,
   spokenLog,
   useCall,
   type BotChat,
+  type CallTranslate,
   type LiveHearing,
   type TimelineEntry,
 } from "@novogent/core";
@@ -22,6 +25,7 @@ import { deviceStorage } from "@/lib/device-storage";
 import { usePageHold } from "@/lib/page-hold";
 import { client, orpc } from "@/utils/orpc";
 
+import { useAnsweredCall, useTalking } from "./answered";
 import { LiveCall, LiveFailed, liveHistory } from "./live-call";
 import { MicEar } from "./mic-ear";
 import { CallSounds } from "./sounds";
@@ -161,14 +165,24 @@ export function useBotCall({
   });
 
   const { start: startCall, state } = call;
-  const start = useCallback(() => {
-    stopReading();
-    pauseVoiceNotes();
-    sounds.current?.close();
-    sounds.current = new CallSounds();
-    sounds.current.connecting();
-    startCall();
-  }, [startCall]);
+  const start = useCallback(
+    (opening?: string) => {
+      stopReading();
+      pauseVoiceNotes();
+      sounds.current?.close();
+      sounds.current = new CallSounds();
+      sounds.current.connecting();
+      startCall(opening);
+    },
+    [startCall],
+  );
+
+  // An answered call waits for the line it runs on; the Bot opens by saying why it called.
+  useTalking(call.open);
+  useAnsweredCall(botId, topic, !status.isPending && !call.open, ({ why }) => {
+    const say: CallTranslate = (key, values) => t(key, values ?? {});
+    start(inSentences(callReason(why, say)));
+  });
 
   // The cues mark what a person would otherwise have to look for.
   const heard = useRef(false);

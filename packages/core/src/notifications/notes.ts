@@ -37,6 +37,10 @@ export type NoteKey =
   | "notifications.note.takeoverHidden"
   | "notifications.note.review"
   | "notifications.note.reviewHidden"
+  | "notifications.note.called"
+  | "notifications.note.calledHidden"
+  | "notifications.note.wantedToCall"
+  | "notifications.note.wantedToCallHidden"
   | "notifications.note.cardHidden"
   | "notifications.note.ruleTitle"
   | "notifications.note.ruleHidden"
@@ -84,6 +88,14 @@ export function clip(text: string, max = NOTE_BODY_MAX): string {
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** Sentences a Bot wrote apart as one text, each ended, so two never run together. */
+export const inSentences = (parts: readonly string[]): string =>
+  parts
+    .map(oneLine)
+    .filter(Boolean)
+    .map((part) => (/[\p{P}]$/u.test(part) ? part : `${part}.`))
+    .join(" ");
 
 /**
  * The first line a person would read in a Bot's Markdown, as plain words: no formatting marks,
@@ -261,6 +273,23 @@ export function noteText(
                 .join(" "),
             ),
       };
+    case "call": {
+      const reason = inSentences([fact.text, fact.ifWaits ?? ""]);
+      return {
+        title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),
+        body: hideContent
+          ? t(
+              fact.rang
+                ? "notifications.note.calledHidden"
+                : "notifications.note.wantedToCallHidden",
+            )
+          : clip(
+              t(fact.rang ? "notifications.note.called" : "notifications.note.wantedToCall", {
+                reason,
+              }),
+            ),
+      };
+    }
     case "card":
       return {
         title: clip(oneLine(fact.botName), NOTE_TITLE_MAX),

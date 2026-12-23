@@ -16,6 +16,8 @@ export interface PresenceReport {
   here: boolean;
   /** The conversation open in front of the person; no note about it goes out meanwhile. */
   viewing?: string;
+  /** The person talks with a Bot here, so no other Bot rings. */
+  onCall?: true;
 }
 
 /** A tab's last message: it was closed, reloaded or put away. */
@@ -65,6 +67,7 @@ export class PresenceTracker {
   private front: boolean;
   private viewing: string | null = null;
   private replying = false;
+  private onCall = false;
   private device: string | null = null;
   private seq = 0;
   private said = "";
@@ -97,6 +100,7 @@ export class PresenceTracker {
       active: this.active,
       here: this.here,
       ...(this.viewing && this.front ? { viewing: this.viewing } : {}),
+      ...(this.onCall ? { onCall: true } : {}),
     };
   }
 
@@ -148,6 +152,13 @@ export class PresenceTracker {
     this.tell();
   }
 
+  /** A call may last long without a touch, so the tab keeps saying so until it ends. */
+  setOnCall(onCall: boolean): void {
+    if (onCall === this.onCall) return;
+    this.onCall = onCall;
+    this.tell();
+  }
+
   setDevice(device: string | null): void {
     if (device === this.device) return;
     this.device = device;
@@ -181,9 +192,10 @@ export class PresenceTracker {
     if (lapses.length > 0)
       this.lapse = this.clock.setTimeout(() => this.tell(), Math.min(...lapses) - now + 50);
     // One steady beat while here, not restarted by each touch, so moving about cannot hold it off.
-    if (this.here && this.every === null)
+    const beats = this.here || this.onCall;
+    if (beats && this.every === null)
       this.every = this.clock.setInterval(() => this.tell(true), REPORT_EVERY_MS);
-    if (!this.here && this.every !== null) {
+    if (!beats && this.every !== null) {
       this.clock.clearInterval(this.every);
       this.every = null;
     }

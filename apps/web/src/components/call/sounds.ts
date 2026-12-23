@@ -23,6 +23,48 @@ const CUES = {
 
 export type Cue = keyof typeof CUES;
 
+/** A Bot calls: a low third going up, twice, then a rest. */
+const RING: Note[] = [
+  { at: 0, hz: 440, length: 0.45, gain: 0.05 },
+  { at: 0.22, hz: 554, length: 0.6, gain: 0.05 },
+  { at: 1.1, hz: 440, length: 0.45, gain: 0.05 },
+  { at: 1.32, hz: 554, length: 0.6, gain: 0.05 },
+];
+const RING_EVERY_MS = 3_600;
+
+/**
+ * Rings softly until the returned function is called. A page the person has not touched yet may not
+ * play sound: there it stays silent, and starts if the browser allows it while it still rings.
+ */
+export function ringSoftly(): () => void {
+  const context = newAudioContext();
+  if (!context) return () => undefined;
+  const ring = () => {
+    if (context.state === "running") for (const note of RING) playNote(context, note);
+  };
+  // Never awaited: without a press on the page the browser leaves it open.
+  void context.resume().then(ring, () => undefined);
+  const timer = setInterval(ring, RING_EVERY_MS);
+  return () => {
+    clearInterval(timer);
+    void context.close().catch(() => undefined);
+  };
+}
+
+function playNote(context: AudioContext, { at, hz, length, gain }: Note): void {
+  const start = context.currentTime + at;
+  const oscillator = context.createOscillator();
+  const envelope = context.createGain();
+  oscillator.type = "sine";
+  oscillator.frequency.value = hz;
+  envelope.gain.setValueAtTime(0, start);
+  envelope.gain.linearRampToValueAtTime(gain, start + 0.015);
+  envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  oscillator.connect(envelope).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + length + 0.02);
+}
+
 /** Plays a call's cues on one Web Audio context, made inside the tap that starts the call. */
 export class CallSounds {
   private readonly context = newAudioContext();
@@ -51,20 +93,10 @@ export class CallSounds {
     setTimeout(() => void this.context?.close().catch(() => undefined), 600);
   }
 
-  private note({ at, hz, length, gain }: Note): void {
+  private note(note: Note): void {
     const context = this.context;
     if (!context || context.state === "closed") return;
     void context.resume().catch(() => undefined);
-    const start = context.currentTime + at;
-    const oscillator = context.createOscillator();
-    const envelope = context.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.value = hz;
-    envelope.gain.setValueAtTime(0, start);
-    envelope.gain.linearRampToValueAtTime(gain, start + 0.015);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, start + length);
-    oscillator.connect(envelope).connect(context.destination);
-    oscillator.start(start);
-    oscillator.stop(start + length + 0.02);
+    playNote(context, note);
   }
 }

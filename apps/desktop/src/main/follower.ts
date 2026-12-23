@@ -9,6 +9,8 @@ import {
   BudgetNews,
   DecisionNews,
   desktopAttention,
+  desktopCallNote,
+  desktopRing,
   followLive,
   isRefused,
   machineLabels,
@@ -34,8 +36,10 @@ import {
   attentionSchema,
   EMPTY_ATTENTION,
   noteSchema,
+  ringSchema,
   type Attention,
   type Note,
+  type Ring,
 } from "./attention.ts";
 
 /** How often it asks who is signed in, which also renews the sign-in's cookie. */
@@ -57,6 +61,8 @@ export interface FollowerOptions {
   language: Language;
   attention: (attention: Attention) => void;
   note: (note: Note) => void;
+  /** A Bot calls the person, or null once it stopped. */
+  ring: (ring: Ring | null) => void;
   look: (look: CompanyLook) => void;
   /** Nobody is signed in: what was told no longer stands. */
   signedOut: () => void;
@@ -128,6 +134,7 @@ export class CompanyFollower {
     clearInterval(this.timer);
     this.stopLive?.();
     this.stopLive = null;
+    this.options.ring(null);
   }
 
   /** The computer woke from sleep: the stream may be dead without an error. */
@@ -144,6 +151,11 @@ export class CompanyFollower {
     } catch {
       return false;
     }
+  }
+
+  /** Declines a ringing call from its note. One that is not reached stops by itself as missed. */
+  async decline(id: string): Promise<void> {
+    await this.client.notifications.settleCall({ id, as: "decline" }).catch(() => undefined);
   }
 
   private async speak() {
@@ -206,6 +218,7 @@ export class CompanyFollower {
           break;
         case "drop":
           this.connected = false;
+          this.options.ring(null);
           this.show();
           // The server also closes the stream of a sign-in that ended.
           void this.check();
@@ -218,6 +231,18 @@ export class CompanyFollower {
           if (signal.topic === "decisions") void this.readDecisions();
           if (signal.topic === "budget") void this.readBudget();
           break;
+        case "call": {
+          // No page is loaded to play a tone, so the note makes its own sound.
+          const ring = signal.call && this.words && desktopRing(signal.call, this.words.t, false);
+          this.options.ring(ringSchema.safeParse(ring).data ?? null);
+          break;
+        }
+        case "callNote": {
+          const said = this.words && desktopCallNote(signal.note, this.choices, this.words.t);
+          const note = noteSchema.safeParse(said);
+          if (note.success) this.options.note(note.data);
+          break;
+        }
         default:
       }
     });

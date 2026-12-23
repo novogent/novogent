@@ -6,6 +6,7 @@ import type { Database } from "@novogent/db";
 import { session, user } from "@novogent/db/schema/auth";
 import {
   notificationBot,
+  notificationCallBot,
   notificationDevice,
   notificationDeviceBot,
   notificationRoutine,
@@ -24,7 +25,6 @@ import { watchHermes, type Moment } from "../live/watch";
 import { groupView } from "../schemas/group-id";
 import {
   inQuietHours,
-  type ClockedQuietHours,
   levelHears,
   levelOf,
   type BotChoices,
@@ -35,7 +35,9 @@ import {
   type PresenceInput,
   type QuietHours,
 } from "../schemas/notifications";
+import { CALL_WAITS, type CallChoices } from "../schemas/calls";
 import { topicView } from "../schemas/topic-id";
+import { Calls, ownersOnly, type PersonSetting } from "./calls";
 import { PresenceBoard } from "./presence";
 import {
   generateVapidKeys,
@@ -90,6 +92,8 @@ export interface NotifierOptions {
   now?: () => number;
   /** Replaces the Web Push transport (tests deliver to a local push service through the real one). */
   deliver?: Deliver;
+  /** Replaces the timer of a call that rings later or stops ringing; returns how to call it off. */
+  later?: (run: () => void, ms: number) => () => void;
   /** Replaces the watcher on the company's Hermes. */
   watch?: (tell: (moment: Moment) => void) => Promise<{ stop(): void }>;
 }
@@ -109,6 +113,8 @@ const TTL_S = { ask: 60 * 60, note: 24 * 60 * 60 };
 /** Notes that wait for a device whose last push has no answer yet; past it the oldest is dropped. */
 const MAX_WAITING = 8;
 const SWEEP_MS = 15_000;
+/** Questions told this soon after the watcher starts were open before it, so they ring nobody. */
+const CATCHING_UP_MS = 30_000;
 const KEY_ROW = "vapid";
 
 /** A question stays open for the original listeners until the Bot reports an answer. */
@@ -217,6 +223,8 @@ const tagOf = (fact: NoteFact) => {
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
       return `novogent-card-${fact.cardId}`;
+    case "call":
+      return `novogent-call-${fact.botId}`;
   }
 };
 
@@ -230,6 +238,7 @@ const shownIn = (fact: NoteFact) => {
     case "reply":
     case "replyFailed":
     case "ask":
+    case "call":
       return fact.topic === undefined ? fact.botId : topicView(fact.botId, fact.topic);
     case "routine":
     case "routineFailed":
@@ -255,7 +264,8 @@ const hrefOf = (fact: NoteFact) => {
   switch (fact.kind) {
     case "reply":
     case "replyFailed":
-    case "ask": {
+    case "ask":
+    case "call": {
       const at = new URLSearchParams();
       if (fact.topic !== undefined) at.set("topic", fact.topic);
       if ("rowId" in fact && fact.rowId !== undefined) at.set("row", String(fact.rowId));
@@ -292,6 +302,8 @@ const hrefOf = (fact: NoteFact) => {
  * open and the notes held for later live in memory.
  */
 export class Notifier {
+  /** The calls Bots make to people, on the same facts, access and presence as the notes. */
+  readonly calls: Calls;
   private readonly presence: PresenceBoard;
   private readonly now: () => number;
   private readonly deliver: Deliver;
@@ -302,6 +314,7 @@ export class Notifier {
   private readonly wasHere = new Map<string, boolean>();
   private keys: Promise<VapidKeys> | null = null;
   private watcher: { stop(): void } | null = null;
+  private watchingSince = Number.NEGATIVE_INFINITY;
   private starting: Promise<void> | null = null;
   private queue: Promise<void> = Promise.resolve();
   /** The devices a push is on its way to, by id, each with the notes that wait behind it. */
@@ -312,6 +325,17 @@ export class Notifier {
   constructor(private readonly options: NotifierOptions) {
     this.now = options.now ?? Date.now;
     this.presence = new PresenceBoard(this.now);
+    this.calls = new Calls({
+      db: options.db,
+      now: this.now,
+      later: options.later ?? realLater,
+      presence: this.presence,
+      refreshPresence: (userId) => this.refreshPresence(userId),
+      hears: (userId, fact) => this.hears(userId, fact),
+      settingOf: (userId) => this.settingOf(userId),
+      enqueue: (work) => this.enqueue(work),
+      note: (id, fact) => void this.hear({ kind: "note", eventId: id, fact }),
+    });
     this.deliver =
       options.deliver ??
       (async (device, payload, pushOptions) => {
@@ -337,6 +361,7 @@ export class Notifier {
   stop(): void {
     this.stopped = true;
     clearInterval(this.sweep);
+    this.calls.stop();
     this.watcher?.stop();
     this.watcher = null;
   }
@@ -355,7 +380,7 @@ export class Notifier {
     sessionId?: string,
   ): Promise<NotificationsOverview> {
     const { db } = this.options;
-    const [devices, setting, bots, deviceBots, routines, keys] = await Promise.all([
+    const [devices, setting, bots, deviceBots, routines, callBots, keys] = await Promise.all([
       db
         .select({ device: notificationDevice })
         .from(notificationDevice)
@@ -378,6 +403,7 @@ export class Notifier {
         .select({ botId: notificationRoutine.botId, routineId: notificationRoutine.routineId })
         .from(notificationRoutine)
         .where(eq(notificationRoutine.userId, userId)),
+      db.select().from(notificationCallBot).where(eq(notificationCallBot.userId, userId)),
       this.vapid(),
     ]);
     const current = devices.find(
@@ -411,6 +437,11 @@ export class Notifier {
         bots: Object.fromEntries(bots.map((bot) => [bot.botId, bot.level])),
       },
       mutedRoutines: routines,
+      calls: {
+        ...setting.calls,
+        offBots: callBots.filter((row) => !row.may).map((row) => row.botId),
+        ownBots: callBots.filter((row) => row.own).map((row) => row.botId),
+      },
     };
   }
 
@@ -599,7 +630,11 @@ export class Notifier {
 
   async update(
     userId: string,
-    change: { hideContent?: boolean; quietHours?: QuietHours | null },
+    change: {
+      hideContent?: boolean;
+      quietHours?: QuietHours | null;
+      calls?: Partial<CallChoices>;
+    },
   ): Promise<void> {
     const set: Partial<typeof notificationSetting.$inferInsert> = {};
     if (change.hideContent !== undefined) set.hideContent = change.hideContent;
@@ -607,11 +642,20 @@ export class Notifier {
       set.quietStart = change.quietHours?.start ?? null;
       set.quietEnd = change.quietHours?.end ?? null;
     }
+    const { calls = {} } = change;
+    if (calls.on !== undefined) set.calls = calls.on;
+    if (calls.asked !== undefined) set.callAsked = calls.asked;
+    if (calls.waiting !== undefined) set.callWaiting = calls.waiting;
+    if (calls.waitMinutes !== undefined) set.callWaitMinutes = calls.waitMinutes;
+    if (calls.stopped !== undefined) set.callStopped = calls.stopped;
+    if (calls.own !== undefined) set.callOwn = calls.own;
+    if (calls.ownInQuietHours !== undefined) set.callOwnQuiet = calls.ownInQuietHours;
     if (Object.keys(set).length === 0) return;
     await this.options.db
       .insert(notificationSetting)
       .values({ userId, ...set })
       .onConflictDoUpdate({ target: notificationSetting.userId, set });
+    if (calls.on !== undefined) void this.reconcile();
   }
 
   /** One Bot's level for the person, or for one device, which then keeps its own choices. */
@@ -811,6 +855,7 @@ export class Notifier {
       if (this.stopped) return;
       if (moment.kind === "answered") {
         this.asks.delete(moment.key);
+        this.calls.answered(moment.key);
         return;
       }
       const fact = moment.fact;
@@ -819,6 +864,12 @@ export class Notifier {
       this.forgetExpired();
       const event = eventOf(moment);
       if (event && this.received.has(event)) return;
+      // Before the devices are looked up: a call needs an open app, not a device signed up for notes.
+      await this.calls.consider(
+        ask ? moment.key : (event ?? randomUUID()),
+        fact,
+        fact.kind === "ask" && this.now() - this.watchingSince < CATCHING_UP_MS,
+      );
       const listeners = await this.listenersOf(fact);
       if (!listeners.size) return;
       if (event) this.received.set(event, this.now());
@@ -1073,9 +1124,8 @@ export class Notifier {
   private async listenersOf(fact: NoteFact, userId?: string): Promise<Map<string, string[]>> {
     const { db } = this.options;
     const routineId = fact.kind === "routine" || fact.kind === "reply" ? fact.routineId : undefined;
-    const ownersOnly = "forOwner" in fact && fact.forOwner === true;
     const [owners, devices, defaults, levels, deviceLevels, routineMuted] = await Promise.all([
-      ownersOnly
+      ownersOnly(fact)
         ? db.select({ id: user.id }).from(user).where(eq(user.superadmin, true))
         : Promise.resolve(null),
       db
@@ -1155,11 +1205,7 @@ export class Notifier {
     );
   }
 
-  private async settingOf(userId: string): Promise<{
-    hideContent: boolean;
-    quietHours: ClockedQuietHours | null;
-    botDefault: BotNotifyLevel;
-  }> {
+  private async settingOf(userId: string): Promise<PersonSetting> {
     const { db } = this.options;
     const [row] = await db
       .select()
@@ -1177,6 +1223,15 @@ export class Notifier {
       hideContent: row?.hideContent ?? false,
       quietHours,
       botDefault: row?.botDefault ?? "all",
+      calls: {
+        on: row?.calls ?? false,
+        asked: row?.callAsked ?? true,
+        waiting: row?.callWaiting ?? true,
+        waitMinutes: CALL_WAITS.find((minutes) => minutes === row?.callWaitMinutes) ?? 5,
+        stopped: row?.callStopped ?? false,
+        own: row?.callOwn ?? false,
+        ownInQuietHours: row?.callOwnQuiet ?? false,
+      },
     };
   }
 
@@ -1212,16 +1267,24 @@ export class Notifier {
 
   // ── Watching ──────────────────────────────────────────────────────────────
 
-  /** Watches Hermes while some device is on, and lets go of it when none is. */
+  /** Watches Hermes while some device is on or somebody lets Bots call, and lets go of it otherwise. */
   private async reconcile(): Promise<void> {
     if (this.stopped) return;
-    const [any] = await this.options.db
-      .select({ id: notificationDevice.id })
-      .from(notificationDevice)
-      .innerJoin(session, registeredSession(this.now()))
-      .where(eq(notificationDevice.enabled, true))
-      .limit(1)
-      .catch(() => []);
+    const { db } = this.options;
+    const wanted = await Promise.all([
+      db
+        .select({ id: notificationDevice.id })
+        .from(notificationDevice)
+        .innerJoin(session, registeredSession(this.now()))
+        .where(eq(notificationDevice.enabled, true))
+        .limit(1),
+      db
+        .select({ id: notificationSetting.userId })
+        .from(notificationSetting)
+        .where(eq(notificationSetting.calls, true))
+        .limit(1),
+    ]).catch(() => []);
+    const any = wanted.some((rows) => rows.length > 0);
     if (any && !this.watcher) {
       this.starting ??= this.startWatcher().finally(() => {
         this.starting = null;
@@ -1233,11 +1296,13 @@ export class Notifier {
       this.asks.clear();
       this.held.clear();
       this.hidden.clear();
+      this.calls.forgetWaiting();
     }
   }
 
   private async startWatcher(): Promise<void> {
     const tell = (moment: Moment) => void this.hear(moment);
+    this.watchingSince = this.now();
     try {
       const watcher = this.options.watch
         ? await this.options.watch(tell)
@@ -1270,6 +1335,12 @@ export function startNotifications(options: NotifierOptions): Notifier {
   void notifier.start();
   return notifier;
 }
+
+const realLater = (run: () => void, ms: number) => {
+  const timer = setTimeout(run, ms);
+  timer.unref();
+  return () => clearTimeout(timer);
+};
 
 /** The running notifications for this database, for the API procedures. */
 export function notifierFor(db: Database): Notifier {

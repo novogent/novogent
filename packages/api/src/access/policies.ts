@@ -409,6 +409,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setBotDefault: account,
     setRoutine: see,
     presence: account,
+    callPerson: filtered("the person the turn, routine or card runs for"),
+    settleCall: filtered("the person the call rings for"),
   },
   voice: {
     status: message,
@@ -593,7 +595,6 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     markWhatsNew: account,
     diagnostics: owner,
   },
-};
   updates: {
     state: owner,
     check: owner,
@@ -601,3 +602,4 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     install: owner,
     setAutomatic: owner,
   },
+};

@@ -17,14 +17,20 @@ import {
   BudgetNews,
   DecisionNews,
   desktopAttention,
+  desktopCallNote,
+  desktopRing,
+  followLive,
   RosterNews,
   UNREAD_CHOICES,
+  type CallTranslate,
   type DesktopAttention,
   type DesktopNote,
+  type DesktopRing,
   type NoteChoices,
   type NoteTranslate,
   type RosterState,
 } from "@novogent/core";
+import type { RingingCall } from "@novogent/api/schemas/calls";
 import type { SentFrom } from "@novogent/api/schemas/devices";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -224,6 +230,13 @@ export interface DesktopBridge {
   onWake(
     listener: (wake: { reason: "shown"; awayMs: number } | { reason: "resumed" }) => void,
   ): () => void;
+  /**
+   * A Bot calls the person, or null once it stopped: a native note with Answer and Decline while the
+   * window is not in front. Absent in an app from before calls.
+   */
+  ring?(ring: DesktopRing | null): void;
+  /** Decline was pressed on the note of the ringing call `id`. Returns the stop. */
+  onDecline?(listener: (id: string) => void): () => void;
   /** A notification button was pressed: answer `decision` with `choice`. Returns the stop. */
   onAnswer(listener: (request: { decision: string; choice: string }) => void): () => void;
 }
@@ -467,6 +480,35 @@ export function useDesktopShell(roster: RosterState): void {
       stopAnswer();
     };
   }, [queryClient, router, sessionId]);
+}
+
+/**
+ * The ringing call as a native note of the desktop app, and the note a call leaves; a browser gets
+ * that one as a push. The page plays the tone, so the note of a ringing call is silent.
+ */
+export function useDesktopCalls(call: RingingCall | null, onDecline: (id: string) => void): void {
+  const { t } = useTranslation();
+  const overview = useQuery({
+    ...orpc.notifications.overview.queryOptions({ input: {} }),
+    enabled: main !== undefined,
+    meta: { ownErrorState: true },
+  });
+  const choices = useRef<NoteChoices>(UNREAD_CHOICES);
+  choices.current = overview.data ?? UNREAD_CHOICES;
+  useEffect(() => {
+    const say: CallTranslate = (key, values) => t(key, values ?? {});
+    main?.ring?.(call && desktopRing(call, say, true));
+  }, [call, t]);
+  useEffect(() => main?.onDecline?.(onDecline), [onDecline]);
+  useEffect(() => {
+    if (!main) return;
+    return followLive(client, (signal) => {
+      if (signal.type !== "callNote") return;
+      const say: NoteTranslate = (key, values) => t(key, values ?? {});
+      const note = desktopCallNote(signal.note, choices.current, say);
+      if (note) main.notify(note);
+    });
+  }, [t]);
 }
 
 /** A native note when a budget starts telling people or stops Bots while the app runs. */

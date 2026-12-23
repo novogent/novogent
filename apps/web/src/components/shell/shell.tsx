@@ -34,6 +34,7 @@ import {
 
 import { useWaitingRequests } from "@/components/access/use-waiting-requests";
 import { BotLooks, type FaceLook } from "@/components/bot-face";
+import { IncomingCallLayer } from "@/components/call/incoming";
 import type { MentionMember } from "@/components/chat/mention";
 import { useCompanyFavicon } from "@/components/company/appearance";
 import { useCompanyLive } from "@/components/company/live";
@@ -397,6 +398,7 @@ export function Shell({ children }: { children: ReactNode }) {
         {wide ? null : <MenuDrawer />}
         <PaletteLayer />
         <NotificationsLayer roster={roster} />
+        <IncomingCallLayer />
         <PageProofsLayer />
         <TopicIconLayer />
         <TopicDeleteLayer />

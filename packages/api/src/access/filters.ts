@@ -281,6 +281,13 @@ export function hearsOf(
         return access.may(fact.botId, "message") && own.main === (fact.session ?? BOT_CHAT);
       if (own.shared.has(fact.topic)) return access.may(fact.botId, "share");
       return access.may(fact.botId, "message") && own.topics.has(fact.topic);
+    case "call":
+      if (fact.topic !== undefined && own.shared.has(fact.topic))
+        return access.may(fact.botId, "share");
+      return (
+        access.may(fact.botId, "message") &&
+        (fact.topic === undefined || own.topics.has(fact.topic))
+      );
     case "groupReply":
       return rooms.has(fact.room.id);
     case "takeover":

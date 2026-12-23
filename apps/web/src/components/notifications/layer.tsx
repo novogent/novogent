@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { useIsTalking } from "@/components/call/answered";
 
 import { currentDevice, noteLanguageOf, shouldOffer, syncDevice, turnOff } from "./device";
 import { NotificationOffer, type OfferBot } from "./offer";
@@ -59,6 +60,8 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     (row) => row.id === viewing && (row.face === "thinking" || row.face === "working"),
   );
   useEffect(() => tracker.current?.setReplying(replying), [replying]);
+  const talking = useIsTalking();
+  useEffect(() => tracker.current?.setOnCall(talking), [talking]);
 
   // A clicked notification opens its page in this window, told by the worker or kept for the app
   // to find as it comes to the front; a renewed subscription signs up again.

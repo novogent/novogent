@@ -79,6 +79,25 @@ export const noteSchema = z.union([
 ]);
 export type Note = z.infer<typeof noteSchema>;
 
+/** A Bot's ringing call as the page or the follower tells it; null once it stopped. */
+export const ringSchema = z
+  .strictObject({
+    id: z.uuid(),
+    botId: botIdSchema,
+    topic: topicIdSchema.nullable(),
+    title: noteBase.title,
+    body: noteBase.body,
+    answer: line(40).pipe(z.string().min(1)),
+    decline: line(40).pipe(z.string().min(1)),
+    silent: z.boolean(),
+  })
+  .nullable();
+export type Ring = NonNullable<z.infer<typeof ringSchema>>;
+
+/** The conversation a call is about; with `answer`, the page answers the call as it opens. */
+export const ringPath = (ring: Ring, answer: boolean): string =>
+  `${botChatPath(ring.botId, ring.topic)}${answer ? `#call=${ring.id}` : ""}`;
+
 /** What a page says about closing while its window is hidden (`setRest` in the web app). */
 export const restSchema = z.object({
   seen: z.record(z.string().max(200), z.number()).nullable(),

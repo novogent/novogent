@@ -100,8 +100,9 @@ test("a policy that reads a Bot from the input names a field the input requires"
 
 test("a procedure whose policy leaves the filtering to its handler consults the caller", () => {
   // Helpers that take the whole context and read its access, or the signed-in person, themselves.
+  // `calls.place` reads the access of the person it would ring.
   const filters =
-    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|viewerOf|frameVersion|recorded|roomFor|activeRoom|searchRoster|readReadiness|download)\(context|context\.enrollment\./;
+    /\baccess\b|session\.user\.id|\b(cardFor|answerCard|cardsOf|decisionsOf|decisionScope|onFact|notesOf|openable|viewerOf|frameVersion|recorded|roomFor|activeRoom|searchRoster|readReadiness|download)\(context|context\.enrollment\.|\bcalls\.place\(/;
   const unread = registered(appRouter, ACCESS_POLICIES).filter(
     ({ policy, procedure }) =>
       policy?.rule === "filtered" && !filters.test(String(procedure["~orpc"].handler)),

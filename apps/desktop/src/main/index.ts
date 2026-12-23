@@ -81,9 +81,12 @@ import {
   notePath,
   noteSchema,
   restSchema,
+  ringPath,
+  ringSchema,
   type Attention,
   type Note,
   type Rest,
+  type Ring,
 } from "./attention.ts";
 import { CaptureGrants, capturesOf } from "./capture.ts";
 import {
@@ -287,6 +290,8 @@ const slots = new Map<string, Slot>();
  */
 const followers = new Map<string, CompanyFollower>();
 const companyNotes = new Map<string, CompanyNotes>();
+/** The note of each company's ringing call, closed once the call stops. */
+const rings = new Map<string, { call: string; note: Notification }>();
 const looks = new Map<string, CompanyLook>();
 const leftAt = new Map<string, string>();
 
@@ -530,6 +535,7 @@ function createSlot(id: string, visible: boolean): Slot {
   window.on("closed", () => {
     // A page that closed to free its memory leaves its notes to the company's follower.
     if (!slot.resting) notesOf(id).clear();
+    closeRing(id);
     installs.get(id)?.cancel();
     installs.delete(id);
     if (slots.get(id) === slot) slots.delete(id);
@@ -726,6 +732,7 @@ const lock = new AppLock({
     for (const window of BrowserWindow.getAllWindows())
       if (window.isVisible() || window.isMinimized()) cover(window);
     for (const notes of companyNotes.values()) notes.clear();
+    for (const id of rings.keys()) closeRing(id);
     if (tray) showAttention();
   },
   restore: () => {
@@ -866,6 +873,9 @@ function followCompany(company: Company): CompanyFollower {
     note: (note) => {
       // While its page is still there, the page tells.
       if (!slots.has(id)) showNote(id, server, note);
+    },
+    ring: (ring) => {
+      if (!slots.has(id)) showRing(id, server, ring);
     },
     look: (look) => {
       if (isCompanyLook(look)) setLook(id, look);
@@ -1553,6 +1563,7 @@ const noteTimes: number[] = [];
 
 function clearAttention(slot: Slot): void {
   notesOf(slot.id).clear();
+  closeRing(slot.id);
   if (slot.attention === EMPTY_ATTENTION) return;
   slot.attention = EMPTY_ATTENTION;
   showAttention();
@@ -1591,15 +1602,74 @@ async function answerFromNote(id: string, server: string, decision: string, choi
   openFromAttention(id, server, `/company/decisions/${encodeURIComponent(decision)}`);
 }
 
-function showNote(id: string, server: string, note: Note): void {
-  // A page reports every change; a note is for when its window is not in front.
+/** Whether a note about `path` may show now: a page reports every change, a note is for one not in front. */
+function mayShowNote(id: string, path: string): boolean {
   const window = slots.get(id)?.window;
   const inFront = window?.isVisible() && !window.isMinimized() && window.isFocused();
-  if (!Notification.isSupported() || inFront || attentionOf(id) === EMPTY_ATTENTION) return;
-  if (asides.inFront(id, notePath(note))) return;
+  if (!Notification.isSupported() || inFront || attentionOf(id) === EMPTY_ATTENTION) return false;
+  if (asides.inFront(id, path)) return false;
   const now = Date.now();
   while (noteTimes.length > 0 && (noteTimes[0] ?? now) < now - 60_000) noteTimes.shift();
-  if (noteTimes.length >= NOTES_PER_MINUTE) return;
+  return noteTimes.length < NOTES_PER_MINUTE;
+}
+
+function closeRing(id: string): void {
+  const ringing = rings.get(id);
+  rings.delete(id);
+  ringing?.note.close();
+}
+
+/** A Bot's ringing call as a note with Answer and Decline, or null once it stopped. */
+function showRing(id: string, server: string, ring: Ring | null): void {
+  if (ring && rings.get(id)?.call === ring.id) return;
+  closeRing(id);
+  if (!ring || !mayShowNote(id, ringPath(ring, false))) return;
+  const { locked } = lock;
+  const note = new Notification({
+    title: locked ? APP_NAME : titleFor(id, ring.title),
+    body: locked ? strings.t("lock.note") : ring.body,
+    silent: ring.silent,
+    ...(locked
+      ? {}
+      : {
+          actions: [ring.answer, ring.decline].map((text) => ({ type: "button" as const, text })),
+        }),
+    ...(isMac ? {} : { icon: windowIcon() }),
+  });
+  rings.set(id, { call: ring.id, note });
+  noteTimes.push(Date.now());
+  const take = () => {
+    if (rings.get(id)?.note !== note) return false;
+    closeRing(id);
+    return true;
+  };
+  note.on("click", () => {
+    if (take()) lock.pass(() => openFromAttention(id, server, ringPath(ring, false)));
+  });
+  note.on("action", (details) => {
+    if (lock.locked || !take()) return;
+    if (details.actionIndex === 0) openFromAttention(id, server, ringPath(ring, true));
+    else if (details.actionIndex === 1) declineFromNote(id, server, ring.id);
+  });
+  note.on("close", () => {
+    if (rings.get(id)?.note === note) rings.delete(id);
+  });
+  note.show();
+}
+
+/** Declines a call from its note, through the company's page or its follower. */
+function declineFromNote(id: string, server: string, call: string): void {
+  const slot = slots.get(id);
+  if (slot) {
+    if (activePage(slot, server)) slot.window.webContents.send(CHANNELS.decline, call);
+    return;
+  }
+  const follower = followers.get(id);
+  if (follower?.server === server) void follower.decline(call);
+}
+
+function showNote(id: string, server: string, note: Note): void {
+  if (!mayShowNote(id, notePath(note))) return;
   const decision = "decision" in note ? note.decision : undefined;
   // Locked, a note says only that there is one: its words and its answers wait behind the lock.
   const actions = lock.locked ? [] : (decision?.actions ?? []);
@@ -1614,7 +1684,7 @@ function showNote(id: string, server: string, note: Note): void {
   });
   const take = notesOf(id).register(note, shown);
   if (!take) return;
-  noteTimes.push(now);
+  noteTimes.push(Date.now());
   shown.on("click", () => {
     if (take()) lock.pass(() => openFromAttention(id, server, notePath(note)));
   });
@@ -1824,6 +1894,13 @@ function listen(): void {
     if (sender.role !== "app") return;
     const parsed = noteSchema.safeParse(raw);
     if (parsed.success) showNote(sender.slot.id, sender.server, parsed.data);
+  });
+
+  ipcMain.on(CHANNELS.ring, (event, raw: unknown) => {
+    const sender = senderOf(event);
+    if (sender.role !== "app") return;
+    const parsed = ringSchema.safeParse(raw);
+    if (parsed.success) showRing(sender.slot.id, sender.server, parsed.data);
   });
 
   ipcMain.on(CHANNELS.language, (event, raw: unknown) => {

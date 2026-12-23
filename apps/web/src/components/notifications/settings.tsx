@@ -11,6 +11,7 @@ import { ListSkeleton, LoadError } from "@/components/states";
 import { TimeField } from "@/components/time-field";
 import { orpc } from "@/utils/orpc";
 
+import { CallChoicesList } from "./calls";
 import {
   android,
   appleDevice,
@@ -27,8 +28,9 @@ import { useNotificationChoices } from "./use-choices";
 const DEFAULT_QUIET = { start: 22 * 60, end: 7 * 60 };
 
 /**
- * Settings → Notifications: whether this browser gets them (or why it cannot), and, once the
- * person has a device or runs the desktop app (whose own notes follow them), the choices that hold
+ * Settings → Notifications: whether this browser gets them (or why it cannot), whether Bots may
+ * call, and, once the person has a device, runs the desktop app (whose own notes follow them) or
+ * lets Bots call (which quiet hours hold back), the choices that hold
  * on all of them: hidden text and quiet hours here, which Bots notify on their own page, and the
  * devices, each opening its page to turn it off or give it its own Bot choices.
  */
@@ -50,9 +52,14 @@ export function NotificationSettings() {
           retry={t("common.retry")}
           onRetry={() => void overview.refetch()}
         />
-      ) : overview.data.devices.length > 0 || support === "desktop" ? (
-        <Choices overview={overview.data} choices={choices} />
-      ) : null}
+      ) : (
+        <>
+          <CallChoicesList calls={choices.shownCalls(overview.data.calls)} choices={choices} />
+          {overview.data.devices.length > 0 || support === "desktop" || overview.data.calls.on ? (
+            <Choices overview={overview.data} choices={choices} />
+          ) : null}
+        </>
+      )}
       {choices.failed ? (
         <p role="alert" className="px-4 text-footnote text-danger">
           {t("notifications.settings.failed")}
