@@ -53,7 +53,7 @@ function ProfileScreen() {
         <ListSkeleton label={t("common.loading")} rows={3} />
       )}
       <ListGroup title={t("settings.appearance.title")} footer={t("settings.appearance.note")}>
-        <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} />
+        <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} folds />
         <Row title={t("settings.appearance.textSize")} trailing={<TextSizeChoice />} />
         <Row title={t("settings.language.title")} trailing={<LanguageChoice />} />
         <Row

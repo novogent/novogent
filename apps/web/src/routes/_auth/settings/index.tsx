@@ -106,6 +106,7 @@ function AccountCard() {
           }
           title={t("settings.appearance.theme")}
           trailing={<ThemeChoice />}
+          folds
         />
       </ListGroup>
     </section>

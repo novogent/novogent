@@ -35,7 +35,7 @@ export function LookStep({ onContinue }: { onContinue: () => void }) {
           />
         </ListGroup>
         <ListGroup title={t("settings.appearance.title")} footer={t("settings.appearance.note")}>
-          <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} />
+          <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} folds />
           <Row title={t("settings.appearance.textSize")} trailing={<TextSizeChoice />} />
         </ListGroup>
       </div>

@@ -79,6 +79,8 @@ interface RowContent {
   trailing?: ReactNode;
   /** The title and subtitle wrap instead of truncating, for words that must be read whole. */
   wrap?: boolean;
+  /** A wide `trailing` control moves under the title where a language's words need the room. */
+  folds?: boolean;
 }
 
 function Body({
@@ -89,12 +91,13 @@ function Body({
   trailing,
   chevron,
   wrap,
+  folds,
 }: RowContent & { chevron?: boolean }) {
   const size = useContext(Size);
   return (
     <>
       {icon}
-      <span className="min-w-0 flex-1">
+      <span className={cn("min-w-0", folds ? "flex-auto" : "flex-1")}>
         <span
           className={`block ${size === "lg" ? "font-heading text-body font-medium compact:text-title" : "text-subhead compact:text-title compact:font-normal"} ${
             wrap ? "text-pretty break-words" : "truncate"
@@ -113,7 +116,7 @@ function Body({
           {detail}
         </span>
       ) : null}
-      {trailing}
+      {folds ? <span className="ms-auto flex max-w-full">{trailing}</span> : trailing}
       {chevron ? (
         <ChevronRight
           className={cn("-me-1 shrink-0 text-ink-3", size === "lg" ? "size-4.5" : "size-4")}
@@ -195,7 +198,7 @@ export function Row({ id, ...content }: RowContent & { id?: string }) {
   const row = useRowClass(ROW);
   const item = useItemClass();
   return (
-    <li id={id} className={cn(row, item)}>
+    <li id={id} className={cn(row, item, content.folds && "flex-wrap")}>
       <Body {...content} />
     </li>
   );
