@@ -90,8 +90,9 @@ export function AccountPopup({
 const setting =
   "flex min-h-14 items-center justify-between gap-3 ps-2 pe-1 text-body text-ink compact:min-h-11";
 const control = "w-47 flex-none compact:w-42";
+/** The icon stands over its words, which wrap: beside it, many languages' words do not fit a third. */
 const action =
-  "pressable flex h-13 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1.5 text-footnote font-medium text-ink hover:bg-fill-1 compact:h-11 [&_svg]:size-4.25 [&_svg]:flex-none";
+  "pressable flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-center text-footnote font-medium text-ink hover:bg-fill-1 compact:min-h-12 [&_svg]:size-4.25 [&_svg]:flex-none";
 
 /** Personal choices follow the account. Switching workspaces also switches the signed-in session. */
 function Person({ close }: { close: () => void }) {
@@ -149,14 +150,14 @@ function Person({ close }: { close: () => void }) {
           </div>
         </div>
       </section>
-      <div className="grid grid-cols-3">
+      <div className="grid grid-cols-[repeat(3,auto)]">
         <Link to="/settings" onClick={close} className={action}>
           <Settings aria-hidden />
-          <span className="truncate">{t("settings.title")}</span>
+          <span>{t("settings.title")}</span>
         </Link>
         <Link to="/settings/security" onClick={close} className={action}>
           <ShieldCheck aria-hidden />
-          <span className="truncate">{t("settings.sections.security")}</span>
+          <span>{t("settings.sections.security")}</span>
         </Link>
         <SignOut />
       </div>
@@ -181,7 +182,7 @@ function SignOut() {
   return (
     <button type="button" data-action="sign-out" onClick={() => void signOut()} className={action}>
       <LogOut aria-hidden />
-      <span className="truncate">{t("settings.signOut")}</span>
+      <span>{t("settings.signOut")}</span>
     </button>
   );
 }

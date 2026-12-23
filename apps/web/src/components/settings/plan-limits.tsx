@@ -192,7 +192,7 @@ export function PlanLimitsPanel({ close }: { close: () => void }) {
         {t("accounts.limits.title")}
       </h2>
       {/* Five rows and a half, so the cut row shows that the list goes on. */}
-      <ul className="max-h-60.5 overflow-y-auto overscroll-contain compact:max-h-49.5">
+      <ul className="max-h-77 overflow-y-auto overscroll-contain compact:max-h-66">
         {rows.map(({ limits, meter }) => (
           <PanelRow key={meterKey(limits, meter)} limits={limits} meter={meter} close={close} />
         ))}
@@ -231,28 +231,36 @@ function PanelRow({
         search={{ ...homeSearch(home), service: service.id }}
         onClick={close}
         title={every || undefined}
-        className="pressable flex h-11 items-center gap-2 rounded-xl px-2 hover:bg-fill-2 focus-visible:-outline-offset-2 compact:h-9"
+        className="pressable flex min-h-14 flex-col justify-center gap-0.5 rounded-xl px-2 hover:bg-fill-2 focus-visible:-outline-offset-2 compact:min-h-12"
       >
-        <span className="min-w-0 flex-1 truncate text-subhead compact:text-body">
-          {[service.name, ...which].join(" · ")}
+        {/* The name shares its line with the short figure only: a reset time is long in many languages. */}
+        <span className="flex items-baseline gap-2">
+          <span
+            data-plan-name=""
+            className="min-w-0 flex-1 truncate text-subhead compact:text-body"
+          >
+            {[service.name, ...which].join(" · ")}
+          </span>
+          {tightest && !note?.warm ? (
+            <span className="flex-none text-footnote font-medium tabular-nums">
+              {t("accounts.window.left", { left: tightest.left })}
+            </span>
+          ) : null}
         </span>
         {note?.warm || !tightest ? (
-          <span className="flex-none text-footnote text-warning">{note?.words}</span>
+          <span className="text-footnote text-warning">{note?.words}</span>
         ) : (
-          <>
+          <span className="flex items-center gap-2">
             {/* A low plan says when it starts again, any other which window is the tightest. */}
-            <span className="flex-none text-caption text-ink-2 first-letter:uppercase">
+            <span className="min-w-0 flex-1 truncate text-footnote text-ink-2 first-letter:uppercase">
               {low && tightest.reset
                 ? resetText(tightest.reset)
                 : tightest.period
                   ? t(`accounts.window.${tightest.period}`)
                   : null}
             </span>
-            <Gauge left={tightest.left} className="w-10" />
-            <span className="min-w-16 flex-none text-end text-footnote font-medium tabular-nums">
-              {t("accounts.window.left", { left: tightest.left })}
-            </span>
-          </>
+            <Gauge left={tightest.left} className="w-16" />
+          </span>
         )}
       </Link>
     </li>

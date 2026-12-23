@@ -410,6 +410,9 @@ const onSubscription = (each: Page) =>
 test("a plan's used and remaining limits show in Models, in Usage and in the workspace panel, which opens them", async ({
   page,
   capture,
+  browser,
+  storageState,
+  stack,
 }) => {
   const meter = (within: Page | ReturnType<Page["locator"]>) =>
     within.locator('[data-plan-limits] [data-plan-service="novogent-fake"]');
@@ -457,6 +460,31 @@ test("a plan's used and remaining limits show in Models, in Usage and in the wor
     await each.locator('[data-menu="company-switcher"]').click();
     await expect(meter(each.locator("[data-account-card]"))).toBeVisible();
   });
+
+  // German's long reset time and "Einstellungen" must not take the room of a name. The browser
+  // speaks it: a language chosen in the app stays with the account and reaches the later tests.
+  const german = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    storageState,
+    locale: "de-DE",
+    viewport: { width: 1280, height: 800 },
+  });
+  try {
+    const each = await german.newPage();
+    await onSubscription(each);
+    await each.goto("/");
+    await each.locator('[data-menu="company-switcher"]').click({ timeout: 60_000 });
+    const card = each.locator("[data-account-card]");
+    const settings = card.locator('a[href="/settings"] span');
+    await expect(settings).toHaveText("Einstellungen");
+    for (const words of [meter(card).locator("[data-plan-name]"), settings]) {
+      await expect(words).toBeVisible();
+      expect(await words.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThan(1);
+    }
+  } finally {
+    await german.close();
+  }
 });
 
 /**
