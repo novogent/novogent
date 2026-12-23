@@ -119,12 +119,14 @@ const minNode = /MIN_NODE = "([^"]+)"/.exec(
 const { license } = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 if (!license) throw new Error("package.json names no license");
 
-let commit = null;
-try {
-  commit = read("git", ["rev-parse", "HEAD"]);
-} catch {
-  // Built outside a checkout (a source archive): the package carries no commit.
-}
+// A release is built from a source archive, which has no history to ask, so it names its commit.
+let commit = process.argv.find((arg) => arg.startsWith("--commit="))?.slice(9) ?? null;
+if (!commit)
+  try {
+    commit = read("git", ["rev-parse", "HEAD"]);
+  } catch {
+    // Built outside a checkout (a source archive): the package carries no commit.
+  }
 
 const manifest = {
   name: "novogent",

@@ -53,7 +53,7 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/memory`: the company's memory service.
 - `/settings/remote-access`: how people reach Novogent from outside.
 - `/settings/backups`: backups and restoring one.
-- `/settings/server`: how the server does and Hermes updates. `/settings/logs`: the logs.
+- `/settings/server`: how the server does, Novogent's own updates and Hermes updates. `/settings/logs`: the logs.
 - `/settings/transfer`: the company's settings as a file, and the owners.
 - `/settings/changes`: the change log, where people undo a change.
 - `/settings/about`: versions.

@@ -53,6 +53,7 @@ import { secretsRouter } from "./secrets";
 import { rulesRouter } from "./rules";
 import { viewsRouter } from "./views";
 import { pagesRouter } from "./pages";
+import { updatesRouter } from "./updates";
 import { workspacesRouter } from "./workspaces";
 
 const company = {
@@ -124,6 +125,7 @@ const installation = {
   accounts: accountsRouter,
   localModels: localModelsRouter,
   settings: settingsRouter,
+  updates: updatesRouter,
 };
 
 // Keep the declaration emitter from expanding every procedure in one type.

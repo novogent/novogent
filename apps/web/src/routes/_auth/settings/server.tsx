@@ -14,6 +14,7 @@ import { HermesUpdatePanel } from "@/components/settings/hermes-update";
 import { KeepAwake } from "@/components/settings/keep-awake";
 import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { homeSearch, modelSearch } from "@/components/settings/model-home";
+import { NovogentUpdatePanel } from "@/components/settings/novogent-update";
 import { ServerHealth, useServerHome } from "@/components/settings/server-health";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { Workspaces } from "@/components/settings/workspaces";
@@ -82,6 +83,7 @@ function ServerScreen() {
     <SettingsPage title={t("settings.server.title")} intro={t("settings.server.intro")}>
       {owner ? <Workspaces /> : null}
       <OwnComputerNotice />
+      {owner ? <NovogentUpdatePanel /> : null}
       {owner ? (
         <HomeChoice
           id="server-home"

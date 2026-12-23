@@ -594,3 +594,10 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     diagnostics: owner,
   },
 };
+  updates: {
+    state: owner,
+    check: owner,
+    postpone: owner,
+    install: owner,
+    setAutomatic: owner,
+  },

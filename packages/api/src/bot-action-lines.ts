@@ -406,6 +406,19 @@ export const ACTION_LINES: {
       diagnostics: "Write a text file about this installation for support.",
     },
   },
+  updates: {
+    about:
+      "Updates of Novogent itself: what waits and when it installs, put a security update off, install the waiting one.",
+    actions: {
+      state:
+        "Read which version of Novogent runs, whether a newer one waits, when it installs and how the last update ended.",
+      check: "Ask for a newer version of Novogent now.",
+      postpone:
+        "Put the waiting security update off by a day. An urgent one waits a day at most, any other a week.",
+      install: "Install the waiting version of Novogent now. The server restarts.",
+      setAutomatic: "Set whether security updates install themselves.",
+    },
+  },
   cards: {
     about: "Cards Bots raise on the Hub: rate, postpone, done, restore.",
     actions: {

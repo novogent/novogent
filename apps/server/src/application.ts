@@ -22,6 +22,7 @@ import { forwardHook, HOOK_ROUTE } from "@novogent/api/routines/hook-route";
 import type { TemplateLinkPayload } from "@novogent/api/schemas/templates";
 import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
 import { sharedFiles } from "@novogent/api/templates/shares";
+import { followReleases } from "@novogent/api/updates/start";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
 import { APP_BRIDGE } from "@novogent/core/app-bridge";
@@ -284,6 +285,7 @@ export async function workspaceApplication(
     let keepingAwake: Promise<void> | undefined;
     let stopBackups: (() => void) | undefined;
     let stopLimiting: (() => void) | undefined;
+    let stopReleases: (() => void) | undefined;
 
     return {
       env: ENV,
@@ -300,12 +302,16 @@ export async function workspaceApplication(
         stopLimiting = limitEverySender({ db, installations, hermes }, log);
         push = startPush(services);
         keepingAwake = awake.start().catch((error: unknown) => log(`keep awake: ${String(error)}`));
-        if (ENV.NOVOGENT_HOME) stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
+        if (ENV.NOVOGENT_HOME) {
+          stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
+          stopReleases = followReleases(serverContext, log);
+        }
       },
       async close() {
         installations.drain();
         deviceDesk(db).close();
         stopBackups?.();
+        stopReleases?.();
         stopLimiting?.();
         const notifier = await push;
         notifier?.stop();

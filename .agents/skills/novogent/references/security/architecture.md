@@ -64,6 +64,13 @@ A browser's Web Push subscription is a `notification_device` row tied to the sig
 
 Planned for the phone apps: push goes through the Expo push service with the payload encrypted and signed with the device's pairing key ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)). The device's push address is stored only on the server it paired with. The key agreement is X25519 with AES-GCM, or P-256 ECDH where a platform lacks it (plan S9). Web Push uses VAPID from the server.
 
+## Updates of Novogent
+
+- A release runs on an installation only after three checks in the installed version's own code: an Ed25519 signature by a key in `RELEASE_KEYS` over the manifest's exact bytes, the package's size and SHA-512, and the version, build time and commit inside the package ([release/](../../../../../packages/installer/src/release/index.ts)). The server checks the signature to show a release, and the updating process checks everything again from the saved bytes. TLS and the GitHub account are not trusted for this.
+- Never add a setting, an environment variable or a procedure input that names a key, an address or a package. A Bot's call can only start, delay or check the one verified release, with an owner's rights; the automatic switch needs the owner's own device.
+- An older signed release never replaces a newer one seen before. A channel that stops answering for 14 days, or whose newest signature is over 120 days old, is reported to the owners. Within those times, somebody who can alter or block the channel can hold a new release back unnoticed.
+- Whoever holds a release key can run code on every installation. A stolen key cannot be revoked from outside; it stops counting only on installations that took a release without it.
+
 ## Known limits, in order of consequence
 
 1. A Bot whose commands run on the server itself, which is the default, can read what the server's OS user reads, other people's conversations included, so an owner trusts the people who may talk with it or give it work with the server. A member cannot be removed yet; an owner takes their rights on each Bot away instead ([ADR-029](../../decisions/029-access-to-each-bot-per-person.md)).

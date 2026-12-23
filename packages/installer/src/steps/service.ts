@@ -320,6 +320,33 @@ const schtasks: Services = {
     void (await run("schtasks", ["/Delete", "/TN", taskName(part, layout), "/F"])),
 };
 
+/**
+ * Runs `command` once as a Task Scheduler task of its own. What a task started can end with it, so
+ * work that stops the server's task cannot run below it.
+ */
+export async function runAsOneTask(
+  name: string,
+  command: readonly string[],
+  layout: Layout,
+): Promise<void> {
+  const task = `${taskName("server", layout)}-${name}`;
+  await must("schtasks", [
+    "/Create",
+    "/TN",
+    task,
+    "/TR",
+    command.map((arg) => (/\s/.test(arg) ? `"${arg}"` : arg)).join(" "),
+    "/SC",
+    "ONCE",
+    "/ST",
+    "00:00",
+    "/RL",
+    "LIMITED",
+    "/F",
+  ]);
+  await must("schtasks", ["/Run", "/TN", task]);
+}
+
 async function tailFile(file: string, follow: boolean, attach: Ui["attach"]): Promise<number> {
   if (!existsSync(file)) return 1;
   if (process.platform === "win32") {

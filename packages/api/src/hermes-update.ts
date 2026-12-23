@@ -38,6 +38,9 @@ interface Update {
 
 const updates = new Map<string, Update>();
 
+/** Whether this server follows an update of Hermes now; Novogent's own waits for it. */
+export const hermesUpdating = (): boolean => updates.size > 0;
+
 // @allow-console
 const logError = (line: string) => console.error(line);
 

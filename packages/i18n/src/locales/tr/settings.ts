@@ -696,6 +696,114 @@ export const settings: Catalog["settings"] = {
   maintenanceRisk:
     "Bakım şu makinelerdeki çalışmaları da durdurabilir ({{names}}). Çevrimdışı makineleri bağlayın. Hermes’i paylaşan makinelerde güncellemeyi veya onarımı birlikte yapın.",
   unknownMachine: "tanımlanamayan makine",
+  updates: {
+    title: "Novogent güncellemeleri",
+    notSetUp:
+      "Bu sürümde otomatik güncelleme kurulu değil. Novogent yeni sürümlere kendiliğinden bakmaz.",
+    neverChecked: "Henüz bakılmadı",
+    checked: "Güncel. Son bakış: {{time}}.",
+    checkedWaiting: "Son bakış: {{time}}",
+    check: "Şimdi bak",
+    checking: "Bakılıyor…",
+    checkFailed: "Bakılamadı. Tekrar deneyin.",
+    loadFailed: "Novogent güncellemeleri yüklenemedi.",
+    problem: {
+      unreachable: "Son bakışta yanıt gelmedi. Novogent yaklaşık bir saat içinde yeniden dener.",
+      refused:
+        "Son bakışta Novogent’i yapanların imzalamadığı bir şey bulundu. Kullanılmadı, bu sürüm çalışmaya devam ediyor.",
+      tooNew:
+        "Bu sürümün okuyamadığı yeni bir sürüm var. Sunucuda novogent update komutunu çalıştırın veya en yeni masaüstü uygulamasını kurun.",
+      older: "Son bakışta daha önce görülenden eski bir sürüm bulundu. Kullanılmadı.",
+    },
+    quiet: {
+      unreached:
+        "Novogent iki haftadır güncelleme adresine ulaşamıyor, güvenlik güncellemelerini kaçırıyor olabilir. Sunucunun internet bağlantısına bakın.",
+      old: "Novogent aylardır yeni bir şey görmedi. Daha yeni bir sürüm olduğunu biliyorsanız bu sunucu ona ulaşamıyor olabilir.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Acil güvenlik güncellemesi",
+      security: "Güvenlik güncellemesi",
+      ordinary: "Yeni sürüm",
+    },
+    when: "Şu zamandan sonra, Botlarınız işlerini bitirince kendiliğinden kurulur: {{from}}. En geç: {{latest}}.",
+    postponed: "Ertelendi: {{from}}. Sonra kendiliğinden kurulur. En geç: {{latest}}.",
+    hold: {
+      ordinary: "Siz istediğinizde kurulur.",
+      hermes:
+        "Hermes {{hermes}} veya daha yenisi gerekiyor. Önce aşağıdan Hermes’i güncelleyin. Hermes güncellemesi geri alınamadığı için Novogent bunu kendiliğinden yapmaz.",
+      shared:
+        "Bu bilgisayardaki başka bir Novogent aynı Hermes’i kullandığı için kendiliğinden kurulmaz. Uygun bir zamanda buradan kurun.",
+      off: "Otomatik kurulum kapalı, sizi bekliyor.",
+      takenBack: "Biri önceki sürüme döndüğü için kendiliğinden kurulmaz.",
+      failed: "Birkaç kez kurulamadığı için kendiliğinden yeniden denenmez.",
+    },
+    way: {
+      container:
+        "Bu Novogent bir Docker imajından çalışıyor. Yeni sürümler için barındırdığınız yerde imajı güncelleyin.",
+      app: "Bu sunucunun yeni sürümlerini bu bilgisayardaki Novogent masaüstü uygulaması kurar. Güncellemek için uygulamayı orada açın.",
+      noService:
+        "Bu sunucunun arka plan hizmeti olmadığı için kendini yeniden başlatamaz. Yeni sürümler için sunucuda novogent update komutunu çalıştırın.",
+      development: "Bu bir geliştirme kopyası. Yeni sürümler koduyla birlikte gelir.",
+      workspace:
+        "Bu sunucudaki güncellemelerle bütün çalışma alanları için ilk çalışma alanı ilgilenir. Görmek için onun ayarlarını açın.",
+    },
+    notes: "Neler değişiyor",
+    install: "Şimdi kur",
+    postpone: "Bir gün ertele",
+    installHint:
+      "Kurulurken Novogent’e bir iki dakika ulaşılamaz. Botlarınız çalışmaya devam eder.",
+    failedAction: "Olmadı. Sayfa şimdiki durumu gösteriyor.",
+    running: {
+      starting: "Novogent {{version}} kuruluyor. Hazırlanıyor…",
+      downloading: "Novogent {{version}} kuruluyor. İndiriliyor…",
+      checking: "Novogent {{version}} kuruluyor. İndirilen dosya denetleniyor…",
+      installing: "Novogent {{version}} kuruluyor. Novogent’e bir iki dakika ulaşılamayacak…",
+    },
+    lastDone: "Novogent {{version}} kuruldu: {{time}}.",
+    lastFailed: "Novogent {{version}} kurulamadı: {{time}}. {{why}}",
+    why: {
+      busy: "Bir yedekleme veya başka bir değişiklik sürüyordu. Novogent yeniden dener.",
+      download: "İndirme tamamlanmadı.",
+      refused: "İndirilen dosya imzalı sürüm değildi, kullanılmadı.",
+      hermes: "Hermes gerekenden eski.",
+      update: "Önceki sürüm çalışmaya devam ediyor.",
+      interrupted: "Yarıda kesildi, önceki sürüm çalışmaya devam ediyor.",
+    },
+    automatic: "Güvenlik güncellemelerini otomatik kur",
+    automaticHint:
+      "Her birinden önce ve sonra bir mesaj alırsınız. Diğer güncellemeler siz kurana kadar bekler.",
+    automaticFailed: "Değiştirilemedi. Tekrar deneyin.",
+    tell: {
+      willTitle: "Novogent {{version}} bir güvenlik sorununu gideriyor",
+      willBody:
+        "Şu zamandan sonra, Botlarınız işlerini bitirince kendiliğinden kurulur: {{from}}. En geç: {{latest}}. Ayarlar, Sunucu sayfasından erteleyebilirsiniz.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} çıktı",
+      newBody: "Size uygun olduğunda Ayarlar, Sunucu sayfasından kurun.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} bir güvenlik sorununu gideriyor ve sizi bekliyor",
+      needs: {
+        hermes:
+          "Hermes {{hermes}} veya daha yenisi gerekiyor. Hermes güncellemesi geri alınamaz. Ayarlar, Sunucu sayfasında önce Hermes’i güncelleyin, sonra Novogent’i kurun.",
+        shared:
+          "Bu bilgisayardaki başka bir Novogent aynı Hermes’i kullandığı için kendiliğinden kurulmaz. Uygun bir zamanda Ayarlar, Sunucu sayfasından kurun.",
+        off: "Otomatik kurulum kapalı. Ayarlar, Sunucu sayfasından kurun.",
+        app: "Bu sunucunun çalıştığı bilgisayarda Novogent masaüstü uygulamasını açın. Uygulama kurar.",
+        container:
+          "Bu Novogent bir Docker imajından çalışıyor. Barındırdığınız yerde imajı güncelleyin.",
+        noService: "Kurmak için sunucuda novogent update komutunu çalıştırın.",
+      },
+      doneTitle: "Novogent {{version}} kuruldu",
+      doneBody: "{{from}} sürümünün yerini aldı. Her şey yeniden çalışıyor.",
+      failedTitle: "Novogent {{version}} kurulamadı",
+      failedBody:
+        "{{from}} sürümü çalışmaya devam ediyor ve Novogent kendiliğinden yeniden denemeyecek. Ne olduğunu Ayarlar, Sunucu sayfasında görebilirsiniz.",
+      failedAgain:
+        "{{from}} sürümü çalışmaya devam ediyor. Novogent kendiliğinden yeniden dener. Ne olduğunu Ayarlar, Sunucu sayfasında görebilirsiniz.",
+      quietTitle: "Novogent güncellemeleri kaçırıyor olabilir",
+      quietBody:
+        "Bu sunucu uzun süredir yeni bir güncelleme bildirimi görmedi. Nedeni Ayarlar, Sunucu sayfasında yazıyor.",
+    },
+  },
   hermesUpdate: {
     start: "Güncelle",
     startUntested: "Yine de güncelle",

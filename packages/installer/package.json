@@ -14,6 +14,7 @@
     "./honcho": "./src/steps/honcho.ts",
     "./repair": "./src/repair-server.ts",
     "./keep-awake": "./src/keep-awake.ts",
+    "./release": "./src/release/index.ts",
     "./server-log": "./src/server-log.ts",
     "./shrinkwrap": "./src/shrinkwrap.ts"
   },

@@ -28,6 +28,7 @@ import {
   update,
   type Translate,
 } from "@novogent/installer";
+import { installRelease } from "@novogent/installer/release";
 
 import { onboard } from "./commands/onboard";
 import { serve } from "./commands/serve";
@@ -83,6 +84,8 @@ const options = {
   quick: { type: "boolean" },
   purge: { type: "boolean" },
   check: { type: "boolean" },
+  release: { type: "boolean" },
+  "keep-hermes": { type: "boolean" },
   "key-file": { type: "string" },
   stdin: { type: "boolean" },
   log: { type: "string" },
@@ -237,13 +240,16 @@ async function main(argv: string[]): Promise<number> {
         return await control(ui, home, command);
       case "logs":
         return await logs(ui, home, values.follow ?? false, values.tunnel ? "tunnel" : "server");
-      case "update":
-        return await (values.check ? checkUpdate : update)(
-          ui,
-          home,
-          packageRoot(),
-          values.hermes === "update" || positionals.includes("--hermes"),
-        );
+      case "update": {
+        // The server starts an update from the release channel this way, apart from itself; the
+        // update's own record is all it tells.
+        if (values.release) return await installRelease(home);
+        const withHermes = values.hermes === "update" || positionals.includes("--hermes");
+        if (values.check) return await checkUpdate(ui, home, packageRoot(), withHermes);
+        return await update(ui, home, packageRoot(), withHermes, {
+          keepHermes: values["keep-hermes"] ?? false,
+        });
+      }
       case "rollback":
         return await rollback(ui, home);
       case "backup":

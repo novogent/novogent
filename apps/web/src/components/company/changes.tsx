@@ -229,6 +229,16 @@ export function useChangeLines() {
       );
     if (entry.subject === "personComputer")
       return t(`company.changes.personComputer.${entry.kind}`, { name, bot: botName(entry.botId) });
+    if (entry.subject === "novogentUpdate") {
+      const { change } = entry;
+      if (change.kind === "automatic")
+        return t(`company.changes.novogentUpdate.automatic${change.on ? "On" : "Off"}`, { name });
+      return t(`company.changes.novogentUpdate.${change.kind}`, {
+        name,
+        version: change.version,
+        from: "from" in change ? change.from : "",
+      });
+    }
     if (entry.subject === "channelOwner") {
       const names = {
         name,
@@ -287,6 +297,7 @@ export function useChangeLines() {
       entry.subject === "channelOwner" ||
       entry.subject === "workPlace" ||
       entry.subject === "personComputer" ||
+      entry.subject === "novogentUpdate" ||
       entry.subject === "instructions" ||
       entry.subject === "skill" ||
       entry.subject === "view" ||

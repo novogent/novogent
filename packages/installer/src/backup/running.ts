@@ -15,10 +15,24 @@ export const alive = (pid: number): boolean => {
   }
 };
 
+const serviceMark = (home: string) => join(serviceHome(home), ".service-change");
+
 /** A restore, software update or workspace creation changes the shared service. */
 export function holdService(home: string) {
-  return holdRunning(join(serviceHome(home), ".service-change"));
+  return holdRunning(serviceMark(home));
 }
+
+/** Whether a running process holds the mark at `file`. */
+export function isHeld(file: string): boolean {
+  try {
+    return alive(Number(readFileSync(file, "utf8").trim()));
+  } catch {
+    return false;
+  }
+}
+
+/** Whether a restore, a software update or a workspace creation runs. */
+export const serviceHeld = (home: string): boolean => isHeld(serviceMark(home));
 
 /**
  * Marks a backup or a restore running in the installation, for the server's scheduled run, a press

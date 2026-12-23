@@ -694,6 +694,113 @@ export const settings = {
   maintenanceRisk:
     "Maintenance may also interrupt {{names}}. Reconnect any offline machines and coordinate the update or repair on machines that share Hermes.",
   unknownMachine: "unidentified machine",
+  updates: {
+    title: "Novogent updates",
+    notSetUp:
+      "Automatic updates are not set up in this version. It does not look for new versions by itself.",
+    neverChecked: "Not checked yet",
+    checked: "Up to date. Last checked {{time}}.",
+    checkedWaiting: "Last checked {{time}}",
+    check: "Check now",
+    checking: "Checking…",
+    checkFailed: "Couldn’t check. Try again.",
+    loadFailed: "Couldn’t load Novogent’s updates.",
+    problem: {
+      unreachable: "The last check got no answer. Novogent tries again within about an hour.",
+      refused:
+        "The last check found something Novogent’s makers did not sign. It was not used, and this version keeps running.",
+      tooNew:
+        "There is a new version this one can’t read. Run novogent update on the server, or install the newest desktop app.",
+      older: "The last check found an older version than one already seen. It was not used.",
+    },
+    quiet: {
+      unreached:
+        "Novogent has not reached its update address for two weeks, so it may be missing security updates. Check the server’s internet connection.",
+      old: "Novogent has seen nothing new for months. If you know of a newer version, this server may not be reaching it.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Urgent security update",
+      security: "Security update",
+      ordinary: "New version",
+    },
+    when: "Installs by itself after {{from}}, once your Bots finish what they are doing, and by {{latest}} at the latest.",
+    postponed:
+      "Put off until {{from}}. It installs by itself after that, by {{latest}} at the latest.",
+    hold: {
+      ordinary: "It installs when you choose to.",
+      hermes:
+        "It needs Hermes {{hermes}} or newer. Update Hermes below first. A Hermes update can’t be undone, so Novogent does not do it by itself.",
+      shared:
+        "Another Novogent on this computer uses the same Hermes, so it does not install by itself. Pick a good time and install it here.",
+      off: "Automatic installation is off, so it waits for you.",
+      takenBack: "Someone went back to the version before it, so it does not install by itself.",
+      failed: "It couldn’t be installed several times, so it does not try again by itself.",
+    },
+    way: {
+      container:
+        "This Novogent runs from a Docker image. Update the image where you host it to get new versions.",
+      app: "The Novogent desktop app on this computer installs new versions of this server. Open the app there to update.",
+      noService:
+        "This server has no background service, so it can’t restart itself. Run novogent update on the server to get new versions.",
+      development: "This is a development copy. It gets new versions with its code.",
+      workspace:
+        "The first workspace on this server takes care of updates for all of them. Open its settings to see them.",
+    },
+    notes: "What changes",
+    install: "Install now",
+    postpone: "Put off a day",
+    installHint: "Novogent is away for a minute or two while it installs. Your Bots keep working.",
+    failedAction: "That didn’t work. The page now shows where things stand.",
+    running: {
+      starting: "Installing Novogent {{version}}. Getting ready…",
+      downloading: "Installing Novogent {{version}}. Downloading…",
+      checking: "Installing Novogent {{version}}. Checking the download…",
+      installing: "Installing Novogent {{version}}. Novogent will be away for a minute or two…",
+    },
+    lastDone: "Novogent {{version}} was installed on {{time}}.",
+    lastFailed: "Novogent {{version}} couldn’t be installed on {{time}}. {{why}}",
+    why: {
+      busy: "A backup or another change was running. Novogent tries again.",
+      download: "The download did not finish.",
+      refused: "The download was not the signed version, so it was not used.",
+      hermes: "Hermes is older than it needs.",
+      update: "The earlier version still runs.",
+      interrupted: "It was cut off, and the earlier version still runs.",
+    },
+    automatic: "Install security updates automatically",
+    automaticHint:
+      "You get a message before and after each one. Other updates wait until you install them.",
+    automaticFailed: "Couldn’t change this. Try again.",
+    tell: {
+      willTitle: "Novogent {{version}} fixes a security problem",
+      willBody:
+        "It installs by itself after {{from}}, once your Bots finish what they are doing, and by {{latest}} at the latest. You can put it off in Settings, Server.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} is out",
+      newBody: "Install it in Settings, Server when it suits you.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} fixes a security problem and needs you",
+      needs: {
+        hermes:
+          "It needs Hermes {{hermes}} or newer. A Hermes update can’t be undone, so update Hermes in Settings, Server first, then install Novogent there.",
+        shared:
+          "Another Novogent on this computer uses the same Hermes, so it does not install by itself. Pick a good time and install it in Settings, Server.",
+        off: "Automatic installation is off. Install it in Settings, Server.",
+        app: "Open the Novogent desktop app on the computer this server runs on. The app installs it.",
+        container: "This Novogent runs from a Docker image. Update the image where you host it.",
+        noService: "Run novogent update on the server to install it.",
+      },
+      doneTitle: "Novogent {{version}} is installed",
+      doneBody: "It replaced version {{from}}. Everything runs again.",
+      failedTitle: "Novogent {{version}} couldn’t be installed",
+      failedBody:
+        "Version {{from}} still runs, and Novogent does not try again by itself. Settings, Server shows what happened.",
+      failedAgain:
+        "Version {{from}} still runs. Novogent tries again by itself. Settings, Server shows what happened.",
+      quietTitle: "Novogent may be missing updates",
+      quietBody:
+        "This server has not seen a fresh update notice for a long time. Settings, Server shows why.",
+    },
+  },
   hermesUpdate: {
     start: "Update",
     startUntested: "Update anyway",

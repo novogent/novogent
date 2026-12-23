@@ -56,7 +56,10 @@ export function readPackage(root: string) {
 export type Build = ReturnType<typeof readPackage>;
 
 /** Orders two builds of the `novogent` package, by version and then by when each was built. */
-export function compareBuilds(a: Build, b: Build): number {
+export function compareBuilds(
+  a: Pick<Build, "version" | "builtAt">,
+  b: Pick<Build, "version" | "builtAt">,
+): number {
   return compareVersions(a.version, b.version) || (a.builtAt ?? "").localeCompare(b.builtAt ?? "");
 }
 

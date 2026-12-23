@@ -63,6 +63,8 @@ export interface OnboardFlags extends AccessFlags {
   port?: string;
   service: boolean;
   gatewayService: boolean;
+  /** Set by the desktop app, which then updates what it installed. */
+  maintainer?: InstallState["maintainer"];
   skipBrowser: boolean;
   /** Prepares Honcho, the memory service, in Docker; left out, the person is asked. */
   memory?: boolean;
@@ -426,6 +428,7 @@ export async function onboard(ui: Ui, flags: OnboardFlags): Promise<OnboardResul
       access: plan.access,
       service: services?.manager ?? "none",
       gatewayService: false,
+      maintainer: flags.maintainer,
       installedAt: previous?.installedAt ?? now,
       updatedAt: now,
     };

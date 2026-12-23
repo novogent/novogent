@@ -127,6 +127,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "templates": "catalog role company text views addView sources shares share stop read",
     "topics": "list create branch rename archive pin icons setIcon order",
     "transfer": "exportSettings setOwner webhooksLeft",
+    "updates": "state check postpone",
     "views": "list history version save remove",
     "voice": "status choose warm live.status live.choose",
 }.items() for name in names.split()) | {"healthCheck", "privateData"}

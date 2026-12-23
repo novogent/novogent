@@ -9,6 +9,11 @@ name: Desktop release
 # macOS, WIN_CSC_LINK and WIN_CSC_KEY_PASSWORD for Windows. Without a Developer ID certificate the
 # macOS app is signed ad hoc (apps/desktop/scripts/builder.ts). Each action is named by its commit,
 # because a tag can move to other code while these jobs hold signing secrets and a writing token.
+#
+# The `novogent` package that installed servers update to is not built here. `pnpm release:package`
+# builds and signs it on the maintainer's machine, and a draft release of the version holds both
+# files before this starts. The release key never reaches GitHub, so nobody with this repository or
+# its secrets alone can make an installation run code. A release without a valid signature stops.
 
 on:
   workflow_dispatch:
@@ -26,8 +31,36 @@ permissions:
   contents: read
 
 jobs:
+  signed:
+    name: Take the signed package
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Only a token that may write releases sees a draft, so this job runs no code of the repository.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download it from the draft release
+        continue-on-error: ${{ inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="$(jq -r .version apps/desktop/package.json)"
+          gh release download "v$version" --repo "$GITHUB_REPOSITORY" --dir signed \
+            --pattern "novogent-$version.tgz" --pattern novogent-release.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: signed-package
+          path: signed
+          if-no-files-found: ${{ inputs.dry_run && 'warn' || 'error' }}
+          retention-days: 7
+
   check:
     name: Full gate
+    needs: signed
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
@@ -41,6 +74,13 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: ${{ inputs.dry_run }}
+        with:
+          name: signed-package
+          path: ${{ runner.temp }}/signed
+      - run: pnpm release:verify "$RUNNER_TEMP/signed" --commit "$GITHUB_SHA"
+        continue-on-error: ${{ inputs.dry_run }}
       - run: pnpm deps:audit
       # A dry run lists what is untranslated and goes on; a release stops here, before any build.
       - run: pnpm i18n check
@@ -92,9 +132,20 @@ jobs:
           node-version: "24"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build the Novogent package and desktop shell
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: ${{ inputs.dry_run }}
+        with:
+          name: signed-package
+          path: ${{ runner.temp }}/signed
+      # Every installer carries the build that was signed. A dry run without one builds its own.
+      - name: Take the Novogent package and build the desktop shell
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
-          pnpm -w novogent:pack
+          if ! pnpm release:verify "$RUNNER_TEMP/signed" --commit "$GITHUB_SHA" --unpack; then
+            [ "$DRY_RUN" = "true" ] || exit 1
+            pnpm -w novogent:pack
+          fi
           pnpm --filter desktop run build
           pnpm --filter desktop run icon
       - name: Use the signing secrets for this system
@@ -167,11 +218,17 @@ jobs:
           pattern: desktop-*
           path: release-assets
           merge-multiple: true
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        continue-on-error: ${{ inputs.dry_run }}
+        with:
+          name: signed-package
+          path: ${{ runner.temp }}/signed
       - name: Publish or list the release
         env:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(--publish-dir "$GITHUB_WORKSPACE/release-assets" --commit "$GITHUB_SHA")
+          args+=(--signed "$RUNNER_TEMP/signed")
           if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           pnpm --filter desktop exec tsx scripts/release.ts "${args[@]}"

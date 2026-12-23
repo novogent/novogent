@@ -35,11 +35,15 @@ export function macSignatureArgs(input: {
 /** A release of this version already on the channel, with the names of its files. */
 export interface ExistingRelease {
   tag: string;
+  /** Not published yet: the maintainer's draft, which holds the signed package. */
+  draft: boolean;
   assets: readonly string[];
 }
 
 export type ReleaseDecision =
   | { kind: "create" }
+  /** The draft of this version gets the installers and is then published. */
+  | { kind: "finish" }
   /** The release exists without this system's files: they go into it. */
   | { kind: "add" }
   | { kind: "refuse"; reason: string };
@@ -47,7 +51,7 @@ export type ReleaseDecision =
 /**
  * A new release only for a version above the channel's latest, so every app sees it as newer; a
  * release of this version that lacks this system's files takes them, which is how the macOS and
- * Windows builds join the Linux one.
+ * Windows builds join the Linux one. `files` are the installers, without the signed package.
  */
 export function decideRelease(input: {
   version: string;
@@ -58,19 +62,19 @@ export function decideRelease(input: {
   const { version, latest, existing, files } = input;
   if (existing) {
     const taken = files.filter((name) => existing.assets.includes(name));
-    return taken.length > 0
-      ? {
-          kind: "refuse",
-          reason: `${existing.tag} already has ${taken.join(", ")}; raise NOVOGENT_VERSION for a new release`,
-        }
-      : { kind: "add" };
+    if (taken.length > 0)
+      return {
+        kind: "refuse",
+        reason: `${existing.tag} already has ${taken.join(", ")}; raise NOVOGENT_VERSION for a new release`,
+      };
+    if (!existing.draft) return { kind: "add" };
   }
   if (latest !== null && compareVersions(version, latest.replace(/^v/, "")) <= 0)
     return {
       kind: "refuse",
       reason: `the channel's latest is ${latest}; raise NOVOGENT_VERSION above it for a new release`,
     };
-  return { kind: "create" };
+  return { kind: existing ? "finish" : "create" };
 }
 
 /** electron-builder's update files and the installers and block maps they name. */

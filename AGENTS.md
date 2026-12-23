@@ -35,7 +35,8 @@ Run from the repository root. Use the owning manifest's name for `<package>` and
 | Validate architecture and conventions | `pnpm validate` / `pnpm validate:staged` |
 | Apply the schema to the development database, generate a migration, or check that the committed migrations reach the schema | `pnpm db:push` / `pnpm db:generate` / `pnpm db:check` |
 | Build the `novogent` package (the installer command, server, web app, Hermes plugin and migrations) into `apps/cli/dist` | `pnpm novogent:pack` |
-| Publish the desktop app of a commit with a green `pnpm run ci` to its release channel, or build it and list what would go | `pnpm desktop:release [--dry-run]` (publishing: needs authorization each time) |
+| Publish the desktop app of a commit with a green `pnpm run ci` to its release channel, or build it and list what would go | `pnpm desktop:release --signed <dir> [--dry-run]` (publishing: needs authorization each time) |
+| Make the key pair that signs releases, build and sign a release's `novogent` package, or check a signed one as an installation does | `pnpm release:key <path outside the repository>` / `pnpm release:package --key <file> --notes <json> --out <dir> [--security \| --urgent]` (the maintainer's own; an agent never makes or reads the private key) / `pnpm release:verify <dir>` |
 | Regenerate the better-auth schema after changing its plugins | `pnpm auth:generate` |
 | Regenerate the varlock environment modules | `pnpm env:generate` |
 | Scaffold a workspace package with the repository conventions | `pnpm gen` |

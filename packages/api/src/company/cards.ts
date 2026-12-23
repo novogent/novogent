@@ -322,6 +322,16 @@ export class CardDesk extends CompanyDesk {
     return toCard(await this.update(id, { doneAt: new Date(this.now()), doneBy: by }));
   }
 
+  /** Closes cards whose words no longer hold, for the server that raised them; closed ones stay. */
+  async withdraw(ids: readonly string[]): Promise<void> {
+    const closed = await this.db
+      .update(botCard)
+      .set({ doneAt: new Date(this.now()) })
+      .where(and(inArray(botCard.id, [...ids]), isNull(botCard.doneAt)))
+      .returning({ id: botCard.id });
+    if (closed.length > 0) this.changed();
+  }
+
   /** Undoes a done or a postpone: the card shows again now. */
   async restore(id: string): Promise<BotCard> {
     const [current] = await this.db.select().from(botCard).where(eq(botCard.id, id)).limit(1);

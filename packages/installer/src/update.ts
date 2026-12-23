@@ -302,8 +302,20 @@ async function startAndCheck(
  * that stays too old stops the update before it changes Novogent. The previous version stays for
  * `novogent rollback`.
  */
-export const update = (ui: Ui, home: string, source: string, withHermes: boolean) =>
-  withNewerBuild(ui, home, source, withHermes, switchVersion);
+export const update = (
+  ui: Ui,
+  home: string,
+  source: string,
+  withHermes: boolean,
+  options: UpdateOptions = {},
+) => withNewerBuild(ui, home, source, withHermes, switchVersion, options);
+
+export interface UpdateOptions {
+  /** Never updates Hermes: a version that needs a newer one is refused, for a run nobody watches. */
+  keepHermes?: boolean;
+  /** The desktop app updates this installation from now on; left out, the `novogent` command does. */
+  maintainer?: InstallState["maintainer"];
+}
 
 /**
  * Tries the update the package at `source` brings, on copies, while the installed version keeps
@@ -322,6 +334,7 @@ interface NewerBuild {
   fromRoot: string | null;
   withHermes: boolean;
   workspaces: Workspaces;
+  options: UpdateOptions;
 }
 
 /** Runs `work` for a newer build with the installation and its backups held; an older one is refused. */
@@ -331,6 +344,7 @@ async function withNewerBuild(
   source: string,
   withHermes: boolean,
   work: (ui: Ui, build: NewerBuild) => Promise<number>,
+  options: UpdateOptions = {},
 ): Promise<number> {
   const { t } = ui;
   const found = installed(ui, home);
@@ -377,6 +391,7 @@ async function withNewerBuild(
       fromRoot,
       withHermes,
       workspaces,
+      options,
     });
   } catch (error) {
     if (!(error instanceof BackupError && error.problem === "busy")) throw error;
@@ -400,11 +415,16 @@ async function planHermes(
   layout: Layout,
   hermes: InstallState["hermes"],
   asked: boolean,
+  keep = false,
 ): Promise<{ version: string | null; due: boolean } | false> {
   const { t } = ui;
   const version = await hermesVersion(hermes);
   if (asked) return { version, due: true };
   if (!isOld(version)) return { version, due: false };
+  if (keep) {
+    ui.fail(t("update.hermesOld", { version, min: HERMES_MIN_VERSION }));
+    return false;
+  }
   ui.info(t("update.hermesNeeded", { version, min: HERMES_MIN_VERSION }));
   const warning = sharedHermesWarning(layout.home, t);
   if (!warning) return { version, due: true };
@@ -508,14 +528,14 @@ async function rehearse(
 
 async function switchVersion(
   ui: Ui,
-  { layout, saved, source, built, fromRoot, withHermes, workspaces }: NewerBuild,
+  { layout, saved, source, built, fromRoot, withHermes, workspaces, options }: NewerBuild,
 ): Promise<number> {
   const { t } = ui;
   ui.intro(t("update.title"));
   const database = databaseOf(layout);
   const hasDatabase = existsSync(database);
   if (!(await hasRoom(ui, layout, workspaces))) return 1;
-  const hermes = await planHermes(ui, layout, saved.hermes, withHermes);
+  const hermes = await planHermes(ui, layout, saved.hermes, withHermes, options.keepHermes);
   if (!hermes) return 1;
   const withVersion = (version: string | null): InstallState => ({
     ...saved,
@@ -658,6 +678,7 @@ async function switchVersion(
     ...state,
     node,
     version: built.version,
+    maintainer: options.maintainer,
     updatedAt: new Date().toISOString(),
   };
   let answered = false;

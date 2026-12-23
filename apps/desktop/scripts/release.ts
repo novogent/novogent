@@ -1,13 +1,16 @@
 /**
- * `pnpm desktop:release [--dry-run] [--commit <sha>] [--publish-dir <dir>]`: publishes the desktop
+ * `pnpm desktop:release [--dry-run] [--commit <sha>] [--publish-dir <dir>] --signed <dir>`: publishes the desktop
  * app of one commit to the release channel, the public GitHub repository `build.publish` names in
  * package.json, which every installed app asks for updates. Without `--publish-dir` it builds from
  * `git archive` of the commit in a folder of its own, so the release is that commit and nothing of
  * the working tree, and builds the installers of the system it runs on. With `--publish-dir` it
  * publishes the release files already built in that folder, as the hosted workflow does after the
- * macOS, Windows and Linux jobs upload their artifacts. Both refuse a commit without a green
- * `pnpm run ci`, a text a translated language still lacks (`pnpm i18n check`), a version the channel already has above it, and a release that already holds
- * this system's files. `--dry-run` lists what it would publish and keeps the build or the files.
+ * macOS, Windows and Linux jobs upload their artifacts. `--signed <dir>` holds the `novogent` package
+ * and signed manifest `pnpm release:package` made of the same commit: the installers carry that
+ * build, and installed servers update to it. Both refuse a commit without a green `pnpm run ci`, a
+ * package without a valid signature, a text a translated language still lacks (`pnpm i18n check`),
+ * a version the channel already has above it, and a release that already holds this system's files.
+ * `--dry-run` lists what it would publish and keeps the build or the files.
  * Publishing needs `gh` signed in with the right to the channel.
  */
 import { spawnSync, type SpawnSyncOptions } from "node:child_process";
@@ -17,6 +20,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { ENVELOPE_NAME, openSignedPackage, packageName } from "@novogent/installer/release";
 import { z } from "zod";
 
 import {
@@ -34,6 +38,7 @@ const { values } = parseArgs({
     "dry-run": { type: "boolean", default: false },
     commit: { type: "string" },
     "publish-dir": { type: "string" },
+    signed: { type: "string" },
   },
 });
 const dryRun = values["dry-run"] ?? false;
@@ -105,6 +110,25 @@ if (novogent !== version)
 const channel = `${manifest.build.publish.owner}/${manifest.build.publish.repo}`;
 const tag = releaseTag(version);
 
+/** The signed package's folder, or null for a dry run without a valid one. */
+async function signedPackage(): Promise<string | null> {
+  try {
+    if (!values.signed) throw new Error("--signed <dir> names no signed package");
+    const keys = "packages/installer/src/release/keys.ts";
+    if (show(keys) !== readFileSync(join(repository, keys), "utf8"))
+      throw new Error(`${keys} differs from the one in ${commit.slice(0, 12)}`);
+    const folder = resolve(process.env.INIT_CWD ?? repository, values.signed);
+    await openSignedPackage(folder, { version, commit });
+    return folder;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!dryRun) return fail(message);
+    console.warn(`desktop:release: ${message}; a release without it would be refused`);
+    return null;
+  }
+}
+const signed = await signedPackage();
+
 const channelFound = ask("gh", [
   "repo",
   "view",
@@ -128,11 +152,19 @@ const latest =
 const existingJson =
   channelFound === null
     ? null
-    : ask("gh", ["release", "view", tag, "--repo", channel, "--json", "tagName,assets"]);
+    : ask("gh", ["release", "view", tag, "--repo", channel, "--json", "tagName,isDraft,assets"]);
 const existing: ExistingRelease | null = existingJson
-  ? (({ tagName, assets }) => ({ tag: tagName, assets: assets.map((asset) => asset.name) }))(
+  ? (({ tagName, isDraft, assets }) => ({
+      tag: tagName,
+      draft: isDraft,
+      assets: assets.map((asset) => asset.name),
+    }))(
       z
-        .object({ tagName: z.string(), assets: z.array(z.object({ name: z.string() })) })
+        .object({
+          tagName: z.string(),
+          isDraft: z.boolean(),
+          assets: z.array(z.object({ name: z.string() })),
+        })
         .parse(JSON.parse(existingJson)),
     )
   : null;
@@ -156,11 +188,20 @@ try {
     requireTranslations(build!);
     const inherit: SpawnSyncOptions = { cwd: build!, stdio: "inherit" };
     sh("pnpm", ["install", "--frozen-lockfile"], inherit);
-    const dist = ["--filter", "desktop", "run", "dist"];
-    // pnpm hands a `--` to the script, and electron-builder takes everything after one as positional.
+    // The installer carries the signed build itself; a second build would not equal it.
+    if (signed)
+      await openSignedPackage(
+        signed,
+        { version, commit },
+        join(build!, "apps", "cli", "dist", "package"),
+      );
+    else sh("pnpm", ["-w", "novogent:pack"], inherit);
+    sh("pnpm", ["--filter", "desktop", "run", "build"], inherit);
+    sh("pnpm", ["--filter", "desktop", "run", "icon"], inherit);
+    const builder = ["--filter", "desktop", "exec", "tsx", "scripts/builder.ts"];
     if (process.platform === "darwin")
-      dist.push(`--config.publish.channel=${macUpdateChannel(process.arch)}`);
-    sh("pnpm", dist, inherit);
+      builder.push(`--config.publish.channel=${macUpdateChannel(process.arch)}`);
+    sh("pnpm", [...builder, "--publish", "never"], inherit);
     output = join(build!, "apps", "desktop", "release");
   }
   const files = releaseFiles(readdirSync(output));
@@ -177,27 +218,31 @@ try {
     process.exit(0);
   }
 
+  if (!signed) throw new Error("a release needs its signed package");
   const paths = files.map((name) => join(output, name));
-  if (decision.kind === "create") {
-    // A draft takes every file first, so no app ever reads a release without its update file.
+  const signedPaths = [packageName(version), ENVELOPE_NAME].map((name) => join(signed, name));
+  if (decision.kind === "create" || decision.kind === "finish") {
+    // A draft takes every file first, so no app ever reads a release without its update file, and
+    // no server one without its signed package. The checked copies replace a draft's own.
     const notes = `Novogent ${version}, built from ${commit.slice(0, 12)}. What's new opens in the app after the update.`;
-    sh(
-      "gh",
-      [
-        "release",
-        "create",
-        tag,
-        "--repo",
-        channel,
-        "--draft",
-        "--title",
-        `Novogent ${version}`,
-        "--notes",
-        notes,
-        ...paths,
-      ],
-      { stdio: "inherit" },
-    );
+    const all = [...paths, ...signedPaths];
+    const take =
+      decision.kind === "finish"
+        ? ["release", "upload", tag, "--repo", channel, "--clobber", ...all]
+        : [
+            "release",
+            "create",
+            tag,
+            "--repo",
+            channel,
+            "--draft",
+            "--title",
+            `Novogent ${version}`,
+            "--notes",
+            notes,
+            ...all,
+          ];
+    sh("gh", take, { stdio: "inherit" });
     sh("gh", ["release", "edit", tag, "--repo", channel, "--draft=false", "--latest"], {
       stdio: "inherit",
     });

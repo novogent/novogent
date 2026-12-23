@@ -261,6 +261,7 @@ export async function runFlow(
           language,
           service: true,
           gatewayService: true,
+          maintainer: "app",
           skipBrowser: false,
         });
         ok = done !== null && done.running;
@@ -278,7 +279,7 @@ export async function runFlow(
         ok = (await control(ui, home, flow)) === 0;
         break;
       case "update":
-        ok = (await update(ui, home, source, false)) === 0;
+        ok = (await update(ui, home, source, false, { maintainer: "app" })) === 0;
         break;
       case "connect":
         ok = (await connect(ui, home, {})) === 0;

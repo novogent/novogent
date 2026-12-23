@@ -23,7 +23,7 @@ test("a release goes out only above the channel's latest, or adds a system the r
   );
   const same = decideRelease({ version: "0.0.2", latest: "v0.0.2", existing: null, files: linux });
   assert.equal(same.kind, "refuse");
-  const mac = { tag: "v0.0.2", assets: ["latest-mac.yml", "Novogent-0.0.2.dmg"] };
+  const mac = { tag: "v0.0.2", draft: false, assets: ["latest-mac.yml", "Novogent-0.0.2.dmg"] };
   assert.equal(
     decideRelease({ version: "0.0.2", latest: "v0.0.2", existing: mac, files: linux }).kind,
     "add",
@@ -31,10 +31,24 @@ test("a release goes out only above the channel's latest, or adds a system the r
   const again = decideRelease({
     version: "0.0.2",
     latest: "v0.0.2",
-    existing: { tag: "v0.0.2", assets: linux },
+    existing: { tag: "v0.0.2", draft: false, assets: linux },
     files: linux,
   });
   assert.ok(again.kind === "refuse" && again.reason.includes("latest-linux.yml"));
+  const draft = {
+    tag: "v0.0.2",
+    draft: true,
+    assets: ["novogent-0.0.2.tgz", "novogent-release.json"],
+  };
+  assert.equal(
+    decideRelease({ version: "0.0.2", latest: "v0.0.1", existing: draft, files: linux }).kind,
+    "finish",
+  );
+  assert.equal(
+    decideRelease({ version: "0.0.2", latest: "v0.0.3", existing: draft, files: linux }).kind,
+    "refuse",
+    "a draft does not bring an older version back",
+  );
 });
 
 test("a macOS build with no certificate to sign it is signed ad hoc, never left unsigned", () => {

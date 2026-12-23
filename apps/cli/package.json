@@ -8,6 +8,9 @@
   "scripts": {
     "build": "tsdown",
     "bundle": "node scripts/bundle.mjs",
+    "release:key": "tsx scripts/release-key.ts",
+    "release:package": "tsx scripts/release-package.ts",
+    "release:verify": "tsx scripts/release-verify.ts",
     "check-types": "heavy-lock tsc --noEmit",
     "test": "heavy-lock tsx --test 'src/**/*.test.ts'"
   },

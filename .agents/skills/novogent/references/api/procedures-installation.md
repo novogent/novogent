@@ -60,6 +60,9 @@ Every `accounts` and `localModels` input includes `home` plus the fields listed 
 | `settings.runSecurityAudit` | superadmin | none | the audit after starting one, or the one already running; it sends the package names and versions to OSV.dev | `hermesHealth.startSecurityAudit` |
 | `settings.keepAwake` | superadmin | none | `mode` (`off`, `working`, `always`), `applies` (false in a container), `holding` (the server holds the computer awake now) | `hermesStatus.readStatus` (`gateway_busy`) |
 | `settings.setKeepAwake` | superadmin | `mode` | the same, after the server's hold follows the new choice at once | none |
+| `updates.state` | superadmin | none | `NovogentUpdates`: the version that runs, whether a release key is built in (`setUp`), the `way` this server gets new versions, the last check, the release that waits with its notes, its `hold` and when it installs, the update running now and how the last one ended | `UpdateDesk` (database, `<home>/releases/`) |
+| `updates.check` / `.postpone` / `.install` | superadmin | none | the same, after asking the release channel / putting the waiting security update off by a day / starting the waiting release; `CONFLICT` when there is nothing to do it to | `UpdateDesk`, `startRelease` (installer) |
+| `updates.setAutomatic` | superadmin, on their own device | `on` | the same, after turning the automatic installation of security updates on or off | `UpdateDesk` |
 | `passwords.overview` / `.summary` | `manage` | `botId` | items without secrets and password managers / a count | `vault.listVault`, `vaultSources` |
 | `passwords.add` | `manage`, on each Bot of `alsoFor` too | `botId`, `alsoFor`, a login, card or address | `{ saved, failed }` per Bot; nothing of the secret | `vault.addVaultItem` |
 | `passwords.remove`; `.setSource`, `.unlock`, `.lock` | a person with `manage`; superadmin | `botId`, `id` or `source` (`enabled`, `password`) | `{ ok }` or `{ ok: false, reason }` | `vault.*` |

@@ -1,6 +1,7 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
+import { NOVOGENT_UPDATE, updateChangeSchema } from "@novogent/api/schemas/updates";
 import { workPlaceValueSchema } from "@novogent/api/schemas/work-place";
 import { BOT_HUES } from "@novogent/tokens";
 import { z } from "zod";
@@ -382,6 +383,12 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     subject: z.literal("personComputer"),
     botId: botIdSchema,
     kind: z.enum(["allowed", "turnedOff", "used"]),
+  }),
+  /** Novogent's own version: what an owner decided about its updates and how each one ended. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal(NOVOGENT_UPDATE),
+    change: updateChangeSchema,
   }),
   z.object({
     ...auditEntryBase,

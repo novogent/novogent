@@ -59,6 +59,7 @@ import { ruleValuesSchema } from "../schemas/rules";
 import { restoreRuleIn, RULE_SUBJECT, RuleNotFound, type RuleEffects } from "./rules";
 import { entryMoment, recordChange, type Actor } from "@novogent/db/audit";
 import { PERSON_COMPUTER, personComputerKind } from "../devices/record";
+import { NOVOGENT_UPDATE, updateChangeSchema } from "../schemas/updates";
 import { workPlaceValueSchema, type WorkPlaceValue } from "../schemas/work-place";
 import { checkLength, DEFAULT_POLICY, writePolicy, type PolicyChange } from "./policy";
 import { WORK_PLACE } from "./work-place";
@@ -434,6 +435,14 @@ export async function listAudit(
           after,
         };
       }
+      case NOVOGENT_UPDATE:
+        // Settings, Server changes it back; an installed version goes back with `novogent rollback`.
+        return {
+          ...base,
+          undoable: false,
+          subject: NOVOGENT_UPDATE,
+          change: updateChangeSchema.parse(entry.after),
+        };
       case PERSON_COMPUTER:
         // Only the person changes this, on that computer.
         return {
@@ -677,6 +686,7 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           ANSWER_SUBJECT,
           WORK_PLACE,
           PERSON_COMPUTER,
+          NOVOGENT_UPDATE,
         ].includes(entry.subject)
       )
         throw new NotUndoable(id);
