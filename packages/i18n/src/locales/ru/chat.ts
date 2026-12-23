@@ -175,6 +175,8 @@ export const chat: Translated = {
     waitingLimit: "Ждёт, когда обновится лимит модели · до {{time}}",
     waitingBusy: "Модель занята · следующая попытка: {{time}}",
   },
+  withoutComputer:
+    "Сообщение ушло без доступа к этому компьютеру: приложение не заметило, что вы нажали клавишу или кнопку. Чтобы отправить его с доступом, нажмите Enter в поле сообщения.",
   work: {
     thinking: "Думает",
     thoughtFor: "Размышления: {{duration}}",
@@ -186,6 +188,7 @@ export const chat: Translated = {
     steps_other: "{{count}} шага",
     showSteps: "Показать шаги",
     hideSteps: "Скрыть шаги",
+    yourComputer: "На вашем компьютере",
     didntFinish: "Не закончено",
     thought: "Размышления",
     risky:

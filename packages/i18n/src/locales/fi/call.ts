@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Yritä uudelleen",
   chooseVoice: "Valitse ääni",
   turnByTurn: "Puhu vuorotellen",
+  incoming: {
+    heading: "{{name}} soittaa",
+    answer: "Vastaa",
+    decline: "Hylkää",
+    hidden: "Vastaa, jos haluat puhua, tai hylkää puhelu.",
+    stopOwn: "Älä anna tämän Botin soittaa omasta aloitteestaan",
+    notAsked: "En pyytänyt tätä puhelua",
+    notAskedDone:
+      "{{name}} ei enää soita sillä perusteella, että olisit pyytänyt puhelua. Voit sallia sen taas asetuksissa.",
+    over: "Puhelu ehti jo päättyä.",
+    failed: "Valintasi ei mennyt perille Novogentiin. Yritä uudelleen.",
+  },
+  why: {
+    question: "Tarvitsen vastauksesi, jotta voin jatkaa.",
+    questionText: "Tarvitsen vastauksesi, jotta voin jatkaa: {{text}}",
+    decision: "Tarvitsen päätöksesi: {{title}}",
+    review: "Työni on valmis ja odottaa tarkistustasi: {{title}}",
+    takeover: "Tarvitsen sinua tietokoneellani: {{step}}",
+    replyFailed: "Vastaukseni sinulle jäi kesken.",
+    routineFailed: "En pystynyt suorittamaan rutiinia ”{{routine}}”.",
+    budget: "Pysähdyin, koska tämän kuun budjetti on käytetty.",
+  },
   problems: {
     notSetUp: "{{name}} ei vielä kuule eikä puhu. Valitse ääni, niin voitte keskustella.",
     notHeard: "Tuosta ei saanut selvää. Sano se uudelleen.",

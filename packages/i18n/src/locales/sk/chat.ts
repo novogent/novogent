@@ -173,6 +173,8 @@ export const chat: Translated = {
     waitingLimit: "Čaká na obnovenie limitu modelu · do {{time}}",
     waitingBusy: "Model je vyťažený · ďalší pokus o {{time}}",
   },
+  withoutComputer:
+    "Správa sa odoslala bez prístupu k tomuto počítaču, lebo aplikácia nezaznamenala stlačenie klávesu ani kliknutie. Ak ju chcete poslať s prístupom, stlačte v poli na písanie Enter.",
   work: {
     thinking: "Premýšľa",
     thoughtFor: "Premýšľanie: {{duration}}",
@@ -184,6 +186,7 @@ export const chat: Translated = {
     steps_other: "{{count}} krokov",
     showSteps: "Zobraziť kroky",
     hideSteps: "Skryť kroky",
+    yourComputer: "Na vašom počítači",
     didntFinish: "Nedokončené",
     thought: "Premýšľanie",
     risky:

@@ -142,6 +142,14 @@ export const computer: Translated = {
     close: "Loka",
     closeAndGiveBack: "Skila og loka",
   },
+  yours: {
+    title: "Tölvan þín",
+    open: "Bottar á þessari tölvu",
+    footer:
+      "Þegar þú skrifar Bottanum úr þessu forriti getur {{name}} beðið um að fá að vinna á þessari tölvu. Í forritinu sérðu hvað þú hefur leyft og hvað hefur verið keyrt og þar geturðu stöðvað það.",
+    shared:
+      "{{name}} getur ekki unnið á þessari tölvu. Það getur aðeins Botti sem enginn nema þú hefur unnið með eða haft umsjón með og sem er ekki tengdur neinu skilaboðaforriti.",
+  },
   settings: {
     title: "Vafri",
     browserOnScreen: "Opna vafrann hér: {{name}}",

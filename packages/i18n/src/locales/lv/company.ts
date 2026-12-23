@@ -515,8 +515,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Kur strādā Boti",
       title: "Ļaut Botiem strādāt tikai savā datorā",
-      footer:
-        "Boti nevarēs izmantot ne citu datoru, ne attālu smilškasti, ne mākoņa pārlūku. Pirms ieslēgšanas redzēsiet, kas apstāsies. Šī izvēle tiek saglabāta uzreiz, atsevišķi no pārējās lapas.",
+      question: "Kuros datoros Boti drīkst strādāt?",
+      saved: "Šī izvēle tiek saglabāta uzreiz, atsevišķi no pārējās lapas.",
+      choice: {
+        people: "Jebkur",
+        peopleName: "Jebkur, arī cilvēku pašu datoros",
+        peopleFooter:
+          "Cilvēks, kurš lieto datora lietotni, var ļaut Botam strādāt arī tajā datorā. Par katru Botu Novogent jautā vienreiz.",
+        workspace: "Darbvietā",
+        workspaceName: "Tikai darbvietas datoros",
+        workspaceFooter:
+          "Neviens Bots nestrādā cilvēku pašu datoros. Pārī savienotie datori un citas komandu izpildes vietas paliek.",
+        one: "Savā datorā",
+        oneName: "Tikai savā datorā",
+        oneFooter:
+          "Boti nevar izmantot ne citu datoru, ne attālu smilškasti, ne mākoņa pārlūku. Pirms ieslēgšanas redzēsiet, kas apstāsies.",
+      },
       lead: "Pirms ieslēdzat, apskatiet, kas apstāsies.",
       promise:
         "Novogent nedos Botiem ne citu datoru, ne attālu smilškasti, ne mākoņa pārlūku. Meklēšanas pakalpojumi, savienotie pakalpojumi un starpniekserveris izmanto savas adreses, un komandas joprojām var savienoties ar citām vietām.",
@@ -527,6 +541,7 @@ export const company: Translated = {
       notMoved:
         "Nekas netiek pārcelts. Apturētais nedarbosies, līdz to mainīsiet vai izslēgsiet šo noteikumu.",
       place: "Komandas apstāsies, jo tās tiek izpildītas citur ({{place}}).",
+      person: "Vairs nestrādās cilvēka paša datorā.",
       browser: "Pārlūks apstāsies, jo tas darbojas citā datorā.",
       paired: "Vairs nesaņems darbu, jo atrodas pārī savienotā datorā.",
       pairedUnknown: "Šis dators neatbildēja, tāpēc visu tā darbu saskaitīt neizdevās.",
@@ -544,6 +559,7 @@ export const company: Translated = {
       proxy: "Viss, ko šis dators sūta uz āru, iet caur starpniekserveri. Noteikums to nemaina.",
       turnOn: "Ieslēgt",
       on: "Tagad Boti strādā tikai savā datorā.",
+      onWorkspace: "Boti vairs nestrādā cilvēku pašu datoros.",
       off: "Noteikums izslēgts. Nekas netika pārcelts vai restartēts.",
       offLater:
         "Noteikums ir izslēgts, bet Hermes izmaiņas nesaņēma. Boti to turpinās ievērot, līdz Novogent atkal sasniegs Hermes.",
@@ -552,7 +568,9 @@ export const company: Translated = {
       loadFailed: "Neizdevās noskaidrot, kas apstāsies.",
       inForce: "Šajā darbvietā Boti strādā tikai savā datorā.",
       open: "Skatīt noteikumu",
-      held: "Boti joprojām strādā tikai savā datorā. Šīs darbvietas noteikums ir izslēgts, bet jūsu Botu Hermes iestatījumos vēl ir cita Novogent noteikums vai noteikums, kura izcelsmi nevar noteikt.",
+      held: "Boti joprojām strādā tikai savā datorā. Šīs darbvietas noteikums atļauj vairāk, bet jūsu Botu Hermes iestatījumos vēl ir cita Novogent noteikums vai noteikums, kura izcelsmi nevar noteikt.",
+      heldWorkspace:
+        "Boti joprojām nevar strādāt cilvēku pašu datoros. Šīs darbvietas noteikums ir izslēgts, bet jūsu Botu Hermes iestatījumos vēl ir cita Novogent noteikums vai noteikums, kura izcelsmi nevar noteikt.",
       heldAdvice:
         "Noņemiet to tikai tad, ja tas nav vajadzīgs nevienai citai darbvietai. Ja šo Hermes joprojām izmanto cits Novogent, tas nākamajā palaišanas reizē savu noteikumu iestatīs vēlreiz.",
       lift: "Noņemt šo noteikumu",
@@ -1229,6 +1247,20 @@ export const company: Translated = {
       "{{name}} atsauca izmaiņas tajā, vai konts {{id}} lietotnē {{platform}} drīkst pieņemt lēmumus par Botu {{bot}}",
     ownComputerOn: "{{name}} noteica, ka Boti strādā tikai savā datorā",
     ownComputerOff: "{{name}} atkal atļāva Botiem strādāt citos datoros",
+    ownComputerWorkspace: "{{name}} noteica, ka Boti strādā tikai darbvietas datoros",
+    personComputer: {
+      allowed: "{{name}} deva Botam {{bot}} piekļuvi savam datoram",
+      turnedOff: "{{name}} atņēma Botam {{bot}} piekļuvi savam datoram",
+      used: "{{bot}} izmantoja lietotāja {{name}} datoru, lai atbildētu uz ziņu",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} ieslēdza automātiskos Novogent drošības atjauninājumus",
+      automaticOff: "{{name}} izslēdza automātiskos Novogent drošības atjauninājumus",
+      postponed: "{{name}} atlika Novogent {{version}} instalēšanu",
+      asked: "{{name}} sāka instalēt Novogent {{version}}",
+      installed: "Novogent {{version}} instalēts versijas {{from}} vietā",
+      failed: "Novogent {{version}} neizdevās instalēt, joprojām darbojas {{from}}",
+    },
     undoneOwnComputerToast: "Atsaukts. Šīs darbvietas noteikums ir izslēgts.",
     undoneChannelOwnerToast: "Atsaukts. Lēmumus tur pieņem tie paši, kas iepriekš.",
     handover: "{{name}} nodeva komandu, ko vadīja {{from}}, tagad to vada {{to}}",

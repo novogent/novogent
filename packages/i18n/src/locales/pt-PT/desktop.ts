@@ -90,6 +90,10 @@ export const desktop: Translated = {
     more_one: "Mais {{count}}",
     more_many: "Mais {{count}}",
     more_other: "Mais {{count}}",
+    computer: "Bots neste computador…",
+    working_one: "{{count}} comando de um Bot em execução neste computador",
+    working_many: "{{count}} de comandos de Bots em execução neste computador",
+    working_other: "{{count}} comandos de Bots em execução neste computador",
   },
   setup: {
     title: "Qual é o teu Novogent?",
@@ -190,5 +194,36 @@ export const desktop: Translated = {
       "Se permitires, o Novogent memoriza a escolha para este espaço de trabalho neste computador.",
     allow: "Permitir",
     refuse: "Agora não",
+  },
+  device: {
+    ask: "Permitir que {{name}} trabalhe neste computador?",
+    workspace: "Espaço de trabalho: {{host}}",
+    meaning:
+      "Quando lhe escreves a partir desta app, este Bot pode executar comandos aqui e ler, alterar e eliminar os teus ficheiros. O que lê é enviado para o espaço de trabalho e para o modelo de IA que usa. O Novogent pergunta uma vez por cada Bot.",
+    first: "Primeiro comando: {{command}}",
+    allow: "Permitir",
+    refuse: "Não permitir",
+  },
+  work: {
+    title: "Bots neste computador",
+    intro:
+      "Um Bot com a tua permissão pode executar comandos aqui quando lhe escreves a partir desta app. Para retirares a permissão, desativa a opção desse Bot.",
+    shell:
+      "Para trabalharem neste computador, os Bots precisam do Git for Windows. Instala-o e volta a abrir o Novogent.",
+    none: "O Novogent pergunta-te da primeira vez que um Bot de {{host}} precisar deste computador. A partir daí, o Bot aparece aqui.",
+    closed: "A regra de {{host}} não deixa os seus Bots trabalhar em computadores pessoais.",
+    here: "Os Bots de {{host}} já funcionam neste computador.",
+    plain:
+      "Os Bots de {{host}} não podem trabalhar aqui, porque o endereço começa por http e não prova que computador está a responder. Adiciona o espaço de trabalho com um endereço que comece por https.",
+    away: "{{host}} não responde ou a tua sessão terminou, por isso, de momento, os seus Bots não podem fazer nada aqui.",
+    unnamed: "Bot de nome desconhecido",
+    allowed: "Permitir que {{name}} trabalhe neste computador",
+    ran: "Comandos desde que abriste o Novogent",
+    nothing: "Nenhum Bot executou nada aqui.",
+    running: "Em execução",
+    done: "Concluído",
+    ended: "Terminou com o código {{code}}",
+    stop: "Parar tudo neste computador",
+    stopped: "Parou tudo o que os Bots estavam a executar aqui.",
   },
 };

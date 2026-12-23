@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Fechar",
     closeAndGiveBack: "Devolver o controlo e fechar",
   },
+  yours: {
+    title: "O teu computador",
+    open: "Bots neste computador",
+    footer:
+      "Quando escreves a {{name}} a partir desta app, o Bot pode pedir para trabalhar neste computador. A app mostra o que permitiste e o que foi executado, e deixa-te parar tudo.",
+    shared:
+      "{{name}} não pode trabalhar neste computador. Só o pode fazer um Bot que mais ninguém tenha usado ou gerido e que não esteja ligado a nenhuma app de mensagens.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Abrir aqui o browser de {{name}}",

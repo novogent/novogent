@@ -137,6 +137,14 @@ export const computer: Translated = {
     close: "Đóng",
     closeAndGiveBack: "Trả lại và đóng",
   },
+  yours: {
+    title: "Máy tính của bạn",
+    open: "Bot trên máy tính này",
+    footer:
+      "Khi bạn nhắn tin cho {{name}} từ ứng dụng này, {{name}} có thể xin làm việc trên máy tính này. Ứng dụng cho thấy bạn đã cho phép gì, lệnh nào đã chạy, và bạn có thể dừng lại ở đó.",
+    shared:
+      "{{name}} không làm việc được trên máy tính này. Chỉ Bot chưa từng làm việc với ai khác hay do ai khác quản lý, và chưa kết nối với ứng dụng nhắn tin nào, mới làm việc được ở đây.",
+  },
   settings: {
     title: "Trình duyệt",
     browserOnScreen: "Mở trình duyệt của {{name}} ở đây",

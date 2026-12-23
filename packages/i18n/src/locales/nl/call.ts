@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Opnieuw proberen",
   chooseVoice: "Stem kiezen",
   turnByTurn: "Om de beurt praten",
+  incoming: {
+    heading: "{{name}} belt",
+    answer: "Opnemen",
+    decline: "Weigeren",
+    hidden: "Neem op om te praten of weiger de oproep.",
+    stopOwn: "Deze Bot niet meer uit zichzelf laten bellen",
+    notAsked: "Ik heb niet om deze oproep gevraagd",
+    notAskedDone:
+      "{{name}} belt je niet meer als je om een oproep vraagt. In Instellingen kun je dat weer toestaan.",
+    over: "Deze oproep is al voorbij.",
+    failed: "Dat is niet aangekomen bij Novogent. Probeer het opnieuw.",
+  },
+  why: {
+    question: "Ik heb je antwoord nodig om verder te kunnen.",
+    questionText: "Ik heb je antwoord nodig om verder te kunnen: {{text}}",
+    decision: "Ik heb een beslissing van je nodig: {{title}}",
+    review: "Mijn werk is klaar en wacht op je beoordeling: {{title}}",
+    takeover: "Ik heb je nodig op mijn computer: {{step}}",
+    replyFailed: "Het is me niet gelukt om mijn antwoord aan jou af te maken.",
+    routineFailed: "Het is me niet gelukt om de routine {{routine}} uit te voeren.",
+    budget: "Ik ben gestopt, want het budget voor deze maand is op.",
+  },
   problems: {
     notSetUp: "{{name}} kan nog niet luisteren of praten. Kies een stem om te bellen.",
     notHeard: "Dat was niet te verstaan. Zeg het nog eens.",

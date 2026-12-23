@@ -729,6 +729,115 @@ export const settings: Translated = {
   maintenanceRisk:
     "Darbai gali nutrūkti ir čia: {{names}}. Prijunkite neprisijungusius kompiuterius ir suderinkite atnaujinimą ar taisymą tuose, kurie naudoja tą patį „Hermes“.",
   unknownMachine: "neatpažintas kompiuteris",
+  updates: {
+    title: "„Novogent“ naujiniai",
+    notSetUp:
+      "Šioje versijoje automatinis atnaujinimas nenustatytas. Naujų versijų „Novogent“ pats neieško.",
+    neverChecked: "Dar netikrinta",
+    checked: "Versija naujausia. Paskutinį kartą tikrinta: {{time}}.",
+    checkedWaiting: "Paskutinį kartą tikrinta: {{time}}",
+    check: "Tikrinti dabar",
+    checking: "Tikrinama…",
+    checkFailed: "Nepavyko patikrinti. Bandykite dar kartą.",
+    loadFailed: "Nepavyko įkelti „Novogent“ naujinių.",
+    problem: {
+      unreachable:
+        "Paskutinį kartą tikrinant atsakymo negauta. „Novogent“ bandys dar kartą maždaug per valandą.",
+      refused:
+        "Paskutinį kartą tikrinant rasta tai, ko „Novogent“ kūrėjai nepasirašė. Tai nepanaudota, toliau veikia ši versija.",
+      tooNew:
+        "Yra nauja versija, kurios ši nemoka perskaityti. Serveryje įvykdykite novogent update arba įdiekite naujausią darbalaukio programą.",
+      older: "Paskutinį kartą tikrinant rasta versija, senesnė už jau matytą. Ji nepanaudota.",
+    },
+    quiet: {
+      unreached:
+        "„Novogent“ jau dvi savaites nepasiekia naujinių adreso, todėl galbūt praleidžia saugos naujinius. Patikrinkite serverio interneto ryšį.",
+      old: "„Novogent“ jau kelis mėnesius nerado nieko naujo. Jei žinote, kad yra naujesnė versija, gali būti, kad šis serveris jos nepasiekia.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Skubus saugos naujinys",
+      security: "Saugos naujinys",
+      ordinary: "Nauja versija",
+    },
+    when: "Naujinys bus įdiegtas automatiškai, kai Botai baigs pradėtus darbus. Anksčiausiai: {{from}}. Vėliausiai: {{latest}}.",
+    postponed:
+      "Atidėta iki: {{from}}. Tada naujinys bus įdiegtas automatiškai. Vėliausiai: {{latest}}.",
+    hold: {
+      ordinary: "Naujinys bus įdiegtas, kai norėsite.",
+      hermes:
+        "Reikia „Hermes“ {{hermes}} arba naujesnio. Pirmiausia žemiau atnaujinkite „Hermes“. Jo atnaujinimo anuliuoti negalima, todėl „Novogent“ pats to nedaro.",
+      shared:
+        "Tą patį „Hermes“ naudoja ir kitas šio kompiuterio „Novogent“, todėl automatiškai nediegiama. Pasirinkite tinkamą laiką ir įdiekite čia.",
+      off: "Automatinis diegimas išjungtas, todėl naujinys laukia jūsų.",
+      takenBack: "Kažkas grįžo prie ankstesnės versijos, todėl ši automatiškai nediegiama.",
+      failed: "Kelis kartus įdiegti nepavyko, todėl automatiškai daugiau nebandoma.",
+    },
+    way: {
+      container:
+        "Šis „Novogent“ veikia iš „Docker“ atvaizdo. Kad gautumėte naujas versijas, atnaujinkite atvaizdą ten, kur jį laikote.",
+      app: "Naujas šio serverio versijas diegia „Novogent“ darbalaukio programa, esanti serverio kompiuteryje. Jei norite atnaujinti, atidarykite ją ten.",
+      noService:
+        "Šis serveris neveikia kaip foninė paslauga, todėl pats iš naujo pasileisti negali. Kad gautumėte naujas versijas, serveryje įvykdykite novogent update.",
+      development: "Tai kūrimo kopija. Naujas versijas ji gauna kartu su kodu.",
+      workspace:
+        "Visų šio serverio darbo erdvių naujiniais rūpinasi pirmoji. Juos rasite jos nustatymuose.",
+    },
+    notes: "Kas keičiasi",
+    install: "Įdiegti dabar",
+    postpone: "Atidėti dienai",
+    installHint: "Diegiant „Novogent“ minutę ar dvi neveiks. Botai dirbs toliau.",
+    failedAction: "Nepavyko. Puslapis dabar rodo tikrąją būseną.",
+    running: {
+      starting: "Diegiamas „Novogent {{version}}“. Ruošiamasi…",
+      downloading: "Diegiamas „Novogent {{version}}“. Atsisiunčiama…",
+      checking: "Diegiamas „Novogent {{version}}“. Tikrinamas atsisiųstas failas…",
+      installing: "Diegiamas „Novogent {{version}}“. Minutę ar dvi „Novogent“ neveiks…",
+    },
+    lastDone: "„Novogent {{version}}“ įdiegtas: {{time}}.",
+    lastFailed: "Nepavyko įdiegti „Novogent {{version}}“ ({{time}}). {{why}}",
+    why: {
+      busy: "Tuo metu buvo kuriama atsarginė kopija arba vyko kitas pakeitimas. „Novogent“ bandys dar kartą.",
+      download: "Nepavyko visko atsisiųsti.",
+      refused: "Atsisiųstas failas nebuvo pasirašyta versija, todėl nepanaudotas.",
+      hermes: "„Hermes“ senesnis, nei reikia.",
+      update: "Toliau veikia ankstesnė versija.",
+      interrupted: "Diegimas nutrūko, toliau veikia ankstesnė versija.",
+    },
+    automatic: "Automatiškai diegti saugos naujinius",
+    automaticHint:
+      "Prieš kiekvieną diegimą ir po jo gausite žinutę. Kiti naujiniai lauks, kol juos įdiegsite.",
+    automaticFailed: "Nepavyko pakeisti. Bandykite dar kartą.",
+    tell: {
+      willTitle: "„Novogent {{version}}“ ištaiso saugos problemą",
+      willBody:
+        "Naujinys bus įdiegtas automatiškai, kai Botai baigs pradėtus darbus. Anksčiausiai: {{from}}. Vėliausiai: {{latest}}. Atidėti galite puslapyje Nustatymai > Serveris.\n\n{{notes}}",
+      newTitle: "Išleistas „Novogent {{version}}“",
+      newBody: "Kai bus patogu, įdiekite puslapyje Nustatymai > Serveris.\n\n{{notes}}",
+      needsTitle: "„Novogent {{version}}“ ištaiso saugos problemą ir laukia jūsų",
+      needs: {
+        hermes:
+          "Reikia „Hermes“ {{hermes}} arba naujesnio. Jo atnaujinimo anuliuoti negalima, todėl puslapyje Nustatymai > Serveris pirmiausia atnaujinkite „Hermes“, o tada įdiekite „Novogent“.",
+        shared:
+          "Tą patį „Hermes“ naudoja ir kitas šio kompiuterio „Novogent“, todėl automatiškai nediegiama. Pasirinkite tinkamą laiką ir įdiekite puslapyje Nustatymai > Serveris.",
+        off: "Automatinis diegimas išjungtas. Įdiekite puslapyje Nustatymai > Serveris.",
+        app: "Kompiuteryje, kuriame veikia šis serveris, atidarykite „Novogent“ darbalaukio programą. Ji įdiegs naujinį.",
+        container:
+          "Šis „Novogent“ veikia iš „Docker“ atvaizdo. Atnaujinkite atvaizdą ten, kur jį laikote.",
+        noService: "Kad įdiegtumėte, serveryje įvykdykite novogent update.",
+      },
+      doneTitle: "„Novogent {{version}}“ įdiegtas",
+      doneBody: "Iki tol veikė {{from}} versija. Viskas vėl veikia.",
+      failedTitle: "Nepavyko įdiegti „Novogent {{version}}“",
+      failedBody:
+        "Toliau veikia {{from}} versija, automatiškai „Novogent“ daugiau nebandys. Kas nutiko, matysite puslapyje Nustatymai > Serveris.",
+      failedAgain:
+        "Toliau veikia {{from}} versija. „Novogent“ pats bandys dar kartą. Kas nutiko, matysite puslapyje Nustatymai > Serveris.",
+      quietTitle: "„Novogent“ galbūt negauna naujinių",
+      quietBody:
+        "Šis serveris jau seniai negavo naujų žinių apie naujinius. Priežastį rasite puslapyje Nustatymai > Serveris.",
+    },
+  },
   hermesUpdate: {
     start: "Atnaujinti",
     startUntested: "Vis tiek atnaujinti",

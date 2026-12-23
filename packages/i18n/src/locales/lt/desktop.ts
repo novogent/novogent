@@ -92,6 +92,11 @@ export const desktop: Translated = {
     more_few: "Dar {{count}}",
     more_many: "Dar {{count}}",
     more_other: "Dar {{count}}",
+    computer: "Botai šiame kompiuteryje…",
+    working_one: "Botai šiame kompiuteryje vykdo {{count}} komandą",
+    working_few: "Botai šiame kompiuteryje vykdo {{count}} komandas",
+    working_many: "Botai šiame kompiuteryje vykdo {{count}} komandos",
+    working_other: "Botai šiame kompiuteryje vykdo {{count}} komandų",
   },
   setup: {
     title: "Kuris „Novogent“?",
@@ -190,5 +195,36 @@ export const desktop: Translated = {
     detail: "Jei leisite, „Novogent“ tai prisimins šiai darbo erdvei šiame kompiuteryje.",
     allow: "Leisti",
     refuse: "Ne dabar",
+  },
+  device: {
+    ask: "Leisti Botui {{name}} dirbti šiame kompiuteryje?",
+    workspace: "Darbo erdvė: {{host}}",
+    meaning:
+      "Kai šiam Botui rašysite iš šios programos, jis galės čia vykdyti komandas ir skaityti, keisti bei trinti jūsų failus. Tai, ką jis perskaitys, pateks į darbo erdvę ir dirbtinio intelekto modeliui, kurį naudoja Botas. Dėl kiekvieno Boto „Novogent“ klausia vieną kartą.",
+    first: "Pirmoji komanda: {{command}}",
+    allow: "Leisti",
+    refuse: "Neleisti",
+  },
+  work: {
+    title: "Botai šiame kompiuteryje",
+    intro:
+      "Botas, kuriam leidote, gali čia vykdyti komandas, kai jam rašote iš šios programos. Jei norite leidimą atšaukti, išjunkite jį čia.",
+    shell:
+      "Kad Botai galėtų dirbti šiame kompiuteryje, reikia „Git for Windows“. Įdiekite šią programą ir vėl atidarykite „Novogent“.",
+    none: "Kai darbo erdvės {{host}} Botui pirmą kartą prireiks šio kompiuterio, „Novogent“ jūsų paklaus. Tada Botas atsiras šiame sąraše.",
+    closed: "Darbo erdvės {{host}} taisyklė neleidžia jos Botams dirbti žmonių kompiuteriuose.",
+    here: "Darbo erdvės {{host}} Botai ir taip veikia šiame kompiuteryje.",
+    plain:
+      "Darbo erdvės {{host}} Botai čia dirbti negali, nes jos adresas prasideda http ir neįrodo, kuris kompiuteris atsako. Pridėkite darbo erdvę adresu, kuris prasideda https.",
+    away: "{{host}} neatsako arba esate atsijungę, todėl šios darbo erdvės Botai dabar čia nieko negali daryti.",
+    unnamed: "Botas nežinomu vardu",
+    allowed: "{{name}} gali dirbti šiame kompiuteryje",
+    ran: "Komandos nuo „Novogent“ atidarymo",
+    nothing: "Botai čia nieko nevykdė.",
+    running: "Vykdoma",
+    done: "Atlikta",
+    ended: "Baigta, kodas {{code}}",
+    stop: "Sustabdyti viską šiame kompiuteryje",
+    stopped: "Sustabdyta viskas, ką Botai čia vykdė.",
   },
 };

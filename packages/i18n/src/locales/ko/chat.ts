@@ -165,6 +165,8 @@ export const chat: Translated = {
     waitingLimit: "모델 한도가 풀리기를 기다리는 중 · {{time}}까지",
     waitingBusy: "모델 요청이 몰려 있어요 · 다시 시도: {{time}}",
   },
+  withoutComputer:
+    "키 입력이나 클릭을 확인하지 못해서 이 컴퓨터는 빼고 메시지를 보냈어요. 이 컴퓨터도 쓰게 하려면 입력창에서 Enter를 눌러 보내세요.",
   work: {
     thinking: "생각 중",
     thoughtFor: "{{duration}} 동안 생각함",
@@ -173,6 +175,7 @@ export const chat: Translated = {
     steps_other: "단계 {{count}}개",
     showSteps: "단계 보기",
     hideSteps: "단계 숨기기",
+    yourComputer: "내 컴퓨터에서",
     didntFinish: "끝내지 못함",
     thought: "생각",
     risky: "{{name}} 봇이 읽은 외부 콘텐츠에 봇에게 지시를 내리려는 듯한 글이 있어요.",

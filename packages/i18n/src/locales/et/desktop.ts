@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "Veel {{count}}",
     more_other: "Veel {{count}}",
+    computer: "Botid selles arvutis…",
+    working_one: "Bot täidab selles arvutis üht käsku",
+    working_other: "Botid täidavad selles arvutis {{count}} käsku",
   },
   setup: {
     title: "Milline Novogent?",
@@ -182,5 +185,36 @@ export const desktop: Translated = {
     detail: "Kui lubad, jätab Novogent selle tööruumi loa selles arvutis meelde.",
     allow: "Luba",
     refuse: "Mitte praegu",
+  },
+  device: {
+    ask: "Kas lubada Botil {{name}} selles arvutis töötada?",
+    workspace: "Tööruum: {{host}}",
+    meaning:
+      "Kui kirjutad sellele Botile sellest rakendusest, võib ta siin käske käivitada ning sinu faile lugeda, muuta ja kustutada. Kõik, mida ta loeb, läheb tööruumi ja tehisaru mudelile, mida Bot kasutab. Novogent küsib luba iga Boti jaoks üks kord.",
+    first: "Esimene käsk: {{command}}",
+    allow: "Luba",
+    refuse: "Ära luba",
+  },
+  work: {
+    title: "Botid selles arvutis",
+    intro:
+      "Bot, kellele oled loa andnud, võib siin käske käivitada, kui kirjutad talle sellest rakendusest. Kui tahad loa tagasi võtta, lülita see välja.",
+    shell:
+      "Selles arvutis töötamiseks vajavad Botid programmi Git for Windows. Installi see ja ava siis Novogent uuesti.",
+    none: "Kui mõni tööruumi {{host}} Bot vajab seda arvutit esimest korda, küsib Novogent sinult luba. Pärast seda on Bot siin loendis.",
+    closed: "Tööruumi {{host}} reegel ei luba Bottidel inimeste arvutites töötada.",
+    here: "Tööruumi {{host}} Botid töötavad juba selles arvutis.",
+    plain:
+      "Tööruumi {{host}} Botid ei saa siin töötada, sest selle aadress algab http-ga ega tõenda, milline arvuti vastab. Lisa tööruum aadressiga, mille alguses on https.",
+    away: "{{host}} ei vasta või oled sealt välja logitud, seega ei saa sealsed Botid siin praegu midagi teha.",
+    unnamed: "Tundmatu nimega Bot",
+    allowed: "{{name}} võib selles arvutis töötada",
+    ran: "Käsud alates Novogenti avamisest",
+    nothing: "Ükski Bot pole siin midagi käivitanud.",
+    running: "Käib",
+    done: "Valmis",
+    ended: "Lõppes koodiga {{code}}",
+    stop: "Peata selles arvutis kõik",
+    stopped: "Kõik, mida Botid siin käivitasid, on peatatud.",
   },
 };

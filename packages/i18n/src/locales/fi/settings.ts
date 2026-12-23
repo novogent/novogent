@@ -716,6 +716,118 @@ export const settings: Translated = {
   maintenanceRisk:
     "Huolto voi keskeyttää työt myös näillä koneilla: {{names}}. Yhdistä offline-tilassa olevat koneet uudelleen ja tee päivitys tai korjaus samalla kertaa kaikilla koneilla, jotka käyttävät samaa Hermestä.",
   unknownMachine: "tunnistamaton kone",
+  updates: {
+    title: "Novogentin päivitykset",
+    notSetUp:
+      "Tässä versiossa ei ole automaattisia päivityksiä. Se ei etsi uusia versioita itsestään.",
+    neverChecked: "Ei vielä tarkistettu",
+    checked: "Ajan tasalla. Tarkistettu viimeksi: {{time}}.",
+    checkedWaiting: "Tarkistettu viimeksi: {{time}}",
+    check: "Tarkista nyt",
+    checking: "Tarkistetaan…",
+    checkFailed: "Päivityksiä ei voitu tarkistaa. Yritä uudelleen.",
+    loadFailed: "Novogentin päivitystietoja ei voitu ladata.",
+    problem: {
+      unreachable:
+        "Viime tarkistuksessa ei saatu vastausta. Novogent yrittää uudelleen noin tunnin sisällä.",
+      refused:
+        "Viime tarkistuksessa löytyi jotain, mitä Novogentin tekijät eivät ole allekirjoittaneet. Sitä ei käytetty, ja tämä versio on yhä käytössä.",
+      tooNew:
+        "Saatavilla on uusi versio, jota tämä versio ei osaa lukea. Suorita palvelimella komento novogent update tai asenna uusin työpöytäsovellus.",
+      older:
+        "Viime tarkistuksessa löytyi versio, joka on vanhempi kuin jo aiemmin löytynyt. Sitä ei käytetty.",
+    },
+    quiet: {
+      unreached:
+        "Novogent ei ole saanut kahteen viikkoon yhteyttä päivitysosoitteeseensa, joten siltä saattaa puuttua tietoturvapäivityksiä. Tarkista palvelimen internetyhteys.",
+      old: "Novogent ei ole löytänyt kuukausiin mitään uutta. Jos tiedät, että uudempi versio on olemassa, tämä palvelin ei ehkä saa siihen yhteyttä.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Kiireellinen tietoturvapäivitys",
+      security: "Tietoturvapäivitys",
+      ordinary: "Uusi versio",
+    },
+    when: "Asentuu itsestään, kun Bottisi ovat saaneet työnsä valmiiksi. Aikaisintaan: {{from}}. Viimeistään: {{latest}}.",
+    postponed:
+      "Lykätty. Asentuu myöhemmin itsestään. Aikaisintaan: {{from}}. Viimeistään: {{latest}}.",
+    hold: {
+      ordinary: "Voit asentaa sen, kun sinulle sopii.",
+      hermes:
+        "Tarvitaan Hermeksen versio {{hermes}} tai uudempi. Päivitä ensin Hermes alempana. Hermeksen päivitystä ei voi kumota, joten Novogent ei tee sitä itsestään.",
+      shared:
+        "Toinen Novogent tällä tietokoneella käyttää samaa Hermestä, joten päivitys ei asennu itsestään. Valitse sopiva hetki ja asenna se tästä.",
+      off: "Automaattinen asennus on pois käytöstä, joten päivitys odottaa sinua.",
+      takenBack: "Joku palasi tätä edeltävään versioon, joten päivitys ei asennu itsestään.",
+      failed:
+        "Asennus on epäonnistunut useita kertoja, joten Novogent ei yritä sitä enää itsestään.",
+    },
+    way: {
+      container:
+        "Tämä Novogent on käynnistetty Docker-levykuvasta. Saat uudet versiot päivittämällä levykuvan siellä, missä ylläpidät sitä.",
+      app: "Palvelimen tietokoneella oleva Novogent-työpöytäsovellus asentaa tämän palvelimen uudet versiot. Päivitä avaamalla sovellus siellä.",
+      noService:
+        "Tällä palvelimella ei ole taustapalvelua, joten se ei voi käynnistää itseään uudelleen. Saat uudet versiot suorittamalla palvelimella komennon novogent update.",
+      development: "Tämä on kehitysversio. Se saa uudet versiot koodinsa mukana.",
+      workspace:
+        "Tämän palvelimen ensimmäinen työtila huolehtii kaikkien työtilojen päivityksistä. Näet ne sen asetuksissa.",
+    },
+    notes: "Mikä muuttuu",
+    install: "Asenna nyt",
+    postpone: "Lykkää päivällä",
+    installHint:
+      "Novogent on asennuksen ajan poissa käytöstä minuutin tai pari. Bottisi jatkavat töitään.",
+    failedAction: "Toiminto ei onnistunut. Sivu näyttää nyt ajantasaisen tilanteen.",
+    running: {
+      starting: "Asennetaan Novogent {{version}}. Valmistellaan…",
+      downloading: "Asennetaan Novogent {{version}}. Ladataan…",
+      checking: "Asennetaan Novogent {{version}}. Tarkistetaan ladattua tiedostoa…",
+      installing: "Asennetaan Novogent {{version}}. Novogent on poissa käytöstä minuutin tai pari…",
+    },
+    lastDone: "Novogent {{version}} asennettiin {{time}}.",
+    lastFailed: "Novogentin version {{version}} asennus epäonnistui {{time}}. {{why}}",
+    why: {
+      busy: "Varmuuskopiointi tai jokin muu muutos oli kesken. Novogent yrittää uudelleen.",
+      download: "Lataus jäi kesken.",
+      refused: "Ladattu tiedosto ei ollut allekirjoitettu versio, joten sitä ei käytetty.",
+      hermes: "Hermes on liian vanha tälle versiolle.",
+      update: "Aiempi versio on yhä käytössä.",
+      interrupted: "Asennus keskeytyi, ja aiempi versio on yhä käytössä.",
+    },
+    automatic: "Asenna tietoturvapäivitykset automaattisesti",
+    automaticHint:
+      "Saat viestin ennen jokaista asennusta ja sen jälkeen. Muut päivitykset odottavat, kunnes asennat ne.",
+    automaticFailed: "Muutos ei tallentunut. Yritä uudelleen.",
+    tell: {
+      willTitle: "Novogent {{version}} korjaa tietoturvaongelman",
+      willBody:
+        "Se asentuu itsestään, kun Bottisi ovat saaneet työnsä valmiiksi. Aikaisintaan: {{from}}. Viimeistään: {{latest}}. Voit lykätä asennusta kohdassa Asetukset > Palvelin.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} on julkaistu",
+      newBody: "Asenna se kohdassa Asetukset > Palvelin, kun sinulle sopii.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} korjaa tietoturvaongelman ja tarvitsee sinua",
+      needs: {
+        hermes:
+          "Tarvitaan Hermeksen versio {{hermes}} tai uudempi. Hermeksen päivitystä ei voi kumota. Avaa Asetukset > Palvelin, päivitä ensin Hermes ja asenna sitten Novogent.",
+        shared:
+          "Toinen Novogent tällä tietokoneella käyttää samaa Hermestä, joten päivitys ei asennu itsestään. Valitse sopiva hetki ja asenna se kohdassa Asetukset > Palvelin.",
+        off: "Automaattinen asennus on pois käytöstä. Asenna päivitys kohdassa Asetukset > Palvelin.",
+        app: "Avaa Novogent-työpöytäsovellus tietokoneella, jolla tämä palvelin toimii. Sovellus asentaa päivityksen.",
+        container:
+          "Tämä Novogent on käynnistetty Docker-levykuvasta. Päivitä levykuva siellä, missä ylläpidät sitä.",
+        noService: "Asenna päivitys suorittamalla palvelimella komento novogent update.",
+      },
+      doneTitle: "Novogent {{version}} on asennettu",
+      doneBody: "Se korvasi version {{from}}. Kaikki toimii taas.",
+      failedTitle: "Novogentin versiota {{version}} ei voitu asentaa",
+      failedBody:
+        "Versio {{from}} on yhä käytössä, eikä Novogent yritä asennusta enää itsestään. Kohdassa Asetukset > Palvelin näkyy, mitä tapahtui.",
+      failedAgain:
+        "Versio {{from}} on yhä käytössä. Novogent yrittää asennusta uudelleen itsestään. Kohdassa Asetukset > Palvelin näkyy, mitä tapahtui.",
+      quietTitle: "Novogentilta saattaa puuttua päivityksiä",
+      quietBody:
+        "Tämä palvelin ei ole saanut pitkään aikaan uutta tietoa päivityksistä. Syy näkyy kohdassa Asetukset > Palvelin.",
+    },
+  },
   hermesUpdate: {
     start: "Päivitä",
     startUntested: "Päivitä silti",

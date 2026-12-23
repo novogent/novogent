@@ -26,6 +26,27 @@ export const call: Translated = {
   tryAgain: "Bandyti dar kartą",
   chooseVoice: "Pasirinkti balsą",
   turnByTurn: "Kalbėtis paeiliui",
+  incoming: {
+    heading: "Skambina {{name}}",
+    answer: "Atsiliepti",
+    decline: "Atmesti",
+    hidden: "Atsiliepkite, jei norite kalbėtis, arba atmeskite.",
+    stopOwn: "Neleisti šiam Botui skambinti savo nuožiūra",
+    notAsked: "Aš neprašiau skambinti",
+    notAskedDone: "Nuo šiol {{name}} nebeskambins jūsų prašymu. Vėl leisti galėsite nustatymuose.",
+    over: "Šis skambutis jau baigėsi.",
+    failed: "Nepavyko pasiekti „Novogent“. Bandykite dar kartą.",
+  },
+  why: {
+    question: "Kad galėčiau tęsti, man reikia jūsų atsakymo.",
+    questionText: "Kad galėčiau tęsti, man reikia jūsų atsakymo: {{text}}",
+    decision: "Man reikia jūsų sprendimo: {{title}}",
+    review: "Mano darbas laukia jūsų peržiūros: {{title}}",
+    takeover: "Man reikia jūsų pagalbos mano kompiuteryje: {{step}}",
+    replyFailed: "Man nepavyko užbaigti jums skirto atsakymo.",
+    routineFailed: "Nepavyko įvykdyti rutinos „{{routine}}“.",
+    budget: "Darbą sustabdžiau, nes šio mėnesio biudžetas išnaudotas.",
+  },
   problems: {
     notSetUp:
       "{{name}} dar negali nei girdėti, nei kalbėti. Pasirinkite balsą ir galėsite kalbėtis.",

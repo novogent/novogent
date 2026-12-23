@@ -170,6 +170,8 @@ export const chat: Translated = {
     waitingLimit: "Modellens gräns är nådd · väntar till {{time}}",
     waitingBusy: "Modellen är upptagen · nytt försök {{time}}",
   },
+  withoutComputer:
+    "Meddelandet skickades utan den här datorn, eftersom appen inte märkte att du tryckte på en tangent eller klickade. Tryck på Enter i meddelandefältet för att få med datorn när du skickar.",
   work: {
     thinking: "Tänker",
     thoughtFor: "Tänkte i {{duration}}",
@@ -179,6 +181,7 @@ export const chat: Translated = {
     steps_other: "{{count}} steg",
     showSteps: "Visa stegen",
     hideSteps: "Dölj stegen",
+    yourComputer: "På din dator",
     didntFinish: "Blev inte klart",
     thought: "Tänkande",
     risky: "{{name}} läste innehåll utifrån med text som kan vara ett försök att styra Boten.",

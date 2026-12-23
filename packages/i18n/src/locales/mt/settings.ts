@@ -731,6 +731,117 @@ export const settings: Translated = {
   maintenanceRisk:
     "Ix-xogħol jista’ jieqaf ukoll fuq: {{names}}. Erġa’ kkonnettja l-kompjuters li huma offline, u agħmel l-aġġornament jew it-tiswija flimkien fuq dawk li jaqsmu l-istess Hermes.",
   unknownMachine: "kompjuter mhux magħruf",
+  updates: {
+    title: "Aġġornamenti ta’ Novogent",
+    notSetUp:
+      "L-aġġornamenti awtomatiċi mhumiex issettjati f’din il-verżjoni. Novogent ma jfittixx verżjonijiet ġodda waħdu.",
+    neverChecked: "Għadu ma sarx kontroll",
+    checked: "Aġġornat. L-aħħar kontroll: {{time}}.",
+    checkedWaiting: "L-aħħar kontroll: {{time}}",
+    check: "Iċċekkja issa",
+    checking: "Qed jiċċekkja…",
+    checkFailed: "Il-kontroll ma tlestiex. Erġa’ pprova.",
+    loadFailed: "L-aġġornamenti ta’ Novogent ma llowdjawx.",
+    problem: {
+      unreachable:
+        "Fl-aħħar kontroll ma waslet l-ebda risposta. Novogent jerġa’ jipprova fi żmien madwar siegħa.",
+      refused:
+        "Fl-aħħar kontroll instabet xi ħaġa li ma ffirmahiex min jagħmel Novogent. Ma ntużatx, u din il-verżjoni għadha taħdem.",
+      tooNew:
+        "Hemm verżjoni ġdida li din ma tistax taqra. Ħaddem novogent update fuq is-server, jew installa l-aħħar verżjoni tal-app tad-desktop.",
+      older:
+        "Fl-aħħar kontroll instabet verżjoni eqdem minn waħda li kienet diġà dehret. Ma ntużatx.",
+    },
+    quiet: {
+      unreached:
+        "Novogent ilu ġimagħtejn ma jaqbad mal-indirizz tal-aġġornamenti tiegħu, għalhekk jista’ jkun li qed jitlef aġġornamenti tas-sigurtà. Ara l-konnessjoni tal-internet tas-server.",
+      old: "Novogent ilu xhur ma jara xejn ġdid. Jekk taf b’verżjoni iktar ġdida, jista’ jkun li dan is-server mhux qed jilħaqha.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Aġġornament urġenti tas-sigurtà",
+      security: "Aġġornament tas-sigurtà",
+      ordinary: "Verżjoni ġdida",
+    },
+    when: "Meta l-Bots tiegħek ilestu dak li qed jagħmlu, jinstalla ruħu wara dan il-ħin: {{from}}. L-iktar tard: {{latest}}.",
+    postponed: "Pospost sa dan il-ħin: {{from}}. Wara jinstalla ruħu. L-iktar tard: {{latest}}.",
+    hold: {
+      ordinary: "Jiġi installat meta tagħżel int.",
+      hermes:
+        "Għandu bżonn Hermes {{hermes}} jew iktar ġdid. L-ewwel aġġorna Hermes hawn taħt. Aġġornament ta’ Hermes ma jistax jitreġġa’ lura, għalhekk Novogent ma jagħmlux waħdu.",
+      shared:
+        "Novogent ieħor fuq dan il-kompjuter juża l-istess Hermes, għalhekk l-aġġornament ma jinstallax ruħu. Agħżel ħin tajjeb u installah minn hawn.",
+      off: "L-installazzjoni awtomatika mitfija, għalhekk l-aġġornament qed jistenniek.",
+      takenBack:
+        "Xi ħadd mar lura għall-verżjoni ta’ qabel, għalhekk l-aġġornament ma jinstallax ruħu.",
+      failed: "L-installazzjoni falliet diversi drabi, għalhekk Novogent ma jerġax jipprova waħdu.",
+    },
+    way: {
+      container:
+        "Dan Novogent jaħdem minn image ta’ Docker. Biex tikseb verżjonijiet ġodda, aġġorna l-image fejn qed tħaddimha.",
+      app: "Il-verżjonijiet ġodda ta’ dan is-server tinstallahom l-app tad-desktop ta’ Novogent fuq dan il-kompjuter. Biex taġġorna, iftaħ l-app hemmhekk.",
+      noService:
+        "Dan is-server m’għandux servizz fl-isfond, għalhekk ma jistax jirristartja waħdu. Biex tikseb verżjonijiet ġodda, ħaddem novogent update fuq is-server.",
+      development: "Din hija kopja tal-iżvilupp. Il-verżjonijiet ġodda jaslu mal-kodiċi tagħha.",
+      workspace:
+        "L-ewwel spazju tax-xogħol fuq dan is-server jieħu ħsieb l-aġġornamenti għall-ispazji kollha. Biex tarahom, iftaħ is-settings tiegħu.",
+    },
+    notes: "X’jinbidel",
+    install: "Installa issa",
+    postpone: "Ipposponi b’ġurnata",
+    installHint:
+      "Waqt l-installazzjoni, Novogent ma jkunx disponibbli għal minuta jew tnejn. Il-Bots tiegħek ikomplu jaħdmu.",
+    failedAction: "Dan ma rnexxiex. Il-paġna issa turi kif inhuma l-affarijiet.",
+    running: {
+      starting: "Novogent {{version}} qed jiġi installat. Qed isiru t-tħejjijiet…",
+      downloading: "Novogent {{version}} qed jiġi installat. Qed jinżel…",
+      checking: "Novogent {{version}} qed jiġi installat. Qed jiġi ċċekkjat dak li niżel…",
+      installing:
+        "Novogent {{version}} qed jiġi installat. Novogent mhux se jkun disponibbli għal minuta jew tnejn…",
+    },
+    lastDone: "Novogent {{version}} ġie installat: {{time}}.",
+    lastFailed: "L-installazzjoni ta’ Novogent {{version}} falliet: {{time}}. {{why}}",
+    why: {
+      busy: "Kien għaddej backup jew bidla oħra. Novogent jerġa’ jipprova.",
+      download: "It-tniżżil ma tlestiex.",
+      refused: "Dak li niżel ma kienx il-verżjoni ffirmata, għalhekk ma ntużax.",
+      hermes: "Hermes hu eqdem milli hemm bżonn.",
+      update: "Il-verżjoni ta’ qabel għadha taħdem.",
+      interrupted: "L-installazzjoni nqatgħet f’nofsha, u l-verżjoni ta’ qabel għadha taħdem.",
+    },
+    automatic: "Installa l-aġġornamenti tas-sigurtà awtomatikament",
+    automaticHint:
+      "Tirċievi messaġġ qabel u wara kull wieħed. Aġġornamenti oħra jistennew sakemm tinstallahom int.",
+    automaticFailed: "Il-bidla ma saritx. Erġa’ pprova.",
+    tell: {
+      willTitle: "Novogent {{version}} isolvi problema ta’ sigurtà",
+      willBody:
+        "Meta l-Bots tiegħek ilestu dak li qed jagħmlu, jinstalla ruħu wara dan il-ħin: {{from}}. L-iktar tard: {{latest}}. Tista’ tipposponih minn Settings > Server.\n\n{{notes}}",
+      newTitle: "Ħareġ Novogent {{version}}",
+      newBody: "Installah minn Settings > Server meta jaqbillek.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} isolvi problema ta’ sigurtà u għandu bżonnok",
+      needs: {
+        hermes:
+          "Għandu bżonn Hermes {{hermes}} jew iktar ġdid. Aġġornament ta’ Hermes ma jistax jitreġġa’ lura. F’Settings > Server, l-ewwel aġġorna Hermes, imbagħad installa Novogent.",
+        shared:
+          "Novogent ieħor fuq dan il-kompjuter juża l-istess Hermes, għalhekk l-aġġornament ma jinstallax ruħu. Agħżel ħin tajjeb u installah minn Settings > Server.",
+        off: "L-installazzjoni awtomatika mitfija. Installah minn Settings > Server.",
+        app: "Iftaħ l-app tad-desktop ta’ Novogent fuq il-kompjuter li jħaddem dan is-server. L-app tinstalla l-aġġornament hi stess.",
+        container: "Dan Novogent jaħdem minn image ta’ Docker. Aġġorna l-image fejn qed tħaddimha.",
+        noService: "Biex tinstallah, ħaddem novogent update fuq is-server.",
+      },
+      doneTitle: "Novogent {{version}} installat",
+      doneBody: "Ħa post il-verżjoni {{from}}. Kollox reġa’ qed jaħdem.",
+      failedTitle: "Novogent {{version}} ma ġiex installat",
+      failedBody:
+        "Il-verżjoni {{from}} għadha taħdem, u Novogent ma jerġax jipprova waħdu. F’Settings > Server tara x’ġara.",
+      failedAgain:
+        "Il-verżjoni {{from}} għadha taħdem. Novogent jerġa’ jipprova waħdu. F’Settings > Server tara x’ġara.",
+      quietTitle: "Jista’ jkun li Novogent qed jitlef xi aġġornamenti",
+      quietBody:
+        "Dan is-server ilu żmien twil ma jara avviż ġdid dwar l-aġġornamenti. F’Settings > Server tara għaliex.",
+    },
+  },
   hermesUpdate: {
     start: "Aġġorna",
     startUntested: "Aġġorna xorta waħda",

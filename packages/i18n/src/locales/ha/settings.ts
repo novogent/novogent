@@ -708,6 +708,119 @@ export const settings: Translated = {
   maintenanceRisk:
     "Wannan aikin na iya katse {{names}} su ma. Ku sake haɗa duk kwamfutar da ba ta da haɗi, kuma ku tsara sabuntawa ko gyaran tare a kwamfutocin da ke amfani da Hermes ɗaya.",
   unknownMachine: "kwamfutar da ba a gane ba",
+  updates: {
+    title: "Sabuntawar Novogent",
+    notSetUp:
+      "Ba a kafa sabuntawa ta atomatik a wannan sigar ba. Ba ta neman sababbin sigogi da kanta.",
+    neverChecked: "Ba a duba ba tukuna",
+    checked: "Yana kan sabuwar siga. Dubawar ƙarshe: {{time}}.",
+    checkedWaiting: "Dubawar ƙarshe: {{time}}",
+    check: "Duba yanzu",
+    checking: "Ana dubawa…",
+    checkFailed: "An kasa dubawa. Ku sake gwadawa.",
+    loadFailed: "An kasa loda bayanan sabunta Novogent.",
+    problem: {
+      unreachable:
+        "Ba a sami amsa a dubawar ƙarshe ba. Novogent zai sake gwadawa cikin kusan awa ɗaya.",
+      refused:
+        "Dubawar ƙarshe ta gano wani abu da masu yin Novogent ba su sa wa hannu ba. Ba a yi amfani da shi ba, kuma wannan sigar na ci gaba da aiki.",
+      tooNew:
+        "Akwai sabuwar sigar da wannan ba ta iya karantawa. Ku gudanar da novogent update a server, ko ku girka sabuwar manhajar kwamfuta.",
+      older:
+        "Dubawar ƙarshe ta gano sigar da ta fi wadda aka riga aka gani tsufa. Ba a yi amfani da ita ba.",
+    },
+    quiet: {
+      unreached:
+        "Mako biyu ke nan Novogent na kasa haɗuwa da adireshin sabuntawarsa, don haka ƙila ba ya samun sabuntawar tsaro. Ku duba intanet ɗin server.",
+      old: "Watanni ke nan Novogent bai ga wani sabon abu ba. Idan kun san akwai sabuwar siga, ƙila wannan server ba ya iya kaiwa gare ta.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Sabuntawar tsaro ta gaggawa",
+      security: "Sabuntawar tsaro",
+      ordinary: "Sabuwar siga",
+    },
+    when: "Novogent zai girka ta da kansa bayan {{from}}, da zarar Bots ɗinku sun gama abin da suke yi. Ba zai wuce {{latest}} ba.",
+    postponed:
+      "An jinkirta ta zuwa {{from}}. Bayan nan Novogent zai girka ta da kansa, kuma ba zai wuce {{latest}} ba.",
+    hold: {
+      ordinary: "Za a girka ta ne lokacin da kuka zaɓa.",
+      hermes:
+        "Tana buƙatar Hermes {{hermes}} zuwa sama. Ku fara sabunta Hermes a ƙasa. Ba za a iya warware sabuntawar Hermes ba, don haka Novogent ba ya yin ta da kansa.",
+      shared:
+        "Wani Novogent a wannan kwamfutar na amfani da wannan Hermes ma, don haka ba za a girka ta kai tsaye ba. Ku zaɓi lokacin da ya dace, ku girka ta a nan.",
+      off: "Girkawa ta atomatik a kashe take, don haka sabuwar sigar na jiranku.",
+      takenBack: "An koma sigar da ke kafin wannan, don haka Novogent ba zai girka ta da kansa ba.",
+      failed: "An kasa girka ta sau da dama, don haka Novogent ba zai sake gwadawa da kansa ba.",
+    },
+    way: {
+      container:
+        "Wannan Novogent na aiki ne daga Docker image. Don samun sababbin sigogi, ku sabunta image ɗin a inda kuke gudanar da shi.",
+      app: "Manhajar Novogent ta wannan kwamfutar ce ke girka sababbin sigogin wannan server. Ku buɗe manhajar a can don sabuntawa.",
+      noService:
+        "Wannan server ba shi da sabis na bayan fage, don haka ba zai iya sake kunna kansa ba. Ku gudanar da novogent update a server don samun sababbin sigogi.",
+      development:
+        "Wannan kwafi ne na masu haɓakawa. Sababbin sigoginsa na zuwa tare da code ɗinsa.",
+      workspace:
+        "Wurin aiki na farko a wannan server ne ke kula da sabuntawa a madadin sauran. Ku buɗe saitunansa don ganin su.",
+    },
+    notes: "Abin da zai canza",
+    install: "Girka yanzu",
+    postpone: "Jinkirta kwana ɗaya",
+    installHint:
+      "Novogent zai ɗan tsaya na minti ɗaya ko biyu yayin girkawa. Bots ɗinku za su ci gaba da aiki.",
+    failedAction: "Hakan bai yiwu ba. Yanzu shafin na nuna halin da ake ciki.",
+    running: {
+      starting: "Ana girka Novogent {{version}}. Ana shiryawa…",
+      downloading: "Ana girka Novogent {{version}}. Ana saukewa…",
+      checking: "Ana girka Novogent {{version}}. Ana tantance abin da aka sauke…",
+      installing: "Ana girka Novogent {{version}}. Novogent zai ɗan tsaya na minti ɗaya ko biyu…",
+    },
+    lastDone: "An girka Novogent {{version}} a ranar {{time}}.",
+    lastFailed: "An kasa girka Novogent {{version}} a ranar {{time}}. {{why}}",
+    why: {
+      busy: "A lokacin ana yin kwafin ajiya ko wani canji. Novogent zai sake gwadawa.",
+      download: "Ba a gama saukewa ba.",
+      refused:
+        "Abin da aka sauke ba sigar da aka sa wa hannu ba ce, don haka ba a yi amfani da shi ba.",
+      hermes: "Sigar Hermes ta fi wadda ake buƙata tsufa.",
+      update: "Sigar da ta gabata na ci gaba da aiki.",
+      interrupted: "An katse girkawar, kuma sigar da ta gabata na ci gaba da aiki.",
+    },
+    automatic: "Girka sabuntawar tsaro ta atomatik",
+    automaticHint:
+      "Za ku sami saƙo kafin kowace sabuntawa da bayanta. Sauran sigogi za su jira sai kun girka su.",
+    automaticFailed: "An kasa canza wannan. Ku sake gwadawa.",
+    tell: {
+      willTitle: "Novogent {{version}} na gyara wata matsalar tsaro",
+      willBody:
+        "Novogent zai girka wannan sigar da kansa bayan {{from}}, da zarar Bots ɗinku sun gama abin da suke yi. Ba zai wuce {{latest}} ba. Kuna iya jinkirta ta a Saituna > Server.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} ya fito",
+      newBody: "Ku girka shi a Saituna > Server lokacin da ya dace da ku.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} na gyara wata matsalar tsaro, kuma yana jiranku",
+      needs: {
+        hermes:
+          "Yana buƙatar Hermes {{hermes}} zuwa sama. Ba za a iya warware sabuntawar Hermes ba, don haka ku fara sabunta Hermes a Saituna > Server, sannan ku girka Novogent a can.",
+        shared:
+          "Wani Novogent a wannan kwamfutar na amfani da wannan Hermes ma, don haka ba za a girka shi kai tsaye ba. Ku zaɓi lokacin da ya dace, ku girka shi a Saituna > Server.",
+        off: "Girkawa ta atomatik a kashe take. Ku girka shi a Saituna > Server.",
+        app: "Ku buɗe manhajar Novogent a kwamfutar da wannan server ke aiki a kanta. Manhajar za ta girka shi.",
+        container:
+          "Wannan Novogent na aiki ne daga Docker image. Ku sabunta image ɗin a inda kuke gudanar da shi.",
+        noService: "Ku gudanar da novogent update a server don girka shi.",
+      },
+      doneTitle: "An girka Novogent {{version}}",
+      doneBody: "Ya maye gurbin siga {{from}}. Komai ya koma aiki.",
+      failedTitle: "An kasa girka Novogent {{version}}",
+      failedBody:
+        "Siga {{from}} na ci gaba da aiki, kuma Novogent ba zai sake gwadawa da kansa ba. Ku duba Saituna > Server don ganin abin da ya faru.",
+      failedAgain:
+        "Siga {{from}} na ci gaba da aiki. Novogent zai sake gwadawa da kansa. Ku duba Saituna > Server don ganin abin da ya faru.",
+      quietTitle: "Ƙila Novogent ba ya samun sabuntawa",
+      quietBody:
+        "An daɗe wannan server bai ga sabuwar sanarwar sabuntawa ba. Ku duba Saituna > Server don ganin dalili.",
+    },
+  },
   hermesUpdate: {
     start: "Sabunta",
     startUntested: "Sabunta duk da haka",

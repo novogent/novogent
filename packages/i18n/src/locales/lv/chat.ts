@@ -169,6 +169,8 @@ export const chat: Translated = {
     waitingLimit: "Sasniegts modeļa limits · gaida līdz {{time}}",
     waitingBusy: "Modelis ir aizņemts · nākamais mēģinājums: {{time}}",
   },
+  withoutComputer:
+    "Ziņa nosūtīta bez piekļuves šim datoram, jo lietotne nepamanīja ne taustiņa nospiešanu, ne klikšķi. Lai dotu piekļuvi, sūtiet, ziņas laukā nospiežot Enter.",
   work: {
     thinking: "Domā",
     thoughtFor: "Domāja {{duration}}",
@@ -179,6 +181,7 @@ export const chat: Translated = {
     steps_other: "{{count}} soļi",
     showSteps: "Rādīt soļus",
     hideSteps: "Paslēpt soļus",
+    yourComputer: "Jūsu datorā",
     didntFinish: "Nav pabeigts",
     thought: "Domu gaita",
     risky:

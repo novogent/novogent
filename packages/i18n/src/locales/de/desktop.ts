@@ -88,6 +88,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "Noch {{count}}",
     more_other: "Noch {{count}}",
+    computer: "Bots auf diesem Computer…",
+    working_one: "{{count}} Befehl eines Bots läuft auf diesem Computer",
+    working_other: "{{count}} Befehle von Bots laufen auf diesem Computer",
   },
   setup: {
     title: "Welches Novogent?",
@@ -187,5 +190,36 @@ export const desktop: Translated = {
       "Wenn du es erlaubst, merkt sich Novogent das auf diesem Computer für diesen Workspace.",
     allow: "Erlauben",
     refuse: "Jetzt nicht",
+  },
+  device: {
+    ask: "{{name}} auf diesem Computer arbeiten lassen?",
+    workspace: "Workspace: {{host}}",
+    meaning:
+      "Wenn du diesem Bot aus dieser App schreibst, kann er hier Befehle ausführen und deine Dateien lesen, ändern und löschen. Was er liest, geht an den Workspace und an das KI-Modell, das der Bot nutzt. Novogent fragt für jeden Bot einmal.",
+    first: "Erster Befehl: {{command}}",
+    allow: "Erlauben",
+    refuse: "Nicht erlauben",
+  },
+  work: {
+    title: "Bots auf diesem Computer",
+    intro:
+      "Ein Bot, dem du es erlaubt hast, kann hier Befehle ausführen, wenn du ihm aus dieser App schreibst. Schalte ihn hier aus, um die Erlaubnis zurückzunehmen.",
+    shell:
+      "Damit Bots auf diesem Computer arbeiten können, brauchen sie Git for Windows. Installiere es und öffne Novogent dann neu.",
+    none: "Novogent fragt dich, sobald ein Bot von {{host}} diesen Computer zum ersten Mal braucht. Danach steht der Bot hier in der Liste.",
+    closed: "Die Regel von {{host}} erlaubt Bots keine Arbeit auf persönlichen Computern.",
+    here: "Die Bots von {{host}} laufen bereits auf diesem Computer.",
+    plain:
+      "Bots von {{host}} können hier nicht arbeiten: Die Adresse beginnt mit http und beweist nicht, welcher Computer antwortet. Füge den Workspace mit einer Adresse hinzu, die mit https beginnt.",
+    away: "{{host}} antwortet nicht oder du bist abgemeldet. Die Bots von dort können hier gerade nichts tun.",
+    unnamed: "Bot mit unbekanntem Namen",
+    allowed: "{{name}} darf auf diesem Computer arbeiten",
+    ran: "Befehle seit dem Öffnen von Novogent",
+    nothing: "Hier hat noch kein Bot etwas ausgeführt.",
+    running: "Läuft",
+    done: "Erledigt",
+    ended: "Mit Code {{code}} beendet",
+    stop: "Alle Bot-Befehle auf diesem Computer stoppen",
+    stopped: "Alles, was Bots hier gerade ausgeführt haben, wurde gestoppt.",
   },
 };

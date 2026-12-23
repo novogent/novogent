@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Rufe",
     closeAndGiveBack: "Mayar da ita ku rufe",
   },
+  yours: {
+    title: "Kwamfutarku",
+    open: "Bots a wannan kwamfutar",
+    footer:
+      "Idan kun rubuta wa {{name}} saƙo daga wannan manhajar, Bot ɗin zai iya neman izinin aiki a wannan kwamfutar. Manhajar na nuna abin da kuka amince da shi da abin da aka gudanar, kuma tana iya tsayar da shi.",
+    shared:
+      "Bot {{name}} ba zai iya aiki a wannan kwamfutar ba. Wanda zai iya shi ne Bot da ku kaɗai kuka taɓa aiki da shi ko kula da shi, wanda kuma ba a haɗa da manhajar saƙo ba.",
+  },
   settings: {
     title: "Burauza",
     browserOnScreen: "Buɗe burauzar {{name}} a nan",

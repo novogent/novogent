@@ -139,6 +139,14 @@ export const computer: Translated = {
     close: "Uždaryti",
     closeAndGiveBack: "Grąžinti valdymą ir uždaryti",
   },
+  yours: {
+    title: "Jūsų kompiuteris",
+    open: "Botai šiame kompiuteryje",
+    footer:
+      "Kai Botui {{name}} rašote iš šios programos, jis gali paprašyti leidimo dirbti šiame kompiuteryje. Programa rodo, ką leidote ir kas buvo vykdoma, ir leidžia tai sustabdyti.",
+    shared:
+      "{{name}} negali dirbti šiame kompiuteryje. Čia gali dirbti tik toks Botas, kuriuo be jūsų niekas kitas nesinaudojo ir kurio niekas kitas netvarkė, o prie jo neprijungta jokia žinučių programėlė.",
+  },
   settings: {
     title: "Naršyklė",
     browserOnScreen: "Rodyti Boto {{name}} naršyklę čia",

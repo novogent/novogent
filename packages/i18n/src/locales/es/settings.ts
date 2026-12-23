@@ -727,6 +727,117 @@ export const settings: Translated = {
   maintenanceRisk:
     "El mantenimiento también puede interrumpir el trabajo en: {{names}}. Vuelve a conectar las computadoras sin conexión y coordina la actualización o la reparación entre las que comparten Hermes.",
   unknownMachine: "computadora sin identificar",
+  updates: {
+    title: "Actualizaciones de Novogent",
+    notSetUp:
+      "Esta versión no tiene configuradas las actualizaciones automáticas. No busca versiones nuevas por su cuenta.",
+    neverChecked: "Aún no se han buscado actualizaciones",
+    checked: "Al día. Última búsqueda: {{time}}.",
+    checkedWaiting: "Última búsqueda: {{time}}",
+    check: "Buscar ahora",
+    checking: "Buscando…",
+    checkFailed: "No se pudieron buscar actualizaciones. Inténtalo de nuevo.",
+    loadFailed: "No se pudieron cargar las actualizaciones de Novogent.",
+    problem: {
+      unreachable:
+        "La última búsqueda no obtuvo respuesta. Novogent volverá a intentarlo en una hora, más o menos.",
+      refused:
+        "La última búsqueda encontró algo que no lleva la firma de quienes hacen Novogent. No se usó, y esta versión sigue en marcha.",
+      tooNew:
+        "Hay una versión nueva que esta no puede leer. Ejecuta novogent update en el servidor o instala la app de escritorio más reciente.",
+      older: "La última búsqueda encontró una versión anterior a otra ya vista. No se usó.",
+    },
+    quiet: {
+      unreached:
+        "Novogent lleva dos semanas sin poder conectarse a su dirección de actualizaciones, así que podrían faltarle actualizaciones de seguridad. Revisa la conexión a internet del servidor.",
+      old: "Novogent lleva meses sin ver nada nuevo. Si sabes que hay una versión más reciente, quizá este servidor no logre encontrarla.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Actualización de seguridad urgente",
+      security: "Actualización de seguridad",
+      ordinary: "Nueva versión",
+    },
+    when: "Se instala sola cuando tus Bots terminen lo que están haciendo, a partir del {{from}} y a más tardar el {{latest}}.",
+    postponed: "Aplazada hasta el {{from}}. Después se instala sola, a más tardar el {{latest}}.",
+    hold: {
+      ordinary: "Se instala cuando tú quieras.",
+      hermes:
+        "Necesita Hermes {{hermes}} o una versión más reciente. Primero actualiza Hermes más abajo. Una actualización de Hermes no se puede deshacer, así que Novogent no la hace por su cuenta.",
+      shared:
+        "Otro Novogent de esta computadora usa el mismo Hermes, así que esta versión no se instala sola. Elige un buen momento e instálala aquí.",
+      off: "La instalación automática está desactivada, así que esta versión espera a que la instales.",
+      takenBack: "Alguien volvió a la versión anterior, así que esta no se instala sola.",
+      failed:
+        "No se pudo instalar tras varios intentos, así que Novogent ya no lo intenta por su cuenta.",
+    },
+    way: {
+      container:
+        "Este Novogent se ejecuta desde una imagen de Docker. Para recibir versiones nuevas, actualiza la imagen donde la tengas alojada.",
+      app: "La app de escritorio de Novogent instala las versiones nuevas de este servidor. Para actualizar, ábrela en la computadora donde funciona el servidor.",
+      noService:
+        "Este servidor no tiene servicio en segundo plano, así que no puede reiniciarse solo. Para recibir versiones nuevas, ejecuta novogent update en el servidor.",
+      development: "Esta es una copia de desarrollo. Las versiones nuevas llegan con su código.",
+      workspace:
+        "El primer espacio de trabajo de este servidor se encarga de las actualizaciones de todos. Para verlas, abre sus ajustes.",
+    },
+    notes: "Qué cambia",
+    install: "Instalar ahora",
+    postpone: "Aplazar un día",
+    installHint:
+      "Novogent no estará disponible durante uno o dos minutos mientras se instala. Tus Bots siguen trabajando.",
+    failedAction: "No se pudo hacer. La página ya muestra el estado actual.",
+    running: {
+      starting: "Instalando Novogent {{version}}. Preparando todo…",
+      downloading: "Instalando Novogent {{version}}. Descargando…",
+      checking: "Instalando Novogent {{version}}. Verificando la descarga…",
+      installing:
+        "Instalando Novogent {{version}}. Novogent no estará disponible durante uno o dos minutos…",
+    },
+    lastDone: "Novogent {{version}} se instaló el {{time}}.",
+    lastFailed: "Novogent {{version}} no se pudo instalar el {{time}}. {{why}}",
+    why: {
+      busy: "Había una copia de seguridad u otro cambio en curso. Novogent volverá a intentarlo.",
+      download: "La descarga no terminó.",
+      refused: "La descarga no era la versión firmada, así que no se usó.",
+      hermes: "Necesita una versión más reciente de Hermes.",
+      update: "La versión anterior sigue en marcha.",
+      interrupted: "La instalación se interrumpió y la versión anterior sigue en marcha.",
+    },
+    automatic: "Instalar automáticamente las actualizaciones de seguridad",
+    automaticHint:
+      "Recibes un mensaje antes y después de cada una. Las demás actualizaciones esperan a que las instales.",
+    automaticFailed: "No se pudo cambiar este ajuste. Inténtalo de nuevo.",
+    tell: {
+      willTitle: "Novogent {{version}} corrige un problema de seguridad",
+      willBody:
+        "Se instala por su cuenta cuando tus Bots terminen lo que están haciendo, a partir del {{from}} y a más tardar el {{latest}}. Puedes aplazar la instalación en Ajustes > Servidor.\n\n{{notes}}",
+      newTitle: "Ya salió Novogent {{version}}",
+      newBody: "Instala esta versión en Ajustes > Servidor cuando te venga bien.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} corrige un problema de seguridad y te necesita",
+      needs: {
+        hermes:
+          "Necesita Hermes {{hermes}} o una versión más reciente. Una actualización de Hermes no se puede deshacer, así que primero actualiza Hermes en Ajustes > Servidor y luego instala Novogent allí mismo.",
+        shared:
+          "Otro Novogent de esta computadora usa el mismo Hermes, así que esta versión no se instala sola. Elige un buen momento e instálala en Ajustes > Servidor.",
+        off: "La instalación automática está desactivada. Instala esta versión en Ajustes > Servidor.",
+        app: "Abre la app de escritorio de Novogent en la computadora donde funciona este servidor. La app se encarga de la instalación.",
+        container:
+          "Este Novogent se ejecuta desde una imagen de Docker. Actualiza la imagen donde la tengas alojada.",
+        noService: "Para instalar esta versión, ejecuta novogent update en el servidor.",
+      },
+      doneTitle: "Novogent {{version}} ya está instalado",
+      doneBody: "Reemplazó la versión {{from}}. Todo vuelve a estar en marcha.",
+      failedTitle: "No se pudo instalar Novogent {{version}}",
+      failedBody:
+        "La versión {{from}} sigue en marcha y Novogent no volverá a intentarlo por su cuenta. En Ajustes > Servidor puedes ver qué pasó.",
+      failedAgain:
+        "La versión {{from}} sigue en marcha. Novogent volverá a intentarlo por su cuenta. En Ajustes > Servidor puedes ver qué pasó.",
+      quietTitle: "A Novogent podrían faltarle actualizaciones",
+      quietBody:
+        "Este servidor lleva mucho tiempo sin recibir un aviso de actualización reciente. En Ajustes > Servidor puedes ver por qué.",
+    },
+  },
   hermesUpdate: {
     start: "Actualizar",
     startUntested: "Actualizar de todos modos",

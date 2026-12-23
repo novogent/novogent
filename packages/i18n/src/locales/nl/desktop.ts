@@ -88,6 +88,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "nog {{count}}",
     more_other: "nog {{count}}",
+    computer: "Bots op deze computer…",
+    working_one: "Er wordt {{count}} commando van een Bot uitgevoerd op deze computer",
+    working_other: "Er worden {{count}} commando’s van Bots uitgevoerd op deze computer",
   },
   setup: {
     title: "Welke Novogent?",
@@ -184,5 +187,37 @@ export const desktop: Translated = {
     detail: "Sta je het toe, dan onthoudt Novogent dat voor deze werkruimte op deze computer.",
     allow: "Toestaan",
     refuse: "Niet nu",
+  },
+  device: {
+    ask: "{{name}} op deze computer laten werken?",
+    workspace: "Werkruimte: {{host}}",
+    meaning:
+      "Als je deze Bot vanuit deze app een bericht stuurt, kan die hier commando’s uitvoeren en je bestanden lezen, wijzigen en verwijderen. Wat de Bot leest, gaat naar de werkruimte en naar het AI-model dat de Bot gebruikt. Novogent vraagt dit één keer per Bot.",
+    first: "Eerste commando: {{command}}",
+    allow: "Toestaan",
+    refuse: "Niet toestaan",
+  },
+  work: {
+    title: "Bots op deze computer",
+    intro:
+      "Een Bot met jouw toestemming kan hier commando’s uitvoeren als je die vanuit deze app een bericht stuurt. Zet de schakelaar uit om de toestemming in te trekken.",
+    shell:
+      "Bots hebben Git for Windows nodig om op deze computer te werken. Installeer het en open Novogent opnieuw.",
+    none: "Als een Bot van {{host}} deze computer voor het eerst nodig heeft, vraagt Novogent je om toestemming. Daarna staat de Bot hier.",
+    closed:
+      "De regel van {{host}} staat niet toe dat Bots op de eigen computers van mensen werken.",
+    here: "De Bots van {{host}} draaien al op deze computer.",
+    plain:
+      "Bots van {{host}} kunnen hier niet werken. Het adres begint met http en bewijst dus niet welke computer antwoordt. Voeg de werkruimte toe met een adres dat met https begint.",
+    away: "{{host}} antwoordt niet of je bent uitgelogd. De Bots van die werkruimte kunnen hier nu niets doen.",
+    unnamed: "Bot met onbekende naam",
+    allowed: "{{name}} mag op deze computer werken",
+    ran: "Commando’s sinds het openen van Novogent",
+    nothing: "Hier heeft nog geen Bot iets uitgevoerd.",
+    running: "Bezig",
+    done: "Klaar",
+    ended: "Geëindigd met code {{code}}",
+    stop: "Alles op deze computer stoppen",
+    stopped: "Alles wat Bots hier uitvoerden, is gestopt.",
   },
 };

@@ -539,8 +539,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Kje delajo Boti",
       title: "Boti delajo samo na svojem računalniku",
-      footer:
-        "Boti ne dobijo drugega računalnika, oddaljenega peskovnika ali brskalnika v oblaku. Pred vklopom vidite, kaj se bo ustavilo. Ta nastavitev se shrani takoj, ločeno od drugih na tej strani.",
+      question: "Na katerih računalnikih smejo delati Boti?",
+      saved: "Ta nastavitev se shrani takoj, ločeno od drugih na tej strani.",
+      choice: {
+        people: "Povsod",
+        peopleName: "Povsod, tudi na računalnikih ljudi",
+        peopleFooter:
+          "V namizni aplikaciji lahko vsaka oseba Botu dovoli delo na svojem računalniku. Novogent jo za vsakega Bota vpraša enkrat.",
+        workspace: "Prostor",
+        workspaceName: "Samo na računalnikih delovnega prostora",
+        workspaceFooter:
+          "Noben Bot ne dela na računalnikih ljudi. Seznanjeni računalniki in druga mesta za ukaze ostanejo.",
+        one: "Samo svoj",
+        oneName: "Samo na svojem računalniku",
+        oneFooter:
+          "Boti ne dobijo drugega računalnika, oddaljenega peskovnika ali brskalnika v oblaku. Pred vklopom vidite, kaj se bo ustavilo.",
+      },
       lead: "Pred vklopom preglejte, kaj se bo ustavilo.",
       promise:
         "Novogent Botom ne da drugega računalnika, oddaljenega peskovnika ali brskalnika v oblaku. Storitve za iskanje, povezane storitve in proxy uporabljajo svoje naslove, ukaz pa se še vedno lahko poveže drugam.",
@@ -551,6 +565,7 @@ export const company: Translated = {
       notMoved:
         "Nič se ne preseli. Kar se ustavi, ostane ustavljeno, dokler tega ne spremenite ali izklopite pravila.",
       place: "Ukazi se ustavijo, ker se izvajajo drugje ({{place}}).",
+      person: "Preneha delati na računalnikih ljudi.",
       browser: "Brskalnik se ustavi, ker deluje na drugem računalniku.",
       paired: "Ne sprejema dela, ker je na seznanjenem računalniku.",
       pairedUnknown:
@@ -571,6 +586,7 @@ export const company: Translated = {
       proxy: "Promet s tega računalnika gre prek proxyja. Pravilo tega ne spremeni.",
       turnOn: "Vklopi",
       on: "Boti zdaj delajo samo na svojem računalniku.",
+      onWorkspace: "Boti ne delajo več na računalnikih ljudi.",
       off: "Pravilo je izklopljeno. Nič ni bilo preseljeno ali znova zagnano.",
       offLater:
         "Pravilo je izklopljeno, vendar Hermes spremembe ni prejel. Dokler se Novogent znova ne poveže z njim, Boti delo drugje še naprej zavračajo.",
@@ -580,7 +596,9 @@ export const company: Translated = {
       loadFailed: "Ni bilo mogoče prebrati, kaj bi se ustavilo.",
       inForce: "V tem delovnem prostoru Boti delajo samo na svojem računalniku.",
       open: "Pokaži pravilo",
-      held: "Vaši Boti še vedno delajo samo na svojem računalniku. Pravilo tega delovnega prostora je izklopljeno, vendar je v njihovem Hermesu še pravilo drugega Novogenta ali pravilo neznanega izvora.",
+      held: "Vaši Boti še vedno delajo samo na svojem računalniku. Pravilo tega delovnega prostora dovoljuje več, vendar je v njihovem Hermesu še pravilo drugega Novogenta ali pravilo neznanega izvora.",
+      heldWorkspace:
+        "Vaši Boti še vedno ne morejo delati na računalnikih ljudi. Pravilo tega delovnega prostora je izklopljeno, vendar je v njihovem Hermesu še pravilo drugega Novogenta ali pravilo neznanega izvora.",
       heldAdvice:
         "Odstranite ga samo, če ga ne potrebuje noben drug delovni prostor. Novogent, ki še uporablja ta Hermes, ob naslednjem zagonu znova nastavi svoje pravilo.",
       lift: "Odstrani to pravilo",
@@ -1278,6 +1296,21 @@ export const company: Translated = {
       "{{name}}: razveljavljena sprememba tega, ali {{id}} odloča za Bota {{bot}} v aplikaciji {{platform}}",
     ownComputerOn: "{{name}}: določeno, da Boti delajo samo na svojem računalniku",
     ownComputerOff: "{{name}}: Botom spet dovoljeno delo na drugih računalnikih",
+    ownComputerWorkspace:
+      "{{name}}: določeno, da Boti delajo samo na računalnikih delovnega prostora",
+    personComputer: {
+      allowed: "{{name}}: delo na svojem računalniku dovoljeno Botu {{bot}}",
+      turnedOff: "{{name}}: delo na svojem računalniku prepovedano Botu {{bot}}",
+      used: "Bot {{bot}} je ob sporočilu uporabil računalnik osebe {{name}}",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}}: vklopljene samodejne varnostne posodobitve Novogenta",
+      automaticOff: "{{name}}: izklopljene samodejne varnostne posodobitve Novogenta",
+      postponed: "{{name}}: preložena posodobitev na Novogent {{version}}",
+      asked: "{{name}}: začeta namestitev Novogenta {{version}}",
+      installed: "Novogent {{version}} je nameščen namesto različice {{from}}",
+      failed: "Novogenta {{version}} ni bilo mogoče namestiti, še naprej deluje različica {{from}}",
+    },
     undoneOwnComputerToast: "Razveljavljeno. Pravilo tega delovnega prostora je izklopljeno.",
     undoneChannelOwnerToast: "Razveljavljeno. Tam spet odločajo isti ljudje kot prej.",
     handover: "{{name}}: predana ekipa, prejšnji vodja {{from}}, novi vodja {{to}}",

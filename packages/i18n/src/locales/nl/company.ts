@@ -502,8 +502,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Waar Bots werken",
       title: "Bots alleen op hun eigen computer laten werken",
-      footer:
-        "Bots krijgen geen andere computer, geen sandbox op afstand en geen browser in de cloud. Voordat je dit aanzet, zie je wat er stopt. Het wordt meteen opgeslagen, los van de rest van deze pagina.",
+      question: "Op welke computers mogen Bots werken?",
+      saved: "Dit wordt meteen opgeslagen, los van de rest van deze pagina.",
+      choice: {
+        people: "Overal",
+        peopleName: "Overal, ook op de eigen computers van mensen",
+        peopleFooter:
+          "In de desktopapp kan iemand een Bot op de eigen computer laten werken. Novogent vraagt dat één keer per Bot.",
+        workspace: "Werkruimte",
+        workspaceName: "Alleen op de computers van de werkruimte",
+        workspaceFooter:
+          "Geen enkele Bot werkt op de eigen computer van een persoon. Gekoppelde computers en andere plekken voor commando’s blijven werken.",
+        one: "Eigen",
+        oneName: "Alleen op hun eigen computer",
+        oneFooter:
+          "Bots krijgen geen andere computer, geen sandbox op afstand en geen browser in de cloud. Voordat je dit aanzet, zie je wat er stopt.",
+      },
       lead: "Bekijk wat er stopt voordat je dit aanzet.",
       promise:
         "Novogent geeft Bots geen andere computer, geen sandbox op afstand en geen browser in de cloud. Zoekdiensten, gekoppelde diensten en een proxy gebruiken hun eigen adressen, en een commando kan nog steeds ergens anders verbinding mee maken.",
@@ -514,6 +528,7 @@ export const company: Translated = {
       notMoved:
         "Er wordt niets verplaatst. Wat stopt, blijft gestopt tot je het wijzigt of de regel uitzet.",
       place: "Commando’s stoppen: ze worden ergens anders uitgevoerd ({{place}}).",
+      person: "Werkt niet meer op de eigen computer van een persoon.",
       browser: "De browser stopt: die draait op een andere computer.",
       paired: "Neemt geen werk meer aan: zit op een gekoppelde computer.",
       pairedUnknown: "Die computer antwoordde niet. Daarom is niet al het werk geteld.",
@@ -529,6 +544,7 @@ export const company: Translated = {
       proxy: "Wat deze computer verlaat, gaat via een proxy. De regel verandert daar niets aan.",
       turnOn: "Aanzetten",
       on: "Bots werken nu alleen op hun eigen computer.",
+      onWorkspace: "Bots werken niet meer op de eigen computers van mensen.",
       off: "De regel staat uit. Er is niets verplaatst of opnieuw gestart.",
       offLater:
         "De regel staat uit, maar Hermes heeft de wijziging niet overgenomen. Je Bots blijven weigeren tot Novogent Hermes weer bereikt.",
@@ -537,7 +553,9 @@ export const company: Translated = {
       loadFailed: "Het is niet gelukt om te laden wat er zou stoppen.",
       inForce: "In deze werkruimte werken Bots alleen op hun eigen computer.",
       open: "Regel bekijken",
-      held: "Je Bots werken nog steeds alleen op hun eigen computer. De regel van deze werkruimte staat uit, maar in hun Hermes staat nog een regel van een andere Novogent of van onbekende herkomst.",
+      held: "Je Bots werken nog steeds alleen op hun eigen computer. De regel van deze werkruimte staat meer toe, maar in hun Hermes staat nog een regel van een andere Novogent of van onbekende herkomst.",
+      heldWorkspace:
+        "Je Bots kunnen nog steeds niet op de eigen computers van mensen werken. De regel van deze werkruimte staat uit, maar in hun Hermes staat nog een regel van een andere Novogent of van onbekende herkomst.",
       heldAdvice:
         "Verwijder die regel alleen als geen andere werkruimte hem nodig heeft. Een Novogent die deze Hermes nog gebruikt, zet de eigen regel terug bij de volgende start.",
       lift: "Die regel verwijderen",
@@ -1208,6 +1226,20 @@ export const company: Translated = {
       "{{name}} heeft een wijziging ongedaan gemaakt: of {{id}} op {{platform}} beslist voor {{bot}}",
     ownComputerOn: "{{name}} laat Bots alleen nog op hun eigen computer werken",
     ownComputerOff: "{{name}} laat Bots weer op andere computers werken",
+    ownComputerWorkspace: "{{name}} laat Bots alleen nog op de computers van de werkruimte werken",
+    personComputer: {
+      allowed: "{{bot}} mag nu op de computer van {{name}} werken",
+      turnedOff: "{{bot}} mag niet meer op de computer van {{name}} werken",
+      used: "{{bot}} heeft de computer van {{name}} gebruikt voor een bericht",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} heeft automatische beveiligingsupdates van Novogent aangezet",
+      automaticOff: "{{name}} heeft automatische beveiligingsupdates van Novogent uitgezet",
+      postponed: "{{name}} heeft Novogent {{version}} uitgesteld",
+      asked: "{{name}} heeft de installatie van Novogent {{version}} gestart",
+      installed: "Novogent {{version}} is geïnstalleerd en vervangt {{from}}",
+      failed: "Novogent {{version}} installeren is niet gelukt en {{from}} draait nog",
+    },
     undoneOwnComputerToast: "Ongedaan gemaakt. De regel van deze werkruimte staat uit.",
     undoneChannelOwnerToast: "Ongedaan gemaakt. Daar beslissen weer dezelfde mensen als eerst.",
     handover: "{{name}} heeft het team van {{from}} overgedragen aan {{to}}",

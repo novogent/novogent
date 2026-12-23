@@ -176,6 +176,8 @@ export const chat: Translated = {
     waitingLimit: "Qed jistenna l-limitu tal-mudell · sa {{time}}",
     waitingBusy: "Il-mudell okkupat · jerġa’ jipprova: {{time}}",
   },
+  withoutComputer:
+    "Il-messaġġ intbagħat mingħajr aċċess għal dan il-kompjuter, għax l-app ma ratekx tagħfas tast jew buttuna. Biex tibgħat bl-aċċess, agħfas Enter fil-kaxxa tal-messaġġ.",
   work: {
     thinking: "Qed jaħseb",
     thoughtFor: "Dam jaħseb {{duration}}",
@@ -188,6 +190,7 @@ export const chat: Translated = {
     steps_other: "{{count}} pass",
     showSteps: "Uri l-passi",
     hideSteps: "Aħbi l-passi",
+    yourComputer: "Fuq il-kompjuter tiegħek",
     didntFinish: "Ma tlestiex",
     thought: "Ħsieb",
     risky:

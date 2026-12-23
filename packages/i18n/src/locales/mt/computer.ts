@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Agħlaq",
     closeAndGiveBack: "Rodd il-kontroll u agħlaq",
   },
+  yours: {
+    title: "Il-kompjuter tiegħek",
+    open: "Bots fuq dan il-kompjuter",
+    footer:
+      "Meta tikteb lil {{name}} minn din l-app, il-Bot jista’ jitolbok tħallih jaħdem fuq dan il-kompjuter. Fl-app tara x’permess tajt u liema kmandi tħaddmu, u tista’ twaqqafhom.",
+    shared:
+      "Il-Bot {{name}} ma jistax jaħdem fuq dan il-kompjuter. Dan jista’ jagħmlu biss Bot li ħadd ħliefek ma użah jew immaniġġjah, u li mhux konness ma’ app tal-messaġġi.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Iftaħ il-browser ta’ {{name}} hawn",

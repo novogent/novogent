@@ -705,6 +705,116 @@ export const settings: Translated = {
   maintenanceRisk:
     "Mirëmbajtja mund të ndërpresë edhe punën në: {{names}}. Lidhi përsëri kompjuterët që janë jashtë linje dhe bashkërendoje përditësimin ose riparimin në kompjuterët që ndajnë të njëjtin Hermes.",
   unknownMachine: "kompjuter i paidentifikuar",
+  updates: {
+    title: "Përditësimet e Novogent",
+    notSetUp:
+      "Ky version nuk ka përditësime automatike dhe nuk kontrollon vetë për versione të reja.",
+    neverChecked: "Ende pa kontrolluar",
+    checked: "I përditësuar. Kontrolli i fundit: {{time}}.",
+    checkedWaiting: "Kontrolli i fundit: {{time}}",
+    check: "Kontrollo tani",
+    checking: "Po kontrollohet…",
+    checkFailed: "Kontrolli dështoi. Provo përsëri.",
+    loadFailed: "Përditësimet e Novogent nuk u ngarkuan.",
+    problem: {
+      unreachable:
+        "Kontrolli i fundit nuk mori përgjigje. Novogent provon përsëri brenda rreth një ore.",
+      refused:
+        "Kontrolli i fundit gjeti diçka që nuk e kanë nënshkruar krijuesit e Novogent. Nuk u përdor, dhe ky version vazhdon të punojë.",
+      tooNew:
+        "Ka një version të ri që ky nuk e lexon dot. Ekzekuto novogent update në server, ose instalo aplikacionin më të ri për kompjuter.",
+      older:
+        "Kontrolli i fundit gjeti një version më të vjetër se ai që ishte parë më herët. Nuk u përdor.",
+    },
+    quiet: {
+      unreached:
+        "Novogent ka dy javë që nuk lidhet dot me adresën e përditësimeve, ndaj mund t’i mungojnë përditësime sigurie. Kontrollo lidhjen e serverit me internetin.",
+      old: "Novogent ka muaj që nuk ka parë asgjë të re. Nëse di që ka dalë një version më i ri, ky server ndoshta nuk po e gjen dot.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Përditësim urgjent sigurie",
+      security: "Përditësim sigurie",
+      ordinary: "Version i ri",
+    },
+    when: "Instalohet vetë sapo Botët e tu të mbarojnë punën që kanë në dorë. Jo më herët se: {{from}}. Më së voni: {{latest}}.",
+    postponed: "U shty deri: {{from}}. Pastaj instalohet vetë, më së voni: {{latest}}.",
+    hold: {
+      ordinary: "Instalohet kur të vendosësh ti.",
+      hermes:
+        "Kërkon Hermes {{hermes}} ose më të ri. Më parë përditëso Hermes më poshtë. Përditësimi i Hermes nuk zhbëhet dot, ndaj Novogent nuk e bën vetë.",
+      shared:
+        "Një Novogent tjetër në këtë kompjuter përdor të njëjtin Hermes, ndaj përditësimi nuk instalohet vetë. Zgjidh një kohë të përshtatshme dhe instaloje këtu.",
+      off: "Instalimi automatik është joaktiv, ndaj përditësimi pret që ta instalosh ti.",
+      takenBack: "Dikush u kthye te versioni para këtij, ndaj ky nuk instalohet vetë.",
+      failed: "Instalimi dështoi disa herë, ndaj nuk provohet më vetë.",
+    },
+    way: {
+      container:
+        "Ky Novogent punon nga një imazh Docker. Për versionet e reja, përditëso imazhin atje ku e mban.",
+      app: "Versionet e reja të këtij serveri i instalon aplikacioni Novogent në këtë kompjuter. Hape atje për të përditësuar.",
+      noService:
+        "Ky server nuk ka shërbim në sfond, ndaj nuk riniset dot vetë. Për versionet e reja, ekzekuto novogent update në server.",
+      development: "Kjo është një kopje zhvillimi. Versionet e reja i vijnë bashkë me kodin.",
+      workspace:
+        "Për përditësimet e të gjitha hapësirave kujdeset hapësira e parë e punës në këtë server. Për t’i parë, hap cilësimet e saj.",
+    },
+    notes: "Çfarë ndryshon",
+    install: "Instaloje tani",
+    postpone: "Shtyje një ditë",
+    installHint:
+      "Gjatë instalimit, Novogent nuk hapet dot për një a dy minuta. Botët e tu vazhdojnë punën.",
+    failedAction: "Nuk funksionoi. Faqja tani tregon gjendjen e fundit.",
+    running: {
+      starting: "Po instalohet Novogent {{version}}. Po përgatitet…",
+      downloading: "Po instalohet Novogent {{version}}. Po shkarkohet…",
+      checking: "Po instalohet Novogent {{version}}. Po kontrollohet skedari i shkarkuar…",
+      installing:
+        "Po instalohet Novogent {{version}}. Për një a dy minuta Novogent nuk do të hapet dot…",
+    },
+    lastDone: "Novogent {{version}} u instalua: {{time}}.",
+    lastFailed: "Novogent {{version}} nuk u instalua: {{time}}. {{why}}",
+    why: {
+      busy: "Po bëhej një kopje rezervë ose një ndryshim tjetër. Novogent provon përsëri.",
+      download: "Shkarkimi nuk përfundoi.",
+      refused: "Skedari i shkarkuar nuk ishte versioni i nënshkruar, ndaj nuk u përdor.",
+      hermes: "Hermes është më i vjetër se sa duhet.",
+      update: "Vazhdon të punojë versioni i mëparshëm.",
+      interrupted: "Instalimi u ndërpre dhe vazhdon të punojë versioni i mëparshëm.",
+    },
+    automatic: "Instalo automatikisht përditësimet e sigurisë",
+    automaticHint:
+      "Merr një mesazh para dhe pas secilit. Përditësimet e tjera presin derisa t’i instalosh ti.",
+    automaticFailed: "Nuk u ndryshua. Provo përsëri.",
+    tell: {
+      willTitle: "Novogent {{version}} rregullon një problem sigurie",
+      willBody:
+        "Instalohet vetë sapo Botët e tu të mbarojnë punën që kanë në dorë. Jo më herët se: {{from}}. Më së voni: {{latest}}. Mund ta shtysh te Cilësimet > Serveri.\n\n{{notes}}",
+      newTitle: "Doli Novogent {{version}}",
+      newBody: "Instaloje kur të duash te Cilësimet > Serveri.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} rregullon një problem sigurie dhe ka nevojë për ty",
+      needs: {
+        hermes:
+          "Kërkon Hermes {{hermes}} ose më të ri. Përditësimi i Hermes nuk zhbëhet dot, ndaj te Cilësimet > Serveri përditëso më parë Hermes, pastaj instalo Novogent.",
+        shared:
+          "Një Novogent tjetër në këtë kompjuter përdor të njëjtin Hermes, ndaj përditësimi nuk instalohet vetë. Zgjidh një kohë të përshtatshme dhe instaloje te Cilësimet > Serveri.",
+        off: "Instalimi automatik është joaktiv. Instaloje te Cilësimet > Serveri.",
+        app: "Hap aplikacionin Novogent në kompjuterin ku punon ky server. Përditësimin e instalon aplikacioni.",
+        container: "Ky Novogent punon nga një imazh Docker. Përditëso imazhin atje ku e mban.",
+        noService: "Për ta instaluar, ekzekuto novogent update në server.",
+      },
+      doneTitle: "Novogent {{version}} u instalua",
+      doneBody: "Zëvendësoi versionin {{from}}. Gjithçka punon përsëri.",
+      failedTitle: "Novogent {{version}} nuk u instalua",
+      failedBody:
+        "Vazhdon të punojë versioni {{from}} dhe Novogent nuk provon më vetë. Shiko çfarë ndodhi te Cilësimet > Serveri.",
+      failedAgain:
+        "Vazhdon të punojë versioni {{from}}. Novogent do të provojë përsëri vetë. Shiko çfarë ndodhi te Cilësimet > Serveri.",
+      quietTitle: "Novogent ndoshta nuk po merr përditësime",
+      quietBody:
+        "Ky server ka kohë që nuk ka marrë asnjë njoftim të ri për përditësime. Shiko arsyen te Cilësimet > Serveri.",
+    },
+  },
   hermesUpdate: {
     start: "Përditëso",
     startUntested: "Përditëso gjithsesi",

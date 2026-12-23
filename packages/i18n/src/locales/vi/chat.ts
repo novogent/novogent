@@ -167,6 +167,8 @@ export const chat: Translated = {
     waitingLimit: "Đang chờ hạn mức của mô hình · đến {{time}}",
     waitingBusy: "Mô hình đang bận · thử lại vào {{time}}",
   },
+  withoutComputer:
+    "Tin nhắn đã được gửi nhưng không kèm máy tính này, vì ứng dụng không nhận thấy bạn nhấn phím hay chuột. Để gửi kèm, nhấn Enter trong ô nhập tin nhắn.",
   work: {
     thinking: "Đang suy nghĩ",
     thoughtFor: "Đã suy nghĩ trong {{duration}}",
@@ -176,6 +178,7 @@ export const chat: Translated = {
     steps_other: "{{count}} bước",
     showSteps: "Hiện các bước",
     hideSteps: "Ẩn các bước",
+    yourComputer: "Trên máy tính của bạn",
     didntFinish: "Chưa hoàn thành",
     thought: "Suy nghĩ",
     risky:

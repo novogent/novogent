@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Erġa’ pprova",
   chooseVoice: "Agħżel vuċi",
   turnByTurn: "Itkellmu wieħed wara l-ieħor",
+  incoming: {
+    heading: "Telefonata minn {{name}}",
+    answer: "Wieġeb",
+    decline: "Irrifjuta",
+    hidden: "Wieġeb biex titkellmu, jew irrifjuta.",
+    stopOwn: "Tħallix lil dan il-Bot iċempel minn rajh",
+    notAsked: "Ma tlabtx din it-telefonata",
+    notAskedDone:
+      "Il-Bot {{name}} ma jċempillekx iktar billi jgħid li tlabtu int. Tista’ terġa’ tħallih mis-Settings.",
+    over: "Din it-telefonata diġà spiċċat.",
+    failed: "Ir-risposta tiegħek ma waslitx għand Novogent. Erġa’ pprova.",
+  },
+  why: {
+    question: "Għandi bżonn ir-risposta tiegħek biex inkompli.",
+    questionText: "Għandi bżonn ir-risposta tiegħek biex inkompli: {{text}}",
+    decision: "Għandi bżonn deċiżjoni mingħandek: {{title}}",
+    review: "Xogħli lest għar-reviżjoni tiegħek: {{title}}",
+    takeover: "Għandi bżonnok fuq il-kompjuter tiegħi: {{step}}",
+    replyFailed: "Ma stajtx inlesti r-risposta li kont qed nagħtik.",
+    routineFailed: "Ir-rutina {{routine}} ma setgħetx taħdem.",
+    budget: "Waqaft għax spiċċa l-baġit ta’ dan ix-xahar.",
+  },
   problems: {
     notSetUp: "Il-Bot {{name}} għadu ma jistax jisma’ jew jitkellem. Agħżel vuċi biex titkellmu.",
     notHeard: "Ma nftehmitx. Erġa’ għidha.",

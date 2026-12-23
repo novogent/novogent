@@ -169,6 +169,8 @@ export const chat: Translated = {
     waitingLimit: "Ana jiran a sabunta iyakar model · har {{time}}",
     waitingBusy: "Model ɗin na da aiki da yawa · za a sake gwadawa {{time}}",
   },
+  withoutComputer:
+    "Saƙonku ya tafi ba tare da wannan kwamfutar ba, domin manhajar ba ta ga kun danna maɓalli ko mouse ba. Don aikawa tare da ita, ku danna Enter a akwatin saƙo.",
   work: {
     thinking: "Ana tunani",
     thoughtFor: "An yi tunani na {{duration}}",
@@ -178,6 +180,7 @@ export const chat: Translated = {
     steps_other: "Matakai {{count}}",
     showSteps: "Nuna matakai",
     hideSteps: "Ɓoye matakai",
+    yourComputer: "A kwamfutarku",
     didntFinish: "Ba a gama ba",
     thought: "Tunani",
     risky:

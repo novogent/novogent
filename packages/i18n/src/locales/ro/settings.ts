@@ -722,6 +722,118 @@ export const settings: Translated = {
   maintenanceRisk:
     "Întreținerea poate întrerupe și munca de pe: {{names}}. Reconectează computerele offline și coordonează actualizarea sau repararea pe computerele care folosesc același Hermes.",
   unknownMachine: "computer neidentificat",
+  updates: {
+    title: "Actualizări Novogent",
+    notSetUp:
+      "Actualizările automate nu sunt configurate în această versiune. Novogent nu caută automat versiuni noi.",
+    neverChecked: "Încă nu s-au căutat actualizări",
+    checked: "La zi. Ultima verificare: {{time}}.",
+    checkedWaiting: "Ultima verificare: {{time}}",
+    check: "Verifică acum",
+    checking: "Se verifică…",
+    checkFailed: "Nu s-au putut căuta actualizări. Încearcă din nou.",
+    loadFailed: "Nu s-au putut încărca actualizările Novogent.",
+    problem: {
+      unreachable:
+        "La ultima verificare nu a venit niciun răspuns. Novogent încearcă din nou în aproximativ o oră.",
+      refused:
+        "La ultima verificare s-a găsit ceva nesemnat de creatorii Novogent. Nu a fost folosit, iar versiunea actuală rulează în continuare.",
+      tooNew:
+        "Există o versiune nouă pe care cea actuală nu o poate citi. Rulează novogent update pe server sau instalează cea mai nouă aplicație desktop.",
+      older:
+        "La ultima verificare s-a găsit o versiune mai veche decât una văzută deja. Nu a fost folosită.",
+    },
+    quiet: {
+      unreached:
+        "Novogent nu a mai ajuns de două săptămâni la adresa de actualizare, așa că îi pot lipsi actualizări de securitate. Verifică conexiunea la internet a serverului.",
+      old: "Novogent nu a mai găsit nimic nou de câteva luni. Dacă știi că există o versiune mai nouă, poate că acest server nu ajunge la ea.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Actualizare de securitate urgentă",
+      security: "Actualizare de securitate",
+      ordinary: "Versiune nouă",
+    },
+    when: "Se instalează automat când Boții tăi termină ce au de făcut, dar nu înainte de {{from}}. Cel mai târziu: {{latest}}.",
+    postponed:
+      "Instalarea este amânată până {{from}}. Apoi pornește automat. Cel mai târziu: {{latest}}.",
+    hold: {
+      ordinary: "Se instalează când vrei tu.",
+      hermes:
+        "Are nevoie de Hermes {{hermes}} sau mai nou. Actualizează întâi Hermes, mai jos. O actualizare Hermes nu poate fi anulată, așa că Novogent nu o face automat.",
+      shared:
+        "Alt Novogent de pe acest computer folosește același Hermes, așa că versiunea nu se instalează automat. Alege un moment potrivit și instaleaz-o de aici.",
+      off: "Instalarea automată este dezactivată, așa că versiunea te așteaptă.",
+      takenBack: "Cineva a revenit la versiunea dinaintea ei, așa că nu se instalează automat.",
+      failed: "Instalarea nu a reușit de mai multe ori, așa că nu se mai reia automat.",
+    },
+    way: {
+      container:
+        "Acest Novogent rulează dintr-o imagine Docker. Ca să primești versiuni noi, actualizează imaginea acolo unde o găzduiești.",
+      app: "Versiunile noi ale acestui server le instalează aplicația desktop Novogent de pe computerul lui. Ca să actualizezi, deschide aplicația acolo.",
+      noService:
+        "Acest server nu are un serviciu în fundal, așa că nu poate reporni automat. Ca să primești versiuni noi, rulează novogent update pe server.",
+      development: "Aceasta este o copie de dezvoltare. Versiunile noi vin odată cu codul ei.",
+      workspace:
+        "Primul spațiu de lucru de pe acest server se ocupă de actualizări pentru toate. Le vezi în setările lui.",
+    },
+    notes: "Ce se schimbă",
+    install: "Instalează acum",
+    postpone: "Amână cu o zi",
+    installHint:
+      "În timpul instalării, Novogent nu este disponibil un minut sau două. Boții tăi își continuă munca.",
+    failedAction: "Nu a funcționat. Pagina arată acum situația la zi.",
+    running: {
+      starting: "Se instalează Novogent {{version}}. Se pregătește…",
+      downloading: "Se instalează Novogent {{version}}. Se descarcă…",
+      checking: "Se instalează Novogent {{version}}. Se verifică fișierul descărcat…",
+      installing:
+        "Se instalează Novogent {{version}}. Novogent nu va fi disponibil un minut sau două…",
+    },
+    lastDone: "Novogent {{version}} s-a instalat: {{time}}.",
+    lastFailed: "Novogent {{version}} nu s-a putut instala: {{time}}. {{why}}",
+    why: {
+      busy: "Era în curs un backup sau altă modificare. Novogent încearcă din nou.",
+      download: "Descărcarea nu s-a terminat.",
+      refused: "Fișierul descărcat nu era versiunea semnată, așa că nu a fost folosit.",
+      hermes: "Este nevoie de un Hermes mai nou.",
+      update: "Versiunea anterioară rulează în continuare.",
+      interrupted: "Instalarea s-a întrerupt, iar versiunea anterioară rulează în continuare.",
+    },
+    automatic: "Instalează automat actualizările de securitate",
+    automaticHint:
+      "Primești un mesaj înainte și după fiecare. Celelalte actualizări așteaptă până le instalezi tu.",
+    automaticFailed: "Nu s-a putut modifica. Încearcă din nou.",
+    tell: {
+      willTitle: "Novogent {{version}} rezolvă o problemă de securitate",
+      willBody:
+        "Se instalează automat când Boții tăi termină ce au de făcut, dar nu înainte de {{from}}. Cel mai târziu: {{latest}}. O poți amâna în Setări > Server.\n\n{{notes}}",
+      newTitle: "A apărut Novogent {{version}}",
+      newBody: "Instalează versiunea când îți convine, în Setări > Server.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} rezolvă o problemă de securitate și are nevoie de tine",
+      needs: {
+        hermes:
+          "Are nevoie de Hermes {{hermes}} sau mai nou. O actualizare Hermes nu poate fi anulată. În Setări > Server, actualizează întâi Hermes, apoi instalează Novogent.",
+        shared:
+          "Alt Novogent de pe acest computer folosește același Hermes, așa că versiunea nu se instalează automat. Alege un moment potrivit și instaleaz-o din Setări > Server.",
+        off: "Instalarea automată este dezactivată. Instalează versiunea din Setări > Server.",
+        app: "Deschide aplicația desktop Novogent pe computerul pe care rulează acest server. Ea instalează versiunea nouă.",
+        container:
+          "Acest Novogent rulează dintr-o imagine Docker. Actualizează imaginea acolo unde o găzduiești.",
+        noService: "Ca să instalezi versiunea nouă, rulează novogent update pe server.",
+      },
+      doneTitle: "Novogent {{version}} este instalat",
+      doneBody: "A înlocuit versiunea {{from}}. Totul funcționează din nou.",
+      failedTitle: "Novogent {{version}} nu s-a putut instala",
+      failedBody:
+        "Versiunea {{from}} rulează în continuare, iar Novogent nu mai încearcă automat. Vezi ce s-a întâmplat în Setări > Server.",
+      failedAgain:
+        "Versiunea {{from}} rulează în continuare. Novogent încearcă din nou automat. Vezi ce s-a întâmplat în Setări > Server.",
+      quietTitle: "S-ar putea ca Novogent să nu primească actualizările",
+      quietBody:
+        "Acest server nu a mai primit de mult timp un anunț nou despre actualizări. Vezi motivul în Setări > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Actualizează",
     startUntested: "Actualizează oricum",

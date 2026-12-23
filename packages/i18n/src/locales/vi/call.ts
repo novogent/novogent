@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Thử lại",
   chooseVoice: "Chọn giọng nói",
   turnByTurn: "Lần lượt từng người nói",
+  incoming: {
+    heading: "{{name}} đang gọi cho bạn",
+    answer: "Trả lời",
+    decline: "Từ chối",
+    hidden: "Trả lời để nói chuyện, hoặc từ chối.",
+    stopOwn: "Không cho Bot này tự ý gọi",
+    notAsked: "Tôi không yêu cầu cuộc gọi này",
+    notAskedDone:
+      "{{name}} sẽ không còn gọi với lý do bạn đã yêu cầu. Bạn có thể cho phép lại trong Cài đặt.",
+    over: "Cuộc gọi đó đã kết thúc.",
+    failed: "Chưa gửi được đến Novogent. Hãy thử lại.",
+  },
+  why: {
+    question: "Mình cần bạn trả lời để làm tiếp.",
+    questionText: "Mình cần bạn trả lời để làm tiếp: {{text}}",
+    decision: "Mình cần bạn quyết định: {{title}}",
+    review: "Mình làm xong rồi, đang chờ bạn xem xét: {{title}}",
+    takeover: "Trên máy tính của mình có một bước cần bạn làm: {{step}}",
+    replyFailed: "Mình chưa trả lời xong cho bạn được.",
+    routineFailed: "Việc định kỳ {{routine}} không chạy được.",
+    budget: "Mình đã dừng vì hết ngân sách tháng này.",
+  },
   problems: {
     notSetUp: "{{name}} chưa nghe và nói được. Chọn một giọng nói để trò chuyện.",
     notHeard: "Không nghe rõ. Hãy nói lại.",

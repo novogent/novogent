@@ -494,8 +494,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Mahali Bot wanapofanya kazi",
       title: "Kila Bot afanye kazi kwenye kompyuta yake tu",
-      footer:
-        "Bot hawapewi kompyuta nyingine, sandbox ya mbali wala kivinjari cha mtandaoni. Kabla ya kuwasha, utaonyeshwa kitakachosimama. Mpangilio huu huhifadhiwa papo hapo, bila kusubiri sehemu nyingine za ukurasa.",
+      question: "Bot wanaweza kufanya kazi kwenye kompyuta zipi?",
+      saved: "Chaguo hili huhifadhiwa papo hapo, bila kusubiri sehemu nyingine za ukurasa.",
+      choice: {
+        people: "Popote",
+        peopleName: "Popote, hata kwenye kompyuta binafsi za watu",
+        peopleFooter:
+          "Kwenye programu ya kompyuta, mtu anaweza kumruhusu Bot afanye kazi kwenye kompyuta yake binafsi. Novogent humuuliza mara moja tu kwa kila Bot.",
+        workspace: "Eneo la kazi",
+        workspaceName: "Kwenye kompyuta za eneo la kazi tu",
+        workspaceFooter:
+          "Hakuna Bot anayefanya kazi kwenye kompyuta binafsi ya mtu. Kompyuta zilizooanishwa na mahali pengine pa kuendesha amri hubaki vilevile.",
+        one: "Zao tu",
+        oneName: "Kwenye kompyuta zao tu",
+        oneFooter:
+          "Bot hawapewi kompyuta nyingine, sandbox ya mbali wala kivinjari cha mtandaoni. Kabla ya kuwasha, utaonyeshwa kitakachosimama.",
+      },
       lead: "Angalia kitakachosimama kabla ya kuwasha.",
       promise:
         "Novogent haiwapi Bot kompyuta nyingine, sandbox ya mbali wala kivinjari cha mtandaoni. Huduma za utafutaji, huduma zilizounganishwa na proxy hutumia anwani zao zenyewe, na amri bado inaweza kuunganisha kwingine.",
@@ -506,6 +520,7 @@ export const company: Translated = {
       notMoved:
         "Hakuna kinachohamishwa. Kilichosimama hubaki hivyo hadi ukibadilishe au uzime kanuni hii.",
       place: "Amri zake zitasimama: zinaendeshwa kwingine ({{place}}).",
+      person: "Hatafanya kazi tena kwenye kompyuta binafsi ya mtu.",
       browser: "Kivinjari chake kitasimama: kiko kwenye kompyuta nyingine.",
       paired: "Hatapokea kazi: yuko kwenye kompyuta iliyooanishwa.",
       pairedUnknown: "Kompyuta hiyo haikujibu, kwa hiyo kazi zake hazikuhesabiwa zote.",
@@ -521,6 +536,7 @@ export const company: Translated = {
       proxy: "Kinachotoka kwenye kompyuta hii hupitia proxy. Kanuni hii haibadilishi hilo.",
       turnOn: "Washa",
       on: "Sasa kila Bot anafanya kazi kwenye kompyuta yake tu.",
+      onWorkspace: "Bot hawafanyi kazi tena kwenye kompyuta binafsi za watu.",
       off: "Kanuni imezimwa. Hakuna kilichohamishwa wala kuanzishwa upya.",
       offLater:
         "Kanuni imezimwa, lakini Hermes haikupokea badiliko. Bot wako wataendelea kukataa hadi Novogent iifikie tena.",
@@ -529,7 +545,9 @@ export const company: Translated = {
       loadFailed: "Imeshindwa kusoma kitakachosimama.",
       inForce: "Kwenye eneo hili la kazi, kila Bot hufanya kazi kwenye kompyuta yake tu.",
       open: "Angalia kanuni",
-      held: "Kila Bot wako bado anafanya kazi kwenye kompyuta yake tu. Kanuni ya eneo hili la kazi imezimwa, lakini Hermes ya Bot wako bado ina kanuni ya Novogent nyingine, au isiyojulikana ilikotoka.",
+      held: "Bot wako bado wanafanya kazi kwenye kompyuta zao tu. Kanuni ya eneo hili la kazi inaruhusu zaidi ya hapo, lakini Hermes ya Bot wako bado ina kanuni ya Novogent nyingine, au isiyojulikana ilikotoka.",
+      heldWorkspace:
+        "Bot wako bado hawawezi kufanya kazi kwenye kompyuta binafsi za watu. Kanuni ya eneo hili la kazi imezimwa, lakini Hermes ya Bot wako bado ina kanuni ya Novogent nyingine, au isiyojulikana ilikotoka.",
       heldAdvice:
         "Iondoe tu ikiwa hakuna eneo lingine la kazi linaloihitaji. Kama kuna Novogent nyingine inayoendelea kutumia Hermes hii, itaweka kanuni yake tena itakapoanzishwa upya.",
       lift: "Ondoa kanuni hiyo",
@@ -1188,6 +1206,21 @@ export const company: Translated = {
       "{{name}} alitendua badiliko la ruhusa ya {{id}} kuamua kwa niaba ya {{bot}} kwenye {{platform}}",
     ownComputerOn: "{{name}} aliweka kanuni kuwa kila Bot afanye kazi kwenye kompyuta yake tu",
     ownComputerOff: "{{name}} aliwaruhusu tena Bot kufanya kazi kwenye kompyuta nyingine",
+    ownComputerWorkspace:
+      "{{name}} aliweka kanuni kuwa Bot wafanye kazi kwenye kompyuta za eneo la kazi tu",
+    personComputer: {
+      allowed: "{{name}} alimruhusu {{bot}} kufanya kazi kwenye kompyuta yake binafsi",
+      turnedOff: "{{name}} alimzuia {{bot}} kufanya kazi kwenye kompyuta yake binafsi",
+      used: "{{bot}} alitumia kompyuta ya {{name}} kwa ajili ya ujumbe",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} aliwasha masasisho ya usalama ya kiotomatiki ya Novogent",
+      automaticOff: "{{name}} alizima masasisho ya usalama ya kiotomatiki ya Novogent",
+      postponed: "{{name}} aliahirisha Novogent {{version}}",
+      asked: "{{name}} alianza kusakinisha Novogent {{version}}",
+      installed: "Novogent {{version}} ilisakinishwa badala ya {{from}}",
+      failed: "Novogent {{version}} haikusakinishwa, toleo la {{from}} bado linafanya kazi",
+    },
     undoneOwnComputerToast: "Imetenduliwa. Kanuni ya eneo hili la kazi imezimwa.",
     undoneChannelOwnerToast: "Imetenduliwa. Wanaoamua huko ni walewale wa awali.",
     handover: "{{name}} alimkabidhi {{to}} timu ya {{from}}",

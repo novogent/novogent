@@ -501,8 +501,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Hol dolgoznak a Botok",
       title: "A Botok csak a saját számítógépükön dolgozhatnak",
-      footer:
-        "A Botok nem kapnak sem másik számítógépet, sem távoli homokozót, sem felhős böngészőt. Bekapcsolás előtt megnézheted, mi áll le. A módosítás azonnal mentve lesz, az oldal többi részétől függetlenül.",
+      question: "Mely számítógépeken dolgozhatnak a Botok?",
+      saved: "Ez azonnal mentve lesz, az oldal többi részétől függetlenül.",
+      choice: {
+        people: "Bárhol",
+        peopleName: "Bárhol, az emberek saját számítógépén is",
+        peopleFooter:
+          "Az asztali alkalmazásban bárki megengedheti egy Botnak, hogy az ő számítógépén dolgozzon. A Novogent ezt minden Botnál egyszer kérdezi meg.",
+        workspace: "Munkaterület",
+        workspaceName: "Csak a munkaterület számítógépein",
+        workspaceFooter:
+          "Egyik Bot sem dolgozik az emberek saját számítógépén. A párosított számítógépek megmaradnak, és a parancsok a többi helyen továbbra is futhatnak.",
+        one: "A sajátjuk",
+        oneName: "Csak a saját számítógépükön",
+        oneFooter:
+          "A Botok nem kapnak sem másik számítógépet, sem távoli homokozót, sem felhős böngészőt. Bekapcsolás előtt megnézheted, mi áll le.",
+      },
       lead: "Bekapcsolás előtt nézd meg, mi áll le.",
       promise:
         "A Novogent nem ad a Botoknak sem másik számítógépet, sem távoli homokozót, sem felhős böngészőt. A keresőszolgáltatások, a csatlakoztatott szolgáltatások és a proxyk a saját címüket használják, és egy parancs továbbra is csatlakozhat máshová.",
@@ -513,6 +527,7 @@ export const company: Translated = {
       notMoved:
         "Semmi sem kerül át máshová. Ami leáll, addig áll, amíg nem módosítod, vagy ki nem kapcsolod a szabályt.",
       place: "A parancsai leállnak, mert máshol futnak ({{place}}).",
+      person: "Az emberek saját számítógépén nem dolgozhat tovább.",
       browser: "A böngészője leáll, mert egy másik számítógépen fut.",
       paired: "Nem kap munkát, mert egy párosított számítógépen van.",
       pairedUnknown:
@@ -530,6 +545,7 @@ export const company: Translated = {
         "Ennek a számítógépnek a kimenő forgalma proxyn megy át. Ezen a szabály nem változtat.",
       turnOn: "Bekapcsolás",
       on: "A Botok mostantól csak a saját számítógépükön dolgoznak.",
+      onWorkspace: "A Botok mostantól nem dolgoznak az emberek saját számítógépén.",
       off: "A szabály kikapcsolva. Semmi sem került át máshová, és semmi sem indult újra.",
       offLater:
         "A szabály ki van kapcsolva, de a Hermes nem vette át a módosítást. A Botjaid továbbra is elutasítják a munkát, amíg a Novogent újra el nem éri a Hermest.",
@@ -538,7 +554,9 @@ export const company: Translated = {
       loadFailed: "Nem sikerült beolvasni, mi állna le.",
       inForce: "Ezen a munkaterületen a Botok csak a saját számítógépükön dolgoznak.",
       open: "Szabály megtekintése",
-      held: "A Botjaid továbbra is csak a saját számítógépükön dolgoznak. Ennek a munkaterületnek a szabálya ki van kapcsolva, de a Hermesükben még érvényben van egy olyan, amely egy másik Novogenttől vagy ismeretlen helyről származik.",
+      held: "A Botjaid továbbra is csak a saját számítógépükön dolgoznak. Ennek a munkaterületnek a szabálya többet is megengedne, de a Hermesükben még érvényben van egy olyan szabály, amely egy másik Novogenttől vagy ismeretlen helyről származik.",
+      heldWorkspace:
+        "A Botjaid továbbra sem dolgozhatnak az emberek saját számítógépén. Ennek a munkaterületnek a szabálya ki van kapcsolva, de a Hermesükben még érvényben van egy olyan, amely egy másik Novogenttől vagy ismeretlen helyről származik.",
       heldAdvice:
         "Csak akkor távolítsd el, ha egyetlen másik munkaterületnek sincs rá szüksége. Ha egy másik Novogent még használja ezt a Hermest, a következő indulásakor újra beállítja a szabályát.",
       lift: "Szabály eltávolítása",
@@ -1190,6 +1208,21 @@ export const company: Translated = {
       "{{name}} visszavonta annak módosítását, hogy {{id}} dönthet-e {{bot}} kérdéseiben itt: {{platform}}",
     ownComputerOn: "{{name}} beállította, hogy a Botok csak a saját számítógépükön dolgozzanak",
     ownComputerOff: "{{name}} újra engedélyezte, hogy a Botok más számítógépeken is dolgozzanak",
+    ownComputerWorkspace:
+      "{{name}} beállította, hogy a Botok csak a munkaterület számítógépein dolgozzanak",
+    personComputer: {
+      allowed: "{{name}} engedélyezte {{bot}} Botnak a munkát a saját számítógépén",
+      turnedOff: "{{name}} megtiltotta {{bot}} Botnak a munkát a saját számítógépén",
+      used: "{{bot}} egy üzenethez {{name}} számítógépét használta",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} bekapcsolta a Novogent automatikus biztonsági frissítéseit",
+      automaticOff: "{{name}} kikapcsolta a Novogent automatikus biztonsági frissítéseit",
+      postponed: "{{name}} elhalasztotta a Novogent {{version}} telepítését",
+      asked: "{{name}} elindította a Novogent {{version}} telepítését",
+      installed: "A Novogent frissült: {{from}} helyett {{version}}",
+      failed: "A Novogent {{version}} telepítése nem sikerült, továbbra is {{from}} fut",
+    },
     undoneOwnComputerToast: "Visszavonva. Ennek a munkaterületnek a szabálya ki van kapcsolva.",
     undoneChannelOwnerToast: "Visszavonva. Ott újra a korábbi emberek döntenek.",
     handover: "{{name}} átadta {{from}} csapatát, az új vezető: {{to}}",

@@ -140,6 +140,14 @@ export const computer: Translated = {
     close: "Închide",
     closeAndGiveBack: "Înapoiază controlul și închide",
   },
+  yours: {
+    title: "Computerul tău",
+    open: "Boți pe acest computer",
+    footer:
+      "Când îi scrii Botului {{name}} din această aplicație, îți poate cere să lucreze pe acest computer. În aplicație vezi ce ai permis și ce a rulat și poți opri totul.",
+    shared:
+      "{{name}} nu poate lucra pe acest computer. Aici are voie doar un Bot pe care nu l-a folosit sau administrat nimeni altcineva și la care nu este conectată nicio aplicație de mesagerie.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Deschide aici browserul Botului {{name}}",

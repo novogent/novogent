@@ -567,8 +567,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Cá n-oibríonn na Botanna",
       title: "Coinnigh na Botanna ar a ríomhaire féin",
-      footer:
-        "Ní fhaigheann Botanna ríomhaire eile, bosca gainimh i gcéin ná brabhsálaí sa néal. Sula gcuirtear ar siúl é, feicfidh tú cad a stopfaidh. Sábháiltear láithreach é, ar leithligh ón gcuid eile den leathanach seo.",
+      question: "Cé na ríomhairí a bhfuil cead ag Botanna oibriú orthu?",
+      saved: "Sábháiltear é seo láithreach, ar leithligh ón gcuid eile den leathanach.",
+      choice: {
+        people: "Áit ar bith",
+        peopleName: "Áit ar bith, ríomhairí na ndaoine féin san áireamh",
+        peopleFooter:
+          "San aip deisce, is féidir le duine cead a thabhairt do Bhot oibriú ar ríomhaire an duine féin. Fiafraíonn Novogent uair amháin faoi gach Bot.",
+        workspace: "Spás oibre",
+        workspaceName: "Ar ríomhairí an spáis oibre amháin",
+        workspaceFooter:
+          "Ní oibríonn aon Bhot ar ríomhairí na ndaoine féin. Fanann ríomhairí péireáilte agus na háiteanna eile a ritear orduithe mar atá.",
+        one: "A gceann féin",
+        oneName: "Ar a ríomhaire féin amháin",
+        oneFooter:
+          "Ní fhaigheann Botanna ríomhaire eile, bosca gainimh i gcéin ná brabhsálaí sa néal. Sula gcuirtear ar siúl é, feicfidh tú cad a stopfaidh.",
+      },
       lead: "Féach cad a stopfaidh sula gcuireann tú ar siúl é.",
       promise:
         "Ní thugann Novogent ríomhaire eile, bosca gainimh i gcéin ná brabhsálaí sa néal do Bhotanna. Úsáideann seirbhísí cuardaigh, seirbhísí ceangailte agus seachfhreastalaí a seoltaí féin, agus is féidir le hordú ceangal le háit eile fós.",
@@ -579,6 +593,7 @@ export const company: Translated = {
       notMoved:
         "Ní bhogtar aon rud. An rud a stopann, fanann sé stoptha go dtí go n-athraíonn tú é nó go múchann tú an riail.",
       place: "Stopfaidh a chuid orduithe: ritheann siad in áit eile ({{place}}).",
+      person: "Ní oibreoidh sé ar ríomhaire duine a thuilleadh.",
       browser: "Stopfaidh a bhrabhsálaí: tá sé ag rith ar ríomhaire eile.",
       paired: "Ní ghlacfaidh sé le hobair: tá sé ar ríomhaire péireáilte.",
       pairedUnknown:
@@ -602,6 +617,7 @@ export const company: Translated = {
         "Téann gach rud a fhágann an ríomhaire seo trí sheachfhreastalaí. Ní athraíonn an riail é sin.",
       turnOn: "Cuir ar siúl",
       on: "Ní oibríonn Botanna ach ar a ríomhaire féin anois.",
+      onWorkspace: "Ní oibríonn Botanna ar ríomhairí na ndaoine féin a thuilleadh.",
       off: "Tá an riail múchta. Níor bogadh ná níor atosaíodh aon rud.",
       offLater:
         "Tá an riail múchta, ach níor ghlac Hermes leis an athrú. Leanfaidh do chuid Botanna de bheith ag diúltú go dtí go mbeidh Novogent in ann teacht air arís.",
@@ -610,7 +626,9 @@ export const company: Translated = {
       loadFailed: "Níorbh fhéidir a léamh cad a stopfaidh.",
       inForce: "Ní oibríonn Botanna sa spás oibre seo ach ar a ríomhaire féin.",
       open: "Féach ar an riail",
-      held: "Is ar a ríomhaire féin amháin a oibríonn do chuid Botanna fós. Tá riail an spáis oibre seo múchta, ach tá riail eile in Hermes na mBotanna. Tháinig sí ó Novogent eile, nó ní fios cad as di.",
+      held: "Is ar a ríomhaire féin amháin a oibríonn do chuid Botanna fós. Ceadaíonn riail an spáis oibre seo níos mó, ach tá riail eile in Hermes na mBotanna. Tháinig sí ó Novogent eile, nó ní fios cad as di.",
+      heldWorkspace:
+        "Ní féidir le do chuid Botanna oibriú ar ríomhairí na ndaoine féin fós. Tá riail an spáis oibre seo múchta, ach tá riail eile in Hermes na mBotanna. Tháinig sí ó Novogent eile, nó ní fios cad as di.",
       heldAdvice:
         "Ná bain í má tá sí ag teastáil ó spás oibre eile. Má tá Novogent eile fós ag úsáid an Hermes seo, cuirfidh sé a riail féin ar ais an chéad uair eile a thosóidh sé.",
       lift: "Bain an riail sin",
@@ -1357,6 +1375,22 @@ export const company: Translated = {
       "Chuir {{name}} ar ceal athrú ar an gcead atá ag {{id}} cinntí a dhéanamh don Bhot {{bot}} ar {{platform}}",
     ownComputerOn: "Shocraigh {{name}} nach n-oibríonn Botanna ach ar a ríomhaire féin",
     ownComputerOff: "Lig {{name}} do Bhotanna oibriú ar ríomhairí eile arís",
+    ownComputerWorkspace:
+      "Shocraigh {{name}} nach n-oibríonn Botanna ach ar ríomhairí an spáis oibre",
+    personComputer: {
+      allowed: "Thug {{name}} cead don Bhot {{bot}} oibriú ar an ríomhaire atá ag {{name}}",
+      turnedOff:
+        "Tharraing {{name}} siar an cead a bhí ag {{bot}} oibriú ar an ríomhaire atá ag {{name}}",
+      used: "D’úsáid {{bot}} an ríomhaire atá ag {{name}} chun teachtaireacht a fhreagairt",
+    },
+    novogentUpdate: {
+      automaticOn: "Chuir {{name}} nuashonruithe slándála uathoibríocha Novogent ar siúl",
+      automaticOff: "Mhúch {{name}} nuashonruithe slándála uathoibríocha Novogent",
+      postponed: "Chuir {{name}} suiteáil Novogent {{version}} siar",
+      asked: "Thosaigh {{name}} ag suiteáil Novogent {{version}}",
+      installed: "Suiteáladh Novogent {{version}} in áit {{from}}",
+      failed: "Níorbh fhéidir Novogent {{version}} a shuiteáil, agus tá {{from}} fós ag rith",
+    },
     undoneOwnComputerToast: "Cuireadh ar ceal é. Tá riail an spáis oibre seo múchta.",
     undoneChannelOwnerToast: "Cuireadh ar ceal é. Tá na daoine a dhéanann cinntí ann mar a bhí.",
     handover: "Thug {{name}} an fhoireann a bhí ag {{from}} ar láimh. Ceannaire nua: {{to}}",

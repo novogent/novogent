@@ -89,6 +89,10 @@ export const desktop: Translated = {
     more_one: "Još {{count}}",
     more_few: "Još {{count}}",
     more_other: "Još {{count}}",
+    computer: "Botovi na ovom računalu…",
+    working_one: "Botovi na ovom računalu izvršavaju {{count}} naredbu",
+    working_few: "Botovi na ovom računalu izvršavaju {{count}} naredbe",
+    working_other: "Botovi na ovom računalu izvršavaju {{count}} naredbi",
   },
   setup: {
     title: "Koji Novogent?",
@@ -186,5 +190,37 @@ export const desktop: Translated = {
     detail: "Ako dopustite, Novogent će to zapamtiti za ovaj radni prostor na ovom računalu.",
     allow: "Dopusti",
     refuse: "Ne sada",
+  },
+  device: {
+    ask: "Dopustiti Botu {{name}} rad na ovom računalu?",
+    workspace: "Radni prostor: {{host}}",
+    meaning:
+      "Kad ovom Botu pišete iz ove aplikacije, on ovdje može izvršavati naredbe te čitati, mijenjati i brisati vaše datoteke. Ono što pročita odlazi u radni prostor i AI modelu koji Bot koristi. Novogent to pita jednom za svakog Bota.",
+    first: "Prva naredba: {{command}}",
+    allow: "Dopusti",
+    refuse: "Nemoj dopustiti",
+  },
+  work: {
+    title: "Botovi na ovom računalu",
+    intro:
+      "Bot kojem ste to dopustili može ovdje izvršavati naredbe kad mu pišete iz ove aplikacije. Ako želite povući dopuštenje, isključite ga.",
+    shell:
+      "Za rad na ovom računalu Botovima treba Git for Windows. Instalirajte ga pa ponovno otvorite Novogent.",
+    none: "Kad nekom Botu radnog prostora {{host}} prvi put zatreba ovo računalo, Novogent će vas pitati. Nakon toga Bot će se pojaviti na ovom popisu.",
+    closed:
+      "Pravilo radnog prostora {{host}} ne dopušta njegovim Botovima rad na računalima ljudi.",
+    here: "Botovi radnog prostora {{host}} već rade na ovom računalu.",
+    plain:
+      "Botovi radnog prostora {{host}} ne mogu raditi ovdje jer njegova adresa počinje s http i ne dokazuje koje računalo odgovara. Dodajte radni prostor s adresom koja počinje s https.",
+    away: "{{host}} ne odgovara ili ste odjavljeni pa Botovi tog radnog prostora ovdje sada ne mogu ništa raditi.",
+    unnamed: "Bot nepoznatog imena",
+    allowed: "{{name}} smije raditi na ovom računalu",
+    ran: "Naredbe otkad je Novogent otvoren",
+    nothing: "Nijedan Bot ovdje još ništa nije pokrenuo.",
+    running: "U tijeku",
+    done: "Dovršeno",
+    ended: "Završeno s kodom {{code}}",
+    stop: "Zaustavi sve na ovom računalu",
+    stopped: "Zaustavljeno je sve što su Botovi ovdje izvršavali.",
   },
 };

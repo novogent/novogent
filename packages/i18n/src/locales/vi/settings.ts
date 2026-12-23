@@ -704,6 +704,115 @@ export const settings: Translated = {
   maintenanceRisk:
     "Việc bảo trì có thể làm gián đoạn cả {{names}}. Hãy kết nối lại các máy tính ngoại tuyến và cập nhật hoặc khắc phục cùng lúc trên những máy dùng chung Hermes.",
   unknownMachine: "máy tính không xác định",
+  updates: {
+    title: "Cập nhật Novogent",
+    notSetUp: "Phiên bản này chưa có tính năng tự động cập nhật nên không tự tìm phiên bản mới.",
+    neverChecked: "Chưa kiểm tra lần nào",
+    checked: "Đang dùng bản mới nhất. Kiểm tra lần cuối lúc {{time}}.",
+    checkedWaiting: "Kiểm tra lần cuối lúc {{time}}",
+    check: "Kiểm tra ngay",
+    checking: "Đang kiểm tra…",
+    checkFailed: "Không kiểm tra được. Hãy thử lại.",
+    loadFailed: "Không tải được thông tin cập nhật Novogent.",
+    problem: {
+      unreachable:
+        "Lần kiểm tra gần nhất không nhận được phản hồi. Novogent sẽ thử lại trong khoảng một giờ tới.",
+      refused:
+        "Lần kiểm tra gần nhất tìm thấy nội dung không có chữ ký của nhà phát triển Novogent. Nội dung đó không được sử dụng và phiên bản này vẫn chạy bình thường.",
+      tooNew:
+        "Có phiên bản mới mà phiên bản này không đọc được. Hãy chạy lệnh novogent update trên máy chủ hoặc cài đặt ứng dụng máy tính mới nhất.",
+      older:
+        "Lần kiểm tra gần nhất tìm thấy một phiên bản cũ hơn phiên bản đã thấy trước đó. Phiên bản cũ này không được sử dụng.",
+    },
+    quiet: {
+      unreached:
+        "Đã hai tuần Novogent không kết nối được với địa chỉ cập nhật nên có thể đang thiếu bản cập nhật bảo mật. Hãy kiểm tra kết nối internet của máy chủ.",
+      old: "Đã nhiều tháng Novogent không thấy gì mới. Nếu bạn biết có phiên bản mới hơn, có thể máy chủ này không nhận được bản đó.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Bản cập nhật bảo mật khẩn cấp",
+      security: "Bản cập nhật bảo mật",
+      ordinary: "Phiên bản mới",
+    },
+    when: "Tự cài đặt khi các Bot làm xong việc đang dở, sớm nhất {{from}} và muộn nhất {{latest}}.",
+    postponed: "Đã hoãn đến {{from}}. Sau đó bản này sẽ tự cài đặt, muộn nhất {{latest}}.",
+    hold: {
+      ordinary: "Bản này chờ đến khi bạn cài đặt.",
+      hermes:
+        "Bản này cần Hermes {{hermes}} trở lên. Hãy cập nhật Hermes ở bên dưới trước. Cập nhật Hermes thì không hoàn tác được nên Novogent không tự làm bước này.",
+      shared:
+        "Một Novogent khác trên máy tính này dùng chung Hermes nên bản này không tự cài đặt. Hãy chọn lúc thuận tiện rồi cài đặt ở đây.",
+      off: "Tính năng tự động cài đặt đang tắt nên bản này đang chờ bạn.",
+      takenBack: "Có người đã quay lại phiên bản trước nên bản này không tự cài đặt.",
+      failed: "Đã nhiều lần không cài đặt được nên Novogent không tự thử lại bản này.",
+    },
+    way: {
+      container:
+        "Novogent này chạy từ một image Docker. Để có phiên bản mới, hãy cập nhật image ở nơi bạn đang chạy Novogent.",
+      app: "Ứng dụng Novogent trên máy tính này cài đặt các phiên bản mới của máy chủ. Hãy mở ứng dụng ở đó để cập nhật.",
+      noService:
+        "Máy chủ này không có dịch vụ nền nên không tự khởi động lại được. Để có phiên bản mới, hãy chạy lệnh novogent update trên máy chủ.",
+      development: "Đây là bản dành cho phát triển. Phiên bản mới đi kèm với mã nguồn.",
+      workspace:
+        "Không gian làm việc đầu tiên trên máy chủ này phụ trách cập nhật cho tất cả. Mở phần cài đặt của không gian đó để xem.",
+    },
+    notes: "Có gì thay đổi",
+    install: "Cài đặt ngay",
+    postpone: "Hoãn một ngày",
+    installHint:
+      "Novogent sẽ tạm ngừng khoảng một, hai phút trong lúc cài đặt. Các Bot vẫn làm việc bình thường.",
+    failedAction: "Không thực hiện được. Trang này đang hiện tình trạng mới nhất.",
+    running: {
+      starting: "Đang cài đặt Novogent {{version}}. Đang chuẩn bị…",
+      downloading: "Đang cài đặt Novogent {{version}}. Đang tải xuống…",
+      checking: "Đang cài đặt Novogent {{version}}. Đang kiểm tra tệp đã tải xuống…",
+      installing: "Đang cài đặt Novogent {{version}}. Novogent sẽ tạm ngừng khoảng một, hai phút…",
+    },
+    lastDone: "Đã cài đặt Novogent {{version}} lúc {{time}}.",
+    lastFailed: "Không cài đặt được Novogent {{version}} lúc {{time}}. {{why}}",
+    why: {
+      busy: "Khi đó đang có một lần sao lưu hoặc thay đổi khác. Novogent sẽ thử lại.",
+      download: "Quá trình tải xuống chưa hoàn tất.",
+      refused: "Tệp tải xuống không phải là phiên bản có chữ ký nên không được sử dụng.",
+      hermes: "Hermes cũ hơn phiên bản cần có.",
+      update: "Phiên bản trước vẫn đang chạy.",
+      interrupted: "Quá trình cài đặt bị gián đoạn, phiên bản trước vẫn đang chạy.",
+    },
+    automatic: "Tự động cài đặt bản cập nhật bảo mật",
+    automaticHint:
+      "Bạn sẽ nhận tin nhắn trước và sau mỗi lần cài đặt. Các bản cập nhật khác chờ đến khi bạn cài đặt.",
+    automaticFailed: "Không thay đổi được mục này. Hãy thử lại.",
+    tell: {
+      willTitle: "Novogent {{version}} sửa một lỗi bảo mật",
+      willBody:
+        "Bản này tự cài đặt khi các Bot làm xong việc đang dở, sớm nhất {{from}} và muộn nhất {{latest}}. Bạn có thể hoãn trong Cài đặt > Máy chủ.\n\n{{notes}}",
+      newTitle: "Đã có Novogent {{version}}",
+      newBody: "Khi nào tiện, hãy vào Cài đặt > Máy chủ để cài đặt.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} sửa một lỗi bảo mật và đang chờ bạn",
+      needs: {
+        hermes:
+          "Bản này cần Hermes {{hermes}} trở lên. Cập nhật Hermes thì không hoàn tác được. Hãy vào Cài đặt > Máy chủ, cập nhật Hermes trước rồi cài đặt Novogent.",
+        shared:
+          "Một Novogent khác trên máy tính này dùng chung Hermes nên bản này không tự cài đặt. Hãy chọn lúc thuận tiện rồi vào Cài đặt > Máy chủ để cài đặt.",
+        off: "Tính năng tự động cài đặt đang tắt. Hãy vào Cài đặt > Máy chủ để cài đặt bản này.",
+        app: "Hãy mở ứng dụng Novogent trên máy tính đang chạy máy chủ này. Ứng dụng sẽ cài đặt bản mới.",
+        container:
+          "Novogent này chạy từ một image Docker. Hãy cập nhật image ở nơi bạn đang chạy Novogent.",
+        noService: "Để cài đặt, hãy chạy lệnh novogent update trên máy chủ.",
+      },
+      doneTitle: "Đã cài đặt Novogent {{version}}",
+      doneBody: "Bản này thay cho phiên bản {{from}}. Mọi thứ đã chạy lại.",
+      failedTitle: "Không cài đặt được Novogent {{version}}",
+      failedBody:
+        "Phiên bản {{from}} vẫn đang chạy và Novogent sẽ không tự thử lại. Xem chuyện gì đã xảy ra trong Cài đặt > Máy chủ.",
+      failedAgain:
+        "Phiên bản {{from}} vẫn đang chạy. Novogent sẽ tự thử lại. Xem chuyện gì đã xảy ra trong Cài đặt > Máy chủ.",
+      quietTitle: "Novogent có thể đang thiếu bản cập nhật",
+      quietBody:
+        "Đã lâu máy chủ này không nhận được thông tin cập nhật mới. Xem lý do trong Cài đặt > Máy chủ.",
+    },
+  },
   hermesUpdate: {
     start: "Cập nhật",
     startUntested: "Vẫn cập nhật",

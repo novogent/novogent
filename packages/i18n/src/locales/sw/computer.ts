@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Funga",
     closeAndGiveBack: "Rudisha na ufunge",
   },
+  yours: {
+    title: "Kompyuta yako",
+    open: "Bot kwenye kompyuta hii",
+    footer:
+      "Ukimwandikia {{name}} kutoka kwenye programu hii, anaweza kuomba ruhusa ya kufanya kazi kwenye kompyuta hii. Programu huonyesha ulichoruhusu na amri zilizoendeshwa, na unaweza kuzisimamisha hapo.",
+    shared:
+      "{{name}} hawezi kufanya kazi kwenye kompyuta hii. Anayeweza ni Bot ambaye hakuna mtu mwingine aliyewahi kufanya kazi naye au kumsimamia, na ambaye hajaunganishwa na programu yoyote ya ujumbe.",
+  },
   settings: {
     title: "Kivinjari",
     browserOnScreen: "Fungua kivinjari cha {{name}} hapa",

@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Reyna aftur",
   chooseVoice: "Velja rödd",
   turnByTurn: "Tala til skiptis",
+  incoming: {
+    heading: "{{name}} hringir",
+    answer: "Svara",
+    decline: "Hafna",
+    hidden: "Svaraðu til að tala saman eða hafnaðu símtalinu.",
+    stopOwn: "Ekki leyfa Bottanum að hringja að eigin frumkvæði",
+    notAsked: "Ég bað ekki um þetta símtal",
+    notAskedDone:
+      "{{name}} hringir ekki framar á þeim forsendum að þú hafir beðið um símtal. Þú getur leyft það aftur í stillingum.",
+    over: "Þessu símtali er þegar lokið.",
+    failed: "Þetta barst ekki til Novogent. Reyndu aftur.",
+  },
+  why: {
+    question: "Ég þarf svar frá þér til að geta haldið áfram.",
+    questionText: "Ég þarf svar frá þér til að geta haldið áfram: {{text}}",
+    decision: "Ég þarf ákvörðun frá þér: {{title}}",
+    review: "Ég hef lokið verkefni sem bíður eftir að þú farir yfir það: {{title}}",
+    takeover: "Ég þarf þig við tölvuna mína: {{step}}",
+    replyFailed: "Ég gat ekki lokið við svarið til þín.",
+    routineFailed: "Ég gat ekki keyrt rútínuna „{{routine}}“.",
+    budget: "Ég hætti að vinna því að fjárheimild mánaðarins er uppurin.",
+  },
   problems: {
     notSetUp: "{{name}} getur hvorki heyrt né talað enn. Veldu rödd til að tala saman.",
     notHeard: "Þetta heyrðist ekki nógu vel. Segðu það aftur.",

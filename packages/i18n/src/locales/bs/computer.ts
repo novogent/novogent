@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Zatvori",
     closeAndGiveBack: "Vrati upravljanje i zatvori",
   },
+  yours: {
+    title: "Vaš računar",
+    open: "Botovi na ovom računaru",
+    footer:
+      "Kad iz ove aplikacije pišete Botu {{name}}, on može zatražiti da radi na ovom računaru. Aplikacija prikazuje šta ste dozvolili i šta je pokrenuto, a to možete u njoj i zaustaviti.",
+    shared:
+      "{{name}} ne može raditi na ovom računaru. To može samo Bot s kojim niko osim vas nije radio niti je njime upravljao i koji nije povezan ni s jednom aplikacijom za poruke.",
+  },
   settings: {
     title: "Preglednik",
     browserOnScreen: "Otvaraj preglednik Bota {{name}} ovdje",

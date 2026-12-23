@@ -140,6 +140,14 @@ export const computer: Translated = {
     close: "Sulje",
     closeAndGiveBack: "Palauta ohjaus ja sulje",
   },
+  yours: {
+    title: "Oma tietokoneesi",
+    open: "Botit tällä tietokoneella",
+    footer:
+      "Kun kirjoitat tästä sovelluksesta {{name}}-botille, se voi pyytää lupaa työskennellä tällä tietokoneella. Sovelluksesta näet, mitä olet sallinut ja mitä on suoritettu, ja voit pysäyttää työn.",
+    shared:
+      "{{name}} ei voi työskennellä tällä tietokoneella. Luvan voi saada vain Botti, jota kukaan muu ei ole käyttänyt tai hallinnut ja johon ei ole yhdistetty viestisovellusta.",
+  },
   settings: {
     title: "Selain",
     browserOnScreen: "Avaa {{name}}-botin selain täällä",

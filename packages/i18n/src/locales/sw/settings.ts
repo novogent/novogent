@@ -719,6 +719,119 @@ export const settings: Translated = {
   maintenanceRisk:
     "Matengenezo yanaweza pia kukatiza kazi kwenye {{names}}. Unganisha upya kompyuta zilizo nje ya mtandao, na upange pamoja sasisho au urekebishaji kwenye kompyuta zinazotumia Hermes moja.",
   unknownMachine: "kompyuta isiyotambulika",
+  updates: {
+    title: "Masasisho ya Novogent",
+    notSetUp: "Toleo hili halina masasisho ya kiotomatiki. Haliangalii matoleo mapya lenyewe.",
+    neverChecked: "Bado haijaangaliwa",
+    checked: "Ni toleo la karibuni. Iliangaliwa mwisho {{time}}.",
+    checkedWaiting: "Iliangaliwa mwisho {{time}}",
+    check: "Angalia sasa",
+    checking: "Inaangalia…",
+    checkFailed: "Imeshindwa kuangalia masasisho. Jaribu tena.",
+    loadFailed: "Imeshindwa kupakia masasisho ya Novogent.",
+    problem: {
+      unreachable:
+        "Mara ya mwisho kuangalia, hakuna jibu lililopatikana. Novogent itajaribu tena baada ya takriban saa moja.",
+      refused:
+        "Mara ya mwisho kuangalia, kilipatikana kitu ambacho hakikusainiwa na watengenezaji wa Novogent. Hakikutumika, na toleo hili linaendelea kufanya kazi.",
+      tooNew:
+        "Kuna toleo jipya ambalo toleo hili haliwezi kulisoma. Endesha novogent update kwenye seva, au sakinisha programu ya kompyuta ya karibuni zaidi.",
+      older:
+        "Mara ya mwisho kuangalia, lilipatikana toleo la zamani kuliko lile lililoonekana awali. Halikutumika.",
+    },
+    quiet: {
+      unreached:
+        "Kwa wiki mbili sasa Novogent haijafikia anwani yake ya masasisho, kwa hiyo huenda inakosa masasisho ya usalama. Angalia intaneti ya seva.",
+      old: "Novogent haijaona lolote jipya kwa miezi kadhaa. Ikiwa unajua kuna toleo jipya zaidi, huenda seva hii inashindwa kulifikia.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Sasisho la dharura la usalama",
+      security: "Sasisho la usalama",
+      ordinary: "Toleo jipya",
+    },
+    when: "Litajisakinisha lenyewe baada ya {{from}}, Bot wako wakimaliza wanachofanya. Mwisho kabisa: {{latest}}.",
+    postponed:
+      "Limeahirishwa hadi {{from}}. Baada ya hapo litajisakinisha lenyewe. Mwisho kabisa: {{latest}}.",
+    hold: {
+      ordinary: "Litasakinishwa utakapoamua.",
+      hermes:
+        "Linahitaji Hermes {{hermes}} au toleo jipya zaidi. Sasisha kwanza Hermes hapa chini. Sasisho la Hermes haliwezi kutenduliwa, kwa hiyo Novogent haiisasishi yenyewe.",
+      shared:
+        "Novogent nyingine kwenye kompyuta hii inatumia Hermes hiyohiyo, kwa hiyo toleo hili halitajisakinisha lenyewe. Chagua wakati unaofaa, kisha ulisakinishe hapa.",
+      off: "Usakinishaji wa kiotomatiki umezimwa, kwa hiyo linakusubiri.",
+      takenBack:
+        "Mtu fulani alirudi kwenye toleo lililotangulia, kwa hiyo hili halitajisakinisha lenyewe.",
+      failed: "Usakinishaji umeshindikana mara kadhaa, kwa hiyo Novogent haitajaribu tena yenyewe.",
+    },
+    way: {
+      container:
+        "Novogent hii inaendeshwa kutoka kwenye image ya Docker. Ili upate matoleo mapya, sasisha image hiyo mahali unapoiendeshea.",
+      app: "Matoleo mapya ya seva hii husakinishwa na programu ya Novogent iliyo kwenye kompyuta ya seva. Ili usasishe, ifungue huko.",
+      noService:
+        "Seva hii haina huduma ya chinichini, kwa hiyo haiwezi kujianzisha upya. Ili upate matoleo mapya, endesha novogent update kwenye seva.",
+      development:
+        "Hii ni nakala ya wasanidi programu. Hupata matoleo mapya pamoja na msimbo wake.",
+      workspace:
+        "Eneo la kwanza la kazi kwenye seva hii hushughulikia masasisho ya maeneo yote. Fungua mipangilio yake ili uyaone.",
+    },
+    notes: "Kinachobadilika",
+    install: "Sakinisha sasa",
+    postpone: "Ahirisha siku moja",
+    installHint:
+      "Novogent haitapatikana kwa dakika moja au mbili wakati wa kusakinisha. Bot wako wataendelea na kazi zao.",
+    failedAction: "Haikufanikiwa. Ukurasa sasa unaonyesha hali ilivyo.",
+    running: {
+      starting: "Inasakinisha Novogent {{version}}. Inajiandaa…",
+      downloading: "Inasakinisha Novogent {{version}}. Inapakua…",
+      checking: "Inasakinisha Novogent {{version}}. Inakagua faili iliyopakuliwa…",
+      installing:
+        "Inasakinisha Novogent {{version}}. Novogent haitapatikana kwa dakika moja au mbili…",
+    },
+    lastDone: "Novogent {{version}} ilisakinishwa {{time}}.",
+    lastFailed: "Usakinishaji wa Novogent {{version}} ulishindikana {{time}}. {{why}}",
+    why: {
+      busy: "Kulikuwa na nakala rudufu au mabadiliko mengine yanayoendelea. Novogent itajaribu tena.",
+      download: "Upakuaji haukukamilika.",
+      refused: "Faili iliyopakuliwa haikuwa toleo lililosainiwa, kwa hiyo haikutumika.",
+      hermes: "Hermes iliyopo ni ya toleo la zamani kuliko linalohitajika.",
+      update: "Toleo la awali bado linafanya kazi.",
+      interrupted: "Usakinishaji ulikatizwa, na toleo la awali bado linafanya kazi.",
+    },
+    automatic: "Sakinisha masasisho ya usalama kiotomatiki",
+    automaticHint:
+      "Utapata ujumbe kabla na baada ya kila sasisho. Masasisho mengine husubiri hadi uyasakinishe.",
+    automaticFailed: "Imeshindwa kubadilisha mpangilio huu. Jaribu tena.",
+    tell: {
+      willTitle: "Novogent {{version}} inarekebisha tatizo la usalama",
+      willBody:
+        "Itajisakinisha yenyewe baada ya {{from}}, Bot wako wakimaliza wanachofanya. Mwisho kabisa: {{latest}}. Unaweza kuiahirisha kwenye Mipangilio > Seva.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} imetoka",
+      newBody: "Isakinishe kwenye Mipangilio > Seva wakati unaokufaa.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} inarekebisha tatizo la usalama na inakusubiri",
+      needs: {
+        hermes:
+          "Inahitaji Hermes {{hermes}} au toleo jipya zaidi. Sasisho la Hermes haliwezi kutenduliwa. Kwenye Mipangilio > Seva, sasisha kwanza Hermes, kisha usakinishe Novogent.",
+        shared:
+          "Novogent nyingine kwenye kompyuta hii inatumia Hermes hiyohiyo, kwa hiyo toleo hili halitajisakinisha lenyewe. Chagua wakati unaofaa, kisha ulisakinishe kwenye Mipangilio > Seva.",
+        off: "Usakinishaji wa kiotomatiki umezimwa. Isakinishe kwenye Mipangilio > Seva.",
+        app: "Fungua programu ya Novogent kwenye kompyuta inayoendesha seva hii. Programu hiyo itaisakinisha.",
+        container:
+          "Novogent hii inaendeshwa kutoka kwenye image ya Docker. Sasisha image hiyo mahali unapoiendeshea.",
+        noService: "Ili uisakinishe, endesha novogent update kwenye seva.",
+      },
+      doneTitle: "Novogent {{version}} imesakinishwa",
+      doneBody: "Imechukua nafasi ya toleo la {{from}}. Kila kitu kinafanya kazi tena.",
+      failedTitle: "Novogent {{version}} haikusakinishwa",
+      failedBody:
+        "Toleo la {{from}} bado linafanya kazi, na Novogent haitajaribu tena yenyewe. Angalia kilichotokea kwenye Mipangilio > Seva.",
+      failedAgain:
+        "Toleo la {{from}} bado linafanya kazi. Novogent itajaribu tena yenyewe. Angalia kilichotokea kwenye Mipangilio > Seva.",
+      quietTitle: "Huenda Novogent inakosa masasisho",
+      quietBody:
+        "Seva hii haijapata taarifa mpya ya masasisho kwa muda mrefu. Angalia sababu kwenye Mipangilio > Seva.",
+    },
+  },
   hermesUpdate: {
     start: "Sasisha",
     startUntested: "Sasisha hata hivyo",

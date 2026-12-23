@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Bezárás",
     closeAndGiveBack: "Visszaadás és bezárás",
   },
+  yours: {
+    title: "A te számítógéped",
+    open: "Botok ezen a számítógépen",
+    footer:
+      "Ha ebből az alkalmazásból írsz {{name}} Botnak, engedélyt kérhet, hogy ezen a számítógépen dolgozzon. Az alkalmazásban látod, mit engedélyeztél és mi futott, és ott le is állíthatod.",
+    shared:
+      "{{name}} nem dolgozhat ezen a számítógépen. Ehhez olyan Bot kell, akivel rajtad kívül senki sem dolgozott, akit más nem kezelt, és akihez nincs üzenetküldő csatlakoztatva.",
+  },
   settings: {
     title: "Böngésző",
     browserOnScreen: "{{name}} böngészőjének megnyitása itt",

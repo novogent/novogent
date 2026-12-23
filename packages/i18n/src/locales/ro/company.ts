@@ -521,8 +521,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Unde lucrează Boții",
       title: "Boții lucrează doar pe computerul lor",
-      footer:
-        "Boții nu primesc alt computer, sandbox la distanță sau browser în cloud. Înainte să activezi regula, vezi ce se oprește. Se salvează imediat, separat de restul paginii.",
+      question: "Pe ce computere pot lucra Boții?",
+      saved: "Alegerea se salvează imediat, separat de restul paginii.",
+      choice: {
+        people: "Oriunde",
+        peopleName: "Oriunde, inclusiv pe computerele personale",
+        peopleFooter:
+          "Din aplicația desktop, oricine îi poate permite unui Bot să lucreze pe computerul personal. Novogent întreabă o singură dată pentru fiecare Bot.",
+        workspace: "Spațiu",
+        workspaceName: "Doar pe computerele spațiului de lucru",
+        workspaceFooter:
+          "Niciun Bot nu lucrează pe computerul personal al cuiva. Computerele asociate și celelalte locuri în care rulează comenzi rămân disponibile.",
+        one: "Al lor",
+        oneName: "Doar pe computerul lor",
+        oneFooter:
+          "Boții nu primesc alt computer, sandbox la distanță sau browser în cloud. Înainte să activezi regula, vezi ce se oprește.",
+      },
       lead: "Vezi ce se oprește înainte să activezi regula.",
       promise:
         "Novogent nu le dă Boților alt computer, sandbox la distanță sau browser în cloud. Serviciile de căutare, serviciile conectate și un proxy folosesc propriile adrese, iar o comandă se poate conecta în continuare în altă parte.",
@@ -533,6 +547,7 @@ export const company: Translated = {
       notMoved:
         "Nu se mută nimic. Ce se oprește rămâne oprit până modifici setarea respectivă sau dezactivezi regula.",
       place: "Comenzile se opresc: rulează în altă parte ({{place}}).",
+      person: "Nu mai lucrează pe computerul personal al cuiva.",
       browser: "Browserul se oprește: rulează pe alt computer.",
       paired: "Nu mai primește de lucru: este pe un computer asociat.",
       pairedUnknown:
@@ -551,6 +566,7 @@ export const company: Translated = {
       proxy: "Ce iese de pe acest computer trece printr-un proxy. Regula nu schimbă asta.",
       turnOn: "Activează",
       on: "Boții lucrează acum doar pe computerul lor.",
+      onWorkspace: "Boții nu mai lucrează pe computerele personale.",
       off: "Regula este dezactivată. Nu s-a mutat și nu s-a repornit nimic.",
       offLater:
         "Regula este dezactivată, dar Hermes nu a preluat modificarea. Boții tăi refuză în continuare până când Novogent ajunge din nou la el.",
@@ -559,7 +575,9 @@ export const company: Translated = {
       loadFailed: "Nu s-a putut verifica ce se oprește.",
       inForce: "În acest spațiu de lucru, Boții lucrează doar pe computerul lor.",
       open: "Vezi regula",
-      held: "Boții tăi lucrează în continuare doar pe computerul lor. Regula acestui spațiu de lucru este dezactivată, dar în Hermes a rămas o regulă de la alt Novogent sau de proveniență necunoscută.",
+      held: "Boții tăi lucrează în continuare doar pe computerul lor. Regula acestui spațiu de lucru permite mai mult, dar în Hermes a rămas o regulă de la alt Novogent sau de proveniență necunoscută.",
+      heldWorkspace:
+        "Boții tăi tot nu pot lucra pe computerele personale. Regula acestui spațiu de lucru este dezactivată, dar în Hermes a rămas o regulă de la alt Novogent sau de proveniență necunoscută.",
       heldAdvice:
         "Elimin-o doar dacă niciun alt spațiu de lucru nu are nevoie de ea. Un Novogent care încă folosește acest Hermes își pune regula la loc la următoarea pornire.",
       lift: "Elimină regula respectivă",
@@ -1251,6 +1269,21 @@ export const company: Translated = {
       "{{name}} a anulat o modificare a dreptului contului {{id}} de pe {{platform}} de a decide pentru {{bot}}",
     ownComputerOn: "{{name}} a stabilit ca Boții să lucreze doar pe computerul lor",
     ownComputerOff: "{{name}} le-a permis din nou Boților să lucreze și pe alte computere",
+    ownComputerWorkspace:
+      "{{name}} a stabilit ca Boții să lucreze doar pe computerele spațiului de lucru",
+    personComputer: {
+      allowed: "{{name}} i-a permis Botului {{bot}} să lucreze pe computerul personal",
+      turnedOff: "{{name}} nu îi mai permite Botului {{bot}} să lucreze pe computerul personal",
+      used: "{{bot}} a folosit computerul de la care {{name}} a trimis un mesaj",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} a activat actualizările automate de securitate Novogent",
+      automaticOff: "{{name}} a dezactivat actualizările automate de securitate Novogent",
+      postponed: "{{name}} a amânat actualizarea la Novogent {{version}}",
+      asked: "{{name}} a pornit instalarea Novogent {{version}}",
+      installed: "S-a instalat Novogent {{version}} în locul versiunii {{from}}",
+      failed: "Novogent {{version}} nu s-a putut instala, versiunea {{from}} rulează în continuare",
+    },
     undoneOwnComputerToast: "Modificare anulată. Regula acestui spațiu de lucru este dezactivată.",
     undoneChannelOwnerToast:
       "Modificare anulată. Acolo decid din nou aceleași persoane ca înainte.",

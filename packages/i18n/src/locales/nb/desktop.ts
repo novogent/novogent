@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "{{count}} til",
     more_other: "{{count}} til",
+    computer: "Boter på denne datamaskinen…",
+    working_one: "{{count}} botkommando kjører på denne datamaskinen",
+    working_other: "{{count}} botkommandoer kjører på denne datamaskinen",
   },
   setup: {
     title: "Hvilken Novogent?",
@@ -185,5 +188,36 @@ export const desktop: Translated = {
     detail: "Svarer du ja, husker Novogent det for dette arbeidsområdet på denne datamaskinen.",
     allow: "Tillat",
     refuse: "Ikke nå",
+  },
+  device: {
+    ask: "Vil du la {{name}} jobbe på denne datamaskinen?",
+    workspace: "Arbeidsområde: {{host}}",
+    meaning:
+      "Når du skriver til denne Boten fra denne appen, kan den kjøre kommandoer her og lese, endre og slette filene dine. Det Boten leser, sendes til arbeidsområdet og til KI-modellen Boten bruker. Novogent spør én gang for hver Bot.",
+    first: "Første kommando: {{command}}",
+    allow: "Tillat",
+    refuse: "Ikke tillat",
+  },
+  work: {
+    title: "Boter på denne datamaskinen",
+    intro:
+      "En Bot du har tillatt, kan kjøre kommandoer her når du skriver til den fra denne appen. Slå den av for å trekke tillatelsen tilbake.",
+    shell:
+      "Botene trenger Git for Windows for å jobbe på denne datamaskinen. Installer det, og åpne Novogent på nytt.",
+    none: "Novogent spør deg første gang en Bot fra {{host}} trenger denne datamaskinen. Etter det står Boten i listen her.",
+    closed: "Regelen for {{host}} sier at Botene ikke får jobbe på folks egne datamaskiner.",
+    here: "Botene fra {{host}} kjører allerede på denne datamaskinen.",
+    plain:
+      "Boter fra {{host}} kan ikke jobbe her. Adressen begynner med http, og da er det ikke sikkert hvilken datamaskin som svarer. Legg til arbeidsområdet med en adresse som begynner med https.",
+    away: "{{host}} svarer ikke, eller du er logget ut. Derfor kan ikke Botene derfra gjøre noe her nå.",
+    unnamed: "Bot med ukjent navn",
+    allowed: "La {{name}} jobbe på denne datamaskinen",
+    ran: "Kommandoer siden Novogent ble åpnet",
+    nothing: "Ingen Bot har kjørt noe her.",
+    running: "Kjører",
+    done: "Ferdig",
+    ended: "Avsluttet med kode {{code}}",
+    stop: "Stopp alt på denne datamaskinen",
+    stopped: "Alt Botene kjørte her, er stoppet.",
   },
 };

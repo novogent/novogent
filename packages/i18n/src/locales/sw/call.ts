@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Jaribu tena",
   chooseVoice: "Chagua sauti",
   turnByTurn: "Zungumza kwa zamu",
+  incoming: {
+    heading: "{{name}} anakupigia simu",
+    answer: "Pokea",
+    decline: "Kataa",
+    hidden: "Pokea ili mzungumze, au ukatae.",
+    stopOwn: "Usimruhusu Bot huyu kupiga simu kwa uamuzi wake",
+    notAsked: "Sikuomba simu hii",
+    notAskedDone:
+      "{{name}} hatakupigia tena kwa kusema kuwa uliomba simu. Unaweza kumruhusu tena kwenye Mipangilio.",
+    over: "Simu hiyo imeshakwisha.",
+    failed: "Chaguo lako halikuifikia Novogent. Jaribu tena.",
+  },
+  why: {
+    question: "Nahitaji jibu lako ili niendelee.",
+    questionText: "Nahitaji jibu lako ili niendelee: {{text}}",
+    decision: "Nahitaji uamuzi wako: {{title}}",
+    review: "Kazi yangu iko tayari uikague: {{title}}",
+    takeover: "Nakuhitaji kwenye kompyuta yangu: {{step}}",
+    replyFailed: "Nimeshindwa kumaliza jibu langu kwako.",
+    routineFailed: "Utaratibu wa {{routine}} umeshindwa kuendeshwa.",
+    budget: "Nimesimama kwa sababu bajeti ya mwezi huu imekwisha.",
+  },
   problems: {
     notSetUp: "{{name}} bado hawezi kusikia wala kuzungumza. Chagua sauti ili mzungumze.",
     notHeard: "Haikusikika vizuri. Sema tena.",

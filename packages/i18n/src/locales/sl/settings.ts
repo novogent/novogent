@@ -724,6 +724,114 @@ export const settings: Translated = {
   maintenanceRisk:
     "Vzdrževanje lahko prekine tudi delo teh računalnikov: {{names}}. Znova povežite tiste brez povezave in uskladite posodobitev ali popravilo z računalniki, ki uporabljajo isti Hermes.",
   unknownMachine: "neznan računalnik",
+  updates: {
+    title: "Posodobitve Novogenta",
+    notSetUp:
+      "Samodejne posodobitve v tej različici niso nastavljene. Novogent novih različic ne išče sam.",
+    neverChecked: "Še ni preverjeno",
+    checked: "Posodobljeno. Zadnje preverjanje: {{time}}.",
+    checkedWaiting: "Zadnje preverjanje: {{time}}",
+    check: "Preveri zdaj",
+    checking: "Preverjanje…",
+    checkFailed: "Preverjanje ni uspelo. Poskusite znova.",
+    loadFailed: "Posodobitev Novogenta ni bilo mogoče naložiti.",
+    problem: {
+      unreachable:
+        "Ob zadnjem preverjanju ni bilo odgovora. Novogent poskusi znova v približno eni uri.",
+      refused:
+        "Zadnje preverjanje je našlo nekaj, česar ustvarjalci Novogenta niso podpisali. Novogent tega ni uporabil in ta različica deluje naprej.",
+      tooNew:
+        "Izšla je nova različica, ki je ta ne zna prebrati. Na strežniku zaženite novogent update ali namestite najnovejšo namizno aplikacijo.",
+      older:
+        "Zadnje preverjanje je našlo različico, ki je starejša od že znane. Novogent je ni uporabil.",
+    },
+    quiet: {
+      unreached:
+        "Novogent se že dva tedna ne more povezati z naslovom za posodobitve, zato mu morda manjkajo varnostne posodobitve. Preverite internetno povezavo strežnika.",
+      old: "Novogent že več mesecev ni našel ničesar novega. Če veste za novejšo različico, ta morda ne pride do tega strežnika.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Nujna varnostna posodobitev",
+      security: "Varnostna posodobitev",
+      ordinary: "Nova različica",
+    },
+    when: "Namesti se sama, ko vaši Boti končajo začeto delo. Najhitreje: {{from}}. Najpozneje: {{latest}}.",
+    postponed: "Preloženo do: {{from}}. Nato se namesti sama. Najpozneje: {{latest}}.",
+    hold: {
+      ordinary: "Namesti se, ko se za to odločite.",
+      hermes:
+        "Potreben je Hermes {{hermes}} ali novejši. Najprej spodaj posodobite Hermes. Posodobitve Hermesa ni mogoče razveljaviti, zato je Novogent ne začne sam.",
+      shared:
+        "Isti Hermes uporablja še en Novogent na tem računalniku, zato se posodobitev ne namesti sama. Izberite primeren čas in jo namestite tukaj.",
+      off: "Samodejna namestitev je izklopljena, zato posodobitev čaka na vas.",
+      takenBack: "Nekdo je vrnil prejšnjo različico, zato se ta ne namesti sama.",
+      failed: "Namestitev večkrat ni uspela, zato je Novogent sam ne poskuša več.",
+    },
+    way: {
+      container:
+        "Ta Novogent deluje iz slike Docker. Za nove različice posodobite sliko tam, kjer jo gostite.",
+      app: "Nove različice tega strežnika namešča namizna aplikacija Novogent na tem računalniku. Za posodobitev jo odprite tam.",
+      noService:
+        "Ta strežnik nima storitve v ozadju, zato se ne more sam znova zagnati. Za nove različice na strežniku zaženite novogent update.",
+      development: "To je razvojni izvod. Nove različice dobi skupaj s svojo kodo.",
+      workspace:
+        "Za posodobitve vseh delovnih prostorov na tem strežniku skrbi prvi med njimi. Najdete jih v njegovih nastavitvah.",
+    },
+    notes: "Kaj se spremeni",
+    install: "Namesti zdaj",
+    postpone: "Preloži za en dan",
+    installHint: "Med namestitvijo Novogent minuto ali dve ni dosegljiv. Vaši Boti delajo naprej.",
+    failedAction: "To ni uspelo. Stran zdaj kaže trenutno stanje.",
+    running: {
+      starting: "Nameščanje Novogenta {{version}}. Priprava…",
+      downloading: "Nameščanje Novogenta {{version}}. Prenašanje…",
+      checking: "Nameščanje Novogenta {{version}}. Preverjanje prenesene datoteke…",
+      installing: "Nameščanje Novogenta {{version}}. Novogent minuto ali dve ne bo dosegljiv…",
+    },
+    lastDone: "Novogent {{version}} je bil nameščen: {{time}}.",
+    lastFailed: "Namestitev Novogenta {{version}} ni uspela: {{time}}. {{why}}",
+    why: {
+      busy: "Potekalo je varnostno kopiranje ali druga sprememba. Novogent bo poskusil znova.",
+      download: "Prenos se ni dokončal.",
+      refused: "Prenesena datoteka ni bila podpisana različica, zato je Novogent ni uporabil.",
+      hermes: "Hermes je prestar za to različico.",
+      update: "Prejšnja različica deluje naprej.",
+      interrupted: "Namestitev se je prekinila, prejšnja različica deluje naprej.",
+    },
+    automatic: "Samodejna namestitev varnostnih posodobitev",
+    automaticHint:
+      "Pred vsako in po njej dobite sporočilo. Druge posodobitve čakajo, da jih namestite sami.",
+    automaticFailed: "Tega ni bilo mogoče spremeniti. Poskusite znova.",
+    tell: {
+      willTitle: "Novogent {{version}} odpravlja varnostno težavo",
+      willBody:
+        "Posodobitev se namesti sama, ko vaši Boti končajo začeto delo. Najhitreje: {{from}}. Najpozneje: {{latest}}. Preložite jo lahko pod Nastavitve > Strežnik.\n\n{{notes}}",
+      newTitle: "Izšel je Novogent {{version}}",
+      newBody: "Namestite ga, ko vam ustreza, pod Nastavitve > Strežnik.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} odpravlja varnostno težavo in čaka na vas",
+      needs: {
+        hermes:
+          "Potreben je Hermes {{hermes}} ali novejši. Posodobitve Hermesa ni mogoče razveljaviti. Pod Nastavitve > Strežnik najprej posodobite Hermes, nato tam namestite Novogent.",
+        shared:
+          "Isti Hermes uporablja še en Novogent na tem računalniku, zato se posodobitev ne namesti sama. Izberite primeren čas in jo namestite pod Nastavitve > Strežnik.",
+        off: "Samodejna namestitev je izklopljena. Posodobitev namestite pod Nastavitve > Strežnik.",
+        app: "Na računalniku, kjer deluje ta strežnik, odprite namizno aplikacijo Novogent. Aplikacija posodobitev namesti sama.",
+        container: "Ta Novogent deluje iz slike Docker. Posodobite sliko tam, kjer jo gostite.",
+        noService: "Za namestitev na strežniku zaženite novogent update.",
+      },
+      doneTitle: "Novogent {{version}} je nameščen",
+      doneBody: "Zamenjal je različico {{from}}. Vse spet deluje.",
+      failedTitle: "Novogenta {{version}} ni bilo mogoče namestiti",
+      failedBody:
+        "Različica {{from}} deluje naprej, Novogent pa namestitve ne bo več poskusil sam. Kaj se je zgodilo, piše pod Nastavitve > Strežnik.",
+      failedAgain:
+        "Različica {{from}} deluje naprej. Novogent bo sam poskusil znova. Kaj se je zgodilo, piše pod Nastavitve > Strežnik.",
+      quietTitle: "Novogent morda ne dobiva posodobitev",
+      quietBody:
+        "Ta strežnik že dolgo ni prejel svežega obvestila o posodobitvah. Razlog je naveden pod Nastavitve > Strežnik.",
+    },
+  },
   hermesUpdate: {
     start: "Posodobi",
     startUntested: "Vseeno posodobi",

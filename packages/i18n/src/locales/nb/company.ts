@@ -496,8 +496,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Hvor Botene jobber",
       title: "La Botene bare jobbe på sin egen datamaskin",
-      footer:
-        "Botene får ingen annen datamaskin, ingen ekstern sandkasse og ingen nettleser i skyen. Før du slår det på, ser du hva som stopper. Valget lagres med en gang, uavhengig av resten av siden.",
+      question: "Hvilke datamaskiner kan Botene jobbe på?",
+      saved: "Valget lagres med en gang, uavhengig av resten av siden.",
+      choice: {
+        people: "Overalt",
+        peopleName: "Overalt, også på folks egne datamaskiner",
+        peopleFooter:
+          "Den som bruker skrivebordsappen, kan slippe en Bot til på datamaskinen sin. Novogent spør én gang for hver Bot.",
+        workspace: "Arbeidsområde",
+        workspaceName: "Bare på datamaskinene i arbeidsområdet",
+        workspaceFooter:
+          "Ingen Bot jobber på folks egne datamaskiner. Sammenkoblede datamaskiner og andre steder der kommandoer kjører, kan brukes som før.",
+        one: "Sin egen",
+        oneName: "Bare på sin egen datamaskin",
+        oneFooter:
+          "Botene får ingen annen datamaskin, ingen ekstern sandkasse og ingen nettleser i skyen. Før du slår det på, ser du hva som stopper.",
+      },
       lead: "Se hva som stopper, før du slår det på.",
       promise:
         "Novogent gir ikke Botene noen annen datamaskin, ekstern sandkasse eller nettleser i skyen. Søketjenester, tilkoblede tjenester og en proxy bruker sine egne adresser, og en kommando kan fortsatt koble seg til andre steder.",
@@ -508,6 +522,7 @@ export const company: Translated = {
       notMoved:
         "Ingenting flyttes. Det som stopper, står stille til du endrer det eller slår av regelen.",
       place: "Kommandoene stopper, fordi de kjører et annet sted ({{place}}).",
+      person: "Får ikke lenger jobbe på en persons egen datamaskin.",
       browser: "Nettleseren stopper, fordi den kjører på en annen datamaskin.",
       paired: "Kjører på en sammenkoblet datamaskin og får ikke noe arbeid.",
       pairedUnknown: "Datamaskinen svarte ikke, så noe av arbeidet der er kanskje ikke talt med.",
@@ -524,6 +539,7 @@ export const company: Translated = {
         "Trafikken ut fra denne datamaskinen går gjennom en proxy. Det endrer ikke regelen på.",
       turnOn: "Slå på",
       on: "Botene jobber nå bare på sin egen datamaskin.",
+      onWorkspace: "Botene jobber ikke lenger på folks egne datamaskiner.",
       off: "Regelen er slått av. Ingenting ble flyttet eller startet på nytt.",
       offLater:
         "Regelen er slått av, men Hermes tok ikke imot endringen. Botene fortsetter å avvise til Novogent får kontakt med Hermes igjen.",
@@ -532,7 +548,9 @@ export const company: Translated = {
       loadFailed: "Kunne ikke lese hva som kommer til å stoppe.",
       inForce: "I dette arbeidsområdet jobber Botene bare på sin egen datamaskin.",
       open: "Se regelen",
-      held: "Botene dine jobber fortsatt bare på sin egen datamaskin. Regelen for dette arbeidsområdet er slått av, men i Hermes ligger det fortsatt en regel fra en annen Novogent eller av ukjent opphav.",
+      held: "Botene dine jobber fortsatt bare på sin egen datamaskin. Regelen for dette arbeidsområdet tillater mer, men i Hermes ligger det fortsatt en regel fra en annen Novogent eller av ukjent opphav.",
+      heldWorkspace:
+        "Botene dine kan fortsatt ikke jobbe på folks egne datamaskiner. Regelen for dette arbeidsområdet er slått av, men i Hermes ligger det fortsatt en regel fra en annen Novogent eller av ukjent opphav.",
       heldAdvice:
         "Fjern den bare hvis ingen andre arbeidsområder trenger den. En Novogent som fortsatt bruker denne Hermes, legger inn regelen sin igjen neste gang den starter.",
       lift: "Fjern den regelen",
@@ -1187,6 +1205,21 @@ export const company: Translated = {
       "{{name}} angret en endring av om {{id}} bestemmer for {{bot}} på {{platform}}",
     ownComputerOn: "{{name}} bestemte at Botene bare skal jobbe på sin egen datamaskin",
     ownComputerOff: "{{name}} lot Botene jobbe på andre datamaskiner igjen",
+    ownComputerWorkspace:
+      "{{name}} bestemte at Botene bare skal jobbe på datamaskinene i arbeidsområdet",
+    personComputer: {
+      allowed: "{{name}} ga {{bot}} tilgang til datamaskinen sin",
+      turnedOff: "{{name}} trakk tilbake tilgangen til datamaskinen sin for {{bot}}",
+      used: "{{bot}} brukte datamaskinen til {{name}} for å svare på en melding",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} slo på automatiske sikkerhetsoppdateringer for Novogent",
+      automaticOff: "{{name}} slo av automatiske sikkerhetsoppdateringer for Novogent",
+      postponed: "{{name}} utsatte oppdateringen til Novogent {{version}}",
+      asked: "{{name}} startet installasjonen av Novogent {{version}}",
+      installed: "Novogent {{version}} ble installert og erstattet {{from}}",
+      failed: "Novogent {{version}} kunne ikke installeres, og {{from}} kjører fortsatt",
+    },
     undoneOwnComputerToast: "Angret. Regelen for dette arbeidsområdet er slått av.",
     undoneChannelOwnerToast: "Angret. De som bestemmer der, er de samme som før.",
     handover: "{{name}} ga {{to}} ansvaret for teamet til {{from}}",

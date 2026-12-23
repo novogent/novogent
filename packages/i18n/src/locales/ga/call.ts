@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Bain triail eile as",
   chooseVoice: "Roghnaigh guth",
   turnByTurn: "Labhair gach re seal",
+  incoming: {
+    heading: "Tá {{name}} ag glaoch ort",
+    answer: "Freagair",
+    decline: "Diúltaigh",
+    hidden: "Freagair chun labhairt, nó diúltaigh don ghlao.",
+    stopOwn: "Ná lig don Bhot seo glaoch uaidh féin",
+    notAsked: "Níor iarr mé an glao seo",
+    notAskedDone:
+      "Ní ghlaofaidh {{name}} ort a thuilleadh lena rá gur iarr tú glao. Is féidir leat é a cheadú arís sna socruithe.",
+    over: "Tá an glao sin thart cheana.",
+    failed: "Níor shroich sé sin Novogent. Bain triail eile as.",
+  },
+  why: {
+    question: "Tá d’fhreagra ag teastáil uaim chun leanúint ar aghaidh.",
+    questionText: "Tá d’fhreagra ag teastáil uaim chun leanúint ar aghaidh: {{text}}",
+    decision: "Tá do chinneadh ag teastáil uaim: {{title}}",
+    review: "Tá mo chuid oibre réidh le hathbhreithniú agat: {{title}}",
+    takeover: "Tá do chabhair ag teastáil uaim ar mo ríomhaire: {{step}}",
+    replyFailed: "Níor éirigh liom m’fhreagra duit a chríochnú.",
+    routineFailed: "Níorbh fhéidir an gnáthamh “{{routine}}” a rith.",
+    budget: "Stop mé mar tá buiséad na míosa seo caite.",
+  },
   problems: {
     notSetUp: "Níl {{name}} in ann cloisteáil ná labhairt fós. Roghnaigh guth chun labhairt leis.",
     notHeard: "Níor chualathas é sin i gceart. Abair arís é.",

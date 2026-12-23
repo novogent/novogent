@@ -460,8 +460,21 @@ export const company: Translated = {
     ownComputer: {
       heading: "Bot 在哪里工作",
       title: "Bot 只在自己的电脑上工作",
-      footer:
-        "不给 Bot 提供其他电脑、远程沙盒和云端浏览器。开启前会先列出哪些工作会停止。这一项会立即保存，和本页的其他设置分开。",
+      question: "Bot 可以在哪些电脑上工作？",
+      saved: "这一项会立即保存，和本页的其他设置分开。",
+      choice: {
+        people: "不限",
+        peopleName: "不限，包括成员自己的电脑",
+        peopleFooter:
+          "成员可以在桌面应用中把自己的电脑开放给 Bot 使用。每个 Bot，Novogent 只询问一次。",
+        workspace: "工作区",
+        workspaceName: "只在工作区的电脑上",
+        workspaceFooter:
+          "Bot 不会在成员自己的电脑上工作。已配对的电脑和其他运行命令的地方不受影响。",
+        one: "Bot 自己的",
+        oneName: "只在 Bot 自己的电脑上",
+        oneFooter: "不给 Bot 提供其他电脑、远程沙盒和云端浏览器。开启前会先列出哪些工作会停止。",
+      },
       lead: "开启前，先看看哪些工作会停止。",
       promise:
         "Novogent 不会给 Bot 提供其他电脑、远程沙盒和云端浏览器。搜索服务、已连接的服务和代理仍使用各自的地址，命令也仍然可以连接到别处。",
@@ -470,6 +483,7 @@ export const company: Translated = {
       nothing: "你的 Bot 目前使用的功能都不受影响。",
       notMoved: "不会迁移任何内容。停止的工作会一直停着，直到你做出调整或关闭这条规则。",
       place: "命令会停止：它们在别处运行（{{place}}）。",
+      person: "不再使用成员自己的电脑工作。",
       browser: "浏览器会停止：它在另一台电脑上运行。",
       paired: "不再接受工作：它在一台已配对的电脑上。",
       pairedUnknown: "那台电脑没有响应，因此无法统计它的全部工作。",
@@ -482,6 +496,7 @@ export const company: Translated = {
       proxy: "这台电脑的对外连接会经过代理，这条规则不会改变这一点。",
       turnOn: "开启",
       on: "Bot 现在只在自己的电脑上工作。",
+      onWorkspace: "Bot 不再使用成员自己的电脑工作。",
       off: "规则已关闭，没有迁移或重启任何内容。",
       offLater:
         "规则已关闭，但 Hermes 还没有收到更改。在 Novogent 重新连接到它之前，Bot 仍会拒绝这些操作。",
@@ -490,7 +505,9 @@ export const company: Translated = {
       loadFailed: "无法读取哪些工作会停止。",
       inForce: "这个工作区的 Bot 只在自己的电脑上工作。",
       open: "查看规则",
-      held: "你的 Bot 仍然只在自己的电脑上工作。这个工作区的规则已关闭，但它们的 Hermes 中还留有一条规则，来自另一个 Novogent，或者来源不明。",
+      held: "你的 Bot 仍然只在自己的电脑上工作。这个工作区的规则允许更大的范围，但它们的 Hermes 中还留有一条规则，来自另一个 Novogent，或者来源不明。",
+      heldWorkspace:
+        "你的 Bot 仍然不能在成员自己的电脑上工作。这个工作区的规则已关闭，但它们的 Hermes 中还留有一条规则，来自另一个 Novogent，或者来源不明。",
       heldAdvice:
         "确定其他工作区都不需要它，再移除。如果还有别的 Novogent 在使用这个 Hermes，它下次启动时会重新加上自己的规则。",
       lift: "移除那条规则",
@@ -1088,6 +1105,20 @@ export const company: Translated = {
     channelOwnerUndo: "{{name}} 撤销了对 {{id}} 能否在 {{platform}} 上为 {{bot}} 做决定的更改",
     ownComputerOn: "{{name}} 设定 Bot 只在自己的电脑上工作",
     ownComputerOff: "{{name}} 重新允许 Bot 在其他电脑上工作",
+    ownComputerWorkspace: "{{name}} 设定 Bot 只在工作区的电脑上工作",
+    personComputer: {
+      allowed: "{{name}} 把自己的电脑开放给 {{bot}} 使用",
+      turnedOff: "{{name}} 不再把自己的电脑开放给 {{bot}} 使用",
+      used: "{{bot}} 为处理一条消息使用了 {{name}} 的电脑",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} 开启了 Novogent 安全更新的自动安装",
+      automaticOff: "{{name}} 关闭了 Novogent 安全更新的自动安装",
+      postponed: "{{name}} 推迟了 Novogent {{version}} 的安装",
+      asked: "{{name}} 开始安装 Novogent {{version}}",
+      installed: "Novogent 已从 {{from}} 更新到 {{version}}",
+      failed: "Novogent {{version}} 安装失败，{{from}} 仍在运行",
+    },
     undoneOwnComputerToast: "已撤销，这个工作区的规则已关闭。",
     undoneChannelOwnerToast: "已撤销，那里可以做决定的人已恢复原样。",
     handover: "{{name}} 把 {{from}} 的团队移交给了 {{to}}",

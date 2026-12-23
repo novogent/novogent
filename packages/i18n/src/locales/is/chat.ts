@@ -169,6 +169,8 @@ export const chat: Translated = {
     waitingLimit: "Hámarki líkansins er náð · bíður til: {{time}}",
     waitingBusy: "Líkanið er upptekið · reynir aftur: {{time}}",
   },
+  withoutComputer:
+    "Skilaboðin fóru án þessarar tölvu því að forritið nam hvorki áslátt né smell. Ýttu á Enter í skilaboðareitnum til að hafa tölvuna með.",
   work: {
     thinking: "Hugsar",
     thoughtFor: "Hugsaði í {{duration}}",
@@ -178,6 +180,7 @@ export const chat: Translated = {
     steps_other: "{{count}} skref",
     showSteps: "Sýna skref",
     hideSteps: "Fela skref",
+    yourComputer: "Á tölvunni þinni",
     didntFinish: "Lauk ekki",
     thought: "Hugsun",
     risky: "{{name}} las efni utan frá með texta sem gæti verið að reyna að gefa fyrirmæli.",

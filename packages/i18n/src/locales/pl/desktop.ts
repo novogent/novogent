@@ -92,6 +92,11 @@ export const desktop: Translated = {
     more_few: "Jeszcze {{count}}",
     more_many: "Jeszcze {{count}}",
     more_other: "Jeszcze {{count}}",
+    computer: "Boty na tym komputerze…",
+    working_one: "Na tym komputerze działa {{count}} polecenie Bota",
+    working_few: "Na tym komputerze działają {{count}} polecenia Botów",
+    working_many: "Na tym komputerze działa {{count}} poleceń Botów",
+    working_other: "Na tym komputerze działa {{count}} polecenia Botów",
   },
   setup: {
     title: "Z którym obszarem się połączyć?",
@@ -191,5 +196,36 @@ export const desktop: Translated = {
     detail: "Jeśli zezwolisz, Novogent zapamięta to dla tego obszaru roboczego na tym komputerze.",
     allow: "Zezwól",
     refuse: "Nie teraz",
+  },
+  device: {
+    ask: "Zezwolić Botowi {{name}} na pracę na tym komputerze?",
+    workspace: "Obszar roboczy: {{host}}",
+    meaning:
+      "Gdy piszesz do tego Bota z tej aplikacji, może on uruchamiać tu polecenia oraz czytać, zmieniać i usuwać twoje pliki. To, co przeczyta, trafia do obszaru roboczego i do modelu AI, z którego korzysta. Novogent pyta o to raz dla każdego Bota.",
+    first: "Pierwsze polecenie: {{command}}",
+    allow: "Zezwól",
+    refuse: "Nie zezwalaj",
+  },
+  work: {
+    title: "Boty na tym komputerze",
+    intro:
+      "Bot, który ma twoją zgodę, może uruchamiać tu polecenia, gdy piszesz do niego z tej aplikacji. Żeby wycofać zgodę, wyłącz go.",
+    shell:
+      "Żeby Boty mogły pracować na tym komputerze, potrzebny jest Git for Windows. Zainstaluj go i otwórz Novogent ponownie.",
+    none: "Gdy Bot z {{host}} po raz pierwszy będzie potrzebować tego komputera, Novogent zapyta cię o zgodę. Potem Bot pojawi się na tej liście.",
+    closed: "Zasada obszaru {{host}} nie pozwala jego Botom pracować na komputerach ludzi.",
+    here: "Boty z {{host}} już działają na tym komputerze.",
+    plain:
+      "Boty z {{host}} nie mogą tu pracować, bo ten adres zaczyna się od http i nie potwierdza, który komputer odpowiada. Dodaj obszar roboczy z adresem, który zaczyna się od https.",
+    away: "{{host}} nie odpowiada albo wylogowano cię, więc Boty stamtąd nic tu teraz nie zrobią.",
+    unnamed: "Bot o nieznanej nazwie",
+    allowed: "{{name}} może pracować na tym komputerze",
+    ran: "Polecenia od otwarcia aplikacji",
+    nothing: "Żaden Bot niczego tu nie uruchomił.",
+    running: "Działa",
+    done: "Ukończone",
+    ended: "Zakończone z kodem {{code}}",
+    stop: "Zatrzymaj wszystko na tym komputerze",
+    stopped: "Zatrzymano wszystko, co uruchomiły tu Boty.",
   },
 };

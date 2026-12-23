@@ -137,6 +137,14 @@ export const computer: Translated = {
     close: "Lukk",
     closeAndGiveBack: "Gi tilbake og lukk",
   },
+  yours: {
+    title: "Datamaskinen din",
+    open: "Boter på denne datamaskinen",
+    footer:
+      "Når du skriver til {{name}} fra denne appen, kan du bli spurt om Boten får jobbe på denne datamaskinen. Appen viser hva du har tillatt og hva som er kjørt, og der kan du stoppe det.",
+    shared:
+      "{{name}} kan ikke jobbe på denne datamaskinen. Det kan bare en Bot som ingen andre har jobbet med eller administrert, og som ikke er koblet til en meldingsapp.",
+  },
   settings: {
     title: "Nettleser",
     browserOnScreen: "Åpne nettleseren til {{name}} her",

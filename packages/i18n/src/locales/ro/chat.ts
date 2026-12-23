@@ -171,6 +171,8 @@ export const chat: Translated = {
     waitingLimit: "Limita modelului este atinsă · reluare: {{time}}",
     waitingBusy: "Modelul este ocupat · următoarea încercare: {{time}}",
   },
+  withoutComputer:
+    "Mesajul a plecat fără acces la acest computer, pentru că aplicația nu a detectat o tastă apăsată sau un clic. Ca să trimiți cu acces la computer, apasă Enter în caseta de mesaj.",
   work: {
     thinking: "Se gândește",
     thoughtFor: "S-a gândit {{duration}}",
@@ -181,6 +183,7 @@ export const chat: Translated = {
     steps_other: "{{count}} de pași",
     showSteps: "Afișează pașii",
     hideSteps: "Ascunde pașii",
+    yourComputer: "Pe computerul tău",
     didntFinish: "Neterminat",
     thought: "Gândire",
     risky:

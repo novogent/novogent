@@ -166,6 +166,8 @@ export const chat: Translated = {
     waitingLimit: "سقف مصرف مدل پر است · انتظار تا {{time}}",
     waitingBusy: "مدل شلوغ است · تلاش دوباره: {{time}}",
   },
+  withoutComputer:
+    "پیام شما بدون دسترسی به این کامپیوتر فرستاده شد، چون اپ ندید که کلیدی بزنید یا کلیک کنید. برای ارسال با دسترسی، در کادر پیام کلید Enter را بزنید.",
   work: {
     thinking: "در حال فکر کردن",
     thoughtFor: "{{duration}} فکر کرد",
@@ -175,6 +177,7 @@ export const chat: Translated = {
     steps_other: "{{count}} مرحله",
     showSteps: "نمایش مرحله‌ها",
     hideSteps: "پنهان کردن مرحله‌ها",
+    yourComputer: "روی کامپیوتر شما",
     didntFinish: "ناتمام ماند",
     thought: "روند فکر کردن",
     risky: "{{name}} محتوایی از بیرون خواند. متنی در آن هست که شاید بخواهد به ربات دستور بدهد.",

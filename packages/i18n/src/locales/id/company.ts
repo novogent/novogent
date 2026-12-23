@@ -475,8 +475,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Tempat Bot bekerja",
       title: "Bot hanya bekerja di komputernya sendiri",
-      footer:
-        "Bot tidak mendapat komputer lain, sandbox jarak jauh, atau browser cloud. Sebelum aturan ini aktif, Anda melihat dulu apa saja yang akan berhenti. Perubahannya langsung disimpan, terpisah dari bagian lain di halaman ini.",
+      question: "Di komputer mana Bot boleh bekerja?",
+      saved: "Perubahannya langsung disimpan, terpisah dari bagian lain di halaman ini.",
+      choice: {
+        people: "Di mana saja",
+        peopleName: "Di mana saja, termasuk di komputer pribadi orang",
+        peopleFooter:
+          "Di aplikasi desktop, seseorang bisa mengizinkan Bot bekerja di komputer pribadinya. Novogent menanyakannya sekali untuk setiap Bot.",
+        workspace: "Ruang kerja",
+        workspaceName: "Hanya di komputer ruang kerja",
+        workspaceFooter:
+          "Tidak ada Bot yang bekerja di komputer pribadi siapa pun. Komputer yang ditautkan dan tempat lain untuk menjalankan perintah tetap bisa dipakai.",
+        one: "Milik Bot",
+        oneName: "Hanya di komputer milik Bot sendiri",
+        oneFooter:
+          "Bot tidak mendapat komputer lain, sandbox jarak jauh, atau browser cloud. Sebelum aturan ini aktif, Anda melihat dulu apa saja yang akan berhenti.",
+      },
       lead: "Lihat apa saja yang akan berhenti sebelum mengaktifkannya.",
       promise:
         "Novogent tidak memberi Bot komputer lain, sandbox jarak jauh, atau browser cloud. Layanan pencarian, layanan yang terhubung, dan proxy memakai alamatnya sendiri, dan perintah tetap bisa terhubung ke tempat lain.",
@@ -487,6 +501,7 @@ export const company: Translated = {
       notMoved:
         "Tidak ada yang dipindahkan. Yang berhenti tetap berhenti sampai Anda mengubahnya atau menonaktifkan aturan ini.",
       place: "Perintahnya berhenti karena berjalan di tempat lain ({{place}}).",
+      person: "Berhenti bekerja di komputer pribadi seseorang.",
       browser: "Browsernya berhenti karena berjalan di komputer lain.",
       paired: "Tidak menerima pekerjaan karena ada di komputer yang ditautkan.",
       pairedUnknown:
@@ -501,6 +516,7 @@ export const company: Translated = {
       proxy: "Koneksi keluar dari komputer ini melewati proxy. Aturan ini tidak mengubahnya.",
       turnOn: "Aktifkan",
       on: "Bot sekarang hanya bekerja di komputernya sendiri.",
+      onWorkspace: "Bot tidak lagi bekerja di komputer pribadi siapa pun.",
       off: "Aturan dinonaktifkan. Tidak ada yang dipindahkan atau dimulai ulang.",
       offLater:
         "Aturan dinonaktifkan, tetapi Hermes belum menerima perubahannya. Bot Anda tetap menolak sampai Novogent terhubung lagi ke Hermes.",
@@ -509,7 +525,9 @@ export const company: Translated = {
       loadFailed: "Gagal memuat apa saja yang akan berhenti.",
       inForce: "Di ruang kerja ini, Bot hanya bekerja di komputernya sendiri.",
       open: "Lihat aturannya",
-      held: "Bot Anda masih hanya bekerja di komputernya sendiri. Aturan ruang kerja ini nonaktif, tetapi di Hermes masih ada aturan dari Novogent lain atau aturan yang asalnya tidak diketahui.",
+      held: "Bot Anda masih hanya bekerja di komputernya sendiri. Aturan ruang kerja ini sebenarnya lebih longgar, tetapi di Hermes masih ada aturan dari Novogent lain atau aturan yang asalnya tidak diketahui.",
+      heldWorkspace:
+        "Bot Anda masih tidak bisa bekerja di komputer pribadi siapa pun. Aturan ruang kerja ini nonaktif, tetapi di Hermes masih ada aturan dari Novogent lain atau aturan yang asalnya tidak diketahui.",
       heldAdvice:
         "Hapus aturan itu hanya jika tidak ada ruang kerja lain yang memerlukannya. Novogent yang masih memakai Hermes ini akan menerapkan aturannya lagi begitu dijalankan kembali.",
       lift: "Hapus aturan itu",
@@ -1143,6 +1161,20 @@ export const company: Translated = {
       "{{name}} mengurungkan perubahan izin {{id}} untuk memutuskan bagi {{bot}} di {{platform}}",
     ownComputerOn: "{{name}} mengatur agar Bot hanya bekerja di komputernya sendiri",
     ownComputerOff: "{{name}} mengizinkan lagi Bot bekerja di komputer lain",
+    ownComputerWorkspace: "{{name}} mengatur agar Bot hanya bekerja di komputer ruang kerja",
+    personComputer: {
+      allowed: "{{name}} mengizinkan {{bot}} bekerja di komputer pribadinya",
+      turnedOff: "{{name}} mencabut izin {{bot}} untuk bekerja di komputer pribadinya",
+      used: "{{bot}} memakai komputer {{name}} untuk menanggapi satu pesan",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} mengaktifkan pembaruan keamanan otomatis Novogent",
+      automaticOff: "{{name}} menonaktifkan pembaruan keamanan otomatis Novogent",
+      postponed: "{{name}} menunda pembaruan ke Novogent {{version}}",
+      asked: "{{name}} mulai menginstal Novogent {{version}}",
+      installed: "Novogent {{version}} diinstal, menggantikan versi {{from}}",
+      failed: "Novogent {{version}} gagal diinstal, versi {{from}} tetap berjalan",
+    },
     undoneOwnComputerToast: "Diurungkan. Aturan ruang kerja ini nonaktif.",
     undoneChannelOwnerToast:
       "Diurungkan. Orang yang bisa memutuskan di sana kembali seperti semula.",

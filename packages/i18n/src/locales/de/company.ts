@@ -502,8 +502,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Wo Bots arbeiten",
       title: "Bots arbeiten nur auf ihrem eigenen Computer",
-      footer:
-        "Bots bekommen keinen anderen Computer, keine externe Sandbox und keinen Cloud-Browser. Vor dem Einschalten siehst du, was dann stoppt. Die Regel wird sofort gespeichert, unabhängig vom Rest dieser Seite.",
+      question: "Auf welchen Computern dürfen Bots arbeiten?",
+      saved: "Das wird sofort gespeichert, unabhängig vom Rest dieser Seite.",
+      choice: {
+        people: "Überall",
+        peopleName: "Überall, auch auf persönlichen Computern",
+        peopleFooter:
+          "In der Desktop-App kann jede Person einen Bot auf ihrem persönlichen Computer arbeiten lassen. Novogent fragt sie für jeden Bot einmal.",
+        workspace: "Workspace",
+        workspaceName: "Nur auf Computern des Workspace",
+        workspaceFooter:
+          "Kein Bot arbeitet auf einem persönlichen Computer. Gekoppelte Computer und andere Orte für Befehle bleiben erlaubt.",
+        one: "Eigener",
+        oneName: "Nur auf ihrem eigenen Computer",
+        oneFooter:
+          "Bots bekommen keinen anderen Computer, keine externe Sandbox und keinen Cloud-Browser. Vor dem Einschalten siehst du, was dann stoppt.",
+      },
       lead: "Sieh dir vor dem Einschalten an, was dann stoppt.",
       promise:
         "Novogent gibt Bots keinen anderen Computer, keine externe Sandbox und keinen Cloud-Browser. Suchdienste, verbundene Dienste und ein Proxy nutzen eigene Adressen, und ein Befehl kann sich trotzdem mit anderen Computern verbinden.",
@@ -514,6 +528,7 @@ export const company: Translated = {
       notMoved:
         "Nichts wird verschoben. Was stoppt, bleibt gestoppt, bis du es änderst oder die Regel ausschaltest.",
       place: "Befehle stoppen: Sie laufen woanders ({{place}}).",
+      person: "Arbeitet nicht mehr auf dem persönlichen Computer einer Person.",
       browser: "Der Browser stoppt: Er läuft auf einem anderen Computer.",
       paired: "Übernimmt keine Arbeit mehr: Der Bot läuft auf einem gekoppelten Computer.",
       pairedUnknown:
@@ -530,6 +545,7 @@ export const company: Translated = {
       proxy: "Was diesen Computer verlässt, geht über einen Proxy. Daran ändert die Regel nichts.",
       turnOn: "Einschalten",
       on: "Bots arbeiten jetzt nur noch auf ihrem eigenen Computer.",
+      onWorkspace: "Bots arbeiten nicht mehr auf persönlichen Computern.",
       off: "Die Regel ist aus. Nichts wurde verschoben oder neu gestartet.",
       offLater:
         "Die Regel ist aus, aber Hermes hat die Änderung nicht übernommen. Deine Bots lehnen weiter ab, bis Novogent Hermes wieder erreicht.",
@@ -540,7 +556,9 @@ export const company: Translated = {
       loadFailed: "Was stoppen würde, konnte nicht geladen werden.",
       inForce: "In diesem Workspace arbeiten Bots nur auf ihrem eigenen Computer.",
       open: "Regel ansehen",
-      held: "Deine Bots arbeiten weiterhin nur auf ihrem eigenen Computer. Die Regel dieses Workspace ist aus, aber in ihrem Hermes gilt noch eine Regel, die von einem anderen Novogent stammt oder deren Herkunft sich nicht feststellen lässt.",
+      held: "Deine Bots arbeiten weiterhin nur auf ihrem eigenen Computer. Die Regel dieses Workspace erlaubt mehr, aber in ihrem Hermes gilt noch eine Regel, die von einem anderen Novogent stammt oder deren Herkunft sich nicht feststellen lässt.",
+      heldWorkspace:
+        "Deine Bots können weiterhin nicht auf persönlichen Computern arbeiten. Die Regel dieses Workspace ist aus, aber in ihrem Hermes gilt noch eine Regel, die von einem anderen Novogent stammt oder deren Herkunft sich nicht feststellen lässt.",
       heldAdvice:
         "Entferne sie nur, wenn kein anderer Workspace sie braucht. Ein Novogent, das dieses Hermes noch nutzt, setzt seine Regel beim nächsten Start wieder.",
       lift: "Diese Regel entfernen",
@@ -1215,6 +1233,22 @@ export const company: Translated = {
       "{{name}} hat eine Änderung daran rückgängig gemacht, ob {{id}} auf {{platform}} für {{bot}} entscheiden darf",
     ownComputerOn: "{{name}} hat festgelegt, dass Bots nur auf ihrem eigenen Computer arbeiten",
     ownComputerOff: "{{name}} hat Bots wieder erlaubt, auf anderen Computern zu arbeiten",
+    ownComputerWorkspace:
+      "{{name}} hat festgelegt, dass Bots nur auf Computern des Workspace arbeiten",
+    personComputer: {
+      allowed: "{{name}} hat {{bot}} erlaubt, auf dem persönlichen Computer zu arbeiten",
+      turnedOff:
+        "{{name}} hat {{bot}} die Erlaubnis entzogen, auf dem persönlichen Computer zu arbeiten",
+      used: "{{bot}} hat für eine Nachricht den Computer von {{name}} benutzt",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} hat automatische Sicherheitsupdates für Novogent eingeschaltet",
+      automaticOff: "{{name}} hat automatische Sicherheitsupdates für Novogent ausgeschaltet",
+      postponed: "{{name}} hat das Update auf Novogent {{version}} verschoben",
+      asked: "{{name}} hat die Installation von Novogent {{version}} gestartet",
+      installed: "Novogent {{version}} wurde installiert und ersetzt Version {{from}}",
+      failed: "Novogent {{version}} konnte nicht installiert werden, Version {{from}} läuft weiter",
+    },
     undoneOwnComputerToast: "Rückgängig gemacht. Die Regel dieses Workspace ist aus.",
     undoneChannelOwnerToast:
       "Rückgängig gemacht. Dort entscheiden wieder dieselben Personen wie vorher.",

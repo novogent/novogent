@@ -140,6 +140,14 @@ export const computer: Translated = {
     close: "Tutup",
     closeAndGiveBack: "Kembalikan dan tutup",
   },
+  yours: {
+    title: "Komputer Anda",
+    open: "Bot di komputer ini",
+    footer:
+      "Saat Anda mengirim pesan dari aplikasi ini, {{name}} bisa meminta izin untuk bekerja di komputer ini. Di aplikasi, Anda bisa melihat apa yang sudah diizinkan dan dijalankan, serta menghentikannya.",
+    shared:
+      "{{name}} tidak bisa bekerja di komputer ini. Ini hanya untuk Bot yang belum pernah dipakai atau dikelola orang lain dan tidak terhubung ke aplikasi pesan.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Buka browser {{name}} di sini",

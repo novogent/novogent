@@ -168,6 +168,8 @@ export const chat: Translated = {
     waitingLimit: "ماڈل کی حد ری سیٹ ہونے کا انتظار ہے · {{time}} تک",
     waitingBusy: "ماڈل مصروف ہے · {{time}} پر دوبارہ کوشش ہو گی",
   },
+  withoutComputer:
+    "آپ کا پیغام اس کمپیوٹر کے بغیر چلا گیا، کیونکہ ایپ کو نہ کوئی بٹن دبنے کا پتہ چلا، نہ کلک کا۔ کمپیوٹر کے ساتھ بھیجنے کے لیے پیغام کے خانے میں Enter دبائیں۔",
   work: {
     thinking: "سوچ میں ہے",
     thoughtFor: "{{duration}} تک سوچا",
@@ -177,6 +179,7 @@ export const chat: Translated = {
     steps_other: "{{count}} مرحلے",
     showSteps: "مرحلے دکھائیں",
     hideSteps: "مرحلے چھپائیں",
+    yourComputer: "آپ کے کمپیوٹر پر",
     didntFinish: "مکمل نہیں ہوا",
     thought: "سوچ",
     risky:

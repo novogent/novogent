@@ -139,6 +139,14 @@ export const computer: Translated = {
     close: "Stäng",
     closeAndGiveBack: "Lämna tillbaka och stäng",
   },
+  yours: {
+    title: "Din dator",
+    open: "Botar på den här datorn",
+    footer:
+      "När du skriver till {{name}} från den här appen kan du få frågan om Boten får jobba på den här datorn. I appen ser du vad du har tillåtit och vad som har körts, och där kan du också stoppa det.",
+    shared:
+      "{{name}} kan inte jobba på den här datorn. Det går bara med en Bot som ingen annan har jobbat med eller hanterat och som inte är kopplad till någon meddelandeapp.",
+  },
   settings: {
     title: "Webbläsare",
     browserOnScreen: "Låt {{name}} använda webbläsaren här",

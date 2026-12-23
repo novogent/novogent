@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Coba lagi",
   chooseVoice: "Pilih suara",
   turnByTurn: "Bicara bergantian",
+  incoming: {
+    heading: "{{name}} menelepon Anda",
+    answer: "Jawab",
+    decline: "Tolak",
+    hidden: "Jawab untuk bicara, atau tolak.",
+    stopOwn: "Jangan izinkan Bot ini menelepon atas inisiatif sendiri",
+    notAsked: "Saya tidak minta ditelepon",
+    notAskedDone:
+      "{{name}} tidak akan lagi menelepon dengan alasan Anda yang meminta. Anda bisa mengizinkannya lagi di Pengaturan.",
+    over: "Panggilan itu sudah berakhir.",
+    failed: "Gagal mengirimnya ke Novogent. Coba lagi.",
+  },
+  why: {
+    question: "Saya perlu jawaban Anda untuk melanjutkan.",
+    questionText: "Saya perlu jawaban Anda untuk melanjutkan: {{text}}",
+    decision: "Saya perlu keputusan Anda: {{title}}",
+    review: "Pekerjaan saya sudah siap Anda tinjau: {{title}}",
+    takeover: "Saya perlu bantuan Anda di komputer saya: {{step}}",
+    replyFailed: "Saya gagal menyelesaikan balasan untuk Anda.",
+    routineFailed: "Rutinitas {{routine}} gagal berjalan.",
+    budget: "Saya berhenti karena anggaran bulan ini sudah habis.",
+  },
   problems: {
     notSetUp: "{{name}} belum bisa mendengar atau berbicara. Pilih suara untuk mulai bicara.",
     notHeard: "Kurang jelas. Ucapkan sekali lagi.",

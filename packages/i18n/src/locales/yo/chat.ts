@@ -165,6 +165,8 @@ export const chat: Translated = {
     waitingLimit: "Módẹ́lì náà ti dé ààlà · ó ń dúró títí di {{time}}",
     waitingBusy: "Ọwọ́ módẹ́lì náà dí · á tún gbìyànjú ní {{time}}",
   },
+  withoutComputer:
+    "Àtẹ̀jíṣẹ́ rẹ lọ láìsí àyè sí kọ̀ǹpútà yìí, nítorí pé áàpù kò rí i pé o tẹ bọ́tìnì kankan láti fi ránṣẹ́. Láti fi kọ̀ǹpútà yìí kún un, tẹ Enter nínú àpótí ìkọ̀wé.",
   work: {
     thinking: "Ń ronú",
     thoughtFor: "Ó ronú fún {{duration}}",
@@ -173,6 +175,7 @@ export const chat: Translated = {
     steps_other: "ìgbésẹ̀ {{count}}",
     showSteps: "Fi ìgbésẹ̀ hàn",
     hideSteps: "Bo ìgbésẹ̀ mọ́lẹ̀",
+    yourComputer: "Lórí kọ̀ǹpútà rẹ",
     didntFinish: "Kò parí",
     thought: "Ìrònú",
     risky:

@@ -91,6 +91,11 @@ export const desktop: Translated = {
     more_two: "Še {{count}}",
     more_few: "Še {{count}}",
     more_other: "Še {{count}}",
+    computer: "Boti na tem računalniku…",
+    working_one: "Na tem računalniku se izvaja {{count}} ukaz Bota",
+    working_two: "Na tem računalniku se izvajata {{count}} ukaza Botov",
+    working_few: "Na tem računalniku se izvajajo {{count}} ukazi Botov",
+    working_other: "Na tem računalniku se izvaja {{count}} ukazov Botov",
   },
   setup: {
     title: "Kateri Novogent?",
@@ -190,5 +195,36 @@ export const desktop: Translated = {
     detail: "Če dovolite, si Novogent to zapomni za ta delovni prostor na tem računalniku.",
     allow: "Dovoli",
     refuse: "Ne zdaj",
+  },
+  device: {
+    ask: "Ali lahko {{name}} dela na tem računalniku?",
+    workspace: "Delovni prostor: {{host}}",
+    meaning:
+      "Ko temu Botu pišete iz te aplikacije, lahko tukaj izvaja ukaze ter bere, spreminja in briše vaše datoteke. Kar prebere, se pošlje v delovni prostor in modelu umetne inteligence, ki ga uporablja. Novogent za vsakega Bota vpraša enkrat.",
+    first: "Prvi ukaz: {{command}}",
+    allow: "Dovoli",
+    refuse: "Ne dovoli",
+  },
+  work: {
+    title: "Boti na tem računalniku",
+    intro:
+      "Bot z vašim dovoljenjem lahko tukaj izvaja ukaze, ko mu pišete iz te aplikacije. Dovoljenje umaknete z izklopom stikala.",
+    shell:
+      "Za delo na tem računalniku Boti potrebujejo Git for Windows. Namestite ga in znova odprite Novogent.",
+    none: "Ko kateri od Botov delovnega prostora {{host}} prvič potrebuje ta računalnik, vas Novogent vpraša za dovoljenje. Od takrat je Bot naveden tukaj.",
+    closed: "Pravilo delovnega prostora {{host}} Botom ne dovoljuje dela na računalnikih ljudi.",
+    here: "Boti delovnega prostora {{host}} že delujejo na tem računalniku.",
+    plain:
+      "Boti delovnega prostora {{host}} tukaj ne morejo delati, ker se njegov naslov začne s http in ne dokazuje, kateri računalnik se odziva. Delovni prostor dodajte z naslovom, ki se začne s https.",
+    away: "{{host}} se ne odziva ali pa ste odjavljeni, zato njegovi Boti tukaj trenutno ne morejo narediti ničesar.",
+    unnamed: "Bot z neznanim imenom",
+    allowed: "{{name}} lahko dela na tem računalniku",
+    ran: "Ukazi od zagona Novogenta",
+    nothing: "Boti tukaj še niso zagnali ničesar.",
+    running: "Se izvaja",
+    done: "Končano",
+    ended: "Končano s kodo {{code}}",
+    stop: "Ustavi vse delo Botov na tem računalniku",
+    stopped: "Vse, kar so Boti tukaj izvajali, je ustavljeno.",
   },
 };

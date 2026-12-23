@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "edhe {{count}} tjetër",
     more_other: "edhe {{count}} të tjerë",
+    computer: "Botët në këtë kompjuter…",
+    working_one: "{{count}} komandë e një Boti po ekzekutohet në këtë kompjuter",
+    working_other: "{{count}} komanda të Botëve po ekzekutohen në këtë kompjuter",
   },
   setup: {
     title: "Cili Novogent?",
@@ -184,5 +187,37 @@ export const desktop: Translated = {
     detail: "Nëse e lejon, Novogent e mban mend për këtë hapësirë pune në këtë kompjuter.",
     allow: "Lejo",
     refuse: "Jo tani",
+  },
+  device: {
+    ask: "Të lejohet {{name}} të punojë në këtë kompjuter?",
+    workspace: "Hapësira e punës: {{host}}",
+    meaning:
+      "Kur i shkruan nga ky aplikacion, ky Bot mund të ekzekutojë komanda këtu dhe të lexojë, të ndryshojë e të fshijë skedarët e tu. Çfarë lexon shkon te hapësira e punës dhe te modeli i inteligjencës artificiale që përdor. Novogent të pyet një herë për çdo Bot.",
+    first: "Komanda e parë: {{command}}",
+    allow: "Lejo",
+    refuse: "Mos lejo",
+  },
+  work: {
+    title: "Botët në këtë kompjuter",
+    intro:
+      "Kur i shkruan nga ky aplikacion, një Bot që ke lejuar mund të ekzekutojë komanda këtu. Për ta tërhequr lejen, çaktivizoje.",
+    shell:
+      "Që të punojnë në këtë kompjuter, Botëve u duhet Git for Windows. Instaloje, pastaj hape përsëri Novogent.",
+    none: "Novogent të pyet herën e parë që një Boti nga {{host}} i duhet ky kompjuter. Pastaj Boti shfaqet në këtë listë.",
+    closed:
+      "Rregulli te {{host}} nuk i lejon Botët të punojnë në kompjuterët personalë të njerëzve.",
+    here: "Botët nga {{host}} punojnë tashmë në këtë kompjuter.",
+    plain:
+      "Botët nga {{host}} nuk punojnë dot këtu, sepse adresa fillon me http dhe nuk vërteton cili kompjuter po përgjigjet. Shtoje hapësirën e punës me një adresë që fillon me https.",
+    away: "{{host}} nuk përgjigjet ose ke dalë nga llogaria, ndaj Botët e asaj hapësire pune nuk bëjnë dot asgjë këtu tani.",
+    unnamed: "Bot me emër të panjohur",
+    allowed: "{{name}} mund të punojë në këtë kompjuter",
+    ran: "Komandat që kur u hap Novogent",
+    nothing: "Asnjë Bot nuk ka ekzekutuar gjë këtu.",
+    running: "Po ekzekutohet",
+    done: "Mbaroi",
+    ended: "Mbaroi me kodin {{code}}",
+    stop: "Ndal gjithçka në këtë kompjuter",
+    stopped: "U ndal gjithçka që po ekzekutonin Botët këtu.",
   },
 };

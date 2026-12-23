@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Mēģināt vēlreiz",
   chooseVoice: "Izvēlēties balsi",
   turnByTurn: "Runāt pārmaiņus",
+  incoming: {
+    heading: "{{name}} zvana",
+    answer: "Atbildēt",
+    decline: "Noraidīt",
+    hidden: "Atbildiet, lai sarunātos, vai noraidiet zvanu.",
+    stopOwn: "Neļaut šim Botam zvanīt patstāvīgi",
+    notAsked: "Es šo zvanu nelūdzu",
+    notAskedDone:
+      "{{name}} vairs nezvanīs, atsaucoties uz jūsu lūgumu. Atkal to atļaut varat iestatījumos.",
+    over: "Šis zvans jau ir beidzies.",
+    failed: "Tas nesasniedza Novogent. Mēģiniet vēlreiz.",
+  },
+  why: {
+    question: "Lai turpinātu, man vajadzīga jūsu atbilde.",
+    questionText: "Lai turpinātu, man vajadzīga jūsu atbilde: {{text}}",
+    decision: "Man vajadzīgs jūsu lēmums: {{title}}",
+    review: "Mans darbs ir gatavs un gaida jūsu izvērtējumu: {{title}}",
+    takeover: "Man pie datora vajadzīga jūsu palīdzība: {{step}}",
+    replyFailed: "Man neizdevās pabeigt jums rakstīto atbildi.",
+    routineFailed: "Neizdevās palaist rutīnu „{{routine}}”.",
+    budget: "Šī mēneša budžets ir iztērēts, tāpēc es pārtraucu darbu.",
+  },
   problems: {
     notSetUp: "{{name}} vēl nevar dzirdēt un runāt. Lai sarunātos, izvēlieties balsi.",
     notHeard: "Neizdevās saprast teikto. Pasakiet vēlreiz.",

@@ -466,8 +466,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "봇이 일하는 곳",
       title: "봇이 자기 컴퓨터에서만 일하기",
-      footer:
-        "봇에게 다른 컴퓨터, 원격 샌드박스, 클라우드 브라우저를 주지 않아요. 켜기 전에 무엇이 멈추는지 먼저 보여 줘요. 이 페이지의 다른 설정과 달리 바로 저장돼요.",
+      question: "봇이 어떤 컴퓨터에서 일해도 되나요?",
+      saved: "이 설정은 페이지의 다른 설정과 달리 바로 저장돼요.",
+      choice: {
+        people: "어디서나",
+        peopleName: "사람들의 개인 컴퓨터를 포함해 어디서나",
+        peopleFooter:
+          "데스크톱 앱에서는 각자 자신의 컴퓨터를 봇이 쓰도록 허용할 수 있어요. Novogent는 봇마다 한 번만 물어봐요.",
+        workspace: "워크스페이스",
+        workspaceName: "워크스페이스의 컴퓨터에서만",
+        workspaceFooter:
+          "어떤 봇도 사람의 개인 컴퓨터에서 일하지 않아요. 페어링된 컴퓨터와 명령어를 실행하는 다른 곳은 그대로 쓸 수 있어요.",
+        one: "자기 컴퓨터",
+        oneName: "자기 컴퓨터에서만",
+        oneFooter:
+          "봇에게 다른 컴퓨터, 원격 샌드박스, 클라우드 브라우저를 주지 않아요. 켜기 전에 무엇이 멈추는지 먼저 보여 줘요.",
+      },
       lead: "켜기 전에 무엇이 멈추는지 확인하세요.",
       promise:
         "Novogent는 봇에게 다른 컴퓨터, 원격 샌드박스, 클라우드 브라우저를 주지 않아요. 검색 서비스, 연결된 서비스와 프록시는 각자의 주소를 쓰고, 명령어는 여전히 다른 곳에 연결할 수 있어요.",
@@ -476,6 +490,7 @@ export const company: Translated = {
       nothing: "봇이 지금 쓰는 것 중에 멈추는 것은 없어요.",
       notMoved: "아무것도 옮기지 않아요. 멈춘 것은 직접 변경하거나 규칙을 끌 때까지 멈춰 있어요.",
       place: "명령어가 멈춰요. 다른 곳에서 실행되고 있어요({{place}}).",
+      person: "사람의 개인 컴퓨터에서 더 이상 일하지 않아요.",
       browser: "브라우저가 멈춰요. 다른 컴퓨터에서 실행되고 있어요.",
       paired: "일을 맡지 않아요. 페어링된 컴퓨터에 있어요.",
       pairedUnknown: "그 컴퓨터가 응답하지 않아서 맡은 일을 모두 세지 못했어요.",
@@ -489,6 +504,7 @@ export const company: Translated = {
       proxy: "이 컴퓨터에서 나가는 연결은 프록시를 거쳐요. 규칙을 켜도 달라지지 않아요.",
       turnOn: "켜기",
       on: "이제 봇이 자기 컴퓨터에서만 일해요.",
+      onWorkspace: "이제 봇이 사람들의 개인 컴퓨터에서 일하지 않아요.",
       off: "규칙을 껐어요. 옮기거나 다시 시작한 것은 없어요.",
       offLater:
         "규칙을 껐지만 Hermes에 적용되지 않았어요. Novogent가 Hermes에 다시 연결될 때까지 봇이 계속 거부해요.",
@@ -497,7 +513,9 @@ export const company: Translated = {
       loadFailed: "무엇이 멈추는지 불러오지 못했어요.",
       inForce: "이 워크스페이스의 봇은 자기 컴퓨터에서만 일해요.",
       open: "규칙 보기",
-      held: "봇이 아직 자기 컴퓨터에서만 일해요. 이 워크스페이스의 규칙은 꺼져 있지만, 다른 Novogent가 설정했거나 출처를 알 수 없는 규칙이 봇의 Hermes에 남아 있어요.",
+      held: "봇이 아직 자기 컴퓨터에서만 일해요. 이 워크스페이스의 규칙은 더 많은 곳을 허용하지만, 다른 Novogent가 설정했거나 출처를 알 수 없는 규칙이 봇의 Hermes에 남아 있어요.",
+      heldWorkspace:
+        "봇이 아직 사람들의 개인 컴퓨터에서 일할 수 없어요. 이 워크스페이스의 규칙은 꺼져 있지만, 다른 Novogent가 설정했거나 출처를 알 수 없는 규칙이 봇의 Hermes에 남아 있어요.",
       heldAdvice:
         "이 규칙이 필요한 다른 워크스페이스가 없을 때만 제거하세요. 이 Hermes를 계속 쓰는 Novogent가 있으면 다음에 시작할 때 규칙을 다시 설정해요.",
       lift: "남아 있는 규칙 제거",
@@ -1110,6 +1128,20 @@ export const company: Translated = {
     channelOwnerUndo: "{{name}} · {{platform}}에서 {{bot}} 봇 결정 권한 변경 실행 취소: {{id}}",
     ownComputerOn: "{{name}} · 봇이 자기 컴퓨터에서만 일하도록 변경",
     ownComputerOff: "{{name}} · 봇이 다른 컴퓨터에서도 일하도록 다시 허용",
+    ownComputerWorkspace: "{{name}} · 봇이 워크스페이스의 컴퓨터에서만 일하도록 변경",
+    personComputer: {
+      allowed: "{{name}} · 본인 컴퓨터에서 {{bot}} 봇이 일하도록 허용",
+      turnedOff: "{{name}} · 본인 컴퓨터에서 {{bot}} 봇이 일하지 못하도록 변경",
+      used: "{{bot}} · 메시지를 처리하는 데 {{name}}님의 컴퓨터 사용",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} · Novogent 보안 업데이트 자동 설치 켜기",
+      automaticOff: "{{name}} · Novogent 보안 업데이트 자동 설치 끄기",
+      postponed: "{{name}} · Novogent {{version}} 업데이트 미루기",
+      asked: "{{name}} · Novogent {{version}} 설치 시작",
+      installed: "Novogent를 {{from}} 버전에서 {{version}} 버전으로 업데이트",
+      failed: "Novogent {{version}} 설치 실패, {{from}} 버전 계속 실행 중",
+    },
     undoneOwnComputerToast: "실행을 취소했어요. 이 워크스페이스의 규칙은 꺼져 있어요.",
     undoneChannelOwnerToast: "실행을 취소하고 그 채널의 결정 권한을 이전 상태로 되돌렸어요.",
     handover: "{{name}} · {{from}} 팀을 {{to}}에게 넘김",

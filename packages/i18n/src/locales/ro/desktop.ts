@@ -89,6 +89,10 @@ export const desktop: Translated = {
     more_one: "Încă {{count}}",
     more_few: "Încă {{count}}",
     more_other: "Încă {{count}}",
+    computer: "Boți pe acest computer…",
+    working_one: "O comandă a unui Bot rulează pe acest computer",
+    working_few: "{{count}} comenzi ale Boților rulează pe acest computer",
+    working_other: "{{count}} de comenzi ale Boților rulează pe acest computer",
   },
   setup: {
     title: "La care Novogent te conectezi?",
@@ -187,5 +191,37 @@ export const desktop: Translated = {
       "Dacă permiți, Novogent ține minte alegerea pentru acest spațiu de lucru, pe acest computer.",
     allow: "Permite",
     refuse: "Nu acum",
+  },
+  device: {
+    ask: "Permiți ca {{name}} să lucreze pe acest computer?",
+    workspace: "Spațiu de lucru: {{host}}",
+    meaning:
+      "Când îi scrii acestui Bot din această aplicație, poate rula comenzi aici și îți poate citi, modifica și șterge fișierele. Ce citește ajunge la spațiul de lucru și la modelul AI folosit de Bot. Novogent întreabă o singură dată pentru fiecare Bot.",
+    first: "Prima comandă: {{command}}",
+    allow: "Permite",
+    refuse: "Nu permite",
+  },
+  work: {
+    title: "Boți pe acest computer",
+    intro:
+      "Un Bot căruia i-ai dat permisiunea poate rula comenzi aici când îi scrii din această aplicație. Ca să revoci permisiunea, dezactivează-l.",
+    shell:
+      "Ca să lucreze pe acest computer, Boții au nevoie de Git for Windows. Instalează-l, apoi deschide din nou Novogent.",
+    none: "Novogent te întreabă prima dată când un Bot de la {{host}} are nevoie de acest computer. După aceea, Botul apare aici.",
+    closed:
+      "Regula de la {{host}} nu le permite Boților de acolo să lucreze pe computerele personale.",
+    here: "Boții de la {{host}} rulează deja pe acest computer.",
+    plain:
+      "Boții de la {{host}} nu pot lucra aici, pentru că adresa începe cu http și nu dovedește ce computer răspunde. Adaugă spațiul de lucru cu o adresă care începe cu https.",
+    away: "{{host}} nu răspunde sau nu te-ai conectat la cont, așa că momentan Boții de acolo nu pot face nimic aici.",
+    unnamed: "Bot cu nume necunoscut",
+    allowed: "{{name}} poate lucra pe acest computer",
+    ran: "Comenzi rulate de la deschiderea Novogent",
+    nothing: "Niciun Bot nu a rulat nimic aici.",
+    running: "Rulează",
+    done: "Gata",
+    ended: "S-a încheiat cu codul {{code}}",
+    stop: "Oprește tot ce rulează Boții aici",
+    stopped: "S-a oprit tot ce rulau Boții aici.",
   },
 };

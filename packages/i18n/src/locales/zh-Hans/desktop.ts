@@ -84,6 +84,8 @@ export const desktop: Translated = {
     count_other: "{{count}} 个 Bot 等你处理",
     line: "{{name}}：{{line}}",
     more_other: "另有 {{count}} 个",
+    computer: "这台电脑上的 Bot…",
+    working_other: "Bot 正在这台电脑上运行 {{count}} 条命令",
   },
   setup: {
     title: "连接哪个 Novogent？",
@@ -176,5 +178,34 @@ export const desktop: Translated = {
     detail: "允许后，Novogent 会在这台电脑上为这个工作区记住这个选择。",
     allow: "允许",
     refuse: "暂不",
+  },
+  device: {
+    ask: "允许 {{name}} 在这台电脑上工作？",
+    workspace: "工作区：{{host}}",
+    meaning:
+      "你在这个应用中给这个 Bot 发消息时，它可以在这里运行命令，读取、更改和删除你的文件。它读取的内容会发送到工作区和它使用的 AI 模型。每个 Bot，Novogent 只询问一次。",
+    first: "第一条命令：{{command}}",
+    allow: "允许",
+    refuse: "不允许",
+  },
+  work: {
+    title: "这台电脑上的 Bot",
+    intro: "你在这个应用中给已允许的 Bot 发消息时，它可以在这里运行命令。关闭开关即可收回权限。",
+    shell: "Bot 需要 Git for Windows 才能在这台电脑上工作。请先安装，然后重新打开 Novogent。",
+    none: "{{host}} 的 Bot 第一次需要使用这台电脑时，Novogent 会询问你。之后，这个 Bot 就会出现在这里。",
+    closed: "{{host}} 的规则不允许 Bot 使用成员自己的电脑。",
+    here: "{{host}} 的 Bot 本来就在这台电脑上运行。",
+    plain:
+      "{{host}} 的 Bot 不能在这里工作，因为它的网址以 http 开头，无法确认响应的是哪台电脑。请用以 https 开头的网址添加这个工作区。",
+    away: "{{host}} 没有响应，或者你已退出登录，因此它的 Bot 现在无法在这里做任何事。",
+    unnamed: "名称未知的 Bot",
+    allowed: "{{name}} 可以在这台电脑上工作",
+    ran: "本次打开 Novogent 后运行的命令",
+    nothing: "还没有 Bot 在这里运行过命令。",
+    running: "正在运行",
+    done: "已完成",
+    ended: "已结束，退出代码 {{code}}",
+    stop: "停止这台电脑上的所有命令",
+    stopped: "Bot 在这里运行的所有命令都已停止。",
   },
 };

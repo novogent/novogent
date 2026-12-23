@@ -85,6 +85,8 @@ export const desktop: Translated = {
     count_other: "{{count}} Bot menunggu Anda",
     line: "{{name}}: {{line}}",
     more_other: "{{count}} lainnya",
+    computer: "Bot di komputer ini…",
+    working_other: "{{count}} perintah Bot sedang berjalan di komputer ini",
   },
   setup: {
     title: "Novogent yang mana?",
@@ -180,5 +182,36 @@ export const desktop: Translated = {
     detail: "Jika diizinkan, Novogent mengingat pilihan ini untuk ruang kerja ini di komputer ini.",
     allow: "Izinkan",
     refuse: "Nanti saja",
+  },
+  device: {
+    ask: "Izinkan {{name}} bekerja di komputer ini?",
+    workspace: "Ruang kerja: {{host}}",
+    meaning:
+      "Saat Anda mengirim pesan ke Bot ini dari aplikasi ini, Bot bisa menjalankan perintah di sini serta membaca, mengubah, dan menghapus file Anda. Apa pun yang dibaca Bot dikirim ke ruang kerja dan ke model AI yang dipakainya. Novogent menanyakannya sekali untuk setiap Bot.",
+    first: "Perintah pertama: {{command}}",
+    allow: "Izinkan",
+    refuse: "Jangan izinkan",
+  },
+  work: {
+    title: "Bot di komputer ini",
+    intro:
+      "Bot yang Anda izinkan bisa menjalankan perintah di sini saat menerima pesan Anda dari aplikasi ini. Nonaktifkan untuk mencabut izinnya.",
+    shell:
+      "Bot memerlukan Git for Windows untuk bekerja di komputer ini. Instal dulu, lalu buka lagi Novogent.",
+    none: "Saat Bot dari {{host}} pertama kali memerlukan komputer ini, Novogent meminta izin Anda. Setelah itu, Bot tersebut muncul di sini.",
+    closed: "Aturan {{host}} tidak mengizinkan Bot-nya bekerja di komputer pribadi siapa pun.",
+    here: "Bot dari {{host}} memang sudah berjalan di komputer ini.",
+    plain:
+      "Bot dari {{host}} tidak bisa bekerja di sini karena alamatnya diawali http, sehingga tidak bisa dipastikan komputer mana yang merespons. Tambahkan ruang kerja itu dengan alamat yang diawali https.",
+    away: "{{host}} tidak merespons atau Anda sudah keluar dari akun, jadi saat ini Bot-nya tidak bisa melakukan apa pun di sini.",
+    unnamed: "Bot yang namanya tidak diketahui",
+    allowed: "{{name}} boleh bekerja di komputer ini",
+    ran: "Perintah sejak Novogent dibuka",
+    nothing: "Belum ada Bot yang menjalankan apa pun di sini.",
+    running: "Berjalan",
+    done: "Selesai",
+    ended: "Berakhir dengan kode {{code}}",
+    stop: "Hentikan semua pekerjaan Bot di komputer ini",
+    stopped: "Semua yang dijalankan Bot di sini sudah dihentikan.",
   },
 };

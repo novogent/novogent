@@ -174,6 +174,8 @@ export const chat: Translated = {
     waitingLimit: "بانتظار تجدّد حد النموذج · حتى {{time}}",
     waitingBusy: "النموذج مشغول · محاولة جديدة في {{time}}",
   },
+  withoutComputer:
+    "أُرسلت رسالتك دون إتاحة هذا الكمبيوتر، لأن التطبيق لم يرصد ضغطة مفتاح أو نقرة لإرسالها. لإتاحته، اضغط على Enter في مربع الرسالة عند الإرسال.",
   work: {
     thinking: "يفكّر",
     thoughtFor: "فكّر لمدة {{duration}}",
@@ -187,6 +189,7 @@ export const chat: Translated = {
     steps_other: "{{count}} خطوة",
     showSteps: "إظهار الخطوات",
     hideSteps: "إخفاء الخطوات",
+    yourComputer: "على كمبيوترك",
     didntFinish: "لم يكتمل",
     thought: "التفكير",
     risky: "قرأ البوت {{name}} محتوى من الخارج فيه نص قد يحاول توجيه أوامر إليه.",

@@ -137,6 +137,14 @@ export const computer: Translated = {
     close: "Pa dé",
     closeAndGiveBack: "Dá a padà, kí o sì pa dé",
   },
+  yours: {
+    title: "Kọ̀ǹpútà rẹ",
+    open: "Àwọn Bot lórí kọ̀ǹpútà yìí",
+    footer:
+      "Tí o bá kọ̀wé sí {{name}} láti inú áàpù yìí, ó lè béèrè àyè láti ṣiṣẹ́ lórí kọ̀ǹpútà yìí. Áàpù máa fi ohun tí o gbà láàyè àti àṣẹ tó ti ṣiṣẹ́ hàn, o sì lè dá wọn dúró níbẹ̀.",
+    shared:
+      "{{name}} kò lè ṣiṣẹ́ lórí kọ̀ǹpútà yìí. Bot tí ẹlòmíràn kò lò tàbí ṣàkóso rí, tí kò sì so mọ́ áàpù ìfọ̀rọ̀ránṣẹ́ kankan, nìkan ló lè ṣe bẹ́ẹ̀.",
+  },
   settings: {
     title: "Aṣàwákiri",
     browserOnScreen: "Ṣí aṣàwákiri {{name}} níbí",

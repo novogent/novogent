@@ -721,6 +721,113 @@ export const settings: Translated = {
   maintenanceRisk:
     "Údržba může přerušit práci i tady: {{names}}. Počítače, které jsou offline, znovu připojte. Ty, které sdílejí Hermes, aktualizujte nebo opravte společně.",
   unknownMachine: "neznámý počítač",
+  updates: {
+    title: "Aktualizace Novogentu",
+    notSetUp: "Tato verze nemá nastavené automatické aktualizace. Nové verze sama nevyhledává.",
+    neverChecked: "Zatím nezkontrolováno",
+    checked: "Aktuální verze. Poslední kontrola: {{time}}.",
+    checkedWaiting: "Poslední kontrola: {{time}}",
+    check: "Zkontrolovat teď",
+    checking: "Vyhledávání aktualizací…",
+    checkFailed: "Aktualizace se nepodařilo zkontrolovat. Zkuste to znovu.",
+    loadFailed: "Aktualizace Novogentu se nepodařilo načíst.",
+    problem: {
+      unreachable: "Při poslední kontrole nepřišla odpověď. Novogent to zkusí znovu asi do hodiny.",
+      refused:
+        "Poslední kontrola našla něco, co tvůrci Novogentu nepodepsali. Novogent to nepoužil a dál běží tato verze.",
+      tooNew:
+        "Vyšla nová verze, kterou tato neumí přečíst. Spusťte na serveru novogent update, nebo nainstalujte nejnovější aplikaci pro počítač.",
+      older: "Poslední kontrola našla starší verzi, než jakou už Novogent viděl. Nepoužil ji.",
+    },
+    quiet: {
+      unreached:
+        "Novogent se už dva týdny nespojil se svou aktualizační adresou, takže mu můžou chybět bezpečnostní aktualizace. Zkontrolujte připojení serveru k internetu.",
+      old: "Novogent už měsíce nenašel nic nového. Pokud víte o novější verzi, tento server se k ní možná nedostane.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Naléhavá bezpečnostní aktualizace",
+      security: "Bezpečnostní aktualizace",
+      ordinary: "Nová verze",
+    },
+    when: "Nainstaluje se sama, až vaši Boti dokončí rozdělanou práci. Nejdřív: {{from}}. Nejpozději: {{latest}}.",
+    postponed: "Odloženo do: {{from}}. Potom se nainstaluje sama. Nejpozději: {{latest}}.",
+    hold: {
+      ordinary: "Nainstaluje se, až budete chtít.",
+      hermes:
+        "Potřebuje Hermes {{hermes}} nebo novější. Nejdřív níže aktualizujte Hermes. Jeho aktualizaci nejde vrátit zpět, proto ji Novogent sám nespustí.",
+      shared:
+        "Stejný Hermes používá na tomto počítači ještě jiný Novogent, proto se aktualizace nenainstaluje sama. Vyberte vhodnou chvíli a nainstalujte ji tady.",
+      off: "Automatická instalace je vypnutá, takže aktualizace čeká na vás.",
+      takenBack: "Někdo se vrátil k předchozí verzi, proto se tato nenainstaluje sama.",
+      failed: "Instalace několikrát selhala, proto se už sama nespustí.",
+    },
+    way: {
+      container:
+        "Tento Novogent běží z obrazu Dockeru. Nové verze získáte, když obraz aktualizujete tam, kde ho provozujete.",
+      app: "Nové verze na tento server instaluje aplikace Novogent pro počítač, která je na něm nainstalovaná. Aktualizujete tak, že ji tam otevřete.",
+      noService:
+        "Tento server neběží jako služba na pozadí, takže se neumí sám restartovat. Nové verze získáte, když na něm spustíte novogent update.",
+      development: "Toto je vývojová kopie. Nové verze dostává spolu s kódem.",
+      workspace:
+        "O aktualizace všech pracovních prostorů na tomto serveru se stará ten první. Uvidíte je v jeho nastavení.",
+    },
+    notes: "Co se změní",
+    install: "Nainstalovat teď",
+    postpone: "Odložit o den",
+    installHint:
+      "Během instalace nebude Novogent minutu nebo dvě dostupný. Boti budou pracovat dál.",
+    failedAction: "Nepodařilo se to. Stránka teď ukazuje aktuální stav.",
+    running: {
+      starting: "Instalace Novogentu {{version}}. Připravování…",
+      downloading: "Instalace Novogentu {{version}}. Stahování…",
+      checking: "Instalace Novogentu {{version}}. Kontrola staženého souboru…",
+      installing: "Instalace Novogentu {{version}}. Novogent nebude minutu nebo dvě dostupný…",
+    },
+    lastDone: "Poslední instalace: Novogent {{version}}, {{time}}.",
+    lastFailed: "Novogent {{version}} se nepodařilo nainstalovat ({{time}}). {{why}}",
+    why: {
+      busy: "Právě probíhalo zálohování nebo jiná změna. Novogent to zkusí znovu.",
+      download: "Stahování se nedokončilo.",
+      refused: "Stažený soubor nebyl podepsaný tvůrci Novogentu, takže se nepoužil.",
+      hermes: "Hermes je starší, než je potřeba.",
+      update: "Dál běží předchozí verze.",
+      interrupted: "Instalace se přerušila a dál běží předchozí verze.",
+    },
+    automatic: "Instalovat bezpečnostní aktualizace automaticky",
+    automaticHint:
+      "Před každou i po ní dostanete zprávu. Ostatní aktualizace počkají, až je nainstalujete.",
+    automaticFailed: "Změnu se nepodařilo uložit. Zkuste to znovu.",
+    tell: {
+      willTitle: "Novogent {{version}} opravuje bezpečnostní problém",
+      willBody:
+        "Nainstaluje se sám, až vaši Boti dokončí rozdělanou práci. Nejdřív: {{from}}. Nejpozději: {{latest}}. Odložit to můžete v Nastavení > Server.\n\n{{notes}}",
+      newTitle: "Vyšel Novogent {{version}}",
+      newBody: "Nainstalujte ho v Nastavení > Server, až se vám to bude hodit.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} opravuje bezpečnostní problém a čeká na vás",
+      needs: {
+        hermes:
+          "Potřebuje Hermes {{hermes}} nebo novější. Aktualizaci Hermesu nejde vrátit zpět. V Nastavení > Server proto nejdřív aktualizujte Hermes a pak tam nainstalujte Novogent.",
+        shared:
+          "Stejný Hermes používá na tomto počítači ještě jiný Novogent, proto se aktualizace nenainstaluje sama. Vyberte vhodnou chvíli a nainstalujte ji v Nastavení > Server.",
+        off: "Automatická instalace je vypnutá. Nainstalujte ho v Nastavení > Server.",
+        app: "Na počítači, kde běží tento server, otevřete aplikaci Novogent pro počítač. Ta ho nainstaluje.",
+        container:
+          "Tento Novogent běží z obrazu Dockeru. Aktualizujte obraz tam, kde ho provozujete.",
+        noService: "Nainstalujete ho tak, že na serveru spustíte novogent update.",
+      },
+      doneTitle: "Novogent {{version}} je nainstalovaný",
+      doneBody: "Nahradil verzi {{from}}. Všechno zase běží.",
+      failedTitle: "Novogent {{version}} se nepodařilo nainstalovat",
+      failedBody:
+        "Dál běží verze {{from}} a Novogent už to sám znovu nezkusí. Co se stalo, najdete v Nastavení > Server.",
+      failedAgain:
+        "Dál běží verze {{from}}. Novogent to sám zkusí znovu. Co se stalo, najdete v Nastavení > Server.",
+      quietTitle: "Novogentu můžou chybět aktualizace",
+      quietBody:
+        "Tento server už dlouho nedostal žádnou novou zprávu o aktualizacích. Proč, zjistíte v Nastavení > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Aktualizovat",
     startUntested: "Přesto aktualizovat",

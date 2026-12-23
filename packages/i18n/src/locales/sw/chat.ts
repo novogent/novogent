@@ -168,6 +168,8 @@ export const chat: Translated = {
     waitingLimit: "Anasubiri kikomo cha modeli kianze upya · hadi {{time}}",
     waitingBusy: "Modeli ina shughuli nyingi · atajaribu tena {{time}}",
   },
+  withoutComputer:
+    "Ujumbe wako umetumwa bila kompyuta hii, kwa sababu programu haikuona ukibonyeza kitufe wala kubofya. Ili utume pamoja na kompyuta hii, bonyeza Enter kwenye kisanduku cha ujumbe.",
   work: {
     thinking: "Anafikiria",
     thoughtFor: "Amefikiria kwa {{duration}}",
@@ -177,6 +179,7 @@ export const chat: Translated = {
     steps_other: "hatua {{count}}",
     showSteps: "Onyesha hatua",
     hideSteps: "Ficha hatua",
+    yourComputer: "Kwenye kompyuta yako",
     didntFinish: "Haikukamilika",
     thought: "Mawazo",
     risky:

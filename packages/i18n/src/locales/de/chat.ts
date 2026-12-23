@@ -174,6 +174,8 @@ export const chat: Translated = {
     waitingLimit: "Limit des Modells erreicht · Pause bis {{time}}",
     waitingBusy: "Modell ist ausgelastet · Nächster Versuch: {{time}}",
   },
+  withoutComputer:
+    "Deine Nachricht wurde ohne diesen Computer gesendet, weil die App dafür weder einen Tastendruck noch einen Klick erkannt hat. Drücke im Nachrichtenfeld die Eingabetaste, um sie mit diesem Computer zu senden.",
   work: {
     thinking: "Denkt nach",
     thoughtFor: "{{duration}} nachgedacht",
@@ -183,6 +185,7 @@ export const chat: Translated = {
     steps_other: "{{count}} Schritte",
     showSteps: "Schritte anzeigen",
     hideSteps: "Schritte ausblenden",
+    yourComputer: "Auf deinem Computer",
     didntFinish: "Nicht abgeschlossen",
     thought: "Gedankengang",
     risky:

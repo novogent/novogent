@@ -143,6 +143,14 @@ export const computer: Translated = {
     close: "Schließen",
     closeAndGiveBack: "Zurückgeben und schließen",
   },
+  yours: {
+    title: "Dein Computer",
+    open: "Bots auf diesem Computer",
+    footer:
+      "Wenn du {{name}} aus dieser App schreibst, kann der Bot um Erlaubnis bitten, auf diesem Computer zu arbeiten. Die App zeigt dir, was du erlaubt hast und was gelaufen ist. Dort kannst du es auch stoppen.",
+    shared:
+      "{{name}} kann nicht auf diesem Computer arbeiten. Das geht nur mit einem Bot, den außer dir noch niemand genutzt oder verwaltet hat und mit dem kein Messenger verbunden ist.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "Browser von {{name}} hier öffnen",

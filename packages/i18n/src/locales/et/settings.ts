@@ -704,6 +704,119 @@ export const settings: Translated = {
   maintenanceRisk:
     "Hooldus võib katkestada töö ka siin: {{names}}. Taasta ühenduseta arvutite ühendus ja kooskõlasta uuendamine või parandamine nendes arvutites, mis kasutavad sama Hermest.",
   unknownMachine: "tundmatu arvuti",
+  updates: {
+    title: "Novogenti uuendused",
+    notSetUp:
+      "Selles versioonis pole automaatsed uuendused seadistatud. Uusi versioone see ise ei otsi.",
+    neverChecked: "Veel kontrollimata",
+    checked: "Ajakohane. Viimati kontrollitud: {{time}}.",
+    checkedWaiting: "Viimati kontrollitud: {{time}}",
+    check: "Otsi kohe",
+    checking: "Uuenduste otsimine…",
+    checkFailed: "Uuendusi ei õnnestunud otsida. Proovi uuesti.",
+    loadFailed: "Novogenti uuendusi ei õnnestunud laadida.",
+    problem: {
+      unreachable:
+        "Viimasel kontrollimisel ei tulnud vastust. Novogent proovib umbes tunni jooksul uuesti.",
+      refused:
+        "Viimasel kontrollimisel leiti midagi, mida Novogenti tegijad pole allkirjastanud. Seda ei kasutatud ja praegune versioon töötab edasi.",
+      tooNew:
+        "Saadaval on uus versioon, mida praegune lugeda ei oska. Käivita serveris novogent update või installi uusim töölauarakendus.",
+      older:
+        "Viimasel kontrollimisel leiti versioon, mis on varem nähtust vanem. Seda ei kasutatud.",
+    },
+    quiet: {
+      unreached:
+        "Novogent pole kaks nädalat oma uuenduste aadressiga ühendust saanud, seega võib mõni turvauuendus puudu olla. Kontrolli serveri internetiühendust.",
+      old: "Novogent pole mitu kuud midagi uut leidnud. Kui tead, et uuem versioon on olemas, siis see server võib-olla ei jõua selleni.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Kiireloomuline turvauuendus",
+      security: "Turvauuendus",
+      ordinary: "Uus versioon",
+    },
+    when: "Installib end ise, kui sinu Botid on pooleliolevad tööd lõpetanud. Kõige varem: {{from}}. Hiljemalt: {{latest}}.",
+    postponed:
+      "Edasi lükatud, installib end hiljem ise. Kõige varem: {{from}}. Hiljemalt: {{latest}}.",
+    hold: {
+      ordinary: "Installi see siis, kui sulle sobib.",
+      hermes:
+        "Vaja on Hermest {{hermes}} või uuemat. Uuenda kõigepealt Hermes, selle leiad altpoolt. Hermese uuendust ei saa tagasi võtta, seepärast ei tee Novogent seda ise.",
+      shared:
+        "Sama Hermest kasutab selles arvutis veel üks Novogent, seepärast see uuendus end ise ei installi. Vali sobiv aeg ja installi see siit.",
+      off: "Automaatne installimine on väljas, uuendus ootab sind.",
+      takenBack:
+        "Keegi läks tagasi eelmisele versioonile, seepärast see uuendus end ise ei installi.",
+      failed: "Installimine ebaõnnestus mitu korda, seepärast Novogent ise enam ei proovi.",
+    },
+    way: {
+      container:
+        "See Novogent töötab Dockeri tõmmisest. Uute versioonide saamiseks uuenda tõmmist seal, kus Novogent töötab.",
+      app: "Selle serveri uued versioonid installib Novogenti töölauarakendus serveri arvutis. Uuendamiseks ava rakendus seal.",
+      noService:
+        "Sellel serveril pole taustateenust, seega ei saa see ennast taaskäivitada. Uute versioonide saamiseks käivita serveris novogent update.",
+      development: "See on arenduskoopia. Uued versioonid tulevad koos koodiga.",
+      workspace:
+        "Kõigi selle serveri tööruumide uuendustega tegeleb serveri esimene tööruum. Uuendusi näed selle seadetes.",
+    },
+    notes: "Mis muutub",
+    install: "Installi kohe",
+    postpone: "Lükka päev edasi",
+    installHint:
+      "Installimise ajal pole Novogent minuti või paari jooksul kättesaadav. Botid jätkavad oma tööd.",
+    failedAction: "See ei õnnestunud. Leht näitab nüüd tegelikku seisu.",
+    running: {
+      starting: "Novogenti {{version}} installimine. Ettevalmistus käib…",
+      downloading: "Novogenti {{version}} installimine. Allalaadimine käib…",
+      checking: "Novogenti {{version}} installimine. Allalaaditud faili kontrollimine…",
+      installing:
+        "Novogenti {{version}} installimine. Novogent pole minuti või paari jooksul kättesaadav…",
+    },
+    lastDone: "Novogent {{version}} installitud: {{time}}.",
+    lastFailed: "Novogenti {{version}} ei õnnestunud installida: {{time}}. {{why}}",
+    why: {
+      busy: "Samal ajal käis varundamine või mõni muu muudatus. Novogent proovib uuesti.",
+      download: "Allalaadimine jäi pooleli.",
+      refused: "Allalaaditud fail polnud allkirjastatud versioon, seepärast seda ei kasutatud.",
+      hermes: "Hermes on selle jaoks liiga vana.",
+      update: "Eelmine versioon töötab edasi.",
+      interrupted: "Installimine katkes, eelmine versioon töötab edasi.",
+    },
+    automatic: "Installi turvauuendused automaatselt",
+    automaticHint:
+      "Saad enne ja pärast iga uuendust sõnumi. Muud uuendused ootavad, kuni need ise installid.",
+    automaticFailed: "Seda ei õnnestunud muuta. Proovi uuesti.",
+    tell: {
+      willTitle: "Novogent {{version}} parandab turvaprobleemi",
+      willBody:
+        "Uuendus installib end ise, kui sinu Botid on pooleliolevad tööd lõpetanud. Kõige varem: {{from}}. Hiljemalt: {{latest}}. Edasi saad selle lükata siin: Seaded > Server.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} on saadaval",
+      newBody: "Installi see siis, kui sulle sobib: Seaded > Server.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} parandab turvaprobleemi ja vajab sind",
+      needs: {
+        hermes:
+          "Vaja on Hermest {{hermes}} või uuemat. Hermese uuendust ei saa tagasi võtta. Ava Seaded > Server, uuenda kõigepealt Hermes ja installi siis Novogent.",
+        shared:
+          "Sama Hermest kasutab selles arvutis veel üks Novogent, seepärast see uuendus end ise ei installi. Vali sobiv aeg ja installi see siin: Seaded > Server.",
+        off: "Automaatne installimine on väljas. Installi uuendus siin: Seaded > Server.",
+        app: "Ava Novogenti töölauarakendus arvutis, kus see server töötab. Rakendus installib uuenduse.",
+        container:
+          "See Novogent töötab Dockeri tõmmisest. Uuenda tõmmist seal, kus Novogent töötab.",
+        noService: "Installimiseks käivita serveris novogent update.",
+      },
+      doneTitle: "Novogent {{version}} on installitud",
+      doneBody: "See asendas versiooni {{from}}. Kõik töötab jälle.",
+      failedTitle: "Novogenti {{version}} ei õnnestunud installida",
+      failedBody:
+        "Edasi töötab versioon {{from}} ja Novogent ise uuesti ei proovi. Mis juhtus, näed siit: Seaded > Server.",
+      failedAgain:
+        "Edasi töötab versioon {{from}}. Novogent proovib ise uuesti. Mis juhtus, näed siit: Seaded > Server.",
+      quietTitle: "Novogentil võib uuendusi puudu olla",
+      quietBody:
+        "See server pole ammu ühtegi värsket uuendusteadet saanud. Põhjuse leiad siit: Seaded > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Uuenda",
     startUntested: "Uuenda ikkagi",

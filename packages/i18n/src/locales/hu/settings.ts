@@ -716,6 +716,116 @@ export const settings: Translated = {
   maintenanceRisk:
     "A karbantartás ezeken a gépeken is megszakíthatja a munkát: {{names}}. Csatlakoztasd újra az offline gépeket, és hangold össze a frissítést vagy a javítást azokon, amelyek közös Hermest használnak.",
   unknownMachine: "ismeretlen gép",
+  updates: {
+    title: "Novogent-frissítések",
+    notSetUp:
+      "Ebben a verzióban nincsenek beállítva az automatikus frissítések. Magától nem keres új verziót.",
+    neverChecked: "Még nem volt ellenőrzés",
+    checked: "Naprakész. Utolsó ellenőrzés: {{time}}.",
+    checkedWaiting: "Utolsó ellenőrzés: {{time}}",
+    check: "Ellenőrzés most",
+    checking: "Ellenőrzés…",
+    checkFailed: "Nem sikerült frissítést keresni. Próbáld újra.",
+    loadFailed: "Nem sikerült betölteni a Novogent frissítéseit.",
+    problem: {
+      unreachable:
+        "Az utolsó ellenőrzéskor nem érkezett válasz. A Novogent nagyjából egy órán belül újra próbálja.",
+      refused:
+        "Az utolsó ellenőrzés olyasmit talált, amit nem a Novogent készítői írtak alá. A Novogent nem használta fel, és továbbra is ez a verzió fut.",
+      tooNew:
+        "Megjelent egy új verzió, amelyet ez a mostani nem tud beolvasni. Futtasd a szerveren a novogent update parancsot, vagy telepítsd a legújabb asztali alkalmazást.",
+      older:
+        "Az utolsó ellenőrzés régebbi verziót talált, mint amilyet a Novogent már látott, ezért nem használta fel.",
+    },
+    quiet: {
+      unreached:
+        "A Novogent két hete nem éri el a frissítési címét, ezért biztonsági frissítésekről maradhat le. Ellenőrizd a szerver internetkapcsolatát.",
+      old: "A Novogent hónapok óta nem talált semmi újat. Ha tudsz újabb verzióról, ez a szerver talán nem éri el.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Sürgős biztonsági frissítés",
+      security: "Biztonsági frissítés",
+      ordinary: "Új verzió",
+    },
+    when: "Magától települ, amint a Botjaid befejezték, amin dolgoznak. Legkorábban: {{from}}. Legkésőbb: {{latest}}.",
+    postponed: "Elhalasztva eddig: {{from}}. Utána magától települ, legkésőbb: {{latest}}.",
+    hold: {
+      ordinary: "Akkor települ, amikor te szeretnéd.",
+      hermes:
+        "Hermes {{hermes}} vagy újabb kell hozzá. Előbb frissítsd lent a Hermest. A Hermes frissítése nem vonható vissza, ezért a Novogent nem végzi el magától.",
+      shared:
+        "Ugyanezt a Hermest egy másik Novogent is használja ezen a számítógépen, ezért ez a verzió nem települ magától. Válassz egy alkalmas időpontot, és telepítsd itt.",
+      off: "Az automatikus telepítés ki van kapcsolva, ezért rád vár.",
+      takenBack: "Valaki visszatért az ezt megelőző verzióra, ezért nem települ magától.",
+      failed: "Többször sem sikerült telepíteni, ezért a Novogent magától nem próbálja újra.",
+    },
+    way: {
+      container:
+        "Ez a Novogent Docker-lemezképből fut. Az új verziókhoz ott frissítsd a lemezképet, ahol futtatod.",
+      app: "Az új verziókat a szerver gépén lévő asztali Novogent alkalmazás telepíti. A frissítéshez ott nyisd meg az alkalmazást.",
+      noService:
+        "Ennek a szervernek nincs háttérszolgáltatása, ezért nem tudja újraindítani magát. Az új verziókhoz futtasd a szerveren a novogent update parancsot.",
+      development: "Ez egy fejlesztői példány. Az új verziókat a kódjával együtt kapja meg.",
+      workspace:
+        "Ezen a szerveren az első munkaterület intézi a frissítéseket az összes többi helyett is. Ha látni szeretnéd őket, nyisd meg annak a munkaterületnek a beállításait.",
+    },
+    notes: "Mi változik",
+    install: "Telepítés most",
+    postpone: "Halasztás egy nappal",
+    installHint:
+      "Telepítés közben a Novogent egy-két percig nem érhető el. A Botjaid közben tovább dolgoznak.",
+    failedAction: "Ez nem sikerült. Az oldalon most a tényleges állapotot látod.",
+    running: {
+      starting: "Novogent {{version}} telepítése. Előkészítés…",
+      downloading: "Novogent {{version}} telepítése. Letöltés…",
+      checking: "Novogent {{version}} telepítése. A letöltött fájl ellenőrzése…",
+      installing: "Novogent {{version}} telepítése. A Novogent egy-két percig nem lesz elérhető…",
+    },
+    lastDone: "A Novogent {{version}} telepítve: {{time}}.",
+    lastFailed: "A Novogent {{version}} telepítése nem sikerült: {{time}}. {{why}}",
+    why: {
+      busy: "Éppen biztonsági mentés vagy más módosítás futott. A Novogent újra próbálja.",
+      download: "A letöltés nem fejeződött be.",
+      refused: "A letöltött fájl nem az aláírt verzió volt, ezért a Novogent nem használta fel.",
+      hermes: "A Hermes régebbi, mint ami kell hozzá.",
+      update: "Továbbra is a korábbi verzió fut.",
+      interrupted: "Félbeszakadt, továbbra is a korábbi verzió fut.",
+    },
+    automatic: "Biztonsági frissítések automatikus telepítése",
+    automaticHint:
+      "Mindegyik előtt és után üzenetet kapsz. A többi frissítés megvárja, hogy te telepítsd.",
+    automaticFailed: "Nem sikerült módosítani. Próbáld újra.",
+    tell: {
+      willTitle: "A Novogent {{version}} biztonsági hibát javít",
+      willBody:
+        "Magától települ, amint a Botjaid befejezték, amin dolgoznak. Legkorábban: {{from}}. Legkésőbb: {{latest}}. Itt halaszthatod el: Beállítások > Szerver.\n\n{{notes}}",
+      newTitle: "Megjelent a Novogent {{version}}",
+      newBody: "Telepítsd, amikor neked megfelel, itt: Beállítások > Szerver.\n\n{{notes}}",
+      needsTitle: "A Novogent {{version}} biztonsági hibát javít, és rád vár",
+      needs: {
+        hermes:
+          "Hermes {{hermes}} vagy újabb kell hozzá. A Hermes frissítése nem vonható vissza, ezért előbb te frissítsd a Hermest, majd telepítsd a Novogentet itt: Beállítások > Szerver.",
+        shared:
+          "Ugyanezt a Hermest egy másik Novogent is használja ezen a számítógépen, ezért ez a verzió nem települ magától. Válassz egy alkalmas időpontot, és telepítsd itt: Beállítások > Szerver.",
+        off: "Az automatikus telepítés ki van kapcsolva. Itt telepítheted: Beállítások > Szerver.",
+        app: "Nyisd meg az asztali Novogent alkalmazást azon a számítógépen, amelyen ez a szerver fut. Az alkalmazás telepíti az új verziót.",
+        container:
+          "Ez a Novogent Docker-lemezképből fut. Ott frissítsd a lemezképet, ahol futtatod.",
+        noService: "A telepítéshez futtasd a szerveren a novogent update parancsot.",
+      },
+      doneTitle: "A Novogent {{version}} telepítve",
+      doneBody: "A korábbi verzió {{from}} volt. Minden újra fut.",
+      failedTitle: "A Novogent {{version}} telepítése nem sikerült",
+      failedBody:
+        "Továbbra is a korábbi verzió fut ({{from}}), és a Novogent magától nem próbálja újra. Itt látod, mi történt: Beállítások > Szerver.",
+      failedAgain:
+        "Továbbra is a korábbi verzió fut ({{from}}). A Novogent magától újra próbálja. Itt látod, mi történt: Beállítások > Szerver.",
+      quietTitle: "A Novogent frissítésekről maradhat le",
+      quietBody:
+        "Ez a szerver régóta nem kapott friss értesítést a frissítésekről. Itt látod, miért: Beállítások > Szerver.",
+    },
+  },
   hermesUpdate: {
     start: "Frissítés",
     startUntested: "Frissítés mindenképp",

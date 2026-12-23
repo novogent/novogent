@@ -500,8 +500,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Inda Bots ke aiki",
       title: "Kowane Bot ya yi aiki a kwamfutarsa kaɗai",
-      footer:
-        "Ba za a ba Bots wata kwamfuta, sandbox na nesa ko burauzar cloud ba. Kafin a kunna, za a fara nuna muku abin da zai tsaya. Ana ajiye wannan nan take, dabam da sauran shafin.",
+      question: "A waɗanne kwamfutoci Bots za su iya aiki?",
+      saved: "Ana ajiye wannan nan take, dabam da sauran shafin.",
+      choice: {
+        people: "Ko’ina",
+        peopleName: "Ko’ina, har da kwamfutocin mutane",
+        peopleFooter:
+          "A manhajar kwamfuta, mutum na iya barin Bot ya yi aiki a tasa kwamfutar. Novogent na tambayarsa sau ɗaya kan kowane Bot.",
+        workspace: "Wurin aiki",
+        workspaceName: "A kwamfutocin wurin aiki kaɗai",
+        workspaceFooter:
+          "Babu Bot da zai yi aiki a kwamfutar wani mutum. Kwamfutocin da aka haɗa da sauran wuraren gudanar da umarni ba za su canza ba.",
+        one: "Tasu kaɗai",
+        oneName: "A kwamfutarsu kaɗai",
+        oneFooter:
+          "Ba za a ba Bots wata kwamfuta, sandbox na nesa ko burauzar cloud ba. Kafin a kunna, za a fara nuna muku abin da zai tsaya.",
+      },
       lead: "Ku ga abin da zai tsaya kafin ku kunna.",
       promise:
         "Novogent ba zai ba Bots wata kwamfuta, sandbox na nesa ko burauzar cloud ba. Sabis na bincike, sabis da aka haɗa da proxy na amfani da nasu adireshi, kuma umarni zai iya haɗuwa da wani wuri har yanzu.",
@@ -512,6 +526,7 @@ export const company: Translated = {
       notMoved:
         "Ba za a matsar da komai ba. Abin da ya tsaya ba zai koma aiki ba sai kun canza shi ko kun kashe ƙa’idar.",
       place: "Umarnansa za su tsaya: suna gudana a wani wuri ({{place}}).",
+      person: "Zai daina aiki a kwamfutar mutum.",
       browser: "Burauzarsa za ta tsaya: tana aiki a wata kwamfuta.",
       paired: "Ba zai karɓi aiki ba: yana kan wata kwamfuta da aka haɗa.",
       pairedUnknown: "Kwamfutar ba ta amsa ba, don haka ba a iya ƙirga duk ayyukanta ba.",
@@ -528,6 +543,7 @@ export const company: Translated = {
         "Abin da ke fita daga wannan kwamfutar na bi ta wani proxy. Ƙa’idar ba ta canza hakan.",
       turnOn: "Kunna",
       on: "Yanzu kowane Bot na aiki a kwamfutarsa kaɗai.",
+      onWorkspace: "Yanzu Bots ba sa aiki a kwamfutocin mutane.",
       off: "An kashe ƙa’idar. Ba a matsar ko sake kunna komai ba.",
       offLater:
         "An kashe ƙa’idar, amma Hermes bai karɓi canjin ba. Bots ɗinku za su ci gaba da ƙi har sai Novogent ya sake haɗuwa da shi.",
@@ -536,7 +552,9 @@ export const company: Translated = {
       loadFailed: "An kasa karanta abin da zai tsaya.",
       inForce: "A wannan wurin aiki, kowane Bot na aiki a kwamfutarsa kaɗai.",
       open: "Duba ƙa’idar",
-      held: "Har yanzu kowane Bot na aiki a kwamfutarsa kaɗai. Ƙa’idar wannan wurin aiki a kashe take, amma akwai wata a Hermes na Bots ɗinku, wadda wani Novogent ya saka ko ba a san inda ta fito ba.",
+      held: "Har yanzu kowane Bot na aiki a kwamfutarsa kaɗai. Ƙa’idar wannan wurin aiki ta ba da dama fiye da haka, amma akwai wata a Hermes na Bots ɗinku, wadda wani Novogent ya saka ko ba a san inda ta fito ba.",
+      heldWorkspace:
+        "Har yanzu Bots ɗinku ba za su iya aiki a kwamfutocin mutane ba. Ƙa’idar wannan wurin aiki a kashe take, amma akwai wata a Hermes na Bots ɗinku, wadda wani Novogent ya saka ko ba a san inda ta fito ba.",
       heldAdvice:
         "Ku cire ta ne kawai idan babu wani wurin aiki da ke buƙatarta. Duk Novogent da ke amfani da wannan Hermes har yanzu zai mayar da tasa ƙa’idar idan aka sake kunna shi.",
       lift: "Cire waccan ƙa’idar",
@@ -1190,6 +1208,20 @@ export const company: Translated = {
       "{{name}}: an warware canjin damar {{id}} ta yanke shawara a madadin {{bot}} a {{platform}}",
     ownComputerOn: "{{name}}: an saita kowane Bot ya yi aiki a kwamfutarsa kaɗai",
     ownComputerOff: "{{name}}: an sake barin Bots su yi aiki a wasu kwamfutoci",
+    ownComputerWorkspace: "{{name}}: an saita Bots su yi aiki a kwamfutocin wurin aiki kaɗai",
+    personComputer: {
+      allowed: "{{name}}: an ba {{bot}} izinin aiki a kwamfutarsu",
+      turnedOff: "{{name}}: an janye izinin {{bot}} na aiki a kwamfutarsu",
+      used: "{{bot}}: an yi amfani da kwamfutar {{name}} don wani saƙo",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}}: an kunna sabuntawar tsaro ta atomatik ta Novogent",
+      automaticOff: "{{name}}: an kashe sabuntawar tsaro ta atomatik ta Novogent",
+      postponed: "{{name}}: an jinkirta girka Novogent {{version}}",
+      asked: "{{name}}: an fara girka Novogent {{version}}",
+      installed: "An girka Novogent {{version}} a maimakon {{from}}",
+      failed: "An kasa girka Novogent {{version}}, har yanzu {{from}} ke aiki",
+    },
     undoneOwnComputerToast: "An warware. Ƙa’idar wannan wurin aiki a kashe take.",
     undoneChannelOwnerToast: "An warware. Masu yanke shawara a can sun koma yadda suke a da.",
     handover: "{{name}}: an miƙa tawagar {{from}} wa {{to}}",

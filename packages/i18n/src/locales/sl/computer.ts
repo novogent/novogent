@@ -139,6 +139,14 @@ export const computer: Translated = {
     close: "Zapri",
     closeAndGiveBack: "Vrni nadzor in zapri",
   },
+  yours: {
+    title: "Vaš računalnik",
+    open: "Boti na tem računalniku",
+    footer:
+      "Ko Botu {{name}} pišete iz te aplikacije, vas lahko prosi za dovoljenje za delo na tem računalniku. V aplikaciji vidite, kaj ste dovolili in kateri ukazi so se izvajali, delo pa lahko tudi ustavite.",
+    shared:
+      "{{name}} ne more delati na tem računalniku. To lahko samo Bot, s katerim ni delal in ga ni upravljal nihče drug in ki ni povezan z nobeno aplikacijo za sporočanje.",
+  },
   settings: {
     title: "Brskalnik",
     browserOnScreen: "Brskalnik Bota {{name}} na tem računalniku",

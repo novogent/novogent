@@ -714,6 +714,115 @@ export const settings: Translated = {
   maintenanceRisk:
     "Održavanje može prekinuti i rad na računarima: {{names}}. Ponovo povežite računare koji su van mreže i uskladite ažuriranje ili popravku na onima koji dijele Hermes.",
   unknownMachine: "nepoznat računar",
+  updates: {
+    title: "Ažuriranja Novogenta",
+    notSetUp:
+      "U ovoj verziji automatska ažuriranja nisu postavljena. Novogent ne provjerava sam ima li novih verzija.",
+    neverChecked: "Još nije provjereno",
+    checked: "Ažurno. Posljednja provjera: {{time}}.",
+    checkedWaiting: "Posljednja provjera: {{time}}",
+    check: "Provjeri sada",
+    checking: "Provjera…",
+    checkFailed: "Provjera nije uspjela. Pokušajte ponovo.",
+    loadFailed: "Ažuriranja Novogenta nisu učitana.",
+    problem: {
+      unreachable:
+        "Pri posljednjoj provjeri nije bilo odgovora. Novogent će pokušati ponovo u narednih sat vremena.",
+      refused:
+        "Pri posljednjoj provjeri pronađeno je nešto što autori Novogenta nisu potpisali. To nije iskorišteno i ova verzija radi dalje.",
+      tooNew:
+        "Postoji nova verzija koju ova ne može pročitati. Na serveru izvršite komandu novogent update ili instalirajte najnoviju aplikaciju za računar.",
+      older:
+        "Pri posljednjoj provjeri pronađena je verzija starija od one koja je već viđena. Nije iskorištena.",
+    },
+    quiet: {
+      unreached:
+        "Novogent već dvije sedmice ne može doći do adrese za ažuriranja, pa mu možda nedostaju sigurnosna ažuriranja. Provjerite internetsku vezu servera.",
+      old: "Novogent mjesecima nije pronašao ništa novo. Ako znate da postoji novija verzija, ovaj server možda ne može doći do nje.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Hitno sigurnosno ažuriranje",
+      security: "Sigurnosno ažuriranje",
+      ordinary: "Nova verzija",
+    },
+    when: "Instalira se automatski kad Botovi završe ono što rade. Najranije: {{from}}. Najkasnije: {{latest}}.",
+    postponed: "Odgođeno do: {{from}}. Nakon toga se instalira automatski. Najkasnije: {{latest}}.",
+    hold: {
+      ordinary: "Instalirat će se kad vi to odlučite.",
+      hermes:
+        "Potreban je Hermes {{hermes}} ili noviji. Prvo ažurirajte Hermes ispod. Ažuriranje Hermesa se ne može opozvati, pa ga Novogent ne pokreće sam.",
+      shared:
+        "Isti Hermes koristi još jedan Novogent na ovom računaru, pa se ova verzija ne instalira automatski. Instalirajte je ovdje kad vam odgovara.",
+      off: "Automatsko instaliranje je isključeno, pa ova verzija čeka vas.",
+      takenBack: "Neko je vratio prethodnu verziju, pa se ova ne instalira automatski.",
+      failed: "Instaliranje nije uspjelo nekoliko puta, pa Novogent više ne pokušava sam.",
+    },
+    way: {
+      container:
+        "Ovaj Novogent radi iz Docker slike. Za nove verzije ažurirajte sliku tamo gdje je pokrećete.",
+      app: "Nove verzije ovog servera instalira Novogentova aplikacija na računaru na kojem server radi. Otvorite je tamo da ga ažurirate.",
+      noService:
+        "Ovaj server nema pozadinsku uslugu, pa se ne može sam ponovo pokrenuti. Za nove verzije izvršite na serveru komandu novogent update.",
+      development: "Ovo je razvojna kopija. Nove verzije stižu zajedno s kodom.",
+      workspace:
+        "Prvi radni prostor na ovom serveru brine se o ažuriranjima za sve ostale. Otvorite njegove postavke da ih vidite.",
+    },
+    notes: "Šta se mijenja",
+    install: "Instaliraj sada",
+    postpone: "Odgodi za jedan dan",
+    installHint:
+      "Novogent nije dostupan minutu ili dvije dok se instalira. Botovi nastavljaju raditi.",
+    failedAction: "To nije uspjelo. Stranica sada prikazuje trenutno stanje.",
+    running: {
+      starting: "Novogent {{version}} se instalira. Priprema…",
+      downloading: "Novogent {{version}} se instalira. Preuzimanje…",
+      checking: "Novogent {{version}} se instalira. Provjera preuzetog fajla…",
+      installing: "Novogent {{version}} se instalira. Neće biti dostupan minutu ili dvije…",
+    },
+    lastDone: "Novogent {{version}} je instaliran: {{time}}.",
+    lastFailed: "Novogent {{version}} nije instaliran ({{time}}). {{why}}",
+    why: {
+      busy: "Upravo se pravila sigurnosna kopija ili je u toku bila neka druga promjena. Novogent će pokušati ponovo.",
+      download: "Preuzimanje nije završeno.",
+      refused: "Preuzeti fajl nije bio potpisana verzija, pa nije iskorišten.",
+      hermes: "Hermes je stariji nego što je potrebno.",
+      update: "Prethodna verzija i dalje radi.",
+      interrupted: "Instaliranje je prekinuto, a prethodna verzija i dalje radi.",
+    },
+    automatic: "Automatski instaliraj sigurnosna ažuriranja",
+    automaticHint:
+      "Prije i poslije svakog dobijate poruku. Ostala ažuriranja čekaju da ih vi instalirate.",
+    automaticFailed: "Promjena nije sačuvana. Pokušajte ponovo.",
+    tell: {
+      willTitle: "Novogent {{version}} otklanja sigurnosni propust",
+      willBody:
+        "Instalira se automatski kad Botovi završe ono što rade. Najranije: {{from}}. Najkasnije: {{latest}}. Možete ga odgoditi na stranici Postavke > Server.\n\n{{notes}}",
+      newTitle: "Dostupan je Novogent {{version}}",
+      newBody: "Instalirajte ga kad vam odgovara, na stranici Postavke > Server.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} otklanja sigurnosni propust i čeka vas",
+      needs: {
+        hermes:
+          "Potreban je Hermes {{hermes}} ili noviji. Ažuriranje Hermesa se ne može opozvati, pa na stranici Postavke > Server prvo ažurirajte Hermes, a zatim tamo instalirajte Novogent.",
+        shared:
+          "Isti Hermes koristi još jedan Novogent na ovom računaru, pa se ova verzija ne instalira automatski. Instalirajte je kad vam odgovara, na stranici Postavke > Server.",
+        off: "Automatsko instaliranje je isključeno. Instalirajte ga na stranici Postavke > Server.",
+        app: "Otvorite Novogentovu aplikaciju na računaru na kojem ovaj server radi. Ona će ga instalirati.",
+        container: "Ovaj Novogent radi iz Docker slike. Ažurirajte sliku tamo gdje je pokrećete.",
+        noService: "Da ga instalirate, izvršite na serveru komandu novogent update.",
+      },
+      doneTitle: "Novogent {{version}} je instaliran",
+      doneBody: "Zamijenio je verziju {{from}}. Sve opet radi.",
+      failedTitle: "Novogent {{version}} nije instaliran",
+      failedBody:
+        "I dalje radi verzija {{from}}, a Novogent neće sam pokušati ponovo. Na stranici Postavke > Server piše šta se dogodilo.",
+      failedAgain:
+        "I dalje radi verzija {{from}}. Novogent će sam pokušati ponovo. Na stranici Postavke > Server piše šta se dogodilo.",
+      quietTitle: "Novogent možda propušta ažuriranja",
+      quietBody:
+        "Ovaj server već dugo nije primio novo obavještenje o ažuriranjima. Razlog piše na stranici Postavke > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Ažuriraj",
     startUntested: "Ipak ažuriraj",

@@ -138,6 +138,14 @@ export const computer: Translated = {
     close: "Aizvērt",
     closeAndGiveBack: "Atdot vadību un aizvērt",
   },
+  yours: {
+    title: "Jūsu dators",
+    open: "Boti šajā datorā",
+    footer:
+      "Kad rakstāt Botam {{name}} no šīs lietotnes, tas var lūgt atļauju strādāt šajā datorā. Lietotnē redzēsiet, ko atļāvāt un kas tika palaists, un varēsiet to apturēt.",
+    shared:
+      "{{name}} nevar strādāt šajā datorā. To drīkst tikai Bots, ko neviens cits nav ne lietojis, ne pārvaldījis un kas nav savienots ne ar vienu saziņas lietotni.",
+  },
   settings: {
     title: "Pārlūks",
     browserOnScreen: "Atvērt Bota {{name}} pārlūku šeit",

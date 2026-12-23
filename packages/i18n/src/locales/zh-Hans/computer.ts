@@ -132,6 +132,14 @@ export const computer: Translated = {
     close: "关闭",
     closeAndGiveBack: "交还并关闭",
   },
+  yours: {
+    title: "你的电脑",
+    open: "这台电脑上的 Bot",
+    footer:
+      "你在这个应用中给 {{name}} 发消息时，它可以请求在这台电脑上工作。应用会显示你允许了什么、运行过什么，你也可以在应用中让它停止。",
+    shared:
+      "{{name}} 不能在这台电脑上工作。只有其他人从未使用或管理过、也没有接入聊天软件的 Bot 才可以。",
+  },
   settings: {
     title: "浏览器",
     browserOnScreen: "在这里打开 {{name}} 的浏览器",

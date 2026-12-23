@@ -701,6 +701,118 @@ export const settings: Translated = {
   maintenanceRisk:
     "Viðhaldið getur líka truflað vinnu á fleiri tölvum: {{names}}. Tengdu tölvur sem eru ekki í sambandi og samræmdu uppfærslu eða viðgerð á tölvum sem deila Hermes.",
   unknownMachine: "óþekkt tölva",
+  updates: {
+    title: "Uppfærslur á Novogent",
+    notSetUp:
+      "Sjálfvirkar uppfærslur eru ekki uppsettar í þessari útgáfu. Hún leitar ekki sjálf að nýjum útgáfum.",
+    neverChecked: "Ekki athugað enn",
+    checked: "Nýjasta útgáfan er uppsett. Síðast athugað: {{time}}.",
+    checkedWaiting: "Síðast athugað: {{time}}",
+    check: "Athuga núna",
+    checking: "Athugar…",
+    checkFailed: "Ekki tókst að leita að uppfærslum. Reyndu aftur.",
+    loadFailed: "Ekki tókst að sækja upplýsingar um uppfærslur á Novogent.",
+    problem: {
+      unreachable:
+        "Ekkert svar barst við síðustu athugun. Novogent reynir aftur innan klukkustundar eða þar um bil.",
+      refused:
+        "Við síðustu athugun fannst eitthvað sem er ekki undirritað af framleiðanda Novogent. Það var ekki notað og þessi útgáfa keyrir áfram.",
+      tooNew:
+        "Til er ný útgáfa sem þessi útgáfa getur ekki lesið. Keyrðu novogent update á netþjóninum eða settu upp nýjasta tölvuforritið.",
+      older:
+        "Við síðustu athugun fannst eldri útgáfa en sú sem áður hafði sést. Hún var ekki notuð.",
+    },
+    quiet: {
+      unreached:
+        "Novogent hefur ekki náð sambandi við uppfærsluveffangið í tvær vikur og því gæti vantað öryggisuppfærslur. Athugaðu nettengingu netþjónsins.",
+      old: "Novogent hefur ekki séð neitt nýtt mánuðum saman. Ef þú veist af nýrri útgáfu er hugsanlegt að þessi netþjónn finni hana ekki.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Áríðandi öryggisuppfærsla",
+      security: "Öryggisuppfærsla",
+      ordinary: "Ný útgáfa",
+    },
+    when: "Uppfærslan er sett upp sjálfkrafa þegar Bottarnir þínir hafa lokið því sem þeir eru að gera. Í fyrsta lagi: {{from}}. Í síðasta lagi: {{latest}}.",
+    postponed:
+      "Uppfærslunni var frestað. Hún verður sett upp sjálfkrafa. Í fyrsta lagi: {{from}}. Í síðasta lagi: {{latest}}.",
+    hold: {
+      ordinary: "Uppfærslan er sett upp þegar þú velur það.",
+      hermes:
+        "Uppfærslan þarf Hermes {{hermes}} eða nýrra. Uppfærðu Hermes fyrst hér fyrir neðan. Novogent gerir það ekki sjálfkrafa því að ekki er hægt að afturkalla uppfærslu á Hermes.",
+      shared:
+        "Annað Novogent á þessari tölvu notar sama Hermes og því er uppfærslan ekki sett upp sjálfkrafa. Veldu hentugan tíma og settu hana upp hér.",
+      off: "Slökkt er á sjálfvirkri uppsetningu og því bíður uppfærslan eftir þér.",
+      takenBack: "Einhver fór aftur í fyrri útgáfu og því er þessi ekki sett upp sjálfkrafa.",
+      failed:
+        "Uppsetningin hefur mistekist nokkrum sinnum og því reynir Novogent ekki sjálfkrafa aftur.",
+    },
+    way: {
+      container:
+        "Þetta Novogent keyrir úr Docker-gámamynd. Uppfærðu gámamyndina þar sem þú hýsir hana til að fá nýjar útgáfur.",
+      app: "Tölvuforrit Novogent setur upp nýjar útgáfur af þessum netþjóni. Opnaðu það á tölvunni sem netþjónninn keyrir á til að uppfæra.",
+      noService:
+        "Þessi netþjónn er ekki með bakgrunnsþjónustu og getur því ekki endurræst sig. Keyrðu novogent update á netþjóninum til að fá nýjar útgáfur.",
+      development: "Þetta er þróunareintak. Nýjar útgáfur koma með kóðanum.",
+      workspace:
+        "Fyrsta vinnusvæðið á þessum netþjóni sér um uppfærslur fyrir þau öll. Þú sérð uppfærslurnar í stillingum þess.",
+    },
+    notes: "Hvað breytist",
+    install: "Setja upp núna",
+    postpone: "Fresta um dag",
+    installHint:
+      "Novogent liggur niðri í eina til tvær mínútur meðan uppsetningin stendur yfir. Bottarnir þínir vinna áfram.",
+    failedAction: "Þetta tókst ekki. Síðan sýnir nú hver staðan er.",
+    running: {
+      starting: "Setur upp Novogent {{version}}. Undirbýr…",
+      downloading: "Setur upp Novogent {{version}}. Sækir…",
+      checking: "Setur upp Novogent {{version}}. Athugar það sem var sótt…",
+      installing: "Setur upp Novogent {{version}}. Novogent liggur niðri í eina til tvær mínútur…",
+    },
+    lastDone: "Novogent {{version}} var sett upp {{time}}.",
+    lastFailed: "Uppsetning á Novogent {{version}} mistókst {{time}}. {{why}}",
+    why: {
+      busy: "Verið var að taka öryggisafrit eða gera aðra breytingu. Novogent reynir aftur.",
+      download: "Niðurhalinu lauk ekki.",
+      refused: "Það sem var sótt var ekki undirritaða útgáfan og því var það ekki notað.",
+      hermes: "Uppfærslan þarf nýrri útgáfu af Hermes.",
+      update: "Fyrri útgáfa keyrir áfram.",
+      interrupted: "Uppsetningin rofnaði og fyrri útgáfa keyrir áfram.",
+    },
+    automatic: "Setja öryggisuppfærslur upp sjálfkrafa",
+    automaticHint:
+      "Þú færð skilaboð fyrir og eftir hverja uppfærslu. Aðrar uppfærslur bíða þar til þú setur þær upp.",
+    automaticFailed: "Ekki tókst að breyta þessu. Reyndu aftur.",
+    tell: {
+      willTitle: "Novogent {{version}} lagar öryggisgalla",
+      willBody:
+        "Uppfærslan er sett upp sjálfkrafa þegar Bottarnir þínir hafa lokið því sem þeir eru að gera. Í fyrsta lagi: {{from}}. Í síðasta lagi: {{latest}}. Þú getur frestað henni undir Stillingar > Netþjónn.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} er komið út",
+      newBody: "Settu útgáfuna upp undir Stillingar > Netþjónn þegar þér hentar.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} lagar öryggisgalla og þarfnast þín",
+      needs: {
+        hermes:
+          "Uppfærslan þarf Hermes {{hermes}} eða nýrra. Ekki er hægt að afturkalla uppfærslu á Hermes. Uppfærðu því Hermes fyrst undir Stillingar > Netþjónn og settu svo Novogent upp þar.",
+        shared:
+          "Annað Novogent á þessari tölvu notar sama Hermes og því er uppfærslan ekki sett upp sjálfkrafa. Veldu hentugan tíma og settu hana upp undir Stillingar > Netþjónn.",
+        off: "Slökkt er á sjálfvirkri uppsetningu. Settu uppfærsluna upp undir Stillingar > Netþjónn.",
+        app: "Opnaðu tölvuforrit Novogent á tölvunni sem þessi netþjónn keyrir á. Forritið setur uppfærsluna upp.",
+        container:
+          "Þetta Novogent keyrir úr Docker-gámamynd. Uppfærðu gámamyndina þar sem þú hýsir hana.",
+        noService: "Keyrðu novogent update á netþjóninum til að setja uppfærsluna upp.",
+      },
+      doneTitle: "Novogent {{version}} hefur verið sett upp",
+      doneBody: "Nýja útgáfan kom í stað útgáfu {{from}}. Allt er aftur í gangi.",
+      failedTitle: "Ekki tókst að setja upp Novogent {{version}}",
+      failedBody:
+        "Útgáfa {{from}} keyrir áfram og Novogent reynir ekki sjálfkrafa aftur. Undir Stillingar > Netþjónn sérðu hvað gerðist.",
+      failedAgain:
+        "Útgáfa {{from}} keyrir áfram. Novogent reynir sjálfkrafa aftur. Undir Stillingar > Netþjónn sérðu hvað gerðist.",
+      quietTitle: "Hugsanlega vantar uppfærslur á Novogent",
+      quietBody:
+        "Langt er síðan þessi netþjónn sá nýja tilkynningu um uppfærslu. Undir Stillingar > Netþjónn sérðu hvers vegna.",
+    },
+  },
   hermesUpdate: {
     start: "Uppfæra",
     startUntested: "Uppfæra samt",

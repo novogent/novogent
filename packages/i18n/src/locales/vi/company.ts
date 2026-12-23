@@ -497,8 +497,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Nơi Bot làm việc",
       title: "Bot chỉ làm việc trên máy tính của mình",
-      footer:
-        "Bot không được dùng máy tính khác, sandbox từ xa hay trình duyệt trên đám mây. Trước khi bật, bạn sẽ thấy những gì phải dừng. Mục này được lưu ngay, tách riêng với phần còn lại của trang.",
+      question: "Bot được làm việc trên những máy tính nào?",
+      saved: "Mục này được lưu ngay, tách riêng với phần còn lại của trang.",
+      choice: {
+        people: "Mọi nơi",
+        peopleName: "Mọi nơi, cả trên máy tính cá nhân của mọi người",
+        peopleFooter:
+          "Trong ứng dụng máy tính, mỗi người có thể cho Bot làm việc trên máy tính cá nhân của mình. Novogent hỏi người đó một lần cho mỗi Bot.",
+        workspace: "Không gian",
+        workspaceName: "Chỉ trên máy tính của không gian làm việc",
+        workspaceFooter:
+          "Không Bot nào làm việc trên máy tính cá nhân của bất kỳ ai. Máy tính đã ghép nối và những nơi chạy lệnh khác vẫn giữ nguyên.",
+        one: "Máy của Bot",
+        oneName: "Chỉ trên máy tính của chính Bot đó",
+        oneFooter:
+          "Bot không được dùng máy tính khác, sandbox từ xa hay trình duyệt trên đám mây. Trước khi bật, bạn sẽ thấy những gì phải dừng.",
+      },
       lead: "Xem những gì sẽ dừng trước khi bật.",
       promise:
         "Novogent không cho Bot dùng máy tính khác, sandbox từ xa hay trình duyệt trên đám mây. Dịch vụ tìm kiếm, dịch vụ đã kết nối và proxy vẫn dùng địa chỉ riêng, và một lệnh vẫn có thể kết nối đến nơi khác.",
@@ -509,6 +523,7 @@ export const company: Translated = {
       notMoved:
         "Không có gì được chuyển đi. Những gì đã dừng sẽ không chạy lại cho đến khi bạn thay đổi hoặc tắt quy tắc này.",
       place: "Lệnh sẽ dừng vì đang chạy ở nơi khác ({{place}}).",
+      person: "Không còn làm việc trên máy tính cá nhân của ai nữa.",
       browser: "Trình duyệt sẽ dừng vì đang chạy trên một máy tính khác.",
       paired: "Không nhận việc nữa vì ở trên một máy tính đã ghép nối.",
       pairedUnknown: "Máy tính đó không phản hồi nên chưa đếm được hết công việc.",
@@ -525,6 +540,7 @@ export const company: Translated = {
         "Kết nối ra ngoài từ máy tính này đi qua một proxy. Quy tắc này không thay đổi điều đó.",
       turnOn: "Bật",
       on: "Giờ Bot chỉ làm việc trên máy tính của mình.",
+      onWorkspace: "Giờ Bot không còn làm việc trên máy tính cá nhân của mọi người.",
       off: "Đã tắt quy tắc. Không có gì được chuyển đi hay khởi động lại.",
       offLater:
         "Đã tắt quy tắc nhưng Hermes chưa nhận thay đổi. Các Bot vẫn từ chối cho đến khi Novogent kết nối lại được với Hermes.",
@@ -533,7 +549,9 @@ export const company: Translated = {
       loadFailed: "Không đọc được những gì sẽ dừng.",
       inForce: "Trong không gian làm việc này, Bot chỉ làm việc trên máy tính của mình.",
       open: "Xem quy tắc",
-      held: "Bot vẫn chỉ làm việc trên máy tính của mình. Quy tắc của không gian làm việc này đang tắt, nhưng Hermes của các Bot vẫn còn một quy tắc do một Novogent khác đặt hoặc không rõ nguồn gốc.",
+      held: "Bot vẫn chỉ làm việc trên máy tính của mình. Quy tắc của không gian làm việc này cho phép nhiều hơn, nhưng Hermes của các Bot vẫn còn một quy tắc do một Novogent khác đặt hoặc không rõ nguồn gốc.",
+      heldWorkspace:
+        "Bot vẫn không làm việc được trên máy tính cá nhân của mọi người. Quy tắc của không gian làm việc này đang tắt, nhưng Hermes của các Bot vẫn còn một quy tắc do một Novogent khác đặt hoặc không rõ nguồn gốc.",
       heldAdvice:
         "Chỉ gỡ nếu không có không gian làm việc nào khác cần quy tắc đó. Novogent nào còn dùng Hermes này sẽ đặt lại quy tắc của mình vào lần khởi động tới.",
       lift: "Gỡ quy tắc đó",
@@ -1186,6 +1204,21 @@ export const company: Translated = {
       "{{name}} đã hoàn tác thay đổi về việc {{id}} quyết định thay cho {{bot}} trên {{platform}}",
     ownComputerOn: "{{name}} đã đặt quy tắc mỗi Bot chỉ làm việc trên máy tính của chính Bot đó",
     ownComputerOff: "{{name}} đã cho phép Bot làm việc trên máy tính khác trở lại",
+    ownComputerWorkspace:
+      "{{name}} đã đặt quy tắc Bot chỉ làm việc trên máy tính của không gian làm việc",
+    personComputer: {
+      allowed: "{{name}} đã cho phép {{bot}} làm việc trên máy tính cá nhân của mình",
+      turnedOff: "{{name}} đã ngừng cho {{bot}} làm việc trên máy tính cá nhân của mình",
+      used: "{{bot}} đã dùng máy tính cá nhân của {{name}} để xử lý một tin nhắn",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} đã bật tự động cập nhật bảo mật cho Novogent",
+      automaticOff: "{{name}} đã tắt tự động cập nhật bảo mật cho Novogent",
+      postponed: "{{name}} đã hoãn cài đặt Novogent {{version}}",
+      asked: "{{name}} đã bắt đầu cài đặt Novogent {{version}}",
+      installed: "Đã cài đặt Novogent {{version}} thay cho phiên bản {{from}}",
+      failed: "Không cài đặt được Novogent {{version}}, phiên bản {{from}} vẫn đang chạy",
+    },
     undoneOwnComputerToast: "Đã hoàn tác. Quy tắc của không gian làm việc này đang tắt.",
     undoneChannelOwnerToast: "Đã hoàn tác. Những người được quyết định ở đó trở lại như trước.",
     handover: "{{name}} đã bàn giao đội của {{from}} cho {{to}}",

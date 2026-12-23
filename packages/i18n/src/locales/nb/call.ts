@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Prøv igjen",
   chooseVoice: "Velg en stemme",
   turnByTurn: "Snakk etter tur",
+  incoming: {
+    heading: "{{name}} ringer",
+    answer: "Svar",
+    decline: "Avslå",
+    hidden: "Svar for å snakke, eller avslå.",
+    stopOwn: "Ikke la denne Boten ringe på eget initiativ",
+    notAsked: "Jeg ba ikke om dette anropet",
+    notAskedDone:
+      "{{name}} kan ikke lenger ringe og si at du ba om det. Du kan tillate det igjen i Innstillinger.",
+    over: "Anropet er allerede avsluttet.",
+    failed: "Det kom ikke frem til Novogent. Prøv igjen.",
+  },
+  why: {
+    question: "Jeg trenger et svar fra deg for å komme videre.",
+    questionText: "Jeg trenger et svar fra deg for å komme videre: {{text}}",
+    decision: "Jeg trenger en beslutning fra deg: {{title}}",
+    review: "Jeg er ferdig og trenger en vurdering fra deg: {{title}}",
+    takeover: "Jeg trenger deg på datamaskinen min: {{step}}",
+    replyFailed: "Jeg klarte ikke å fullføre svaret til deg.",
+    routineFailed: "Jeg fikk ikke kjørt rutinen «{{routine}}».",
+    budget: "Jeg stoppet fordi budsjettet for denne måneden er brukt opp.",
+  },
   problems: {
     notSetUp: "{{name}} kan ikke høre eller snakke ennå. Velg en stemme for å snakke sammen.",
     notHeard: "Fikk ikke tak i det du sa. Si det en gang til.",

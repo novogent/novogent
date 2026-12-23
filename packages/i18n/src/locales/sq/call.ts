@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Provo përsëri",
   chooseVoice: "Zgjidh një zë",
   turnByTurn: "Fol me radhë",
+  incoming: {
+    heading: "{{name}} po të thërret",
+    answer: "Përgjigju",
+    decline: "Refuzo",
+    hidden: "Përgjigju për të folur, ose refuzoje.",
+    stopOwn: "Mos e lejo këtë Bot të më thërrasë vetë",
+    notAsked: "Nuk e kërkova këtë thirrje",
+    notAskedDone:
+      "{{name}} nuk do të të thërrasë më duke thënë se e kërkove ti. Mund ta lejosh përsëri te Cilësimet.",
+    over: "Kjo thirrje ka mbaruar tashmë.",
+    failed: "Kjo nuk arriti te Novogent. Provo përsëri.",
+  },
+  why: {
+    question: "Më duhet përgjigjja jote për të vazhduar.",
+    questionText: "Më duhet përgjigjja jote për të vazhduar: {{text}}",
+    decision: "Më duhet vendimi yt: {{title}}",
+    review: "E kam gati punën që ta shqyrtosh: {{title}}",
+    takeover: "Kam nevojë për ty në kompjuterin tim: {{step}}",
+    replyFailed: "Nuk e mbarova dot përgjigjen që po të shkruaja.",
+    routineFailed: "Rutina {{routine}} nuk u krye dot.",
+    budget: "U ndala, sepse mbaroi buxheti i këtij muaji.",
+  },
   problems: {
     notSetUp: "{{name}} nuk dëgjon dhe nuk flet dot ende. Zgjidh një zë për të biseduar.",
     notHeard: "Nuk u kuptua. Thuaje edhe një herë.",

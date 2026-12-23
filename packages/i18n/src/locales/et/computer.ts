@@ -137,6 +137,14 @@ export const computer: Translated = {
     close: "Sulge",
     closeAndGiveBack: "Anna juhtimine tagasi ja sulge",
   },
+  yours: {
+    title: "Sinu arvuti",
+    open: "Botid selles arvutis",
+    footer:
+      "Kui kirjutad Botile {{name}} sellest rakendusest, võib ta küsida luba selles arvutis töötada. Rakenduses näed, mida oled lubanud ja mida on siin käivitatud, ning saad selle peatada.",
+    shared:
+      "{{name}} ei saa selles arvutis töötada. Siin võib töötada ainult Bot, keda keegi teine pole kasutanud ega hallanud ja kellega pole ühendatud ühtegi sõnumirakendust.",
+  },
   settings: {
     title: "Brauser",
     browserOnScreen: "Ava Boti {{name}} brauser siin",

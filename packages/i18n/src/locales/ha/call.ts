@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Sake gwadawa",
   chooseVoice: "Zaɓi murya",
   turnByTurn: "Yi magana bi da bi",
+  incoming: {
+    heading: "{{name}} na kiranku",
+    answer: "Amsa",
+    decline: "Ƙi",
+    hidden: "Ku amsa don yin magana, ko ku ƙi.",
+    stopOwn: "Kar a bar wannan Bot ya yi kira da kansa",
+    notAsked: "Ban nemi a kira ni ba",
+    notAskedDone:
+      "Bot {{name}} ba zai ƙara kiranku da sunan kun nema ba. Kuna iya sake ba shi izini a Saituna.",
+    over: "Wannan kiran ya riga ya ƙare.",
+    failed: "Bai isa ga Novogent ba. Ku sake gwadawa.",
+  },
+  why: {
+    question: "Ina buƙatar amsarku kafin in ci gaba.",
+    questionText: "Ina buƙatar amsarku kafin in ci gaba: {{text}}",
+    decision: "Ina jiran ku yanke shawara: {{title}}",
+    review: "Na gama aikin, ina so ku yi bita: {{title}}",
+    takeover: "Ina buƙatarku a kwamfutata: {{step}}",
+    replyFailed: "Na kasa kammala amsar da nake ba ku.",
+    routineFailed: "Na kasa gudanar da aikin kullum {{routine}}.",
+    budget: "Na tsaya saboda kasafin kuɗin wannan watan ya ƙare.",
+  },
   problems: {
     notSetUp: "Bot {{name}} ba ya iya ji ko magana tukuna. Ku zaɓi murya don yin magana.",
     notHeard: "Ba a ji da kyau ba. Ku sake faɗa.",

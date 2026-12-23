@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Pokušaj ponovo",
   chooseVoice: "Izaberi glas",
   turnByTurn: "Pričaj naizmenično",
+  incoming: {
+    heading: "{{name}} vas zove",
+    answer: "Prihvati",
+    decline: "Odbij",
+    hidden: "Prihvatite poziv da biste razgovarali ili ga odbijte.",
+    stopOwn: "Ne dozvoli ovom Botu da zove samoinicijativno",
+    notAsked: "Ovaj poziv nije bio na moj zahtev",
+    notAskedDone:
+      "{{name}} vas više neće zvati na vaš zahtev. To možete ponovo da dozvolite u podešavanjima.",
+    over: "Taj poziv je već završen.",
+    failed: "To nije stiglo do Novogenta. Pokušajte ponovo.",
+  },
+  why: {
+    question: "Treba mi vaš odgovor da nastavim rad.",
+    questionText: "Treba mi vaš odgovor da nastavim rad: {{text}}",
+    decision: "Potrebna mi je vaša odluka: {{title}}",
+    review: "Moj posao je spreman i čeka da ga pregledate: {{title}}",
+    takeover: "Potrebni ste mi na mom računaru: {{step}}",
+    replyFailed: "Odgovor za vas mi je ostao nedovršen.",
+    routineFailed: "Pokretanje rutine {{routine}} nije uspelo.",
+    budget: "Ne mogu da nastavim jer je budžet za ovaj mesec potrošen.",
+  },
   problems: {
     notSetUp: "{{name}} još ne može da čuje ni da govori. Izaberite glas za razgovor.",
     notHeard: "To se nije razumelo. Recite ponovo.",

@@ -172,6 +172,8 @@ export const chat: Translated = {
     waitingLimit: "Limite do modelo atingido · nova tentativa: {{time}}",
     waitingBusy: "O modelo está ocupado · nova tentativa: {{time}}",
   },
+  withoutComputer:
+    "A mensagem seguiu sem este computador, porque a app não detetou nenhuma tecla nem nenhum clique ao enviá-la. Para o incluíres, prime Enter na caixa de mensagem.",
   work: {
     thinking: "A pensar",
     thoughtFor: "Pensou durante {{duration}}",
@@ -182,6 +184,7 @@ export const chat: Translated = {
     steps_other: "{{count}} passos",
     showSteps: "Mostrar passos",
     hideSteps: "Ocultar passos",
+    yourComputer: "No teu computador",
     didntFinish: "Não terminou",
     thought: "Raciocínio",
     risky: "{{name}} leu conteúdo externo com texto que pode estar a tentar dar-lhe ordens.",

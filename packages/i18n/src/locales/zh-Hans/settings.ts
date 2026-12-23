@@ -654,6 +654,107 @@ export const settings: Translated = {
   maintenanceRisk:
     "维护也可能中断这些电脑上的工作：{{names}}。请重新连接离线的电脑，并和共用 Hermes 的电脑协调更新或修复的时间。",
   unknownMachine: "未识别的电脑",
+  updates: {
+    title: "Novogent 更新",
+    notSetUp: "这个版本没有设置自动更新，不会自动检查新版本。",
+    neverChecked: "还没有检查过",
+    checked: "已是最新版本。上次检查：{{time}}。",
+    checkedWaiting: "上次检查：{{time}}",
+    check: "立即检查",
+    checking: "正在检查…",
+    checkFailed: "检查失败，请重试。",
+    loadFailed: "Novogent 更新信息加载失败。",
+    problem: {
+      unreachable: "上次检查没有得到响应。Novogent 会在大约一小时内重试。",
+      refused:
+        "上次检查发现了没有 Novogent 官方签名的内容。Novogent 没有使用它，当前版本继续运行。",
+      tooNew:
+        "有一个新版本，但当前版本无法识别。请在服务器上运行 novogent update，或安装最新的桌面应用。",
+      older: "上次检查找到的版本比之前见过的还旧，因此没有使用。",
+    },
+    quiet: {
+      unreached:
+        "Novogent 已有两周无法连接到更新地址，可能错过了安全更新。请检查服务器的网络连接。",
+      old: "Novogent 已有几个月没有发现新版本。如果你知道有更新的版本，可能是这台服务器无法获取。",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "紧急安全更新",
+      security: "安全更新",
+      ordinary: "新版本",
+    },
+    when: "{{from}} 之后，等 Bot 完成手头的工作就会自动安装。最迟安装时间：{{latest}}。",
+    postponed: "已推迟到 {{from}}，之后会自动安装。最迟安装时间：{{latest}}。",
+    hold: {
+      ordinary: "由你决定何时安装。",
+      hermes:
+        "需要 Hermes {{hermes}} 或更高版本，请先在下方更新 Hermes。Hermes 更新后无法撤销，因此 Novogent 不会自动更新它。",
+      shared:
+        "这台电脑上的另一个 Novogent 也在使用同一个 Hermes，因此不会自动安装。请选个合适的时间在这里安装。",
+      off: "自动安装已关闭，等你来安装。",
+      takenBack: "有人从这个版本回到了上一个版本，因此不会自动安装。",
+      failed: "多次安装失败，因此不会再自动重试。",
+    },
+    way: {
+      container: "这个 Novogent 通过 Docker 镜像运行。要获取新版本，请在运行它的平台上更新镜像。",
+      app: "这台服务器的新版本由这台电脑上的 Novogent 桌面应用安装。要更新，请在这台电脑上打开应用。",
+      noService:
+        "这台服务器没有后台服务，无法自动重启。要获取新版本，请在服务器上运行 novogent update。",
+      development: "这是开发版本，新版本随代码一起更新。",
+      workspace:
+        "这台服务器上所有工作区的更新都由第一个工作区负责。要查看更新，请打开那个工作区的设置。",
+    },
+    notes: "更新内容",
+    install: "立即安装",
+    postpone: "推迟一天",
+    installHint: "安装期间，Novogent 有一两分钟无法使用。Bot 会继续工作。",
+    failedAction: "操作没有成功。页面现在显示的是最新状态。",
+    running: {
+      starting: "正在安装 Novogent {{version}}：准备中…",
+      downloading: "正在安装 Novogent {{version}}：下载中…",
+      checking: "正在安装 Novogent {{version}}：正在检查下载的文件…",
+      installing: "正在安装 Novogent {{version}}，Novogent 将有一两分钟无法使用…",
+    },
+    lastDone: "{{time}} 已安装 Novogent {{version}}。",
+    lastFailed: "{{time}} 安装 Novogent {{version}} 失败。{{why}}",
+    why: {
+      busy: "当时正在备份或进行其他更改，Novogent 会重试。",
+      download: "下载没有完成。",
+      refused: "下载的文件不是经过签名的版本，因此没有使用。",
+      hermes: "Hermes 的版本过低。",
+      update: "之前的版本仍在运行。",
+      interrupted: "安装中断了，之前的版本仍在运行。",
+    },
+    automatic: "自动安装安全更新",
+    automaticHint: "每次安装前后，你都会收到消息。其他更新会等你来安装。",
+    automaticFailed: "更改失败，请重试。",
+    tell: {
+      willTitle: "Novogent {{version}} 修复了一个安全问题",
+      willBody:
+        "{{from}} 之后，等 Bot 完成手头的工作就会自动安装。最迟安装时间：{{latest}}。你可以在“设置 > 服务器”中推迟安装。\n\n{{notes}}",
+      newTitle: "Novogent {{version}} 已发布",
+      newBody: "方便时，在“设置 > 服务器”中安装即可。\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} 修复了一个安全问题，需要你来安装",
+      needs: {
+        hermes:
+          "需要 Hermes {{hermes}} 或更高版本。Hermes 更新后无法撤销，请在“设置 > 服务器”中先更新 Hermes，再安装 Novogent。",
+        shared:
+          "这台电脑上的另一个 Novogent 也在使用同一个 Hermes，因此不会自动安装。请选个合适的时间，在“设置 > 服务器”中安装。",
+        off: "自动安装已关闭，请在“设置 > 服务器”中安装。",
+        app: "请在运行这台服务器的电脑上打开 Novogent 桌面应用，由它来安装。",
+        container: "这个 Novogent 通过 Docker 镜像运行，请在运行它的平台上更新镜像。",
+        noService: "请在服务器上运行 novogent update 来安装。",
+      },
+      doneTitle: "Novogent {{version}} 已安装",
+      doneBody: "已替换版本 {{from}}，一切恢复正常运行。",
+      failedTitle: "Novogent {{version}} 安装失败",
+      failedBody:
+        "版本 {{from}} 仍在运行，Novogent 不会再自动重试。可以在“设置 > 服务器”中查看原因。",
+      failedAgain: "版本 {{from}} 仍在运行，Novogent 会自动重试。可以在“设置 > 服务器”中查看原因。",
+      quietTitle: "Novogent 可能错过了更新",
+      quietBody: "这台服务器已经很久没有收到新的更新信息。可以在“设置 > 服务器”中查看原因。",
+    },
+  },
   hermesUpdate: {
     start: "更新",
     startUntested: "仍要更新",

@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "다시 시도",
   chooseVoice: "음성 선택",
   turnByTurn: "번갈아 말하기",
+  incoming: {
+    heading: "{{name}} 봇에게서 전화가 왔어요",
+    answer: "받기",
+    decline: "거절",
+    hidden: "받아서 통화하거나 거절하세요.",
+    stopOwn: "이 봇이 알아서 전화하지 못하게 하기",
+    notAsked: "요청한 적 없는 전화예요",
+    notAskedDone:
+      "이제 {{name}} 봇은 요청받았다며 전화하지 않아요. 설정에서 다시 허용할 수 있어요.",
+    over: "이미 끝난 전화예요.",
+    failed: "Novogent에 전달되지 않았어요. 다시 시도해 주세요.",
+  },
+  why: {
+    question: "일을 계속하려면 답변이 필요해요.",
+    questionText: "일을 계속하려면 답변이 필요해요. {{text}}",
+    decision: "결정이 필요한 일이 있어요: {{title}}",
+    review: "“{{title}}” 일을 마쳤어요. 검토해 주세요.",
+    takeover: "제 컴퓨터에서 도움이 필요해요: {{step}}",
+    replyFailed: "보내려던 답장을 끝내지 못했어요.",
+    routineFailed: "“{{routine}}” 루틴을 실행하지 못했어요.",
+    budget: "이번 달 예산을 다 써서 일을 멈췄어요.",
+  },
   problems: {
     notSetUp: "{{name}} 봇은 아직 듣거나 말할 수 없어요. 통화하려면 음성을 고르세요.",
     notHeard: "잘 알아듣지 못했어요. 다시 말해 주세요.",

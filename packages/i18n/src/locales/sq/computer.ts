@@ -140,6 +140,14 @@ export const computer: Translated = {
     close: "Mbyll",
     closeAndGiveBack: "Ktheje kontrollin dhe mbyll",
   },
+  yours: {
+    title: "Kompjuteri yt",
+    open: "Botët në këtë kompjuter",
+    footer:
+      "Kur i shkruan nga ky aplikacion, {{name}} mund të të kërkojë leje për të punuar në këtë kompjuter. Aplikacioni tregon çfarë ke lejuar dhe çfarë u ekzekutua, dhe e ndal kur të duash.",
+    shared:
+      "{{name}} nuk punon dot në këtë kompjuter. Këtu punon vetëm një Bot që nuk e ka përdorur ose menaxhuar askush tjetër dhe që nuk është i lidhur me asnjë aplikacion mesazhesh.",
+  },
   settings: {
     title: "Shfletuesi",
     browserOnScreen: "Hape këtu shfletuesin e Botit {{name}}",

@@ -499,8 +499,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Här jobbar Botarna",
       title: "Låt Botarna bara jobba på sin egen dator",
-      footer:
-        "Botarna får ingen annan dator, ingen sandbox på annat håll och ingen webbläsare i molnet. När du slår på regeln ser du först vad som slutar fungera. Den sparas direkt, oberoende av resten av sidan.",
+      question: "Vilka datorer får Botarna jobba på?",
+      saved: "Det här sparas direkt, oberoende av resten av sidan.",
+      choice: {
+        people: "Alla",
+        peopleName: "Alla, också personers egna datorer",
+        peopleFooter:
+          "I datorappen kan en person låta en Bot jobba på personens egen dator. Novogent frågar en gång för varje Bot.",
+        workspace: "Arbetsytans",
+        workspaceName: "Bara arbetsytans datorer",
+        workspaceFooter:
+          "Ingen Bot jobbar på en persons egen dator. Parkopplade datorer och andra platser för kommandon finns kvar.",
+        one: "Sin egen",
+        oneName: "Bara sin egen dator",
+        oneFooter:
+          "Botarna får ingen annan dator, ingen sandbox på annat håll och ingen webbläsare i molnet. Du får se vad som slutar fungera innan regeln slås på.",
+      },
       lead: "Se vad som slutar fungera innan du slår på regeln.",
       promise:
         "Novogent ger inte Botarna en annan dator, en sandbox på annat håll eller en webbläsare i molnet. Söktjänster, anslutna tjänster och en proxy använder sina egna adresser, och ett kommando kan fortfarande ansluta någon annanstans.",
@@ -511,6 +525,7 @@ export const company: Translated = {
       notMoved:
         "Inget flyttas. Det som slutar fungera förblir stoppat tills du ändrar det eller stänger av regeln.",
       place: "Kommandon stoppas: de körs på annat håll ({{place}}).",
+      person: "Slutar jobba på en persons egen dator.",
       browser: "Webbläsaren stoppas: den körs på en annan dator.",
       paired: "Får inget nytt arbete: finns på en parkopplad dator.",
       pairedUnknown: "Den datorn svarade inte, så allt arbete där gick inte att räkna.",
@@ -526,6 +541,7 @@ export const company: Translated = {
       proxy: "Trafiken från den här datorn går via en proxy. Det ändras inte av regeln.",
       turnOn: "Slå på",
       on: "Botarna jobbar nu bara på sin egen dator.",
+      onWorkspace: "Botarna jobbar inte längre på personers egna datorer.",
       off: "Regeln är av. Inget har flyttats eller startats om.",
       offLater:
         "Regeln är av, men ändringen nådde inte Hermes. Botarna fortsätter att neka tills Novogent når Hermes igen.",
@@ -535,7 +551,9 @@ export const company: Translated = {
       loadFailed: "Det gick inte att läsa vad som slutar fungera.",
       inForce: "I den här arbetsytan jobbar Botar bara på sin egen dator.",
       open: "Visa regeln",
-      held: "Dina Botar jobbar fortfarande bara på sin egen dator. Den här arbetsytans regel är av, men i Botarnas Hermes finns det kvar en regel från ett annat Novogent eller en regel med okänt ursprung.",
+      held: "Dina Botar jobbar fortfarande bara på sin egen dator. Den här arbetsytans regel tillåter mer, men i Botarnas Hermes finns det kvar en regel från ett annat Novogent eller en regel med okänt ursprung.",
+      heldWorkspace:
+        "Dina Botar kan fortfarande inte jobba på personers egna datorer. Den här arbetsytans regel är av, men i Botarnas Hermes finns det kvar en regel från ett annat Novogent eller en regel med okänt ursprung.",
       heldAdvice:
         "Ta bort den bara om ingen annan arbetsyta behöver den. Ett Novogent som fortfarande använder samma Hermes lägger in sin regel igen nästa gång det startar.",
       lift: "Ta bort den regeln",
@@ -1195,6 +1213,20 @@ export const company: Translated = {
       "{{name}} ångrade en ändring av om {{id}} bestämmer för {{bot}} på {{platform}}",
     ownComputerOn: "{{name}} bestämde att Botar bara ska jobba på sin egen dator",
     ownComputerOff: "{{name}} lät Botar jobba på andra datorer igen",
+    ownComputerWorkspace: "{{name}} bestämde att Botar bara ska jobba på arbetsytans datorer",
+    personComputer: {
+      allowed: "{{name}} gav {{bot}} åtkomst till sin egen dator",
+      turnedOff: "{{name}} tog bort åtkomsten till sin egen dator för {{bot}}",
+      used: "{{bot}} använde datorn som tillhör {{name}} för att svara på ett meddelande",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} slog på automatiska säkerhetsuppdateringar av Novogent",
+      automaticOff: "{{name}} stängde av automatiska säkerhetsuppdateringar av Novogent",
+      postponed: "{{name}} sköt upp uppdateringen till Novogent {{version}}",
+      asked: "{{name}} startade installationen av Novogent {{version}}",
+      installed: "Novogent {{version}} installerades och ersatte {{from}}",
+      failed: "Novogent {{version}} gick inte att installera, {{from}} är fortfarande igång",
+    },
     undoneOwnComputerToast: "Ångrat. Den här arbetsytans regel är av.",
     undoneChannelOwnerToast: "Ångrat. Samma personer som förut bestämmer där.",
     handover: "{{name}} lämnade över teamet från {{from}} till {{to}}",

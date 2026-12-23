@@ -139,6 +139,14 @@ export const computer: Translated = {
     close: "닫기",
     closeAndGiveBack: "돌려주고 닫기",
   },
+  yours: {
+    title: "내 컴퓨터",
+    open: "이 컴퓨터에서 일하는 봇",
+    footer:
+      "이 앱에서 {{name}}에게 메시지를 보내면 봇이 이 컴퓨터에서 일해도 되는지 물어볼 수 있어요. 무엇을 허용했고 무엇이 실행됐는지 앱에서 확인하고 중지할 수 있어요.",
+    shared:
+      "{{name}} 봇은 이 컴퓨터에서 일할 수 없어요. 다른 사람이 함께 쓰거나 관리한 적이 없고 메신저도 연결되지 않은 봇만 일할 수 있어요.",
+  },
   settings: {
     title: "브라우저",
     browserOnScreen: "{{name}} 봇의 브라우저를 여기에서 열기",

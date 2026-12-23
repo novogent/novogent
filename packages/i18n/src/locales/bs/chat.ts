@@ -169,6 +169,8 @@ export const chat: Translated = {
     waitingLimit: "Limit modela je dostignut · čeka se do: {{time}}",
     waitingBusy: "Model je zauzet · novi pokušaj: {{time}}",
   },
+  withoutComputer:
+    "Poruka je poslana bez ovog računara jer aplikacija nije zabilježila ni tipku ni klik. Da je pošaljete s njim, pritisnite Enter u polju za poruku.",
   work: {
     thinking: "Razmišlja",
     thoughtFor: "Razmišljanje: {{duration}}",
@@ -179,6 +181,7 @@ export const chat: Translated = {
     steps_other: "{{count}} koraka",
     showSteps: "Prikaži korake",
     hideSteps: "Sakrij korake",
+    yourComputer: "Na vašem računaru",
     didntFinish: "Nije završeno",
     thought: "Razmišljanje",
     risky:

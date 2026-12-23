@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Sluiten",
     closeAndGiveBack: "Teruggeven en sluiten",
   },
+  yours: {
+    title: "Jouw computer",
+    open: "Bots op deze computer",
+    footer:
+      "Als je {{name}} vanuit deze app een bericht stuurt, kan {{name}} vragen om op deze computer te werken. In de app zie je wat je hebt toegestaan en wat er is uitgevoerd, en kun je het stoppen.",
+    shared:
+      "{{name}} kan niet op deze computer werken. Dat kan alleen een Bot die niemand anders heeft gebruikt of beheerd en waaraan geen berichtenapp is gekoppeld.",
+  },
   settings: {
     title: "Browser",
     browserOnScreen: "De browser van {{name}} hier openen",

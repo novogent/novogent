@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "Mwingine {{count}}",
     more_other: "Wengine {{count}}",
+    computer: "Bot kwenye kompyuta hii…",
+    working_one: "Amri {{count}} ya Bot inaendeshwa kwenye kompyuta hii",
+    working_other: "Amri {{count}} za Bot zinaendeshwa kwenye kompyuta hii",
   },
   setup: {
     title: "Novogent ipi?",
@@ -184,5 +187,36 @@ export const desktop: Translated = {
     detail: "Ukiruhusu, Novogent itakumbuka jibu hilo kwa eneo hili la kazi kwenye kompyuta hii.",
     allow: "Ruhusu",
     refuse: "Si sasa",
+  },
+  device: {
+    ask: "Ungependa kumruhusu {{name}} afanye kazi kwenye kompyuta hii?",
+    workspace: "Eneo la kazi: {{host}}",
+    meaning:
+      "Ukimwandikia Bot huyu kutoka kwenye programu hii, ataweza kuendesha amri hapa na kusoma, kubadilisha na kufuta faili zako. Anachosoma huenda kwenye eneo la kazi na kwenye modeli ya akili bandia anayotumia. Novogent huuliza mara moja tu kwa kila Bot.",
+    first: "Amri ya kwanza: {{command}}",
+    allow: "Ruhusu",
+    refuse: "Usiruhusu",
+  },
+  work: {
+    title: "Bot kwenye kompyuta hii",
+    intro:
+      "Bot uliyemruhusu anaweza kuendesha amri hapa ukimwandikia kutoka kwenye programu hii. Ili ubatilishe ruhusa, zima swichi yake.",
+    shell:
+      "Bot wanahitaji Git for Windows ili wafanye kazi kwenye kompyuta hii. Isakinishe, kisha ufungue Novogent upya.",
+    none: "Novogent itakuuliza Bot wa {{host}} akihitaji kompyuta hii kwa mara ya kwanza. Baada ya hapo, ataonekana hapa.",
+    closed: "Kanuni ya {{host}} hairuhusu Bot wake kufanya kazi kwenye kompyuta binafsi za watu.",
+    here: "Bot wa {{host}} tayari wanafanya kazi kwenye kompyuta hii.",
+    plain:
+      "Bot wa {{host}} hawawezi kufanya kazi hapa, kwa sababu anwani yake inaanza na http na haithibitishi ni kompyuta gani inayojibu. Ongeza eneo la kazi kwa anwani inayoanza na https.",
+    away: "{{host}} haijibu au umeondoka kwenye akaunti, kwa hiyo Bot wake hawawezi kufanya chochote hapa kwa sasa.",
+    unnamed: "Bot asiyejulikana jina",
+    allowed: "{{name}} anaweza kufanya kazi kwenye kompyuta hii",
+    ran: "Amri zilizoendeshwa tangu Novogent ifunguliwe",
+    nothing: "Hakuna Bot aliyeendesha chochote hapa.",
+    running: "Inaendeshwa",
+    done: "Imekamilika",
+    ended: "Imekwisha kwa msimbo {{code}}",
+    stop: "Simamisha kila kitu kwenye kompyuta hii",
+    stopped: "Kila kitu ambacho Bot walikuwa wakiendesha hapa kimesimamishwa.",
   },
 };

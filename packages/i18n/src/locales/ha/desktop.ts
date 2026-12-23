@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "Ƙarin {{count}}",
     more_other: "Ƙarin {{count}}",
+    computer: "Bots a wannan kwamfutar…",
+    working_one: "Umarni {{count}} na wani Bot na gudana a wannan kwamfutar",
+    working_other: "Umarnai {{count}} na Bots na gudana a wannan kwamfutar",
   },
   setup: {
     title: "Wane Novogent?",
@@ -186,5 +189,36 @@ export const desktop: Translated = {
       "Idan kun ba da izini, Novogent zai tuna da shi ga wannan wurin aiki a wannan kwamfutar.",
     allow: "Ba da izini",
     refuse: "Ba yanzu ba",
+  },
+  device: {
+    ask: "A bar Bot {{name}} ya yi aiki a wannan kwamfutar?",
+    workspace: "Wurin aiki: {{host}}",
+    meaning:
+      "Idan kun rubuta wa wannan Bot saƙo daga wannan manhajar, zai iya gudanar da umarni a nan, ya karanta fayilolinku, ya canza su ko ya goge su. Abin da ya karanta na zuwa wurin aikin da kuma model na AI da Bot ɗin ke amfani da shi. Novogent na tambaya sau ɗaya kan kowane Bot.",
+    first: "Umarnin farko: {{command}}",
+    allow: "Ba da izini",
+    refuse: "Kar a ba da izini",
+  },
+  work: {
+    title: "Bots a wannan kwamfutar",
+    intro:
+      "Bot da kuka ba izini zai iya gudanar da umarni a nan idan kun rubuta masa saƙo daga wannan manhajar. Ku kashe shi don janye izinin.",
+    shell:
+      "Bots na buƙatar Git for Windows don yin aiki a wannan kwamfutar. Ku girka shi, sannan ku sake buɗe Novogent.",
+    none: "Novogent zai tambaye ku a karon farko da wani Bot na {{host}} ya buƙaci wannan kwamfutar. Bayan haka, Bot ɗin zai bayyana a nan.",
+    closed: "Ƙa’idar {{host}} ta hana Bots ɗinsa aiki a kwamfutocin mutane.",
+    here: "Dama Bots na {{host}} a wannan kwamfutar suke aiki.",
+    plain:
+      "Bots na {{host}} ba za su iya aiki a nan ba, domin adireshinsa ya fara da http, kuma hakan ba ya tabbatar da kwamfutar da ke amsawa. Ku ƙara wurin aikin da adireshin da ya fara da https.",
+    away: "{{host}} ba ya amsawa ko kun fita daga asusunku, don haka Bots ɗinsa ba za su iya yin komai a nan yanzu ba.",
+    unnamed: "Bot da ba a san sunansa ba",
+    allowed: "{{name}} na iya aiki a wannan kwamfutar",
+    ran: "Umarnai tun da aka buɗe Novogent",
+    nothing: "Babu Bot da ya gudanar da komai a nan.",
+    running: "Yana gudana",
+    done: "An gama",
+    ended: "Ya ƙare da lamba {{code}}",
+    stop: "Tsayar da komai a wannan kwamfutar",
+    stopped: "An tsayar da duk abin da Bots ke gudanarwa a nan.",
   },
 };

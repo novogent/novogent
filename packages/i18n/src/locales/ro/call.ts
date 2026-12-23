@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Reîncearcă",
   chooseVoice: "Alege o voce",
   turnByTurn: "Vorbește pe rând",
+  incoming: {
+    heading: "Te sună {{name}}",
+    answer: "Răspunde",
+    decline: "Respinge",
+    hidden: "Răspunde la apel sau respinge-l.",
+    stopOwn: "Nu mai lăsa acest Bot să sune pe cont propriu",
+    notAsked: "Nu am cerut acest apel",
+    notAskedDone:
+      "{{name}} nu te mai sună spunând că ai cerut tu apelul. Îi poți permite din nou în Setări.",
+    over: "Apelul s-a încheiat deja.",
+    failed: "Alegerea ta nu a ajuns la Novogent. Încearcă din nou.",
+  },
+  why: {
+    question: "Am nevoie de răspunsul tău ca să continui.",
+    questionText: "Am nevoie de răspunsul tău ca să continui: {{text}}",
+    decision: "Am nevoie de decizia ta: {{title}}",
+    review: "Am terminat și te rog să verifici: {{title}}",
+    takeover: "Am nevoie de tine la computerul meu: {{step}}",
+    replyFailed: "Nu am reușit să îți răspund până la capăt.",
+    routineFailed: "Rutina {{routine}} nu a putut rula.",
+    budget: "M-am oprit pentru că bugetul pe luna aceasta s-a epuizat.",
+  },
   problems: {
     notSetUp: "{{name}} nu poate încă să audă sau să vorbească. Alege o voce ca să începi.",
     notHeard: "Nu s-a înțeles. Mai spune o dată.",

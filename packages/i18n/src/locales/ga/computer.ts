@@ -143,6 +143,14 @@ export const computer: Translated = {
     close: "Dún",
     closeAndGiveBack: "Tabhair ar ais agus dún",
   },
+  yours: {
+    title: "Do ríomhaire féin",
+    open: "Botanna ar an ríomhaire seo",
+    footer:
+      "Nuair a scríobhann tú chuig {{name}} ón aip seo, is féidir leis cead a iarraidh oibriú ar an ríomhaire seo. San aip feicfidh tú cad a cheadaigh tú agus cad a ritheadh, agus is féidir leat é a stopadh.",
+    shared:
+      "Ní féidir leis an mBot {{name}} oibriú ar an ríomhaire seo. Ní cheadaítear é sin ach do Bhot nár úsáid ná nár bhainistigh aon duine eile riamh, agus nach bhfuil aon aip teachtaireachtaí ceangailte leis.",
+  },
   settings: {
     title: "Brabhsálaí",
     browserOnScreen: "Oscail brabhsálaí an Bhot {{name}} anseo",

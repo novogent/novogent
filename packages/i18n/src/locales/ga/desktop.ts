@@ -94,6 +94,12 @@ export const desktop: Translated = {
     more_few: "{{count}} Bhot eile",
     more_many: "{{count}} mBot eile",
     more_other: "{{count}} Bot eile",
+    computer: "Botanna ar an ríomhaire seo…",
+    working_one: "Tá ordú amháin ó Bhot ag rith ar an ríomhaire seo",
+    working_two: "Tá {{count}} ordú ó Bhotanna ag rith ar an ríomhaire seo",
+    working_few: "Tá {{count}} ordú ó Bhotanna ag rith ar an ríomhaire seo",
+    working_many: "Tá {{count}} n-ordú ó Bhotanna ag rith ar an ríomhaire seo",
+    working_other: "Tá {{count}} ordú ó Bhotanna ag rith ar an ríomhaire seo",
   },
   setup: {
     title: "Cén Novogent?",
@@ -194,5 +200,37 @@ export const desktop: Translated = {
     detail: "Má cheadaíonn tú é, cuimhneoidh Novogent air don spás oibre seo ar an ríomhaire seo.",
     allow: "Ceadaigh",
     refuse: "Ní anois",
+  },
+  device: {
+    ask: "An bhfuil cead ag {{name}} oibriú ar an ríomhaire seo?",
+    workspace: "Spás oibre: {{host}}",
+    meaning:
+      "Nuair a scríobhann tú chuig an mBot seo ón aip seo, is féidir leis orduithe a rith anseo agus do chuid comhad a léamh, a athrú agus a scriosadh. Téann gach rud a léann sé chuig an spás oibre agus chuig an tsamhail AI a úsáideann an Bot. Fiafraíonn Novogent díot uair amháin faoi gach Bot.",
+    first: "An chéad ordú: {{command}}",
+    allow: "Ceadaigh",
+    refuse: "Ná ceadaigh",
+  },
+  work: {
+    title: "Botanna ar an ríomhaire seo",
+    intro:
+      "Má tá cead tugtha agat do Bhot, is féidir leis orduithe a rith anseo nuair a scríobhann tú chuige ón aip seo. Múch é chun an cead a tharraingt siar.",
+    shell:
+      "Teastaíonn Git for Windows ó Bhotanna chun oibriú ar an ríomhaire seo. Suiteáil é agus oscail Novogent arís.",
+    none: "Fiafróidh Novogent díot an chéad uair a theastóidh an ríomhaire seo ó Bhot atá ag {{host}}. Beidh an Bot ar an liosta anseo ina dhiaidh sin.",
+    closed:
+      "De réir na rialach atá ag {{host}}, ní oibríonn a chuid Botanna ar ríomhairí na ndaoine féin.",
+    here: "Tá na Botanna atá ag {{host}} ag rith ar an ríomhaire seo cheana.",
+    plain:
+      "Ní féidir leis na Botanna atá ag {{host}} oibriú anseo. Tosaíonn an seoladh le http, agus ní chruthaíonn sé sin cén ríomhaire atá ag freagairt. Cuir an spás oibre leis arís, ach úsáid seoladh a thosaíonn le https.",
+    away: "Níl {{host}} ag freagairt nó tá tú logáilte amach, agus mar sin ní féidir lena chuid Botanna aon rud a dhéanamh anseo anois.",
+    unnamed: "Bot anaithnid",
+    allowed: "Lig don Bhot {{name}} oibriú ar an ríomhaire seo",
+    ran: "Orduithe a ritheadh ó osclaíodh Novogent",
+    nothing: "Níor rith aon Bhot aon rud anseo.",
+    running: "Ag rith",
+    done: "Déanta",
+    ended: "Críochnaithe le cód {{code}}",
+    stop: "Stop gach rud ar an ríomhaire seo",
+    stopped: "Stopadh gach rud a bhí á rith ag Botanna anseo.",
   },
 };

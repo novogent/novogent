@@ -91,6 +91,10 @@ export const desktop: Translated = {
     more_one: "{{count}} de plus",
     more_many: "{{count}} de plus",
     more_other: "{{count}} de plus",
+    computer: "Bots sur cet ordinateur…",
+    working_one: "{{count}} commande de Bot en cours sur cet ordinateur",
+    working_many: "{{count}} de commandes de Bots en cours sur cet ordinateur",
+    working_other: "{{count}} commandes de Bots en cours sur cet ordinateur",
   },
   setup: {
     title: "Où se trouve Novogent ?",
@@ -192,5 +196,37 @@ export const desktop: Translated = {
       "Si vous autorisez, Novogent s’en souviendra pour cet espace de travail sur cet ordinateur.",
     allow: "Autoriser",
     refuse: "Pas maintenant",
+  },
+  device: {
+    ask: "Autoriser {{name}} à travailler sur cet ordinateur ?",
+    workspace: "Espace de travail : {{host}}",
+    meaning:
+      "Quand vous écrivez à ce Bot depuis cette appli, il peut exécuter des commandes ici, et lire, modifier et supprimer vos fichiers. Ce qu’il lit est transmis à l’espace de travail et au modèle d’IA qu’il utilise. Novogent ne pose la question qu’une seule fois par Bot.",
+    first: "Première commande : {{command}}",
+    allow: "Autoriser",
+    refuse: "Refuser",
+  },
+  work: {
+    title: "Bots sur cet ordinateur",
+    intro:
+      "Un Bot que vous avez autorisé peut exécuter des commandes ici quand vous lui écrivez depuis cette appli. Désactivez-le pour lui retirer cette autorisation.",
+    shell:
+      "Pour travailler sur cet ordinateur, les Bots ont besoin de Git for Windows. Installez-le, puis rouvrez Novogent.",
+    none: "La première fois qu’un Bot de l’espace de travail {{host}} aura besoin de cet ordinateur, Novogent vous demandera votre accord. Le Bot apparaîtra ensuite ici.",
+    closed:
+      "La règle de l’espace de travail {{host}} interdit à ses Bots de travailler sur les ordinateurs personnels.",
+    here: "Les Bots de l’espace de travail {{host}} fonctionnent déjà sur cet ordinateur.",
+    plain:
+      "Les Bots de l’espace de travail {{host}} ne peuvent pas travailler ici : son adresse commence par http et ne prouve pas quel ordinateur répond. Ajoutez l’espace de travail avec une adresse qui commence par https.",
+    away: "{{host}} ne répond pas ou votre session est terminée : ses Bots ne peuvent rien faire ici pour le moment.",
+    unnamed: "Bot au nom inconnu",
+    allowed: "Autoriser {{name}} à travailler sur cet ordinateur",
+    ran: "Commandes depuis l’ouverture de Novogent",
+    nothing: "Aucun Bot n’a exécuté de commande ici.",
+    running: "En cours",
+    done: "Terminé",
+    ended: "Terminé avec le code {{code}}",
+    stop: "Tout arrêter sur cet ordinateur",
+    stopped: "Tout ce que les Bots exécutaient ici a été arrêté.",
   },
 };

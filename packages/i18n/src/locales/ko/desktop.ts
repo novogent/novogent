@@ -85,6 +85,8 @@ export const desktop: Translated = {
     count_other: "봇 {{count}}개 확인 필요",
     line: "{{name}}: {{line}}",
     more_other: "{{count}}개 더",
+    computer: "이 컴퓨터에서 일하는 봇…",
+    working_other: "이 컴퓨터에서 봇 명령어 {{count}}개 실행 중",
   },
   setup: {
     title: "어떤 Novogent를 열까요?",
@@ -182,5 +184,36 @@ export const desktop: Translated = {
     detail: "허용하면 이 컴퓨터에서는 이 워크스페이스에 대해 다시 묻지 않아요.",
     allow: "허용",
     refuse: "지금은 안 함",
+  },
+  device: {
+    ask: "{{name}} 봇이 이 컴퓨터에서 일하도록 허용할까요?",
+    workspace: "워크스페이스: {{host}}",
+    meaning:
+      "이 앱에서 이 봇에게 메시지를 보내면 봇이 여기에서 명령어를 실행하고 파일을 읽거나 변경하거나 삭제할 수 있어요. 봇이 읽은 내용은 워크스페이스와 봇이 쓰는 AI 모델로 전달돼요. Novogent는 봇마다 한 번만 물어봐요.",
+    first: "첫 명령어: {{command}}",
+    allow: "허용",
+    refuse: "허용 안 함",
+  },
+  work: {
+    title: "이 컴퓨터에서 일하는 봇",
+    intro:
+      "허용한 봇은 이 앱에서 메시지를 받으면 여기에서 명령어를 실행할 수 있어요. 더 이상 허용하지 않으려면 끄세요.",
+    shell:
+      "봇이 이 컴퓨터에서 일하려면 Git for Windows가 필요해요. 설치한 다음 Novogent를 다시 여세요.",
+    none: "{{host}} 워크스페이스의 봇이 이 컴퓨터를 처음 써야 할 때 Novogent가 물어봐요. 그 뒤로는 봇이 여기에 표시돼요.",
+    closed: "{{host}} 워크스페이스의 규칙에 따라 봇이 사람들의 개인 컴퓨터에서 일할 수 없어요.",
+    here: "{{host}} 워크스페이스의 봇은 이미 이 컴퓨터에서 실행되고 있어요.",
+    plain:
+      "{{host}} 워크스페이스의 봇은 여기에서 일할 수 없어요. 주소가 http로 시작해서 어느 컴퓨터가 응답하는지 확인할 수 없기 때문이에요. https로 시작하는 주소로 워크스페이스를 추가하세요.",
+    away: "{{host}}에서 응답이 없거나 로그아웃된 상태라서 지금은 봇이 여기에서 아무것도 할 수 없어요.",
+    unnamed: "이름을 알 수 없는 봇",
+    allowed: "{{name}}: 이 컴퓨터에서 일하기 허용",
+    ran: "Novogent를 연 뒤 실행한 명령어",
+    nothing: "여기에서 봇이 실행한 것이 없어요.",
+    running: "실행 중",
+    done: "완료",
+    ended: "종료됨 (코드 {{code}})",
+    stop: "이 컴퓨터에서 하는 일 모두 중지",
+    stopped: "봇이 여기에서 실행하던 것을 모두 중지했어요.",
   },
 };

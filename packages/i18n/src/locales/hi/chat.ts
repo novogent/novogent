@@ -167,6 +167,8 @@ export const chat: Translated = {
     waitingLimit: "मॉडल की लिमिट रीसेट होने का इंतज़ार · {{time}} तक",
     waitingBusy: "मॉडल व्यस्त है · अगली कोशिश: {{time}}",
   },
+  withoutComputer:
+    "आपका मैसेज इस कंप्यूटर को जोड़े बिना चला गया, क्योंकि ऐप को न कोई बटन दबता दिखा, न कोई क्लिक। इसे जोड़कर भेजने के लिए मैसेज बॉक्स में Enter दबाएँ।",
   work: {
     thinking: "सोच-विचार जारी",
     thoughtFor: "{{duration}} तक सोचा",
@@ -176,6 +178,7 @@ export const chat: Translated = {
     steps_other: "{{count}} स्टेप",
     showSteps: "स्टेप दिखाएँ",
     hideSteps: "स्टेप छिपाएँ",
+    yourComputer: "आपके कंप्यूटर पर",
     didntFinish: "पूरा नहीं हुआ",
     thought: "सोच-विचार",
     risky:

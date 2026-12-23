@@ -753,6 +753,121 @@ export const settings: Translated = {
   maintenanceRisk:
     "D’fhéadfadh an obair chothabhála cur isteach orthu seo freisin: {{names}}. Ceangail arís aon ríomhaire atá as líne, agus déan an nuashonrú nó an deisiú in éineacht ar na ríomhairí a bhfuil Hermes i bpáirt acu.",
   unknownMachine: "ríomhaire anaithnid",
+  updates: {
+    title: "Nuashonruithe Novogent",
+    notSetUp:
+      "Níl nuashonruithe uathoibríocha socraithe sa leagan seo. Ní lorgaíonn sé leaganacha nua uaidh féin.",
+    neverChecked: "Níor seiceáladh fós",
+    checked: "Cothrom le dáta. An tseiceáil dheireanach: {{time}}.",
+    checkedWaiting: "An tseiceáil dheireanach: {{time}}",
+    check: "Seiceáil anois",
+    checking: "Á sheiceáil…",
+    checkFailed: "Níorbh fhéidir nuashonruithe a lorg. Bain triail eile as.",
+    loadFailed: "Níorbh fhéidir nuashonruithe Novogent a lódáil.",
+    problem: {
+      unreachable:
+        "Ní bhfuarthas freagra ar an tseiceáil dheireanach. Bainfidh Novogent triail eile as laistigh d’uair an chloig nó mar sin.",
+      refused:
+        "Sa tseiceáil dheireanach fuarthas rud nár shínigh lucht déanta Novogent. Níor úsáideadh é, agus tá an leagan seo fós ag rith.",
+      tooNew:
+        "Tá leagan nua ann nach féidir leis an gceann seo a léamh. Rith novogent update ar an bhfreastalaí, nó suiteáil an aip deisce is nuaí.",
+      older:
+        "Sa tseiceáil dheireanach fuarthas leagan níos sine ná ceann a chonacthas cheana. Níor úsáideadh é.",
+    },
+    quiet: {
+      unreached:
+        "Níor éirigh le Novogent a sheoladh nuashonruithe a shroicheadh le coicís anuas, agus mar sin seans go bhfuil nuashonruithe slándála in easnamh air. Seiceáil ceangal idirlín an fhreastalaí.",
+      old: "Ní fhaca Novogent aon rud nua le míonna. Má tá a fhios agat go bhfuil leagan níos nuaí ann, seans nach bhfuil an freastalaí seo in ann teacht air.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Nuashonrú slándála práinneach",
+      security: "Nuashonrú slándála",
+      ordinary: "Leagan nua",
+    },
+    when: "Suiteálfar go huathoibríoch é nuair a bheidh do chuid Botanna críochnaithe lena bhfuil idir lámha acu. Ní roimh: {{from}}. Ar a dhéanaí: {{latest}}.",
+    postponed:
+      "Curtha siar go dtí: {{from}}. Suiteálfar go huathoibríoch é ina dhiaidh sin. Ar a dhéanaí: {{latest}}.",
+    hold: {
+      ordinary: "Suiteálfar é nuair a iarrfaidh tú é.",
+      hermes:
+        "Teastaíonn Hermes {{hermes}} nó leagan níos nuaí uaidh. Nuashonraigh Hermes thíos ar dtús. Ní féidir nuashonrú Hermes a chur ar ceal, agus mar sin ní dhéanann Novogent uaidh féin é.",
+      shared:
+        "Tá Novogent eile ar an ríomhaire seo ag úsáid an Hermes chéanna, agus mar sin ní shuiteálfar é seo go huathoibríoch. Roghnaigh am a oireann duit agus suiteáil anseo é.",
+      off: "Tá an tsuiteáil uathoibríoch múchta, agus mar sin tá sé ag fanacht leat.",
+      takenBack:
+        "D’fhill duine éigin ar an leagan roimhe, agus mar sin ní shuiteálfar é seo go huathoibríoch.",
+      failed:
+        "Theip ar an tsuiteáil roinnt uaireanta, agus mar sin ní bhainfear triail eile aisti go huathoibríoch.",
+    },
+    way: {
+      container:
+        "Tá an Novogent seo ag rith ó íomhá Docker. Chun leaganacha nua a fháil, nuashonraigh an íomhá san áit a bhfuil sí á hóstáil agat.",
+      app: "Is í aip deisce Novogent ar ríomhaire an fhreastalaí a shuiteálann na leaganacha nua. Oscail an aip ansin chun Novogent a nuashonrú.",
+      noService:
+        "Níl seirbhís chúlra ag an bhfreastalaí seo, agus mar sin ní féidir leis atosú uaidh féin. Rith novogent update ar an bhfreastalaí chun leaganacha nua a fháil.",
+      development: "Cóip forbartha í seo. Tagann leaganacha nua in éineacht lena cód.",
+      workspace:
+        "Is sa chéad spás oibre ar an bhfreastalaí seo a dhéantar na nuashonruithe do na spásanna oibre ar fad. Oscail na socruithe ansin chun iad a fheiceáil.",
+    },
+    notes: "Cad a athróidh",
+    install: "Suiteáil anois",
+    postpone: "Cuir siar lá amháin",
+    installHint:
+      "Beidh Novogent as líne ar feadh nóiméid nó dhó le linn na suiteála. Leanfaidh do chuid Botanna lena gcuid oibre.",
+    failedAction: "Níor oibrigh sé sin. Taispeánann an leathanach anois mar atá an scéal.",
+    running: {
+      starting: "Novogent {{version}} á shuiteáil. Á ullmhú…",
+      downloading: "Novogent {{version}} á shuiteáil. Á íoslódáil…",
+      checking: "Novogent {{version}} á shuiteáil. An íoslódáil á seiceáil…",
+      installing:
+        "Novogent {{version}} á shuiteáil. Beidh Novogent as líne ar feadh nóiméid nó dhó…",
+    },
+    lastDone: "Suiteáladh Novogent {{version}} ({{time}}).",
+    lastFailed: "Níorbh fhéidir Novogent {{version}} a shuiteáil ({{time}}). {{why}}",
+    why: {
+      busy: "Bhí cúltaca nó athrú eile idir lámha. Bainfidh Novogent triail eile as.",
+      download: "Níor críochnaíodh an íoslódáil.",
+      refused: "Níorbh é an leagan sínithe a íoslódáladh, agus mar sin níor úsáideadh é.",
+      hermes: "Tá Hermes róshean don leagan nua.",
+      update: "Tá an leagan roimhe fós ag rith.",
+      interrupted:
+        "Stopadh an tsuiteáil sular críochnaíodh í, agus tá an leagan roimhe fós ag rith.",
+    },
+    automatic: "Suiteáil nuashonruithe slándála go huathoibríoch",
+    automaticHint:
+      "Gheobhaidh tú teachtaireacht roimh gach ceann agus ina dhiaidh. Fanfaidh nuashonruithe eile go dtí go suiteálfaidh tú iad.",
+    automaticFailed: "Níorbh fhéidir é seo a athrú. Bain triail eile as.",
+    tell: {
+      willTitle: "Réitíonn Novogent {{version}} fadhb shlándála",
+      willBody:
+        "Suiteálfar go huathoibríoch é nuair a bheidh do chuid Botanna críochnaithe lena bhfuil idir lámha acu. Ní roimh: {{from}}. Ar a dhéanaí: {{latest}}. Is féidir leat é a chur siar in Socruithe > Freastalaí.\n\n{{notes}}",
+      newTitle: "Tá Novogent {{version}} amuigh",
+      newBody: "Suiteáil é in Socruithe > Freastalaí nuair a oireann sé duit.\n\n{{notes}}",
+      needsTitle: "Réitíonn Novogent {{version}} fadhb shlándála agus tá sé ag fanacht leat",
+      needs: {
+        hermes:
+          "Teastaíonn Hermes {{hermes}} nó leagan níos nuaí uaidh. Ní féidir nuashonrú Hermes a chur ar ceal, agus mar sin is fútsa atá sé: nuashonraigh Hermes in Socruithe > Freastalaí ar dtús, agus suiteáil Novogent ansin.",
+        shared:
+          "Tá Novogent eile ar an ríomhaire seo ag úsáid an Hermes chéanna, agus mar sin ní shuiteálfar é seo go huathoibríoch. Roghnaigh am a oireann duit agus suiteáil é in Socruithe > Freastalaí.",
+        off: "Tá an tsuiteáil uathoibríoch múchta. Suiteáil é in Socruithe > Freastalaí.",
+        app: "Oscail aip deisce Novogent ar an ríomhaire a bhfuil an freastalaí seo ag rith air. Suiteálfaidh an aip é.",
+        container:
+          "Tá an Novogent seo ag rith ó íomhá Docker. Nuashonraigh an íomhá san áit a bhfuil sí á hóstáil agat.",
+        noService: "Rith novogent update ar an bhfreastalaí chun é a shuiteáil.",
+      },
+      doneTitle: "Tá Novogent {{version}} suiteáilte",
+      doneBody: "Tháinig sé in áit {{from}}. Tá gach rud ag rith arís.",
+      failedTitle: "Níorbh fhéidir Novogent {{version}} a shuiteáil",
+      failedBody:
+        "Tá leagan {{from}} fós ag rith, agus ní bhainfidh Novogent triail eile as uaidh féin. Féach cad a tharla in Socruithe > Freastalaí.",
+      failedAgain:
+        "Tá leagan {{from}} fós ag rith. Bainfidh Novogent triail eile as uaidh féin. Féach cad a tharla in Socruithe > Freastalaí.",
+      quietTitle: "Seans go bhfuil nuashonruithe in easnamh ar Novogent",
+      quietBody:
+        "Ní bhfuair an freastalaí seo fógra nua faoi nuashonruithe le fada. Tá an chúis le feiceáil in Socruithe > Freastalaí.",
+    },
+  },
   hermesUpdate: {
     start: "Nuashonraigh",
     startUntested: "Nuashonraigh mar sin féin",

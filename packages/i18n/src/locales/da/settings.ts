@@ -707,6 +707,119 @@ export const settings: Translated = {
   maintenanceRisk:
     "Vedligeholdelsen kan også afbryde arbejdet på {{names}}. Forbind de computere, der er offline, igen, og koordiner opdateringen eller reparationen på de computere, der deler Hermes.",
   unknownMachine: "ukendt computer",
+  updates: {
+    title: "Novogent-opdateringer",
+    notSetUp:
+      "Automatiske opdateringer er ikke sat op i denne version. Den søger ikke selv efter nye versioner.",
+    neverChecked: "Ikke tjekket endnu",
+    checked: "Alt er opdateret. Sidst tjekket: {{time}}.",
+    checkedWaiting: "Sidst tjekket: {{time}}",
+    check: "Søg nu",
+    checking: "Søger efter opdateringer…",
+    checkFailed: "Der kunne ikke søges efter opdateringer. Prøv igen.",
+    loadFailed: "Novogent-opdateringerne kunne ikke hentes.",
+    problem: {
+      unreachable:
+        "Der kom intet svar ved det seneste tjek. Novogent prøver igen inden for cirka en time.",
+      refused:
+        "Ved det seneste tjek dukkede der noget op, som ikke var signeret af folkene bag Novogent. Det blev ikke brugt, og denne version kører videre.",
+      tooNew:
+        "Der er en ny version, som denne ikke kan læse. Kør novogent update på serveren, eller installer den nyeste desktopapp.",
+      older:
+        "Det seneste tjek fandt en version, der er ældre end den, Novogent allerede har set. Den blev ikke brugt.",
+    },
+    quiet: {
+      unreached:
+        "Novogent har ikke haft forbindelse til sin opdateringsadresse i to uger og mangler måske sikkerhedsopdateringer. Tjek serverens internetforbindelse.",
+      old: "Novogent har ikke set noget nyt i flere måneder. Kender du til en nyere version, er det muligt, at serveren ikke kan få fat i den.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Hastende sikkerhedsopdatering",
+      security: "Sikkerhedsopdatering",
+      ordinary: "Ny version",
+    },
+    when: "Installeres automatisk tidligst {{from}}, når dine Bots er færdige med det, de er i gang med, og senest {{latest}}.",
+    postponed:
+      "Udsat til {{from}}. Efter det tidspunkt installeres den automatisk, dog senest {{latest}}.",
+    hold: {
+      ordinary: "Den bliver installeret, når du vælger det.",
+      hermes:
+        "Den kræver Hermes {{hermes}} eller nyere. Opdater først Hermes længere nede på siden. En Hermes-opdatering kan ikke fortrydes, så Novogent gør det ikke af sig selv.",
+      shared:
+        "En anden Novogent på denne computer bruger den samme Hermes, så opdateringen installeres ikke automatisk. Find et godt tidspunkt, og installer den her.",
+      off: "Automatisk installation er slået fra, så den venter på dig.",
+      takenBack:
+        "Nogen er gået tilbage til den forrige version, så denne installeres ikke automatisk.",
+      failed:
+        "Installationen er mislykkedes flere gange, så Novogent prøver ikke igen af sig selv.",
+    },
+    way: {
+      container:
+        "Denne Novogent kører fra et Docker-image. Opdater imaget dér, hvor du hoster det, for at få nye versioner.",
+      app: "Novogents desktopapp på denne computer installerer nye versioner af serveren. Åbn appen dér for at opdatere.",
+      noService:
+        "Serveren har ingen baggrundstjeneste og kan derfor ikke genstarte sig selv. Kør novogent update på serveren for at få nye versioner.",
+      development: "Dette er en udviklingskopi. Den får nye versioner sammen med sin kode.",
+      workspace:
+        "Det første arbejdsområde på serveren står for opdateringerne til dem alle. Åbn indstillingerne dér for at se dem.",
+    },
+    notes: "Nyt i denne version",
+    install: "Installer nu",
+    postpone: "Udsæt en dag",
+    installHint:
+      "Novogent er væk et minut eller to under installationen. Dine Bots arbejder videre imens.",
+    failedAction: "Det lykkedes ikke. Siden viser nu, hvordan det står til.",
+    running: {
+      starting: "Installerer Novogent {{version}}. Gør klar…",
+      downloading: "Installerer Novogent {{version}}. Downloader…",
+      checking: "Installerer Novogent {{version}}. Tjekker den downloadede fil…",
+      installing: "Installerer Novogent {{version}}. Novogent er væk et minut eller to…",
+    },
+    lastDone: "Novogent {{version}} blev installeret {{time}}.",
+    lastFailed: "Installationen af Novogent {{version}} mislykkedes {{time}}. {{why}}",
+    why: {
+      busy: "En backup eller en anden ændring var i gang. Novogent prøver igen.",
+      download: "Downloaden blev ikke færdig.",
+      refused: "Den downloadede fil var ikke den signerede version, så den blev ikke brugt.",
+      hermes: "Den kræver en nyere Hermes.",
+      update: "Den forrige version kører stadig.",
+      interrupted: "Den blev afbrudt, og den forrige version kører stadig.",
+    },
+    automatic: "Installer sikkerhedsopdateringer automatisk",
+    automaticHint:
+      "Du får en besked før og efter hver af dem. Andre opdateringer venter, til du installerer dem.",
+    automaticFailed: "Indstillingen kunne ikke ændres. Prøv igen.",
+    tell: {
+      willTitle: "Novogent {{version}} løser et sikkerhedsproblem",
+      willBody:
+        "Den installeres automatisk tidligst {{from}}, når dine Bots er færdige med det, de er i gang med, og senest {{latest}}. Du kan udsætte den under Indstillinger > Server.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} er ude",
+      newBody: "Installer den under Indstillinger > Server, når det passer dig.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} løser et sikkerhedsproblem og har brug for dig",
+      needs: {
+        hermes:
+          "Den kræver Hermes {{hermes}} eller nyere. En Hermes-opdatering kan ikke fortrydes. Opdater først Hermes under Indstillinger > Server, og installer så Novogent samme sted.",
+        shared:
+          "En anden Novogent på denne computer bruger den samme Hermes, så opdateringen installeres ikke automatisk. Find et godt tidspunkt, og installer den under Indstillinger > Server.",
+        off: "Automatisk installation er slået fra. Installer den under Indstillinger > Server.",
+        app: "Åbn Novogents desktopapp på den computer, serveren kører på. Så installerer appen den.",
+        container:
+          "Denne Novogent kører fra et Docker-image. Opdater imaget dér, hvor du hoster det.",
+        noService: "Kør novogent update på serveren for at installere den.",
+      },
+      doneTitle: "Novogent {{version}} er installeret",
+      doneBody: "Den har afløst version {{from}}. Alt kører igen.",
+      failedTitle: "Novogent {{version}} kunne ikke installeres",
+      failedBody:
+        "Version {{from}} kører stadig, og Novogent prøver ikke igen af sig selv. Du kan se, hvad der skete, under Indstillinger > Server.",
+      failedAgain:
+        "Version {{from}} kører stadig. Novogent prøver igen af sig selv. Du kan se, hvad der skete, under Indstillinger > Server.",
+      quietTitle: "Novogent mangler måske opdateringer",
+      quietBody:
+        "Det er længe siden, serveren sidst har modtaget nyt om opdateringer. Du kan se årsagen under Indstillinger > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Opdater",
     startUntested: "Opdater alligevel",

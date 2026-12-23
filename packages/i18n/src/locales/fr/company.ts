@@ -526,8 +526,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Où travaillent les Bots",
       title: "Limiter les Bots à leur propre ordinateur",
-      footer:
-        "Les Bots n’ont accès à aucun autre ordinateur, à aucune sandbox distante ni à aucun navigateur dans le cloud. Avant l’activation, vous voyez ce qui va s’arrêter. Ce choix est enregistré aussitôt, indépendamment du reste de la page.",
+      question: "Sur quels ordinateurs les Bots peuvent-ils travailler ?",
+      saved: "Ce choix est enregistré aussitôt, indépendamment du reste de la page.",
+      choice: {
+        people: "Tous",
+        peopleName: "Tous, y compris les ordinateurs personnels",
+        peopleFooter:
+          "Dans l’appli de bureau, chaque personne peut autoriser un Bot à travailler sur son ordinateur personnel. Novogent lui pose la question une seule fois par Bot.",
+        workspace: "Espace",
+        workspaceName: "Uniquement les ordinateurs de l’espace de travail",
+        workspaceFooter:
+          "Aucun Bot ne travaille sur un ordinateur personnel. Les ordinateurs associés et les autres endroits où s’exécutent les commandes restent disponibles.",
+        one: "Le leur",
+        oneName: "Uniquement leur propre ordinateur",
+        oneFooter:
+          "Les Bots n’ont accès à aucun autre ordinateur, à aucune sandbox distante ni à aucun navigateur dans le cloud. Avant l’activation, vous voyez ce qui va s’arrêter.",
+      },
       lead: "Regardez ce qui va s’arrêter avant d’activer cette règle.",
       promise:
         "Novogent ne donne aux Bots aucun autre ordinateur, aucune sandbox distante ni aucun navigateur dans le cloud. Les services de recherche, les services connectés et un éventuel proxy utilisent leurs propres adresses, et une commande peut toujours se connecter ailleurs.",
@@ -538,6 +552,7 @@ export const company: Translated = {
       notMoved:
         "Rien n’est déplacé. Ce qui s’arrête reste à l’arrêt jusqu’à ce que vous changiez sa configuration ou désactiviez la règle.",
       place: "Ses commandes s’arrêtent : elles s’exécutent ailleurs ({{place}}).",
+      person: "Ne travaille plus sur un ordinateur personnel.",
       browser: "Son navigateur s’arrête : il fonctionne sur un autre ordinateur.",
       paired: "Ne reçoit plus de travail : ce Bot est sur un ordinateur associé.",
       pairedUnknown:
@@ -556,6 +571,7 @@ export const company: Translated = {
       proxy: "Ce qui sort de cet ordinateur passe par un proxy. La règle n’y change rien.",
       turnOn: "Activer",
       on: "Les Bots travaillent maintenant uniquement sur leur propre ordinateur.",
+      onWorkspace: "Les Bots ne travaillent plus sur les ordinateurs personnels.",
       off: "Règle désactivée. Rien n’a été déplacé ni redémarré.",
       offLater:
         "La règle est désactivée, mais Hermes n’a pas pris en compte la modification. Vos Bots continueront de refuser jusqu’à ce que Novogent parvienne à le joindre.",
@@ -565,7 +581,9 @@ export const company: Translated = {
       inForce:
         "Dans cet espace de travail, les Bots travaillent uniquement sur leur propre ordinateur.",
       open: "Voir la règle",
-      held: "Vos Bots travaillent toujours uniquement sur leur propre ordinateur. La règle de cet espace de travail est désactivée, mais leur installation d’Hermes en contient encore une, posée par un autre Novogent ou d’origine inconnue.",
+      held: "Vos Bots travaillent toujours uniquement sur leur propre ordinateur. La règle de cet espace de travail leur en permet plus, mais leur installation d’Hermes en contient encore une autre, posée par un autre Novogent ou d’origine inconnue.",
+      heldWorkspace:
+        "Vos Bots ne peuvent toujours pas travailler sur les ordinateurs personnels. La règle de cet espace de travail est désactivée, mais leur installation d’Hermes en contient encore une, posée par un autre Novogent ou d’origine inconnue.",
       heldAdvice:
         "Supprimez-la seulement si aucun autre espace de travail n’en a besoin. Un Novogent qui utilise encore cette installation d’Hermes y remettra sa règle à son prochain démarrage.",
       lift: "Supprimer cette règle",
@@ -1272,6 +1290,21 @@ export const company: Translated = {
       "{{name}} a annulé une modification du droit de décider pour le Bot {{bot}} sur {{platform}} : {{id}}",
     ownComputerOn: "{{name}} a limité les Bots à leur propre ordinateur",
     ownComputerOff: "{{name}} a de nouveau permis aux Bots de travailler sur d’autres ordinateurs",
+    ownComputerWorkspace: "{{name}} a limité les Bots aux ordinateurs de l’espace de travail",
+    personComputer: {
+      allowed: "{{name}} a autorisé {{bot}} à travailler sur son ordinateur personnel",
+      turnedOff: "{{name}} a retiré à {{bot}} l’accès à son ordinateur personnel",
+      used: "Pour un message envoyé par {{name}}, {{bot}} a utilisé l’ordinateur de cette personne",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} a activé les mises à jour de sécurité automatiques de Novogent",
+      automaticOff: "{{name}} a désactivé les mises à jour de sécurité automatiques de Novogent",
+      postponed: "{{name}} a reporté l’installation de Novogent {{version}}",
+      asked: "{{name}} a lancé l’installation de Novogent {{version}}",
+      installed: "Novogent {{version}} a été installé à la place de la version {{from}}",
+      failed:
+        "Échec de l’installation de Novogent {{version}} : la version {{from}} fonctionne toujours",
+    },
     undoneOwnComputerToast:
       "Modification annulée. La règle de cet espace de travail est désactivée.",
     undoneChannelOwnerToast:

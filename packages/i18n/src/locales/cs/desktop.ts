@@ -92,6 +92,11 @@ export const desktop: Translated = {
     more_few: "{{count}} další",
     more_many: "{{count}} dalšího",
     more_other: "{{count}} dalších",
+    computer: "Boti na tomto počítači…",
+    working_one: "Na tomto počítači běží {{count}} příkaz Bota",
+    working_few: "Na tomto počítači běží {{count}} příkazy Botů",
+    working_many: "Na tomto počítači běží {{count}} příkazu Botů",
+    working_other: "Na tomto počítači běží {{count}} příkazů Botů",
   },
   setup: {
     title: "Který Novogent?",
@@ -191,5 +196,37 @@ export const desktop: Translated = {
       "Když to povolíte, Novogent si to pro tento pracovní prostor na tomto počítači zapamatuje.",
     allow: "Povolit",
     refuse: "Teď ne",
+  },
+  device: {
+    ask: "Může {{name}} pracovat na tomto počítači?",
+    workspace: "Pracovní prostor: {{host}}",
+    meaning:
+      "Když tomuto Botovi napíšete z této aplikace, může tu spouštět příkazy a číst, měnit i mazat vaše soubory. Co si přečte, odešle se do pracovního prostoru a modelu AI, který Bot používá. Novogent se u každého Bota ptá jen jednou.",
+    first: "První příkaz: {{command}}",
+    allow: "Povolit",
+    refuse: "Nepovolit",
+  },
+  work: {
+    title: "Boti na tomto počítači",
+    intro:
+      "Bot, který má vaše povolení, tu může spouštět příkazy, když mu napíšete z této aplikace. Povolení vezmete zpět tím, že ho vypnete.",
+    shell:
+      "Aby Boti mohli na tomto počítači pracovat, potřebují Git for Windows. Nainstalujte ho a pak Novogent znovu otevřete.",
+    none: "Až bude Bot z pracovního prostoru {{host}} poprvé potřebovat tento počítač, Novogent se vás zeptá. Potom Bota uvidíte tady.",
+    closed:
+      "Pravidlo pracovního prostoru {{host}} jeho Botům nedovoluje pracovat na počítačích lidí.",
+    here: "Boti z pracovního prostoru {{host}} už na tomto počítači běží.",
+    plain:
+      "Boti z pracovního prostoru {{host}} tu pracovat nemůžou, protože jeho adresa začíná na http a nezaručuje, který počítač odpovídá. Přidejte pracovní prostor s adresou, která začíná na https.",
+    away: "Pracovní prostor {{host}} neodpovídá nebo v něm chybí vaše přihlášení, takže jeho Boti tu teď nemůžou nic dělat.",
+    unnamed: "Bot s neznámým jménem",
+    allowed: "{{name}} může pracovat na tomto počítači",
+    ran: "Příkazy od otevření Novogentu",
+    nothing: "Žádný Bot tu nic nespustil.",
+    running: "Běží",
+    done: "Hotovo",
+    ended: "Skončilo s kódem {{code}}",
+    stop: "Zastavit všechno na tomto počítači",
+    stopped: "Všechno, co tu Boti spustili, je zastavené.",
   },
 };

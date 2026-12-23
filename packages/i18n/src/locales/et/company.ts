@@ -497,8 +497,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Kus Botid töötavad",
       title: "Botid töötavad ainult oma arvutis",
-      footer:
-        "Botid ei saa kasutada teisi arvuteid, kaugliivakasti ega pilvebrauserit. Enne sisselülitamist näed, mis jääb seisma. Valik salvestatakse kohe, selle lehe muudest seadetest eraldi.",
+      question: "Millistes arvutites võivad Botid töötada?",
+      saved: "See salvestatakse kohe, selle lehe muudest seadetest eraldi.",
+      choice: {
+        people: "Kõikjal",
+        peopleName: "Kõikjal, ka inimeste enda arvutites",
+        peopleFooter:
+          "Töölauarakenduses saab inimene lubada Boti enda arvutisse tööle. Novogent küsib luba iga Boti jaoks üks kord.",
+        workspace: "Tööruumis",
+        workspaceName: "Ainult tööruumi arvutites",
+        workspaceFooter:
+          "Ükski Bot ei tööta inimeste enda arvutites. Seotud arvutid ja muud kohad, kus käske käivitatakse, jäävad alles.",
+        one: "Oma arvutis",
+        oneName: "Ainult oma arvutis",
+        oneFooter:
+          "Botid ei saa kasutada teisi arvuteid, kaugliivakasti ega pilvebrauserit. Enne sisselülitamist näed, mis jääb seisma.",
+      },
       lead: "Enne sisselülitamist vaata, mis jääb seisma.",
       promise:
         "Novogent ei anna Bottidele teisi arvuteid, kaugliivakasti ega pilvebrauserit. Otsinguteenused, ühendatud teenused ja puhverserver kasutavad oma aadresse ning mõni käsk võib ikkagi mujale ühenduse luua.",
@@ -509,6 +523,7 @@ export const company: Translated = {
       notMoved:
         "Midagi ei kolita. Mis jääb seisma, seisab seni, kuni sa seda muudad või reegli välja lülitad.",
       place: "Käsud jäävad seisma: need töötavad mujal ({{place}}).",
+      person: "Ei tööta enam inimese enda arvutis.",
       browser: "Brauser jääb seisma: see töötab teises arvutis.",
       paired: "Ei võta tööd vastu: asub seotud arvutis.",
       pairedUnknown: "See arvuti ei vastanud, seega ei õnnestunud kogu tööd kokku lugeda.",
@@ -524,6 +539,7 @@ export const company: Translated = {
       proxy: "Sellest arvutist väljuv liiklus käib puhverserveri kaudu. Reegel seda ei muuda.",
       turnOn: "Lülita sisse",
       on: "Botid töötavad nüüd ainult oma arvutis.",
+      onWorkspace: "Botid ei tööta enam inimeste enda arvutites.",
       off: "Reegel on väljas. Midagi ei kolitud ega taaskäivitatud.",
       offLater:
         "Reegel on väljas, aga Hermes ei võtnud muudatust vastu. Kuni Novogent saab Hermesega uuesti ühendust, järgivad Botid reeglit edasi.",
@@ -533,7 +549,9 @@ export const company: Translated = {
       loadFailed: "Ei õnnestunud laadida, mis jääks seisma.",
       inForce: "Selles tööruumis töötavad Botid ainult oma arvutis.",
       open: "Vaata reeglit",
-      held: "Sinu Botid töötavad endiselt ainult oma arvutis. Selle tööruumi reegel on väljas, aga Hermeses kehtib veel mõne teise Novogenti reegel või reegel, mille päritolu pole teada.",
+      held: "Sinu Botid töötavad endiselt ainult oma arvutis. Selle tööruumi reegel lubab rohkem, aga Hermeses kehtib veel mõne teise Novogenti reegel või reegel, mille päritolu pole teada.",
+      heldWorkspace:
+        "Sinu Botid ei saa ikka veel inimeste enda arvutites töötada. Selle tööruumi reegel on väljas, aga Hermeses kehtib veel mõne teise Novogenti reegel või reegel, mille päritolu pole teada.",
       heldAdvice:
         "Eemalda see ainult siis, kui ükski teine tööruum seda ei vaja. Novogent, mis seda Hermest veel kasutab, lisab oma reegli järgmisel käivitumisel uuesti.",
       lift: "Eemalda see reegel",
@@ -1182,6 +1200,20 @@ export const company: Translated = {
       "{{name}} võttis tagasi muudatuse selles, kas konto {{id}} ({{platform}}) otsustab Boti {{bot}} küsimusi",
     ownComputerOn: "{{name}} määras, et Botid töötavad ainult oma arvutis",
     ownComputerOff: "{{name}} lubas Bottidel jälle teistes arvutites töötada",
+    ownComputerWorkspace: "{{name}} määras, et Botid töötavad ainult tööruumi arvutites",
+    personComputer: {
+      allowed: "{{name}} lubas Boti {{bot}} enda arvutisse tööle",
+      turnedOff: "{{name}} võttis Botilt {{bot}} juurdepääsu enda arvutile",
+      used: "{{bot}} kasutas ühe sõnumi jaoks kasutaja {{name}} arvutit",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} lülitas sisse Novogenti automaatsed turvauuendused",
+      automaticOff: "{{name}} lülitas välja Novogenti automaatsed turvauuendused",
+      postponed: "{{name}} lükkas edasi Novogenti uuenduse {{version}}",
+      asked: "{{name}} alustas Novogenti {{version}} installimist",
+      installed: "Novogent {{version}} installiti versiooni {{from}} asemele",
+      failed: "Novogenti {{version}} ei õnnestunud installida, edasi töötab versioon {{from}}",
+    },
     undoneOwnComputerToast: "Tagasi võetud. Selle tööruumi reegel on väljas.",
     undoneChannelOwnerToast: "Tagasi võetud. Otsustajad on seal jälle endised.",
     handover: "{{name}} andis tiimi üle: {{from}} → {{to}}",

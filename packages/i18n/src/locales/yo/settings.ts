@@ -689,6 +689,115 @@ export const settings: Translated = {
   maintenanceRisk:
     "Àtúnṣe yìí lè dá iṣẹ́ dúró lórí {{names}} pẹ̀lú. Tún kọ̀ǹpútà tí kò sí lórí ayélujára so pọ̀, kí o sì ṣe ìmúdójúìwọ̀n tàbí àtúnṣe náà pa pọ̀ lórí àwọn kọ̀ǹpútà tó jọ ń lo Hermes kan.",
   unknownMachine: "kọ̀ǹpútà tí a kò dá mọ̀",
+  updates: {
+    title: "Ìmúdójúìwọ̀n Novogent",
+    notSetUp: "Kò sí ìṣètò fún ẹ̀yà yìí láti máa mú ara rẹ̀ dójú ìwọ̀n. Kì í wá ẹ̀yà tuntun fúnra rẹ̀.",
+    neverChecked: "Kò tíì sí àyẹ̀wò",
+    checked: "Ó ti dójú ìwọ̀n. Àyẹ̀wò tó kẹ́yìn: {{time}}.",
+    checkedWaiting: "Àyẹ̀wò tó kẹ́yìn: {{time}}",
+    check: "Ṣàyẹ̀wò báyìí",
+    checking: "Ń ṣàyẹ̀wò…",
+    checkFailed: "Àyẹ̀wò náà kùnà. Tún gbìyànjú.",
+    loadFailed: "Ìmúdójúìwọ̀n Novogent kò ṣí.",
+    problem: {
+      unreachable:
+        "Àyẹ̀wò tó kẹ́yìn kò rí ìdáhùn gbà. Novogent máa tún gbìyànjú láàárín nǹkan bíi wákàtí kan.",
+      refused:
+        "Àyẹ̀wò tó kẹ́yìn rí ohun kan tí kò ní ìbuwọ́lù àwọn tó ṣe Novogent. Novogent kò lò ó, ẹ̀yà yìí sì ń ṣiṣẹ́ lọ.",
+      tooNew:
+        "Ẹ̀yà tuntun kan wà tí èyí kò lè kà. Lo àṣẹ novogent update lórí sáfà, tàbí fi áàpù kọ̀ǹpútà tó tuntun jù sórí ẹ̀rọ.",
+      older: "Ẹ̀yà tí àyẹ̀wò tó kẹ́yìn rí ti pẹ́ ju èyí tí Novogent ti rí tẹ́lẹ̀ lọ. Novogent kò lò ó.",
+    },
+    quiet: {
+      unreached:
+        "Ó ti tó ọ̀sẹ̀ 2 tí Novogent kò ti lè dé àdírẹ́sì ìmúdójúìwọ̀n rẹ̀, nítorí náà ó lè má tíì gba ìmúdójúìwọ̀n ààbò kan. Yẹ ìsopọ̀ ayélujára sáfà wò.",
+      old: "Ó ti tó oṣù mélòó kan tí Novogent kò ti rí ohun tuntun. Tí o bá mọ̀ pé ẹ̀yà tó tuntun ju èyí lọ wà, ó lè jẹ́ pé sáfà yìí kò lè dé ibi tó wà.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Ìmúdójúìwọ̀n ààbò kánjúkánjú",
+      security: "Ìmúdójúìwọ̀n ààbò",
+      ordinary: "Ẹ̀yà tuntun",
+    },
+    when: "Ó máa wọ ẹ̀rọ fúnra rẹ̀ lẹ́yìn {{from}}, tí àwọn Bot rẹ bá ti parí ohun tí wọ́n ń ṣe. Kò ní pẹ́ ju {{latest}} lọ.",
+    postponed:
+      "Ó ti sún síwájú di {{from}}. Lẹ́yìn náà, á wọ ẹ̀rọ fúnra rẹ̀. Kò ní pẹ́ ju {{latest}} lọ.",
+    hold: {
+      ordinary: "Ó máa wọ ẹ̀rọ nígbà tí o bá fẹ́.",
+      hermes:
+        "Ó nílò Hermes {{hermes}} tàbí èyí tó tuntun ju bẹ́ẹ̀ lọ. Kọ́kọ́ mú Hermes dójú ìwọ̀n nísàlẹ̀ yìí. Ìmúdójúìwọ̀n Hermes kò ṣeé dá padà, nítorí náà Novogent kì í ṣe é fúnra rẹ̀.",
+      shared:
+        "Novogent mìíràn lórí kọ̀ǹpútà yìí ń lo Hermes kan náà, nítorí náà kò ní wọ ẹ̀rọ fúnra rẹ̀. Yan àkókò tó dára, kí o sì fi í sórí ẹ̀rọ níbí.",
+      off: "Ìmúdójúìwọ̀n tó ń wọ ẹ̀rọ fúnra rẹ̀ wà ní pípa, nítorí náà èyí ń dúró dè ọ́.",
+      takenBack: "Ẹnì kan ti padà sí ẹ̀yà tó ṣáájú rẹ̀, nítorí náà kò ní wọ ẹ̀rọ fúnra rẹ̀.",
+      failed: "Ó ti kùnà ní ìgbà mélòó kan, nítorí náà kò ní tún gbìyànjú fúnra rẹ̀.",
+    },
+    way: {
+      container:
+        "Inú Docker image ni Novogent yìí ti ń ṣiṣẹ́. Láti gba ẹ̀yà tuntun, mú image náà dójú ìwọ̀n níbi tí o gbé e sí.",
+      app: "Áàpù kọ̀ǹpútà Novogent tó wà lórí kọ̀ǹpútà yìí ló ń fi ẹ̀yà tuntun sáfà yìí sórí ẹ̀rọ. Ṣí áàpù náà níbẹ̀ láti mú un dójú ìwọ̀n.",
+      noService:
+        "Sáfà yìí kò ní ètò abẹ́lẹ̀, nítorí náà kò lè tún ara rẹ̀ bẹ̀rẹ̀. Láti gba ẹ̀yà tuntun, lo àṣẹ novogent update lórí sáfà.",
+      development: "Ẹ̀dà tí àwọn olùgbéejáde ń lò ni èyí. Kóòdù rẹ̀ ló ń mú ẹ̀yà tuntun wá.",
+      workspace:
+        "Ibi iṣẹ́ àkọ́kọ́ lórí sáfà yìí ló ń bójú tó ìmúdójúìwọ̀n fún gbogbo wọn. Ṣí ààtò ibẹ̀ láti rí i.",
+    },
+    notes: "Ohun tó máa yí padà",
+    install: "Fi sórí ẹ̀rọ báyìí",
+    postpone: "Sún un síwájú ọjọ́ kan",
+    installHint:
+      "Novogent kò ní sí fún ìṣẹ́jú 1 sí 2 nígbà tó bá ń wọ ẹ̀rọ. Àwọn Bot rẹ á máa bá iṣẹ́ wọn lọ.",
+    failedAction: "Kò ṣeé ṣe. Ojú ìwé yìí ti fi bí nǹkan ṣe wà báyìí hàn.",
+    running: {
+      starting: "Ń fi Novogent {{version}} sórí ẹ̀rọ. Ń múra sílẹ̀…",
+      downloading: "Ń fi Novogent {{version}} sórí ẹ̀rọ. Ń gbà á sílẹ̀…",
+      checking: "Ń fi Novogent {{version}} sórí ẹ̀rọ. Ń yẹ ohun tó gbà sílẹ̀ wò…",
+      installing: "Ń fi Novogent {{version}} sórí ẹ̀rọ. Novogent kò ní sí fún ìṣẹ́jú 1 sí 2…",
+    },
+    lastDone: "Novogent {{version}} ti wọ ẹ̀rọ ({{time}}).",
+    lastFailed: "Novogent {{version}} kò wọ ẹ̀rọ ({{time}}). {{why}}",
+    why: {
+      busy: "Ìṣẹ̀dá ẹ̀dà ìpamọ́ tàbí àyípadà mìíràn ń lọ lọ́wọ́ nígbà náà. Novogent máa tún gbìyànjú.",
+      download: "Novogent kò gbà á sílẹ̀ tán.",
+      refused: "Ohun tó gbà sílẹ̀ kì í ṣe ẹ̀yà tó ní ìbuwọ́lù, nítorí náà kò lò ó.",
+      hermes: "Hermes tó wà níbẹ̀ ti pẹ́ ju èyí tó nílò lọ.",
+      update: "Ẹ̀yà tó ṣáájú ṣì ń ṣiṣẹ́.",
+      interrupted: "Ó dúró kó tó parí, ẹ̀yà tó ṣáájú sì ń ṣiṣẹ́ lọ.",
+    },
+    automatic: "Jẹ́ kí ìmúdójúìwọ̀n ààbò máa wọ ẹ̀rọ fúnra rẹ̀",
+    automaticHint:
+      "Wàá máa gba àtẹ̀jíṣẹ́ ṣáájú àti lẹ́yìn ọ̀kọ̀ọ̀kan. Ìmúdójúìwọ̀n yòókù á dúró títí o fi máa fi wọ́n sórí ẹ̀rọ.",
+    automaticFailed: "Èyí kò yí padà. Tún gbìyànjú.",
+    tell: {
+      willTitle: "Novogent {{version}} yanjú ìṣòro ààbò kan",
+      willBody:
+        "Ó máa wọ ẹ̀rọ fúnra rẹ̀ lẹ́yìn {{from}}, tí àwọn Bot rẹ bá ti parí ohun tí wọ́n ń ṣe. Kò ní pẹ́ ju {{latest}} lọ. O lè sún un síwájú ní Ààtò > Sáfà.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} ti jáde",
+      newBody: "Fi í sórí ẹ̀rọ ní Ààtò > Sáfà nígbà tó bá rọ̀ ọ́ lọ́rùn.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} yanjú ìṣòro ààbò kan, ó sì ń dúró dè ọ́",
+      needs: {
+        hermes:
+          "Ó nílò Hermes {{hermes}} tàbí èyí tó tuntun ju bẹ́ẹ̀ lọ. Ìmúdójúìwọ̀n Hermes kò ṣeé dá padà. Ní Ààtò > Sáfà, kọ́kọ́ mú Hermes dójú ìwọ̀n, lẹ́yìn náà fi Novogent sórí ẹ̀rọ.",
+        shared:
+          "Novogent mìíràn lórí kọ̀ǹpútà yìí ń lo Hermes kan náà, nítorí náà kò ní wọ ẹ̀rọ fúnra rẹ̀. Yan àkókò tó dára, kí o sì fi í sórí ẹ̀rọ ní Ààtò > Sáfà.",
+        off: "Ìmúdójúìwọ̀n tó ń wọ ẹ̀rọ fúnra rẹ̀ wà ní pípa. Fi èyí sórí ẹ̀rọ ní Ààtò > Sáfà.",
+        app: "Ṣí áàpù kọ̀ǹpútà Novogent lórí kọ̀ǹpútà tí sáfà yìí ti ń ṣiṣẹ́. Áàpù náà máa fi í sórí ẹ̀rọ.",
+        container:
+          "Inú Docker image ni Novogent yìí ti ń ṣiṣẹ́. Mú image náà dójú ìwọ̀n níbi tí o gbé e sí.",
+        noService: "Lo àṣẹ novogent update lórí sáfà láti fi í sórí ẹ̀rọ.",
+      },
+      doneTitle: "Novogent {{version}} ti wọ ẹ̀rọ",
+      doneBody: "Ó ti rọ́pò ẹ̀yà {{from}}. Gbogbo nǹkan ti tún ń ṣiṣẹ́.",
+      failedTitle: "Novogent {{version}} kò wọ ẹ̀rọ",
+      failedBody:
+        "Ẹ̀yà {{from}} ṣì ń ṣiṣẹ́, Novogent kò sì ní tún gbìyànjú fúnra rẹ̀. Wo ohun tó ṣẹlẹ̀ ní Ààtò > Sáfà.",
+      failedAgain:
+        "Ẹ̀yà {{from}} ṣì ń ṣiṣẹ́. Novogent máa tún gbìyànjú fúnra rẹ̀. Wo ohun tó ṣẹlẹ̀ ní Ààtò > Sáfà.",
+      quietTitle: "Novogent lè má máa rí ìmúdójúìwọ̀n gbà",
+      quietBody:
+        "Ó ti pẹ́ tí sáfà yìí ti rí ìkéde ìmúdójúìwọ̀n tuntun kẹ́yìn. Ìdí rẹ̀ wà ní Ààtò > Sáfà.",
+    },
+  },
   hermesUpdate: {
     start: "Mú dójú ìwọ̀n",
     startUntested: "Síbẹ̀, mú un dójú ìwọ̀n",

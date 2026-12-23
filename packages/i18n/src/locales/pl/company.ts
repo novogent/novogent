@@ -535,8 +535,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Gdzie pracują Boty",
       title: "Boty pracują tylko na swoim komputerze",
-      footer:
-        "Boty nie dostają innego komputera, zdalnego sandboxa ani przeglądarki w chmurze. Zanim to włączysz, zobaczysz, co przestanie działać. Zapisuje się od razu, niezależnie od reszty tej strony.",
+      question: "Na jakich komputerach mogą pracować Boty?",
+      saved: "Ten wybór zapisuje się od razu, niezależnie od reszty tej strony.",
+      choice: {
+        people: "Wszędzie",
+        peopleName: "Wszędzie, także na komputerach ludzi",
+        peopleFooter:
+          "W aplikacji na komputer każda osoba może udostępnić Botowi swój komputer do pracy. Novogent pyta ją o zgodę raz dla każdego Bota.",
+        workspace: "Obszar",
+        workspaceName: "Tylko na komputerach obszaru roboczego",
+        workspaceFooter:
+          "Żaden Bot nie pracuje na komputerach ludzi. Sparowane komputery i inne miejsca, w których działają polecenia, pozostają bez zmian.",
+        one: "Własny",
+        oneName: "Tylko na swoim komputerze",
+        oneFooter:
+          "Boty nie dostają innego komputera, zdalnego sandboxa ani przeglądarki w chmurze. Zanim to włączysz, zobaczysz, co przestanie działać.",
+      },
       lead: "Zanim to włączysz, zobacz, co przestanie działać.",
       promise:
         "Novogent nie daje Botom innego komputera, zdalnego sandboxa ani przeglądarki w chmurze. Usługi wyszukiwania, połączone usługi i proxy używają własnych adresów, a polecenie nadal może połączyć się z innym miejscem.",
@@ -547,6 +561,7 @@ export const company: Translated = {
       notMoved:
         "Nic nie zostanie przeniesione. To, co przestanie działać, nie ruszy, dopóki tego nie zmienisz albo nie wyłączysz tej zasady.",
       place: "Polecenia przestaną działać, bo uruchamiają się gdzie indziej ({{place}}).",
+      person: "Przestanie pracować na komputerze człowieka.",
       browser: "Przeglądarka przestanie działać, bo jest na innym komputerze.",
       paired: "Nie przyjmie pracy, bo działa na sparowanym komputerze.",
       pairedUnknown:
@@ -567,6 +582,7 @@ export const company: Translated = {
       proxy: "Ruch wychodzący z tego komputera przechodzi przez proxy. Ta zasada tego nie zmienia.",
       turnOn: "Włącz",
       on: "Boty pracują teraz tylko na swoim komputerze.",
+      onWorkspace: "Boty nie pracują już na komputerach ludzi.",
       off: "Zasada jest wyłączona. Niczego nie przeniesiono ani nie uruchomiono ponownie.",
       offLater:
         "Zasada jest wyłączona, ale Hermes nie przyjął zmiany. Twoje Boty będą nadal odmawiać, dopóki Novogent znów się z nim nie połączy.",
@@ -576,7 +592,9 @@ export const company: Translated = {
       loadFailed: "Nie udało się sprawdzić, co przestanie działać.",
       inForce: "W tym obszarze roboczym Boty pracują tylko na swoim komputerze.",
       open: "Zobacz zasadę",
-      held: "Twoje Boty nadal pracują tylko na swoim komputerze. Zasada tego obszaru roboczego jest wyłączona, ale w ich Hermesie wciąż jest zasada z innej instalacji Novogent albo taka, której pochodzenia nie da się ustalić.",
+      held: "Twoje Boty nadal pracują tylko na swoim komputerze. Zasada tego obszaru roboczego pozwala na więcej, ale w ich Hermesie wciąż jest zasada z innej instalacji Novogent albo taka, której pochodzenia nie da się ustalić.",
+      heldWorkspace:
+        "Twoje Boty nadal nie mogą pracować na komputerach ludzi. Zasada tego obszaru roboczego jest wyłączona, ale w ich Hermesie wciąż jest zasada z innej instalacji Novogent albo taka, której pochodzenia nie da się ustalić.",
       heldAdvice:
         "Usuń ją tylko wtedy, gdy nie potrzebuje jej żaden inny obszar roboczy. Jeśli inna instalacja Novogent nadal korzysta z tego Hermesa, przy następnym uruchomieniu przywróci swoją zasadę.",
       lift: "Usuń tę zasadę",
@@ -1267,6 +1285,20 @@ export const company: Translated = {
       "{{name}} cofa zmianę tego, kto decyduje w sprawach Bota {{bot}} przez {{platform}}: {{id}}",
     ownComputerOn: "{{name}} ogranicza pracę Botów do ich własnego komputera",
     ownComputerOff: "{{name}} znów pozwala Botom pracować na innych komputerach",
+    ownComputerWorkspace: "{{name}} ogranicza pracę Botów do komputerów obszaru roboczego",
+    personComputer: {
+      allowed: "{{name}} udostępnia swój komputer Botowi {{bot}}",
+      turnedOff: "{{name}} nie udostępnia już swojego komputera Botowi {{bot}}",
+      used: "{{bot}} pracuje nad wiadomością na komputerze, który udostępnia {{name}}",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} włącza automatyczne aktualizacje zabezpieczeń Novogent",
+      automaticOff: "{{name}} wyłącza automatyczne aktualizacje zabezpieczeń Novogent",
+      postponed: "{{name}} odkłada instalację Novogent {{version}}",
+      asked: "{{name}} rozpoczyna instalację Novogent {{version}}",
+      installed: "Zainstalowano Novogent {{version}} w miejsce wersji {{from}}",
+      failed: "Nie udało się zainstalować Novogent {{version}}, nadal działa wersja {{from}}",
+    },
     undoneOwnComputerToast: "Cofnięto. Zasada tego obszaru roboczego jest wyłączona.",
     undoneChannelOwnerToast: "Cofnięto. Decydują te same osoby co przedtem.",
     handover: "{{name}} przekazuje zespół. Wcześniej: {{from}}, teraz: {{to}}",

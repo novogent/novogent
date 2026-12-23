@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Tentar de novo",
   chooseVoice: "Escolher uma voz",
   turnByTurn: "Falar um de cada vez",
+  incoming: {
+    heading: "{{name}} está ligando",
+    answer: "Atender",
+    decline: "Recusar",
+    hidden: "Atenda para conversar ou recuse.",
+    stopOwn: "Não deixar este Bot ligar por conta própria",
+    notAsked: "Eu não pedi esta chamada",
+    notAskedDone:
+      "{{name}} não vai mais ligar dizendo que você pediu. Para permitir de novo, abra as Configurações.",
+    over: "Essa chamada já terminou.",
+    failed: "Sua resposta não chegou ao Novogent. Tente de novo.",
+  },
+  why: {
+    question: "Preciso da sua resposta para continuar.",
+    questionText: "Preciso da sua resposta para continuar: {{text}}",
+    decision: "Preciso que você tome uma decisão: {{title}}",
+    review: "Meu trabalho está pronto para você revisar: {{title}}",
+    takeover: "Preciso de você no meu computador: {{step}}",
+    replyFailed: "Não consegui terminar minha resposta para você.",
+    routineFailed: "Não consegui executar a rotina {{routine}}.",
+    budget: "Parei porque o orçamento deste mês acabou.",
+  },
   problems: {
     notSetUp: "{{name}} ainda não consegue ouvir nem falar. Escolha uma voz para conversar.",
     notHeard: "Não deu para entender. Fale de novo.",

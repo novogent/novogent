@@ -87,6 +87,9 @@ export const desktop: Translated = {
     line: "{{name}}: {{line}}",
     more_one: "{{count}} mục khác",
     more_other: "{{count}} mục khác",
+    computer: "Bot trên máy tính này…",
+    working_one: "{{count}} lệnh của Bot đang chạy trên máy tính này",
+    working_other: "{{count}} lệnh của Bot đang chạy trên máy tính này",
   },
   setup: {
     title: "Bạn dùng Novogent nào?",
@@ -183,5 +186,36 @@ export const desktop: Translated = {
     detail: "Nếu bạn cho phép, Novogent sẽ nhớ cho không gian làm việc này trên máy tính này.",
     allow: "Cho phép",
     refuse: "Để sau",
+  },
+  device: {
+    ask: "Cho phép {{name}} làm việc trên máy tính này?",
+    workspace: "Không gian làm việc: {{host}}",
+    meaning:
+      "Khi bạn nhắn tin cho Bot này từ ứng dụng này, Bot có thể chạy lệnh ở đây, đọc, sửa và xóa tệp của bạn. Những gì Bot đọc sẽ được gửi đến không gian làm việc và mô hình AI mà Bot dùng. Novogent hỏi một lần cho mỗi Bot.",
+    first: "Lệnh đầu tiên: {{command}}",
+    allow: "Cho phép",
+    refuse: "Không cho phép",
+  },
+  work: {
+    title: "Bot trên máy tính này",
+    intro:
+      "Bot bạn đã cho phép có thể chạy lệnh ở đây khi bạn nhắn tin cho Bot từ ứng dụng này. Tắt để rút lại quyền.",
+    shell:
+      "Bot cần Git for Windows để làm việc trên máy tính này. Hãy cài đặt Git for Windows rồi mở lại Novogent.",
+    none: "Novogent sẽ hỏi bạn khi một Bot của {{host}} cần dùng máy tính này lần đầu. Sau đó Bot sẽ hiện ở đây.",
+    closed: "Quy tắc của {{host}} không cho Bot ở đó làm việc trên máy tính cá nhân của mọi người.",
+    here: "Bot của {{host}} vốn đã chạy trên máy tính này.",
+    plain:
+      "Bot của {{host}} không làm việc được ở đây, vì địa chỉ này bắt đầu bằng http và không chứng minh được máy tính nào đang phản hồi. Hãy thêm không gian làm việc bằng địa chỉ bắt đầu bằng https.",
+    away: "{{host}} không phản hồi hoặc bạn đã đăng xuất, nên hiện Bot ở đó không làm được gì trên máy tính này.",
+    unnamed: "Bot không rõ tên",
+    allowed: "Cho phép {{name}} làm việc trên máy tính này",
+    ran: "Lệnh đã chạy từ khi mở Novogent",
+    nothing: "Chưa có Bot nào chạy gì ở đây.",
+    running: "Đang chạy",
+    done: "Đã xong",
+    ended: "Đã kết thúc với mã {{code}}",
+    stop: "Dừng mọi việc của Bot trên máy tính này",
+    stopped: "Đã dừng mọi việc Bot đang chạy ở đây.",
   },
 };

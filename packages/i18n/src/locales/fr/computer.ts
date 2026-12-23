@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Fermer",
     closeAndGiveBack: "Rendre la main et fermer",
   },
+  yours: {
+    title: "Votre ordinateur",
+    open: "Bots sur cet ordinateur",
+    footer:
+      "Quand vous écrivez à {{name}} depuis cette appli, ce Bot peut demander à travailler sur cet ordinateur. L’appli montre ce que vous avez autorisé et ce qui s’est exécuté, et permet de tout arrêter.",
+    shared:
+      "{{name}} ne peut pas travailler sur cet ordinateur : il faut un Bot que personne d’autre n’a utilisé ni géré et qui n’est connecté à aucune appli de messagerie.",
+  },
   settings: {
     title: "Navigateur",
     browserOnScreen: "Ouvrir ici le navigateur du Bot {{name}}",

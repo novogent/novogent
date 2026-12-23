@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Erneut versuchen",
   chooseVoice: "Stimme auswählen",
   turnByTurn: "Abwechselnd sprechen",
+  incoming: {
+    heading: "{{name}} ruft an",
+    answer: "Annehmen",
+    decline: "Ablehnen",
+    hidden: "Nimm den Anruf an oder lehne ihn ab.",
+    stopOwn: "Diesen Bot nicht mehr von sich aus anrufen lassen",
+    notAsked: "Ich habe nicht um diesen Anruf gebeten",
+    notAskedDone:
+      "{{name}} ruft nicht mehr mit der Begründung an, du hättest darum gebeten. In den Einstellungen kannst du es wieder erlauben.",
+    over: "Dieser Anruf ist schon vorbei.",
+    failed: "Das ist nicht bei Novogent angekommen. Versuch es noch einmal.",
+  },
+  why: {
+    question: "Ich brauche deine Antwort, um weiterzumachen.",
+    questionText: "Ich brauche deine Antwort, um weiterzumachen: {{text}}",
+    decision: "Ich brauche deine Entscheidung: {{title}}",
+    review: "Ich bin fertig, jetzt fehlt noch deine Prüfung: {{title}}",
+    takeover: "Ich brauche dich an meinem Computer: {{step}}",
+    replyFailed: "Ich konnte meine Antwort an dich nicht abschließen.",
+    routineFailed: "Die Routine „{{routine}}“ hat nicht geklappt.",
+    budget: "Ich habe aufgehört, weil das Budget für diesen Monat aufgebraucht ist.",
+  },
   problems: {
     notSetUp: "{{name}} kann noch nicht hören oder sprechen. Wähle eine Stimme, um loszureden.",
     notHeard: "Das war nicht zu verstehen. Sag es noch einmal.",

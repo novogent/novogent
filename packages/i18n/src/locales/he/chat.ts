@@ -168,6 +168,8 @@ export const chat: Translated = {
     waitingLimit: "המגבלה של המודל נוצלה · ממתין עד {{time}}",
     waitingBusy: "המודל עמוס · ניסיון נוסף: {{time}}",
   },
+  withoutComputer:
+    "ההודעה נשלחה בלי המחשב הזה, כי האפליקציה לא זיהתה הקשה או לחיצה. כדי לשלוח אותה עם המחשב, לחצו על Enter בתיבת ההודעה.",
   work: {
     thinking: "חושב",
     thoughtFor: "חשב {{duration}}",
@@ -178,6 +180,7 @@ export const chat: Translated = {
     steps_other: "{{count}} שלבים",
     showSteps: "הצגת השלבים",
     hideSteps: "הסתרת השלבים",
+    yourComputer: "במחשב שלכם",
     didntFinish: "לא הושלם",
     thought: "מחשבות",
     risky: "הבוט {{name}} קרא תוכן ממקור חיצוני, ויש בו טקסט שאולי מנסה לתת הוראות.",

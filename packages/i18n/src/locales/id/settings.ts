@@ -698,6 +698,119 @@ export const settings: Translated = {
   maintenanceRisk:
     "Pemeliharaan juga bisa mengganggu {{names}}. Hubungkan lagi komputer yang offline, dan koordinasikan pembaruan atau perbaikan di komputer yang memakai Hermes yang sama.",
   unknownMachine: "komputer tidak dikenal",
+  updates: {
+    title: "Pembaruan Novogent",
+    notSetUp:
+      "Pembaruan otomatis belum disiapkan di versi ini, jadi Novogent tidak mencari versi baru sendiri.",
+    neverChecked: "Belum diperiksa",
+    checked: "Sudah versi terbaru. Terakhir diperiksa {{time}}.",
+    checkedWaiting: "Terakhir diperiksa {{time}}",
+    check: "Periksa sekarang",
+    checking: "Memeriksa…",
+    checkFailed: "Gagal memeriksa pembaruan. Coba lagi.",
+    loadFailed: "Gagal memuat pembaruan Novogent.",
+    problem: {
+      unreachable:
+        "Tidak ada respons saat pemeriksaan terakhir. Novogent mencoba lagi dalam waktu sekitar satu jam.",
+      refused:
+        "Pemeriksaan terakhir menemukan versi yang tidak ditandatangani pembuat Novogent. Versi itu tidak dipakai, dan versi ini tetap berjalan.",
+      tooNew:
+        "Ada versi baru yang tidak bisa dibaca versi ini. Jalankan novogent update di server, atau instal aplikasi desktop terbaru.",
+      older:
+        "Pemeriksaan terakhir menemukan versi yang lebih lama daripada yang pernah ditemukan sebelumnya. Versi itu tidak dipakai.",
+    },
+    quiet: {
+      unreached:
+        "Sudah dua minggu Novogent tidak bisa menjangkau alamat pembaruannya, jadi mungkin ada pembaruan keamanan yang terlewat. Periksa koneksi internet server.",
+      old: "Sudah berbulan-bulan Novogent tidak menemukan versi baru. Jika Anda tahu ada versi yang lebih baru, mungkin server ini tidak bisa menjangkaunya.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Pembaruan keamanan mendesak",
+      security: "Pembaruan keamanan",
+      ordinary: "Versi baru",
+    },
+    when: "Diinstal otomatis setelah {{from}}, begitu Bot Anda menyelesaikan pekerjaannya, dan paling lambat {{latest}}.",
+    postponed: "Ditunda sampai {{from}}. Setelah itu diinstal otomatis, paling lambat {{latest}}.",
+    hold: {
+      ordinary: "Baru diinstal saat Anda memilih untuk menginstalnya.",
+      hermes:
+        "Perlu Hermes {{hermes}} atau yang lebih baru. Perbarui dulu Hermes di bawah. Pembaruan Hermes tidak bisa diurungkan, jadi Novogent tidak melakukannya secara otomatis.",
+      shared:
+        "Novogent lain di komputer ini memakai Hermes yang sama, jadi versi ini tidak diinstal otomatis. Pilih waktu yang tepat, lalu instal di sini.",
+      off: "Instalasi otomatis nonaktif, jadi versi ini menunggu Anda.",
+      takenBack:
+        "Seseorang mengembalikan Novogent ke versi sebelumnya, jadi versi ini tidak diinstal otomatis.",
+      failed:
+        "Versi ini sudah beberapa kali gagal diinstal, jadi tidak dicoba lagi secara otomatis.",
+    },
+    way: {
+      container:
+        "Novogent ini berjalan dari image Docker. Untuk mendapatkan versi baru, perbarui image-nya di tempat Anda menjalankannya.",
+      app: "Versi baru server ini diinstal lewat aplikasi desktop Novogent di komputer server. Buka aplikasi itu di sana untuk memperbarui.",
+      noService:
+        "Server ini tidak punya layanan latar belakang, jadi tidak bisa memulai ulang sendiri. Jalankan novogent update di server untuk mendapatkan versi baru.",
+      development: "Ini salinan pengembangan. Versi barunya datang bersama kodenya.",
+      workspace:
+        "Ruang kerja pertama di server ini mengurus pembaruan untuk semua ruang kerja. Buka pengaturan ruang kerja itu untuk melihatnya.",
+    },
+    notes: "Yang berubah",
+    install: "Instal sekarang",
+    postpone: "Tunda sehari",
+    installHint:
+      "Novogent tidak bisa dibuka selama satu atau dua menit saat diinstal. Bot Anda tetap bekerja.",
+    failedAction: "Tidak berhasil. Halaman ini sekarang menampilkan keadaan terbaru.",
+    running: {
+      starting: "Menginstal Novogent {{version}}. Bersiap…",
+      downloading: "Menginstal Novogent {{version}}. Mengunduh…",
+      checking: "Menginstal Novogent {{version}}. Memeriksa hasil unduhan…",
+      installing:
+        "Menginstal Novogent {{version}}. Novogent tidak bisa dibuka selama satu atau dua menit…",
+    },
+    lastDone: "Novogent {{version}} sudah diinstal pada {{time}}.",
+    lastFailed: "Novogent {{version}} gagal diinstal pada {{time}}. {{why}}",
+    why: {
+      busy: "Pencadangan atau perubahan lain sedang berjalan saat itu. Novogent akan mencoba lagi.",
+      download: "Unduhan tidak selesai.",
+      refused: "Hasil unduhan bukan versi yang ditandatangani, jadi tidak dipakai.",
+      hermes: "Versi Hermes lebih lama daripada yang diperlukan.",
+      update: "Versi sebelumnya tetap berjalan.",
+      interrupted: "Instalasi terputus di tengah jalan, dan versi sebelumnya tetap berjalan.",
+    },
+    automatic: "Instal pembaruan keamanan secara otomatis",
+    automaticHint:
+      "Anda mendapat pesan sebelum dan sesudah setiap instalasi. Pembaruan lain menunggu sampai Anda menginstalnya.",
+    automaticFailed: "Gagal mengubah pengaturan ini. Coba lagi.",
+    tell: {
+      willTitle: "Novogent {{version}} memperbaiki masalah keamanan",
+      willBody:
+        "Versi ini diinstal otomatis setelah {{from}}, begitu Bot Anda menyelesaikan pekerjaannya, dan paling lambat {{latest}}. Anda bisa menundanya di Pengaturan > Server.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} sudah dirilis",
+      newBody: "Instal di Pengaturan > Server kapan pun Anda sempat.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} memperbaiki masalah keamanan dan menunggu Anda",
+      needs: {
+        hermes:
+          "Perlu Hermes {{hermes}} atau yang lebih baru. Pembaruan Hermes tidak bisa diurungkan, jadi perbarui dulu Hermes di Pengaturan > Server, lalu instal Novogent di sana.",
+        shared:
+          "Novogent lain di komputer ini memakai Hermes yang sama, jadi versi ini tidak diinstal otomatis. Pilih waktu yang tepat, lalu instal di Pengaturan > Server.",
+        off: "Instalasi otomatis nonaktif. Instal versi ini di Pengaturan > Server.",
+        app: "Buka aplikasi desktop Novogent di komputer tempat server ini berjalan. Aplikasi itu yang akan menginstalnya.",
+        container:
+          "Novogent ini berjalan dari image Docker. Perbarui image-nya di tempat Anda menjalankannya.",
+        noService: "Jalankan novogent update di server untuk menginstalnya.",
+      },
+      doneTitle: "Novogent {{version}} sudah terinstal",
+      doneBody: "Versi ini menggantikan versi {{from}}. Semuanya sudah berjalan lagi.",
+      failedTitle: "Novogent {{version}} gagal diinstal",
+      failedBody:
+        "Versi {{from}} tetap berjalan, dan Novogent tidak mencoba lagi secara otomatis. Lihat apa yang terjadi di Pengaturan > Server.",
+      failedAgain:
+        "Versi {{from}} tetap berjalan. Novogent akan mencoba lagi secara otomatis. Lihat apa yang terjadi di Pengaturan > Server.",
+      quietTitle: "Mungkin ada pembaruan Novogent yang terlewat",
+      quietBody:
+        "Sudah lama server ini tidak menerima kabar pembaruan. Lihat penyebabnya di Pengaturan > Server.",
+    },
+  },
   hermesUpdate: {
     start: "Perbarui",
     startUntested: "Tetap perbarui",

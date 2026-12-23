@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Zkusit znovu",
   chooseVoice: "Vybrat hlas",
   turnByTurn: "Mluvit střídavě",
+  incoming: {
+    heading: "Volá {{name}}",
+    answer: "Přijmout",
+    decline: "Odmítnout",
+    hidden: "Přijměte hovor, nebo ho odmítněte.",
+    stopOwn: "Nedovolit tomuto Botovi volat z vlastní iniciativy",
+    notAsked: "Tento hovor není na moji žádost",
+    notAskedDone:
+      "{{name}} už vám nebude volat s tím, že si hovor přejete. Znovu to povolíte v Nastavení.",
+    over: "Tento hovor už skončil.",
+    failed: "K Novogentu se to nedostalo. Zkuste to znovu.",
+  },
+  why: {
+    question: "Než budu pokračovat, potřebuji vaši odpověď.",
+    questionText: "Než budu pokračovat, potřebuji vaši odpověď: {{text}}",
+    decision: "Potřebuji vaše rozhodnutí: {{title}}",
+    review: "Mám hotovo a čekám na vaše posouzení: {{title}}",
+    takeover: "Potřebuji vás u svého počítače: {{step}}",
+    replyFailed: "Odpověď pro vás se mi nepodařilo dokončit.",
+    routineFailed: "Rutinu „{{routine}}“ se nepodařilo spustit.",
+    budget: "Rozpočet na tento měsíc je vyčerpaný, takže teď nepracuji.",
+  },
   problems: {
     notSetUp: "{{name}} zatím neslyší ani nemluví. Vyberte hlas a můžete si povídat.",
     notHeard: "Nebylo vám rozumět. Řekněte to znovu.",

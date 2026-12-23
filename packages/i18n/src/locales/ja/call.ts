@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "再試行",
   chooseVoice: "声を選択",
   turnByTurn: "交互に話す",
+  incoming: {
+    heading: "{{name}}から着信",
+    answer: "応答",
+    decline: "拒否",
+    hidden: "話すには応答してください。拒否もできます。",
+    stopOwn: "このボットの判断による通話を受けない",
+    notAsked: "この通話は頼んでいません",
+    notAskedDone:
+      "今後、{{name}}が「頼まれた通話」としてかけてくることはありません。「設定」でもう一度許可できます。",
+    over: "この通話はすでに終了しています。",
+    failed: "Novogentに接続できませんでした。もう一度お試しください。",
+  },
+  why: {
+    question: "続きを進めるために、回答をお願いします。",
+    questionText: "続きを進めるために、回答をお願いします。{{text}}",
+    decision: "「{{title}}」について、判断をお願いします。",
+    review: "「{{title}}」の作業が終わりました。レビューをお願いします。",
+    takeover: "こちらのコンピューターで操作をお願いします。{{step}}",
+    replyFailed: "返信を最後まで書けませんでした。",
+    routineFailed: "ルーティン「{{routine}}」を実行できませんでした。",
+    budget: "今月の予算を使い切ったので、作業を止めました。",
+  },
   problems: {
     notSetUp: "{{name}}はまだ聞いたり話したりできません。声を選ぶと話せるようになります。",
     notHeard: "聞き取れませんでした。もう一度話してください。",

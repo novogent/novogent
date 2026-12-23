@@ -715,6 +715,116 @@ export const settings: Translated = {
   maintenanceRisk:
     "Apkope var pārtraukt darbu arī šeit: {{names}}. Savienojiet datorus, kas ir bezsaistē, un saskaņojiet atjaunināšanu vai labošanu datoros, kuriem ir kopīgs Hermes.",
   unknownMachine: "neatpazīts dators",
+  updates: {
+    title: "Novogent atjauninājumi",
+    notSetUp:
+      "Šajā versijā automātiskā atjaunināšana nav iestatīta. Jaunas versijas Novogent pats nemeklē.",
+    neverChecked: "Vēl nav pārbaudīts",
+    checked: "Jaunākā versija. Pēdējā pārbaude: {{time}}",
+    checkedWaiting: "Pēdējā pārbaude: {{time}}",
+    check: "Pārbaudīt tagad",
+    checking: "Pārbauda…",
+    checkFailed: "Neizdevās pārbaudīt. Mēģiniet vēlreiz.",
+    loadFailed: "Neizdevās ielādēt Novogent atjauninājumus.",
+    problem: {
+      unreachable:
+        "Pēdējā pārbaudē atbilde nepienāca. Novogent mēģinās vēlreiz aptuveni stundas laikā.",
+      refused:
+        "Pēdējā pārbaudē atrasts kaut kas, ko Novogent veidotāji nav parakstījuši. Tas netika izmantots, un šī versija turpina darboties.",
+      tooNew:
+        "Ir iznākusi jauna versija, ko šī nevar nolasīt. Serverī palaidiet komandu novogent update vai instalējiet jaunāko datora lietotni.",
+      older: "Pēdējā pārbaudē atrastā versija ir vecāka par kādu jau redzētu. Tā netika izmantota.",
+    },
+    quiet: {
+      unreached:
+        "Novogent jau divas nedēļas nesasniedz savu atjauninājumu adresi, tāpēc, iespējams, nesaņem drošības atjauninājumus. Pārbaudiet servera interneta savienojumu.",
+      old: "Novogent jau vairākus mēnešus nav atradis neko jaunu. Ja zināt, ka ir jaunāka versija, šis serveris to, iespējams, nesasniedz.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "Steidzams drošības atjauninājums",
+      security: "Drošības atjauninājums",
+      ordinary: "Jauna versija",
+    },
+    when: "Tiks instalēts automātiski, kad Boti pabeigs iesākto. Agrākais laiks: {{from}}. Vēlākais: {{latest}}.",
+    postponed:
+      "Atlikts, pēc tam tiks instalēts automātiski. Agrākais laiks: {{from}}. Vēlākais: {{latest}}.",
+    hold: {
+      ordinary: "Instalējiet, kad jums ērti.",
+      hermes:
+        "Vajadzīgs Hermes {{hermes}} vai jaunāks. Vispirms atjauniniet Hermes tālāk šajā lapā. Hermes atjauninājumu nevar atsaukt, tāpēc Novogent pats to neinstalē.",
+      shared:
+        "To pašu Hermes izmanto vēl viens Novogent šajā datorā, tāpēc šī versija netiks instalēta automātiski. Izvēlieties piemērotu brīdi un instalējiet to šeit.",
+      off: "Automātiskā instalēšana ir izslēgta, tāpēc atjauninājums gaida jūs.",
+      takenBack: "Kāds atgriezās pie iepriekšējās versijas, tāpēc šī netiks instalēta automātiski.",
+      failed: "Instalēt neizdevās vairākas reizes, tāpēc Novogent pats vairs nemēģinās.",
+    },
+    way: {
+      container:
+        "Šis Novogent darbojas no Docker attēla. Lai saņemtu jaunas versijas, atjauniniet attēlu tur, kur tas darbojas.",
+      app: "Jaunas versijas šim serverim instalē Novogent datora lietotne tajā pašā datorā. Lai atjauninātu, atveriet lietotni tur.",
+      noService:
+        "Šim serverim nav fona pakalpojuma, tāpēc tas nevar pats restartēties. Lai saņemtu jaunas versijas, serverī palaidiet komandu novogent update.",
+      development: "Šī ir izstrādes kopija. Jaunas versijas tā saņem kopā ar kodu.",
+      workspace:
+        "Par visu šī servera darbvietu atjauninājumiem gādā pirmā darbvieta. Tie redzami tās iestatījumos.",
+    },
+    notes: "Kas mainās",
+    install: "Instalēt tagad",
+    postpone: "Atlikt par dienu",
+    installHint:
+      "Instalēšanas laikā Novogent minūti vai divas nebūs pieejams. Boti turpinās strādāt.",
+    failedAction: "Neizdevās. Lapā tagad redzams pašreizējais stāvoklis.",
+    running: {
+      starting: "Instalē Novogent {{version}}. Gatavojas…",
+      downloading: "Instalē Novogent {{version}}. Lejupielādē…",
+      checking: "Instalē Novogent {{version}}. Pārbauda lejupielādēto…",
+      installing: "Instalē Novogent {{version}}. Novogent minūti vai divas nebūs pieejams…",
+    },
+    lastDone: "Novogent {{version}} instalēts: {{time}}",
+    lastFailed: "Novogent {{version}} neizdevās instalēt ({{time}}). {{why}}",
+    why: {
+      busy: "Tobrīd notika rezerves kopēšana vai citas izmaiņas. Novogent mēģinās vēlreiz.",
+      download: "Lejupielāde netika pabeigta.",
+      refused: "Lejupielādētais fails nebija parakstītā versija, tāpēc netika izmantots.",
+      hermes: "Hermes ir vecāks, nekā vajadzīgs.",
+      update: "Joprojām darbojas iepriekšējā versija.",
+      interrupted: "Instalēšana tika pārtraukta, un joprojām darbojas iepriekšējā versija.",
+    },
+    automatic: "Automātiski instalēt drošības atjauninājumus",
+    automaticHint:
+      "Pirms un pēc katra saņemsiet ziņu. Pārējie atjauninājumi gaidīs, līdz tos instalēsiet.",
+    automaticFailed: "Neizdevās to mainīt. Mēģiniet vēlreiz.",
+    tell: {
+      willTitle: "Novogent {{version}} novērš drošības problēmu",
+      willBody:
+        "Tiks instalēts automātiski, kad Boti pabeigs iesākto. Agrākais laiks: {{from}}. Vēlākais: {{latest}}. Atlikt to var sadaļā Iestatījumi > Serveris.\n\n{{notes}}",
+      newTitle: "Iznācis Novogent {{version}}",
+      newBody: "Kad jums ērti, instalējiet to sadaļā Iestatījumi > Serveris.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} novērš drošības problēmu un gaida jūs",
+      needs: {
+        hermes:
+          "Vajadzīgs Hermes {{hermes}} vai jaunāks. Hermes atjauninājumu nevar atsaukt. Sadaļā Iestatījumi > Serveris vispirms atjauniniet Hermes un tad instalējiet Novogent.",
+        shared:
+          "To pašu Hermes izmanto vēl viens Novogent šajā datorā, tāpēc šī versija netiks instalēta automātiski. Izvēlieties piemērotu brīdi un instalējiet to sadaļā Iestatījumi > Serveris.",
+        off: "Automātiskā instalēšana ir izslēgta. Instalējiet to sadaļā Iestatījumi > Serveris.",
+        app: "Atveriet Novogent datora lietotni datorā, kurā darbojas šis serveris. Lietotne to instalēs.",
+        container:
+          "Šis Novogent darbojas no Docker attēla. Atjauniniet attēlu tur, kur tas darbojas.",
+        noService: "Lai to instalētu, serverī palaidiet komandu novogent update.",
+      },
+      doneTitle: "Novogent {{version}} ir instalēts",
+      doneBody: "Tas aizstāja versiju {{from}}. Viss atkal darbojas.",
+      failedTitle: "Novogent {{version}} neizdevās instalēt",
+      failedBody:
+        "Joprojām darbojas versija {{from}}, un Novogent pats vairs nemēģinās. Kas notika, redzams sadaļā Iestatījumi > Serveris.",
+      failedAgain:
+        "Joprojām darbojas versija {{from}}. Novogent pats mēģinās vēlreiz. Kas notika, redzams sadaļā Iestatījumi > Serveris.",
+      quietTitle: "Iespējams, Novogent nesaņem atjauninājumus",
+      quietBody:
+        "Šis serveris jau ilgi nav saņēmis jaunas ziņas par atjauninājumiem. Iemesls redzams sadaļā Iestatījumi > Serveris.",
+    },
+  },
   hermesUpdate: {
     start: "Atjaunināt",
     startUntested: "Tomēr atjaunināt",

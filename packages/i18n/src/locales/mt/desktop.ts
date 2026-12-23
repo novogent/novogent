@@ -93,6 +93,12 @@ export const desktop: Translated = {
     more_few: "{{count}} oħra",
     more_many: "{{count}} oħra",
     more_other: "{{count}} oħra",
+    computer: "Bots fuq dan il-kompjuter…",
+    working_one: "Kmand wieħed ta’ Bot qed jaħdem fuq dan il-kompjuter",
+    working_two: "Żewġ kmandi ta’ Bots qed jaħdmu fuq dan il-kompjuter",
+    working_few: "{{count}} kmandi ta’ Bots qed jaħdmu fuq dan il-kompjuter",
+    working_many: "{{count}}-il kmand ta’ Bots qed jaħdmu fuq dan il-kompjuter",
+    working_other: "{{count}} kmand ta’ Bots qed jaħdmu fuq dan il-kompjuter",
   },
   setup: {
     title: "Liema Novogent?",
@@ -194,5 +200,36 @@ export const desktop: Translated = {
       "Jekk tgħid iva, Novogent jiftakarha għal dan l-ispazju tax-xogħol fuq dan il-kompjuter.",
     allow: "Ħalli",
     refuse: "Mhux issa",
+  },
+  device: {
+    ask: "Trid tħalli lill-Bot {{name}} jaħdem fuq dan il-kompjuter?",
+    workspace: "Spazju tax-xogħol: {{host}}",
+    meaning:
+      "Meta tikteb lil dan il-Bot minn din l-app, jista’ jħaddem kmandi hawn, u jaqra, jibdel u jħassar il-fajls tiegħek. Dak li jaqra jintbagħat lill-ispazju tax-xogħol u lill-mudell tal-AI li juża l-Bot. Novogent jistaqsik darba għal kull Bot.",
+    first: "L-ewwel kmand: {{command}}",
+    allow: "Ħalli",
+    refuse: "Tħallix",
+  },
+  work: {
+    title: "Bots fuq dan il-kompjuter",
+    intro:
+      "Bot li tajtu permess jista’ jħaddem kmandi hawn meta tiktiblu minn din l-app. Itfih biex tirtira l-permess.",
+    shell:
+      "Biex jaħdmu fuq dan il-kompjuter, il-Bots għandhom bżonn Git for Windows. Installah, imbagħad erġa’ iftaħ Novogent.",
+    none: "L-ewwel darba li Bot ta’ {{host}} ikollu bżonn dan il-kompjuter, Novogent jistaqsik. Wara, il-Bot jidher f’din il-lista.",
+    closed: "Ir-regola ta’ {{host}} ma tħallix lill-Bots tiegħu jaħdmu fuq il-kompjuters tan-nies.",
+    here: "Il-Bots ta’ {{host}} diġà jaħdmu fuq dan il-kompjuter.",
+    plain:
+      "Il-Bots ta’ {{host}} ma jistgħux jaħdmu hawn, għax l-indirizz tiegħu jibda b’http u ma jurix żgur liema kompjuter qed jirrispondi. Żid l-ispazju tax-xogħol b’indirizz li jibda b’https.",
+    away: "{{host}} mhux qed jirrispondi, jew ħriġt mill-kont. Għalhekk, bħalissa l-Bots tiegħu ma jistgħu jagħmlu xejn hawn.",
+    unnamed: "Bot b’isem mhux magħruf",
+    allowed: "Il-Bot {{name}} jista’ jaħdem fuq dan il-kompjuter",
+    ran: "Kmandi minn mindu nfetaħ Novogent",
+    nothing: "L-ebda Bot ma ħaddem xejn hawn.",
+    running: "Għaddej",
+    done: "Lest",
+    ended: "Spiċċa bil-kodiċi {{code}}",
+    stop: "Waqqaf kollox fuq dan il-kompjuter",
+    stopped: "Twaqqaf dak kollu li l-Bots kienu qed iħaddmu hawn.",
   },
 };

@@ -26,6 +26,28 @@ export const call: Translated = {
   tryAgain: "Újra",
   chooseVoice: "Hang kiválasztása",
   turnByTurn: "Beszélgetés felváltva",
+  incoming: {
+    heading: "{{name}} hív",
+    answer: "Fogadás",
+    decline: "Elutasítás",
+    hidden: "Fogadhatod vagy elutasíthatod a hívást.",
+    stopOwn: "Ez a Bot ne hívjon magától",
+    notAsked: "Nem kértem ezt a hívást",
+    notAskedDone:
+      "{{name}} többé nem hív azzal, hogy te kérted. A „Beállítások” oldalon újra engedélyezheted.",
+    over: "Ez a hívás már véget ért.",
+    failed: "Ez nem jutott el a Novogenthez. Próbáld újra.",
+  },
+  why: {
+    question: "Szükségem van a válaszodra, hogy folytathassam.",
+    questionText: "Szükségem van a válaszodra, hogy folytathassam: {{text}}",
+    decision: "A döntésedre várok: {{title}}",
+    review: "Elkészültem ezzel, és várom, hogy átnézd: {{title}}",
+    takeover: "Szükségem van rád a számítógépemen: {{step}}",
+    replyFailed: "Nem tudtam befejezni a válaszomat.",
+    routineFailed: "Nem tudott lefutni ez a rutin: {{routine}}",
+    budget: "Leálltam, mert elfogyott az e havi költségkeret.",
+  },
   problems: {
     notSetUp: "{{name}} még nem hall és nem beszél. Válassz hangot a beszélgetéshez.",
     notHeard: "Ez nem volt érthető. Mondd el újra.",

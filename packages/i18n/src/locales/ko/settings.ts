@@ -691,6 +691,115 @@ export const settings: Translated = {
   maintenanceRisk:
     "업데이트나 복구를 하는 동안 다음 컴퓨터에서 하던 일도 중단될 수 있어요: {{names}}. 오프라인 컴퓨터는 다시 연결하고, 같은 Hermes를 쓰는 컴퓨터끼리는 시간을 맞추세요.",
   unknownMachine: "확인되지 않은 컴퓨터",
+  updates: {
+    title: "Novogent 업데이트",
+    notSetUp:
+      "이 버전에는 자동 업데이트가 설정되어 있지 않아요. 새 버전이 나와도 자동으로 확인하지 않아요.",
+    neverChecked: "아직 확인하지 않음",
+    checked: "최신 버전이에요. 마지막 확인: {{time}}.",
+    checkedWaiting: "마지막 확인: {{time}}",
+    check: "지금 확인",
+    checking: "확인 중…",
+    checkFailed: "확인하지 못했어요. 다시 시도해 주세요.",
+    loadFailed: "Novogent 업데이트 정보를 불러오지 못했어요.",
+    problem: {
+      unreachable: "마지막으로 확인할 때 응답이 없었어요. 1시간쯤 안에 Novogent가 다시 시도해요.",
+      refused:
+        "마지막으로 확인할 때 Novogent 개발사의 서명이 없는 파일이 발견됐어요. 그 파일은 쓰지 않았고 지금 버전이 계속 실행돼요.",
+      tooNew:
+        "지금 버전이 읽을 수 없는 새 버전이 나왔어요. 서버에서 novogent update 명령어를 실행하거나 최신 데스크톱 앱을 설치하세요.",
+      older:
+        "마지막으로 확인할 때 전에 확인한 것보다 오래된 버전이 발견됐어요. 그 버전은 쓰지 않았어요.",
+    },
+    quiet: {
+      unreached:
+        "Novogent가 2주째 업데이트 주소에 연결하지 못해서 보안 업데이트를 놓치고 있을 수 있어요. 서버의 인터넷 연결을 확인하세요.",
+      old: "몇 달째 새로 나온 버전을 찾지 못했어요. 더 최신 버전이 있다면 이 서버가 확인하지 못하고 있는 것일 수 있어요.",
+    },
+    waitingTitle: "Novogent {{version}}",
+    urgency: {
+      urgent: "긴급 보안 업데이트",
+      security: "보안 업데이트",
+      ordinary: "새 버전",
+    },
+    when: "{{from}} 이후에 봇이 하던 일을 마치면 자동으로 설치돼요. 늦어도 {{latest}}까지는 설치돼요.",
+    postponed:
+      "{{from}}까지 미뤘어요. 그 뒤에 자동으로 설치되고, 늦어도 {{latest}}까지는 설치돼요.",
+    hold: {
+      ordinary: "원할 때 직접 설치하면 돼요.",
+      hermes:
+        "Hermes {{hermes}} 이상이 필요해요. 먼저 아래에서 Hermes를 업데이트하세요. Hermes 업데이트는 되돌릴 수 없어서 Novogent가 자동으로 하지 않아요.",
+      shared:
+        "서버 컴퓨터의 다른 Novogent도 같은 Hermes를 쓰고 있어서 자동으로 설치되지 않아요. 편한 때에 여기에서 설치하세요.",
+      off: "자동 설치가 꺼져 있어서 직접 설치해야 해요.",
+      takenBack: "누군가 이전 버전으로 되돌려서 자동으로 설치되지 않아요.",
+      failed: "설치가 여러 번 실패해서 더 이상 자동으로 시도하지 않아요.",
+    },
+    way: {
+      container:
+        "이 Novogent는 Docker 이미지로 실행되고 있어요. 새 버전을 쓰려면 호스팅하는 곳에서 이미지를 업데이트하세요.",
+      app: "이 서버의 새 버전은 서버 컴퓨터에 있는 Novogent 데스크톱 앱이 설치해요. 업데이트하려면 그 컴퓨터에서 앱을 여세요.",
+      noService:
+        "이 서버에는 백그라운드 서비스가 없어서 스스로 다시 시작할 수 없어요. 새 버전을 쓰려면 서버에서 novogent update 명령어를 실행하세요.",
+      development: "개발용 사본이에요. 코드를 업데이트하면 새 버전이 돼요.",
+      workspace:
+        "이 서버의 업데이트는 첫 번째 워크스페이스에서 한꺼번에 관리해요. 업데이트를 보려면 그 워크스페이스의 설정을 여세요.",
+    },
+    notes: "달라지는 점",
+    install: "지금 설치",
+    postpone: "하루 미루기",
+    installHint: "설치하는 1~2분 동안 Novogent를 쓸 수 없어요. 봇은 하던 일을 계속해요.",
+    failedAction: "처리하지 못했어요. 지금 상태를 페이지에 다시 표시했어요.",
+    running: {
+      starting: "Novogent {{version}} 설치 중. 준비하고 있어요…",
+      downloading: "Novogent {{version}} 설치 중. 다운로드하고 있어요…",
+      checking: "Novogent {{version}} 설치 중. 다운로드한 파일을 확인하고 있어요…",
+      installing: "Novogent {{version}} 설치 중. 1~2분 동안 Novogent를 쓸 수 없어요…",
+    },
+    lastDone: "Novogent {{version}} 버전을 설치했어요: {{time}}.",
+    lastFailed: "Novogent {{version}} 버전을 설치하지 못했어요: {{time}}. {{why}}",
+    why: {
+      busy: "백업이나 다른 변경이 진행 중이었어요. Novogent가 다시 시도해요.",
+      download: "다운로드가 끝나지 않았어요.",
+      refused: "다운로드한 파일이 서명된 버전이 아니어서 쓰지 않았어요.",
+      hermes: "Hermes가 필요한 버전보다 오래됐어요.",
+      update: "이전 버전이 계속 실행되고 있어요.",
+      interrupted: "설치가 중간에 끊겼고 이전 버전이 계속 실행되고 있어요.",
+    },
+    automatic: "보안 업데이트 자동 설치",
+    automaticHint:
+      "설치하기 전과 후에 메시지로 알려 줘요. 다른 업데이트는 직접 설치할 때까지 기다려요.",
+    automaticFailed: "변경하지 못했어요. 다시 시도해 주세요.",
+    tell: {
+      willTitle: "보안 문제를 해결한 Novogent {{version}} 업데이트가 나왔어요",
+      willBody:
+        "{{from}} 이후에 봇이 하던 일을 마치면 자동으로 설치돼요. 늦어도 {{latest}}까지는 설치돼요. 설정 > 서버에서 미룰 수 있어요.\n\n{{notes}}",
+      newTitle: "Novogent {{version}} 버전이 나왔어요",
+      newBody: "편한 때에 설정 > 서버에서 설치하세요.\n\n{{notes}}",
+      needsTitle: "Novogent {{version}} 보안 업데이트를 직접 설치해 주세요",
+      needs: {
+        hermes:
+          "Hermes {{hermes}} 이상이 필요해요. Hermes 업데이트는 되돌릴 수 없으니 설정 > 서버에서 먼저 Hermes를 직접 업데이트한 다음 Novogent를 설치하세요.",
+        shared:
+          "서버 컴퓨터의 다른 Novogent도 같은 Hermes를 쓰고 있어서 자동으로 설치되지 않아요. 편한 때에 설정 > 서버에서 설치하세요.",
+        off: "자동 설치가 꺼져 있어요. 설정 > 서버에서 설치하세요.",
+        app: "이 서버가 실행되는 컴퓨터에서 Novogent 데스크톱 앱을 여세요. 앱이 업데이트를 설치해요.",
+        container:
+          "이 Novogent는 Docker 이미지로 실행되고 있어요. 호스팅하는 곳에서 이미지를 업데이트하세요.",
+        noService: "설치하려면 서버에서 novogent update 명령어를 실행하세요.",
+      },
+      doneTitle: "Novogent {{version}} 버전을 설치했어요",
+      doneBody: "{{from}} 버전에서 업데이트했어요. 모두 다시 정상적으로 실행되고 있어요.",
+      failedTitle: "Novogent {{version}} 버전을 설치하지 못했어요",
+      failedBody:
+        "{{from}} 버전이 계속 실행되고 있고, Novogent가 자동으로 다시 시도하지 않아요. 무슨 일이 있었는지 설정 > 서버에서 확인하세요.",
+      failedAgain:
+        "{{from}} 버전이 계속 실행되고 있어요. Novogent가 자동으로 다시 시도해요. 무슨 일이 있었는지 설정 > 서버에서 확인하세요.",
+      quietTitle: "Novogent가 업데이트를 놓치고 있을 수 있어요",
+      quietBody:
+        "이 서버가 오랫동안 새 업데이트 소식을 받지 못했어요. 설정 > 서버에서 이유를 확인하세요.",
+    },
+  },
   hermesUpdate: {
     start: "업데이트",
     startUntested: "그래도 업데이트",

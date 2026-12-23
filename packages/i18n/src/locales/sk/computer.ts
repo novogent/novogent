@@ -141,6 +141,14 @@ export const computer: Translated = {
     close: "Zavrieť",
     closeAndGiveBack: "Vrátiť ovládanie a zavrieť",
   },
+  yours: {
+    title: "Váš počítač",
+    open: "Boty na tomto počítači",
+    footer:
+      "Keď Botovi {{name}} píšete z tejto aplikácie, môže vás požiadať o povolenie pracovať na tomto počítači. V aplikácii vidíte, čo ste povolili a čo sa spustilo, a môžete to zastaviť.",
+    shared:
+      "{{name}} nemôže pracovať na tomto počítači. Môže to iba Bot, ktorého okrem vás nikto nepoužíval ani nespravoval a ktorý nie je pripojený k žiadnej komunikačnej aplikácii.",
+  },
   settings: {
     title: "Prehliadač",
     browserOnScreen: "Otvárať tu prehliadač Bota {{name}}",

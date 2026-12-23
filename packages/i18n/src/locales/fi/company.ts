@@ -500,8 +500,22 @@ export const company: Translated = {
     ownComputer: {
       heading: "Missä Botit työskentelevät",
       title: "Botit työskentelevät vain omalla tietokoneellaan",
-      footer:
-        "Boteille ei anneta toista tietokonetta, etänä toimivaa hiekkalaatikkoa eikä pilviselainta. Kun otat säännön käyttöön, näet ensin, mikä pysähtyy. Valinta tallentuu heti, erillään tämän sivun muista asetuksista.",
+      question: "Millä tietokoneilla Botit saavat työskennellä?",
+      saved: "Valinta tallentuu heti, erillään tämän sivun muista asetuksista.",
+      choice: {
+        people: "Kaikilla",
+        peopleName: "Kaikilla, myös ihmisten omilla tietokoneilla",
+        peopleFooter:
+          "Työpöytäsovelluksessa ihmiset voivat antaa Botille luvan työskennellä heidän omalla tietokoneellaan. Novogent kysyy lupaa kerran kullekin Botille.",
+        workspace: "Työtilan",
+        workspaceName: "Vain työtilan tietokoneilla",
+        workspaceFooter:
+          "Yksikään Botti ei työskentele ihmisten omilla tietokoneilla. Pariliitetyt tietokoneet ja muut paikat, joissa komentoja suoritetaan, pysyvät käytössä.",
+        one: "Omalla",
+        oneName: "Vain omalla tietokoneellaan",
+        oneFooter:
+          "Boteille ei anneta toista tietokonetta, etänä toimivaa hiekkalaatikkoa eikä pilviselainta. Näet, mikä pysähtyy, ennen kuin sääntö tulee käyttöön.",
+      },
       lead: "Katso, mikä pysähtyy, ennen kuin otat säännön käyttöön.",
       promise:
         "Novogent ei anna Boteille toista tietokonetta, etänä toimivaa hiekkalaatikkoa eikä pilviselainta. Hakupalvelut, yhdistetyt palvelut ja välityspalvelin käyttävät omia osoitteitaan, ja komento voi silti ottaa yhteyden muualle.",
@@ -512,6 +526,7 @@ export const company: Translated = {
       notMoved:
         "Mitään ei siirretä muualle. Se, mikä pysähtyy, ei jatku, ennen kuin muutat sitä tai poistat säännön käytöstä.",
       place: "Komennot pysähtyvät: ne suoritetaan muualla ({{place}}).",
+      person: "Työ ihmisen omalla tietokoneella pysähtyy.",
       browser: "Selain pysähtyy: se toimii toisella tietokoneella.",
       paired: "Ei ota vastaan töitä: se on pariliitetyllä tietokoneella.",
       pairedUnknown: "Tietokone ei vastannut, joten kaikkia sen töitä ei voitu laskea.",
@@ -528,6 +543,7 @@ export const company: Translated = {
         "Tästä tietokoneesta lähtevä liikenne kulkee välityspalvelimen kautta. Sääntö ei muuta sitä.",
       turnOn: "Ota käyttöön",
       on: "Botit työskentelevät nyt vain omalla tietokoneellaan.",
+      onWorkspace: "Botit eivät enää työskentele ihmisten omilla tietokoneilla.",
       off: "Sääntö on pois käytöstä. Mitään ei siirretty eikä käynnistetty uudelleen.",
       offLater:
         "Sääntö on pois käytöstä, mutta Hermes ei saanut muutosta. Bottisi noudattavat sääntöä, kunnes Novogent saa taas yhteyden Hermekseen.",
@@ -537,7 +553,9 @@ export const company: Translated = {
       loadFailed: "Ei voitu tarkistaa, mikä pysähtyisi.",
       inForce: "Tässä työtilassa Botit työskentelevät vain omalla tietokoneellaan.",
       open: "Katso sääntö",
-      held: "Bottisi työskentelevät yhä vain omalla tietokoneellaan. Tämän työtilan sääntö on pois käytöstä, mutta Bottiesi Hermeksessä on vielä toisen Novogentin asettama sääntö tai sääntö, jonka alkuperää ei saada selville.",
+      held: "Bottisi työskentelevät yhä vain omalla tietokoneellaan. Tämän työtilan sääntö sallisi enemmän, mutta Bottiesi Hermeksessä on vielä toisen Novogentin asettama sääntö tai sääntö, jonka alkuperää ei saada selville.",
+      heldWorkspace:
+        "Bottisi eivät vieläkään voi työskennellä ihmisten omilla tietokoneilla. Tämän työtilan sääntö on pois käytöstä, mutta Bottiesi Hermeksessä on vielä toisen Novogentin asettama sääntö tai sääntö, jonka alkuperää ei saada selville.",
       heldAdvice:
         "Poista se vain, jos mikään muu työtila ei tarvitse sitä. Jos toinen Novogent käyttää yhä tätä Hermestä, se asettaa sääntönsä uudelleen seuraavalla käynnistyskerralla.",
       lift: "Poista tämä sääntö",
@@ -1197,6 +1215,20 @@ export const company: Translated = {
       "{{name}} kumosi muutoksen tilin {{id}} ({{platform}}) lupaan päättää {{bot}}-botin asioista",
     ownComputerOn: "{{name}} rajasi Bottien työn niiden omille tietokoneille",
     ownComputerOff: "{{name}} salli Bottien työskennellä taas muillakin tietokoneilla",
+    ownComputerWorkspace: "{{name}} rajasi Bottien työn työtilan tietokoneille",
+    personComputer: {
+      allowed: "{{name}} antoi {{bot}}-botille luvan työskennellä hänen omalla tietokoneellaan",
+      turnedOff: "{{name}} perui {{bot}}-botin luvan työskennellä hänen omalla tietokoneellaan",
+      used: "{{bot}} työskenteli käyttäjän {{name}} tietokoneella viestin vuoksi",
+    },
+    novogentUpdate: {
+      automaticOn: "{{name}} otti käyttöön Novogentin automaattiset tietoturvapäivitykset",
+      automaticOff: "{{name}} poisti käytöstä Novogentin automaattiset tietoturvapäivitykset",
+      postponed: "{{name}} lykkäsi päivitystä versioon Novogent {{version}}",
+      asked: "{{name}} aloitti Novogentin version {{version}} asennuksen",
+      installed: "Novogent {{version}} asennettiin version {{from}} tilalle",
+      failed: "Novogentin versiota {{version}} ei voitu asentaa, ja {{from}} on yhä käytössä",
+    },
     undoneOwnComputerToast: "Kumottu. Tämän työtilan sääntö on pois käytöstä.",
     undoneChannelOwnerToast: "Kumottu. Siellä päättävät samat ihmiset kuin ennen.",
     handover: "{{name}} vaihtoi tiimin vetäjän: {{from}} → {{to}}",
