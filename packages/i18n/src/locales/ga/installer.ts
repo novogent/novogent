@@ -403,7 +403,7 @@ export const installer: Translated = {
     turnOn:
       "Chun an chuimhne a chur ar siúl, roghnaigh a cuid samhlacha san aip faoi Socruithe > Cuimhne, agus ansin “Socraigh an chuimhne”.",
     elsewhere:
-      "Ritheann an chuimhne ar Honcho. Ní shocraíonn Novogent féin é ach ar Linux; anseo, rith Honcho tú féin agus ceangail é san aip faoi Socruithe > Cuimhne.",
+      "Ritheann an chuimhne ar Honcho. Socraíonn Novogent féin é ar Linux agus ar macOS; anseo, téigh go Socruithe > Cuimhne san aip agus ceangail Honcho atá ag rith agat.",
     docker: {
       missing:
         "Ritheann an chuimhne ar Honcho in Docker, agus níl Docker ar an ríomhaire seo. Suiteáil Docker le Compose, ansin socraigh an chuimhne san aip faoi Socruithe > Cuimhne.",
@@ -413,7 +413,7 @@ export const installer: Translated = {
         "Ritheann an chuimhne ar Honcho in Docker, agus níl cead ag an úsáideoir seo Docker a úsáid. Cuir an t-úsáideoir leis an ngrúpa docker, ansin socraigh an chuimhne san aip faoi Socruithe > Cuimhne.",
     },
     problems: {
-      unsupported: "Ní shocraíonn Novogent féin Honcho don chuimhne ach ar Linux.",
+      unsupported: "Ní shocraíonn Novogent féin Honcho don chuimhne ach ar Linux agus ar macOS.",
       noDocker: "Níl Docker le Compose ann.",
       dockerStopped: "Níl Docker ag rith.",
       dockerDenied: "Níl cead ag an úsáideoir seo Docker a úsáid.",

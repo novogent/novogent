@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Egy tulajdonos épp beolvassa.",
     failed: "Nem indult el. Próbáld újra.",
   },
+  offer: {
+    title: "{{name}} ezeket a beállításokat javasolja",
+    now: "Jelenleg: {{value}}",
+    on: "Bekapcsolva",
+    off: "Kikapcsolva",
+    spendLimit: "Mennyit költhet egy Bot kérdés nélkül egy döntésre",
+    apply: "Alkalmazás",
+    applied: "Beállítások alkalmazva",
+    appliedLine: "{{name}} mostantól ezek szerint dolgozik.",
+    declined: "Minden maradt a régiben",
+    declinedLine: "{{name}} semmit sem módosított.",
+    forbidden: "Ezeket csak egy tulajdonos alkalmazhatja",
+    forbiddenLine:
+      "Ezek határozzák meg, hogyan dolgoznak itt a Botok. Kérj meg egy tulajdonost, hogy nyissa meg ezt a csevegést.",
+    failed: "Nem sikerült minden beállítást menteni. Próbáld újra.",
+  },
   sudo: {
     title: "{{name}} a számítógép jelszavát kéri",
     field: "Jelszó",

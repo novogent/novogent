@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Đã nhờ quét mã",
     failed: "Không nhờ quét mã được",
   },
+  settings: {
+    running: "Đang đề xuất cài đặt",
+    done: "Đã đề xuất cài đặt",
+    failed: "Không đề xuất được cài đặt",
+  },
   checkReply: {
     running: "Đang kiểm tra cách hiển thị câu trả lời",
     done: "Đã kiểm tra cách hiển thị câu trả lời",

@@ -114,6 +114,22 @@ export const asks: Translated = {
     ownerAtIt: "Un propriétaire est en train de le scanner.",
     failed: "Impossible de commencer. Réessayez.",
   },
+  offer: {
+    title: "{{name}} vous propose ces paramètres",
+    now: "Actuellement : {{value}}",
+    on: "Activé",
+    off: "Désactivé",
+    spendLimit: "Ce qu’un Bot peut dépenser par décision sans demander",
+    apply: "Appliquer",
+    applied: "Paramètres appliqués",
+    appliedLine: "{{name}} en tient compte dès maintenant.",
+    declined: "Paramètres inchangés",
+    declinedLine: "{{name}} n’a rien modifié.",
+    forbidden: "Seul un propriétaire peut appliquer ces paramètres",
+    forbiddenLine:
+      "Ils changent la façon dont les Bots travaillent ici. Demandez à un propriétaire d’ouvrir cette discussion.",
+    failed: "Certains paramètres n’ont pas été enregistrés. Réessayez.",
+  },
   sudo: {
     title: "{{name}} a besoin du mot de passe de l’ordinateur",
     field: "Mot de passe",

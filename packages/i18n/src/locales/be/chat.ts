@@ -121,6 +121,14 @@ export const chat: Translated = {
       failed: "Не ўдалося падключыць {{app}}",
       someone: "нехта",
     },
+    settings: {
+      applied_one: "Налады ўжыты ({{count}}): {{name}}",
+      applied_few: "Налады ўжыты ({{count}}): {{name}}",
+      applied_many: "Налады ўжыты ({{count}}): {{name}}",
+      applied_other: "Налады ўжыты ({{count}}): {{name}}",
+      declined: "Налады не зменены: {{name}}",
+      someone: "нехта",
+    },
   },
   run: {
     failed: "Не ўдалося",

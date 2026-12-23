@@ -380,7 +380,7 @@ export const installer: Translated = {
     turnOn:
       "Mälu sisselülitamiseks vali rakenduses mälu mudelid (Seaded > Mälu) ja siis „Seadista mälu“.",
     elsewhere:
-      "Mälu töötab Honchoga. Linuxis seadistab Novogent selle ise. Siin ühenda rakenduses enda käitatav Honcho: Seaded > Mälu.",
+      "Mälu töötab Honchoga. Linuxis ja macOS-is seadistab Novogent selle ise. Siin ühenda rakenduses enda käitatav Honcho: Seaded > Mälu.",
     docker: {
       missing:
         "Mälu töötab Dockeris oleva Honchoga, aga selles arvutis pole Dockerit. Installi Docker koos Compose’iga ja seadista siis rakenduses mälu: Seaded > Mälu.",
@@ -390,7 +390,7 @@ export const installer: Translated = {
         "Mälu töötab Dockeris oleva Honchoga, aga Docker ei luba seda kasutajat. Lisa kasutaja gruppi docker ja seadista siis rakenduses mälu: Seaded > Mälu.",
     },
     problems: {
-      unsupported: "Novogent seadistab mäluteenuse Honcho ise ainult Linuxis.",
+      unsupported: "Novogent seadistab mäluteenuse Honcho ise ainult Linuxis ja macOS-is.",
       noDocker: "Docker koos Compose’iga puudub.",
       dockerStopped: "Docker ei tööta.",
       dockerDenied: "Docker ei luba seda kasutajat.",

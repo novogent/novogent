@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Paprašė nuskaityti kodą",
     failed: "Nepavyko paprašyti, kad nuskaitytumėte kodą",
   },
+  settings: {
+    running: "Siūlo nustatymus",
+    done: "Pasiūlė nustatymus",
+    failed: "Nepavyko pasiūlyti nustatymų",
+  },
   checkReply: {
     running: "Tikrina, kaip atrodo atsakymas",
     done: "Patikrino, kaip atrodo atsakymas",

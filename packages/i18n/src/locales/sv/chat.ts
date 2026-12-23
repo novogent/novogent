@@ -122,6 +122,12 @@ export const chat: Translated = {
       failed: "Det gick inte att koppla {{app}}",
       someone: "Någon",
     },
+    settings: {
+      applied_one: "{{name}} sparade {{count}} inställning",
+      applied_other: "{{name}} sparade {{count}} inställningar",
+      declined: "{{name}} lät inställningarna vara som de var",
+      someone: "Någon",
+    },
   },
   run: {
     failed: "Misslyckades",

@@ -393,7 +393,7 @@ export const installer: Translated = {
     turnOn:
       "Kad įjungtumėte atmintį, programėlės puslapyje Nustatymai > Atmintis pasirinkite atminties modelius, tada „Nustatyti atmintį“.",
     elsewhere:
-      "Atmintis veikia su „Honcho“. Pats „Novogent“ ją nustato tik sistemoje „Linux“; čia prijunkite savo „Honcho“ programėlės puslapyje Nustatymai > Atmintis.",
+      "Atmintis veikia su „Honcho“. Pats „Novogent“ ją nustato sistemose „Linux“ ir „macOS“; čia prijunkite savo „Honcho“ programėlės puslapyje Nustatymai > Atmintis.",
     docker: {
       missing:
         "Atmintis veikia su „Honcho“ per „Docker“, o šiame kompiuteryje „Docker“ nėra. Įdiekite „Docker“ su „Compose“, tada nustatykite atmintį programėlės puslapyje Nustatymai > Atmintis.",
@@ -403,7 +403,7 @@ export const installer: Translated = {
         "Atmintis veikia su „Honcho“ per „Docker“, o jis neįsileidžia šio naudotojo. Įtraukite naudotoją į grupę docker, tada nustatykite atmintį programėlės puslapyje Nustatymai > Atmintis.",
     },
     problems: {
-      unsupported: "Pats „Novogent“ atminties „Honcho“ nustato tik sistemoje „Linux“.",
+      unsupported: "Pats „Novogent“ atminties „Honcho“ nustato tik sistemose „Linux“ ir „macOS“.",
       noDocker: "Trūksta „Docker“ su „Compose“.",
       dockerStopped: "„Docker“ neveikia.",
       dockerDenied: "„Docker“ neįsileidžia šio naudotojo.",

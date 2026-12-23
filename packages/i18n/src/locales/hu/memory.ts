@@ -290,16 +290,16 @@ export const memory: Translated = {
       notInstalled:
         "Ez a Novogent telepítési mappa nélkül fut, ezért maga nem tudja beállítani a Honchót. Használd lent a saját Honchódat.",
       unsupported:
-        "A Novogent csak Linuxon állítja be maga a Honchót. Ezen a számítógépen használd lent a saját Honchódat.",
+        "Linuxon és macOS-en a Novogent maga állítja be a Honchót. Ezen a számítógépen használd lent a saját Honchódat.",
       noDocker:
-        "A memória a Dockerben futó Honchót használja, de ezen a számítógépen nincs Compose-t tartalmazó Docker. Telepítsd, majd ellenőrizd újra.",
+        "A memória a Dockerben futó Honchót használja, de ezen a számítógépen nincs Compose-t tartalmazó Docker. Kérd meg a fő Botodat, hogy állítsa be a memóriát, vagy telepítsd te a Dockert, majd ellenőrizd újra.",
       dockerStopped: "A Docker telepítve van, de nem fut. Indítsd el, majd ellenőrizd újra.",
       dockerDenied:
         "A Docker nem engedi be azt a felhasználót, akinek a nevében a Novogent fut. Add hozzá a docker csoporthoz, indítsd újra a Novogentet, majd ellenőrizd újra.",
     },
     problems: {
       notInstalled: "Ez a Novogent telepítési mappa nélkül fut.",
-      unsupported: "A Novogent csak Linuxon állítja be maga a Honchót.",
+      unsupported: "A Novogent csak Linuxon és macOS-en állítja be maga a Honchót.",
       noDocker: "Ezen a számítógépen nincs Compose-t tartalmazó Docker.",
       dockerStopped: "A Docker nem fut. Indítsd el, és próbáld újra.",
       dockerDenied: "A Docker nem engedi be azt a felhasználót, akinek a nevében a Novogent fut.",

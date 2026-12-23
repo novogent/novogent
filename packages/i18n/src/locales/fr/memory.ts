@@ -307,9 +307,9 @@ export const memory: Translated = {
       notInstalled:
         "Ce Novogent fonctionne sans dossier d’installation et ne peut donc pas installer Honcho lui-même. Utilisez ci-dessous un serveur Honcho que vous avez déjà.",
       unsupported:
-        "Novogent n’installe Honcho lui-même que sur Linux. Sur cet ordinateur, utilisez ci-dessous un serveur Honcho que vous avez déjà.",
+        "Novogent installe lui-même Honcho sous Linux et macOS. Sur cet ordinateur, utilisez ci-dessous un serveur Honcho que vous avez déjà.",
       noDocker:
-        "La mémoire repose sur Honcho, dans Docker, et cet ordinateur n’a pas Docker avec Compose. Installez-le, puis vérifiez à nouveau.",
+        "La mémoire repose sur Honcho, dans Docker, et cet ordinateur n’a pas Docker avec Compose. Demandez à votre Bot principal de configurer la mémoire, ou installez Docker vous-même, puis vérifiez à nouveau.",
       dockerStopped:
         "Docker est installé mais ne fonctionne pas. Démarrez-le, puis vérifiez à nouveau.",
       dockerDenied:
@@ -317,7 +317,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "Ce Novogent fonctionne sans dossier d’installation.",
-      unsupported: "Novogent n’installe Honcho lui-même que sur Linux.",
+      unsupported: "Novogent n’installe lui-même Honcho que sous Linux et macOS.",
       noDocker: "Cet ordinateur n’a pas Docker avec Compose.",
       dockerStopped: "Docker ne fonctionne pas. Démarrez-le, puis réessayez.",
       dockerDenied: "Docker refuse le compte système avec lequel fonctionne Novogent.",

@@ -124,6 +124,12 @@ export const chat: Translated = {
       failed: "{{app}} koppelen is niet gelukt",
       someone: "Iemand",
     },
+    settings: {
+      applied_one: "{{name}} heeft {{count}} instelling toegepast",
+      applied_other: "{{name}} heeft {{count}} instellingen toegepast",
+      declined: "{{name}} heeft de instellingen gelaten zoals ze waren",
+      someone: "Iemand",
+    },
   },
   run: {
     failed: "Mislukt",

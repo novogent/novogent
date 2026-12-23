@@ -370,7 +370,7 @@ export const installer: Translated = {
     prepared: "मेमोरी का Honcho डाउनलोड हो गया",
     turnOn: "मेमोरी चालू करने के लिए ऐप में सेटिंग > मेमोरी में मेमोरी के मॉडल चुनें, फिर “मेमोरी सेट अप करें” दबाएँ।",
     elsewhere:
-      "मेमोरी Honcho पर चलती है। Novogent इसे खुद सिर्फ़ Linux पर सेट अप करता है; यहाँ ऐप में सेटिंग > मेमोरी से अपना चलाया हुआ Honcho कनेक्ट करें।",
+      "मेमोरी Honcho पर चलती है। Novogent इसे खुद Linux और macOS पर सेट अप करता है; यहाँ ऐप में सेटिंग > मेमोरी से अपना चलाया हुआ Honcho कनेक्ट करें।",
     docker: {
       missing:
         "मेमोरी Docker में Honcho पर चलती है और इस कंप्यूटर पर Docker नहीं है। Compose के साथ Docker इंस्टॉल करें, फिर ऐप में सेटिंग > मेमोरी से मेमोरी सेट अप करें।",
@@ -380,7 +380,7 @@ export const installer: Translated = {
         "मेमोरी Docker में Honcho पर चलती है, लेकिन इस यूज़र को Docker की अनुमति नहीं है। यूज़र को docker ग्रुप में जोड़ें, फिर ऐप में सेटिंग > मेमोरी से मेमोरी सेट अप करें।",
     },
     problems: {
-      unsupported: "Novogent मेमोरी का Honcho खुद सिर्फ़ Linux पर सेट अप करता है।",
+      unsupported: "Novogent मेमोरी का Honcho खुद सिर्फ़ Linux और macOS पर सेट अप करता है।",
       noDocker: "Compose वाला Docker नहीं है।",
       dockerStopped: "Docker नहीं चल रहा।",
       dockerDenied: "इस यूज़र को Docker की अनुमति नहीं है।",

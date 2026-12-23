@@ -114,6 +114,22 @@ export const asks: Translated = {
     ownerAtIt: "Mai mallaka na duba lambar yanzu.",
     failed: "Bai fara ba. Ku sake gwadawa.",
   },
+  offer: {
+    title: "{{name}} na gabatar da waɗannan saitunan",
+    now: "Yanzu: {{value}}",
+    on: "A kunne",
+    off: "A kashe",
+    spendLimit: "Kuɗin da Bot zai iya kashewa a shawara ɗaya ba tare da tambaya ba",
+    apply: "Yi amfani da su",
+    applied: "An fara amfani da saitunan",
+    appliedLine: "Bot {{name}} zai bi su daga yanzu.",
+    declined: "An bar su yadda suke",
+    declinedLine: "Bot {{name}} bai canza komai ba.",
+    forbidden: "Mai mallaka ne kaɗai zai iya saita waɗannan",
+    forbiddenLine:
+      "Za su canza yadda Bots ke aiki a nan. Ku nemi mai mallaka ya buɗe wannan hirar.",
+    failed: "Akwai saitunan da ba a ajiye ba. Ku sake gwadawa.",
+  },
   sudo: {
     title: "{{name}} na buƙatar kalmar sirrin kwamfutar",
     field: "Kalmar sirri",

@@ -122,6 +122,16 @@ export const chat: Translated = {
       failed: "تعذّر ربط {{app}}",
       someone: "شخص ما",
     },
+    settings: {
+      applied_zero: "{{name}}: لم يُطبَّق أي إعداد",
+      applied_one: "{{name}}: تم تطبيق إعداد واحد",
+      applied_two: "{{name}}: تم تطبيق إعدادين",
+      applied_few: "{{name}}: تم تطبيق {{count}} إعدادات",
+      applied_many: "{{name}}: تم تطبيق {{count}} إعدادًا",
+      applied_other: "{{name}}: تم تطبيق {{count}} إعداد",
+      declined: "{{name}}: الإبقاء على الإعدادات كما هي",
+      someone: "شخص ما",
+    },
   },
   run: {
     failed: "فشل",

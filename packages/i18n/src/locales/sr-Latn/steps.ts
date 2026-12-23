@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Zatraženo skeniranje koda",
     failed: "Zahtev za skeniranje koda nije poslat",
   },
+  settings: {
+    running: "Predlaže podešavanja",
+    done: "Podešavanja predložena",
+    failed: "Podešavanja nisu predložena",
+  },
   checkReply: {
     running: "Proverava izgled odgovora",
     done: "Izgled odgovora proveren",

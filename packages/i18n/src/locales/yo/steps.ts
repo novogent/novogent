@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Ti sọ pé kí o fi kámẹ́rà ka kóòdù",
     failed: "Kò lè sọ pé kí o fi kámẹ́rà ka kóòdù",
   },
+  settings: {
+    running: "Ń dábàá ààtò",
+    done: "Ti dábàá ààtò",
+    failed: "Kò lè dábàá ààtò náà",
+  },
   checkReply: {
     running: "Ń wo bí èsì ṣe rí",
     done: "Ti wo bí èsì ṣe rí",

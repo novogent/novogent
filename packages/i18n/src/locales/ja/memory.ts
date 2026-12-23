@@ -276,9 +276,9 @@ export const memory: Translated = {
       notInstalled:
         "このNovogentはインストールフォルダなしで動いているため、Honchoをセットアップできません。下で、自分で運用しているHonchoを指定してください。",
       unsupported:
-        "NovogentがHonchoをセットアップできるのはLinuxだけです。このコンピューターでは、自分で運用しているHonchoを下で指定してください。",
+        "NovogentがHonchoをセットアップできるのは、LinuxとmacOSです。このコンピューターでは、自分で運用しているHonchoを下で指定してください。",
       noDocker:
-        "メモリはDocker上のHonchoで動きますが、このコンピューターにはComposeを含むDockerがありません。インストールしてから、もう一度確認してください。",
+        "メモリはDocker上のHonchoで動きますが、このコンピューターにはComposeを含むDockerがありません。メインボットにメモリのセットアップを依頼するか、自分でDockerをインストールしてから、もう一度確認してください。",
       dockerStopped:
         "Dockerはインストールされていますが、起動していません。起動してから、もう一度確認してください。",
       dockerDenied:
@@ -286,7 +286,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "このNovogentはインストールフォルダなしで動いています。",
-      unsupported: "NovogentがHonchoをセットアップできるのはLinuxだけです。",
+      unsupported: "NovogentがHonchoをセットアップできるのは、LinuxとmacOSだけです。",
       noDocker: "このコンピューターにはComposeを含むDockerがありません。",
       dockerStopped: "Dockerが起動していません。起動して、もう一度お試しください。",
       dockerDenied: "Novogentを実行しているユーザーにDockerの権限がありません。",

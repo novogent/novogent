@@ -125,6 +125,15 @@ export const chat: Translated = {
       failed: "{{app}} ma tqabbditx",
       someone: "Xi ħadd",
     },
+    settings: {
+      applied_one: "Setting wieħed applikat minn {{name}}",
+      applied_two: "Żewġ settings applikati minn {{name}}",
+      applied_few: "{{count}} settings applikati minn {{name}}",
+      applied_many: "{{count}}-il setting applikati minn {{name}}",
+      applied_other: "{{count}} setting applikati minn {{name}}",
+      declined: "Għażla ta’ {{name}}: is-settings jibqgħu kif inhuma",
+      someone: "xi ħadd",
+    },
   },
   run: {
     failed: "Falliet",

@@ -385,7 +385,7 @@ export const installer: Translated = {
     turnOn:
       "Slå hukommelse til i appen: Vælg hukommelsens modeller i Indstillinger > Hukommelse, og tryk på Sæt hukommelsen op.",
     elsewhere:
-      "Hukommelse kører på Honcho. Novogent sætter den selv op på Linux. Her skal du forbinde en Honcho, du selv kører, i appen under Indstillinger > Hukommelse.",
+      "Hukommelse kører på Honcho. Novogent sætter den selv op på Linux og macOS. Her skal du forbinde en Honcho, du selv kører, i appen under Indstillinger > Hukommelse.",
     docker: {
       missing:
         "Hukommelse kører på Honcho i Docker, som computeren ikke har. Installer Docker med Compose, og sæt hukommelsen op i appen under Indstillinger > Hukommelse.",
@@ -395,7 +395,7 @@ export const installer: Translated = {
         "Hukommelse kører på Honcho i Docker, som afviser denne brugerkonto. Føj kontoen til gruppen docker, og sæt hukommelsen op i appen under Indstillinger > Hukommelse.",
     },
     problems: {
-      unsupported: "Novogent sætter kun selv hukommelsens Honcho op på Linux.",
+      unsupported: "Novogent sætter kun selv hukommelsens Honcho op på Linux og macOS.",
       noDocker: "Docker med Compose mangler.",
       dockerStopped: "Docker kører ikke.",
       dockerDenied: "Docker afviser denne brugerkonto.",

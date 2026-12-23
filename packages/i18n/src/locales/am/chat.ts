@@ -117,6 +117,12 @@ export const chat: Translated = {
       failed: "{{app}} አልተገናኘም",
       someone: "አንድ ሰው",
     },
+    settings: {
+      applied_one: "{{count}} ቅንብር በ{{name}} ተተግብሯል",
+      applied_other: "{{count}} ቅንብሮች በ{{name}} ተተግብረዋል",
+      declined: "በ{{name}} ውሳኔ ቅንብሮቹ እንደነበሩ ቀርተዋል",
+      someone: "አንድ ሰው",
+    },
   },
   run: {
     failed: "አልተሳካም",

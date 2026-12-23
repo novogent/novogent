@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Lūdza noskenēt kodu",
     failed: "Neizdevās palūgt noskenēt kodu",
   },
+  settings: {
+    running: "Iesaka iestatījumus",
+    done: "Ieteica iestatījumus",
+    failed: "Neizdevās ieteikt iestatījumus",
+  },
   checkReply: {
     running: "Pārbauda, kā izskatās atbilde",
     done: "Pārbaudīja, kā izskatās atbilde",

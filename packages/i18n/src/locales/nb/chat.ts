@@ -122,6 +122,12 @@ export const chat: Translated = {
       failed: "{{app}} ble ikke tilknyttet",
       someone: "Noen",
     },
+    settings: {
+      applied_one: "{{name}} tok i bruk {{count}} innstilling",
+      applied_other: "{{name}} tok i bruk {{count}} innstillinger",
+      declined: "{{name}} lot innstillingene være som de var",
+      someone: "Noen",
+    },
   },
   run: {
     failed: "Mislyktes",

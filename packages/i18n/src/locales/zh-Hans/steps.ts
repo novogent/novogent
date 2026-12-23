@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "已请人扫码",
     failed: "没能请人扫码",
   },
+  settings: {
+    running: "正在提出设置建议",
+    done: "已提出设置建议",
+    failed: "没能提出设置建议",
+  },
   checkReply: {
     running: "正在检查回复的显示效果",
     done: "已检查回复的显示效果",

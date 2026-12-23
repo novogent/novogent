@@ -11,6 +11,28 @@ export const readiness: Translated = {
   failed: "Saat ini kesiapan instalasi tidak bisa dibaca.",
   allSet: "Semua yang perlu disiapkan sudah siap.",
   todo_other: "{{count}} perlu dikerjakan",
+  onboarding: {
+    title: "Penyiapan bersama {{main}}",
+    footer: "{{main}} membahas langkahnya satu per satu sambil bekerja bersama Anda.",
+    steps: {
+      preferences: "Cara Bot bekerja untuk Anda",
+      firstWork: "Pekerjaan nyata pertama",
+      team: "Tim Bot Anda beserta rencananya",
+      memory: "Memori bersama untuk semua Bot",
+      safety: "Cadangan, notifikasi, dan akses jarak jauh",
+    },
+    next: "Berikutnya",
+    done: "Selesai",
+    skipped: "Dilewati",
+    close: "Tutup penyiapan",
+    continue: "Lanjutkan di chat",
+    start: "Mulai penyiapan di chat",
+    again: "Mulai penyiapan lagi",
+    startLine:
+      "{{main}} menyarankan pengaturan yang cocok untuk Anda, lalu melanjutkan langkah demi langkah.",
+    draft: "Ayo lanjutkan penyiapan Novogent.",
+    failed: "Penyiapan tidak berubah. Coba lagi.",
+  },
   groups: {
     todo: "Perlu dikerjakan",
     ready: "Siap",

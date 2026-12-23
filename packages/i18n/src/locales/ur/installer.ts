@@ -379,7 +379,7 @@ export const installer: Translated = {
     turnOn:
       "یادداشت آن کرنے کے لیے ایپ میں سیٹنگز > یادداشت کھولیں، یادداشت کے ماڈلز چنیں، پھر “یادداشت سیٹ اپ کریں” دبائیں۔",
     elsewhere:
-      "یادداشت Honcho پر چلتی ہے۔ Novogent اسے خود صرف Linux پر سیٹ اپ کرتا ہے؛ یہاں اپنا چلایا ہوا Honcho ایپ میں سیٹنگز > یادداشت سے کنیکٹ کریں۔",
+      "یادداشت Honcho پر چلتی ہے۔ Novogent اسے Linux اور macOS پر خود سیٹ اپ کرتا ہے؛ یہاں اپنا چلایا ہوا Honcho ایپ میں سیٹنگز > یادداشت سے کنیکٹ کریں۔",
     docker: {
       missing:
         "یادداشت Docker میں Honcho پر چلتی ہے اور اس کمپیوٹر پر Docker نہیں ہے۔ Compose کے ساتھ Docker انسٹال کریں، پھر ایپ میں سیٹنگز > یادداشت کھول کر سیٹ اپ مکمل کریں۔",
@@ -389,7 +389,7 @@ export const installer: Translated = {
         "یادداشت Docker میں Honcho پر چلتی ہے اور Docker نے اس صارف کو اجازت نہیں دی۔ صارف کو docker گروپ میں شامل کریں، پھر ایپ میں سیٹنگز > یادداشت کھول کر سیٹ اپ مکمل کریں۔",
     },
     problems: {
-      unsupported: "Novogent یادداشت کی Honcho سروس خود صرف Linux پر سیٹ اپ کرتا ہے۔",
+      unsupported: "Novogent یادداشت کی Honcho سروس خود صرف Linux اور macOS پر سیٹ اپ کرتا ہے۔",
       noDocker: "Compose کے ساتھ Docker موجود نہیں۔",
       dockerStopped: "Docker نہیں چل رہا۔",
       dockerDenied: "Docker نے اس صارف کو اجازت نہیں دی۔",

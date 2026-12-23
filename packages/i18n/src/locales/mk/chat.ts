@@ -120,6 +120,12 @@ export const chat: Translated = {
       failed: "{{app}} не се поврза",
       someone: "Некој",
     },
+    settings: {
+      applied_one: "{{name}} примени {{count}} поставка",
+      applied_other: "{{name}} примени {{count}} поставки",
+      declined: "{{name}} ги остави поставките како што беа",
+      someone: "Некој",
+    },
   },
   run: {
     failed: "Неуспешно",

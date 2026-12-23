@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Žiadosť o naskenovanie kódu odoslaná",
     failed: "Žiadosť o naskenovanie kódu sa neodoslala",
   },
+  settings: {
+    running: "Navrhuje nastavenia",
+    done: "Nastavenia navrhnuté",
+    failed: "Nastavenia sa nepodarilo navrhnúť",
+  },
   checkReply: {
     running: "Kontroluje, ako vyzerá odpoveď",
     done: "Vzhľad odpovede skontrolovaný",

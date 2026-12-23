@@ -393,7 +393,7 @@ export const installer: Translated = {
     turnOn:
       "Paměť zapnete v aplikaci: v Nastavení > Paměť vyberte modely a pak klikněte na Nastavit paměť.",
     elsewhere:
-      "Paměť běží na službě Honcho. V Linuxu ji Novogent nastaví sám; na tomto počítači propojte v aplikaci v Nastavení > Paměť službu Honcho, kterou už někde provozujete.",
+      "Paměť běží na službě Honcho. V Linuxu a macOS ji Novogent nastaví sám; na tomto počítači propojte v aplikaci v Nastavení > Paměť službu Honcho, kterou už někde provozujete.",
     docker: {
       missing:
         "Paměť běží na službě Honcho v Dockeru a ten na tomto počítači není. Nainstalujte Docker s Compose a pak paměť nastavte v aplikaci v Nastavení > Paměť.",
@@ -403,7 +403,7 @@ export const installer: Translated = {
         "Paměť běží na službě Honcho v Dockeru a ten tento účet odmítá. Přidejte účet do skupiny docker a pak paměť nastavte v aplikaci v Nastavení > Paměť.",
     },
     problems: {
-      unsupported: "Službu Honcho pro paměť nastaví Novogent sám jen v Linuxu.",
+      unsupported: "Službu Honcho pro paměť nastaví Novogent sám jen v Linuxu a macOS.",
       noDocker: "Chybí Docker s Compose.",
       dockerStopped: "Docker neběží.",
       dockerDenied: "Docker tento účet odmítá.",

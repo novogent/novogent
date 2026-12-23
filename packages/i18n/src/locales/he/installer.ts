@@ -372,7 +372,7 @@ export const installer: Translated = {
     turnOn:
       "כדי להפעיל את הזיכרון, בחרו את המודלים שלו באפליקציה תחת הגדרות > זיכרון, והפעילו אותו שם.",
     elsewhere:
-      "הזיכרון פועל על Honcho. ב-Linux ההתקנה שלו אוטומטית. כאן חברו Honcho שאתם מפעילים, באפליקציה תחת הגדרות > זיכרון.",
+      "הזיכרון פועל על Honcho. ב-Linux וב-macOS ההתקנה שלו אוטומטית. כאן חברו Honcho שאתם מפעילים, באפליקציה תחת הגדרות > זיכרון.",
     docker: {
       missing:
         "הזיכרון פועל על Honcho בתוך Docker, שלא מותקן במחשב הזה. התקינו Docker עם Compose, ואז הגדירו את הזיכרון באפליקציה תחת הגדרות > זיכרון.",
@@ -382,7 +382,7 @@ export const installer: Translated = {
         "הזיכרון פועל על Honcho בתוך Docker, שדוחה את המשתמש הזה. הוסיפו את המשתמש לקבוצה docker, ואז הגדירו את הזיכרון באפליקציה תחת הגדרות > זיכרון.",
     },
     problems: {
-      unsupported: "ההתקנה האוטומטית של שירות הזיכרון Honcho אפשרית רק ב-Linux.",
+      unsupported: "ההתקנה האוטומטית של שירות הזיכרון Honcho אפשרית רק ב-Linux וב-macOS.",
       noDocker: "חסר Docker עם Compose.",
       dockerStopped: "התוכנה Docker לא פועלת.",
       dockerDenied: "המשתמש הזה נדחה על ידי Docker.",

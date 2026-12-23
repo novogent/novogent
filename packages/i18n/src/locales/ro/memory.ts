@@ -299,16 +299,16 @@ export const memory: Translated = {
       notInstalled:
         "Acest Novogent rulează fără un folder de instalare, așa că nu poate configura Honcho. Folosește mai jos un Honcho al tău.",
       unsupported:
-        "Novogent configurează Honcho doar pe Linux. Pe acest computer, folosește mai jos un Honcho al tău.",
+        "Novogent configurează automat Honcho pe Linux și macOS. Pe acest computer, folosește mai jos un Honcho pe care îl rulezi tu.",
       noDocker:
-        "Memoria rulează pe Honcho în Docker, iar Docker cu Compose lipsește de pe acest computer. Instalează-l, apoi verifică din nou.",
+        "Memoria rulează pe Honcho în Docker, iar Docker cu Compose lipsește de pe acest computer. Cere-i Botului principal să configureze memoria sau instalează tu Docker, apoi verifică din nou.",
       dockerStopped: "Docker este instalat, dar nu rulează. Pornește-l, apoi verifică din nou.",
       dockerDenied:
         "Docker refuză contul sub care rulează Novogent. Adaugă acel cont în grupul docker, repornește Novogent, apoi verifică din nou.",
     },
     problems: {
       notInstalled: "Acest Novogent rulează fără un folder de instalare.",
-      unsupported: "Novogent configurează Honcho doar pe Linux.",
+      unsupported: "Novogent configurează automat Honcho doar pe Linux și macOS.",
       noDocker: "Docker cu Compose lipsește de pe acest computer.",
       dockerStopped: "Docker nu rulează. Pornește-l și încearcă din nou.",
       dockerDenied: "Docker refuză contul sub care rulează Novogent.",

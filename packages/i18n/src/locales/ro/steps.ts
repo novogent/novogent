@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "A cerut scanarea unui cod",
     failed: "Nu a putut cere scanarea codului",
   },
+  settings: {
+    running: "Îți recomandă setări",
+    done: "Ți-a recomandat setări",
+    failed: "Nu ți-a putut recomanda setările",
+  },
   checkReply: {
     running: "Verifică cum arată răspunsul",
     done: "A verificat cum arată răspunsul",

@@ -119,6 +119,12 @@ export const chat: Translated = {
       failed: "Không liên kết được {{app}}",
       someone: "Ai đó",
     },
+    settings: {
+      applied_one: "{{name}} đã áp dụng {{count}} cài đặt",
+      applied_other: "{{name}} đã áp dụng {{count}} cài đặt",
+      declined: "{{name}} đã giữ nguyên cài đặt",
+      someone: "Ai đó",
+    },
   },
   run: {
     failed: "Thất bại",

@@ -276,16 +276,16 @@ export const memory: Translated = {
       notInstalled:
         "Novogent ini berjalan tanpa folder instalasi, jadi tidak bisa menyiapkan Honcho sendiri. Pakai Honcho yang Anda jalankan di bawah.",
       unsupported:
-        "Novogent hanya bisa menyiapkan Honcho sendiri di Linux. Di komputer ini, pakai Honcho yang Anda jalankan di bawah.",
+        "Di Linux dan macOS, Novogent menyiapkan Honcho sendiri. Di komputer ini, pakai Honcho yang Anda jalankan di bawah.",
       noDocker:
-        "Memori berjalan dengan Honcho di Docker, dan Docker dengan Compose belum ada di komputer ini. Instal dulu, lalu periksa lagi.",
+        "Memori berjalan dengan Honcho di Docker, dan Docker dengan Compose belum ada di komputer ini. Minta Bot utama untuk menyiapkan memori, atau instal Docker sendiri, lalu periksa lagi.",
       dockerStopped: "Docker sudah terinstal tetapi tidak berjalan. Jalankan, lalu periksa lagi.",
       dockerDenied:
         "Docker menolak akun yang menjalankan Novogent. Tambahkan akun itu ke grup docker, mulai ulang Novogent, lalu periksa lagi.",
     },
     problems: {
       notInstalled: "Novogent ini berjalan tanpa folder instalasi.",
-      unsupported: "Novogent hanya bisa menyiapkan Honcho sendiri di Linux.",
+      unsupported: "Novogent hanya bisa menyiapkan Honcho sendiri di Linux dan macOS.",
       noDocker: "Docker dengan Compose belum ada di komputer ini.",
       dockerStopped: "Docker tidak berjalan. Jalankan, lalu coba lagi.",
       dockerDenied: "Docker menolak akun yang menjalankan Novogent.",

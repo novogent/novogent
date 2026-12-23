@@ -123,6 +123,14 @@ export const chat: Translated = {
       failed: "Aplikáciu {{app}} sa nepodarilo prepojiť",
       someone: "Niekto",
     },
+    settings: {
+      applied_one: "{{name}}: použité {{count}} nastavenie",
+      applied_few: "{{name}}: použité {{count}} nastavenia",
+      applied_many: "{{name}}: použité {{count}} nastavenia",
+      applied_other: "{{name}}: použitých {{count}} nastavení",
+      declined: "{{name}}: nastavenia ponechané bez zmeny",
+      someone: "Niekto",
+    },
   },
   run: {
     failed: "Zlyhalo",

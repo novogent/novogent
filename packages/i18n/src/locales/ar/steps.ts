@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "طلب مسح رمز",
     failed: "تعذّر طلب مسح الرمز",
   },
+  settings: {
+    running: "يقترح إعدادات",
+    done: "اقترح إعدادات",
+    failed: "تعذّر اقتراح الإعدادات",
+  },
   checkReply: {
     running: "يراجع شكل الرد",
     done: "راجع شكل الرد",

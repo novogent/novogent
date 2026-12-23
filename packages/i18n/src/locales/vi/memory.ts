@@ -285,9 +285,9 @@ export const memory: Translated = {
       notInstalled:
         "Novogent này chạy mà không có thư mục cài đặt nên không tự thiết lập Honcho được. Hãy dùng Honcho bạn đang chạy ở bên dưới.",
       unsupported:
-        "Novogent chỉ tự thiết lập Honcho trên Linux. Trên máy tính này, hãy dùng Honcho bạn đang chạy ở bên dưới.",
+        "Novogent tự thiết lập được Honcho trên Linux và macOS. Trên máy tính này, hãy điền vào mục “Dùng Honcho bạn đang chạy” ở bên dưới.",
       noDocker:
-        "Bộ nhớ chạy trên Honcho trong Docker, nhưng máy tính này chưa có Docker kèm Compose. Hãy cài đặt Docker rồi kiểm tra lại.",
+        "Bộ nhớ chạy trên Honcho trong Docker, nhưng máy tính này chưa có Docker kèm Compose. Hãy nhờ Bot chính thiết lập bộ nhớ, hoặc tự cài đặt Docker rồi kiểm tra lại.",
       dockerStopped:
         "Docker đã được cài đặt nhưng chưa chạy. Hãy khởi động Docker rồi kiểm tra lại.",
       dockerDenied:
@@ -295,7 +295,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "Novogent này chạy mà không có thư mục cài đặt.",
-      unsupported: "Novogent chỉ tự thiết lập Honcho trên Linux.",
+      unsupported: "Novogent chỉ tự thiết lập Honcho trên Linux và macOS.",
       noDocker: "Máy tính này chưa có Docker kèm Compose.",
       dockerStopped: "Docker chưa chạy. Hãy khởi động Docker rồi thử lại.",
       dockerDenied: "Docker từ chối tài khoản đang chạy Novogent.",

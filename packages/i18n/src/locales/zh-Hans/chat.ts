@@ -113,6 +113,11 @@ export const chat: Translated = {
       failed: "{{app}} 关联失败",
       someone: "有人",
     },
+    settings: {
+      applied_other: "{{name}} 应用了 {{count}} 项设置",
+      declined: "{{name}} 保留了原来的设置",
+      someone: "有人",
+    },
   },
   run: {
     failed: "失败",

@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Pyysi skannaamaan koodin",
     failed: "Koodin skannausta ei voitu pyytää",
   },
+  settings: {
+    running: "Ehdottaa asetuksia",
+    done: "Ehdotti asetuksia",
+    failed: "Asetuksia ei voitu ehdottaa",
+  },
   checkReply: {
     running: "Tarkistaa, miltä vastaus näyttää",
     done: "Tarkisti, miltä vastaus näyttää",

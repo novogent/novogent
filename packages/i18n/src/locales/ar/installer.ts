@@ -384,7 +384,7 @@ export const installer: Translated = {
     turnOn:
       "لتفعيل الذاكرة اختر نماذجها في التطبيق من الإعدادات > الذاكرة، ثم اضغط على «إعداد الذاكرة».",
     elsewhere:
-      "تعمل الذاكرة بخدمة Honcho، ولا يُعدّها Novogent تلقائيًا إلا على Linux. على هذا الكمبيوتر اربط خدمة Honcho تشغّلها بنفسك من الإعدادات > الذاكرة في التطبيق.",
+      "تعمل الذاكرة بخدمة Honcho، ويُعدّها Novogent تلقائيًا على Linux وmacOS. أما على هذا الكمبيوتر، فاربط خدمة Honcho تشغّلها بنفسك من الإعدادات > الذاكرة في التطبيق.",
     docker: {
       missing:
         "تعمل الذاكرة بخدمة Honcho داخل Docker، وهو غير موجود على هذا الكمبيوتر. ثبّت Docker مع Compose، ثم أعدّ الذاكرة في التطبيق من الإعدادات > الذاكرة.",
@@ -394,7 +394,7 @@ export const installer: Translated = {
         "تعمل الذاكرة بخدمة Honcho داخل Docker، وهو يرفض هذا المستخدم. أضف المستخدم إلى مجموعة docker، ثم أعدّ الذاكرة في التطبيق من الإعدادات > الذاكرة.",
     },
     problems: {
-      unsupported: "لا يُعدّ Novogent خدمة الذاكرة Honcho تلقائيًا إلا على Linux.",
+      unsupported: "لا يُعدّ Novogent خدمة الذاكرة Honcho تلقائيًا إلا على Linux وmacOS.",
       noDocker: "Docker مع Compose غير موجود.",
       dockerStopped: "Docker متوقف.",
       dockerDenied: "يرفض Docker هذا المستخدم.",

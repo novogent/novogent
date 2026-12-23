@@ -122,6 +122,13 @@ export const chat: Translated = {
       failed: "Asocierea cu {{app}} nu a reușit",
       someone: "Cineva",
     },
+    settings: {
+      applied_one: "{{name}} a aplicat o setare",
+      applied_few: "{{name}} a aplicat {{count}} setări",
+      applied_other: "{{name}} a aplicat {{count}} de setări",
+      declined: "{{name}} a lăsat setările cum erau",
+      someone: "Cineva",
+    },
   },
   run: {
     failed: "Eșuată",

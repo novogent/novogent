@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Një pronar po e skanon tani.",
     failed: "Nuk nisi. Provo përsëri.",
   },
+  offer: {
+    title: "{{name}} propozon këto cilësime",
+    now: "Tani: {{value}}",
+    on: "Aktiv",
+    off: "Joaktiv",
+    spendLimit: "Sa mund të shpenzojë një Bot për një vendim pa pyetur",
+    apply: "Zbato",
+    applied: "Cilësimet u zbatuan",
+    appliedLine: "Tani e tutje {{name}} punon sipas tyre.",
+    declined: "Cilësimet mbetën siç ishin",
+    declinedLine: "{{name}} nuk ndryshoi asgjë.",
+    forbidden: "Këto mund t’i zbatojë vetëm një pronar",
+    forbiddenLine:
+      "Ndryshojnë mënyrën si punojnë Botët këtu. Kërkoji një pronari ta hapë këtë bisedë.",
+    failed: "Nuk u ruajtën të gjitha cilësimet. Provo përsëri.",
+  },
   sudo: {
     title: "{{name}} ka nevojë për fjalëkalimin e kompjuterit",
     field: "Fjalëkalimi",

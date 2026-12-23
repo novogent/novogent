@@ -121,6 +121,12 @@ export const chat: Translated = {
       failed: "Ba a haɗa {{app}} ba",
       someone: "wani",
     },
+    settings: {
+      applied_one: "{{name}}: an fara amfani da saiti {{count}}",
+      applied_other: "{{name}}: an fara amfani da saituna {{count}}",
+      declined: "{{name}}: an bar saitunan yadda suke",
+      someone: "Wani",
+    },
   },
   run: {
     failed: "An kasa",

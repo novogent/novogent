@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Um proprietário está a ler o código agora.",
     failed: "Não foi possível começar. Tenta novamente.",
   },
+  offer: {
+    title: "{{name}} sugere estas definições",
+    now: "Agora: {{value}}",
+    on: "Ativado",
+    off: "Desativado",
+    spendLimit: "Quanto um Bot pode gastar numa decisão sem perguntar",
+    apply: "Aplicar",
+    applied: "Definições aplicadas",
+    appliedLine: "A partir de agora, {{name}} segue estas definições.",
+    declined: "Ficou tudo como estava",
+    declinedLine: "{{name}} não alterou nada.",
+    forbidden: "Só um proprietário pode aplicar estas definições",
+    forbiddenLine:
+      "Alteram a forma como os Bots trabalham aqui. Pede a um proprietário que abra esta conversa.",
+    failed: "Nem todas as definições ficaram guardadas. Tenta novamente.",
+  },
   sudo: {
     title: "{{name}} precisa da palavra-passe do computador",
     field: "Palavra-passe",

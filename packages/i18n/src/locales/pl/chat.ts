@@ -124,6 +124,14 @@ export const chat: Translated = {
       failed: "Nie udało się połączyć aplikacji {{app}}",
       someone: "Ktoś",
     },
+    settings: {
+      applied_one: "{{name}} zatwierdza {{count}} ustawienie",
+      applied_few: "{{name}} zatwierdza {{count}} ustawienia",
+      applied_many: "{{name}} zatwierdza {{count}} ustawień",
+      applied_other: "{{name}} zatwierdza {{count}} ustawienia",
+      declined: "{{name}} zostawia ustawienia bez zmian",
+      someone: "Ktoś",
+    },
   },
   run: {
     failed: "Nie powiodło się",

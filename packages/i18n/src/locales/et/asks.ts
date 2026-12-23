@@ -112,6 +112,22 @@ export const asks: Translated = {
     ownerAtIt: "Omanik juba skannib koodi.",
     failed: "Alustada ei õnnestunud. Proovi uuesti.",
   },
+  offer: {
+    title: "{{name}} pakub välja need seaded",
+    now: "Praegu: {{value}}",
+    on: "Sees",
+    off: "Väljas",
+    spendLimit: "Kui palju võib Bot ühe otsusega küsimata kulutada",
+    apply: "Rakenda",
+    applied: "Seaded rakendatud",
+    appliedLine: "Edaspidi lähtub {{name}} neist seadetest.",
+    declined: "Seaded jäid muutmata",
+    declinedLine: "{{name}} ei muutnud midagi.",
+    forbidden: "Neid seadeid saab rakendada ainult omanik",
+    forbiddenLine:
+      "Need muudavad seda, kuidas Botid siin töötavad. Palu omanikul see vestlus avada.",
+    failed: "Kõiki seadeid ei õnnestunud salvestada. Proovi uuesti.",
+  },
   sudo: {
     title: "{{name}} vajab arvuti parooli",
     field: "Parool",

@@ -120,6 +120,11 @@ export const chat: Translated = {
       failed: "{{app}}と連携できませんでした",
       someone: "誰か",
     },
+    settings: {
+      applied_other: "{{name}}が{{count}}件の設定を適用しました",
+      declined: "{{name}}が設定の変更を見送りました",
+      someone: "誰か",
+    },
   },
   run: {
     failed: "失敗",

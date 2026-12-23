@@ -285,16 +285,16 @@ export const memory: Translated = {
       notInstalled:
         "Novogent körs här utan installationsmapp och kan därför inte installera Honcho själv. Använd en Honcho som du kör, längre ner.",
       unsupported:
-        "Novogent installerar bara Honcho själv på Linux. På den här datorn använder du en Honcho som du kör, längre ner.",
+        "Novogent kan bara installera Honcho själv på Linux och macOS. På den här datorn använder du en Honcho som du kör, längre ner.",
       noDocker:
-        "Minnet körs på Honcho i Docker, och Docker med Compose finns inte på den här datorn. Installera det och kontrollera igen.",
+        "Minnet körs på Honcho i Docker, och Docker med Compose finns inte på den här datorn. Be din huvudbot ställa in minnet, eller installera Docker själv och kontrollera igen.",
       dockerStopped: "Docker är installerat men inte igång. Starta Docker och kontrollera igen.",
       dockerDenied:
         "Docker nekar kontot som Novogent körs med. Lägg till kontot i gruppen docker, starta om Novogent och kontrollera igen.",
     },
     problems: {
       notInstalled: "Novogent körs här utan installationsmapp.",
-      unsupported: "Novogent installerar bara Honcho själv på Linux.",
+      unsupported: "Novogent kan bara installera Honcho själv på Linux och macOS.",
       noDocker: "Docker med Compose finns inte på den här datorn.",
       dockerStopped: "Docker är inte igång. Starta Docker och försök igen.",
       dockerDenied: "Docker nekar kontot som Novogent körs med.",

@@ -393,7 +393,7 @@ export const installer: Translated = {
     turnOn:
       "Za uključivanje memorije u aplikaciji otvorite Postavke > Memorija, odaberite modele pa „Postavi memoriju”.",
     elsewhere:
-      "Memorija radi na Honchu. Novogent ga sam postavlja samo na Linuxu; ovdje u aplikaciji, na stranici Postavke > Memorija, povežite Honcho koji sami pokrećete.",
+      "Memorija radi na Honchu. Novogent ga sam postavlja na Linuxu i macOS-u. Na ovom računalu povežite Honcho koji sami pokrećete: u aplikaciji otvorite Postavke > Memorija.",
     docker: {
       missing:
         "Memorija radi na Honchu u Dockeru, a na ovom računalu nema Dockera. Instalirajte Docker s Composeom pa postavite memoriju u aplikaciji: Postavke > Memorija.",
@@ -403,7 +403,7 @@ export const installer: Translated = {
         "Memorija radi na Honchu u Dockeru, a Docker odbija ovaj korisnički račun. Dodajte račun u grupu docker pa postavite memoriju u aplikaciji: Postavke > Memorija.",
     },
     problems: {
-      unsupported: "Novogent sam postavlja Honcho za memoriju samo na Linuxu.",
+      unsupported: "Novogent sam postavlja Honcho za memoriju samo na Linuxu i macOS-u.",
       noDocker: "Nedostaje Docker s Composeom.",
       dockerStopped: "Docker nije pokrenut.",
       dockerDenied: "Docker odbija ovaj korisnički račun.",

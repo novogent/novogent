@@ -284,9 +284,9 @@ export const memory: Translated = {
       notInstalled:
         "این Novogent بدون پوشهٔ نصب اجرا می‌شود و خودش نمی‌تواند Honcho را راه‌اندازی کند. در پایین، Honcho خودتان را متصل کنید.",
       unsupported:
-        "راه‌اندازی خودکار Honcho فقط روی Linux انجام می‌شود. روی این کامپیوتر، در پایین Honcho خودتان را متصل کنید.",
+        "راه‌اندازی خودکار Honcho روی Linux و macOS انجام می‌شود. روی این کامپیوتر، در پایین Honcho خودتان را متصل کنید.",
       noDocker:
-        "حافظه با Honcho در Docker کار می‌کند و Docker با Compose روی این کامپیوتر نیست. نصبش کنید و دوباره بررسی کنید.",
+        "حافظه با Honcho در Docker کار می‌کند و Docker با Compose روی این کامپیوتر نیست. راه‌اندازی حافظه را به ربات اصلی بسپارید یا خودتان Docker را نصب کنید و دوباره بررسی کنید.",
       dockerStopped:
         "نرم‌افزار Docker نصب است ولی اجرا نمی‌شود. آن را روشن کنید و دوباره بررسی کنید.",
       dockerDenied:
@@ -294,7 +294,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "این Novogent بدون پوشهٔ نصب اجرا می‌شود.",
-      unsupported: "راه‌اندازی خودکار Honcho فقط روی Linux انجام می‌شود.",
+      unsupported: "راه‌اندازی خودکار Honcho فقط روی Linux و macOS انجام می‌شود.",
       noDocker: "روی این کامپیوتر Docker با Compose نیست.",
       dockerStopped: "نرم‌افزار Docker اجرا نمی‌شود. آن را روشن کنید و دوباره امتحان کنید.",
       dockerDenied: "کاربری که Novogent با آن اجرا می‌شود به Docker دسترسی ندارد.",

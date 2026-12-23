@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "A demandé à faire scanner un code",
     failed: "N’a pas pu demander à faire scanner le code",
   },
+  settings: {
+    running: "Propose des paramètres",
+    done: "A proposé des paramètres",
+    failed: "N’a pas pu proposer les paramètres",
+  },
   checkReply: {
     running: "Vérifie l’aspect de la réponse",
     done: "A vérifié l’aspect de la réponse",

@@ -15,6 +15,29 @@ export const readiness: Translated = {
   todo_few: "{{count}} rud le déanamh",
   todo_many: "{{count}} rud le déanamh",
   todo_other: "{{count}} rud le déanamh",
+  onboarding: {
+    title: "Socrú leis an mBot {{main}}",
+    footer:
+      "Tarraingíonn {{main}} na céimeanna anuas ceann ar cheann agus sibh ag obair le chéile.",
+    steps: {
+      preferences: "An chaoi a n-oibreoidh na Botanna duit",
+      firstWork: "An chéad phíosa fíoroibre",
+      team: "D’fhoireann Botanna agus plean",
+      memory: "Cuimhne chomhroinnte do gach Bot",
+      safety: "Cúltacaí, fógraí agus cianrochtain",
+    },
+    next: "An chéad cheann eile",
+    done: "Déanta",
+    skipped: "Fágtha ar lár",
+    close: "Dún an socrú",
+    continue: "Lean ar aghaidh sa chomhrá",
+    start: "Tosaigh an socrú sa chomhrá",
+    again: "Tosaigh an socrú arís",
+    startLine:
+      "Molfaidh {{main}} socruithe a oireann duit, agus rachaidh sibh ar aghaidh céim ar chéim ansin.",
+    draft: "Leanaimis ar aghaidh le socrú Novogent.",
+    failed: "Níor athraíodh an socrú. Bain triail eile as.",
+  },
   groups: {
     todo: "Le déanamh",
     ready: "Réidh",

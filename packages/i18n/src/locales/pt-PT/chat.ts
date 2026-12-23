@@ -123,6 +123,13 @@ export const chat: Translated = {
       failed: "A app {{app}} não ficou associada",
       someone: "Alguém",
     },
+    settings: {
+      applied_one: "{{name}} aplicou {{count}} definição",
+      applied_many: "{{name}} aplicou {{count}} de definições",
+      applied_other: "{{name}} aplicou {{count}} definições",
+      declined: "{{name}} deixou as definições como estavam",
+      someone: "Alguém",
+    },
   },
   run: {
     failed: "Falhou",

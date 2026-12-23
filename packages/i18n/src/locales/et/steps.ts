@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Palus koodi skannida",
     failed: "Skannimist ei õnnestunud paluda",
   },
+  settings: {
+    running: "Pakub välja seadeid",
+    done: "Pakkus välja seaded",
+    failed: "Seadeid ei õnnestunud välja pakkuda",
+  },
   checkReply: {
     running: "Kontrollib, milline vastus välja näeb",
     done: "Kontrollis, milline vastus välja näeb",

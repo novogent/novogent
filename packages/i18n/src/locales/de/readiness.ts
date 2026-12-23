@@ -12,6 +12,28 @@ export const readiness: Translated = {
   allSet: "Alles Nötige ist eingerichtet.",
   todo_one: "{{count}} zu erledigen",
   todo_other: "{{count}} zu erledigen",
+  onboarding: {
+    title: "Einrichtung mit {{main}}",
+    footer: "{{main}} geht die Schritte nach und nach mit dir durch, während ihr zusammenarbeitet.",
+    steps: {
+      preferences: "Wie Bots für dich arbeiten",
+      firstWork: "Eine erste echte Aufgabe",
+      team: "Dein Team aus Bots und ein Plan",
+      memory: "Ein gemeinsames Gedächtnis für alle Bots",
+      safety: "Backups, Benachrichtigungen und Fernzugriff",
+    },
+    next: "Als Nächstes",
+    done: "Erledigt",
+    skipped: "Übersprungen",
+    close: "Einrichtung beenden",
+    continue: "Im Chat weitermachen",
+    start: "Einrichtung im Chat starten",
+    again: "Einrichtung erneut starten",
+    startLine:
+      "{{main}} schlägt dir passende Einstellungen vor und macht dann Schritt für Schritt weiter.",
+    draft: "Lass uns mit der Einrichtung von Novogent weitermachen.",
+    failed: "An der Einrichtung hat sich nichts geändert. Versuch es noch einmal.",
+  },
   groups: {
     todo: "Zu erledigen",
     ready: "Bereit",

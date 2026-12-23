@@ -111,6 +111,22 @@ export const asks: Translated = {
     ownerAtIt: "지금 소유자가 스캔하고 있어요.",
     failed: "시작하지 못했어요. 다시 시도해 주세요.",
   },
+  offer: {
+    title: "{{name}} 봇이 추천하는 설정이에요",
+    now: "현재: {{value}}",
+    on: "켜짐",
+    off: "꺼짐",
+    spendLimit: "봇이 결정 한 건에 묻지 않고 쓸 수 있는 금액",
+    apply: "적용",
+    applied: "설정 적용됨",
+    appliedLine: "이제부터 {{name}} 봇이 이 설정에 따라 일해요.",
+    declined: "기존 설정 유지됨",
+    declinedLine: "{{name}} 봇은 아무것도 변경하지 않았어요.",
+    forbidden: "소유자만 적용할 수 있어요",
+    forbiddenLine:
+      "여기에서 봇이 일하는 방식을 바꾸는 설정이에요. 소유자에게 이 채팅을 열어 달라고 하세요.",
+    failed: "일부 설정을 저장하지 못했어요. 다시 시도해 주세요.",
+  },
   sudo: {
     title: "{{name}} 봇에 컴퓨터 비밀번호가 필요해요",
     field: "비밀번호",

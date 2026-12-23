@@ -112,6 +112,22 @@ export const asks: Translated = {
     ownerAtIt: "Kodu pašlaik skenē īpašnieks.",
     failed: "Neizdevās sākt. Mēģiniet vēlreiz.",
   },
+  offer: {
+    title: "{{name}} iesaka šos iestatījumus",
+    now: "Pašlaik: {{value}}",
+    on: "Ieslēgts",
+    off: "Izslēgts",
+    spendLimit: "Cik Bots drīkst iztērēt vienam lēmumam bez jautāšanas",
+    apply: "Piemērot",
+    applied: "Iestatījumi piemēroti",
+    appliedLine: "Turpmāk {{name}} strādās atbilstoši tiem.",
+    declined: "Iestatījumi atstāti, kā bija",
+    declinedLine: "{{name}} neko nemainīja.",
+    forbidden: "Tos var piemērot tikai īpašnieks",
+    forbiddenLine:
+      "Šie iestatījumi maina to, kā šeit strādā Boti. Palūdziet, lai šo čatu atver īpašnieks.",
+    failed: "Ne visus iestatījumus izdevās saglabāt. Mēģiniet vēlreiz.",
+  },
   sudo: {
     title: "Botam {{name}} vajadzīga datora parole",
     field: "Parole",

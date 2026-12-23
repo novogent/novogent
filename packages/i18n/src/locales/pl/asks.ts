@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Właściciel właśnie skanuje kod.",
     failed: "Nie udało się zacząć. Spróbuj ponownie.",
   },
+  offer: {
+    title: "{{name}} proponuje takie ustawienia",
+    now: "Teraz: {{value}}",
+    on: "Włączone",
+    off: "Wyłączone",
+    spendLimit: "Ile Bot może wydać na jedną decyzję bez pytania",
+    apply: "Zastosuj",
+    applied: "Zastosowano ustawienia",
+    appliedLine: "Od teraz {{name}} będzie się nimi kierować.",
+    declined: "Ustawienia bez zmian",
+    declinedLine: "Bot {{name}} niczego nie zmienił.",
+    forbidden: "Te ustawienia może zastosować tylko właściciel",
+    forbiddenLine:
+      "Zmieniają one sposób pracy Botów w tym obszarze roboczym. Poproś właściciela, żeby otworzył ten czat.",
+    failed: "Nie udało się zapisać wszystkich ustawień. Spróbuj ponownie.",
+  },
   sudo: {
     title: "{{name}} potrzebuje hasła do komputera",
     field: "Hasło",

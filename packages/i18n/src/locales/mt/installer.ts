@@ -404,7 +404,7 @@ export const installer: Translated = {
     turnOn:
       "Biex tixgħel il-memorja, agħżel il-mudelli tagħha fl-app minn Settings > Memorja, imbagħad agħfas Issettja l-memorja.",
     elsewhere:
-      "Il-memorja taħdem fuq Honcho. Novogent jissettjah waħdu fuq Linux biss; hawn, qabbad Honcho li tħaddem int, fl-app minn Settings > Memorja.",
+      "Il-memorja taħdem fuq Honcho. Novogent jissettjah waħdu fuq Linux u macOS; hawn, qabbad Honcho li tħaddem int, fl-app minn Settings > Memorja.",
     docker: {
       missing:
         "Il-memorja taħdem fuq Honcho f’Docker, u dan il-kompjuter m’għandux Docker. Installa Docker b’Compose, imbagħad issettja l-memorja fl-app minn Settings > Memorja.",
@@ -414,7 +414,7 @@ export const installer: Translated = {
         "Il-memorja taħdem fuq Honcho f’Docker, u Docker ma jagħtix aċċess lil dan l-utent. Żid l-utent mal-grupp docker, imbagħad issettja l-memorja fl-app minn Settings > Memorja.",
     },
     problems: {
-      unsupported: "Novogent jista’ jissettja waħdu l-Honcho tal-memorja fuq Linux biss.",
+      unsupported: "Novogent jista’ jissettja waħdu l-Honcho tal-memorja fuq Linux u macOS biss.",
       noDocker: "Docker b’Compose nieqes.",
       dockerStopped: "Docker mhux qed jaħdem.",
       dockerDenied: "Docker ma jagħtix aċċess lil dan l-utent.",

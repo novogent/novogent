@@ -123,6 +123,14 @@ export const chat: Translated = {
       failed: "{{app}} не підключено",
       someone: "хтось із команди",
     },
+    settings: {
+      applied_one: "Застосовано налаштувань: {{count}} ({{name}})",
+      applied_few: "Застосовано налаштувань: {{count}} ({{name}})",
+      applied_many: "Застосовано налаштувань: {{count}} ({{name}})",
+      applied_other: "Застосовано налаштувань: {{count}} ({{name}})",
+      declined: "Налаштування залишено без змін ({{name}})",
+      someone: "хтось із команди",
+    },
   },
   run: {
     failed: "Не вдалося",

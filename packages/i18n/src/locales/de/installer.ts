@@ -398,7 +398,7 @@ export const installer: Translated = {
     turnOn:
       "Um das Gedächtnis einzuschalten, wähle in der App unter Einstellungen > Gedächtnis die Modelle und dann „Gedächtnis einrichten“.",
     elsewhere:
-      "Das Gedächtnis läuft auf Honcho. Unter Linux richtet Novogent es selbst ein; hier verbindest du in der App unter Einstellungen > Gedächtnis ein Honcho, das du betreibst.",
+      "Das Gedächtnis läuft auf Honcho. Unter Linux und macOS richtet Novogent es selbst ein; hier verbindest du in der App unter Einstellungen > Gedächtnis ein Honcho, das du selbst betreibst.",
     docker: {
       missing:
         "Das Gedächtnis läuft auf Honcho in Docker, und Docker fehlt auf diesem Computer. Installiere Docker mit Compose und richte dann das Gedächtnis in der App unter Einstellungen > Gedächtnis ein.",
@@ -408,7 +408,8 @@ export const installer: Translated = {
         "Das Gedächtnis läuft auf Honcho in Docker, und Docker lässt dieses Benutzerkonto nicht zu. Füge es zur Gruppe docker hinzu und richte dann das Gedächtnis in der App unter Einstellungen > Gedächtnis ein.",
     },
     problems: {
-      unsupported: "Novogent richtet Honcho für das Gedächtnis nur unter Linux selbst ein.",
+      unsupported:
+        "Novogent richtet Honcho für das Gedächtnis nur unter Linux und macOS selbst ein.",
       noDocker: "Docker mit Compose fehlt.",
       dockerStopped: "Docker läuft nicht.",
       dockerDenied: "Docker lässt dieses Benutzerkonto nicht zu.",

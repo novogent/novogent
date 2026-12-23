@@ -309,16 +309,16 @@ export const memory: Translated = {
       notInstalled:
         "Ten Novogent działa bez folderu instalacji, więc nie może sam skonfigurować Honcho. Użyj poniżej własnego Honcho.",
       unsupported:
-        "Novogent sam konfiguruje Honcho tylko na Linuksie. Na tym komputerze użyj poniżej własnego Honcho.",
+        "Novogent sam konfiguruje Honcho w systemach Linux i macOS. Na tym komputerze użyj poniżej własnego Honcho.",
       noDocker:
-        "Pamięć działa na Honcho w Dockerze, a na tym komputerze nie ma Dockera z Compose. Zainstaluj go i sprawdź ponownie.",
+        "Pamięć działa na Honcho w Dockerze, a na tym komputerze nie ma Dockera z Compose. Poproś głównego Bota o skonfigurowanie pamięci albo zainstaluj Dockera samodzielnie i sprawdź ponownie.",
       dockerStopped: "Docker jest zainstalowany, ale nie działa. Uruchom go i sprawdź ponownie.",
       dockerDenied:
         "Docker odmawia dostępu kontu, na którym działa Novogent. Dodaj to konto do grupy docker, uruchom Novogent ponownie i sprawdź jeszcze raz.",
     },
     problems: {
       notInstalled: "Ten Novogent działa bez folderu instalacji.",
-      unsupported: "Novogent sam konfiguruje Honcho tylko na Linuksie.",
+      unsupported: "Novogent sam konfiguruje Honcho tylko w systemach Linux i macOS.",
       noDocker: "Na tym komputerze nie ma Dockera z Compose.",
       dockerStopped: "Docker nie działa. Uruchom go i spróbuj ponownie.",
       dockerDenied: "Docker odmawia dostępu kontu, na którym działa Novogent.",

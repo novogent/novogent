@@ -295,16 +295,16 @@ export const memory: Translated = {
       notInstalled:
         "Šis Novogent darbojas bez instalācijas mapes, tāpēc nevar iestatīt Honcho. Tālāk norādiet Honcho, kas jums jau darbojas.",
       unsupported:
-        "Novogent pats iestata Honcho tikai sistēmā Linux. Šajā datorā tālāk norādiet Honcho, kas jums jau darbojas.",
+        "Sistēmās Linux un macOS Novogent pats iestata Honcho. Šajā datorā tālāk norādiet Honcho, kas jums jau darbojas.",
       noDocker:
-        "Atmiņai vajadzīgs Honcho, kas darbojas ar Docker, bet šajā datorā nav Docker ar Compose. Instalējiet to un pārbaudiet vēlreiz.",
+        "Atmiņa darbojas ar Honcho, kam vajadzīgs Docker, bet šajā datorā nav Docker ar Compose. Uzticiet atmiņas iestatīšanu savam galvenajam Botam vai instalējiet Docker un pārbaudiet vēlreiz.",
       dockerStopped: "Docker ir instalēts, bet nedarbojas. Palaidiet to un pārbaudiet vēlreiz.",
       dockerDenied:
         "Docker nepieņem lietotāju, ar kuru darbojas Novogent. Pievienojiet šo lietotāju grupai docker, restartējiet Novogent un pārbaudiet vēlreiz.",
     },
     problems: {
       notInstalled: "Šis Novogent darbojas bez instalācijas mapes.",
-      unsupported: "Novogent pats iestata Honcho tikai sistēmā Linux.",
+      unsupported: "Novogent pats iestata Honcho tikai sistēmās Linux un macOS.",
       noDocker: "Šajā datorā nav Docker ar Compose.",
       dockerStopped: "Docker nedarbojas. Palaidiet to un mēģiniet vēlreiz.",
       dockerDenied: "Docker nepieņem lietotāju, ar kuru darbojas Novogent.",

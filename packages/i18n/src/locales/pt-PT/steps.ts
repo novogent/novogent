@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Pediu a leitura de um código",
     failed: "Não conseguiu pedir a leitura do código",
   },
+  settings: {
+    running: "A sugerir definições…",
+    done: "Sugeriu definições",
+    failed: "Não conseguiu sugerir as definições",
+  },
   checkReply: {
     running: "A ver como fica a resposta…",
     done: "Viu como fica a resposta",

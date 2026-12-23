@@ -308,16 +308,16 @@ export const memory: Translated = {
       notInstalled:
         "Tento Novogent beží bez inštalačného priečinka, takže Honcho sám nenastaví. Nižšie môžete pripojiť Honcho, ktoré prevádzkujete.",
       unsupported:
-        "Novogent vie sám nastaviť Honcho v Linuxe. Na tomto počítači môžete nižšie pripojiť Honcho, ktoré prevádzkujete.",
+        "Novogent vie sám nastaviť Honcho v systémoch Linux a macOS. Na tomto počítači môžete nižšie pripojiť Honcho, ktoré prevádzkujete.",
       noDocker:
-        "Pamäť beží na službe Honcho v Dockeri a na tomto počítači nie je Docker s Compose. Nainštalujte ho a skontrolujte to znova.",
+        "Pamäť beží na službe Honcho v Dockeri a na tomto počítači nie je Docker s Compose. Požiadajte hlavného Bota, aby pamäť nastavil, alebo si Docker nainštalujte a skontrolujte to znova.",
       dockerStopped: "Docker je nainštalovaný, ale nebeží. Spustite ho a skontrolujte to znova.",
       dockerDenied:
         "Docker nepustí používateľa, pod ktorým beží Novogent. Pridajte ho do skupiny docker, reštartujte Novogent a skontrolujte to znova.",
     },
     problems: {
       notInstalled: "Tento Novogent beží bez inštalačného priečinka.",
-      unsupported: "Novogent vie sám nastaviť Honcho iba v Linuxe.",
+      unsupported: "Novogent vie sám nastaviť Honcho iba v systémoch Linux a macOS.",
       noDocker: "Na tomto počítači nie je Docker s Compose.",
       dockerStopped: "Docker nebeží. Spustite ho a skúste to znova.",
       dockerDenied: "Docker nepustí používateľa, pod ktorým beží Novogent.",

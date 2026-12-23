@@ -120,6 +120,13 @@ export const chat: Translated = {
       failed: "Lietotni {{app}} neizdevās piesaistīt",
       someone: "Kāds",
     },
+    settings: {
+      applied_zero: "{{name}} piemēroja {{count}} iestatījumus",
+      applied_one: "{{name}} piemēroja {{count}} iestatījumu",
+      applied_other: "{{name}} piemēroja {{count}} iestatījumus",
+      declined: "{{name}} atstāja iestatījumus, kā bija",
+      someone: "Kāds",
+    },
   },
   run: {
     failed: "Neizdevās",

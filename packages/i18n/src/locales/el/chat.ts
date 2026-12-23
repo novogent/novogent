@@ -120,6 +120,12 @@ export const chat: Translated = {
       failed: "Η εφαρμογή {{app}} δεν συνδέθηκε",
       someone: "Κάποιος",
     },
+    settings: {
+      applied_one: "{{name}} εφάρμοσε {{count}} ρύθμιση",
+      applied_other: "{{name}} εφάρμοσε {{count}} ρυθμίσεις",
+      declined: "{{name}} άφησε τις ρυθμίσεις όπως ήταν",
+      someone: "Κάποιος",
+    },
   },
   run: {
     failed: "Απέτυχε",

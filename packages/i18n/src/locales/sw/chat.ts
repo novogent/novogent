@@ -120,6 +120,12 @@ export const chat: Translated = {
       failed: "{{app}} haikuunganishwa",
       someone: "Mtu fulani",
     },
+    settings: {
+      applied_one: "{{name}} ameweka mpangilio {{count}}",
+      applied_other: "{{name}} ameweka mipangilio {{count}}",
+      declined: "{{name}} ameacha mipangilio ilivyokuwa",
+      someone: "Mtu fulani",
+    },
   },
   run: {
     failed: "Imeshindwa",

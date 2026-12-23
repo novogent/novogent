@@ -121,6 +121,12 @@ export const chat: Translated = {
       failed: "{{app}} ei yhdistynyt",
       someone: "Joku",
     },
+    settings: {
+      applied_one: "{{name}} otti käyttöön {{count}} asetuksen",
+      applied_other: "{{name}} otti käyttöön {{count}} asetusta",
+      declined: "{{name}} jätti asetukset ennalleen",
+      someone: "Joku",
+    },
   },
   run: {
     failed: "Epäonnistui",

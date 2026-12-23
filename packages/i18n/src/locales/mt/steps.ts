@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Talab li tiskennja kodiċi",
     failed: "Ma setax jitlob li tiskennja l-kodiċi",
   },
+  settings: {
+    running: "Qed jissuġġerixxi settings",
+    done: "Issuġġerixxa settings",
+    failed: "Ma setax jissuġġerixxi s-settings",
+  },
   checkReply: {
     running: "Qed jara kif tidher ir-risposta",
     done: "Ra kif tidher ir-risposta",

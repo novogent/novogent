@@ -112,6 +112,22 @@ export const asks: Translated = {
     ownerAtIt: "Omistaja skannaa koodia parhaillaan.",
     failed: "Aloitus ei onnistunut. Yritä uudelleen.",
   },
+  offer: {
+    title: "{{name}} ehdottaa näitä asetuksia",
+    now: "Nyt: {{value}}",
+    on: "Käytössä",
+    off: "Pois käytöstä",
+    spendLimit: "Summa, jonka Botti voi käyttää yhteen päätökseen kysymättä",
+    apply: "Ota käyttöön",
+    applied: "Asetukset otettu käyttöön",
+    appliedLine: "{{name}} noudattaa niitä tästä lähtien.",
+    declined: "Asetukset jätetty ennalleen",
+    declinedLine: "{{name}} ei muuttanut mitään.",
+    forbidden: "Vain omistaja voi ottaa nämä käyttöön",
+    forbiddenLine:
+      "Ne muuttavat sitä, miten Botit toimivat täällä. Pyydä omistajaa avaamaan tämä keskustelu.",
+    failed: "Kaikkia asetuksia ei voitu tallentaa. Yritä uudelleen.",
+  },
   sudo: {
     title: "{{name}} tarvitsee tietokoneen salasanan",
     field: "Salasana",

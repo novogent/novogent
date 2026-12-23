@@ -287,16 +287,16 @@ export const memory: Translated = {
       notInstalled:
         "Novogent פועל כאן בלי תיקיית התקנה, ולכן הוא לא יכול להתקין את Honcho בעצמו. השתמשו למטה ב-Honcho שפועל אצלכם.",
       unsupported:
-        "התקנה אוטומטית של Honcho אפשרית רק ב-Linux. במחשב הזה, השתמשו למטה ב-Honcho שפועל אצלכם.",
+        "התקנה אוטומטית של Honcho אפשרית ב-Linux וב-macOS. במחשב הזה, השתמשו למטה ב-Honcho שפועל אצלכם.",
       noDocker:
-        "הזיכרון פועל על Honcho בתוך Docker, ובמחשב הזה אין Docker עם Compose. התקינו אותו ובדקו שוב.",
+        "הזיכרון פועל על Honcho בתוך Docker, ובמחשב הזה אין Docker עם Compose. בקשו מהבוט הראשי להתקין את הזיכרון, או התקינו את Docker בעצמכם ובדקו שוב.",
       dockerStopped: "יש Docker במחשב, אבל הוא לא פועל. הפעילו אותו ובדקו שוב.",
       dockerDenied:
         "הגישה ל-Docker נדחית עבור המשתמש שמריץ את Novogent. הוסיפו את המשתמש לקבוצה docker, הפעילו מחדש את Novogent ובדקו שוב.",
     },
     problems: {
       notInstalled: "Novogent פועל כאן בלי תיקיית התקנה.",
-      unsupported: "התקנה אוטומטית של Honcho אפשרית רק ב-Linux.",
+      unsupported: "התקנה אוטומטית של Honcho אפשרית רק ב-Linux וב-macOS.",
       noDocker: "אין במחשב הזה Docker עם Compose.",
       dockerStopped: "התוכנה Docker לא פועלת. הפעילו אותה ונסו שוב.",
       dockerDenied: "הגישה ל-Docker נדחית עבור המשתמש שמריץ את Novogent.",

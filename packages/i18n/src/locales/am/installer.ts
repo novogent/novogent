@@ -358,7 +358,7 @@ export const installer: Translated = {
     prepared: "የትውስታ Honcho ወርዷል",
     turnOn: "ትውስታን ለማብራት በመተግበሪያው ቅንብሮች > ትውስታ ውስጥ የትውስታ ሞዴሎችን ይምረጡ፤ ከዚያ «ትውስታን አዋቅር» የሚለውን ይምረጡ።",
     elsewhere:
-      "ትውስታ የሚሠራው በHoncho ነው። Novogent በራሱ የሚያዋቅረው Linux ላይ ነው፤ እዚህ ግን የራስዎን Honcho በመተግበሪያው ቅንብሮች > ትውስታ ውስጥ ያገናኙ።",
+      "ትውስታ የሚሠራው በHoncho ነው። Novogent በራሱ የሚያዋቅረው Linux እና macOS ላይ ነው፤ እዚህ ግን ራስዎ የሚያስኬዱትን Honcho በመተግበሪያው ቅንብሮች > ትውስታ ውስጥ ያገናኙ።",
     docker: {
       missing:
         "ትውስታ የሚሠራው በDocker ውስጥ ባለ Honcho ነው፤ ይህ ኮምፒውተር ደግሞ Docker የለውም። Dockerን ከCompose ጋር ይጫኑ፤ ከዚያ ትውስታን በመተግበሪያው ቅንብሮች > ትውስታ ውስጥ ያዋቅሩ።",
@@ -368,7 +368,7 @@ export const installer: Translated = {
         "ትውስታ የሚሠራው በDocker ውስጥ ባለ Honcho ነው፤ Docker ደግሞ ይህን ተጠቃሚ አይቀበልም። ተጠቃሚውን ወደ docker ግሩፕ ያክሉ፤ ከዚያ ትውስታን በመተግበሪያው ቅንብሮች > ትውስታ ውስጥ ያዋቅሩ።",
     },
     problems: {
-      unsupported: "Novogent የትውስታ Honchoን በራሱ የሚያዋቅረው Linux ላይ ብቻ ነው።",
+      unsupported: "Novogent የትውስታ Honchoን በራሱ የሚያዋቅረው Linux እና macOS ላይ ብቻ ነው።",
       noDocker: "Docker ከCompose ጋር ይጎድላል።",
       dockerStopped: "Docker እየሠራ አይደለም።",
       dockerDenied: "Docker ይህን ተጠቃሚ አይቀበልም።",

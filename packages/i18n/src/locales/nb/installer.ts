@@ -390,7 +390,7 @@ export const installer: Translated = {
     turnOn:
       "For å slå på minnet velger du modeller for det i appen under Innstillinger > Minne og trykker på «Sett opp minnet».",
     elsewhere:
-      "Minnet kjører på Honcho. På Linux setter Novogent det opp for deg, men her kobler du til en Honcho du kjører selv, i appen under Innstillinger > Minne.",
+      "Minnet kjører på Honcho. På Linux og macOS setter Novogent det opp for deg, men her kobler du til en Honcho du kjører selv, i appen under Innstillinger > Minne.",
     docker: {
       missing:
         "Minnet kjører på Honcho i Docker, som ikke finnes på denne datamaskinen. Installer Docker med Compose, og sett opp minnet i appen under Innstillinger > Minne.",
@@ -400,7 +400,7 @@ export const installer: Translated = {
         "Minnet kjører på Honcho i Docker, som avviser denne brukerkontoen. Legg kontoen til i docker-gruppen, og sett opp minnet i appen under Innstillinger > Minne.",
     },
     problems: {
-      unsupported: "Det er bare på Linux at Novogent selv setter opp Honcho for minnet.",
+      unsupported: "Det er bare på Linux og macOS at Novogent selv setter opp Honcho for minnet.",
       noDocker: "Docker med Compose mangler.",
       dockerStopped: "Docker kjører ikke.",
       dockerDenied: "Docker avviser denne brukerkontoen.",

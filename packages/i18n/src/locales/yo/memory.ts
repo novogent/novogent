@@ -275,16 +275,16 @@ export const memory: Translated = {
       notInstalled:
         "Novogent yìí ń ṣiṣẹ́ láìní fódà ìfisórí-ẹ̀rọ, nítorí náà kò lè dá ṣètò Honcho. Lo Honcho tìrẹ nísàlẹ̀.",
       unsupported:
-        "Orí Linux ni Novogent ti lè dá ṣètò Honcho. Lórí kọ̀ǹpútà yìí, lo Honcho tìrẹ nísàlẹ̀.",
+        "Orí Linux àti macOS ni Novogent ti lè dá ṣètò Honcho. Lórí kọ̀ǹpútà yìí, lo Honcho tìrẹ nísàlẹ̀.",
       noDocker:
-        "Orí Honcho nínú Docker ni ìrántí ti ń ṣiṣẹ́, àmọ́ Docker pẹ̀lú Compose kò sí lórí kọ̀ǹpútà yìí. Fi í sórí ẹ̀rọ, kí o sì tún yẹ̀ ẹ́ wò.",
+        "Orí Honcho nínú Docker ni ìrántí ti ń ṣiṣẹ́, àmọ́ Docker pẹ̀lú Compose kò sí lórí kọ̀ǹpútà yìí. Ní kí Bot gbòógì rẹ ṣètò ìrántí, tàbí kí ìwọ fúnra rẹ fi Docker sórí ẹ̀rọ, kí o sì tún yẹ̀ ẹ́ wò.",
       dockerStopped: "Docker wà lórí ẹ̀rọ, àmọ́ kò ṣiṣẹ́. Bẹ̀rẹ̀ rẹ̀, kí o sì tún yẹ̀ ẹ́ wò.",
       dockerDenied:
         "Docker kò gba àkáǹtì tí Novogent fi ń ṣiṣẹ́ láàyè. Fi àkáǹtì náà sínú ẹgbẹ́ docker, tún Novogent bẹ̀rẹ̀, kí o sì tún yẹ̀ ẹ́ wò.",
     },
     problems: {
       notInstalled: "Novogent yìí ń ṣiṣẹ́ láìní fódà ìfisórí-ẹ̀rọ.",
-      unsupported: "Orí Linux nìkan ni Novogent ti lè dá ṣètò Honcho.",
+      unsupported: "Orí Linux àti macOS nìkan ni Novogent ti lè dá ṣètò Honcho.",
       noDocker: "Docker pẹ̀lú Compose kò sí lórí kọ̀ǹpútà yìí.",
       dockerStopped: "Docker kò ṣiṣẹ́. Bẹ̀rẹ̀ rẹ̀, kí o sì tún gbìyànjú.",
       dockerDenied: "Docker kò gba àkáǹtì tí Novogent fi ń ṣiṣẹ́ láàyè.",

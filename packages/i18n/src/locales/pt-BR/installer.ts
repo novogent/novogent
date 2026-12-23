@@ -394,7 +394,7 @@ export const installer: Translated = {
     turnOn:
       "Para ativar a memória, abra Configurações > Memória no app, escolha os modelos e clique em Configurar memória.",
     elsewhere:
-      "A memória funciona com o Honcho. O Novogent só faz essa configuração sozinho no Linux; aqui, conecte um Honcho seu no app, em Configurações > Memória.",
+      "A memória funciona com o Honcho. No Linux e no macOS, o Novogent faz essa configuração sozinho; aqui, conecte no app, em Configurações > Memória, um Honcho mantido por você.",
     docker: {
       missing:
         "A memória funciona com o Honcho no Docker, que este computador não tem. Instale o Docker com o Compose e configure a memória no app, em Configurações > Memória.",
@@ -404,7 +404,7 @@ export const installer: Translated = {
         "A memória funciona com o Honcho no Docker, que não aceita este usuário. Adicione o usuário ao grupo docker e configure a memória no app, em Configurações > Memória.",
     },
     problems: {
-      unsupported: "O Novogent só configura sozinho o Honcho da memória no Linux.",
+      unsupported: "O Novogent só configura sozinho o Honcho da memória no Linux e no macOS.",
       noDocker: "Falta o Docker com o Compose.",
       dockerStopped: "O Docker está parado.",
       dockerDenied: "O Docker não aceita este usuário.",

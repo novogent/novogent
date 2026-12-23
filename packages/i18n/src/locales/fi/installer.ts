@@ -386,7 +386,7 @@ export const installer: Translated = {
     turnOn:
       "Ota muisti käyttöön sovelluksessa: valitse muistin mallit kohdassa Asetukset > Muisti ja sitten ”Ota muisti käyttöön”.",
     elsewhere:
-      "Muisti toimii Honcholla. Linuxissa Novogent ottaa sen käyttöön itse; täällä voit yhdistää oman Honchosi sovelluksessa kohdassa Asetukset > Muisti.",
+      "Muisti toimii Honcholla. Linuxissa ja macOS:ssä Novogent ottaa sen käyttöön itse; täällä voit yhdistää oman Honchosi sovelluksessa kohdassa Asetukset > Muisti.",
     docker: {
       missing:
         "Muisti toimii Dockerissa ajettavalla Honcholla, eikä tällä tietokoneella ole Dockeria. Asenna Docker ja Compose ja ota muisti sitten käyttöön sovelluksessa kohdassa Asetukset > Muisti.",
@@ -396,7 +396,7 @@ export const installer: Translated = {
         "Muisti toimii Dockerissa ajettavalla Honcholla, eikä Docker päästä tätä käyttäjää sisään. Lisää käyttäjä docker-ryhmään ja ota muisti sitten käyttöön sovelluksessa kohdassa Asetukset > Muisti.",
     },
     problems: {
-      unsupported: "Novogent ottaa muistin Honchon käyttöön itse vain Linuxissa.",
+      unsupported: "Novogent ottaa muistin Honchon käyttöön itse vain Linuxissa ja macOS:ssä.",
       noDocker: "Docker ja Compose puuttuvat.",
       dockerStopped: "Docker ei ole käynnissä.",
       dockerDenied: "Docker ei päästä tätä käyttäjää sisään.",

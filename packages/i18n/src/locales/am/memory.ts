@@ -272,16 +272,16 @@ export const memory: Translated = {
       notInstalled:
         "ይህ Novogent ያለ ጭነት አቃፊ ስለሚሠራ Honchoን ራሱ ማዋቀር አይችልም። ከታች ራስዎ የሚያስኬዱትን Honcho ይጠቀሙ።",
       unsupported:
-        "Novogent Honchoን ራሱ የሚያዋቅረው Linux ላይ ነው። በዚህ ኮምፒውተር ላይ ከታች ራስዎ የሚያስኬዱትን Honcho ይጠቀሙ።",
+        "Novogent Honchoን ራሱ የሚያዋቅረው Linux እና macOS ላይ ነው። በዚህ ኮምፒውተር ላይ ከታች ራስዎ የሚያስኬዱትን Honcho ይጠቀሙ።",
       noDocker:
-        "ትውስታ የሚሠራው በDocker ውስጥ ባለ Honcho ነው፤ በዚህ ኮምፒውተር ላይ ግን Docker ከCompose ጋር የለም። ይጫኑትና እንደገና ይፈትሹ።",
+        "ትውስታ የሚሠራው በDocker ውስጥ ባለ Honcho ነው፤ በዚህ ኮምፒውተር ላይ ግን Docker ከCompose ጋር የለም። ዋና ቦትዎ ትውስታን እንዲያዋቅር ይጠይቁት፤ ወይም Dockerን ራስዎ ይጫኑና እንደገና ይፈትሹ።",
       dockerStopped: "Docker ተጭኗል፣ ግን እየሠራ አይደለም። ያስጀምሩትና እንደገና ይፈትሹ።",
       dockerDenied:
         "Novogent የሚሠራበትን ተጠቃሚ Docker አይቀበልም። ተጠቃሚውን ወደ docker ግሩፕ ያክሉ፣ Novogentን እንደገና ያስጀምሩ፣ ከዚያ እንደገና ይፈትሹ።",
     },
     problems: {
       notInstalled: "ይህ Novogent ያለ ጭነት አቃፊ ይሠራል።",
-      unsupported: "Novogent Honchoን ራሱ የሚያዋቅረው Linux ላይ ብቻ ነው።",
+      unsupported: "Novogent Honchoን ራሱ የሚያዋቅረው Linux እና macOS ላይ ብቻ ነው።",
       noDocker: "በዚህ ኮምፒውተር ላይ Docker ከCompose ጋር የለም።",
       dockerStopped: "Docker እየሠራ አይደለም። ያስጀምሩትና እንደገና ይሞክሩ።",
       dockerDenied: "Novogent የሚሠራበትን ተጠቃሚ Docker አይቀበልም።",

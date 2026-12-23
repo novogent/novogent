@@ -11,6 +11,28 @@ export const readiness: Translated = {
   allSet: "An kafa duk abin da ake buƙata.",
   todo_one: "Saura {{count}}",
   todo_other: "Saura {{count}}",
+  onboarding: {
+    title: "Kafawa tare da {{main}}",
+    footer: "{{main}} na kawo matakan ɗaya bayan ɗaya yayin da kuke aiki tare.",
+    steps: {
+      preferences: "Yadda Bots za su yi muku aiki",
+      firstWork: "Aikin gaske na farko",
+      team: "Tawagar Bots ɗinku da tsarin aiki",
+      memory: "Ƙwaƙwalwa ta tarayya ga duk Bots",
+      safety: "Kwafin ajiya, sanarwa da shiga daga nesa",
+    },
+    next: "Na gaba",
+    done: "An gama",
+    skipped: "An tsallake",
+    close: "Rufe kafawa",
+    continue: "Ci gaba a hira",
+    start: "Fara kafawa a hira",
+    again: "Sake fara kafawa",
+    startLine:
+      "Bot {{main}} zai gabatar da saitunan da suka dace da ku, sannan ya ci gaba mataki-mataki.",
+    draft: "Mu ci gaba da kafa Novogent.",
+    failed: "Babu abin da ya canza a kafawar. Ku sake gwadawa.",
+  },
   groups: {
     todo: "Za a yi",
     ready: "A shirye",

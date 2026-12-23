@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Ein Admin scannt den Code gerade.",
     failed: "Der Start hat nicht geklappt. Versuch es noch einmal.",
   },
+  offer: {
+    title: "{{name}} schlägt diese Einstellungen vor",
+    now: "Aktuell: {{value}}",
+    on: "An",
+    off: "Aus",
+    spendLimit: "Was ein Bot pro Entscheidung ohne Rückfrage ausgeben darf",
+    apply: "Übernehmen",
+    applied: "Einstellungen übernommen",
+    appliedLine: "{{name}} richtet sich ab jetzt danach.",
+    declined: "Alles bleibt, wie es war",
+    declinedLine: "{{name}} hat nichts geändert.",
+    forbidden: "Nur Admins können diese Einstellungen übernehmen",
+    forbiddenLine:
+      "Damit ändert sich, wie Bots hier arbeiten. Bitte einen Admin, diesen Chat zu öffnen.",
+    failed: "Nicht alle Einstellungen wurden gespeichert. Versuch es noch einmal.",
+  },
   sudo: {
     title: "{{name}} braucht das Passwort des Computers",
     field: "Passwort",

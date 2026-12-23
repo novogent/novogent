@@ -120,6 +120,13 @@ export const chat: Translated = {
       failed: "Aplikacija {{app}} nije povezana",
       someone: "Neko",
     },
+    settings: {
+      applied_one: "{{name}} primjenjuje {{count}} postavku",
+      applied_few: "{{name}} primjenjuje {{count}} postavke",
+      applied_other: "{{name}} primjenjuje {{count}} postavki",
+      declined: "{{name}} ostavlja postavke kakve jesu",
+      someone: "Neko",
+    },
   },
   run: {
     failed: "Nije uspjelo",

@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Tá úinéir á scanadh anois.",
     failed: "Níor thosaigh sé. Bain triail eile as.",
   },
+  offer: {
+    title: "Molann {{name}} na socruithe seo",
+    now: "Faoi láthair: {{value}}",
+    on: "Ar siúl",
+    off: "Múchta",
+    spendLimit: "An méid is féidir le Bot a chaitheamh ar chinneadh amháin gan fiafraí",
+    apply: "Cuir i bhfeidhm",
+    applied: "Cuireadh na socruithe i bhfeidhm",
+    appliedLine: "Cloífidh {{name}} leo as seo amach.",
+    declined: "Fágadh na socruithe mar a bhí",
+    declinedLine: "Níor athraigh {{name}} aon rud.",
+    forbidden: "Ní féidir ach le húinéir iad seo a chur i bhfeidhm",
+    forbiddenLine:
+      "Athraíonn siad an chaoi a n-oibríonn na Botanna anseo. Iarr ar úinéir an comhrá seo a oscailt.",
+    failed: "Tá socruithe ann nár sábháladh. Bain triail eile as.",
+  },
   sudo: {
     title: "Tá pasfhocal an ríomhaire ag teastáil ón mBot {{name}}",
     field: "Pasfhocal",

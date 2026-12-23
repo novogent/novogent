@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "ኮድ እንዲቃኝ ተጠይቋል",
     failed: "ኮዱ እንዲቃኝ መጠየቅ አልተቻለም",
   },
+  settings: {
+    running: "ቅንብሮችን በመጠቆም ላይ",
+    done: "ቅንብሮች ተጠቁመዋል",
+    failed: "ቅንብሮቹን መጠቆም አልተቻለም",
+  },
   checkReply: {
     running: "ምላሹ እንዴት እንደሚታይ በመፈተሽ ላይ",
     done: "ምላሹ እንዴት እንደሚታይ ተፈትሿል",

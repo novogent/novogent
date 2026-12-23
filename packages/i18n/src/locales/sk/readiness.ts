@@ -12,6 +12,28 @@ export const readiness: Translated = {
   todo_few: "Treba urobiť: {{count}}",
   todo_many: "Treba urobiť: {{count}}",
   todo_other: "Treba urobiť: {{count}}",
+  onboarding: {
+    title: "Nastavenie s Botom {{main}}",
+    footer: "{{main}} vám pri spoločnej práci predstaví vždy iba jeden krok.",
+    steps: {
+      preferences: "Ako majú Boty pre vás pracovať",
+      firstWork: "Prvá skutočná úloha",
+      team: "Váš tím Botov a plán",
+      memory: "Spoločná pamäť všetkých Botov",
+      safety: "Zálohy, upozornenia a vzdialený prístup",
+    },
+    next: "Na rade",
+    done: "Hotovo",
+    skipped: "Preskočené",
+    close: "Ukončiť nastavenie",
+    continue: "Pokračovať v čete",
+    start: "Spustiť nastavenie v čete",
+    again: "Spustiť nastavenie znova",
+    startLine:
+      "{{main}} navrhne nastavenia, ktoré sa k vám hodia, a potom vás prevedie ďalšími krokmi.",
+    draft: "Pokračujme v nastavovaní Novogentu.",
+    failed: "Nastavenie sa nezmenilo. Skúste to znova.",
+  },
   groups: {
     todo: "Treba urobiť",
     ready: "Pripravené",

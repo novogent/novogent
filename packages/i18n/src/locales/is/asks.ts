@@ -112,6 +112,22 @@ export const asks: Translated = {
     ownerAtIt: "Eigandi er að skanna kóðann núna.",
     failed: "Þetta fór ekki af stað. Reyndu aftur.",
   },
+  offer: {
+    title: "{{name}} stingur upp á þessum stillingum",
+    now: "Núna: {{value}}",
+    on: "Kveikt",
+    off: "Slökkt",
+    spendLimit: "Upphæð sem Botti má nota í eina ákvörðun án þess að spyrja",
+    apply: "Vista",
+    applied: "Stillingar vistaðar",
+    appliedLine: "{{name}} fer eftir þeim héðan í frá.",
+    declined: "Stillingar óbreyttar",
+    declinedLine: "{{name}} breytti engu.",
+    forbidden: "Aðeins eigandi getur vistað þessar stillingar",
+    forbiddenLine:
+      "Þær breyta því hvernig Bottar vinna hér. Biddu eiganda um að opna þetta spjall.",
+    failed: "Ekki tókst að vista allar stillingarnar. Reyndu aftur.",
+  },
   sudo: {
     title: "{{name}} þarf lykilorð tölvunnar",
     field: "Lykilorð",

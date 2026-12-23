@@ -121,6 +121,12 @@ export const chat: Translated = {
       failed: "{{app}} tengdist ekki",
       someone: "Einhver",
     },
+    settings: {
+      applied_one: "{{name}} vistaði {{count}} stillingu",
+      applied_other: "{{name}} vistaði {{count}} stillingar",
+      declined: "{{name}} hélt stillingunum óbreyttum",
+      someone: "Einhver",
+    },
   },
   run: {
     failed: "Mistókst",

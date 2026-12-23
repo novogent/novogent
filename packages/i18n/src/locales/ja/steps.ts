@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "コードの読み取りを依頼しました",
     failed: "コードの読み取りを依頼できませんでした",
   },
+  settings: {
+    running: "設定を提案中",
+    done: "設定を提案しました",
+    failed: "設定を提案できませんでした",
+  },
   checkReply: {
     running: "返信の見え方を確認中",
     done: "返信の見え方を確認しました",

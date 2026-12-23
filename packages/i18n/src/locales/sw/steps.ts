@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Ameomba msimbo uchanganuliwe",
     failed: "Ameshindwa kuomba msimbo uchanganuliwe",
   },
+  settings: {
+    running: "Anapendekeza mipangilio",
+    done: "Amependekeza mipangilio",
+    failed: "Ameshindwa kupendekeza mipangilio",
+  },
   checkReply: {
     running: "Anaangalia jibu linavyoonekana",
     done: "Ameangalia jibu linavyoonekana",

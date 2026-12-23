@@ -12,6 +12,28 @@ export const readiness: Translated = {
   todo_few: "{{count}} k vyřízení",
   todo_many: "{{count}} k vyřízení",
   todo_other: "{{count}} k vyřízení",
+  onboarding: {
+    title: "Nastavení s Botem {{main}}",
+    footer: "{{main}} s vámi při společné práci projde jeden krok po druhém.",
+    steps: {
+      preferences: "Jak pro vás mají Boti pracovat",
+      firstWork: "První skutečná práce",
+      team: "Váš tým Botů a plán",
+      memory: "Sdílená paměť všech Botů",
+      safety: "Zálohy, oznámení a vzdálený přístup",
+    },
+    next: "Na řadě",
+    done: "Hotovo",
+    skipped: "Přeskočeno",
+    close: "Ukončit nastavení",
+    continue: "Pokračovat v chatu",
+    start: "Začít s nastavením v chatu",
+    again: "Začít s nastavením znovu",
+    startLine:
+      "{{main}} navrhne nastavení, které vám bude vyhovovat, a pak vás provede dalšími kroky.",
+    draft: "Pojďme pokračovat v nastavování Novogentu.",
+    failed: "Změnu se nepodařilo uložit. Zkuste to znovu.",
+  },
   groups: {
     todo: "K vyřízení",
     ready: "Připraveno",

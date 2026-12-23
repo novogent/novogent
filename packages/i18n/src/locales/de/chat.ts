@@ -126,6 +126,12 @@ export const chat: Translated = {
       failed: "{{app}} wurde nicht verknüpft",
       someone: "Jemand",
     },
+    settings: {
+      applied_one: "{{name}} hat {{count}} Einstellung übernommen",
+      applied_other: "{{name}} hat {{count}} Einstellungen übernommen",
+      declined: "{{name}} hat die Einstellungen unverändert gelassen",
+      someone: "Jemand",
+    },
   },
   run: {
     failed: "Fehlgeschlagen",

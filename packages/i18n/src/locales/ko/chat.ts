@@ -118,6 +118,11 @@ export const chat: Translated = {
       failed: "{{app}} 앱을 연결하지 못했어요",
       someone: "다른 멤버",
     },
+    settings: {
+      applied_other: "{{name}}님이 설정 {{count}}개를 적용했어요",
+      declined: "{{name}}님이 기존 설정을 그대로 두었어요",
+      someone: "다른 멤버",
+    },
   },
   run: {
     failed: "실패",

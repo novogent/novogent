@@ -321,16 +321,16 @@ export const memory: Translated = {
       notInstalled:
         "Dan Novogent jaħdem mingħajr folder tal-installazzjoni, għalhekk ma jistax jissettja Honcho waħdu. Uża Honcho tiegħek, hawn taħt.",
       unsupported:
-        "Novogent jissettja Honcho waħdu fuq Linux. Fuq dan il-kompjuter, uża Honcho tiegħek, hawn taħt.",
+        "Novogent jissettja Honcho waħdu fuq Linux u macOS. Fuq dan il-kompjuter, uża Honcho li tħaddem int, hawn taħt.",
       noDocker:
-        "Il-memorja taħdem fuq Honcho f’Docker, u dan il-kompjuter m’għandux Docker b’Compose. Installah, imbagħad erġa’ ċċekkja.",
+        "Il-memorja taħdem fuq Honcho f’Docker, u dan il-kompjuter m’għandux Docker b’Compose. Għid lill-Bot prinċipali jissettja l-memorja, jew installa Docker int u erġa’ ċċekkja.",
       dockerStopped: "Docker installat imma mhux qed jaħdem. Ixgħlu, imbagħad erġa’ ċċekkja.",
       dockerDenied:
         "Docker ma jaċċettax l-utent li bih jaħdem Novogent. Żid lil dak l-utent mal-grupp docker, irristartja Novogent, imbagħad erġa’ ċċekkja.",
     },
     problems: {
       notInstalled: "Dan Novogent jaħdem mingħajr folder tal-installazzjoni.",
-      unsupported: "Novogent jissettja Honcho waħdu fuq Linux biss.",
+      unsupported: "Novogent jissettja Honcho waħdu fuq Linux u macOS biss.",
       noDocker: "Dan il-kompjuter m’għandux Docker b’Compose.",
       dockerStopped: "Docker mhux qed jaħdem. Ixgħlu u erġa’ pprova.",
       dockerDenied: "Docker ma jaċċettax l-utent li bih jaħdem Novogent.",

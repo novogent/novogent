@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Iarradh go scanfaí cód",
     failed: "Níorbh fhéidir a iarraidh go scanfaí an cód",
   },
+  settings: {
+    running: "Ag moladh socruithe",
+    done: "Moladh socruithe",
+    failed: "Níorbh fhéidir socruithe a mholadh",
+  },
   checkReply: {
     running: "Ag seiceáil cuma an fhreagra",
     done: "Seiceáladh cuma an fhreagra",

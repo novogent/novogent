@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Lastnik jo pravkar skenira.",
     failed: "Začetek ni uspel. Poskusite znova.",
   },
+  offer: {
+    title: "{{name}} predlaga te nastavitve",
+    now: "Trenutno: {{value}}",
+    on: "Vklopljeno",
+    off: "Izklopljeno",
+    spendLimit: "Koliko lahko Bot pri eni odločitvi porabi brez vprašanja",
+    apply: "Uveljavi",
+    applied: "Nastavitve so uveljavljene",
+    appliedLine: "{{name}} jih odslej upošteva.",
+    declined: "Nastavitve ostajajo enake",
+    declinedLine: "Bot {{name}} ni ničesar spremenil.",
+    forbidden: "To lahko uveljavi samo lastnik",
+    forbiddenLine:
+      "S tem se spremeni način dela Botov v tem prostoru. Prosite lastnika, naj odpre ta klepet.",
+    failed: "Nekaterih nastavitev ni bilo mogoče shraniti. Poskusite znova.",
+  },
   sudo: {
     title: "{{name}} potrebuje geslo računalnika",
     field: "Geslo",

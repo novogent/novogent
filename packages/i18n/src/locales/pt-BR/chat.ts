@@ -123,6 +123,13 @@ export const chat: Translated = {
       failed: "Não foi possível conectar o {{app}}",
       someone: "Alguém",
     },
+    settings: {
+      applied_one: "{{name}} aplicou {{count}} configuração",
+      applied_many: "{{name}} aplicou {{count}} de configurações",
+      applied_other: "{{name}} aplicou {{count}} configurações",
+      declined: "{{name}} deixou as configurações como estavam",
+      someone: "Alguém",
+    },
   },
   run: {
     failed: "Falhou",

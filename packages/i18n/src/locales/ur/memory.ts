@@ -285,16 +285,16 @@ export const memory: Translated = {
       notInstalled:
         "یہ Novogent کسی انسٹالیشن فولڈر کے بغیر چل رہا ہے، اس لیے یہ خود Honcho سیٹ اپ نہیں کر سکتا۔ نیچے اپنا چلتا ہوا Honcho استعمال کریں۔",
       unsupported:
-        "Novogent خود Honcho صرف Linux پر سیٹ اپ کرتا ہے۔ اس کمپیوٹر پر نیچے اپنا چلتا ہوا Honcho استعمال کریں۔",
+        "Honcho کو Linux اور macOS پر Novogent خود سیٹ اپ کرتا ہے۔ اس کمپیوٹر پر نیچے اپنا چلتا ہوا Honcho استعمال کریں۔",
       noDocker:
-        "یادداشت Docker میں Honcho پر چلتی ہے، اور اس کمپیوٹر پر Compose والا Docker نہیں ہے۔ اسے انسٹال کریں، پھر دوبارہ چیک کریں۔",
+        "یادداشت Docker میں Honcho پر چلتی ہے، اور اس کمپیوٹر پر Compose والا Docker نہیں ہے۔ اپنے مرکزی بوٹ سے یادداشت سیٹ اپ کرنے کو کہیں، یا Docker خود انسٹال کر کے دوبارہ چیک کریں۔",
       dockerStopped: "Docker انسٹال ہے لیکن چل نہیں رہا۔ اسے چلائیں، پھر دوبارہ چیک کریں۔",
       dockerDenied:
         "Novogent جس صارف کے نام سے چل رہا ہے، Docker اسے اجازت نہیں دے رہا۔ اس صارف کو docker گروپ میں شامل کریں، Novogent کو ری اسٹارٹ کریں، پھر دوبارہ چیک کریں۔",
     },
     problems: {
       notInstalled: "یہ Novogent کسی انسٹالیشن فولڈر کے بغیر چل رہا ہے۔",
-      unsupported: "Novogent خود Honcho صرف Linux پر سیٹ اپ کرتا ہے۔",
+      unsupported: "Novogent خود Honcho صرف Linux اور macOS پر سیٹ اپ کرتا ہے۔",
       noDocker: "اس کمپیوٹر پر Compose والا Docker نہیں ہے۔",
       dockerStopped: "Docker نہیں چل رہا۔ اسے چلائیں اور دوبارہ کوشش کریں۔",
       dockerDenied: "Novogent جس صارف کے نام سے چل رہا ہے، Docker اسے اجازت نہیں دے رہا۔",

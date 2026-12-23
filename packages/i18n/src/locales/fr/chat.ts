@@ -123,6 +123,13 @@ export const chat: Translated = {
       failed: "Impossible d’associer {{app}}",
       someone: "Quelqu’un",
     },
+    settings: {
+      applied_one: "{{name}} a appliqué {{count}} paramètre",
+      applied_many: "{{name}} a appliqué {{count}} de paramètres",
+      applied_other: "{{name}} a appliqué {{count}} paramètres",
+      declined: "{{name}} a laissé les paramètres tels quels",
+      someone: "Quelqu’un",
+    },
   },
   run: {
     failed: "Échec",

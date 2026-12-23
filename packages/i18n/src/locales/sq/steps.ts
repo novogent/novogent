@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Kërkoi të skanohet një kod",
     failed: "Nuk e kërkoi dot skanimin e kodit",
   },
+  settings: {
+    running: "Po propozon cilësime",
+    done: "Propozoi cilësime",
+    failed: "Nuk i propozoi dot cilësimet",
+  },
   checkReply: {
     running: "Po sheh si duket përgjigjja",
     done: "Pa si duket përgjigjja",

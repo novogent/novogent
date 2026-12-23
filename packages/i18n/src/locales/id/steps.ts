@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Sudah meminta kode dipindai",
     failed: "Gagal meminta kode dipindai",
   },
+  settings: {
+    running: "Menyarankan pengaturan",
+    done: "Sudah menyarankan pengaturan",
+    failed: "Gagal menyarankan pengaturan",
+  },
   checkReply: {
     running: "Memeriksa kerapian balasan",
     done: "Sudah memeriksa kerapian balasan",

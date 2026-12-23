@@ -323,16 +323,16 @@ export const memory: Translated = {
       notInstalled:
         "يعمل Novogent هنا دون مجلد تثبيت، لذلك لا يمكنه إعداد Honcho بنفسه. استخدم أدناه خادم Honcho الذي تشغّله بنفسك.",
       unsupported:
-        "لا يُعدّ Novogent خادم Honcho بنفسه إلا على Linux. على هذا الكمبيوتر، استخدم أدناه خادم Honcho الذي تشغّله بنفسك.",
+        "يُعدّ Novogent خادم Honcho بنفسه على Linux وmacOS. أما على هذا الكمبيوتر، فاستخدم أدناه خادم Honcho الذي تشغّله بنفسك.",
       noDocker:
-        "تعمل الذاكرة على Honcho في Docker، ولا يوجد على هذا الكمبيوتر Docker مع Compose. ثبّته، ثم تحقّق مرة أخرى.",
+        "تعمل الذاكرة على Honcho في Docker، ولا يوجد على هذا الكمبيوتر Docker مع Compose. اطلب من البوت الرئيسي إعداد الذاكرة، أو ثبّت Docker بنفسك، ثم تحقّق مرة أخرى.",
       dockerStopped: "Docker مثبّت لكنه لا يعمل. شغّله، ثم تحقّق مرة أخرى.",
       dockerDenied:
         "يرفض Docker المستخدم الذي يعمل Novogent باسمه. أضف هذا المستخدم إلى مجموعة docker، وأعد تشغيل Novogent، ثم تحقّق مرة أخرى.",
     },
     problems: {
       notInstalled: "يعمل Novogent هنا دون مجلد تثبيت.",
-      unsupported: "لا يُعدّ Novogent خادم Honcho بنفسه إلا على Linux.",
+      unsupported: "لا يُعدّ Novogent خادم Honcho بنفسه إلا على Linux وmacOS.",
       noDocker: "لا يوجد على هذا الكمبيوتر Docker مع Compose.",
       dockerStopped: "Docker لا يعمل. شغّله، ثم حاول مرة أخرى.",
       dockerDenied: "يرفض Docker المستخدم الذي يعمل Novogent باسمه.",

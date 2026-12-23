@@ -290,16 +290,16 @@ export const memory: Translated = {
       notInstalled:
         "Wannan Novogent na aiki ba tare da foldar girkawa ba, don haka ba zai iya kafa Honcho da kansa ba. Ku yi amfani da Honcho naku a ƙasa.",
       unsupported:
-        "A Linux ne Novogent ke kafa Honcho da kansa. A wannan kwamfutar, ku yi amfani da Honcho naku a ƙasa.",
+        "A Linux da macOS ne Novogent ke kafa Honcho da kansa. A wannan kwamfutar, ku yi amfani da Honcho naku a ƙasa.",
       noDocker:
-        "Ƙwaƙwalwa na aiki a kan Honcho a cikin Docker, amma babu Docker tare da Compose a wannan kwamfutar. Ku girka shi, sannan ku sake dubawa.",
+        "Ƙwaƙwalwa na aiki a kan Honcho a cikin Docker, amma babu Docker tare da Compose a wannan kwamfutar. Ku sa babban Bot ɗinku ya kafa ƙwaƙwalwa, ko ku girka Docker da kanku, sannan ku sake dubawa.",
       dockerStopped: "An girka Docker amma ba ya aiki. Ku kunna shi, sannan ku sake dubawa.",
       dockerDenied:
         "Docker ya hana mai amfanin da Novogent ke aiki da shi. Ku ƙara mai amfanin a rukunin docker, ku sake kunna Novogent, sannan ku sake dubawa.",
     },
     problems: {
       notInstalled: "Wannan Novogent na aiki ba tare da foldar girkawa ba.",
-      unsupported: "A Linux kaɗai ne Novogent ke kafa Honcho da kansa.",
+      unsupported: "A Linux da macOS kaɗai ne Novogent ke kafa Honcho da kansa.",
       noDocker: "Babu Docker tare da Compose a wannan kwamfutar.",
       dockerStopped: "Docker ba ya aiki. Ku kunna shi, ku sake gwadawa.",
       dockerDenied: "Docker ya hana mai amfanin da Novogent ke aiki da shi.",

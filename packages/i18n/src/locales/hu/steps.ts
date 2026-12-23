@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Egy kód beolvasását kérte",
     failed: "Nem tudta kérni a kód beolvasását",
   },
+  settings: {
+    running: "Beállításokat javasol",
+    done: "Beállításokat javasolt",
+    failed: "Nem tudott beállításokat javasolni",
+  },
   checkReply: {
     running: "Megnézi, hogy fest a válasz",
     done: "Megnézte, hogy fest a válasz",

@@ -133,6 +133,15 @@ export const chat: Translated = {
       failed: "Níor ceanglaíodh {{app}}",
       someone: "Duine éigin",
     },
+    settings: {
+      applied_one: "Chuir {{name}} socrú amháin i bhfeidhm",
+      applied_two: "Chuir {{name}} {{count}} shocrú i bhfeidhm",
+      applied_few: "Chuir {{name}} {{count}} shocrú i bhfeidhm",
+      applied_many: "Chuir {{name}} {{count}} socrú i bhfeidhm",
+      applied_other: "Chuir {{name}} {{count}} socrú i bhfeidhm",
+      declined: "D’fhág {{name}} na socruithe mar a bhí",
+      someone: "Duine éigin",
+    },
   },
   run: {
     failed: "Theip air",

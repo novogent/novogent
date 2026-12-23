@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Un proprietario lo sta scansionando ora.",
     failed: "Avvio non riuscito. Riprova.",
   },
+  offer: {
+    title: "{{name}} propone queste impostazioni",
+    now: "Al momento: {{value}}",
+    on: "Attivo",
+    off: "Disattivato",
+    spendLimit: "Quanto può spendere un Bot senza chiedere, per singola decisione",
+    apply: "Applica",
+    applied: "Impostazioni applicate",
+    appliedLine: "D’ora in poi {{name}} lavorerà così.",
+    declined: "Impostazioni invariate",
+    declinedLine: "{{name}} non ha modificato nulla.",
+    forbidden: "Può applicarle solo un proprietario",
+    forbiddenLine:
+      "Cambiano il modo in cui i Bot lavorano qui. Chiedi a un proprietario di aprire questa chat.",
+    failed: "Non tutte le impostazioni sono state salvate. Riprova.",
+  },
   sudo: {
     title: "A {{name}} serve la password del computer",
     field: "Password",

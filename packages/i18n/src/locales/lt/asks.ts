@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Savininkas šiuo metu nuskaito kodą.",
     failed: "Nepavyko pradėti. Bandykite dar kartą.",
   },
+  offer: {
+    title: "{{name}} siūlo šiuos nustatymus",
+    now: "Dabar: {{value}}",
+    on: "Įjungta",
+    off: "Išjungta",
+    spendLimit: "Kiek Botas gali išleisti vienam sprendimui neklausdamas",
+    apply: "Pritaikyti",
+    applied: "Nustatymai pritaikyti",
+    appliedLine: "Nuo šiol {{name}} jų laikysis.",
+    declined: "Nustatymai nepakeisti",
+    declinedLine: "{{name}} nieko nepakeitė.",
+    forbidden: "Pritaikyti gali tik savininkas",
+    forbiddenLine:
+      "Nuo šių nustatymų priklauso, kaip čia dirba Botai. Paprašykite savininko atidaryti šį pokalbį.",
+    failed: "Pavyko išsaugoti ne visus nustatymus. Bandykite dar kartą.",
+  },
   sudo: {
     title: "Botui {{name}} reikia kompiuterio slaptažodžio",
     field: "Slaptažodis",

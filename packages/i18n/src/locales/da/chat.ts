@@ -120,6 +120,12 @@ export const chat: Translated = {
       failed: "{{app}} blev ikke tilknyttet",
       someone: "Nogen",
     },
+    settings: {
+      applied_one: "{{name}} anvendte {{count}} indstilling",
+      applied_other: "{{name}} anvendte {{count}} indstillinger",
+      declined: "{{name}} lod indstillingerne være, som de var",
+      someone: "Nogen",
+    },
   },
   run: {
     failed: "Mislykkedes",

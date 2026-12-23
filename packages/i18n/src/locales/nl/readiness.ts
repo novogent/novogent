@@ -11,6 +11,28 @@ export const readiness: Translated = {
   allSet: "Alles wat nodig is, is ingesteld.",
   todo_one: "{{count}} te doen",
   todo_other: "{{count}} te doen",
+  onboarding: {
+    title: "Instellen met {{main}}",
+    footer: "Terwijl je met {{main}} werkt, komt er steeds één stap aan bod.",
+    steps: {
+      preferences: "Hoe Bots voor je werken",
+      firstWork: "Een eerste echte klus",
+      team: "Je team van Bots en een plan",
+      memory: "Een geheugen dat alle Bots delen",
+      safety: "Back-ups, meldingen en toegang op afstand",
+    },
+    next: "Hierna",
+    done: "Klaar",
+    skipped: "Overgeslagen",
+    close: "Stoppen met instellen",
+    continue: "Doorgaan in de chat",
+    start: "Beginnen met instellen in de chat",
+    again: "Opnieuw beginnen met instellen",
+    startLine:
+      "Je krijgt van {{main}} een voorstel voor instellingen die bij je passen. Daarna ga je stap voor stap verder.",
+    draft: "Laten we verdergaan met het instellen van Novogent.",
+    failed: "Dat is niet gelukt en er is niets gewijzigd. Probeer het opnieuw.",
+  },
   groups: {
     todo: "Te doen",
     ready: "Klaar voor gebruik",

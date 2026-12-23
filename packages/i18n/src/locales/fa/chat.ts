@@ -118,6 +118,12 @@ export const chat: Translated = {
       failed: "{{app}} متصل نشد",
       someone: "یک نفر",
     },
+    settings: {
+      applied_one: "{{name}} {{count}} تنظیم را اعمال کرد",
+      applied_other: "{{name}} {{count}} تنظیم را اعمال کرد",
+      declined: "{{name}} تنظیمات را تغییر نداد",
+      someone: "یک نفر",
+    },
   },
   run: {
     failed: "ناموفق",

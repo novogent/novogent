@@ -119,6 +119,11 @@ export const chat: Translated = {
       failed: "{{app}} gagal ditautkan",
       someone: "Seseorang",
     },
+    settings: {
+      applied_other: "{{name}} menerapkan {{count}} pengaturan",
+      declined: "{{name}} membiarkan pengaturan seperti semula",
+      someone: "Seseorang",
+    },
   },
   run: {
     failed: "Gagal",

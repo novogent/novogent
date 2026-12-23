@@ -310,16 +310,16 @@ export const memory: Translated = {
       notInstalled:
         "Šis „Novogent“ veikia be diegimo aplanko, todėl pats „Honcho“ įdiegti negali. Žemiau nurodykite savo „Honcho“.",
       unsupported:
-        "„Novogent“ pats įdiegia „Honcho“ tik „Linux“ sistemoje. Šiame kompiuteryje žemiau nurodykite savo „Honcho“.",
+        "„Novogent“ pats įdiegia „Honcho“, jei kompiuteryje veikia „Linux“ arba „macOS“. Šiame kompiuteryje naudokite savo „Honcho“: nurodykite jį žemiau.",
       noDocker:
-        "Atminčiai reikia „Honcho“, veikiančio per „Docker“, o šiame kompiuteryje „Docker“ su „Compose“ nėra. Įdiekite ir patikrinkite dar kartą.",
+        "Atmintis veikia su „Honcho“ per „Docker“, o šiame kompiuteryje „Docker“ su „Compose“ nėra. Paprašykite pagrindinio Boto nustatyti atmintį arba įdiekite „Docker“ ir patikrinkite dar kartą.",
       dockerStopped: "„Docker“ įdiegta, bet neveikia. Paleiskite ir patikrinkite dar kartą.",
       dockerDenied:
         "„Docker“ neįsileidžia sistemos paskyros, su kuria veikia „Novogent“. Pridėkite ją prie grupės docker, paleiskite „Novogent“ iš naujo ir patikrinkite dar kartą.",
     },
     problems: {
       notInstalled: "Šis „Novogent“ veikia be diegimo aplanko.",
-      unsupported: "„Novogent“ pats įdiegia „Honcho“ tik „Linux“ sistemoje.",
+      unsupported: "„Novogent“ pats įdiegia „Honcho“ tik „Linux“ ir „macOS“ sistemose.",
       noDocker: "Šiame kompiuteryje nėra „Docker“ su „Compose“.",
       dockerStopped: "„Docker“ neveikia. Paleiskite ir bandykite dar kartą.",
       dockerDenied: "„Docker“ neįsileidžia sistemos paskyros, su kuria veikia „Novogent“.",

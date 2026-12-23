@@ -15,6 +15,28 @@ export const readiness: Translated = {
   todo_few: "Fadal {{count}} affarijiet",
   todo_many: "Fadal {{count}}-il ħaġa",
   todo_other: "Fadal {{count}} ħaġa",
+  onboarding: {
+    title: "Issettjar ma’ {{main}}",
+    footer: "Il-Bot {{main}} jipproponi pass wieħed kull darba waqt li taħdmu flimkien.",
+    steps: {
+      preferences: "Kif jaħdmu għalik il-Bots",
+      firstWork: "L-ewwel xogħol ta’ veru",
+      team: "It-tim ta’ Bots tiegħek u pjan",
+      memory: "Memorja komuni għall-Bots kollha",
+      safety: "Backups, notifiki u aċċess mill-bogħod",
+    },
+    next: "Li jmiss",
+    done: "Lest",
+    skipped: "Maqbuż",
+    close: "Agħlaq l-issettjar",
+    continue: "Kompli fiċ-chat",
+    start: "Ibda l-issettjar fiċ-chat",
+    again: "Erġa’ ibda l-issettjar",
+    startLine:
+      "Il-Bot {{main}} jissuġġerixxi settings li jaqblulek, imbagħad tkomplu pass wara pass.",
+    draft: "Ejja nkomplu bl-issettjar ta’ Novogent.",
+    failed: "L-issettjar ma nbidilx. Erġa’ pprova.",
+  },
   groups: {
     todo: "X’hemm x’isir",
     ready: "Lesti",

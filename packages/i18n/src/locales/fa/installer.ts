@@ -376,7 +376,7 @@ export const installer: Translated = {
     turnOn:
       "برای روشن کردن حافظه، در اپ به تنظیمات > حافظه بروید، مدل‌های حافظه را انتخاب کنید و «راه‌اندازی حافظه» را بزنید.",
     elsewhere:
-      "حافظه با Honcho کار می‌کند. Novogent فقط در Linux آن را خودش راه می‌اندازد؛ اینجا Honcho خودتان را در اپ از تنظیمات > حافظه متصل کنید.",
+      "حافظه با Honcho کار می‌کند. Novogent در Linux و macOS آن را خودش راه می‌اندازد؛ اینجا Honcho خودتان را در اپ از تنظیمات > حافظه متصل کنید.",
     docker: {
       missing:
         "حافظه با Honcho در Docker کار می‌کند و این کامپیوتر Docker ندارد. Docker را همراه با Compose نصب کنید و بعد حافظه را در اپ از تنظیمات > حافظه راه‌اندازی کنید.",
@@ -386,7 +386,7 @@ export const installer: Translated = {
         "حافظه با Honcho در Docker کار می‌کند و Docker به این کاربر اجازه نمی‌دهد. کاربر را به گروه docker اضافه کنید و بعد حافظه را در اپ از تنظیمات > حافظه راه‌اندازی کنید.",
     },
     problems: {
-      unsupported: "Novogent فقط در Linux خودش Honcho را برای حافظه راه می‌اندازد.",
+      unsupported: "Novogent فقط در Linux و macOS خودش Honcho را برای حافظه راه می‌اندازد.",
       noDocker: "Docker همراه با Compose نصب نیست.",
       dockerStopped: "Docker روشن نیست.",
       dockerDenied: "Docker به این کاربر اجازه نمی‌دهد.",

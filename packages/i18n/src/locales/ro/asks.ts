@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Un proprietar scanează codul acum.",
     failed: "Nu a pornit. Încearcă din nou.",
   },
+  offer: {
+    title: "{{name}} îți recomandă aceste setări",
+    now: "Acum: {{value}}",
+    on: "Activat",
+    off: "Dezactivat",
+    spendLimit: "Cât poate cheltui un Bot pentru o decizie fără să întrebe",
+    apply: "Aplică",
+    applied: "Setări aplicate",
+    appliedLine: "De acum înainte, {{name}} ține cont de ele.",
+    declined: "Setările au rămas cum erau",
+    declinedLine: "{{name}} nu a modificat nimic.",
+    forbidden: "Doar un proprietar le poate aplica",
+    forbiddenLine:
+      "Setările schimbă felul în care lucrează Boții aici. Cere-i unui proprietar să deschidă această conversație.",
+    failed: "Nu s-au salvat toate setările. Încearcă din nou.",
+  },
   sudo: {
     title: "{{name}} are nevoie de parola computerului",
     field: "Parolă",

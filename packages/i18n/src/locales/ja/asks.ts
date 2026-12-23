@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "オーナーがコードを読み取っています。",
     failed: "開始できませんでした。もう一度お試しください。",
   },
+  offer: {
+    title: "{{name}}がおすすめする設定",
+    now: "現在: {{value}}",
+    on: "オン",
+    off: "オフ",
+    spendLimit: "ボットが1件の決定につき確認なしで使える金額",
+    apply: "適用",
+    applied: "設定を適用しました",
+    appliedLine: "{{name}}は今後、この設定に沿って仕事をします。",
+    declined: "設定はそのままです",
+    declinedLine: "{{name}}は何も変更していません。",
+    forbidden: "適用できるのはオーナーだけです",
+    forbiddenLine:
+      "このワークスペースでのボットの働き方が変わります。オーナーにこのチャットを開いてもらってください。",
+    failed: "一部の設定を保存できませんでした。もう一度お試しください。",
+  },
   sudo: {
     title: "{{name}}がコンピューターのパスワードを必要としています",
     field: "パスワード",

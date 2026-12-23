@@ -406,7 +406,7 @@ export const installer: Translated = {
     turnOn:
       "Pour activer la mémoire, choisissez ses modèles dans l’appli, dans Paramètres > Mémoire, puis Configurer la mémoire.",
     elsewhere:
-      "La mémoire repose sur Honcho. Novogent ne l’installe lui-même que sous Linux ; ici, connectez votre propre serveur Honcho dans l’appli, dans Paramètres > Mémoire.",
+      "La mémoire repose sur Honcho. Novogent l’installe lui-même sous Linux et macOS ; ici, connectez votre propre serveur Honcho dans l’appli, dans Paramètres > Mémoire.",
     docker: {
       missing:
         "La mémoire repose sur Honcho dans Docker, qui n’est pas installé sur cet ordinateur. Installez Docker avec Compose, puis configurez la mémoire dans l’appli, dans Paramètres > Mémoire.",
@@ -416,7 +416,8 @@ export const installer: Translated = {
         "La mémoire repose sur Honcho dans Docker, qui refuse ce compte. Ajoutez le compte au groupe docker, puis configurez la mémoire dans l’appli, dans Paramètres > Mémoire.",
     },
     problems: {
-      unsupported: "Novogent n’installe lui-même le service Honcho de la mémoire que sous Linux.",
+      unsupported:
+        "Novogent n’installe lui-même le service Honcho de la mémoire que sous Linux et macOS.",
       noDocker: "Docker avec Compose n’est pas installé.",
       dockerStopped: "Docker n’est pas démarré.",
       dockerDenied: "Docker refuse ce compte.",

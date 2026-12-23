@@ -347,7 +347,7 @@ export const installer: Translated = {
     prepared: "记忆所用的 Honcho 已下载",
     turnOn: "要开启记忆，请在应用的“设置 > 记忆”中选择记忆的模型，然后点击“设置记忆”。",
     elsewhere:
-      "记忆依靠 Honcho 运行。Novogent 只在 Linux 上自动设置；在本机，请在应用的“设置 > 记忆”中连接你自己运行的 Honcho。",
+      "记忆依靠 Honcho 运行。Novogent 可以在 Linux 和 macOS 上自动设置；在本机，请在应用的“设置 > 记忆”中连接你自己运行的 Honcho。",
     docker: {
       missing:
         "记忆依靠 Docker 中的 Honcho 运行，但本机没有 Docker。请安装带 Compose 的 Docker，然后在应用的“设置 > 记忆”中设置记忆。",
@@ -357,7 +357,7 @@ export const installer: Translated = {
         "记忆依靠 Docker 中的 Honcho 运行，但当前用户无权使用 Docker。请将该用户加入 docker 用户组，然后在应用的“设置 > 记忆”中设置记忆。",
     },
     problems: {
-      unsupported: "Novogent 只在 Linux 上自动设置记忆所用的 Honcho。",
+      unsupported: "Novogent 只能在 Linux 和 macOS 上自动设置记忆所用的 Honcho。",
       noDocker: "没有安装带 Compose 的 Docker。",
       dockerStopped: "Docker 没有运行。",
       dockerDenied: "当前用户无权使用 Docker。",

@@ -295,9 +295,9 @@ export const memory: Translated = {
       notInstalled:
         "Αυτό το Novogent λειτουργεί χωρίς φάκελο εγκατάστασης, οπότε δεν μπορεί να ρυθμίσει μόνο του το Honcho. Χρησιμοποιήστε παρακάτω ένα δικό σας Honcho.",
       unsupported:
-        "Το Novogent ρυθμίζει μόνο του το Honcho σε Linux. Σε αυτόν τον υπολογιστή, χρησιμοποιήστε παρακάτω ένα δικό σας Honcho.",
+        "Το Novogent ρυθμίζει μόνο του το Honcho σε Linux και macOS. Σε αυτόν τον υπολογιστή, χρησιμοποιήστε παρακάτω ένα δικό σας Honcho.",
       noDocker:
-        "Η μνήμη λειτουργεί με το Honcho σε Docker, αλλά αυτός ο υπολογιστής δεν έχει Docker με Compose. Εγκαταστήστε το και μετά κάντε ξανά έλεγχο.",
+        "Η μνήμη λειτουργεί με το Honcho σε Docker, αλλά αυτός ο υπολογιστής δεν έχει Docker με Compose. Ζητήστε από το κύριο Bot να ρυθμίσει τη μνήμη ή εγκαταστήστε το Docker και κάντε ξανά έλεγχο.",
       dockerStopped:
         "Το Docker είναι εγκατεστημένο αλλά δεν λειτουργεί. Ξεκινήστε το και μετά κάντε ξανά έλεγχο.",
       dockerDenied:
@@ -305,7 +305,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "Αυτό το Novogent λειτουργεί χωρίς φάκελο εγκατάστασης.",
-      unsupported: "Η αυτόματη ρύθμιση του Honcho γίνεται μόνο σε Linux.",
+      unsupported: "Η αυτόματη ρύθμιση του Honcho γίνεται μόνο σε Linux και macOS.",
       noDocker: "Αυτός ο υπολογιστής δεν έχει Docker με Compose.",
       dockerStopped: "Το Docker δεν λειτουργεί. Ξεκινήστε το και δοκιμάστε ξανά.",
       dockerDenied: "Το Docker δεν δέχεται τον χρήστη με τον οποίο λειτουργεί το Novogent.",

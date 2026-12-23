@@ -399,7 +399,7 @@ export const installer: Translated = {
     turnOn:
       "Чтобы включить память, откройте в приложении Настройки > Память, выберите модели для неё и нажмите «Настроить память».",
     elsewhere:
-      "Память работает на Honcho. Сам Novogent устанавливает его только на Linux. На этом компьютере подключите свой Honcho в приложении: Настройки > Память.",
+      "Память работает на Honcho. На Linux и macOS Novogent устанавливает его сам, а здесь подключите свой Honcho в приложении: Настройки > Память.",
     docker: {
       missing:
         "Память работает на Honcho в Docker, а на этом компьютере его нет. Установите Docker с Compose, затем настройте память в приложении: Настройки > Память.",
@@ -409,7 +409,7 @@ export const installer: Translated = {
         "Память работает на Honcho в Docker, а у этого пользователя нет к нему доступа. Добавьте пользователя в группу docker, затем настройте память в приложении: Настройки > Память.",
     },
     problems: {
-      unsupported: "Novogent сам устанавливает Honcho для памяти только на Linux.",
+      unsupported: "Novogent сам устанавливает Honcho для памяти только на Linux и macOS.",
       noDocker: "Нет Docker с Compose.",
       dockerStopped: "Docker не запущен.",
       dockerDenied: "У этого пользователя нет доступа к Docker.",

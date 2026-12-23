@@ -121,6 +121,12 @@ export const chat: Translated = {
       failed: "{{app}}: nem sikerült csatlakoztatni",
       someone: "Valaki",
     },
+    settings: {
+      applied_one: "{{name}} alkalmazott {{count}} beállítást",
+      applied_other: "{{name}} alkalmazott {{count}} beállítást",
+      declined: "{{name}} változatlanul hagyta a beállításokat",
+      someone: "Valaki",
+    },
   },
   run: {
     failed: "Sikertelen",

@@ -119,6 +119,13 @@ export const chat: Translated = {
       failed: "{{app}}: הקישור נכשל",
       someone: "מישהו",
     },
+    settings: {
+      applied_one: "הגדרה אחת הוחלה על ידי {{name}}",
+      applied_two: "שתי הגדרות הוחלו על ידי {{name}}",
+      applied_other: "{{count}} הגדרות הוחלו על ידי {{name}}",
+      declined: "ההגדרות נשארו כמו שהיו, לבקשת {{name}}",
+      someone: "מישהו",
+    },
   },
   run: {
     failed: "נכשלה",

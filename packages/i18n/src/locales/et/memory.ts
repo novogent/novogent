@@ -285,16 +285,16 @@ export const memory: Translated = {
       notInstalled:
         "See Novogent töötab ilma paigalduskaustata ega saa seetõttu Honchot ise seadistada. Kasuta allpool oma töötavat Honchot.",
       unsupported:
-        "Novogent seadistab Honcho ise ainult Linuxis. Selles arvutis kasuta allpool oma töötavat Honchot.",
+        "Linuxis ja macOS-is seadistab Novogent Honcho ise. Selles arvutis kasuta allpool oma töötavat Honchot.",
       noDocker:
-        "Mälu töötab Dockeris oleva Honcho peal, aga selles arvutis pole Dockerit koos Compose’iga. Installi see ja kontrolli siis uuesti.",
+        "Mälu töötab Dockeris oleva Honchoga, aga selles arvutis pole Dockerit koos Compose’iga. Palu põhibotil mälu seadistada või installi Docker ise ja kontrolli siis uuesti.",
       dockerStopped: "Docker on installitud, aga ei tööta. Käivita see ja kontrolli siis uuesti.",
       dockerDenied:
         "Docker ei luba ligi kasutajat, kellena Novogent töötab. Lisa see kasutaja gruppi docker, taaskäivita Novogent ja kontrolli siis uuesti.",
     },
     problems: {
       notInstalled: "See Novogent töötab ilma paigalduskaustata.",
-      unsupported: "Novogent seadistab Honcho ise ainult Linuxis.",
+      unsupported: "Novogent seadistab Honcho ise ainult Linuxis ja macOS-is.",
       noDocker: "Selles arvutis pole Dockerit koos Compose’iga.",
       dockerStopped: "Docker ei tööta. Käivita see ja proovi uuesti.",
       dockerDenied: "Docker ei luba ligi kasutajat, kellena Novogent töötab.",

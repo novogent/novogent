@@ -122,6 +122,14 @@ export const chat: Translated = {
       failed: "Nepropojeno: {{app}}",
       someone: "Někdo z týmu",
     },
+    settings: {
+      applied_one: "Použito: {{count}} nastavení · {{name}}",
+      applied_few: "Použito: {{count}} nastavení · {{name}}",
+      applied_many: "Použito: {{count}} nastavení · {{name}}",
+      applied_other: "Použito: {{count}} nastavení · {{name}}",
+      declined: "Nastavení beze změny · {{name}}",
+      someone: "Někdo z týmu",
+    },
   },
   run: {
     failed: "Selhalo",

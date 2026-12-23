@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Um proprietário está escaneando agora.",
     failed: "Não foi possível começar. Tente de novo.",
   },
+  offer: {
+    title: "{{name}} sugere estas configurações",
+    now: "Atual: {{value}}",
+    on: "Ativado",
+    off: "Desativado",
+    spendLimit: "Quanto um Bot pode gastar por decisão sem perguntar",
+    apply: "Aplicar",
+    applied: "Configurações aplicadas",
+    appliedLine: "A partir de agora, {{name}} segue essas configurações.",
+    declined: "Configurações mantidas",
+    declinedLine: "{{name}} não alterou nada.",
+    forbidden: "Só um proprietário pode aplicar estas configurações",
+    forbiddenLine:
+      "Elas mudam o jeito como os Bots trabalham aqui. Peça a um proprietário que abra esta conversa.",
+    failed: "Nem todas as configurações foram salvas. Tente de novo.",
+  },
   sudo: {
     title: "{{name}} precisa da senha do computador",
     field: "Senha",

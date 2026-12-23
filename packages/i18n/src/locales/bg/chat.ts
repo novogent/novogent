@@ -121,6 +121,12 @@ export const chat: Translated = {
       failed: "{{app}} не се свърза",
       someone: "Някой",
     },
+    settings: {
+      applied_one: "{{name}} приложи една настройка",
+      applied_other: "{{name}} приложи {{count}} настройки",
+      declined: "{{name}} остави настройките без промяна",
+      someone: "Някой",
+    },
   },
   run: {
     failed: "Неуспешно",

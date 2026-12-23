@@ -118,6 +118,12 @@ export const chat: Translated = {
       failed: "Rakendust {{app}} ei õnnestunud siduda",
       someone: "Keegi",
     },
+    settings: {
+      applied_one: "{{name}} rakendas {{count}} seade",
+      applied_other: "{{name}} rakendas {{count}} seadet",
+      declined: "{{name}} jättis seaded muutmata",
+      someone: "Keegi",
+    },
   },
   run: {
     failed: "Ebaõnnestus",

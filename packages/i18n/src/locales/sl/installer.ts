@@ -397,7 +397,7 @@ export const installer: Translated = {
     turnOn:
       "Za vklop spomina v aplikaciji odprite Nastavitve > Spomin, izberite modele in nato tapnite »Nastavi spomin«.",
     elsewhere:
-      "Spomin deluje s Honchem. V sistemu Linux ga Novogent nastavi sam; tukaj v aplikaciji pod Nastavitve > Spomin povežite Honcho, ki ga poganjate sami.",
+      "Spomin deluje s Honchem. V sistemih Linux in macOS ga Novogent nastavi sam; tukaj v aplikaciji pod Nastavitve > Spomin povežite Honcho, ki ga poganjate sami.",
     docker: {
       missing:
         "Spomin deluje s Honchem v Dockerju, ki ga ta računalnik nima. Namestite Docker s Compose, nato spomin nastavite v aplikaciji pod Nastavitve > Spomin.",
@@ -407,7 +407,7 @@ export const installer: Translated = {
         "Spomin deluje s Honchem v Dockerju, ki temu uporabniškemu računu ne dovoli dostopa. Dodajte račun v skupino docker, nato spomin nastavite v aplikaciji pod Nastavitve > Spomin.",
     },
     problems: {
-      unsupported: "Novogent sam nastavi Honcho za spomin samo v Linuxu.",
+      unsupported: "Novogent sam nastavi Honcho za spomin samo v sistemih Linux in macOS.",
       noDocker: "Docker s Compose ni nameščen.",
       dockerStopped: "Docker ne deluje.",
       dockerDenied: "Docker temu uporabniškemu računu ne dovoli dostopa.",

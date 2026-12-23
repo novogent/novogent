@@ -286,16 +286,16 @@ export const memory: Translated = {
       notInstalled:
         "Þetta Novogent keyrir án uppsetningarmöppu og getur því ekki sett Honcho upp sjálft. Notaðu Honcho sem þú keyrir hér fyrir neðan.",
       unsupported:
-        "Novogent getur aðeins sett Honcho upp sjálft á Linux. Notaðu Honcho sem þú keyrir hér fyrir neðan á þessari tölvu.",
+        "Novogent setur Honcho sjálft upp á Linux og macOS. Á þessari tölvu þarftu að tengja þitt eigið Honcho hér fyrir neðan.",
       noDocker:
-        "Minnið keyrir á Honcho í Docker, en Docker með Compose er ekki á þessari tölvu. Settu það upp og athugaðu aftur.",
+        "Minnið keyrir á Honcho í Docker, en Docker með Compose er ekki á þessari tölvu. Biddu aðalbottann um að setja minnið upp eða settu Docker upp og athugaðu aftur.",
       dockerStopped: "Docker er uppsett, en ekki í gangi. Ræstu það og athugaðu aftur.",
       dockerDenied:
         "Docker hafnar notandanum sem Novogent keyrir undir. Bættu honum í docker-hópinn, endurræstu Novogent og athugaðu aftur.",
     },
     problems: {
       notInstalled: "Þetta Novogent keyrir án uppsetningarmöppu.",
-      unsupported: "Novogent getur aðeins sett Honcho upp sjálft á Linux.",
+      unsupported: "Novogent getur aðeins sett Honcho upp sjálft á Linux og macOS.",
       noDocker: "Docker með Compose er ekki á þessari tölvu.",
       dockerStopped: "Docker er ekki í gangi. Ræstu það og reyndu aftur.",
       dockerDenied: "Docker hafnar notandanum sem Novogent keyrir undir.",

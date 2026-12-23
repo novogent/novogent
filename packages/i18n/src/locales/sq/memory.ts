@@ -288,16 +288,16 @@ export const memory: Translated = {
       notInstalled:
         "Ky Novogent punon pa një dosje instalimi, ndaj nuk e konfiguron dot vetë Honcho. Përdor më poshtë një Honcho që ke tashmë.",
       unsupported:
-        "Novogent e konfiguron vetë Honcho vetëm në Linux. Në këtë kompjuter, përdor më poshtë një Honcho që ke tashmë.",
+        "Novogent e konfiguron vetë Honcho në Linux dhe macOS. Në këtë kompjuter, përdor më poshtë një Honcho që ke tashmë.",
       noDocker:
-        "Kujtesa punon me Honcho në Docker, por ky kompjuter nuk ka Docker me Compose. Instaloje, pastaj kontrollo përsëri.",
+        "Kujtesa punon me Honcho në Docker, por ky kompjuter nuk ka Docker me Compose. Kërkoji Botit kryesor ta konfigurojë kujtesën, ose instalo vetë Docker dhe kontrollo përsëri.",
       dockerStopped: "Docker është i instaluar, por nuk po punon. Nise, pastaj kontrollo përsëri.",
       dockerDenied:
         "Docker nuk e pranon llogarinë me të cilën punon Novogent. Shtoje atë llogari te grupi docker, rinis Novogent, pastaj kontrollo përsëri.",
     },
     problems: {
       notInstalled: "Ky Novogent punon pa një dosje instalimi.",
-      unsupported: "Novogent e konfiguron vetë Honcho vetëm në Linux.",
+      unsupported: "Novogent e konfiguron vetë Honcho vetëm në Linux dhe macOS.",
       noDocker: "Ky kompjuter nuk ka Docker me Compose.",
       dockerStopped: "Docker nuk po punon. Nise dhe provo përsëri.",
       dockerDenied: "Docker nuk e pranon llogarinë me të cilën punon Novogent.",

@@ -13,6 +13,28 @@ export const readiness: Translated = {
   todo_one: "{{count}} à faire",
   todo_many: "{{count}} à faire",
   todo_other: "{{count}} à faire",
+  onboarding: {
+    title: "Configuration avec {{main}}",
+    footer: "{{main}} aborde les étapes une par une, au fil de votre travail ensemble.",
+    steps: {
+      preferences: "La façon dont les Bots travaillent pour vous",
+      firstWork: "Un premier travail concret",
+      team: "Votre équipe de Bots et un plan",
+      memory: "Une mémoire partagée par tous les Bots",
+      safety: "Sauvegardes, notifications et accès à distance",
+    },
+    next: "À suivre",
+    done: "Terminé",
+    skipped: "Passé",
+    close: "Fermer la configuration",
+    continue: "Continuer dans la discussion",
+    start: "Lancer la configuration dans la discussion",
+    again: "Relancer la configuration",
+    startLine:
+      "{{main}} vous propose des paramètres qui vous conviennent, puis avance étape par étape.",
+    draft: "Continuons la configuration de Novogent.",
+    failed: "La configuration n’a pas changé. Réessayez.",
+  },
   groups: {
     todo: "À faire",
     ready: "Prêt",

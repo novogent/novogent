@@ -112,6 +112,22 @@ export const asks: Translated = {
     ownerAtIt: "Vlasnik ga upravo skenira.",
     failed: "Povezivanje nije počelo. Pokušajte ponovo.",
   },
+  offer: {
+    title: "{{name}} predlaže ova podešavanja",
+    now: "Trenutno: {{value}}",
+    on: "Uključeno",
+    off: "Isključeno",
+    spendLimit: "Koliko Bot može da potroši na jednu odluku bez pitanja",
+    apply: "Primeni",
+    applied: "Podešavanja su primenjena",
+    appliedLine: "{{name}} od sada radi po njima.",
+    declined: "Podešavanja su ostala ista",
+    declinedLine: "Bot {{name}} nije ništa promenio.",
+    forbidden: "Ovo može da primeni samo vlasnik",
+    forbiddenLine:
+      "Menja način na koji Botovi ovde rade. Zamolite vlasnika da otvori ovo ćaskanje.",
+    failed: "Nisu sva podešavanja sačuvana. Pokušajte ponovo.",
+  },
   sudo: {
     title: "{{name}} traži lozinku računara",
     field: "Lozinka",

@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "Bað um að kóði yrði skannaður",
     failed: "Tókst ekki að biðja um að kóðinn yrði skannaður",
   },
+  settings: {
+    running: "Stingur upp á stillingum",
+    done: "Stakk upp á stillingum",
+    failed: "Tókst ekki að stinga upp á stillingum",
+  },
   checkReply: {
     running: "Athugar hvernig svarið lítur út",
     done: "Athugaði hvernig svarið lítur út",

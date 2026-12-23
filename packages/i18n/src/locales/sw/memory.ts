@@ -288,16 +288,16 @@ export const memory: Translated = {
       notInstalled:
         "Novogent hii inaendeshwa bila folda ya usakinishaji, kwa hiyo haiwezi kuandaa Honcho yenyewe. Tumia Honcho yako mwenyewe hapa chini.",
       unsupported:
-        "Novogent huandaa Honcho yenyewe kwenye Linux. Kwa kompyuta hii, tumia Honcho yako mwenyewe hapa chini.",
+        "Novogent huandaa Honcho yenyewe kwenye Linux na macOS. Kwa kompyuta hii, tumia Honcho yako mwenyewe hapa chini.",
       noDocker:
-        "Kumbukumbu hutumia Honcho ndani ya Docker, na kompyuta hii haina Docker yenye Compose. Isakinishe, kisha uangalie tena.",
+        "Kumbukumbu hutumia Honcho ndani ya Docker, na kompyuta hii haina Docker yenye Compose. Mwombe Bot wako mkuu aandae kumbukumbu, au sakinisha Docker mwenyewe, kisha uangalie tena.",
       dockerStopped: "Docker imesakinishwa lakini haifanyi kazi. Ianzishe, kisha uangalie tena.",
       dockerDenied:
         "Docker inaikataa akaunti ya kompyuta inayoendesha Novogent. Ongeza akaunti hiyo kwenye kikundi cha docker, anzisha upya Novogent, kisha uangalie tena.",
     },
     problems: {
       notInstalled: "Novogent hii inaendeshwa bila folda ya usakinishaji.",
-      unsupported: "Novogent huandaa Honcho yenyewe kwenye Linux tu.",
+      unsupported: "Novogent huandaa Honcho yenyewe kwenye Linux na macOS tu.",
       noDocker: "Kompyuta hii haina Docker yenye Compose.",
       dockerStopped: "Docker haifanyi kazi. Ianzishe, kisha ujaribu tena.",
       dockerDenied: "Docker inaikataa akaunti ya kompyuta inayoendesha Novogent.",

@@ -395,7 +395,7 @@ export const installer: Translated = {
     turnOn:
       "Wil je het geheugen aanzetten, kies dan in de app bij Instellingen > Geheugen de modellen en daarna Geheugen instellen.",
     elsewhere:
-      "Het geheugen werkt met Honcho. Op Linux stelt Novogent dat zelf in; hier koppel je in de app bij Instellingen > Geheugen een Honcho die je zelf draait.",
+      "Het geheugen werkt met Honcho. Op Linux en macOS stelt Novogent dat zelf in; hier koppel je in de app bij Instellingen > Geheugen een Honcho die je zelf draait.",
     docker: {
       missing:
         "Het geheugen werkt met Honcho in Docker, en dat staat niet op deze computer. Installeer Docker met Compose en stel het geheugen in de app in bij Instellingen > Geheugen.",
@@ -405,7 +405,7 @@ export const installer: Translated = {
         "Het geheugen werkt met Honcho in Docker, en Docker weigert dit computeraccount. Voeg het account toe aan de groep docker en stel het geheugen in de app in bij Instellingen > Geheugen.",
     },
     problems: {
-      unsupported: "Novogent stelt Honcho voor het geheugen alleen op Linux zelf in.",
+      unsupported: "Novogent stelt Honcho voor het geheugen alleen op Linux en macOS zelf in.",
       noDocker: "Docker met Compose ontbreekt.",
       dockerStopped: "Docker draait niet.",
       dockerDenied: "Docker weigert dit computeraccount.",

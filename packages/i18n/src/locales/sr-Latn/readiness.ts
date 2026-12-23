@@ -13,6 +13,28 @@ export const readiness: Translated = {
   todo_one: "Treba uraditi: {{count}}",
   todo_few: "Treba uraditi: {{count}}",
   todo_other: "Treba uraditi: {{count}}",
+  onboarding: {
+    title: "Podešavanje sa Botom {{main}}",
+    footer: "Dok radite zajedno, {{main}} vas vodi korak po korak.",
+    steps: {
+      preferences: "Kako Botovi rade za vas",
+      firstWork: "Prvi pravi zadatak",
+      team: "Vaš tim Botova i plan",
+      memory: "Zajednička memorija Botova",
+      safety: "Rezervne kopije, obaveštenja i daljinski pristup",
+    },
+    next: "Sledeće na redu",
+    done: "Završeno",
+    skipped: "Preskočeno",
+    close: "Zatvori podešavanje",
+    continue: "Nastavi u ćaskanju",
+    start: "Započni podešavanje u ćaskanju",
+    again: "Ponovo započni podešavanje",
+    startLine:
+      "{{main}} prvo predlaže podešavanja koja vam odgovaraju, a zatim nastavlja korak po korak.",
+    draft: "Hajde da nastavimo sa podešavanjem Novogenta.",
+    failed: "Promena nije sačuvana. Pokušajte ponovo.",
+  },
   groups: {
     todo: "Treba uraditi",
     ready: "Spremno",

@@ -330,16 +330,16 @@ export const memory: Translated = {
       notInstalled:
         "Tá an Novogent seo ag rith gan fillteán suiteála, agus mar sin ní féidir leis Honcho a shocrú é féin. Úsáid thíos Honcho atá ag rith agat.",
       unsupported:
-        "Ní féidir le Novogent Honcho a shocrú é féin ach ar Linux. Ar an ríomhaire seo, úsáid thíos Honcho atá ag rith agat.",
+        "Socraíonn Novogent féin Honcho ar Linux agus ar macOS. Ar an ríomhaire seo, úsáid thíos Honcho atá ag rith agat.",
       noDocker:
-        "Ritheann an chuimhne ar Honcho in Docker, agus níl Docker le Compose ar an ríomhaire seo. Suiteáil é agus seiceáil arís.",
+        "Ritheann an chuimhne ar Honcho in Docker, agus níl Docker le Compose ar an ríomhaire seo. Iarr ar do phríomh-Bhot an chuimhne a shocrú, nó suiteáil Docker tú féin agus seiceáil arís.",
       dockerStopped: "Tá Docker suiteáilte ach níl sé ag rith. Tosaigh é agus seiceáil arís.",
       dockerDenied:
         "Diúltaíonn Docker don chuntas a bhfuil Novogent ag rith faoi. Cuir an cuntas sin leis an ngrúpa docker, atosaigh Novogent agus seiceáil arís.",
     },
     problems: {
       notInstalled: "Tá an Novogent seo ag rith gan fillteán suiteála.",
-      unsupported: "Ní féidir le Novogent Honcho a shocrú é féin ach ar Linux.",
+      unsupported: "Ní shocraíonn Novogent féin Honcho ach ar Linux agus ar macOS.",
       noDocker: "Níl Docker le Compose ar an ríomhaire seo.",
       dockerStopped: "Níl Docker ag rith. Tosaigh é agus bain triail eile as.",
       dockerDenied: "Diúltaíonn Docker don chuntas a bhfuil Novogent ag rith faoi.",

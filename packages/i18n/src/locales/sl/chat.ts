@@ -124,6 +124,14 @@ export const chat: Translated = {
       failed: "Aplikacije {{app}} ni bilo mogoče povezati",
       someone: "Nekdo",
     },
+    settings: {
+      applied_one: "{{name}}: uveljavljena {{count}} nastavitev",
+      applied_two: "{{name}}: uveljavljeni {{count}} nastavitvi",
+      applied_few: "{{name}}: uveljavljene {{count}} nastavitve",
+      applied_other: "{{name}}: uveljavljenih {{count}} nastavitev",
+      declined: "{{name}}: nastavitve ostajajo enake",
+      someone: "Nekdo",
+    },
   },
   run: {
     failed: "Ni uspelo",

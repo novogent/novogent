@@ -384,7 +384,7 @@ export const installer: Translated = {
     turnOn:
       "Til að kveikja á minni velurðu líkön fyrir það í forritinu undir Stillingar > Minni og svo „Setja upp minni“.",
     elsewhere:
-      "Minnið keyrir á Honcho. Novogent setur það aðeins sjálft upp á Linux. Hér þarftu að keyra Honcho á eigin vegum og tengja það í forritinu undir Stillingar > Minni.",
+      "Minnið keyrir á Honcho. Novogent setur það sjálft upp á Linux og macOS. Hér þarftu að keyra þitt eigið Honcho og tengja það í forritinu undir Stillingar > Minni.",
     docker: {
       missing:
         "Minnið keyrir á Honcho í Docker, sem þessi tölva er ekki með. Settu upp Docker með Compose og settu svo upp minnið í forritinu undir Stillingar > Minni.",
@@ -394,7 +394,8 @@ export const installer: Translated = {
         "Minnið keyrir á Honcho í Docker, sem hafnar þessum notanda. Bættu notandanum við hópinn docker og settu svo upp minnið í forritinu undir Stillingar > Minni.",
     },
     problems: {
-      unsupported: "Novogent setur Honcho aðeins sjálft upp á Linux.",
+      unsupported:
+        "Novogent getur aðeins sett minnisþjónustuna Honcho upp sjálft á Linux og macOS.",
       noDocker: "Docker með Compose vantar.",
       dockerStopped: "Docker er ekki í gangi.",
       dockerDenied: "Docker hafnar þessum notanda.",

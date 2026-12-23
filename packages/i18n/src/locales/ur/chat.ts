@@ -120,6 +120,12 @@ export const chat: Translated = {
       failed: "{{app}} سے لنک نہیں ہو سکا",
       someone: "کسی",
     },
+    settings: {
+      applied_one: "{{name}} نے {{count}} سیٹنگ لاگو کی",
+      applied_other: "{{name}} نے {{count}} سیٹنگز لاگو کیں",
+      declined: "{{name}} نے سیٹنگز پہلے جیسی ہی رہنے دیں",
+      someone: "کسی",
+    },
   },
   run: {
     failed: "ناکام",

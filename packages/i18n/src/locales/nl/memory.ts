@@ -287,9 +287,9 @@ export const memory: Translated = {
       notInstalled:
         "Deze Novogent draait zonder installatiemap en kan Honcho dus niet zelf installeren. Gebruik hieronder een Honcho die je zelf draait.",
       unsupported:
-        "Alleen op Linux installeert Novogent Honcho zelf. Gebruik op deze computer hieronder een Honcho die je zelf draait.",
+        "Op Linux en macOS installeert Novogent Honcho zelf. Gebruik op deze computer hieronder een Honcho die je zelf draait.",
       noDocker:
-        "Het geheugen werkt met Honcho in Docker, en Docker met Compose staat niet op deze computer. Installeer het en controleer opnieuw.",
+        "Het geheugen werkt met Honcho in Docker, en Docker met Compose staat niet op deze computer. Vraag je hoofdbot om het geheugen in te stellen, of installeer Docker zelf en controleer opnieuw.",
       dockerStopped:
         "Docker is geïnstalleerd maar draait niet. Start Docker en controleer opnieuw.",
       dockerDenied:
@@ -297,7 +297,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "Deze Novogent draait zonder installatiemap.",
-      unsupported: "Novogent installeert Honcho alleen op Linux zelf.",
+      unsupported: "Novogent installeert Honcho alleen op Linux en macOS zelf.",
       noDocker: "Docker met Compose staat niet op deze computer.",
       dockerStopped: "Docker draait niet. Start Docker en probeer het opnieuw.",
       dockerDenied: "Docker weigert de gebruiker waaronder Novogent draait.",

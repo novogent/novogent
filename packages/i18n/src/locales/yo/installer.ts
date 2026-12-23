@@ -375,7 +375,7 @@ export const installer: Translated = {
     turnOn:
       "Láti tan ìrántí, yan módẹ́lì rẹ̀ nínú áàpù ní Ààtò > Ìrántí, lẹ́yìn náà tẹ “Ṣètò ìrántí”.",
     elsewhere:
-      "Honcho ni ìrántí ń lò. Orí Linux ni Novogent ti lè ṣètò rẹ̀ fúnra rẹ̀; níbí, so Honcho tí ìwọ fúnra rẹ ń lò pọ̀ nínú áàpù ní Ààtò > Ìrántí.",
+      "Honcho ni ìrántí ń lò. Orí Linux àti macOS ni Novogent ti lè ṣètò rẹ̀ fúnra rẹ̀; níbí, so Honcho tí ìwọ fúnra rẹ ń lò pọ̀ nínú áàpù ní Ààtò > Ìrántí.",
     docker: {
       missing:
         "Honcho nínú Docker ni ìrántí ń lò, Docker kò sì sí lórí kọ̀ǹpútà yìí. Fi Docker pẹ̀lú Compose sórí ẹ̀rọ, lẹ́yìn náà ṣètò ìrántí nínú áàpù ní Ààtò > Ìrántí.",
@@ -385,7 +385,7 @@ export const installer: Translated = {
         "Honcho nínú Docker ni ìrántí ń lò, àmọ́ Docker kò gba àkáǹtì kọ̀ǹpútà yìí láàyè. Fi àkáǹtì náà kún ẹgbẹ́ docker, lẹ́yìn náà ṣètò ìrántí nínú áàpù ní Ààtò > Ìrántí.",
     },
     problems: {
-      unsupported: "Orí Linux nìkan ni Novogent ti lè ṣètò Honcho ìrántí fúnra rẹ̀.",
+      unsupported: "Orí Linux àti macOS nìkan ni Novogent ti lè ṣètò Honcho ìrántí fúnra rẹ̀.",
       noDocker: "Kò sí Docker pẹ̀lú Compose.",
       dockerStopped: "Docker kò ṣiṣẹ́.",
       dockerDenied: "Docker kò gba àkáǹtì kọ̀ǹpútà yìí láàyè.",

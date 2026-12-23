@@ -391,7 +391,7 @@ export const installer: Translated = {
     turnOn:
       "Lai ieslēgtu atmiņu, lietotnē atveriet Iestatījumi > Atmiņa, izvēlieties atmiņas modeļus un tad „Iestatīt atmiņu”.",
     elsewhere:
-      "Atmiņa darbojas ar Honcho. Sistēmā Linux Novogent to iestata automātiski; šeit pievienojiet savu Honcho lietotnē: Iestatījumi > Atmiņa.",
+      "Atmiņa darbojas ar Honcho. Sistēmās Linux un macOS Novogent to iestata automātiski; šeit pievienojiet savu Honcho lietotnē: Iestatījumi > Atmiņa.",
     docker: {
       missing:
         "Atmiņas pakalpojumam Honcho vajadzīgs Docker, bet šajā datorā tā nav. Instalējiet Docker ar Compose un tad iestatiet atmiņu lietotnē: Iestatījumi > Atmiņa.",
@@ -401,7 +401,8 @@ export const installer: Translated = {
         "Atmiņas pakalpojumam Honcho vajadzīgs Docker, bet Docker šim lietotājam liedz piekļuvi. Pievienojiet lietotāju grupai docker un tad iestatiet atmiņu lietotnē: Iestatījumi > Atmiņa.",
     },
     problems: {
-      unsupported: "Novogent atmiņas pakalpojumu Honcho automātiski iestata tikai sistēmā Linux.",
+      unsupported:
+        "Novogent atmiņas pakalpojumu Honcho automātiski iestata tikai sistēmās Linux un macOS.",
       noDocker: "Nav instalēts Docker ar Compose.",
       dockerStopped: "Docker nedarbojas.",
       dockerDenied: "Docker šim lietotājam liedz piekļuvi.",

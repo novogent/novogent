@@ -387,7 +387,7 @@ export const installer: Translated = {
     turnOn:
       "Për të aktivizuar kujtesën, zgjidh modelet e saj në aplikacion te Cilësimet > Kujtesa, pastaj shtyp “Konfiguro kujtesën”.",
     elsewhere:
-      "Kujtesa punon me Honcho. Novogent e konfiguron vetë në Linux; këtu, lidh një Honcho tëndin në aplikacion te Cilësimet > Kujtesa.",
+      "Kujtesa punon me Honcho. Novogent e konfiguron vetë në Linux dhe macOS; këtu, lidh një Honcho tëndin në aplikacion te Cilësimet > Kujtesa.",
     docker: {
       missing:
         "Kujtesa punon me Honcho në Docker, që mungon në këtë kompjuter. Instalo Docker me Compose, pastaj konfiguro kujtesën në aplikacion te Cilësimet > Kujtesa.",
@@ -397,7 +397,7 @@ export const installer: Translated = {
         "Kujtesa punon me Honcho në Docker, që nuk e lejon këtë llogari të sistemit. Shtoje llogarinë në grupin docker, pastaj konfiguro kujtesën në aplikacion te Cilësimet > Kujtesa.",
     },
     problems: {
-      unsupported: "Novogent e konfiguron vetë Honcho për kujtesën vetëm në Linux.",
+      unsupported: "Novogent e konfiguron vetë Honcho për kujtesën vetëm në Linux dhe macOS.",
       noDocker: "Mungon Docker me Compose.",
       dockerStopped: "Docker nuk po punon.",
       dockerDenied: "Docker nuk e lejon këtë llogari të sistemit.",

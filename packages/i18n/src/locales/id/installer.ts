@@ -382,7 +382,7 @@ export const installer: Translated = {
     turnOn:
       "Untuk mengaktifkan memori, buka Pengaturan > Memori di aplikasi, pilih modelnya, lalu pilih “Siapkan memori”.",
     elsewhere:
-      "Memori berjalan di Honcho. Di Linux, Novogent menyiapkannya sendiri; di sini, hubungkan Honcho yang Anda jalankan lewat Pengaturan > Memori di aplikasi.",
+      "Memori berjalan di Honcho. Di Linux dan macOS, Novogent menyiapkannya sendiri; di sini, hubungkan Honcho yang Anda jalankan lewat Pengaturan > Memori di aplikasi.",
     docker: {
       missing:
         "Memori berjalan di Honcho dalam Docker, dan komputer ini tidak punya Docker. Instal Docker beserta Compose, lalu siapkan memori lewat Pengaturan > Memori di aplikasi.",
@@ -392,7 +392,7 @@ export const installer: Translated = {
         "Memori berjalan di Honcho dalam Docker, dan Docker menolak akun sistem ini. Tambahkan akunnya ke grup docker, lalu siapkan memori lewat Pengaturan > Memori di aplikasi.",
     },
     problems: {
-      unsupported: "Novogent hanya bisa menyiapkan sendiri Honcho untuk memori di Linux.",
+      unsupported: "Novogent hanya bisa menyiapkan sendiri Honcho untuk memori di Linux dan macOS.",
       noDocker: "Docker beserta Compose tidak ada.",
       dockerStopped: "Docker tidak berjalan.",
       dockerDenied: "Docker menolak akun sistem ini.",

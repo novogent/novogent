@@ -291,9 +291,9 @@ export const memory: Translated = {
       notInstalled:
         "Tämä Novogent toimii ilman asennuskansiota, joten se ei voi asentaa Honchoa itse. Käytä alla omaa Honchoasi.",
       unsupported:
-        "Novogent asentaa Honchon itse vain Linuxissa. Käytä tällä tietokoneella alla omaa Honchoasi.",
+        "Novogent asentaa Honchon itse Linuxissa ja macOS:ssä. Käytä tällä tietokoneella omaa Honchoasi, jonka voit yhdistää alla.",
       noDocker:
-        "Muisti toimii Honcholla Dockerissa, mutta tällä tietokoneella ei ole Dockeria ja Composea. Asenna ne ja tarkista uudelleen.",
+        "Muisti toimii Honcholla Dockerissa, mutta tällä tietokoneella ei ole Dockeria ja Composea. Pyydä pääbottiasi ottamaan muisti käyttöön, tai asenna Docker itse ja tarkista uudelleen.",
       dockerStopped:
         "Docker on asennettu, mutta se ei ole käynnissä. Käynnistä se ja tarkista uudelleen.",
       dockerDenied:
@@ -301,7 +301,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "Tämä Novogent toimii ilman asennuskansiota.",
-      unsupported: "Novogent asentaa Honchon itse vain Linuxissa.",
+      unsupported: "Novogent asentaa Honchon itse vain Linuxissa ja macOS:ssä.",
       noDocker: "Tällä tietokoneella ei ole Dockeria ja Composea.",
       dockerStopped: "Docker ei ole käynnissä. Käynnistä se ja yritä uudelleen.",
       dockerDenied: "Docker torjuu käyttäjätunnuksen, jolla Novogent toimii.",

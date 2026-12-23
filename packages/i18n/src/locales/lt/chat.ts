@@ -121,6 +121,14 @@ export const chat: Translated = {
       failed: "„{{app}}“ susieti nepavyko",
       someone: "Kažkas",
     },
+    settings: {
+      applied_one: "{{name}} pritaikė {{count}} nustatymą",
+      applied_few: "{{name}} pritaikė {{count}} nustatymus",
+      applied_many: "{{name}} pritaikė {{count}} nustatymo",
+      applied_other: "{{name}} pritaikė {{count}} nustatymų",
+      declined: "{{name}} nustatymų nekeitė",
+      someone: "Kažkas",
+    },
   },
   run: {
     failed: "Nepavyko",

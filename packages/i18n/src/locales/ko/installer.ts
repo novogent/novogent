@@ -372,7 +372,7 @@ export const installer: Translated = {
     turnOn:
       "메모리를 켜려면 앱의 설정 > 메모리에서 메모리용 모델을 고르고 “메모리 설정”을 누르세요.",
     elsewhere:
-      "메모리는 Honcho에서 실행돼요. Novogent가 직접 설정하는 것은 Linux에서만 가능해요. 여기에서는 직접 운영하는 Honcho를 앱의 설정 > 메모리에서 연결하세요.",
+      "메모리는 Honcho에서 실행돼요. Linux와 macOS에서는 Novogent가 Honcho를 직접 설정해요. 여기에서는 운영 중인 Honcho를 앱의 설정 > 메모리에서 연결하세요.",
     docker: {
       missing:
         "메모리는 Docker의 Honcho에서 실행되는데 이 컴퓨터에는 Docker가 없어요. Compose가 포함된 Docker를 설치한 다음 앱의 설정 > 메모리에서 메모리를 설정하세요.",
@@ -382,7 +382,7 @@ export const installer: Translated = {
         "메모리는 Docker의 Honcho에서 실행되는데 이 계정에는 Docker를 쓸 권한이 없어요. 계정을 docker 그룹에 추가한 다음 앱의 설정 > 메모리에서 메모리를 설정하세요.",
     },
     problems: {
-      unsupported: "Novogent가 메모리용 Honcho를 직접 설정하는 것은 Linux에서만 가능해요.",
+      unsupported: "Novogent가 메모리용 Honcho를 직접 설정하는 것은 Linux와 macOS에서만 가능해요.",
       noDocker: "Compose가 포함된 Docker가 없어요.",
       dockerStopped: "Docker가 실행 중이 아니에요.",
       dockerDenied: "이 계정에는 Docker를 쓸 권한이 없어요.",

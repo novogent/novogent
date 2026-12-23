@@ -286,16 +286,16 @@ export const memory: Translated = {
       notInstalled:
         "Този Novogent работи без инсталационна папка, затова не може сам да инсталира Honcho. Използвайте по-долу Honcho, който вече имате.",
       unsupported:
-        "Novogent инсталира Honcho сам само на Linux. На този компютър използвайте по-долу Honcho, който вече имате.",
+        "На Linux и macOS Novogent инсталира Honcho сам. На този компютър използвайте по-долу Honcho, който вече имате.",
       noDocker:
-        "Паметта работи с Honcho в Docker, а на този компютър няма Docker с Compose. Инсталирайте го и проверете отново.",
+        "Паметта работи с Honcho в Docker, а на този компютър няма Docker с Compose. Помолете главния бот да настрои паметта или инсталирайте Docker и проверете отново.",
       dockerStopped: "Docker е инсталиран, но не работи. Стартирайте го и проверете отново.",
       dockerDenied:
         "Docker отказва достъп на системния потребител, с който работи Novogent. Добавете го в групата docker, рестартирайте Novogent и проверете отново.",
     },
     problems: {
       notInstalled: "Този Novogent работи без инсталационна папка.",
-      unsupported: "Novogent инсталира Honcho сам само на Linux.",
+      unsupported: "Novogent може сам да инсталира Honcho само на Linux и macOS.",
       noDocker: "На този компютър няма Docker с Compose.",
       dockerStopped: "Docker не работи. Стартирайте го и опитайте отново.",
       dockerDenied: "Docker отказва достъп на системния потребител, с който работи Novogent.",

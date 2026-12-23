@@ -390,7 +390,7 @@ export const installer: Translated = {
     turnOn:
       "Don kunna ƙwaƙwalwa, ku zaɓi models ɗinta a Saituna > Ƙwaƙwalwa a manhajar, sannan ku danna “Kafa ƙwaƙwalwa”.",
     elsewhere:
-      "Ƙwaƙwalwa na aiki da Honcho. Novogent na kafa shi da kansa a Linux kaɗai; a nan, ku haɗa Honcho da kuke gudanarwa a Saituna > Ƙwaƙwalwa a manhajar.",
+      "Ƙwaƙwalwa na aiki da Honcho. Novogent na kafa shi da kansa a Linux da macOS; a nan, ku je Saituna > Ƙwaƙwalwa a manhajar, ku haɗa Honcho da kuke gudanarwa.",
     docker: {
       missing:
         "Ƙwaƙwalwa na aiki da Honcho a Docker, kuma babu Docker a wannan kwamfutar. Ku girka Docker tare da Compose, sannan ku kafa ƙwaƙwalwa a Saituna > Ƙwaƙwalwa a manhajar.",
@@ -400,7 +400,7 @@ export const installer: Translated = {
         "Ƙwaƙwalwa na aiki da Honcho a Docker, kuma Docker ya ƙi wannan asusun kwamfutar. Ku ƙara asusun a rukunin docker, sannan ku kafa ƙwaƙwalwa a Saituna > Ƙwaƙwalwa a manhajar.",
     },
     problems: {
-      unsupported: "Novogent na kafa Honcho na ƙwaƙwalwa da kansa a Linux kaɗai.",
+      unsupported: "Novogent na kafa Honcho na ƙwaƙwalwa da kansa a Linux da macOS kaɗai.",
       noDocker: "Babu Docker tare da Compose.",
       dockerStopped: "Docker ba ya aiki.",
       dockerDenied: "Docker ya ƙi wannan asusun kwamfutar.",

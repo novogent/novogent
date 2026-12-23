@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Một chủ sở hữu đang quét mã.",
     failed: "Không bắt đầu được. Hãy thử lại.",
   },
+  offer: {
+    title: "{{name}} đề xuất các cài đặt này",
+    now: "Hiện tại: {{value}}",
+    on: "Bật",
+    off: "Tắt",
+    spendLimit: "Số tiền Bot được tự chi cho một quyết định mà không cần hỏi",
+    apply: "Áp dụng",
+    applied: "Đã áp dụng cài đặt",
+    appliedLine: "Từ giờ {{name}} sẽ làm việc theo các cài đặt này.",
+    declined: "Đã giữ nguyên cài đặt",
+    declinedLine: "{{name}} không thay đổi gì.",
+    forbidden: "Chỉ chủ sở hữu mới áp dụng được",
+    forbiddenLine:
+      "Các cài đặt này thay đổi cách Bot làm việc ở đây. Hãy nhờ chủ sở hữu mở đoạn chat này.",
+    failed: "Chưa lưu được hết các cài đặt. Hãy thử lại.",
+  },
   sudo: {
     title: "{{name}} cần mật khẩu của máy tính",
     field: "Mật khẩu",

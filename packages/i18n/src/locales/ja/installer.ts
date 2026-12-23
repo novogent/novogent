@@ -390,7 +390,7 @@ export const installer: Translated = {
     turnOn:
       "メモリをオンにするには、アプリの 設定 > メモリ でメモリのモデルを選び、「メモリをセットアップ」を押してください。",
     elsewhere:
-      "メモリはHonchoで動きます。Novogentが自動でセットアップできるのはLinuxだけです。このコンピューターでは、自分で動かしているHonchoをアプリの 設定 > メモリ で接続してください。",
+      "メモリはHonchoで動きます。Novogentが自動でセットアップできるのは、LinuxとmacOSです。このコンピューターでは、自分で動かしているHonchoをアプリの 設定 > メモリ で接続してください。",
     docker: {
       missing:
         "メモリはDocker上のHonchoで動きますが、このコンピューターにはDockerがありません。DockerとComposeをインストールしてから、アプリの 設定 > メモリ でメモリをセットアップしてください。",
@@ -400,7 +400,8 @@ export const installer: Translated = {
         "メモリはDocker上のHonchoで動きますが、このユーザーにはDockerを使う権限がありません。ユーザーをdockerグループに追加してから、アプリの 設定 > メモリ でメモリをセットアップしてください。",
     },
     problems: {
-      unsupported: "Novogentがメモリ用のHonchoを自動でセットアップできるのは、Linuxだけです。",
+      unsupported:
+        "Novogentがメモリ用のHonchoを自動でセットアップできるのは、LinuxとmacOSだけです。",
       noDocker: "DockerとComposeがありません。",
       dockerStopped: "Dockerが起動していません。",
       dockerDenied: "このユーザーにはDockerを使う権限がありません。",

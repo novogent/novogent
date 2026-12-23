@@ -12,6 +12,28 @@ export const readiness: Translated = {
   allSet: "Allt sem þarf að setja upp er komið upp.",
   todo_one: "{{count}} atriði ógert",
   todo_other: "{{count}} atriði ógerð",
+  onboarding: {
+    title: "Uppsetning með Bottanum {{main}}",
+    footer: "{{main}} tekur fyrir eitt skref í einu meðfram vinnunni.",
+    steps: {
+      preferences: "Hvernig Bottar vinna fyrir þig",
+      firstWork: "Fyrsta alvöru verkefnið",
+      team: "Teymi Botta og áætlun",
+      memory: "Sameiginlegt minni allra Botta",
+      safety: "Öryggisafrit, tilkynningar og fjaraðgangur",
+    },
+    next: "Næst",
+    done: "Lokið",
+    skipped: "Sleppt",
+    close: "Loka uppsetningu",
+    continue: "Halda áfram í spjalli",
+    start: "Hefja uppsetningu í spjalli",
+    again: "Hefja uppsetningu aftur",
+    startLine:
+      "{{main}} stingur upp á stillingum sem henta þér og heldur svo áfram skref fyrir skref.",
+    draft: "Höldum áfram að setja upp Novogent.",
+    failed: "Staða uppsetningarinnar breyttist ekki. Reyndu aftur.",
+  },
   groups: {
     todo: "Ógert",
     ready: "Tilbúið",

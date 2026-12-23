@@ -118,6 +118,11 @@ export const chat: Translated = {
       failed: "{{app}} kò so pọ̀",
       someone: "Ẹnì kan",
     },
+    settings: {
+      applied_other: "{{name}} ti lo ààtò {{count}}",
+      declined: "{{name}} fi ààtò sílẹ̀ bó ṣe wà",
+      someone: "Ẹnì kan",
+    },
   },
   run: {
     failed: "Ó kùnà",

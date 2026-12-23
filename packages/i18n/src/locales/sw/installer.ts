@@ -392,7 +392,7 @@ export const installer: Translated = {
     turnOn:
       "Ili kuwasha kumbukumbu, chagua modeli zake kwenye programu, Mipangilio > Kumbukumbu, kisha uchague “Andaa kumbukumbu”.",
     elsewhere:
-      "Kumbukumbu hutumia Honcho. Novogent huiandaa yenyewe kwenye Linux; hapa, unganisha Honcho unayoiendesha mwenyewe kwenye programu, Mipangilio > Kumbukumbu.",
+      "Kumbukumbu hutumia Honcho. Novogent huiandaa yenyewe kwenye Linux na macOS; hapa, unganisha Honcho unayoiendesha mwenyewe kwenye programu, Mipangilio > Kumbukumbu.",
     docker: {
       missing:
         "Kumbukumbu hutumia Honcho kwenye Docker, ambayo haipo kwenye kompyuta hii. Sakinisha Docker pamoja na Compose, kisha uandae kumbukumbu kwenye programu, Mipangilio > Kumbukumbu.",
@@ -402,7 +402,7 @@ export const installer: Translated = {
         "Kumbukumbu hutumia Honcho kwenye Docker, na Docker inaikataa akaunti hii ya kompyuta. Iongeze kwenye kikundi cha docker, kisha uandae kumbukumbu kwenye programu, Mipangilio > Kumbukumbu.",
     },
     problems: {
-      unsupported: "Novogent huandaa Honcho ya kumbukumbu yenyewe kwenye Linux pekee.",
+      unsupported: "Novogent huandaa Honcho ya kumbukumbu yenyewe kwenye Linux na macOS pekee.",
       noDocker: "Docker yenye Compose haipo.",
       dockerStopped: "Docker haifanyi kazi.",
       dockerDenied: "Docker inaikataa akaunti hii ya kompyuta.",

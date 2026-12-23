@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Olùdarí kan ń ka kóòdù náà báyìí.",
     failed: "Kò bẹ̀rẹ̀. Tún gbìyànjú.",
   },
+  offer: {
+    title: "{{name}} dábàá àwọn ààtò yìí",
+    now: "Báyìí: {{value}}",
+    on: "Títàn",
+    off: "Pípa",
+    spendLimit: "Iye tí Bot lè ná lórí ìpinnu kan láìbéèrè",
+    apply: "Lò ó",
+    applied: "Ààtò náà ti ń ṣiṣẹ́",
+    appliedLine: "{{name}} máa tẹ̀ lé wọn láti ìsinsìnyí lọ.",
+    declined: "Ààtò wà bó ṣe wà",
+    declinedLine: "{{name}} kò yí ohunkóhun padà.",
+    forbidden: "Olùdarí nìkan ló lè lo ààtò yìí",
+    forbiddenLine:
+      "Ààtò yìí máa yí ọ̀nà tí àwọn Bot ń gbà ṣiṣẹ́ níbí padà. Ní kí olùdarí kan ṣí ìtàkùrọ̀sọ yìí.",
+    failed: "Kì í ṣe gbogbo ààtò ló wọ ìpamọ́. Tún gbìyànjú.",
+  },
   sudo: {
     title: "{{name}} nílò ọ̀rọ̀ aṣínà kọ̀ǹpútà náà",
     field: "Ọ̀rọ̀ aṣínà",

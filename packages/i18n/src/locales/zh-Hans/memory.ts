@@ -260,16 +260,16 @@ export const memory: Translated = {
       notInstalled:
         "这个 Novogent 没有安装文件夹，无法自动设置 Honcho。请在下方使用你自己运行的 Honcho。",
       unsupported:
-        "Novogent 只能在 Linux 上自动设置 Honcho。在这台电脑上，请在下方使用你自己运行的 Honcho。",
+        "Novogent 可以在 Linux 和 macOS 上自动设置 Honcho。在这台电脑上，请在下方使用你自己运行的 Honcho。",
       noDocker:
-        "记忆依靠 Docker 中的 Honcho 运行，而这台电脑上没有带 Compose 的 Docker。请安装后重新检查。",
+        "记忆依靠 Docker 中的 Honcho 运行，而这台电脑上没有带 Compose 的 Docker。可以让主 Bot 来设置记忆，也可以自己安装 Docker，然后重新检查。",
       dockerStopped: "Docker 已安装，但没有运行。请启动后重新检查。",
       dockerDenied:
         "Docker 拒绝了运行 Novogent 的用户。请把该用户加入 docker 用户组，重启 Novogent，然后重新检查。",
     },
     problems: {
       notInstalled: "这个 Novogent 没有安装文件夹。",
-      unsupported: "Novogent 只能在 Linux 上自动设置 Honcho。",
+      unsupported: "Novogent 只能在 Linux 和 macOS 上自动设置 Honcho。",
       noDocker: "这台电脑上没有带 Compose 的 Docker。",
       dockerStopped: "Docker 没有运行，请启动后重试。",
       dockerDenied: "Docker 拒绝了运行 Novogent 的用户。",

@@ -385,7 +385,7 @@ export const installer: Translated = {
     turnOn:
       "За да включите паметта, изберете моделите ѝ в приложението в Настройки > Памет и натиснете „Настрой паметта“.",
     elsewhere:
-      "Паметта работи с Honcho. Само на Linux Novogent може сам да го настрои; тук свържете свой Honcho от приложението в Настройки > Памет.",
+      "Паметта работи с Honcho. На Linux и macOS Novogent го настройва сам; тук свържете свой Honcho от приложението в Настройки > Памет.",
     docker: {
       missing:
         "Паметта работи с Honcho в Docker, а на този компютър няма Docker. Инсталирайте Docker с Compose, после настройте паметта в приложението в Настройки > Памет.",
@@ -395,7 +395,7 @@ export const installer: Translated = {
         "Паметта работи с Honcho в Docker, а Docker отказва достъп на този системен потребител. Добавете го в групата docker, после настройте паметта в приложението в Настройки > Памет.",
     },
     problems: {
-      unsupported: "Само на Linux Novogent може сам да настрои Honcho за паметта.",
+      unsupported: "Само на Linux и macOS Novogent може сам да настрои Honcho за паметта.",
       noDocker: "Липсва Docker с Compose.",
       dockerStopped: "Docker не е пуснат.",
       dockerDenied: "Docker отказва достъп на този системен потребител.",

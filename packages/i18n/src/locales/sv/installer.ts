@@ -389,7 +389,7 @@ export const installer: Translated = {
     turnOn:
       "För att slå på minnet väljer du minnets modeller i appen under Inställningar > Minne och sedan Ställ in minnet.",
     elsewhere:
-      "Minnet använder Honcho. På Linux installerar Novogent det åt dig. Här ansluter du i stället ett Honcho som du kör själv, i appen under Inställningar > Minne.",
+      "Minnet använder Honcho. På Linux och macOS installerar Novogent det åt dig. Här ansluter du i stället ett Honcho som du kör själv, i appen under Inställningar > Minne.",
     docker: {
       missing:
         "Minnet använder Honcho i Docker, som saknas på den här datorn. Installera Docker med Compose och ställ sedan in minnet i appen under Inställningar > Minne.",
@@ -399,7 +399,7 @@ export const installer: Translated = {
         "Minnet använder Honcho i Docker, som nekar det här användarkontot. Lägg till kontot i gruppen docker och ställ sedan in minnet i appen under Inställningar > Minne.",
     },
     problems: {
-      unsupported: "Novogent kan bara installera Honcho åt dig på Linux.",
+      unsupported: "Novogent kan bara installera Honcho åt dig på Linux och macOS.",
       noDocker: "Docker med Compose saknas.",
       dockerStopped: "Docker är inte igång.",
       dockerDenied: "Docker nekar det här användarkontot.",

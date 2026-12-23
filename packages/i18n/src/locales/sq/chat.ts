@@ -122,6 +122,12 @@ export const chat: Translated = {
       failed: "{{app}} nuk u lidh",
       someone: "Dikush",
     },
+    settings: {
+      applied_one: "{{name}} zbatoi {{count}} cilësim",
+      applied_other: "{{name}} zbatoi {{count}} cilësime",
+      declined: "{{name}} i la cilësimet siç ishin",
+      someone: "Dikush",
+    },
   },
   run: {
     failed: "Dështoi",

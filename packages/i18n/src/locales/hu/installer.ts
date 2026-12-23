@@ -395,7 +395,7 @@ export const installer: Translated = {
     turnOn:
       "A memória bekapcsolásához válaszd ki a modelljeit az alkalmazásban a Beállítások > Memória oldalon, majd állítsd be a memóriát.",
     elsewhere:
-      "A memória a Honchón fut. A Novogent csak Linuxon állítja be magától; itt egy általad futtatott Honchót csatlakoztathatsz az alkalmazásban: Beállítások > Memória.",
+      "A memória a Honchón fut. Linuxon és macOS-en a Novogent magától beállítja; itt egy általad futtatott Honchót csatlakoztathatsz az alkalmazásban: Beállítások > Memória.",
     docker: {
       missing:
         "A memória a Dockerben futó Honchót használja, de ezen a számítógépen nincs Docker. Telepítsd a Dockert a Compose-zal együtt, majd állítsd be a memóriát az alkalmazásban: Beállítások > Memória.",
@@ -405,7 +405,8 @@ export const installer: Translated = {
         "A memória a Dockerben futó Honchót használja, de a Docker elutasítja ezt a felhasználót. Add hozzá a felhasználót a docker csoporthoz, majd állítsd be a memóriát az alkalmazásban: Beállítások > Memória.",
     },
     problems: {
-      unsupported: "A Novogent csak Linuxon állítja be magától a memóriához tartozó Honchót.",
+      unsupported:
+        "A Novogent csak Linuxon és macOS-en állítja be magától a memóriához tartozó Honchót.",
       noDocker: "Hiányzik a Docker a Compose-zal.",
       dockerStopped: "A Docker nem fut.",
       dockerDenied: "A Docker elutasítja ezt a felhasználót.",

@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Mmiliki anauchanganua sasa hivi.",
     failed: "Haikuanza. Jaribu tena.",
   },
+  offer: {
+    title: "{{name}} anapendekeza mipangilio hii",
+    now: "Kwa sasa: {{value}}",
+    on: "Imewashwa",
+    off: "Imezimwa",
+    spendLimit: "Kiasi cha pesa anachoweza kutumia Bot kwa uamuzi mmoja bila kuuliza",
+    apply: "Weka mipangilio",
+    applied: "Mipangilio imewekwa",
+    appliedLine: "{{name}} ataifuata kuanzia sasa.",
+    declined: "Mipangilio imebaki ilivyokuwa",
+    declinedLine: "{{name}} hakubadilisha chochote.",
+    forbidden: "Mmiliki pekee ndiye anayeweza kuweka mipangilio hii",
+    forbiddenLine:
+      "Inabadilisha namna Bot wanavyofanya kazi hapa. Mwombe mmiliki afungue gumzo hili.",
+    failed: "Baadhi ya mipangilio haikuhifadhiwa. Jaribu tena.",
+  },
   sudo: {
     title: "{{name}} anahitaji nenosiri la kompyuta",
     field: "Nenosiri",

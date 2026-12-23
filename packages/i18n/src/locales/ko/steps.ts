@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "코드 스캔 요청함",
     failed: "코드 스캔 요청 실패",
   },
+  settings: {
+    running: "설정 추천 중",
+    done: "설정 추천함",
+    failed: "설정 추천 실패",
+  },
   checkReply: {
     running: "답장 표시 상태 확인 중",
     done: "답장 표시 상태 확인함",

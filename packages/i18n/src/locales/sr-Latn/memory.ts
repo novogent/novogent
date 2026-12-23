@@ -297,16 +297,16 @@ export const memory: Translated = {
       notInstalled:
         "Ovaj Novogent radi bez instalacionog foldera, pa ne može sam da podesi Honcho. Ispod povežite svoj server Honcho.",
       unsupported:
-        "Novogent sam podešava Honcho samo na Linux-u. Na ovom računaru ispod povežite svoj server Honcho.",
+        "Novogent sam podešava Honcho na Linux-u i macOS-u. Na ovom računaru ispod povežite svoj server Honcho.",
       noDocker:
-        "Memorija koristi Honcho u Docker-u, a na ovom računaru nema Docker-a sa dodatkom Compose. Instalirajte ga i proverite ponovo.",
+        "Memorija koristi Honcho u Docker-u, a na ovom računaru nema Docker-a sa dodatkom Compose. Zatražite od glavnog Bota da podesi memoriju ili sami instalirajte Docker i proverite ponovo.",
       dockerStopped: "Docker je instaliran, ali ne radi. Pokrenite ga i proverite ponovo.",
       dockerDenied:
         "Docker odbija korisnički nalog pod kojim Novogent radi. Dodajte taj nalog u grupu docker, restartujte Novogent i proverite ponovo.",
     },
     problems: {
       notInstalled: "Ovaj Novogent radi bez instalacionog foldera.",
-      unsupported: "Novogent sam podešava Honcho samo na Linux-u.",
+      unsupported: "Novogent sam podešava Honcho samo na Linux-u i macOS-u.",
       noDocker: "Na ovom računaru nema Docker-a sa dodatkom Compose.",
       dockerStopped: "Docker ne radi. Pokrenite ga i pokušajte ponovo.",
       dockerDenied: "Docker odbija korisnički nalog pod kojim Novogent radi.",

@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "An nemi a duba lambar QR",
     failed: "An kasa neman a duba lambar QR",
   },
+  settings: {
+    running: "Ana gabatar da saituna",
+    done: "An gabatar da saituna",
+    failed: "An kasa gabatar da saituna",
+  },
   checkReply: {
     running: "Ana duba yadda amsar ta fito",
     done: "An duba yadda amsar ta fito",

@@ -141,6 +141,11 @@ export const steps: Translated = {
     done: "ביקש שתסרקו קוד",
     failed: "לא הצליח לבקש שתסרקו את הקוד",
   },
+  settings: {
+    running: "מציע הגדרות",
+    done: "הציע הגדרות",
+    failed: "לא הצליח להציע את ההגדרות",
+  },
   checkReply: {
     running: "בודק איך התשובה נראית",
     done: "בדק איך התשובה נראית",

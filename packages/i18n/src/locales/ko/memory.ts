@@ -272,9 +272,9 @@ export const memory: Translated = {
       notInstalled:
         "이 Novogent는 설치 폴더 없이 실행 중이라 Honcho를 직접 설정할 수 없어요. 아래에서 운영 중인 Honcho를 연결하세요.",
       unsupported:
-        "Novogent는 Linux에서만 Honcho를 직접 설정해요. 이 컴퓨터에서는 아래에서 운영 중인 Honcho를 연결하세요.",
+        "Novogent가 Honcho를 직접 설정하는 기능은 Linux와 macOS에서 쓸 수 있어요. 이 컴퓨터에서는 아래에서 운영 중인 Honcho를 연결하세요.",
       noDocker:
-        "메모리는 Docker에서 실행되는 Honcho를 쓰는데, 이 컴퓨터에는 Compose가 포함된 Docker가 없어요. 설치한 뒤 다시 확인해 주세요.",
+        "메모리는 Docker에서 실행되는 Honcho를 쓰는데, 이 컴퓨터에는 Compose가 포함된 Docker가 없어요. 메인 봇에게 메모리 설정을 맡기거나, Docker를 직접 설치한 뒤 다시 확인해 주세요.",
       dockerStopped:
         "Docker가 설치되어 있지만 실행 중이 아니에요. Docker를 시작한 뒤 다시 확인해 주세요.",
       dockerDenied:
@@ -282,7 +282,7 @@ export const memory: Translated = {
     },
     problems: {
       notInstalled: "이 Novogent는 설치 폴더 없이 실행 중이에요.",
-      unsupported: "Novogent는 Linux에서만 Honcho를 직접 설정해요.",
+      unsupported: "Novogent는 Linux와 macOS에서만 Honcho를 직접 설정해요.",
       noDocker: "이 컴퓨터에 Compose가 포함된 Docker가 없어요.",
       dockerStopped: "Docker가 실행 중이 아니에요. 시작하고 다시 시도해 주세요.",
       dockerDenied: "Novogent를 실행하는 계정에 Docker 사용 권한이 없어요.",

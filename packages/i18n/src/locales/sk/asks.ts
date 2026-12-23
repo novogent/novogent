@@ -113,6 +113,22 @@ export const asks: Translated = {
     ownerAtIt: "Práve ho skenuje vlastník.",
     failed: "Nespustilo sa to. Skúste to znova.",
   },
+  offer: {
+    title: "{{name}} navrhuje tieto nastavenia",
+    now: "Teraz: {{value}}",
+    on: "Zapnuté",
+    off: "Vypnuté",
+    spendLimit: "Koľko môže Bot minúť na jedno rozhodnutie bez pýtania",
+    apply: "Použiť",
+    applied: "Nastavenia použité",
+    appliedLine: "{{name}} sa nimi bude odteraz riadiť.",
+    declined: "Nastavenia ostali bez zmeny",
+    declinedLine: "Bot {{name}} nič nezmenil.",
+    forbidden: "Použiť tieto nastavenia môže iba vlastník",
+    forbiddenLine:
+      "Mení sa nimi to, ako tu Boty pracujú. Požiadajte vlastníka, aby otvoril tento čet.",
+    failed: "Niektoré nastavenia sa nepodarilo uložiť. Skúste to znova.",
+  },
   sudo: {
     title: "{{name}} potrebuje heslo počítača",
     field: "Heslo",

@@ -380,7 +380,7 @@ export const installer: Translated = {
     turnOn:
       "Để bật bộ nhớ, mở Cài đặt > Bộ nhớ trong ứng dụng, chọn mô hình cho bộ nhớ rồi nhấn “Thiết lập bộ nhớ”.",
     elsewhere:
-      "Bộ nhớ chạy trên Honcho. Novogent chỉ tự thiết lập được trên Linux; ở đây, hãy kết nối một Honcho bạn đang chạy trong Cài đặt > Bộ nhớ của ứng dụng.",
+      "Bộ nhớ chạy trên Honcho. Novogent tự thiết lập được Honcho trên Linux và macOS; ở đây, hãy mở Cài đặt > Bộ nhớ trong ứng dụng để kết nối một Honcho bạn đang chạy.",
     docker: {
       missing:
         "Bộ nhớ chạy trên Honcho trong Docker, nhưng máy tính này chưa có Docker. Cài đặt Docker kèm Compose, rồi thiết lập bộ nhớ trong Cài đặt > Bộ nhớ của ứng dụng.",
@@ -390,7 +390,7 @@ export const installer: Translated = {
         "Bộ nhớ chạy trên Honcho trong Docker, nhưng Docker từ chối tài khoản này. Thêm tài khoản vào nhóm docker, rồi thiết lập bộ nhớ trong Cài đặt > Bộ nhớ của ứng dụng.",
     },
     problems: {
-      unsupported: "Novogent chỉ tự thiết lập Honcho cho bộ nhớ trên Linux.",
+      unsupported: "Novogent chỉ tự thiết lập Honcho cho bộ nhớ trên Linux và macOS.",
       noDocker: "Chưa có Docker kèm Compose.",
       dockerStopped: "Docker không chạy.",
       dockerDenied: "Docker từ chối tài khoản này.",

@@ -12,6 +12,28 @@ export const readiness: Translated = {
   allSet: "Alt, der skal sættes op, er sat op.",
   todo_one: "{{count}} mangler",
   todo_other: "{{count}} mangler",
+  onboarding: {
+    title: "Opsætning med {{main}}",
+    footer: "{{main}} tager ét trin op ad gangen undervejs i arbejdet med dig.",
+    steps: {
+      preferences: "Sådan skal dine Bots arbejde for dig",
+      firstWork: "Den første rigtige opgave",
+      team: "Dit team af Bots og en plan",
+      memory: "Fælles hukommelse for alle Bots",
+      safety: "Backup, notifikationer og fjernadgang",
+    },
+    next: "Næste",
+    done: "Færdig",
+    skipped: "Sprunget over",
+    close: "Luk opsætningen",
+    continue: "Fortsæt i chatten",
+    start: "Start opsætningen i chatten",
+    again: "Start opsætningen igen",
+    startLine:
+      "{{main}} foreslår indstillinger, der passer til dig, og går så videre trin for trin.",
+    draft: "Lad os fortsætte med at sætte Novogent op.",
+    failed: "Opsætningen blev ikke ændret. Prøv igen.",
+  },
   groups: {
     todo: "Skal laves",
     ready: "Klar",

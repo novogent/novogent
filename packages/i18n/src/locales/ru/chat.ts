@@ -125,6 +125,14 @@ export const chat: Translated = {
       failed: "Не удалось привязать {{app}}",
       someone: "Кто-то из команды",
     },
+    settings: {
+      applied_one: "{{name}}: применена {{count}} настройка",
+      applied_few: "{{name}}: применены {{count}} настройки",
+      applied_many: "{{name}}: применено {{count}} настроек",
+      applied_other: "{{name}}: применено {{count}} настройки",
+      declined: "{{name}}: настройки оставлены без изменений",
+      someone: "Кто-то из команды",
+    },
   },
   run: {
     failed: "Ошибка",

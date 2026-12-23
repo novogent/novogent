@@ -119,6 +119,12 @@ export const chat: Translated = {
       failed: "{{app}} लिंक नहीं हुआ",
       someone: "किसी",
     },
+    settings: {
+      applied_one: "{{name}} ने {{count}} सेटिंग लागू की",
+      applied_other: "{{name}} ने {{count}} सेटिंग लागू कीं",
+      declined: "{{name}} ने सेटिंग वैसी ही रहने दीं",
+      someone: "किसी",
+    },
   },
   run: {
     failed: "पूरा नहीं हुआ",

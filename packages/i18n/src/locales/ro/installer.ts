@@ -396,7 +396,7 @@ export const installer: Translated = {
     turnOn:
       "Ca să activezi memoria, alege modelele ei în aplicație, în Setări > Memorie, apoi apasă Configurează memoria.",
     elsewhere:
-      "Memoria funcționează cu Honcho. Pe Linux, Novogent îl configurează automat. Aici, conectează în aplicație un Honcho pe care îl rulezi tu, în Setări > Memorie.",
+      "Memoria funcționează cu Honcho. Pe Linux și macOS, Novogent îl configurează automat. Aici, conectează în aplicație un Honcho pe care îl rulezi tu, în Setări > Memorie.",
     docker: {
       missing:
         "Memoria funcționează cu Honcho în Docker, care nu există pe acest computer. Instalează Docker cu Compose, apoi configurează memoria în aplicație, în Setări > Memorie.",
@@ -406,7 +406,7 @@ export const installer: Translated = {
         "Memoria funcționează cu Honcho în Docker, care refuză acest cont. Adaugă contul în grupul docker, apoi configurează memoria în aplicație, în Setări > Memorie.",
     },
     problems: {
-      unsupported: "Novogent configurează automat Honcho pentru memorie doar pe Linux.",
+      unsupported: "Novogent configurează automat Honcho pentru memorie doar pe Linux și macOS.",
       noDocker: "Lipsește Docker cu Compose.",
       dockerStopped: "Docker nu rulează.",
       dockerDenied: "Docker refuză acest cont.",
