@@ -1016,7 +1016,7 @@ test("publish_report answers through the channel and the report is listed; a rep
   await channel.close();
 });
 
-test("a slow prompt refresh keeps the Bot channel live while another server waits", async () => {
+test("a slow prompt refresh keeps the Bot channel live and answering while another server waits", async () => {
   const { hub, home } = await fakeHermes();
   const file = join(home, "novogent", "server.json");
   const waiting = await openToolChannel(hub, { port: 5755, checkMs: 60_000 });
@@ -1040,6 +1040,10 @@ test("a slow prompt refresh keeps the Bot channel live while another server wait
       await new Promise((resolve) => setTimeout(resolve, 5));
     await waiting.check();
     assert.equal(waiting.holding(), false);
+    // A refused caller gets 401; this call is let in, and only its empty report is refused.
+    const args = { title: "Nothing", body: "  " };
+    const reached = await toolCall(await opening, "publish_report", { profile: "ada", args });
+    assert.equal(reached.status, 422);
   } finally {
     finish.resolve();
     await (await opening).close();
@@ -1060,6 +1064,7 @@ test("only the server holding the channel writes the prompt files, and one takin
     ...quiet,
     onHold: () => writePromptFile(devHub, "operating-policy.md", devPolicy),
   });
+  await dev.check();
   assert.equal(readFileSync(file, "utf8"), devPolicy);
 
   const stack = await openToolChannel(stackHub, {
@@ -1068,6 +1073,7 @@ test("only the server holding the channel writes the prompt files, and one takin
     ...quiet,
     onHold: () => writePromptFile(stackHub, "operating-policy.md", "# Test stack's policy"),
   });
+  await stack.check();
   assert.equal(readFileSync(file, "utf8"), "# Test stack's policy");
   await dev.check();
 

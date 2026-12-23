@@ -270,7 +270,8 @@ export async function openToolChannel(
     );
   }, options.checkMs ?? CHECK_MS);
   timer.unref();
-  await publishing;
+  // `onHold` goes through every Bot, and the plugin already calls the address in the file: a caller
+  // that waited for it here would refuse every Bot until then.
   return {
     get token() {
       return token;

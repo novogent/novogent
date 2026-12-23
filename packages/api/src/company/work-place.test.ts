@@ -169,6 +169,7 @@ async function another(t: TestContext, home: string) {
       log: (line) => lines.push(line),
     });
     while (!layer.channel()) await new Promise((resolve) => setImmediate(resolve));
+    await layer.channel()?.check();
     return { lines, layer };
   };
   const start = async () => {
@@ -264,6 +265,7 @@ test("a rule Hermes no longer has never reads as held, and the server with the c
   const { layer, lines } = await other.open();
   t.after(() => layer.stop());
   assert.deepEqual(await seen(), ["one", true, null]);
+  lines.length = 0;
   rmSync(join(home, "novogent", "work-place.json"));
   assert.deepEqual(await seen(), ["one", false, null]);
   await layer.channel()?.check();
