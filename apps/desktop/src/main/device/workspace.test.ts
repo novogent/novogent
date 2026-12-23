@@ -529,6 +529,21 @@ test("a command is cancelled only from its own conversation", async (t) => {
   assert.equal("result" in done && done.result.exit_code, 130);
 });
 
+test("signing out for the person ends the work and shows nothing of it", async (t) => {
+  const c = await computer(t);
+  await c.rule();
+  const at = await c.turn();
+  const long = c.exec(at, await c.grant(at), "sleep 30");
+  await settled();
+  assert.equal(c.workspace.answers().length, 1);
+  c.state.account = null;
+  c.workspace.forget();
+  c.runs.clear();
+  await long;
+  assert.deepEqual([c.workspace.answers(), c.runs.read(), c.runs.running], [[], [], 0]);
+  assert.equal(c.workspace.mark(ada, window), null);
+});
+
 test("only an address that proves which machine answers is linked", async (t) => {
   for (const server of ["http://192.168.1.5:5732", "http://office.local", "http://nas"]) {
     const c = await computer(t, { server });

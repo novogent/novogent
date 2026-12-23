@@ -156,6 +156,16 @@ class Devices {
     for (const { workspace } of this.followed.values()) workspace.stopEverything();
   }
 
+  /** The app signed out of every workspace: its window closes, and what it showed is gone. */
+  forget(): void {
+    this.window.close();
+    for (const { names, workspace } of this.followed.values()) {
+      workspace.forget();
+      names.clear();
+    }
+    this.runs.clear();
+  }
+
   private tell(): void {
     this.window.tell();
     if (this.running === this.runs.running) return;

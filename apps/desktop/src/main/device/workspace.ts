@@ -165,6 +165,14 @@ export class DeviceWorkspace {
     this.link.restart();
   }
 
+  /** The app signed out for the person: nothing here is shown as theirs any more. */
+  forget(): void {
+    this.stopEverything();
+    this.person = null;
+    this.unreported.clear();
+    this.signInChanged();
+  }
+
   /** Ends every command, question and grant, and leaves the person's answers as they are. */
   stopEverything(): void {
     for (const turn of this.turns.values()) turn.end.abort();

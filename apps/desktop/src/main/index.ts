@@ -696,6 +696,8 @@ async function verifyPerson(): Promise<boolean> {
 
 /** Signs this app out of every company and closes what shows one, leaving the companies in the app. */
 async function forgetSignIns(): Promise<void> {
+  // First, so that no Bot's command runs on while the sessions are cleared.
+  devices?.stopEverything();
   settings.update({
     companies: companies().map((company) => {
       const left = { ...company };
@@ -714,6 +716,7 @@ async function forgetSignIns(): Promise<void> {
       await session.fromPartition(partitionOf(id)).clearData();
     }),
   );
+  devices?.forget();
 }
 
 const lock = new AppLock({

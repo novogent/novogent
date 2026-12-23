@@ -80,6 +80,10 @@ export class ComputerWindow {
     void window.loadURL(PAGE).catch(() => undefined);
   }
 
+  close(): void {
+    this.window?.destroy();
+  }
+
   /** Has the page read everything again. */
   tell(): void {
     this.window?.webContents.send(COMPUTER_CHANNELS.changed);

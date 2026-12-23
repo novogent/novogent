@@ -31,6 +31,12 @@ export class Runs {
     return this.list;
   }
 
+  /** Empties the list; what still runs is counted until it ends. */
+  clear(): void {
+    this.list = [];
+    this.tell();
+  }
+
   follow(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => void this.listeners.delete(listener);
