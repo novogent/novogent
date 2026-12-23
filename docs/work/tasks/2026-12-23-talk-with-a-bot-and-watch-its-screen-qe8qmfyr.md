@@ -1,0 +1,61 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - wtbdgqic
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:20:07.195Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:08.936Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:39.519Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Talk with a Bot and watch its screen
+
+## Objective
+
+Voice notes, dictation, reading aloud, live calls and the Bot's computer screen work on the phone.
+
+## Scope
+
+Cover recording and playing voice notes, dictation into the composer, reading replies aloud, live calls in the modes the web offers, and the Bot's screen with its controls. The web's voice code uses browser audio worklets, so choose a native audio path that supplies the same frames to the shared call logic in `packages/core/src/voice`.
+
+Handle permission refusal, an incoming phone call, headphones, Bluetooth, silent mode and a call that continues while the screen is locked. A Bot rings only inside the open app, under ADR-018.
+
+## Acceptance criteria
+
+- [ ] A recorded note plays back in the chat on the phone and the web.
+- [ ] A live call carries speech both ways and lets the person talk over the Bot.
+- [ ] Refusing the microphone explains how to allow it and leaves typing usable.
+- [ ] An interruption by another call pauses the conversation and lets the person resume.
+- [ ] The Bot's screen opens, updates and takes the person's control where their rights allow.
+
+## Verification
+
+Native specs with the fake voice service and a recorded input on both systems. Cover refused permission, an interruption and a dropped connection. Record latency in a release build.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Echo, Bluetooth and the real microphone need a physical phone and stay named gaps. No paid voice service without authorization.

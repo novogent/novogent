@@ -1,0 +1,63 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - yvl84ory
+  - 1sf7cili
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:19:56.690Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:19:58.379Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:37.672Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Pair a phone and sign in
+
+## Objective
+
+A person opens the app, scans a code or types an address, signs in and stays signed in, with no technical knowledge.
+
+## Scope
+
+Cover the first screen, QR scan with the camera, typed address, opening a pairing link, sign-in through the system browser with a passkey or password, accepting an invitation, sign-out and several workspaces side by side. The pairing code is made on a signed-in device or the installation page, works once, expires, and carries the local and outside addresses. Use the local address on the same network and the outside one elsewhere, after checking that both are the same installation.
+
+Extend the device code flow in `packages/auth/src/desktop.ts` to a phone client. Its session reaches secure storage and no script or log. Add the app lock with Face ID, Touch ID or fingerprint, and the phone in the device list. Replace the build-time server address. Remove `privateData` once the scaffold no longer calls it.
+
+## Acceptance criteria
+
+- [ ] A new phone goes from a scanned code to the signed-in home screen without typing an address.
+- [ ] A pairing code that expired, was used or belongs to another installation is refused with a plain explanation.
+- [ ] Two workspaces keep separate sessions, and signing out of one leaves the other signed in.
+- [ ] Closing the phone from another device signs it out on its next contact and clears its stored list.
+- [ ] Plain HTTP to a public address is refused before any credential is sent.
+- [ ] The app lock hides content in the app switcher and asks again after the app returns.
+
+## Verification
+
+API and auth tests for the pairing code's single use, expiry and rate limit. Native specs on both systems for pairing, password sign-in, invitation, two workspaces, remote close and refusal of a public HTTP address. Use the simulators' enrolled biometrics for the lock. Inspect secure storage and server logs for the token.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Simulators have no useful camera, so test the scanner through the pairing link and name the camera as a device gap. Confirm that the iOS local network exception covers private IP addresses.

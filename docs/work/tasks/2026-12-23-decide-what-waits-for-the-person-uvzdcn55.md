@@ -1,0 +1,58 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - lw378v0a
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:20:12.365Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:13.800Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:40.454Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Decide what waits for the person
+
+## Objective
+
+Everything that waits for the person is on one screen and can be settled there.
+
+## Scope
+
+Build For you with its counts, questions, decisions, results, proposals and their answers, the decision list and detail with its record and undo, and recent Bot actions. Use the shared card answers from rich replies.
+
+## Acceptance criteria
+
+- [ ] The tab's count matches the open items and the web's count.
+- [ ] An item answered on the phone leaves the list on every device.
+- [ ] An answered decision shows who decided, when and why, and can be undone where the web allows it.
+- [ ] An item the person may not decide offers no answer.
+
+## Verification
+
+Native specs on both systems with the web as the second client, a decision, an undo and an account without the right.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Items keep their own card designs. This task adds no new kind.

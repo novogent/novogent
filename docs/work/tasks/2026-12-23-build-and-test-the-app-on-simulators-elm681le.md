@@ -1,0 +1,61 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - oyhnkdvy
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:19:52.086Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:19:53.562Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:36.743Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Build and test the app on simulators
+
+## Objective
+
+Give every later task a working local build and a repeatable test on an iPhone simulator, an iPad simulator and an Android emulator.
+
+## Scope
+
+Own `apps/native` configuration, its scripts and a native test runner under `tooling/`. Set the identifier `com.novogent.bot`. Remove the scaffold screens, `heroui-native`, the unused images and the web target. Move to the latest Expo SDK 58 release. Add the root commands that build and open the app on each system, with no Expo account.
+
+Choose the end-to-end tool for simulators (Maestro is the proposal) and connect it to the isolated stack that `pnpm smoke` starts, with the development Hermes and the fake model. Install the Android emulator and one system image, which this Mac lacks. Exclude signing for devices and stores.
+
+## Acceptance criteria
+
+- [ ] A clean checkout builds and opens the app on an iPhone simulator, an iPad simulator and an Android emulator with documented root commands.
+- [ ] One command starts the isolated stack, runs a native spec on both systems and stops what it started.
+- [ ] The app reaches the stack's server from the Android emulator, whose loopback address differs from the Mac's.
+- [ ] A spec that expects a missing screen fails with a screenshot and a log.
+- [ ] No scaffold screen, placeholder identifier or unused dependency remains.
+
+## Verification
+
+Run the example spec on both systems, then break its expectation and observe the failure. `pnpm --filter native check-types`, `pnpm deps:check`, `pnpm deadcode:check`. Record the simulator models, system versions and build times.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Xcode 27.2 and iOS 27.2 simulators are installed. The Android SDK has no `emulator` or `system-images` folder. Native runs need their own lock so they do not hold back typechecks.

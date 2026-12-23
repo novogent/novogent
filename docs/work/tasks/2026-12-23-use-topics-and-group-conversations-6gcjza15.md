@@ -1,0 +1,59 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - wyfb7mu2
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:20:09.044Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:10.672Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:39.826Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Use topics and group conversations
+
+## Objective
+
+Side topics with a Bot and rooms with several people and Bots work as they do on the web.
+
+## Scope
+
+Cover the topic list, opening, naming, branching, archiving and search across chats, and groups with their members, mentions, turn order, unread marks and settings. Use the topic and group rules in `packages/core` and the shared chat view.
+
+## Acceptance criteria
+
+- [ ] A topic opened on the phone appears on the web with the same history.
+- [ ] Branching from a message opens the new topic at that message.
+- [ ] Search finds a message in another topic and opens it there.
+- [ ] A group shows who wrote each message and only the people meant to read it can open it.
+- [ ] A person removed from a group loses the open conversation at once.
+
+## Verification
+
+Native specs on both systems with two people and two Bots, a branch, a cross-topic search and a removal while the group is open.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Sharing rules are still being completed by the plan on Bot access. Read its current state before starting.

@@ -1,0 +1,61 @@
+---
+schemaVersion: 1
+status: ready
+priority: high
+owner: null
+dependsOn:
+  - t8h17i58
+plan: v18o39h1
+reason: null
+history:
+  - at: 2026-12-23T19:20:00.269Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: create
+    from: null
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:01.802Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: draft
+    to: draft
+    reason: null
+  - at: 2026-12-23T19:20:38.290Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: draft
+    to: ready
+    reason: null
+---
+
+# Open the Bots and move around the app
+
+## Objective
+
+The app opens on the person's Bots and reaches every part of the workspace from there.
+
+## Scope
+
+Build the roster with faces, states, sections, unread marks and search, the four phone tabs with their counts, More, the workspace and account menu, the command search, and the person's own menu order. On an iPad use the wide arrangement with the list beside the open page, including rotation and split screen. Store the chat list on the phone without message text, and draw it before the server answers.
+
+Handle links that open a page in the app from a browser, a notification or another app. A link to another workspace switches to it or explains why it cannot.
+
+## Acceptance criteria
+
+- [ ] The stored list draws without a connection and says that the workspace cannot be reached.
+- [ ] A Bot's state and unread mark change while the list is open.
+- [ ] Every page of the workspace the person may open is reachable from the tabs, More or search.
+- [ ] An iPad shows the list beside the page, and keeps the place when it rotates or splits.
+- [ ] The stored list holds no message text.
+
+## Verification
+
+Native specs on iPhone, iPad and Android for the roster, tabs, search, menu order, an offline start and a link into a second workspace. Read the app's stored files after a conversation.
+
+## Evidence
+
+<!-- Actual results go here. -->
+
+## Notes
+
+Follow the phone tabs and page frame in the design system. The menu a person arranged on the web is the same menu here.
