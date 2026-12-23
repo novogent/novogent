@@ -689,11 +689,18 @@ export class BotConnection {
    * Makes the chats this connection holds take up the profile's settings again, such as where its
    * commands run: the gateway re-reads them only for a client attaching to a chat, so each one is
    * detached and opened anew, and clients resync. A chat with a turn running or queued keeps the
-   * settings that turn was admitted under, and is reattached once its turn completes.
+   * settings that turn was admitted under, and is reattached once its turn completes. A chat
+   * deleted outside this server is forgotten by then and holds nobody else's back.
    */
   async reattach(): Promise<void> {
     const chats = [...(this.botChat ? [null] : []), ...this.topics.keys()];
-    await Promise.all(chats.map((topic) => this.reattachChat(topic)));
+    await Promise.all(
+      chats.map((topic) =>
+        this.reattachChat(topic).catch((error: unknown) => {
+          if (!chatGoneSchema.safeParse(error).success) throw error;
+        }),
+      ),
+    );
   }
 
   private async reattachChat(topic: string | null): Promise<void> {

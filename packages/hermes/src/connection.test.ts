@@ -76,6 +76,35 @@ test("the messages Hermes titles a topic from are stored without the writer's na
   assert.deepEqual(await send("And the budget"), labelled("[Ada] And the budget"));
 });
 
+test("new settings reach the other chats when one was deleted outside, and any other failure is told", async () => {
+  let reason = "storage_unavailable";
+  const { bot, sent } = connected((method, params) => {
+    if (method === "session.resume" && params.session_id === "gone")
+      throw Object.assign(new Error(reason), { data: { reason } });
+    return { subscription_id: "sub" };
+  });
+  Object.defineProperty(bot, "topics", {
+    value: new Map([
+      ["gone", null],
+      ["kept", null],
+    ]),
+  });
+  Object.defineProperty(bot, "open", {
+    value: async (topic: string) => ({
+      sessionId: topic,
+      running: false,
+      pending: { queued: [], started: [] },
+    }),
+  });
+  await bot.reattach();
+  assert.deepEqual(
+    sent.filter(({ method }) => method === "session.detach").map(({ params }) => params.session_id),
+    ["kept"],
+  );
+  reason = "permission_denied";
+  await assert.rejects(bot.reattach(), /permission_denied/);
+});
+
 test("a command's words are cleaned too, a steer goes back as a message and one kept for later is refused", async () => {
   const { bot, sent } = connected((method) =>
     method === "bot_relay.deliver" ? { status: "queued" } : { type: "exec", output: "ok" },
