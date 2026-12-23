@@ -379,7 +379,7 @@ export class UpdateDesk {
       // The first failure said that it tries again; that it stopped is news of its own, and an open
       // card with the same title would swallow it.
       const key = `${again ? "failed" : "stopped"}:${build}`;
-      if (!again) await this.takeBack(next, build, ["failed"]);
+      if (!again) await this.takeBack(next, build, ["will", "failed"]);
       next = await this.tellOnce(next, key, { kind: "failed", ...versions, again });
       if (!next.told[key]) return next;
     } else {

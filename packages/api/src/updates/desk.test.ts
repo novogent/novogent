@@ -213,7 +213,7 @@ test("an update cut off by a crash is told as failed and tried again later", asy
     told.map((news) => (news.kind === "failed" ? news.again : news.kind)),
     ["will", true, false],
   );
-  assert.deepEqual(withdrawn, ["card-2"]);
+  assert.deepEqual(withdrawn, ["card-1", "card-2"]);
 });
 
 test("off, postponed and what needs Hermes do not install, and each says why", async () => {

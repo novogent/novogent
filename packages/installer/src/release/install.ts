@@ -34,12 +34,16 @@ import { unpackRelease } from "./unpack";
 // a process of its own does the work, the installed version's code decides whether the release is
 // genuine, and the release's own `novogent update` switches to it, as one a person runs does.
 
-/** The version and build `current` names, or null when nothing is installed. */
+/** The version and build `current` names, or null when nothing whole is installed. */
 export function installedBuild(layout: Layout) {
   const root = currentRoot(layout);
   if (!root) return null;
-  const { version, builtAt } = readPackage(root);
-  return { version, builtAt };
+  try {
+    const { version, builtAt } = readPackage(root);
+    return { version, builtAt };
+  } catch {
+    return null;
+  }
 }
 
 /** What the updater does not need of the server that starts it: npm and Hermes run below it. */
