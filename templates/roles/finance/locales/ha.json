@@ -1,0 +1,28 @@
+{
+  "title": "Kuɗi",
+  "promise": "Ya san bashin da ake bi da lokacin biyansa",
+  "purpose": "Invoices, kuɗaɗen biya da tsabar kuɗi",
+  "keeps": {
+    "invoices": "Invoices da bashin da kwastomomi ba su biya ba, a records/invoices",
+    "bills": "Kuɗaɗen da za a biya da ranakun biyansu, a records/bills",
+    "rates": "Farashi da kuɗin kowace awa, a records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Manhajar lissafin kuɗi ko bayanan banki",
+      "use": "Yana karanta kuɗin da ke shiga da fita; ba ya tura kuɗi"
+    }
+  },
+  "routines": {
+    "money-due": "Kuɗin da lokacinsa ya yi",
+    "unbilled": "Aikin da ba a yi wa invoice ba tukuna"
+  },
+  "firstTask": "Jera bashin da muke bi da wanda ake bin mu",
+  "records": {
+    "clients": "Abokan hulɗa",
+    "invoices": "Invoices",
+    "bills": "Kuɗaɗen da za a biya",
+    "time": "Awoyin aiki",
+    "rates": "Kuɗin kowace awa"
+  }
+}

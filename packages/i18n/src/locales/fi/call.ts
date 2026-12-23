@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Soita",
+  startLabel: "Soita {{name}}-botille",
+  heading: "Puhelu: {{name}}",
+  back: "Takaisin puheluun",
+  onCall: "Puhelussa",
+  status: {
+    connecting: "Yhdistetään…",
+    listening: "Kuuntelee",
+    transcribing: "Miettii",
+    thinking: "Miettii",
+    speaking: "Puhuu",
+    waiting: "{{name}} odottaa sinua näytöllä",
+    ended: "Puhelu päättyi",
+    muted: "Mykistetty",
+  },
+  you: "Sinä",
+  spokenMark: "Sanottu puhelussa",
+  doneTalking: "Olen valmis",
+  mute: "Mykistä",
+  typeInstead: "Kirjoita sen sijaan",
+  end: "Lopeta puhelu",
+  openChat: "Avaa keskustelu",
+  tryAgain: "Yritä uudelleen",
+  chooseVoice: "Valitse ääni",
+  turnByTurn: "Puhu vuorotellen",
+  problems: {
+    notSetUp: "{{name}} ei vielä kuule eikä puhu. Valitse ääni, niin voitte keskustella.",
+    notHeard: "Tuosta ei saanut selvää. Sano se uudelleen.",
+    notSent: "Sanomasi ei mennyt perille ({{name}}). Sano se uudelleen.",
+    notSpoken: "Vastausta ei voitu lukea ääneen. Se on luettavissa keskustelussa.",
+    replyFailed: "{{name}} ei pystynyt vastaamaan. Sano asiasi uudelleen tai lopeta puhelu.",
+    liveFailed: "{{name}}-botin reaaliaikainen ääni katkesi. Yritä uudelleen tai puhu vuorotellen.",
+  },
+};

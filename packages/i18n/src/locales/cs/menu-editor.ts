@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Upravit nabídku",
+  saved: "Nabídka uložena.",
+  undone: "Předchozí nabídka je zpět.",
+  unavailable: "Nabídku se nepodařilo načíst. Zkuste to znovu.",
+  failed: "Nabídku se nepodařilo uložit. Zkuste to znovu.",
+  conflict:
+    "Nabídka se mezitím změnila jinde. Otevřete úpravy znovu a uvidíte její poslední podobu.",
+  hint: "Přetáhněte stránky a skupiny, kam chcete. Skryté stránky zůstanou v nabídce „Další“.",
+  main: "Hlavní nabídka",
+  show: "Zobrazit v nabídce: {{name}}",
+  hide: "Přesunout do „Další“: {{name}}",
+  hidden: "{{name}} je teď v nabídce „Další“.",
+  allShown: "V nabídce jsou všechny stránky. Přetažením sem stránku skryjete.",
+  up: "Posunout nahoru",
+  down: "Posunout dolů",
+  options: "Možnosti: {{name}}",
+  moveTo: "Přesunout do",
+  empty: "Přetáhněte sem stránku.",
+  addGroup: "Přidat skupinu",
+  addGroupHint: "Nebo novou skupinu vytvořte přetažením stránky sem.",
+  groupName: "Název skupiny",
+  untitled: "Nová skupina",
+  groupPlaceholder: "Studium, cestování…",
+  removeGroup: "Zrušit skupinu, stránky nechat",
+  titleError: "Pojmenujte každou skupinu jinak.",
+  invalid:
+    "Zkontrolujte, jestli má každá skupina jiný název a každá stránka je v nabídce jen jednou.",
+  limit: "Nejvyšší počet skupin: {{max}}.",
+  placed: "{{name}} je ve skupině {{group}}, pozice {{position}}.",
+  movedGroup: "{{name}} je teď {{position}}. skupina.",
+  ungrouped: "Stránky ze skupiny {{name}} jsou v hlavní nabídce.",
+  reset: "Vrátit výchozí",
+  undo: "Vrátit poslední uložení",
+  save: "Uložit nabídku",
+};

@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Přivádí lidi a ukazuje, co zabralo",
+  "purpose": "Kampaně, obsah a příspěvky na sociální sítě",
+  "keeps": {
+    "campaigns": "Reklamní kampaně, jejich rozpočty a výsledky, v records/campaigns a records/ads",
+    "content": "Obsahový kalendář od nápadu po zveřejnění, v records/content",
+    "posts": "Příspěvky na sociální sítě a jejich schvalování, v records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Reklamní účet",
+      "use": "Čte výsledky a upravuje rozpočty v rámci plánu"
+    },
+    "social": {
+      "name": "Účty na sociálních sítích",
+      "use": "Zveřejňuje schválené příspěvky a čte odpovědi"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampaně mimo rozpočet",
+    "content-due": "Obsah a příspěvky na řadě"
+  },
+  "firstTask": "Sestav obsahový kalendář na příští měsíc",
+  "records": {
+    "campaigns": "Reklamní kampaně",
+    "ads": "Denní výsledky reklam",
+    "content": "Články a stránky",
+    "posts": "Příspěvky na sociální sítě"
+  }
+}

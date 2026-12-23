@@ -1,0 +1,9 @@
+{
+  "title": "Pääbotti",
+  "promise": "Auttaa päivän tehtävissä ja koordinoi muita Botteja",
+  "purpose": "Hoitaa tehtäväsi ja ottaa tarvittaessa muita Botteja avuksi",
+  "keeps": {
+    "open": "Tehtävät, jotka annat suoraan minulle",
+    "plan": "Työtilan suunnitelma, jos sellainen on (company/plan)"
+  }
+}

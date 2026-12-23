@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} nori įvykdyti terminalo komandą",
+    folder: "{{name}} nori peržiūrėti aplanką",
+    folderWrite: "{{name}} nori keisti failus aplanke",
+    site: "{{name}} nori pasiekti {{host}}",
+    screen: "{{name}} nori naudotis savo kompiuteriu",
+    reason: "Kodėl klausia: {{reason}}",
+    once: "Leisti",
+    session: "Leisti šiame pokalbyje",
+    always: "Visada leisti",
+    deny: "Neleisti",
+    denyWithReason: "Neleisti ir paaiškinti kodėl",
+    reasonLabel: "Ką {{name}} turėtų daryti vietoj to?",
+    reasonPlaceholder: "Neprivaloma",
+    sendDeny: "Neleisti",
+    showMore: "Rodyti daugiau",
+    showLess: "Rodyti mažiau",
+    more: "Daugiau parinkčių",
+  },
+  question: {
+    from: "Klausia {{name}}",
+    several: "Keli klausimai",
+    step: "Klausimas {{current}} iš {{total}}",
+    suggests: "{{name}} siūlo",
+    write: "Parašyti kitą atsakymą",
+    typeAnswer: "Parašykite atsakymą",
+    send: "Siųsti",
+    skip: "Praleisti",
+  },
+  secret: {
+    title: "Botui {{name}} reikia rakto",
+    field: "Raktas",
+    note: "Saugomas Boto {{name}} nustatymuose, o ne šiame pokalbyje.",
+    save: "Išsaugoti",
+    waitsForManager:
+      "Raktą ar prisijungimo duomenis Botui {{name}} gali duoti tik tas, kas turi teisę jį valdyti. Paprašykite jo juos pridėti arba pasirinkite „Ne dabar“ ir tęskite be jų.",
+  },
+  request: {
+    title: "{{name}} prašo rakto arba slaptažodžio",
+    note: "Duomenys pateks tiesiai į saugojimo vietą. {{name}} jų nematys, šiame pokalbyje jų taip pat nebus.",
+    goesTo: "Bus siunčiama į {{hosts}}",
+    says: "{{name}} sako: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Nustato paslaugą, kurią naudoja Boto įrankis",
+      },
+      accounts: {
+        addKey: "Prideda modelių paslaugos raktą",
+        probeServer: "Patikrina modelių serverį jo adresu",
+        saveServer: "Išsaugo modelių serverį visiems Botams",
+      },
+      backups: {
+        restore: "Viską šiame „Novogent“ pakeičia atsargine kopija ir paleidžia jį iš naujo",
+        setS3: "Nustato saugyklą, į kurią įkeliamos atsarginės kopijos",
+      },
+      computer: {
+        answerSetup: "Perduoda serverio slaptažodį kompiuterio sąrankai",
+      },
+      connections: {
+        addByAddress: "Prideda Botui jungtį pagal adresą",
+      },
+      memory: {
+        addLinkedSpace: "Susieja atminties erdvę iš kito kompiuterio",
+        connect: "Prijungia atmintį prie paslaugos",
+      },
+      messaging: {
+        savePlatform: "Nustato Botui žinučių programėlę",
+        telegramLink: "Susieja „Telegram“ botą su Botu",
+      },
+      passwords: {
+        add: "Išsaugo prisijungimo duomenis arba mokėjimo kortelę Boto saugykloje",
+        addKey: "Išsaugo raktą, kurį gali naudoti Boto terminalo komandos",
+        replaceKey: "Pakeičia Boto turimą raktą",
+        unlock: "Atrakina slaptažodžių tvarkyklę",
+      },
+      remoteAccess: {
+        change: "Pakeičia, kaip „Novogent“ pasiekiamas iš išorės",
+      },
+      routines: {
+        saveHook: "Nustato rutinos webhooką ir jo slaptąjį raktą",
+      },
+      voice: {
+        choose: "Nustato visų Botų balso paslaugą",
+      },
+    },
+    refused: "Nepriimta. {{name}} paaiškins kodėl.",
+    saved: "Išsaugota",
+    savedLine: "{{name}} sužinos, kad duomenys išsaugoti, bet jų nematys.",
+    answered: "Jau pateikta",
+    answeredLine: "{{name}} jau gavo, ko čia prašė.",
+    forbidden: "Tai gali pateikti tik savininkas",
+    forbiddenLine:
+      "Tai keičia visos sistemos nustatymą. Paprašykite savininko atidaryti šį pokalbį.",
+    failed: "Nepavyko pateikti. Bandykite dar kartą.",
+  },
+  scan: {
+    title: "{{name}} prašo nuskaityti kodą",
+    for: {
+      messaging: {
+        telegramStart: "Sukuria Botui {{bot}} atskirą „Telegram“ botą",
+        whatsAppStart: "Susieja „WhatsApp“ su Botu {{bot}}",
+      },
+    },
+    show: "Rodyti kodą",
+    note: "Kodas rodomas tik jūsų ekrane. {{name}} jo nemato.",
+    forbidden: "Nuskaityti gali tik savininkas",
+    forbiddenLine:
+      "Taip su Botu susiejama žinučių programėlė. Paprašykite savininko atidaryti šį pokalbį.",
+    ownerAtIt: "Savininkas šiuo metu nuskaito kodą.",
+    failed: "Nepavyko pradėti. Bandykite dar kartą.",
+  },
+  sudo: {
+    title: "Botui {{name}} reikia kompiuterio slaptažodžio",
+    field: "Slaptažodis",
+    note: "Bus panaudotas tik šiai komandai, pokalbyje jo nebus.",
+  },
+  unlock: {
+    title: "Botui {{name}} reikia slaptažodžio: {{what}}",
+    field: "Slaptažodis",
+    note: "Atrakins tik laikinai. Slaptažodis pokalbyje nesaugomas.",
+  },
+  code: {
+    title: "Įveskite {{site}} kodą",
+    titlePlain: "Įveskite kodą",
+    field: "Kodas",
+    hint: "Iš autentifikavimo programėlės, SMS žinutės arba el. laiško.",
+    note: "Bus perduotas tiesiai svetainei, pokalbyje jo nebus.",
+    enter: "Įvesti",
+  },
+  login: {
+    title: "Išsaugoti {{site}} prisijungimo duomenis",
+    identifier: "El. paštas arba prisijungimo vardas",
+    password: "Slaptažodis",
+    note: "Laikomi Boto {{name}} saugykloje, o ne šiame pokalbyje.",
+    save: "Išsaugoti",
+  },
+  notNow: "Ne dabar",
+  sending: "Siunčiama…",
+  failed: "Jūsų atsakymas Boto {{name}} nepasiekė. Bandykite dar kartą.",
+  receipt: {
+    once: "Leista",
+    session: "Leista šiame pokalbyje",
+    always: "Visada leidžiama",
+    deny: "Neleista",
+    answered: "Atsakyta",
+    missed: "Klausė jūsų, atsakymo negavo",
+    instead: "Vietoj atsakymo parašėte žinutę",
+    declined: "Praleista",
+    value: "Išsiųsta",
+    expired: "Baigėsi prašymo laikas",
+  },
+  done: {
+    undo: "Atsiimti",
+    sent: "Atsakymas išsiųstas.",
+    sentWith: "Atsakymas išsiųstas: {{answer}}",
+    back: "Atsiimta",
+    ran: "Tai jau įvykdyta, todėl atsiimti nebegalima.",
+    askAgain: "{{name}} tai sužinos ir paklaus dar kartą.",
+    mayRun: "{{name}} sužinos, kad gali tęsti.",
+    forgot: "Kitą kartą {{name}} vėl paklaus.",
+    failed: "Nepavyko atsiimti. Bandykite dar kartą.",
+    gone: "Šio atsakymo atsiimti nebegalima.",
+  },
+  stopAsking: {
+    action: "Šiame pokalbyje nebeklausti",
+    done: "Šiame pokalbyje {{name}} iš anksto nebeklaus.",
+    chip: "Iš anksto neklausia",
+    everywhereBody:
+      "{{name}} niekada neklausia iš anksto: taip nustatyta visam Botui, ne tik šiam pokalbiui.",
+    resume: "Vėl pirma klausti",
+    failed: "Nepavyko pakeisti. Bandykite dar kartą.",
+  },
+};

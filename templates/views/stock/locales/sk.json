@@ -1,0 +1,17 @@
+{
+  "title": "Zásoby",
+  "promise": "Čo sa minie ako prvé",
+  "use": "Stav zásob produktov oproti limitom na doobjednanie, od najnižšieho",
+  "page": {
+    "low": "treba doobjednať",
+    "of": "limit"
+  },
+  "sample": {
+    "at": "Dnes, 8:00",
+    "a": "Ľanová zástera",
+    "b": "Dubová tácka",
+    "c": "Keramický hrnček",
+    "d": "Bavlnený obrúsok",
+    "anote": "V piatok príde 40 ks"
+  }
+}

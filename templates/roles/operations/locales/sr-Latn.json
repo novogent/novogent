@@ -1,0 +1,24 @@
+{
+  "title": "Poslovanje",
+  "promise": "Brine da zalihe i porudžbine teku bez zastoja",
+  "purpose": "Zalihe, porudžbine i dobavljači",
+  "keeps": {
+    "stock": "Stanje zaliha i granice za dopunu, u records/products",
+    "orders": "Porudžbine od prijema do isporuke, u records/orders",
+    "suppliers": "Nabavka i dobavljači"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Prodavnica ili sistem za porudžbine",
+      "use": "Čita porudžbine i zalihe i označava šta je poslato"
+    }
+  },
+  "routines": {
+    "stock-orders": "Niske zalihe i porudžbine koje kasne"
+  },
+  "firstTask": "Popiši zalihe i odredi granice za dopunu",
+  "records": {
+    "products": "Proizvodi",
+    "orders": "Porudžbine"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Prodej",
+  "promise": "Nezapomene na žádný lead",
+  "purpose": "Leady, nabídky a další kontakt",
+  "keeps": {
+    "leads": "Leady a další krok u každého z nich, v records/leads",
+    "offers": "Nabídky a další kontakt, dokud se lead nerozhodne"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Schránka, kam leady píšou",
+      "use": "Čte nové poptávky a připravuje koncepty odpovědí"
+    }
+  },
+  "routines": {
+    "leads-due": "Leady na řadě"
+  },
+  "firstTask": "Sepiš všechny otevřené leady",
+  "records": {
+    "leads": "Leady"
+  }
+}

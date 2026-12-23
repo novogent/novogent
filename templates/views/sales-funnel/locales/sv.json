@@ -1,0 +1,22 @@
+{
+  "title": "Säljtratt",
+  "promise": "Hur många leads som finns i varje steg",
+  "use": "Var i processen leads befinner sig, hur många som blir kunder och vilka du bör ta först",
+  "page": {
+    "won": "av alla leads blev kunder",
+    "next": "Härnäst"
+  },
+  "sample": {
+    "period": "December",
+    "new": "Nya",
+    "talk": "I dialog",
+    "offer": "Offert skickad",
+    "won": "Vunna",
+    "a": "Hotell Bayview",
+    "astep": "Ring om offerten",
+    "b": "Oak Street Tandvård",
+    "bstep": "Skicka prislistan",
+    "today": "I dag",
+    "friday": "Fredag"
+  }
+}

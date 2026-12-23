@@ -1,0 +1,20 @@
+{
+  "title": "Klientų klausimai",
+  "promise": "Ko klausė klientai ir kas dar laukia",
+  "use": "Laikotarpio klientų klausimai: išspręsti, dar neišspręsti, vėluojantys ir dažniausios temos",
+  "page": {
+    "solved": "išspręsta",
+    "open": "Neišspręsta",
+    "late": "Vėluoja",
+    "answer": "Atsakymo laikas",
+    "topics": "Dažniausi klausimai"
+  },
+  "sample": {
+    "period": "Ši savaitė",
+    "answer": "2 val.",
+    "a": "Kur mano užsakymas?",
+    "acause": "Laiškas su siuntos numeriu išsiunčiamas diena vėliau",
+    "b": "Grąžinimai",
+    "c": "Dydžiai"
+  }
+}

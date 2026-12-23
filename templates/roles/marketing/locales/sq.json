@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Sjell klientë dhe tregon çfarë funksionoi",
+  "purpose": "Fushata, përmbajtje dhe postime në rrjetet sociale",
+  "keeps": {
+    "campaigns": "Fushatat reklamuese, buxhetet dhe rezultatet e tyre, te records/campaigns dhe records/ads",
+    "content": "Kalendari i përmbajtjes, nga ideja te publikimi, te records/content",
+    "posts": "Postimet në rrjetet sociale dhe miratimi i tyre, te records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Llogaria e reklamave",
+      "use": "Lexon rezultatet dhe ndryshon buxhetet brenda planit"
+    },
+    "social": {
+      "name": "Llogaritë në rrjetet sociale",
+      "use": "Publikon postimet e miratuara dhe lexon përgjigjet"
+    }
+  },
+  "routines": {
+    "ads-pace": "Fushatat që dalin nga buxheti",
+    "content-due": "Përmbajtja dhe postimet që u vjen radha"
+  },
+  "firstTask": "Shkruaj kalendarin e përmbajtjes për muajin tjetër",
+  "records": {
+    "campaigns": "Fushatat reklamuese",
+    "ads": "Rezultatet ditore të reklamave",
+    "content": "Artikujt dhe faqet",
+    "posts": "Postimet në rrjetet sociale"
+  }
+}

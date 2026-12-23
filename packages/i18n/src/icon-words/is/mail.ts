@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Póstur",
+  icons: {
+    archive: "Skjalakassi, geymsla, skjalasafn, gömul gögn, afrit, kassi",
+    "archive-arrow-down": "Skjalakassi með ör niður, setja í geymslu, vista, sækja",
+    "archive-arrow-up": "Skjalakassi með ör upp, taka úr geymslu, endurheimta, kassi",
+    "archive-x": "Skjalakassi með krossi, eyða úr geymslu, ruslpóstur, kassi",
+    "at-sign": "At-merki, hjá-merki, netfang, tölvupóstur, nefna, @",
+    forward: "Áframsenda, senda áfram, deila, beina áfram, tölvupóstur",
+    inbox: "Innhólf, tölvupóstur, skilaboð, pósthólf, móttekið",
+    mail: "Umslag, tölvupóstur, póstur, bréf, skilaboð, imeil",
+    "mail-badge": "Umslag með rósettu, ábyrgðarbréf, opinbert bréf, innsiglað, vottað",
+    "mail-check": "Umslag með haki, póstur afhentur, póstur lesinn, áskrift staðfest",
+    "mail-clock": "Umslag með klukku, tímasettur póstur, senda síðar, í bið, áminning",
+    "mail-dot": "Umslag með punkti, nýr tölvupóstur, ólesið, bréf",
+    "mail-exclamation-point":
+      "Umslag með upphrópunarmerki, póstvilla, áríðandi póstur, ekki afhent",
+    "mail-minus": "Umslag með mínus, eyða tölvupósti, segja upp áskrift, fjarlægja",
+    "mail-open": "Opið umslag, lesið, tölvupóstur, bréf, boðskort",
+    "mail-pen": "Umslag með blýanti, skrifa tölvupóst, svara, skrifa bréf",
+    "mail-plus": "Umslag með plús, nýr tölvupóstur, bjóða, skrifa bréf",
+    "mail-question-mark": "Umslag með spurningarmerki, óþekktur póstur, afhending, spurning",
+    "mail-search": "Umslag með stækkunargleri, leita í pósti, finna tölvupóst, innhólf",
+    "mail-send": "Umslag með ör, senda tölvupóst, boð, úthólf, sent",
+    "mail-x": "Umslag með krossi, eyða tölvupósti, ekki afhent, ruslpóstur",
+    mailbox: "Póstkassi, bréf, tölvupóstur, fréttabréf, bréfalúga",
+    mails: "Umslög, tölvupóstar, bréf, fréttabréf, póstlisti, fjölpóstur",
+    paperclip: "Bréfaklemma, viðhengi, hengja við, skrá, ritföng",
+    reply: "Svara, svar, ör til baka, tölvupóstur",
+    "reply-all": "Svara öllum, svar til allra, tölvupóstur, hópsvar",
+    send: "Senda, skilaboð, pappírsflugvél, skutla, tölvupóstur",
+    "send-horizontal": "Senda til hægri, skilaboð, pappírsflugvél, skutla",
+    trash: "Ruslatunna, eyða, rusl, henda, ruslafata, sorp",
+    "trash-off": "Ruslatunna yfirstrikuð, ekki hægt að eyða, læst, varið",
+  },
+};

@@ -1,0 +1,23 @@
+{
+  "title": "Распрацоўка",
+  "promise": "Стварае, тэсціруе і выпраўляе вашы праграмы",
+  "purpose": "Код, тэсты і выпускі",
+  "keeps": {
+    "projects": "Праекты распрацоўкі і іх этапы, у records/projects і records/milestones",
+    "code": "Код у projects/ і яго тэсты"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Рэпазіторый кода",
+      "use": "Чытае код і працуе ў асобных галінах"
+    }
+  },
+  "routines": {
+    "milestones-due": "Этапы пад пагрозай"
+  },
+  "firstTask": "Запусці кожны праект і запішы, у якім ён стане",
+  "records": {
+    "projects": "Праекты распрацоўкі",
+    "milestones": "Этапы"
+  }
+}

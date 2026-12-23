@@ -1,0 +1,24 @@
+{
+  "title": "Operacione",
+  "promise": "Kujdeset që stoku dhe porositë të ecin",
+  "purpose": "Stoku, porositë dhe furnitorët",
+  "keeps": {
+    "stock": "Sasitë në stok dhe kufijtë e riporositjes, te records/products",
+    "orders": "Porositë nga momenti që bëhen deri te dorëzimi, te records/orders",
+    "suppliers": "Blerjet dhe furnitorët"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Dyqani ose sistemi i porosive",
+      "use": "Lexon porositë dhe stokun, dhe i shënon porositë si të nisura"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stoku i ulët dhe porositë e vonuara"
+  },
+  "firstTask": "Numëro stokun dhe cakto kufijtë e riporositjes",
+  "records": {
+    "products": "Produktet",
+    "orders": "Porositë"
+  }
+}

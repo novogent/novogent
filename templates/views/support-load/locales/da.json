@@ -1,0 +1,20 @@
+{
+  "title": "Kundespørgsmål",
+  "promise": "Hvad kunderne spurgte om, og hvem der stadig venter",
+  "use": "Kundespørgsmål i en periode: løste, åbne, forsinkede og de emner, der fylder mest",
+  "page": {
+    "solved": "løst",
+    "open": "Åbne",
+    "late": "Forsinkede",
+    "answer": "Svartid",
+    "topics": "Oftest spurgt om"
+  },
+  "sample": {
+    "period": "Denne uge",
+    "answer": "2 timer",
+    "a": "Hvor er min ordre?",
+    "acause": "Mailen med sporing bliver sendt en dag for sent",
+    "b": "Returvarer",
+    "c": "Størrelser"
+  }
+}

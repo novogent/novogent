@@ -1,0 +1,26 @@
+{
+  "title": "Projektstatus",
+  "promise": "Vilka projekt som ligger i fas och vilka som inte gör det",
+  "use": "Pågående projekt med nästa milstolpe, datumet för den och om den håller tiden",
+  "page": {
+    "ontime": "projekt i tid",
+    "on-track": "I tid",
+    "at-risk": "I riskzonen",
+    "late": "Försenat"
+  },
+  "sample": {
+    "at": "Måndag 14 december",
+    "a": "Kundportal",
+    "aclient": "Atlas Logistik",
+    "amile": "Beta till kunden",
+    "adue": "Fredag",
+    "anote": "Väntar på testkonton",
+    "b": "Beställningsapp",
+    "bclient": "Blue Cup Café",
+    "bmile": "Lansering i appbutik",
+    "bdue": "18 december",
+    "c": "Egen webbplats",
+    "cmile": "Första utkastet",
+    "cdue": "8 januari"
+  }
+}

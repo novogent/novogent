@@ -1,0 +1,30 @@
+import type { Translated } from "../../translation";
+
+export const errors: Translated = {
+  signUpClosed: "כדי לפתוח חשבון חדש צריך הזמנה. בקשו קישור ממי שהתקין את Novogent.",
+  invitationInvalid: "קישור ההזמנה הזה לא עובד. ודאו שהעתקתם את כולו, או בקשו קישור חדש.",
+  invitationExpired: "תוקף ההזמנה הזאת פג. בקשו קישור חדש.",
+  invitationUsed: "כבר השתמשו בהזמנה הזאת. בקשו קישור חדש.",
+  invitationRevoked: "ההזמנה הזאת בוטלה. בקשו קישור חדש.",
+  ownerCodeInvalid: "קוד ההתקנה לא נכון. השתמשו בקוד שהופיע בסוף ההתקנה.",
+  invitationNotPending: "כבר אי אפשר לבטל את ההזמנה הזאת.",
+  wrongCredentials: "האימייל או הסיסמה לא נכונים.",
+  emailTaken: "כבר יש חשבון עם האימייל הזה. היכנסו אליו.",
+  passwordTooShort: "הסיסמה קצרה מדי.",
+  passwordTooLong: "הסיסמה ארוכה מדי.",
+  wrongPassword: "הסיסמה לא נכונה.",
+  passwordAlreadySet: "לחשבון הזה כבר יש סיסמה. כדי לשנות אותה, טענו את הדף מחדש.",
+  passkeyCancelled: "החלון של מפתח הגישה נסגר. נסו שוב כשיהיה לכם נוח.",
+  passkeyWrongAddress:
+    "מפתחות גישה עובדים רק בכתובת הראשית של סביבת העבודה. פתחו שם את Novogent או השתמשו בסיסמה.",
+  passkeyExists: "במכשיר הזה כבר יש מפתח גישה לחשבון.",
+  passkeyNotRecognized: "מפתח הגישה הזה כבר לא רשום כאן. היכנסו עם הסיסמה והוסיפו מפתח חדש.",
+  passkeyUnsupported: "המכשיר הזה לא יכול לשמור מפתח גישה. השתמשו בסיסמה.",
+  signUpExpired: "ההרשמה נמשכה יותר מדי זמן והתוקף שלה פג. התחילו מחדש.",
+  sessionNotFresh: "מטעמי אבטחה, היכנסו שוב לפני הוספת מפתח גישה.",
+  forbidden: "רק מי שהתקין את Novogent יכול לעשות את זה.",
+  unknown: "משהו השתבש. נסו שוב.",
+  page: "הדף הזה לא נפתח.",
+  pageUpdated: "Novogent התעדכן. טוען את הגרסה החדשה…",
+  pageRetry: "טעינה מחדש",
+};

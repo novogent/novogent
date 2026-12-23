@@ -1,0 +1,24 @@
+{
+  "title": "Uendeshaji",
+  "promise": "Huhakikisha bidhaa na maagizo hayakwami",
+  "purpose": "Bidhaa zilizopo, maagizo na wasambazaji",
+  "keeps": {
+    "stock": "Idadi ya bidhaa na viwango vya kuagiza tena, kwenye records/products",
+    "orders": "Maagizo tangu yanapowekwa hadi yanapofika, kwenye records/orders",
+    "suppliers": "Manunuzi na wasambazaji"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Mfumo wa duka au wa maagizo",
+      "use": "Husoma maagizo na bidhaa zilizopo, na kuweka alama kwenye maagizo yaliyotumwa"
+    }
+  },
+  "routines": {
+    "stock-orders": "Bidhaa zinazoisha na maagizo yaliyochelewa"
+  },
+  "firstTask": "Hesabu bidhaa zilizopo na uweke viwango vya kuagiza tena",
+  "records": {
+    "products": "Bidhaa",
+    "orders": "Maagizo"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "የደንበኞች ድጋፍ",
+  "promise": "ለደንበኞች በትህትና እና በፍጥነት ይመልሳል",
+  "purpose": "የደንበኞች ጥያቄዎች እና ችግሮች",
+  "keeps": {
+    "questions": "የደንበኞች ጥያቄዎች፣ ከመጡበት እስኪፈቱ ድረስ፣ በrecords/tickets ውስጥ",
+    "answers": "ለደንበኞች የሚሰጡ መልሶች፣ በcompany/answers.md ውስጥ"
+  },
+  "accounts": {
+    "channel": {
+      "name": "ደንበኞች የሚጽፉበት፦ ኢሜይል፣ ውይይት ወይም የሱቅ የመልዕክት ሳጥን",
+      "use": "ጥያቄዎችን አንብቦ ይመልሳል"
+    }
+  },
+  "routines": {
+    "tickets-due": "የሚጠብቁ ደንበኞች",
+    "top-questions": "ደንበኞች የሚጠይቁት"
+  },
+  "firstTask": "በብዛት ለሚጠየቁት አሥር ጥያቄዎች መልስ ጻፍ",
+  "records": {
+    "tickets": "የደንበኞች ጥያቄዎች"
+  }
+}

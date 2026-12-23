@@ -1,0 +1,17 @@
+{
+  "title": "Birgðir",
+  "promise": "Hvað klárast fyrst",
+  "use": "Birgðatölur vara miðað við pöntunarmörk, lægstu fyrst",
+  "page": {
+    "low": "þarf að panta",
+    "of": "mörk"
+  },
+  "sample": {
+    "at": "Í dag kl. 08:00",
+    "a": "Hörsvunta",
+    "b": "Eikarbakki",
+    "c": "Keramikbolli",
+    "d": "Bómullarservíetta",
+    "anote": "40 koma á föstudag"
+  }
+}

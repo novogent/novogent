@@ -1,0 +1,9 @@
+{
+  "title": "Texty",
+  "promise": "Z nehotových nápadov urobí jasný text",
+  "purpose": "Písanie a úprava textov",
+  "keeps": {
+    "voice": "Štýl firmy a jej texty, vo writing/"
+  },
+  "firstTask": "Opíš náš štýl podľa toho, čo sme už napísali"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Taimakon kwastomomi",
+  "promise": "Yana amsa wa kwastomomi cikin kirki da sauri",
+  "purpose": "Tambayoyi da matsalolin kwastomomi",
+  "keeps": {
+    "questions": "Tambayoyin kwastomomi, daga zuwansu har warwarewa, a records/tickets",
+    "answers": "Amsoshin da ake ba kwastomomi, a company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Inda kwastomomi ke rubutowa: imel, hira ko akwatin saƙon shago",
+      "use": "Yana karanta tambayoyi, yana amsa su"
+    }
+  },
+  "routines": {
+    "tickets-due": "Kwastomomin da ke jira",
+    "top-questions": "Abin da kwastomomi ke tambaya"
+  },
+  "firstTask": "Rubuta amsoshin tambayoyi goma da aka fi yi",
+  "records": {
+    "tickets": "Tambayoyin kwastomomi"
+  }
+}

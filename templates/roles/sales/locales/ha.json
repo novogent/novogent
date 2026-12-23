@@ -1,0 +1,22 @@
+{
+  "title": "Sayarwa",
+  "promise": "Yana bibiyar kowane mai sha’awa",
+  "purpose": "Masu sha’awa, tayi da bibiya",
+  "keeps": {
+    "leads": "Masu sha’awa da mataki na gaba ga kowannensu, a records/leads",
+    "offers": "Tayi da bibiyarsa, har a sami kwastoma ko a rasa shi"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Imel ɗin da masu sha’awa ke rubutawa",
+      "use": "Yana karanta sababbin buƙatu, yana rubuta daftarin amsa"
+    }
+  },
+  "routines": {
+    "leads-due": "Masu sha’awa da za a tuntuɓa"
+  },
+  "firstTask": "Jera duk masu sha’awa da ake bibiya",
+  "records": {
+    "leads": "Masu sha’awa"
+  }
+}

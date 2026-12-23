@@ -1,0 +1,26 @@
+{
+  "title": "Projektide seis",
+  "promise": "Millised projektid on graafikus ja millised mitte",
+  "use": "Käimasolevad projektid, nende järgmine vahe-eesmärk, selle kuupäev ja see, kas projekt on graafikus",
+  "page": {
+    "ontime": "projekti graafikus",
+    "on-track": "Graafikus",
+    "at-risk": "Ohus",
+    "late": "Hilineb"
+  },
+  "sample": {
+    "at": "Esmaspäev, 14. detsember",
+    "a": "Kliendiportaal",
+    "aclient": "Atlas Logistics",
+    "amile": "Beeta kliendile",
+    "adue": "Reede",
+    "anote": "Ootab testkontosid",
+    "b": "Tellimisrakendus",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Avaldamine rakendusepoes",
+    "bdue": "18. detsember",
+    "c": "Oma veebileht",
+    "cmile": "Esimene mustand",
+    "cdue": "8. jaanuar"
+  }
+}

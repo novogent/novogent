@@ -1,0 +1,23 @@
+{
+  "title": "Podpora strankam",
+  "promise": "Strankam odgovarja prijazno in hitro",
+  "purpose": "Vprašanja in težave strank",
+  "keeps": {
+    "questions": "Vprašanja strank od prejema do rešitve, v records/tickets",
+    "answers": "Odgovori za stranke, v company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Kjer pišejo stranke: e-pošta, klepet ali predal trgovine",
+      "use": "Bere vprašanja in nanje odgovarja"
+    }
+  },
+  "routines": {
+    "tickets-due": "Stranke, ki čakajo",
+    "top-questions": "Kaj sprašujejo stranke"
+  },
+  "firstTask": "Napiši odgovore na deset najpogostejših vprašanj",
+  "records": {
+    "tickets": "Vprašanja strank"
+  }
+}

@@ -1,0 +1,45 @@
+import type { Translated } from "../../translation";
+
+export const cursors: Translated = {
+  name: "Cúrsóirí",
+  icons: {
+    hand: "Lámh, haigh, stad, beannacht, bos",
+    "hand-grab": "Lámh ag breith greama, greim, tarraing, beir ar, bog",
+    lasso: "Lasú, roghnú saor, rópa, uirlis roghnúcháin",
+    "lasso-select": "Lasú le cúrsóir, roghnú saor, roghnaigh, uirlis roghnúcháin",
+    loader: "Á lódáil, fan, idir lámha, gnóthach",
+    "loader-circle": "Ciorcal lódála, fan, fáinne ag casadh, á lódáil",
+    "loader-pinwheel": "Roithleán lódála, fan, ag casadh, reoite, á lódáil",
+    "mouse-pointer": "Pointeoir luiche, cliceáil, roghnaigh, saighead, cúrsóir",
+    "mouse-pointer-2": "Pointeoir luiche gan eireaball, cliceáil, roghnaigh, saighead, cúrsóir",
+    "mouse-pointer-2-off": "Pointeoir luiche le líne trasna, gan chliceáil, gan roghnú, cúrsóir",
+    "mouse-pointer-ban":
+      "Pointeoir luiche le comhartha toirmisc, gan chliceáil, gnóthach, bactha, reoite",
+    "mouse-pointer-click": "Pointeoir luiche ag cliceáil, cliceáil, roghnaigh, nasc, cúrsóir",
+    move: "Bog, tarraing, ceithre threo, gluaiseacht, saigheada",
+    "move-diagonal": "Saighead dhá threo suas ar dheis, fiar, athraigh méid, trasnán",
+    "move-diagonal-2": "Saighead dhá threo suas ar chlé, fiar, athraigh méid, trasnán",
+    "move-down-left": "Saighead fhada síos ar chlé, bog, fiar, treo",
+    "move-down-right": "Saighead fhada síos ar dheis, bog, fiar, treo",
+    "move-horizontal": "Saighead dhá threo chothrománach, leithead, bog, ó chlé go deas",
+    "move-up-left": "Saighead fhada suas ar chlé, bog, fiar, treo",
+    "move-up-right": "Saighead fhada suas ar dheis, bog, fiar, treo",
+    "move-vertical": "Saighead dhá threo ingearach, airde, bog, suas agus síos",
+    "pen-tool": "Uirlis phinn, gob pinn, líníocht, veicteoir, dearadh, grafaic",
+    pencil: "Peann luaidhe, scríobh, cuir in eagar, scoil, líníocht, stáiseanóireacht",
+    "pencil-off": "Peann luaidhe le líne trasna, léamh amháin, gan eagarthóireacht, faoi ghlas",
+    plus: "Plus, cuir leis, nua, suimigh, matamaitic",
+    pointer: "Corrmhéar shínte, méar, cliceáil, tapáil, roghnaigh, lámh",
+    "pointer-off": "Corrmhéar shínte le líne trasna, gan chliceáil, gan tapáil, gan roghnú",
+    "spline-pointer": "Cuar le pointeoir, uirlis líníochta, nód, veicteoir",
+    "square-dashed": "Cearnóg le líne bhriste, limistéar roghnaithe, áit fholamh, fráma",
+    "square-dashed-mouse-pointer":
+      "Pointeoir luiche i gcearnóg le líne bhriste, roghnaigh limistéar, cliceáil, eilimint",
+    "square-dashed-search":
+      "Cearnóg le líne bhriste agus gloine formhéadúcháin, cuardaigh sa roghnúchán, aimsigh",
+    "square-dashed-text": "Téacs i gcearnóg le líne bhriste, téacs a roghnú, réimse téacs, aimsigh",
+    "square-mouse-pointer": "Pointeoir luiche i gcearnóg, cliceáil, roghnaigh eilimint, luch",
+    "text-cursor": "Cúrsóir téacs, scríobh, cuir in eagar, tosaigh ag scríobh",
+    wand: "Slat draíochta, draoi, draíocht, roghnú uathoibríoch",
+  },
+};

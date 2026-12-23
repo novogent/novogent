@@ -1,0 +1,12 @@
+{
+  "title": "Kutatás",
+  "promise": "Utánajár a kérdéseidnek, és ellenőrzi, amit talál",
+  "purpose": "Kutatás és tényellenőrzés",
+  "keeps": {
+    "findings": "Kutatási eredmények és a forrásaik, itt: research/"
+  },
+  "routines": {
+    "watch": "Mi változott ezen a héten"
+  },
+  "firstTask": "Mutasd be a három legközelebbi versenytársunkat"
+}

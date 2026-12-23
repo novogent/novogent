@@ -1,0 +1,24 @@
+{
+  "title": "Operaatiot",
+  "promise": "Pitää varaston ja tilaukset liikkeessä",
+  "purpose": "Varasto, tilaukset ja toimittajat",
+  "keeps": {
+    "stock": "Varastosaldot ja tilausrajat (records/products)",
+    "orders": "Tilaukset tekohetkestä toimitukseen (records/orders)",
+    "suppliers": "Ostot ja toimittajat"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Verkkokauppa tai tilausjärjestelmä",
+      "use": "Lukee tilaukset ja varaston ja merkitsee tilaukset lähetetyiksi"
+    }
+  },
+  "routines": {
+    "stock-orders": "Vähissä oleva varasto ja myöhästyneet tilaukset"
+  },
+  "firstTask": "Laske varasto ja aseta tilausrajat",
+  "records": {
+    "products": "Tuotteet",
+    "orders": "Tilaukset"
+  }
+}

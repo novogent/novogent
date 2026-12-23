@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Gyara menu",
+  saved: "An ajiye menu.",
+  undone: "An dawo da menu ɗinku na baya.",
+  unavailable: "An kasa loda menu ɗinku. Ku sake gwadawa.",
+  failed: "An kasa ajiye menu ɗinku. Ku sake gwadawa.",
+  conflict:
+    "An canza menu ɗinku a wani wuri. Ku sake buɗe wannan shafin don ganin na baya-bayan nan.",
+  hint: "Ku ja shafuka da rukunoni zuwa inda kuke so. Shafukan da aka ɓoye suna nan a Ƙari.",
+  main: "Babban menu",
+  show: "Nuna {{name}} a menu",
+  hide: "Matsar da {{name}} zuwa Ƙari",
+  hidden: "{{name}} na cikin Ƙari yanzu.",
+  allShown: "Duk shafuka suna cikin menu. Ku ja shafi zuwa nan don ɓoye shi.",
+  up: "Matsar sama",
+  down: "Matsar ƙasa",
+  options: "Zaɓuɓɓukan {{name}}",
+  moveTo: "Matsar zuwa",
+  empty: "Ku ja shafi zuwa nan.",
+  addGroup: "Ƙara rukuni",
+  addGroupHint: "Ko ku saki shafi a nan don fara rukuni da shi.",
+  groupName: "Sunan rukuni",
+  untitled: "Sabon rukuni",
+  groupPlaceholder: "Karatu, tafiya…",
+  removeGroup: "Cire rukuni, a bar shafukansa",
+  titleError: "Ku ba kowane rukuni suna dabam.",
+  invalid:
+    "Ku tabbatar sunayen rukunoni sun bambanta, kuma kowane shafi ya bayyana sau ɗaya kawai.",
+  limit: "Kuna iya ƙara rukunoni har {{max}}.",
+  placed: "{{name}} na cikin {{group}}, matsayi na {{position}}.",
+  movedGroup: "Rukunin {{name}} yanzu na {{position}} ne.",
+  ungrouped: "Shafukan {{name}} sun koma babban menu.",
+  reset: "Mayar da na asali",
+  undo: "Warware ajiyar ƙarshe",
+  save: "Ajiye menu",
+};

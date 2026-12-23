@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Logga in via webbläsaren",
+  withBrowserHint: "I webbläsaren kan du använda din lösennyckel.",
+  starting: "Öppnar webbläsaren…",
+  waitingTitle: "Fortsätt i webbläsaren",
+  waitingBody: "Logga in där och godkänn koden. Sedan loggas du in här automatiskt.",
+  code: "Kod",
+  openAgain: "Öppna webbläsaren igen",
+  cancel: "Avbryt",
+  denied: "Inloggningen avvisades i webbläsaren.",
+  expired: "Koden gick ut innan den godkändes.",
+  failed: "Det gick inte att starta inloggningen. Kontrollera uppkopplingen och försök igen.",
+  tryAgain: "Försök igen",
+  approval: {
+    title: "Logga in i datorappen",
+    signInFirst: "Logga in här först. Godkänn sedan koden som datorappen visar.",
+    body: "Novogents datorapp vill logga in som {{name}}. Godkänn bara om din datorapp visar samma kod just nu.",
+    approve: "Godkänn",
+    deny: "Avvisa",
+    working: "Sparar…",
+    approved: "Du är inloggad i datorappen. Du kan stänga den här sidan.",
+    denied: "Avvisat. Ingen har loggats in i datorappen.",
+    invalid: "Koden fungerar inte. Börja om i datorappen.",
+    expired: "Koden har gått ut. Börja om i datorappen.",
+    used: "Koden har redan använts. Börja om i datorappen om du behöver.",
+    enterCode: "Kod från datorappen",
+    continue: "Fortsätt",
+    loadFailed: "Det gick inte att kontrollera koden. Försök igen.",
+  },
+};

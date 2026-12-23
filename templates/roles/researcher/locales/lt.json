@@ -1,0 +1,12 @@
+{
+  "title": "Tyrimai",
+  "promise": "Suranda, ko reikia, ir patikrina už jus",
+  "purpose": "Tyrimai ir faktų tikrinimas",
+  "keeps": {
+    "findings": "Tyrimų išvados ir jų šaltiniai (research/)"
+  },
+  "routines": {
+    "watch": "Kas pasikeitė šią savaitę"
+  },
+  "firstTask": "Aprašyk tris artimiausius mūsų konkurentus"
+}

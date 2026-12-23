@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} anataka kuendesha amri",
+    folder: "{{name}} anataka kuangalia ndani ya folda",
+    folderWrite: "{{name}} anataka kubadilisha faili kwenye folda",
+    site: "{{name}} anataka kufikia {{host}}",
+    screen: "{{name}} anataka kutumia kompyuta yake",
+    reason: "Kwa nini anauliza: {{reason}}",
+    once: "Ruhusu",
+    session: "Ruhusu kwenye gumzo hili",
+    always: "Ruhusu kila wakati",
+    deny: "Usiruhusu",
+    denyWithReason: "Usiruhusu, na useme kwa nini",
+    reasonLabel: "{{name}} afanye nini badala yake?",
+    reasonPlaceholder: "Si lazima",
+    sendDeny: "Usiruhusu",
+    showMore: "Onyesha zaidi",
+    showLess: "Onyesha kidogo",
+    more: "Machaguo zaidi",
+  },
+  question: {
+    from: "Swali kutoka kwa {{name}}",
+    several: "Maswali machache",
+    step: "Swali {{current}} kati ya {{total}}",
+    suggests: "{{name}} anapendekeza",
+    write: "Andika jibu lingine",
+    typeAnswer: "Andika jibu lako",
+    send: "Tuma",
+    skip: "Ruka",
+  },
+  secret: {
+    title: "{{name}} anahitaji ufunguo",
+    field: "Ufunguo",
+    note: "Huhifadhiwa kwenye mipangilio ya {{name}}, hauandikwi kwenye gumzo hili.",
+    save: "Hifadhi",
+    waitsForManager:
+      "Anayemdhibiti {{name}} pekee ndiye anayeweza kumpa ufunguo au maelezo ya kuingia ya kuhifadhi. Mwombe mtu huyo ayaongeze, au chagua “Si sasa” ili kuendelea bila hayo.",
+  },
+  request: {
+    title: "{{name}} anaomba ufunguo au nenosiri",
+    note: "Inaenda moja kwa moja mahali pa kuhifadhiwa. {{name}} haioni, na haiandikwi kwenye gumzo hili.",
+    goesTo: "Inaenda {{hosts}}",
+    says: "{{name}} anasema: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Huandaa huduma inayotumiwa na zana ya Bot",
+      },
+      accounts: {
+        addKey: "Huongeza ufunguo kwenye huduma ya modeli",
+        probeServer: "Huangalia seva ya modeli kwenye anwani yake",
+        saveServer: "Huhifadhi seva ya modeli kwa ajili ya kila Bot",
+      },
+      backups: {
+        restore:
+          "Huweka nakala rudufu badala ya kila kitu kilicho kwenye Novogent hii, kisha huianzisha upya",
+        setS3: "Huweka mahali ambapo nakala rudufu hupakiwa",
+      },
+      computer: {
+        answerSetup: "Hutoa nenosiri la seva kwa maandalizi ya kompyuta",
+      },
+      connections: {
+        addByAddress: "Humwongezea Bot muunganisho kwa kutumia anwani yake",
+      },
+      memory: {
+        addLinkedSpace: "Huunganisha eneo la kumbukumbu kutoka kompyuta nyingine",
+        connect: "Huunganisha kumbukumbu na huduma",
+      },
+      messaging: {
+        savePlatform: "Humwandalia Bot programu ya ujumbe",
+        telegramLink: "Huunganisha bot wa Telegram na Bot",
+      },
+      passwords: {
+        add: "Huhifadhi maelezo ya kuingia au kadi kwenye hifadhi salama ya Bot",
+        addKey: "Huhifadhi ufunguo unaoweza kusomwa na amri za Bot",
+        replaceKey: "Hubadilisha ufunguo alio nao Bot",
+        unlock: "Hufungua kidhibiti cha manenosiri",
+      },
+      remoteAccess: {
+        change: "Hubadilisha namna Novogent inavyofikiwa kutoka nje",
+      },
+      routines: {
+        saveHook: "Huweka webhook ya utaratibu na siri yake",
+      },
+      voice: {
+        choose: "Huweka huduma ya sauti ya kila Bot",
+      },
+    },
+    refused: "Haikukubaliwa. {{name}} atakueleza kwa nini.",
+    saved: "Imehifadhiwa",
+    savedLine: "{{name}} anaarifiwa kuwa imewekwa, bila kuiona.",
+    answered: "Imeshatolewa",
+    answeredLine: "{{name}} amepata alichoomba hapa.",
+    forbidden: "Mmiliki pekee ndiye anayeweza kutoa hii",
+    forbiddenLine:
+      "Inabadilisha mpangilio wa usakinishaji wote. Mwombe mmiliki afungue gumzo hili.",
+    failed: "Haikufanikiwa. Jaribu tena.",
+  },
+  scan: {
+    title: "{{name}} anakuomba uchanganue msimbo",
+    for: {
+      messaging: {
+        telegramStart: "Humtengenezea {{bot}} bot wake wa Telegram",
+        whatsAppStart: "Huunganisha WhatsApp na {{bot}}",
+      },
+    },
+    show: "Onyesha msimbo",
+    note: "Msimbo huonekana kwenye skrini yako tu. {{name}} hauoni.",
+    forbidden: "Mmiliki pekee ndiye anayeweza kuuchanganua",
+    forbiddenLine: "Unaunganisha programu ya ujumbe na Bot. Mwombe mmiliki afungue gumzo hili.",
+    ownerAtIt: "Mmiliki anauchanganua sasa hivi.",
+    failed: "Haikuanza. Jaribu tena.",
+  },
+  sudo: {
+    title: "{{name}} anahitaji nenosiri la kompyuta",
+    field: "Nenosiri",
+    note: "Linatumika kwa amri hii moja tu, haliandikwi kwenye gumzo hili.",
+  },
+  unlock: {
+    title: "{{name}} anahitaji nenosiri la {{what}}",
+    field: "Nenosiri",
+    note: "Hufungua kwa sasa tu; halihifadhiwi kwenye gumzo hili.",
+  },
+  code: {
+    title: "Weka msimbo wa {{site}}",
+    titlePlain: "Weka msimbo",
+    field: "Msimbo",
+    hint: "Kutoka programu yako ya uthibitishaji, SMS au barua pepe.",
+    note: "Unaenda moja kwa moja kwenye tovuti, hauandikwi kwenye gumzo hili.",
+    enter: "Weka",
+  },
+  login: {
+    title: "Hifadhi maelezo ya kuingia ya {{site}}",
+    identifier: "Barua pepe au jina la kuingia",
+    password: "Nenosiri",
+    note: "Huwekwa kwenye hifadhi salama ya {{name}}, hayaandikwi kwenye gumzo hili.",
+    save: "Hifadhi",
+  },
+  notNow: "Si sasa",
+  sending: "Inatuma…",
+  failed: "Jibu lako halikumfikia {{name}}. Jaribu tena.",
+  receipt: {
+    once: "Umeruhusu",
+    session: "Umeruhusu kwenye gumzo hili",
+    always: "Umeruhusu kila wakati",
+    deny: "Hukuruhusu",
+    answered: "Umejibu",
+    missed: "Alikuuliza, hukujibu",
+    instead: "Uliandika ujumbe badala yake",
+    declined: "Umeruka",
+    value: "Imetumwa",
+    expired: "Muda wa ombi umekwisha",
+  },
+  done: {
+    undo: "Tendua",
+    sent: "Jibu lako limetumwa.",
+    sentWith: "Jibu lako limetumwa: {{answer}}",
+    back: "Limebatilishwa",
+    ran: "Imeshafanyika, kwa hiyo haiwezi kubatilishwa.",
+    askAgain: "{{name}} ataarifiwa na atauliza tena.",
+    mayRun: "{{name}} ataarifiwa kuwa anaweza kuendelea.",
+    forgot: "{{name}} atauliza tena wakati mwingine.",
+    failed: "Imeshindwa kubatilisha. Jaribu tena.",
+    gone: "Jibu hili haliwezi tena kubatilishwa.",
+  },
+  stopAsking: {
+    action: "Acha kuniuliza kwenye gumzo hili",
+    done: "{{name}} hatauliza kwanza kwenye gumzo hili.",
+    chip: "Haulizi kwanza",
+    everywhereBody:
+      "{{name}} haulizi kwanza kamwe: mpangilio huu ni wa Bot mzima, si wa gumzo hili tu.",
+    resume: "Aulize kwanza tena",
+    failed: "Hakuna kilichobadilika. Jaribu tena.",
+  },
+};

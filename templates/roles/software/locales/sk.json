@@ -1,0 +1,23 @@
+{
+  "title": "Softvér",
+  "promise": "Vyvíja, testuje a opravuje váš softvér",
+  "purpose": "Kód, testy a vydania",
+  "keeps": {
+    "projects": "Softvérové projekty a ich míľniky, v records/projects a records/milestones",
+    "code": "Kód v projects/ a jeho testy"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repozitár s kódom",
+      "use": "Číta kód a pracuje vo vetvách"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ohrozené míľniky"
+  },
+  "firstTask": "Rozbehni každý projekt a zapíš, v akom je stave",
+  "records": {
+    "projects": "Softvérové projekty",
+    "milestones": "Míľniky"
+  }
+}

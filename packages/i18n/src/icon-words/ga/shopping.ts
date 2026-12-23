@@ -1,0 +1,47 @@
+import type { Translated } from "../../translation";
+
+export const shopping: Translated = {
+  name: "Siopadóireacht",
+  icons: {
+    "badge-dollar-sign":
+      "Suaitheantas le dollar, lascaine, díolachán, praghas, dearbhán, tairiscint",
+    "badge-percent":
+      "Suaitheantas le céatadán, lascaine, sladmhargadh, tairiscint speisialta, díolachán",
+    "circle-percent": "Céatadán i gciorcal, lascaine, ráta, tairiscint speisialta, ús",
+    "credit-card-check": "Cárta creidmheasa le tic, íocaíocht faofa, íoctha, banc",
+    "credit-card-minus": "Cárta creidmheasa le míneas, bain cárta, íocaíocht cealaithe, banc",
+    "credit-card-plus": "Cárta creidmheasa le plus, cárta nua, modh íocaíochta, banc",
+    "credit-card-reader": "Léitheoir cártaí, meaisín cártaí, pos, íocaíocht, scipéad airgid",
+    "credit-card-x": "Cárta creidmheasa le X, íocaíocht diúltaithe, cárta neamhbhailí, banc",
+    "diamond-percent": "Céatadán i muileata, lascaine, tairiscint speisialta, ráta",
+    gift: "Bronntanas, féirín, breithlá, lá breithe, bosca, nollaig, cóisir",
+    groceries: "Earraí grósaera, siopadóireacht, bia, glasraí, ollmhargadh, mála páipéir",
+    "hand-truck": "Tralaí láimhe, iompar, stóras, boscaí, seachadadh, aistriú tí",
+    handbag: "Mála láimhe, faisean, mála mná, siopadóireacht, gabhálais",
+    leather: "Leathar, seithe, craiceann ainmhí, ábhar, svaeid, mála",
+    "paper-bag": "Mála páipéir, bia le breith leat, lón, siopadóireacht, mála donn",
+    percent: "Comhartha céatadáin, céatadán, ráta, lascaine, ús, cbl",
+    "perfume-bottle": "Buidéal cumhráin, cumhrán, boladh, uisce cumhra, cosmaidí",
+    receipt: "Admháil, bille, costas, cáin, íocaíocht, sonrasc",
+    "receipt-text": "Admháil le téacs, bille, sonrasc, mionsonraí, téarmaí",
+    scan: "Scan, ceamara, cód qr, fócas, fráma",
+    "scan-box": "Scan bosca, aithint réad, scanadh 3d, scan beart",
+    "scan-line": "Scan líne, barrachód, scanóir, siopa",
+    "scan-qr-code": "Scan cód QR, cód qr, scanóir, biachlár, íocaíocht",
+    shirt: "T-léine, léine, éadaí, faisean, geansaí, níochán",
+    "shopping-bag": "Mála siopadóireachta, siopa, ceannach, siopadóireacht, faisean",
+    "shopping-basket": "Ciseán siopadóireachta, siopadóireacht, ollmhargadh, siopa, ceannach",
+    "shopping-cart": "Tralaí siopadóireachta, ollmhargadh, ceannaigh, siopa ar líne, ordú, siopa",
+    "shopping-cart-minus":
+      "Tralaí siopadóireachta le míneas, bain earra, laghdaigh an t-ordú, siopadóireacht",
+    "shopping-cart-plus": "Tralaí siopadóireachta le plus, cuir sa tralaí, ceannaigh, ordú, earra",
+    "square-percent": "Céatadán i gcearnóg, lascaine, ráta, tairiscint speisialta",
+    tag: "Lipéad, clib, praghas, lascaine, catagóir, díolachán",
+    "tag-plus": "Lipéad le plus, lipéad nua, clib nua, cuir praghas leis, catagóir",
+    "tag-x": "Lipéad le X, scrios lipéad, bain clib, bain praghas, catagóir",
+    tags: "Lipéid, clibeanna, praghsanna, catagóirí, lascaine",
+    "ticket-percent": "Ticéad le céatadán, cúpón, dearbhán, lascaine, tairiscint speisialta",
+    "tube-lotion": "Tiúb uachtair, uachtar gréine, cúram craicinn, taos fiacla, ungadh",
+    wardrobe: "Vardrús, cófra éadaí, éadaí, seomra leapa, troscán",
+  },
+};

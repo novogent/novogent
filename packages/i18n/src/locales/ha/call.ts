@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Kira",
+  startLabel: "Kira {{name}}",
+  heading: "Kira da {{name}}",
+  back: "Koma kiran",
+  onCall: "Ana kan kira",
+  status: {
+    connecting: "Ana haɗawa…",
+    listening: "Ana saurare",
+    transcribing: "Ana tunani",
+    thinking: "Ana tunani",
+    speaking: "Ana magana",
+    waiting: "{{name}} na jiranku a sikirin",
+    ended: "Kira ya ƙare",
+    muted: "An kashe makirufo",
+  },
+  you: "Ku",
+  spokenMark: "An faɗa yayin kira",
+  doneTalking: "Na gama magana",
+  mute: "Kashe makirufo",
+  typeInstead: "Rubuta a maimakon magana",
+  end: "Kashe kira",
+  openChat: "Buɗe hirar",
+  tryAgain: "Sake gwadawa",
+  chooseVoice: "Zaɓi murya",
+  turnByTurn: "Yi magana bi da bi",
+  problems: {
+    notSetUp: "Bot {{name}} ba ya iya ji ko magana tukuna. Ku zaɓi murya don yin magana.",
+    notHeard: "Ba a ji da kyau ba. Ku sake faɗa.",
+    notSent: "Maganar ba ta isa ga {{name}} ba. Ku sake faɗa.",
+    notSpoken: "An kasa faɗar wannan da murya. Rubutun na cikin hirar.",
+    replyFailed: "Bot {{name}} ya kasa amsawa. Ku sake faɗa, ko ku kashe kiran.",
+    liveFailed: "Murya kai tsaye ta {{name}} ta tsaya. Ku sake gwadawa, ko ku yi magana bi da bi.",
+  },
+};

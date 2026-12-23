@@ -1,0 +1,23 @@
+{
+  "title": "Korisnička podrška",
+  "promise": "Odgovara kupcima ljubazno i brzo",
+  "purpose": "Pitanja i problemi kupaca",
+  "keeps": {
+    "questions": "Pitanja kupaca, od prijema do rješenja, u records/tickets",
+    "answers": "Odgovori koje kupci dobijaju, u company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Mjesto gdje kupci pišu: e-mail, razgovor ili sanduče prodavnice",
+      "use": "Čita pitanja i odgovara na njih"
+    }
+  },
+  "routines": {
+    "tickets-due": "Kupci koji čekaju odgovor",
+    "top-questions": "Šta kupci pitaju"
+  },
+  "firstTask": "Napiši odgovore na deset najčešćih pitanja",
+  "records": {
+    "tickets": "Pitanja kupaca"
+  }
+}

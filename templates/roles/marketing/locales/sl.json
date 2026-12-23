@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Privablja ljudi in pokaže, kaj je delovalo",
+  "purpose": "Kampanje, vsebine in objave na družbenih omrežjih",
+  "keeps": {
+    "campaigns": "Oglaševalske kampanje, njihovi proračuni in rezultati, v records/campaigns in records/ads",
+    "content": "Koledar vsebin od ideje do objave, v records/content",
+    "posts": "Objave na družbenih omrežjih in njihova odobritev, v records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Oglaševalski račun",
+      "use": "Bere rezultate in spreminja proračune v okviru načrta"
+    },
+    "social": {
+      "name": "Računi na družbenih omrežjih",
+      "use": "Objavlja odobrene objave in bere odgovore"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanje, ki odstopajo od proračuna",
+    "content-due": "Vsebine in objave na vrsti"
+  },
+  "firstTask": "Napiši koledar vsebin za naslednji mesec",
+  "records": {
+    "campaigns": "Oglaševalske kampanje",
+    "ads": "Dnevni rezultati oglasov",
+    "content": "Članki in strani",
+    "posts": "Objave na družbenih omrežjih"
+  }
+}

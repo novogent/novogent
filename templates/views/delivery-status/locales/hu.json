@@ -1,0 +1,26 @@
+{
+  "title": "Projektek állása",
+  "promise": "Mely projektek haladnak időben, és melyek nem",
+  "use": "Futó projektek a következő mérföldkövükkel, annak napjával, és azzal, hogy időben haladnak-e",
+  "page": {
+    "ontime": "projekt halad időben",
+    "on-track": "Időben halad",
+    "at-risk": "Veszélyben",
+    "late": "Késik"
+  },
+  "sample": {
+    "at": "december 14., hétfő",
+    "a": "Ügyfélportál",
+    "aclient": "Atlas Logisztika",
+    "amile": "Béta az ügyfélnek",
+    "adue": "péntek",
+    "anote": "Tesztfiókokra vár",
+    "b": "Rendelési alkalmazás",
+    "bclient": "Blue Cup Kávézó",
+    "bmile": "Megjelenés az áruházban",
+    "bdue": "december 18.",
+    "c": "Saját weboldal",
+    "cmile": "Első vázlat",
+    "cdue": "január 8."
+  }
+}

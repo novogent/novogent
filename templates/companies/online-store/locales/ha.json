@@ -1,0 +1,69 @@
+{
+  "title": "Shagon intanet",
+  "promise": "Ana kula da odoji, kaya da kwastomomin shago kowace rana",
+  "fits": "Shagon da ke sayar da kaya a intanet, a shafinsa ko a kasuwannin intanet: kayan da ya yi, waɗanda ya saya ko waɗanda mai kawo kaya ke aikawa.",
+  "main": {
+    "keeps": {
+      "whole": "Shagon gaba ɗaya: burika, tsari da abin da ke zuwa ga mai mallaka",
+      "suppliers": "Tattaunawa da masu kawo kaya da abokan kasuwanci"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Kaya, odoji da aikawa",
+      "keeps": {
+        "stock": "Yawan kaya, iyakar sake oda da saye-saye",
+        "orders": "Odoji daga yin su har isarsu, da kayan da aka mayar"
+      }
+    },
+    "marketing": {
+      "when": "Shagon na kashe kuɗi a talla kowane wata, ko yana wallafawa fiye da sau biyu a mako"
+    },
+    "finance": {
+      "when": "Takardun kuɗin masu kawo kaya sun wuce goma a wata, ko har rana ta biyar ga wata mai mallaka bai san ribar watan da ya gabata ba",
+      "keeps": {
+        "money": "Takardun kuɗin masu kawo kaya, kuɗaɗen da ke shigowa da sakamakon wata"
+      },
+      "firstTask": "Rubuta kuɗin shiga da kashe kuɗin watan da ya gabata"
+    },
+    "catalog": {
+      "purpose": "Shafukan kaya",
+      "when": "Shafukan kaya sun wuce talatin, ko tambaya ɗaya kan kaya na zuwa sau biyar a mako",
+      "keeps": {
+        "pages": "Shafukan kaya da salon maganar shagon"
+      },
+      "firstTask": "Ba kowane shafin kaya maki, ka sake rubuta mafi rauni"
+    }
+  },
+  "goals": {
+    "sales": "Cinikin wannan watan",
+    "shipped": "Odoji da aka aika a kan lokaci",
+    "answered": "Tambayoyin da aka amsa a kan lokaci"
+  },
+  "policy": {
+    "act": "Aikin shago na yau da kullum a cikin ƙa’idoji: amsa wa kwastomomi, gyara yawan kaya, sake oda a cikin iyaka, musanya kayan da ya lalace, rubuta shafuka da saƙonni.",
+    "record": "Mayar da kuɗi, saye-saye, sabon alƙawarin lokacin isar da kaya, canza shafin kaya da ke intanet.",
+    "refunds": "Mayar da kuɗin da ya wuce abin da ƙa’idojin shagon suka yarda, ko bayan lokacin mayar da kaya.",
+    "prices": "Canza farashi, rangwame ko kuɗin aikawa.",
+    "claims": "Bayanan lafiya, aminci ko abubuwan da aka haɗa da mai kawo kaya bai tabbatar a rubuce ba.",
+    "suppliers": "Sabon mai kawo kaya, ko yarjejeniya da shi."
+  },
+  "routines": {
+    "brief": "Bayanin safe",
+    "goals": "Alƙaluman burika",
+    "sync": "Kwafa bayanan odoji da kayan shago",
+    "stock": "Kayan da suka kusa ƙarewa da odojin da suka makara",
+    "tickets": "Kwastomomin da ke jira",
+    "questions": "Abin da kwastomomi ke tambaya",
+    "pace": "Kamfen da suka kauce wa kasafin kuɗinsu",
+    "content": "Abubuwan da za a wallafa",
+    "money": "Kuɗaɗen da za a biya",
+    "review": "Bitar tawaga ta wata"
+  },
+  "groups": {
+    "shop": "Tawagar shago"
+  },
+  "records": {
+    "bills": "Kuɗaɗen da za a biya"
+  }
+}

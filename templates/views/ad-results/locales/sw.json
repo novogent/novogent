@@ -1,0 +1,19 @@
+{
+  "title": "Matokeo ya matangazo",
+  "promise": "Kila kampeni ilitumia na kuingiza kiasi gani",
+  "use": "Matokeo ya kampeni za matangazo kwa kipindi fulani: matumizi ya pesa, mauzo na mapato kwa kila kampeni",
+  "page": {
+    "return": "zilizorudi kwa kila 1 iliyotumika",
+    "spent": "Zimetumika",
+    "sales": "Mauzo",
+    "orders": "Walionunua"
+  },
+  "sample": {
+    "period": "1-7 Desemba",
+    "a": "Ofa za mwisho wa mwaka",
+    "b": "Bidhaa mpya",
+    "c": "Mwongozo wa zawadi",
+    "search": "Utafutaji",
+    "social": "Mitandao ya kijamii"
+  }
+}

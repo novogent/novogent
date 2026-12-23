@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Diagrammid",
+  icons: {
+    "chart-area": "Kihtdiagramm, pinddiagramm, statistika, aruanne, andmed, analüüs",
+    "chart-bar": "Lintdiagramm, horisontaalne tulpdiagramm, statistika, võrdlus, aruanne, andmed",
+    "chart-bar-big": "Paksude ribadega lintdiagramm, statistika, aruanne, andmed",
+    "chart-bar-decreasing": "Kahanev lintdiagramm, langus, graafik, statistika, aruanne",
+    "chart-bar-increasing": "Kasvav lintdiagramm, tõus, graafik, statistika, aruanne",
+    "chart-bar-stacked": "Virnastatud lintdiagramm, graafik, statistika, jaotus, aruanne",
+    "chart-bell-curve":
+      "Gaussi kõver, kellukesekujuline kõver, normaaljaotus, statistika, tõenäosus, hinnete jaotus",
+    "chart-candlestick":
+      "Küünaldiagramm, börs, aktsia, investeerimine, krüptoraha, hind, kauplemine",
+    "chart-column": "Tulpdiagramm, statistika, võrdlus, aruanne, müük",
+    "chart-column-big": "Paksude tulpadega tulpdiagramm, statistika, aruanne, andmed",
+    "chart-column-decreasing": "Kahanev tulpdiagramm, langus, graafik, statistika, aruanne",
+    "chart-column-increasing": "Kasvav tulpdiagramm, tõus, kasv, graafik, müük",
+    "chart-column-stacked": "Virnastatud tulpdiagramm, graafik, statistika, jaotus, aruanne",
+    "chart-gantt": "Gantti diagramm, projektiplaan, ajajoon, ajakava, teekaart, tähtaeg",
+    "chart-line": "Joondiagramm, graafik, trend, statistika, areng, aruanne",
+    "chart-network": "Võrgudiagramm, seosed, ühendused, klaster, võrgustik",
+    "chart-no-axes-column": "Telgedeta tulpdiagramm, statistika, aruanne, edetabel, küsitlus",
+    "chart-no-axes-column-decreasing": "Telgedeta kahanev tulpdiagramm, langus, graafik, signaal",
+    "chart-no-axes-column-increasing": "Telgedeta kasvav tulpdiagramm, tõus, graafik, levi, kasv",
+    "chart-no-axes-combined": "Telgedeta kombineeritud diagramm, kasv, tõus, analüüs, aruanne",
+    "chart-no-axes-gantt": "Telgedeta Gantti diagramm, projektiplaan, ajajoon, ülesanded",
+    "chart-pie": "Sektordiagramm, ringdiagramm, pirukadiagramm, osakaal, protsent, jaotus, eelarve",
+    "chart-quadrant": "Kvadrantdiagramm, maatriks, riskianalüüs, prioriteedid, võrdlus, SWOT",
+    "chart-radar": "Radardiagramm, ämblikuvõrk, tulemuslikkus, võrdlus, profiil, oskused",
+    "chart-scatter": "Punktdiagramm, hajuvusdiagramm, punktid, statistika, analüüs, andmed",
+    "chart-spline": "Kõverdiagramm, sujuv joon, trend, funktsioon, statistika, aruanne",
+    "diagram-flow-horizontal": "Horisontaalne vooskeem, mõttekaart, ideed, plaanimine, ajurünnak",
+    "diagram-flow-vertical": "Vertikaalne vooskeem, töövoog, protsess, otsustuspuu, hierarhia",
+    "diagram-sankey": "Sankey diagramm, voog, jaotus, graafik, liikumine",
+    "file-chart-column": "Fail tulpdiagrammiga, aruanne, statistika, analüüs, dokument",
+    "file-chart-column-increasing":
+      "Fail kasvava tulpdiagrammiga, aruanne, kasv, müügiaruanne, analüüs",
+    "file-chart-line": "Fail joondiagrammiga, aruanne, trend, analüüs, dokument",
+    "file-chart-pie": "Fail sektordiagrammiga, aruanne, jaotus, eelarve, analüüs",
+    "folder-kanban": "Kaust kanban-tahvliga, projektikaust, tahvel, ülesanded, plaan",
+    gauge: "Näidik, mõõdik, spidomeeter, kiirus, jõudlus, rõhk",
+    "graph-path": "Teekond graafil, marsruut, hargnemine, analüüs, sõlmed",
+    "graph-ring": "Ringvõrk, tsükkel, hajusvõrk, ühendused, sõlmed",
+    "graph-star": "Tähtvõrk, mõttekaart, ideed, keskus, ühendused",
+    kanban: "Kanban-tahvel, projekt, ülesanded, tööde jälgimine, plaan",
+    "square-chart-gantt": "Gantti diagramm ruudus, projektiplaan, ajajoon, ülesanded",
+    "square-dashed-kanban":
+      "Kanban-tahvel katkendjoonega ruudus, projektitahvel, ülesanded, mustand, mall",
+    "square-kanban": "Kanban-tahvel ruudus, projektitahvel, ülesanded, tööde jälgimine",
+    "square-kanban-plus":
+      "Kanban-tahvel ruudus plussiga, uus projekt, uus tahvel, ülesande lisamine",
+    "trending-down": "Langustrend, langus, vähenemine, kahjum, graafik",
+    "trending-up": "Tõusutrend, tõus, kasv, tulu, edu, graafik",
+    "trending-up-down": "Kõikuv trend, ebakindel, prognoos, muutlik, üles-alla, börs",
+  },
+};

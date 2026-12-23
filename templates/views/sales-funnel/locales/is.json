@@ -1,0 +1,22 @@
+{
+  "title": "Sölutrekt",
+  "promise": "Hve mörg sölutækifæri eru á hverju stigi",
+  "use": "Staða sölutækifæra eftir stigum, hve mörg verða að viðskiptavinum og hverju á að sinna fyrst",
+  "page": {
+    "won": "sölutækifæra urðu að viðskiptavinum",
+    "next": "Næst"
+  },
+  "sample": {
+    "period": "Desember",
+    "new": "Ný",
+    "talk": "Í viðræðum",
+    "offer": "Tilboð sent",
+    "won": "Unnin",
+    "a": "Bayview Hotel",
+    "astep": "Hringja út af tilboðinu",
+    "b": "Oak Street Dental",
+    "bstep": "Senda verðskrána",
+    "today": "Í dag",
+    "friday": "Föstudagur"
+  }
+}

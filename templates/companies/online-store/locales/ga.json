@@ -1,0 +1,69 @@
+{
+  "title": "Siopa ar líne",
+  "promise": "Orduithe, stoc agus custaiméirí an tsiopa, faoi aire gach lá",
+  "fits": "Siopa a dhíolann earraí ar líne, ar a shuíomh féin nó ar mhargaí ar líne: a tháirgí féin, earraí a cheannaigh sé nó earraí a sheolann soláthraí.",
+  "main": {
+    "keeps": {
+      "whole": "An siopa iomlán: spriocanna, an plean agus an méid a théann chuig an úinéir",
+      "suppliers": "Cainteanna le soláthraithe agus comhpháirtithe"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stoc, orduithe agus seoladh earraí",
+      "keeps": {
+        "stock": "Líon an stoic, teorainneacha athordaithe agus ceannacháin",
+        "orders": "Orduithe ón uair a chuirtear isteach iad go dtí go seachadtar iad, agus earraí a sheoltar ar ais"
+      }
+    },
+    "marketing": {
+      "when": "Nuair a chaitheann an siopa airgead ar fhógraíocht gach mí, nó nuair a phostálann sé níos mó ná faoi dhó sa tseachtain"
+    },
+    "finance": {
+      "when": "Nuair a thagann níos mó ná deich mbille ó sholáthraithe sa mhí, nó nuair nach mbíonn brabús na míosa ar eolas ag an úinéir faoin gcúigiú lá",
+      "keeps": {
+        "money": "Billí soláthraithe, íocaíochtaí isteach agus toradh na míosa"
+      },
+      "firstTask": "Scríobh ioncam agus costais na míosa seo caite"
+    },
+    "catalog": {
+      "purpose": "Leathanaigh táirgí",
+      "when": "Nuair a bhíonn níos mó ná tríocha leathanach táirge ann, nó nuair a chuirtear an cheist chéanna faoi tháirgí cúig huaire sa tseachtain",
+      "keeps": {
+        "pages": "Leathanaigh táirgí agus guth an tsiopa"
+      },
+      "firstTask": "Tabhair scór do gach leathanach táirge agus athscríobh an ceann is laige"
+    }
+  },
+  "goals": {
+    "sales": "Díolacháin an mhí seo",
+    "shipped": "Orduithe a seoladh in am",
+    "answered": "Ceisteanna a freagraíodh in am"
+  },
+  "policy": {
+    "act": "Gnáthobair an tsiopa laistigh de na rialacha: custaiméirí a fhreagairt, líon an stoic a cheartú, athordú faoin teorainn, táirge lochtach a mhalartú, leathanaigh agus postálacha a scríobh.",
+    "record": "Aisíocaíochtaí, ceannacháin, gealltanas seachadta nua, athruithe ar leathanach táirge beo.",
+    "refunds": "Aisíocaíocht os cionn an méid a cheadaíonn rialacha an tsiopa, nó lasmuigh den tréimhse aischurtha.",
+    "prices": "Praghas, lascaine nó táille seolta a athrú.",
+    "claims": "Ráitis faoi shláinte, sábháilteacht nó comhábhair nár dheimhnigh an soláthraí i scríbhinn.",
+    "suppliers": "Soláthraí nua, nó comhaontú le soláthraí."
+  },
+  "routines": {
+    "brief": "Achoimre na maidine",
+    "goals": "Figiúirí na spriocanna",
+    "sync": "Cóipeáil orduithe agus stoc an tsiopa",
+    "stock": "Stoc íseal agus orduithe déanacha",
+    "tickets": "Custaiméirí ag fanacht",
+    "questions": "Ceisteanna na gcustaiméirí",
+    "pace": "Feachtais nach bhfuil de réir buiséid",
+    "content": "Ábhar agus postálacha le foilsiú",
+    "money": "Billí dlite",
+    "review": "Athbhreithniú míosúil na foirne"
+  },
+  "groups": {
+    "shop": "Foireann an tsiopa"
+  },
+  "records": {
+    "bills": "Billí le híoc"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Bogearraí",
+  "promise": "Tógann, tástálann agus deisíonn sé do chuid bogearraí",
+  "purpose": "Cód, tástálacha agus eisiúintí",
+  "keeps": {
+    "projects": "Tionscadail bhogearraí agus a gclocha míle, i records/projects agus records/milestones",
+    "code": "An cód faoi projects/ agus a chuid tástálacha"
+  },
+  "accounts": {
+    "repository": {
+      "name": "An stór cóid",
+      "use": "Léann sé an cód agus oibríonn sé ar bhrainsí"
+    }
+  },
+  "routines": {
+    "milestones-due": "Clocha míle i mbaol"
+  },
+  "firstTask": "Cuir gach tionscadal ag rith agus scríobh nóta faoina staid",
+  "records": {
+    "projects": "Tionscadail bhogearraí",
+    "milestones": "Clocha míle"
+  }
+}

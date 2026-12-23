@@ -1,0 +1,22 @@
+{
+  "title": "Hinka e shitjeve",
+  "promise": "Sa klientë të mundshëm janë në çdo hap",
+  "use": "Në cilin hap janë klientët e mundshëm, sa prej tyre bëhen klientë dhe me cilët të merresh më parë",
+  "page": {
+    "won": "e klientëve të mundshëm u bënë klientë",
+    "next": "Në vijim"
+  },
+  "sample": {
+    "period": "Dhjetor",
+    "new": "Të rinj",
+    "talk": "Në bisedime",
+    "offer": "Oferta u dërgua",
+    "won": "Të fituar",
+    "a": "Hotel Bayview",
+    "astep": "Telefono për ofertën",
+    "b": "Oak Street Dental",
+    "bstep": "Dërgo listën e çmimeve",
+    "today": "Sot",
+    "friday": "E premte"
+  }
+}

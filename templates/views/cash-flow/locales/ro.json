@@ -1,0 +1,22 @@
+{
+  "title": "Flux de numerar",
+  "promise": "Ce a intrat, ce a ieșit și ce urmează de plătit",
+  "use": "Banii companiei într-o perioadă: soldul, intrările, ieșirile și scadențele următoare",
+  "page": {
+    "balance": "Sold",
+    "in": "Intrări",
+    "out": "Ieșiri",
+    "due": "Scadente"
+  },
+  "sample": {
+    "period": "Decembrie",
+    "w1": "Săpt. 1",
+    "w2": "Săpt. 2",
+    "w3": "Săpt. 3",
+    "w4": "Săpt. 4",
+    "a": "Factură, Hotel Bayview",
+    "aday": "Vineri",
+    "b": "Chirie",
+    "bday": "1 ianuarie"
+  }
+}

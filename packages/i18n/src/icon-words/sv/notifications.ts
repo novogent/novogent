@@ -1,0 +1,62 @@
+import type { Translated } from "../../translation";
+
+export const notifications: Translated = {
+  name: "Notiser",
+  icons: {
+    "alarm-clock": "Väckarklocka, alarm, morgon, vakna, väckning, påminnelse",
+    "alarm-clock-check": "Väckarklocka med bock, alarm på, inställt alarm, väckning, påminnelse",
+    "alarm-clock-minus": "Väckarklocka med minus, ta bort alarm, ta bort påminnelse",
+    "alarm-clock-off": "Väckarklocka med snedstreck, alarm av, tyst, inget larm",
+    "alarm-clock-plus": "Väckarklocka med plus, nytt alarm, ställ alarm, lägg till påminnelse",
+    bell: "Notisklocka, notis, klocka, bjällra, ringklocka, påminnelse, avisering",
+    "bell-check": "Notisklocka med bock, notiser på, påminnelse, avisering, klart",
+    "bell-dot": "Notisklocka med punkt, ny notis, oläst, avisering",
+    "bell-electric": "Elektrisk ringklocka, brandlarm, skolklocka, dörrklocka, nödläge",
+    "bell-minus": "Notisklocka med minus, ta bort notis, tyst, färre notiser",
+    "bell-off": "Notisklocka med snedstreck, notiser av, tyst, stör ej",
+    "bell-plus": "Notisklocka med plus, ny notis, lägg till påminnelse, bevaka",
+    "bell-ring": "Ringande notisklocka, notis, larm, påminnelse, avisering",
+    check: "Bock, klart, ok, ja, rätt, gjort, avbockad",
+    "check-check": "Dubbel bock, läst, levererat, mottaget, sett",
+    "check-line": "Bock med linje under, klart, gjort, ok, avbockad",
+    "circle-check": "Bock i cirkel, klart, godkänt, lyckades, ok",
+    "circle-check-big": "Stor bock i cirkel, klart, godkänt, lyckades, ok",
+    "circle-dashed-check":
+      "Bock i cirkel med streckad linje, preliminärt godkänt, granskning, utkast",
+    "circle-exclamation-point": "Utropstecken i cirkel, varning, obs, fel, viktigt",
+    "circle-fading-check": "Bock i tonad cirkel, verifierar, bearbetar, pågår, väntande",
+    "circle-x": "Kryss i cirkel, fel, stäng, avbryt, misslyckades",
+    "copy-check": "Kopia med bock, kopierat, dubblerat, markera alla",
+    "copy-x": "Kopia med kryss, radera kopia, avbryt, stäng alla",
+    "exclamation-mark": "Utropstecken, viktigt, obs, varning, brådskande",
+    "file-exclamation-point": "Fil med utropstecken, varning, problem, saknat dokument, viktig fil",
+    "image-exclamation-point":
+      "Bild med utropstecken, trasig bild, låg upplösning, känsligt innehåll, varning",
+    "laptop-minimal-check": "Bärbar dator med bock, laptop, godkänd enhet, ansluten",
+    megaphone: "Megafon, reklam, marknadsföring, kampanj, tillkännagivande, annons",
+    "megaphone-off": "Megafon med snedstreck, inga utrop, pausad reklam, tyst",
+    "message-circle-exclamation-point":
+      "Rund pratbubbla med utropstecken, anmäl, viktigt meddelande, varning",
+    "message-square-dot": "Fyrkantig pratbubbla med punkt, nytt meddelande, oläst, notis",
+    "message-square-exclamation-point":
+      "Fyrkantig pratbubbla med utropstecken, anmäl, viktigt meddelande, varning",
+    "notebook-dot": "Anteckningsbok med punkt, anteckning, ny post, dagbok, logg",
+    "octagon-exclamation-point": "Utropstecken i åttahörning, varning, fara, stopp, fel",
+    "octagon-x": "Kryss i åttahörning, stopp, fel, avbryt, varning",
+    "question-mark": "Frågetecken, fråga, hjälp, okänt, vanliga frågor",
+    "shield-exclamation-point":
+      "Sköld med utropstecken, säkerhetsrisk, sårbarhet, hot, oskyddad, virus",
+    siren: "Siren, blåljus, larm, polis, ambulans, nödläge, akut",
+    "siren-off": "Siren med snedstreck, inget larm, larm av, faran över",
+    "square-check": "Bock i fyrkant, kryssruta, gjort, klart, uppgift",
+    "square-check-big": "Stor bock i fyrkant, kryssruta, gjort, klart, uppgift",
+    "square-exclamation-point": "Utropstecken i fyrkant, varning, obs, viktigt, notis",
+    "square-x": "Kryss i fyrkant, stäng, avbryt, radera, fel",
+    "triangle-exclamation-point":
+      "Utropstecken i triangel, varningstriangel, varning, fara, risk, obs",
+    vibrate: "Vibration, vibrera, mobil, ljudlöst läge, notis",
+    "vibrate-off": "Vibration med snedstreck, vibration av, mobil, notiser av, tyst",
+    x: "Kryss, stäng, avbryt, radera, fel, nej",
+    "x-line-top": "X med streck över, medelvärde, genomsnitt, statistik, matematik",
+  },
+};

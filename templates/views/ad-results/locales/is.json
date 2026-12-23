@@ -1,0 +1,19 @@
+{
+  "title": "Árangur auglýsinga",
+  "promise": "Hverju hver herferð eyddi og skilaði",
+  "use": "Árangur auglýsingaherferða á tímabili: kostnaður, sala og ávöxtun eftir herferð",
+  "page": {
+    "return": "í sölu á móti 1 í kostnað",
+    "spent": "Kostnaður",
+    "sales": "Sala",
+    "orders": "Kaup"
+  },
+  "sample": {
+    "period": "1. til 7. desember",
+    "a": "Vetrarútsala",
+    "b": "Nýjar vörur",
+    "c": "Gjafahugmyndir",
+    "search": "Leit",
+    "social": "Samfélagsmiðlar"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Rahavoog",
+  "promise": "Mis tuli sisse, mis läks välja, mis on tasumata",
+  "use": "Ettevõtte raha ühel perioodil: saldo, sissetulekud ja väljaminekud ning järgmised maksed",
+  "page": {
+    "balance": "Saldo",
+    "in": "Sisse",
+    "out": "Välja",
+    "due": "Tulekul"
+  },
+  "sample": {
+    "period": "detsember",
+    "w1": "1. nädal",
+    "w2": "2. nädal",
+    "w3": "3. nädal",
+    "w4": "4. nädal",
+    "a": "Arve, Bayview Hotel",
+    "aday": "Reede",
+    "b": "Üür",
+    "bday": "1. jaanuar"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Halin shirye-shirye",
+  "promise": "Shirye-shiryen da ke kan lokaci da waɗanda suka makara",
+  "use": "Shirye-shiryen da ake yi, da mataki na gaba na kowanne, ranarsa da ko yana kan lokaci",
+  "page": {
+    "ontime": "shirye-shirye na kan lokaci",
+    "on-track": "A kan lokaci",
+    "at-risk": "Cikin haɗari",
+    "late": "Ya makara"
+  },
+  "sample": {
+    "at": "Litinin, 14 Disamba",
+    "a": "Shafin kwastomomi",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta ga abokin hulɗa",
+    "adue": "Jumma’a",
+    "anote": "Yana jiran asusan gwaji",
+    "b": "Manhajar oda",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Fitarwa a kantin manhajoji",
+    "bdue": "18 Disamba",
+    "c": "Shafinmu na intanet",
+    "cmile": "Daftari na farko",
+    "cdue": "8 Janairu"
+  }
+}

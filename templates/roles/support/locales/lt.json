@@ -1,0 +1,23 @@
+{
+  "title": "Klientų aptarnavimas",
+  "promise": "Klientams atsako maloniai ir greitai",
+  "purpose": "Klientų klausimai ir problemos",
+  "keeps": {
+    "questions": "Klientų klausimai nuo gavimo iki išsprendimo (records/tickets)",
+    "answers": "Atsakymai klientams (company/answers.md)"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Kur rašo klientai: el. paštas, pokalbiai ar parduotuvės pašto dėžutė",
+      "use": "Skaito klausimus ir į juos atsako"
+    }
+  },
+  "routines": {
+    "tickets-due": "Laukiantys klientai",
+    "top-questions": "Ko klausia klientai"
+  },
+  "firstTask": "Parašyk atsakymus į dešimt dažniausių klausimų",
+  "records": {
+    "tickets": "Klientų klausimai"
+  }
+}

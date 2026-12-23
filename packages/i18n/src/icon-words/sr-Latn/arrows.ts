@@ -1,0 +1,173 @@
+import type { Translated } from "../../translation";
+
+export const arrows: Translated = {
+  name: "Strelice",
+  icons: {
+    "arrow-big-down": "Velika strelica nadole, dole, silazak, smer",
+    "arrow-big-down-dash": "Velika strelica nadole sa crticom, preuzmi, sporo, dole, smer",
+    "arrow-big-left": "Velika strelica nalevo, prethodno, nazad, smer",
+    "arrow-big-left-dash": "Velika strelica nalevo sa crticom, skretanje, nazad, smer",
+    "arrow-big-right": "Velika strelica nadesno, sledeće, napred, smer",
+    "arrow-big-right-dash": "Velika strelica nadesno sa crticom, skretanje, napred, smer",
+    "arrow-big-up": "Velika strelica nagore, gore, Shift, veliko slovo, tastatura, smer",
+    "arrow-big-up-dash": "Velika strelica nagore sa crticom, brzo, Caps Lock, povećaj, smer",
+    "arrow-down": "Strelica nadole, dole, silazak, pad, smer",
+    "arrow-down-0-1":
+      "Redosled 0-1 sa strelicom nadole, poređaj, sortiranje, brojevi, od najmanjeg do najvećeg, rastuće",
+    "arrow-down-1-0":
+      "Redosled 1-0 sa strelicom nadole, poređaj, sortiranje, brojevi, od najvećeg do najmanjeg, opadajuće",
+    "arrow-down-a-z": "Redosled A-Z sa strelicom nadole, po abecedi, slova, poređaj, sortiranje",
+    "arrow-down-from-line": "Strelica nadole od linije, preuzmi, dole, izlaz",
+    "arrow-down-left": "Strelica dole levo, dijagonala, ugao, smer",
+    "arrow-down-narrow-wide":
+      "Od užeg ka širem sa strelicom nadole, poređaj, sortiranje, rastuće, filter",
+    "arrow-down-right": "Strelica dole desno, dijagonala, ugao, pad, smer",
+    "arrow-down-to-dot": "Strelica nadole ka tački, lokacija, cilj, korak, dolazak",
+    "arrow-down-to-line": "Strelica nadole do linije, preuzmi, sačuvaj, dole, na kraj",
+    "arrow-down-up": "Strelice nadole i nagore, zameni, dvosmerno, prenos podataka, razmena",
+    "arrow-down-wide-narrow":
+      "Od šireg ka užem sa strelicom nadole, poređaj, sortiranje, opadajuće, filter",
+    "arrow-down-z-a":
+      "Redosled Z-A sa strelicom nadole, obrnuto po abecedi, slova, poređaj, sortiranje",
+    "arrow-left": "Strelica nalevo, nazad, prethodno, levo, smer",
+    "arrow-left-from-line": "Strelica nalevo od linije, nazad, izlaz, smer",
+    "arrow-left-right":
+      "Strelice nalevo i nadesno, zameni, razmena, prenos, dvosmerno, transakcija",
+    "arrow-left-to-line": "Strelica nalevo do linije, na početak, skroz levo, smer",
+    "arrow-right": "Strelica nadesno, napred, sledeće, nastavi, desno, smer",
+    "arrow-right-from-line": "Strelica nadesno od linije, izvezi, izlaz, smer",
+    "arrow-right-left":
+      "Strelice nadesno i nalevo, zameni, razmena, prenos, dvosmerno, transakcija",
+    "arrow-right-to-line": "Strelica nadesno do linije, na kraj, taster Tab, uvlačenje, smer",
+    "arrow-up": "Strelica nagore, gore, uspon, rast, smer",
+    "arrow-up-0-1": "Redosled 0-1 sa strelicom nagore, brojevi, rastuće, poređaj, sortiranje",
+    "arrow-up-1-0": "Redosled 1-0 sa strelicom nagore, brojevi, opadajuće, poređaj, sortiranje",
+    "arrow-up-a-z": "Redosled A-Z sa strelicom nagore, po abecedi, slova, poređaj, sortiranje",
+    "arrow-up-down": "Strelice nagore i nadole, zameni, dvosmerno, premesti, poređaj, razmena",
+    "arrow-up-from-dot": "Strelica nagore od tačke, početak, korak, polazak",
+    "arrow-up-from-line": "Strelica nagore od linije, otpremi, pošalji, gore",
+    "arrow-up-left": "Strelica gore levo, dijagonala, ugao, smer",
+    "arrow-up-narrow-wide":
+      "Od užeg ka širem sa strelicom nagore, poređaj, sortiranje, rastuće, filter",
+    "arrow-up-right": "Strelica gore desno, dijagonala, otvori link, rast, smer",
+    "arrow-up-to-line": "Strelica nagore do linije, otpremi, na početak, na vrh",
+    "arrow-up-wide-narrow":
+      "Od šireg ka užem sa strelicom nagore, poređaj, sortiranje, opadajuće, filter",
+    "arrow-up-z-a":
+      "Redosled Z-A sa strelicom nagore, obrnuto po abecedi, slova, poređaj, sortiranje",
+    "arrows-from-axis-dashed-horizontal":
+      "Strelice od isprekidane horizontalne ose, osa, proširi, razdvoji",
+    "arrows-from-axis-dashed-vertical":
+      "Strelice od isprekidane vertikalne ose, osa, proširi, razdvoji",
+    "arrows-from-axis-horizontal": "Strelice od horizontalne ose, proširi, razdvoji, raširi",
+    "arrows-from-axis-vertical": "Strelice od vertikalne ose, proširi, razdvoji, raširi",
+    "arrows-to-axis-dashed-horizontal":
+      "Strelice ka isprekidanoj horizontalnoj osi, osa, skupi, približi",
+    "arrows-to-axis-dashed-vertical":
+      "Strelice ka isprekidanoj vertikalnoj osi, osa, skupi, približi",
+    "arrows-to-axis-horizontal": "Strelice ka horizontalnoj osi, skupi, približi, sabij",
+    "arrows-to-axis-vertical": "Strelice ka vertikalnoj osi, skupi, približi, sabij",
+    "arrows-up-from-line":
+      "Dve strelice nagore od linije, ova strana gore, paket, pošiljka, lomljivo, pakovanje",
+    "chevron-down": "Ugaona strelica nadole, padajući meni, dole, proširi",
+    "chevron-first":
+      "Ugaona strelica nalevo do linije, na početak, prethodno, prva stranica, muzika",
+    "chevron-last":
+      "Ugaona strelica nadesno do linije, na kraj, preskoči, sledeće, poslednja stranica, muzika",
+    "chevron-left": "Ugaona strelica nalevo, nazad, prethodno, manje od",
+    "chevron-right": "Ugaona strelica nadesno, napred, sledeće, veće od, meni",
+    "chevron-up": "Ugaona strelica nagore, gore, zatvori, skupi",
+    "chevrons-down": "Dvostruka ugaona strelica nadole, na dno, brzo nadole, skroluj",
+    "chevrons-down-up": "Ugaone strelice koje se sastaju po vertikali, skupi, zatvori, smanji",
+    "chevrons-down-up-offset":
+      "Pomerene ugaone strelice nadole i nagore, zameni, razmena, dvosmerno, tok",
+    "chevrons-from-axis-dashed-horizontal":
+      "Ugaone strelice od isprekidane horizontalne ose, osa, proširi, razdvoji",
+    "chevrons-from-axis-dashed-vertical":
+      "Ugaone strelice od isprekidane vertikalne ose, osa, proširi, razdvoji",
+    "chevrons-from-axis-horizontal":
+      "Ugaone strelice od horizontalne ose, proširi, razdvoji, raširi",
+    "chevrons-from-axis-vertical": "Ugaone strelice od vertikalne ose, proširi, razdvoji, raširi",
+    "chevrons-left": "Dvostruka ugaona strelica nalevo, premotaj unazad, na početak, skretanje",
+    "chevrons-left-right":
+      "Ugaone strelice koje se razilaze po horizontali, proširi, pomeraj levo-desno, raširi",
+    "chevrons-right": "Dvostruka ugaona strelica nadesno, premotaj unapred, na kraj, skretanje",
+    "chevrons-right-left": "Ugaone strelice koje se sastaju po horizontali, skupi, sabij, zatvori",
+    "chevrons-right-left-offset":
+      "Pomerene ugaone strelice nadesno i nalevo, zameni, razmena, udaljena veza, dvosmerno",
+    "chevrons-to-axis-dashed-horizontal":
+      "Ugaone strelice ka isprekidanoj horizontalnoj osi, osa, skupi, približi",
+    "chevrons-to-axis-dashed-vertical":
+      "Ugaone strelice ka isprekidanoj vertikalnoj osi, osa, skupi, približi",
+    "chevrons-to-axis-horizontal": "Ugaone strelice ka horizontalnoj osi, skupi, približi, sabij",
+    "chevrons-to-axis-vertical": "Ugaone strelice ka vertikalnoj osi, skupi, približi, sabij",
+    "chevrons-up": "Dvostruka ugaona strelica nagore, na vrh, brzo nagore, povećaj, brzina",
+    "chevrons-up-down": "Ugaone strelice koje se razilaze po vertikali, proširi, poređaj, izaberi",
+    "circle-arrow-down": "Strelica nadole u krugu, preuzmi, dole, dugme",
+    "circle-arrow-down-left-exit": "Strelica dole levo iz kruga, dijagonala, izlaz, dolazno",
+    "circle-arrow-down-right-exit": "Strelica dole desno iz kruga, dijagonala, izlaz",
+    "circle-arrow-left": "Strelica nalevo u krugu, nazad, prethodno, dugme",
+    "circle-arrow-right": "Strelica nadesno u krugu, napred, sledeće, nastavi, dugme",
+    "circle-arrow-up": "Strelica nagore u krugu, pošalji, gore, dugme",
+    "circle-arrow-up-left-exit": "Strelica gore levo iz kruga, dijagonala, izlaz, taster Esc",
+    "circle-arrow-up-right-exit": "Strelica gore desno iz kruga, dijagonala, otvori link, izlaz",
+    "circle-chevron-down": "Ugaona strelica nadole u krugu, padajući meni, dole, dugme",
+    "circle-chevron-left": "Ugaona strelica nalevo u krugu, nazad, prethodno, dugme",
+    "circle-chevron-right": "Ugaona strelica nadesno u krugu, napred, sledeće, dugme",
+    "circle-chevron-up": "Ugaona strelica nagore u krugu, gore, meni, dugme",
+    "circle-chevrons-down": "Dvostruka ugaona strelica nadole u krugu, na dno, skroluj, preskoči",
+    "circle-chevrons-up": "Dvostruka ugaona strelica nagore u krugu, na vrh, na početak, skroluj",
+    "circle-fading-arrow-up":
+      "Strelica nagore u izbledelom krugu, ažuriranje, nadogradnja, nova verzija",
+    "corner-down-left": "Strelica nadole pa nalevo, taster Enter, unos, novi red, skretanje",
+    "corner-down-right": "Strelica nadole pa nadesno, podstavka, uvlačenje, skretanje",
+    "corner-left-down": "Strelica nalevo pa nadole, skretanje, ugao, smer",
+    "corner-left-up": "Strelica nalevo pa nagore, skretanje, ugao, smer",
+    "corner-right-down": "Strelica nadesno pa nadole, skretanje, ugao, smer",
+    "corner-right-up": "Strelica nadesno pa nagore, skretanje, ugao, smer",
+    "corner-up-left": "Strelica nagore pa nalevo, odgovori, opozovi, skretanje",
+    "corner-up-right": "Strelica nagore pa nadesno, prosledi, ponovi, skretanje",
+    delete: "Taster za brisanje, backspace, tastatura, izbriši, ukloni",
+    "iteration-ccw": "Petlja nalevo, ponavljanje, iteracija, obrtanje, krug",
+    "iteration-cw": "Petlja nadesno, ponavljanje, iteracija, obrtanje, krug",
+    merge: "Spajanje puteva, spoji, ulivanje, jedan put, sastavi",
+    "move-down": "Pomeranje nadole, duga strelica, dole, smer",
+    "move-left": "Pomeranje nalevo, duga strelica, nazad, smer",
+    "move-right": "Pomeranje nadesno, duga strelica, napred, smer",
+    "move-up": "Pomeranje nagore, duga strelica, gore, smer",
+    redo: "Ponavljanje radnje, ponovi radnju, uradi ponovo, vrati opozvano, redo",
+    "redo-2": "Povijena strelica za ponavljanje radnje, uradi ponovo, prosledi, redo",
+    "redo-dot": "Strelica za ponavljanje radnje sa tačkom, preskoči korak, napred, ponovo",
+    "refresh-ccw": "Osvežavanje nalevo, osveži, sinhronizuj, ažuriraj, krug",
+    "refresh-ccw-dot": "Osvežavanje sa tačkom, osveži, krug, ponovo otvorena stavka",
+    "refresh-cw": "Osvežavanje, osveži, ažuriraj, sinhronizuj, učitaj ponovo, krug",
+    "refresh-cw-off":
+      "Precrtano osvežavanje, bez sinhronizacije, ažuriranje zaustavljeno, veza prekinuta",
+    split: "Razdvajanje puteva, podeli, račvanje, razdvoji, grananje",
+    "square-arrow-down": "Strelica nadole u kvadratu, preuzmi, dole, dugme",
+    "square-arrow-down-exit": "Strelica nadole iz kvadrata, isprazni, izlaz, napolje",
+    "square-arrow-down-left": "Strelica dole levo u kvadratu, dijagonala, smer, dugme",
+    "square-arrow-down-left-enter": "Strelica dole levo ka kvadratu, dijagonala, vrati se, ulaz",
+    "square-arrow-down-left-exit": "Strelica dole levo iz kvadrata, dijagonala, izlaz, smer",
+    "square-arrow-down-right": "Strelica dole desno u kvadratu, dijagonala, smer, dugme",
+    "square-arrow-down-right-enter": "Strelica dole desno ka kvadratu, dijagonala, ulaz, smer",
+    "square-arrow-down-right-exit": "Strelica dole desno iz kvadrata, dijagonala, izlaz, smer",
+    "square-arrow-left": "Strelica nalevo u kvadratu, nazad, prethodno, dugme",
+    "square-arrow-left-enter": "Strelica nalevo ka kvadratu, nazad, ulaz, unutra",
+    "square-arrow-left-exit": "Strelica nalevo iz kvadrata, nazad, izlaz, napolje",
+    "square-arrow-right": "Strelica nadesno u kvadratu, napred, sledeće, dugme",
+    "square-arrow-up": "Strelica nagore u kvadratu, gore, pošalji, dugme",
+    "square-arrow-up-enter": "Strelica nagore ka kvadratu, prikaži na ekranu, ulaz, unutra",
+    "square-arrow-up-left": "Strelica gore levo u kvadratu, dijagonala, smer, dugme",
+    "square-arrow-up-left-enter": "Strelica gore levo ka kvadratu, dijagonala, spoji, ulaz",
+    "square-arrow-up-left-exit": "Strelica gore levo iz kvadrata, dijagonala, izlaz, smer",
+    "square-arrow-up-right-enter": "Strelica gore desno ka kvadratu, dijagonala, skupi, ulaz",
+    "square-chevron-down": "Ugaona strelica nadole u kvadratu, padajući meni, dole, dugme",
+    "square-chevron-left": "Ugaona strelica nalevo u kvadratu, nazad, prethodno, dugme",
+    "square-chevron-right": "Ugaona strelica nadesno u kvadratu, napred, sledeće, dugme",
+    undo: "Opozivanje, opozovi, vrati, prethodno stanje, ispravi, undo",
+    "undo-2":
+      "Povijena strelica za opozivanje, vrati nazad, vraćanje, opozovi, polukružno okretanje",
+    "undo-dot": "Strelica za opozivanje sa tačkom, korak nazad, prethodno, opozovi",
+  },
+};

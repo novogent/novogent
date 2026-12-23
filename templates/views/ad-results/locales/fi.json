@@ -1,0 +1,19 @@
+{
+  "title": "Mainonnan tulokset",
+  "promise": "Mitä kukin kampanja maksoi ja tuotti",
+  "use": "Mainoskampanjoiden tulokset jaksolta: kulut, myynti ja tuotto kampanjoittain",
+  "page": {
+    "return": "tuotto mainosrahalle",
+    "spent": "Kulut",
+    "sales": "Myynti",
+    "orders": "Konversiot"
+  },
+  "sample": {
+    "period": "1.–7. joulukuuta",
+    "a": "Talviale",
+    "b": "Uutuudet",
+    "c": "Lahjaopas",
+    "search": "Haku",
+    "social": "Some"
+  }
+}

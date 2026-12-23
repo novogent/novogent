@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Prihlásiť sa cez prehliadač",
+  withBrowserHint: "Prehliadač môže použiť váš prístupový kľúč.",
+  starting: "Otvára sa prehliadač…",
+  waitingTitle: "Pokračujte v prehliadači",
+  waitingBody: "Prihláste sa tam a schváľte tento kód. Toto okno sa prihlási samo.",
+  code: "Kód",
+  openAgain: "Znova otvoriť prehliadač",
+  cancel: "Zrušiť",
+  denied: "Prihlásenie ste v prehliadači odmietli.",
+  expired: "Kód vypršal skôr, než ste ho schválili.",
+  failed: "Prihlásenie sa nepodarilo spustiť. Skontrolujte pripojenie a skúste to znova.",
+  tryAgain: "Skúsiť znova",
+  approval: {
+    title: "Prihlásenie do aplikácie pre počítač",
+    signInFirst: "Najprv sa prihláste tu. Potom schváľte kód, ktorý ukazuje aplikácia pre počítač.",
+    body: "Aplikácia Novogent pre počítač sa chce prihlásiť do účtu {{name}}. Schváľte to, iba ak vaša aplikácia práve teraz ukazuje ten istý kód.",
+    approve: "Schváliť",
+    deny: "Odmietnuť",
+    working: "Ukladá sa…",
+    approved: "Aplikácia pre počítač je prihlásená. Túto stránku môžete zavrieť.",
+    denied: "Odmietnuté. Aplikácia pre počítač ostáva odhlásená.",
+    invalid: "Tento kód nefunguje. Začnite v aplikácii pre počítač odznova.",
+    expired: "Tento kód vypršal. Začnite v aplikácii pre počítač odznova.",
+    used: "Tento kód sa už použil. Ak treba, začnite v aplikácii pre počítač odznova.",
+    enterCode: "Kód z aplikácie pre počítač",
+    continue: "Pokračovať",
+    loadFailed: "Kód sa nepodarilo overiť. Skúste to znova.",
+  },
+};

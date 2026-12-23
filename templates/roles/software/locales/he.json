@@ -1,0 +1,23 @@
+{
+  "title": "תוכנה",
+  "promise": "מפתח, בודק ומתקן את התוכנה שלכם",
+  "purpose": "קוד, בדיקות וגרסאות",
+  "keeps": {
+    "projects": "פרויקטי תוכנה ואבני הדרך שלהם, בתיקיות records/projects וגם records/milestones",
+    "code": "הקוד שבתיקייה projects/ והבדיקות שלו"
+  },
+  "accounts": {
+    "repository": {
+      "name": "מאגר הקוד",
+      "use": "קורא את הקוד ועובד על ענפים"
+    }
+  },
+  "routines": {
+    "milestones-due": "אבני דרך בסיכון"
+  },
+  "firstTask": "הפעל כל פרויקט ורשום מה מצבו",
+  "records": {
+    "projects": "פרויקטי תוכנה",
+    "milestones": "אבני דרך"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Tallatawa",
+  "promise": "Yana jawo mutane, yana nuna abin da ya yi tasiri",
+  "purpose": "Kamfen, abubuwan wallafa da saƙonnin sada zumunta",
+  "keeps": {
+    "campaigns": "Kamfen ɗin talla, kasafin kuɗinsu da sakamakonsu, a records/campaigns da records/ads",
+    "content": "Jadawalin wallafa, daga tunani har fitarwa, a records/content",
+    "posts": "Saƙonnin sada zumunta da amincewa da su, a records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Asusun talla",
+      "use": "Yana karanta sakamako, yana canza kasafin kuɗi a cikin tsari"
+    },
+    "social": {
+      "name": "Asusan sada zumunta",
+      "use": "Yana wallafa saƙonnin da aka amince, yana karanta amsoshi"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kamfen da suka kauce wa kasafin kuɗinsu",
+    "content-due": "Abubuwan da za a wallafa"
+  },
+  "firstTask": "Rubuta jadawalin wallafa na wata mai zuwa",
+  "records": {
+    "campaigns": "Kamfen ɗin talla",
+    "ads": "Sakamakon talla na kowace rana",
+    "content": "Maƙaloli da shafuka",
+    "posts": "Saƙonnin sada zumunta"
+  }
+}

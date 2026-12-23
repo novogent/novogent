@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "Login og sikkerhed",
+  loadFailed: "Siden kunne ikke hentes. Prøv igen.",
+  confirm: {
+    title: "Bekræft, at det er dig",
+    body: "Log ind igen for en sikkerheds skyld, før du fortsætter.",
+    passkey: "Bekræft med adgangsnøgle",
+    password: "Adgangskode",
+    submit: "Bekræft med adgangskode",
+    working: "Tjekker…",
+  },
+  passkeys: {
+    title: "Adgangsnøgler",
+    footer:
+      "Med en adgangsnøgle logger du ind med fingeraftryk, ansigt eller enhedens pinkode. Den virker på arbejdsområdets hovedadresse.",
+    unnamed: "Adgangsnøgle",
+    added: "Tilføjet {{date}}",
+    empty: "Ingen adgangsnøgler endnu",
+    add: "Tilføj adgangsnøgle",
+    adding: "Venter på din adgangsnøgle…",
+    remove: "Fjern",
+    lastWayIn: "Tilføj en adgangskode eller en anden adgangsnøgle, før du fjerner din eneste.",
+    notHere: "Adgangsnøgler virker ikke i dette vindue eller på denne adresse.",
+  },
+  password: {
+    title: "Adgangskode",
+    footer: "Brug adgangskoden, hvor adgangsnøgler ikke virker, for eksempel i desktopappen.",
+    isSet: "Angivet",
+    none: "Ingen",
+    setUp: "Vælg en adgangskode som reserve",
+    change: "Skift adgangskode",
+    current: "Nuværende adgangskode",
+    new: "Ny adgangskode",
+    save: "Gem adgangskode",
+    saving: "Gemmer…",
+    saved: "Adgangskode gemt.",
+    changed: "Adgangskoden er skiftet. Du er logget ud på dine andre enheder.",
+    cancel: "Annuller",
+  },
+  devices: {
+    title: "Enheder",
+    footer: "Når du logger en enhed ud, skal der logges ind på den igen, før den kan bruges.",
+    thisDevice: "Denne enhed",
+    lastActive: "Sidst aktiv: {{time}}",
+    desktop: "Novogents desktopapp",
+    unknown: "Ukendt enhed",
+    signOut: "Log ud",
+    signOutOthers: "Log ud på alle andre enheder",
+  },
+};

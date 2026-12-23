@@ -1,0 +1,12 @@
+{
+  "title": "Riċerka",
+  "promise": "Ifittixlek u jivverifika",
+  "purpose": "Riċerka u verifika tal-fatti",
+  "keeps": {
+    "findings": "Dak li joħroġ mir-riċerka u s-sorsi tiegħu, f’research/"
+  },
+  "routines": {
+    "watch": "X’inbidel din il-ġimgħa"
+  },
+  "firstTask": "Iddeskrivi t-tliet kompetituri l-iktar qrib tagħna"
+}

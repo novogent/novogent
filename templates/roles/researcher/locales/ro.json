@@ -1,0 +1,12 @@
+{
+  "title": "Cercetare",
+  "promise": "Caută și verifică informații pentru tine",
+  "purpose": "Cercetare și verificarea informațiilor",
+  "keeps": {
+    "findings": "Rezultatele cercetării și sursele lor, în research/"
+  },
+  "routines": {
+    "watch": "Ce s-a schimbat săptămâna aceasta"
+  },
+  "firstTask": "Descrie-i pe cei mai apropiați trei concurenți ai noștri"
+}

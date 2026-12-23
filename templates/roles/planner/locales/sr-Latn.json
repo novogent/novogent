@@ -1,0 +1,18 @@
+{
+  "title": "Planiranje",
+  "promise": "Od pretrpane nedelje pravi plan",
+  "purpose": "Planovi, rasporedi i obaveze",
+  "keeps": {
+    "week": "Plan za nedelju, u plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendar",
+      "use": "Čita sastanke i slobodne termine"
+    }
+  },
+  "routines": {
+    "week-plan": "Plan za nedelju"
+  },
+  "firstTask": "Isplaniraj ovu nedelju"
+}

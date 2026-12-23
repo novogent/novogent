@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} chce spustiť príkaz",
+    folder: "{{name}} chce nazrieť do priečinka",
+    folderWrite: "{{name}} chce zmeniť súbory v priečinku",
+    site: "{{name}} sa chce pripojiť na {{host}}",
+    screen: "{{name}} chce použiť svoj počítač",
+    reason: "Prečo sa pýta: {{reason}}",
+    once: "Povoliť",
+    session: "Povoliť pre tento čet",
+    always: "Vždy povoľovať",
+    deny: "Nepovoliť",
+    denyWithReason: "Nepovoliť a povedať prečo",
+    reasonLabel: "Čo má {{name}} urobiť namiesto toho?",
+    reasonPlaceholder: "Nepovinné",
+    sendDeny: "Nepovoliť",
+    showMore: "Zobraziť viac",
+    showLess: "Zobraziť menej",
+    more: "Ďalšie možnosti",
+  },
+  question: {
+    from: "{{name}} sa pýta",
+    several: "Niekoľko otázok",
+    step: "Otázka {{current}} z {{total}}",
+    suggests: "{{name}} navrhuje",
+    write: "Napísať inú odpoveď",
+    typeAnswer: "Napíšte odpoveď",
+    send: "Odoslať",
+    skip: "Preskočiť",
+  },
+  secret: {
+    title: "{{name}} potrebuje kľúč",
+    field: "Kľúč",
+    note: "Uloží sa v nastaveniach Bota {{name}}, nikdy nie v tomto čete.",
+    save: "Uložiť",
+    waitsForManager:
+      "Kľúč alebo prihlasovacie údaje môže Botovi {{name}} zveriť len ten, kto ho spravuje. Požiadajte ho o to alebo vyberte „Teraz nie“ a pokračujte bez nich.",
+  },
+  request: {
+    title: "{{name}} žiada kľúč alebo heslo",
+    note: "Pošle sa rovno tam, kde sa bude uchovávať. {{name}} ho nikdy neuvidí a neobjaví sa ani v tomto čete.",
+    goesTo: "Pošle sa na {{hosts}}",
+    says: "{{name}} hovorí: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Nastaví službu, ktorú používa nástroj Bota",
+      },
+      accounts: {
+        addKey: "Pridá kľúč k službe modelov",
+        probeServer: "Skontroluje server s modelmi na jeho adrese",
+        saveServer: "Uloží server s modelmi pre všetky Boty",
+      },
+      backups: {
+        restore: "Nahradí všetko v tomto Novogente zálohou a reštartuje ho",
+        setS3: "Nastaví úložisko, kam sa nahrávajú zálohy",
+      },
+      computer: {
+        answerSetup: "Zadá heslo servera pri nastavovaní počítača",
+      },
+      connections: {
+        addByAddress: "Pridá Botovi pripojenie podľa adresy",
+      },
+      memory: {
+        addLinkedSpace: "Prepojí priestor pamäti z iného počítača",
+        connect: "Pripojí pamäť k službe",
+      },
+      messaging: {
+        savePlatform: "Nastaví Botovi komunikačnú aplikáciu",
+        telegramLink: "Prepojí Bota s botom v Telegrame",
+      },
+      passwords: {
+        add: "Uloží prihlasovacie údaje alebo platobnú kartu do trezora Bota",
+        addKey: "Uloží kľúč, ktorý môžu čítať príkazy Bota",
+        replaceKey: "Nahradí kľúč, ktorý má Bot uložený",
+        unlock: "Odomkne správcu hesiel",
+      },
+      remoteAccess: {
+        change: "Zmení, ako sa k Novogentu pripája zvonka",
+      },
+      routines: {
+        saveHook: "Nastaví webhook rutiny a jeho tajný kľúč",
+      },
+      voice: {
+        choose: "Nastaví hlasovú službu pre všetky Boty",
+      },
+    },
+    refused: "Neprijaté. {{name}} vám povie prečo.",
+    saved: "Uložené",
+    savedLine: "{{name}} sa dozvie, že údaj je uložený, ale neuvidí ho.",
+    answered: "Už zadané",
+    answeredLine: "{{name}} už má, čo tu potrebuje.",
+    forbidden: "Zadať to môže iba vlastník",
+    forbiddenLine:
+      "Mení sa tým nastavenie celej inštalácie. Požiadajte vlastníka, aby otvoril tento čet.",
+    failed: "Neodoslalo sa to. Skúste to znova.",
+  },
+  scan: {
+    title: "{{name}} vás žiada o naskenovanie kódu",
+    for: {
+      messaging: {
+        telegramStart: "{{bot}} dostane vlastného bota v Telegrame",
+        whatsAppStart: "Prepojí WhatsApp s Botom {{bot}}",
+      },
+    },
+    show: "Zobraziť kód",
+    note: "Kód sa zobrazí iba na vašej obrazovke. {{name}} ho nikdy neuvidí.",
+    forbidden: "Naskenovať to môže iba vlastník",
+    forbiddenLine:
+      "Prepojí sa tým komunikačná aplikácia s Botom. Požiadajte vlastníka, aby otvoril tento čet.",
+    ownerAtIt: "Práve ho skenuje vlastník.",
+    failed: "Nespustilo sa to. Skúste to znova.",
+  },
+  sudo: {
+    title: "{{name}} potrebuje heslo počítača",
+    field: "Heslo",
+    note: "Použije sa len pre tento príkaz, v čete sa nikdy neobjaví.",
+  },
+  unlock: {
+    title: "{{name}} potrebuje heslo: {{what}}",
+    field: "Heslo",
+    note: "Odomkne sa len dočasne, v tomto čete sa heslo nikdy neuloží.",
+  },
+  code: {
+    title: "Zadajte kód pre {{site}}",
+    titlePlain: "Zadajte kód",
+    field: "Kód",
+    hint: "Z overovacej aplikácie, zo správy SMS alebo z e-mailu.",
+    note: "Pošle sa rovno na stránku, v tomto čete sa nikdy neobjaví.",
+    enter: "Zadať",
+  },
+  login: {
+    title: "Uložiť prihlasovacie údaje pre {{site}}",
+    identifier: "E-mail alebo používateľské meno",
+    password: "Heslo",
+    note: "Uložia sa v trezore Bota {{name}}, nikdy nie v tomto čete.",
+    save: "Uložiť",
+  },
+  notNow: "Teraz nie",
+  sending: "Odosiela sa…",
+  failed: "Vaša odpoveď sa k Botovi {{name}} nedostala. Skúste to znova.",
+  receipt: {
+    once: "Povolené",
+    session: "Povolené pre tento čet",
+    always: "Vždy povolené",
+    deny: "Nepovolené",
+    answered: "Zodpovedané",
+    missed: "Otázka pre vás, bez odpovede",
+    instead: "Namiesto toho ste napísali",
+    declined: "Preskočené",
+    value: "Odoslané",
+    expired: "Žiadosť vypršala",
+  },
+  done: {
+    undo: "Vrátiť",
+    sent: "Odpoveď je odoslaná.",
+    sentWith: "Odpoveď je odoslaná: {{answer}}",
+    back: "Odvolané",
+    ran: "Už sa to vykonalo, preto sa to nedá odvolať.",
+    askAgain: "{{name}} sa to dozvie a spýta sa znova.",
+    mayRun: "{{name}} sa dozvie, že môže pokračovať.",
+    forgot: "{{name}} sa nabudúce spýta znova.",
+    failed: "Nepodarilo sa to odvolať. Skúste to znova.",
+    gone: "Táto odpoveď sa už nedá odvolať.",
+  },
+  stopAsking: {
+    action: "V tomto čete sa už nepýtať",
+    done: "{{name}} sa v tomto čete nebude vopred pýtať.",
+    chip: "Vopred sa nepýta",
+    everywhereBody:
+      "{{name}} sa nikdy vopred nepýta. Platí to pre celého Bota, nielen pre tento čet.",
+    resume: "Znova sa vopred pýtať",
+    failed: "Nič sa nezmenilo. Skúste to znova.",
+  },
+};

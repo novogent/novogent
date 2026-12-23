@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Utdanning",
+  icons: {
+    backpack: "Ryggsekk, skolesekk, skole, tur, reise, elev",
+    book: "Bok, lesing, bibliotek, roman, pensum, litteratur",
+    "book-bookmark": "Bok med bokmerke, fortsett å lese, lesing, les senere, kilde",
+    "book-check": "Bok med hake, lest, fullført, eksamen, lært",
+    "book-copy": "Kopi av bok, bøker, dupliser, kopier, repo",
+    "book-exclamation-point": "Bok med utropstegn, advarsel, viktig, obs, regelbok",
+    "book-minus": "Bok med minus, fjern bok, slett bok, sensur, forbudt",
+    "book-open": "Åpen bok, lesing, undervisning, side, utdanning, blad",
+    "book-open-check": "Åpen bok med hake, lest, fullført kurs, eksamen, lekser gjort",
+    "book-open-text":
+      "Åpen bok med tekst, dokumentasjon, veiledning, kunnskapsbase, forelesningsnotater",
+    "book-plus": "Bok med pluss, ny bok, leseliste, bibliotek",
+    "book-search": "Bok med lupe, søk etter bok, forskning, research, bibliotek, finn kilde",
+    calculator: "Kalkulator, lommeregner, utregning, budsjett, regnskap, matematikk",
+    eraser: "Viskelær, visk ut, blyant, skole, rett opp",
+    "graduation-cap":
+      "Studenterhatt, eksamenshatt, utdanning, skole, universitet, vitnemål, student",
+    highlighter: "Markeringstusj, markør, merk, uthev, understrek, studier",
+    lectern: "Talerstol, foredrag, konferanse, presentasjon, forelesning, seminar",
+    library: "Bokhylle, bibliotek, bøker, lesing, utdanning",
+    "library-big": "Stor bokhylle, bibliotek, bøker, arkiv, hylle",
+    notebook: "Notatbok, notat, planlegger, skrivesaker, dagbok",
+    "notebook-pen": "Notatbok med penn, notater, skrive, undervisning, dagbok",
+    "notepad-text": "Notatblokk, notater, skriveblokk, agenda, planlegger",
+    "notepad-text-dashed": "Stiplet notatblokk, utkast, mal, skriveblokk",
+    "pencil-ruler": "Blyant og linjal, design, mål, tegning, arkitekt, skole",
+    presentation: "Presentasjon, tavle, møte, undervisning, PowerPoint, lysbilder",
+    ruler: "Linjal, mål, lengde, centimeter, skole, tegning",
+    "ruler-dimension-line": "Linjal med mållinje, størrelse, lengde, centimeter, bredde",
+    school: "Skole, utdanning, elev, undervisning, lærer, klasserom",
+    "scratch-blocks": "Kodeblokker, Scratch, koding for barn, utdanning, robotikk",
+    "square-library": "Bokhylle i firkant, bibliotek, bøker, lesing, utdanning",
+    university: "Universitet, fakultet, utdanning, student, campus, høyskole",
+  },
+};

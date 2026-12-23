@@ -1,0 +1,22 @@
+{
+  "title": "Tonnadóir díolacháin",
+  "promise": "Cé mhéad cliant féideartha atá ag gach céim",
+  "use": "An chéim ina bhfuil gach cliant féideartha, cé mhéad díobh a éiríonn ina gcustaiméirí agus cé acu ba cheart a láimhseáil ar dtús",
+  "page": {
+    "won": "de na cliaint fhéideartha ina gcustaiméirí anois",
+    "next": "Le déanamh"
+  },
+  "sample": {
+    "period": "Nollaig",
+    "new": "Nua",
+    "talk": "I mbun cainte",
+    "offer": "Tairiscint seolta",
+    "won": "Buaite",
+    "a": "Óstán Bayview",
+    "astep": "Glaoigh faoin tairiscint",
+    "b": "Oak Street Dental",
+    "bstep": "Seol an liosta praghsanna",
+    "today": "Inniu",
+    "friday": "Dé hAoine"
+  }
+}

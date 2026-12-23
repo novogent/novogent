@@ -1,0 +1,17 @@
+{
+  "title": "Zaloga",
+  "promise": "Česa bo najprej zmanjkalo",
+  "use": "Stanje zaloge izdelkov glede na meje za naročanje, najprej najnižje",
+  "page": {
+    "low": "za naročilo",
+    "of": "meja"
+  },
+  "sample": {
+    "at": "Danes ob 08:00",
+    "a": "Lanen predpasnik",
+    "b": "Hrastov pladenj",
+    "c": "Keramična skodelica",
+    "d": "Bombažni prtiček",
+    "anote": "V petek jih pride 40"
+  }
+}

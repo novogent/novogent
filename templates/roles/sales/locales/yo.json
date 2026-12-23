@@ -1,0 +1,22 @@
+{
+  "title": "Ọjà títà",
+  "promise": "Kì í gbàgbé ẹnikẹ́ni tó lè di oníbàárà",
+  "purpose": "Ẹni tó lè di oníbàárà, ìwé ìdíyelé àti ìkànsí",
+  "keeps": {
+    "leads": "Àwọn tó lè di oníbàárà àti ìgbésẹ̀ tó kàn fún ọ̀kọ̀ọ̀kan, nínú records/leads",
+    "offers": "Ìwé ìdíyelé àti ìkànsí, títí ẹni náà á fi rà tàbí kọ̀"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Àpótí ímeèlì tí àwọn tó lè di oníbàárà ń kọ̀wé sí",
+      "use": "Ó ń ka ìbéèrè tuntun, ó sì ń kọ àkọpamọ́ èsì"
+    }
+  },
+  "routines": {
+    "leads-due": "Ẹni tó yẹ kí a kàn sí"
+  },
+  "firstTask": "Kọ orúkọ gbogbo ẹni tó ṣì lè di oníbàárà",
+  "records": {
+    "leads": "Ẹni tó lè di oníbàárà"
+  }
+}

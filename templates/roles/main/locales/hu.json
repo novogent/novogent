@@ -1,0 +1,9 @@
+{
+  "title": "Fő Bot",
+  "promise": "Segít a napi feladatokban, és összehangolja a többi Bot munkáját",
+  "purpose": "Elvégzi a feladataidat, és ha kell, bevon más Botokat",
+  "keeps": {
+    "open": "Feladatok, amelyeket közvetlenül nekem adsz",
+    "plan": "A munkaterület terve, ha van, itt: company/plan"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "title": "Internetinė parduotuvė",
+  "promise": "Parduotuvės užsakymai, atsargos ir klientai, prižiūrimi kasdien",
+  "fits": "Parduotuvei, kuri prekiauja internetu savo svetainėje ar prekyvietėse: savo gaminiais, pirktomis prekėmis arba prekėmis, kurias išsiunčia tiekėjas.",
+  "main": {
+    "keeps": {
+      "whole": "Visa parduotuvė: tikslai, planas ir tai, kas perduodama savininkui",
+      "suppliers": "Pokalbiai su tiekėjais ir partneriais"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Atsargos, užsakymai ir siuntimas",
+      "keeps": {
+        "stock": "Prekių likučiai, papildymo ribos ir pirkimai",
+        "orders": "Užsakymai nuo pateikimo iki pristatymo ir grąžintos prekės"
+      }
+    },
+    "marketing": {
+      "when": "Kai parduotuvė kas mėnesį perka reklamą arba skelbia įrašus dažniau kaip du kartus per savaitę"
+    },
+    "finance": {
+      "when": "Kai per mėnesį gaunama daugiau kaip dešimt tiekėjų sąskaitų arba savininkas iki penktos dienos nežino praėjusio mėnesio pelno",
+      "keeps": {
+        "money": "Tiekėjų sąskaitos, išmokos ir mėnesio rezultatas"
+      },
+      "firstTask": "Surašyk praėjusio mėnesio pajamas ir išlaidas"
+    },
+    "catalog": {
+      "purpose": "Prekių puslapiai",
+      "when": "Kai prekių puslapių daugiau kaip trisdešimt arba tas pats klausimas apie prekes kartojasi penkis kartus per savaitę",
+      "keeps": {
+        "pages": "Prekių puslapiai ir parduotuvės kalbos stilius"
+      },
+      "firstTask": "Įvertink visus prekių puslapius ir perrašyk silpniausią"
+    }
+  },
+  "goals": {
+    "sales": "Pardavimai šį mėnesį",
+    "shipped": "Laiku išsiųsti užsakymai",
+    "answered": "Laiku atsakyti klausimai"
+  },
+  "policy": {
+    "act": "Kasdieniai parduotuvės darbai pagal taisykles: atsakyti klientams, pataisyti likučius, papildyti atsargas neviršijant ribos, pakeisti brokuotą prekę, rašyti puslapius ir įrašus.",
+    "record": "Pinigų grąžinimas, pirkimai, naujas pristatymo pažadas, paskelbto prekės puslapio pakeitimai.",
+    "refunds": "Grąžinti daugiau pinigų, nei leidžia parduotuvės taisyklės, arba pasibaigus grąžinimo terminui.",
+    "prices": "Pakeisti kainą, nuolaidą ar siuntimo mokestį.",
+    "claims": "Teiginiai apie sveikatą, saugumą ar sudėtį, kurių tiekėjas nepatvirtino raštu.",
+    "suppliers": "Naujas tiekėjas arba susitarimas su juo."
+  },
+  "routines": {
+    "brief": "Ryto apžvalga",
+    "goals": "Tikslų rodikliai",
+    "sync": "Parduotuvės užsakymų ir atsargų perkėlimas",
+    "stock": "Senkančios atsargos ir vėluojantys užsakymai",
+    "tickets": "Laukiantys klientai",
+    "questions": "Ko klausia klientai",
+    "pace": "Nuo biudžeto nukrypusios kampanijos",
+    "content": "Turinys ir įrašai, kurių terminas artėja",
+    "money": "Artėjantys sąskaitų terminai",
+    "review": "Mėnesio komandos apžvalga"
+  },
+  "groups": {
+    "shop": "Parduotuvės komanda"
+  },
+  "records": {
+    "bills": "Mokėtinos sąskaitos"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Vprašanja strank",
+  "promise": "Kaj so stranke vprašale in kdo še čaka",
+  "use": "Vprašanja strank v obdobju: rešena, še odprta, z zamudo in najpogostejše teme",
+  "page": {
+    "solved": "rešenih",
+    "open": "Odprta",
+    "late": "Z zamudo",
+    "answer": "Čas odgovora",
+    "topics": "Najpogostejše"
+  },
+  "sample": {
+    "period": "Ta teden",
+    "answer": "2 uri",
+    "a": "Kje je moje naročilo?",
+    "acause": "E-sporočilo za sledenje pošiljki odide dan prepozno",
+    "b": "Vračila",
+    "c": "Velikosti"
+  }
+}

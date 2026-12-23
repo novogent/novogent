@@ -1,0 +1,23 @@
+{
+  "title": "Kundeservice",
+  "promise": "Svarer kunder venligt og hurtigt",
+  "purpose": "Kundernes spørgsmål og problemer",
+  "keeps": {
+    "questions": "Kundespørgsmål, fra de kommer ind, til de er løst, i records/tickets",
+    "answers": "De svar, kunderne får, i company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Der, hvor kunderne skriver: mail, chat eller butikkens indbakke",
+      "use": "Læser spørgsmål og svarer på dem"
+    }
+  },
+  "routines": {
+    "tickets-due": "Kunder, der venter",
+    "top-questions": "Det spørger kunderne om"
+  },
+  "firstTask": "Skriv svar på de ti mest almindelige spørgsmål",
+  "records": {
+    "tickets": "Kundespørgsmål"
+  }
+}

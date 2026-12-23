@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Atrai pessoas e mostra o que resultou",
+  "purpose": "Campanhas, conteúdos e redes sociais",
+  "keeps": {
+    "campaigns": "As campanhas de anúncios, os seus orçamentos e resultados, em records/campaigns e records/ads",
+    "content": "O calendário de conteúdos, da ideia à publicação, em records/content",
+    "posts": "As publicações nas redes sociais e a sua aprovação, em records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "A conta de anúncios",
+      "use": "Lê os resultados e altera os orçamentos dentro do plano"
+    },
+    "social": {
+      "name": "As contas nas redes sociais",
+      "use": "Publica o que foi aprovado e lê as respostas"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campanhas fora do orçamento",
+    "content-due": "Conteúdos e publicações a entregar"
+  },
+  "firstTask": "Escrever o calendário de conteúdos do próximo mês",
+  "records": {
+    "campaigns": "Campanhas de anúncios",
+    "ads": "Resultados diários dos anúncios",
+    "content": "Artigos e páginas",
+    "posts": "Publicações nas redes sociais"
+  }
+}

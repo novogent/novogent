@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const accessibility: Translated = {
+  name: "Acessibilidade",
+  icons: {
+    ad: "Anúncio, publicidade, promoção, marketing, campanha, patrocínio",
+    "badge-info": "Distintivo com informação, ajuda, info, explicação",
+    "badge-question-mark": "Distintivo com ponto de interrogação, ajuda, pergunta, apoio",
+    captions: "Legendas, filme, tradução, acessibilidade, transcrição",
+    "captions-off": "Legendas riscadas, sem legendas, legendas desativadas, filme",
+    "circle-question-mark":
+      "Ponto de interrogação num círculo, ajuda, pergunta, apoio, desconhecido",
+    "closed-caption": "Legendas CC, filme, televisão, acessibilidade, surdos",
+    contrast: "Contraste, ecrã, luminosidade, aspeto, acessibilidade",
+    ear: "Orelha, ouvido, ouvir, audição, som",
+    "ear-off": "Orelha riscada, surdez, surdo, perda auditiva, silêncio",
+    eclipse: "Eclipse, eclipse solar, eclipse lunar, espaço, tema escuro",
+    elevator: "Elevador, ascensor, piso, prédio, andar",
+    eye: "Olho, ver, mostrar, visível, olhar, pré-visualizar",
+    "eye-closed": "Olho fechado, ocultar, esconder, dormir, invisível",
+    "eye-dashed": "Olho tracejado, meio visível, oculto, invisível",
+    "eye-off": "Olho riscado, ocultar, esconder palavra-passe, não mostrar, invisível",
+    glasses: "Óculos, oculista, ler, visão, graduação",
+    info: "Informação, info, acerca de, ajuda, detalhes",
+    "life-buoy": "Boia de salvação, ajuda, apoio ao cliente, socorro, mar",
+    moon: "Lua, noite, tema escuro, dormir, quarto crescente",
+    "moon-star": "Lua com estrela, noite, dormir, Ramadão, tema escuro",
+    mouth: "Boca, falar, lábios, sabor, dentes, voz",
+    "mouth-off": "Boca riscada, silêncio, calado, sem fala, sem paladar",
+    "scan-search": "Leitura com lupa, procurar na imagem, ampliar, pré-visualizar",
+    speech: "Pessoa a falar, fala, voz, discurso, leitura em voz alta",
+    "sun-dim": "Sol fraco, pouco brilho, luminosidade baixa, luz do ecrã",
+    "sun-medium": "Sol médio, brilho médio, luminosidade, luz do ecrã, tempo",
+    "sun-moon": "Sol e lua, dia e noite, tema automático, tema escuro, aspeto",
+    "zoom-in": "Ampliar, lupa com mais, zoom, aumentar, detalhe",
+    "zoom-out": "Reduzir, lupa com menos, zoom, afastar, visão geral",
+  },
+};

@@ -1,0 +1,69 @@
+{
+  "title": "Ṣọ́ọ̀bù orí ayélujára",
+  "promise": "Àbójútó ojoojúmọ́ fún ìbéèrè ọjà, ọjà tó wà nílẹ̀ àti oníbàárà ṣọ́ọ̀bù",
+  "fits": "Ṣọ́ọ̀bù tó ń ta ọjà lórí ayélujára, lórí wẹ́ẹ̀bùsáìtì tirẹ̀ tàbí nínú ọjà orí ayélujára: ọjà tó ṣe fúnra rẹ̀, èyí tó rà tàbí èyí tí olùpèsè ọjà ń fi ránṣẹ́.",
+  "main": {
+    "keeps": {
+      "whole": "Gbogbo ṣọ́ọ̀bù: àfojúsùn, ètò àti ohun tó ń lọ sọ́dọ̀ olùdarí",
+      "suppliers": "Ọ̀rọ̀ pẹ̀lú olùpèsè ọjà àti alábàáṣiṣẹ́"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Ọjà tó wà nílẹ̀, ìbéèrè ọjà àti ìfiránṣẹ́",
+      "keeps": {
+        "stock": "Iye ọjà tó wà nílẹ̀, ààlà àtúnrà àti ọjà rírà",
+        "orders": "Ìbéèrè ọjà láti ìgbà tó wọlé títí tó fi dé ọwọ́ oníbàárà, àti ọjà tí wọ́n dá padà"
+      }
+    },
+    "marketing": {
+      "when": "Ṣọ́ọ̀bù ń ná owó lórí ìpolówó lóṣooṣù, tàbí ó ń gbé àtẹ̀jáde jáde ju ẹ̀ẹ̀mejì lọ lọ́sẹ̀"
+    },
+    "finance": {
+      "when": "Ìwé owó olùpèsè ọjà ju 10 lọ lóṣù, tàbí olùdarí kò tíì mọ èrè oṣù tó bá fi di ọjọ́ 5",
+      "keeps": {
+        "money": "Ìwé owó olùpèsè ọjà, owó tó wọlé láti ṣọ́ọ̀bù àti àbájáde oṣù"
+      },
+      "firstTask": "Kọ owó tó wọlé àti ìnáwó oṣù tó kọjá"
+    },
+    "catalog": {
+      "purpose": "Ojú ìwé ọjà",
+      "when": "Ojú ìwé ọjà ju 30 lọ, tàbí ìbéèrè kan náà nípa ọjà ń wá ní ìgbà 5 lọ́sẹ̀",
+      "keeps": {
+        "pages": "Ojú ìwé ọjà àti ọ̀nà ìsọ̀rọ̀ ṣọ́ọ̀bù"
+      },
+      "firstTask": "Fún ojú ìwé ọjà kọ̀ọ̀kan ní máàkì, kí o sì tún èyí tí kò dára tó kọ"
+    }
+  },
+  "goals": {
+    "sales": "Ọjà títà lóṣù yìí",
+    "shipped": "Ìbéèrè ọjà tó lọ lásìkò",
+    "answered": "Ìbéèrè tó gba ìdáhùn lásìkò"
+  },
+  "policy": {
+    "act": "Iṣẹ́ ojoojúmọ́ ṣọ́ọ̀bù láàárín òfin: dá oníbàárà lóhùn, ṣàtúnṣe iye ọjà, tún ọjà rà láàárín ààlà, pààrọ̀ ọjà tó bàjẹ́, kọ ojú ìwé àti àtẹ̀jáde.",
+    "record": "Owó tí a dá padà, ọjà rírà, ìlérí ìfijíṣẹ́ tuntun, àyípadà sí ojú ìwé ọjà tí èèyàn ti ń rí.",
+    "refunds": "Dídá owó padà ju iye tí òfin ṣọ́ọ̀bù gbà lọ, tàbí lẹ́yìn àkókò ìdápadà rẹ̀.",
+    "prices": "Yíyí iye owó, ẹ̀dínwó tàbí owó ìfiránṣẹ́ padà.",
+    "claims": "Ọ̀rọ̀ nípa ìlera, ààbò tàbí ohun tó wà nínú ọjà tí olùpèsè ọjà kò fìdí rẹ̀ múlẹ̀ ní kíkọ.",
+    "suppliers": "Olùpèsè ọjà tuntun, tàbí àdéhùn pẹ̀lú ọ̀kan."
+  },
+  "routines": {
+    "brief": "Àkópọ̀ òwúrọ̀",
+    "goals": "Iye àfojúsùn",
+    "sync": "Ṣàdàkọ ìbéèrè ọjà àti ọjà tó wà nílẹ̀ ní ṣọ́ọ̀bù",
+    "stock": "Ọjà tó ń tán lọ àti ìbéèrè tó pẹ́",
+    "tickets": "Oníbàárà tó ń dúró",
+    "questions": "Ohun tí oníbàárà ń béèrè",
+    "pace": "Ìpolongo tó yà kúrò nínú ìṣúná",
+    "content": "Àkóónú àti àtẹ̀jáde tó tó àkókò",
+    "money": "Ìwé owó tó tó san",
+    "review": "Àgbéyẹ̀wò ikọ̀ oṣooṣù"
+  },
+  "groups": {
+    "shop": "Ikọ̀ ṣọ́ọ̀bù"
+  },
+  "records": {
+    "bills": "Ìwé owó láti san"
+  }
+}

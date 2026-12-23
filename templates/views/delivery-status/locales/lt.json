@@ -1,0 +1,26 @@
+{
+  "title": "Projektų būsena",
+  "promise": "Kurie projektai vyksta laiku, o kurie ne",
+  "use": "Vykdomi projektai, artimiausias jų etapas, jo data ir ar spėjama laiku",
+  "page": {
+    "ontime": "projektų vyksta laiku",
+    "on-track": "Laiku",
+    "at-risk": "Gali vėluoti",
+    "late": "Vėluoja"
+  },
+  "sample": {
+    "at": "Pirmadienis, gruodžio 14 d.",
+    "a": "Klientų portalas",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta versija klientui",
+    "adue": "Penktadienis",
+    "anote": "Laukia testinių paskyrų",
+    "b": "Užsakymų programėlė",
+    "bclient": "Kavinė „Blue Cup“",
+    "bmile": "Išleidimas parduotuvėje",
+    "bdue": "Gruodžio 18 d.",
+    "c": "Mūsų svetainė",
+    "cmile": "Pirmas juodraštis",
+    "cdue": "Sausio 8 d."
+  }
+}

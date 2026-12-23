@@ -1,0 +1,24 @@
+{
+  "title": "Kaya da odoji",
+  "promise": "Yana tabbatar da kaya da odoji na tafiya",
+  "purpose": "Kaya, odoji da masu kawo kaya",
+  "keeps": {
+    "stock": "Yawan kaya da iyakar sake oda, a records/products",
+    "orders": "Odoji daga yin su har isarsu, a records/orders",
+    "suppliers": "Saye-saye da masu kawo kaya"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Tsarin shago ko na odoji",
+      "use": "Yana karanta odoji da kaya, yana nuna odojin da aka aika"
+    }
+  },
+  "routines": {
+    "stock-orders": "Kayan da suka kusa ƙarewa da odojin da suka makara"
+  },
+  "firstTask": "Ƙirga kaya, ka saita iyakar sake oda",
+  "records": {
+    "products": "Kayayyaki",
+    "orders": "Odoji"
+  }
+}

@@ -1,0 +1,151 @@
+{
+  "title": "Agentuur",
+  "promise": "Turundus ja tarkvara klientidele, esimesest müügivihjest makstud arveni",
+  "fits": "Agentuur või stuudio, mis teeb tööd klientidele: turundus, sisu, disain, veebilehed või tarkvara, tasu kuu, tunni või projekti kaupa.",
+  "units": {
+    "clients": "klienti",
+    "leads": "müügivihjet"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Kogu agentuur: eesmärgid, plaan ja see, mis läheb omanikule",
+      "priorities": "Tiimidevahelised prioriteedid"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Töökorraldus ja finantsid",
+      "keeps": {
+        "books": "Arved, tööaja arvestus, hinnad ja lepingud",
+        "review": "Riskantse töö kontroll enne, kui see välja läheb"
+      }
+    },
+    "sales": {
+      "purpose": "Uued kliendid"
+    },
+    "growth": {
+      "purpose": "Turunduskliendid",
+      "keeps": {
+        "clients": "Turunduskliendid: strateegia ja nädalaaruanded",
+        "rest": "Turundustöö, mille eest ükski tiimi Bot veel ei vastuta"
+      },
+      "firstTask": "Koosta igast turunduskliendist üheleheküljeline ülevaade"
+    },
+    "delivery": {
+      "purpose": "Tarkvaraprojektid",
+      "when": "Esimese tarkvaraprojekti leping on allkirjastatud või käib korraga kaks projekti",
+      "keeps": {
+        "projects": "Tarkvaraprojektid: vahe-eesmärgid, riskid ja klientide heakskiidud",
+        "queue": "Projektitiimi tööjärjekord"
+      },
+      "firstTask": "Pane kirja kõik käimasolevad projektid ja nende vahe-eesmärgid"
+    },
+    "seo": {
+      "purpose": "Otsingunähtavus",
+      "when": "Kolm klienti maksab otsingutöö eest",
+      "keeps": {
+        "rankings": "Iga kliendi otsingupositsioonid, tehniline SEO ja ümbersuunamised"
+      },
+      "firstTask": "Pane kirja iga kliendi koht otsingutulemustes"
+    },
+    "content": {
+      "purpose": "Artiklid, lehed ja e-kirjad",
+      "when": "Klientidele on lubatud üle kümne teksti kuus",
+      "keeps": {
+        "calendar": "Lähteülesanded, mustandid ja sisukalender"
+      },
+      "firstTask": "Kirjuta igale kliendile järgmise nelja nädala sisu"
+    },
+    "ads": {
+      "purpose": "Reklaamikampaaniad",
+      "when": "Kasutusel on üle kolme reklaamikonto või reklaamikulu ületab 10 000 USA dollarit kuus",
+      "keeps": {
+        "campaigns": "Reklaamikampaaniad: eelarved, kulud ja tootlus"
+      },
+      "firstTask": "Pane kirja kõik käimasolevad kampaaniad ja nende eelarved"
+    },
+    "social": {
+      "purpose": "Sotsiaalmeedia",
+      "when": "Vähemalt kahe kliendi postitused ilmuvad iga päev",
+      "keeps": {
+        "posts": "Sotsiaalmeedia postitused, nende heakskiit ja vastused jälgijatele"
+      },
+      "firstTask": "Pane kirja kõik plaanitud postitused ja nende heakskiit"
+    },
+    "design": {
+      "purpose": "Ekraanid ja disainisüsteemid",
+      "when": "Iga uus projekt seisab, kuni disain on valmis",
+      "keeps": {
+        "screens": "Ekraanid, disainisüsteemid ja disaini heakskiidud"
+      },
+      "firstTask": "Kogu kõigi klientide disain ühte kohta"
+    },
+    "dev": {
+      "purpose": "Klientide kood",
+      "when": "Botil `delivery` on iga nädal vaja koodi kirjutada",
+      "keeps": {
+        "code": "Klientide kood: iga muudatus kontrollitakse üle, enne kui see valmis kuulutatakse"
+      }
+    },
+    "qa": {
+      "purpose": "Testimine",
+      "when": "Midagi avaldatakse iga nädal või klient on ühe kuu jooksul kaks korda leidnud vea, mis meil märkamata jäi",
+      "keeps": {
+        "tests": "Testid, väljalasete kontroll ja veateated"
+      },
+      "firstTask": "Käivita iga projekti testid ja koosta selle väljalaske kontrollnimekiri"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Klientide otsingukonsoolid",
+      "use": "Loeb positsioone ja indekseerimisvigu"
+    },
+    "ads": {
+      "name": "Klientide reklaamikontod",
+      "use": "Loeb tulemusi ja muudab eelarveid heakskiidetud kogusumma piires"
+    },
+    "social": {
+      "name": "Klientide sotsiaalmeediakontod",
+      "use": "Avaldab heakskiidetud postitusi ja loeb vastuseid"
+    }
+  },
+  "goals": {
+    "revenue": "Igakuine püsitulu",
+    "clients": "Kuutasuga kliendid",
+    "onTime": "Õigel ajal valminud vahe-eesmärgid",
+    "leads": "Selle kuu kvalifitseeritud müügivihjed",
+    "adReturn": "Klientide reklaamikulu tootlus sel kuul"
+  },
+  "policy": {
+    "act": "Klienditöö allkirjastatud mahu, hinnakirja ja heakskiidetud eelarve piires: kirjutada, arendada, testlehel avaldada, eelarvet kogusumma sees ümber tõsta.",
+    "record": "Eelarvemuudatused üle 10%, avalikud väljalasked ja kõik, mis läheb kliendile agentuuri nimel.",
+    "contracts": "Kliendilepingu allkirjastamine, muutmine või lõpetamine.",
+    "prices": "Hind, allahindlus või kuutasu, mida hinnakirjas pole.",
+    "release": "Kliendi tarkvara avalik väljalase ilma kliendi kirjaliku nõusolekuta.",
+    "claims": "Tervist, raha või õigust puudutavad väited kliendi tekstides, enne kui asjatundja need heaks kiidab."
+  },
+  "routines": {
+    "brief": "Hommikune ülevaade",
+    "goals": "Eesmärkide näitajad",
+    "leads": "Ootel müügivihjed",
+    "money": "Maksetähtajad",
+    "unbilled": "Arveldamata tööd",
+    "reports": "Klientide nädalaaruanded",
+    "pace": "Kampaaniad, mis ei püsi eelarves",
+    "content": "Valmimist ootav sisu",
+    "posts": "Heakskiitu ootavad postitused",
+    "ranks": "Langenud otsingusõnad",
+    "milestones": "Ohus olevad vahe-eesmärgid",
+    "tests": "Öised testid",
+    "review": "Tiimi kuuülevaade"
+  },
+  "groups": {
+    "leads": "Tiimijuhid",
+    "growth": "Turundustiim",
+    "delivery": "Projektitiim"
+  },
+  "records": {
+    "rankings": "Otsingupositsioonid"
+  }
+}

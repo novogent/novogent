@@ -1,0 +1,151 @@
+{
+  "title": "Agentúra",
+  "promise": "Marketing a softvér pre klientov, od prvého leadu po zaplatenú faktúru",
+  "fits": "Agentúra alebo štúdio, ktoré pracuje pre klientov: marketing, obsah, dizajn, weby alebo softvér, s platbou za mesiac, hodinu alebo projekt.",
+  "units": {
+    "clients": "klientov",
+    "leads": "leadov"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Celá agentúra: ciele, plán a to, čo ide k vlastníkovi",
+      "priorities": "Priority medzi tímami"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Prevádzka a financie",
+      "keeps": {
+        "books": "Faktúry, výkazy hodín, sadzby a zmluvy",
+        "review": "Kontrola rizikovej práce pred odoslaním"
+      }
+    },
+    "sales": {
+      "purpose": "Noví klienti"
+    },
+    "growth": {
+      "purpose": "Marketingoví klienti",
+      "keeps": {
+        "clients": "Marketingoví klienti: stratégia a týždenné reporty",
+        "rest": "Marketing, ktorý zatiaľ nemá na starosti žiadny Bot z tímu"
+      },
+      "firstTask": "Napíš jednostranový prehľad o každom marketingovom klientovi"
+    },
+    "delivery": {
+      "purpose": "Softvérové projekty",
+      "when": "Keď podpíšete prvý softvérový projekt alebo keď bežia dva naraz",
+      "keeps": {
+        "projects": "Softvérové projekty: míľniky, riziká a schválenia od klientov",
+        "queue": "Poradie práce vývojového tímu"
+      },
+      "firstTask": "Zapíš všetky prebiehajúce projekty a ich míľniky"
+    },
+    "seo": {
+      "purpose": "SEO",
+      "when": "Keď za SEO platia traja klienti",
+      "keeps": {
+        "rankings": "Pozície vo vyhľadávaní, technické SEO a presmerovania všetkých klientov"
+      },
+      "firstTask": "Zapíš, na akých pozíciách vo vyhľadávaní je každý klient"
+    },
+    "content": {
+      "purpose": "Články, stránky a e-maily",
+      "when": "Keď klientom sľúbite viac ako desať textov mesačne",
+      "keeps": {
+        "calendar": "Zadania, koncepty a obsahový kalendár"
+      },
+      "firstTask": "Priprav každému klientovi obsah na najbližšie štyri týždne"
+    },
+    "ads": {
+      "purpose": "Reklamné kampane",
+      "when": "Keď bežia viac ako tri reklamné účty alebo výdavky na reklamu prekročia 10 000 USD mesačne",
+      "keeps": {
+        "campaigns": "Reklamné kampane: rozpočty, výdavky a návratnosť"
+      },
+      "firstTask": "Zapíš všetky bežiace kampane a ich rozpočty"
+    },
+    "social": {
+      "purpose": "Sociálne siete",
+      "when": "Keď aspoň dvom klientom vychádzajú príspevky každý deň",
+      "keeps": {
+        "posts": "Príspevky na sociálnych sieťach, ich schvaľovanie a odpovede komunite"
+      },
+      "firstTask": "Zapíš všetky naplánované príspevky a či sú schválené"
+    },
+    "design": {
+      "purpose": "Obrazovky a dizajnové systémy",
+      "when": "Keď každý nový projekt pred začiatkom čaká na dizajn",
+      "keeps": {
+        "screens": "Obrazovky, dizajnové systémy a schvaľovanie dizajnu"
+      },
+      "firstTask": "Zhromaždi dizajn všetkých klientov na jednom mieste"
+    },
+    "dev": {
+      "purpose": "Kód pre klientov",
+      "when": "Keď má `delivery` každý týždeň kód, ktorý treba napísať",
+      "keeps": {
+        "code": "Kód pre klientov: každá zmena sa skontroluje, skôr než sa označí za hotovú"
+      }
+    },
+    "qa": {
+      "purpose": "Testovanie",
+      "when": "Keď každý týždeň niečo vydávate alebo keď klient dvakrát za mesiac nájde chybu, ktorá nám unikla",
+      "keeps": {
+        "tests": "Testy, kontroly pred vydaním a hlásenia chýb"
+      },
+      "firstTask": "Spusti testy všetkých projektov a napíš ku každému kontrolný zoznam pred vydaním"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Účty klientov v nástrojoch vyhľadávačov",
+      "use": "Číta pozície a chyby pri prehľadávaní"
+    },
+    "ads": {
+      "name": "Reklamné účty klientov",
+      "use": "Číta výsledky a mení rozpočty v rámci schválenej sumy"
+    },
+    "social": {
+      "name": "Účty klientov na sociálnych sieťach",
+      "use": "Zverejňuje schválené príspevky a číta odpovede"
+    }
+  },
+  "goals": {
+    "revenue": "Mesačný opakovaný príjem",
+    "clients": "Klienti s mesačným paušálom",
+    "onTime": "Míľniky dodané načas",
+    "leads": "Kvalifikované leady tento mesiac",
+    "adReturn": "Návratnosť reklamy klientov tento mesiac"
+  },
+  "policy": {
+    "act": "Práca pre klientov v rámci podpísaného rozsahu, cenníka a schváleného rozpočtu: písať, vyvíjať, zverejniť na testovacom webe, presúvať peniaze v rámci celkového rozpočtu.",
+    "record": "Presuny v rozpočte nad 10 %, nasadenia do ostrej prevádzky a všetko, čo ide klientovi v mene agentúry.",
+    "contracts": "Podpis, zmena alebo ukončenie zmluvy s klientom.",
+    "prices": "Cena, zľava alebo mesačný paušál mimo cenníka.",
+    "release": "Nasadenie klientovho softvéru do ostrej prevádzky bez jeho písomného súhlasu.",
+    "claims": "Tvrdenia o zdraví, financiách alebo práve v textoch klienta, kým ich neschváli odborník."
+  },
+  "routines": {
+    "brief": "Ranný prehľad",
+    "goals": "Čísla k cieľom",
+    "leads": "Leady, ktoré sú na rade",
+    "money": "Splatné platby",
+    "unbilled": "Nevyfakturovaná práca",
+    "reports": "Týždenné reporty pre klientov",
+    "pace": "Kampane mimo rozpočtu",
+    "content": "Obsah, ktorý je na rade",
+    "posts": "Príspevky čakajúce na súhlas",
+    "ranks": "Výrazy, ktoré klesli vo vyhľadávaní",
+    "milestones": "Ohrozené míľniky",
+    "tests": "Nočné testy",
+    "review": "Mesačné vyhodnotenie tímu"
+  },
+  "groups": {
+    "leads": "Vedúci tímov",
+    "growth": "Marketingový tím",
+    "delivery": "Vývojový tím"
+  },
+  "records": {
+    "rankings": "Pozície vo vyhľadávaní"
+  }
+}

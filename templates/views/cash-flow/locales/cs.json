@@ -1,0 +1,22 @@
+{
+  "title": "Peněžní tok",
+  "promise": "Co přišlo, co odešlo a co je splatné",
+  "use": "Peníze firmy za období: zůstatek, příjmy a výdaje a co je splatné příště",
+  "page": {
+    "balance": "Zůstatek",
+    "in": "Přišlo",
+    "out": "Odešlo",
+    "due": "Splatné"
+  },
+  "sample": {
+    "period": "Prosinec",
+    "w1": "1. týden",
+    "w2": "2. týden",
+    "w3": "3. týden",
+    "w4": "4. týden",
+    "a": "Faktura, Hotel Bayview",
+    "aday": "pátek",
+    "b": "Nájem",
+    "bday": "1. ledna"
+  }
+}

@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Ìkẹ́rù àti ìfijíṣẹ́",
+  icons: {
+    barcode: "Báàkóòdù, ọjà, iye owó, scan, ọjà tó wà nílẹ̀",
+    boxes: "Àwọn páálí, àpótí, ẹrù, ọjà tó wà nílẹ̀, ilé ìkẹ́rùsí",
+    "boxes-linked": "Àwọn páálí tó so pọ̀, blockchain, ìsopọ̀, ìpèsè ọjà",
+    "briefcase-conveyor-belt": "Bẹ́líìtì ẹrù pápákọ̀ òfuurufú, àpótí ìrìnàjò, ẹrù, ìrìnàjò",
+    container: "Kọ̀ńténà, ẹrù, kó ọjà wọlé, etíkun, container",
+    "door-closed-package": "Páálí lẹ́nu ọ̀nà, ìfijíṣẹ́ sílé, ẹrù ti dé, delivery",
+    forklift: "Ẹ̀rọ agbẹ́rùsókè, forklift, ilé ìkẹ́rùsí, ẹrù, ilé-iṣẹ́ ńlá",
+    package: "Páálí, ẹrù, ìfijíṣẹ́, ọjà, ìbéèrè ọjà, package",
+    "package-2": "Páálí ẹrù, ìfijíṣẹ́, ọjà, ilé ìkẹ́rùsí",
+    "package-arrow-bend-up-left":
+      "Páálí pẹ̀lú ọfà ìdápadà, dá ọjà padà, pààrọ̀ ọjà, gba owó padà, return",
+    "package-check": "Páálí pẹ̀lú àmì ó tọ́, ẹrù ti dé, ìbéèrè ọjà ti parí, delivered",
+    "package-minus": "Páálí pẹ̀lú àmì àyọkúrò, yọ ọjà kúrò, dín ọjà kù",
+    "package-open": "Páálí tó wà ní ṣíṣí, tú páálí, ẹrù ti dé, àpótí òfìfo",
+    "package-pen": "Páálí pẹ̀lú kálàmù, ṣàtúnṣe ìbéèrè ọjà, kọ sára páálí, àlàyé ọjà",
+    "package-plus": "Páálí pẹ̀lú àmì àròpọ̀, ọjà tuntun, fi ọjà kún un, ìbéèrè ọjà tuntun",
+    "package-question-mark": "Páálí pẹ̀lú àmì ìbéèrè, ẹrù tó sọnù, níbo ni ẹrù wà, ẹrù tí a kò mọ̀",
+    "package-search": "Páálí pẹ̀lú àmì ìṣàwárí, tọpa ẹrù, wá ọjà, tracking",
+    route: "Ipa ọ̀nà, ọ̀nà, ìrìnàjò, ibùdókọ̀, máàpù, route",
+    "route-arrow-right": "Ipa ọ̀nà pẹ̀lú ọfà ọ̀tún, ọ̀nà kan ṣoṣo, one-way, ìrìnàjò",
+    "route-off": "Ipa ọ̀nà tí a fà lé, kò sí ọ̀nà, ọ̀nà ti dí, fagi lé",
+    "scan-barcode": "Báàkóòdù nínú férémù ìyàwòrán, scan barcode, ọjà, iye owó",
+    "ship-cargo": "Ọkọ̀ ojú omi akẹ́rù, kọ̀ńténà, kó ọjà wọlé, kó ọjà jáde, etíkun",
+    trailer: "Tírélà, ẹrù, ọkọ̀ ńlá, kó ẹrù, trailer",
+    truck: "Ọkọ̀ akẹ́rù, tíráàkì, ìfijíṣẹ́, ẹrù, lọ́rì",
+    "truck-electric": "Ọkọ̀ akẹ́rù oníná, ìfijíṣẹ́, bátìrì, tíráàkì",
+    van: "Ọkọ̀ váànù, dánfó, ìfijíṣẹ́, ọkọ̀ èrò, bọ́ọ̀sì kékeré",
+    warehouse: "Ilé ìkẹ́rùsí, sítọ́ọ̀, ọjà tó wà nílẹ̀, ibi ìpamọ́, warehouse",
+  },
+};

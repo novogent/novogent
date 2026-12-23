@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Ēkas",
+  icons: {
+    balcony: "Balkons, terase, dzīvoklis, māja, viesnīca, nekustamais īpašums",
+    "brick-wall": "Ķieģeļu mūris, ķieģeļi, siena, celtniecība, būve, mūrnieks",
+    bridge: "Tilts, pārvads, ceļš, upe, viadukts, transports",
+    building: "Ēka, uzņēmums, birojs, daudzdzīvokļu māja, iestāde, nams",
+    "building-complex": "Ēku komplekss, uzņēmums, biroju ēka, debesskrāpis, pilsēta",
+    "building-complex-plus":
+      "Ēku komplekss ar pluszīmi, jauns uzņēmums, jauns birojs, reģistrācija",
+    castle: "Pils, cietoksnis, viduslaiki, vēsture, bruņinieki, ekskursija",
+    church: "Baznīca, dievnams, lūgšana, kristietība, reliģija, kāzas",
+    dome: "Kupols, arhitektūra, jumts, katedrāle, ēka",
+    "door-stairwell": "Kāpņu telpas durvis, kāpnes, kāpņutelpa, stāvs, avārijas izeja",
+    factory: "Rūpnīca, fabrika, ražošana, rūpniecība, ražotne",
+    fence: "Žogs, sēta, dārzs, koks, robeža, īpašums",
+    hospital: "Slimnīca, veselība, ārsts, klīnika, neatliekamā palīdzība, poliklīnika",
+    hotel: "Viesnīca, naktsmītne, brīvdienas, rezervācija, hostelis, viesu nams",
+    house: "Māja, mājas, sākums, sākumlapa, dzīvesvieta, nekustamais īpašums, ģimene",
+    "house-arrow-left":
+      "Māja ar bultiņu pa kreisi, ienākt, ierašanās, atgriezties mājās, ievākšanās",
+    "house-arrow-right": "Māja ar bultiņu pa labi, iziet no mājas, izvākšanās, aiziešana, īre",
+    "house-cog": "Māja ar zobratu, mājas iestatījumi, viedā māja, remonts, automatizācija",
+    "house-heart": "Māja ar sirdi, ģimene, mājīgums, pavards, mīļās mājas",
+    "house-plus": "Māja ar pluszīmi, jauna māja, pievienot adresi, nekustamais īpašums",
+    "house-plus-center": "Māja ar pluszīmi vidū, aprūpe mājās, veselības centrs, klīnika, ārsts",
+    "house-wifi": "Māja ar Wi-Fi, bezvadu internets, internets mājās, viedā māja, rūteris",
+    houses: "Mājas, apkaime, ciemats, dzīvojamās ēkas, kaimiņi, nekustamais īpašums",
+    landmark: "Ēka ar kolonnām, banka, muzejs, valsts iestāde, pašvaldība, finanses",
+    lighthouse: "Bāka, jūra, krasts, kuģniecība, gaisma, osta",
+    mosque: "Mošeja, lūgšana, islāms, ramadāns, minarets, reliģija",
+    "stairs-arrow-down-left": "Kāpnes lejup, kāpt lejā, apakšstāvs, pagrabs, pakāpieni",
+    "stairs-arrow-up-right": "Kāpnes augšup, kāpt augšā, augšstāvs, pakāpieni",
+    store: "Veikals, bode, lielveikals, tirgotājs, pārdošana, tirdzniecība",
+    theater: "Teātra skatuve, teātris, izrāde, luga, priekškars, koncerts",
+    "tower-control": "Lidostas vadības tornis, lidosta, lidojumi, gaisa satiksme",
+    "warehouse-waves": "Noliktava ar viļņiem, datu ezers, datu noliktava, lielie dati, analīze",
+  },
+};

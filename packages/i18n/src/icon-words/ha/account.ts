@@ -1,0 +1,61 @@
+import type { Translated } from "../../translation";
+
+export const account: Translated = {
+  name: "Asusu da shiga",
+  icons: {
+    "badge-exclamation-point": "Baji mai alamar motsin rai, gargaɗi, hankali, matsala, tsaro",
+    ban: "Alamar hani, an hana, haramun, toshe, tsaya, soke, block",
+    bookmark: "Alamar shafi, ajiye, abin da na fi so, karanta daga baya, bookmark",
+    "bookmark-check": "Alamar shafi mai alamar daidai, an ajiye, an ƙara cikin waɗanda na fi so",
+    "bookmark-minus": "Alamar shafi mai alamar ragi, cire daga ajiya, goge alama, rage",
+    "bookmark-off": "Alamar shafi da aka soke, ba a ajiye ba, babu alama, cire",
+    "bookmark-plus": "Alamar shafi mai alamar ƙari, ajiye shafi, ƙara cikin waɗanda na fi so",
+    "bookmark-x": "Alamar shafi mai gicciye, goge alama, soke, cire",
+    "circle-user": "Mutum a cikin da’ira, asusu, bayanin mutum, profile, hoton mutum",
+    "circle-user-round":
+      "Mutum mai zagaye a cikin da’ira, asusu, bayanin mutum, profile, hoton mutum",
+    cog: "Haƙoran inji, gear, giya, saituna, inji, gyara",
+    "file-user": "Fayil mai mutum, CV, neman aiki, takardar aiki, takardun ma’aikaci",
+    flag: "Tuta, alama, muhimmi, buri, ƙasa, kai rahoto",
+    "flag-off": "Tuta da aka soke, cire alama, babu tuta, ba muhimmi ba",
+    "folder-user": "Folda mai mutum, foldar kaina, takardun kwastoma, ma’aikaci, bayanin mutum",
+    "log-in": "Shiga, shiga asusu, kibiyar shiga, login, sign in",
+    "log-out": "Fita, fita daga asusu, kibiyar fita, logout, sign out",
+    settings: "Saituna, gyara, zaɓuɓɓuka, tsari, settings",
+    "settings-2": "Saituna masu maɓallan zamiya, zaɓuɓɓuka, tacewa, gyara",
+    "sliders-horizontal": "Maɓallan zamiya a kwance, saituna, tacewa, daidaita, sarrafawa",
+    "sliders-vertical": "Maɓallan zamiya a tsaye, saituna, daidaita sauti, sarrafawa, mixer",
+    "square-arrow-right-enter": "Kibiya mai shiga murabba’i ta hagu, shiga, shiga asusu, ciki",
+    "square-arrow-right-exit":
+      "Kibiya mai fita daga murabba’i ta dama, fita, fita daga asusu, waje",
+    "square-user": "Mutum a cikin murabba’i, asusu, bayanin mutum, profile, hoton fasfo",
+    "square-user-round":
+      "Mutum mai zagaye a cikin murabba’i, asusu, bayanin mutum, profile, hoton fasfo",
+    user: "Mutum, asusu, mai amfani, kwastoma, profile, user",
+    "user-check": "Mutum mai alamar daidai, an amince, ana bi, mamba, an karɓa",
+    "user-cog": "Mutum mai alamar saituna, saitunan asusu, kula da mutane, gyara asusu",
+    "user-exclamation-point":
+      "Mutum mai alamar motsin rai, asusu mai shakku, ƙara, matsalar asusu, gargaɗi",
+    "user-minus": "Mutum mai alamar ragi, cire mutum, daina bi, goge mamba",
+    "user-pen": "Mutum mai alƙalami, gyara bayanin mutum, gyara asusu, canza suna",
+    "user-plus": "Mutum mai alamar ƙari, ƙara mutum, gayyata, bi, sabon mamba",
+    "user-question-mark": "Mutum mai alamar tambaya, wanda ba a sani ba, ba a tantance ba, wane ne",
+    "user-round": "Mutum mai zagaye, asusu, mai amfani, kwastoma, profile",
+    "user-round-check": "Mutum mai zagaye da alamar daidai, an amince, ana bi, mamba, an karɓa",
+    "user-round-cog": "Mutum mai zagaye da alamar saituna, saitunan asusu, kula da mutane",
+    "user-round-exclamation-point":
+      "Mutum mai zagaye da alamar motsin rai, asusu mai shakku, gargaɗi, matsalar asusu",
+    "user-round-minus": "Mutum mai zagaye da alamar ragi, cire mutum, daina bi, goge mamba",
+    "user-round-pen": "Mutum mai zagaye da alƙalami, gyara bayanin mutum, gyara asusu",
+    "user-round-plus": "Mutum mai zagaye da alamar ƙari, ƙara mutum, gayyata, bi, sabon mamba",
+    "user-round-question-mark": "Mutum mai zagaye da alamar tambaya, wanda ba a sani ba, wane ne",
+    "user-round-search":
+      "Mutum mai zagaye da alamar bincike, nemo mutum, neman ma’aikaci, ɗaukar aiki",
+    "user-round-star": "Mutum mai zagaye da tauraro, shugaba, mai kula, fitaccen mamba, admin",
+    "user-round-x": "Mutum mai zagaye da gicciye, cire mamba, toshe mutum, an ƙi",
+    "user-search": "Mutum mai alamar bincike, nemo mutum, neman ma’aikaci, ɗaukar aiki",
+    "user-star": "Mutum mai tauraro, shugaba, mai kula, fitaccen mamba, admin",
+    "user-x": "Mutum mai gicciye, cire mamba, toshe mutum, an ƙi",
+    "venetian-mask": "Abin rufe fuska na biki, ɓoye fuska, sirri, ɓoye suna, mask",
+  },
+};

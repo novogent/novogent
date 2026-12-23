@@ -1,0 +1,151 @@
+{
+  "title": "Ügynökség",
+  "promise": "Marketing és szoftver ügyfeleknek, az első érdeklődéstől a kifizetett számláig",
+  "fits": "Ügyfeleknek dolgozó ügynökségnek vagy stúdiónak: marketing, tartalom, dizájn, weboldal vagy szoftver, havi díjért, óradíjért vagy projektáron.",
+  "units": {
+    "clients": "ügyfél",
+    "leads": "érdeklődő"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Az egész ügynökség: célok, terv, és ami a tulajdonos elé kerül",
+      "priorities": "Fontossági sorrend a csapatok között"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Működés és pénzügy",
+      "keeps": {
+        "books": "Számlák, munkaidő, díjak és szerződések",
+        "review": "A kockázatos munkák ellenőrzése, mielőtt kimennek"
+      }
+    },
+    "sales": {
+      "purpose": "Új ügyfelek"
+    },
+    "growth": {
+      "purpose": "Marketingügyfelek",
+      "keeps": {
+        "clients": "Marketingügyfelek: stratégia és heti jelentések",
+        "rest": "Marketingmunka, amelyért a csapatban még egyik Bot sem felel"
+      },
+      "firstTask": "Írj egyoldalas összefoglalót minden marketingügyfélről"
+    },
+    "delivery": {
+      "purpose": "Szoftverprojektek",
+      "when": "Ha aláírtátok az első szoftverprojektet, vagy egyszerre kettő fut",
+      "keeps": {
+        "projects": "Szoftverprojektek: mérföldkövek, kockázatok és ügyfél-jóváhagyások",
+        "queue": "A fejlesztőcsapat munkasora"
+      },
+      "firstTask": "Rögzítsd a futó projekteket és a mérföldköveiket"
+    },
+    "seo": {
+      "purpose": "Keresőoptimalizálás",
+      "when": "Ha három ügyfél fizet keresőoptimalizálásért",
+      "keeps": {
+        "rankings": "Minden ügyfél keresési helyezései, technikai SEO-feladatai és átirányításai"
+      },
+      "firstTask": "Rögzítsd, hol áll most az egyes ügyfelek oldala a keresőben"
+    },
+    "content": {
+      "purpose": "Cikkek, oldalak és e-mailek",
+      "when": "Ha havonta több mint tíz anyagot ígértetek az ügyfeleknek",
+      "keeps": {
+        "calendar": "Briefek, piszkozatok és a tartalomnaptár"
+      },
+      "firstTask": "Írd meg minden ügyfélnek a következő négy hét tartalmait"
+    },
+    "ads": {
+      "purpose": "Hirdetési kampányok",
+      "when": "Ha háromnál több hirdetési fiók fut, vagy a hirdetési költés meghaladja a havi 10 000 USD-t",
+      "keeps": {
+        "campaigns": "Hirdetési kampányok: keret, költés és megtérülés"
+      },
+      "firstTask": "Rögzítsd a futó kampányokat és a keretüket"
+    },
+    "social": {
+      "purpose": "Közösségi média",
+      "when": "Ha legalább két ügyfélnek minden nap megy ki poszt",
+      "keeps": {
+        "posts": "Közösségi posztok, a jóváhagyásuk és a követőknek adott válaszok"
+      },
+      "firstTask": "Rögzítsd a tervezett posztokat és a jóváhagyásukat"
+    },
+    "design": {
+      "purpose": "Képernyőtervek és dizájnrendszerek",
+      "when": "Ha minden új projekt dizájnra vár, mielőtt elindulhat",
+      "keeps": {
+        "screens": "Képernyőtervek, dizájnrendszerek és dizájn-jóváhagyások"
+      },
+      "firstTask": "Gyűjtsd egy helyre minden ügyfél dizájnját"
+    },
+    "dev": {
+      "purpose": "Az ügyfelek kódja",
+      "when": "Ha `delivery` Botnál minden héten van megírandó kód",
+      "keeps": {
+        "code": "Az ügyfelek kódja: minden módosítás csak ellenőrzés után számít késznek"
+      }
+    },
+    "qa": {
+      "purpose": "Tesztelés",
+      "when": "Ha minden héten kiadtok valamit, vagy egy ügyfél egy hónapon belül kétszer talált olyan hibát, amelyet nem vettetek észre",
+      "keeps": {
+        "tests": "Tesztfutások, kiadás előtti ellenőrzések és hibajelentések"
+      },
+      "firstTask": "Futtasd le minden projekt tesztjeit, és írd meg a kiadási ellenőrzőlistáját"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Az ügyfelek Search Console-fiókjai",
+      "use": "Megnézi a helyezéseket és a feltérképezési hibákat"
+    },
+    "ads": {
+      "name": "Az ügyfelek hirdetési fiókjai",
+      "use": "Megnézi az eredményeket, és a jóváhagyott összegen belül módosítja a kereteket"
+    },
+    "social": {
+      "name": "Az ügyfelek közösségi fiókjai",
+      "use": "Közzéteszi a jóváhagyott posztokat, és elolvassa a válaszokat"
+    }
+  },
+  "goals": {
+    "revenue": "Havi ismétlődő bevétel",
+    "clients": "Havidíjas ügyfelek",
+    "onTime": "Határidőre teljesített mérföldkövek",
+    "leads": "Komoly érdeklődők ebben a hónapban",
+    "adReturn": "Az ügyfelek hirdetéseinek havi megtérülése"
+  },
+  "policy": {
+    "act": "Ügyfélmunka az aláírt megállapodás, az árlista és a jóváhagyott keret határain belül: írás, fejlesztés, közzététel tesztoldalon, átcsoportosítás a kereten belül.",
+    "record": "10%-nál nagyobb keretmódosítások, éles kiadások, és bármi, ami az ügynökség nevében megy ki egy ügyfélnek.",
+    "contracts": "Ügyfélszerződés aláírása, módosítása vagy felbontása.",
+    "prices": "Az árlistától eltérő ár, kedvezmény vagy havi díj.",
+    "release": "Ügyfél szoftverének éles kiadása az ügyfél írásos jóváhagyása nélkül.",
+    "claims": "Egészségügyi, pénzügyi vagy jogi állítások az ügyfél szövegeiben, amíg szakértő jóvá nem hagyta őket."
+  },
+  "routines": {
+    "brief": "Reggeli összefoglaló",
+    "goals": "Célok állása",
+    "leads": "Megkeresendő érdeklődők",
+    "money": "Esedékes fizetések",
+    "unbilled": "Még ki nem számlázott munka",
+    "reports": "Heti ügyféljelentések",
+    "pace": "A keretüktől eltérő kampányok",
+    "content": "Esedékes tartalmak",
+    "posts": "Jóváhagyásra váró posztok",
+    "ranks": "Visszaeső keresőszavak",
+    "milestones": "Veszélyben lévő mérföldkövek",
+    "tests": "Éjszakai tesztek",
+    "review": "Havi csapatértékelés"
+  },
+  "groups": {
+    "leads": "Csapatvezetők",
+    "growth": "Marketingcsapat",
+    "delivery": "Fejlesztőcsapat"
+  },
+  "records": {
+    "rankings": "Keresési helyezések"
+  }
+}

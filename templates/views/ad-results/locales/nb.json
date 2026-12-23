@@ -1,0 +1,19 @@
+{
+  "title": "Annonseresultater",
+  "promise": "Hva hver kampanje kostet og ga tilbake",
+  "use": "Resultater av annonsekampanjer i en periode: forbruk, salg og avkastning per kampanje",
+  "page": {
+    "return": "forbruket tilbake i salg",
+    "spent": "Brukt",
+    "sales": "Salg",
+    "orders": "Konverteringer"
+  },
+  "sample": {
+    "period": "1.–7. desember",
+    "a": "Vintersalg",
+    "b": "Nyheter",
+    "c": "Gaveguide",
+    "search": "Søk",
+    "social": "Sosiale medier"
+  }
+}

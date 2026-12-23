@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Bæredygtighed",
+  icons: {
+    dam: "Dæmning, vandkraft, vand, elektricitet, energi",
+    flower: "Blomst, forår, natur, plante, have, blomsterhandler",
+    "flower-2": "Blomst med stilk, tulipan, margerit, forår, have",
+    "house-plug": "Hus med stik, strøm, elektricitet, energi, selvforsynende",
+    leaf: "Blad, løv, natur, miljø, efterår, økologisk",
+    "leafy-green": "Bladgrønt, salat, spinat, kål, grøntsag, sundt",
+    recycle: "Genbrug, genanvendelse, affaldssortering, miljø, bæredygtighed",
+    "solar-panel": "Solpanel, solceller, solenergi, strøm, tag, vedvarende energi",
+    sprout: "Spire, vækst, plante, frø, natur, gro",
+    sun: "Sol, solskin, vejr, sommer, lyst tema, varme",
+    tractor: "Traktor, landbrug, landmand, mark, høst, bondegård",
+    "trash-leaf": "Skraldespand med blad, bioaffald, madaffald, kompost, haveaffald",
+    "tree-deciduous": "Løvtræ, træ, skov, park, natur",
+    "tree-palm": "Palme, palmetræ, ferie, strand, ø, sommer",
+    "tree-pine": "Grantræ, gran, fyrretræ, skov, juletræ, vinter",
+    trees: "Træer, skov, park, natur, grønt område",
+    "utility-pole": "Elmast, telefonpæl, højspænding, strøm, ledning",
+    vegan: "Vegansk symbol, veganer, vegetar, plantebaseret, kødfri",
+    "waves-arrow-down": "Bølger med pil ned, lavvande, ebbe, tidevand, vandstand",
+    "waves-arrow-up": "Bølger med pil op, højvande, flod, tidevand, vandstand, stormflod",
+    "waves-horizontal": "Bølger, hav, vand, svømning, sø",
+    wind: "Vind, blæst, vejr, brise, storm, luft",
+    "wind-arrow-down": "Vind med pil ned, aftagende vind, lufttryk, luftstrøm",
+    "wind-arrow-up": "Vind med pil op, tiltagende vind, lufttryk, luftstrøm",
+  },
+};

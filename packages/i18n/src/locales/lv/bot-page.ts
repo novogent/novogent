@@ -1,0 +1,70 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Čats",
+  mainBot: "Jūsu galvenais Bots",
+  yourBot: "Jūsu Bots",
+  face: "{{name}}, {{state}}",
+  model: "Modelis: {{model}}. Mainīt",
+  chooseModel: "Izvēlēties modeli",
+  tiles: "Ko prot {{name}}",
+  week: {
+    title: "Šonedēļ",
+    messages_zero: "ziņu",
+    messages_one: "ziņa",
+    messages_other: "ziņas",
+    thisMonth: "šomēnes",
+    estimate: "Hermes aplēse pēc katra modeļa cenām",
+    chart_zero:
+      "Jūsu ziņas Botam {{name}} pa šīs nedēļas dienām. Rosīgākā diena: {{day}}, {{count}} ziņu.",
+    chart_one:
+      "Jūsu ziņas Botam {{name}} pa šīs nedēļas dienām. Rosīgākā diena: {{day}}, {{count}} ziņa.",
+    chart_other:
+      "Jūsu ziņas Botam {{name}} pa šīs nedēļas dienām. Rosīgākā diena: {{day}}, {{count}} ziņas.",
+    mostUsed: "Visvairāk izmantots",
+  },
+  kinds: {
+    web: "Internets",
+    browser: "Pārlūks",
+    commands: "Sistēmas komandas",
+    files: "Faili",
+    code: "Kods",
+    helpers: "Palīgi",
+    memory: "Atmiņa",
+    skills: "Prasmes",
+    plans: "Plāni",
+    images: "Attēli",
+    voice: "Balss",
+    messages: "Ziņas",
+    routines: "Rutīnas",
+    pastChats: "Agrākie čati",
+    board: "Dēlis",
+  },
+  look: {
+    title: "Izskats un uzvedība",
+    save: "Saglabāt izmaiņas",
+    discard: "Atmest",
+  },
+  manage: {
+    title: "Pārvaldība",
+  },
+  details: {
+    title: "Sīkāk",
+    profile: "Hermes profils",
+    model: "Modeļa ID",
+    service: "Modeļa nodrošinātājs",
+    skills: "Prasmes",
+    none: "Nav iestatīts",
+  },
+  notGiven: {
+    title: "Botam {{name}} jūs to nevarat atvērt",
+    body: "Piekļuvi var piešķirt īpašnieks lapā „Komandas struktūra”.",
+    owner: "To var atvērt tikai īpašnieks.",
+    change: "To var mainīt tikai īpašnieks.",
+    lost: "Jūs vairs nevarat mainīt Botu {{name}}, tāpēc nekas nav saglabāts. Tiesības var atjaunot īpašnieks lapā „Komandas struktūra”.",
+  },
+  notFound: "Šī Bota vairs nav.",
+  notFoundBody: "Iespējams, tas ir izdzēsts. Lai turpinātu, izvēlieties citu Botu.",
+  allBots: "Visi Boti",
+  loadError: "Hermes neatbild. Pārbaudiet, vai tas darbojas, un mēģiniet vēlreiz.",
+};

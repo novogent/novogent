@@ -1,0 +1,115 @@
+import type { Translated } from "../../translation";
+
+export const layout: Translated = {
+  name: "Postavitev",
+  icons: {
+    "align-center-horizontal": "Poravnaj na vodoravno os, sredinska poravnava, sredina, postavitev",
+    "align-center-vertical": "Poravnaj na navpično os, sredinska poravnava, sredina, postavitev",
+    "align-end-horizontal": "Poravnaj spodaj, spodnji rob, poravnava, postavitev",
+    "align-end-vertical": "Poravnaj desno, desni rob, poravnava, postavitev",
+    "align-horizontal-distribute-center":
+      "Vodoravno porazdeli po sredini, enak razmik, poravnava, postavitev",
+    "align-horizontal-distribute-end":
+      "Vodoravno porazdeli po desnem robu, enak razmik, poravnava, postavitev",
+    "align-horizontal-distribute-start":
+      "Vodoravno porazdeli po levem robu, enak razmik, poravnava, postavitev",
+    "align-horizontal-justify-center": "Vodoravno zberi na sredini, poravnava, sredina, postavitev",
+    "align-horizontal-justify-end": "Vodoravno zberi na desni, poravnava, desni rob, postavitev",
+    "align-horizontal-justify-start": "Vodoravno zberi na levi, poravnava, levi rob, postavitev",
+    "align-horizontal-space-around":
+      "Vodoravni razmik ob straneh, prostor okoli, poravnava, postavitev",
+    "align-horizontal-space-between":
+      "Vodoravni razmik med elementi, prostor vmes, poravnava, postavitev",
+    "align-start-horizontal": "Poravnaj zgoraj, zgornji rob, poravnava, postavitev",
+    "align-start-vertical": "Poravnaj levo, levi rob, poravnava, postavitev",
+    "align-vertical-distribute-center":
+      "Navpično porazdeli po sredini, enak razmik, poravnava, postavitev",
+    "align-vertical-distribute-end":
+      "Navpično porazdeli po spodnjem robu, enak razmik, poravnava, postavitev",
+    "align-vertical-distribute-start":
+      "Navpično porazdeli po zgornjem robu, enak razmik, poravnava, postavitev",
+    "align-vertical-justify-center": "Navpično zberi na sredini, poravnava, sredina, postavitev",
+    "align-vertical-justify-end": "Navpično zberi spodaj, poravnava, spodnji rob, postavitev",
+    "align-vertical-justify-start": "Navpično zberi zgoraj, poravnava, zgornji rob, postavitev",
+    "align-vertical-space-around":
+      "Navpični razmik ob straneh, prostor okoli, poravnava, postavitev",
+    "align-vertical-space-between":
+      "Navpični razmik med elementi, prostor vmes, poravnava, postavitev",
+    "app-window": "Okno aplikacije, program, programska oprema, zaslon, vmesnik",
+    "app-window-mac": "Okno na Macu, aplikacija, namizje, macOS, program",
+    "app-window-mac-minus": "Okno na Macu z minusom, zapri, odstrani aplikacijo, pomanjšaj",
+    "app-window-mac-plus": "Okno na Macu s plusom, novo okno, odpri aplikacijo, namesti, zavihek",
+    "app-window-mac-x": "Okno na Macu s križcem, zapri, izbriši aplikacijo, sesutje, izhod",
+    blocks: "Kocke, gradniki, vtičnik, integracija, igrača, modul, lego",
+    "circle-ellipsis": "Tri pike v krogu, več, meni, možnosti, čaka",
+    "circle-list": "Seznam v krogu, meni, alineje, pogled",
+    dock: "Vrstica z aplikacijami, Dock, namizje, bližnjice, Mac",
+    ellipsis: "Tri pike, več, meni, možnosti, drugo",
+    "ellipsis-vertical": "Tri navpične pike, več, meni, možnosti, drugo",
+    expand: "Razširi na vse strani, povečaj, cel zaslon, raztegni",
+    funnel: "Lijak, filter, filtriraj, prodajni lijak, prečisti",
+    "funnel-plus": "Lijak s plusom, dodaj filter, nov filter, filtriraj",
+    "funnel-x": "Lijak s križcem, počisti filter, odstrani filter, prekliči",
+    "grid-2x2-check": "Mreža s kljukico, tabela, podatki, v redu",
+    "grid-2x2-plus": "Mreža s plusom, dodaj v tabelo, nova celica, podatki",
+    "grid-2x2-x": "Mreža s križcem, izbriši tabelo, podatki, odstrani",
+    grip: "Prijemalo, povleci, premakni, pike",
+    "grip-horizontal": "Vodoravno prijemalo, povleci, premakni, pike",
+    "grip-vertical": "Navpično prijemalo, povleci, premakni, pike",
+    "layout-panel-top": "Postavitev s ploščo na vrhu, postavitev strani, razdelek, spletna stran",
+    "layout-template": "Predloga strani, postavitev, spletna stran, razdelek",
+    "list-filter": "Filter seznama, filtriraj, razvrsti, izbor",
+    "list-filter-plus": "Filter seznama s plusom, dodaj filter, nov filter, filtriraj",
+    "list-sort-ascending":
+      "Naraščajoče razvrščen seznam, razvrsti, od najmanjšega do največjega, vrstni red",
+    "list-sort-descending":
+      "Padajoče razvrščen seznam, razvrsti, od največjega do najmanjšega, vrstni red",
+    menu: "Meni, možnosti, tri črte, hamburger, navigacija",
+    "panel-bottom": "Spodnja plošča, predal, postavitev, okno",
+    "panel-bottom-close": "Zapri spodnjo ploščo, skrij, predal, postavitev",
+    "panel-bottom-dashed": "Črtkana spodnja plošča, vodila, rob, postavitev",
+    "panel-bottom-open": "Odpri spodnjo ploščo, prikaži, predal, postavitev",
+    "panel-left": "Leva plošča, stranska vrstica, meni, postavitev",
+    "panel-left-close": "Zapri levo ploščo, skrij stransko vrstico, meni, postavitev",
+    "panel-left-dashed": "Črtkana leva plošča, stranska vrstica, vodila, postavitev",
+    "panel-left-open": "Odpri levo ploščo, prikaži stransko vrstico, meni, postavitev",
+    "panel-left-right-dashed": "Črtkani plošči levo in desno, stranska vrstica, vodila, postavitev",
+    "panel-right": "Desna plošča, stranska vrstica, podrobnosti, postavitev",
+    "panel-right-close": "Zapri desno ploščo, skrij stransko vrstico, postavitev",
+    "panel-right-dashed": "Črtkana desna plošča, stranska vrstica, vodila, postavitev",
+    "panel-right-open": "Odpri desno ploščo, prikaži stransko vrstico, postavitev",
+    "panel-top": "Zgornja plošča, menijska vrstica, brskalnik, postavitev",
+    "panel-top-bottom-dashed": "Črtkani plošči zgoraj in spodaj, vodila, rob, postavitev",
+    "panel-top-close": "Zapri zgornjo ploščo, skrij menijsko vrstico, postavitev",
+    "panel-top-dashed": "Črtkana zgornja plošča, menijska vrstica, vodila, postavitev",
+    "panel-top-open": "Odpri zgornjo ploščo, prikaži menijsko vrstico, postavitev",
+    "panels-left-bottom": "Leva in spodnja plošča, stranska vrstica, okno, postavitev",
+    "panels-right-bottom": "Desna in spodnja plošča, stranska vrstica, okno, postavitev",
+    "separator-horizontal": "Vodoravna ločnica, razdeli, črta, loči",
+    "separator-vertical": "Navpična ločnica, razdeli, črta, loči",
+    shrink: "Skrči z vseh strani, pomanjšaj, navznoter, zapri cel zaslon",
+    "square-list": "Seznam v kvadratu, meni, alineje, pogled",
+    "square-menu": "Meni v kvadratu, možnosti, tri črte, navigacija",
+    "square-square": "Kvadrat v kvadratu, plavajoče okno, eno v drugem, oblika",
+    "square-text": "Besedilo v kvadratu, opomba, zapisek, članek, vsebina",
+    "square-text-align-bottom-center":
+      "Besedilo spodaj na sredini, poravnava, polje z besedilom, celica",
+    "square-text-align-bottom-left": "Besedilo spodaj levo, poravnava, polje z besedilom, celica",
+    "square-text-align-bottom-right": "Besedilo spodaj desno, poravnava, polje z besedilom, celica",
+    "square-text-align-middle-center":
+      "Besedilo točno na sredini, poravnava, polje z besedilom, celica",
+    "square-text-align-middle-left":
+      "Besedilo levo na sredini, poravnava, polje z besedilom, celica",
+    "square-text-align-middle-right":
+      "Besedilo desno na sredini, poravnava, polje z besedilom, celica",
+    "square-text-align-top-center":
+      "Besedilo zgoraj na sredini, poravnava, polje z besedilom, celica",
+    "square-text-align-top-left": "Besedilo zgoraj levo, poravnava, polje z besedilom, celica",
+    "square-text-align-top-right": "Besedilo zgoraj desno, poravnava, polje z besedilom, celica",
+    "stretch-horizontal": "Raztegni vodoravno, razširi, zapolni, postavitev",
+    "stretch-vertical": "Raztegni navpično, podaljšaj, zapolni, postavitev",
+    "text-cursor-input": "Vnosno polje, polje za besedilo, obrazec, preimenuj",
+    "toggle-left": "Izklopljeno stikalo, izklopi, izključeno, nastavitev",
+    "toggle-right": "Vklopljeno stikalo, vklopi, vključeno, nastavitev",
+  },
+};

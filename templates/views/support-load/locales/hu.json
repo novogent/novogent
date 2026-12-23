@@ -1,0 +1,20 @@
+{
+  "title": "Ügyfélkérdések",
+  "promise": "Mit kérdeztek az ügyfelek, és ki vár még",
+  "use": "Ügyfélkérdések egy időszakban: a megoldottak, a nyitottak, a késésben lévők és a leggyakoribb témák",
+  "page": {
+    "solved": "megoldva",
+    "open": "Nyitott",
+    "late": "Késik",
+    "answer": "Válaszidő",
+    "topics": "Leggyakoribb kérdések"
+  },
+  "sample": {
+    "period": "Ez a hét",
+    "answer": "2 óra",
+    "a": "Hol a rendelésem?",
+    "acause": "A csomagkövető e-mail egy nap késéssel megy ki",
+    "b": "Visszaküldés",
+    "c": "Méretek"
+  }
+}

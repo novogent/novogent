@@ -1,0 +1,22 @@
+{
+  "title": "Funnel tal-bejgħ",
+  "promise": "Kemm hemm klijenti potenzjali f’kull pass",
+  "use": "F’liema pass jinsabu l-klijenti potenzjali, kemm isiru klijenti u ma’ min tibda",
+  "page": {
+    "won": "saru klijenti",
+    "next": "Li jmiss"
+  },
+  "sample": {
+    "period": "Diċembru",
+    "new": "Ġodda",
+    "talk": "Għaddejjin taħditiet",
+    "offer": "Offerta mibgħuta",
+    "won": "Miksuba",
+    "a": "Bayview Hotel",
+    "astep": "Ċempel dwar l-offerta",
+    "b": "Oak Street Dental",
+    "bstep": "Ibgħat il-lista tal-prezzijiet",
+    "today": "Illum",
+    "friday": "il-Ġimgħa"
+  }
+}

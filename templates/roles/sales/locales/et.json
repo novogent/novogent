@@ -1,0 +1,22 @@
+{
+  "title": "Müük",
+  "promise": "Ei jäta ühtegi müügivihjet unarusse",
+  "purpose": "Müügivihjed, pakkumised ja järeltegevused",
+  "keeps": {
+    "leads": "Müügivihjed ja igaühe järgmine samm, kaustas records/leads",
+    "offers": "Pakkumised ja järeltegevused, kuni müügivihjest saab klient või see langeb ära"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Postkast, kuhu huvilised kirjutavad",
+      "use": "Loeb uusi päringuid ja koostab vastuste mustandid"
+    }
+  },
+  "routines": {
+    "leads-due": "Ootel müügivihjed"
+  },
+  "firstTask": "Koosta nimekiri kõigist lahtistest müügivihjetest",
+  "records": {
+    "leads": "Müügivihjed"
+  }
+}

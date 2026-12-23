@@ -1,0 +1,23 @@
+{
+  "title": "Sọ́fítíwíà",
+  "promise": "Ó ń kọ sọ́fítíwíà rẹ, ó ń dán an wò, ó sì ń tún un ṣe",
+  "purpose": "Kóòdù, ìdánwò àti ẹ̀yà tuntun",
+  "keeps": {
+    "projects": "Iṣẹ́ àkànṣe sọ́fítíwíà àti ìpele wọn, nínú records/projects àti records/milestones",
+    "code": "Kóòdù tó wà nínú projects/ àti ìdánwò rẹ̀"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Ibi ìpamọ́ kóòdù",
+      "use": "Ó ń ka kóòdù, ó sì ń ṣiṣẹ́ lórí branch"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ìpele tó wà nínú ewu"
+  },
+  "firstTask": "Jẹ́ kí iṣẹ́ àkànṣe kọ̀ọ̀kan ṣiṣẹ́, kí o sì kọ ipò rẹ̀ sílẹ̀",
+  "records": {
+    "projects": "Iṣẹ́ àkànṣe sọ́fítíwíà",
+    "milestones": "Ìpele iṣẹ́"
+  }
+}

@@ -1,0 +1,53 @@
+import type { Translated } from "../../translation";
+
+export const finance: Translated = {
+  name: "Trabalho e finanças",
+  icons: {
+    "armenian-dram": "Dram arménio, moeda, arménia, câmbio, amd",
+    "azerbaijani-manat": "Manat azeri, moeda, câmbio, azerbaijão, azn",
+    "bangladeshi-taka": "Taka do Bangladeche, moeda, câmbio, bangladesh, bdt",
+    banknote: "Nota de banco, dinheiro, numerário, pagamento, ordenado, papel-moeda",
+    "banknote-arrow-down":
+      "Nota de banco com seta para baixo, despesa, levantamento, gasto, reembolso, saída",
+    "banknote-arrow-up":
+      "Nota de banco com seta para cima, receita, depósito, ganhos, entrada, rendimento",
+    "banknote-check": "Nota de banco com visto, pago, pagamento recebido, cobrança, liquidado",
+    "banknote-x": "Nota de banco com X, pagamento recusado, por pagar, pagamento falhado",
+    "belarusian-ruble": "Rublo bielorrusso, moeda, câmbio, bielorrússia, byn",
+    bitcoin: "Bitcoin, criptomoeda, cripto, moeda digital, investimento, blockchain",
+    briefcase: "Mala de trabalho, trabalho, emprego, cliente, carreira, escritório",
+    "briefcase-business": "Mala de executivo, negócios, portefólio, empresa, escritório, reunião",
+    "briefcase-plus": "Mala de trabalho com mais, novo trabalho, novo cliente, portefólio",
+    "circle-dollar-sign": "Cifrão num círculo, moeda, dinheiro, preço, pagamento, dólar",
+    "circle-dollar-sign-off":
+      "Cifrão riscado num círculo, grátis, gratuito, sem dinheiro, sem custos",
+    coins: "Moedas, trocos, dinheiro, poupança, finanças, gorjeta",
+    "credit-card": "Cartão de crédito, pagamento, banco, multibanco, compras, subscrição",
+    currency: "Símbolo de moeda, divisa, moeda estrangeira, câmbio, dinheiro, finanças",
+    "dollar-sign": "Cifrão, dólar, dinheiro, preço, câmbio, usd",
+    "emirati-dirham": "Dirham dos Emirados, moeda, dubai, emirados árabes unidos, câmbio, aed",
+    euro: "Euro, moeda, dinheiro, europa, câmbio, eur",
+    gem: "Pedra preciosa, diamante, joia, brilhante, premium, ourivesaria",
+    "georgian-lari": "Lari georgiano, moeda, geórgia, câmbio, gel",
+    "hand-coins": "Mão com moedas, pagamento, ordenado, gorjeta, poupança, empréstimo",
+    handshake: "Aperto de mão, acordo, parceria, negócio, colaboração, cliente",
+    "indian-rupee": "Rupia indiana, moeda, índia, câmbio, inr",
+    "japanese-yen": "Iene japonês, moeda, japão, câmbio, jpy",
+    "kazakh-tenge": "Tenge cazaque, moeda, cazaquistão, câmbio, kzt",
+    "nepali-rupee": "Rupia nepalesa, moeda, nepal, câmbio, npr",
+    nfc: "Contactless, nfc, sem contacto, pagamento, aproximar o cartão",
+    "nigerian-naira": "Naira nigeriana, moeda, nigéria, câmbio, ngn",
+    "philippine-peso": "Peso filipino, moeda, filipinas, câmbio, php",
+    "piggy-bank": "Mealheiro, porquinho, poupança, dinheiro, orçamento",
+    "pound-sterling": "Libra esterlina, moeda, libra, inglaterra, câmbio, gbp",
+    "russian-ruble": "Rublo russo, moeda, rússia, câmbio, rub",
+    "saudi-riyal": "Rial saudita, moeda, arábia saudita, câmbio, sar",
+    "smartphone-nfc":
+      "Telemóvel com contactless, nfc, pagamento móvel, pagar com o telemóvel, mb way",
+    "turkish-lira": "Lira turca, moeda, turquia, câmbio, try",
+    vault: "Cofre, caixa-forte, guardar em segurança, valores, banco",
+    wallet: "Carteira, dinheiro, orçamento, pagamento, gastos",
+    "wallet-cards": "Carteira com cartões, cartão de crédito, pagamento, multibanco, dinheiro",
+    "wallet-minimal": "Carteira simples, dinheiro, orçamento, pagamento, gastos",
+  },
+};

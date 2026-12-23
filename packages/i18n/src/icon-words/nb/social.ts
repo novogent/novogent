@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const social: Translated = {
+  name: "Sosialt",
+  icons: {
+    "badge-check": "Merke med hake, verifisert, godkjent, garanti, premium",
+    "badge-minus": "Merke med minus, fjern, trekk fra, mindre",
+    "badge-plus": "Merke med pluss, legg til, ny, mer",
+    "badge-x": "Merke med kryss, avvist, ugyldig, avbrutt, feil",
+    "book-heart": "Bok med hjerte, dagbok, kjærlighetsroman, minner, yndlingsbok",
+    "circle-fading-play":
+      "Avspillingsknapp i falmende sirkel, story, kort video, reels, sosiale medier",
+    "external-link": "Ekstern lenke, åpne i ny fane, link, dele, gå til nettsted",
+    "hand-heart": "Hånd med hjerte, frivillig, veldedighet, omsorg, donasjon, hjelp",
+    hash: "Nummertegn, hashtag, emneknagg, firkanttegn, skigard",
+    "heart-minus": "Hjerte med minus, fjern fra favoritter, liker ikke lenger, angre liker",
+    "heart-off": "Overstrøket hjerte, liker ikke, uten kjærlighet, ikke favoritt",
+    "heart-plus": "Hjerte med pluss, legg til i favoritter, liker, støtte",
+    "heart-x": "Hjerte med kryss, fjern fra favoritter, brudd, slutt",
+    "playing-cards-fan": "Spillkort i vifte, kortspill, kortstokk, poker, spill",
+    "qr-code": "QR-kode, skann, strekkode, meny, lenke, Vipps",
+    "repeat-2": "Del på nytt, repost, retweet, videredele, gjenta",
+    rss: "RSS, nyhetsstrøm, nyheter, blogg, abonnere, podkast",
+    share: "Del, dele, send, eksporter, videresend",
+    "share-2": "Sammenkoblede prikker, del, dele, sosiale medier, nettverk, send",
+    "square-arrow-up-exit": "Pil opp ut av firkant, del, last opp, åpne i nytt vindu",
+    "square-arrow-up-right": "Pil opp til høyre i firkant, på skrå, del, retning, knapp",
+    "square-arrow-up-right-exit":
+      "Pil opp til høyre ut av firkant, ekstern lenke, åpne i ny fane, del",
+    "star-half": "Halv stjerne, vurdering, poeng, anmeldelse, karakter",
+    "star-off": "Overstrøket stjerne, ikke favoritt, uten vurdering, uviktig",
+    "sticky-note": "Huskelapp, gul lapp, post-it, notat, påminnelse, idé",
+    "sticky-note-check": "Huskelapp med hake, gul lapp, gjort, ferdig, påminnelse",
+    "sticky-note-minus": "Huskelapp med minus, gul lapp, fjern notat, slett",
+    "sticky-note-off": "Overstrøket huskelapp, gul lapp, skjul notater, ingen påminnelse",
+    "sticky-note-plus": "Huskelapp med pluss, gul lapp, nytt notat, ny påminnelse, idé",
+    "sticky-note-x": "Huskelapp med kryss, gul lapp, slett notat, avbryt",
+    "sticky-notes": "Flere huskelapper, gule lapper, post-it, notater, påminnelser, idémyldring",
+    vote: "Stemmeurne, valg, avstemning, stemme, politikk, stemmeseddel",
+  },
+};

@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Sjálfbærni",
+  icons: {
+    dam: "Stífla, vatnsaflsvirkjun, virkjun, vatn, rafmagn, orka",
+    flower: "Blóm, vor, planta, garður, blómabúð",
+    "flower-2": "Blóm á stilk, túlípani, sóley, vor, planta, garður",
+    "house-plug": "Hús með kló, rafmagn, orka, snjallheimili, sjálfbært hús",
+    leaf: "Laufblað, lauf, planta, umhverfi, haust, náttúra",
+    "leafy-green": "Kálblað, salat, kál, spínat, grænmeti, hollt",
+    recycle: "Endurvinnsla, flokka rusl, umhverfi, úrgangur, endurnýta",
+    "solar-panel": "Sólarsella, sólarorka, rafmagn, þak, endurnýjanleg orka",
+    sprout: "Spíra, græðlingur, vöxtur, fræ, garðyrkja, ræktun",
+    sun: "Sól, veður, sumar, ljóst þema, sólskin, birta",
+    tractor: "Traktor, dráttarvél, bóndi, sveit, landbúnaður, heyskapur",
+    "trash-leaf": "Ruslatunna með laufblaði, lífrænn úrgangur, molta, matarleifar, garðaúrgangur",
+    "tree-deciduous": "Lauftré, tré, skógur, garður, náttúra",
+    "tree-palm": "Pálmatré, pálmi, strönd, sólarlönd, eyja, frí",
+    "tree-pine": "Grenitré, jólatré, barrtré, fura, skógur",
+    trees: "Trjálundur, tré, skógur, garður, skógrækt, náttúra",
+    "utility-pole": "Rafmagnsstaur, raflína, símastaur, orka, háspenna",
+    vegan: "Vegan, grænkeri, grænmetisfæði, jurtafæði, mataræði",
+    "waves-arrow-down": "Öldur með ör niður, fjara, útfall, lækkandi vatnsborð, sjór",
+    "waves-arrow-up": "Öldur með ör upp, flóð, aðfall, hækkandi vatnsborð, sjór",
+    "waves-horizontal": "Öldur, sjór, vatn, sund, haf, bylgjur",
+    wind: "Vindur, veður, rok, gola, stormur, hvasst",
+    "wind-arrow-down": "Vindur með ör niður, loftþrýstingur, lægir, minnkandi vindur",
+    "wind-arrow-up": "Vindur með ör upp, loftþrýstingur, hvessir, vaxandi vindur, hviða",
+  },
+};

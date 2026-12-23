@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Yana gina software ɗinku, yana gwada shi, yana gyara shi",
+  "purpose": "Code, gwaje-gwaje da fitarwa",
+  "keeps": {
+    "projects": "Shirye-shiryen software da matakansu, a records/projects da records/milestones",
+    "code": "Code da ke cikin projects/ da gwaje-gwajensa"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Ma’ajiyar code",
+      "use": "Yana karanta code, yana aiki a branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Matakan da ke cikin haɗari"
+  },
+  "firstTask": "Sa kowane shiri ya yi aiki, ka rubuta halin da yake ciki",
+  "records": {
+    "projects": "Shirye-shiryen software",
+    "milestones": "Matakai"
+  }
+}

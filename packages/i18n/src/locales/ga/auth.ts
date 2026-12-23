@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Logáil isteach",
+  signOut: "Logáil amach",
+  welcomeBack: "Fáilte ar ais",
+  signInHint: "Nua anseo? Iarr nasc cuiridh ar an duine a shuiteáil Novogent.",
+  ownerTitle: "Socraigh Novogent",
+  ownerIntro:
+    "Is tusa an chéad duine anseo. Tá tú in ann an spás oibre seo a bhainistiú agus cuireadh a thabhairt do dhaoine eile.",
+  ownerCode: "Cód socraithe",
+  ownerCodeHint: "An cód a tugadh ag deireadh na suiteála, nó NOVOGENT_OWNER_CODE i gcoimeádán.",
+  ownerCodeMissing: "Scríobh an cód socraithe",
+  invitedTitle: "Tá cuireadh agat",
+  invitedIntro: "Cruthaigh cuntas chun obair leis na Botanna sa spás oibre seo.",
+  createAccount: "Cruthaigh cuntas",
+  toSignIn: "Téigh chuig an logáil isteach",
+  unreachable: "Níl Novogent ag freagairt faoi láthair.",
+  name: "Ainm",
+  email: "Ríomhphost",
+  password: "Pasfhocal",
+  submitting: "Fan nóiméad…",
+  invalidEmail: "Scríobh seoladh ríomhphoist bailí",
+  shortName: "Úsáid 2 charachtar ar a laghad",
+  shortPassword: "Úsáid 8 gcarachtar ar a laghad",
+  signInWithPasskey: "Logáil isteach le paseochair",
+  signInWithPassword: "Logáil isteach le pasfhocal",
+  orPassword: "Nó úsáid do ríomhphost agus do phasfhocal",
+  passkeyWaiting: "Ag fanacht le do phaseochair…",
+  createAccountWithPasskey: "Cruthaigh cuntas le paseochair",
+  createAccountWithPassword: "Cruthaigh cuntas le pasfhocal",
+  usePasswordInstead: "Úsáid pasfhocal ina áit sin",
+  usePasskeyInstead: "Úsáid paseochair ina áit sin",
+  passkeyNotHere:
+    "Ní oibríonn paseochracha ag an seoladh seo, mar sin beidh pasfhocal ar an gcuntas seo.",
+};

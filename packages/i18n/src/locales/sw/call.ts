@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Piga simu",
+  startLabel: "Mpigie {{name}} simu",
+  heading: "Simu na {{name}}",
+  back: "Rudi kwenye simu",
+  onCall: "Kwenye simu",
+  status: {
+    connecting: "Inaunganisha…",
+    listening: "Anasikiliza",
+    transcribing: "Anafikiria",
+    thinking: "Anafikiria",
+    speaking: "Anazungumza",
+    waiting: "{{name}} anakusubiri kwenye skrini",
+    ended: "Simu imekwisha",
+    muted: "Maikrofoni imezimwa",
+  },
+  you: "Wewe",
+  spokenMark: "Imesemwa kwenye simu",
+  doneTalking: "Nimemaliza kuzungumza",
+  mute: "Zima maikrofoni",
+  typeInstead: "Andika badala yake",
+  end: "Kata simu",
+  openChat: "Fungua gumzo",
+  tryAgain: "Jaribu tena",
+  chooseVoice: "Chagua sauti",
+  turnByTurn: "Zungumza kwa zamu",
+  problems: {
+    notSetUp: "{{name}} bado hawezi kusikia wala kuzungumza. Chagua sauti ili mzungumze.",
+    notHeard: "Haikusikika vizuri. Sema tena.",
+    notSent: "Ulichosema hakikumfikia {{name}}. Sema tena.",
+    notSpoken: "Imeshindwa kusema hilo kwa sauti. Unaweza kulisoma kwenye gumzo.",
+    replyFailed: "{{name}} ameshindwa kujibu. Sema tena, au kata simu.",
+    liveFailed: "Sauti ya moja kwa moja ya {{name}} imekatika. Jaribu tena, au zungumza kwa zamu.",
+  },
+};

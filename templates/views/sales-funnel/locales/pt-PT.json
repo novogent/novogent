@@ -1,0 +1,22 @@
+{
+  "title": "Funil de vendas",
+  "promise": "Quantos potenciais clientes há em cada etapa",
+  "use": "Em que etapa estão os potenciais clientes, quantos se tornam clientes e a quem dar prioridade",
+  "page": {
+    "won": "dos potenciais clientes tornaram-se clientes",
+    "next": "A seguir"
+  },
+  "sample": {
+    "period": "Dezembro",
+    "new": "Novos",
+    "talk": "Em conversações",
+    "offer": "Proposta enviada",
+    "won": "Ganhos",
+    "a": "Hotel Bayview",
+    "astep": "Ligar por causa da proposta",
+    "b": "Clínica Dentária Oak Street",
+    "bstep": "Enviar a tabela de preços",
+    "today": "Hoje",
+    "friday": "Sexta-feira"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Texty",
+  "promise": "Promění hrubé nápady ve srozumitelný text",
+  "purpose": "Psaní a úpravy textů",
+  "keeps": {
+    "voice": "Firemní tón a texty, ve writing/"
+  },
+  "firstTask": "Popiš náš tón podle toho, co už jsme napsali"
+}

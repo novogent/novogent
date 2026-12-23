@@ -1,0 +1,30 @@
+import type { Translated } from "../../translation";
+
+export const errors: Translated = {
+  signUpClosed: "አዲስ መለያ ለመፍጠር ግብዣ ያስፈልጋል። Novogentን ያዋቀሩትን ሰው ሊንክ ይጠይቁ።",
+  invitationInvalid: "ይህ የግብዣ ሊንክ አይሠራም። ሙሉውን መቅዳትዎን ይፈትሹ ወይም አዲስ ይጠይቁ።",
+  invitationExpired: "የዚህ ግብዣ ጊዜ አልፏል። አዲስ ሊንክ ይጠይቁ።",
+  invitationUsed: "ይህ ግብዣ አስቀድሞ ጥቅም ላይ ውሏል። አዲስ ሊንክ ይጠይቁ።",
+  invitationRevoked: "ይህ ግብዣ ተሰርዟል። አዲስ ሊንክ ይጠይቁ።",
+  ownerCodeInvalid: "የማዋቀሪያ ኮዱ ትክክል አይደለም። በጭነቱ መጨረሻ ላይ የታየውን ይጠቀሙ።",
+  invitationNotPending: "ይህን ግብዣ ከእንግዲህ መሰረዝ አይቻልም።",
+  wrongCredentials: "ኢሜይሉ እና የይለፍ ቃሉ አይዛመዱም።",
+  emailTaken: "በዚህ ኢሜይል የተፈጠረ መለያ አስቀድሞ አለ። ወደ መለያው ይግቡ።",
+  passwordTooShort: "ይህ የይለፍ ቃል በጣም አጭር ነው።",
+  passwordTooLong: "ይህ የይለፍ ቃል በጣም ረጅም ነው።",
+  wrongPassword: "የይለፍ ቃሉ ትክክል አይደለም።",
+  passwordAlreadySet: "ይህ መለያ አስቀድሞ የይለፍ ቃል አለው። ለመቀየር ገጹን እንደገና ይጫኑ።",
+  passkeyCancelled: "የይለፍ ቁልፍ መጠየቂያው ተዘግቷል። ዝግጁ ሲሆኑ እንደገና ይሞክሩ።",
+  passkeyWrongAddress:
+    "የይለፍ ቁልፎች የሚሠሩት በዚህ የሥራ ቦታ ዋና አድራሻ ላይ ነው። Novogentን እዚያ ይክፈቱ ወይም የይለፍ ቃልዎን ይጠቀሙ።",
+  passkeyExists: "ይህ መሣሪያ ለዚህ መለያ የይለፍ ቁልፍ አስቀድሞ አለው።",
+  passkeyNotRecognized: "ይህ የይለፍ ቁልፍ አሁን እዚህ የተመዘገበ አይደለም። በይለፍ ቃልዎ ይግቡ፤ ከዚያ አዲስ ያክሉ።",
+  passkeyUnsupported: "ይህ መሣሪያ የይለፍ ቁልፍ ማስቀመጥ አይችልም። በምትኩ የይለፍ ቃል ይጠቀሙ።",
+  signUpExpired: "ይህ ምዝገባ ረጅም ጊዜ ስለወሰደ ጊዜው አልፎበታል። እንደገና ይጀምሩ።",
+  sessionNotFresh: "ለደህንነትዎ ሲባል የይለፍ ቁልፍ ከማከልዎ በፊት እንደገና ይግቡ።",
+  forbidden: "ይህን ማድረግ የሚችሉት Novogentን ያዋቀሩት ሰው ብቻ ናቸው።",
+  unknown: "የሆነ ችግር ተፈጥሯል። እንደገና ይሞክሩ።",
+  page: "ይህን ገጽ መክፈት አልተቻለም።",
+  pageUpdated: "Novogent ተዘምኗል። አዲሱን ስሪት በመጫን ላይ…",
+  pageRetry: "እንደገና ጫን",
+};

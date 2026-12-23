@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Spjall",
+  mainBot: "Aðalbottinn þinn",
+  yourBot: "Bottinn þinn",
+  face: "{{name}}, {{state}}",
+  model: "Líkan: {{model}}. Skipta um",
+  chooseModel: "Velja líkan",
+  tiles: "Þetta kann {{name}}",
+  week: {
+    title: "Þessi vika",
+    messages_one: "skilaboð",
+    messages_other: "skilaboð",
+    thisMonth: "í þessum mánuði",
+    estimate: "Mat Hermes út frá verði hvers líkans",
+    chart_one:
+      "Skilaboð sem {{name}} fékk frá þér á hverjum degi í þessari viku. Mest: {{day}}, {{count}}.",
+    chart_other:
+      "Skilaboð sem {{name}} fékk frá þér á hverjum degi í þessari viku. Mest: {{day}}, {{count}}.",
+    mostUsed: "Mest notað",
+  },
+  kinds: {
+    web: "Vefur",
+    browser: "Vafri",
+    commands: "Skipanir",
+    files: "Skrár",
+    code: "Kóði",
+    helpers: "Hjálparar",
+    memory: "Minni",
+    skills: "Færni",
+    plans: "Áætlanir",
+    images: "Myndir",
+    voice: "Rödd",
+    messages: "Skilaboð",
+    routines: "Rútínur",
+    pastChats: "Eldri samtöl",
+    board: "Tafla",
+  },
+  look: {
+    title: "Útlit og hegðun",
+    save: "Vista breytingar",
+    discard: "Fleygja",
+  },
+  manage: {
+    title: "Umsjón",
+  },
+  details: {
+    title: "Nánar",
+    profile: "Hermes-prófíll",
+    model: "Auðkenni líkans",
+    service: "Líkanaþjónusta",
+    skills: "Færni",
+    none: "Ekki stillt",
+  },
+  notGiven: {
+    title: "{{name}}: þú hefur ekki aðgang að þessu",
+    body: "Eigandi getur veitt þér aðgang í skipuritinu.",
+    owner: "Aðeins eigandi getur opnað þetta.",
+    change: "Aðeins eigandi getur breytt þessu.",
+    lost: "Ekkert var vistað því þú hefur ekki lengur heimild til að breyta Bottanum {{name}}. Eigandi getur veitt hana aftur í skipuritinu.",
+  },
+  notFound: "Þessi Botti er ekki lengur hér.",
+  notFoundBody: "Kannski var honum eytt. Veldu annan Botta til að halda áfram.",
+  allBots: "Allir Bottar",
+  loadError: "Ekkert samband við Hermes. Athugaðu hvort Hermes sé í gangi og reyndu aftur.",
+};

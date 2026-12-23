@@ -1,0 +1,26 @@
+{
+  "title": "Hali ya miradi",
+  "promise": "Miradi ipi iko kwenye ratiba na ipi haiko",
+  "use": "Miradi inayoendelea pamoja na hatua muhimu inayofuata, siku yake na kama iko kwenye ratiba",
+  "page": {
+    "ontime": "miradi iko kwenye ratiba",
+    "on-track": "Kwenye ratiba",
+    "at-risk": "Hatarini",
+    "late": "Umechelewa"
+  },
+  "sample": {
+    "at": "Jumatatu, 14 Desemba",
+    "a": "Tovuti ya wateja",
+    "aclient": "Atlas Logistics",
+    "amile": "Toleo la beta kwa mteja",
+    "adue": "Ijumaa",
+    "anote": "Inasubiri akaunti za majaribio",
+    "b": "Programu ya kuagiza",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Kuchapishwa kwenye duka la programu",
+    "bdue": "18 Desemba",
+    "c": "Tovuti yetu",
+    "cmile": "Rasimu ya kwanza",
+    "cdue": "8 Januari"
+  }
+}

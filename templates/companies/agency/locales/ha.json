@@ -1,0 +1,151 @@
+{
+  "title": "Ajensi",
+  "promise": "Tallatawa da software ga abokan hulɗa, daga tuntuɓar farko har a biya kuɗi",
+  "fits": "Ajensi ko situdiyo da ke yi wa abokan hulɗa aiki: tallatawa, rubuce-rubuce, zane, shafukan intanet ko software, ana biya bisa wata, awa ko shiri.",
+  "units": {
+    "clients": "abokan hulɗa",
+    "leads": "masu sha’awa"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Ajensin gaba ɗaya: burika, tsari da abin da ke zuwa ga mai mallaka",
+      "priorities": "Abin da za a fara yi tsakanin tawagogi"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Harkokin aiki da kuɗi",
+      "keeps": {
+        "books": "Invoices, bayanan lokacin aiki, farashi da kwangiloli",
+        "review": "Duba aiki mai haɗari kafin ya fita"
+      }
+    },
+    "sales": {
+      "purpose": "Sababbin abokan hulɗa"
+    },
+    "growth": {
+      "purpose": "Abokan hulɗa na tallatawa",
+      "keeps": {
+        "clients": "Abokan hulɗa na tallatawa: dabaru da rahotannin mako",
+        "rest": "Aikin tallatawa da babu Bot ɗin tawagar da ya ɗauka tukuna"
+      },
+      "firstTask": "Rubuta bayani na shafi ɗaya kan kowane abokin hulɗa na tallatawa"
+    },
+    "delivery": {
+      "purpose": "Shirye-shiryen software",
+      "when": "An sa hannu kan shirin software na farko, ko ana yin biyu lokaci ɗaya",
+      "keeps": {
+        "projects": "Shirye-shiryen software: matakai, haɗari da amincewar abokan hulɗa",
+        "queue": "Jerin ayyukan tawagar software"
+      },
+      "firstTask": "Rubuta kowane shiri da ake yi da matakansa"
+    },
+    "seo": {
+      "purpose": "Binciken intanet",
+      "when": "Abokan hulɗa uku na biyan kuɗin aikin binciken intanet",
+      "keeps": {
+        "rankings": "Matsayin kowane abokin hulɗa a bincike, gyaran fasaha da tura adireshi"
+      },
+      "firstTask": "Rubuta matsayin kowane abokin hulɗa a sakamakon bincike"
+    },
+    "content": {
+      "purpose": "Maƙaloli, shafuka da imel",
+      "when": "An yi wa abokan hulɗa alƙawarin rubutu fiye da goma a wata",
+      "keeps": {
+        "calendar": "Bayanan aiki, daftarai da jadawalin wallafa"
+      },
+      "firstTask": "Rubuta abubuwan wallafa na mako huɗu masu zuwa ga kowane abokin hulɗa"
+    },
+    "ads": {
+      "purpose": "Kamfen ɗin talla",
+      "when": "Asusan talla da ke aiki sun wuce uku, ko kuɗin talla ya wuce $10,000 a wata",
+      "keeps": {
+        "campaigns": "Kamfen ɗin talla: kasafin kuɗi, kashe kuɗi da ribar da aka samu"
+      },
+      "firstTask": "Rubuta kowane kamfen da ke gudana da kasafin kuɗinsa"
+    },
+    "social": {
+      "purpose": "Kafofin sada zumunta",
+      "when": "Ana wallafa saƙonni kowace rana ga abokan hulɗa biyu ko fiye",
+      "keeps": {
+        "posts": "Saƙonnin sada zumunta, amincewa da su da amsoshi ga mabiya"
+      },
+      "firstTask": "Rubuta kowane saƙon da aka tsara da ko an amince da shi"
+    },
+    "design": {
+      "purpose": "Zanen shafuka da tsare-tsarensu",
+      "when": "Kowane sabon shiri na jiran zane kafin a fara shi",
+      "keeps": {
+        "screens": "Zanen shafuka, tsare-tsaren zane da amincewa da su"
+      },
+      "firstTask": "Tattara zanen kowane abokin hulɗa a wuri ɗaya"
+    },
+    "dev": {
+      "purpose": "Code na abokan hulɗa",
+      "when": "`delivery` na da code da za a rubuta kowane mako",
+      "keeps": {
+        "code": "Code na abokan hulɗa: ana duba kowane canji kafin a ce an gama"
+      }
+    },
+    "qa": {
+      "purpose": "Gwaji",
+      "when": "Ana fitar da sabon abu kowane mako, ko abokin hulɗa ya gano matsalar da ta kuɓuce mana sau biyu a wata",
+      "keeps": {
+        "tests": "Gwaje-gwaje, dubawa kafin fitarwa da rahotannin matsaloli"
+      },
+      "firstTask": "Gudanar da gwaje-gwajen kowane shiri, ka rubuta jerin abubuwan dubawa kafin fitar da shi"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Asusan Search Console na abokan hulɗa",
+      "use": "Yana karanta matsayi a bincike da kurakuran da aka samu"
+    },
+    "ads": {
+      "name": "Asusan talla na abokan hulɗa",
+      "use": "Yana karanta sakamako, yana canza kasafin kuɗi a cikin jimlar da aka amince"
+    },
+    "social": {
+      "name": "Asusan sada zumunta na abokan hulɗa",
+      "use": "Yana wallafa saƙonnin da aka amince, yana karanta amsoshi"
+    }
+  },
+  "goals": {
+    "revenue": "Kuɗin shiga na kowane wata",
+    "clients": "Abokan hulɗa masu biya kowane wata",
+    "onTime": "Matakan da aka kammala a kan lokaci",
+    "leads": "Masu sha’awa na gaske a wannan watan",
+    "adReturn": "Ribar tallan abokan hulɗa a wannan watan"
+  },
+  "policy": {
+    "act": "Aikin abokan hulɗa a cikin yarjejeniyar da aka sa wa hannu, jerin farashi da kasafin kuɗin da aka amince: rubutu, ginawa, wallafawa a shafin gwaji, matsar da kuɗi a cikin jimlarsa.",
+    "record": "Canjin kasafin kuɗi da ya wuce 10%, fitar da software ga jama’a, duk abin da aka aika wa abokin hulɗa da sunan ajensin.",
+    "contracts": "Sa hannu kan kwangilar abokin hulɗa, canza ta ko kawo ƙarshenta.",
+    "prices": "Farashi, rangwame ko kuɗin wata da ba ya cikin jerin farashi.",
+    "release": "Fitar da software ɗin abokin hulɗa ga jama’a ba tare da amincewarsa a rubuce ba.",
+    "claims": "Bayanan lafiya, kuɗi ko shari’a a rubutun abokin hulɗa kafin ƙwararre ya amince da su."
+  },
+  "routines": {
+    "brief": "Bayanin safe",
+    "goals": "Alƙaluman burika",
+    "leads": "Masu sha’awa da za a tuntuɓa",
+    "money": "Kuɗin da lokacinsa ya yi",
+    "unbilled": "Aikin da ba a yi wa invoice ba tukuna",
+    "reports": "Rahotannin mako ga abokan hulɗa",
+    "pace": "Kamfen da suka kauce wa kasafin kuɗinsu",
+    "content": "Abubuwan da za a wallafa",
+    "posts": "Saƙonnin da ke jiran amincewa",
+    "ranks": "Kalmomin bincike da suka sauka",
+    "milestones": "Matakan da ke cikin haɗari",
+    "tests": "Gwaje-gwajen dare",
+    "review": "Bitar tawaga ta wata"
+  },
+  "groups": {
+    "leads": "Jagororin tawaga",
+    "growth": "Tawagar tallatawa",
+    "delivery": "Tawagar software"
+  },
+  "records": {
+    "rankings": "Matsayi a bincike"
+  }
+}

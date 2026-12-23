@@ -1,0 +1,12 @@
+{
+  "title": "Rannsóknir",
+  "promise": "Finnur upplýsingar fyrir þig og sannreynir þær",
+  "purpose": "Rannsóknir og staðreyndaathugun",
+  "keeps": {
+    "findings": "Niðurstöður rannsókna og heimildir þeirra, í research/"
+  },
+  "routines": {
+    "watch": "Það sem breyttist í vikunni"
+  },
+  "firstTask": "Lýsa þremur helstu keppinautum okkar"
+}

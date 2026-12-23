@@ -1,0 +1,9 @@
+{
+  "title": "Aðalbotti",
+  "promise": "Hjálpar við dagleg verkefni og samhæfir aðra Botta",
+  "purpose": "Sinnir verkefnum þínum og kallar til aðra Botta eftir þörfum",
+  "keeps": {
+    "open": "Verkefni sem þú felur mér beint",
+    "plan": "Áætlun vinnusvæðisins í company/plan, ef hún er til"
+  }
+}

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Thirr",
+  startLabel: "Thirr Botin {{name}}",
+  heading: "Thirrje me {{name}}",
+  back: "Kthehu te thirrja",
+  onCall: "Në thirrje",
+  status: {
+    connecting: "Po lidhet…",
+    listening: "Po të dëgjon",
+    transcribing: "Po mendon",
+    thinking: "Po mendon",
+    speaking: "Po flet",
+    waiting: "{{name}} të pret në ekran",
+    ended: "Thirrja mbaroi",
+    muted: "Mikrofoni i fikur",
+  },
+  you: "Ti",
+  spokenMark: "Thënë gjatë thirrjes",
+  doneTalking: "Mbarova së foluri",
+  mute: "Fik mikrofonin",
+  typeInstead: "Vazhdo me shkrim",
+  end: "Mbyll thirrjen",
+  openChat: "Hap bisedën",
+  tryAgain: "Provo përsëri",
+  chooseVoice: "Zgjidh një zë",
+  turnByTurn: "Fol me radhë",
+  problems: {
+    notSetUp: "{{name}} nuk dëgjon dhe nuk flet dot ende. Zgjidh një zë për të biseduar.",
+    notHeard: "Nuk u kuptua. Thuaje edhe një herë.",
+    notSent: "Ajo që the nuk arriti te {{name}}. Thuaje edhe një herë.",
+    notSpoken: "Kjo nuk u tha dot me zë. Fjalët janë në bisedë.",
+    replyFailed: "{{name}} nuk u përgjigj dot. Thuaje edhe një herë ose mbyll thirrjen.",
+    liveFailed: "Zëri i drejtpërdrejtë i Botit {{name}} u ndërpre. Provo përsëri ose fol me radhë.",
+  },
+};

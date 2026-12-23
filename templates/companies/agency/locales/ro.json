@@ -1,0 +1,151 @@
+{
+  "title": "Agenție",
+  "promise": "Marketing și software pentru clienți, de la primul contact până la factura plătită",
+  "fits": "O agenție sau un studio care lucrează pentru clienți: marketing, conținut, design, site-uri sau software, cu plata lunară, la oră sau pe proiect.",
+  "units": {
+    "clients": "clienți",
+    "leads": "clienți potențiali"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Agenția în ansamblu: obiectivele, planul și ce ajunge la proprietar",
+      "priorities": "Prioritățile dintre echipe"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operațiuni și finanțe",
+      "keeps": {
+        "books": "Facturi, ore lucrate, tarife și contracte",
+        "review": "Verificarea lucrărilor riscante înainte să plece la client"
+      }
+    },
+    "sales": {
+      "purpose": "Clienți noi"
+    },
+    "growth": {
+      "purpose": "Clienți de marketing",
+      "keeps": {
+        "clients": "Clienții de marketing: strategie și rapoarte săptămânale",
+        "rest": "Munca de marketing pe care nu o are încă niciun Bot din echipă"
+      },
+      "firstTask": "Scrie câte un rezumat de o pagină pentru fiecare client de marketing"
+    },
+    "delivery": {
+      "purpose": "Proiecte software",
+      "when": "Când se semnează primul proiect software sau merg două în paralel",
+      "keeps": {
+        "projects": "Proiectele software: etape, riscuri și aprobările clienților",
+        "queue": "Lista de lucru a echipei de livrare"
+      },
+      "firstTask": "Înregistrează toate proiectele în lucru, cu etapele lor"
+    },
+    "seo": {
+      "purpose": "SEO",
+      "when": "Când trei clienți plătesc pentru SEO",
+      "keeps": {
+        "rankings": "Pozițiile în căutări, partea tehnică de SEO și redirecționările fiecărui client"
+      },
+      "firstTask": "Notează pe ce poziții apare fiecare client în căutări"
+    },
+    "content": {
+      "purpose": "Articole, pagini și e-mailuri",
+      "when": "Când clienților li s-au promis peste zece materiale pe lună",
+      "keeps": {
+        "calendar": "Briefuri, ciorne și calendarul de conținut"
+      },
+      "firstTask": "Scrie conținutul pe următoarele patru săptămâni pentru fiecare client"
+    },
+    "ads": {
+      "purpose": "Campanii publicitare",
+      "when": "Când sunt active peste trei conturi de reclame sau cheltuielile cu reclamele trec de 10.000 USD pe lună",
+      "keeps": {
+        "campaigns": "Campaniile publicitare: bugete, cheltuieli și randament"
+      },
+      "firstTask": "Înregistrează toate campaniile active, cu bugetele lor"
+    },
+    "social": {
+      "purpose": "Rețele sociale",
+      "when": "Când se publică zilnic pentru cel puțin doi clienți",
+      "keeps": {
+        "posts": "Postările, aprobarea lor și răspunsurile către comunitate"
+      },
+      "firstTask": "Înregistrează toate postările planificate și stadiul aprobării"
+    },
+    "design": {
+      "purpose": "Ecrane și sisteme de design",
+      "when": "Când fiecare proiect nou așteaptă designul ca să poată începe",
+      "keeps": {
+        "screens": "Ecrane, sisteme de design și aprobările de design"
+      },
+      "firstTask": "Adună într-un singur loc designul fiecărui client"
+    },
+    "dev": {
+      "purpose": "Codul clienților",
+      "when": "Când `delivery` are cod de scris în fiecare săptămână",
+      "keeps": {
+        "code": "Codul clienților: fiecare modificare se verifică înainte să fie declarată gata"
+      }
+    },
+    "qa": {
+      "purpose": "Testare",
+      "when": "Când se lansează ceva în fiecare săptămână sau un client a găsit de două ori într-o lună o eroare scăpată de noi",
+      "keeps": {
+        "tests": "Teste, verificări înainte de lansare și rapoarte de erori"
+      },
+      "firstTask": "Rulează testele fiecărui proiect și scrie lista de verificări pentru lansare"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Conturile Search Console ale clienților",
+      "use": "Citește pozițiile și erorile de indexare"
+    },
+    "ads": {
+      "name": "Conturile de reclame ale clienților",
+      "use": "Citește rezultatele și modifică bugetele în limita totalului aprobat"
+    },
+    "social": {
+      "name": "Conturile clienților pe rețelele sociale",
+      "use": "Publică postările aprobate și citește răspunsurile"
+    }
+  },
+  "goals": {
+    "revenue": "Venit lunar recurent",
+    "clients": "Clienți cu abonament lunar",
+    "onTime": "Etape livrate la timp",
+    "leads": "Clienți potențiali calificați luna aceasta",
+    "adReturn": "Randamentul reclamelor pentru clienți luna aceasta"
+  },
+  "policy": {
+    "act": "Munca pentru clienți în limitele contractului semnat, ale listei de prețuri și ale bugetului aprobat: scris, dezvoltare, publicare pe un site de test, mutarea banilor în cadrul aceluiași buget total.",
+    "record": "Modificări de buget peste 10 %, lansări în producție, orice se trimite unui client în numele agenției.",
+    "contracts": "Semnarea, modificarea sau încetarea unui contract cu un client.",
+    "prices": "Un preț, o reducere sau un abonament lunar în afara listei de prețuri.",
+    "release": "Lansarea în producție a softului unui client fără acordul lui scris.",
+    "claims": "Afirmații medicale, financiare sau juridice în textele unui client, înainte să le aprobe un specialist."
+  },
+  "routines": {
+    "brief": "Rezumatul dimineții",
+    "goals": "Cifrele obiectivelor",
+    "leads": "Clienți potențiali de contactat",
+    "money": "Sume scadente",
+    "unbilled": "Muncă nefacturată",
+    "reports": "Rapoarte săptămânale pentru clienți",
+    "pace": "Campanii care se abat de la buget",
+    "content": "Conținut de livrat",
+    "posts": "Postări care așteaptă aprobarea",
+    "ranks": "Căutări la care am pierdut poziții",
+    "milestones": "Etape cu risc de întârziere",
+    "tests": "Teste de noapte",
+    "review": "Analiza lunară a echipei"
+  },
+  "groups": {
+    "leads": "Coordonatori",
+    "growth": "Echipa de marketing",
+    "delivery": "Echipa de livrare"
+  },
+  "records": {
+    "rankings": "Poziții în căutări"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Klientu jautājumi",
+  "promise": "Ko klienti jautāja un kurš vēl gaida",
+  "use": "Klientu jautājumi noteiktā laikā: atrisinātie, neatbildētie, kavētie un biežākās tēmas",
+  "page": {
+    "solved": "atrisināti",
+    "open": "Neatrisināti",
+    "late": "Kavējas",
+    "answer": "Atbildes laiks",
+    "topics": "Jautā visbiežāk"
+  },
+  "sample": {
+    "period": "Šonedēļ",
+    "answer": "2 stundas",
+    "a": "Kur ir mans pasūtījums?",
+    "acause": "E-pasta ziņa ar izsekošanas saiti tiek nosūtīta dienu par vēlu",
+    "b": "Preču atgriešana",
+    "c": "Izmēri"
+  }
+}

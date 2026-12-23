@@ -1,0 +1,22 @@
+{
+  "title": "Predajný lievik",
+  "promise": "Koľko leadov je v každom kroku",
+  "use": "V ktorej fáze sú leady, koľko z nich sa stane zákazníkmi a ktorým sa venovať najskôr",
+  "page": {
+    "won": "leadov sa stalo zákazníkmi",
+    "next": "Na rade"
+  },
+  "sample": {
+    "period": "December",
+    "new": "Nové",
+    "talk": "Rokujeme",
+    "offer": "Ponuka odoslaná",
+    "won": "Získané",
+    "a": "Hotel Bayview",
+    "astep": "Zavolať kvôli ponuke",
+    "b": "Zubná ambulancia Oak Street",
+    "bstep": "Poslať cenník",
+    "today": "Dnes",
+    "friday": "Piatok"
+  }
+}

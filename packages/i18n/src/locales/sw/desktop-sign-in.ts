@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Ingia kwa kivinjari",
+  withBrowserHint: "Kivinjari chako kinaweza kutumia ufunguo wako wa siri.",
+  starting: "Inafungua kivinjari…",
+  waitingTitle: "Endelea kwenye kivinjari",
+  waitingBody: "Ingia huko, kisha uidhinishe msimbo huu. Dirisha hili litaingia lenyewe.",
+  code: "Msimbo",
+  openAgain: "Fungua kivinjari tena",
+  cancel: "Ghairi",
+  denied: "Ombi la kuingia lilikataliwa kwenye kivinjari.",
+  expired: "Muda wa msimbo umekwisha kabla haujaidhinishwa.",
+  failed: "Imeshindwa kuanza kuingia. Angalia intaneti, kisha ujaribu tena.",
+  tryAgain: "Jaribu tena",
+  approval: {
+    title: "Ingia kwenye programu ya kompyuta",
+    signInFirst: "Ingia hapa kwanza. Kisha uidhinishe msimbo unaoonyeshwa na programu ya kompyuta.",
+    body: "Programu ya Novogent ya kompyuta inaomba kuingia kama {{name}}. Idhinisha tu ikiwa programu yako inaonyesha msimbo huuhuu sasa hivi.",
+    approve: "Idhinisha",
+    deny: "Kataa",
+    working: "Inahifadhi…",
+    approved: "Umeingia kwenye programu ya kompyuta. Unaweza kufunga ukurasa huu.",
+    denied: "Imekataliwa. Programu ya kompyuta haijaingia kwenye akaunti.",
+    invalid: "Msimbo huu haufanyi kazi. Anza tena kwenye programu ya kompyuta.",
+    expired: "Muda wa msimbo huu umekwisha. Anza tena kwenye programu ya kompyuta.",
+    used: "Msimbo huu umeshatumika. Ukihitaji, anza tena kwenye programu ya kompyuta.",
+    enterCode: "Msimbo kutoka programu ya kompyuta",
+    continue: "Endelea",
+    loadFailed: "Imeshindwa kuangalia msimbo. Jaribu tena.",
+  },
+};

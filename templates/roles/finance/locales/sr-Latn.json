@@ -1,0 +1,28 @@
+{
+  "title": "Finansije",
+  "promise": "Zna ko kome duguje i do kada",
+  "purpose": "Fakture, računi i novac",
+  "keeps": {
+    "invoices": "Fakture i dugovanja klijenata, u records/invoices",
+    "bills": "Računi i njihovi rokovi za plaćanje, u records/bills",
+    "rates": "Cene i satnice, u records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Program za računovodstvo ili izvod iz banke",
+      "use": "Čita uplate i isplate; nikad ne prebacuje novac"
+    }
+  },
+  "routines": {
+    "money-due": "Dospela plaćanja",
+    "unbilled": "Nefakturisan rad"
+  },
+  "firstTask": "Napravi listu onoga što duguju nama i što dugujemo mi",
+  "records": {
+    "clients": "Klijenti",
+    "invoices": "Fakture",
+    "bills": "Računi za plaćanje",
+    "time": "Odrađeni sati",
+    "rates": "Satnice"
+  }
+}

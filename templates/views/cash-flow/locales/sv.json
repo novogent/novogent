@@ -1,0 +1,22 @@
+{
+  "title": "Kassaflöde",
+  "promise": "Vad som kom in, gick ut och ska betalas",
+  "use": "Företagets kassa under en period: saldo, pengar in och ut och vad som förfaller härnäst",
+  "page": {
+    "balance": "Saldo",
+    "in": "In",
+    "out": "Ut",
+    "due": "Förfaller"
+  },
+  "sample": {
+    "period": "december",
+    "w1": "Vecka 1",
+    "w2": "Vecka 2",
+    "w3": "Vecka 3",
+    "w4": "Vecka 4",
+    "a": "Faktura, Hotell Bayview",
+    "aday": "Fredag",
+    "b": "Hyra",
+    "bday": "1 januari"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Hovedbot",
+  "promise": "Hjælper med hverdagens opgaver og koordinerer andre Bots",
+  "purpose": "Klarer dine opgaver og henter hjælp fra andre Bots, når der er brug for det",
+  "keeps": {
+    "open": "Opgaver, du giver mig direkte",
+    "plan": "Arbejdsområdets plan i company/plan, hvis du har en"
+  }
+}

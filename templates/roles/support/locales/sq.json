@@ -1,0 +1,23 @@
+{
+  "title": "Mbështetje",
+  "promise": "U përgjigjet klientëve shpejt dhe me mirësjellje",
+  "purpose": "Pyetjet dhe problemet e klientëve",
+  "keeps": {
+    "questions": "Pyetjet e klientëve, nga mbërritja te zgjidhja, te records/tickets",
+    "answers": "Përgjigjet që marrin klientët, te company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Aty ku shkruajnë klientët: email, bisedë ose mesazhet e dyqanit",
+      "use": "Lexon pyetjet dhe u përgjigjet"
+    }
+  },
+  "routines": {
+    "tickets-due": "Klientët në pritje",
+    "top-questions": "Çfarë pyesin klientët"
+  },
+  "firstTask": "Shkruaj përgjigjet për dhjetë pyetjet më të shpeshta",
+  "records": {
+    "tickets": "Pyetjet e klientëve"
+  }
+}

@@ -1,0 +1,77 @@
+import type { Translated } from "../../translation";
+
+export const photography: Translated = {
+  name: "Ɗaukar hoto",
+  icons: {
+    aperture: "Bakin kyamara, aperture, hoto, lens, haske",
+    blend: "Gauraya launuka, da’ira biyu, haɗewa, gani-ta-ciki, filter",
+    "book-image": "Littafin hotuna, kundin hotuna, album, kasida, mujalla",
+    camcorder: "Kyamarar bidiyo, ɗaukar bidiyo, fim, rikoda, kiran bidiyo",
+    "camcorder-off": "Kyamarar bidiyo a kashe, babu bidiyo, ba a ɗauka",
+    camera: "Kyamara, ɗaukar hoto, hoto, camera, selfie",
+    "camera-off": "Kyamara a kashe, ba a ɗaukar hoto, an hana ɗaukar hoto, babu hoto",
+    "carets-from-axis-dashed-horizontal":
+      "Alwatika biyu masu barin layin yanke-yanke a kwance, daidaitawa, nisanta",
+    "carets-from-axis-dashed-vertical":
+      "Alwatika biyu masu barin layin yanke-yanke a tsaye, daidaitawa, nisanta",
+    "carets-from-axis-horizontal":
+      "Alwatika biyu masu barin layi a kwance, daidaitawa, nisanta, buɗe",
+    "carets-from-axis-vertical": "Alwatika biyu masu barin layi a tsaye, daidaitawa, nisanta, buɗe",
+    "carets-to-axis-dashed-horizontal":
+      "Alwatika biyu masu haɗuwa a layin yanke-yanke a kwance, daidaitawa, kusanta",
+    "carets-to-axis-dashed-vertical":
+      "Alwatika biyu masu haɗuwa a layin yanke-yanke a tsaye, daidaitawa, kusanta",
+    "carets-to-axis-horizontal":
+      "Alwatika biyu masu haɗuwa a layi a kwance, daidaitawa, kusanta, matse",
+    "carets-to-axis-vertical":
+      "Alwatika biyu masu haɗuwa a layi a tsaye, daidaitawa, kusanta, matse",
+    crop: "Yanke hoto, crop, gyaran hoto, rage hoto",
+    crosshair: "Alamar saiti, abin hari, harbi, maƙasudi, target, mai da hankali",
+    "file-image": "Fayil ɗin hoto, hoto, JPG, PNG, zane",
+    film: "Fim, zaren fim, majigi, silima, bidiyo",
+    flashlight: "Tocila, cocila, fitila, haske, duhu, gaggawa",
+    "flashlight-off": "Tocila a kashe, babu haske, fitila a kashe, duhu",
+    focus: "Mai da hankali, focus, kyamara, saita hoto, hankali",
+    frame: "Firam, zane, tsari, iyakar zane, frame",
+    fullscreen: "Cikakken sikirin, faɗaɗa, ƙara girma, full screen, fadada",
+    "gallery-horizontal": "Kundin hotuna a kwance, gallery, hotuna, album, gungura",
+    "gallery-horizontal-end": "Kundin hotuna a kwance zuwa ƙarshe, tarihi, sigogi, kwafin ajiya",
+    "gallery-thumbnails": "Kundin ƙananan hotuna, gallery, hotuna, album, nunin ayyuka",
+    "gallery-vertical": "Kundin hotuna a tsaye, gallery, hotuna, album, gungura",
+    "gallery-vertical-end": "Kundin hotuna a tsaye zuwa ƙarshe, tarihi, sigogi, kwafin ajiya",
+    image: "Hoto, zane, picture, gallery, photo",
+    "image-down": "Hoto mai kibiya zuwa ƙasa, sauke hoto, ajiye hoto, download",
+    "image-minus": "Hoto mai alamar ragi, cire hoto, goge hoto",
+    "image-off": "Hoto da aka soke, babu hoto, ba a nuna hoto, ɓoye hoto",
+    "image-play": "Hoto mai motsi, GIF, animation, bidiyo",
+    "image-plus": "Hoto mai alamar ƙari, ƙara hoto, sabon hoto, kara hoto",
+    "image-up": "Hoto mai kibiya zuwa sama, ɗora hoto, aika hoto, upload, dora",
+    "image-upscale": "Ƙara girman hoto, inganta hoto, faɗaɗa, resize, kara girma",
+    images: "Hotuna, gallery, album, kundin hotuna, hotuna da yawa",
+    opacity: "Matakin gani-ta-ciki, opacity, haske, dusashewa, bayyana",
+    palette: "Farantin launuka, launuka, fenti, zane, jigo, launi",
+    proportions: "Girman sikirin daban-daban, girma, faɗi da tsawo, sikirin, ma’auni",
+    ratio: "Rabon faɗi da tsawo, 16:9, girman sikirin, juyawa, fadi",
+    "rotate-ccw": "Juya zuwa hagu, warware, sake farawa, sake saitawa, maimaita",
+    "rotate-ccw-square": "Juya murabba’i zuwa hagu, juya hoto, juya sikirin, digiri 90",
+    "rotate-cw": "Juya zuwa dama, sabunta, maimaita, sake lodawa",
+    "rotate-cw-square": "Juya murabba’i zuwa dama, juya hoto, juya sikirin, digiri 90",
+    "scan-square": "Scan ɗin murabba’i, gano abu, scanner, duba hoto",
+    spotlight: "Fitilar dandamali, haske, wasan kwaikwayo, tauraro, fitacce",
+    "square-axis-dashed-horizontal":
+      "Murabba’i mai layin tsakiya na yanke-yanke a kwance, daidaitawa, tsakiya",
+    "square-axis-dashed-vertical":
+      "Murabba’i mai layin tsakiya na yanke-yanke a tsaye, daidaitawa, tsakiya",
+    "square-axis-horizontal": "Murabba’i mai layin tsakiya a kwance, daidaitawa, raba biyu",
+    "square-axis-vertical": "Murabba’i mai layin tsakiya a tsaye, daidaitawa, raba biyu",
+    "square-bookmark": "Alamar shafi a cikin murabba’i, bookmark, album, ajiye, abin so",
+    "swatch-book": "Littafin samfuran launi, launuka, fenti, yadi, jigo, zane",
+    "switch-camera": "Juya kyamara, kyamarar gaba, kyamarar baya, selfie",
+    video: "Bidiyo, kyamara, kiran bidiyo, fim, video",
+    "video-off": "Bidiyo a kashe, kyamara a kashe, babu hoto, kiran murya",
+    videotape: "Kaset ɗin bidiyo, VHS, fim, na da, rikoda",
+    view: "Kallo, duba, ido, gani, nuni",
+    wallpaper: "Hoton bango, wallpaper, hoton baya, ado, zane",
+    "zap-off": "Walƙiya da aka soke, flash a kashe, babu wuta, babu lantarki, walkiya",
+  },
+};

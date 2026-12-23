@@ -1,0 +1,22 @@
+{
+  "title": "Díolacháin",
+  "promise": "Ní ligeann sé aon chliant féideartha i ndearmad",
+  "purpose": "Cliaint fhéideartha, tairiscintí agus an teagmháil ina ndiaidh",
+  "keeps": {
+    "leads": "Cliaint fhéideartha agus an chéad chéim eile le gach cliant, i records/leads",
+    "offers": "Tairiscintí agus an teagmháil ina ndiaidh, go dtí go mbuaitear nó go gcailltear an cliant"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "An bosca isteach a scríobhann cliaint fhéideartha chuige",
+      "use": "Léann sé iarratais nua agus dréachtaíonn sé na freagraí"
+    }
+  },
+  "routines": {
+    "leads-due": "Cliaint fhéideartha le leanúint"
+  },
+  "firstTask": "Liostaigh gach cliant féideartha atá oscailte",
+  "records": {
+    "leads": "Cliaint fhéideartha"
+  }
+}

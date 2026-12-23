@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Pè é",
+  startLabel: "Pe {{name}}",
+  heading: "Ìpè pẹ̀lú {{name}}",
+  back: "Padà sí ìpè",
+  onCall: "Ìpè ń lọ lọ́wọ́",
+  status: {
+    connecting: "Ń so pọ̀…",
+    listening: "Ń tẹ́tí sílẹ̀",
+    transcribing: "Ń ronú",
+    thinking: "Ń ronú",
+    speaking: "Ń sọ̀rọ̀",
+    waiting: "{{name}} ń dúró dè ọ́ lójú ẹ̀rọ",
+    ended: "Ìpè ti parí",
+    muted: "Ohùn wà ní pípa",
+  },
+  you: "Ìwọ",
+  spokenMark: "Ọ̀rọ̀ inú ìpè",
+  doneTalking: "Mo ti sọ tán",
+  mute: "Pa ohùn",
+  typeInstead: "Kọ̀wé dípò rẹ̀",
+  end: "Parí ìpè",
+  openChat: "Ṣí ìtàkùrọ̀sọ",
+  tryAgain: "Tún gbìyànjú",
+  chooseVoice: "Yan ohùn",
+  turnByTurn: "Sọ̀rọ̀ lọ́kọ̀ọ̀kan",
+  problems: {
+    notSetUp: "{{name}} kò tíì lè gbọ́rọ̀ tàbí sọ̀rọ̀. Yan ohùn kí ẹ lè jọ sọ̀rọ̀.",
+    notHeard: "Ọ̀rọ̀ yẹn kò ṣe kedere. Tún un sọ.",
+    notSent: "Ọ̀rọ̀ yẹn kò dé ọ̀dọ̀ {{name}}. Tún un sọ.",
+    notSpoken: "Èyí kò ṣeé sọ síta. Ọ̀rọ̀ náà wà nínú ìtàkùrọ̀sọ.",
+    replyFailed: "{{name}} kò lè dáhùn. Tún un sọ, tàbí parí ìpè náà.",
+    liveFailed: "Ohùn ojú ẹsẹ̀ {{name}} ti dúró. Tún gbìyànjú, tàbí sọ̀rọ̀ lọ́kọ̀ọ̀kan.",
+  },
+};

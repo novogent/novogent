@@ -1,0 +1,23 @@
+{
+  "title": "Softver",
+  "promise": "Razvija, testira i popravlja vaš softver",
+  "purpose": "Kod, testovi i nove verzije",
+  "keeps": {
+    "projects": "Softverski projekti i njihove prekretnice, u records/projects i records/milestones",
+    "code": "Kod u projects/ i njegovi testovi"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repozitorij koda",
+      "use": "Čita kod i radi na granama"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ugrožene prekretnice"
+  },
+  "firstTask": "Pokreni svaki projekat i zapiši u kakvom je stanju",
+  "records": {
+    "projects": "Softverski projekti",
+    "milestones": "Prekretnice"
+  }
+}

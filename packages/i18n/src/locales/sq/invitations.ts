@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const invitations: Translated = {
+  open: "Fto njerëz",
+  title: "Ftesat",
+  intro:
+    "Me një link ftese, një person krijon llogarinë e vet. Çdo link funksionon vetëm një herë.",
+  label: "Për kë është?",
+  labelHint: "Opsionale. E sheh vetëm ti.",
+  bots: "Botët për këtë person",
+  botsHint:
+    "Ky person do të shohë vetëm Botët që i hap ti këtu. Mund ta ndryshosh më vonë te Organigrama.",
+  newPerson: "Personi i ri",
+  first: "Hapet i pari",
+  theyChoose: "Le të zgjedhë vetë",
+  gives: "Botët: {{names}}",
+  create: "Krijo një link ftese",
+  creating: "Po krijohet…",
+  readyTitle: "Linku i ftesës është gati",
+  readyNote: "Kopjoje dhe dërgoja personit. Nuk do të shfaqet më.",
+  link: "Linku i ftesës",
+  copy: "Kopjo linkun",
+  copied: "U kopjua",
+  expires: "Skadon: {{time}}",
+  listTitle: "Të gjitha ftesat",
+  empty: "Ende asnjë ftesë.",
+  loadError: "Ftesat nuk u ngarkuan.",
+  untitled: "Ftesë",
+  created: "U krijua: {{time}}",
+  pending: "Në pritje, skadon: {{time}}",
+  used: "E përdori {{name}}",
+  usedUnknown: "U përdor",
+  expired: "Skadoi",
+  revoked: "U anulua",
+  revoke: "Anuloje",
+  forbidden: "Vetëm personi që instaloi Novogent mund të ftojë njerëz.",
+};

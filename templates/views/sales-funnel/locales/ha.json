@@ -1,0 +1,22 @@
+{
+  "title": "Matakan sayarwa",
+  "promise": "Yawan masu sha’awa a kowane mataki",
+  "use": "Matakin da kowane mai sha’awa yake, nawa suka zama kwastomomi da wanda za a fara tuntuɓa",
+  "page": {
+    "won": "na masu sha’awa sun zama kwastomomi",
+    "next": "Na gaba"
+  },
+  "sample": {
+    "period": "Disamba",
+    "new": "Sababbi",
+    "talk": "Ana tattaunawa",
+    "offer": "An aika tayi",
+    "won": "An samu",
+    "a": "Bayview Hotel",
+    "astep": "Kira kan tayin",
+    "b": "Oak Street Dental",
+    "bstep": "Aika jerin farashi",
+    "today": "Yau",
+    "friday": "Jumma’a"
+  }
+}

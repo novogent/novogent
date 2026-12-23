@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Mejl",
+  icons: {
+    archive: "Arkiv, arkivera, arkivlåda, förvaring, låda, säkerhetskopia",
+    "archive-arrow-down": "Arkiv med pil nedåt, arkivera, spara, ladda ner, lagra",
+    "archive-arrow-up": "Arkiv med pil uppåt, ta ut ur arkivet, återställa, ångra arkivering",
+    "archive-x": "Arkiv med kryss, radera arkiv, skräp, släng, låda",
+    "at-sign": "Snabel-a, @, omnämnande, mejladress, e-post, tagga",
+    forward: "Vidarebefordra, skicka vidare, dela, omdirigera, mejl",
+    inbox: "Inkorg, inbox, mejl, e-post, meddelanden, inkommande",
+    mail: "Mejl, e-post, brev, kuvert, post, mail, meddelande",
+    "mail-badge": "Mejl med prisrosett, rekommenderat brev, intyg, officiellt, sigill, verifierat",
+    "mail-check": "Mejl med bock, levererat, läst, prenumererar, skickat",
+    "mail-clock": "Mejl med klocka, schemalagt mejl, skicka senare, väntande, påminnelse",
+    "mail-dot": "Mejl med punkt, nytt mejl, oläst, e-post, brev",
+    "mail-exclamation-point":
+      "Mejl med utropstecken, leveransfel, viktigt mejl, kunde inte levereras",
+    "mail-minus": "Mejl med minus, ta bort mejl, avsluta prenumeration, avregistrera",
+    "mail-open": "Öppnat mejl, läst, öppet kuvert, brev, inbjudan",
+    "mail-pen": "Mejl med penna, skriv mejl, svara, utkast, skriv brev",
+    "mail-plus": "Mejl med plus, nytt mejl, skriv mejl, bjud in, inbjudan",
+    "mail-question-mark": "Mejl med frågetecken, okänd avsändare, inte levererat, leveransstatus",
+    "mail-search": "Mejl med förstoringsglas, sök mejl, hitta e-post, sök i inkorgen",
+    "mail-send": "Mejl på väg, skicka mejl, utkorg, skicka igen, inbjudan",
+    "mail-x": "Mejl med kryss, radera mejl, kunde inte levereras, skräppost",
+    mailbox: "Brevlåda, postlåda, post, brev, nyhetsbrev, adress",
+    mails: "Flera mejl, brev, e-post, utskick, nyhetsbrev, sändlista",
+    paperclip: "Gem, bilaga, bifoga fil, bifogat, kontorsmaterial",
+    reply: "Svara, svar, svarspil, återkoppling, mejl",
+    "reply-all": "Svara alla, svar till alla, gruppsvar, mejl",
+    send: "Skicka, pappersflygplan, meddelande, sänd, mejl",
+    "send-horizontal": "Skicka åt höger, pappersflygplan, meddelande, sänd",
+    trash: "Papperskorg, soptunna, radera, släng, sopor, skräp, töm",
+    "trash-off": "Papperskorg med snedstreck, kan inte raderas, skyddad, ingen radering",
+  },
+};

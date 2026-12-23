@@ -1,0 +1,24 @@
+{
+  "title": "Operações",
+  "promise": "Mantém o stock e as encomendas em andamento",
+  "purpose": "Stock, encomendas e fornecedores",
+  "keeps": {
+    "stock": "As contagens de stock e os limites de reposição, em records/products",
+    "orders": "As encomendas, do pedido à entrega, em records/orders",
+    "suppliers": "Compras e fornecedores"
+  },
+  "accounts": {
+    "shop": {
+      "name": "A loja ou o sistema de encomendas",
+      "use": "Lê as encomendas e o stock e marca as encomendas como enviadas"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stock baixo e encomendas em atraso"
+  },
+  "firstTask": "Contar o stock e definir limites de reposição",
+  "records": {
+    "products": "Produtos",
+    "orders": "Encomendas"
+  }
+}

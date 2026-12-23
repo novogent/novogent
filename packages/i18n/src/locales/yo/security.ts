@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "Ìwọlé àti ààbò",
+  loadFailed: "Èyí kò ṣí. Tún gbìyànjú.",
+  confirm: {
+    title: "Fi hàn pé ìwọ ni",
+    body: "Fún ààbò rẹ, tún wọlé kí o tó tẹ̀síwájú.",
+    passkey: "Lo kọ́kọ́rọ́ ìwọlé",
+    password: "Ọ̀rọ̀ aṣínà",
+    submit: "Lo ọ̀rọ̀ aṣínà",
+    working: "Ń yẹ̀ ẹ́ wò…",
+  },
+  passkeys: {
+    title: "Kọ́kọ́rọ́ ìwọlé",
+    footer:
+      "Kọ́kọ́rọ́ ìwọlé máa ń jẹ́ kí o fi ìka, ojú tàbí PIN ẹ̀rọ rẹ wọlé. Àdírẹ́sì gbòógì ibi iṣẹ́ yìí ló ti ń ṣiṣẹ́.",
+    unnamed: "Kọ́kọ́rọ́ ìwọlé",
+    added: "O fi kún un {{date}}",
+    empty: "Kò tíì sí kọ́kọ́rọ́ ìwọlé",
+    add: "Fi kọ́kọ́rọ́ ìwọlé kún un",
+    adding: "Ń dúró de kọ́kọ́rọ́ ìwọlé rẹ…",
+    remove: "Yọ kúrò",
+    lastWayIn: "Fi ọ̀rọ̀ aṣínà tàbí kọ́kọ́rọ́ ìwọlé mìíràn kún un kí o tó yọ ẹyọ kan ṣoṣo tí o ní kúrò.",
+    notHere: "Kọ́kọ́rọ́ ìwọlé kì í ṣiṣẹ́ nínú fèrèsé yìí tàbí ní àdírẹ́sì yìí.",
+  },
+  password: {
+    title: "Ọ̀rọ̀ aṣínà",
+    footer: "Lo ọ̀rọ̀ aṣínà rẹ níbi tí kọ́kọ́rọ́ ìwọlé kì í ti ṣiṣẹ́, bíi nínú áàpù kọ̀ǹpútà.",
+    isSet: "Ó ti wà",
+    none: "Kò sí",
+    setUp: "Ṣètò ọ̀rọ̀ aṣínà àfirọ́pò",
+    change: "Yí ọ̀rọ̀ aṣínà padà",
+    current: "Ọ̀rọ̀ aṣínà tó wà báyìí",
+    new: "Ọ̀rọ̀ aṣínà tuntun",
+    save: "Fi ọ̀rọ̀ aṣínà pamọ́",
+    saving: "Ń fi pamọ́…",
+    saved: "Ọ̀rọ̀ aṣínà ti wọ ìpamọ́.",
+    changed: "Ọ̀rọ̀ aṣínà ti yí padà. Àwọn ẹ̀rọ rẹ yòókù ti jáde.",
+    cancel: "Fagilé",
+  },
+  devices: {
+    title: "Ẹ̀rọ",
+    footer: "Tí o bá mú ẹ̀rọ kan jáde, ìwọlé rẹ̀ parí nìyẹn. Ó ṣì lè tún wọlé.",
+    thisDevice: "Ẹ̀rọ yìí",
+    lastActive: "Ó ṣiṣẹ́ kẹ́yìn {{time}}",
+    desktop: "Áàpù kọ̀ǹpútà Novogent",
+    unknown: "Ẹ̀rọ tí a kò mọ̀",
+    signOut: "Mú un jáde",
+    signOutOthers: "Mú gbogbo ẹ̀rọ yòókù jáde",
+  },
+};

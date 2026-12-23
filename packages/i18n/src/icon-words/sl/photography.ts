@@ -1,0 +1,77 @@
+import type { Translated } from "../../translation";
+
+export const photography: Translated = {
+  name: "Fotografija",
+  icons: {
+    aperture: "Zaslonka, fotoaparat, objektiv, osvetlitev, fotografija",
+    blend: "Način mešanja, prekrivanje, prosojnost, filter, dva kroga, zlivanje",
+    "book-image": "Knjiga s sliko, fotoalbum, katalog, brošura, slikanica, strip",
+    camcorder: "Videokamera, kamera, snemanje, film, videoklic",
+    "camcorder-off": "Prečrtana videokamera, izklopljena kamera, brez snemanja, ni slike",
+    camera: "Fotoaparat, kamera, fotografija, slikanje, posnetek",
+    "camera-off": "Prečrtan fotoaparat, fotografiranje prepovedano, izklopljena kamera, brez slik",
+    "carets-from-axis-dashed-horizontal":
+      "Trikotnika stran od črtkane vodoravne osi, poravnava, razmakni, narazen",
+    "carets-from-axis-dashed-vertical":
+      "Trikotnika stran od črtkane navpične osi, poravnava, razmakni, narazen",
+    "carets-from-axis-horizontal":
+      "Trikotnika stran od vodoravne osi, poravnava, razmakni, narazen",
+    "carets-from-axis-vertical": "Trikotnika stran od navpične osi, poravnava, razmakni, narazen",
+    "carets-to-axis-dashed-horizontal":
+      "Trikotnika proti črtkani vodoravni osi, poravnava, približaj, skupaj",
+    "carets-to-axis-dashed-vertical":
+      "Trikotnika proti črtkani navpični osi, poravnava, približaj, skupaj",
+    "carets-to-axis-horizontal": "Trikotnika proti vodoravni osi, poravnava, približaj, skupaj",
+    "carets-to-axis-vertical": "Trikotnika proti navpični osi, poravnava, približaj, skupaj",
+    crop: "Obrezovanje, obreži, izrez, fotografija, urejanje slike",
+    crosshair: "Namerilni križ, merek, cilj, tarča, natančnost",
+    "file-image": "Datoteka s sliko, slikovna datoteka, fotografija, JPG, PNG",
+    film: "Filmski trak, film, kino, video, serija",
+    flashlight: "Žepna svetilka, baterijska svetilka, luč, tema, kampiranje, nujni primer",
+    "flashlight-off": "Prečrtana žepna svetilka, izklopljena luč, tema, brez svetlobe",
+    focus: "Ostrenje, fokus, izostritev, fotoaparat, zbranost",
+    frame: "Okvir, platno, oblikovanje, kader, risalna površina",
+    fullscreen: "Celozaslonski način, cel zaslon, povečaj, približaj",
+    "gallery-horizontal": "Vodoravna galerija, fotografije, album, vrtiljak slik, podrsaj",
+    "gallery-horizontal-end":
+      "Vodoravna galerija s sliko na koncu, zgodovina, različice, varnostna kopija",
+    "gallery-thumbnails": "Galerija s sličicami, fotografije, predogled, album, portfelj",
+    "gallery-vertical": "Navpična galerija, fotografije, album, vrtiljak slik, podrsaj",
+    "gallery-vertical-end":
+      "Navpična galerija s sliko na koncu, zgodovina, različice, varnostna kopija",
+    image: "Slika, fotografija, fotka, galerija, pokrajina",
+    "image-down": "Slika s puščico navzdol, prenesi sliko, shrani fotografijo, izvoz",
+    "image-minus": "Slika z minusom, odstrani sliko, izbriši fotografijo",
+    "image-off": "Prečrtana slika, brez slike, slika ni na voljo, skrita fotografija",
+    "image-play": "Slika z znakom za predvajanje, GIF, animacija, gibljiva slika, video",
+    "image-plus": "Slika s plusom, dodaj sliko, naloži fotografijo, nova slika",
+    "image-up": "Slika s puščico navzgor, naloži sliko, pošlji fotografijo, uvoz",
+    "image-upscale": "Povečava slike, višja ločljivost, izostri, spremeni velikost",
+    images: "Več slik, fotografije, galerija, album, zbirka",
+    opacity: "Prosojnost, prekrivnost, prozornost, vidnost, bledenje",
+    palette: "Slikarska paleta, barve, umetnost, slikanje, barvna shema, oblikovanje",
+    proportions: "Razmerja zaslonov, razmerje stranic, velikost zaslona, ločljivost",
+    ratio: "Razmerje stranic, 16:9, velikost zaslona, ločljivost, usmerjenost",
+    "rotate-ccw": "Zasuk v levo, zavrti, razveljavi, znova zaženi, ponastavi",
+    "rotate-ccw-square": "Zasuk kvadrata v levo, zavrti sliko, obrni zaslon, 90 stopinj",
+    "rotate-cw": "Zasuk v desno, zavrti, osveži, znova naloži, ponovi",
+    "rotate-cw-square": "Zasuk kvadrata v desno, zavrti sliko, obrni zaslon, 90 stopinj",
+    "scan-square": "Skeniranje s kvadratom, zaznavanje predmetov, iskalo, optični bralnik",
+    spotlight: "Odrski reflektor, žaromet, oder, gledališče, nastop, v središču pozornosti",
+    "square-axis-dashed-horizontal":
+      "Kvadrat s črtkano vodoravno osjo, poravnava, srednja črta, simetrija",
+    "square-axis-dashed-vertical":
+      "Kvadrat s črtkano navpično osjo, poravnava, srednja črta, simetrija",
+    "square-axis-horizontal": "Kvadrat z vodoravno osjo, poravnava, srednja črta, razdeli",
+    "square-axis-vertical": "Kvadrat z navpično osjo, poravnava, srednja črta, razdeli",
+    "square-bookmark": "Zaznamek v kvadratu, album, shrani, priljubljeno, knjiga",
+    "swatch-book": "Barvna karta, vzorčnik barv, pantone, odtenki, blago, oblikovanje",
+    "switch-camera": "Obrni kamero, sprednja kamera, zadnja kamera, selfi",
+    video: "Video, kamera, snemanje, videoklic, film",
+    "video-off": "Prečrtan video, izklopljena kamera, ni slike, samo zvok",
+    videotape: "Videokaseta, VHS, film, nostalgija, posnetek",
+    view: "Pogled, oko, ogled, predogled, poglej",
+    wallpaper: "Ozadje zaslona, tapeta, namizje, vzorec, videz",
+    "zap-off": "Prečrtana strela, izklopljena bliskavica, brez elektrike, brez energije",
+  },
+};

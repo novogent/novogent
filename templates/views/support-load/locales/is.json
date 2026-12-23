@@ -1,0 +1,20 @@
+{
+  "title": "Spurningar viðskiptavina",
+  "promise": "Hvað viðskiptavinir spurðu um og hver bíður enn",
+  "use": "Spurningar viðskiptavina á tímabili: leystar, opnar, of seinar og algengustu efnin",
+  "page": {
+    "solved": "leystar",
+    "open": "Opnar",
+    "late": "Of seinar",
+    "answer": "Svartími",
+    "topics": "Algengast"
+  },
+  "sample": {
+    "period": "Þessi vika",
+    "answer": "2 klst.",
+    "a": "Hvar er pöntunin mín?",
+    "acause": "Pósturinn með sendingarnúmerinu fer degi of seint",
+    "b": "Skil á vörum",
+    "c": "Stærðir"
+  }
+}

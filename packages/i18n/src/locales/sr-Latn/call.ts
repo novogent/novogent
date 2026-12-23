@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Pozovi",
+  startLabel: "Pozovi Bota {{name}}",
+  heading: "Poziv sa Botom {{name}}",
+  back: "Nazad na poziv",
+  onCall: "Poziv je u toku",
+  status: {
+    connecting: "Povezuje se…",
+    listening: "Sluša",
+    transcribing: "Razmišlja",
+    thinking: "Razmišlja",
+    speaking: "Govori",
+    waiting: "{{name}} vas čeka na ekranu",
+    ended: "Poziv je završen",
+    muted: "Mikrofon je isključen",
+  },
+  you: "Vi",
+  spokenMark: "Izgovoreno u pozivu",
+  doneTalking: "To je sve",
+  mute: "Isključi mikrofon",
+  typeInstead: "Pređi na pisanje",
+  end: "Završi poziv",
+  openChat: "Otvori ćaskanje",
+  tryAgain: "Pokušaj ponovo",
+  chooseVoice: "Izaberi glas",
+  turnByTurn: "Pričaj naizmenično",
+  problems: {
+    notSetUp: "{{name}} još ne može da čuje ni da govori. Izaberite glas za razgovor.",
+    notHeard: "To se nije razumelo. Recite ponovo.",
+    notSent: "To nije stiglo do Bota {{name}}. Recite ponovo.",
+    notSpoken: "Odgovor nije mogao da se izgovori. Tekst je u ćaskanju.",
+    replyFailed: "{{name}} trenutno ne može da odgovori. Recite ponovo ili završite poziv.",
+    liveFailed: "Glas uživo Bota {{name}} je prekinut. Pokušajte ponovo ili pričajte naizmenično.",
+  },
+};

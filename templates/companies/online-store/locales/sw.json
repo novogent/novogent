@@ -1,0 +1,69 @@
+{
+  "title": "Duka la mtandaoni",
+  "promise": "Maagizo, bidhaa na wateja wa duka, kwa ufuatiliaji wa kila siku",
+  "fits": "Duka linalouza bidhaa mtandaoni, kwenye tovuti yake au masoko ya mtandaoni: bidhaa zake, za kununua na kuuza, au zinazotumwa na msambazaji.",
+  "main": {
+    "keeps": {
+      "whole": "Duka zima: malengo, mpango na mambo yanayoenda kwa mmiliki",
+      "suppliers": "Mazungumzo na wasambazaji na washirika"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Bidhaa zilizopo, maagizo na usafirishaji",
+      "keeps": {
+        "stock": "Idadi ya bidhaa, viwango vya kuagiza tena na manunuzi",
+        "orders": "Maagizo tangu yanapowekwa hadi yanapofika, na bidhaa zilizorudishwa"
+      }
+    },
+    "marketing": {
+      "when": "Duka likilipia matangazo kila mwezi, au likichapisha zaidi ya mara mbili kwa wiki"
+    },
+    "finance": {
+      "when": "Bili za wasambazaji zikizidi kumi kwa mwezi, au mmiliki akiwa hajui faida ya mwezi ifikapo tarehe 5",
+      "keeps": {
+        "money": "Bili za wasambazaji, pesa zinazoingia kutoka dukani na matokeo ya mwezi"
+      },
+      "firstTask": "Andika mapato na gharama za mwezi uliopita"
+    },
+    "catalog": {
+      "purpose": "Kurasa za bidhaa",
+      "when": "Kurasa za bidhaa zikizidi thelathini, au swali lilelile kuhusu bidhaa likija mara tano kwa wiki",
+      "keeps": {
+        "pages": "Kurasa za bidhaa na mtindo wa uandishi wa duka"
+      },
+      "firstTask": "Upe kila ukurasa wa bidhaa alama, kisha uandike upya ulio dhaifu zaidi"
+    }
+  },
+  "goals": {
+    "sales": "Mauzo ya mwezi huu",
+    "shipped": "Maagizo yaliyotumwa kwa wakati",
+    "answered": "Maswali yaliyojibiwa kwa wakati"
+  },
+  "policy": {
+    "act": "Kazi za kila siku za duka zilizo ndani ya kanuni: kujibu wateja, kurekebisha idadi ya bidhaa, kuagiza tena ndani ya kikomo, kubadilisha bidhaa mbovu, kuandika kurasa na machapisho.",
+    "record": "Kurudisha pesa, manunuzi, ahadi mpya ya kufikisha bidhaa, mabadiliko kwenye ukurasa wa bidhaa ulio hewani.",
+    "refunds": "Kurudisha pesa zaidi ya kiasi kinachoruhusiwa na kanuni za duka, au nje ya muda wa kurudisha bidhaa.",
+    "prices": "Kubadilisha bei, punguzo au gharama ya usafirishaji.",
+    "claims": "Madai kuhusu afya, usalama au viambato ambayo msambazaji hajayathibitisha kwa maandishi.",
+    "suppliers": "Msambazaji mpya, au makubaliano naye."
+  },
+  "routines": {
+    "brief": "Muhtasari wa asubuhi",
+    "goals": "Takwimu za malengo",
+    "sync": "Nakili maagizo na bidhaa za duka",
+    "stock": "Bidhaa zinazoisha na maagizo yaliyochelewa",
+    "tickets": "Wateja wanaosubiri",
+    "questions": "Wateja wanauliza nini",
+    "pace": "Kampeni zisizoendana na bajeti",
+    "content": "Maudhui na machapisho yaliyofikia tarehe",
+    "money": "Bili zinazotakiwa kulipwa",
+    "review": "Tathmini ya timu ya kila mwezi"
+  },
+  "groups": {
+    "shop": "Timu ya duka"
+  },
+  "records": {
+    "bills": "Bili za kulipa"
+  }
+}

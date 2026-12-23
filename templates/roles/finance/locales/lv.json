@@ -1,0 +1,28 @@
+{
+  "title": "Finanses",
+  "promise": "Zina, kas, cik un kad jāmaksā",
+  "purpose": "Rēķini, maksājumi un nauda",
+  "keeps": {
+    "invoices": "Izrakstītie rēķini un klientu parādi, mapē records/invoices",
+    "bills": "Saņemtie rēķini un to apmaksas termiņi, mapē records/bills",
+    "rates": "Cenas un stundas likmes, mapē records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Grāmatvedības rīks vai bankas izraksts",
+      "use": "Lasa ienākošos un izejošos maksājumus; naudu nekad nepārskaita"
+    }
+  },
+  "routines": {
+    "money-due": "Maksājumi, kam pienācis termiņš",
+    "unbilled": "Darbi bez rēķina"
+  },
+  "firstTask": "Uzskaiti, cik parādā ir mums un cik esam parādā mēs",
+  "records": {
+    "clients": "Klienti",
+    "invoices": "Izrakstītie rēķini",
+    "bills": "Apmaksājamie rēķini",
+    "time": "Nostrādātās stundas",
+    "rates": "Stundas likmes"
+  }
+}

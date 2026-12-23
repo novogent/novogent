@@ -1,0 +1,22 @@
+{
+  "title": "Prodaja",
+  "promise": "Spremlja vsako potencialno stranko",
+  "purpose": "Potencialne stranke, ponudbe in nadaljnji stiki",
+  "keeps": {
+    "leads": "Potencialne stranke in naslednji korak pri vsaki, v records/leads",
+    "offers": "Ponudbe in nadaljnji stiki, dokler posel ni sklenjen ali izgubljen"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "E-poštni predal za povpraševanja",
+      "use": "Bere nova povpraševanja in pripravi osnutke odgovorov"
+    }
+  },
+  "routines": {
+    "leads-due": "Potencialne stranke na vrsti"
+  },
+  "firstTask": "Naštej vse odprte potencialne stranke",
+  "records": {
+    "leads": "Potencialne stranke"
+  }
+}

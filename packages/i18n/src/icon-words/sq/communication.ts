@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const communication: Translated = {
+  name: "Komunikimi",
+  icons: {
+    "audio-lines": "Vija zanore, ekualizator, zë, muzikë, regjistrim, dëgjo",
+    "audio-lines-off": "Vija zanore me vijë të pjerrët, pa zë, heshtje, zëri i fikur",
+    "audio-lines-x": "Vija zanore me X, pa zë, heshtje, gabim zëri",
+    "audio-waveform": "Valë zanore, muzikë, regjistrim zanor, frekuencë, dridhje, podcast",
+    "book-user": "Libër adresash, kontakte, numërator, numra telefoni, miq, familje",
+    "circle-fading-plus": "Rreth që zbehet me plus, shto histori, story, status, rrjete sociale",
+    contact: "Kartë kontakti, kontakte, kartëvizitë, person, mik",
+    "contact-round": "Kartë kontakti e rrumbullakët, kontakte, kartëvizitë, person",
+    headset:
+      "Kufje me mikrofon, call center, qendër thirrjesh, shërbimi i klientit, mbështetje, lojëra",
+    "message-circle": "Mesazh i rrumbullakët, bisedë, koment, flluskë, chat, sms",
+    "message-circle-check":
+      "Mesazh i rrumbullakët me shenjë kontrolli, u përgjigj, u zgjidh, u dërgua",
+    "message-circle-code": "Mesazh i rrumbullakët me kod, shqyrtim kodi, programim, koment",
+    "message-circle-dashed": "Mesazh i rrumbullakët me vija të ndërprera, draft, në pritje, bisedë",
+    "message-circle-dashed-check":
+      "Mesazh i rrumbullakët me vija të ndërprera dhe shenjë kontrolli, miratim i përkohshëm, në pritje, draft",
+    "message-circle-heart": "Mesazh i rrumbullakët me zemër, dashuri, faleminderit, koment pozitiv",
+    "message-circle-more": "Mesazh i rrumbullakët me tri pika, po shkruan, në pritje, bisedë",
+    "message-circle-off": "Mesazh i rrumbullakët me vijë të pjerrët, pa zë, pa komente, pa bisedë",
+    "message-circle-plus":
+      "Mesazh i rrumbullakët me plus, bisedë e re, shto koment, shkruaj mesazh",
+    "message-circle-question-mark":
+      "Mesazh i rrumbullakët me pikëpyetje, pyetje, ndihmë, mbështetje",
+    "message-circle-reply":
+      "Mesazh i rrumbullakët me shigjetë kthimi, përgjigju, përgjigje, bisedë",
+    "message-circle-text": "Mesazh i rrumbullakët me tekst, sms, bisedë, koment, shkrim",
+    "message-circle-x": "Mesazh i rrumbullakët me X, fshi mesazhin, mbyll bisedën, anulo",
+    "message-square": "Mesazh katror, bisedë, koment, flluskë, chat, sms",
+    "message-square-check": "Mesazh katror me shenjë kontrolli, u përgjigj, u zgjidh, u dërgua",
+    "message-square-code": "Mesazh katror me kod, shqyrtim kodi, programim, koment",
+    "message-square-dashed": "Mesazh katror me vija të ndërprera, draft, në pritje, bisedë",
+    "message-square-diff": "Mesazh katror me plus e minus, ndryshime, dallim, shqyrtim kodi",
+    "message-square-heart": "Mesazh katror me zemër, dashuri, faleminderit, koment pozitiv",
+    "message-square-more": "Mesazh katror me tri pika, po shkruan, në pritje, bisedë",
+    "message-square-off": "Mesazh katror me vijë të pjerrët, pa zë, pa komente, pa bisedë",
+    "message-square-plus": "Mesazh katror me plus, bisedë e re, sugjerim, shto koment",
+    "message-square-quote":
+      "Mesazh katror me thonjëza, citim, vlerësim klienti, shprehje, referencë",
+    "message-square-reply": "Mesazh katror me shigjetë kthimi, përgjigju, përgjigje, bisedë",
+    "message-square-share": "Mesazh katror me shigjetë dalëse, ndaj, përcill, dërgo",
+    "message-square-text": "Mesazh katror me tekst, sms, bisedë, koment, shkrim",
+    "message-square-x": "Mesazh katror me X, fshi mesazhin, mbyll bisedën, anulo",
+    "messages-circle": "Mesazhe të rrumbullakëta, biseda, diskutim, chat, grup",
+    "messages-square": "Mesazhe katrore, biseda, diskutim, chat, forum",
+    mic: "Mikrofon, regjistrim zanor, zë, podcast, radio",
+    "mic-audio-lines": "Mikrofon me vija zanore, diktim, regjistrim, zë, të folur",
+    "mic-off": "Mikrofon me vijë të pjerrët, mikrofon i fikur, pa zë, heshtje",
+    newspaper: "Gazetë, lajme, shtyp, artikull, buletin, media",
+    "notebook-tabs": "Fletore me ndarëse, libër adresash, kontakte, numërator, regjistër",
+    projector: "Projektor, prezantim, film, kinema, mbledhje, ekran",
+    tv: "Televizor me antenë, tv, serial, transmetim, kanal, ekran",
+    voicemail: "Sekretari telefonike, mesazh zanor, telefon, regjistrim",
+    volume: "Volum, altoparlant, zë, muzikë, tingull",
+    "volume-1": "Altoparlant me zë të ulët, ul zërin, volum, muzikë",
+    "volume-2": "Altoparlant me zë të lartë, ngri zërin, volum, muzikë",
+    "volume-off": "Altoparlant me vijë të pjerrët, zëri i fikur, pa zë, heshtje",
+    "volume-x": "Altoparlant me X, pa zë, hiq zërin, heshtje",
+    webcam: "Kamerë kompjuteri, webcam, videothirrje, mbledhje, kamerë",
+    "webcam-off": "Kamerë kompjuteri me vijë të pjerrët, kamera e fikur, pa pamje, privatësi",
+  },
+};

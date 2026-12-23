@@ -1,0 +1,22 @@
+{
+  "title": "Vendas",
+  "promise": "Não deixa nenhum potencial cliente sem seguimento",
+  "purpose": "Potenciais clientes, propostas e seguimento",
+  "keeps": {
+    "leads": "Os potenciais clientes e o próximo passo com cada um, em records/leads",
+    "offers": "As propostas e o seu seguimento, até o negócio ser ganho ou perdido"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "A caixa de entrada para onde escrevem os potenciais clientes",
+      "use": "Lê os novos pedidos e prepara rascunhos das respostas"
+    }
+  },
+  "routines": {
+    "leads-due": "Potenciais clientes a contactar"
+  },
+  "firstTask": "Listar todos os potenciais clientes em aberto",
+  "records": {
+    "leads": "Potenciais clientes"
+  }
+}

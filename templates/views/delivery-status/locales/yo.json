@@ -1,0 +1,26 @@
+{
+  "title": "Ipò iṣẹ́ àkànṣe",
+  "promise": "Iṣẹ́ àkànṣe tó wà lásìkò àti èyí tó ti pẹ́",
+  "use": "Iṣẹ́ àkànṣe tó ń lọ lọ́wọ́, ìpele tó kàn, ọjọ́ rẹ̀ àti bóyá ó wà lásìkò",
+  "page": {
+    "ontime": "iṣẹ́ àkànṣe wà lásìkò",
+    "on-track": "Ó wà lásìkò",
+    "at-risk": "Ó wà nínú ewu",
+    "late": "Ó ti pẹ́"
+  },
+  "sample": {
+    "at": "Ajé, 14 Oṣù Ọ̀pẹ",
+    "a": "Ojú ìwé oníbàárà",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta dé ọwọ́ oníbàárà",
+    "adue": "Ẹtì",
+    "anote": "Ó ń dúró de àkáǹtì ìdánwò",
+    "b": "Áàpù ìbéèrè oúnjẹ",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Ìgbéjáde lórí App Store",
+    "bdue": "18 Oṣù Ọ̀pẹ",
+    "c": "Wẹ́ẹ̀bùsáìtì tiwa",
+    "cmile": "Àkọpamọ́ àkọ́kọ́",
+    "cdue": "8 Oṣù Ṣẹ́rẹ́"
+  }
+}

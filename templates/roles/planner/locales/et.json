@@ -1,0 +1,18 @@
+{
+  "title": "Planeerija",
+  "promise": "Teeb kiirest nädalast plaani",
+  "purpose": "Plaanid, ajakavad ja tegemised",
+  "keeps": {
+    "week": "Nädala plaan, kaustas plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalender",
+      "use": "Loeb kohtumisi ja vaba aega"
+    }
+  },
+  "routines": {
+    "week-plan": "Nädala plaan"
+  },
+  "firstTask": "Plaani see nädal"
+}

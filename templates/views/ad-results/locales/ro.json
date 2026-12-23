@@ -1,0 +1,19 @@
+{
+  "title": "Rezultatele reclamelor",
+  "promise": "Cât a cheltuit și cât a adus fiecare campanie",
+  "use": "Rezultatele campaniilor publicitare într-o perioadă: cheltuieli, vânzări și randament pe campanie",
+  "page": {
+    "return": "încasări față de cheltuieli",
+    "spent": "Cheltuit",
+    "sales": "Vânzări",
+    "orders": "Conversii"
+  },
+  "sample": {
+    "period": "1–7 decembrie",
+    "a": "Reduceri de iarnă",
+    "b": "Noutăți",
+    "c": "Idei de cadouri",
+    "search": "Căutare",
+    "social": "Rețele sociale"
+  }
+}

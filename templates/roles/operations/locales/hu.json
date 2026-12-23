@@ -1,0 +1,24 @@
+{
+  "title": "Működés",
+  "promise": "Rendben tartja a készletet és a rendeléseket",
+  "purpose": "Készlet, rendelések és beszállítók",
+  "keeps": {
+    "stock": "Készletszámok és minimumkészletek, itt: records/products",
+    "orders": "Rendelések a leadástól a kézbesítésig, itt: records/orders",
+    "suppliers": "Beszerzések és beszállítók"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Az áruház vagy a rendeléskezelő",
+      "use": "Megnézi a rendeléseket és a készletet, és feladottnak jelöli a rendeléseket"
+    }
+  },
+  "routines": {
+    "stock-orders": "Fogyó készlet és késésben lévő rendelések"
+  },
+  "firstTask": "Számold meg a készletet, és állíts be minimumkészleteket",
+  "records": {
+    "products": "Termékek",
+    "orders": "Rendelések"
+  }
+}

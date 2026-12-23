@@ -1,0 +1,31 @@
+{
+  "title": "Masoko",
+  "promise": "Huvutia wateja na kuonyesha kilichofanikiwa",
+  "purpose": "Kampeni, maudhui na machapisho ya mitandao ya kijamii",
+  "keeps": {
+    "campaigns": "Kampeni za matangazo, bajeti na matokeo yake, kwenye records/campaigns na records/ads",
+    "content": "Kalenda ya maudhui, tangu wazo hadi kuchapishwa, kwenye records/content",
+    "posts": "Machapisho ya mitandao ya kijamii na idhini zake, kwenye records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Akaunti ya matangazo",
+      "use": "Husoma matokeo na kubadilisha bajeti ndani ya mpango"
+    },
+    "social": {
+      "name": "Akaunti za mitandao ya kijamii",
+      "use": "Huchapisha machapisho yaliyoidhinishwa na kusoma majibu"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampeni zisizoendana na bajeti",
+    "content-due": "Maudhui na machapisho yaliyofikia tarehe"
+  },
+  "firstTask": "Andika kalenda ya maudhui ya mwezi ujao",
+  "records": {
+    "campaigns": "Kampeni za matangazo",
+    "ads": "Matokeo ya matangazo ya kila siku",
+    "content": "Makala na kurasa",
+    "posts": "Machapisho ya mitandao ya kijamii"
+  }
+}

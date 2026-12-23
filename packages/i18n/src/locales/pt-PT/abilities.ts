@@ -1,0 +1,402 @@
+import type { Translated } from "../../translation";
+
+export const abilities: Translated = {
+  title: "O que {{name}} sabe fazer",
+  subtitle:
+    "As competências que {{name}} aprendeu ou recebeu e as ferramentas que pode usar. Desativa o que não deve usar.",
+  tile: "Capacidades",
+  tileOn_one: "{{count}} ativa",
+  tileOn_many: "{{count}} ativas",
+  tileOn_other: "{{count}} ativas",
+  tileNone: "Ainda sem capacidades",
+  on_one: "{{count}} em uso",
+  on_many: "{{count}} em uso",
+  on_other: "{{count}} em uso",
+  skills: {
+    title: "Competências",
+    find: "Pesquisar competências",
+    noMatch: "Nenhum resultado para “{{query}}”.",
+    empty:
+      "{{name}} ainda não tem competências. Vai escrevendo algumas à medida que aprende como gostas que as coisas sejam feitas.",
+    loadFailed: "De momento, não é possível carregar as competências.",
+    changeFailed: "Não foi possível alterar a competência {{title}}. Tenta novamente.",
+    sections: {
+      learned: "Aprendidas aqui",
+      company: "Competências partilhadas",
+      installed: "Instaladas",
+      builtIn: "Incluídas no Hermes",
+    },
+    origins: {
+      learned: "{{name}} aprendeu isto por conta própria",
+      taught: "Uma pessoa ensinou isto a {{name}}",
+      made: "Adicionada a {{name}}",
+      installed: "Instalada a partir do exterior",
+      company: "Das competências partilhadas",
+      builtIn: "Incluída no Hermes",
+    },
+  },
+  changes: {
+    title: "Alterações recentes",
+    footer: "Anular repõe a competência tal como estava antes dessa alteração.",
+    created: {
+      bot: "{{name}} escreveu esta competência",
+      review: "{{name}} escreveu-a ao rever o seu trabalho",
+      person: "Adicionada por uma pessoa",
+    },
+    changed: {
+      bot: "{{name}} fez uma alteração",
+      review: "{{name}} alterou-a ao rever o seu trabalho",
+      person: "Alterada por uma pessoa",
+    },
+    removed: {
+      bot: "{{name}} removeu esta competência",
+      review: "{{name}} retirou-a ao rever o seu trabalho",
+      person: "Removida por uma pessoa",
+    },
+    restored: {
+      bot: "Reposta como estava",
+      review: "Reposta como estava",
+      person: "Reposta por uma pessoa",
+    },
+    undo: "Anular",
+    undoLabel: "Anular a alteração à competência {{title}}",
+    undone: "A competência {{title}} voltou a ficar como estava.",
+    undoFailed: "Não foi possível anular a alteração à competência {{title}}. Tenta novamente.",
+    loadFailed: "De momento, não é possível carregar as alterações recentes.",
+  },
+  hub: {
+    open: "Encontrar mais competências",
+    title: "Encontrar competências",
+    subtitle:
+      "Competências escritas por outras pessoas, verificadas pelo Hermes antes de chegarem a {{name}}.",
+    search: "Pesquisar competências",
+    hint: "Pesquisa pelo que queres ver feito, como “faturas” ou “redes sociais”.",
+    searching: "A pesquisar…",
+    searchFailed: "De momento, não é possível pesquisar. Tenta novamente.",
+    noMatch: "Nenhum resultado para “{{query}}”.",
+    installed: "Já instalada",
+    back: "Resultados",
+    scanning: "O Hermes está a verificar a segurança…",
+    scanFailed: "Não foi possível verificar a competência. Tenta novamente mais tarde.",
+    install: "Instalar",
+    installing: "A instalar…",
+    installedFor: "Competência instalada. {{name}} pode usá-la a partir da próxima mensagem.",
+    installFailed: "Não foi possível instalar a competência. Tenta novamente.",
+    blocked:
+      "O Hermes encontrou algo perigoso nesta competência, por isso não é possível instalá-la.",
+    ownerOnly:
+      "Só quem instalou o Novogent pode instalar competências, porque adicionam ficheiros escritos por outras pessoas.",
+    trust: {
+      builtin: "Incluída no Hermes",
+      trusted: "De uma fonte de confiança",
+      community: "Escrita pela comunidade",
+    },
+    policy: {
+      allow: "Nada de arriscado encontrado.",
+      ask: "Há algo a rever, mas é possível instalar.",
+      block: "Foi encontrado algo perigoso. Não é possível instalar.",
+    },
+    severity: {
+      critical: "Crítica",
+      high: "Alta",
+      medium: "Média",
+      low: "Baixa",
+    },
+  },
+  plugins: {
+    title: "Plugins",
+    loadFailed: "De momento, não é possível carregar os plugins.",
+    empty:
+      "Ainda não há plugins. Os plugins do catálogo do Hermes dão novas ferramentas a {{name}}.",
+    open: "Encontrar plugins",
+    ownerOnly:
+      "Só quem instalou o Novogent pode ativar ou desativar plugins, porque executam o seu próprio código no servidor.",
+    changeFailed: "Não foi possível alterar o plugin {{plugin}}. Tenta novamente.",
+    removed: "Retirado do catálogo do Hermes depois de ter sido instalado",
+    fromGit: "Instalado a partir do seu próprio endereço, não do catálogo",
+    store: {
+      title: "Encontrar plugins",
+      subtitle:
+        "Plugins do catálogo do Hermes. Cada um executa o seu próprio código no servidor, com o mesmo acesso que {{name}}.",
+      search: "Pesquisar plugins",
+      hint: "Pesquisa pelo que queres ver feito, como “calendário” ou “faturas”.",
+      searching: "A pesquisar…",
+      searchFailed: "De momento, não é possível pesquisar. Tenta novamente.",
+      noMatch: "Nenhum resultado para “{{query}}”.",
+      installed: "Já instalado",
+      back: "Resultados",
+      by: "Por {{maintainer}}",
+      version: "Versão {{version}}",
+      adds: "O que adiciona",
+      tools_one: "{{count}} ferramenta: {{tools}}",
+      tools_many: "{{count}} de ferramentas: {{tools}}",
+      tools_other: "{{count}} ferramentas: {{tools}}",
+      hooks_one: "Intervém no trabalho de {{name}} em {{count}} ponto",
+      hooks_many: "Intervém no trabalho de {{name}} em {{count}} de pontos",
+      hooks_other: "Intervém no trabalho de {{name}} em {{count}} pontos",
+      keys: "Precisa da sua própria chave ({{keys}}), que o Novogent ainda não consegue adicionar.",
+      knownIssues_one: "O Hermes indica {{count}} problema conhecido.",
+      knownIssues_many: "O Hermes indica {{count}} de problemas conhecidos.",
+      knownIssues_other: "O Hermes indica {{count}} problemas conhecidos.",
+      docs: "Ler o que faz",
+      consent:
+        "Ao instalares, o código é transferido, os pacotes necessários são adicionados ao Hermes e o plugin fica ativo para {{name}}. O Hermes verifica-o primeiro e recusa-o se for arriscado.",
+      install: "Instalar",
+      installing: "A instalar… Pode demorar alguns minutos.",
+      installedFor: "Plugin instalado. {{name}} pode usá-lo a partir da próxima mensagem.",
+      installFailed:
+        "Não foi possível instalar o plugin. Talvez o Hermes o tenha recusado depois de o verificar ou a transferência tenha falhado.",
+      tooNew: "Precisa de um Hermes mais recente do que o deste servidor.",
+      ownerOnly:
+        "Só quem instalou o Novogent pode instalar plugins, porque executam código escrito por outras pessoas.",
+      tier: {
+        official: "Criado pelo Hermes",
+        verified: "Verificado pelo Hermes",
+        community: "Escrito pela comunidade",
+      },
+    },
+  },
+  use: {
+    title: "Quando {{name}} a usa",
+    off: "Desativada",
+    needed: "Se for preciso",
+    always: "Sempre",
+    offNote: "{{name}} não a vê.",
+    neededNote: "{{name}} vê quando a deve usar e lê o resto quando o trabalho o exigir.",
+    alwaysNote:
+      "{{name}} tem o texto completo presente em todas as conversas. Reserva esta opção para o que se aplica a todo o seu trabalho: um texto longo encarece cada resposta.",
+  },
+  form: {
+    new: "Escrever competência",
+    edit: "Editar {{title}}",
+    forOne: "{{name}} usa-a a partir da próxima mensagem.",
+    forAll: "Todos os Bots que usam esta competência leem o que escreveres aqui.",
+    name: "Nome",
+    nameHint: "Algumas palavras sobre o trabalho a que se destina.",
+    namePlaceholder: "Propostas de preço",
+    savedAs: "Guardada como {{value}}",
+    taken: "Já existe uma competência chamada {{title}}. Escolhe outro nome.",
+    when: "Quando a usar",
+    whenHint:
+      "{{name}} lê só esta linha até precisar do resto, por isso indica para que trabalho é.",
+    whenPlaceholder: "Usa-a sempre que um cliente pedir uma proposta de preço.",
+    whenLong: "Tem {{used}} caracteres e o máximo é {{max}}. Passa o resto para os passos abaixo.",
+    how: "O que fazer",
+    howHint: "Escreve como se explicasses a um novo colega: os passos, as regras e um exemplo.",
+    howPlaceholder: "1. Começa pela tabela de preços em Ficheiros…",
+    add: "Adicionar",
+    save: "Guardar",
+    discard: "Descartar",
+    added: "{{name}} pode usar a competência {{title}} a partir da próxima mensagem.",
+    addedForAll: "Todos os Bots podem usar a competência {{title}} a partir da próxima mensagem.",
+    saved: "A competência {{title}} foi guardada.",
+    overtaken:
+      "Alguém alterou esta competência depois de a abrires. Guarda novamente para ficar o teu texto ou descarta-o para veres o da outra pessoa.",
+    refused: "O Hermes não aceitou a competência: {{reason}}",
+    failed: "Não foi possível guardar a competência. Tenta novamente.",
+  },
+  readers: {
+    pending: "À espera de que este computador aplique a alteração",
+    localOnly: "Disponível só no computador de origem",
+    title: "Outros Bots que a usam",
+    loadFailed: "De momento, não é possível carregar os Bots que a usam.",
+    uses: "{{name}} usa {{title}}",
+    other: "Já tem uma com este nome",
+    taken:
+      "Esse Bot tem a sua própria competência chamada {{title}}, por isso esta não pode ser ativada para ele.",
+    newBots: "Bots que adicionares mais tarde",
+    own: "Ativa-a para outro Bot e passa a ser partilhada. Todos os Bots que a usam veem o mesmo texto e as alterações que fizeres.",
+    shared: "O texto é só um: cada alteração chega a todos os Bots que a usam.",
+    sharedByOwner:
+      "O texto é o mesmo para todos os Bots que a usam, por isso só um proprietário deste espaço de trabalho o pode alterar. Podes na mesma ativá-la ou desativá-la para os teus Bots.",
+    ownerOnly:
+      "Só quem instalou o Novogent pode ativar esta competência para mais Bots, porque foi escrita por outras pessoas.",
+  },
+  skill: {
+    content: "O que diz",
+    files: "Ficheiros",
+    filesNote:
+      "Acompanham a competência quando outro Bot a usa, e os Bots podem executar os scripts. Abre um para o leres.",
+    fileFailed:
+      "De momento, não é possível mostrar este ficheiro. Pode ter mudado: volta a abrir esta página.",
+    edit: "Editar",
+    remove: "Remover de {{name}}",
+    removeForAll: "Remover de todos os Bots",
+    removeForAllNote: "Se só queres que um Bot deixe de a usar, desativa-a para esse Bot.",
+    removed: "{{name}} deixou de ter a competência {{title}}.",
+    removedForAll: "A competência {{title}} foi removida de todos os Bots.",
+    removeFailed: "Não foi possível remover a competência {{title}}. Tenta novamente.",
+    loadFailed: "De momento, não é possível abrir esta competência.",
+    gone: "Esta competência já não existe.",
+    used_one: "Usada {{count}} vez",
+    used_many: "Usada {{count}} de vezes",
+    used_other: "Usada {{count}} vezes",
+    neverUsed: "Ainda não foi usada",
+    locked: "{{name}} mantém-na tal como está escrita e não a altera.",
+    technical: "Nome técnico: {{value}}",
+    category: "Categoria: {{value}}",
+    version: "Versão {{value}}",
+    author: "Por {{value}}",
+    license: "Licença: {{value}}",
+  },
+  tools: {
+    title: "Ferramentas",
+    loadFailed: "De momento, não é possível carregar as ferramentas.",
+    empty: "Não há ferramentas para mostrar.",
+    needsSetup: "É preciso configurar um serviço primeiro",
+    setUp: "Configurar",
+    setUpInModels: "Configurar em Modelos",
+    ownerOnly:
+      "Só quem instalou o Novogent pode ativar isto, porque instala um programa no servidor.",
+    settingUp: "{{name}} está a preparar a ferramenta {{tool}}. Pode demorar alguns minutos.",
+    changeFailed: "Não foi possível alterar a ferramenta {{tool}}. Tenta novamente.",
+    detail: "{{tool}}: {{toolset}} ({{tools}})",
+    groups: {
+      work: "Trabalho",
+      media: "Imagem e som",
+      thinking: "Pensar e planear",
+      company: "Espaço de trabalho",
+      outside: "Serviços externos",
+    },
+  },
+  setup: {
+    title: "Configurar {{tool}}",
+    description: "Escolhe o serviço que {{name}} vai usar e adiciona o que for preciso.",
+    service: "Serviço",
+    loadFailed: "De momento, não é possível carregar os serviços.",
+    none: "Não há serviços para escolher nesta ferramenta.",
+    onlyElsewhere:
+      "Todos os serviços disponíveis exigem um início de sessão que o Novogent não pode fazer aqui: {{services}}.",
+    elsewhere:
+      "Também disponíveis, com um início de sessão que o Novogent não pode fazer aqui: {{services}}.",
+    state: {
+      ready: "Pronto a usar.",
+      values: "Faltam as chaves.",
+      install: "É instalado no servidor assim que guardares. Pode demorar alguns minutos.",
+    },
+    savedPlaceholder: "Guardado",
+    savedNote: "Já está guardado. Escreve um novo valor para o substituíres.",
+    whereToGet: "Onde obter",
+    privacy:
+      "As chaves vão diretamente para as definições de {{name}} no servidor e não voltam a ser mostradas.",
+    turnOn: "Ativar {{tool}} para {{name}}",
+    save: "Guardar",
+    saving: "A guardar…",
+    ownerOnly:
+      "Só quem instalou o Novogent pode ligar um serviço, porque usar as suas chaves pode ter custos.",
+    refused: "O Hermes não aceitou um dos valores. Verifica-o e tenta novamente.",
+    failed: "Não foi possível concluir a configuração. Tenta novamente.",
+    stillNeeds: "Ainda faltam as chaves de {{service}}.",
+    ready: "{{name}} já pode usar a ferramenta {{tool}}.",
+  },
+  families: {
+    web: {
+      name: "Web",
+      description: "Pesquisa na Web e lê páginas",
+    },
+    browser: {
+      name: "Browser",
+      description: "Abre sites e navega neles",
+    },
+    terminal: {
+      name: "Comandos",
+      description: "Executa comandos no servidor",
+    },
+    file: {
+      name: "Ficheiros",
+      description: "Lê e escreve ficheiros",
+    },
+    code_execution: {
+      name: "Código",
+      description: "Executa o código que escreve",
+    },
+    computer_use: {
+      name: "Computador",
+      description: "Usa o ecrã, o rato e o teclado do servidor",
+    },
+    vision: {
+      name: "Ver imagens",
+      description: "Analisa imagens e capturas de ecrã",
+    },
+    video: {
+      name: "Ver vídeos",
+      description: "Vê vídeos e diz o que mostram",
+    },
+    image_gen: {
+      name: "Criar imagens",
+      description: "Desenha imagens a partir de uma descrição",
+    },
+    video_gen: {
+      name: "Criar vídeos",
+      description: "Cria vídeos curtos",
+    },
+    tts: {
+      name: "Falar",
+      description: "Lê as respostas em voz alta",
+    },
+    stt: {
+      name: "Ouvir",
+      description: "Percebe mensagens de voz",
+    },
+    skills: {
+      name: "Competências",
+      description: "Usa as suas competências e escreve outras",
+    },
+    todo: {
+      name: "Planos",
+      description: "Segue um plano passo a passo em trabalhos longos",
+    },
+    memory: {
+      name: "Memória",
+      description: "Lembra-se de coisas entre conversas",
+    },
+    session_search: {
+      name: "Conversas anteriores",
+      description: "Procura no que já foi conversado",
+    },
+    context_engine: {
+      name: "Conversas longas",
+      description: "Ajuda extra para não perder o fio a conversas longas",
+    },
+    clarify: {
+      name: "Perguntas",
+      description: "Pergunta-te quando algo não está claro",
+    },
+    delegation: {
+      name: "Ajudantes",
+      description: "Passa partes do trabalho a ajudantes",
+    },
+    kanban: {
+      name: "Quadro",
+      description: "Pega em tarefas do quadro e atualiza-as",
+    },
+    cronjob: {
+      name: "Rotinas",
+      description: "Cria e executa rotinas",
+    },
+    connections: {
+      name: "Ligações",
+      description: "Usa os serviços e as contas que ligares",
+    },
+    x_search: {
+      name: "Pesquisa no X",
+      description: "Pesquisa publicações no X",
+    },
+    discord: {
+      name: "Discord",
+      description: "Lê canais do Discord e participa neles",
+    },
+    discord_admin: {
+      name: "Administração do Discord",
+      description: "Gere um servidor do Discord",
+    },
+    a2a: {
+      name: "Outros agentes",
+      description: "Fala com agentes de IA fora deste espaço de trabalho",
+    },
+    spotify: {
+      name: "Spotify",
+      description: "Encontra e põe a tocar música no Spotify",
+    },
+  },
+};

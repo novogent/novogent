@@ -1,0 +1,22 @@
+{
+  "title": "Sjóðstreymi",
+  "promise": "Hvað kom inn, hvað fór út og hvað er fram undan",
+  "use": "Lausafé fyrirtækisins á tímabili: staða, fé inn og út og næstu gjalddagar",
+  "page": {
+    "balance": "Staða",
+    "in": "Inn",
+    "out": "Út",
+    "due": "Á gjalddaga"
+  },
+  "sample": {
+    "period": "Desember",
+    "w1": "Vika 1",
+    "w2": "Vika 2",
+    "w3": "Vika 3",
+    "w4": "Vika 4",
+    "a": "Sölureikningur, Bayview Hotel",
+    "aday": "Föstudagur",
+    "b": "Húsaleiga",
+    "bday": "1. janúar"
+  }
+}

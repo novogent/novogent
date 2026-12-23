@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Udržateľnosť",
+  icons: {
+    dam: "Priehrada, vodná elektráreň, voda, elektrina, energia",
+    flower: "Kvet, kvetina, jar, záhrada, rastlina, kvetinárstvo",
+    "flower-2": "Kvet so stonkou, tulipán, margaréta, jar, záhrada, rastlina",
+    "house-plug": "Dom so zástrčkou, elektrina, energia, energetická sebestačnosť, solárna energia",
+    leaf: "List rastliny, lístie, príroda, ekológia, jeseň, bio",
+    "leafy-green": "Listová zelenina, šalát, špenát, kapusta, zdravá strava",
+    recycle: "Recyklácia, triedenie odpadu, ekológia, odpad, životné prostredie",
+    "solar-panel": "Solárny panel, fotovoltika, slnečná energia, elektrina, obnoviteľná energia",
+    sprout: "Klíčok, sadenica, výhonok, rast, semeno, záhrada, ekológia",
+    sun: "Slnko, slnečno, počasie, leto, svetlý režim, teplo",
+    tractor: "Traktor, farma, farmár, poľnohospodárstvo, pole, žatva",
+    "trash-leaf": "Kôš s listom, kompost, bioodpad, organický odpad, záhradný odpad",
+    "tree-deciduous": "Listnatý strom, les, park, príroda, záhrada",
+    "tree-palm": "Palma, dovolenka, pláž, ostrov, leto",
+    "tree-pine": "Ihličnatý strom, smrek, borovica, les, vianočný stromček, zima",
+    trees: "Stromy, les, park, príroda, zeleň",
+    "utility-pole": "Stĺp elektrického vedenia, elektrické vedenie, telefónny stĺp, káble, energia",
+    vegan: "Vegánsky symbol, vegán, vegánske, vegetariánske, rastlinná strava, bez mäsa, diéta",
+    "waves-arrow-down": "Vlny so šípkou nadol, odliv, klesajúca hladina, more, pokles",
+    "waves-arrow-up": "Vlny so šípkou nahor, príliv, stúpajúca hladina, more, povodeň",
+    "waves-horizontal": "Vlny, more, voda, plávanie, oceán",
+    wind: "Vietor, veterno, počasie, vánok, vzduch, víchrica",
+    "wind-arrow-down": "Vietor so šípkou nadol, slabnúci vietor, tlak vzduchu, prúdenie",
+    "wind-arrow-up": "Vietor so šípkou nahor, silnejúci vietor, tlak vzduchu, náraz vetra",
+  },
+};

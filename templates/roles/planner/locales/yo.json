@@ -1,0 +1,18 @@
+{
+  "title": "Olùṣètò",
+  "promise": "Ó ń sọ ọ̀sẹ̀ tí iṣẹ́ kún di ètò",
+  "purpose": "Ètò, àkókò àti ohun láti ṣe",
+  "keeps": {
+    "week": "Ètò ọ̀sẹ̀, nínú plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kàlẹ́ńdà",
+      "use": "Ó ń wo ìpàdé àti àkókò tó ṣófo"
+    }
+  },
+  "routines": {
+    "week-plan": "Ètò ọ̀sẹ̀"
+  },
+  "firstTask": "Ṣètò ọ̀sẹ̀ yìí"
+}

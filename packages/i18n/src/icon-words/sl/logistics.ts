@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistika",
+  icons: {
+    barcode: "Črtna koda, izdelek, blagajna, skeniranje, trgovina, zaloga",
+    boxes: "Škatle, paketi, zaloga, skladišče, izdelki, kocke",
+    "boxes-linked": "Povezane škatle, veriga blokov, dobavna veriga, povezava, modul",
+    "briefcase-conveyor-belt": "Trak za prtljago, kovček, letališče, prtljaga, potovanje",
+    container: "Zabojnik, kontejner, ladijski prevoz, tovor, izvoz, carina",
+    "door-closed-package": "Paket pred vrati, dostava na dom, pošiljka, kurir, dostava",
+    forklift: "Viličar, skladišče, tovor, logistika, industrija, prevoz",
+    package: "Paket, pošiljka, škatla, dostava, izdelek, naročilo",
+    "package-2": "Paket od spredaj, pošiljka, škatla, dostava, skladišče",
+    "package-arrow-bend-up-left":
+      "Vračilo paketa, vrni pošiljko, reklamacija, zamenjava, povratnica",
+    "package-check": "Paket s kljukico, dostavljeno, naročilo opravljeno, pošiljka",
+    "package-minus": "Paket z minusom, odstrani izdelek, zmanjšaj zalogo, pošiljka",
+    "package-open": "Odprt paket, razpakiranje, prevzeto, prazna škatla, vsebina",
+    "package-pen": "Paket s svinčnikom, uredi naročilo, označi, podatki o izdelku",
+    "package-plus": "Paket s plusom, nov izdelek, dodaj na zalogo, novo naročilo",
+    "package-question-mark": "Paket z vprašajem, izgubljena pošiljka, neznan paket, kje je paket",
+    "package-search": "Paket z lupo, sledenje pošiljki, poišči izdelek, sledenje naročilu",
+    route: "Pot, trasa, potovanje, postaje, zemljevid, smer",
+    "route-arrow-right": "Pot s puščico v desno, enosmerno, trasa, smer",
+    "route-off": "Prečrtana pot, brez poti, zaprta pot, prekliči",
+    "scan-barcode": "Skeniranje črtne kode, izdelek, blagajna, zaloga, trgovina",
+    "ship-cargo": "Tovorna ladja, zabojnik, izvoz, uvoz, logistika, pristanišče",
+    trailer: "Prikolica, priklopnik, prevoz, tovor, vleka",
+    truck: "Tovornjak, kamion, dostava, prevoz, logistika",
+    "truck-electric": "Električni tovornjak, dostava, okolju prijazen prevoz, polnjenje",
+    van: "Kombi, dostavno vozilo, kombinirano vozilo, prevoz, avtodom",
+    warehouse: "Skladišče, zaloga, hala, logistika, depo",
+  },
+};

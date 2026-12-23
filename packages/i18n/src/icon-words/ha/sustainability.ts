@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Kare muhalli",
+  icons: {
+    dam: "Madatsar ruwa, dam, ruwa, lantarki, wutar lantarki",
+    flower: "Fure, lambu, shuka, damina, kyau",
+    "flower-2": "Fure mai kara, fure, shuka, lambu, ganye",
+    "house-plug": "Gida mai filogi, wutar gida, lantarki, wutar rana, NEPA",
+    leaf: "Ganye, shuka, muhalli, itace, na halitta",
+    "leafy-green": "Ganyen miya, alayyahu, salat, kabeji, kayan lambu, lafiya",
+    recycle: "Sake amfani da shara, sake sarrafawa, shara, muhalli, recycle",
+    "solar-panel": "Sola, farantin sola, wutar rana, lantarki, hasken rana, solar",
+    sprout: "Tsiro, iri, shuka, girma, noma, lambu",
+    sun: "Rana, yanayi, zafi, haske, bazara",
+    tractor: "Tarakta, noma, manomi, gona, girbi, huɗa",
+    "trash-leaf": "Kwandon shara mai ganye, taki, ragowar abinci, shara, muhalli",
+    "tree-deciduous": "Bishiya mai ganye, bishiya, itace, daji, inuwa",
+    "tree-palm": "Bishiyar kwakwa, dabino, kwakwa, bakin teku, hutu",
+    "tree-pine": "Bishiyar fayin, bishiya, daji, Kirsimeti, itace",
+    trees: "Bishiyoyi, itatuwa, daji, kurmi, lambu",
+    "utility-pole": "Turken lantarki, falwaya, wayar lantarki, wuta, NEPA",
+    vegan: "Abinci marar nama, vegan, ganye, kayan lambu, babu nama",
+    "waves-arrow-down": "Igiyoyin ruwa masu kibiya zuwa ƙasa, ruwa ya ragu, janyewar ruwa, teku",
+    "waves-arrow-up": "Igiyoyin ruwa masu kibiya zuwa sama, ruwa ya ƙaru, ambaliya, teku",
+    "waves-horizontal": "Igiyoyin ruwa a kwance, teku, ruwa, iyo, kogi",
+    wind: "Iska, yanayi, guguwa, hazo, sanyi",
+    "wind-arrow-down": "Iska mai kibiya zuwa ƙasa, iska ta ragu, matsa lamba, yanayi",
+    "wind-arrow-up": "Iska mai kibiya zuwa sama, iska ta ƙaru, matsa lamba, yanayi",
+  },
+};

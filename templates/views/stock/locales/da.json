@@ -1,0 +1,17 @@
+{
+  "title": "Lager",
+  "promise": "Hvad der slipper op først",
+  "use": "Lagertal for produkter i forhold til deres genbestillingsgrænser, de laveste først",
+  "page": {
+    "low": "skal genbestilles",
+    "of": "grænse"
+  },
+  "sample": {
+    "at": "I dag kl. 08.00",
+    "a": "Hørforklæde",
+    "b": "Egetræsbakke",
+    "c": "Keramikkop",
+    "d": "Bomuldsserviet",
+    "anote": "40 ankommer fredag"
+  }
+}

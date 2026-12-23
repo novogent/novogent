@@ -1,0 +1,20 @@
+{
+  "title": "Kundfrågor",
+  "promise": "Vad kunderna frågade och vilka som väntar",
+  "use": "Kundfrågor under en period: lösta, öppna, försenade och de vanligaste ämnena",
+  "page": {
+    "solved": "lösta",
+    "open": "Öppna",
+    "late": "Försenade",
+    "answer": "Svarstid",
+    "topics": "Vanligast"
+  },
+  "sample": {
+    "period": "Den här veckan",
+    "answer": "2 timmar",
+    "a": "Var är min order?",
+    "acause": "Mejlet med spårningen skickas en dag för sent",
+    "b": "Returer",
+    "c": "Storlekar"
+  }
+}

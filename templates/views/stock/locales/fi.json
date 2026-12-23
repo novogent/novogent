@@ -1,0 +1,17 @@
+{
+  "title": "Varasto",
+  "promise": "Mikä loppuu ensimmäisenä",
+  "use": "Tuotteiden varastosaldot ja tilausrajat, vähissä olevat ensin",
+  "page": {
+    "low": "tilattavana",
+    "of": "raja"
+  },
+  "sample": {
+    "at": "Tänään klo 8.00",
+    "a": "Pellavaesiliina",
+    "b": "Tammitarjotin",
+    "c": "Keramiikkamuki",
+    "d": "Puuvillainen lautasliina",
+    "anote": "40 kpl saapuu perjantaina"
+  }
+}

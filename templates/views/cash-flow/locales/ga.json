@@ -1,0 +1,22 @@
+{
+  "title": "Sreabhadh airgid",
+  "promise": "Cad a tháinig isteach, cad a chuaigh amach, cad atá dlite",
+  "use": "Airgead an chomhlachta thar thréimhse: an t-iarmhéid, airgead isteach agus amach agus an chéad rud eile atá dlite",
+  "page": {
+    "balance": "Iarmhéid",
+    "in": "Isteach",
+    "out": "Amach",
+    "due": "Dlite"
+  },
+  "sample": {
+    "period": "Nollaig",
+    "w1": "Seachtain 1",
+    "w2": "Seachtain 2",
+    "w3": "Seachtain 3",
+    "w4": "Seachtain 4",
+    "a": "Sonrasc, Óstán Bayview",
+    "aday": "Dé hAoine",
+    "b": "Cíos",
+    "bday": "1 Eanáir"
+  }
+}

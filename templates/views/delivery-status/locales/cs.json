@@ -1,0 +1,26 @@
+{
+  "title": "Stav projektů",
+  "promise": "Které projekty stíhají termín a které ne",
+  "use": "Běžící projekty s nejbližším milníkem, jeho termínem a informací, jestli se stíhá",
+  "page": {
+    "ontime": "projektů v termínu",
+    "on-track": "V termínu",
+    "at-risk": "Ohroženo",
+    "late": "Zpožděno"
+  },
+  "sample": {
+    "at": "pondělí 14. prosince",
+    "a": "Zákaznický portál",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta pro klienta",
+    "adue": "pátek",
+    "anote": "Čeká na testovací účty",
+    "b": "Aplikace na objednávky",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Vydání v obchodě s aplikacemi",
+    "bdue": "18. prosince",
+    "c": "Vlastní web",
+    "cmile": "První verze",
+    "cdue": "8. ledna"
+  }
+}

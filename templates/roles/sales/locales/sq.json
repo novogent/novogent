@@ -1,0 +1,22 @@
+{
+  "title": "Shitje",
+  "promise": "Nuk harron asnjë klient të mundshëm",
+  "purpose": "Klientë të mundshëm, oferta dhe ndjekje",
+  "keeps": {
+    "leads": "Klientët e mundshëm dhe hapi tjetër për secilin, te records/leads",
+    "offers": "Ofertat dhe ndjekja e tyre, derisa klienti i mundshëm të fitohet ose të humbasë"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Emaili ku shkruajnë klientët e mundshëm",
+      "use": "Lexon kërkesat e reja dhe përgatit draftet e përgjigjeve"
+    }
+  },
+  "routines": {
+    "leads-due": "Klientët e mundshëm për t’u kontaktuar"
+  },
+  "firstTask": "Bëj listën e të gjithë klientëve të mundshëm të hapur",
+  "records": {
+    "leads": "Klientët e mundshëm"
+  }
+}

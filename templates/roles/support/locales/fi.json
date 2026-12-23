@@ -1,0 +1,23 @@
+{
+  "title": "Asiakaspalvelu",
+  "promise": "Vastaa asiakkaille ystävällisesti ja nopeasti",
+  "purpose": "Asiakkaiden kysymykset ja ongelmat",
+  "keeps": {
+    "questions": "Asiakkaiden kysymykset saapumisesta ratkaisuun (records/tickets)",
+    "answers": "Asiakkaille annettavat vastaukset (company/answers.md)"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Kanava, johon asiakkaat kirjoittavat: sähköposti, verkkokeskustelu tai kaupan viestit",
+      "use": "Lukee kysymykset ja vastaa niihin"
+    }
+  },
+  "routines": {
+    "tickets-due": "Odottavat asiakkaat",
+    "top-questions": "Mitä asiakkaat kysyvät"
+  },
+  "firstTask": "Kirjoita vastaukset kymmeneen yleisimpään kysymykseen",
+  "records": {
+    "tickets": "Asiakkaiden kysymykset"
+  }
+}

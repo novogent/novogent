@@ -1,0 +1,23 @@
+{
+  "title": "Tacaíocht",
+  "promise": "Freagraíonn sé custaiméirí go cineálta agus go tapa",
+  "purpose": "Ceisteanna agus fadhbanna custaiméirí",
+  "keeps": {
+    "questions": "Ceisteanna custaiméirí, ón uair a thagann siad go dtí go réitítear iad, i records/tickets",
+    "answers": "Na freagraí a fhaigheann custaiméirí, i company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "An áit a scríobhann custaiméirí: ríomhphost, comhrá nó bosca isteach siopa",
+      "use": "Léann agus freagraíonn sé ceisteanna"
+    }
+  },
+  "routines": {
+    "tickets-due": "Custaiméirí ag fanacht",
+    "top-questions": "Ceisteanna na gcustaiméirí"
+  },
+  "firstTask": "Scríobh freagraí ar na deich gceist is coitianta",
+  "records": {
+    "tickets": "Ceisteanna custaiméirí"
+  }
+}

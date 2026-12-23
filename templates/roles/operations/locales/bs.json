@@ -1,0 +1,24 @@
+{
+  "title": "Poslovanje",
+  "promise": "Brine se da robe ima i da narudžbe idu bez zastoja",
+  "purpose": "Zalihe, narudžbe i dobavljači",
+  "keeps": {
+    "stock": "Stanje zaliha i minimalne količine, u records/products",
+    "orders": "Narudžbe od prijema do isporuke, u records/orders",
+    "suppliers": "Nabavke i dobavljači"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Sistem prodavnice ili narudžbi",
+      "use": "Čita narudžbe i zalihe i označava poslane narudžbe"
+    }
+  },
+  "routines": {
+    "stock-orders": "Niske zalihe i narudžbe koje kasne"
+  },
+  "firstTask": "Prebroj zalihe i odredi minimalne količine",
+  "records": {
+    "products": "Proizvodi",
+    "orders": "Narudžbe"
+  }
+}

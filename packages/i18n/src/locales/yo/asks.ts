@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} fẹ́ mú àṣẹ kan ṣiṣẹ́",
+    folder: "{{name}} fẹ́ wo inú fódà kan",
+    folderWrite: "{{name}} fẹ́ yí fáìlì padà nínú fódà kan",
+    site: "{{name}} fẹ́ kàn sí {{host}}",
+    screen: "{{name}} fẹ́ lo kọ̀ǹpútà rẹ̀",
+    reason: "Ìdí tó fi béèrè: {{reason}}",
+    once: "Gbà á láàyè",
+    session: "Gbà á láàyè nínú ìtàkùrọ̀sọ yìí",
+    always: "Máa gbà á láàyè",
+    deny: "Má gbà á láàyè",
+    denyWithReason: "Má gbà á láàyè, kí o sì sọ ìdí",
+    reasonLabel: "Kí ni kí {{name}} ṣe dípò rẹ̀?",
+    reasonPlaceholder: "Kò pọndandan",
+    sendDeny: "Má gbà á láàyè",
+    showMore: "Fi ìyókù hàn",
+    showLess: "Fi díẹ̀ hàn",
+    more: "Àṣàyàn mìíràn",
+  },
+  question: {
+    from: "Ìbéèrè láti ọ̀dọ̀ {{name}}",
+    several: "Ìbéèrè mélòó kan",
+    step: "Ìbéèrè {{current}} nínú {{total}}",
+    suggests: "Àbá {{name}}",
+    write: "Kọ ìdáhùn mìíràn",
+    typeAnswer: "Kọ ìdáhùn rẹ",
+    send: "Fi ránṣẹ́",
+    skip: "Fò ó",
+  },
+  secret: {
+    title: "{{name}} nílò kọ́kọ́rọ́ kan",
+    field: "Kọ́kọ́rọ́",
+    note: "Inú ààtò {{name}} ló máa wà, kò ní sí nínú ìtàkùrọ̀sọ yìí láé.",
+    save: "Fi pamọ́",
+    waitsForManager:
+      "Ẹni tó ń ṣàkóso {{name}} nìkan ló lè fún un ní kọ́kọ́rọ́ tàbí àlàyé ìwọlé tó máa tọ́jú. Ní kí ẹni náà fi kún un, tàbí yan “Kì í ṣe báyìí” láti tẹ̀síwájú láìsí i.",
+  },
+  request: {
+    title: "{{name}} ń béèrè kọ́kọ́rọ́ tàbí ọ̀rọ̀ aṣínà",
+    note: "Ó máa lọ tààrà sí ibi ìpamọ́ rẹ̀. {{name}} kò ní rí i láé, kò sì ní sí nínú ìtàkùrọ̀sọ yìí.",
+    goesTo: "Ó máa lọ sí {{hosts}}",
+    says: "{{name}} ní: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Ó máa ṣètò olùpèsè tí irinṣẹ́ Bot kan ń lò",
+      },
+      accounts: {
+        addKey: "Ó máa fi kọ́kọ́rọ́ kún olùpèsè módẹ́lì kan",
+        probeServer: "Ó máa yẹ sáfà módẹ́lì kan wò ní àdírẹ́sì rẹ̀",
+        saveServer: "Ó máa fi sáfà módẹ́lì kan pamọ́ fún gbogbo Bot",
+      },
+      backups: {
+        restore:
+          "Ó máa fi ẹ̀dà ìpamọ́ kan rọ́pò gbogbo ohun tó wà nínú Novogent yìí, á sì tún un bẹ̀rẹ̀",
+        setS3: "Ó máa ṣètò ibi ìpamọ́ tí ẹ̀dà ìpamọ́ ń lọ",
+      },
+      computer: {
+        answerSetup: "Ó máa fún ìṣètò kọ̀ǹpútà ní ọ̀rọ̀ aṣínà sáfà",
+      },
+      connections: {
+        addByAddress: "Ó máa fi àdírẹ́sì so Bot kan pọ̀ mọ́ olùpèsè kan",
+      },
+      memory: {
+        addLinkedSpace: "Ó máa so ibi iṣẹ́ ìrántí tó wà lórí kọ̀ǹpútà mìíràn pọ̀",
+        connect: "Ó máa so ìrántí mọ́ olùpèsè kan",
+      },
+      messaging: {
+        savePlatform: "Ó máa ṣètò áàpù ìfọ̀rọ̀ránṣẹ́ kan fún Bot kan",
+        telegramLink: "Ó máa so bot Telegram kan mọ́ Bot kan",
+      },
+      passwords: {
+        add: "Ó máa fi àlàyé ìwọlé tàbí káàdì ìsanwó sínú àpótí ìpamọ́ Bot kan",
+        addKey: "Ó máa fi kọ́kọ́rọ́ kan tí àṣẹ Bot kan lè kà pamọ́",
+        replaceKey: "Ó máa pààrọ̀ kọ́kọ́rọ́ kan tó wà lọ́wọ́ Bot kan",
+        unlock: "Ó máa ṣí áàpù ọ̀rọ̀ aṣínà kan",
+      },
+      remoteAccess: {
+        change: "Ó máa yí ọ̀nà tí a ń gbà wọ Novogent láti ìta padà",
+      },
+      routines: {
+        saveHook: "Ó máa ṣètò webhook iṣẹ́ déédéé kan àti ohun àṣírí rẹ̀",
+      },
+      voice: {
+        choose: "Ó máa ṣètò olùpèsè ohùn fún gbogbo Bot",
+      },
+    },
+    refused: "A kò gbà á wọlé. {{name}} máa sọ ìdí.",
+    saved: "Ó ti wọ ìpamọ́",
+    savedLine: "{{name}} máa gbọ́ pé ó ti wà níbẹ̀, àmọ́ kò ní rí ohun tó jẹ́.",
+    answered: "Ó ti rí i gbà tẹ́lẹ̀",
+    answeredLine: "{{name}} ti rí ohun tó béèrè níbí gbà.",
+    forbidden: "Olùdarí nìkan ló lè fún un ní èyí",
+    forbiddenLine:
+      "Ó máa yí ààtò kan padà fún gbogbo Novogent yìí. Ní kí olùdarí kan ṣí ìtàkùrọ̀sọ yìí.",
+    failed: "Kò lọ. Tún gbìyànjú.",
+  },
+  scan: {
+    title: "{{name}} fẹ́ kí o fi kámẹ́rà ka kóòdù kan",
+    for: {
+      messaging: {
+        telegramStart: "Ó máa ṣẹ̀dá bot Telegram kan fún {{bot}} nìkan",
+        whatsAppStart: "Ó máa so WhatsApp mọ́ {{bot}}",
+      },
+    },
+    show: "Fi kóòdù hàn",
+    note: "Ojú ẹ̀rọ rẹ nìkan ni kóòdù náà máa hàn sí. {{name}} kò ní rí i láé.",
+    forbidden: "Olùdarí nìkan ló lè ka kóòdù yìí",
+    forbiddenLine: "Ó máa so áàpù ìfọ̀rọ̀ránṣẹ́ kan mọ́ Bot kan. Ní kí olùdarí kan ṣí ìtàkùrọ̀sọ yìí.",
+    ownerAtIt: "Olùdarí kan ń ka kóòdù náà báyìí.",
+    failed: "Kò bẹ̀rẹ̀. Tún gbìyànjú.",
+  },
+  sudo: {
+    title: "{{name}} nílò ọ̀rọ̀ aṣínà kọ̀ǹpútà náà",
+    field: "Ọ̀rọ̀ aṣínà",
+    note: "Àṣẹ yìí nìkan ló máa lò ó, kò ní wọ inú ìtàkùrọ̀sọ yìí láé.",
+  },
+  unlock: {
+    title: "{{name}} nílò ọ̀rọ̀ aṣínà fún {{what}}",
+    field: "Ọ̀rọ̀ aṣínà",
+    note: "Ó máa ṣí i fún ìgbà díẹ̀; kò ní sí nínú ìtàkùrọ̀sọ yìí láé.",
+  },
+  code: {
+    title: "Kọ kóòdù fún {{site}}",
+    titlePlain: "Kọ kóòdù náà",
+    field: "Kóòdù",
+    hint: "Wò ó nínú áàpù ìjẹ́rìísí rẹ, SMS tàbí ímeèlì.",
+    note: "Ó máa lọ tààrà sí wẹ́ẹ̀bùsáìtì náà, kò ní wọ inú ìtàkùrọ̀sọ yìí láé.",
+    enter: "Fi ránṣẹ́",
+  },
+  login: {
+    title: "Fi àlàyé ìwọlé {{site}} pamọ́",
+    identifier: "Ímeèlì tàbí orúkọ ìwọlé",
+    password: "Ọ̀rọ̀ aṣínà",
+    note: "Inú àpótí ìpamọ́ {{name}} ló máa wà, kò ní sí nínú ìtàkùrọ̀sọ yìí láé.",
+    save: "Fi pamọ́",
+  },
+  notNow: "Kì í ṣe báyìí",
+  sending: "Ń fi ránṣẹ́…",
+  failed: "Ìdáhùn rẹ kò dé ọ̀dọ̀ {{name}}. Tún gbìyànjú.",
+  receipt: {
+    once: "Ó rí àyè gbà",
+    session: "Ó rí àyè gbà nínú ìtàkùrọ̀sọ yìí",
+    always: "Ó ní àyè nígbà gbogbo",
+    deny: "Kò rí àyè gbà",
+    answered: "Ó ti rí ìdáhùn",
+    missed: "Ó bi ọ́, kò rí ìdáhùn",
+    instead: "O kọ àtẹ̀jíṣẹ́ dípò rẹ̀",
+    declined: "O fò ó",
+    value: "Ó ti lọ",
+    expired: "Àkókò ìbéèrè náà ti kọjá",
+  },
+  done: {
+    undo: "Dá padà",
+    sent: "Ìdáhùn rẹ ti lọ.",
+    sentWith: "Ìdáhùn rẹ ti lọ: {{answer}}",
+    back: "O ti gbà á padà",
+    ran: "Ó ti ṣe é tán, kò ṣeé gbà padà mọ́.",
+    askAgain: "{{name}} máa gbọ́, á sì tún béèrè.",
+    mayRun: "{{name}} máa gbọ́ pé òun lè tẹ̀síwájú.",
+    forgot: "{{name}} máa tún béèrè nígbà mìíràn.",
+    failed: "Kò ṣeé gbà padà. Tún gbìyànjú.",
+    gone: "Ìdáhùn yìí kò ṣeé gbà padà mọ́.",
+  },
+  stopAsking: {
+    action: "Má béèrè mọ́ nínú ìtàkùrọ̀sọ yìí",
+    done: "{{name}} kò ní kọ́kọ́ béèrè mọ́ nínú ìtàkùrọ̀sọ yìí.",
+    chip: "Kì í kọ́kọ́ béèrè",
+    everywhereBody:
+      "{{name}} kì í kọ́kọ́ béèrè rárá: ààtò gbogbo Bot náà nìyí, kì í ṣe ti ìtàkùrọ̀sọ yìí nìkan.",
+    resume: "Tún máa kọ́kọ́ béèrè",
+    failed: "Kò yí padà. Tún gbìyànjú.",
+  },
+};

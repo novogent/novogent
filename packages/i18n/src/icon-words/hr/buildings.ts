@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Zgrade",
+  icons: {
+    balcony: "Balkon, stan, terasa, hotel, zgrada, nekretnina",
+    "brick-wall": "Zid od cigle, cigla, gradnja, zidar, zidanje, materijal",
+    bridge: "Most, prijelaz, rijeka, cesta, vijadukt, promet",
+    building: "Zgrada, tvrtka, ured, stambena zgrada, ustanova, nekretnina",
+    "building-complex": "Skupina zgrada, tvrtka, neboder, poslovni centar, grad",
+    "building-complex-plus":
+      "Skupina zgrada s plusom, nova tvrtka, novi ured, nekretnine, registracija",
+    castle: "Dvorac, utvrda, tvrđava, kula, povijest, izlet",
+    church: "Crkva, misa, kršćanstvo, vjera, vjenčanje, kapela",
+    dome: "Kupola, katedrala, arhitektura, krov, spomenik",
+    "door-stairwell": "Vrata stubišta, stubište, stepenice, požarni izlaz, kat, zgrada",
+    factory: "Tvornica, industrija, proizvodnja, pogon, postrojenje",
+    fence: "Ograda, dvorište, vrt, drvo, zemljište, međa",
+    hospital: "Bolnica, zdravstvo, liječnik, klinika, hitna pomoć, pregled",
+    hotel: "Hotel, smještaj, noćenje, rezervacija, hostel, odmor",
+    house: "Kuća, dom, početna stranica, nekretnina, obitelj",
+    "house-arrow-left": "Kuća s ulaznom strelicom, useljenje, dolazak kući, ulaz, dolazak",
+    "house-arrow-right": "Kuća s izlaznom strelicom, iseljenje, odlazak od kuće, izlaz, najam",
+    "house-cog": "Kuća sa zupčanikom, pametni dom, održavanje kuće, automatika, preuređenje",
+    "house-heart": "Kuća sa srcem, dom, obitelj, dome slatki dome, toplina doma",
+    "house-plus": "Kuća s plusom, nova kuća, nekretnina, dodaj adresu",
+    "house-plus-center": "Kuća s plusom u sredini, kućna njega, dom zdravlja, klinika, liječnik",
+    "house-wifi": "Kuća s Wi-Fi signalom, wifi, kućni internet, bežična mreža, pametni dom",
+    houses: "Kuće, naselje, susjedstvo, kvart, nekretnine, selo",
+    landmark: "Zgrada sa stupovima, banka, muzej, državna ustanova, sud, financije",
+    lighthouse: "Svjetionik, more, obala, pomorstvo, svjetlo, vodič",
+    mosque: "Džamija, islam, molitva, ramazan, bajram, minaret, vjera",
+    "stairs-arrow-down-left": "Stepenice sa strelicom dolje, silazak, donji kat, podrum, stube",
+    "stairs-arrow-up-right": "Stepenice sa strelicom gore, uspon, gornji kat, penjanje, stube",
+    store: "Trgovina, dućan, prodavaonica, butik, prodaja, obrt",
+    theater: "Kazališna pozornica, kazalište, predstava, zastor, koncert, glumci",
+    "tower-control": "Kontrolni toranj, zračna luka, kontrola leta, zračni promet",
+    "warehouse-waves":
+      "Skladište s valovima, skladište podataka, podatkovno jezero, veliki podaci, analitika",
+  },
+};

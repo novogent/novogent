@@ -1,0 +1,31 @@
+{
+  "title": "Ìpolówó",
+  "promise": "Ó ń mú èèyàn wá, ó sì ń fi ohun tó ṣiṣẹ́ hàn",
+  "purpose": "Ìpolongo, àkóónú àti àtẹ̀jáde ìkànnì àwùjọ",
+  "keeps": {
+    "campaigns": "Ìpolongo ìpolówó, ìṣúná àti àbájáde wọn, nínú records/campaigns àti records/ads",
+    "content": "Kàlẹ́ńdà àkóónú, láti èrò títí dé ìgbéjáde, nínú records/content",
+    "posts": "Àtẹ̀jáde ìkànnì àwùjọ àti ìfọwọ́sí wọn, nínú records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Àkáǹtì ìpolówó",
+      "use": "Ó ń ka àbájáde, ó sì ń yí ìṣúná padà láàárín ètò"
+    },
+    "social": {
+      "name": "Àkáǹtì ìkànnì àwùjọ",
+      "use": "Ó ń gbé àtẹ̀jáde tó gba ìfọwọ́sí jáde, ó sì ń ka èsì"
+    }
+  },
+  "routines": {
+    "ads-pace": "Ìpolongo tó yà kúrò nínú ìṣúná",
+    "content-due": "Àkóónú àti àtẹ̀jáde tó tó àkókò"
+  },
+  "firstTask": "Kọ kàlẹ́ńdà àkóónú oṣù tó ń bọ̀",
+  "records": {
+    "campaigns": "Ìpolongo ìpolówó",
+    "ads": "Àbájáde ìpolówó ojoojúmọ́",
+    "content": "Àpilẹ̀kọ àti ojú ìwé",
+    "posts": "Àtẹ̀jáde ìkànnì àwùjọ"
+  }
+}

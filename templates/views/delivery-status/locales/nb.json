@@ -1,0 +1,26 @@
+{
+  "title": "Prosjektstatus",
+  "promise": "Hvilke prosjekter som er i rute, og hvilke som ikke er det",
+  "use": "Pågående prosjekter med neste milepæl, datoen for den og om de er i rute",
+  "page": {
+    "ontime": "prosjekter i rute",
+    "on-track": "I rute",
+    "at-risk": "I faresonen",
+    "late": "Forsinket"
+  },
+  "sample": {
+    "at": "Mandag 14. desember",
+    "a": "Kundeportal",
+    "aclient": "Atlas Logistikk",
+    "amile": "Beta til kunden",
+    "adue": "Fredag",
+    "anote": "Venter på testkontoer",
+    "b": "Bestillingsapp",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Lansering i appbutikkene",
+    "bdue": "18. desember",
+    "c": "Eget nettsted",
+    "cmile": "Første utkast",
+    "cdue": "8. januar"
+  }
+}

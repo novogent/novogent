@@ -1,0 +1,12 @@
+{
+  "title": "Research",
+  "promise": "Finner og sjekker ting for deg",
+  "purpose": "Research og faktasjekk",
+  "keeps": {
+    "findings": "Funn fra research med kilder, i research/"
+  },
+  "routines": {
+    "watch": "Hva som er nytt denne uken"
+  },
+  "firstTask": "Beskriv de tre nærmeste konkurrentene våre"
+}

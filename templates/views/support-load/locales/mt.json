@@ -1,0 +1,20 @@
+{
+  "title": "Mistoqsijiet tal-klijenti",
+  "promise": "X’saqsew il-klijenti u min għadu jistenna",
+  "use": "Il-mistoqsijiet tal-klijenti f’perjodu: solvuti, għadhom miftuħa, tard u s-suġġetti l-iktar komuni",
+  "page": {
+    "solved": "solvuti",
+    "open": "Miftuħa",
+    "late": "Tard",
+    "answer": "Ħin tar-risposta",
+    "topics": "L-iktar li jistaqsu"
+  },
+  "sample": {
+    "period": "Din il-ġimgħa",
+    "answer": "sagħtejn",
+    "a": "Fejn hija l-ordni tiegħi?",
+    "acause": "L-email tat-traċċar toħroġ ġurnata tard",
+    "b": "Prodotti lura",
+    "c": "Qisien"
+  }
+}

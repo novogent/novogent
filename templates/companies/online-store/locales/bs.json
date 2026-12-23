@@ -1,0 +1,69 @@
+{
+  "title": "Internetska prodavnica",
+  "promise": "Svakodnevna briga o narudžbama, zalihama i kupcima prodavnice",
+  "fits": "Prodavnica koja prodaje robu na internetu, na svojoj stranici ili na platformama za prodaju: vlastite proizvode, nabavljenu robu ili robu koju šalje dobavljač.",
+  "main": {
+    "keeps": {
+      "whole": "Cijela prodavnica: ciljevi, plan i ono što ide vlasniku",
+      "suppliers": "Razgovori s dobavljačima i partnerima"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Zalihe, narudžbe i dostava",
+      "keeps": {
+        "stock": "Stanje zaliha, minimalne količine i nabavke",
+        "orders": "Narudžbe od prijema do isporuke i vraćena roba"
+      }
+    },
+    "marketing": {
+      "when": "Prodavnica se oglašava svaki mjesec ili objavljuje više od dvaput sedmično"
+    },
+    "finance": {
+      "when": "Stiže više od deset faktura dobavljača mjesečno ili vlasnik ni petog u mjesecu ne zna kolika je bila dobit",
+      "keeps": {
+        "money": "Fakture dobavljača, isplate i mjesečni rezultat"
+      },
+      "firstTask": "Zapiši prihode i troškove za prošli mjesec"
+    },
+    "catalog": {
+      "purpose": "Stranice proizvoda",
+      "when": "Ima više od trideset stranica proizvoda ili isto pitanje o proizvodima stiže pet puta sedmično",
+      "keeps": {
+        "pages": "Stranice proizvoda i stil kojim se prodavnica obraća kupcima"
+      },
+      "firstTask": "Ocijeni sve stranice proizvoda i ponovo napiši najslabiju"
+    }
+  },
+  "goals": {
+    "sales": "Prodaja ovog mjeseca",
+    "shipped": "Narudžbe poslane na vrijeme",
+    "answered": "Odgovori poslani na vrijeme"
+  },
+  "policy": {
+    "act": "Svakodnevni posao prodavnice u okviru pravila: odgovori kupcima, ispravke stanja, ponovna nabavka unutar limita, zamjena neispravnog proizvoda, pisanje stranica i objava.",
+    "record": "Povrati novca, nabavke, novi obećani rok dostave, izmjene objavljene stranice proizvoda.",
+    "refunds": "Povrat novca iznad iznosa koji pravila prodavnice dozvoljavaju ili nakon roka za povrat.",
+    "prices": "Promjena cijene, popusta ili troška dostave.",
+    "claims": "Tvrdnje o zdravlju, sigurnosti ili sastojcima koje dobavljač nije pismeno potvrdio.",
+    "suppliers": "Novi dobavljač ili dogovor s dobavljačem."
+  },
+  "routines": {
+    "brief": "Jutarnji pregled",
+    "goals": "Brojke za ciljeve",
+    "sync": "Preuzimanje narudžbi i zaliha iz prodavnice",
+    "stock": "Niske zalihe i narudžbe koje kasne",
+    "tickets": "Kupci koji čekaju odgovor",
+    "questions": "Šta kupci pitaju",
+    "pace": "Kampanje izvan budžeta",
+    "content": "Sadržaj i objave kojima je došao rok",
+    "money": "Fakture koje dospijevaju",
+    "review": "Mjesečni pregled tima"
+  },
+  "groups": {
+    "shop": "Tim prodavnice"
+  },
+  "records": {
+    "bills": "Fakture za plaćanje"
+  }
+}

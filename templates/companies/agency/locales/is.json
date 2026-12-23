@@ -1,0 +1,151 @@
+{
+  "title": "Auglýsinga- og vefstofa",
+  "promise": "Markaðsmál og hugbúnaður fyrir viðskiptavini, frá fyrsta sölutækifæri að greiddum reikningi",
+  "fits": "Stofa sem vinnur fyrir viðskiptavini: markaðsmál, efni, hönnun, vefsvæði eða hugbúnaður, greitt eftir mánuði, tíma eða verkefni.",
+  "units": {
+    "clients": "viðskiptavinir",
+    "leads": "sölutækifæri"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Stofan öll: markmið, áætlunin og það sem fer til eigandans",
+      "priorities": "Forgangsröðun milli teyma"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Rekstur og fjármál",
+      "keeps": {
+        "books": "Sölureikningar, tímaskráning, verð og samningar",
+        "review": "Yfirferð á áhættusamri vinnu áður en hún fer út"
+      }
+    },
+    "sales": {
+      "purpose": "Nýir viðskiptavinir"
+    },
+    "growth": {
+      "purpose": "Markaðsmál viðskiptavina",
+      "keeps": {
+        "clients": "Viðskiptavinir í markaðsmálum: stefna og vikulegar skýrslur",
+        "rest": "Markaðsvinna sem enginn Botti í teyminu hefur umsjón með enn"
+      },
+      "firstTask": "Skrifa einnar síðu yfirlit yfir hvern viðskiptavin í markaðsmálum"
+    },
+    "delivery": {
+      "purpose": "Hugbúnaðarverkefni",
+      "when": "Fyrsti samningur um hugbúnaðarverkefni er undirritaður eða tvö eru í gangi samtímis",
+      "keeps": {
+        "projects": "Hugbúnaðarverkefni: áfangar, áhætta og samþykki viðskiptavina",
+        "queue": "Verkefnaröð afhendingarteymisins"
+      },
+      "firstTask": "Skrá öll verkefni í gangi og áfanga þeirra"
+    },
+    "seo": {
+      "purpose": "Leitarvélar",
+      "when": "Þrír viðskiptavinir greiða fyrir vinnu við leitarvélar",
+      "keeps": {
+        "rankings": "Sæti í leitarniðurstöðum, tæknileg leitarvélavinna og framsendingar hjá öllum viðskiptavinum"
+      },
+      "firstTask": "Skrá stöðu hvers viðskiptavinar í leitarniðurstöðum"
+    },
+    "content": {
+      "purpose": "Greinar, síður og tölvupóstur",
+      "when": "Viðskiptavinum er lofað meira en tíu textum á mánuði",
+      "keeps": {
+        "calendar": "Verklýsingar, drög og efnisdagatalið"
+      },
+      "firstTask": "Skrifa efni næstu fjögurra vikna fyrir hvern viðskiptavin"
+    },
+    "ads": {
+      "purpose": "Auglýsingaherferðir",
+      "when": "Fleiri en þrír auglýsingareikningar eru í gangi eða auglýsingakostnaður fer yfir 10.000 USD á mánuði",
+      "keeps": {
+        "campaigns": "Auglýsingaherferðir: fjárheimildir, kostnaður og ávöxtun"
+      },
+      "firstTask": "Skrá allar herferðir í gangi og fjárheimildir þeirra"
+    },
+    "social": {
+      "purpose": "Samfélagsmiðlar",
+      "when": "Færslur birtast daglega fyrir tvo viðskiptavini eða fleiri",
+      "keeps": {
+        "posts": "Færslur á samfélagsmiðlum, samþykki þeirra og svör til fylgjenda"
+      },
+      "firstTask": "Skrá allar færslur á áætlun og samþykki þeirra"
+    },
+    "design": {
+      "purpose": "Skjámyndir og hönnunarkerfi",
+      "when": "Öll ný verkefni þurfa að bíða eftir hönnun áður en þau hefjast",
+      "keeps": {
+        "screens": "Skjámyndir, hönnunarkerfi og samþykki á hönnun"
+      },
+      "firstTask": "Safna hönnun allra viðskiptavina á einn stað"
+    },
+    "dev": {
+      "purpose": "Kóði viðskiptavina",
+      "when": "`delivery` er með kóða sem þarf að skrifa í hverri viku",
+      "keeps": {
+        "code": "Kóði viðskiptavina: hver breyting er prófuð áður en henni er lýst sem lokið"
+      }
+    },
+    "qa": {
+      "purpose": "Prófanir",
+      "when": "Eitthvað er gefið út í hverri viku eða viðskiptavinur fann tvisvar í sama mánuði villu sem við misstum af",
+      "keeps": {
+        "tests": "Prófanir, útgáfuathuganir og villuskýrslur"
+      },
+      "firstTask": "Keyra prófanir allra verkefna og skrifa gátlista fyrir útgáfu þeirra"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Leitarstjórnborð viðskiptavina",
+      "use": "Les sæti og skriðvillur"
+    },
+    "ads": {
+      "name": "Auglýsingareikningar viðskiptavina",
+      "use": "Les niðurstöður og breytir fjárheimildum innan samþykktrar heildarupphæðar"
+    },
+    "social": {
+      "name": "Samfélagsmiðlareikningar viðskiptavina",
+      "use": "Birtir samþykktar færslur og les svör"
+    }
+  },
+  "goals": {
+    "revenue": "Fastar mánaðartekjur",
+    "clients": "Viðskiptavinir með mánaðargjald",
+    "onTime": "Áfangar afhentir á réttum tíma",
+    "leads": "Vænleg sölutækifæri í þessum mánuði",
+    "adReturn": "Ávöxtun auglýsinga viðskiptavina í þessum mánuði"
+  },
+  "policy": {
+    "act": "Vinna fyrir viðskiptavini innan undirritaðs samnings, verðskrár og samþykktrar fjárheimildar: skrifa, smíða, birta á prófunarvef og færa fé innan heildarupphæðar.",
+    "record": "Tilfærslur á fjárheimildum yfir 10%, útgáfur í rekstri og allt sem fer til viðskiptavinar í nafni stofunnar.",
+    "contracts": "Að undirrita, breyta eða segja upp samningi við viðskiptavin.",
+    "prices": "Verð, afsláttur eða mánaðargjald utan verðskrár.",
+    "release": "Að setja hugbúnað viðskiptavinar í rekstur án skriflegs samþykkis hans.",
+    "claims": "Fullyrðingar um heilsu, fjármál eða lög í textum viðskiptavina áður en sérfræðingur samþykkir þær."
+  },
+  "routines": {
+    "brief": "Morgunyfirlit",
+    "goals": "Tölur markmiða",
+    "leads": "Sölutækifæri sem þarf að sinna",
+    "money": "Greiðslur á gjalddaga",
+    "unbilled": "Vinna sem á eftir að rukka",
+    "reports": "Vikulegar skýrslur til viðskiptavina",
+    "pace": "Herferðir utan fjárheimildar",
+    "content": "Efni á áætlun",
+    "posts": "Færslur sem bíða samþykkis",
+    "ranks": "Leitarorð sem féllu",
+    "milestones": "Áfangar í hættu",
+    "tests": "Prófanir á nóttunni",
+    "review": "Mánaðaryfirlit teymisins"
+  },
+  "groups": {
+    "leads": "Teymisstjórar",
+    "growth": "Markaðsteymi",
+    "delivery": "Afhendingarteymi"
+  },
+  "records": {
+    "rankings": "Sæti í leitarniðurstöðum"
+  }
+}

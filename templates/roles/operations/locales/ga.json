@@ -1,0 +1,24 @@
+{
+  "title": "Oibríochtaí",
+  "promise": "Coinníonn sé stoc agus orduithe ag gluaiseacht",
+  "purpose": "Stoc, orduithe agus soláthraithe",
+  "keeps": {
+    "stock": "Líon an stoic agus teorainneacha athordaithe, i records/products",
+    "orders": "Orduithe ón uair a chuirtear isteach iad go dtí go seachadtar iad, i records/orders",
+    "suppliers": "Ceannacháin agus soláthraithe"
+  },
+  "accounts": {
+    "shop": {
+      "name": "An siopa nó an córas orduithe",
+      "use": "Léann sé orduithe agus stoc, agus marcálann sé orduithe mar sheolta"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stoc íseal agus orduithe déanacha"
+  },
+  "firstTask": "Comhair an stoc agus socraigh teorainneacha athordaithe",
+  "records": {
+    "products": "Táirgí",
+    "orders": "Orduithe"
+  }
+}

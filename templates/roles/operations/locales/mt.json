@@ -1,0 +1,24 @@
+{
+  "title": "Operazzjonijiet",
+  "promise": "Iżomm l-istokk u l-ordnijiet għaddejjin",
+  "purpose": "Stokk, ordnijiet u fornituri",
+  "keeps": {
+    "stock": "L-għadd tal-istokk u l-limiti biex terġa’ tordna, f’records/products",
+    "orders": "L-ordnijiet minn meta jsiru sakemm jaslu, f’records/orders",
+    "suppliers": "Ix-xiri u l-fornituri"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Is-sistema tal-ħanut jew tal-ordnijiet",
+      "use": "Jaqra l-ordnijiet u l-istokk, u jimmarka l-ordnijiet li ntbagħtu"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stokk baxx u ordnijiet tard"
+  },
+  "firstTask": "Għodd l-istokk u ssettja l-limiti biex terġa’ tordna",
+  "records": {
+    "products": "Prodotti",
+    "orders": "Ordnijiet"
+  }
+}

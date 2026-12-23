@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const communication: Translated = {
+  name: "Samskipti",
+  icons: {
+    "audio-lines": "Hljóðlínur, tónjafnari, tónlist, hljóðupptaka, tíðni, hlusta",
+    "audio-lines-off": "Hljóðlínur yfirstrikaðar, hljóðlaust, þögn, slökkt á hljóði",
+    "audio-lines-x": "Hljóðlínur með krossi, hljóðlaust, þögn, hljóðvilla",
+    "audio-waveform": "Hljóðbylgja, tónlist, hljóðupptaka, tíðni, titringur, hlaðvarp",
+    "book-user": "Símaskrá, tengiliðir, símanúmer, heimilisföng, vinir, fjölskylda",
+    "circle-fading-plus":
+      "Dofnandi hringur með plús, ný saga, story, bæta við færslu, samfélagsmiðlar",
+    contact: "Tengiliðaspjald, tengiliður, nafnspjald, símaskrá, vinur",
+    "contact-round": "Hringlaga tengiliðaspjald, tengiliður, nafnspjald, símaskrá",
+    headset: "Heyrnartól með hljóðnema, þjónustuver, símsvörun, aðstoð, tölvuleikir",
+    "message-circle": "Hringlaga talblaðra, spjall, athugasemd, samtal, skilaboð",
+    "message-circle-check": "Hringlaga talblaðra með haki, svarað, leyst, afhent, spjall",
+    "message-circle-code": "Hringlaga talblaðra með kóða, kóðarýni, forritun, athugasemd",
+    "message-circle-dashed":
+      "Hringlaga talblaðra með strikalínu, drög að skilaboðum, í bið, spjall",
+    "message-circle-dashed-check":
+      "Hringlaga talblaðra með strikalínu og haki, samþykkt til bráðabirgða, í bið, drög",
+    "message-circle-heart": "Hringlaga talblaðra með hjarta, ást, þakkir, hrós, stefnumót",
+    "message-circle-more": "Hringlaga talblaðra með þremur punktum, er að skrifa, bíður, spjall",
+    "message-circle-off":
+      "Hringlaga talblaðra yfirstrikuð, þögn, lokað fyrir athugasemdir, ekkert spjall",
+    "message-circle-plus":
+      "Hringlaga talblaðra með plús, nýtt spjall, ný skilaboð, bæta við athugasemd",
+    "message-circle-question-mark":
+      "Hringlaga talblaðra með spurningarmerki, spyrja, hjálp, aðstoð, spurt og svarað",
+    "message-circle-reply": "Hringlaga talblaðra með ör til baka, svara, svar, spjall",
+    "message-circle-text": "Hringlaga talblaðra með texta, sms, spjall, texti, athugasemd",
+    "message-circle-x": "Hringlaga talblaðra með krossi, eyða skilaboðum, loka spjalli, hætta við",
+    "message-square": "Ferhyrnd talblaðra, spjall, athugasemd, samtal, skilaboð",
+    "message-square-check": "Ferhyrnd talblaðra með haki, svarað, leyst, afhent, spjall",
+    "message-square-code": "Ferhyrnd talblaðra með kóða, kóðarýni, forritun, athugasemd",
+    "message-square-dashed": "Ferhyrnd talblaðra með strikalínu, drög að skilaboðum, í bið, spjall",
+    "message-square-diff": "Ferhyrnd talblaðra með plús og mínus, breytingar, munur, kóðarýni",
+    "message-square-heart": "Ferhyrnd talblaðra með hjarta, ást, þakkir, hrós, stefnumót",
+    "message-square-more": "Ferhyrnd talblaðra með þremur punktum, er að skrifa, bíður, spjall",
+    "message-square-off":
+      "Ferhyrnd talblaðra yfirstrikuð, þögn, lokað fyrir athugasemdir, ekkert spjall",
+    "message-square-plus": "Ferhyrnd talblaðra með plús, nýtt spjall, tillaga, bæta við athugasemd",
+    "message-square-quote": "Ferhyrnd talblaðra með gæsalöppum, tilvitnun, umsögn, ummæli, meðmæli",
+    "message-square-reply": "Ferhyrnd talblaðra með ör til baka, svara, svar, spjall",
+    "message-square-share": "Ferhyrnd talblaðra með ör út, deila skilaboðum, áframsenda, senda",
+    "message-square-text": "Ferhyrnd talblaðra með texta, sms, spjall, texti, athugasemd",
+    "message-square-x": "Ferhyrnd talblaðra með krossi, eyða skilaboðum, loka spjalli, hætta við",
+    "messages-circle": "Hringlaga talblöðrur, samtöl, hópspjall, umræða, viðtal",
+    "messages-square": "Ferhyrndar talblöðrur, samtöl, hópspjall, umræða, spjallborð",
+    mic: "Hljóðnemi, míkrófónn, upptaka, tala, hlaðvarp, útvarp",
+    "mic-audio-lines": "Hljóðnemi með hljóðlínum, raddinnsláttur, upptaka, rödd, tal",
+    "mic-off": "Hljóðnemi yfirstrikaður, slökkt á hljóðnema, hljóðlaust, þögn",
+    newspaper: "Dagblað, fréttir, fjölmiðlar, grein, blað, fyrirsögn",
+    "notebook-tabs": "Stílabók með flipum, símaskrá, tengiliðir, heimilisföng, stafrófsröð",
+    projector: "Skjávarpi, kynning, bíó, kvikmynd, fundur, glærur",
+    tv: "Sjónvarp, útsending, þættir, stöð, skjár, bíómynd",
+    voicemail: "Talhólf, símsvari, sími, talskilaboð, upptaka",
+    volume: "Hátalaratákn, hátalari, hljóð, tónlist, hljóðstyrkur",
+    "volume-1": "Hátalari með lágu hljóði, lækka, hljóðstyrkur, tónlist",
+    "volume-2": "Hátalari með háu hljóði, hækka, hljóðstyrkur, tónlist",
+    "volume-off": "Hátalari yfirstrikaður, slökkt á hljóði, hljóðlaust, þögn",
+    "volume-x": "Hátalari með krossi, hljóðlaust, þögn, ekkert hljóð",
+    webcam: "Vefmyndavél, myndsímtal, fjarfundur, tölva, myndavél",
+    "webcam-off": "Vefmyndavél yfirstrikuð, slökkt á myndavél, engin mynd, friðhelgi",
+  },
+};

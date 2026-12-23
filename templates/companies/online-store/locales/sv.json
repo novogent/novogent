@@ -1,0 +1,69 @@
+{
+  "title": "Nätbutik",
+  "promise": "Butikens ordrar, lager och kunder, omskötta varje dag",
+  "fits": "En butik som säljer varor på nätet, på egen webbplats eller marknadsplatser: egna produkter, inköpta varor eller varor som leverantören skickar.",
+  "main": {
+    "keeps": {
+      "whole": "Hela butiken: målen, planen och det som går till ägaren",
+      "suppliers": "Kontakten med leverantörer och partner"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Lager, ordrar och frakt",
+      "keeps": {
+        "stock": "Lagersaldon, beställningspunkter och inköp",
+        "orders": "Ordrar från beställning till leverans samt returer"
+      }
+    },
+    "marketing": {
+      "when": "När butiken annonserar varje månad eller gör fler än två inlägg i veckan"
+    },
+    "finance": {
+      "when": "När det kommer fler än tio leverantörsfakturor i månaden eller ägaren inte vet månadens vinst senast den femte dagen",
+      "keeps": {
+        "money": "Leverantörsfakturor, utbetalningar och månadens resultat"
+      },
+      "firstTask": "Skriv ner förra månadens intäkter och kostnader"
+    },
+    "catalog": {
+      "purpose": "Produktsidor",
+      "when": "När butiken har fler än trettio produktsidor eller samma produktfråga kommer fem gånger i veckan",
+      "keeps": {
+        "pages": "Produktsidor och butikens tonalitet"
+      },
+      "firstTask": "Betygsätt alla produktsidor och skriv om den svagaste"
+    }
+  },
+  "goals": {
+    "sales": "Försäljning den här månaden",
+    "shipped": "Ordrar skickade i tid",
+    "answered": "Frågor besvarade i tid"
+  },
+  "policy": {
+    "act": "Butikens vardag inom reglerna: svara kunder, rätta lagersaldon, beställa mer inom gränsen, byta en trasig vara och skriva sidor och inlägg.",
+    "record": "Återbetalningar, inköp, nya leveranslöften och ändringar på publicerade produktsidor.",
+    "refunds": "En återbetalning över beloppet som butikens regler tillåter eller efter returtiden.",
+    "prices": "Att ändra ett pris, en rabatt eller en fraktavgift.",
+    "claims": "Påståenden om hälsa, säkerhet eller innehåll som leverantören inte har bekräftat skriftligt.",
+    "suppliers": "En ny leverantör eller ett avtal med en leverantör."
+  },
+  "routines": {
+    "brief": "Morgonöversikt",
+    "goals": "Siffror för målen",
+    "sync": "Hämta in butikens ordrar och lager",
+    "stock": "Lågt lager och försenade ordrar",
+    "tickets": "Kunder som väntar",
+    "questions": "Det här frågar kunderna om",
+    "pace": "Kampanjer som avviker från budgeten",
+    "content": "Innehåll och inlägg på tur",
+    "money": "Räkningar som förfaller",
+    "review": "Månadens genomgång av teamet"
+  },
+  "groups": {
+    "shop": "Butiksteamet"
+  },
+  "records": {
+    "bills": "Räkningar att betala"
+  }
+}

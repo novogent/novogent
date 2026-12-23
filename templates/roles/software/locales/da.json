@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Bygger, tester og retter din software",
+  "purpose": "Kode, tests og udgivelser",
+  "keeps": {
+    "projects": "Softwareprojekter og deres milepæle, i records/projects og records/milestones",
+    "code": "Koden under projects/ og dens tests"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repositoryet med koden",
+      "use": "Læser koden og arbejder på branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Milepæle i fare"
+  },
+  "firstTask": "Få hvert projekt til at køre, og noter, hvordan det står til",
+  "records": {
+    "projects": "Softwareprojekter",
+    "milestones": "Milepæle"
+  }
+}

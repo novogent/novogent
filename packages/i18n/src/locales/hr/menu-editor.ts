@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Uredi izbornik",
+  saved: "Izbornik je spremljen.",
+  undone: "Vraćen je prethodni izbornik.",
+  unavailable: "Izbornik nije učitan. Pokušajte ponovno.",
+  failed: "Izbornik nije spremljen. Pokušajte ponovno.",
+  conflict:
+    "Izbornik je u međuvremenu promijenjen na drugom mjestu. Ponovno otvorite uređivanje za najnoviju verziju.",
+  hint: "Povucite stranice i grupe kamo želite. Skrivene stranice ostaju pod „Više”.",
+  main: "Glavni izbornik",
+  show: "Prikaži u izborniku: {{name}}",
+  hide: "Premjesti pod „Više”: {{name}}",
+  hidden: "{{name}} je sada pod „Više”.",
+  allShown: "Sve su stranice u izborniku. Povucite ovamo onu koju želite sakriti.",
+  up: "Pomakni gore",
+  down: "Pomakni dolje",
+  options: "Opcije za „{{name}}”",
+  moveTo: "Premjesti u",
+  empty: "Povucite stranicu ovamo.",
+  addGroup: "Dodaj grupu",
+  addGroupHint: "Ili ovamo ispustite stranicu i započnite grupu s njom.",
+  groupName: "Naziv grupe",
+  untitled: "Nova grupa",
+  groupPlaceholder: "Učenje, putovanja…",
+  removeGroup: "Razgrupiraj, zadrži stranice",
+  titleError: "Svaka grupa treba imati drukčiji naziv.",
+  invalid:
+    "Provjerite jesu li nazivi grupa različiti i pojavljuje li se svaka stranica samo jednom.",
+  limit: "Najveći broj grupa je {{max}}.",
+  placed: "{{name}}: {{group}}, {{position}}. mjesto.",
+  movedGroup: "{{name}} je sada {{position}}. grupa.",
+  ungrouped: "Stranice iz grupe {{name}} sada su u glavnom izborniku.",
+  reset: "Vrati zadano",
+  undo: "Poništi posljednje spremanje",
+  save: "Spremi izbornik",
+};

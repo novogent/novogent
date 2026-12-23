@@ -1,0 +1,69 @@
+{
+  "title": "Netverslun",
+  "promise": "Pantanir, birgðir og viðskiptavinir verslunar í góðum höndum alla daga",
+  "fits": "Verslun sem selur vörur á netinu, á eigin vefsvæði eða markaðstorgum: eigin vörur, innkeyptar vörur eða vörur sem birgir sendir.",
+  "main": {
+    "keeps": {
+      "whole": "Verslunin öll: markmið, áætlunin og það sem fer til eigandans",
+      "suppliers": "Samskipti við birgja og samstarfsaðila"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Birgðir, pantanir og sendingar",
+      "keeps": {
+        "stock": "Birgðatölur, pöntunarmörk og innkaup",
+        "orders": "Pantanir frá kaupum til afhendingar og vörur sem er skilað"
+      }
+    },
+    "marketing": {
+      "when": "Verslunin auglýsir í hverjum mánuði eða birtir færslur oftar en tvisvar í viku"
+    },
+    "finance": {
+      "when": "Fleiri en tíu reikningar frá birgjum á mánuði eða eigandinn þekkir ekki hagnað liðins mánaðar á fimmta degi",
+      "keeps": {
+        "money": "Reikningar frá birgjum, útborganir og afkoma mánaðarins"
+      },
+      "firstTask": "Skrifa tekjur og gjöld síðasta mánaðar"
+    },
+    "catalog": {
+      "purpose": "Vörusíður",
+      "when": "Fleiri en þrjátíu vörusíður eða sama spurning um vörur berst fimm sinnum í viku",
+      "keeps": {
+        "pages": "Vörusíður og rödd verslunarinnar"
+      },
+      "firstTask": "Gefa hverri vörusíðu einkunn og endurskrifa þá slökustu"
+    }
+  },
+  "goals": {
+    "sales": "Sala í þessum mánuði",
+    "shipped": "Pantanir sendar á réttum tíma",
+    "answered": "Spurningum svarað á réttum tíma"
+  },
+  "policy": {
+    "act": "Dagleg verslunarstörf innan reglnanna: svara viðskiptavinum, leiðrétta birgðatölur, panta aftur innan marka, skipta út gallaðri vöru, skrifa síður og færslur.",
+    "record": "Endurgreiðslur, innkaup, nýtt loforð um afhendingu og breytingar á vörusíðu sem er í birtingu.",
+    "refunds": "Endurgreiðsla umfram þá upphæð sem reglur verslunarinnar leyfa eða eftir að skilarétti lýkur.",
+    "prices": "Að breyta verði, afslætti eða sendingargjaldi.",
+    "claims": "Fullyrðingar um heilsu, öryggi eða innihald sem birgirinn hefur ekki staðfest skriflega.",
+    "suppliers": "Nýr birgir eða samningur við birgi."
+  },
+  "routines": {
+    "brief": "Morgunyfirlit",
+    "goals": "Tölur markmiða",
+    "sync": "Afrita pantanir og birgðir verslunarinnar",
+    "stock": "Lágar birgðir og seinkaðar pantanir",
+    "tickets": "Viðskiptavinir sem bíða",
+    "questions": "Það sem viðskiptavinir spyrja um",
+    "pace": "Herferðir utan fjárheimildar",
+    "content": "Efni og færslur á áætlun",
+    "money": "Reikningar á gjalddaga",
+    "review": "Mánaðaryfirlit teymisins"
+  },
+  "groups": {
+    "shop": "Verslunarteymi"
+  },
+  "records": {
+    "bills": "Ógreiddir reikningar"
+  }
+}

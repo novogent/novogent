@@ -1,0 +1,18 @@
+{
+  "title": "Načrtovanje",
+  "promise": "Natrpan teden spremeni v načrt",
+  "purpose": "Načrti, urniki in seznami nalog",
+  "keeps": {
+    "week": "Načrt tedna, v plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Koledar",
+      "use": "Bere sestanke in proste termine"
+    }
+  },
+  "routines": {
+    "week-plan": "Načrt tedna"
+  },
+  "firstTask": "Načrtuj ta teden"
+}

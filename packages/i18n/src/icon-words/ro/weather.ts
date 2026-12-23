@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Vreme",
+  icons: {
+    cloud: "Nor, vreme, cer, cloud, înnorat, stocare în cloud",
+    "cloud-drizzle": "Nor cu burniță, burează, ploaie ușoară, vreme",
+    "cloud-exclamation-point":
+      "Nor cu semnul exclamării, cloud, problemă de conexiune, eroare de sincronizare, avertisment",
+    "cloud-fog": "Nor cu ceață, ceață, vizibilitate redusă, vreme",
+    "cloud-hail": "Nor cu grindină, grindină, precipitații, furtună, vreme",
+    "cloud-lightning": "Nor cu fulger, furtună, tunet, trăsnet, vreme",
+    "cloud-moon": "Nor cu lună, noapte, parțial noros, vreme",
+    "cloud-moon-rain": "Nor cu lună și ploaie, ploaie noaptea, averse, vreme",
+    "cloud-off": "Nor cu linie oblică, cloud, offline, fără conexiune, nesincronizat",
+    "cloud-rain": "Nor cu ploaie, ploaie, averse, precipitații, umbrelă, vreme",
+    "cloud-rain-wind": "Nor cu ploaie și vânt, furtună, vijelie, averse, vreme",
+    "cloud-snow": "Nor cu ninsoare, zăpadă, viscol, iarnă, vreme",
+    "cloud-sun": "Nor cu soare, parțial noros, zi, vreme",
+    "cloud-sun-rain": "Nor cu soare și ploaie, ploaie de vară, averse, vreme",
+    cloudy: "Nori, înnorat, cer acoperit, noros, vreme",
+    droplet: "Picătură, apă, lichid, ploaie, umiditate, sânge",
+    "droplet-off": "Picătură cu linie oblică, fără apă, uscat, impermeabil, apă oprită",
+    droplets: "Picături, apă, umiditate, ploaie, transpirație, lichid",
+    flame: "Flacără, foc, incendiu, fierbinte, popular, în tendințe",
+    haze: "Soare în ceață, pâclă, orizont, cețos, vreme",
+    parasol: "Umbrelă de soare, umbrelă de plajă, plajă, mare, vară, umbră, vacanță",
+    rainbow: "Curcubeu, culori, vreme, speranță, după ploaie",
+    snowflake: "Fulg de zăpadă, iarnă, frig, ger, ninsoare, îngheț",
+    "sun-snow": "Soare și zăpadă, anotimpuri, cald și rece, climatizare, temperatură",
+    sunrise: "Răsărit de soare, dimineață, zori, devreme, soare",
+    sunset: "Apus de soare, seară, asfințit, amurg, soare",
+    thermometer: "Termometru, temperatură, febră, grade, vreme",
+    "thermometer-snowflake":
+      "Termometru cu fulg de zăpadă, ger, îngheț, temperatură scăzută, iarnă",
+    "thermometer-sun": "Termometru cu soare, caniculă, temperatură ridicată, vară, căldură",
+    tornado: "Tornadă, uragan, furtună, vânt, vârtej, dezastru",
+    umbrella: "Umbrelă, ploaie, asigurare, vreme, protecție",
+    "umbrella-off": "Umbrelă cu linie oblică, fără asigurare, neprotejat, fără ploaie",
+    "waves-vertical": "Abur, căldură, fierbinte, fum, miros, clocot, saună",
+    zap: "Fulger, electricitate, rapid, energie, trăsnet, bliț, curent",
+  },
+};

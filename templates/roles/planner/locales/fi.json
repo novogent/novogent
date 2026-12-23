@@ -1,0 +1,18 @@
+{
+  "title": "Suunnittelija",
+  "promise": "Tekee kiireisestä viikosta suunnitelman",
+  "purpose": "Suunnitelmat, aikataulut ja tehtävälistat",
+  "keeps": {
+    "week": "Viikon suunnitelma (plans/)"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalenteri",
+      "use": "Lukee tapaamiset ja vapaat ajat"
+    }
+  },
+  "routines": {
+    "week-plan": "Viikon suunnitelma"
+  },
+  "firstTask": "Suunnittele tämä viikko"
+}

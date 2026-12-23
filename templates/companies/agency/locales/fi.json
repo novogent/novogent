@@ -1,0 +1,151 @@
+{
+  "title": "Digitoimisto",
+  "promise": "Markkinointia ja ohjelmistoja asiakkaille, ensimmäisestä liidistä maksettuun laskuun",
+  "fits": "Toimisto tai studio, joka tekee töitä asiakkaille: markkinointia, sisältöä, suunnittelua, verkkosivuja tai ohjelmistoja kuukausi-, tunti- tai projektihinnalla.",
+  "units": {
+    "clients": "asiakasta",
+    "leads": "liidiä"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Koko toimisto: tavoitteet, suunnitelma ja omistajalle vietävät asiat",
+      "priorities": "Tiimien väliset prioriteetit"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operaatiot ja talous",
+      "keeps": {
+        "books": "Laskut, työtunnit, hinnat ja sopimukset",
+        "review": "Riskialttiin työn tarkistus, ennen kuin se lähtee ulos"
+      }
+    },
+    "sales": {
+      "purpose": "Uudet asiakkaat"
+    },
+    "growth": {
+      "purpose": "Markkinointiasiakkaat",
+      "keeps": {
+        "clients": "Markkinointiasiakkaat: strategia ja viikkoraportit",
+        "rest": "Markkinointityö, josta mikään tiimin Botti ei vielä vastaa"
+      },
+      "firstTask": "Kirjoita jokaisesta markkinointiasiakkaasta yhden sivun yhteenveto"
+    },
+    "delivery": {
+      "purpose": "Ohjelmistoprojektit",
+      "when": "Ensimmäisen ohjelmistoprojektin sopimus on allekirjoitettu tai kaksi projektia on käynnissä yhtä aikaa",
+      "keeps": {
+        "projects": "Ohjelmistoprojektit: välitavoitteet, riskit ja asiakkaiden hyväksynnät",
+        "queue": "Toteutustiimin työjono"
+      },
+      "firstTask": "Kirjaa kaikki käynnissä olevat projektit ja niiden välitavoitteet"
+    },
+    "seo": {
+      "purpose": "Hakukonenäkyvyys",
+      "when": "Kolme asiakasta maksaa hakukoneoptimoinnista",
+      "keeps": {
+        "rankings": "Jokaisen asiakkaan hakusijoitukset, tekninen hakukoneoptimointi ja uudelleenohjaukset"
+      },
+      "firstTask": "Kirjaa jokaisen asiakkaan sijoitukset hakutuloksissa"
+    },
+    "content": {
+      "purpose": "Artikkelit, sivut ja sähköpostit",
+      "when": "Asiakkaille on luvattu yli kymmenen sisältöä kuukaudessa",
+      "keeps": {
+        "calendar": "Toimeksiannot, luonnokset ja sisältökalenteri"
+      },
+      "firstTask": "Kirjoita jokaisen asiakkaan seuraavien neljän viikon sisällöt"
+    },
+    "ads": {
+      "purpose": "Mainoskampanjat",
+      "when": "Mainostilejä on käytössä yli kolme tai mainontaan kuluu yli 10 000 USD kuukaudessa",
+      "keeps": {
+        "campaigns": "Mainoskampanjat: budjetit, kulut ja tuotto"
+      },
+      "firstTask": "Kirjaa kaikki käynnissä olevat kampanjat ja niiden budjetit"
+    },
+    "social": {
+      "purpose": "Sosiaalinen media",
+      "when": "Julkaisuja lähtee joka päivä vähintään kahdelle asiakkaalle",
+      "keeps": {
+        "posts": "Somejulkaisut, niiden hyväksyntä ja vastaukset yhteisölle"
+      },
+      "firstTask": "Kirjaa kaikki suunnitellut julkaisut ja niiden hyväksynnät"
+    },
+    "design": {
+      "purpose": "Käyttöliittymät ja design-järjestelmät",
+      "when": "Jokainen uusi projekti joutuu odottamaan suunnittelua, ennen kuin se voi alkaa",
+      "keeps": {
+        "screens": "Käyttöliittymät, design-järjestelmät ja designien hyväksynnät"
+      },
+      "firstTask": "Kokoa kaikkien asiakkaiden designit yhteen paikkaan"
+    },
+    "dev": {
+      "purpose": "Asiakkaiden koodi",
+      "when": "Botilla `delivery` on joka viikko koodia kirjoitettavana",
+      "keeps": {
+        "code": "Asiakkaiden koodi: jokainen muutos tarkistetaan, ennen kuin se ilmoitetaan valmiiksi"
+      }
+    },
+    "qa": {
+      "purpose": "Testaus",
+      "when": "Jotain julkaistaan joka viikko tai asiakas on löytänyt kuukauden aikana kahdesti vian, jota emme huomanneet",
+      "keeps": {
+        "tests": "Testiajot, julkaisujen tarkistukset ja vikailmoitukset"
+      },
+      "firstTask": "Aja jokaisen projektin testit ja kirjoita sille julkaisun tarkistuslista"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Asiakkaiden hakukonsolit",
+      "use": "Lukee hakusijoitukset ja indeksointivirheet"
+    },
+    "ads": {
+      "name": "Asiakkaiden mainostilit",
+      "use": "Lukee tulokset ja muuttaa budjetteja hyväksytyn kokonaissumman rajoissa"
+    },
+    "social": {
+      "name": "Asiakkaiden sometilit",
+      "use": "Julkaisee hyväksytyt julkaisut ja lukee vastaukset"
+    }
+  },
+  "goals": {
+    "revenue": "Kuukausittainen jatkuva liikevaihto",
+    "clients": "Asiakkaat, joilla on kuukausimaksu",
+    "onTime": "Ajallaan saavutetut välitavoitteet",
+    "leads": "Kelvolliset liidit tässä kuussa",
+    "adReturn": "Asiakkaiden mainonnan tuotto tässä kuussa"
+  },
+  "policy": {
+    "act": "Asiakastyö allekirjoitetun sopimuksen, hinnaston ja hyväksytyn budjetin rajoissa: kirjoittaminen, rakentaminen, julkaisu testisivustolle, budjetin siirrot kokonaissumman sisällä.",
+    "record": "Yli 10 %:n budjettisiirrot, tuotantojulkaisut ja kaikki, mitä asiakkaalle lähetetään toimiston nimissä.",
+    "contracts": "Asiakassopimuksen allekirjoittaminen, muuttaminen tai päättäminen.",
+    "prices": "Hinnastosta poikkeava hinta, alennus tai kuukausimaksu.",
+    "release": "Asiakkaan ohjelmiston julkaisu tuotantoon ilman asiakkaan kirjallista lupaa.",
+    "claims": "Terveyttä, rahoitusta tai lakia koskevat väitteet asiakkaan teksteissä, ennen kuin asiantuntija on hyväksynyt ne."
+  },
+  "routines": {
+    "brief": "Aamukatsaus",
+    "goals": "Tavoitteiden luvut",
+    "leads": "Yhteydenottoa odottavat liidit",
+    "money": "Erääntyvät maksut",
+    "unbilled": "Laskuttamattomat työt",
+    "reports": "Asiakkaiden viikkoraportit",
+    "pace": "Budjetistaan poikkeavat kampanjat",
+    "content": "Tehtävät sisällöt",
+    "posts": "Hyväksyntää odottavat julkaisut",
+    "ranks": "Pudonneet hakusanat",
+    "milestones": "Vaarassa olevat välitavoitteet",
+    "tests": "Öiset testit",
+    "review": "Tiimin kuukausikatsaus"
+  },
+  "groups": {
+    "leads": "Tiimien vetäjät",
+    "growth": "Markkinointitiimi",
+    "delivery": "Toteutustiimi"
+  },
+  "records": {
+    "rankings": "Hakusijoitukset"
+  }
+}

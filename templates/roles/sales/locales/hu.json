@@ -1,0 +1,22 @@
+{
+  "title": "Értékesítés",
+  "promise": "Egyetlen érdeklődőről sem feledkezik meg",
+  "purpose": "Érdeklődők, ajánlatok és utánkövetés",
+  "keeps": {
+    "leads": "Az érdeklődők és a következő lépés mindegyiknél, itt: records/leads",
+    "offers": "Ajánlatok és utánkövetés, amíg az érdeklődőből ügyfél nem lesz, vagy el nem áll"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "A postafiók, ahová az érdeklődők írnak",
+      "use": "Elolvassa az új megkereséseket, és megírja a válaszok piszkozatát"
+    }
+  },
+  "routines": {
+    "leads-due": "Megkeresendő érdeklődők"
+  },
+  "firstTask": "Írd össze az összes nyitott érdeklődőt",
+  "records": {
+    "leads": "Érdeklődők"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Tambayoyin kwastomomi",
+  "promise": "Abin da kwastomomi suka tambaya da waɗanda ke jira",
+  "use": "Tambayoyin kwastomomi a wani lokaci: waɗanda aka warware, waɗanda suka rage, waɗanda suka makara da batutuwan da suka fi zuwa",
+  "page": {
+    "solved": "an warware",
+    "open": "Sun rage",
+    "late": "Sun makara",
+    "answer": "Lokacin amsawa",
+    "topics": "Mafi yawan tambaya"
+  },
+  "sample": {
+    "period": "Wannan makon",
+    "answer": "Awa 2",
+    "a": "Ina odata take?",
+    "acause": "Imel ɗin bin sawun kaya na fita a makare da kwana ɗaya",
+    "b": "Mayar da kaya",
+    "c": "Girma"
+  }
+}

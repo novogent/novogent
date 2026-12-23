@@ -1,0 +1,22 @@
+{
+  "title": "Pardavimų piltuvėlis",
+  "promise": "Kiek potencialių klientų yra kiekviename etape",
+  "use": "Kuriame etape yra potencialūs klientai, kiek jų tampa klientais ir kuriais pasirūpinti pirmiausia",
+  "page": {
+    "won": "potencialių klientų tapo klientais",
+    "next": "Toliau"
+  },
+  "sample": {
+    "period": "Gruodis",
+    "new": "Nauji",
+    "talk": "Tariamasi",
+    "offer": "Pasiūlymas išsiųstas",
+    "won": "Laimėta",
+    "a": "Viešbutis „Bayview“",
+    "astep": "Paskambinti dėl pasiūlymo",
+    "b": "Odontologija „Oak Street“",
+    "bstep": "Išsiųsti kainoraštį",
+    "today": "Šiandien",
+    "friday": "Penktadienis"
+  }
+}

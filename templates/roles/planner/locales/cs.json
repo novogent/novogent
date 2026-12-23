@@ -1,0 +1,18 @@
+{
+  "title": "Plánování",
+  "promise": "Udělá z nabitého týdne plán",
+  "purpose": "Plány, rozvrhy a co je potřeba udělat",
+  "keeps": {
+    "week": "Plán na týden, v plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendář",
+      "use": "Čte schůzky a volný čas"
+    }
+  },
+  "routines": {
+    "week-plan": "Plán na týden"
+  },
+  "firstTask": "Naplánuj tento týden"
+}

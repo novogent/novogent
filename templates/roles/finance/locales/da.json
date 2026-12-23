@@ -1,0 +1,28 @@
+{
+  "title": "Økonomi",
+  "promise": "Ved, hvad der skal betales, og hvornår",
+  "purpose": "Fakturaer, regninger og likviditet",
+  "keeps": {
+    "invoices": "Fakturaer og det, kunderne stadig skylder, i records/invoices",
+    "bills": "Regninger og deres forfaldsdatoer, i records/bills",
+    "rates": "Priser og timepriser, i records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Regnskabsprogrammet eller et udtræk fra banken",
+      "use": "Læser ind- og udbetalinger, men flytter aldrig penge"
+    }
+  },
+  "routines": {
+    "money-due": "Betalinger, der forfalder",
+    "unbilled": "Arbejde, der ikke er faktureret"
+  },
+  "firstTask": "Skriv op, hvad vi har til gode, og hvad vi skylder",
+  "records": {
+    "clients": "Kunder",
+    "invoices": "Fakturaer",
+    "bills": "Regninger, der skal betales",
+    "time": "Arbejdstimer",
+    "rates": "Timepriser"
+  }
+}

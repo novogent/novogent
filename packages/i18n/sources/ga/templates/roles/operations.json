@@ -1,0 +1,14 @@
+{
+  "title": "1653365f",
+  "promise": "6101da30",
+  "purpose": "74875df1",
+  "keeps.stock": "e3b6317f",
+  "keeps.orders": "5c7cb01e",
+  "keeps.suppliers": "c989e25d",
+  "accounts.shop.name": "f448f83a",
+  "accounts.shop.use": "c485fa1a",
+  "routines.stock-orders": "5b38cab6",
+  "firstTask": "a01ed3ce",
+  "records.products": "16c570d6",
+  "records.orders": "d16dc435"
+}

@@ -1,0 +1,22 @@
+{
+  "title": "Cash flow",
+  "promise": "X’daħal, x’ħareġ u x’wasal biex jitħallas",
+  "use": "Il-flus tal-kumpanija f’perjodu: il-bilanċ, il-flus li daħlu u ħarġu u l-ħlasijiet li jmiss",
+  "page": {
+    "balance": "Bilanċ",
+    "in": "Daħal",
+    "out": "Ħareġ",
+    "due": "Ħlasijiet li jmiss"
+  },
+  "sample": {
+    "period": "Diċembru",
+    "w1": "Ġimgħa 1",
+    "w2": "Ġimgħa 2",
+    "w3": "Ġimgħa 3",
+    "w4": "Ġimgħa 4",
+    "a": "Fattura, Bayview Hotel",
+    "aday": "il-Ġimgħa",
+    "b": "Kera",
+    "bday": "1 ta’ Jannar"
+  }
+}

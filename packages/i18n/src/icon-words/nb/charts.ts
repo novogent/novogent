@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Diagrammer",
+  icons: {
+    "chart-area": "Arealdiagram, områdediagram, statistikk, rapport, data, analyse",
+    "chart-bar": "Liggende stolpediagram, statistikk, sammenligning, rapport, data",
+    "chart-bar-big": "Liggende stolpediagram med brede stolper, statistikk, rapport, data",
+    "chart-bar-decreasing": "Synkende liggende stolpediagram, nedgang, graf, statistikk, rapport",
+    "chart-bar-increasing": "Stigende liggende stolpediagram, økning, graf, statistikk, rapport",
+    "chart-bar-stacked": "Stablet liggende stolpediagram, graf, statistikk, fordeling, rapport",
+    "chart-bell-curve": "Klokkekurve, normalfordeling, statistikk, sannsynlighet, standardavvik",
+    "chart-candlestick": "Lysestakediagram, candlestick, børs, aksjer, investering, krypto, kurs",
+    "chart-column": "Stolpediagram, søylediagram, statistikk, sammenligning, rapport, salg",
+    "chart-column-big": "Stolpediagram med brede stolper, søylediagram, statistikk, rapport, data",
+    "chart-column-decreasing": "Synkende stolpediagram, nedgang, graf, statistikk, rapport",
+    "chart-column-increasing": "Stigende stolpediagram, økning, vekst, graf, salg",
+    "chart-column-stacked": "Stablet stolpediagram, graf, statistikk, fordeling, rapport",
+    "chart-gantt": "Gantt-diagram, prosjektplan, tidslinje, fremdriftsplan, veikart",
+    "chart-line": "Linjediagram, graf, trend, statistikk, utvikling, rapport",
+    "chart-network": "Nettverksdiagram, forbindelser, relasjoner, klynge, nettverk",
+    "chart-no-axes-column": "Stolpediagram uten akser, statistikk, rapport, rangering, avstemning",
+    "chart-no-axes-column-decreasing": "Synkende stolpediagram uten akser, nedgang, graf, signal",
+    "chart-no-axes-column-increasing":
+      "Stigende stolpediagram uten akser, økning, graf, signal, vekst",
+    "chart-no-axes-combined": "Kombinert diagram uten akser, vekst, økning, analyse, rapport",
+    "chart-no-axes-gantt": "Gantt-diagram uten akser, prosjektplan, tidslinje, oppgaver",
+    "chart-pie": "Kakediagram, sektordiagram, andel, prosent, fordeling, budsjett",
+    "chart-quadrant": "Kvadrantdiagram, matrise, risikoanalyse, prioritering, sammenligning, SWOT",
+    "chart-radar": "Radardiagram, ytelse, sammenligning, profil, ferdigheter",
+    "chart-scatter": "Punktdiagram, spredningsdiagram, statistikk, analyse, data",
+    "chart-spline": "Kurvediagram, kurve, trend, funksjon, statistikk, rapport",
+    "diagram-flow-horizontal":
+      "Vannrett flytskjema, tankekart, ideer, idémyldring, planlegging, arbeidsflyt, prosess",
+    "diagram-flow-vertical": "Loddrett flytskjema, arbeidsflyt, prosess, beslutningstre, hierarki",
+    "diagram-sankey": "Sankey-diagram, flyt, fordeling, graf, strømmer",
+    "file-chart-column": "Fil med stolpediagram, rapport, statistikk, analyse, dokument",
+    "file-chart-column-increasing":
+      "Fil med stigende stolpediagram, rapport, vekst, salgsrapport, analyse",
+    "file-chart-line": "Fil med linjediagram, rapport, trend, analyse, dokument",
+    "file-chart-pie": "Fil med kakediagram, rapport, fordeling, budsjettrapport, analyse",
+    "folder-kanban": "Mappe med kanbantavle, kanban, prosjektmappe, tavle, oppgaver, plan",
+    gauge: "Måler, fartsmåler, speedometer, ytelse, hastighet, trykk",
+    "graph-path": "Graf med sti, rute, forgrening, analyse, noder",
+    "graph-ring": "Ringnettverk, sløyfe, desentralisert, forbindelser, noder",
+    "graph-star": "Stjernenettverk, tankekart, ideer, knutepunkt, forbindelser",
+    kanban: "Kanbantavle, kanban, tavle, prosjekt, oppgaver, plan",
+    "square-chart-gantt": "Gantt-diagram i firkant, prosjektplan, tidslinje, oppgaver",
+    "square-dashed-kanban":
+      "Kanbantavle i stiplet firkant, kanban, prosjekttavle, oppgaver, utkast til plan",
+    "square-kanban": "Kanbantavle i firkant, kanban, prosjekttavle, oppgaver, oppfølging",
+    "square-kanban-plus":
+      "Kanbantavle i firkant med pluss, kanban, nytt prosjekt, ny tavle, ny oppgave",
+    "trending-down": "Nedadgående trend, nedgang, fall, tap, graf",
+    "trending-up": "Oppadgående trend, økning, vekst, gevinst, graf",
+    "trending-up-down": "Svingende trend, usikker, prognose, opp og ned, børs",
+  },
+};

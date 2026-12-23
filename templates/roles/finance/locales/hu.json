@@ -1,0 +1,28 @@
+{
+  "title": "Pénzügy",
+  "promise": "Tudja, ki mennyivel tartozik, és mikor esedékes",
+  "purpose": "Kimenő és bejövő számlák, pénzforgalom",
+  "keeps": {
+    "invoices": "Kimenő számlák és az ügyfelek tartozásai, itt: records/invoices",
+    "bills": "Fizetendő számlák és a határidejük, itt: records/bills",
+    "rates": "Árak és óradíjak, itt: records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "A könyvelőprogram vagy a banki kivonat",
+      "use": "Megnézi a bejövő és kimenő fizetéseket; pénzt soha nem mozgat"
+    }
+  },
+  "routines": {
+    "money-due": "Esedékes fizetések",
+    "unbilled": "Még ki nem számlázott munka"
+  },
+  "firstTask": "Írd össze, ki tartozik nekünk, és mi kinek tartozunk",
+  "records": {
+    "clients": "Ügyfelek",
+    "invoices": "Kimenő számlák",
+    "bills": "Fizetendő számlák",
+    "time": "Ledolgozott órák",
+    "rates": "Óradíjak"
+  }
+}

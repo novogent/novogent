@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Diagrammer",
+  icons: {
+    "chart-area": "Områdediagram, arealdiagram, statistik, rapport, data, analyse",
+    "chart-bar": "Liggende søjlediagram, bjælkediagram, statistik, sammenligning, rapport, data",
+    "chart-bar-big": "Liggende søjlediagram med brede søjler, statistik, rapport, data",
+    "chart-bar-decreasing": "Faldende liggende søjler, fald, nedgang, diagram, statistik",
+    "chart-bar-increasing": "Stigende liggende søjler, stigning, fremgang, diagram, statistik",
+    "chart-bar-stacked": "Stablede liggende søjler, diagram, statistik, fordeling, rapport",
+    "chart-bell-curve": "Klokkekurve, normalfordeling, statistik, sandsynlighed, gauss",
+    "chart-candlestick": "Candlestick-diagram, aktier, børs, trading, investering, krypto, kurs",
+    "chart-column": "Søjlediagram, statistik, sammenligning, rapport, salg",
+    "chart-column-big": "Søjlediagram med brede søjler, statistik, rapport, data",
+    "chart-column-decreasing": "Faldende søjler, fald, nedgang, diagram, statistik",
+    "chart-column-increasing": "Stigende søjler, stigning, vækst, diagram, salg",
+    "chart-column-stacked": "Stablede søjler, diagram, statistik, fordeling, rapport",
+    "chart-gantt": "Gantt-diagram, projektplan, tidsplan, tidslinje, roadmap",
+    "chart-line": "Linjediagram, kurve, graf, udvikling, tendens, rapport",
+    "chart-network": "Netværksdiagram, forbindelser, relationer, klynge, netværk",
+    "chart-no-axes-column": "Søjlediagram uden akser, statistik, rapport, rangering, afstemning",
+    "chart-no-axes-column-decreasing": "Faldende søjler uden akser, fald, nedgang, diagram, signal",
+    "chart-no-axes-column-increasing":
+      "Stigende søjler uden akser, stigning, vækst, diagram, signal",
+    "chart-no-axes-combined": "Kombineret diagram uden akser, vækst, stigning, analyse, rapport",
+    "chart-no-axes-gantt": "Gantt-diagram uden akser, projektplan, tidsplan, opgaver",
+    "chart-pie": "Cirkeldiagram, lagkagediagram, andel, procent, fordeling, budget",
+    "chart-quadrant": "Kvadrantdiagram, matrix, risikoanalyse, SWOT, prioritering, sammenligning",
+    "chart-radar":
+      "Radardiagram, edderkoppediagram, spindelvævsdiagram, profil, sammenligning, kompetencer",
+    "chart-scatter": "Punktdiagram, prikker, statistik, korrelation, analyse, data",
+    "chart-spline": "Blød kurve, udjævnet graf, tendens, funktion, statistik",
+    "diagram-flow-horizontal":
+      "Vandret flowdiagram, mindmap, idéer, planlægning, brainstorm, proces",
+    "diagram-flow-vertical": "Lodret flowdiagram, arbejdsgang, proces, beslutningstræ, hierarki",
+    "diagram-sankey": "Sankey-diagram, flow, strømme, fordeling, energi, budget",
+    "file-chart-column": "Fil med søjlediagram, rapport, statistik, analyse, dokument",
+    "file-chart-column-increasing":
+      "Fil med stigende søjler, rapport, vækst, salgsrapport, analyse",
+    "file-chart-line": "Fil med linjediagram, rapport, tendens, analyse, dokument",
+    "file-chart-pie": "Fil med cirkeldiagram, rapport, fordeling, budgetrapport, analyse",
+    "folder-kanban": "Mappe med kanbantavle, projektmappe, tavle, opgaver, plan",
+    gauge: "Måler, speedometer, hastighed, ydelse, tryk, dashboard",
+    "graph-path": "Graf med sti, rute, forgrening, analyse, knudepunkter",
+    "graph-ring": "Ringnetværk, kredsløb, cyklus, distribueret, knudepunkter",
+    "graph-star": "Stjernenetværk, mindmap, idéer, centrum, forbindelser",
+    kanban: "Kanbantavle, projekt, opgaver, overblik, plan",
+    "square-chart-gantt": "Gantt-diagram i firkant, projektplan, tidsplan, opgaver",
+    "square-dashed-kanban":
+      "Kanbantavle i stiplet firkant, projekttavle, opgaver, kladde, skabelon",
+    "square-kanban": "Kanbantavle i firkant, projekttavle, opgaver, opgavestyring",
+    "square-kanban-plus": "Kanbantavle i firkant med plus, nyt projekt, opret tavle, tilføj opgave",
+    "trending-down": "Nedadgående tendens, fald, nedgang, tab, graf, trend",
+    "trending-up": "Opadgående tendens, stigning, vækst, fremgang, graf, trend",
+    "trending-up-down": "Svingende tendens, usikker, prognose, op og ned, udsving, børs",
+  },
+};

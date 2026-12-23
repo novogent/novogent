@@ -1,0 +1,22 @@
+{
+  "title": "Pārdošanas piltuve",
+  "promise": "Cik potenciālo klientu ir katrā posmā",
+  "use": "Kurā posmā ir potenciālie klienti, cik no tiem kļūst par klientiem un ar kuriem sazināties vispirms",
+  "page": {
+    "won": "potenciālo klientu kļuva par klientiem",
+    "next": "Tālāk"
+  },
+  "sample": {
+    "period": "Decembris",
+    "new": "Jauni",
+    "talk": "Sarunās",
+    "offer": "Piedāvājums nosūtīts",
+    "won": "Iegūti",
+    "a": "Viesnīca Bayview",
+    "astep": "Piezvanīt par piedāvājumu",
+    "b": "Oak Street Dental",
+    "bstep": "Nosūtīt cenrādi",
+    "today": "Šodien",
+    "friday": "Piektdiena"
+  }
+}

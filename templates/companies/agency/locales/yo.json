@@ -1,0 +1,151 @@
+{
+  "title": "Ilé-iṣẹ́ ìpolówó",
+  "promise": "Ìpolówó àti sọ́fítíwíà fún oníbàárà, láti ìpàdé àkọ́kọ́ títí dé ìwé owó tí wọ́n san",
+  "fits": "Ilé-iṣẹ́ tàbí stúdíò tó ń ṣiṣẹ́ fún oníbàárà: ìpolówó, àkóónú, iṣẹ́ ọnà, wẹ́ẹ̀bùsáìtì tàbí sọ́fítíwíà, tí wọ́n ń san owó rẹ̀ lóṣooṣù, ní wákàtí tàbí fún iṣẹ́ àkànṣe.",
+  "units": {
+    "clients": "oníbàárà",
+    "leads": "ẹni tó lè di oníbàárà"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Gbogbo ilé-iṣẹ́: àfojúsùn, ètò àti ohun tó ń lọ sọ́dọ̀ olùdarí",
+      "priorities": "Èyí tó ṣe pàtàkì jù láàárín àwọn ikọ̀"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Ìṣàkóso iṣẹ́ àti owó",
+      "keeps": {
+        "books": "Ìwé owó, àkọsílẹ̀ wákàtí, iye owó iṣẹ́ àti àdéhùn",
+        "review": "Àyẹ̀wò iṣẹ́ eléwu kó tó jáde"
+      }
+    },
+    "sales": {
+      "purpose": "Oníbàárà tuntun"
+    },
+    "growth": {
+      "purpose": "Oníbàárà ìpolówó",
+      "keeps": {
+        "clients": "Oníbàárà ìpolówó: ọgbọ́n iṣẹ́ àti ìjábọ̀ ọ̀sẹ̀",
+        "rest": "Iṣẹ́ ìpolówó tí kò tíì sí níkàáwọ́ Bot kankan nínú ikọ̀"
+      },
+      "firstTask": "Kọ àkópọ̀ ojú ìwé kan nípa oníbàárà ìpolówó kọ̀ọ̀kan"
+    },
+    "delivery": {
+      "purpose": "Iṣẹ́ àkànṣe sọ́fítíwíà",
+      "when": "Iṣẹ́ àkànṣe sọ́fítíwíà àkọ́kọ́ ti gba ìfọwọ́sí, tàbí iṣẹ́ àkànṣe 2 ń lọ lẹ́ẹ̀kan náà",
+      "keeps": {
+        "projects": "Iṣẹ́ àkànṣe sọ́fítíwíà: ìpele, ewu àti ìfọwọ́sí oníbàárà",
+        "queue": "Iṣẹ́ tó wà nílẹ̀ fún ikọ̀ sọ́fítíwíà"
+      },
+      "firstTask": "Kọ gbogbo iṣẹ́ àkànṣe tó ń lọ lọ́wọ́ àti ìpele wọn sílẹ̀"
+    },
+    "seo": {
+      "purpose": "Ìṣàwárí ayélujára",
+      "when": "Oníbàárà 3 ń sanwó fún iṣẹ́ ìṣàwárí",
+      "keeps": {
+        "rankings": "Ipò oníbàárà kọ̀ọ̀kan nínú ìṣàwárí, iṣẹ́ ìmọ̀ ẹ̀rọ rẹ̀ àti ìdarí àdírẹ́sì"
+      },
+      "firstTask": "Kọ ipò tí oníbàárà kọ̀ọ̀kan wà nínú ìṣàwárí sílẹ̀"
+    },
+    "content": {
+      "purpose": "Àpilẹ̀kọ, ojú ìwé àti ímeèlì",
+      "when": "Àkóónú tí ilé-iṣẹ́ ṣèlérí fún oníbàárà ju 10 lọ lóṣù",
+      "keeps": {
+        "calendar": "Àlàyé iṣẹ́, àkọpamọ́ àti kàlẹ́ńdà àkóónú"
+      },
+      "firstTask": "Kọ àkóónú ọ̀sẹ̀ 4 tó ń bọ̀ fún oníbàárà kọ̀ọ̀kan"
+    },
+    "ads": {
+      "purpose": "Ìpolongo ìpolówó",
+      "when": "Ju àkáǹtì ìpolówó 3 lọ ló ń ṣiṣẹ́, tàbí ìnáwó ìpolówó kọjá 10,000 dọ́là Amẹ́ríkà lóṣù",
+      "keeps": {
+        "campaigns": "Ìpolongo ìpolówó: ìṣúná, ìnáwó àti èrè"
+      },
+      "firstTask": "Kọ gbogbo ìpolongo tó ń lọ lọ́wọ́ àti ìṣúná wọn sílẹ̀"
+    },
+    "social": {
+      "purpose": "Ìkànnì àwùjọ",
+      "when": "Àtẹ̀jáde ń jáde lójoojúmọ́ fún oníbàárà 2 tàbí jù bẹ́ẹ̀ lọ",
+      "keeps": {
+        "posts": "Àtẹ̀jáde orí ìkànnì àwùjọ, ìfọwọ́sí wọn àti èsì sí àwọn èèyàn"
+      },
+      "firstTask": "Kọ gbogbo àtẹ̀jáde tó wà nínú ètò àti ìfọwọ́sí wọn sílẹ̀"
+    },
+    "design": {
+      "purpose": "Ojú áàpù àti ìlànà iṣẹ́ ọnà",
+      "when": "Gbogbo iṣẹ́ àkànṣe tuntun ń dúró de iṣẹ́ ọnà kó tó lè bẹ̀rẹ̀",
+      "keeps": {
+        "screens": "Ojú áàpù, ìlànà iṣẹ́ ọnà àti ìfọwọ́sí wọn"
+      },
+      "firstTask": "Kó iṣẹ́ ọnà gbogbo oníbàárà jọ síbì kan"
+    },
+    "dev": {
+      "purpose": "Kóòdù oníbàárà",
+      "when": "`delivery` ní kóòdù láti kọ lọ́sọ̀ọ̀sẹ̀",
+      "keeps": {
+        "code": "Kóòdù oníbàárà: àyípadà kọ̀ọ̀kan máa ń gba àyẹ̀wò kó tó di pé ó parí"
+      }
+    },
+    "qa": {
+      "purpose": "Ìdánwò",
+      "when": "Ẹ̀yà tuntun ń jáde lọ́sọ̀ọ̀sẹ̀, tàbí oníbàárà rí àṣìṣe tí a kò rí lẹ́ẹ̀mejì láàárín oṣù kan",
+      "keeps": {
+        "tests": "Ìdánwò, àyẹ̀wò ṣáájú ìgbéjáde àti ìjábọ̀ àṣìṣe"
+      },
+      "firstTask": "Ṣe ìdánwò gbogbo iṣẹ́ àkànṣe, kí o sì kọ ohun tó yẹ ní yíyẹ̀ wò kó tó jáde"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Search Console àwọn oníbàárà",
+      "use": "Ó ń ka ipò nínú ìṣàwárí àti àṣìṣe ojú ìwé"
+    },
+    "ads": {
+      "name": "Àkáǹtì ìpolówó àwọn oníbàárà",
+      "use": "Ó ń ka àbájáde, ó sì ń yí ìṣúná padà láàárín iye tó gba ìfọwọ́sí"
+    },
+    "social": {
+      "name": "Àkáǹtì ìkànnì àwùjọ àwọn oníbàárà",
+      "use": "Ó ń gbé àtẹ̀jáde tó gba ìfọwọ́sí jáde, ó sì ń ka èsì"
+    }
+  },
+  "goals": {
+    "revenue": "Owó tó ń wọlé lóṣooṣù",
+    "clients": "Oníbàárà tó ń sanwó oṣooṣù",
+    "onTime": "Ìpele tó parí lásìkò",
+    "leads": "Ẹni tó yẹ láti di oníbàárà lóṣù yìí",
+    "adReturn": "Èrè lórí ìpolówó oníbàárà lóṣù yìí"
+  },
+  "policy": {
+    "act": "Iṣẹ́ oníbàárà tó wà nínú àdéhùn, àtòjọ iye owó àti ìṣúná tó gba ìfọwọ́sí: kọ̀wé, kọ kóòdù, gbé e sórí wẹ́ẹ̀bùsáìtì ìdánwò, sún ìṣúná láàárín àpapọ̀ rẹ̀.",
+    "record": "Ìṣúná tó sún ju 10% lọ, ẹ̀yà tó jáde fún àwọn èèyàn, ohunkóhun tó lọ sọ́dọ̀ oníbàárà lórúkọ ilé-iṣẹ́.",
+    "contracts": "Fífọwọ́ sí àdéhùn oníbàárà, yíyí i padà tàbí fífòpin sí i.",
+    "prices": "Iye owó, ẹ̀dínwó tàbí owó oṣooṣù tí kò sí nínú àtòjọ iye owó.",
+    "release": "Gbígbé sọ́fítíwíà oníbàárà jáde fún àwọn èèyàn láìsí ìfọwọ́sí oníbàárà ní kíkọ.",
+    "claims": "Ọ̀rọ̀ nípa ìlera, owó tàbí òfin nínú ìwé oníbàárà kí akọ́ṣẹ́mọṣẹ́ tó fọwọ́ sí i."
+  },
+  "routines": {
+    "brief": "Àkópọ̀ òwúrọ̀",
+    "goals": "Iye àfojúsùn",
+    "leads": "Ẹni tó yẹ kí a kàn sí",
+    "money": "Owó tó tó san",
+    "unbilled": "Iṣẹ́ tí kò tíì ní ìwé owó",
+    "reports": "Ìjábọ̀ oníbàárà ọ̀sẹ̀",
+    "pace": "Ìpolongo tó yà kúrò nínú ìṣúná",
+    "content": "Àkóónú tó tó àkókò",
+    "posts": "Àtẹ̀jáde tó ń dúró de ìfọwọ́sí",
+    "ranks": "Ọ̀rọ̀ ìṣàwárí tó já wálẹ̀",
+    "milestones": "Ìpele tó wà nínú ewu",
+    "tests": "Ìdánwò alẹ́",
+    "review": "Àgbéyẹ̀wò ikọ̀ oṣooṣù"
+  },
+  "groups": {
+    "leads": "Àwọn olórí ikọ̀",
+    "growth": "Ikọ̀ ìpolówó",
+    "delivery": "Ikọ̀ sọ́fítíwíà"
+  },
+  "records": {
+    "rankings": "Ipò nínú ìṣàwárí"
+  }
+}

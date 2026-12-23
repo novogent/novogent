@@ -1,0 +1,31 @@
+{
+  "title": "Markkinointi",
+  "promise": "Tuo asiakkaita ja näyttää, mikä toimi",
+  "purpose": "Kampanjat, sisältö ja somejulkaisut",
+  "keeps": {
+    "campaigns": "Mainoskampanjat, niiden budjetit ja tulokset (records/campaigns ja records/ads)",
+    "content": "Sisältökalenteri ideasta julkaisuun (records/content)",
+    "posts": "Somejulkaisut ja niiden hyväksyntä (records/posts)"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Mainostili",
+      "use": "Lukee tulokset ja muuttaa budjetteja suunnitelman rajoissa"
+    },
+    "social": {
+      "name": "Sometilit",
+      "use": "Julkaisee hyväksytyt julkaisut ja lukee vastaukset"
+    }
+  },
+  "routines": {
+    "ads-pace": "Budjetistaan poikkeavat kampanjat",
+    "content-due": "Tehtävät sisällöt ja julkaisut"
+  },
+  "firstTask": "Kirjoita ensi kuun sisältökalenteri",
+  "records": {
+    "campaigns": "Mainoskampanjat",
+    "ads": "Päivittäiset mainostulokset",
+    "content": "Artikkelit ja sivut",
+    "posts": "Somejulkaisut"
+  }
+}

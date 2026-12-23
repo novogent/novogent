@@ -1,0 +1,26 @@
+{
+  "title": "Stádas na dtionscadal",
+  "promise": "Cé na tionscadail atá in am agus cé na cinn nach bhfuil",
+  "use": "Tionscadail atá idir lámha, an chéad chloch mhíle eile, a lá agus an bhfuil sí in am",
+  "page": {
+    "ontime": "tionscadal in am",
+    "on-track": "In am",
+    "at-risk": "I mbaol",
+    "late": "Déanach"
+  },
+  "sample": {
+    "at": "Dé Luain, 14 Nollaig",
+    "a": "Tairseach custaiméirí",
+    "aclient": "Atlas Logistics",
+    "amile": "Béite chuig an gcliant",
+    "adue": "Dé hAoine",
+    "anote": "Ag fanacht le cuntais tástála",
+    "b": "Aip ordaithe",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Eisiúint sa siopa aipeanna",
+    "bdue": "18 Nollaig",
+    "c": "Ár suíomh féin",
+    "cmile": "An chéad dréacht",
+    "cdue": "8 Eanáir"
+  }
+}

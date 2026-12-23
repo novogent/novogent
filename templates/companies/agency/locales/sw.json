@@ -1,0 +1,151 @@
+{
+  "title": "Kampuni ya huduma",
+  "promise": "Masoko na programu kwa wateja, kuanzia mazungumzo ya kwanza hadi ankara iliyolipwa",
+  "fits": "Kampuni au studio inayofanya kazi za wateja: masoko, maudhui, usanifu, tovuti au programu, kwa malipo ya mwezi, saa au mradi.",
+  "units": {
+    "clients": "wateja",
+    "leads": "wateja watarajiwa"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Kampuni nzima: malengo, mpango na mambo yanayoenda kwa mmiliki",
+      "priorities": "Vipaumbele kati ya timu"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Uendeshaji na fedha",
+      "keeps": {
+        "books": "Ankara, rekodi za muda wa kazi, viwango vya malipo na mikataba",
+        "review": "Kukagua kazi zenye hatari kabla hazijatoka"
+      }
+    },
+    "sales": {
+      "purpose": "Wateja wapya"
+    },
+    "growth": {
+      "purpose": "Wateja wa masoko",
+      "keeps": {
+        "clients": "Wateja wa masoko: mkakati na ripoti za wiki",
+        "rest": "Kazi za masoko ambazo bado hazina Bot wa kuzisimamia kwenye timu"
+      },
+      "firstTask": "Andika muhtasari wa ukurasa mmoja kwa kila mteja wa masoko"
+    },
+    "delivery": {
+      "purpose": "Miradi ya programu",
+      "when": "Mradi wa kwanza wa programu ukisainiwa, au miwili ikiendelea kwa pamoja",
+      "keeps": {
+        "projects": "Miradi ya programu: hatua muhimu, hatari na idhini za wateja",
+        "queue": "Foleni ya kazi ya timu ya utekelezaji"
+      },
+      "firstTask": "Rekodi kila mradi unaoendelea na hatua zake muhimu"
+    },
+    "seo": {
+      "purpose": "Nafasi kwenye injini za utafutaji",
+      "when": "Wateja watatu wakilipia kazi ya injini za utafutaji",
+      "keeps": {
+        "rankings": "Nafasi za kila mteja kwenye utafutaji, kazi zake za kiufundi na uelekezaji wa kurasa"
+      },
+      "firstTask": "Rekodi kila mteja yuko nafasi gani kwenye utafutaji"
+    },
+    "content": {
+      "purpose": "Makala, kurasa na barua pepe",
+      "when": "Wateja wakiahidiwa zaidi ya maudhui kumi kwa mwezi",
+      "keeps": {
+        "calendar": "Maelezo ya kazi, rasimu na kalenda ya maudhui"
+      },
+      "firstTask": "Andika maudhui ya wiki nne zijazo kwa kila mteja"
+    },
+    "ads": {
+      "purpose": "Kampeni za matangazo",
+      "when": "Akaunti za matangazo zikizidi tatu, au matumizi ya matangazo yakizidi US$10,000 kwa mwezi",
+      "keeps": {
+        "campaigns": "Kampeni za matangazo: bajeti, matumizi ya pesa na mapato"
+      },
+      "firstTask": "Rekodi kila kampeni inayoendelea na bajeti yake"
+    },
+    "social": {
+      "purpose": "Mitandao ya kijamii",
+      "when": "Machapisho yakitoka kila siku kwa wateja wawili au zaidi",
+      "keeps": {
+        "posts": "Machapisho ya mitandao ya kijamii, idhini zake na majibu kwa wafuasi"
+      },
+      "firstTask": "Rekodi kila chapisho lililopangwa na idhini yake"
+    },
+    "design": {
+      "purpose": "Skrini na mifumo ya usanifu",
+      "when": "Kila mradi mpya ukisubiri usanifu kabla ya kuanza",
+      "keeps": {
+        "screens": "Skrini, mifumo ya usanifu na idhini za usanifu"
+      },
+      "firstTask": "Kusanya usanifu wa kila mteja mahali pamoja"
+    },
+    "dev": {
+      "purpose": "Msimbo wa wateja",
+      "when": "`delivery` akiwa na msimbo wa kuandikwa kila wiki",
+      "keeps": {
+        "code": "Msimbo wa wateja: kila badiliko hukaguliwa kabla ya kuripotiwa kuwa limekamilika"
+      }
+    },
+    "qa": {
+      "purpose": "Majaribio",
+      "when": "Kukiwa na toleo jipya kila wiki, au mteja akigundua hitilafu tuliyoikosa mara mbili kwa mwezi",
+      "keeps": {
+        "tests": "Majaribio, ukaguzi wa matoleo na ripoti za hitilafu"
+      },
+      "firstTask": "Endesha majaribio ya kila mradi na uandike orodha yake ya ukaguzi kabla ya kutoa toleo"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Akaunti za wateja za Search Console",
+      "use": "Husoma nafasi na hitilafu za kutambazwa kwa kurasa"
+    },
+    "ads": {
+      "name": "Akaunti za matangazo za wateja",
+      "use": "Husoma matokeo na kubadilisha bajeti ndani ya jumla iliyoidhinishwa"
+    },
+    "social": {
+      "name": "Akaunti za wateja za mitandao ya kijamii",
+      "use": "Huchapisha machapisho yaliyoidhinishwa na kusoma majibu"
+    }
+  },
+  "goals": {
+    "revenue": "Mapato ya kila mwezi yanayojirudia",
+    "clients": "Wateja wanaolipa ada ya mwezi",
+    "onTime": "Hatua muhimu zilizokamilika kwa wakati",
+    "leads": "Wateja watarajiwa wanaofaa mwezi huu",
+    "adReturn": "Mapato ya matangazo ya wateja mwezi huu"
+  },
+  "policy": {
+    "act": "Kazi za wateja zilizo ndani ya mkataba uliosainiwa, orodha ya bei na bajeti iliyoidhinishwa: kuandika, kuunda, kuweka kwenye tovuti ya majaribio, kuhamisha bajeti ndani ya jumla yake.",
+    "record": "Kuhamisha zaidi ya 10% ya bajeti, matoleo yanayowekwa hewani, chochote kinachotumwa kwa mteja kwa jina la kampuni.",
+    "contracts": "Kusaini, kubadilisha au kusitisha mkataba wa mteja.",
+    "prices": "Bei, punguzo au ada ya mwezi isiyo kwenye orodha ya bei.",
+    "release": "Kuweka hewani programu ya mteja bila idhini yake ya maandishi.",
+    "claims": "Madai ya kiafya, kifedha au kisheria kwenye maandishi ya mteja kabla mtaalamu hajayaidhinisha."
+  },
+  "routines": {
+    "brief": "Muhtasari wa asubuhi",
+    "goals": "Takwimu za malengo",
+    "leads": "Wateja watarajiwa wa kufuatilia",
+    "money": "Malipo yanayodaiwa",
+    "unbilled": "Kazi ambazo hazijatozwa",
+    "reports": "Ripoti za wiki za wateja",
+    "pace": "Kampeni zisizoendana na bajeti",
+    "content": "Maudhui yaliyofikia tarehe",
+    "posts": "Machapisho yanayosubiri idhini",
+    "ranks": "Maneno ya utafutaji yaliyoshuka",
+    "milestones": "Hatua muhimu zinazoweza kuchelewa",
+    "tests": "Majaribio ya usiku",
+    "review": "Tathmini ya timu ya kila mwezi"
+  },
+  "groups": {
+    "leads": "Viongozi wa timu",
+    "growth": "Timu ya masoko",
+    "delivery": "Timu ya utekelezaji"
+  },
+  "records": {
+    "rankings": "Nafasi kwenye utafutaji"
+  }
+}

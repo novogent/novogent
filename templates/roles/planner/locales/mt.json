@@ -1,0 +1,18 @@
+{
+  "title": "Ippjanar",
+  "promise": "Ibiddel ġimgħa mimlija fi pjan",
+  "purpose": "Pjanijiet, skedi u affarijiet x’isiru",
+  "keeps": {
+    "week": "Il-pjan tal-ġimgħa, f’plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Il-kalendarju",
+      "use": "Jaqra l-laqgħat u l-ħin liberu"
+    }
+  },
+  "routines": {
+    "week-plan": "Il-pjan tal-ġimgħa"
+  },
+  "firstTask": "Ippjana din il-ġimgħa"
+}

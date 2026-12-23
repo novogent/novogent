@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Prisijungti",
+  signOut: "Atsijungti",
+  welcomeBack: "Sveiki sugrįžę",
+  signInHint:
+    "Esate čia pirmą kartą? Paprašykite kvietimo nuorodos žmogaus, kuris įdiegė „Novogent“.",
+  ownerTitle: "Nustatykite „Novogent“",
+  ownerIntro: "Jūs čia pirmas žmogus. Galite tvarkyti šią darbo erdvę ir kviesti kitus.",
+  ownerCode: "Sąrankos kodas",
+  ownerCodeHint: "Kodas, parodytas diegimo pabaigoje, o konteineryje NOVOGENT_OWNER_CODE.",
+  ownerCodeMissing: "Įveskite sąrankos kodą",
+  invitedTitle: "Jus pakvietė",
+  invitedIntro: "Susikurkite paskyrą ir dirbkite su šios darbo erdvės Botais.",
+  createAccount: "Susikurti paskyrą",
+  toSignIn: "Eiti į prisijungimo puslapį",
+  unreachable: "Šiuo metu „Novogent“ nepasiekiamas.",
+  name: "Vardas",
+  email: "El. paštas",
+  password: "Slaptažodis",
+  submitting: "Palaukite…",
+  invalidEmail: "Įveskite tinkamą el. pašto adresą",
+  shortName: "Įveskite bent 2 simbolius",
+  shortPassword: "Įveskite bent 8 simbolius",
+  signInWithPasskey: "Prisijungti su prieigos raktu",
+  signInWithPassword: "Prisijungti su slaptažodžiu",
+  orPassword: "Arba naudokite el. paštą ir slaptažodį",
+  passkeyWaiting: "Laukiama prieigos rakto…",
+  createAccountWithPasskey: "Susikurti paskyrą su prieigos raktu",
+  createAccountWithPassword: "Susikurti paskyrą su slaptažodžiu",
+  usePasswordInstead: "Naudoti slaptažodį",
+  usePasskeyInstead: "Naudoti prieigos raktą",
+  passkeyNotHere:
+    "Šiuo adresu prieigos raktai neveikia, todėl prie paskyros jungsitės su slaptažodžiu.",
+};

@@ -1,0 +1,62 @@
+import type { Translated } from "../../translation";
+
+export const notifications: Translated = {
+  name: "Tilkynningar",
+  icons: {
+    "alarm-clock": "Vekjaraklukka, vakna, morgunn, áminning, hringing",
+    "alarm-clock-check": "Vekjaraklukka með haki, vekjari stilltur, áminning, vakna",
+    "alarm-clock-minus": "Vekjaraklukka með mínus, eyða vekjara, fjarlægja áminningu, vakna",
+    "alarm-clock-off": "Vekjaraklukka yfirstrikuð, slökkt á vekjara, hljóðlaust, sofa út",
+    "alarm-clock-plus": "Vekjaraklukka með plús, nýr vekjari, stilla vekjara, áminning",
+    bell: "Bjalla, tilkynning, áminning, hringing, viðvörun",
+    "bell-check": "Bjalla með haki, kveikt á tilkynningum, áminning, staðfest",
+    "bell-dot": "Bjalla með punkti, ný tilkynning, ólesið, viðvörun",
+    "bell-electric": "Rafmagnsbjalla, brunabjalla, skólabjalla, dyrabjalla, neyð",
+    "bell-minus": "Bjalla með mínus, fjarlægja tilkynningu, hljóðlaust, eyða áminningu",
+    "bell-off": "Bjalla yfirstrikuð, slökkt á tilkynningum, hljóðlaust, ekki trufla",
+    "bell-plus": "Bjalla með plús, ný tilkynning, bæta við áminningu, láta vita",
+    "bell-ring": "Bjalla sem hringir, tilkynning, viðvörun, hringing, áminning",
+    check: "Hak, í lagi, lokið, búið, já, rétt",
+    "check-check": "Tvöfalt hak, lesið, afhent, móttekið, séð",
+    "check-line": "Hak með undirstriki, í lagi, lokið, búið",
+    "circle-check": "Hak í hring, í lagi, lokið, tókst, búið",
+    "circle-check-big": "Stórt hak í hring, í lagi, lokið, tókst, búið",
+    "circle-dashed-check":
+      "Hak í hring með strikalínu, samþykkt til bráðabirgða, yfirferð, drög samþykkt",
+    "circle-exclamation-point": "Upphrópunarmerki í hring, viðvörun, athugið, villa, mikilvægt",
+    "circle-fading-check": "Hak í dofnandi hring, verið að staðfesta, í vinnslu, í gangi",
+    "circle-x": "Kross í hring, rangt, villa, loka, hætta við, mistókst",
+    "copy-check": "Afrit með haki, afritað, tvítekið, velja allt",
+    "copy-x": "Afrit með krossi, eyða afriti, hætta við, loka öllu",
+    "exclamation-mark": "Upphrópunarmerki, athugið, mikilvægt, viðvörun, áríðandi",
+    "file-exclamation-point":
+      "Skrá með upphrópunarmerki, viðvörun, vantar skjal, mikilvægt skjal, vandamál",
+    "image-exclamation-point": "Mynd með upphrópunarmerki, skemmd mynd, léleg upplausn, viðvörun",
+    "laptop-minimal-check": "Fartölva með haki, staðfest tæki, tengt, tölva",
+    megaphone: "Gjallarhorn, markaðssetning, auglýsing, tilkynning, herferð",
+    "megaphone-off": "Gjallarhorn yfirstrikað, engar auglýsingar, engin tilkynning, þögn",
+    "message-circle-exclamation-point":
+      "Hringlaga talblaðra með upphrópunarmerki, kvörtun, viðvörun, mikilvæg skilaboð, tilkynna",
+    "message-square-dot": "Ferhyrnd talblaðra með punkti, ný skilaboð, ólesið, tilkynning",
+    "message-square-exclamation-point":
+      "Ferhyrnd talblaðra með upphrópunarmerki, kvörtun, viðvörun, mikilvæg skilaboð, tilkynna",
+    "notebook-dot": "Stílabók með punkti, minnispunktar, færsla, dagbók, glósur",
+    "octagon-exclamation-point": "Upphrópunarmerki í átthyrningi, viðvörun, hætta, athugið, villa",
+    "octagon-x": "Kross í átthyrningi, stopp, villa, hætta við, viðvörun",
+    "question-mark": "Spurningarmerki, spurning, hjálp, óþekkt, spurt og svarað",
+    "shield-exclamation-point":
+      "Skjöldur með upphrópunarmerki, öryggisviðvörun, áhætta, ógn, óvarið",
+    siren: "Sírena, neyð, lögregla, sjúkrabíll, viðvörun, blátt ljós",
+    "siren-off": "Sírena yfirstrikuð, engin viðvörun, hljóðlaust, engin neyð",
+    "square-check": "Hak í ferningi, gátreitur, lokið, búið, verkefni",
+    "square-check-big": "Stórt hak í ferningi, gátreitur, lokið, búið, verkefni",
+    "square-exclamation-point":
+      "Upphrópunarmerki í ferningi, viðvörun, athugið, mikilvægt, tilkynning",
+    "square-x": "Kross í ferningi, loka, hætta við, eyða, rangt",
+    "triangle-exclamation-point": "Upphrópunarmerki í þríhyrningi, viðvörun, varúð, hætta, áhætta",
+    vibrate: "Titringur, sími, titra, hljóðlaus stilling, tilkynning",
+    "vibrate-off": "Titringur yfirstrikaður, slökkt á titringi, sími, hljóðlaust",
+    x: "Kross, loka, hætta við, eyða, rangt, nei, x",
+    "x-line-top": "X með striki yfir, meðaltal, tölfræði, stærðfræði",
+  },
+};

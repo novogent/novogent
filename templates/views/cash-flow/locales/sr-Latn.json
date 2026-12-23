@@ -1,0 +1,22 @@
+{
+  "title": "Tok novca",
+  "promise": "Šta je ušlo, šta je izašlo i šta dospeva",
+  "use": "Novac firme u nekom periodu: stanje, prilivi i odlivi i šta sledeće dospeva",
+  "page": {
+    "balance": "Stanje",
+    "in": "Priliv",
+    "out": "Odliv",
+    "due": "Dospeva"
+  },
+  "sample": {
+    "period": "decembar",
+    "w1": "1. nedelja",
+    "w2": "2. nedelja",
+    "w3": "3. nedelja",
+    "w4": "4. nedelja",
+    "a": "Faktura, hotel Bayview",
+    "aday": "petak",
+    "b": "Kirija",
+    "bday": "1. januar"
+  }
+}

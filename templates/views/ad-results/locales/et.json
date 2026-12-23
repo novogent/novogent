@@ -1,0 +1,19 @@
+{
+  "title": "Reklaami tulemused",
+  "promise": "Kui palju iga kampaania kulutas ja sisse tõi",
+  "use": "Reklaamikampaaniate tulemused ühel perioodil: kulu, müük ja tootlus kampaania kaupa",
+  "page": {
+    "return": "kulutatud summast tagasi",
+    "spent": "Kulu",
+    "sales": "Müük",
+    "orders": "Konversioonid"
+  },
+  "sample": {
+    "period": "1.–7. detsember",
+    "a": "Talvine allahindlus",
+    "b": "Uued tooted",
+    "c": "Kingijuht",
+    "search": "Otsing",
+    "social": "Sotsiaalmeedia"
+  }
+}

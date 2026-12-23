@@ -1,0 +1,25 @@
+import type { Translated } from "../../translation";
+
+export const sections: Translated = {
+  name: "Ainm na rannóige",
+  loose: "Comhráite eile",
+  placeholder: "Cliaint, Baile…",
+  save: "Sábháil",
+  cancel: "Cealaigh",
+  more: "Roghanna: {{name}}",
+  rename: "Athainmnigh",
+  moveUp: "Bog suas",
+  moveDown: "Bog síos",
+  delete: "Scrios an rannóg",
+  deleted: "Scriosta: {{name}}",
+  undo: "Cuir ar ceal",
+  emptyTouch: "Coinnigh Bot brúite chun é a bhogadh anseo.",
+  emptyPointer: "Tarraing Bot anseo, nó deaschliceáil ar cheann chun é a bhogadh.",
+  unread_one: "{{count}} nua",
+  unread_two: "{{count}} nua",
+  unread_few: "{{count}} nua",
+  unread_many: "{{count}} nua",
+  unread_other: "{{count}} nua",
+  failed: "Níor shábháil Hermes an t-athrú. Bain triail eile as.",
+  unavailable: "Níl an Hermes seo in ann rannóga a choinneáil.",
+};

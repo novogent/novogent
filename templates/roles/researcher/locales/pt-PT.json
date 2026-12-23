@@ -1,0 +1,12 @@
+{
+  "title": "Investigação",
+  "promise": "Procura e confirma informação por ti",
+  "purpose": "Pesquisa e verificação de factos",
+  "keeps": {
+    "findings": "As conclusões das pesquisas e as suas fontes, em research/"
+  },
+  "routines": {
+    "watch": "O que mudou esta semana"
+  },
+  "firstTask": "Descrever os nossos três concorrentes mais próximos"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Għajnuna lill-klijenti",
+  "promise": "Iwieġeb lill-klijenti malajr u bil-ħlewwa",
+  "purpose": "Mistoqsijiet u problemi tal-klijenti",
+  "keeps": {
+    "questions": "Il-mistoqsijiet tal-klijenti, minn meta jaslu sakemm jissolvew, f’records/tickets",
+    "answers": "Ir-risposti li jingħataw lill-klijenti, f’company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Fejn jiktbu l-klijenti: email, chat jew inbox ta’ ħanut",
+      "use": "Jaqra l-mistoqsijiet u jwieġebhom"
+    }
+  },
+  "routines": {
+    "tickets-due": "Klijenti li qed jistennew",
+    "top-questions": "X’jistaqsu l-klijenti"
+  },
+  "firstTask": "Ikteb risposti għall-għaxar mistoqsijiet l-iktar komuni",
+  "records": {
+    "tickets": "Mistoqsijiet tal-klijenti"
+  }
+}

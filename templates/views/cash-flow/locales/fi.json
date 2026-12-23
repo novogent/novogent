@@ -1,0 +1,22 @@
+{
+  "title": "Kassavirta",
+  "promise": "Mitä tuli, mitä meni ja mitä erääntyy",
+  "use": "Yrityksen kassa jaksolta: saldo, tulot ja menot sekä seuraavaksi erääntyvät maksut",
+  "page": {
+    "balance": "Saldo",
+    "in": "Tulot",
+    "out": "Menot",
+    "due": "Erääntyy"
+  },
+  "sample": {
+    "period": "Joulukuu",
+    "w1": "Viikko 1",
+    "w2": "Viikko 2",
+    "w3": "Viikko 3",
+    "w4": "Viikko 4",
+    "a": "Lasku, Hotelli Bayview",
+    "aday": "Perjantai",
+    "b": "Vuokra",
+    "bday": "1. tammikuuta"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "title": "Planifikim",
+  "promise": "E kthen një javë të ngarkuar në plan",
+  "purpose": "Plane, orare dhe gjëra për t’u bërë",
+  "keeps": {
+    "week": "Plani i javës, te plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendari",
+      "use": "Lexon takimet dhe kohën e lirë"
+    }
+  },
+  "routines": {
+    "week-plan": "Plani i javës"
+  },
+  "firstTask": "Planifiko këtë javë"
+}

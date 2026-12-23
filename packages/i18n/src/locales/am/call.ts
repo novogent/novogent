@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "ደውል",
+  startLabel: "ለ{{name}} ደውል",
+  heading: "ከ{{name}} ጋር ጥሪ",
+  back: "ወደ ጥሪው ተመለስ",
+  onCall: "በጥሪ ላይ",
+  status: {
+    connecting: "በማገናኘት ላይ…",
+    listening: "በማዳመጥ ላይ",
+    transcribing: "በማሰብ ላይ",
+    thinking: "በማሰብ ላይ",
+    speaking: "በመናገር ላይ",
+    waiting: "{{name}} ማያ ገጹ ላይ እየጠበቀዎት ነው",
+    ended: "ጥሪው አልቋል",
+    muted: "ማይክ ጠፍቷል",
+  },
+  you: "እርስዎ",
+  spokenMark: "በጥሪ ላይ የተነገረ",
+  doneTalking: "ተናግሬ ጨርሻለሁ",
+  mute: "ማይክ አጥፋ",
+  typeInstead: "በጽሑፍ ቀጥል",
+  end: "ጥሪ ጨርስ",
+  openChat: "ውይይቱን ክፈት",
+  tryAgain: "እንደገና ሞክር",
+  chooseVoice: "ድምፅ ምረጥ",
+  turnByTurn: "በየተራ አውራ",
+  problems: {
+    notSetUp: "{{name}} ገና መስማትም ሆነ መናገር አይችልም። ለማውራት ድምፅ ይምረጡ።",
+    notHeard: "አልተሰማም። እንደገና ይናገሩ።",
+    notSent: "የተናገሩት ለ{{name}} አልደረሰም። እንደገና ይናገሩ።",
+    notSpoken: "ይህን በድምፅ መናገር አልተቻለም። ጽሑፉ በውይይቱ ውስጥ አለ።",
+    replyFailed: "{{name}} ምላሽ መስጠት አልቻለም። እንደገና ይናገሩ ወይም ጥሪውን ይጨርሱ።",
+    liveFailed: "የ{{name}} የቀጥታ ድምፅ ተቋርጧል። እንደገና ይሞክሩ ወይም በየተራ ያውሩ።",
+  },
+};

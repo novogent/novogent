@@ -1,0 +1,26 @@
+{
+  "title": "Starea proiectelor",
+  "promise": "Ce proiecte sunt la timp și care nu",
+  "use": "Proiectele în lucru, cu etapa următoare, data ei și dacă este la timp",
+  "page": {
+    "ontime": "proiecte la timp",
+    "on-track": "La timp",
+    "at-risk": "În pericol",
+    "late": "Întârziat"
+  },
+  "sample": {
+    "at": "Luni, 14 decembrie",
+    "a": "Portal pentru clienți",
+    "aclient": "Atlas Logistics",
+    "amile": "Versiune beta la client",
+    "adue": "Vineri",
+    "anote": "Așteaptă conturile de test",
+    "b": "Aplicație de comenzi",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Lansare în magazinele de aplicații",
+    "bdue": "18 decembrie",
+    "c": "Site-ul propriu",
+    "cmile": "Prima ciornă",
+    "cdue": "8 ianuarie"
+  }
+}

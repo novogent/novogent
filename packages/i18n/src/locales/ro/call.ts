@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Sună",
+  startLabel: "Sună Botul {{name}}",
+  heading: "Apel cu {{name}}",
+  back: "Înapoi la apel",
+  onCall: "În apel",
+  status: {
+    connecting: "Se conectează…",
+    listening: "Te ascultă",
+    transcribing: "Se gândește",
+    thinking: "Se gândește",
+    speaking: "Vorbește",
+    waiting: "{{name}} are nevoie de tine: uită-te la ecran",
+    ended: "Apel încheiat",
+    muted: "Microfon oprit",
+  },
+  you: "Tu",
+  spokenMark: "Spus în timpul apelului",
+  doneTalking: "Am terminat",
+  mute: "Oprește microfonul",
+  typeInstead: "Scrie",
+  end: "Încheie apelul",
+  openChat: "Deschide conversația",
+  tryAgain: "Reîncearcă",
+  chooseVoice: "Alege o voce",
+  turnByTurn: "Vorbește pe rând",
+  problems: {
+    notSetUp: "{{name}} nu poate încă să audă sau să vorbească. Alege o voce ca să începi.",
+    notHeard: "Nu s-a înțeles. Mai spune o dată.",
+    notSent: "Ce ai spus nu a ajuns la {{name}}. Mai spune o dată.",
+    notSpoken: "Răspunsul nu s-a putut rosti. Îl găsești scris în conversație.",
+    replyFailed: "{{name}} nu a putut răspunde. Mai spune o dată sau încheie apelul.",
+    liveFailed: "Vocea live a Botului {{name}} s-a oprit. Încearcă din nou sau vorbește pe rând.",
+  },
+};

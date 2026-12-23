@@ -1,0 +1,28 @@
+{
+  "title": "Finance",
+  "promise": "Ve, kdo je koliko dolžan in do kdaj",
+  "purpose": "Računi, plačila in denar",
+  "keeps": {
+    "invoices": "Izdani računi in kar stranke še dolgujejo, v records/invoices",
+    "bills": "Prejeti računi in dnevi, ko zapadejo, v records/bills",
+    "rates": "Cene in urne postavke, v records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Računovodski program ali bančni izpisek",
+      "use": "Bere prilive in odlive; nikoli ne nakazuje denarja"
+    }
+  },
+  "routines": {
+    "money-due": "Zapadla plačila",
+    "unbilled": "Nezaračunano delo"
+  },
+  "firstTask": "Naštej, kaj drugi dolgujejo nam in kaj mi njim",
+  "records": {
+    "clients": "Stranke",
+    "invoices": "Izdani računi",
+    "bills": "Računi za plačilo",
+    "time": "Opravljene ure",
+    "rates": "Urne postavke"
+  }
+}

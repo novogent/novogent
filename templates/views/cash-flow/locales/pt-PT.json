@@ -1,0 +1,22 @@
+{
+  "title": "Fluxo de caixa",
+  "promise": "O que entrou, o que saiu e o que está a vencer",
+  "use": "O dinheiro da empresa num período: saldo, entradas, saídas e próximos vencimentos",
+  "page": {
+    "balance": "Saldo",
+    "in": "Entradas",
+    "out": "Saídas",
+    "due": "A vencer"
+  },
+  "sample": {
+    "period": "Dezembro",
+    "w1": "Semana 1",
+    "w2": "Semana 2",
+    "w3": "Semana 3",
+    "w4": "Semana 4",
+    "a": "Fatura, Hotel Bayview",
+    "aday": "Sexta-feira",
+    "b": "Renda",
+    "bday": "1 de janeiro"
+  }
+}

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Zavolať",
+  startLabel: "Zavolať Botovi {{name}}",
+  heading: "Hovor s Botom {{name}}",
+  back: "Späť na hovor",
+  onCall: "Prebieha hovor",
+  status: {
+    connecting: "Spája sa…",
+    listening: "Počúva",
+    transcribing: "Premýšľa",
+    thinking: "Premýšľa",
+    speaking: "Hovorí",
+    waiting: "{{name}} na vás čaká na obrazovke",
+    ended: "Hovor sa skončil",
+    muted: "Stlmené",
+  },
+  you: "Vy",
+  spokenMark: "Povedané počas hovoru",
+  doneTalking: "To je všetko",
+  mute: "Stlmiť",
+  typeInstead: "Radšej písať",
+  end: "Ukončiť hovor",
+  openChat: "Otvoriť čet",
+  tryAgain: "Skúsiť znova",
+  chooseVoice: "Vybrať hlas",
+  turnByTurn: "Hovoriť striedavo",
+  problems: {
+    notSetUp: "{{name}} zatiaľ nepočuje alebo nehovorí. Ak sa chcete rozprávať, vyberte hlas.",
+    notHeard: "Nebolo vám rozumieť. Povedzte to znova.",
+    notSent: "K Botovi {{name}} sa to nedostalo. Povedzte to znova.",
+    notSpoken: "Nepodarilo sa to povedať nahlas. Text nájdete v čete.",
+    replyFailed: "Bot {{name}} nedokázal odpovedať. Povedzte to znova alebo ukončite hovor.",
+    liveFailed: "Živý hlas Bota {{name}} vypadol. Skúste to znova alebo hovorte striedavo.",
+  },
+};

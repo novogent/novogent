@@ -1,0 +1,26 @@
+{
+  "title": "Staða verkefna",
+  "promise": "Hvaða verkefni eru á áætlun og hver ekki",
+  "use": "Verkefni í gangi með næsta áfanga, dagsetningu hans og hvort hann er á áætlun",
+  "page": {
+    "ontime": "verkefni á áætlun",
+    "on-track": "Á áætlun",
+    "at-risk": "Í hættu",
+    "late": "Á eftir áætlun"
+  },
+  "sample": {
+    "at": "Mánudagur 14. desember",
+    "a": "Þjónustugátt",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta til viðskiptavinar",
+    "adue": "Föstudagur",
+    "anote": "Bíður eftir prófunarreikningum",
+    "b": "Pöntunarforrit",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Útgáfa í forritaverslun",
+    "bdue": "18. desember",
+    "c": "Eigið vefsvæði",
+    "cmile": "Fyrstu drög",
+    "cdue": "8. janúar"
+  }
+}

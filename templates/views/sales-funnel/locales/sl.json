@@ -1,0 +1,22 @@
+{
+  "title": "Prodajni lijak",
+  "promise": "Koliko potencialnih strank je na vsakem koraku",
+  "use": "Na kateri stopnji so potencialne stranke, koliko jih postane strank in katera je prva na vrsti",
+  "page": {
+    "won": "potencialnih strank je sklenilo posel",
+    "next": "Naslednje"
+  },
+  "sample": {
+    "period": "December",
+    "new": "Nove",
+    "talk": "V pogovorih",
+    "offer": "Ponudba poslana",
+    "won": "Pridobljene",
+    "a": "Hotel Bayview",
+    "astep": "Pokliči glede ponudbe",
+    "b": "Zobozdravstvo Oak Street",
+    "bstep": "Pošlji cenik",
+    "today": "Danes",
+    "friday": "Petek"
+  }
+}

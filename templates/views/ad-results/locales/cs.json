@@ -1,0 +1,19 @@
+{
+  "title": "Výsledky reklam",
+  "promise": "Kolik každá kampaň utratila a kolik přinesla",
+  "use": "Výsledky reklamních kampaní za období: útrata, tržby a návratnost podle kampaní",
+  "page": {
+    "return": "návratnost útraty",
+    "spent": "Utraceno",
+    "sales": "Tržby",
+    "orders": "Konverze"
+  },
+  "sample": {
+    "period": "1.–7. prosince",
+    "a": "Zimní výprodej",
+    "b": "Novinky",
+    "c": "Tipy na dárky",
+    "search": "Vyhledávání",
+    "social": "Sociální sítě"
+  }
+}

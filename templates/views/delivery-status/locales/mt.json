@@ -1,0 +1,26 @@
+{
+  "title": "Stat tal-proġetti",
+  "promise": "Liema proġetti huma fil-ħin u liema le",
+  "use": "Il-proġetti li għaddejjin, bit-tragward li jmiss, il-ġurnata tiegħu u jekk hux fil-ħin",
+  "page": {
+    "ontime": "proġetti fil-ħin",
+    "on-track": "Fil-ħin",
+    "at-risk": "F’riskju",
+    "late": "Tard"
+  },
+  "sample": {
+    "at": "it-Tnejn, 14 ta’ Diċembru",
+    "a": "Portal tal-klijenti",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta għand il-klijent",
+    "adue": "il-Ġimgħa",
+    "anote": "Jistenna l-kontijiet tat-testijiet",
+    "b": "App tal-ordnijiet",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Ħruġ fl-app stores",
+    "bdue": "18 ta’ Diċembru",
+    "c": "Is-sit web tagħna",
+    "cmile": "L-ewwel abbozz",
+    "cdue": "8 ta’ Jannar"
+  }
+}

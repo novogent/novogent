@@ -1,0 +1,115 @@
+import type { Translated } from "../../translation";
+
+export const layout: Translated = {
+  name: "Elrendezés",
+  icons: {
+    "align-center-horizontal": "Középre igazítás vízszintes tengelyen, igazítás, közép, elrendezés",
+    "align-center-vertical": "Középre igazítás függőleges tengelyen, igazítás, közép, elrendezés",
+    "align-end-horizontal": "Igazítás alulra, alsó szél, elemek igazítása, elrendezés",
+    "align-end-vertical": "Igazítás jobbra, jobb szél, elemek igazítása, elrendezés",
+    "align-horizontal-distribute-center":
+      "Vízszintes elosztás középpont szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-horizontal-distribute-end":
+      "Vízszintes elosztás jobb szél szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-horizontal-distribute-start":
+      "Vízszintes elosztás bal szél szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-horizontal-justify-center":
+      "Vízszintes rendezés középre, igazítás, középre gyűjtés, elrendezés",
+    "align-horizontal-justify-end":
+      "Vízszintes rendezés jobbra, igazítás, jobbra zárás, elrendezés",
+    "align-horizontal-justify-start":
+      "Vízszintes rendezés balra, igazítás, balra zárás, elrendezés",
+    "align-horizontal-space-around":
+      "Vízszintes elosztás szélső térközzel, igazítás, távolság, elrendezés",
+    "align-horizontal-space-between":
+      "Vízszintes elosztás köztes térközzel, igazítás, távolság, elrendezés",
+    "align-start-horizontal": "Igazítás felülre, felső szél, elemek igazítása, elrendezés",
+    "align-start-vertical": "Igazítás balra, bal szél, elemek igazítása, elrendezés",
+    "align-vertical-distribute-center":
+      "Függőleges elosztás középpont szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-vertical-distribute-end":
+      "Függőleges elosztás alsó szél szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-vertical-distribute-start":
+      "Függőleges elosztás felső szél szerint, igazítás, egyenlő térköz, elrendezés",
+    "align-vertical-justify-center":
+      "Függőleges rendezés középre, igazítás, középre gyűjtés, elrendezés",
+    "align-vertical-justify-end": "Függőleges rendezés alulra, igazítás, alulra zárás, elrendezés",
+    "align-vertical-justify-start":
+      "Függőleges rendezés felülre, igazítás, felülre zárás, elrendezés",
+    "align-vertical-space-around":
+      "Függőleges elosztás szélső térközzel, igazítás, távolság, elrendezés",
+    "align-vertical-space-between":
+      "Függőleges elosztás köztes térközzel, igazítás, távolság, elrendezés",
+    "app-window": "Alkalmazásablak, program, szoftver, ablak, kezelőfelület",
+    "app-window-mac": "Mac alkalmazásablak, macOS, program, asztal, ablak",
+    "app-window-mac-minus":
+      "Mac alkalmazásablak mínuszjellel, ablak bezárása, program eltávolítása, összecsukás",
+    "app-window-mac-plus": "Mac alkalmazásablak pluszjellel, új ablak, új lap, program telepítése",
+    "app-window-mac-x": "Mac alkalmazásablak X-szel, kilépés, program törlése, összeomlás",
+    blocks: "Építőkockák, bővítmény, integráció, játék, modul, lego",
+    "circle-ellipsis": "Három pont körben, továbbiak, menü, lehetőségek, várakozás",
+    "circle-list": "Lista körben, menü, felsorolás, nézet",
+    dock: "Dokk, tálca, asztal, parancsikon, Mac, indítás",
+    ellipsis: "Három pont, továbbiak, menü, folytatás, egyebek",
+    "ellipsis-vertical": "Három pont függőlegesen, továbbiak, menü, lehetőségek",
+    expand: "Széthúzás, nagyítás, teljes képernyő, kibontás, növelés",
+    funnel: "Tölcsér, szűrő, szűrés, értékesítési tölcsér, sales funnel",
+    "funnel-plus": "Tölcsér pluszjellel, új szűrő, szűrő hozzáadása, szűrés",
+    "funnel-x": "Tölcsér X-szel, szűrő törlése, szűrés megszüntetése",
+    "grid-2x2-check": "Rács pipával, táblázat, adatok, rendben",
+    "grid-2x2-plus": "Rács pluszjellel, új cella, táblázat, adatok hozzáadása",
+    "grid-2x2-x": "Rács X-szel, táblázat törlése, adatok, hiba",
+    grip: "Fogantyú, húzás, megfogás, áthelyezés, pont",
+    "grip-horizontal": "Vízszintes fogantyú, húzás, áthelyezés, pont",
+    "grip-vertical": "Függőleges fogantyú, húzás, áthelyezés, pont",
+    "layout-panel-top": "Elrendezés felső panellel, fejléc, szakasz, weboldal",
+    "layout-template": "Oldalsablon, sablon, elrendezés, weboldal, szakasz",
+    "list-filter": "Listaszűrő, szűrés, szűrő, rendezés, válogatás",
+    "list-filter-plus": "Listaszűrő pluszjellel, új szűrő, szűrő hozzáadása, szűrés",
+    "list-sort-ascending": "Növekvő sorrendű lista, rendezés, kicsitől a nagyig, sorrend",
+    "list-sort-descending": "Csökkenő sorrendű lista, rendezés, nagytól a kicsiig, sorrend",
+    menu: "Menü, hamburgermenü, három vonal, navigáció, lehetőségek",
+    "panel-bottom": "Alsó panel, alsó sáv, elrendezés, ablak",
+    "panel-bottom-close": "Alsó panel bezárása, elrejtés, elrendezés, összecsukás",
+    "panel-bottom-dashed": "Szaggatott alsó panel, elrendezés, segédvonal, kifutó",
+    "panel-bottom-open": "Alsó panel megnyitása, megjelenítés, elrendezés, kinyitás",
+    "panel-left": "Bal oldali panel, oldalsáv, elrendezés, menü",
+    "panel-left-close": "Bal oldali panel bezárása, oldalsáv elrejtése, elrendezés, menü",
+    "panel-left-dashed": "Szaggatott bal oldali panel, oldalsáv, elrendezés, segédvonal",
+    "panel-left-open": "Bal oldali panel megnyitása, oldalsáv megjelenítése, elrendezés, menü",
+    "panel-left-right-dashed":
+      "Szaggatott bal és jobb oldali panel, oldalsáv, elrendezés, segédvonal",
+    "panel-right": "Jobb oldali panel, oldalsáv, elrendezés, részletek",
+    "panel-right-close": "Jobb oldali panel bezárása, oldalsáv elrejtése, elrendezés",
+    "panel-right-dashed": "Szaggatott jobb oldali panel, oldalsáv, elrendezés, segédvonal",
+    "panel-right-open": "Jobb oldali panel megnyitása, oldalsáv megjelenítése, elrendezés",
+    "panel-top": "Felső panel, menüsor, fejléc, elrendezés, böngésző",
+    "panel-top-bottom-dashed": "Szaggatott felső és alsó panel, elrendezés, segédvonal, kifutó",
+    "panel-top-close": "Felső panel bezárása, menüsor elrejtése, elrendezés",
+    "panel-top-dashed": "Szaggatott felső panel, menüsor, elrendezés, segédvonal",
+    "panel-top-open": "Felső panel megnyitása, menüsor megjelenítése, elrendezés",
+    "panels-left-bottom": "Bal oldali és alsó panel, elrendezés, oldalsáv, ablak",
+    "panels-right-bottom": "Jobb oldali és alsó panel, elrendezés, oldalsáv, ablak",
+    "separator-horizontal": "Vízszintes elválasztó, felosztás, vonal, szétválasztás",
+    "separator-vertical": "Függőleges elválasztó, felosztás, vonal, szétválasztás",
+    shrink: "Összehúzás, kicsinyítés, befelé mutató nyíl, kilépés a teljes képernyőből",
+    "square-list": "Lista négyzetben, menü, felsorolás, nézet",
+    "square-menu": "Menü négyzetben, hamburgermenü, három vonal, navigáció",
+    "square-square": "Négyzet négyzetben, egymásban, lebegő ablak, alakzat",
+    "square-text": "Szöveg négyzetben, jegyzet, cikk, tartalom, írás",
+    "square-text-align-bottom-center": "Szöveg alul középen, igazítás, szövegdoboz, cella",
+    "square-text-align-bottom-left": "Szöveg a bal alsó sarokban, igazítás, szövegdoboz, cella",
+    "square-text-align-bottom-right": "Szöveg a jobb alsó sarokban, igazítás, szövegdoboz, cella",
+    "square-text-align-middle-center": "Szöveg pontosan középen, igazítás, szövegdoboz, cella",
+    "square-text-align-middle-left": "Szöveg bal oldalt középen, igazítás, szövegdoboz, cella",
+    "square-text-align-middle-right": "Szöveg jobb oldalt középen, igazítás, szövegdoboz, cella",
+    "square-text-align-top-center": "Szöveg felül középen, igazítás, szövegdoboz, cella",
+    "square-text-align-top-left": "Szöveg a bal felső sarokban, igazítás, szövegdoboz, cella",
+    "square-text-align-top-right": "Szöveg a jobb felső sarokban, igazítás, szövegdoboz, cella",
+    "stretch-horizontal": "Vízszintes nyújtás, szélesítés, kitöltés, elrendezés",
+    "stretch-vertical": "Függőleges nyújtás, magasítás, kitöltés, elrendezés",
+    "text-cursor-input": "Szövegbeviteli mező, szövegmező, űrlap, átnevezés, kurzor",
+    "toggle-left": "Kikapcsolt kapcsoló, kikapcsolás, letiltva, beállítás",
+    "toggle-right": "Bekapcsolt kapcsoló, bekapcsolás, engedélyezve, beállítás",
+  },
+};

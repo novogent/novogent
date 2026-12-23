@@ -1,0 +1,12 @@
+{
+  "title": "Tutkija",
+  "promise": "Etsii ja tarkistaa asioita puolestasi",
+  "purpose": "Tiedonhaku ja faktantarkistus",
+  "keeps": {
+    "findings": "Tutkimuksen tulokset ja lähteet (research/)"
+  },
+  "routines": {
+    "watch": "Mikä muuttui tällä viikolla"
+  },
+  "firstTask": "Kuvaile kolme lähintä kilpailijaamme"
+}

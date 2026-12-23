@@ -1,0 +1,26 @@
+{
+  "title": "Stav projektov",
+  "promise": "Ktoré projekty idú načas a ktoré nie",
+  "use": "Prebiehajúce projekty s najbližším míľnikom, jeho termínom a tým, či je načas",
+  "page": {
+    "ontime": "projektov ide načas",
+    "on-track": "Načas",
+    "at-risk": "Ohrozené",
+    "late": "Mešká"
+  },
+  "sample": {
+    "at": "Pondelok 14. decembra",
+    "a": "Zákaznícky portál",
+    "aclient": "Atlas Logistika",
+    "amile": "Beta pre klienta",
+    "adue": "Piatok",
+    "anote": "Čaká na testovacie účty",
+    "b": "Aplikácia na objednávky",
+    "bclient": "Kaviareň Blue Cup",
+    "bmile": "Vydanie v obchode s aplikáciami",
+    "bdue": "18. decembra",
+    "c": "Vlastný web",
+    "cmile": "Prvý návrh",
+    "cdue": "8. januára"
+  }
+}

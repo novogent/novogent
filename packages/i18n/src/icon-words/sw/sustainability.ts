@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Uendelevu",
+  icons: {
+    dam: "Bwawa la umeme, umeme wa maji, nishati, maji",
+    flower: "Ua, maua, mmea, bustani, duka la maua",
+    "flower-2": "Ua lenye shina, maua, tulipu, mmea, bustani",
+    "house-plug": "Nyumba na plagi, umeme wa nyumbani, nishati, nyumba mahiri, umeme wa jua",
+    leaf: "Jani, majani, mmea, mazingira, asili, hai",
+    "leafy-green": "Mboga ya majani, mchicha, sukuma wiki, kabichi, saladi, afya",
+    recycle: "Mishale ya kuchakata taka, kuchakata upya, mazingira, taka, recycle",
+    "solar-panel": "Paneli ya sola, sola, umeme wa jua, nishati jadidifu, paa",
+    sprout: "Chipukizi, mche, kukua, mbegu, kilimo, ukuaji",
+    sun: "Jua, hali ya hewa, mchana, mandhari meupe, joto",
+    tractor: "Trekta, kilimo, mkulima, shamba, mavuno",
+    "trash-leaf": "Pipa la taka na jani, mboji, taka za mimea, mabaki ya chakula, mbolea",
+    "tree-deciduous": "Mti wa majani mapana, mti, msitu, bustani, asili",
+    "tree-palm": "Mnazi, mitende, ufukwe, kisiwa, likizo, pwani",
+    "tree-pine": "Msonobari, mti wa Krismasi, msitu, mti",
+    trees: "Miti, msitu, bustani, misitu, asili",
+    "utility-pole": "Nguzo ya umeme, nyaya za umeme, nguzo ya simu, nishati",
+    vegan: "Alama ya vegan, vegan, mla mboga, bila nyama, lishe",
+    "waves-arrow-down": "Mawimbi na mshale wa chini, maji kupwa, kina cha maji, bahari, kupungua",
+    "waves-arrow-up": "Mawimbi na mshale wa juu, maji kujaa, kina cha maji, bahari, mafuriko",
+    "waves-horizontal": "Mawimbi, bahari, maji, kuogelea, ziwa",
+    wind: "Upepo, hali ya hewa, hewa, dhoruba, upepo mkali",
+    "wind-arrow-down": "Upepo na mshale wa chini, upepo unapungua, shinikizo la hewa, hewa",
+    "wind-arrow-up": "Upepo na mshale wa juu, upepo unaongezeka, shinikizo la hewa, hewa",
+  },
+};

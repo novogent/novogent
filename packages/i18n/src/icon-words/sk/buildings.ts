@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Budovy",
+  icons: {
+    balcony: "Balkón, terasa, byt, hotel, lodžia, nehnuteľnosť",
+    "brick-wall": "Tehlová stena, múr, tehly, stavba, murár, murivo",
+    bridge: "Most, cesta, prechod, rieka, viadukt, doprava",
+    building: "Budova, firma, kancelária, panelák, organizácia, nehnuteľnosť",
+    "building-complex": "Komplex budov, firma, mrakodrap, sídlo, mesto, kancelárie",
+    "building-complex-plus":
+      "Komplex budov s plusom, nová firma, nová kancelária, registrácia, nehnuteľnosť",
+    castle: "Hrad, zámok, pevnosť, história, palác, výlet",
+    church: "Kostol, chrám, viera, náboženstvo, svadba, omša",
+    dome: "Kupola, strecha, architektúra, chrám, pamiatka",
+    "door-stairwell": "Dvere na schodisko, núdzový východ, schody, poschodie, únikové schodisko",
+    factory: "Továreň, fabrika, výroba, priemysel, závod",
+    fence: "Plot, záhrada, ohrada, hranica, pozemok",
+    hospital: "Nemocnica, zdravie, lekár, klinika, pohotovosť, poliklinika",
+    hotel: "Hotel, ubytovanie, dovolenka, rezervácia, penzión",
+    house: "Dom, domov, bývanie, domovská stránka, nehnuteľnosť, rodina",
+    "house-arrow-left": "Dom so šípkou doľava, príchod domov, nasťahovanie, vstup, ubytovanie",
+    "house-arrow-right": "Dom so šípkou doprava, odchod z domu, vysťahovanie, prenájom, odhlásenie",
+    "house-cog": "Dom s ozubeným kolieskom, inteligentná domácnosť, údržba domu, automatizácia",
+    "house-heart": "Dom so srdcom, domov, rodina, pohoda, všade dobre, doma najlepšie",
+    "house-plus": "Dom s plusom, pridať dom, nová nehnuteľnosť, pridať adresu",
+    "house-plus-center":
+      "Dom s plusom v strede, domáca starostlivosť, ambulancia, lekár, prvá pomoc",
+    "house-wifi": "Dom s Wi-Fi, internet, bezdrôtová sieť, inteligentná domácnosť, router",
+    houses: "Domy, štvrť, sídlisko, susedia, bývanie, nehnuteľnosti",
+    landmark: "Budova so stĺpmi, banka, úrad, múzeum, štátna správa, pamiatka",
+    lighthouse: "Maják na pobreží, more, pobrežie, navigácia, svetlo, prístav",
+    mosque: "Mešita, islam, modlitba, ramadán, viera, minaret",
+    "stairs-arrow-down-left": "Schody nadol, dolné poschodie, zísť dole, suterén, schodisko",
+    "stairs-arrow-up-right": "Schody nahor, horné poschodie, vyjsť hore, schodisko",
+    store: "Obchod, predajňa, supermarket, butik, stánok, predaj",
+    theater: "Divadelné javisko, divadlo, predstavenie, hra, opona, koncert",
+    "tower-control": "Riadiaca veža, letisko, let, riadenie letovej prevádzky",
+    "warehouse-waves": "Sklad s vlnami, dátový sklad, dátové jazero, big data, analytika",
+  },
+};

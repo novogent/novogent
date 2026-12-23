@@ -1,0 +1,69 @@
+{
+  "title": "Ħanut online",
+  "promise": "Kuljum hemm min jieħu ħsieb l-ordnijiet, l-istokk u l-klijenti tal-ħanut",
+  "fits": "Ħanut li jbigħ online, mis-sit tiegħu jew minn marketplaces: prodotti tiegħu, prodotti mixtrija jew prodotti li jibgħathom il-fornitur.",
+  "main": {
+    "keeps": {
+      "whole": "Il-ħanut kollu: l-għanijiet, il-pjan u dak li jasal għand is-sid",
+      "suppliers": "Taħditiet mal-fornituri u s-sħab"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stokk, ordnijiet u kunsinni",
+      "keeps": {
+        "stock": "L-għadd tal-istokk, il-limiti biex terġa’ tordna u x-xiri",
+        "orders": "L-ordnijiet minn meta jsiru sakemm jaslu, u l-prodotti mibgħuta lura"
+      }
+    },
+    "marketing": {
+      "when": "Il-ħanut jonfoq fuq ir-riklami kull xahar, jew itella’ iktar minn żewġ posts fil-ġimgħa"
+    },
+    "finance": {
+      "when": "Ikun hemm iktar minn għaxar fatturi tal-fornituri fix-xahar, jew sal-ħamsa tax-xahar is-sid ikun għadu ma jafx x’qligħ sar ix-xahar ta’ qabel",
+      "keeps": {
+        "money": "Fatturi tal-fornituri, ħlasijiet li jidħlu u r-riżultat tax-xahar"
+      },
+      "firstTask": "Ikteb id-dħul u l-ispejjeż tax-xahar li għadda"
+    },
+    "catalog": {
+      "purpose": "Paġni tal-prodotti",
+      "when": "Ikun hemm iktar minn tletin paġna tal-prodotti, jew tasal l-istess mistoqsija dwar il-prodotti ħames darbiet fil-ġimgħa",
+      "keeps": {
+        "pages": "Il-paġni tal-prodotti u t-ton tal-ħanut"
+      },
+      "firstTask": "Agħti punti lil kull paġna ta’ prodott u erġa’ ikteb l-iktar waħda dgħajfa"
+    }
+  },
+  "goals": {
+    "sales": "Bejgħ dan ix-xahar",
+    "shipped": "Ordnijiet mibgħuta fil-ħin",
+    "answered": "Mistoqsijiet imwieġba fil-ħin"
+  },
+  "policy": {
+    "act": "Xogħol ta’ kuljum fil-ħanut skont ir-regoli: twieġeb lill-klijenti, tirranġa l-għadd tal-istokk, terġa’ tordna sal-limitu, tibdel prodott difettuż, tikteb paġni u posts.",
+    "record": "Rifużjonijiet, xiri, wegħda ġdida dwar il-kunsinna, bidliet f’paġna ta’ prodott li hija live.",
+    "refunds": "Rifużjoni ta’ iktar mill-ammont li jippermettu r-regoli tal-ħanut, jew wara ż-żmien tar-ritorn.",
+    "prices": "Tibdel prezz, skont jew il-ħlas tal-kunsinna.",
+    "claims": "Stqarrijiet dwar saħħa, sigurtà jew ingredjenti li l-fornitur ma kkonfermax bil-miktub.",
+    "suppliers": "Fornitur ġdid, jew ftehim ma’ fornitur."
+  },
+  "routines": {
+    "brief": "Sommarju ta’ filgħodu",
+    "goals": "Ċifri tal-għanijiet",
+    "sync": "Ikkopja l-ordnijiet u l-istokk tal-ħanut",
+    "stock": "Stokk baxx u ordnijiet tard",
+    "tickets": "Klijenti li qed jistennew",
+    "questions": "X’jistaqsu l-klijenti",
+    "pace": "Kampanji barra mill-baġit",
+    "content": "Kontenut u posts li jmiss",
+    "money": "Fatturi x’jitħallsu",
+    "review": "Analiżi tat-tim ta’ kull xahar"
+  },
+  "groups": {
+    "shop": "Tim tal-ħanut"
+  },
+  "records": {
+    "bills": "Fatturi x’jitħallsu"
+  }
+}

@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Održivost",
+  icons: {
+    dam: "Brana, hidroelektrana, voda, struja, energija",
+    flower: "Cvijet, proljeće, priroda, biljka, vrt, cvjećarnica",
+    "flower-2": "Cvijet na stabljici, tulipan, tratinčica, proljeće, biljka, vrt",
+    "house-plug": "Kuća s utikačem, struja, energija, pametni dom, energetska neovisnost",
+    leaf: "List, lišće, priroda, biljka, okoliš, jesen, ekološki",
+    "leafy-green": "Lisnato povrće, zelena salata, blitva, špinat, kupus, zdravo",
+    recycle: "Recikliranje, recikliraj, okoliš, otpad, održivost, ekologija",
+    "solar-panel": "Solarni panel, solarna energija, sunce, struja, obnovljivi izvori",
+    sprout: "Mladica, klica, rast, sjeme, vrt, poljoprivreda",
+    sun: "Sunce, sunčano, ljeto, svijetla tema, vrućina, vrijeme",
+    tractor: "Traktor, poljoprivreda, njiva, žetva, selo, farma",
+    "trash-leaf": "Kanta za biootpad, kompost, biootpad, vrtni otpad, recikliranje",
+    "tree-deciduous": "Listopadno drvo, stablo, šuma, park, priroda",
+    "tree-palm": "Palma, odmor, plaža, otok, ljeto, tropi",
+    "tree-pine": "Bor, crnogorica, jelka, božićno drvce, šuma, zima",
+    trees: "Drveće, šuma, park, priroda, zelenilo",
+    "utility-pole": "Električni stup, dalekovod, struja, telefonski stup, kabel",
+    vegan: "Vegansko, vegetarijansko, biljno, bez mesa, dijeta",
+    "waves-arrow-down": "Valovi sa strelicom dolje, oseka, pad razine vode, more, niski vodostaj",
+    "waves-arrow-up": "Valovi sa strelicom gore, plima, porast razine vode, more, poplava",
+    "waves-horizontal": "Vodoravni valovi, valovi, more, voda, plivanje, ocean",
+    wind: "Vjetar, bura, povjetarac, oluja, zrak, vrijeme",
+    "wind-arrow-down": "Vjetar sa strelicom dolje, slabljenje vjetra, tlak, strujanje zraka",
+    "wind-arrow-up": "Vjetar sa strelicom gore, jačanje vjetra, udari vjetra, tlak",
+  },
+};

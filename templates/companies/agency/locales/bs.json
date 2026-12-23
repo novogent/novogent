@@ -1,0 +1,151 @@
+{
+  "title": "Agencija",
+  "promise": "Marketing i softver za klijente, od prvog upita do plaćene fakture",
+  "fits": "Agencija ili studio koji radi za klijente: marketing, sadržaj, dizajn, web stranice ili softver, uz naplatu po mjesecu, satu ili projektu.",
+  "units": {
+    "clients": "klijenata",
+    "leads": "potencijalnih klijenata"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Cijela agencija: ciljevi, plan i ono što ide vlasniku",
+      "priorities": "Prioriteti među timovima"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Poslovanje i finansije",
+      "keeps": {
+        "books": "Fakture, evidencija sati, cijene i ugovori",
+        "review": "Provjera rizičnog posla prije nego što izađe iz agencije"
+      }
+    },
+    "sales": {
+      "purpose": "Novi poslovi"
+    },
+    "growth": {
+      "purpose": "Marketinški klijenti",
+      "keeps": {
+        "clients": "Marketinški klijenti: strategija i sedmični izvještaji",
+        "rest": "Marketinški poslovi koje još nije preuzeo nijedan Bot iz tima"
+      },
+      "firstTask": "Napiši pregled od jedne stranice za svakog marketinškog klijenta"
+    },
+    "delivery": {
+      "purpose": "Softverski projekti",
+      "when": "Potpisan je prvi softverski projekat ili dva teku istovremeno",
+      "keeps": {
+        "projects": "Softverski projekti: prekretnice, rizici i potvrde klijenata",
+        "queue": "Red poslova razvojnog tima"
+      },
+      "firstTask": "Zapiši sve projekte u toku i njihove prekretnice"
+    },
+    "seo": {
+      "purpose": "Pretraživači",
+      "when": "Tri klijenta plaćaju optimizaciju za pretraživače",
+      "keeps": {
+        "rankings": "Pozicije u pretraživačima, tehnički SEO i preusmjeravanja za svakog klijenta"
+      },
+      "firstTask": "Zapiši kako svaki klijent stoji u pretraživačima"
+    },
+    "content": {
+      "purpose": "Članci, stranice i e-mailovi",
+      "when": "Klijentima je obećano više od deset tekstova mjesečno",
+      "keeps": {
+        "calendar": "Zadaci za tekstove, nacrti i kalendar sadržaja"
+      },
+      "firstTask": "Napiši sadržaj za naredne četiri sedmice za svakog klijenta"
+    },
+    "ads": {
+      "purpose": "Oglasne kampanje",
+      "when": "Aktivna su više od tri oglasna računa ili oglašavanje prelazi 10.000 USD mjesečno",
+      "keeps": {
+        "campaigns": "Oglasne kampanje: budžeti, potrošnja i povrat"
+      },
+      "firstTask": "Zapiši sve aktivne kampanje i njihove budžete"
+    },
+    "social": {
+      "purpose": "Društvene mreže",
+      "when": "Objave izlaze svaki dan za dva klijenta ili više",
+      "keeps": {
+        "posts": "Objave na društvenim mrežama, njihova odobrenja i odgovori zajednici"
+      },
+      "firstTask": "Zapiši sve planirane objave i njihova odobrenja"
+    },
+    "design": {
+      "purpose": "Ekrani i dizajn sistemi",
+      "when": "Svaki novi projekat čeka dizajn da bi mogao početi",
+      "keeps": {
+        "screens": "Ekrani, dizajn sistemi i potvrde dizajna"
+      },
+      "firstTask": "Skupi dizajn svih klijenata na jedno mjesto"
+    },
+    "dev": {
+      "purpose": "Kod za klijente",
+      "when": "`delivery` svake sedmice ima koda koji treba napisati",
+      "keeps": {
+        "code": "Kod za klijente: svaka izmjena se provjeri prije nego što se javi da je završena"
+      }
+    },
+    "qa": {
+      "purpose": "Testiranje",
+      "when": "Nova verzija izlazi svake sedmice ili je klijent dvaput u mjesecu našao grešku koju smo propustili",
+      "keeps": {
+        "tests": "Testiranja, provjere pred izlazak verzije i prijave grešaka"
+      },
+      "firstTask": "Pokreni testove svakog projekta i napiši listu provjera pred izlazak verzije"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Računi klijenata u alatima pretraživača",
+      "use": "Čita pozicije i greške pri indeksiranju"
+    },
+    "ads": {
+      "name": "Oglasni računi klijenata",
+      "use": "Čita rezultate i mijenja budžete unutar odobrenog iznosa"
+    },
+    "social": {
+      "name": "Računi klijenata na društvenim mrežama",
+      "use": "Objavljuje odobrene objave i čita odgovore"
+    }
+  },
+  "goals": {
+    "revenue": "Mjesečni redovni prihod",
+    "clients": "Klijenti s mjesečnom naknadom",
+    "onTime": "Prekretnice isporučene na vrijeme",
+    "leads": "Ozbiljni potencijalni klijenti ovog mjeseca",
+    "adReturn": "Povrat od oglasa klijenata ovog mjeseca"
+  },
+  "policy": {
+    "act": "Posao za klijente u okviru potpisanog obima, cjenovnika i odobrenog budžeta: pisanje, razvoj, objava na testnoj stranici, preraspodjela budžeta unutar ukupnog iznosa.",
+    "record": "Promjene budžeta veće od 10%, puštanje verzija u produkciju, sve što ide klijentu u ime agencije.",
+    "contracts": "Potpisivanje, izmjena ili raskid ugovora s klijentom.",
+    "prices": "Cijena, popust ili mjesečna naknada izvan cjenovnika.",
+    "release": "Puštanje klijentovog softvera u produkciju bez njegove pismene saglasnosti.",
+    "claims": "Tvrdnje o zdravlju, finansijama ili pravu u klijentovim tekstovima prije nego što ih potvrdi stručnjak."
+  },
+  "routines": {
+    "brief": "Jutarnji pregled",
+    "goals": "Brojke za ciljeve",
+    "leads": "Kome se treba javiti",
+    "money": "Dospjela plaćanja",
+    "unbilled": "Nefakturirani rad",
+    "reports": "Sedmični izvještaji za klijente",
+    "pace": "Kampanje izvan budžeta",
+    "content": "Sadržaj kojem je došao rok",
+    "posts": "Objave koje čekaju odobrenje",
+    "ranks": "Pojmovi koji su pali u pretraživačima",
+    "milestones": "Ugrožene prekretnice",
+    "tests": "Noćni testovi",
+    "review": "Mjesečni pregled tima"
+  },
+  "groups": {
+    "leads": "Voditelji timova",
+    "growth": "Marketinški tim",
+    "delivery": "Razvojni tim"
+  },
+  "records": {
+    "rankings": "Pozicije u pretraživačima"
+  }
+}

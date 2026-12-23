@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} želi izvršiti naredbu",
+    folder: "{{name}} želi pregledati mapu",
+    folderWrite: "{{name}} želi mijenjati datoteke u mapi",
+    site: "{{name}} želi pristupiti adresi {{host}}",
+    screen: "{{name}} želi koristiti svoje računalo",
+    reason: "Zašto pita: {{reason}}",
+    once: "Dopusti",
+    session: "Dopusti u ovom razgovoru",
+    always: "Uvijek dopuštaj",
+    deny: "Nemoj dopustiti",
+    denyWithReason: "Nemoj dopustiti i navedi razlog",
+    reasonLabel: "Što {{name}} treba napraviti umjesto toga?",
+    reasonPlaceholder: "Nije obvezno",
+    sendDeny: "Nemoj dopustiti",
+    showMore: "Prikaži više",
+    showLess: "Prikaži manje",
+    more: "Više mogućnosti",
+  },
+  question: {
+    from: "{{name}} pita",
+    several: "Nekoliko pitanja",
+    step: "Pitanje {{current}} od {{total}}",
+    suggests: "{{name}} predlaže",
+    write: "Napiši drugi odgovor",
+    typeAnswer: "Upišite odgovor",
+    send: "Pošalji",
+    skip: "Preskoči",
+  },
+  secret: {
+    title: "{{name}} treba ključ",
+    field: "Ključ",
+    note: "Čuva se u postavkama Bota {{name}}, nikad u ovom razgovoru.",
+    save: "Spremi",
+    waitsForManager:
+      "Ključ ili podatke za prijavu Botu {{name}} može dati samo osoba koja njime upravlja. Zamolite je da ih doda ili odaberite „Ne sada” za nastavak bez njih.",
+  },
+  request: {
+    title: "{{name}} traži ključ ili lozinku",
+    note: "Odlazi ravno na mjesto gdje se čuva. {{name}} ga ne vidi, a u razgovoru se ne pojavljuje.",
+    goesTo: "Šalje se na: {{hosts}}",
+    says: "{{name}} kaže: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Postavlja uslugu koju koristi alat Bota",
+      },
+      accounts: {
+        addKey: "Dodaje ključ za uslugu modela",
+        probeServer: "Provjerava poslužitelj modela na njegovoj adresi",
+        saveServer: "Sprema poslužitelj modela za sve Botove",
+      },
+      backups: {
+        restore: "Zamjenjuje sve u ovom Novogentu sigurnosnom kopijom i ponovno ga pokreće",
+        setS3: "Postavlja pohranu na koju se prenose sigurnosne kopije",
+      },
+      computer: {
+        answerSetup: "Daje lozinku poslužitelja za postavljanje računala",
+      },
+      connections: {
+        addByAddress: "Dodaje Botu integraciju prema adresi",
+      },
+      memory: {
+        addLinkedSpace: "Povezuje prostor memorije s drugog računala",
+        connect: "Povezuje memoriju s uslugom",
+      },
+      messaging: {
+        savePlatform: "Postavlja Botu aplikaciju za poruke",
+        telegramLink: "Povezuje bot na Telegramu s Botom",
+      },
+      passwords: {
+        add: "Sprema podatke za prijavu ili karticu u trezor Bota",
+        addKey: "Sprema ključ koji naredbe Bota mogu čitati",
+        replaceKey: "Zamjenjuje ključ koji Bot čuva",
+        unlock: "Otključava upravitelj lozinki",
+      },
+      remoteAccess: {
+        change: "Mijenja način pristupa Novogentu izvana",
+      },
+      routines: {
+        saveHook: "Postavlja webhook rutine i njegov tajni ključ",
+      },
+      voice: {
+        choose: "Postavlja uslugu glasa za sve Botove",
+      },
+    },
+    refused: "Nije prihvaćeno. {{name}} će objasniti zašto.",
+    saved: "Spremljeno",
+    savedLine: "{{name}} doznaje da je podatak spremljen, ali ga ne vidi.",
+    answered: "Već je dano",
+    answeredLine: "{{name}} ima ono što je ovdje trebalo.",
+    forbidden: "To može dati samo vlasnik",
+    forbiddenLine:
+      "Mijenja postavku cijele instalacije. Zamolite vlasnika da otvori ovaj razgovor.",
+    failed: "Nije poslano. Pokušajte ponovno.",
+  },
+  scan: {
+    title: "{{name}} traži da skenirate kod",
+    for: {
+      messaging: {
+        telegramStart: "Izrađuje bot na Telegramu za Bota {{bot}}",
+        whatsAppStart: "Povezuje WhatsApp s Botom {{bot}}",
+      },
+    },
+    show: "Prikaži kod",
+    note: "Kod se prikazuje samo na vašem zaslonu. {{name}} ga ne vidi.",
+    forbidden: "Ovo može skenirati samo vlasnik",
+    forbiddenLine:
+      "Povezuje aplikaciju za poruke s Botom. Zamolite vlasnika da otvori ovaj razgovor.",
+    ownerAtIt: "Vlasnik upravo skenira kod.",
+    failed: "Nije pokrenuto. Pokušajte ponovno.",
+  },
+  sudo: {
+    title: "{{name}} treba lozinku računala",
+    field: "Lozinka",
+    note: "Koristi se samo za ovu naredbu i ne pojavljuje se u razgovoru.",
+  },
+  unlock: {
+    title: "{{name}} treba lozinku za {{what}}",
+    field: "Lozinka",
+    note: "Otključava samo za sada i ne ostaje u razgovoru.",
+  },
+  code: {
+    title: "Upišite kod za {{site}}",
+    titlePlain: "Upišite kod",
+    field: "Kod",
+    hint: "Iz aplikacije za autentifikaciju, SMS-a ili e-poruke.",
+    note: "Odlazi ravno na web-stranicu i ne pojavljuje se u razgovoru.",
+    enter: "Upiši",
+  },
+  login: {
+    title: "Spremite podatke za prijavu na {{site}}",
+    identifier: "E-pošta ili korisničko ime",
+    password: "Lozinka",
+    note: "Čuva se u trezoru Bota {{name}}, nikad u ovom razgovoru.",
+    save: "Spremi",
+  },
+  notNow: "Ne sada",
+  sending: "Slanje…",
+  failed: "Vaš odgovor nije stigao do Bota {{name}}. Pokušajte ponovno.",
+  receipt: {
+    once: "Dopušteno",
+    session: "Dopušteno u ovom razgovoru",
+    always: "Uvijek dopušteno",
+    deny: "Nije dopušteno",
+    answered: "Odgovoreno",
+    missed: "Pitanje je ostalo bez odgovora",
+    instead: "Odgovorili ste porukom",
+    declined: "Preskočeno",
+    value: "Poslano",
+    expired: "Zahtjev je istekao",
+  },
+  done: {
+    undo: "Poništi",
+    sent: "Odgovor je poslan.",
+    sentWith: "Odgovor je poslan: {{answer}}",
+    back: "Povučeno",
+    ran: "Već je izvršeno pa se ne može povući.",
+    askAgain: "{{name}} će to doznati i ponovno pitati.",
+    mayRun: "{{name}} će doznati da može nastaviti.",
+    forgot: "{{name}} će sljedeći put ponovno pitati.",
+    failed: "Odgovor nije povučen. Pokušajte ponovno.",
+    gone: "Ovaj se odgovor više ne može povući.",
+  },
+  stopAsking: {
+    action: "Prestani pitati u ovom razgovoru",
+    done: "{{name}} u ovom razgovoru više neće prvo pitati.",
+    chip: "Ne pita prvo",
+    everywhereBody:
+      "{{name}} nikad ne pita prvo: tako je postavljeno za cijelog Bota, a ne samo za ovaj razgovor.",
+    resume: "Ponovno prvo pitaj",
+    failed: "Promjena nije spremljena. Pokušajte ponovno.",
+  },
+};

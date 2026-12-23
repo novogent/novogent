@@ -1,0 +1,22 @@
+{
+  "title": "Prodajni lijevak",
+  "promise": "Koliko je potencijalnih klijenata u kojoj fazi",
+  "use": "U kojoj su fazi potencijalni klijenti, koliko ih postaje klijentima i kome se prvo javiti",
+  "page": {
+    "won": "potencijalnih klijenata je postalo klijentima",
+    "next": "Sljedeće"
+  },
+  "sample": {
+    "period": "Decembar",
+    "new": "Novi",
+    "talk": "U pregovorima",
+    "offer": "Ponuda poslana",
+    "won": "Dobijeni",
+    "a": "Hotel Bayview",
+    "astep": "Nazvati zbog ponude",
+    "b": "Oak Street Dental",
+    "bstep": "Poslati cjenovnik",
+    "today": "danas",
+    "friday": "petak"
+  }
+}

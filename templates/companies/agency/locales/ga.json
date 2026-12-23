@@ -1,0 +1,151 @@
+{
+  "title": "Gníomhaireacht",
+  "promise": "Margaíocht agus bogearraí do chliaint, ón gcéad teagmháil go dtí an sonrasc íoctha",
+  "fits": "Gníomhaireacht nó stiúideo a dhéanann obair do chliaint: margaíocht, ábhar, dearadh, suíomhanna gréasáin nó bogearraí, íoctha in aghaidh na míosa, na huaire nó an tionscadail.",
+  "units": {
+    "clients": "cliant",
+    "leads": "cliant féideartha"
+  },
+  "main": {
+    "keeps": {
+      "whole": "An ghníomhaireacht iomlán: spriocanna, an plean agus an méid a théann chuig an úinéir",
+      "priorities": "Tosaíochtaí idir na foirne"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Oibríochtaí agus airgeadas",
+      "keeps": {
+        "books": "Sonraisc, taifid ama, rátaí agus conarthaí",
+        "review": "Seiceáil na hoibre baolaí sula dtéann sí amach"
+      }
+    },
+    "sales": {
+      "purpose": "Gnó nua"
+    },
+    "growth": {
+      "purpose": "Cliaint mhargaíochta",
+      "keeps": {
+        "clients": "Cliaint mhargaíochta: straitéis agus tuairiscí seachtainiúla",
+        "rest": "Obair mhargaíochta nach bhfuil ar chúram aon Bhot den fhoireann fós"
+      },
+      "firstTask": "Scríobh achoimre leathanaigh ar gach cliant margaíochta"
+    },
+    "delivery": {
+      "purpose": "Tionscadail bhogearraí",
+      "when": "Nuair a shínítear an chéad tionscadal bogearraí, nó nuair a bhíonn dhá cheann idir lámha in éineacht",
+      "keeps": {
+        "projects": "Tionscadail bhogearraí: clocha míle, rioscaí agus faomhadh ó chliaint",
+        "queue": "Scuaine oibre na foirne seachadta"
+      },
+      "firstTask": "Taifead gach tionscadal atá idir lámha agus a chlocha míle"
+    },
+    "seo": {
+      "purpose": "Cuardach",
+      "when": "Nuair a íocann trí chliant as obair chuardaigh",
+      "keeps": {
+        "rankings": "Ionaid chuardaigh, obair theicniúil chuardaigh agus atreoruithe gach cliaint"
+      },
+      "firstTask": "Taifead an t-ionad atá ag gach cliant sna torthaí cuardaigh"
+    },
+    "content": {
+      "purpose": "Ailt, leathanaigh agus ríomhphoist",
+      "when": "Nuair a gheallann muid níos mó ná deich bpíosa sa mhí do chliaint",
+      "keeps": {
+        "calendar": "Treoracha, dréachtaí agus an féilire ábhair"
+      },
+      "firstTask": "Scríobh ábhar na gceithre seachtaine atá romhainn do gach cliant"
+    },
+    "ads": {
+      "purpose": "Feachtais fógraíochta",
+      "when": "Nuair a bhíonn níos mó ná trí chuntas fógraíochta ann, nó nuair a théann an caiteachas ar fhógraíocht thar $10,000 sa mhí",
+      "keeps": {
+        "campaigns": "Feachtais fógraíochta: buiséid, caiteachas agus toradh"
+      },
+      "firstTask": "Taifead gach feachtas atá idir lámha agus a bhuiséad"
+    },
+    "social": {
+      "purpose": "Na meáin shóisialta",
+      "when": "Nuair a fhoilsítear postálacha gach lá do dhá chliant nó níos mó",
+      "keeps": {
+        "posts": "Postálacha sóisialta, a bhfaomhadh agus freagraí ar an bpobal"
+      },
+      "firstTask": "Taifead gach postáil atá beartaithe agus a faomhadh"
+    },
+    "design": {
+      "purpose": "Scáileáin agus córais dearaidh",
+      "when": "Nuair a bhíonn gach tionscadal nua ag fanacht le dearadh sular féidir tosú",
+      "keeps": {
+        "screens": "Scáileáin, córais dearaidh agus faomhadh dearaí"
+      },
+      "firstTask": "Bailigh dearadh gach cliaint in aon áit amháin"
+    },
+    "dev": {
+      "purpose": "Cód do chliaint",
+      "when": "Nuair a bhíonn cód le scríobh ag `delivery` gach seachtain",
+      "keeps": {
+        "code": "Cód do chliaint: seiceáiltear gach athrú sula ndeirtear go bhfuil sé déanta"
+      }
+    },
+    "qa": {
+      "purpose": "Tástáil",
+      "when": "Nuair a eisítear rud éigin gach seachtain, nó nuair a aimsíonn cliant locht nár thugamar faoi deara, faoi dhó in aon mhí amháin",
+      "keeps": {
+        "tests": "Tástálacha, seiceálacha roimh eisiúint agus tuairiscí ar lochtanna"
+      },
+      "firstTask": "Rith tástálacha gach tionscadail agus scríobh a sheicliosta eisiúna"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Consóil chuardaigh na gcliant",
+      "use": "Léann sé ionaid chuardaigh agus na hearráidí a aimsíonn an t-inneall cuardaigh ar na suíomhanna"
+    },
+    "ads": {
+      "name": "Cuntais fógraíochta na gcliant",
+      "use": "Léann sé torthaí agus athraíonn sé buiséid laistigh den iomlán faofa"
+    },
+    "social": {
+      "name": "Cuntais shóisialta na gcliant",
+      "use": "Foilsíonn sé postálacha faofa agus léann sé freagraí"
+    }
+  },
+  "goals": {
+    "revenue": "Ioncam míosúil rialta",
+    "clients": "Cliaint ar tháille mhíosúil",
+    "onTime": "Clocha míle a baineadh amach in am",
+    "leads": "Cliaint fhéideartha cháilithe an mhí seo",
+    "adReturn": "Toradh ar chaiteachas fógraíochta na gcliant an mhí seo"
+  },
+  "policy": {
+    "act": "Obair do chliaint laistigh den raon sínithe, den liosta praghsanna agus den bhuiséad faofa: scríobh, tógáil, foilsiú ar shuíomh tástála, buiséad a athdháileadh laistigh den iomlán.",
+    "record": "Athruithe buiséid os cionn 10%, eisiúintí beo, aon rud a sheoltar chuig cliant in ainm na gníomhaireachta.",
+    "contracts": "Conradh le cliant a shíniú, a athrú nó a chríochnú.",
+    "prices": "Praghas, lascaine nó táille mhíosúil nach bhfuil ar an liosta praghsanna.",
+    "release": "Bogearraí cliaint a eisiúint beo gan toiliú i scríbhinn ón gcliant.",
+    "claims": "Ráitis faoi shláinte, airgeadas nó an dlí i dtéacsanna cliaint sula bhfaomhann saineolaí iad."
+  },
+  "routines": {
+    "brief": "Achoimre na maidine",
+    "goals": "Figiúirí na spriocanna",
+    "leads": "Cliaint fhéideartha le leanúint",
+    "money": "Airgead dlite",
+    "unbilled": "Obair gan sonrasc fós",
+    "reports": "Tuairiscí seachtainiúla do chliaint",
+    "pace": "Feachtais nach bhfuil de réir buiséid",
+    "content": "Ábhar le foilsiú",
+    "posts": "Postálacha ag fanacht le faomhadh",
+    "ranks": "Téarmaí cuardaigh a thit",
+    "milestones": "Clocha míle i mbaol",
+    "tests": "Tástálacha na hoíche",
+    "review": "Athbhreithniú míosúil na foirne"
+  },
+  "groups": {
+    "leads": "Ceannairí",
+    "growth": "Foireann fáis",
+    "delivery": "Foireann seachadta"
+  },
+  "records": {
+    "rankings": "Ionaid chuardaigh"
+  }
+}

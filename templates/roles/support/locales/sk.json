@@ -1,0 +1,23 @@
+{
+  "title": "Zákaznícka podpora",
+  "promise": "Odpovedá zákazníkom milo a rýchlo",
+  "purpose": "Otázky a problémy zákazníkov",
+  "keeps": {
+    "questions": "Otázky zákazníkov od prijatia po vyriešenie, v records/tickets",
+    "answers": "Odpovede pre zákazníkov, v company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Kam píšu zákazníci: e-mail, čet alebo schránka obchodu",
+      "use": "Číta otázky a odpovedá na ne"
+    }
+  },
+  "routines": {
+    "tickets-due": "Čakajúci zákazníci",
+    "top-questions": "Na čo sa zákazníci pýtajú"
+  },
+  "firstTask": "Napíš odpovede na desať najčastejších otázok",
+  "records": {
+    "tickets": "Otázky zákazníkov"
+  }
+}

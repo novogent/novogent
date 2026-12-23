@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Post",
+  icons: {
+    archive: "Arhiiv, varukoopia, karp, hoiustamine, vanad dokumendid, kast",
+    "archive-arrow-down":
+      "Arhiiv allanoolega, arhiveerimine, salvestamine, varundamine, allalaadimine",
+    "archive-arrow-up": "Arhiiv ülesnoolega, arhiivist väljavõtmine, taastamine, karp",
+    "archive-x": "Arhiiv ristiga, arhiivi kustutamine, rämpspost, prügi, karp",
+    "at-sign": "Ätt, @, ätimärk, e-posti aadress, mainimine, e-post",
+    forward: "Edasta, saada edasi, jaga, suuna, e-post",
+    inbox: "Saabunud kirjad, postkast, sisendkaust, e-post, sõnumid",
+    mail: "Ümbrik, e-kiri, e-post, meil, kiri, sõnum",
+    "mail-badge": "Ümbrik märgisega, tähitud kiri, ametlik kiri, pitser, tähtkiri",
+    "mail-check": "Ümbrik linnukesega, kiri kohal, loetud, e-kiri saadetud, uudiskirjaga liitutud",
+    "mail-clock": "Ümbrik kellaga, ajastatud e-kiri, saada hiljem, ootel, meeldetuletus",
+    "mail-dot": "Ümbrik täpiga, uus e-kiri, lugemata, postiteavitus",
+    "mail-exclamation-point": "Ümbrik hüüumärgiga, e-kirja viga, tähtis kiri, ei jõudnud kohale",
+    "mail-minus": "Ümbrik miinusega, e-kirja eemaldamine, uudiskirjast loobumine, kustutamine",
+    "mail-open": "Avatud ümbrik, loetud, e-kiri, kiri, kutse",
+    "mail-pen": "Ümbrik pliiatsiga, e-kirja kirjutamine, vastamine, mustand",
+    "mail-plus": "Ümbrik plussiga, uus e-kiri, kutse saatmine, kirja koostamine",
+    "mail-question-mark": "Ümbrik küsimärgiga, tundmatu e-kiri, kas jõudis kohale, küsimus",
+    "mail-search": "Ümbrik luubiga, e-kirjade otsimine, postkast, otsing",
+    "mail-send": "Ümbrik saatmisnoolega, e-kirja saatmine, väljuv kiri, kutse, uuesti saatmine",
+    "mail-x": "Ümbrik ristiga, e-kirja kustutamine, ei jõudnud kohale, rämpspost",
+    mailbox: "Kirjakast, postkast, kiri, e-post, uudiskiri, aadress",
+    mails: "Ümbrikud, e-kirjad, kirjad, uudiskiri, masspostitus",
+    paperclip: "Kirjaklamber, manus, faili lisamine, kontoritarbed",
+    reply: "Vasta, vastus, vastusenool, tagasi, e-post",
+    "reply-all": "Vasta kõigile, vastus kõigile, e-post, grupi vastus",
+    send: "Paberlennuk, saada, sõnum, e-post, teele",
+    "send-horizontal": "Paberlennuk paremale, saada, sõnum, edasi",
+    trash: "Prügikast, kustuta, prügi, jäätmed, eemalda, tühjenda",
+    "trash-off": "Läbikriipsutatud prügikast, ei saa kustutada, kustutamine keelatud, kaitstud",
+  },
+};

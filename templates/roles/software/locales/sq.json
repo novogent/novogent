@@ -1,0 +1,23 @@
+{
+  "title": "Softuer",
+  "promise": "Zhvillon, teston dhe ndreq softuerin tënd",
+  "purpose": "Kod, teste dhe publikime",
+  "keeps": {
+    "projects": "Projektet softuerike dhe etapat e tyre, te records/projects dhe records/milestones",
+    "code": "Kodi te projects/ dhe testet e tij"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Depoja e kodit",
+      "use": "Lexon kodin dhe punon në degë"
+    }
+  },
+  "routines": {
+    "milestones-due": "Etapat në rrezik"
+  },
+  "firstTask": "Vëre në punë çdo projekt dhe shëno gjendjen e tij",
+  "records": {
+    "projects": "Projektet softuerike",
+    "milestones": "Etapat"
+  }
+}

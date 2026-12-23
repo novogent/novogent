@@ -1,0 +1,28 @@
+{
+  "title": "Finanțe",
+  "promise": "Știe cine are de plătit, cât și când",
+  "purpose": "Facturi, plăți și bani disponibili",
+  "keeps": {
+    "invoices": "Facturile emise și ce mai au de plătit clienții, în records/invoices",
+    "bills": "Facturile de plătit și scadențele lor, în records/bills",
+    "rates": "Prețurile și tarifele orare, în records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Programul de contabilitate sau extrasul de cont",
+      "use": "Citește încasările și plățile, dar nu mută niciodată bani"
+    }
+  },
+  "routines": {
+    "money-due": "Sume scadente",
+    "unbilled": "Muncă nefacturată"
+  },
+  "firstTask": "Fă o listă cu ce avem de încasat și de plătit",
+  "records": {
+    "clients": "Clienți",
+    "invoices": "Facturi emise",
+    "bills": "Facturi de plătit",
+    "time": "Ore lucrate",
+    "rates": "Tarife orare"
+  }
+}

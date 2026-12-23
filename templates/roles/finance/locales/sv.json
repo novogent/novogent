@@ -1,0 +1,28 @@
+{
+  "title": "Ekonomi",
+  "promise": "Vet vad som ska betalas och när",
+  "purpose": "Fakturor, räkningar och kassa",
+  "keeps": {
+    "invoices": "Fakturor och vad kunderna är skyldiga, i records/invoices",
+    "bills": "Räkningar och deras förfallodagar, i records/bills",
+    "rates": "Priser och timpriser, i records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Bokföringsprogrammet eller en export från banken",
+      "use": "Läser in- och utbetalningar; flyttar aldrig pengar"
+    }
+  },
+  "routines": {
+    "money-due": "Betalningar som förfaller",
+    "unbilled": "Arbete som inte har fakturerats"
+  },
+  "firstTask": "Lista vad andra är skyldiga oss och vad vi är skyldiga",
+  "records": {
+    "clients": "Kunder",
+    "invoices": "Fakturor",
+    "bills": "Räkningar att betala",
+    "time": "Arbetade timmar",
+    "rates": "Timpriser"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Laoseis",
+  "promise": "Mis saab esimesena otsa",
+  "use": "Toodete laoseis võrreldes tellimispiiriga, väikseim varu eespool",
+  "page": {
+    "low": "vajab tellimist",
+    "of": "piir"
+  },
+  "sample": {
+    "at": "Täna kell 08:00",
+    "a": "Linane põll",
+    "b": "Tammepuust kandik",
+    "c": "Keraamiline tass",
+    "d": "Puuvillane salvrätik",
+    "anote": "Reedel tuleb 40 juurde"
+  }
+}

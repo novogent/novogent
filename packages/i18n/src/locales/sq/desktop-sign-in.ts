@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Hyr me shfletuesin",
+  withBrowserHint: "Shfletuesi mund të përdorë çelësin tënd të kalimit.",
+  starting: "Po hapet shfletuesi…",
+  waitingTitle: "Vazhdo në shfletues",
+  waitingBody: "Hyr atje dhe mirato këtë kod. Kjo dritare hyn vetë.",
+  code: "Kodi",
+  openAgain: "Hape përsëri shfletuesin",
+  cancel: "Anulo",
+  denied: "Hyrja u refuzua në shfletues.",
+  expired: "Kodi skadoi para se të miratohej.",
+  failed: "Hyrja nuk u nis. Kontrollo lidhjen dhe provo përsëri.",
+  tryAgain: "Provo përsëri",
+  approval: {
+    title: "Hyr në aplikacionin për kompjuter",
+    signInFirst: "Më parë hyr këtu. Pastaj mirato kodin që shfaq aplikacioni për kompjuter.",
+    body: "Aplikacioni Novogent për kompjuter kërkon të hyjë si {{name}}. Miratoje vetëm nëse aplikacioni yt shfaq pikërisht tani të njëjtin kod.",
+    approve: "Mirato",
+    deny: "Refuzo",
+    working: "Po ruhet…",
+    approved: "Hyrja në aplikacionin për kompjuter u krye. Këtë faqe mund ta mbyllësh.",
+    denied: "U refuzua. Aplikacioni për kompjuter nuk hyri në llogari.",
+    invalid: "Ky kod nuk vlen. Fillo nga e para në aplikacionin për kompjuter.",
+    expired: "Ky kod ka skaduar. Fillo nga e para në aplikacionin për kompjuter.",
+    used: "Ky kod është përdorur tashmë. Nëse duhet, fillo nga e para në aplikacionin për kompjuter.",
+    enterCode: "Kodi nga aplikacioni për kompjuter",
+    continue: "Vazhdo",
+    loadFailed: "Kodi nuk u kontrollua. Provo përsëri.",
+  },
+};

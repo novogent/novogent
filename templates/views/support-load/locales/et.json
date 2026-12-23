@@ -1,0 +1,20 @@
+{
+  "title": "Klientide küsimused",
+  "promise": "Mida kliendid küsisid ja kes veel ootab",
+  "use": "Klientide küsimused ühel perioodil: lahendatud, lahtised, hilinenud ja sagedasemad teemad",
+  "page": {
+    "solved": "lahendatud",
+    "open": "Lahtised",
+    "late": "Hilinenud",
+    "answer": "Vastamisaeg",
+    "topics": "Enim küsitud"
+  },
+  "sample": {
+    "period": "See nädal",
+    "answer": "2 tundi",
+    "a": "Kus mu tellimus on?",
+    "acause": "Jälgimiskiri läheb välja päev hiljem",
+    "b": "Tagastused",
+    "c": "Suurused"
+  }
+}

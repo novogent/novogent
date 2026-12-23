@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Shiga",
+  signOut: "Fita",
+  welcomeBack: "Barka da dawowa",
+  signInHint: "Ba ku da asusu? Ku nemi link ɗin gayyata daga wanda ya kafa Novogent.",
+  ownerTitle: "Kafa Novogent",
+  ownerIntro: "Ku ne na farko a nan. Kuna iya kula da wannan wurin aiki ku kuma gayyaci wasu.",
+  ownerCode: "Lambar kafawa",
+  ownerCodeHint:
+    "Lambar da aka nuna a ƙarshen girkawa, ko NOVOGENT_OWNER_CODE idan a container ne.",
+  ownerCodeMissing: "Ku shigar da lambar kafawa",
+  invitedTitle: "An gayyace ku",
+  invitedIntro: "Ku buɗe asusu don yin aiki da Bots na wannan wurin aiki.",
+  createAccount: "Buɗe asusu",
+  toSignIn: "Je wurin shiga",
+  unreachable: "Yanzu ba za a iya haɗuwa da Novogent ba.",
+  name: "Suna",
+  email: "Imel",
+  password: "Kalmar sirri",
+  submitting: "Ana aiwatarwa…",
+  invalidEmail: "Ku shigar da ingantaccen adireshin imel",
+  shortName: "Ku yi amfani da aƙalla haruffa 2",
+  shortPassword: "Ku yi amfani da aƙalla haruffa 8",
+  signInWithPasskey: "Shiga da mabuɗin shiga",
+  signInWithPassword: "Shiga da kalmar sirri",
+  orPassword: "Ko ku yi amfani da imel da kalmar sirri",
+  passkeyWaiting: "Ana jiran mabuɗin shigarku…",
+  createAccountWithPasskey: "Buɗe asusu da mabuɗin shiga",
+  createAccountWithPassword: "Buɗe asusu da kalmar sirri",
+  usePasswordInstead: "Yi amfani da kalmar sirri",
+  usePasskeyInstead: "Yi amfani da mabuɗin shiga",
+  passkeyNotHere:
+    "Mabuɗan shiga ba sa aiki a wannan adireshin, don haka wannan asusun zai yi amfani da kalmar sirri.",
+};

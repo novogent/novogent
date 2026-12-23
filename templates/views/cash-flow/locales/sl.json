@@ -1,0 +1,22 @@
+{
+  "title": "Denarni tok",
+  "promise": "Kaj je prišlo, kaj je odšlo in kaj še zapade",
+  "use": "Denar podjetja v obdobju: stanje, prilivi in odlivi ter naslednja plačila",
+  "page": {
+    "balance": "Stanje",
+    "in": "Prilivi",
+    "out": "Odlivi",
+    "due": "Zapade"
+  },
+  "sample": {
+    "period": "December",
+    "w1": "1. teden",
+    "w2": "2. teden",
+    "w3": "3. teden",
+    "w4": "4. teden",
+    "a": "Račun, Hotel Bayview",
+    "aday": "Petek",
+    "b": "Najemnina",
+    "bday": "1. januar"
+  }
+}

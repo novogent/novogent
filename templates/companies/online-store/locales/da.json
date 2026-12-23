@@ -1,0 +1,69 @@
+{
+  "title": "Webshop",
+  "promise": "Ordrer, lager og kunder i en butik, passet hver dag",
+  "fits": "En butik, der sælger varer på nettet, på sit eget websted eller på markedspladser: egne produkter, indkøbte varer eller varer, som leverandøren sender.",
+  "main": {
+    "keeps": {
+      "whole": "Hele butikken: målene, planen og det, ejeren skal tage stilling til",
+      "suppliers": "Dialog med leverandører og samarbejdspartnere"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Lager, ordrer og forsendelse",
+      "keeps": {
+        "stock": "Lagertal, genbestillingsgrænser og indkøb",
+        "orders": "Ordrer fra bestilling til levering og returvarer"
+      }
+    },
+    "marketing": {
+      "when": "Butikken annoncerer hver måned eller laver mere end to opslag om ugen"
+    },
+    "finance": {
+      "when": "Der kommer mere end ti leverandørregninger om måneden, eller ejeren kender stadig ikke sidste måneds overskud den femte",
+      "keeps": {
+        "money": "Leverandørregninger, udbetalinger og månedens resultat"
+      },
+      "firstTask": "Skriv sidste måneds indtægter og udgifter op"
+    },
+    "catalog": {
+      "purpose": "Produktsider",
+      "when": "Der er mere end tredive produktsider, eller det samme spørgsmål om produkter kommer fem gange om ugen",
+      "keeps": {
+        "pages": "Produktsider og butikkens tone"
+      },
+      "firstTask": "Giv alle produktsider point, og skriv den svageste om"
+    }
+  },
+  "goals": {
+    "sales": "Salg denne måned",
+    "shipped": "Ordrer afsendt til tiden",
+    "answered": "Spørgsmål besvaret til tiden"
+  },
+  "policy": {
+    "act": "Butikkens daglige arbejde inden for reglerne: svare kunder, rette lagertal, genbestille inden for grænsen, ombytte en defekt vare og skrive sider og opslag.",
+    "record": "Refusioner, indkøb, et nyt løfte om levering og ændringer på en offentlig produktside.",
+    "refunds": "En refusion over det beløb, butikkens regler tillader, eller efter returfristen.",
+    "prices": "At ændre en pris, en rabat eller et fragtgebyr.",
+    "claims": "Påstande om sundhed, sikkerhed eller ingredienser, som leverandøren ikke har bekræftet skriftligt.",
+    "suppliers": "En ny leverandør eller en aftale med en leverandør."
+  },
+  "routines": {
+    "brief": "Morgenoverblik",
+    "goals": "Tal for målene",
+    "sync": "Hent butikkens ordrer og lagertal",
+    "stock": "Lavt lager og forsinkede ordrer",
+    "tickets": "Kunder, der venter",
+    "questions": "Det spørger kunderne om",
+    "pace": "Kampagner uden for budgettet",
+    "content": "Indhold og opslag, der snart skal ud",
+    "money": "Regninger, der forfalder",
+    "review": "Månedlig gennemgang af teamet"
+  },
+  "groups": {
+    "shop": "Butiksteamet"
+  },
+  "records": {
+    "bills": "Regninger, der skal betales"
+  }
+}

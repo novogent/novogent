@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Hyr",
+  signOut: "Dil",
+  welcomeBack: "Mirë se u ktheve",
+  signInHint: "Nuk ke llogari? Kërkoji një link ftese personit që instaloi Novogent.",
+  ownerTitle: "Konfiguro Novogent",
+  ownerIntro:
+    "Je personi i parë këtu. Mund ta administrosh këtë hapësirë pune dhe të ftosh të tjerë.",
+  ownerCode: "Kodi i konfigurimit",
+  ownerCodeHint: "Kodi që u shfaq në fund të instalimit, ose NOVOGENT_OWNER_CODE në një kontejner.",
+  ownerCodeMissing: "Shkruaj kodin e konfigurimit",
+  invitedTitle: "Ke një ftesë",
+  invitedIntro: "Krijo një llogari për të punuar me Botët e kësaj hapësire pune.",
+  createAccount: "Krijo llogarinë",
+  toSignIn: "Shko te hyrja",
+  unreachable: "Novogent nuk përgjigjet tani.",
+  name: "Emri",
+  email: "Emaili",
+  password: "Fjalëkalimi",
+  submitting: "Po dërgohet…",
+  invalidEmail: "Shkruaj një adresë emaili të vlefshme",
+  shortName: "Përdor të paktën 2 karaktere",
+  shortPassword: "Përdor të paktën 8 karaktere",
+  signInWithPasskey: "Hyr me çelës kalimi",
+  signInWithPassword: "Hyr me fjalëkalim",
+  orPassword: "Ose përdor emailin dhe fjalëkalimin",
+  passkeyWaiting: "Në pritje të çelësit të kalimit…",
+  createAccountWithPasskey: "Krijo llogari me çelës kalimi",
+  createAccountWithPassword: "Krijo llogari me fjalëkalim",
+  usePasswordInstead: "Përdor më mirë një fjalëkalim",
+  usePasskeyInstead: "Përdor më mirë një çelës kalimi",
+  passkeyNotHere:
+    "Çelësat e kalimit nuk funksionojnë në këtë adresë, ndaj kjo llogari përdor fjalëkalim.",
+};

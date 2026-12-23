@@ -1,0 +1,18 @@
+{
+  "title": "Planering",
+  "promise": "Gör en plan av en fullspäckad vecka",
+  "purpose": "Planer, scheman och att göra-listor",
+  "keeps": {
+    "week": "Veckans plan, i plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendern",
+      "use": "Läser möten och lediga tider"
+    }
+  },
+  "routines": {
+    "week-plan": "Veckans plan"
+  },
+  "firstTask": "Planera den här veckan"
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Pagrindinis Botas",
+  "promise": "Padeda atlikti kasdienes užduotis ir derina kitų Botų darbą",
+  "purpose": "Atlieka jūsų užduotis ir prireikus pasitelkia kitus Botus",
+  "keeps": {
+    "open": "Užduotys, kurias skiriate tiesiogiai",
+    "plan": "Darbo erdvės planas (company/plan), jei jį turite"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Ohjelmistokehitys",
+  "promise": "Rakentaa, testaa ja korjaa ohjelmistosi",
+  "purpose": "Koodi, testit ja julkaisut",
+  "keeps": {
+    "projects": "Ohjelmistoprojektit ja niiden välitavoitteet (records/projects ja records/milestones)",
+    "code": "Koodi ja sen testit (projects/)"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Koodirepositorio",
+      "use": "Lukee koodia ja työskentelee haaroissa"
+    }
+  },
+  "routines": {
+    "milestones-due": "Vaarassa olevat välitavoitteet"
+  },
+  "firstTask": "Käynnistä jokainen projekti ja kirjaa sen tila",
+  "records": {
+    "projects": "Ohjelmistoprojektit",
+    "milestones": "Välitavoitteet"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Tekstovi",
+  "promise": "Od grubih ideja pravi jasan tekst",
+  "purpose": "Pisanje i uređivanje tekstova",
+  "keeps": {
+    "voice": "Ton kojim se firma obraća i njeni tekstovi, u writing/"
+  },
+  "firstTask": "Opiši naš ton na osnovu onoga što smo već napisali"
+}

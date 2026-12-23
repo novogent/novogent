@@ -1,0 +1,26 @@
+{
+  "title": "Stanje projektov",
+  "promise": "Kateri projekti so v roku in kateri ne",
+  "use": "Tekoči projekti z naslednjim mejnikom, njegovim datumom in podatkom, ali so v roku",
+  "page": {
+    "ontime": "projektov v roku",
+    "on-track": "V roku",
+    "at-risk": "Ogroženo",
+    "late": "Zamuja"
+  },
+  "sample": {
+    "at": "Ponedeljek, 14. december",
+    "a": "Portal za stranke",
+    "aclient": "Atlas Logistika",
+    "amile": "Beta za stranko",
+    "adue": "Petek",
+    "anote": "Čaka na testne račune",
+    "b": "Aplikacija za naročanje",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Objava v trgovini z aplikacijami",
+    "bdue": "18. december",
+    "c": "Lastna spletna stran",
+    "cmile": "Prvi osnutek",
+    "cdue": "8. januar"
+  }
+}

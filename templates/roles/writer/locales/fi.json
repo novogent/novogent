@@ -1,0 +1,9 @@
+{
+  "title": "Kirjoittaja",
+  "promise": "Tekee raakileista selkeää tekstiä",
+  "purpose": "Kirjoittaminen ja muokkaus",
+  "keeps": {
+    "voice": "Yrityksen äänensävy ja tekstit (writing/)"
+  },
+  "firstTask": "Kuvaile äänensävymme aiempien tekstiemme perusteella"
+}

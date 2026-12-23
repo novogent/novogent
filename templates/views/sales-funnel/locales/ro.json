@@ -1,0 +1,22 @@
+{
+  "title": "Pâlnia de vânzări",
+  "promise": "Câți clienți potențiali sunt la fiecare pas",
+  "use": "În ce stadiu sunt clienții potențiali, câți devin clienți și de cine să te ocupi întâi",
+  "page": {
+    "won": "dintre clienții potențiali au cumpărat",
+    "next": "Urmează"
+  },
+  "sample": {
+    "period": "Decembrie",
+    "new": "Noi",
+    "talk": "În discuții",
+    "offer": "Ofertă trimisă",
+    "won": "Câștigați",
+    "a": "Hotel Bayview",
+    "astep": "Sună în legătură cu oferta",
+    "b": "Oak Street Dental",
+    "bstep": "Trimite lista de prețuri",
+    "today": "Azi",
+    "friday": "Vineri"
+  }
+}

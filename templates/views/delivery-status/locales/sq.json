@@ -1,0 +1,26 @@
+{
+  "title": "Gjendja e projekteve",
+  "promise": "Cilat projekte janë në kohë dhe cilat jo",
+  "use": "Projektet në vazhdim me etapën e radhës, datën e saj dhe nëse janë në kohë",
+  "page": {
+    "ontime": "projekte në kohë",
+    "on-track": "Në kohë",
+    "at-risk": "Në rrezik",
+    "late": "Me vonesë"
+  },
+  "sample": {
+    "at": "E hënë, 14 dhjetor",
+    "a": "Portali i klientëve",
+    "aclient": "Atlas Logistics",
+    "amile": "Versioni beta te klienti",
+    "adue": "E premte",
+    "anote": "Pret llogaritë e provës",
+    "b": "Aplikacion porosish",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Publikimi në dyqanin e aplikacioneve",
+    "bdue": "18 dhjetor",
+    "c": "Sajti ynë",
+    "cmile": "Drafti i parë",
+    "cdue": "8 janar"
+  }
+}

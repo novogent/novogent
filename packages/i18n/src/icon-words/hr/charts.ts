@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Grafikoni",
+  icons: {
+    "chart-area": "Površinski grafikon, statistika, izvješće, podaci, analiza",
+    "chart-bar": "Trakasti grafikon, vodoravne trake, statistika, usporedba, izvješće",
+    "chart-bar-big": "Trakasti grafikon sa širokim trakama, statistika, izvješće, podaci",
+    "chart-bar-decreasing": "Padajući trakasti grafikon, pad, smanjenje, statistika, izvješće",
+    "chart-bar-increasing": "Rastući trakasti grafikon, rast, povećanje, statistika, izvješće",
+    "chart-bar-stacked": "Složeni trakasti grafikon, statistika, raspodjela, udjeli, izvješće",
+    "chart-bell-curve":
+      "Gaussova krivulja, zvonolika krivulja, normalna razdioba, vjerojatnost, statistika",
+    "chart-candlestick":
+      "Grafikon sa svijećama, japanske svijeće, svijećnjaci, burza, dionice, trgovanje, ulaganje, kripto, cijena",
+    "chart-column": "Stupčasti grafikon, stupci, statistika, usporedba, izvješće, prodaja",
+    "chart-column-big": "Stupčasti grafikon sa širokim stupcima, statistika, izvješće, podaci",
+    "chart-column-decreasing": "Padajući stupčasti grafikon, pad, smanjenje, statistika, izvješće",
+    "chart-column-increasing": "Rastući stupčasti grafikon, rast, povećanje, statistika, prodaja",
+    "chart-column-stacked": "Složeni stupčasti grafikon, statistika, raspodjela, udjeli, izvješće",
+    "chart-gantt": "Gantogram, gantt, plan projekta, vremenski plan, rokovi",
+    "chart-line": "Linijski grafikon, trend, kretanje, statistika, izvješće",
+    "chart-network": "Mrežni grafikon, mreža, veze, odnosi, čvorovi",
+    "chart-no-axes-column": "Stupčasti grafikon bez osi, statistika, izvješće, poredak, anketa",
+    "chart-no-axes-column-decreasing": "Padajući stupci bez osi, pad, grafikon, signal",
+    "chart-no-axes-column-increasing": "Rastući stupci bez osi, rast, grafikon, signal, napredak",
+    "chart-no-axes-combined": "Kombinirani grafikon bez osi, rast, analiza, trend, izvješće",
+    "chart-no-axes-gantt": "Gantogram bez osi, plan projekta, vremenski plan, zadaci",
+    "chart-pie": "Tortni grafikon, kružni dijagram, udio, postotak, raspodjela, proračun",
+    "chart-quadrant": "Grafikon s četiri kvadranta, matrica, procjena rizika, prioriteti, swot",
+    "chart-radar": "Radarski grafikon, mrežasti dijagram, učinak, usporedba, profil, vještine",
+    "chart-scatter": "Raspršeni grafikon, točkasti dijagram, korelacija, statistika, podaci",
+    "chart-spline": "Grafikon s krivuljom, krivulja, trend, funkcija, statistika",
+    "diagram-flow-horizontal": "Vodoravni dijagram toka, umna mapa, ideje, planiranje, tijek rada",
+    "diagram-flow-vertical":
+      "Okomiti dijagram toka, tijek rada, proces, stablo odluka, hijerarhija",
+    "diagram-sankey": "Sankeyev dijagram, sankey, tok, raspodjela, prijelaz",
+    "file-chart-column":
+      "Datoteka sa stupčastim grafikonom, izvješće, statistika, analiza, dokument",
+    "file-chart-column-increasing":
+      "Datoteka s rastućim grafikonom, izvješće o prodaji, rast, analiza",
+    "file-chart-line": "Datoteka s linijskim grafikonom, izvješće, trend, analiza, dokument",
+    "file-chart-pie": "Datoteka s tortnim grafikonom, izvješće, udjeli, proračun, analiza",
+    "folder-kanban": "Mapa s kanban pločom, projekt, kanban, zadaci, plan",
+    gauge: "Mjerač, brzinomjer, brojčanik, brzina, tlak, učinak",
+    "graph-path": "Putanja na grafu, grananje, čvorovi, tijek, analiza",
+    "graph-ring": "Prstenasta mreža, krug, petlja, ciklus, čvorovi, povezanost",
+    "graph-star": "Zvjezdasta mreža, umna mapa, ideje, središte, veze",
+    kanban: "Kanban ploča, projekt, zadaci, praćenje posla, plan",
+    "square-chart-gantt": "Gantogram u kvadratu, plan projekta, vremenski plan, zadaci",
+    "square-dashed-kanban": "Kanban u isprekidanom kvadratu, projektna ploča, zadaci, skica plana",
+    "square-kanban": "Kanban u kvadratu, projektna ploča, zadaci, praćenje posla",
+    "square-kanban-plus": "Kanban u kvadratu s plusom, novi projekt, nova ploča, dodaj zadatak",
+    "trending-down": "Silazni trend, pad, smanjenje, gubitak, grafikon",
+    "trending-up": "Uzlazni trend, rast, povećanje, dobit, grafikon",
+    "trending-up-down": "Promjenjivi trend, kolebanje, neizvjesnost, prognoza, burza",
+  },
+};

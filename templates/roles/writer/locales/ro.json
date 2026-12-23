@@ -1,0 +1,9 @@
+{
+  "title": "Redactare",
+  "promise": "Pune ideile brute în cuvinte clare",
+  "purpose": "Scriere și editare",
+  "keeps": {
+    "voice": "Stilul companiei și textele ei, în writing/"
+  },
+  "firstTask": "Descrie-ne stilul pornind de la ce am scris până acum"
+}

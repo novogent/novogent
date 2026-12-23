@@ -1,0 +1,28 @@
+{
+  "title": "Airgeadas",
+  "promise": "Tá a fhios aige cad atá dlite agus cathain",
+  "purpose": "Sonraisc, billí agus sreabhadh airgid",
+  "keeps": {
+    "invoices": "Sonraisc agus an méid atá fós le híoc ag custaiméirí, i records/invoices",
+    "bills": "Billí agus na laethanta a bhfuil siad dlite, i records/bills",
+    "rates": "Praghsanna agus rátaí in aghaidh na huaire, i records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "An uirlis chuntasaíochta nó easpórtáil ón mbanc",
+      "use": "Léann sé íocaíochtaí isteach agus amach; ní bhogann sé airgead riamh"
+    }
+  },
+  "routines": {
+    "money-due": "Airgead dlite",
+    "unbilled": "Obair gan sonrasc fós"
+  },
+  "firstTask": "Liostaigh an méid atá dlite dúinn agus uainn",
+  "records": {
+    "clients": "Cliaint",
+    "invoices": "Sonraisc",
+    "bills": "Billí le híoc",
+    "time": "Uaireanta oibre",
+    "rates": "Rátaí in aghaidh na huaire"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Torthaí fógraíochta",
+  "promise": "Cad a chaith gach feachtas agus cad a thug sé isteach",
+  "use": "Torthaí feachtas fógraíochta thar thréimhse: caiteachas, díolacháin agus toradh de réir feachtais",
+  "page": {
+    "return": "ar ais ar gach 1 a caitheadh",
+    "spent": "Caite",
+    "sales": "Díolacháin",
+    "orders": "Tiontuithe"
+  },
+  "sample": {
+    "period": "1-7 Nollaig",
+    "a": "Sladmhargadh an gheimhridh",
+    "b": "Earraí nua",
+    "c": "Treoir bronntanas",
+    "search": "Cuardach",
+    "social": "Na meáin shóisialta"
+  }
+}

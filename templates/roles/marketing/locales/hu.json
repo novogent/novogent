@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Ügyfeleket hoz, és megmutatja, mi vált be",
+  "purpose": "Kampányok, tartalmak és közösségi posztok",
+  "keeps": {
+    "campaigns": "Hirdetési kampányok, a keretük és az eredményeik, itt: records/campaigns és records/ads",
+    "content": "A tartalomnaptár az ötlettől a megjelenésig, itt: records/content",
+    "posts": "Közösségi posztok és a jóváhagyásuk, itt: records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "A hirdetési fiók",
+      "use": "Megnézi az eredményeket, és a terven belül módosítja a kereteket"
+    },
+    "social": {
+      "name": "A közösségi fiókok",
+      "use": "Közzéteszi a jóváhagyott posztokat, és elolvassa a válaszokat"
+    }
+  },
+  "routines": {
+    "ads-pace": "A keretüktől eltérő kampányok",
+    "content-due": "Esedékes tartalmak és posztok"
+  },
+  "firstTask": "Állítsd össze a jövő havi tartalomnaptárt",
+  "records": {
+    "campaigns": "Hirdetési kampányok",
+    "ads": "Napi hirdetési eredmények",
+    "content": "Cikkek és oldalak",
+    "posts": "Közösségi posztok"
+  }
+}

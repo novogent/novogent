@@ -1,0 +1,18 @@
+{
+  "title": "Planlægning",
+  "promise": "Får styr på en travl uge med en plan",
+  "purpose": "Planer, kalender og gøremål",
+  "keeps": {
+    "week": "Ugens plan, i plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalenderen",
+      "use": "Læser møder og ledig tid"
+    }
+  },
+  "routines": {
+    "week-plan": "Ugens plan"
+  },
+  "firstTask": "Planlæg denne uge"
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Istraživanje",
+  "promise": "Pronalazi i proverava za vas",
+  "purpose": "Istraživanje i provera činjenica",
+  "keeps": {
+    "findings": "Rezultati istraživanja i njihovi izvori, u research/"
+  },
+  "routines": {
+    "watch": "Šta se promenilo ove nedelje"
+  },
+  "firstTask": "Opiši naša tri najbliža konkurenta"
+}

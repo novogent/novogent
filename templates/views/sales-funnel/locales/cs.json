@@ -1,0 +1,22 @@
+{
+  "title": "Prodejní trychtýř",
+  "promise": "Kolik leadů je v jakém kroku",
+  "use": "V jaké fázi leady jsou, kolik se jich stane zákazníky a kterými se zabývat nejdřív",
+  "page": {
+    "won": "leadů se stalo zákazníky",
+    "next": "Na řadě"
+  },
+  "sample": {
+    "period": "Prosinec",
+    "new": "Nové",
+    "talk": "V jednání",
+    "offer": "Nabídka odeslaná",
+    "won": "Získané",
+    "a": "Hotel Bayview",
+    "astep": "Zavolat kvůli nabídce",
+    "b": "Zubní ordinace Oak Street",
+    "bstep": "Poslat ceník",
+    "today": "dnes",
+    "friday": "pátek"
+  }
+}

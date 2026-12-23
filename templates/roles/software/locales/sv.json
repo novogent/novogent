@@ -1,0 +1,23 @@
+{
+  "title": "Utveckling",
+  "promise": "Bygger, testar och fixar din mjukvara",
+  "purpose": "Kod, tester och släpp",
+  "keeps": {
+    "projects": "Mjukvaruprojekt och deras milstolpar, i records/projects och records/milestones",
+    "code": "Koden i projects/ med tillhörande tester"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Kodrepot",
+      "use": "Läser koden och jobbar i brancher"
+    }
+  },
+  "routines": {
+    "milestones-due": "Milstolpar i riskzonen"
+  },
+  "firstTask": "Få igång varje projekt och notera hur det ligger till",
+  "records": {
+    "projects": "Mjukvaruprojekt",
+    "milestones": "Milstolpar"
+  }
+}

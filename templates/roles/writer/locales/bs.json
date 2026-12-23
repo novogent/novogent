@@ -1,0 +1,9 @@
+{
+  "title": "Tekstovi",
+  "promise": "Pretvara sirove ideje u jasan tekst",
+  "purpose": "Pisanje i lektura",
+  "keeps": {
+    "voice": "Stil firme i njeni tekstovi, u writing/"
+  },
+  "firstTask": "Opiši naš stil na osnovu onoga što smo već napisali"
+}

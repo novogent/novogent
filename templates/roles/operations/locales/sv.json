@@ -1,0 +1,24 @@
+{
+  "title": "Logistik",
+  "promise": "Ser till att lager och ordrar flyter på",
+  "purpose": "Lager, ordrar och leverantörer",
+  "keeps": {
+    "stock": "Lagersaldon och beställningspunkter, i records/products",
+    "orders": "Ordrar från beställning till leverans, i records/orders",
+    "suppliers": "Inköp och leverantörer"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Butiks- eller ordersystemet",
+      "use": "Läser ordrar och lager och markerar ordrar som skickade"
+    }
+  },
+  "routines": {
+    "stock-orders": "Lågt lager och försenade ordrar"
+  },
+  "firstTask": "Räkna lagret och sätt beställningspunkter",
+  "records": {
+    "products": "Produkter",
+    "orders": "Ordrar"
+  }
+}

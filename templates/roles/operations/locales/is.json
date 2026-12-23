@@ -1,0 +1,24 @@
+{
+  "title": "Rekstur",
+  "promise": "Heldur birgðum og pöntunum á hreyfingu",
+  "purpose": "Birgðir, pantanir og birgjar",
+  "keeps": {
+    "stock": "Birgðatölur og pöntunarmörk, í records/products",
+    "orders": "Pantanir frá kaupum til afhendingar, í records/orders",
+    "suppliers": "Innkaup og birgjar"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Verslunar- eða pantanakerfið",
+      "use": "Les pantanir og birgðir og merkir pantanir sendar"
+    }
+  },
+  "routines": {
+    "stock-orders": "Lágar birgðir og seinkaðar pantanir"
+  },
+  "firstTask": "Telja birgðirnar og ákveða pöntunarmörk",
+  "records": {
+    "products": "Vörur",
+    "orders": "Pantanir"
+  }
+}

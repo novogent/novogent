@@ -1,0 +1,22 @@
+{
+  "title": "Kontantstrøm",
+  "promise": "Hva som kom inn, hva som gikk ut, og hva som forfaller",
+  "use": "Bedriftens penger i en periode: saldoen, penger inn og ut, og det neste som forfaller",
+  "page": {
+    "balance": "Saldo",
+    "in": "Inn",
+    "out": "Ut",
+    "due": "Forfaller"
+  },
+  "sample": {
+    "period": "Desember",
+    "w1": "Uke 1",
+    "w2": "Uke 2",
+    "w3": "Uke 3",
+    "w4": "Uke 4",
+    "a": "Faktura, Bayview Hotell",
+    "aday": "Fredag",
+    "b": "Husleie",
+    "bday": "1. januar"
+  }
+}

@@ -1,0 +1,50 @@
+import type { Translated } from "../../translation";
+
+export const models: Translated = {
+  title: "Modell",
+  description: "Amivel {{name}} gondolkodik.",
+  routineDescription:
+    "Amivel ez a rutin gondolkodik. Amíg nem választasz, azt használja, amit {{name}}.",
+  botsOwn: "Ugyanaz, mint {{name}} modellje",
+  search: "Keresés a modellek között",
+  pinned: "Kitűzött",
+  pin: "Kitűzés: {{model}}",
+  unpin: "Kitűzés megszüntetése: {{model}}",
+  pinHint: "Kitűzés felülre",
+  unpinHint: "Kitűzés megszüntetése",
+  loading: "Modellek betöltése",
+  loadError: "A modellek most nem tölthetők be. Ellenőrizd, hogy fut-e a Hermes.",
+  none: "Még nincs csatlakoztatott modellszolgáltatás.",
+  nonePointer:
+    "Csatlakoztass egyet a „Beállítások” oldalon, és minden Bot használhatja a modelljeit.",
+  noneMember:
+    "Kérd meg a munkaterület egyik tulajdonosát, hogy csatlakoztasson egy modellszolgáltatást.",
+  connect: "Szolgáltatás csatlakoztatása",
+  noMatch: "Nincs találat erre: „{{query}}”.",
+  price: "be: {{input}} · ki: {{output}}",
+  free: "Ingyenes",
+  priceNote: "Az árak egymillió tokenre vonatkoznak, az egyes szolgáltatások árlistája szerint.",
+  showMore_one: "Még {{count}} modell megjelenítése",
+  showMore_other: "Még {{count}} modell megjelenítése",
+  showFewer: "Kevesebb megjelenítése",
+  saved: "{{name}} új modellje: {{model}}",
+  saveFailed: "Nem sikerült módosítani a modellt. Próbáld újra.",
+  costly: "{{model}} sokkal többe kerül, mint a legtöbb modell.",
+  costlyConfirm: "{{model}} használata",
+  pinFailed: "Nem sikerült kitűzni: {{model}}. Próbáld újra.",
+  unpinFailed: "Nem sikerült megszüntetni a kitűzést: {{model}}. Próbáld újra.",
+  thinking: "Gondolkodás",
+  levels: {
+    auto: "Automatikus",
+    quick: "Gyors",
+    deep: "Alapos",
+    max: "Maximális",
+  },
+  hints: {
+    auto: "{{name}} a szokásos módon gondolkodik.",
+    quick: "Gyors válaszok hétköznapi dolgokra.",
+    deep: "Nehezebb kérdéseken tovább gondolkodik.",
+    max: "Addig gondolkodik, amíg kell. Ez a leglassabb.",
+  },
+  thinkingFailed: "{{name}} gondolkodását nem sikerült módosítani. Próbáld újra.",
+};

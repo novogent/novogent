@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const communication: Translated = {
+  name: "Kommunikasjon",
+  icons: {
+    "audio-lines": "Lydstolper, equalizer, musikk, lydopptak, frekvens, lytte",
+    "audio-lines-off": "Overstrøkne lydstolper, lydløs, dempet, uten lyd",
+    "audio-lines-x": "Lydstolper med kryss, lydløs, dempet, lydfeil",
+    "audio-waveform": "Lydbølge, musikk, lydopptak, frekvens, svingninger, podkast",
+    "book-user": "Adressebok, kontakter, telefonnumre, telefonbok, venner, familie",
+    "circle-fading-plus": "Pluss i falmende sirkel, ny story, del status, sosiale medier",
+    contact: "Kontaktkort, kontakt, visittkort, adressebok, venn",
+    "contact-round": "Rundt kontaktkort, kontakt, visittkort, adressebok, person",
+    headset: "Headset, hodetelefoner med mikrofon, kundesenter, kundeservice, brukerstøtte, gaming",
+    "message-circle": "Rund snakkeboble, chat, kommentar, samtale, melding",
+    "message-circle-check": "Rund snakkeboble med hake, besvart, løst, levert, chat",
+    "message-circle-code":
+      "Rund snakkeboble med kodetegn, kodegjennomgang, programmering, kommentar",
+    "message-circle-dashed": "Stiplet rund snakkeboble, meldingsutkast, ventende, chat",
+    "message-circle-dashed-check":
+      "Stiplet rund snakkeboble med hake, foreløpig godkjent, ventende, utkast",
+    "message-circle-heart": "Rund snakkeboble med hjerte, kjærlighet, takk, hyggelig kommentar",
+    "message-circle-more": "Rund snakkeboble med prikker, skriver, venter, chat",
+    "message-circle-off": "Overstrøket rund snakkeboble, dempet, kommentarer av, ingen chat",
+    "message-circle-plus": "Rund snakkeboble med pluss, ny chat, ny kommentar, skriv melding",
+    "message-circle-question-mark":
+      "Rund snakkeboble med spørsmålstegn, still spørsmål, hjelp, brukerstøtte, FAQ",
+    "message-circle-reply": "Rund snakkeboble med svarpil, svar, svar på melding, chat",
+    "message-circle-text": "Rund snakkeboble med tekst, SMS, chat, melding, kommentar",
+    "message-circle-x": "Rund snakkeboble med kryss, slett melding, avslutt chat, avbryt",
+    "message-square": "Firkantet snakkeboble, chat, kommentar, samtale, melding",
+    "message-square-check": "Firkantet snakkeboble med hake, besvart, løst, levert, chat",
+    "message-square-code":
+      "Firkantet snakkeboble med kodetegn, kodegjennomgang, programmering, kommentar",
+    "message-square-dashed": "Stiplet firkantet snakkeboble, meldingsutkast, ventende, chat",
+    "message-square-diff":
+      "Firkantet snakkeboble med pluss og minus, kommentar til endring, forskjell, kodegjennomgang",
+    "message-square-heart":
+      "Firkantet snakkeboble med hjerte, kjærlighet, takk, hyggelig kommentar",
+    "message-square-more": "Firkantet snakkeboble med prikker, skriver, venter, chat",
+    "message-square-off": "Overstrøket firkantet snakkeboble, dempet, kommentarer av, ingen chat",
+    "message-square-plus": "Firkantet snakkeboble med pluss, ny chat, forslag, ny kommentar",
+    "message-square-quote":
+      "Firkantet snakkeboble med anførselstegn, sitat, kundeuttalelse, referanse",
+    "message-square-reply": "Firkantet snakkeboble med svarpil, svar, svar på melding, chat",
+    "message-square-share": "Firkantet snakkeboble med delepil, del, videresend, send",
+    "message-square-text": "Firkantet snakkeboble med tekst, SMS, chat, melding, kommentar",
+    "message-square-x": "Firkantet snakkeboble med kryss, slett melding, avslutt chat, avbryt",
+    "messages-circle": "Runde snakkebobler, chatter, samtale, diskusjon, gruppechat",
+    "messages-square": "Firkantede snakkebobler, chatter, samtale, diskusjon, forum",
+    mic: "Mikrofon, lydopptak, tale, podkast, radio",
+    "mic-audio-lines": "Mikrofon med lydstolper, diktering, opptak, tale, transkribering",
+    "mic-off": "Overstrøket mikrofon, lydløs, mikrofon av, dempet, mute",
+    newspaper: "Avis, nyheter, presse, artikkel, nyhetsbrev, overskrift",
+    "notebook-tabs": "Notatbok med skilleark, adressebok, kontakter, register, alfabetisk",
+    projector: "Projektor, prosjektor, presentasjon, film, kino, møte, lerret",
+    tv: "TV, fjernsyn, serier, strømming, kanal, skjerm, film",
+    voicemail: "Telefonsvarer, talemelding, mobilsvar, telefon, lydopptak",
+    volume: "Høyttaler, lyd, musikk, volum",
+    "volume-1": "Høyttaler med lav lyd, volum, skru ned, musikk",
+    "volume-2": "Høyttaler med høy lyd, volum, skru opp, musikk",
+    "volume-off": "Overstrøket høyttaler, lyd av, lydløs, dempet",
+    "volume-x": "Høyttaler med kryss, lydløs, dempet, uten lyd",
+    webcam: "Webkamera, videosamtale, møte, datamaskin, kamera",
+    "webcam-off": "Overstrøket webkamera, uten bilde, kamera av, personvern",
+  },
+};

@@ -1,0 +1,81 @@
+import type { Translated } from "../../translation";
+
+export const time: Translated = {
+  name: "Čas a kalendár",
+  icons: {
+    calendar: "Kalendár, dátum, deň, mesiac, udalosť, termín",
+    "calendar-1": "Kalendár s jednotkou, prvý deň, dnes, prvého, jeden deň",
+    "calendar-arrow-down": "Kalendár so šípkou nadol, stiahnuť kalendár, zoradiť, dátum",
+    "calendar-arrow-left":
+      "Kalendár so šípkou doľava, skorší termín, predchádzajúci, minulosť, preložiť",
+    "calendar-arrow-right":
+      "Kalendár so šípkou doprava, odložiť, neskorší termín, ďalší, budúcnosť",
+    "calendar-arrow-up": "Kalendár so šípkou nahor, nahrať kalendár, zoradiť, dátum",
+    "calendar-check": "Kalendár s fajkou, potvrdený termín, naplánované, objednané, dnes",
+    "calendar-check-2": "Kalendár s fajkou v rohu, potvrdený termín, naplánované, objednané",
+    "calendar-chevrons-left":
+      "Kalendár s dvojitou lomenou šípkou doľava, predchádzajúci mesiac, späť, minulosť",
+    "calendar-chevrons-right":
+      "Kalendár s dvojitou lomenou šípkou doprava, ďalší mesiac, dopredu, budúcnosť",
+    "calendar-clock": "Kalendár s hodinami, termín, uzávierka, harmonogram, naplánovať, schôdzka",
+    "calendar-cog":
+      "Kalendár s ozubeným kolieskom, nastavenia kalendára, upraviť udalosť, plánovanie",
+    "calendar-days": "Kalendár s dňami, týždeň, týždenný plán, diár, rozvrh",
+    "calendar-fold": "Kalendár s ohnutým rohom, dátum, diár, list kalendára",
+    "calendar-heart": "Kalendár so srdcom, výročie, Valentín, svadba, rande, výnimočný deň",
+    "calendar-minus": "Kalendár s mínusom, odobrať udalosť, zrušiť termín, dátum",
+    "calendar-minus-2": "Kalendár s mínusom v strede, odobrať udalosť, zrušiť termín, dátum",
+    "calendar-off": "Prečiarknutý kalendár, voľno, dovolenka, bez udalostí, nedostupné",
+    "calendar-plus": "Kalendár s plusom, nová udalosť, pridať termín, objednať sa",
+    "calendar-plus-2": "Kalendár s plusom v strede, nová udalosť, pridať termín, objednať sa",
+    "calendar-range": "Kalendár s obdobím, rozsah dátumov, obdobie, týždeň, trvanie, dovolenka",
+    "calendar-rss": "Kalendár s kanálom RSS, odber kalendára, verejný kalendár, sledovať udalosti",
+    "calendar-search": "Kalendár s lupou, hľadať udalosť, nájsť termín, voľný deň",
+    "calendar-sync":
+      "Kalendár so šípkami dokola, synchronizácia kalendára, opakovaná udalosť, aktualizácia",
+    "calendar-x": "Kalendár s krížikom, zrušená udalosť, obsadený deň, zrušiť termín",
+    "calendar-x-2": "Kalendár s krížikom v rohu, zrušená udalosť, zrušiť termín, odhlásiť",
+    calendars: "Kalendáre, dátumy, udalosti, mesiace, diár",
+    "clipboard-clock":
+      "Schránka s hodinami, evidencia času, dochádzka, výkaz práce, termín, záznam",
+    clock: "Hodiny, čas, hodina, trvanie, pracovný čas",
+    "clock-1": "Jedna hodina, hodiny, čas, 1:00, 13:00",
+    "clock-10": "Desať hodín, hodiny, čas, 10:00, 22:00",
+    "clock-11": "Jedenásť hodín, hodiny, čas, 11:00, 23:00",
+    "clock-12": "Dvanásť hodín, poludnie, obed, polnoc, 12:00, 0:00",
+    "clock-2": "Dve hodiny, hodiny, čas, 2:00, 14:00",
+    "clock-3": "Tri hodiny, hodiny, čas, 3:00, 15:00",
+    "clock-4": "Štyri hodiny, hodiny, čas, 4:00, 16:00",
+    "clock-5": "Päť hodín, hodiny, čas, 5:00, 17:00",
+    "clock-6": "Šesť hodín, hodiny, čas, 6:00, 18:00",
+    "clock-7": "Sedem hodín, hodiny, čas, 7:00, 19:00",
+    "clock-8": "Osem hodín, hodiny, čas, 8:00, 20:00",
+    "clock-9": "Deväť hodín, hodiny, čas, 9:00, 21:00",
+    "clock-arrow-down": "Hodiny so šípkou nadol, skrátiť čas, zoradiť podľa času",
+    "clock-arrow-left": "Hodiny so šípkou doľava, skorší čas, posunúť dozadu, priradiť čas",
+    "clock-arrow-right": "Hodiny so šípkou doprava, neskorší čas, odložiť, posunúť dopredu",
+    "clock-arrow-up": "Hodiny so šípkou nahor, predĺžiť čas, zoradiť podľa času",
+    "clock-check": "Hodiny s fajkou, načas, včas, čas uplynul, dodržaný termín",
+    "clock-exclamation-point":
+      "Hodiny s výkričníkom, meškanie, súrne, posledná chvíľa, blížiaci sa termín",
+    "clock-fading": "Miznúce hodiny, čakanie, plynúci čas, čas sa kráti",
+    "clock-plus": "Hodiny s plusom, pridať čas, čas navyše, nadčas",
+    "clock-x": "Hodiny s krížikom, vypršalo, po termíne, časový limit, zrušené",
+    "file-clock": "Súbor s hodinami, história súboru, čakajúci dokument, záznam",
+    "folder-clock": "Priečinok s hodinami, posledné súbory, história, čaká",
+    hourglass: "Presýpacie hodiny, čakať, čas, načítava sa, trvanie",
+    "hourglass-cog":
+      "Presýpacie hodiny s ozubeným kolieskom, odpočítavanie, spracúva sa, časový limit",
+    "list-clock": "Zoznam s hodinami, história, záznamy, posledná aktivita, program",
+    metronome: "Metronóm, tempo, rytmus, hudba, takt, cvičenie",
+    "rotate-ccw-clock": "Hodiny so šípkou dozadu, história, staršie verzie, vrátiť čas, naposledy",
+    "rotate-cw-clock":
+      "Hodiny so šípkou dopredu, aktualizovať, načítať znova, revízia, nová verzia",
+    "rotate-cw-fading-clock": "Miznúce hodiny so šípkou dopredu, čaká sa, načítava sa, priebeh",
+    timeline: "Časová os, história, priebeh, etapy, míľniky",
+    timer: "Stopky, časovač, odpočítavanie, minútka, meranie času, šport",
+    "timer-off": "Prečiarknuté stopky, časovač vypnutý, bez limitu, neobmedzený čas",
+    "timer-reset": "Stopky so šípkou späť, vynulovať časovač, začať odznova, reset",
+    watch: "Náramkové hodinky, hodinky, smart hodinky, čas, doplnky",
+  },
+};

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "שיחה",
+  startLabel: "שיחה עם {{name}}",
+  heading: "שיחה עם {{name}}",
+  back: "חזרה לשיחה",
+  onCall: "בשיחה",
+  status: {
+    connecting: "מתחבר…",
+    listening: "מקשיב",
+    transcribing: "חושב",
+    thinking: "חושב",
+    speaking: "מדבר",
+    waiting: "הבוט {{name}} ממתין לכם במסך",
+    ended: "השיחה הסתיימה",
+    muted: "מושתק",
+  },
+  you: "אני",
+  spokenMark: "נאמר בשיחה",
+  doneTalking: "סיימתי לדבר",
+  mute: "השתקה",
+  typeInstead: "מעבר להקלדה",
+  end: "סיום השיחה",
+  openChat: "פתיחת הצ׳אט",
+  tryAgain: "ניסיון נוסף",
+  chooseVoice: "בחירת קול",
+  turnByTurn: "דיבור לפי תור",
+  problems: {
+    notSetUp: "הבוט {{name}} עדיין לא יכול לשמוע או לדבר. בחרו קול כדי להתחיל.",
+    notHeard: "הדברים לא היו ברורים. אמרו אותם שוב.",
+    notSent: "הדברים לא הגיעו אל {{name}}. אמרו אותם שוב.",
+    notSpoken: "אי אפשר להשמיע את התשובה. היא כתובה בצ׳אט.",
+    replyFailed: "הבוט {{name}} לא הצליח לענות. אמרו את זה שוב או סיימו את השיחה.",
+    liveFailed: "הקול החי של {{name}} נפסק. נסו שוב או דברו לפי תור.",
+  },
+};

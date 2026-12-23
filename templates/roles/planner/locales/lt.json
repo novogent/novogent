@@ -1,0 +1,18 @@
+{
+  "title": "Planavimas",
+  "promise": "Įtemptą savaitę paverčia planu",
+  "purpose": "Planai, tvarkaraščiai ir darbų sąrašai",
+  "keeps": {
+    "week": "Savaitės planas (plans/)"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendorius",
+      "use": "Skaito susitikimus ir laisvą laiką"
+    }
+  },
+  "routines": {
+    "week-plan": "Savaitės planas"
+  },
+  "firstTask": "Suplanuok šią savaitę"
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Financie",
+  "promise": "Má prehľad, kto komu dlhuje a dokedy",
+  "purpose": "Faktúry, platby a hotovosť",
+  "keeps": {
+    "invoices": "Vystavené faktúry a koľko zákazníci ešte dlhujú, v records/invoices",
+    "bills": "Prijaté faktúry a ich splatnosť, v records/bills",
+    "rates": "Ceny a hodinové sadzby, v records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Účtovný program alebo výpis z banky",
+      "use": "Číta prijaté a odoslané platby, peniaze nikdy neposiela"
+    }
+  },
+  "routines": {
+    "money-due": "Splatné platby",
+    "unbilled": "Nevyfakturovaná práca"
+  },
+  "firstTask": "Spíš, čo dlhujú nám a čo dlhujeme my",
+  "records": {
+    "clients": "Klienti",
+    "invoices": "Vystavené faktúry",
+    "bills": "Faktúry na úhradu",
+    "time": "Odpracované hodiny",
+    "rates": "Hodinové sadzby"
+  }
+}

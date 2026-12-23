@@ -1,0 +1,22 @@
+{
+  "title": "Shiga da fitar kuɗi",
+  "promise": "Abin da ya shigo, abin da ya fita, abin da za a biya",
+  "use": "Kuɗin kamfani a wani lokaci: abin da ya rage, kuɗin da ya shiga da wanda ya fita, da abin da za a biya nan gaba",
+  "page": {
+    "balance": "Abin da ya rage",
+    "in": "Ya shigo",
+    "out": "Ya fita",
+    "due": "Masu zuwa"
+  },
+  "sample": {
+    "period": "Disamba",
+    "w1": "Mako na 1",
+    "w2": "Mako na 2",
+    "w3": "Mako na 3",
+    "w4": "Mako na 4",
+    "a": "Invoice, Bayview Hotel",
+    "aday": "Jumma’a",
+    "b": "Kuɗin haya",
+    "bday": "1 Janairu"
+  }
+}

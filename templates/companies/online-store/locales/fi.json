@@ -1,0 +1,69 @@
+{
+  "title": "Verkkokauppa",
+  "promise": "Kaupan tilaukset, varasto ja asiakkaat hoidossa joka päivä",
+  "fits": "Kauppa, joka myy tavaraa verkossa omalla sivustollaan tai markkinapaikoilla: omia tuotteita, ostettuja tuotteita tai toimittajan lähettämiä tuotteita.",
+  "main": {
+    "keeps": {
+      "whole": "Koko kauppa: tavoitteet, suunnitelma ja omistajalle vietävät asiat",
+      "suppliers": "Neuvottelut toimittajien ja kumppanien kanssa"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Varasto, tilaukset ja toimitukset",
+      "keeps": {
+        "stock": "Varastosaldot, tilausrajat ja ostot",
+        "orders": "Tilaukset tekohetkestä toimitukseen ja palautetut tuotteet"
+      }
+    },
+    "marketing": {
+      "when": "Kauppa mainostaa joka kuukausi tai julkaisee yli kahdesti viikossa"
+    },
+    "finance": {
+      "when": "Toimittajien laskuja tulee yli kymmenen kuukaudessa, tai omistaja ei tiedä edellisen kuukauden tulosta viidenteen päivään mennessä",
+      "keeps": {
+        "money": "Toimittajien laskut, tilitykset ja kuukauden tulos"
+      },
+      "firstTask": "Kirjaa viime kuukauden tulot ja kulut"
+    },
+    "catalog": {
+      "purpose": "Tuotesivut",
+      "when": "Tuotesivuja on yli kolmekymmentä tai sama tuotekysymys tulee viidesti viikossa",
+      "keeps": {
+        "pages": "Tuotesivut ja kaupan äänensävy"
+      },
+      "firstTask": "Pisteytä kaikki tuotesivut ja kirjoita heikoin uudelleen"
+    }
+  },
+  "goals": {
+    "sales": "Myynti tässä kuussa",
+    "shipped": "Ajallaan lähetetyt tilaukset",
+    "answered": "Ajallaan vastatut kysymykset"
+  },
+  "policy": {
+    "act": "Kaupan arki sääntöjen rajoissa: asiakkaille vastaaminen, saldojen korjaaminen, täydennystilaukset rajan sisällä, viallisen tuotteen vaihtaminen, sivujen ja julkaisujen kirjoittaminen.",
+    "record": "Hyvitykset, ostot, uusi toimituslupaus ja julkaistun tuotesivun muutokset.",
+    "refunds": "Hyvitys, joka ylittää kaupan sääntöjen salliman summan tai tulee palautusajan jälkeen.",
+    "prices": "Hinnan, alennuksen tai toimitusmaksun muuttaminen.",
+    "claims": "Terveyttä, turvallisuutta tai ainesosia koskevat väitteet, joita toimittaja ei ole vahvistanut kirjallisesti.",
+    "suppliers": "Uusi toimittaja tai sopimus toimittajan kanssa."
+  },
+  "routines": {
+    "brief": "Aamukatsaus",
+    "goals": "Tavoitteiden luvut",
+    "sync": "Kaupan tilausten ja varaston kopiointi",
+    "stock": "Vähissä oleva varasto ja myöhästyneet tilaukset",
+    "tickets": "Odottavat asiakkaat",
+    "questions": "Mitä asiakkaat kysyvät",
+    "pace": "Budjetistaan poikkeavat kampanjat",
+    "content": "Tehtävät sisällöt ja julkaisut",
+    "money": "Erääntyvät laskut",
+    "review": "Tiimin kuukausikatsaus"
+  },
+  "groups": {
+    "shop": "Kaupan tiimi"
+  },
+  "records": {
+    "bills": "Maksettavat laskut"
+  }
+}

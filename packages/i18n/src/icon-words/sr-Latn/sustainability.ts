@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Održivost",
+  icons: {
+    dam: "Brana, voda, struja, energija, hidroelektrana",
+    flower: "Cvet, proleće, priroda, biljka, bašta, cvećara",
+    "flower-2": "Cvet sa stabljikom, lala, bela rada, proleće, biljka, bašta",
+    "house-plug": "Kuća sa utikačem, struja, energija, pametna kuća, solarna energija",
+    leaf: "List, priroda, biljka, ekologija, jesen, organsko",
+    "leafy-green": "Lisnato povrće, zelena salata, spanać, blitva, zdrava hrana",
+    recycle: "Reciklaža, recikliranje, ekologija, otpad, životna sredina, održivost",
+    "solar-panel": "Solarni panel, solarna energija, sunce, struja, krov, obnovljiva energija",
+    sprout: "Klica, mladica, rast, priroda, seme, bašta, poljoprivreda",
+    sun: "Sunce, vremenska prognoza, leto, svetla tema, vruće",
+    tractor: "Traktor, poljoprivreda, poljoprivrednik, njiva, žetva, selo",
+    "trash-leaf": "Kanta za organski otpad, kompost, reciklaža, baštenski otpad, ostaci hrane",
+    "tree-deciduous": "Listopadno drvo, drvo, priroda, šuma, park",
+    "tree-palm": "Palma, odmor, plaža, ostrvo, leto",
+    "tree-pine": "Bor, jelka, četinar, šuma, priroda, Nova godina",
+    trees: "Drveće, šuma, park, priroda, zelenilo",
+    "utility-pole": "Električni stub, bandera, dalekovod, struja, kablovi",
+    vegan: "Vegansko, vegan, biljno, vegetarijansko, posno, bez mesa",
+    "waves-arrow-down": "Talasi sa strelicom nadole, vodostaj, oseka, more, opadanje",
+    "waves-arrow-up": "Talasi sa strelicom nagore, vodostaj, plima, more, poplava",
+    "waves-horizontal": "Talasi, more, voda, plivanje, okean",
+    wind: "Vetar, vremenska prognoza, povetarac, košava, vazduh",
+    "wind-arrow-down": "Vetar sa strelicom nadole, pritisak, vetar slabi, strujanje vazduha",
+    "wind-arrow-up": "Vetar sa strelicom nagore, pritisak, vetar jača, strujanje vazduha",
+  },
+};

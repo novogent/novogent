@@ -1,0 +1,19 @@
+{
+  "title": "00983503",
+  "promise": "0145804f",
+  "purpose": "6a7eb08b",
+  "keeps.campaigns": "e1f4cfdf",
+  "keeps.content": "862ee03a",
+  "keeps.posts": "68653ad7",
+  "accounts.ads.name": "f9406443",
+  "accounts.ads.use": "572cd7f5",
+  "accounts.social.name": "27c7f98e",
+  "accounts.social.use": "18073e47",
+  "routines.ads-pace": "3f1bef72",
+  "routines.content-due": "fe0bd7b2",
+  "firstTask": "1e2dbcf2",
+  "records.campaigns": "02ef50a0",
+  "records.ads": "dae0b532",
+  "records.content": "daf6191c",
+  "records.posts": "8318df38"
+}

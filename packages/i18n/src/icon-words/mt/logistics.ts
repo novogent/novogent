@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Loġistika",
+  icons: {
+    barcode: "Barcode, prodott, stokk, skennja, tikketta, ħanut",
+    boxes: "Kaxxi, pakketti, stokk, maħżen, prodotti, kubi",
+    "boxes-linked": "Kaxxi magħqudin, blockchain, supply chain, katina, konnessjoni, moduli",
+    "briefcase-conveyor-belt": "Ċinga tal-bagalji, bagalja, ajruport, vjaġġ, bagagli",
+    container: "Container, merkanzija, trasport, esportazzjoni, dwana, port",
+    "door-closed-package": "Pakkett mal-bieb, kunsinna fid-dar, delivery, kurrier, parcel",
+    forklift: "Forklift, lifter, maħżen, tagħbija, industrija, ġarr",
+    package: "Pakkett, parcel, kunsinna, kaxxa, ordni, prodott",
+    "package-2": "Kaxxa tal-kartun, pakkett, parcel, kunsinna, maħżen",
+    "package-arrow-bend-up-left": "Pakkett bi vleġġa lura, return, ibgħat lura, rifużjoni, skambju",
+    "package-check": "Pakkett b’tikk, wasal, kunsinnat, ordni lesta, parcel",
+    "package-minus": "Pakkett bil-minus, neħħi prodott, naqqas l-istokk, parcel",
+    "package-open": "Pakkett miftuħ, unboxing, kaxxa miftuħa, kaxxa vojta, wasal",
+    "package-pen": "Pakkett b’lapes, editja l-ordni, dettalji tal-prodott, tikketta",
+    "package-plus": "Pakkett bil-plus, prodott ġdid, żid stokk, ordni ġdida",
+    "package-question-mark":
+      "Pakkett b’punt interrogattiv, parcel mitluf, fejn hu, pakkett mhux magħruf",
+    "package-search": "Pakkett b’lenti, track parcel, segwi l-ordni, sib prodott",
+    route: "Rotta, triq, vjaġġ, waqfiet, mappa, direzzjoni",
+    "route-arrow-right": "Rotta bi vleġġa lejn il-lemin, one way, direzzjoni, triq",
+    "route-off": "Rotta ingassata, bla rotta, triq magħluqa, ikkanċella",
+    "scan-barcode": "Skennja barcode, prodott, stokk, ħanut, cash",
+    "ship-cargo": "Vapur tal-merkanzija, containers, importazzjoni, esportazzjoni, port, freeport",
+    trailer: "Trailer, karru, trasport, tagħbija, irmonk",
+    truck: "Trakk, kunsinna, delivery, trasport, merkanzija",
+    "truck-electric": "Trakk elettriku, kunsinna, trasport nadif, iċċarġja, delivery",
+    van: "Vann, minibus, trasport, kunsinna, karozza",
+    warehouse: "Maħżen, stokk, ħażna, store, loġistika",
+  },
+};

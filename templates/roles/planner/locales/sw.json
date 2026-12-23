@@ -1,0 +1,18 @@
+{
+  "title": "Mipango",
+  "promise": "Hugeuza wiki yenye shughuli nyingi kuwa mpango",
+  "purpose": "Mipango, ratiba na mambo ya kufanya",
+  "keeps": {
+    "week": "Mpango wa wiki, kwenye plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalenda",
+      "use": "Husoma mikutano na nafasi zilizo wazi"
+    }
+  },
+  "routines": {
+    "week-plan": "Mpango wa wiki"
+  },
+  "firstTask": "Panga wiki hii"
+}

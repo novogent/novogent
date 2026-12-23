@@ -1,0 +1,24 @@
+{
+  "title": "Poslovanje",
+  "promise": "Skrbi za zalogo in nemoten potek naročil",
+  "purpose": "Zaloga, naročila in dobavitelji",
+  "keeps": {
+    "stock": "Stanje zaloge in meje za naročanje, v records/products",
+    "orders": "Naročila od oddaje do dostave, v records/orders",
+    "suppliers": "Nabava in dobavitelji"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Trgovina ali sistem za naročila",
+      "use": "Bere naročila in zalogo ter označi odposlana naročila"
+    }
+  },
+  "routines": {
+    "stock-orders": "Nizka zaloga in zamujena naročila"
+  },
+  "firstTask": "Preštej zalogo in določi meje za naročanje",
+  "records": {
+    "products": "Izdelki",
+    "orders": "Naročila"
+  }
+}

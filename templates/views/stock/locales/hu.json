@@ -1,0 +1,17 @@
+{
+  "title": "Készlet",
+  "promise": "Mi fogy el leghamarabb",
+  "use": "A termékek készlete a minimumkészlethez képest, a legkevesebb elöl",
+  "page": {
+    "low": "terméket kell utánrendelni",
+    "of": "minimum"
+  },
+  "sample": {
+    "at": "Ma, 08:00",
+    "a": "Lenkötény",
+    "b": "Tölgyfa tálca",
+    "c": "Kerámiacsésze",
+    "d": "Pamutszalvéta",
+    "anote": "Pénteken 40 darab érkezik"
+  }
+}

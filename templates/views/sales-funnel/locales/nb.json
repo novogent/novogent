@@ -1,0 +1,22 @@
+{
+  "title": "Salgstrakt",
+  "promise": "Hvor mange leads som er på hvert trinn",
+  "use": "Hvor langt hvert lead har kommet, hvor mange som blir kunder, og hvem du bør ta tak i først",
+  "page": {
+    "won": "av alle leads ble kunder",
+    "next": "Neste"
+  },
+  "sample": {
+    "period": "Desember",
+    "new": "Nye",
+    "talk": "I dialog",
+    "offer": "Tilbud sendt",
+    "won": "Vunnet",
+    "a": "Bayview Hotell",
+    "astep": "Ring om tilbudet",
+    "b": "Oak Street Tannklinikk",
+    "bstep": "Send prislisten",
+    "today": "I dag",
+    "friday": "Fredag"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "title": "Research",
+  "promise": "Tar reda på saker åt dig och kontrollerar dem",
+  "purpose": "Research och faktakoll",
+  "keeps": {
+    "findings": "Resultat av research med källor, i research/"
+  },
+  "routines": {
+    "watch": "Det här har hänt i veckan"
+  },
+  "firstTask": "Beskriv våra tre närmaste konkurrenter"
+}

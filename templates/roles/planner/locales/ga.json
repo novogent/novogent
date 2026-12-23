@@ -1,0 +1,18 @@
+{
+  "title": "Pleanáil",
+  "promise": "Déanann sé plean de sheachtain ghnóthach",
+  "purpose": "Pleananna, sceidil agus rudaí le déanamh",
+  "keeps": {
+    "week": "Plean na seachtaine, i plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "An féilire",
+      "use": "Léann sé cruinnithe agus am saor"
+    }
+  },
+  "routines": {
+    "week-plan": "Plean na seachtaine"
+  },
+  "firstTask": "Pleanáil an tseachtain seo"
+}

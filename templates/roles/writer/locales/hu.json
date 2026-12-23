@@ -1,0 +1,9 @@
+{
+  "title": "Szövegírás",
+  "promise": "Nyers ötletekből világos szöveget ír",
+  "purpose": "Írás és szerkesztés",
+  "keeps": {
+    "voice": "A cég hangneme és szövegei, itt: writing/"
+  },
+  "firstTask": "Írd le a hangnemünket az eddigi szövegeink alapján"
+}

@@ -1,0 +1,23 @@
+{
+  "title": "Programmatūras izstrāde",
+  "promise": "Izstrādā, testē un labo jūsu programmatūru",
+  "purpose": "Kods, testi un versijas",
+  "keeps": {
+    "projects": "Programmatūras projekti un to starpmērķi, mapēs records/projects un records/milestones",
+    "code": "Kods mapē projects/ un tā testi"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Koda repozitorijs",
+      "use": "Lasa kodu un strādā atsevišķos zaros"
+    }
+  },
+  "routines": {
+    "milestones-due": "Apdraudētie starpmērķi"
+  },
+  "firstTask": "Palaid katru projektu un pieraksti, kādā stāvoklī tas ir",
+  "records": {
+    "projects": "Programmatūras projekti",
+    "milestones": "Starpmērķi"
+  }
+}

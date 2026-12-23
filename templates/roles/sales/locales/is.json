@@ -1,0 +1,22 @@
+{
+  "title": "Sala",
+  "promise": "Fylgir hverju sölutækifæri eftir",
+  "purpose": "Sölutækifæri, tilboð og eftirfylgni",
+  "keeps": {
+    "leads": "Sölutækifæri og næsta skref í hverju þeirra, í records/leads",
+    "offers": "Tilboð og eftirfylgni þar til sala næst eða tapast"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Pósthólfið sem fyrirspurnir berast í",
+      "use": "Les nýjar fyrirspurnir og skrifar drög að svörum"
+    }
+  },
+  "routines": {
+    "leads-due": "Sölutækifæri sem þarf að sinna"
+  },
+  "firstTask": "Taka saman öll opin sölutækifæri",
+  "records": {
+    "leads": "Sölutækifæri"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "title": "Operațiuni",
+  "promise": "Are grijă ca stocul și comenzile să nu se blocheze",
+  "purpose": "Stoc, comenzi și furnizori",
+  "keeps": {
+    "stock": "Cantitățile din stoc și pragurile de reaprovizionare, în records/products",
+    "orders": "Comenzile, de la plasare la livrare, în records/orders",
+    "suppliers": "Achiziții și furnizori"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Magazinul sau sistemul de comenzi",
+      "use": "Citește comenzile și stocul și marchează comenzile expediate"
+    }
+  },
+  "routines": {
+    "stock-orders": "Stoc redus și comenzi întârziate"
+  },
+  "firstTask": "Fă inventarul și stabilește pragurile de reaprovizionare",
+  "records": {
+    "products": "Produse",
+    "orders": "Comenzi"
+  }
+}

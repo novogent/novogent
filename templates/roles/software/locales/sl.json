@@ -1,0 +1,23 @@
+{
+  "title": "Programska oprema",
+  "promise": "Razvija, testira in popravlja vašo programsko opremo",
+  "purpose": "Koda, testi in izdaje",
+  "keeps": {
+    "projects": "Projekti programske opreme in njihovi mejniki, v records/projects in records/milestones",
+    "code": "Koda v projects/ in njeni testi"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repozitorij kode",
+      "use": "Bere kodo in dela na vejah"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ogroženi mejniki"
+  },
+  "firstTask": "Zaženi vsak projekt in zapiši njegovo stanje",
+  "records": {
+    "projects": "Projekti programske opreme",
+    "milestones": "Mejniki"
+  }
+}

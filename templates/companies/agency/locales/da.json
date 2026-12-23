@@ -1,0 +1,151 @@
+{
+  "title": "Bureau",
+  "promise": "Marketing og software for kunder, fra første lead til betalt faktura",
+  "fits": "Et bureau eller studie, der arbejder for kunder med marketing, indhold, design, websteder eller software og tager betaling pr. måned, time eller projekt.",
+  "units": {
+    "clients": "kunder",
+    "leads": "leads"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Hele bureauet: målene, planen og det, ejeren skal tage stilling til",
+      "priorities": "Prioritering mellem teams"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Drift og økonomi",
+      "keeps": {
+        "books": "Fakturaer, timeregistrering, priser og kontrakter",
+        "review": "Tjek af risikabelt arbejde, før det sendes ud"
+      }
+    },
+    "sales": {
+      "purpose": "Nye kunder"
+    },
+    "growth": {
+      "purpose": "Marketingkunder",
+      "keeps": {
+        "clients": "Marketingkunder: strategi og ugentlige rapporter",
+        "rest": "Marketingopgaver, som ingen Bot i teamet står for endnu"
+      },
+      "firstTask": "Skriv en side om hver marketingkunde"
+    },
+    "delivery": {
+      "purpose": "Softwareprojekter",
+      "when": "Det første softwareprojekt er skrevet under, eller to kører på samme tid",
+      "keeps": {
+        "projects": "Softwareprojekter: milepæle, risici og kundernes godkendelser",
+        "queue": "Leveranceteamets opgavekø"
+      },
+      "firstTask": "Registrer alle igangværende projekter og deres milepæle"
+    },
+    "seo": {
+      "purpose": "Søgemaskineoptimering",
+      "when": "Tre kunder betaler for søgemaskineoptimering",
+      "keeps": {
+        "rankings": "Alle kunders placeringer i søgeresultater, tekniske SEO-opgaver og omdirigeringer"
+      },
+      "firstTask": "Registrer, hvor hver kunde ligger i søgeresultaterne"
+    },
+    "content": {
+      "purpose": "Artikler, sider og mails",
+      "when": "Kunderne er lovet mere end ti tekster om måneden",
+      "keeps": {
+        "calendar": "Briefs, kladder og indholdskalenderen"
+      },
+      "firstTask": "Skriv indhold til de næste fire uger for hver kunde"
+    },
+    "ads": {
+      "purpose": "Annoncekampagner",
+      "when": "Mere end tre annoncekonti er i gang, eller annonceforbruget kommer over 10.000 USD om måneden",
+      "keeps": {
+        "campaigns": "Annoncekampagner: budgetter, forbrug og afkast"
+      },
+      "firstTask": "Registrer alle igangværende kampagner og deres budget"
+    },
+    "social": {
+      "purpose": "Sociale medier",
+      "when": "Der kommer opslag ud hver dag for mindst to kunder",
+      "keeps": {
+        "posts": "Opslag på sociale medier, godkendelse af dem og svar til følgerne"
+      },
+      "firstTask": "Registrer alle planlagte opslag, og om de er godkendt"
+    },
+    "design": {
+      "purpose": "Skærmdesign og designsystemer",
+      "when": "Alle nye projekter må vente på et design, før de kan begynde",
+      "keeps": {
+        "screens": "Skærmdesign, designsystemer og kundernes godkendelse af design"
+      },
+      "firstTask": "Saml hver kundes design ét sted"
+    },
+    "dev": {
+      "purpose": "Kundernes kode",
+      "when": "`delivery` har kode, der skal skrives, hver uge",
+      "keeps": {
+        "code": "Kundernes kode: Hver ændring bliver tjekket, før den meldes færdig"
+      }
+    },
+    "qa": {
+      "purpose": "Test",
+      "when": "Der udgives noget hver uge, eller en kunde har to gange på en måned fundet en fejl, vi overså",
+      "keeps": {
+        "tests": "Testkørsler, tjek før udgivelse og fejlrapporter"
+      },
+      "firstTask": "Kør testene i hvert projekt, og skriv en tjekliste til udgivelse"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Kundernes Search Console-konti",
+      "use": "Læser placeringer og crawlfejl"
+    },
+    "ads": {
+      "name": "Kundernes annoncekonti",
+      "use": "Læser resultater og ændrer budgetter inden for den godkendte ramme"
+    },
+    "social": {
+      "name": "Kundernes konti på sociale medier",
+      "use": "Udgiver godkendte opslag og læser svar"
+    }
+  },
+  "goals": {
+    "revenue": "Fast månedlig omsætning",
+    "clients": "Kunder med månedlig betaling",
+    "onTime": "Milepæle leveret til tiden",
+    "leads": "Kvalificerede leads denne måned",
+    "adReturn": "Afkast af kundernes annoncer denne måned"
+  },
+  "policy": {
+    "act": "Kundearbejde inden for den underskrevne aftale, prislisten og det godkendte budget: skrive, bygge, lægge på et testwebsted og flytte penge inden for et budget.",
+    "record": "Budgetændringer over 10 %, udgivelser til produktion og alt, der sendes til en kunde i bureauets navn.",
+    "contracts": "At underskrive, ændre eller opsige en kundekontrakt.",
+    "prices": "En pris, en rabat eller en månedlig betaling uden for prislisten.",
+    "release": "At udgive en kundes software til produktion uden et skriftligt ja fra kunden.",
+    "claims": "Påstande om sundhed, økonomi eller jura i en kundes tekster, før en fagperson har godkendt dem."
+  },
+  "routines": {
+    "brief": "Morgenoverblik",
+    "goals": "Tal for målene",
+    "leads": "Leads, der skal følges op",
+    "money": "Betalinger, der forfalder",
+    "unbilled": "Arbejde, der ikke er faktureret",
+    "reports": "Ugentlige kunderapporter",
+    "pace": "Kampagner uden for budgettet",
+    "content": "Indhold, der snart skal ud",
+    "posts": "Opslag, der venter på godkendelse",
+    "ranks": "Søgeord, der er faldet",
+    "milestones": "Milepæle i fare",
+    "tests": "Natlige tests",
+    "review": "Månedlig gennemgang af teamet"
+  },
+  "groups": {
+    "leads": "Teamledere",
+    "growth": "Marketingteamet",
+    "delivery": "Leveranceteamet"
+  },
+  "records": {
+    "rankings": "Placeringer i søgeresultater"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "title": "Rinkodara",
+  "promise": "Pritraukia žmonių ir parodo, kas suveikė",
+  "purpose": "Kampanijos, turinys ir socialiniai tinklai",
+  "keeps": {
+    "campaigns": "Reklamos kampanijos, jų biudžetai ir rezultatai (records/campaigns ir records/ads)",
+    "content": "Turinio kalendorius nuo idėjos iki paskelbimo (records/content)",
+    "posts": "Įrašai socialiniuose tinkluose ir jų pritarimai (records/posts)"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Reklamos paskyra",
+      "use": "Skaito rezultatus ir keičia biudžetus neviršydamas plano"
+    },
+    "social": {
+      "name": "Socialinių tinklų paskyros",
+      "use": "Skelbia įrašus, kuriems pritarta, ir skaito atsakymus"
+    }
+  },
+  "routines": {
+    "ads-pace": "Nuo biudžeto nukrypusios kampanijos",
+    "content-due": "Turinys ir įrašai, kurių terminas artėja"
+  },
+  "firstTask": "Sudaryk kito mėnesio turinio kalendorių",
+  "records": {
+    "campaigns": "Reklamos kampanijos",
+    "ads": "Dienos reklamos rezultatai",
+    "content": "Straipsniai ir puslapiai",
+    "posts": "Įrašai socialiniuose tinkluose"
+  }
+}

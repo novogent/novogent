@@ -1,0 +1,69 @@
+{
+  "title": "Veebipood",
+  "promise": "Poe tellimused, laoseis ja kliendid on iga päev hoole all",
+  "fits": "Pood, mis müüb kaupa veebis, oma lehel või kauplemiskohtades: enda tooted, sisseostetud kaup või tarnija saadetav kaup.",
+  "main": {
+    "keeps": {
+      "whole": "Kogu pood: eesmärgid, plaan ja see, mis läheb omanikule",
+      "suppliers": "Läbirääkimised tarnijate ja partneritega"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Laoseis, tellimused ja tarne",
+      "keeps": {
+        "stock": "Laoseis, tellimispiirid ja ostud",
+        "orders": "Tellimused esitamisest kättetoimetamiseni ja tagastatud kaup"
+      }
+    },
+    "marketing": {
+      "when": "Pood kulutab iga kuu reklaamile või postitab üle kahe korra nädalas"
+    },
+    "finance": {
+      "when": "Tarnijatelt tuleb üle kümne arve kuus või omanik ei tea kuu kasumit veel järgmise kuu viiendal päeval",
+      "keeps": {
+        "money": "Tarnijate arved, väljamaksed ja kuu tulemus"
+      },
+      "firstTask": "Pane kirja eelmise kuu tulud ja kulud"
+    },
+    "catalog": {
+      "purpose": "Tootelehed",
+      "when": "Tootelehti on üle kolmekümne või sama küsimust toodete kohta küsitakse viis korda nädalas",
+      "keeps": {
+        "pages": "Tootelehed ja poe hääletoon"
+      },
+      "firstTask": "Hinda kõiki tootelehti ja kirjuta nõrgim ümber"
+    }
+  },
+  "goals": {
+    "sales": "Selle kuu müük",
+    "shipped": "Õigel ajal välja saadetud tellimused",
+    "answered": "Õigel ajal vastatud küsimused"
+  },
+  "policy": {
+    "act": "Poe igapäevatöö reeglite piires: klientidele vastata, laoseisu parandada, piirmäära sees juurde tellida, vigane toode välja vahetada, lehti ja postitusi kirjutada.",
+    "record": "Tagasimaksed, ostud, uus tarnelubadus, avaliku tootelehe muudatused.",
+    "refunds": "Tagasimakse, mis ületab poe reeglites lubatud summa või jääb tagastusajast välja.",
+    "prices": "Hinna, allahindluse või saatmistasu muutmine.",
+    "claims": "Väited tervise, ohutuse või koostise kohta, mida tarnija pole kirjalikult kinnitanud.",
+    "suppliers": "Uus tarnija või kokkulepe tarnijaga."
+  },
+  "routines": {
+    "brief": "Hommikune ülevaade",
+    "goals": "Eesmärkide näitajad",
+    "sync": "Poe tellimuste ja laoseisu kopeerimine",
+    "stock": "Otsakorral kaup ja hilinevad tellimused",
+    "tickets": "Vastust ootavad kliendid",
+    "questions": "Mida kliendid küsivad",
+    "pace": "Kampaaniad, mis ei püsi eelarves",
+    "content": "Valmimist ootav sisu ja postitused",
+    "money": "Maksmata arved",
+    "review": "Tiimi kuuülevaade"
+  },
+  "groups": {
+    "shop": "Poe tiim"
+  },
+  "records": {
+    "bills": "Maksmata arved"
+  }
+}

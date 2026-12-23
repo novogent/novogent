@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Graffs",
+  icons: {
+    "chart-area": "Graff tal-erja, statistika, rapport, dejta, analiżi",
+    "chart-bar": "Graff bi strixxi orizzontali, bar chart, statistika, paragun, rapport",
+    "chart-bar-big": "Graff bi strixxi orizzontali ħoxnin, bar chart, statistika, rapport",
+    "chart-bar-decreasing": "Strixxi orizzontali li jonqsu, tnaqqis, graff, statistika, rapport",
+    "chart-bar-increasing": "Strixxi orizzontali li jiżdiedu, żieda, graff, statistika, rapport",
+    "chart-bar-stacked": "Strixxi orizzontali maqsumin, graff, statistika, tqassim, rapport",
+    "chart-bell-curve":
+      "Kurva forma ta’ qanpiena, distribuzzjoni normali, statistika, probabbiltà, medja",
+    "chart-candlestick": "Graff tax-xemgħat, candlestick, borża, ishma, investiment, prezz",
+    "chart-column": "Graff bil-kolonni, statistika, paragun, rapport, bejgħ",
+    "chart-column-big": "Graff b’kolonni ħoxnin, statistika, rapport, dejta",
+    "chart-column-decreasing": "Kolonni li jonqsu, tnaqqis, graff, statistika, rapport",
+    "chart-column-increasing": "Kolonni li jiżdiedu, żieda, tkabbir, graff, bejgħ",
+    "chart-column-stacked": "Kolonni maqsumin, graff, statistika, tqassim, rapport",
+    "chart-gantt": "Graff Gantt, pjan tal-proġett, skeda, kalendarju, roadmap",
+    "chart-line": "Graff b’linja, xejra, statistika, progress, rapport",
+    "chart-network": "Graff ta’ netwerk, konnessjonijiet, relazzjonijiet, network, links",
+    "chart-no-axes-column": "Graff bil-kolonni bla assi, statistika, rapport, klassifika, stħarriġ",
+    "chart-no-axes-column-decreasing": "Kolonni bla assi li jonqsu, tnaqqis, graff, sinjal",
+    "chart-no-axes-column-increasing":
+      "Kolonni bla assi li jiżdiedu, żieda, graff, sinjal, tkabbir",
+    "chart-no-axes-combined": "Graff imħallat bla assi, tkabbir, żieda, analiżi, rapport",
+    "chart-no-axes-gantt": "Graff Gantt bla assi, pjan tal-proġett, skeda, kompiti",
+    "chart-pie": "Graff forma ta’ torta, pie chart, perċentwal, tqassim, sehem, baġit",
+    "chart-quadrant": "Graff b’erba’ kwadranti, matriċi, analiżi tar-riskju, prijoritajiet, swot",
+    "chart-radar": "Graff radar, prestazzjoni, paragun, profil, ħiliet",
+    "chart-scatter": "Graff bit-tikek, scatter, statistika, analiżi, dejta",
+    "chart-spline": "Graff b’kurva, xejra, funzjoni, statistika, rapport",
+    "diagram-flow-horizontal":
+      "Dijagramma tal-fluss orizzontali, mind map, ideat, ippjanar, flowchart",
+    "diagram-flow-vertical":
+      "Dijagramma tal-fluss vertikali, flowchart, proċess, deċiżjonijiet, ġerarkija",
+    "diagram-sankey": "Dijagramma Sankey, fluss, tqassim, graff, moviment",
+    "file-chart-column": "Fajl bi graff bil-kolonni, rapport, statistika, analiżi, dokument",
+    "file-chart-column-increasing": "Fajl bi graff li jiżdied, rapport, tkabbir, bejgħ, analiżi",
+    "file-chart-line": "Fajl bi graff b’linja, rapport, xejra, analiżi, dokument",
+    "file-chart-pie": "Fajl bi graff forma ta’ torta, pie chart, rapport, tqassim, baġit, analiżi",
+    "folder-kanban": "Folder tal-proġett, kanban, tabellun, kompiti, pjan",
+    gauge: "Gejġ, veloċità, speedometer, prestazzjoni, pressjoni, livell",
+    "graph-path": "Graff ta’ mogħdija, rotta, fergħat, analiżi, passi",
+    "graph-ring": "Netwerk forma ta’ ċirku, ċiklu, konnessjonijiet, ring, p2p",
+    "graph-star": "Netwerk forma ta’ stilla, mind map, ideat, ċentru, konnessjonijiet",
+    kanban: "Tabellun Kanban, proġett, kompiti, xogħol, pjan",
+    "square-chart-gantt": "Graff Gantt f’kaxxa, pjan tal-proġett, skeda, kompiti",
+    "square-dashed-kanban":
+      "Kanban f’kaxxa bis-sing, tabellun tal-proġett, kompiti, abbozz ta’ pjan",
+    "square-kanban": "Kanban f’kaxxa, tabellun tal-proġett, kompiti, xogħol",
+    "square-kanban-plus": "Kanban f’kaxxa bil-plus, proġett ġdid, tabellun ġdid, żid kompitu",
+    "trending-down": "Xejra ’l isfel, tnaqqis, telf, graff, trend",
+    "trending-up": "Xejra ’l fuq, żieda, tkabbir, qligħ, graff, trend",
+    "trending-up-down": "Xejra titla’ u tinżel, inċert, stima, tbassir, borża",
+  },
+};

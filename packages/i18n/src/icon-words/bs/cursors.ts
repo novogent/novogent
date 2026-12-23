@@ -1,0 +1,45 @@
+import type { Translated } from "../../translation";
+
+export const cursors: Translated = {
+  name: "Pokazivači",
+  icons: {
+    hand: "Šaka, ruka, zdravo, stani, pozdrav, dlan",
+    "hand-grab": "Ruka koja hvata, prevuci, uhvati, pomjeri",
+    lasso: "Laso, slobodan odabir, uže, alat za odabir",
+    "lasso-select": "Odabir lasom, slobodan odabir, pokazivač, alat za odabir",
+    loader: "Učitavanje, sačekaj, obrada, zauzeto",
+    "loader-circle": "Krug učitavanja, sačekaj, vrti se, obrada",
+    "loader-pinwheel": "Vjetrenjača za učitavanje, sačekaj, vrti se, zamrznuto, obrada",
+    "mouse-pointer": "Pokazivač miša, kursor, klikni, odaberi, strelica",
+    "mouse-pointer-2": "Puni pokazivač miša, kursor, klikni, odaberi, strelica",
+    "mouse-pointer-2-off": "Precrtan pokazivač miša, klik nije moguć, bez odabira, kursor",
+    "mouse-pointer-ban":
+      "Pokazivač miša sa znakom zabrane, klik nije moguć, zauzeto, blokirano, zamrznuto",
+    "mouse-pointer-click": "Pokazivač miša koji klikće, klik, odaberi, link, kursor",
+    move: "Strelica u četiri smjera, pomjeri, prevuci, kretanje, strelice",
+    "move-diagonal": "Dvosmjerna kosa strelica gore desno, promijeni veličinu, dijagonala, pomjeri",
+    "move-diagonal-2":
+      "Dvosmjerna kosa strelica gore lijevo, promijeni veličinu, dijagonala, pomjeri",
+    "move-down-left": "Duga strelica dolje lijevo, pomjeri, koso, smjer",
+    "move-down-right": "Duga strelica dolje desno, pomjeri, koso, smjer",
+    "move-horizontal": "Dvosmjerna vodoravna strelica, pomjeri vodoravno, širina, lijevo-desno",
+    "move-up-left": "Duga strelica gore lijevo, pomjeri, koso, smjer",
+    "move-up-right": "Duga strelica gore desno, pomjeri, koso, smjer",
+    "move-vertical": "Dvosmjerna uspravna strelica, pomjeri uspravno, visina, gore-dolje",
+    "pen-tool": "Vrh nalivpera, alat za crtanje, vektor, dizajn, grafika",
+    pencil: "Olovka, obična olovka, piši, uredi, škola, crtanje",
+    "pencil-off": "Precrtana olovka, ne može se uređivati, samo za čitanje, zaključano",
+    plus: "Plus, dodaj, novo, saberi, matematika",
+    pointer: "Ruka koja pokazuje, klikni, prst, dodirni, odaberi",
+    "pointer-off": "Precrtana ruka koja pokazuje, klik nije moguć, dodir isključen, bez odabira",
+    "spline-pointer": "Kriva linija s pokazivačem, alat za crtanje, čvor, vektor",
+    "square-dashed": "Isprekidan kvadrat, područje odabira, prazno mjesto, okvir",
+    "square-dashed-mouse-pointer":
+      "Pokazivač miša u isprekidanom kvadratu, odaberi područje, klikni, odaberi element",
+    "square-dashed-search": "Lupa u isprekidanom kvadratu, traži u odabiru, pretraga, pronađi",
+    "square-dashed-text": "Tekst u isprekidanom kvadratu, odabir teksta, polje za tekst, pronađi",
+    "square-mouse-pointer": "Pokazivač miša u kvadratu, klikni, odaberi element, kursor",
+    "text-cursor": "Pokazivač za tekst, kursor, pisanje, uredi, počni pisati",
+    wand: "Čarobni štapić, mađioničar, magija, automatski odabir",
+  },
+};

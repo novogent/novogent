@@ -1,0 +1,22 @@
+{
+  "title": "Myynti",
+  "promise": "Ei unohda yhtäkään liidiä",
+  "purpose": "Liidit, tarjoukset ja seuranta",
+  "keeps": {
+    "leads": "Liidit ja kunkin seuraava askel (records/leads)",
+    "offers": "Tarjoukset ja seuranta, kunnes liidi on voitettu tai hävitty"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Sähköposti, johon liidit kirjoittavat",
+      "use": "Lukee uudet pyynnöt ja luonnostelee vastaukset"
+    }
+  },
+  "routines": {
+    "leads-due": "Yhteydenottoa odottavat liidit"
+  },
+  "firstTask": "Listaa kaikki avoimet liidit",
+  "records": {
+    "leads": "Liidit"
+  }
+}

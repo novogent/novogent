@@ -1,0 +1,17 @@
+{
+  "title": "Atsargos",
+  "promise": "Kas baigsis pirmiausia",
+  "use": "Prekių likučiai, palyginti su papildymo ribomis, mažiausi viršuje",
+  "page": {
+    "low": "reikia papildyti",
+    "of": "riba"
+  },
+  "sample": {
+    "at": "Šiandien, 08:00",
+    "a": "Lininė prijuostė",
+    "b": "Ąžuolinis padėklas",
+    "c": "Keraminis puodelis",
+    "d": "Medvilninė servetėlė",
+    "anote": "Penktadienį atvyks 40"
+  }
+}

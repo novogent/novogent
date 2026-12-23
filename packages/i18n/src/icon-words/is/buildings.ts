@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Byggingar",
+  icons: {
+    balcony: "Svalir, íbúð, verönd, hótel, fjölbýlishús, fasteign",
+    "brick-wall": "Múrsteinsveggur, veggur, múrari, smíði, byggja, steypa",
+    bridge: "Brú, vegur, á, samgöngur, hengibrú, göngubrú",
+    building: "Bygging, fyrirtæki, skrifstofa, blokk, stofnun, fasteign",
+    "building-complex": "Byggingaþyrping, fyrirtæki, háhýsi, borg, skrifstofur",
+    "building-complex-plus":
+      "Byggingaþyrping með plús, nýtt fyrirtæki, ný skrifstofa, fasteign, skráning",
+    castle: "Kastali, höll, virki, saga, miðaldir",
+    church: "Kirkja, trú, kristni, messa, brúðkaup, guðsþjónusta",
+    dome: "Hvelfing, hvolfþak, kúpull, arkitektúr, þak",
+    "door-stairwell": "Dyr að stigagangi, brunastigi, neyðarútgangur, tröppur, hæð",
+    factory: "Verksmiðja, iðnaður, framleiðsla, stóriðja, reykháfur",
+    fence: "Girðing, garður, grindverk, lóð, lóðamörk",
+    hospital: "Sjúkrahús, spítali, læknir, heilsa, bráðamóttaka, heilsugæsla",
+    hotel: "Hótel, gisting, frí, bókun, gistiheimili",
+    house: "Hús, heimili, heima, upphafssíða, fasteign, fjölskylda",
+    "house-arrow-left": "Hús með ör til vinstri, koma heim, innritun, flytja inn í hús, koma",
+    "house-arrow-right":
+      "Hús með ör til hægri, fara að heiman, útritun, flytja út úr húsi, brottför",
+    "house-cog": "Hús með tannhjóli, snjallheimili, viðhald húss, sjálfvirkni, endurbætur",
+    "house-heart": "Hús með hjarta, heima er best, fjölskylda, heimili, notalegt",
+    "house-plus": "Hús með plús, nýtt heimili, bæta við eign, fasteign",
+    "house-plus-center": "Hús með plús í miðju, heimahjúkrun, heilsugæsla, læknir, sjúkrahjálp",
+    "house-wifi": "Hús með þráðlausu neti, wifi, internet, snjallheimili, beinir",
+    houses: "Húsaröð, hús, hverfi, íbúðabyggð, raðhús, nágrannar",
+    landmark: "Bygging með súlum, banki, safn, ráðhús, stjórnsýsla, fjármál",
+    lighthouse: "Viti, strönd, siglingar, ljós, leiðsögn, höfn",
+    mosque: "Moska, íslam, bæn, ramadan, eid, trú",
+    "stairs-arrow-down-left": "Stigi með ör niður, fara niður, neðri hæð, tröppur, kjallari",
+    "stairs-arrow-up-right": "Stigi með ör upp, fara upp, efri hæð, tröppur",
+    store: "Búð, verslun, sjoppa, kaupmaður, sala, matvöruverslun",
+    theater: "Leikhús, svið, leikrit, sýning, leiksvið, söngleikur",
+    "tower-control": "Flugturn, flugumferðarstjórn, flugvöllur, flug, turn",
+    "warehouse-waves": "Vöruhús með öldum, gagnavatn, vöruhús gagna, gagnagreining, stórgögn",
+  },
+};

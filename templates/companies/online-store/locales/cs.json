@@ -1,0 +1,69 @@
+{
+  "title": "E-shop",
+  "promise": "Objednávky, zásoby a zákazníci obchodu, každý den pod kontrolou",
+  "fits": "Obchod, který prodává zboží online na vlastním webu nebo tržištích: vlastní výrobky, nakoupené zboží nebo zboží, které posílá dodavatel.",
+  "main": {
+    "keeps": {
+      "whole": "Celý obchod: cíle, plán a co jde k vlastníkovi",
+      "suppliers": "Jednání s dodavateli a partnery"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Zásoby, objednávky a doprava",
+      "keeps": {
+        "stock": "Stav zásob, limity pro doobjednání a nákupy",
+        "orders": "Objednávky od přijetí po doručení a vrácené zboží"
+      }
+    },
+    "marketing": {
+      "when": "Když obchod platí reklamu každý měsíc nebo zveřejňuje víc než dva příspěvky týdně"
+    },
+    "finance": {
+      "when": "Když chodí víc než deset faktur od dodavatelů měsíčně nebo vlastník pátý den v měsíci ještě nezná zisk za ten minulý",
+      "keeps": {
+        "money": "Faktury od dodavatelů, výplaty z prodeje a výsledek měsíce"
+      },
+      "firstTask": "Sepiš příjmy a náklady za minulý měsíc"
+    },
+    "catalog": {
+      "purpose": "Stránky produktů",
+      "when": "Když je stránek produktů víc než třicet nebo se na produkty pětkrát týdně někdo ptá na totéž",
+      "keeps": {
+        "pages": "Stránky produktů a tón, kterým obchod mluví"
+      },
+      "firstTask": "Oboduj všechny stránky produktů a přepiš tu nejslabší"
+    }
+  },
+  "goals": {
+    "sales": "Tržby tento měsíc",
+    "shipped": "Objednávky odeslané včas",
+    "answered": "Dotazy zodpovězené včas"
+  },
+  "policy": {
+    "act": "Běžná práce obchodu podle pravidel: odpovídat zákazníkům, opravovat stavy zásob, doobjednávat v rámci limitu, vyměňovat vadné výrobky, psát stránky a příspěvky.",
+    "record": "Vrácení peněz, nákupy, nově slíbený termín doručení, změny na zveřejněné stránce produktu.",
+    "refunds": "Vrácení peněz nad částku, kterou povolují pravidla obchodu, nebo po lhůtě pro vrácení.",
+    "prices": "Změna ceny, slevy nebo ceny dopravy.",
+    "claims": "Tvrzení o zdraví, bezpečnosti nebo složení, která dodavatel písemně nepotvrdil.",
+    "suppliers": "Nový dodavatel nebo smlouva s dodavatelem."
+  },
+  "routines": {
+    "brief": "Ranní přehled",
+    "goals": "Čísla k cílům",
+    "sync": "Převzetí objednávek a zásob z obchodu",
+    "stock": "Docházející zásoby a zpožděné objednávky",
+    "tickets": "Čekající zákazníci",
+    "questions": "Na co se zákazníci ptají",
+    "pace": "Kampaně mimo rozpočet",
+    "content": "Obsah a příspěvky na řadě",
+    "money": "Splatné faktury",
+    "review": "Měsíční hodnocení týmu"
+  },
+  "groups": {
+    "shop": "Tým obchodu"
+  },
+  "records": {
+    "bills": "Faktury k zaplacení"
+  }
+}

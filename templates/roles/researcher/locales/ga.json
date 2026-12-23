@@ -1,0 +1,12 @@
+{
+  "title": "Taighde",
+  "promise": "Aimsíonn agus seiceálann sé rudaí duit",
+  "purpose": "Taighde agus seiceáil fíricí",
+  "keeps": {
+    "findings": "Torthaí taighde agus a bhfoinsí, i research/"
+  },
+  "routines": {
+    "watch": "Cad a d’athraigh an tseachtain seo"
+  },
+  "firstTask": "Déan cur síos ar na trí iomaitheoir is gaire dúinn"
+}

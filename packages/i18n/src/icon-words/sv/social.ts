@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const social: Translated = {
+  name: "Sociala medier",
+  icons: {
+    "badge-check": "Emblem med bock, verifierad, garanti, verifierat konto, premium, pålitlig",
+    "badge-minus": "Emblem med minus, ta bort, minska",
+    "badge-plus": "Emblem med plus, lägg till, ny, öka",
+    "badge-x": "Emblem med kryss, avbruten, avvisad, ogiltig, fel",
+    "book-heart": "Bok med hjärta, dagbok, kärleksroman, minnen, favoritbok",
+    "circle-fading-play":
+      "Uppspelning i tonad cirkel, story, stories, reels, kort video, sociala medier",
+    "external-link": "Extern länk, öppna i ny flik, dela, omdirigera",
+    "hand-heart": "Hand med hjärta, välgörenhet, hjälp, volontär, omtanke, kärlek",
+    hash: "Nummertecken, hashtagg, brädgård, tagg, nummer",
+    "heart-minus": "Hjärta med minus, sluta gilla, ta bort favorit",
+    "heart-off": "Hjärta med snedstreck, ogilla, kärlekslös, inte favorit",
+    "heart-plus": "Hjärta med plus, gilla, lägg till favorit, stötta",
+    "heart-x": "Hjärta med kryss, sluta gilla, ta bort favorit, göra slut",
+    "playing-cards-fan": "Spelkort i solfjäder, kortlek, korthand, spela kort, kortspel",
+    "qr-code": "QR-kod, skanna, streckkod, meny, länk",
+    "repeat-2": "Dela vidare, repost, retweeta, upprepa, igen",
+    rss: "RSS-flöde, nyheter, blogg, prenumerera, sändning",
+    share: "Dela, skicka, exportera, sprida",
+    "share-2": "Dela med punkter, sociala medier, nätverk, skicka",
+    "square-arrow-up-exit": "Pil uppåt ut ur fyrkant, dela, ladda upp, exportera",
+    "square-arrow-up-right": "Pil snett uppåt åt höger i fyrkant, diagonal, dela, riktning, knapp",
+    "square-arrow-up-right-exit":
+      "Pil snett uppåt åt höger ut ur fyrkant, extern länk, öppna i ny flik, dela",
+    "star-half": "Halv stjärna, betyg, omdöme, poäng",
+    "star-off": "Stjärna med snedstreck, inte favorit, inget betyg, oviktigt",
+    "sticky-note": "Klisterlapp, post-it, notislapp, påminnelse, idé, komihåg",
+    "sticky-note-check": "Klisterlapp med bock, post-it, klart, påminnelse, gjort",
+    "sticky-note-minus": "Klisterlapp med minus, post-it, ta bort lapp, påminnelse",
+    "sticky-note-off": "Klisterlapp med snedstreck, post-it, dölj lappar, ingen påminnelse",
+    "sticky-note-plus": "Klisterlapp med plus, post-it, ny lapp, lägg till påminnelse, idé",
+    "sticky-note-x": "Klisterlapp med kryss, post-it, radera lapp, avbryt, påminnelse",
+    "sticky-notes": "Flera klisterlappar, post-it, påminnelser, idéer, brainstorming",
+    vote: "Rösta, val, valurna, omröstning, röstsedel",
+  },
+};

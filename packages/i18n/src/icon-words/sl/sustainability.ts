@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Trajnost",
+  icons: {
+    dam: "Jez, voda, elektrika, energija, hidroelektrarna",
+    flower: "Cvet, roža, pomlad, narava, rastlina, cvetličarna",
+    "flower-2": "Roža s steblom, cvetlica, tulipan, marjetica, pomlad, vrt",
+    "house-plug": "Hiša z vtičem, elektrika, energija, samooskrba, sončna energija",
+    leaf: "List, narava, rastlina, okolje, jesen, ekološko",
+    "leafy-green": "Listnata zelenjava, solata, špinača, blitva, zelje, zdravo",
+    recycle: "Recikliranje, okolje, odpadki, ločevanje odpadkov, trajnost",
+    "solar-panel": "Sončni panel, sončna elektrarna, elektrika, streha, obnovljiva energija",
+    sprout: "Poganjek, kalček, sadika, rast, narava, seme, vrt",
+    sun: "Sonce, vreme, poletje, svetel način, toplo",
+    tractor: "Traktor, kmetijstvo, kmet, njiva, žetev, vas",
+    "trash-leaf": "Koš za bioodpadke, kompost, ekološko, vrtni odpad, ostanki hrane",
+    "tree-deciduous": "Listnato drevo, narava, gozd, park, vrt",
+    "tree-palm": "Palma, počitnice, plaža, otok, poletje",
+    "tree-pine": "Smreka, bor, iglavec, gozd, novoletna jelka, zima",
+    trees: "Drevesa, gozd, park, narava, zelenje",
+    "utility-pole": "Električni drog, daljnovod, telefonski drog, žice, elektrika",
+    vegan: "Vegansko, vegetarijansko, rastlinsko, dieta, brez mesa",
+    "waves-arrow-down": "Valovi s puščico navzdol, vodostaj, oseka, morje, upadanje",
+    "waves-arrow-up": "Valovi s puščico navzgor, vodostaj, plima, morje, poplava",
+    "waves-horizontal": "Valovi, morje, voda, plavanje, ocean",
+    wind: "Veter, vreme, vetrič, burja, zrak",
+    "wind-arrow-down": "Veter s puščico navzdol, tlak, veter pojenja, zračni tok",
+    "wind-arrow-up": "Veter s puščico navzgor, tlak, veter se krepi, sunki vetra",
+  },
+};

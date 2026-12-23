@@ -1,0 +1,9 @@
+{
+  "title": "Botul principal",
+  "promise": "Ajută la treburile de zi cu zi și îi coordonează pe ceilalți Boți",
+  "purpose": "Se ocupă de sarcinile tale și cere ajutorul altor Boți când este nevoie",
+  "keeps": {
+    "open": "Sarcinile pe care mi le dai direct",
+    "plan": "Planul spațiului de lucru din company/plan, dacă ai unul"
+  }
+}

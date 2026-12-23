@@ -1,0 +1,22 @@
+{
+  "title": "Pengestrøm",
+  "promise": "Hvad der kom ind, gik ud og snart forfalder",
+  "use": "Virksomhedens likviditet i en periode: saldo, penge ind og ud og det, der forfalder næste gang",
+  "page": {
+    "balance": "Saldo",
+    "in": "Ind",
+    "out": "Ud",
+    "due": "Forfalder"
+  },
+  "sample": {
+    "period": "December",
+    "w1": "Uge 1",
+    "w2": "Uge 2",
+    "w3": "Uge 3",
+    "w4": "Uge 4",
+    "a": "Faktura, Hotel Fjordblik",
+    "aday": "Fredag",
+    "b": "Husleje",
+    "bday": "1. januar"
+  }
+}

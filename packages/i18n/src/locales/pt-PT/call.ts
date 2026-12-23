@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Chamada",
+  startLabel: "Chamada com {{name}}",
+  heading: "Chamada com {{name}}",
+  back: "Voltar à chamada",
+  onCall: "Numa chamada",
+  status: {
+    connecting: "A ligar…",
+    listening: "A ouvir",
+    transcribing: "A pensar",
+    thinking: "A pensar",
+    speaking: "A falar",
+    waiting: "{{name}} precisa de ti no ecrã",
+    ended: "Chamada terminada",
+    muted: "Microfone silenciado",
+  },
+  you: "Tu",
+  spokenMark: "Dito numa chamada",
+  doneTalking: "Já acabei de falar",
+  mute: "Silenciar",
+  typeInstead: "Escrever",
+  end: "Terminar chamada",
+  openChat: "Abrir conversa",
+  tryAgain: "Tentar novamente",
+  chooseVoice: "Escolher voz",
+  turnByTurn: "Falar à vez",
+  problems: {
+    notSetUp: "{{name}} ainda não consegue ouvir nem falar. Escolhe uma voz para conversarem.",
+    notHeard: "Não se percebeu bem. Diz outra vez.",
+    notSent: "O que disseste não chegou a {{name}}. Diz outra vez.",
+    notSpoken: "Não foi possível ler a resposta em voz alta. O texto está na conversa.",
+    replyFailed: "{{name}} não conseguiu responder. Diz outra vez ou termina a chamada.",
+    liveFailed: "A voz em direto de {{name}} parou. Tenta novamente ou fala à vez.",
+  },
+};

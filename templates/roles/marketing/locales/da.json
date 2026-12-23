@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Skaffer kunder og viser, hvad der virkede",
+  "purpose": "Kampagner, indhold og opslag på sociale medier",
+  "keeps": {
+    "campaigns": "Annoncekampagner med budgetter og resultater, i records/campaigns og records/ads",
+    "content": "Indholdskalenderen fra idé til udgivelse, i records/content",
+    "posts": "Opslag på sociale medier og godkendelse af dem, i records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Annoncekontoen",
+      "use": "Læser resultater og ændrer budgetter inden for planen"
+    },
+    "social": {
+      "name": "Kontiene på sociale medier",
+      "use": "Udgiver godkendte opslag og læser svar"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampagner uden for budgettet",
+    "content-due": "Indhold og opslag, der snart skal ud"
+  },
+  "firstTask": "Lav indholdskalenderen for næste måned",
+  "records": {
+    "campaigns": "Annoncekampagner",
+    "ads": "Daglige annonceresultater",
+    "content": "Artikler og sider",
+    "posts": "Opslag på sociale medier"
+  }
+}

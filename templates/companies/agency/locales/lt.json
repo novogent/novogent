@@ -1,0 +1,151 @@
+{
+  "title": "Agentūra",
+  "promise": "Rinkodara ir programavimas klientams, nuo pirmo kontakto iki apmokėtos sąskaitos",
+  "fits": "Agentūrai ar studijai, kuri dirba klientams: rinkodara, turinys, dizainas, svetainės ar programavimas, apmokami už mėnesį, valandą arba projektą.",
+  "units": {
+    "clients": "klientų",
+    "leads": "potencialių klientų"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Visa agentūra: tikslai, planas ir tai, kas perduodama savininkui",
+      "priorities": "Komandų prioritetai"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Veikla ir finansai",
+      "keeps": {
+        "books": "Sąskaitos, darbo laiko įrašai, įkainiai ir sutartys",
+        "review": "Rizikingų darbų patikra prieš juos išsiunčiant"
+      }
+    },
+    "sales": {
+      "purpose": "Nauji klientai"
+    },
+    "growth": {
+      "purpose": "Rinkodaros klientai",
+      "keeps": {
+        "clients": "Rinkodaros klientai: strategija ir savaitės ataskaitos",
+        "rest": "Rinkodaros darbai, kuriais dar nesirūpina joks komandos Botas"
+      },
+      "firstTask": "Parašyk vieno puslapio apžvalgą apie kiekvieną rinkodaros klientą"
+    },
+    "delivery": {
+      "purpose": "Programavimo projektai",
+      "when": "Kai pasirašomas pirmas programavimo projektas arba vienu metu vyksta du",
+      "keeps": {
+        "projects": "Programavimo projektai: etapai, rizikos ir klientų pritarimai",
+        "queue": "Projektų komandos darbų eilė"
+      },
+      "firstTask": "Surašyk visus vykdomus projektus ir jų etapus"
+    },
+    "seo": {
+      "purpose": "Paieškos optimizavimas",
+      "when": "Kai už paieškos optimizavimą moka trys klientai",
+      "keeps": {
+        "rankings": "Visų klientų pozicijos paieškoje, techniniai SEO darbai ir peradresavimai"
+      },
+      "firstTask": "Surašyk, kurioje paieškos vietoje yra kiekvienas klientas"
+    },
+    "content": {
+      "purpose": "Straipsniai, puslapiai ir el. laiškai",
+      "when": "Kai klientams pažadėta daugiau kaip dešimt tekstų per mėnesį",
+      "keeps": {
+        "calendar": "Užduočių aprašai, juodraščiai ir turinio kalendorius"
+      },
+      "firstTask": "Parašyk kiekvienam klientui turinį ateinančioms keturioms savaitėms"
+    },
+    "ads": {
+      "purpose": "Reklamos kampanijos",
+      "when": "Kai veikia daugiau kaip trys reklamos paskyros arba reklamai išleidžiama daugiau kaip 10 000 USD per mėnesį",
+      "keeps": {
+        "campaigns": "Reklamos kampanijos: biudžetai, išlaidos ir grąža"
+      },
+      "firstTask": "Surašyk visas vykdomas kampanijas ir jų biudžetus"
+    },
+    "social": {
+      "purpose": "Socialiniai tinklai",
+      "when": "Kai bent dviem klientams įrašai skelbiami kasdien",
+      "keeps": {
+        "posts": "Įrašai socialiniuose tinkluose, jų pritarimai ir atsakymai bendruomenei"
+      },
+      "firstTask": "Surašyk visus suplanuotus įrašus ir ar jiems pritarta"
+    },
+    "design": {
+      "purpose": "Ekranai ir dizaino sistemos",
+      "when": "Kai kiekvienas naujas projektas negali prasidėti, kol laukia dizaino",
+      "keeps": {
+        "screens": "Ekranai, dizaino sistemos ir pritarimai dizainui"
+      },
+      "firstTask": "Surink kiekvieno kliento dizainą į vieną vietą"
+    },
+    "dev": {
+      "purpose": "Klientų programų kodas",
+      "when": "Kai `delivery` kas savaitę turi ką programuoti",
+      "keeps": {
+        "code": "Klientų kodas: kiekvienas pakeitimas patikrinamas prieš pranešant, kad jis atliktas"
+      }
+    },
+    "qa": {
+      "purpose": "Testavimas",
+      "when": "Kai kas savaitę išleidžiama nauja versija arba klientas per mėnesį du kartus rado mūsų nepastebėtą klaidą",
+      "keeps": {
+        "tests": "Testai, versijų patikros ir pranešimai apie klaidas"
+      },
+      "firstTask": "Paleisk visų projektų testus ir parašyk jų išleidimo kontrolinį sąrašą"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Klientų „Search Console“ paskyros",
+      "use": "Skaito pozicijas ir nuskaitymo klaidas"
+    },
+    "ads": {
+      "name": "Klientų reklamos paskyros",
+      "use": "Skaito rezultatus ir keičia biudžetus neviršydamas patvirtintos sumos"
+    },
+    "social": {
+      "name": "Klientų socialinių tinklų paskyros",
+      "use": "Skelbia įrašus, kuriems pritarta, ir skaito atsakymus"
+    }
+  },
+  "goals": {
+    "revenue": "Pastovios mėnesio pajamos",
+    "clients": "Klientai, mokantys mėnesio mokestį",
+    "onTime": "Laiku užbaigti etapai",
+    "leads": "Tinkami potencialūs klientai šį mėnesį",
+    "adReturn": "Klientų reklamos grąža šį mėnesį"
+  },
+  "policy": {
+    "act": "Klientų darbai pagal pasirašytą sutartį, kainoraštį ir patvirtintą biudžetą: rašyti, kurti, skelbti bandomojoje svetainėje, perskirstyti biudžetą neviršijant jo sumos.",
+    "record": "Biudžeto pakeitimai, didesni kaip 10 %, naujų versijų išleidimas, viskas, kas klientui siunčiama agentūros vardu.",
+    "contracts": "Pasirašyti, pakeisti ar nutraukti sutartį su klientu.",
+    "prices": "Kaina, nuolaida ar mėnesio mokestis ne pagal kainoraštį.",
+    "release": "Išleisti kliento programą be jo raštiško sutikimo.",
+    "claims": "Teiginiai apie sveikatą, finansus ar teisę kliento tekstuose, kol jiems nepritarė specialistas."
+  },
+  "routines": {
+    "brief": "Ryto apžvalga",
+    "goals": "Tikslų rodikliai",
+    "leads": "Potencialūs klientai, kuriems laikas parašyti",
+    "money": "Artėjantys mokėjimai",
+    "unbilled": "Darbai, už kuriuos dar neišrašyta sąskaita",
+    "reports": "Savaitės ataskaitos klientams",
+    "pace": "Nuo biudžeto nukrypusios kampanijos",
+    "content": "Turinys, kurio terminas artėja",
+    "posts": "Įrašai, laukiantys pritarimo",
+    "ranks": "Paieškoje smukę raktažodžiai",
+    "milestones": "Etapai, kurie gali vėluoti",
+    "tests": "Naktiniai testai",
+    "review": "Mėnesio komandos apžvalga"
+  },
+  "groups": {
+    "leads": "Komandų vadovai",
+    "growth": "Rinkodaros komanda",
+    "delivery": "Projektų komanda"
+  },
+  "records": {
+    "rankings": "Pozicijos paieškoje"
+  }
+}

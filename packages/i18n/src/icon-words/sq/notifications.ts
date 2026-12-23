@@ -1,0 +1,62 @@
+import type { Translated } from "../../translation";
+
+export const notifications: Translated = {
+  name: "Njoftimet",
+  icons: {
+    "alarm-clock": "Orë alarmi, orë me zile, alarm, mëngjes, zgjim, rikujtesë",
+    "alarm-clock-check": "Orë alarmi me shenjë kontrolli, alarm i vënë, zgjim, rikujtesë",
+    "alarm-clock-minus": "Orë alarmi me minus, fshi alarmin, hiq rikujtesën, zgjim",
+    "alarm-clock-off": "Orë alarmi me vijë të pjerrët, pa alarm, alarmi i fikur, heshtje",
+    "alarm-clock-plus": "Orë alarmi me plus, alarm i ri, vër alarmin, rikujtesë",
+    bell: "Zile, njoftim, rikujtesë, alarm, kambanë",
+    "bell-check": "Zile me shenjë kontrolli, njoftime aktive, rikujtesë, në rregull",
+    "bell-dot": "Zile me pikë, njoftim i ri, i palexuar, sinjalizim",
+    "bell-electric": "Zile elektrike, alarm zjarri, zile shkolle, sirenë, emergjencë",
+    "bell-minus": "Zile me minus, hiq njoftimin, pa zë, fshi rikujtesën",
+    "bell-off": "Zile me vijë të pjerrët, njoftimet e fikura, pa zë, mos shqetëso",
+    "bell-plus": "Zile me plus, njoftim i ri, shto rikujtesë, vër alarmin",
+    "bell-ring": "Zile që bie, njoftim, sinjalizim, alarm, rikujtesë",
+    check: "Shenjë kontrolli, u krye, në rregull, po, saktë, ok",
+    "check-check": "Dy shenja kontrolli, u lexua, u dorëzua, u pa",
+    "check-line": "Shenjë kontrolli me vijë poshtë, u krye, në rregull, ok",
+    "circle-check": "Shenjë kontrolli në rreth, u krye, në rregull, sukses, mbaroi",
+    "circle-check-big": "Shenjë e madhe kontrolli në rreth, u krye, në rregull, sukses, mbaroi",
+    "circle-dashed-check":
+      "Shenjë kontrolli në rreth me vija të ndërprera, miratim i përkohshëm, shqyrtim, draft",
+    "circle-exclamation-point": "Pikëçuditje në rreth, paralajmërim, kujdes, gabim, e rëndësishme",
+    "circle-fading-check":
+      "Shenjë kontrolli në rreth që zbehet, po verifikohet, po përpunohet, në vazhdim",
+    "circle-x": "X në rreth, gabim, mbyll, anulo, dështoi, pasaktë",
+    "copy-check": "Kopje me shenjë kontrolli, u kopjua, dyfishim, zgjidhi të gjitha",
+    "copy-x": "Kopje me X, fshi kopjen, anulo, mbylli të gjitha",
+    "exclamation-mark": "Pikëçuditje, kujdes, e rëndësishme, paralajmërim, urgjente",
+    "file-exclamation-point": "Skedar me pikëçuditje, paralajmërim, dokument i mangët, problem",
+    "image-exclamation-point": "Imazh me pikëçuditje, foto e dëmtuar, cilësi e ulët, paralajmërim",
+    "laptop-minimal-check":
+      "Laptop me shenjë kontrolli, kompjuter portativ, pajisje e miratuar, i lidhur",
+    megaphone: "Megafon, njoftim publik, marketing, reklamë, fushatë, altoparlant",
+    "megaphone-off": "Megafon me vijë të pjerrët, pa njoftime, reklama të ndaluara, heshtje",
+    "message-circle-exclamation-point":
+      "Mesazh i rrumbullakët me pikëçuditje, ankesë, paralajmërim, mesazh i rëndësishëm, raporto",
+    "message-square-dot": "Mesazh katror me pikë, mesazh i ri, i palexuar, njoftim",
+    "message-square-exclamation-point":
+      "Mesazh katror me pikëçuditje, ankesë, paralajmërim, mesazh i rëndësishëm, raporto",
+    "notebook-dot": "Fletore me pikë, shënim, regjistrim, ditar, axhendë",
+    "octagon-exclamation-point": "Pikëçuditje në tetëkëndësh, paralajmërim, rrezik, kujdes, gabim",
+    "octagon-x": "X në tetëkëndësh, stop, gabim, anulo, paralajmërim",
+    "question-mark": "Pikëpyetje, pyetje, ndihmë, e panjohur, pse",
+    "shield-exclamation-point": "Mburojë me pikëçuditje, paralajmërim sigurie, rrezik, kërcënim",
+    siren: "Sirenë, urgjencë, polici, ambulancë, alarm, emergjencë",
+    "siren-off": "Sirenë me vijë të pjerrët, pa alarm, heshtje, jo urgjente",
+    "square-check": "Shenjë kontrolli në katror, kuti zgjedhjeje, u krye, detyrë",
+    "square-check-big": "Shenjë e madhe kontrolli në katror, kuti zgjedhjeje, u krye, detyrë",
+    "square-exclamation-point":
+      "Pikëçuditje në katror, paralajmërim, kujdes, e rëndësishme, njoftim",
+    "square-x": "X në katror, mbyll, anulo, fshi, gabim",
+    "triangle-exclamation-point": "Pikëçuditje në trekëndësh, paralajmërim, kujdes, rrezik",
+    vibrate: "Dridhje, telefon, vibrim, pa zë, njoftim",
+    "vibrate-off": "Dridhje me vijë të pjerrët, pa dridhje, telefon, njoftimet e fikura",
+    x: "X, mbyll, anulo, fshi, gabim, jo, iks",
+    "x-line-top": "X me vijë sipër, mesatare, statistikë, matematikë",
+  },
+};

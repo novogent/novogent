@@ -1,0 +1,69 @@
+{
+  "title": "Nettbutikk",
+  "promise": "Ordrer, lager og kunder i en butikk, fulgt opp hver dag",
+  "fits": "En butikk som selger varer på nettet, på eget nettsted eller på markedsplasser: egne produkter, innkjøpte varer eller varer leverandøren sender.",
+  "main": {
+    "keeps": {
+      "whole": "Hele butikken: målene, planen og det som går til eieren",
+      "suppliers": "Dialogen med leverandører og partnere"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Lager, ordrer og frakt",
+      "keeps": {
+        "stock": "Lagertall, bestillingsgrenser og innkjøp",
+        "orders": "Ordrer fra bestilling til levering, og returer"
+      }
+    },
+    "marketing": {
+      "when": "Når butikken bruker penger på annonser hver måned, eller publiserer mer enn to ganger i uken"
+    },
+    "finance": {
+      "when": "Når det kommer mer enn ti leverandørregninger i måneden, eller eieren den femte fortsatt ikke vet hva forrige måned ga i overskudd",
+      "keeps": {
+        "money": "Leverandørregninger, utbetalinger og resultatet for måneden"
+      },
+      "firstTask": "Skriv opp inntekter og kostnader for forrige måned"
+    },
+    "catalog": {
+      "purpose": "Produktsider",
+      "when": "Når butikken har mer enn tretti produktsider, eller det samme spørsmålet om produktene kommer fem ganger i uken",
+      "keeps": {
+        "pages": "Produktsidene og tonen i butikken"
+      },
+      "firstTask": "Gi alle produktsidene poeng og skriv om den svakeste"
+    }
+  },
+  "goals": {
+    "sales": "Salg denne måneden",
+    "shipped": "Ordrer sendt i tide",
+    "answered": "Spørsmål besvart i tide"
+  },
+  "policy": {
+    "act": "Daglig butikkarbeid innenfor reglene: svare kunder, rette lagertall, bestille mer innenfor grensen, bytte et defekt produkt, skrive sider og innlegg.",
+    "record": "Refusjoner, innkjøp, et nytt leveringsløfte og endringer på en publisert produktside.",
+    "refunds": "En refusjon over beløpet butikkens regler tillater, eller utenfor returfristen.",
+    "prices": "Endre en pris, en rabatt eller et fraktgebyr.",
+    "claims": "Påstander om helse, sikkerhet eller ingredienser som leverandøren ikke har bekreftet skriftlig.",
+    "suppliers": "En ny leverandør, eller en avtale med en leverandør."
+  },
+  "routines": {
+    "brief": "Morgenoversikt",
+    "goals": "Måltall",
+    "sync": "Hent ordrer og lager fra butikken",
+    "stock": "Lite på lager og forsinkede ordrer",
+    "tickets": "Kunder som venter",
+    "questions": "Hva kundene spør om",
+    "pace": "Kampanjer utenfor budsjettet",
+    "content": "Innhold og innlegg som skal ut",
+    "money": "Regninger som forfaller",
+    "review": "Månedlig teamgjennomgang"
+  },
+  "groups": {
+    "shop": "Butikkteamet"
+  },
+  "records": {
+    "bills": "Regninger å betale"
+  }
+}

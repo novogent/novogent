@@ -1,0 +1,12 @@
+{
+  "title": "Izpēte",
+  "promise": "Sameklē un pārbauda informāciju jūsu vietā",
+  "purpose": "Izpēte un faktu pārbaude",
+  "keeps": {
+    "findings": "Izpētes rezultāti un to avoti, mapē research/"
+  },
+  "routines": {
+    "watch": "Kas šonedēļ mainījās"
+  },
+  "firstTask": "Apraksti trīs mūsu tuvākos konkurentus"
+}

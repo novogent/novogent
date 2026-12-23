@@ -1,0 +1,23 @@
+{
+  "title": "Разработка",
+  "promise": "Създава, тества и поправя софтуера ви",
+  "purpose": "Код, тестове и версии",
+  "keeps": {
+    "projects": "Софтуерните проекти и етапите им, в records/projects и records/milestones",
+    "code": "Кодът в projects/ и тестовете му"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Хранилището с кода",
+      "use": "Чете кода и работи в отделни клонове"
+    }
+  },
+  "routines": {
+    "milestones-due": "Етапи под риск"
+  },
+  "firstTask": "Пусни всеки проект и запиши в какво състояние е",
+  "records": {
+    "projects": "Софтуерни проекти",
+    "milestones": "Етапи"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Textagerð",
+  "promise": "Breytir hráum hugmyndum í skýran texta",
+  "purpose": "Skrif og ritstjórn",
+  "keeps": {
+    "voice": "Rödd fyrirtækisins og textar þess, í writing/"
+  },
+  "firstTask": "Lýsa rödd okkar út frá því sem við höfum þegar skrifað"
+}

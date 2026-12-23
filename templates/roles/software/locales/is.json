@@ -1,0 +1,23 @@
+{
+  "title": "Hugbúnaður",
+  "promise": "Smíðar, prófar og lagar hugbúnaðinn þinn",
+  "purpose": "Kóði, prófanir og útgáfur",
+  "keeps": {
+    "projects": "Hugbúnaðarverkefni og áfangar þeirra, í records/projects og records/milestones",
+    "code": "Kóðinn undir projects/ og prófanir hans"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Kóðageymslan",
+      "use": "Les kóðann og vinnur á greinum"
+    }
+  },
+  "routines": {
+    "milestones-due": "Áfangar í hættu"
+  },
+  "firstTask": "Koma hverju verkefni í gang og skrá stöðu þess",
+  "records": {
+    "projects": "Hugbúnaðarverkefni",
+    "milestones": "Áfangar"
+  }
+}

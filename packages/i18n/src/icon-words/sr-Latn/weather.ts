@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Vremenska prognoza",
+  icons: {
+    cloud: "Oblak, vremenska prognoza, nebo, cloud, oblačno",
+    "cloud-drizzle": "Oblak sa sitnom kišom, rominjanje, slaba kiša, vremenska prognoza",
+    "cloud-exclamation-point":
+      "Oblak sa uzvičnikom, problem sa vezom, greška pri sinhronizaciji, upozorenje",
+    "cloud-fog": "Oblak sa maglom, magla, izmaglica, vidljivost, vremenska prognoza",
+    "cloud-hail": "Oblak sa gradom, grad, padavine, nevreme, vremenska prognoza",
+    "cloud-lightning": "Oblak sa munjom, grmljavina, oluja, nevreme, grom, vremenska prognoza",
+    "cloud-moon": "Oblak sa mesecom, noć, delimično oblačno, vremenska prognoza",
+    "cloud-moon-rain":
+      "Oblak sa mesecom i kišom, noćna kiša, pljusak, padavine, vremenska prognoza",
+    "cloud-off": "Precrtan oblak, oflajn, nema veze, nije sinhronizovano",
+    "cloud-rain": "Oblak sa kišom, kiša, padavine, pljusak, kišobran, vremenska prognoza",
+    "cloud-rain-wind": "Oblak sa kišom i vetrom, oluja, pljusak, nevreme, vremenska prognoza",
+    "cloud-snow": "Oblak sa snegom, sneg, mećava, zima, vremenska prognoza",
+    "cloud-sun": "Oblak sa suncem, delimično oblačno, dan, vremenska prognoza",
+    "cloud-sun-rain": "Oblak sa suncem i kišom, prolećna kiša, pljusak, vremenska prognoza",
+    cloudy: "Oblačno, oblaci, naoblačenje, nebo, vremenska prognoza",
+    droplet: "Kap, voda, tečnost, kiša, vlaga, krv",
+    "droplet-off": "Precrtana kap, nestanak vode, bez vode, suvo, vodootporno",
+    droplets: "Kapi, voda, vlažnost vazduha, kiša, znoj, tečnost",
+    flame: "Plamen, vatra, požar, vruće, popularno, u trendu",
+    haze: "Izmaglica, sumaglica, magla, horizont, vremenska prognoza",
+    parasol: "Suncobran, plaža, more, leto, hlad, odmor",
+    rainbow: "Duga, boje, spektar, nada, posle kiše",
+    snowflake: "Pahulja, sneg, zima, hladno, mraz, hlađenje",
+    "sun-snow": "Sunce i pahulja, godišnja doba, toplo i hladno, klima, temperatura",
+    sunrise: "Izlazak sunca, jutro, svitanje, zora, rano",
+    sunset: "Zalazak sunca, veče, sumrak, smiraj, pejzaž",
+    thermometer: "Termometar, toplomer, temperatura, groznica, stepeni",
+    "thermometer-snowflake": "Termometar sa pahuljom, mraz, zima, niska temperatura, smrzavanje",
+    "thermometer-sun": "Termometar sa suncem, leto, visoka temperatura, vrućina, žega",
+    tornado: "Tornado, uragan, oluja, vetar, vihor, katastrofa",
+    umbrella: "Kišobran, kiša, osiguranje, zaštita, vremenska prognoza",
+    "umbrella-off": "Precrtan kišobran, bez osiguranja, nezaštićeno, bez kiše, rizik",
+    "waves-vertical": "Para, isparenje, toplota, vruće, miris, ključanje, sauna",
+    zap: "Munja, struja, brzo, energija, grom, blic",
+  },
+};

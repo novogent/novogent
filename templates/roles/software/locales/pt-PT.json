@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Desenvolve, testa e corrige o teu software",
+  "purpose": "Código, testes e lançamentos",
+  "keeps": {
+    "projects": "Os projetos de software e os seus marcos, em records/projects e records/milestones",
+    "code": "O código em projects/ e os seus testes"
+  },
+  "accounts": {
+    "repository": {
+      "name": "O repositório de código",
+      "use": "Lê o código e trabalha em branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Marcos em risco"
+  },
+  "firstTask": "Pôr cada projeto a funcionar e anotar o seu estado",
+  "records": {
+    "projects": "Projetos de software",
+    "milestones": "Marcos"
+  }
+}

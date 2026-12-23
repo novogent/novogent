@@ -1,0 +1,22 @@
+{
+  "title": "Pārdošana",
+  "promise": "Neaizmirst nevienu potenciālo klientu",
+  "purpose": "Potenciālie klienti, piedāvājumi un tālākā saziņa",
+  "keeps": {
+    "leads": "Potenciālie klienti un nākamais solis ar katru, mapē records/leads",
+    "offers": "Piedāvājumi un saziņa, līdz klients piekrīt vai atsakās"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Pastkaste, uz kuru raksta potenciālie klienti",
+      "use": "Lasa jaunus pieprasījumus un sagatavo atbilžu melnrakstus"
+    }
+  },
+  "routines": {
+    "leads-due": "Potenciālie klienti, kam laiks rakstīt"
+  },
+  "firstTask": "Uzskaiti visus aktīvos potenciālos klientus",
+  "records": {
+    "leads": "Potenciālie klienti"
+  }
+}

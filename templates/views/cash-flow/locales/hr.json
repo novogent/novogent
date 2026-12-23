@@ -1,0 +1,22 @@
+{
+  "title": "Novčani tok",
+  "promise": "Što je ušlo, što je izašlo i što dospijeva",
+  "use": "Novac tvrtke u nekom razdoblju: stanje, uplate i isplate te što uskoro dospijeva",
+  "page": {
+    "balance": "Stanje",
+    "in": "Ušlo",
+    "out": "Izašlo",
+    "due": "Dospijeva"
+  },
+  "sample": {
+    "period": "prosinac",
+    "w1": "1. tjedan",
+    "w2": "2. tjedan",
+    "w3": "3. tjedan",
+    "w4": "4. tjedan",
+    "a": "Račun, Hotel Bayview",
+    "aday": "Petak",
+    "b": "Najam",
+    "bday": "1. siječnja"
+  }
+}

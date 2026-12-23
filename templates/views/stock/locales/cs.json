@@ -1,0 +1,17 @@
+{
+  "title": "Zásoby",
+  "promise": "Co dojde nejdřív",
+  "use": "Stav zásob produktů proti limitům pro doobjednání, od nejnižšího",
+  "page": {
+    "low": "k doobjednání",
+    "of": "limit"
+  },
+  "sample": {
+    "at": "dnes 08:00",
+    "a": "Lněná zástěra",
+    "b": "Dubový tác",
+    "c": "Keramický hrnek",
+    "d": "Bavlněný ubrousek",
+    "anote": "V pátek dorazí 40 kusů"
+  }
+}

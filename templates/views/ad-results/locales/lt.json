@@ -1,0 +1,19 @@
+{
+  "title": "Reklamos rezultatai",
+  "promise": "Kiek kiekviena kampanija išleido ir uždirbo",
+  "use": "Laikotarpio reklamos kampanijų rezultatai: kiekvienos išlaidos, pardavimai ir grąža",
+  "page": {
+    "return": "grąža, palyginti su išlaidomis",
+    "spent": "Išleista",
+    "sales": "Pardavimai",
+    "orders": "Konversijos"
+  },
+  "sample": {
+    "period": "Gruodžio 1–7 d.",
+    "a": "Žiemos išpardavimas",
+    "b": "Naujienos",
+    "c": "Dovanų gidas",
+    "search": "Paieška",
+    "social": "Socialiniai tinklai"
+  }
+}

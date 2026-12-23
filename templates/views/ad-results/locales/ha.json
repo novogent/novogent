@@ -1,0 +1,19 @@
+{
+  "title": "Sakamakon talla",
+  "promise": "Abin da kowane kamfen ya kashe da abin da ya kawo",
+  "use": "Sakamakon kamfen ɗin talla a wani lokaci: kashe kuɗi, ciniki da riba ta kowane kamfen",
+  "page": {
+    "return": "ya dawo daga kowane 1 da aka kashe",
+    "spent": "An kashe",
+    "sales": "Ciniki",
+    "orders": "Sayayya"
+  },
+  "sample": {
+    "period": "1-7 Disamba",
+    "a": "Rangwamen hunturu",
+    "b": "Sababbin kaya",
+    "c": "Jagorar kyauta",
+    "search": "Bincike",
+    "social": "Sada zumunta"
+  }
+}

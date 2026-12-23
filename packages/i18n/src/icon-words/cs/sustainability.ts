@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Udržitelnost",
+  icons: {
+    dam: "Přehrada, hráz, vodní elektrárna, voda, energie",
+    flower: "Květina, květ, kytka, jaro, zahrada, květinářství",
+    "flower-2": "Květina se stonkem, tulipán, kopretina, kytka, jaro",
+    "house-plug": "Dům se zástrčkou, elektřina, energie, soběstačnost, chytrá domácnost",
+    leaf: "List, příroda, ekologie, rostlina, podzim, bio",
+    "leafy-green": "Listová zelenina, hlávkový salát, zelí, špenát, zdravé jídlo",
+    recycle: "Recyklace, recyklovat, třídění odpadu, ekologie, životní prostředí",
+    "solar-panel": "Solární panel, fotovoltaika, sluneční energie, elektřina, střecha",
+    sprout: "Výhonek, sazenice, klíček, růst, semínko, zahrada, eko",
+    sun: "Slunce, slunečno, jas, světlý motiv, léto, počasí",
+    tractor: "Traktor, zemědělství, farmář, pole, sklizeň, venkov",
+    "trash-leaf": "Popelnice na bioodpad, kompost, bioodpad, zbytky jídla, třídění",
+    "tree-deciduous": "Listnatý strom, strom, les, park, příroda",
+    "tree-palm": "Palma, dovolená, pláž, ostrov, léto, exotika",
+    "tree-pine": "Jehličnatý strom, stromeček, smrk, borovice, les, Vánoce",
+    trees: "Stromy, les, park, příroda, zeleň",
+    "utility-pole": "Sloup elektrického vedení, elektřina, dráty, telefonní sloup, energie",
+    vegan: "Veganská strava, vegan, veganské, rostlinná strava, vegetariánské, bez masa, dieta",
+    "waves-arrow-down": "Vlny se šipkou dolů, odliv, pokles hladiny, moře, voda",
+    "waves-arrow-up": "Vlny se šipkou nahoru, příliv, stoupající hladina, povodeň, voda",
+    "waves-horizontal": "Vlny, voda, moře, plavání, hladina, oceán",
+    wind: "Vítr, větrno, vánek, vichřice, počasí, vzduch",
+    "wind-arrow-down": "Vítr se šipkou dolů, slábnoucí vítr, tlak, proudění vzduchu",
+    "wind-arrow-up": "Vítr se šipkou nahoru, sílící vítr, tlak, proudění vzduchu, poryv",
+  },
+};

@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Sostenibbiltà",
+  icons: {
+    dam: "Diga, ilma, elettriku, enerġija, idroelettriku",
+    flower: "Fjura, rebbiegħa, ward, ġnien, natura, pjanta",
+    "flower-2": "Fjura biz-zokk, tulipan, margerita, rebbiegħa, ġnien",
+    "house-plug": "Dar bi plakka, elettriku, enerġija, smart home, dawl",
+    leaf: "Werqa, weraq, natura, ambjent, ħarifa, organiku",
+    "leafy-green": "Ħaxix bil-weraq, ħass, insalata, spinaċi, saħħa",
+    recycle: "Riċiklaġġ, irriċikla, ambjent, skart, recycle",
+    "solar-panel": "Pannell solari, xemx, enerġija, elettriku, bejt",
+    sprout: "Nebbieta, tkabbir, żerriegħa, xitla, ġnien, ambjent",
+    sun: "Xemx, sajf, temp, sħana, dawl, light mode",
+    tractor: "Trakter, tractor, bidwi, biedja, għalqa, ħsad",
+    "trash-leaf": "Landa taż-żibel b’werqa, skart organiku, kompost, borża bajda, fdal tal-ikel",
+    "tree-deciduous": "Siġra bil-weraq, siġra, natura, park, ġnien",
+    "tree-palm": "Siġra tal-palm, palma, vaganza, bajja, gżira, sajf",
+    "tree-pine": "Siġra tal-arżnu, żnuber, Milied, siġra tal-Milied, foresta",
+    trees: "Siġar, foresta, bosk, park, natura",
+    "utility-pole": "Arblu tad-dawl, elettriku, arblu tat-telefon, wajers, enerġija",
+    vegan: "Vegan, veġetarjan, ħaxix, bla laħam, dieta",
+    "waves-arrow-down": "Mewġ bi vleġġa ’l isfel, livell tal-baħar, marea baxxa, tnaqqis",
+    "waves-arrow-up": "Mewġ bi vleġġa ’l fuq, livell tal-baħar, marea għolja, għargħar",
+    "waves-horizontal": "Mewġ, baħar, ilma, għawm, oċean",
+    wind: "Riħ, temp, żiffa, arja, maltemp",
+    "wind-arrow-down": "Riħ bi vleġġa ’l isfel, pressjoni, riħ jikkalma, arja",
+    "wind-arrow-up": "Riħ bi vleġġa ’l fuq, pressjoni, riħ qawwi, buffura",
+  },
+};

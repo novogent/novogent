@@ -1,0 +1,31 @@
+{
+  "title": "Marknadsföring",
+  "promise": "Lockar kunder och visar vad som fungerade",
+  "purpose": "Kampanjer, innehåll och inlägg i sociala medier",
+  "keeps": {
+    "campaigns": "Annonskampanjer med budgetar och resultat, i records/campaigns och records/ads",
+    "content": "Innehållskalendern, från idé till publicering, i records/content",
+    "posts": "Inlägg i sociala medier och deras godkännande, i records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Annonskontot",
+      "use": "Läser resultat och ändrar budgetar inom planen"
+    },
+    "social": {
+      "name": "Kontona i sociala medier",
+      "use": "Publicerar godkända inlägg och läser svar"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanjer som avviker från budgeten",
+    "content-due": "Innehåll och inlägg på tur"
+  },
+  "firstTask": "Skriv nästa månads innehållskalender",
+  "records": {
+    "campaigns": "Annonskampanjer",
+    "ads": "Annonsresultat per dag",
+    "content": "Artiklar och sidor",
+    "posts": "Inlägg i sociala medier"
+  }
+}

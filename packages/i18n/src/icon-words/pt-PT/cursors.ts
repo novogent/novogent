@@ -1,0 +1,45 @@
+import type { Translated } from "../../translation";
+
+export const cursors: Translated = {
+  name: "Cursores",
+  icons: {
+    hand: "Mão aberta, olá, parar, acenar, palma",
+    "hand-grab": "Mão a agarrar, arrastar, pegar, mover",
+    lasso: "Laço de seleção, seleção livre, corda, ferramenta de seleção",
+    "lasso-select": "Laço de seleção com cursor, seleção livre, selecionar, ferramenta de seleção",
+    loader: "Indicador de carregamento, a carregar, aguardar, em curso, ocupado",
+    "loader-circle": "Círculo de carregamento, a carregar, aguardar, a rodar, em curso",
+    "loader-pinwheel": "Cata-vento de carregamento, a carregar, aguardar, a rodar, bloqueado",
+    "mouse-pointer": "Cursor do rato, ponteiro, clicar, selecionar, seta",
+    "mouse-pointer-2": "Cursor do rato simples, ponteiro, clicar, selecionar, seta",
+    "mouse-pointer-2-off": "Cursor do rato riscado, ponteiro, não clicável, sem seleção",
+    "mouse-pointer-ban": "Cursor do rato com sinal de proibição, não clicável, bloqueado, ocupado",
+    "mouse-pointer-click": "Cursor do rato a clicar, clique, ponteiro, selecionar, link",
+    move: "Mover, arrastar, quatro direções, deslocar, setas",
+    "move-diagonal": "Mover na diagonal ascendente, redimensionar, seta dupla, oblíquo",
+    "move-diagonal-2": "Mover na diagonal descendente, redimensionar, seta dupla, oblíquo",
+    "move-down-left": "Mover para baixo e para a esquerda, seta comprida, diagonal, direção",
+    "move-down-right": "Mover para baixo e para a direita, seta comprida, diagonal, direção",
+    "move-horizontal": "Mover na horizontal, largura, seta dupla, esquerda e direita",
+    "move-up-left": "Mover para cima e para a esquerda, seta comprida, diagonal, direção",
+    "move-up-right": "Mover para cima e para a direita, seta comprida, diagonal, direção",
+    "move-vertical": "Mover na vertical, altura, seta dupla, cima e baixo",
+    "pen-tool": "Aparo de caneta, ferramenta de desenho, vetor, design, caneta de tinta permanente",
+    pencil: "Lápis, escrever, editar, desenhar, escola, papelaria",
+    "pencil-off": "Lápis riscado, não editável, só de leitura, bloqueado",
+    plus: "Mais, adicionar, novo, somar, matemática",
+    pointer: "Mão a apontar, clicar, dedo, tocar, selecionar",
+    "pointer-off": "Mão a apontar riscada, não clicável, toque desativado, sem seleção",
+    "spline-pointer": "Linha curva com cursor, ferramenta de desenho, nó, vetor",
+    "square-dashed": "Quadrado tracejado, área de seleção, espaço vazio, moldura",
+    "square-dashed-mouse-pointer":
+      "Quadrado tracejado com cursor, selecionar área, clicar, selecionar elemento",
+    "square-dashed-search":
+      "Quadrado tracejado com lupa, pesquisar na seleção, procurar, encontrar",
+    "square-dashed-text":
+      "Quadrado tracejado com texto, seleção de texto, área de texto, encontrar",
+    "square-mouse-pointer": "Cursor do rato num quadrado, clicar, selecionar elemento, ponteiro",
+    "text-cursor": "Cursor de texto, escrever, editar, inserir texto",
+    wand: "Varinha mágica, feiticeiro, magia, truque, seleção automática",
+  },
+};

@@ -1,0 +1,23 @@
+{
+  "title": "Ügyfélszolgálat",
+  "promise": "Kedvesen és gyorsan válaszol az ügyfeleknek",
+  "purpose": "Az ügyfelek kérdései és problémái",
+  "keeps": {
+    "questions": "Az ügyfelek kérdései a beérkezéstől a megoldásig, itt: records/tickets",
+    "answers": "Az ügyfeleknek adott válaszok, itt: company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Ahová az ügyfelek írnak: e-mail, csevegés vagy az áruház postafiókja",
+      "use": "Elolvassa a kérdéseket, és válaszol rájuk"
+    }
+  },
+  "routines": {
+    "tickets-due": "Válaszra váró ügyfelek",
+    "top-questions": "Miről kérdeznek az ügyfelek"
+  },
+  "firstTask": "Írj választ a tíz leggyakoribb kérdésre",
+  "records": {
+    "tickets": "Ügyfélkérdések"
+  }
+}

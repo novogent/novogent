@@ -1,0 +1,9 @@
+{
+  "title": "Galvenais Bots",
+  "promise": "Palīdz ikdienas darbos un saskaņo citu Botu darbu",
+  "purpose": "Dara jūsu uzticētos darbus un, kad vajag, piesaista citus Botus",
+  "keeps": {
+    "open": "Uzdevumi, ko man uzticat tieši",
+    "plan": "Darbvietas plāns mapē company/plan, ja tāds ir"
+  }
+}

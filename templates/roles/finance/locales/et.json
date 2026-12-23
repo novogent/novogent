@@ -1,0 +1,28 @@
+{
+  "title": "Finantsid",
+  "promise": "Teab, kes kui palju võlgu on ja mis ajaks",
+  "purpose": "Arved, maksed ja raha",
+  "keeps": {
+    "invoices": "Müügiarved ja klientide võlgnevused, kaustas records/invoices",
+    "bills": "Ostuarved ja nende maksetähtajad, kaustas records/bills",
+    "rates": "Hinnad ja tunnihinnad, kaustas records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Raamatupidamisprogramm või panga väljavõte",
+      "use": "Loeb laekumisi ja väljaminekuid, raha ei liiguta kunagi"
+    }
+  },
+  "routines": {
+    "money-due": "Maksetähtajad",
+    "unbilled": "Arveldamata tööd"
+  },
+  "firstTask": "Koosta nimekiri: kes on võlgu meile ja kellele meie",
+  "records": {
+    "clients": "Kliendid",
+    "invoices": "Müügiarved",
+    "bills": "Maksmata arved",
+    "time": "Töötunnid",
+    "rates": "Tunnihinnad"
+  }
+}

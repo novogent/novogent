@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Redakto menynë",
+  saved: "Menyja u ruajt.",
+  undone: "Menyja e mëparshme u rikthye.",
+  unavailable: "Menyja nuk u ngarkua. Provo përsëri.",
+  failed: "Menyja nuk u ruajt. Provo përsëri.",
+  conflict:
+    "Menyja ndryshoi diku tjetër. Hape përsëri “Redakto menynë” për të parë versionin e fundit.",
+  hint: "Zvarriti faqet dhe grupet ku t’i duash. Faqet e fshehura mbeten te Më shumë.",
+  main: "Menyja kryesore",
+  show: "Shfaq faqen {{name}} në meny",
+  hide: "Zhvendos faqen {{name}} te Më shumë",
+  hidden: "{{name}} tani është te Më shumë.",
+  allShown: "Të gjitha faqet janë në meny. Zvarrit një faqe këtu për ta fshehur.",
+  up: "Zhvendos lart",
+  down: "Zhvendos poshtë",
+  options: "Opsionet për {{name}}",
+  moveTo: "Zhvendos te",
+  empty: "Zvarrit një faqe këtu.",
+  addGroup: "Shto një grup",
+  addGroupHint: "Ose lësho një faqe këtu për të nisur një grup me të.",
+  groupName: "Emri i grupit",
+  untitled: "Grup i ri",
+  groupPlaceholder: "Studime, udhëtime…",
+  removeGroup: "Shpërndaj grupin, mbaj faqet",
+  titleError: "Jepi çdo grupi një emër të ndryshëm.",
+  invalid:
+    "Kontrollo që emrat e grupeve të jenë të ndryshëm dhe çdo faqe të shfaqet vetëm një herë.",
+  limit: "Mund të shtosh deri në {{max}} grupe.",
+  placed: "{{name}} është te {{group}}, vendi {{position}}.",
+  movedGroup: "{{name}} tani është grupi {{position}}.",
+  ungrouped: "Faqet e grupit {{name}} janë tani në menynë kryesore.",
+  reset: "Rikthe menynë e parazgjedhur",
+  undo: "Zhbëj ruajtjen e fundit",
+  save: "Ruaj menynë",
+};

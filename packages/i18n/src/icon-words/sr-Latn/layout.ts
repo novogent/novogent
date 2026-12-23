@@ -1,0 +1,115 @@
+import type { Translated } from "../../translation";
+
+export const layout: Translated = {
+  name: "Raspored",
+  icons: {
+    "align-center-horizontal": "Centriranje po horizontalnoj osi, poravnanje, sredina, raspored",
+    "align-center-vertical": "Centriranje po vertikalnoj osi, poravnanje, sredina, raspored",
+    "align-end-horizontal": "Poravnanje uz donju ivicu, poravnaj nadole, dno, raspored",
+    "align-end-vertical": "Poravnanje uz desnu ivicu, poravnaj nadesno, desna strana, raspored",
+    "align-horizontal-distribute-center":
+      "Horizontalna raspodela po sredini, poravnanje, jednak razmak, raspored",
+    "align-horizontal-distribute-end":
+      "Horizontalna raspodela po desnoj ivici, poravnanje, jednak razmak, raspored",
+    "align-horizontal-distribute-start":
+      "Horizontalna raspodela po levoj ivici, poravnanje, jednak razmak, raspored",
+    "align-horizontal-justify-center":
+      "Horizontalno skupljanje ka sredini, poravnanje, centriranje, raspored",
+    "align-horizontal-justify-end":
+      "Horizontalno skupljanje nadesno, poravnanje, desna strana, raspored",
+    "align-horizontal-justify-start":
+      "Horizontalno skupljanje nalevo, poravnanje, leva strana, raspored",
+    "align-horizontal-space-around":
+      "Horizontalni razmak sa obe strane, poravnanje, proređenost, raspored",
+    "align-horizontal-space-between":
+      "Horizontalni razmak između elemenata, poravnanje, proređenost, raspored",
+    "align-start-horizontal": "Poravnanje uz gornju ivicu, poravnaj nagore, vrh, raspored",
+    "align-start-vertical": "Poravnanje uz levu ivicu, poravnaj nalevo, leva strana, raspored",
+    "align-vertical-distribute-center":
+      "Vertikalna raspodela po sredini, poravnanje, jednak razmak, raspored",
+    "align-vertical-distribute-end":
+      "Vertikalna raspodela po donjoj ivici, poravnanje, jednak razmak, raspored",
+    "align-vertical-distribute-start":
+      "Vertikalna raspodela po gornjoj ivici, poravnanje, jednak razmak, raspored",
+    "align-vertical-justify-center":
+      "Vertikalno skupljanje ka sredini, poravnanje, centriranje, raspored",
+    "align-vertical-justify-end": "Vertikalno skupljanje nadole, poravnanje, dno, raspored",
+    "align-vertical-justify-start": "Vertikalno skupljanje nagore, poravnanje, vrh, raspored",
+    "align-vertical-space-around":
+      "Vertikalni razmak sa obe strane, poravnanje, proređenost, raspored",
+    "align-vertical-space-between":
+      "Vertikalni razmak između elemenata, poravnanje, proređenost, raspored",
+    "app-window": "Prozor aplikacije, program, softver, ekran, interfejs",
+    "app-window-mac": "Prozor na Mac-u, aplikacija, program, macOS, ekran",
+    "app-window-mac-minus": "Prozor na Mac-u sa minusom, zatvori, ukloni program, smanji",
+    "app-window-mac-plus":
+      "Prozor na Mac-u sa plusom, novi prozor, otvori program, instaliraj, tab",
+    "app-window-mac-x": "Prozor na Mac-u sa iksom, zatvori, ukloni program, pad aplikacije, izlaz",
+    blocks: "Kocke, dodatak, integracija, igračka, deca, modul, lego",
+    "circle-ellipsis": "Tri tačke u krugu, još, meni, opcije, na čekanju",
+    "circle-list": "Lista u krugu, meni, stavke, prikaz",
+    dock: "Traka sa aplikacijama, dock, radna površina, prečice, Mac",
+    ellipsis: "Tri tačke, još, meni, ostalo, opcije",
+    "ellipsis-vertical": "Uspravne tri tačke, još, meni, opcije",
+    expand: "Proširivanje, raširi, povećaj, ceo ekran",
+    funnel: "Levak, filter, filtriraj, prodajni levak, izdvoj",
+    "funnel-plus": "Levak sa plusom, dodaj filter, filtriraj, novi filter",
+    "funnel-x": "Levak sa iksom, ukloni filter, isprazni filter, otkaži",
+    "grid-2x2-check": "Mreža sa kvačicom, tabela, podaci, u redu",
+    "grid-2x2-plus": "Mreža sa plusom, tabela, nova ćelija, podaci",
+    "grid-2x2-x": "Mreža sa iksom, tabela, izbriši, podaci",
+    grip: "Ručica za prevlačenje, prevuci, premesti, tačke",
+    "grip-horizontal": "Horizontalna ručica za prevlačenje, prevuci, premesti, tačke",
+    "grip-vertical": "Vertikalna ručica za prevlačenje, prevuci, premesti, tačke",
+    "layout-panel-top": "Raspored sa gornjim panelom, raspored stranice, odeljak, veb-stranica",
+    "layout-template": "Šablon stranice, raspored, veb-stranica, odeljak",
+    "list-filter": "Filter liste, filtriraj, poređaj, sortiranje, izdvoj",
+    "list-filter-plus": "Filter liste sa plusom, dodaj filter, filtriraj, novi filter",
+    "list-sort-ascending":
+      "Lista po rastućem redosledu, poređaj, od najmanjeg do najvećeg, sortiranje",
+    "list-sort-descending":
+      "Lista po opadajućem redosledu, poređaj, od najvećeg do najmanjeg, sortiranje",
+    menu: "Meni, opcije, tri crte, navigacija, hamburger meni",
+    "panel-bottom": "Donji panel, fioka, raspored, prozor",
+    "panel-bottom-close": "Zatvaranje donjeg panela, sakrij, raspored, fioka",
+    "panel-bottom-dashed": "Isprekidan donji panel, raspored, vodilica, margina",
+    "panel-bottom-open": "Otvaranje donjeg panela, prikaži, raspored, fioka",
+    "panel-left": "Levi panel, bočni panel, raspored, meni",
+    "panel-left-close": "Zatvaranje levog panela, sakrij bočni panel, raspored, meni",
+    "panel-left-dashed": "Isprekidan levi panel, bočni panel, raspored, vodilica",
+    "panel-left-open": "Otvaranje levog panela, prikaži bočni panel, raspored, meni",
+    "panel-left-right-dashed": "Isprekidani levi i desni panel, bočni paneli, raspored, vodilica",
+    "panel-right": "Desni panel, bočni panel, raspored, detalji",
+    "panel-right-close": "Zatvaranje desnog panela, sakrij bočni panel, raspored",
+    "panel-right-dashed": "Isprekidan desni panel, bočni panel, raspored, vodilica",
+    "panel-right-open": "Otvaranje desnog panela, prikaži bočni panel, raspored",
+    "panel-top": "Gornji panel, traka menija, raspored, pregledač",
+    "panel-top-bottom-dashed": "Isprekidani gornji i donji panel, raspored, vodilica, margina",
+    "panel-top-close": "Zatvaranje gornjeg panela, sakrij traku menija, raspored",
+    "panel-top-dashed": "Isprekidan gornji panel, traka menija, raspored, vodilica",
+    "panel-top-open": "Otvaranje gornjeg panela, prikaži traku menija, raspored",
+    "panels-left-bottom": "Levi i donji panel, raspored, bočni panel, prozor",
+    "panels-right-bottom": "Desni i donji panel, raspored, bočni panel, prozor",
+    "separator-horizontal": "Horizontalni razdelnik, podela, linija, razdvoji",
+    "separator-vertical": "Vertikalni razdelnik, podela, linija, razdvoji",
+    shrink: "Skupljanje, smanji, ka unutra, izlaz iz celog ekrana",
+    "square-list": "Lista u kvadratu, meni, stavke, prikaz",
+    "square-menu": "Meni u kvadratu, opcije, tri crte, navigacija",
+    "square-square": "Kvadrat u kvadratu, jedno u drugom, plutajući prozor, oblik",
+    "square-text": "Tekst u kvadratu, beleška, članak, sadržaj",
+    "square-text-align-bottom-center": "Tekst dole na sredini, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-bottom-left": "Tekst dole levo, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-bottom-right": "Tekst dole desno, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-middle-center": "Tekst u samoj sredini, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-middle-left": "Tekst levo na sredini, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-middle-right": "Tekst desno na sredini, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-top-center": "Tekst gore na sredini, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-top-left": "Tekst gore levo, poravnanje, okvir za tekst, ćelija",
+    "square-text-align-top-right": "Tekst gore desno, poravnanje, okvir za tekst, ćelija",
+    "stretch-horizontal": "Horizontalno rastezanje, proširi, popuni, raspored",
+    "stretch-vertical": "Vertikalno rastezanje, produži, popuni, raspored",
+    "text-cursor-input": "Polje za unos teksta, okvir za tekst, obrazac, preimenuj",
+    "toggle-left": "Isključen prekidač, isključi, onemogućeno, podešavanje",
+    "toggle-right": "Uključen prekidač, uključi, aktivno, podešavanje",
+  },
+};

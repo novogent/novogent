@@ -1,0 +1,22 @@
+{
+  "title": "Salg",
+  "promise": "Følger opp alle leads",
+  "purpose": "Leads, tilbud og oppfølging",
+  "keeps": {
+    "leads": "Leads og neste trinn for hvert av dem, i records/leads",
+    "offers": "Tilbud og oppfølging, til et lead er vunnet eller tapt"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Innboksen som leads skriver til",
+      "use": "Leser nye henvendelser og skriver utkast til svar"
+    }
+  },
+  "routines": {
+    "leads-due": "Leads som må følges opp"
+  },
+  "firstTask": "List opp alle åpne leads",
+  "records": {
+    "leads": "Leads"
+  }
+}

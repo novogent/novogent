@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const home: Translated = {
+  name: "Casa",
+  icons: {
+    "air-vent": "Ar condicionado, arrefecimento, ventilação, fresco, climatização",
+    "alarm-smoke": "Detetor de fumo, alarme de incêndio, fumo, segurança, monóxido de carbono",
+    armchair: "Poltrona, cadeirão, mobília, sala de estar, descanso, decoração",
+    bath: "Banheira, banho, casa de banho, duche, higiene",
+    bed: "Cama, dormir, hotel, quarto, descanso",
+    "bed-double": "Cama de casal, quarto duplo, hotel, dormir, alojamento",
+    "bed-single": "Cama de solteiro, quarto individual, hotel, dormir, alojamento",
+    blender: "Liquidificadora, batedora, cozinha, batido, smoothie, sumo",
+    blinds: "Estores, persianas, cortina, janela, casa",
+    bubbles: "Bolhas, sabão, espuma, banho, limpeza, água",
+    "cooking-pot": "Panela, tacho, cozinha, receita, jantar, cozinhar",
+    fan: "Ventoinha, ventilador, ar, refrescar, ventilação",
+    faucet: "Torneira, água, canalização, lavatório, canalizador, lava-loiça",
+    heater: "Aquecedor, aquecimento, radiador, calor, inverno",
+    lamp: "Candeeiro, abajur, luz, iluminação, decoração",
+    "lamp-ceiling": "Candeeiro de teto, lustre, iluminação, luz, casa",
+    "lamp-desk": "Candeeiro de secretária, luz de leitura, escritório, estudo, luz",
+    "lamp-floor": "Candeeiro de pé, luz, sala, iluminação, decoração",
+    "lamp-wall-down": "Aplique virado para baixo, candeeiro de parede, luz, iluminação",
+    "lamp-wall-up": "Aplique virado para cima, candeeiro de parede, luz, iluminação",
+    lightbulb: "Lâmpada, ideia, sugestão, luz, inspiração, dica",
+    "lightbulb-off": "Lâmpada riscada, luz apagada, sem ideias, falha de luz",
+    microwave: "Micro-ondas, forno, cozinha, aquecer, eletrodoméstico",
+    refrigerator: "Frigorífico, cozinha, eletrodoméstico, congelador, comida",
+    "robot-vacuum": "Robô aspirador, aspirar, limpeza, tarefas domésticas, casa inteligente",
+    "rocking-chair": "Cadeira de baloiço, mobília, descanso, reforma, conforto",
+    "shelving-unit": "Prateleiras, estante, armazém, stock, mobília, arrumação",
+    "shower-head": "Chuveiro, duche, casa de banho, água, canalização",
+    "soap-dispenser-droplet":
+      "Doseador de sabonete, sabonete líquido, lavar as mãos, higiene, casa de banho",
+    sofa: "Sofá, mobília, sala de estar, descanso, estofo",
+    toilet: "Sanita, casa de banho, wc, retrete, lavabo",
+    "towel-rack": "Toalheiro, toalha, casa de banho, hotel, roupa lavada",
+    turntable: "Gira-discos, vinil, disco, música, dj, retro",
+    "washing-machine":
+      "Máquina de lavar roupa, lavandaria, roupa, eletrodoméstico, tarefas domésticas",
+  },
+};

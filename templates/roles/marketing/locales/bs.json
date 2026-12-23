@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Dovodi ljude i pokazuje šta je upalilo",
+  "purpose": "Kampanje, sadržaj i društvene mreže",
+  "keeps": {
+    "campaigns": "Oglasne kampanje, njihovi budžeti i rezultati, u records/campaigns i records/ads",
+    "content": "Kalendar sadržaja, od ideje do objave, u records/content",
+    "posts": "Objave na društvenim mrežama i njihova odobrenja, u records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Oglasni račun",
+      "use": "Čita rezultate i mijenja budžete unutar plana"
+    },
+    "social": {
+      "name": "Računi na društvenim mrežama",
+      "use": "Objavljuje odobrene objave i čita odgovore"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanje izvan budžeta",
+    "content-due": "Sadržaj i objave kojima je došao rok"
+  },
+  "firstTask": "Napiši kalendar sadržaja za naredni mjesec",
+  "records": {
+    "campaigns": "Oglasne kampanje",
+    "ads": "Dnevni rezultati oglasa",
+    "content": "Članci i stranice",
+    "posts": "Objave na društvenim mrežama"
+  }
+}

@@ -1,0 +1,53 @@
+import type { Translated } from "../../translation";
+
+export const finance: Translated = {
+  name: "Darbas ir finansai",
+  icons: {
+    "armenian-dram": "Armėnijos dramas, valiuta, Armėnija, kursas, AMD",
+    "azerbaijani-manat": "Azerbaidžano manatas, valiuta, Azerbaidžanas, kursas, AZN",
+    "bangladeshi-taka": "Bangladešo taka, valiuta, Bangladešas, kursas, BDT",
+    banknote: "Banknotas, pinigai, grynieji, mokėjimas, alga, kupiūra",
+    "banknote-arrow-down":
+      "Banknotas su rodykle žemyn, išlaidos, pinigų išėmimas, grąžinimas, nurašymas, mažėjimas",
+    "banknote-arrow-up": "Banknotas su rodykle aukštyn, pajamos, įnešti pinigų, uždarbis, augimas",
+    "banknote-check": "Banknotas su varnele, apmokėta, mokėjimas gautas, sumokėta, patvirtinta",
+    "banknote-x": "Banknotas su kryžiuku, mokėjimas atmestas, neapmokėta, nepavykęs mokėjimas",
+    "belarusian-ruble": "Baltarusijos rublis, valiuta, Baltarusija, kursas, BYN",
+    bitcoin: "Bitkoinas, bitcoin, kriptovaliuta, BTC, investicijos, blokų grandinė, birža",
+    briefcase: "Portfelis, darbas, karjera, biuras, lagaminėlis, klientas",
+    "briefcase-business": "Portfelis dokumentams, verslas, įmonė, biuras, susitikimas, dokumentai",
+    "briefcase-plus": "Portfelis su pliusu, naujas darbas, naujas klientas, pridėti projektą",
+    "circle-dollar-sign": "Doleris apskritime, moneta, pinigai, kaina, mokėjimas",
+    "circle-dollar-sign-off":
+      "Perbrauktas doleris apskritime, nemokamai, be mokesčio, nėra pinigų, dovanai",
+    coins: "Monetos, smulkūs pinigai, grynieji, santaupos, arbatpinigiai, finansai",
+    "credit-card":
+      "Mokėjimo kortelė, banko kortelė, kreditinė kortelė, bankas, pirkiniai, prenumerata",
+    currency: "Valiuta, pinigai, valiutos kursas, keitykla, finansai",
+    "dollar-sign": "Dolerio ženklas, doleris, pinigai, kaina, valiuta, USD",
+    "emirati-dirham": "JAE dirhamas, valiuta, Dubajus, Jungtiniai Arabų Emyratai, AED",
+    euro: "Euras, eurai, valiuta, pinigai, Europa, kaina, EUR",
+    gem: "Brangakmenis, deimantas, briliantas, papuošalai, juvelyrika, prabanga",
+    "georgian-lari": "Sakartvelo laris, valiuta, Gruzija, kursas, GEL",
+    "hand-coins": "Monetos delne, mokėjimas, alga, arbatpinigiai, paskola, santaupos",
+    handshake:
+      "Rankos paspaudimas, susitarimas, partnerystė, sandoris, bendradarbiavimas, klientas",
+    "indian-rupee": "Indijos rupija, valiuta, Indija, kursas, INR",
+    "japanese-yen": "Japonijos jena, valiuta, Japonija, kursas, JPY",
+    "kazakh-tenge": "Kazachstano tengė, valiuta, Kazachstanas, kursas, KZT",
+    "nepali-rupee": "Nepalo rupija, valiuta, Nepalas, kursas, NPR",
+    nfc: "Bekontaktis ryšys, NFC, bekontaktis mokėjimas, priglausti kortelę",
+    "nigerian-naira": "Nigerijos naira, valiuta, Nigerija, kursas, NGN",
+    "philippine-peso": "Filipinų pesas, valiuta, Filipinai, kursas, PHP",
+    "piggy-bank": "Taupyklė, kiaulė taupyklė, santaupos, taupymas, pinigai, biudžetas",
+    "pound-sterling": "Svaras sterlingų, svarai, valiuta, Didžioji Britanija, Anglija, GBP",
+    "russian-ruble": "Rusijos rublis, valiuta, Rusija, kursas, RUB",
+    "saudi-riyal": "Saudo Arabijos rialas, valiuta, Saudo Arabija, kursas, SAR",
+    "smartphone-nfc": "Telefonas su NFC, mokėti telefonu, bekontaktis mokėjimas, mobilusis",
+    "turkish-lira": "Turkijos lira, valiuta, Turkija, kaina, kursas, TRY",
+    vault: "Seifas, saugykla, vertybės, bankas, indėlis, saugumas",
+    wallet: "Piniginė, pinigai, biudžetas, mokėjimas, išlaidos",
+    "wallet-cards": "Piniginė su kortelėmis, banko kortelės, mokėjimas, pinigai, nuolaidų kortelės",
+    "wallet-minimal": "Paprasta piniginė, pinigai, biudžetas, mokėjimas, išlaidos",
+  },
+};

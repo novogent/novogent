@@ -1,0 +1,22 @@
+{
+  "title": "Müügilehter",
+  "promise": "Mitu müügivihjet igas etapis on",
+  "use": "Mis etapis müügivihjed on, kui paljudest saavad kliendid ja millega esimesena tegeleda",
+  "page": {
+    "won": "müügivihjetest sai kliendiks",
+    "next": "Järgmisena"
+  },
+  "sample": {
+    "period": "Detsember",
+    "new": "Uued",
+    "talk": "Läbirääkimised",
+    "offer": "Pakkumine saadetud",
+    "won": "Võidetud",
+    "a": "Bayview Hotel",
+    "astep": "Helista pakkumise asjus",
+    "b": "Oak Street Dental",
+    "bstep": "Saada hinnakiri",
+    "today": "Täna",
+    "friday": "Reede"
+  }
+}

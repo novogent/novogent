@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "چیٹ",
+  mainBot: "آپ کا مرکزی بوٹ",
+  yourBot: "آپ کا بوٹ",
+  face: "{{name}}، {{state}}",
+  model: "ماڈل: {{model}}۔ بدلیں",
+  chooseModel: "ماڈل چنیں",
+  tiles: "{{name}} کی صلاحیتیں",
+  week: {
+    title: "اس ہفتے",
+    messages_one: "پیغام",
+    messages_other: "پیغامات",
+    thisMonth: "اس مہینے",
+    estimate: "ہر ماڈل کی قیمت سے لگایا گیا Hermes کا اندازہ",
+    chart_one:
+      "اس ہفتے ہر دن {{name}} کو بھیجے گئے آپ کے پیغامات۔ سب سے مصروف دن: {{day}}، {{count}} پیغام۔",
+    chart_other:
+      "اس ہفتے ہر دن {{name}} کو بھیجے گئے آپ کے پیغامات۔ سب سے مصروف دن: {{day}}، {{count}} پیغامات۔",
+    mostUsed: "سب سے زیادہ استعمال",
+  },
+  kinds: {
+    web: "ویب",
+    browser: "براؤزر",
+    commands: "کمانڈز",
+    files: "فائلیں",
+    code: "کوڈ",
+    helpers: "معاون",
+    memory: "یادداشت",
+    skills: "مہارتیں",
+    plans: "منصوبے",
+    images: "تصویریں",
+    voice: "آواز",
+    messages: "پیغامات",
+    routines: "روٹینز",
+    pastChats: "پرانی چیٹس",
+    board: "بورڈ",
+  },
+  look: {
+    title: "حلیہ اور انداز",
+    save: "تبدیلیاں محفوظ کریں",
+    discard: "تبدیلیاں چھوڑ دیں",
+  },
+  manage: {
+    title: "انتظام",
+  },
+  details: {
+    title: "تفصیلات",
+    profile: "Hermes پروفائل",
+    model: "ماڈل کی ID",
+    service: "ماڈل کی سروس",
+    skills: "مہارتیں",
+    none: "سیٹ نہیں ہے",
+  },
+  notGiven: {
+    title: "آپ {{name}} کا یہ حصہ نہیں کھول سکتے",
+    body: "کوئی مالک ٹیم چارٹ سے آپ کو یہ اجازت دے سکتا ہے۔",
+    owner: "اسے صرف کوئی مالک کھول سکتا ہے۔",
+    change: "اسے صرف کوئی مالک بدل سکتا ہے۔",
+    lost: "آپ کو {{name}} میں تبدیلی کی اجازت نہیں رہی، اس لیے کچھ محفوظ نہیں ہوا۔ کوئی مالک ٹیم چارٹ سے یہ اجازت واپس دے سکتا ہے۔",
+  },
+  notFound: "یہ بوٹ اب یہاں نہیں ہے۔",
+  notFoundBody: "شاید اسے حذف کر دیا گیا ہے۔ آگے بڑھنے کے لیے کوئی اور بوٹ چنیں۔",
+  allBots: "تمام بوٹس",
+  loadError: "ابھی Hermes سے رابطہ نہیں ہو پا رہا۔ دیکھ لیں کہ وہ چل رہا ہے، پھر دوبارہ کوشش کریں۔",
+};

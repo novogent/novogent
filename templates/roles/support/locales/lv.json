@@ -1,0 +1,23 @@
+{
+  "title": "Klientu atbalsts",
+  "promise": "Klientiem atbild laipni un ātri",
+  "purpose": "Klientu jautājumi un problēmas",
+  "keeps": {
+    "questions": "Klientu jautājumi no saņemšanas līdz atrisināšanai, mapē records/tickets",
+    "answers": "Atbildes, ko saņem klienti, failā company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Vieta, kur raksta klienti: e-pasts, čats vai veikala iesūtne",
+      "use": "Lasa jautājumus un atbild uz tiem"
+    }
+  },
+  "routines": {
+    "tickets-due": "Klienti, kas gaida atbildi",
+    "top-questions": "Ko jautā klienti"
+  },
+  "firstTask": "Uzraksti atbildes uz desmit biežākajiem jautājumiem",
+  "records": {
+    "tickets": "Klientu jautājumi"
+  }
+}

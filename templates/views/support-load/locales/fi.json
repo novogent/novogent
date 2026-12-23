@@ -1,0 +1,20 @@
+{
+  "title": "Asiakkaiden kysymykset",
+  "promise": "Mitä asiakkaat kysyivät ja kuka vielä odottaa",
+  "use": "Asiakkaiden kysymykset jaksolta: ratkaistut, avoimet, myöhässä olevat ja yleisimmät aiheet",
+  "page": {
+    "solved": "ratkaistu",
+    "open": "Avoinna",
+    "late": "Myöhässä",
+    "answer": "Vastausaika",
+    "topics": "Kysytyimmät"
+  },
+  "sample": {
+    "period": "Tämä viikko",
+    "answer": "2 tuntia",
+    "a": "Missä tilaukseni on?",
+    "acause": "Seurantaviesti lähtee päivän myöhässä",
+    "b": "Palautukset",
+    "c": "Koot"
+  }
+}

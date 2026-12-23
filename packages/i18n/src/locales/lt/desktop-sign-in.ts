@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Prisijungti per naršyklę",
+  withBrowserHint: "Naršyklėje galėsite naudoti savo prieigos raktą.",
+  starting: "Atidaroma naršyklė…",
+  waitingTitle: "Tęskite naršyklėje",
+  waitingBody: "Prisijunkite ten ir patvirtinkite šį kodą. Šis langas prisijungs pats.",
+  code: "Kodas",
+  openAgain: "Atidaryti naršyklę dar kartą",
+  cancel: "Atšaukti",
+  denied: "Prisijungimas atmestas naršyklėje.",
+  expired: "Kodas nustojo galioti anksčiau, nei buvo patvirtintas.",
+  failed: "Nepavyko pradėti prisijungimo. Patikrinkite ryšį ir bandykite dar kartą.",
+  tryAgain: "Bandyti dar kartą",
+  approval: {
+    title: "Prisijungimas prie darbalaukio programos",
+    signInFirst: "Pirma prisijunkite čia. Tada patvirtinkite kodą, kurį rodo darbalaukio programa.",
+    body: "„Novogent“ darbalaukio programa nori prisijungti prie paskyros {{name}}. Patvirtinkite tik tada, jei jūsų darbalaukio programa dabar rodo tą patį kodą.",
+    approve: "Patvirtinti",
+    deny: "Atmesti",
+    working: "Išsaugoma…",
+    approved: "Darbalaukio programa prijungta. Šį puslapį galite uždaryti.",
+    denied: "Atmesta. Darbalaukio programa lieka neprijungta.",
+    invalid: "Šis kodas netinka. Pradėkite iš naujo darbalaukio programoje.",
+    expired: "Šis kodas nebegalioja. Pradėkite iš naujo darbalaukio programoje.",
+    used: "Šis kodas jau panaudotas. Jei reikia, pradėkite iš naujo darbalaukio programoje.",
+    enterCode: "Kodas iš darbalaukio programos",
+    continue: "Tęsti",
+    loadFailed: "Nepavyko patikrinti kodo. Bandykite dar kartą.",
+  },
+};

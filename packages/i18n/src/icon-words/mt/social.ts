@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const social: Translated = {
+  name: "Soċjali",
+  icons: {
+    "badge-check": "Badge b’tikk, verifikat, garanzija, kont verifikat, premium, affidabbli",
+    "badge-minus": "Badge bil-minus, neħħi, naqqas, inqas",
+    "badge-plus": "Badge bil-plus, żid, ġdid, iktar",
+    "badge-x": "Badge b’salib, ikkanċellat, irrifjutat, mhux validu, żball",
+    "book-heart": "Ktieb b’qalb, djarju, rumanz, memorji, ktieb favorit",
+    "circle-fading-play": "Play f’ċirku sfumat, stories, vidjow qasir, reels, midja soċjali",
+    "external-link": "Link estern, iftaħ f’tab ġdid, ixxerja, sit web",
+    "hand-heart": "Id b’qalb, donazzjoni, għajnuna, volontarjat, imħabba, kura",
+    hash: "Hash, hashtag, numru, tag, #",
+    "heart-minus": "Qalb bil-minus, neħħi l-like, neħħi mill-favoriti",
+    "heart-off": "Qalb ingassata, ma jogħġobnix, bla mħabba, mhux favorit",
+    "heart-plus": "Qalb bil-plus, like, żid mal-favoriti, appoġġ",
+    "heart-x": "Qalb b’salib, neħħi l-like, neħħi mill-favoriti, firda",
+    "playing-cards-fan": "Karti tal-logħob miftuħa, karti, logħba, briskla",
+    "qr-code": "QR code, skennja, menu, link, barcode",
+    "repeat-2": "Erġa’ xxerja, repost, retweet, irrepeti, loop",
+    rss: "RSS, feed, aħbarijiet, blog, abbona",
+    share: "Ixxerja, ibgħat, esporta, share",
+    "share-2": "Ixxerja b’punti magħquda, midja soċjali, netwerk, ibgħat",
+    "square-arrow-up-exit": "Vleġġa ħierġa minn kaxxa ’l fuq, ixxerja, tella’, ’il barra",
+    "square-arrow-up-right":
+      "Vleġġa ’l fuq lejn il-lemin f’kaxxa, djagonali, ixxerja, direzzjoni, buttuna",
+    "square-arrow-up-right-exit":
+      "Vleġġa ħierġa minn kaxxa ’l fuq lejn il-lemin, link estern, tab ġdid, ixxerja",
+    "star-half": "Nofs stilla, punteġġ, rating, valutazzjoni",
+    "star-off": "Stilla ingassata, mhux favorit, bla punteġġ, mhux importanti",
+    "sticky-note": "Sticky note, nota, tfakkira, Post-it, idea",
+    "sticky-note-check": "Sticky note b’tikk, nota lesta, tfakkira, sar",
+    "sticky-note-minus": "Sticky note bil-minus, ħassar nota, neħħi, tfakkira",
+    "sticky-note-off": "Sticky note ingassata, bla noti, aħbi n-noti, tfakkira mitfija",
+    "sticky-note-plus": "Sticky note bil-plus, nota ġdida, żid tfakkira, idea",
+    "sticky-note-x": "Sticky note b’salib, ħassar nota, ikkanċella, tfakkira",
+    "sticky-notes": "Sticky notes, noti, tfakkiriet, ideat, brainstorming, Post-it",
+    vote: "Vot, elezzjoni, kaxxa tal-voti, stħarriġ, ivvota",
+  },
+};

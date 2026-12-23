@@ -1,0 +1,18 @@
+{
+  "title": "Planificare",
+  "promise": "Face un plan dintr-o săptămână plină",
+  "purpose": "Planuri, program și lucruri de făcut",
+  "keeps": {
+    "week": "Planul săptămânii, în plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Calendarul",
+      "use": "Citește întâlnirile și timpul liber"
+    }
+  },
+  "routines": {
+    "week-plan": "Planul săptămânii"
+  },
+  "firstTask": "Planifică săptămâna aceasta"
+}

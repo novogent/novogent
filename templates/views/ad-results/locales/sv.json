@@ -1,0 +1,19 @@
+{
+  "title": "Annonsresultat",
+  "promise": "Vad varje kampanj kostade och gav",
+  "use": "Resultat för annonskampanjer under en period: kostnad, försäljning och avkastning per kampanj",
+  "page": {
+    "return": "tillbaka på annonspengarna",
+    "spent": "Förbrukat",
+    "sales": "Försäljning",
+    "orders": "Konverteringar"
+  },
+  "sample": {
+    "period": "1–7 december",
+    "a": "Vinterrea",
+    "b": "Nyheter",
+    "c": "Julklappstips",
+    "search": "Sök",
+    "social": "Sociala medier"
+  }
+}

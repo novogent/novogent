@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const animals: Translated = {
+  name: "Dzīvnieki",
+  icons: {
+    bird: "Putns, brīvība, miers, daba, dzīvnieks, spārns",
+    birdhouse: "Putnu būris, putnu mājiņa, dārzs, daba, koks",
+    bone: "Kauls, suns, skelets, veselība, ortopēdija, gardums",
+    bug: "Kukainis, vabole, kļūda, programmatūras kļūda, problēma, testēšana",
+    "bug-off": "Pārsvītrots kukainis, kļūda izlabota, kaitēkļu apkarošana, atrisināts",
+    "bug-play": "Kukainis ar atskaņošanas zīmi, atkārtot kļūdu, testēšana, programmatūras kļūda",
+    "bug-stop":
+      "Kukainis ar apturēšanas zīmi, apturēt atkļūdošanu, programmatūras kļūda, testēšana",
+    "bug-x": "Kukainis ar krustiņu, nederīga kļūda, nav atrisināts, programmatūras kļūda",
+    cat: "Kaķis, kaķēns, mājdzīvnieks, minka, veterinārārsts",
+    dog: "Suns, kucēns, mājdzīvnieks, veterinārārsts",
+    doghouse: "Suņu būda, suns, mājdzīvnieks, pagalms, patversme",
+    duck: "Pīle, putns, dzīvnieks, dīķis, gumijas pīlīte",
+    egg: "Ola, brokastis, vista, olbaltumvielas, lieldienas",
+    "egg-crack": "Ieplīsusi ola, saplīsis, cālis, recepte, trausls",
+    feather: "Spalva, putns, rakstnieks, literatūra, viegls, dzeja",
+    fish: "Zivs, jūras veltes, ēdiens, akvārijs, zvejnieks",
+    "fish-off": "Pārsvītrota zivs, bez zivīm, alerģija, diēta, vegānisks",
+    "fish-symbol": "Zivs simbols, jūras veltes, zvejnieks, kristietība, alergēns",
+    origami: "Origami, papīra locīšana, putns, rokdarbi, dzērve",
+    panda: "Panda, lācis, dzīvnieks, zoodārzs, bambuss",
+    "paw-print": "Ķepas nospiedums, ķepa, mājdzīvnieks, kaķis, suns, veterinārārsts",
+    rabbit: "Trusis, zaķis, dzīvnieks, ātrs, mājdzīvnieks, lieldienas",
+    rat: "Žurka, pele, grauzējs, dzīvnieks, kaitēklis",
+    shell: "Gliemežvāks, jūra, pludmale, brīvdienas, gliemene",
+    shrimp: "Garnele, garneles, jūras veltes, ēdiens, vēžveidīgie",
+    "shrimp-off": "Pārsvītrota garnele, bez jūras veltēm, bez vēžveidīgajiem, alerģija, diēta",
+    snail: "Gliemezis, lēns, dzīvnieks, dārzs, spirāle",
+    squirrel: "Vāvere, dzīvnieks, mežs, rieksti, daba, parks",
+    turtle: "Bruņurupucis, lēns, dzīvnieks, mājdzīvnieks, jūra",
+    worm: "Tārps, slieka, kāpurs, augsne, ēsma, ļaunprogrammatūra",
+  },
+};

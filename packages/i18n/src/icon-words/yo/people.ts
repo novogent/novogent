@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const people: Translated = {
+  name: "Èèyàn",
+  icons: {
+    baby: "Ọmọ ọwọ́, ìkókó, ọmọdé, ìbímọ, ẹbí, ìtọ́jú ọmọ",
+    "circle-person-arms-spread":
+      "Ẹni tó na ọwọ́ nínú òbíríkítí, àyè fún gbogbo èèyàn, ìpèníjà ara, accessibility",
+    "folder-users": "Fódà pẹ̀lú àwọn èèyàn, fódà ikọ̀, àjọpín, ẹgbẹ́, ìyọ̀ǹda",
+    "hand-platter": "Ọwọ́ pẹ̀lú àwo oúnjẹ, agbáwo, ilé oúnjẹ, oúnjẹ, àlejò",
+    mars: "Àmì akọ, ọkùnrin, ọmọkùnrin, jẹ́ńdà, male",
+    "mars-stroke": "Àmì akọ onílà, jẹ́ńdà, transgender, akọ",
+    "non-binary": "Àmì jẹ́ńdà non-binary, kì í ṣe akọ tàbí abo, LGBT, jẹ́ńdà",
+    person: "Ẹni tó dúró, èèyàn, aṣàmúlò, arìnrìnàjò, ìdúró",
+    "person-arms-spread": "Ẹni tó na ọwọ́, ìnara, ìwọ́ntúnwọ̀nsì, èèyàn, accessibility",
+    "person-cycling": "Ẹni tó ń gun kẹ̀kẹ́, kẹ̀kẹ́, eré ìdárayá, eré ìje, báísíkù",
+    "person-ellipse": "Ẹni tó dúró lórí ilẹ̀, ìwò òpópónà, máàpù, ibi tí mo wà, street view",
+    "person-height": "Ìwọ̀n gíga ẹni, gíga, kúkúrú, ìdàgbà, sẹ̀ǹtímítà",
+    "person-running": "Ẹni tó ń sáré, eré sísá, eré ìdárayá, máráthónì, kíákíá",
+    "person-sitting": "Ẹni tó jókòó, àga, ìjókòó, ìsinmi, dúró dè, èrò ọkọ̀",
+    "person-swimming": "Ẹni tó ń lúwẹ̀ẹ́, ìlúwẹ̀ẹ́, omi, òkun, eré ìdárayá",
+    "person-walking": "Ẹni tó ń rìn, ìrìn, ẹlẹ́sẹ̀, ìgbésẹ̀, eré ìdárayá",
+    "person-walking-cane": "Ẹni tó ń fi ọ̀pá funfun rìn, afọ́jú, àìríran, accessibility, ẹlẹ́sẹ̀",
+    "person-walking-stick": "Ẹni tó ń fi ọ̀pá rìn, àgbàlagbà, ọ̀pá ìtìlẹ̀, ìrànlọ́wọ́, ìtọ́jú ara",
+    "person-wheelchair": "Ẹni tó jókòó sórí àga onítáyà, wheelchair, ìpèníjà ara, accessibility",
+    "person-wheelchair-mobility":
+      "Ẹni tó ń wa àga onítáyà, wheelchair, ìpèníjà ara, eré ìdárayá, òmìnira",
+    "persons-holding-hands": "Èèyàn méjì tó di ọwọ́ mú, tọkọtaya, ọ̀rẹ́, olólùfẹ́, ẹbí, ìṣọ̀kan",
+    "smartphone-user-round": "Fóònù pẹ̀lú èèyàn, àkáǹtì, ẹni tó ni fóònù, ìfìdímúlẹ̀",
+    transgender: "Àmì transgender, jẹ́ńdà, trans, LGBT",
+    "user-group": "Ẹgbẹ́ èèyàn, ikọ̀, àwùjọ, òṣìṣẹ́, ẹbí",
+    "user-round-arrow-left": "Èèyàn róbótó pẹ̀lú ọfà òsì, fún ẹnì kan ní iṣẹ́, fi lé lọ́wọ́, fún mi",
+    "user-round-clock": "Èèyàn róbótó pẹ̀lú aago, àkókò iṣẹ́, ìgbòkègbodò, ń dúró",
+    "user-round-group": "Ẹgbẹ́ èèyàn róbótó, ikọ̀, àwùjọ, òṣìṣẹ́, ẹbí",
+    "user-shield": "Èèyàn pẹ̀lú asà, alákòóso, ìyọ̀ǹda, ààbò àkáǹtì, admin",
+    users: "Àwọn èèyàn, aṣàmúlò, ikọ̀, ẹgbẹ́, oníbàárà",
+    "users-collaboration": "Àwọn èèyàn tó ń ṣiṣẹ́ pọ̀, ìfọwọ́sowọ́pọ̀, ikọ̀, iṣẹ́ àjọṣe",
+    "users-round": "Àwọn èèyàn róbótó, aṣàmúlò, ikọ̀, ẹgbẹ́, oníbàárà",
+    "users-round-collaboration": "Àwọn èèyàn róbótó tó ń ṣiṣẹ́ pọ̀, ìfọwọ́sowọ́pọ̀, ikọ̀, iṣẹ́ àjọṣe",
+    venus: "Àmì abo, obìnrin, ọmọbìnrin, jẹ́ńdà, female",
+    "venus-and-mars": "Àmì akọ àti abo, ọkùnrin àti obìnrin, tọkọtaya, jẹ́ńdà",
+  },
+};

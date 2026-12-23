@@ -1,0 +1,23 @@
+{
+  "title": "Ìtọ́jú oníbàárà",
+  "promise": "Ó ń dá oníbàárà lóhùn kíákíá pẹ̀lú ọ̀yàyà",
+  "purpose": "Ìbéèrè àti ìṣòro oníbàárà",
+  "keeps": {
+    "questions": "Ìbéèrè oníbàárà, láti ìgbà tó dé títí tó fi yanjú, nínú records/tickets",
+    "answers": "Ìdáhùn tí oníbàárà ń gbà, nínú company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Ibi tí oníbàárà ń kọ̀wé sí: ímeèlì, ìtàkùrọ̀sọ tàbí àpótí ṣọ́ọ̀bù",
+      "use": "Ó ń ka ìbéèrè, ó sì ń dáhùn wọn"
+    }
+  },
+  "routines": {
+    "tickets-due": "Oníbàárà tó ń dúró",
+    "top-questions": "Ohun tí oníbàárà ń béèrè"
+  },
+  "firstTask": "Kọ ìdáhùn sí ìbéèrè 10 tó wọ́pọ̀ jù",
+  "records": {
+    "tickets": "Ìbéèrè oníbàárà"
+  }
+}

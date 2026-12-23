@@ -1,0 +1,24 @@
+{
+  "title": "Veikla",
+  "promise": "Rūpinasi, kad netrūktų atsargų ir nestrigtų užsakymai",
+  "purpose": "Atsargos, užsakymai ir tiekėjai",
+  "keeps": {
+    "stock": "Prekių likučiai ir papildymo ribos (records/products)",
+    "orders": "Užsakymai nuo pateikimo iki pristatymo (records/orders)",
+    "suppliers": "Pirkimai ir tiekėjai"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Parduotuvės arba užsakymų sistema",
+      "use": "Skaito užsakymus bei atsargas ir pažymi išsiųstus užsakymus"
+    }
+  },
+  "routines": {
+    "stock-orders": "Senkančios atsargos ir vėluojantys užsakymai"
+  },
+  "firstTask": "Suskaičiuok atsargas ir nustatyk papildymo ribas",
+  "records": {
+    "products": "Prekės",
+    "orders": "Užsakymai"
+  }
+}

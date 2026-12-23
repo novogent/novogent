@@ -1,0 +1,19 @@
+{
+  "title": "Výsledky reklám",
+  "promise": "Koľko každá kampaň minula a priniesla",
+  "use": "Výsledky reklamných kampaní za obdobie: výdavky, predaj a návratnosť podľa kampane",
+  "page": {
+    "return": "návratnosť výdavkov",
+    "spent": "Minuté",
+    "sales": "Predaj",
+    "orders": "Konverzie"
+  },
+  "sample": {
+    "period": "1. – 7. decembra",
+    "a": "Zimný výpredaj",
+    "b": "Novinky",
+    "c": "Tipy na darčeky",
+    "search": "Vyhľadávanie",
+    "social": "Sociálne siete"
+  }
+}

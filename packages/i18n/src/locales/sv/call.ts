@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Ring",
+  startLabel: "Ring {{name}}",
+  heading: "Samtal med {{name}}",
+  back: "Tillbaka till samtalet",
+  onCall: "I samtal",
+  status: {
+    connecting: "Ansluter…",
+    listening: "Lyssnar",
+    transcribing: "Tänker",
+    thinking: "Tänker",
+    speaking: "Pratar",
+    waiting: "{{name}} behöver dig vid skärmen",
+    ended: "Samtalet är slut",
+    muted: "Mikrofonen är av",
+  },
+  you: "Du",
+  spokenMark: "Sagt i ett samtal",
+  doneTalking: "Jag har pratat klart",
+  mute: "Stäng av mikrofonen",
+  typeInstead: "Skriv i stället",
+  end: "Avsluta samtal",
+  openChat: "Öppna chatten",
+  tryAgain: "Försök igen",
+  chooseVoice: "Välj en röst",
+  turnByTurn: "Prata turvis",
+  problems: {
+    notSetUp: "{{name}} kan varken höra eller prata än. Välj en röst för att börja.",
+    notHeard: "Det gick inte att uppfatta. Säg det igen.",
+    notSent: "Det nådde inte fram till {{name}}. Säg det igen.",
+    notSpoken: "Det gick inte att läsa upp svaret. Texten finns i chatten.",
+    replyFailed: "{{name}} kunde inte svara. Säg det igen eller avsluta samtalet.",
+    liveFailed: "Liverösten för {{name}} slutade fungera. Försök igen eller prata turvis.",
+  },
+};

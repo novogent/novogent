@@ -1,0 +1,18 @@
+{
+  "title": "Skipulag",
+  "promise": "Breytir annasamri viku í áætlun",
+  "purpose": "Áætlanir, dagskrá og verkefnalistar",
+  "keeps": {
+    "week": "Áætlun vikunnar, í plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Dagatalið",
+      "use": "Les fundi og lausan tíma"
+    }
+  },
+  "routines": {
+    "week-plan": "Áætlun vikunnar"
+  },
+  "firstTask": "Skipuleggja þessa viku"
+}

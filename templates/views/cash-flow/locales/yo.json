@@ -1,0 +1,22 @@
+{
+  "title": "Owó tó ń wọlé tó ń jáde",
+  "promise": "Ohun tó wọlé, ohun tó jáde àti ohun tó tó san",
+  "use": "Owó ilé-iṣẹ́ láàárín àkókò kan: ohun tó kù, owó tó wọlé àti èyí tó jáde, àti ohun tó kàn láti san",
+  "page": {
+    "balance": "Ohun tó kù",
+    "in": "Ó wọlé",
+    "out": "Ó jáde",
+    "due": "Ó tó san"
+  },
+  "sample": {
+    "period": "Oṣù Ọ̀pẹ",
+    "w1": "Ọ̀sẹ̀ 1",
+    "w2": "Ọ̀sẹ̀ 2",
+    "w3": "Ọ̀sẹ̀ 3",
+    "w4": "Ọ̀sẹ̀ 4",
+    "a": "Ìwé owó, Hótẹ́ẹ̀lì Bayview",
+    "aday": "Ẹtì",
+    "b": "Owó ilé",
+    "bday": "1 Oṣù Ṣẹ́rẹ́"
+  }
+}

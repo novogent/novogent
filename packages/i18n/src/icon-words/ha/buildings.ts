@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const buildings: Translated = {
+  name: "Gine-gine",
+  icons: {
+    balcony: "Baranda, gida, bene, otal, gidan haya",
+    "brick-wall": "Bangon bulo, bulo, tubali, gini, bango, siminti",
+    bridge: "Gada, kogi, titi, ƙetare, hanya, sufuri",
+    building: "Gini, kamfani, ofis, bene, hukuma, gidaje",
+    "building-complex": "Rukunin gine-gine, kamfani, dogon bene, birni, ofis",
+    "building-complex-plus":
+      "Rukunin gine-gine mai alamar ƙari, sabon kamfani, sabon ofis, rajista",
+    castle: "Kagara, ganuwa, fada, gidan sarauta, tarihi",
+    church: "Coci, ibada, Kirista, addini, majami’a",
+    dome: "Ƙubba, hubbare, masallaci, rufi, gini",
+    "door-stairwell": "Ƙofar matattakala, matattakala, bene, fita, hanyar gaggawa",
+    factory: "Masana’anta, kamfani, sarrafa kaya, inji, ma’aikata",
+    fence: "Shinge, katanga, lambu, iyaka, fili",
+    hospital: "Asibiti, lafiya, likita, magani, gaggawa, mara lafiya",
+    hotel: "Otal, masauki, baƙi, tafiya, kama ɗaki",
+    house: "Gida, shafin farko, zama, iyali, gidan haya, home",
+    "house-arrow-left": "Gida mai kibiya zuwa hagu, shiga gida, isowa, komawa gida, tarewa",
+    "house-arrow-right": "Gida mai kibiya zuwa dama, fita daga gida, tashi, ƙaura, haya",
+    "house-cog": "Gida mai alamar saituna, gyaran gida, gida mai fasaha, kula da gida",
+    "house-heart": "Gida mai zuciya, iyali, gida mai daɗi, ƙauna, zaman lafiya",
+    "house-plus": "Gida mai alamar ƙari, ƙara gida, sabon gida, ƙara adireshi",
+    "house-plus-center":
+      "Gida mai alamar ƙari a tsakiya, kula da mara lafiya a gida, asibiti, likita",
+    "house-wifi": "Gida mai wifi, intanet, wifi, haɗin gida, rauta",
+    houses: "Gidaje, unguwa, maƙwabta, rukunin gidaje, ƙauye",
+    landmark: "Gini mai ginshiƙai, banki, gwamnati, gidan tarihi, hukuma, kuɗi",
+    lighthouse: "Hasumiyar fitilar teku, teku, haske, jagora, tashar ruwa",
+    mosque: "Masallaci, sallah, Musulunci, ibada, Ramadan, Idi, addini",
+    "stairs-arrow-down-left": "Matattakala mai sauka, sauka ƙasa, bene, matakala, ƙasan bene",
+    "stairs-arrow-up-right": "Matattakala mai hawa, hau sama, bene, matakala, sama",
+    store: "Shago, kanti, kasuwa, sayarwa, ɗan kasuwa, dillali",
+    theater: "Gidan wasan kwaikwayo, wasan kwaikwayo, dandamali, biki, waƙa",
+    "tower-control": "Hasumiyar filin jirgi, filin jirgi, jirgin sama, kula da jirage",
+    "warehouse-waves": "Rumbun ajiya mai igiyar ruwa, rumbun bayanai, manyan bayanai, nazari",
+  },
+};

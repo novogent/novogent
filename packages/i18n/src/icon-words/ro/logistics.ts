@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistică",
+  icons: {
+    barcode: "Cod de bare, produs, casă, scanare, magazin, stoc, etichetă",
+    boxes: "Cutii, colete, stoc, depozit, produse, cuburi",
+    "boxes-linked": "Cutii legate, blockchain, lanț de aprovizionare, conexiune, module",
+    "briefcase-conveyor-belt": "Bandă de bagaje, valiză, aeroport, bagaj, călătorie",
+    container: "Container, transport maritim, marfă, logistică, export, vamă",
+    "door-closed-package": "Colet la ușă, livrare la domiciliu, curier, pachet, livrare",
+    forklift: "Stivuitor, motostivuitor, depozit, marfă, logistică, industrie",
+    package: "Colet, pachet, cutie, livrare, produs, comandă",
+    "package-2": "Cutie de carton, colet, pachet, livrare, depozit",
+    "package-arrow-bend-up-left": "Colet cu săgeată înapoi, retur, returnează, schimb, rambursare",
+    "package-check": "Colet cu bifă, livrat, comandă finalizată, predat",
+    "package-minus": "Colet cu minus, elimină produsul, scade din stoc, livrare",
+    "package-open": "Colet deschis, despachetare, unboxing, cutie goală, primit",
+    "package-pen": "Colet cu creion, editează comanda, etichetează, detalii produs",
+    "package-plus": "Colet cu plus, produs nou, intrare în stoc, comandă nouă",
+    "package-question-mark":
+      "Colet cu semnul întrebării, colet pierdut, pachet necunoscut, unde este",
+    "package-search": "Colet cu lupă, urmărește coletul, AWB, caută un produs, urmărirea comenzii",
+    route: "Traseu, rută, drum, itinerar, opriri, hartă",
+    "route-arrow-right": "Traseu cu săgeată la dreapta, sens unic, rută, drum",
+    "route-off": "Traseu cu linie oblică, fără rută, șterge traseul, drum închis",
+    "scan-barcode": "Cod de bare în cadru de scanare, scanează produsul, casă, stoc",
+    "ship-cargo": "Navă de marfă, cargobot, container, export, import, port",
+    trailer: "Remorcă, semiremorcă, transport, marfă, tractare",
+    truck: "Camion, livrare, transport, TIR, curierat, marfă",
+    "truck-electric": "Camion electric, livrare, transport ecologic, încărcare, curierat",
+    van: "Furgonetă, dubă, dubiță, microbuz, transport, livrare",
+    warehouse: "Depozit, stoc, magazie, hală, logistică, antrepozit",
+  },
+};

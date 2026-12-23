@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logisztika",
+  icons: {
+    barcode: "Vonalkód, termék, pénztár, leolvasás, készlet, címke",
+    boxes: "Dobozok, készlet, raktár, csomagok, termékek, kockák",
+    "boxes-linked": "Összekapcsolt dobozok, blokklánc, ellátási lánc, függőségek, modul",
+    "briefcase-conveyor-belt": "Poggyászszalag, futószalag, bőrönd, repülőtér, csomagkiadás",
+    container: "Konténer, szállítás, rakomány, export, vám, tárolás",
+    "door-closed-package": "Csomag az ajtóban, házhoz szállítás, futár, kézbesítés, kiszállítás",
+    forklift: "Targonca, raktár, rakodás, emelés, logisztika, ipar",
+    package: "Csomag, doboz, küldemény, kiszállítás, rendelés, termék",
+    "package-2": "Kartondoboz, csomag, küldemény, kiszállítás, raktár",
+    "package-arrow-bend-up-left": "Csomag visszaküldése, visszáru, csere, visszatérítés, küldemény",
+    "package-check": "Csomag pipával, kézbesítve, átvéve, teljesített rendelés",
+    "package-minus": "Csomag mínuszjellel, termék eltávolítása, készlet csökkentése, kivét",
+    "package-open": "Nyitott csomag, kicsomagolás, átvett csomag, üres doboz, unboxing",
+    "package-pen": "Csomag ceruzával, rendelés szerkesztése, felcímkézés, termékadatok",
+    "package-plus": "Csomag pluszjellel, új termék, új rendelés, bevételezés, telepítés",
+    "package-question-mark":
+      "Csomag kérdőjellel, elveszett csomag, ismeretlen csomag, hol a csomagom",
+    "package-search": "Csomag nagyítóval, csomagkövetés, termék keresése, nyomon követés",
+    route: "Útvonal, útvonaltervezés, út, megállók, térkép, navigáció",
+    "route-arrow-right": "Útvonal jobbra mutató nyíllal, egyirányú, irány, út",
+    "route-off": "Áthúzott útvonal, nincs útvonal, lezárt út, útvonal törlése",
+    "scan-barcode": "Vonalkód beolvasása, leolvasás, termék, pénztár, készlet",
+    "ship-cargo": "Teherhajó, konténerhajó, export, import, kikötő, rakomány",
+    trailer: "Utánfutó, pótkocsi, vontatás, fuvar, rakomány",
+    truck: "Teherautó, kamion, kiszállítás, fuvar, áruszállítás, futár",
+    "truck-electric": "Elektromos teherautó, kiszállítás, zöld szállítás, töltés, fuvar",
+    van: "Kisbusz, furgon, mikrobusz, fuvar, szállítás, jármű",
+    warehouse: "Raktár, készlet, depó, tárolás, logisztika",
+  },
+};

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const invitations: Translated = {
+  open: "Invită persoane",
+  title: "Invitații",
+  intro:
+    "Cu un link de invitație, o singură persoană își poate crea un cont. Fiecare link funcționează o singură dată.",
+  label: "Pentru cine este?",
+  labelHint: "Opțional. Doar tu vezi asta.",
+  bots: "Boți pentru această persoană",
+  botsHint:
+    "Persoana vede doar Boții la care îi dai acces aici. Poți modifica asta mai târziu în Organigramă.",
+  newPerson: "Persoana nouă",
+  first: "Se deschide primul",
+  theyChoose: "Alege persoana",
+  gives: "Boți: {{names}}",
+  create: "Creează un link de invitație",
+  creating: "Se creează…",
+  readyTitle: "Linkul de invitație este gata",
+  readyNote: "Copiază-l și trimite-l persoanei. Nu se mai afișează.",
+  link: "Link de invitație",
+  copy: "Copiază linkul",
+  copied: "Copiat",
+  expires: "Valabil până pe {{time}}",
+  listTitle: "Toate invitațiile",
+  empty: "Nu ai încă nicio invitație.",
+  loadError: "Invitațiile nu s-au putut încărca.",
+  untitled: "Invitație",
+  created: "Creată pe {{time}}",
+  pending: "În așteptare până pe {{time}}",
+  used: "Folosită de {{name}}",
+  usedUnknown: "Folosită",
+  expired: "Expirată",
+  revoked: "Revocată",
+  revoke: "Revocă",
+  forbidden: "Doar persoana care a instalat Novogent poate invita oameni.",
+};

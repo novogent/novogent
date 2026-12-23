@@ -1,0 +1,24 @@
+{
+  "title": "Drift",
+  "promise": "Holder lager og ordrer i flyt",
+  "purpose": "Lager, ordrer og leverandører",
+  "keeps": {
+    "stock": "Lagertall og bestillingsgrenser, i records/products",
+    "orders": "Ordrer fra bestilling til levering, i records/orders",
+    "suppliers": "Innkjøp og leverandører"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Butikk- eller ordresystemet",
+      "use": "Leser ordrer og lager, og merker ordrer som sendt"
+    }
+  },
+  "routines": {
+    "stock-orders": "Lite på lager og forsinkede ordrer"
+  },
+  "firstTask": "Tell opp lageret og sett bestillingsgrenser",
+  "records": {
+    "products": "Produkter",
+    "orders": "Ordrer"
+  }
+}

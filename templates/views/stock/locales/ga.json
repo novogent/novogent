@@ -1,0 +1,17 @@
+{
+  "title": "Stoc",
+  "promise": "Cad iad na hearraí is túisce a bheidh ídithe",
+  "use": "Líon na dtáirgí i stoc i gcomparáid lena dteorainneacha athordaithe, an ceann is ísle ar dtús",
+  "page": {
+    "low": "le hathordú",
+    "of": "teorainn"
+  },
+  "sample": {
+    "at": "Inniu, 08:00",
+    "a": "Naprún línéadaigh",
+    "b": "Tráidire darach",
+    "c": "Cupán ceirmeach",
+    "d": "Naipcín cadáis",
+    "anote": "40 ag teacht Dé hAoine"
+  }
+}

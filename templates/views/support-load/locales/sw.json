@@ -1,0 +1,20 @@
+{
+  "title": "Maswali ya wateja",
+  "promise": "Wateja wameuliza nini na nani bado anasubiri",
+  "use": "Maswali ya wateja kwa kipindi fulani: yaliyotatuliwa, yaliyo wazi, yaliyochelewa na mada zinazojirudia zaidi",
+  "page": {
+    "solved": "yametatuliwa",
+    "open": "Yaliyo wazi",
+    "late": "Yaliyochelewa",
+    "answer": "Muda wa kujibu",
+    "topics": "Yanayoulizwa zaidi"
+  },
+  "sample": {
+    "period": "Wiki hii",
+    "answer": "saa 2",
+    "a": "Agizo langu liko wapi?",
+    "acause": "Barua pepe ya kufuatilia mzigo hutumwa siku moja baadaye",
+    "b": "Kurudisha bidhaa",
+    "c": "Saizi"
+  }
+}

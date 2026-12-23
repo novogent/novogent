@@ -1,0 +1,28 @@
+{
+  "title": "Fjármál",
+  "promise": "Veit hvað er ógreitt og hvenær",
+  "purpose": "Sölureikningar, gjöld og lausafé",
+  "keeps": {
+    "invoices": "Sölureikningar og það sem viðskiptavinir eiga eftir að greiða, í records/invoices",
+    "bills": "Ógreiddir reikningar og gjalddagar þeirra, í records/bills",
+    "rates": "Verð og tímagjald, í records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Bókhaldskerfið eða útflutt gögn úr banka",
+      "use": "Les greiðslur inn og út; millifærir aldrei"
+    }
+  },
+  "routines": {
+    "money-due": "Greiðslur á gjalddaga",
+    "unbilled": "Vinna sem á eftir að rukka"
+  },
+  "firstTask": "Taka saman það sem við eigum inni og það sem við skuldum",
+  "records": {
+    "clients": "Viðskiptavinir",
+    "invoices": "Sölureikningar",
+    "bills": "Ógreiddir reikningar",
+    "time": "Unnir tímar",
+    "rates": "Tímagjald"
+  }
+}

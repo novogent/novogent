@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Vzdelávanie",
+  icons: {
+    backpack: "Batoh, ruksak, školská taška, škola, výlet, kempovanie, cestovanie",
+    book: "Kniha, čítanie, knižnica, román, učebnica, literatúra",
+    "book-bookmark": "Kniha so záložkou, rozčítané, čítanie, prečítať neskôr, zdroj",
+    "book-check": "Kniha s fajkou, prečítané, naučené, skúška, dočítané",
+    "book-copy": "Kópia knihy, knihy, kopírovať, duplikát, repozitár",
+    "book-exclamation-point": "Kniha s výkričníkom, dôležité, pozor, pravidlá, varovanie",
+    "book-minus": "Kniha s mínusom, odobrať knihu, cenzúra, zakázaná kniha",
+    "book-open": "Otvorená kniha, čítanie, učenie, strany, časopis, vzdelávanie",
+    "book-open-check": "Otvorená kniha s fajkou, prečítané, hotová domáca úloha, skúška, naučené",
+    "book-open-text":
+      "Otvorená kniha s textom, dokumentácia, príručka, návod, databáza znalostí, wiki",
+    "book-plus": "Kniha s plusom, nová kniha, pridať knihu, zoznam na čítanie, knižnica",
+    "book-search": "Kniha s lupou, hľadať knihu, výskum, knižnica, štúdium zdrojov",
+    calculator: "Kalkulačka, výpočet, počítanie, rozpočet, účtovníctvo, matematika",
+    eraser: "Guma, gumovať, vygumovať, ceruzka, škola, oprava",
+    "graduation-cap": "Promočná čiapka, absolvent, promócie, škola, univerzita, diplom, študent",
+    highlighter: "Zvýrazňovač, zvýrazniť, fixka, označiť text, podčiarknuť",
+    lectern: "Rečnícky pult, prednáška, konferencia, prejav, seminár",
+    library: "Knižnica, knihy, polica s knihami, čítanie, vzdelávanie",
+    "library-big": "Veľká knižnica, knihy, regál, archív, čítanie",
+    notebook: "Zápisník, zošit, poznámky, diár, denník, papiernictvo",
+    "notebook-pen": "Zápisník s ceruzkou, písať poznámky, zapísať, denník, učenie",
+    "notepad-text": "Poznámkový blok, poznámky, notes, diár, plánovač",
+    "notepad-text-dashed": "Prerušovaný poznámkový blok, koncept, šablóna, poznámky",
+    "pencil-ruler": "Ceruzka a pravítko, dizajn, rysovanie, meranie, architekt, škola",
+    presentation: "Prezentácia, tabuľa, porada, vyučovanie, snímky, PowerPoint, flipchart",
+    ruler: "Pravítko, meranie, dĺžka, centimetre, rysovanie, škola",
+    "ruler-dimension-line": "Pravítko s kótou, rozmer, dĺžka, šírka, centimetre",
+    school: "Škola, vzdelávanie, žiak, učiteľ, trieda, vyučovanie",
+    "scratch-blocks":
+      "Programovacie bloky, Scratch, programovanie pre deti, vizuálne programovanie, robotika",
+    "square-library": "Knihy vo štvorci, knižnica, čítanie, vzdelávanie, polica",
+    university: "Univerzita, vysoká škola, fakulta, študent, kampus, inštitúcia",
+  },
+};

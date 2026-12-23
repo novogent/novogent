@@ -1,0 +1,24 @@
+{
+  "title": "Provoz",
+  "promise": "Stará se, aby zásoby nedošly a objednávky se nezasekly",
+  "purpose": "Zásoby, objednávky a dodavatelé",
+  "keeps": {
+    "stock": "Stav zásob a limity pro doobjednání, v records/products",
+    "orders": "Objednávky od přijetí po doručení, v records/orders",
+    "suppliers": "Nákupy a dodavatelé"
+  },
+  "accounts": {
+    "shop": {
+      "name": "E-shop nebo systém objednávek",
+      "use": "Čte objednávky a zásoby a označuje odeslané objednávky"
+    }
+  },
+  "routines": {
+    "stock-orders": "Docházející zásoby a zpožděné objednávky"
+  },
+  "firstTask": "Spočítej zásoby a nastav limity pro doobjednání",
+  "records": {
+    "products": "Produkty",
+    "orders": "Objednávky"
+  }
+}

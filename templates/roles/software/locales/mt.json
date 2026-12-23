@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Jibni, jittestja u jsewwi s-software tiegħek",
+  "purpose": "Kodiċi, testijiet u verżjonijiet ġodda",
+  "keeps": {
+    "projects": "Il-proġetti tas-software u t-tragwardi tagħhom, f’records/projects u records/milestones",
+    "code": "Il-kodiċi taħt projects/ u t-testijiet tiegħu"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Ir-repository tal-kodiċi",
+      "use": "Jaqra l-kodiċi u jaħdem fuq branches"
+    }
+  },
+  "routines": {
+    "milestones-due": "Tragwardi f’riskju"
+  },
+  "firstTask": "Ħaddem kull proġett u nnota f’liema stat jinsab",
+  "records": {
+    "projects": "Proġetti tas-software",
+    "milestones": "Tragwardi"
+  }
+}

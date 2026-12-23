@@ -1,0 +1,70 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Razgovor",
+  mainBot: "Vaš glavni Bot",
+  yourBot: "Vaš Bot",
+  face: "{{name}}, {{state}}",
+  model: "Model: {{model}}. Promijeni",
+  chooseModel: "Odaberi model",
+  tiles: "Što {{name}} može",
+  week: {
+    title: "Ovaj tjedan",
+    messages_one: "poruka",
+    messages_few: "poruke",
+    messages_other: "poruka",
+    thisMonth: "ovaj mjesec",
+    estimate: "Hermesova procjena prema cijenama modela",
+    chart_one:
+      "Vaše poruke Botu {{name}} po danima ovog tjedna. Najviše: {{day}}, {{count}} poruka.",
+    chart_few:
+      "Vaše poruke Botu {{name}} po danima ovog tjedna. Najviše: {{day}}, {{count}} poruke.",
+    chart_other:
+      "Vaše poruke Botu {{name}} po danima ovog tjedna. Najviše: {{day}}, {{count}} poruka.",
+    mostUsed: "Najviše korišteno",
+  },
+  kinds: {
+    web: "Web",
+    browser: "Preglednik",
+    commands: "Naredbe",
+    files: "Datoteke",
+    code: "Kod",
+    helpers: "Pomoćnici",
+    memory: "Memorija",
+    skills: "Vještine",
+    plans: "Planovi",
+    images: "Slike",
+    voice: "Glas",
+    messages: "Poruke",
+    routines: "Rutine",
+    pastChats: "Stariji razgovori",
+    board: "Ploča",
+  },
+  look: {
+    title: "Izgled i ponašanje",
+    save: "Spremi promjene",
+    discard: "Odbaci",
+  },
+  manage: {
+    title: "Upravljanje",
+  },
+  details: {
+    title: "Pojedinosti",
+    profile: "Hermesov profil",
+    model: "ID modela",
+    service: "Davatelj modela",
+    skills: "Vještine",
+    none: "Nije postavljeno",
+  },
+  notGiven: {
+    title: "Ovo ne možete otvoriti za Bota {{name}}",
+    body: "Pristup vam može dati vlasnik na stranici „Struktura tima”.",
+    owner: "Ovo može otvoriti samo vlasnik.",
+    change: "Ovo može promijeniti samo vlasnik.",
+    lost: "Više ne možete mijenjati Bota {{name}} pa ništa nije spremljeno. Pravo vam može vratiti vlasnik na stranici „Struktura tima”.",
+  },
+  notFound: "Ovog Bota više nema.",
+  notFoundBody: "Možda je izbrisan. Za nastavak odaberite drugog Bota.",
+  allBots: "Svi Botovi",
+  loadError: "Hermes nije dostupan. Provjerite radi li pa pokušajte ponovno.",
+};

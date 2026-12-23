@@ -1,0 +1,61 @@
+import type { Translated } from "../../translation";
+
+export const account: Translated = {
+  name: "Fiók és hozzáférés",
+  icons: {
+    "badge-exclamation-point":
+      "Jelvény felkiáltójellel, figyelmeztetés, figyelem, probléma, biztonság",
+    ban: "Tiltójel, tilos, tiltás, letiltás, behajtani tilos, megállj, mégse",
+    bookmark: "Könyvjelző, mentés, kedvenc, megjelölés, olvasás később",
+    "bookmark-check": "Könyvjelző pipával, mentve, kedvencekhez adva, elolvasva",
+    "bookmark-minus": "Könyvjelző mínuszjellel, eltávolítás a kedvencek közül, könyvjelző törlése",
+    "bookmark-off": "Áthúzott könyvjelző, nincs mentve, nem kedvenc, jelöletlen",
+    "bookmark-plus": "Könyvjelző pluszjellel, új könyvjelző, kedvencekhez adás, mentés",
+    "bookmark-x": "Könyvjelző X-szel, kedvenc törlése, könyvjelző törlése",
+    "circle-user": "Ember körben, profil, fiók, profilkép, avatár",
+    "circle-user-round": "Sziluett körben, profil, fiók, profilkép, avatár",
+    cog: "Fogaskerék, beállítások, gép, szerkezet, rendszer, mechanika",
+    "file-user": "Önéletrajz, CV, jelentkezés, álláspályázat, személyi anyag",
+    flag: "Zászló, megjelölés, fontos, cél, bejelentés, ország",
+    "flag-off": "Áthúzott zászló, jelölés törlése, nem fontos, jelöletlen",
+    "folder-user": "Mappa emberrel, saját mappa, személyes, ügyfél mappája, tulajdonos",
+    "log-in": "Bejelentkezés, belépés, fiók, login, nyíl",
+    "log-out": "Kijelentkezés, kilépés, távozás, logout, nyíl",
+    settings: "Beállítások, fogaskerék, opciók, testreszabás, konfiguráció",
+    "settings-2": "Beállítások csúszkákkal, testreszabás, szűrő, opciók",
+    "sliders-horizontal": "Vízszintes csúszkák, beállítások, szűrő, szabályozók, finomhangolás",
+    "sliders-vertical":
+      "Függőleges csúszkák, keverőpult, hangszínszabályzó, beállítások, szabályozók",
+    "square-arrow-right-enter":
+      "Négyzetbe balról belépő nyíl, belépés, bejelentkezés, csatlakozás, bemenet",
+    "square-arrow-right-exit":
+      "Négyzetből jobbra kilépő nyíl, kilépés, kijelentkezés, távozás, kimenet",
+    "square-user": "Ember négyzetben, profil, fiók, igazolványkép, avatár",
+    "square-user-round": "Sziluett négyzetben, profil, fiók, igazolványkép, avatár",
+    user: "Ember, felhasználó, személy, profil, fiók, ügyfél",
+    "user-check": "Ember pipával, követve, elfogadva, jóváhagyott tag, feliratkozva",
+    "user-cog": "Ember fogaskerékkel, fiókbeállítások, profil beállításai, kezelés",
+    "user-exclamation-point":
+      "Ember felkiáltójellel, gyanús fiók, bejelentés, fiókprobléma, figyelmeztetés",
+    "user-minus": "Ember mínuszjellel, tag eltávolítása, követés leállítása, leiratkozás",
+    "user-pen": "Ember ceruzával, profil szerkesztése, adatok módosítása, fiók",
+    "user-plus": "Ember pluszjellel, új tag, ismerős hozzáadása, meghívás, követés",
+    "user-question-mark": "Ember kérdőjellel, ismeretlen, névtelen, ellenőrizetlen, ki ez",
+    "user-round": "Sziluett, ember, felhasználó, személy, profil, fiók",
+    "user-round-check": "Sziluett pipával, követve, elfogadva, jóváhagyott tag, feliratkozva",
+    "user-round-cog": "Sziluett fogaskerékkel, fiókbeállítások, profil beállításai, kezelés",
+    "user-round-exclamation-point":
+      "Sziluett felkiáltójellel, gyanús fiók, fiókprobléma, figyelmeztetés",
+    "user-round-minus": "Sziluett mínuszjellel, tag eltávolítása, követés leállítása, leiratkozás",
+    "user-round-pen": "Sziluett ceruzával, profil szerkesztése, adatok módosítása, fiók",
+    "user-round-plus": "Sziluett pluszjellel, új tag, ismerős hozzáadása, meghívás, követés",
+    "user-round-question-mark": "Sziluett kérdőjellel, ismeretlen, névtelen, ellenőrizetlen, ki ez",
+    "user-round-search": "Sziluett nagyítóval, ember keresése, jelölt keresése, toborzás",
+    "user-round-star": "Sziluett csillaggal, kiemelt tag, moderátor, rendszergazda, vezető",
+    "user-round-x": "Sziluett X-szel, tag törlése, letiltás, elutasítva",
+    "user-search": "Ember nagyítóval, ember keresése, jelölt keresése, toborzás",
+    "user-star": "Ember csillaggal, kiemelt tag, rendszergazda, kedvenc, vezető",
+    "user-x": "Ember X-szel, tag törlése, letiltás, elutasítva",
+    "venetian-mask": "Velencei maszk, álarc, farsang, álarcosbál, inkognitó, névtelen",
+  },
+};

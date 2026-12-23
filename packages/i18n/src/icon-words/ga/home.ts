@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const home: Translated = {
+  name: "Baile",
+  icons: {
+    "air-vent": "Gaothaire, aerchóiriú, aeráil, fuarú, fionnuar",
+    "alarm-smoke": "Aláram deataigh, aláram dóiteáin, deatach, tine, rabhadh, aonocsaíd charbóin",
+    armchair: "Cathaoir uilleann, cathaoir bhog, troscán, seomra suí, scíth",
+    bath: "Folcadán, seomra folctha, folcadh, níochán, scíth",
+    bed: "Leaba, codladh, óstán, seomra leapa, scíth",
+    "bed-double": "Leaba dhúbailte, óstán, codladh, seomra leapa, lóistín",
+    "bed-single": "Leaba shingil, óstán, codladh, seomra leapa, lóistín",
+    blender: "Cumascóir, meascthóir, cistin, smúdaí, deoch, cócaireacht",
+    blinds: "Dallóga, dallóg, cuirtín, fuinneog, scáth, teach",
+    bubbles: "Boilgeoga, sobal, gallúnach, uisce, folcadh, glanadh",
+    "cooking-pot": "Pota, sáspan, cócaireacht, cistin, dinnéar, oideas, bia",
+    fan: "Gaothrán, fean, fuarú, aeráil, aer",
+    faucet: "Sconna, uisce, pluiméireacht, pluiméir, doirteal, uisce óil",
+    heater: "Téitheoir, teas, teasaire, téamh, geimhreadh, te",
+    lamp: "Lampa, solas, soilsiú, scáthlán lampa, maisiúchán",
+    "lamp-ceiling": "Lampa síleála, solas, soilsiú, crann solais, teach",
+    "lamp-desk": "Lampa deisce, deasc, solas, oifig, staidéar",
+    "lamp-floor": "Lampa urláir, solas, seomra suí, soilsiú, maisiúchán",
+    "lamp-wall-down": "Lampa balla dírithe síos, solas balla, soilsiú, solas",
+    "lamp-wall-up": "Lampa balla dírithe suas, solas balla, soilsiú, solas",
+    lightbulb: "Bolgán solais, smaoineamh, moladh, solas, inspioráid",
+    "lightbulb-off":
+      "Bolgán solais le líne trasna, solas múchta, gan smaoineamh, gearradh cumhachta",
+    microwave: "Oigheann micreathonnach, micreathonnach, micreathonn, cistin, téigh, oigheann",
+    refrigerator: "Cuisneoir, reoiteoir, cistin, bia, fuar",
+    "robot-vacuum": "Folúsghlantóir róbait, róbat, glanadh, obair tí, teach cliste",
+    "rocking-chair": "Cathaoir luascáin, troscán, scíth, compord, pinsean",
+    "shelving-unit": "Seilfeanna, seilf, stóras, stoc, troscán, eagrú",
+    "shower-head": "Ceann cithfholcadáin, cithfholcadán, cith, seomra folctha, uisce, níochán",
+    "soap-dispenser-droplet":
+      "Dáileoir gallúnaí, gallúnach, nigh do lámha, sláinteachas, seomra folctha",
+    sofa: "Tolg, cathaoir uilleann, troscán, seomra suí, scíth",
+    toilet: "Leithreas, teach an asail, seomra folctha, fir, mná, wc",
+    "towel-rack": "Ráille tuáillí, tuáille, seomra folctha, óstán, níochán, glan",
+    turntable: "Seinnteoir ceirníní, ceirnín, vinil, ceol, dj, gramafón",
+    "washing-machine": "Meaisín níocháin, níochán, éadaí, triomadóir, obair tí",
+  },
+};

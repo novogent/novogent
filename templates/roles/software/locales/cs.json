@@ -1,0 +1,23 @@
+{
+  "title": "Vývoj softwaru",
+  "promise": "Vyvíjí, testuje a opravuje váš software",
+  "purpose": "Kód, testy a vydání",
+  "keeps": {
+    "projects": "Softwarové projekty a jejich milníky, v records/projects a records/milestones",
+    "code": "Kód v projects/ a jeho testy"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repozitář s kódem",
+      "use": "Čte kód a pracuje ve větvích"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ohrožené milníky"
+  },
+  "firstTask": "Spusť každý projekt a zapiš, v jakém je stavu",
+  "records": {
+    "projects": "Softwarové projekty",
+    "milestones": "Milníky"
+  }
+}

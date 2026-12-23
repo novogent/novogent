@@ -1,0 +1,69 @@
+{
+  "title": "Magazin online",
+  "promise": "Comenzile, stocul și clienții unui magazin, urmărite în fiecare zi",
+  "fits": "Un magazin care vinde online, pe site-ul propriu sau în marketplace-uri: produse proprii, cumpărate sau expediate direct de furnizor.",
+  "main": {
+    "keeps": {
+      "whole": "Magazinul în ansamblu: obiectivele, planul și ce ajunge la proprietar",
+      "suppliers": "Discuțiile cu furnizorii și partenerii"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stoc, comenzi și livrare",
+      "keeps": {
+        "stock": "Cantități în stoc, praguri de reaprovizionare și achiziții",
+        "orders": "Comenzile, de la plasare la livrare, și produsele returnate"
+      }
+    },
+    "marketing": {
+      "when": "Când magazinul plătește reclame în fiecare lună sau postează de peste două ori pe săptămână"
+    },
+    "finance": {
+      "when": "Când vin peste zece facturi de la furnizori pe lună sau când, pe data de 5, proprietarul încă nu știe profitul lunii trecute",
+      "keeps": {
+        "money": "Facturile furnizorilor, încasările și rezultatul lunii"
+      },
+      "firstTask": "Scrie veniturile și cheltuielile de luna trecută"
+    },
+    "catalog": {
+      "purpose": "Pagini de produs",
+      "when": "Când sunt peste treizeci de pagini de produs sau aceeași întrebare despre produse apare de cinci ori pe săptămână",
+      "keeps": {
+        "pages": "Paginile de produs și stilul în care vorbește magazinul"
+      },
+      "firstTask": "Notează fiecare pagină de produs și rescrie-le pe cele mai slabe"
+    }
+  },
+  "goals": {
+    "sales": "Vânzări luna aceasta",
+    "shipped": "Comenzi expediate la timp",
+    "answered": "Întrebări cu răspuns la timp"
+  },
+  "policy": {
+    "act": "Munca de zi cu zi a magazinului, în limitele regulilor: răspunsuri pentru clienți, corectarea stocului, reaprovizionare până la limită, înlocuirea unui produs defect, texte pentru pagini și postări.",
+    "record": "Rambursări, achiziții, un nou termen de livrare promis, modificări pe o pagină de produs publicată.",
+    "refunds": "O rambursare peste suma permisă de regulile magazinului sau în afara perioadei de retur.",
+    "prices": "Schimbarea unui preț, a unei reduceri sau a unei taxe de livrare.",
+    "claims": "Afirmații despre sănătate, siguranță sau ingrediente pe care furnizorul nu le-a confirmat în scris.",
+    "suppliers": "Un furnizor nou sau un acord cu unul."
+  },
+  "routines": {
+    "brief": "Rezumatul dimineții",
+    "goals": "Cifrele obiectivelor",
+    "sync": "Preluarea comenzilor și a stocului din magazin",
+    "stock": "Stoc redus și comenzi întârziate",
+    "tickets": "Clienți care așteaptă",
+    "questions": "Ce întreabă clienții",
+    "pace": "Campanii care se abat de la buget",
+    "content": "Conținut și postări de publicat",
+    "money": "Facturi scadente",
+    "review": "Analiza lunară a echipei"
+  },
+  "groups": {
+    "shop": "Echipa magazinului"
+  },
+  "records": {
+    "bills": "Facturi de plătit"
+  }
+}

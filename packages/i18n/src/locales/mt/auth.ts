@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Idħol",
+  signOut: "Oħroġ",
+  welcomeBack: "Merħba mill-ġdid",
+  signInHint: "L-ewwel darba hawn? Itlob link ta’ stedina lil min installa Novogent.",
+  ownerTitle: "Issettja Novogent",
+  ownerIntro:
+    "Int l-ewwel persuna hawn. Tista’ tmexxi dan l-ispazju tax-xogħol u tistieden lil ħaddieħor.",
+  ownerCode: "Kodiċi tal-issettjar",
+  ownerCodeHint:
+    "Il-kodiċi li ħareġ fi tmiem l-installazzjoni, jew NOVOGENT_OWNER_CODE f’container.",
+  ownerCodeMissing: "Daħħal il-kodiċi tal-issettjar",
+  invitedTitle: "Għandek stedina",
+  invitedIntro: "Oħloq kont biex taħdem mal-Bots ta’ dan l-ispazju tax-xogħol.",
+  createAccount: "Oħloq kont",
+  toSignIn: "Mur għad-dħul",
+  unreachable: "Novogent mhux qed jirrispondi bħalissa.",
+  name: "Isem",
+  email: "Email",
+  password: "Password",
+  submitting: "Qed jintbagħat…",
+  invalidEmail: "Daħħal indirizz tal-email validu",
+  shortName: "Uża mill-inqas 2 karattri",
+  shortPassword: "Uża mill-inqas 8 karattri",
+  signInWithPasskey: "Idħol b’passkey",
+  signInWithPassword: "Idħol bil-password",
+  orPassword: "Jew uża l-email u l-password",
+  passkeyWaiting: "Qed jistenna l-passkey…",
+  createAccountWithPasskey: "Oħloq kont b’passkey",
+  createAccountWithPassword: "Oħloq kont b’password",
+  usePasswordInstead: "Uża password minflok",
+  usePasskeyInstead: "Uża passkey minflok",
+  passkeyNotHere: "Il-passkeys ma jaħdmux f’dan l-indirizz, għalhekk dan il-kont juża password.",
+};

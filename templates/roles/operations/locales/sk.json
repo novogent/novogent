@@ -1,0 +1,24 @@
+{
+  "title": "Prevádzka",
+  "promise": "Stará sa o plynulý chod zásob a objednávok",
+  "purpose": "Zásoby, objednávky a dodávatelia",
+  "keeps": {
+    "stock": "Stav zásob a limity na doobjednanie, v records/products",
+    "orders": "Objednávky od prijatia po doručenie, v records/orders",
+    "suppliers": "Nákupy a dodávatelia"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Obchod alebo systém objednávok",
+      "use": "Číta objednávky a zásoby a označuje odoslané objednávky"
+    }
+  },
+  "routines": {
+    "stock-orders": "Nízke zásoby a meškajúce objednávky"
+  },
+  "firstTask": "Spočítaj zásoby a nastav limity na doobjednanie",
+  "records": {
+    "products": "Produkty",
+    "orders": "Objednávky"
+  }
+}

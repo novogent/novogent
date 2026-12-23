@@ -1,0 +1,9 @@
+{
+  "title": "Besedila",
+  "promise": "Surove zamisli prelije v jasne besede",
+  "purpose": "Pisanje in urejanje besedil",
+  "keeps": {
+    "voice": "Slog podjetja in njegova besedila, v writing/"
+  },
+  "firstTask": "Opiši naš slog na podlagi tega, kar smo že napisali"
+}

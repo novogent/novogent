@@ -1,0 +1,19 @@
+{
+  "title": "Riżultati tar-riklami",
+  "promise": "Kemm nefqet u kemm daħħlet kull kampanja",
+  "use": "Ir-riżultati tal-kampanji tar-riklami f’perjodu: infiq, bejgħ u redditu għal kull kampanja",
+  "page": {
+    "return": "lura għal kull 1 minfuq",
+    "spent": "Infiq",
+    "sales": "Bejgħ",
+    "orders": "Konverżjonijiet"
+  },
+  "sample": {
+    "period": "1-7 ta’ Diċembru",
+    "a": "Sale tax-xitwa",
+    "b": "Prodotti ġodda",
+    "c": "Gwida tar-rigali",
+    "search": "Tiftix",
+    "social": "Social media"
+  }
+}

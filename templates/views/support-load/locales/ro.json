@@ -1,0 +1,20 @@
+{
+  "title": "Întrebări de la clienți",
+  "promise": "Ce au întrebat clienții și cine mai așteaptă",
+  "use": "Întrebările clienților într-o perioadă: rezolvate, deschise, întârziate și subiectele cele mai frecvente",
+  "page": {
+    "solved": "rezolvate",
+    "open": "Deschise",
+    "late": "Întârziate",
+    "answer": "Timp de răspuns",
+    "topics": "Cele mai frecvente"
+  },
+  "sample": {
+    "period": "Săptămâna aceasta",
+    "answer": "2 ore",
+    "a": "Unde este comanda mea?",
+    "acause": "E-mailul de urmărire pleacă cu o zi întârziere",
+    "b": "Retururi",
+    "c": "Mărimi"
+  }
+}

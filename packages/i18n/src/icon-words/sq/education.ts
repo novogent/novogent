@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Arsimi",
+  icons: {
+    backpack: "Çantë shpine, shkollë, ekskursion, kamping, udhëtim, nxënës",
+    book: "Libër, lexim, bibliotekë, roman, mësim, letërsi",
+    "book-bookmark": "Libër me faqeshënues, ku e lashë, lexim, lexo më vonë, burim",
+    "book-check": "Libër me shenjë kontrolli, u lexua, e mbarova, provim, u mësua",
+    "book-copy": "Kopje libri, libra, dyfisho, kopjo, depo",
+    "book-exclamation-point":
+      "Libër me pikëçuditje, paralajmërim, e rëndësishme, kujdes, rregullore",
+    "book-minus": "Libër me minus, hiq librin, fshi, censurë, i ndaluar",
+    "book-open": "Libër i hapur, lexim, mësim, faqe, arsim, revistë",
+    "book-open-check":
+      "Libër i hapur me shenjë kontrolli, u lexua, mësimi mbaroi, provim, detyrat u kryen",
+    "book-open-text": "Libër i hapur me tekst, udhëzues, manual, bazë njohurish, shënime mësimi",
+    "book-plus": "Libër me plus, libër i ri, listë leximi, bibliotekë",
+    "book-search": "Libër me lupë, kërko libër, kërkim, bibliotekë, gjej burim",
+    calculator: "Makinë llogaritëse, kalkulator, llogaritje, buxhet, kontabilitet, matematikë",
+    eraser: "Gomë, fshirje, laps, shkollë, korrigjo",
+    "graduation-cap": "Kapelë diplomimi, shkollë, universitet, arsim, diplomë, student",
+    highlighter: "Marker, theksues, nënvizo, thekso tekstin, mësim",
+    lectern: "Foltore, fjalim, konferencë, prezantim, leksion, seminar",
+    library: "Bibliotekë, libra, lexim, raft, arsim, librari",
+    "library-big": "Bibliotekë e madhe, libra, arkiv, raft, lexim",
+    notebook: "Fletore, shënime, axhendë, kancelari, ditar",
+    "notebook-pen": "Fletore me laps, mbaj shënim, shkrim, mësim, ditar",
+    "notepad-text": "Bllok shënimesh me tekst, shënime, axhendë, planifikues",
+    "notepad-text-dashed": "Bllok shënimesh me vija të ndërprera, draft, shabllon, shënime",
+    "pencil-ruler": "Laps dhe vizore, dizajn, matje, vizatim, arkitekt, shkollë",
+    presentation: "Prezantim, tabelë, mbledhje, mësim, sllajde, powerpoint",
+    ruler: "Vizore, matje, gjatësi, centimetra, shkollë, vizatim",
+    "ruler-dimension-line": "Vizore me vijë mase, përmasa, gjatësi, centimetra, gjerësi",
+    school: "Shkollë, arsim, nxënës, mësim, mësues, klasë",
+    "scratch-blocks": "Blloqe kodimi, scratch, programim për fëmijë, arsim, robotikë",
+    "square-library": "Bibliotekë në katror, libra, lexim, arsim, raft",
+    university: "Universitet, fakultet, arsim, student, kampus, shkollë e lartë",
+  },
+};

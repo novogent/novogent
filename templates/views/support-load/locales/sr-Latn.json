@@ -1,0 +1,20 @@
+{
+  "title": "Pitanja kupaca",
+  "promise": "Šta su kupci pitali i ko još čeka",
+  "use": "Pitanja kupaca u nekom periodu: rešena, otvorena, zakasnela i teme koje se najčešće javljaju",
+  "page": {
+    "solved": "rešeno",
+    "open": "Otvoreno",
+    "late": "Kasni",
+    "answer": "Vreme odgovora",
+    "topics": "Najčešća pitanja"
+  },
+  "sample": {
+    "period": "Ove nedelje",
+    "answer": "2 sata",
+    "a": "Gde je moja porudžbina?",
+    "acause": "Imejl za praćenje pošiljke kasni jedan dan",
+    "b": "Vraćanje robe",
+    "c": "Veličine"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "title": "Internetový obchod",
+  "promise": "Každodenná starostlivosť o objednávky, zásoby a zákazníkov obchodu",
+  "fits": "Obchod, ktorý predáva tovar na internete, na vlastnom webe alebo na trhoviskách: vlastné výrobky, nakúpený tovar alebo tovar, ktorý posiela dodávateľ.",
+  "main": {
+    "keeps": {
+      "whole": "Celý obchod: ciele, plán a to, čo ide k vlastníkovi",
+      "suppliers": "Rokovania s dodávateľmi a partnermi"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Zásoby, objednávky a doručovanie",
+      "keeps": {
+        "stock": "Stav zásob, limity na doobjednanie a nákupy",
+        "orders": "Objednávky od prijatia po doručenie a vrátený tovar"
+      }
+    },
+    "marketing": {
+      "when": "Keď obchod každý mesiac platí za reklamu alebo zverejňuje viac ako dva príspevky týždenne"
+    },
+    "finance": {
+      "when": "Keď od dodávateľov chodí viac ako desať faktúr mesačne alebo vlastník piaty deň v mesiaci ešte nepozná zisk za ten predchádzajúci",
+      "keeps": {
+        "money": "Faktúry od dodávateľov, výplaty z predaja a výsledok mesiaca"
+      },
+      "firstTask": "Spíš príjmy a náklady za minulý mesiac"
+    },
+    "catalog": {
+      "purpose": "Stránky produktov",
+      "when": "Keď je stránok produktov viac ako tridsať alebo keď tá istá otázka o produktoch príde päťkrát za týždeň",
+      "keeps": {
+        "pages": "Stránky produktov a štýl, akým obchod píše"
+      },
+      "firstTask": "Ohodnoť všetky stránky produktov a prepíš tú najslabšiu"
+    }
+  },
+  "goals": {
+    "sales": "Predaj tento mesiac",
+    "shipped": "Objednávky odoslané načas",
+    "answered": "Otázky zodpovedané načas"
+  },
+  "policy": {
+    "act": "Bežná práca v obchode podľa pravidiel: odpovedať zákazníkom, opraviť stav zásob, doobjednať v rámci limitu, vymeniť chybný produkt, písať stránky a príspevky.",
+    "record": "Vrátenie peňazí, nákupy, nový prísľub doručenia, zmeny na zverejnenej stránke produktu.",
+    "refunds": "Vrátenie peňazí nad sumu, ktorú dovoľujú pravidlá obchodu, alebo po lehote na vrátenie.",
+    "prices": "Zmena ceny, zľavy alebo poplatku za dopravu.",
+    "claims": "Tvrdenia o zdraví, bezpečnosti alebo zložení, ktoré dodávateľ písomne nepotvrdil.",
+    "suppliers": "Nový dodávateľ alebo dohoda s dodávateľom."
+  },
+  "routines": {
+    "brief": "Ranný prehľad",
+    "goals": "Čísla k cieľom",
+    "sync": "Prenos objednávok a zásob z obchodu",
+    "stock": "Nízke zásoby a meškajúce objednávky",
+    "tickets": "Čakajúci zákazníci",
+    "questions": "Na čo sa zákazníci pýtajú",
+    "pace": "Kampane mimo rozpočtu",
+    "content": "Obsah a príspevky, ktoré sú na rade",
+    "money": "Splatné faktúry",
+    "review": "Mesačné vyhodnotenie tímu"
+  },
+  "groups": {
+    "shop": "Tím obchodu"
+  },
+  "records": {
+    "bills": "Faktúry na úhradu"
+  }
+}

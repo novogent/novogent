@@ -1,0 +1,69 @@
+{
+  "title": "Interneta veikals",
+  "promise": "Ikdienas rūpes par veikala pasūtījumiem, krājumiem un klientiem",
+  "fits": "Veikalam, kas pārdod preces internetā savā vietnē vai tirdzniecības platformās: pašu ražotas, iepirktas vai piegādātāja nosūtītas.",
+  "main": {
+    "keeps": {
+      "whole": "Viss veikals: mērķi, plāns un tas, kas jāizlemj īpašniekam",
+      "suppliers": "Sarunas ar piegādātājiem un partneriem"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Krājumi, pasūtījumi un piegāde",
+      "keeps": {
+        "stock": "Krājumu atlikumi, pasūtīšanas sliekšņi un iepirkumi",
+        "orders": "Pasūtījumi no saņemšanas līdz piegādei un atgrieztās preces"
+      }
+    },
+    "marketing": {
+      "when": "Veikals katru mēnesi tērē naudu reklāmai vai publicē ierakstus biežāk nekā divas reizes nedēļā"
+    },
+    "finance": {
+      "when": "Mēnesī pienāk vairāk nekā desmit piegādātāju rēķinu vai līdz piektajam datumam vēl nav zināma iepriekšējā mēneša peļņa",
+      "keeps": {
+        "money": "Piegādātāju rēķini, no platformām saņemtā nauda un mēneša rezultāts"
+      },
+      "firstTask": "Uzraksti pagājušā mēneša ieņēmumus un izmaksas"
+    },
+    "catalog": {
+      "purpose": "Preču lapas",
+      "when": "Ir vairāk nekā trīsdesmit preču lapu vai viens un tas pats jautājums par precēm pienāk piecas reizes nedēļā",
+      "keeps": {
+        "pages": "Preču lapas un veikala valodas stils"
+      },
+      "firstTask": "Novērtē visas preču lapas un pārraksti vājāko"
+    }
+  },
+  "goals": {
+    "sales": "Pārdots šomēnes",
+    "shipped": "Laikā nosūtītie pasūtījumi",
+    "answered": "Laikā atbildētie jautājumi"
+  },
+  "policy": {
+    "act": "Veikala ikdienas darbi noteikumu robežās: atbildēt klientiem, labot atlikumus, pasūtīt preces limita robežās, apmainīt bojātu preci, rakstīt lapas un ierakstus.",
+    "record": "Naudas atmaksa, iepirkumi, jauns piegādes solījums, izmaiņas publicētā preces lapā.",
+    "refunds": "Atmaksāt vairāk, nekā atļauj veikala noteikumi, vai pēc atgriešanas termiņa beigām.",
+    "prices": "Mainīt cenu, atlaidi vai piegādes maksu.",
+    "claims": "Apgalvojumi par veselību, drošību vai sastāvu, ko piegādātājs nav apstiprinājis rakstiski.",
+    "suppliers": "Jauns piegādātājs vai vienošanās ar piegādātāju."
+  },
+  "routines": {
+    "brief": "Rīta apskats",
+    "goals": "Mērķu skaitļi",
+    "sync": "Pārkopēt veikala pasūtījumus un krājumus",
+    "stock": "Zemi krājumi un kavēti pasūtījumi",
+    "tickets": "Klienti, kas gaida atbildi",
+    "questions": "Ko jautā klienti",
+    "pace": "Kampaņas, kas novirzījušās no budžeta",
+    "content": "Saturs un ieraksti, kam pienācis termiņš",
+    "money": "Rēķini, kam pienācis termiņš",
+    "review": "Mēneša komandas izvērtējums"
+  },
+  "groups": {
+    "shop": "Veikala komanda"
+  },
+  "records": {
+    "bills": "Apmaksājamie rēķini"
+  }
+}

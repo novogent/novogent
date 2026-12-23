@@ -1,0 +1,19 @@
+{
+  "title": "Àbájáde ìpolówó",
+  "promise": "Ohun tí ìpolongo kọ̀ọ̀kan ná àti ohun tó mú wọlé",
+  "use": "Àbájáde ìpolongo ìpolówó láàárín àkókò kan: ìnáwó, ọjà títà àti èrè ìpolongo kọ̀ọ̀kan",
+  "page": {
+    "return": "ló wọlé fún 1 tí a ná",
+    "spent": "Ìnáwó",
+    "sales": "Ọjà títà",
+    "orders": "Iye tó rà"
+  },
+  "sample": {
+    "period": "1-7 Oṣù Ọ̀pẹ",
+    "a": "Ẹ̀dínwó ìparí ọdún",
+    "b": "Ọjà tuntun",
+    "c": "Àbá ẹ̀bùn",
+    "search": "Ìṣàwárí",
+    "social": "Ìkànnì àwùjọ"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Tekstai",
+  "promise": "Padrikas mintis paverčia aiškiu tekstu",
+  "purpose": "Rašymas ir redagavimas",
+  "keeps": {
+    "voice": "Įmonės kalbos stilius ir tekstai (writing/)"
+  },
+  "firstTask": "Pagal jau parašytus tekstus aprašyk mūsų kalbos stilių"
+}

@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const navigation: Translated = {
+  name: "Navigácia a miesta",
+  icons: {
+    earth: "Zemeguľa, Zem, svet, planéta, internet, životné prostredie",
+    "flag-triangle-left": "Trojuholníková vlajka doľava, zástavka, značka, cieľ, trasa",
+    "flag-triangle-right": "Trojuholníková vlajka doprava, zástavka, značka, cieľ, trasa",
+    footprints: "Stopy, kroky, chôdza, šľapaje, chodidlo, topánky",
+    "git-commit-horizontal": "Vodorovný commit, Git, verzia, kód, zastávka",
+    "git-commit-vertical": "Zvislý commit, Git, verzia, kód, zastávka",
+    "line-dot-bottom-vertical": "Zvislá čiara s bodkou dole, začiatok, časová os, zastávka",
+    "line-dot-left-horizontal": "Vodorovná čiara s bodkou vľavo, začiatok, časová os, zastávka",
+    "line-dot-right-horizontal": "Vodorovná čiara s bodkou vpravo, koniec, časová os, zastávka",
+    "line-dot-top-vertical": "Zvislá čiara s bodkou hore, koniec, časová os, zastávka",
+    locate: "Určenie polohy, poloha, GPS, mapa, kde som",
+    "locate-fixed": "Určená poloha, poloha s bodkou, GPS, mapa, tu som",
+    "locate-off": "Prečiarknutá poloha, vypnuté GPS, bez polohy, mapa",
+    milestone: "Smerová tabuľa, míľnik, etapa, medzník, smer, cesta",
+    navigation: "Šikmá navigačná šípka, navigácia, poloha, trasa, cestovanie",
+    "navigation-off": "Prečiarknutá šikmá navigačná šípka, vypnutá navigácia, bez polohy",
+    "navigation-vertical": "Zvislá navigačná šípka, navigácia, sever, trasa, poloha",
+    "navigation-vertical-off": "Prečiarknutá zvislá navigačná šípka, vypnutá navigácia, bez trasy",
+    pin: "Pripináčik, pripnúť, špendlík, dôležité, pripnuté",
+    "pin-off": "Prečiarknutý pripináčik, odopnúť, uvoľniť, nepripnuté",
+    signpost: "Smerovník, ukazovateľ, smer, cesta, rázcestie",
+    "signpost-big": "Veľký smerovník, rázcestie, smer, rozhodnutie, cesta",
+    "square-chevrons-down": "Dvojitá lomená šípka nadol vo štvorci, úplne dole, o stránku nižšie",
+    "square-chevrons-left": "Dvojitá lomená šípka doľava vo štvorci, pretočiť späť, prvá strana",
+    "square-chevrons-right":
+      "Dvojitá lomená šípka doprava vo štvorci, pretočiť dopredu, posledná strana",
+    "square-chevrons-up": "Dvojitá lomená šípka nahor vo štvorci, úplne hore, o stránku vyššie",
+    tombstone: "Náhrobok, hrob, cintorín, smrť, pohreb, spomienka",
+  },
+};

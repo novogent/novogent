@@ -1,0 +1,22 @@
+{
+  "title": "Bejgħ",
+  "promise": "Isegwi kull klijent potenzjali",
+  "purpose": "Klijenti potenzjali, offerti u follow-ups",
+  "keeps": {
+    "leads": "Il-klijenti potenzjali u l-pass li jmiss ma’ kull wieħed, f’records/leads",
+    "offers": "L-offerti u l-follow-ups, sakemm il-klijent jaċċetta jew jirrifjuta"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "L-inbox fejn jiktbu l-klijenti potenzjali",
+      "use": "Jaqra t-talbiet ġodda u jħejji abbozz tar-risposti"
+    }
+  },
+  "routines": {
+    "leads-due": "Klijenti potenzjali li jmisshom"
+  },
+  "firstTask": "Agħmel lista tal-klijenti potenzjali miftuħa kollha",
+  "records": {
+    "leads": "Klijenti potenzjali"
+  }
+}

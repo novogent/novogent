@@ -1,0 +1,28 @@
+{
+  "title": "Finanças",
+  "promise": "Sabe o que há a pagar e a receber, e quando",
+  "purpose": "Faturas, contas a pagar e tesouraria",
+  "keeps": {
+    "invoices": "As faturas e o que os clientes ainda devem, em records/invoices",
+    "bills": "As contas a pagar e as datas de vencimento, em records/bills",
+    "rates": "Os preços e valores à hora, em records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "O programa de contabilidade ou o extrato bancário",
+      "use": "Lê os pagamentos feitos e recebidos; nunca movimenta dinheiro"
+    }
+  },
+  "routines": {
+    "money-due": "Pagamentos a vencer",
+    "unbilled": "Trabalho por faturar"
+  },
+  "firstTask": "Listar o que nos devem e o que devemos",
+  "records": {
+    "clients": "Clientes",
+    "invoices": "Faturas",
+    "bills": "Contas a pagar",
+    "time": "Horas trabalhadas",
+    "rates": "Valores à hora"
+  }
+}

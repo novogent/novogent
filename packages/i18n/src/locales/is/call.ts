@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Hringja",
+  startLabel: "Hringja í Bottann {{name}}",
+  heading: "Símtal: {{name}}",
+  back: "Aftur í símtalið",
+  onCall: "Í símtali",
+  status: {
+    connecting: "Tengist…",
+    listening: "Hlustar",
+    transcribing: "Hugsar",
+    thinking: "Hugsar",
+    speaking: "Talar",
+    waiting: "{{name}} þarfnast þín á skjánum",
+    ended: "Símtali lokið",
+    muted: "Slökkt á hljóðnema",
+  },
+  you: "Þú",
+  spokenMark: "Sagt í símtali",
+  doneTalking: "Ég hef lokið máli mínu",
+  mute: "Slökkva á hljóðnema",
+  typeInstead: "Skrifa í staðinn",
+  end: "Leggja á",
+  openChat: "Opna spjallið",
+  tryAgain: "Reyna aftur",
+  chooseVoice: "Velja rödd",
+  turnByTurn: "Tala til skiptis",
+  problems: {
+    notSetUp: "{{name}} getur hvorki heyrt né talað enn. Veldu rödd til að tala saman.",
+    notHeard: "Þetta heyrðist ekki nógu vel. Segðu það aftur.",
+    notSent: "{{name}} heyrði þetta ekki. Segðu það aftur.",
+    notSpoken: "Ekki tókst að lesa þetta upphátt. Textinn er í spjallinu.",
+    replyFailed: "{{name}} gat ekki svarað. Segðu það aftur eða leggðu á.",
+    liveFailed: "{{name}} missti talsambandið. Reyndu aftur eða talaðu til skiptis.",
+  },
+};

@@ -1,0 +1,23 @@
+{
+  "title": "Uundaji wa programu",
+  "promise": "Huunda, hujaribu na hurekebisha programu zako",
+  "purpose": "Msimbo, majaribio na matoleo",
+  "keeps": {
+    "projects": "Miradi ya programu na hatua zake muhimu, kwenye records/projects na records/milestones",
+    "code": "Msimbo ulio kwenye projects/ na majaribio yake"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repository ya msimbo",
+      "use": "Husoma msimbo na kufanya kazi kwenye matawi"
+    }
+  },
+  "routines": {
+    "milestones-due": "Hatua muhimu zinazoweza kuchelewa"
+  },
+  "firstTask": "Hakikisha kila mradi unafanya kazi na uandike hali yake",
+  "records": {
+    "projects": "Miradi ya programu",
+    "milestones": "Hatua muhimu"
+  }
+}

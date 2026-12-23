@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} kërkon të ekzekutojë një komandë",
+    folder: "{{name}} kërkon të shohë brenda një dosjeje",
+    folderWrite: "{{name}} kërkon të ndryshojë skedarë në një dosje",
+    site: "{{name}} kërkon të hyjë te {{host}}",
+    screen: "{{name}} kërkon të përdorë kompjuterin e vet",
+    reason: "Pse pyet: {{reason}}",
+    once: "Lejo",
+    session: "Lejo në këtë bisedë",
+    always: "Lejo gjithmonë",
+    deny: "Mos lejo",
+    denyWithReason: "Mos lejo dhe trego pse",
+    reasonLabel: "Çfarë të bëjë {{name}} në vend të kësaj?",
+    reasonPlaceholder: "Opsionale",
+    sendDeny: "Mos lejo",
+    showMore: "Shfaq më shumë",
+    showLess: "Shfaq më pak",
+    more: "Zgjedhje të tjera",
+  },
+  question: {
+    from: "Pyetje nga {{name}}",
+    several: "Disa pyetje",
+    step: "Pyetja {{current}} nga {{total}}",
+    suggests: "{{name}} sugjeron",
+    write: "Shkruaj një përgjigje tjetër",
+    typeAnswer: "Shkruaj përgjigjen",
+    send: "Dërgo",
+    skip: "Kapërce",
+  },
+  secret: {
+    title: "{{name}} ka nevojë për një çelës",
+    field: "Çelësi",
+    note: "Ruhet te cilësimet e Botit {{name}}, kurrë në këtë bisedë.",
+    save: "Ruaj",
+    waitsForManager:
+      "Vetëm kush e menaxhon Botin {{name}} mund t’i japë një çelës ose të dhëna hyrjeje për t’i ruajtur. Kërkoji t’i shtojë ose zgjidh “Jo tani” për të vazhduar pa to.",
+  },
+  request: {
+    title: "{{name}} kërkon një çelës ose fjalëkalim",
+    note: "Shkon drejt e aty ku ruhet. {{name}} nuk e sheh kurrë dhe në këtë bisedë nuk shkruhet.",
+    goesTo: "Shkon te {{hosts}}",
+    says: "{{name}} thotë: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Konfiguron shërbimin që përdor mjeti i një Boti",
+      },
+      accounts: {
+        addKey: "I shton një çelës një shërbimi modelesh",
+        probeServer: "Kontrollon një server modelesh në adresën e tij",
+        saveServer: "Ruan një server modelesh për të gjithë Botët",
+      },
+      backups: {
+        restore: "Zëvendëson gjithçka në këtë Novogent me një kopje rezervë dhe e rinis",
+        setS3: "Cakton hapësirën ku ngarkohen kopjet rezervë",
+      },
+      computer: {
+        answerSetup: "Ia jep fjalëkalimin e serverit konfigurimit të kompjuterit",
+      },
+      connections: {
+        addByAddress: "I shton një Boti një lidhje me anë të adresës",
+      },
+      memory: {
+        addLinkedSpace: "Lidh një hapësirë kujtese nga një kompjuter tjetër",
+        connect: "Lidh kujtesën me një shërbim",
+      },
+      messaging: {
+        savePlatform: "Konfiguron një aplikacion mesazhesh për një Bot",
+        telegramLink: "Lidh një bot në Telegram me një Bot",
+      },
+      passwords: {
+        add: "Ruan të dhëna hyrjeje ose një kartë bankare në kasafortën e një Boti",
+        addKey: "Ruan një çelës që komandat e një Boti mund ta lexojnë",
+        replaceKey: "Zëvendëson një çelës që mban një Bot",
+        unlock: "Shkyç një menaxher fjalëkalimesh",
+      },
+      remoteAccess: {
+        change: "Ndryshon mënyrën si hapet Novogent nga jashtë",
+      },
+      routines: {
+        saveHook: "Cakton webhookun e një rutine dhe sekretin e tij",
+      },
+      voice: {
+        choose: "Cakton shërbimin e zërit për të gjithë Botët",
+      },
+    },
+    refused: "Nuk u pranua. {{name}} do të të tregojë pse.",
+    saved: "U ruajt",
+    savedLine: "{{name}} merr vesh që u ruajt, por nuk e sheh.",
+    answered: "Është dhënë tashmë",
+    answeredLine: "{{name}} e ka marrë atë që kërkoi këtu.",
+    forbidden: "Këtë mund ta japë vetëm një pronar",
+    forbiddenLine:
+      "Ndryshon një cilësim të gjithë instalimit. Kërkoji një pronari ta hapë këtë bisedë.",
+    failed: "Nuk u dërgua. Provo përsëri.",
+  },
+  scan: {
+    title: "{{name}} të kërkon të skanosh një kod",
+    for: {
+      messaging: {
+        telegramStart: "Krijon një bot në Telegram vetëm për {{bot}}",
+        whatsAppStart: "Lidh WhatsApp me Botin {{bot}}",
+      },
+    },
+    show: "Shfaq kodin",
+    note: "Kodi shfaqet vetëm në ekranin tënd. {{name}} nuk e sheh kurrë.",
+    forbidden: "Këtë mund ta skanojë vetëm një pronar",
+    forbiddenLine:
+      "Lidh një aplikacion mesazhesh me një Bot. Kërkoji një pronari ta hapë këtë bisedë.",
+    ownerAtIt: "Një pronar po e skanon tani.",
+    failed: "Nuk nisi. Provo përsëri.",
+  },
+  sudo: {
+    title: "{{name}} ka nevojë për fjalëkalimin e kompjuterit",
+    field: "Fjalëkalimi",
+    note: "Shkon vetëm te kjo komandë, kurrë në këtë bisedë.",
+  },
+  unlock: {
+    title: "{{name}} kërkon fjalëkalimin për {{what}}",
+    field: "Fjalëkalimi",
+    note: "E shkyç vetëm për tani dhe nuk ruhet kurrë në këtë bisedë.",
+  },
+  code: {
+    title: "Shkruaj kodin për {{site}}",
+    titlePlain: "Shkruaj kodin",
+    field: "Kodi",
+    hint: "Nga aplikacioni i verifikimit, një SMS ose një email.",
+    note: "Shkon drejt e te sajti, kurrë në këtë bisedë.",
+    enter: "Vendose",
+  },
+  login: {
+    title: "Ruaj të dhënat e hyrjes për {{site}}",
+    identifier: "Emaili ose emri i përdoruesit",
+    password: "Fjalëkalimi",
+    note: "Ruhen në kasafortën e Botit {{name}}, kurrë në këtë bisedë.",
+    save: "Ruaj",
+  },
+  notNow: "Jo tani",
+  sending: "Po dërgohet…",
+  failed: "Përgjigjja jote nuk arriti te {{name}}. Provo përsëri.",
+  receipt: {
+    once: "U lejua",
+    session: "U lejua për këtë bisedë",
+    always: "Lejohet gjithmonë",
+    deny: "Nuk u lejua",
+    answered: "Iu përgjigje",
+    missed: "Të pyeti, por nuk mori përgjigje",
+    instead: "Shkrove diçka tjetër",
+    declined: "U kapërcye",
+    value: "U dërgua",
+    expired: "Kërkesa skadoi",
+  },
+  done: {
+    undo: "Zhbëj",
+    sent: "Përgjigjja u dërgua.",
+    sentWith: "Përgjigjja u dërgua: {{answer}}",
+    back: "U tërhoq",
+    ran: "U ekzekutua tashmë, prandaj nuk tërhiqet dot.",
+    askAgain: "{{name}} e merr vesh dhe pyet përsëri.",
+    mayRun: "{{name}} e merr vesh që mund të vazhdojë.",
+    forgot: "{{name}} do të pyesë përsëri herën tjetër.",
+    failed: "Nuk u tërhoq. Provo përsëri.",
+    gone: "Kjo përgjigje nuk tërhiqet më.",
+  },
+  stopAsking: {
+    action: "Mos pyet më në këtë bisedë",
+    done: "{{name}} nuk do të pyesë më parë në këtë bisedë.",
+    chip: "Vazhdon pa pyetur",
+    everywhereBody:
+      "{{name}} nuk pyet kurrë më parë: kështu është caktuar për gjithë Botin, jo vetëm për këtë bisedë.",
+    resume: "Fillo përsëri të më pyesësh",
+    failed: "Nuk ndryshoi. Provo përsëri.",
+  },
+};

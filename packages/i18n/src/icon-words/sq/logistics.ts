@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logjistika",
+  icons: {
+    barcode: "Barkod, produkt, arkë, skanim, stok, etiketë",
+    boxes: "Kuti të shumta, pako, stok, magazinë, produkte, kube",
+    "boxes-linked": "Kuti të lidhura, blockchain, zinxhir furnizimi, lidhje, modul",
+    "briefcase-conveyor-belt": "Rrip bagazhesh, valixhe, aeroport, bagazh, udhëtim",
+    container: "Kontejner, transport, logjistikë, ngarkesë, eksport, doganë",
+    "door-closed-package": "Pako te dera, dorëzim në shtëpi, korrier, dërgesë, porosi",
+    forklift: "Pirun ngritës, forklift, magazinë, ngarkesë, industri, transport",
+    package: "Pako, dërgesë, kuti, postë, produkt, porosi",
+    "package-2": "Kuti kartoni, pako, dërgesë, dorëzim, magazinë",
+    "package-arrow-bend-up-left":
+      "Pako me shigjetë kthimi, kthim malli, rimbursim, ndërrim, dërgesë",
+    "package-check": "Pako me shenjë kontrolli, u dorëzua, porosi e kryer, dërgesë",
+    "package-minus": "Pako me minus, hiq produktin, dalje nga stoku, dërgesë",
+    "package-open": "Pako e hapur, hapje kutie, u mor në dorëzim, kuti bosh",
+    "package-pen": "Pako me laps, redakto porosinë, etiketo, të dhënat e produktit",
+    "package-plus": "Pako me plus, produkt i ri, hyrje në stok, porosi e re",
+    "package-question-mark": "Pako me pikëpyetje, pako e humbur, dërgesë e panjohur, ku është",
+    "package-search": "Pako me lupë, ndjek dërgesën, gjej produktin, gjurmo porosinë",
+    route: "Itinerar, rrugë, udhëtim, ndalesa, hartë, drejtim",
+    "route-arrow-right": "Itinerar me shigjetë djathtas, rrugë me një drejtim, vajtje, udhëtim",
+    "route-off": "Itinerar me vijë të pjerrët, pa rrugë, pastro rrugën, anulo",
+    "scan-barcode": "Skanim barkodi, produkt, arkë, stok, supermarket",
+    "ship-cargo": "Anije mallrash, kontejner, eksport, import, logjistikë, port",
+    trailer: "Rimorkio, transport, ngarkesë, mallra, tërheqje",
+    truck: "Kamion, dërgesë, transport, mallra, logjistikë",
+    "truck-electric": "Kamion elektrik, dërgesë, transport i gjelbër, karikim",
+    van: "Furgon, minibus, transport, automjet, dërgesë",
+    warehouse: "Magazinë, depo, stok, logjistikë, hangar",
+  },
+};

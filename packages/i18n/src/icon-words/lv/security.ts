@@ -1,0 +1,73 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  name: "Drošība",
+  icons: {
+    "book-key": "Grāmata ar atslēgu, slepens, piekļuve, parole, privāts",
+    "book-lock": "Grāmata ar slēdzeni, slepens, privāts, dienasgrāmata, aizsargāts",
+    "brick-wall-fire": "Ķieģeļu mūris ar liesmu, ugunsmūris, aizsardzība, firewall, kamīns",
+    "brick-wall-shield": "Ķieģeļu mūris ar vairogu, ugunsmūris, aizsardzība, firewall, antivīruss",
+    cctv: "Novērošanas kamera, videonovērošana, ieraksts, uzraudzība, signalizācija",
+    "cctv-off": "Pārsvītrota novērošanas kamera, neieraksta, uzraudzība izslēgta, videonovērošana",
+    certificate: "Sertifikāts, diploms, apliecība, balva, sasniegums, izlaidums",
+    "door-closed": "Aizvērtas durvis, ieeja, izeja, istaba, mājas",
+    "door-closed-cog": "Durvis ar zobratu, viedā māja, piekļuve, istaba, automatizācija",
+    "door-closed-locked": "Aizslēgtas durvis, drošība, ieeja liegta, atslēga, istaba",
+    "door-open": "Atvērtas durvis, ieeja, izeja, aiziet, laipni lūdzam",
+    "earth-lock": "Zemeslode ar slēdzeni, vpn, drošs internets, šifrēts savienojums, privātums",
+    "file-key": "Fails ar atslēgu, šifrēts, piekļuve, drošība, slepens dokuments",
+    "file-lock": "Fails ar slēdzeni, slepens dokuments, aizsargāts, šifrēts, privāts",
+    "fingerprint-pattern": "Pirksta nospiedums, identitāte, drošība, pierakstīšanās, biometrija",
+    "folder-key": "Mape ar atslēgu, piekļuve, parole, drošība, slepens",
+    "folder-lock": "Mape ar slēdzeni, slepens, privāts, aizsargāts, šifrēts",
+    "globe-ban":
+      "Globuss ar aizlieguma zīmi, bloķēta vietne, piekļuve liegta, filtrs, nav interneta",
+    "globe-lock": "Globuss ar slēdzeni, vpn, drošs internets, privātums, šifrēšana",
+    "hat-glasses":
+      "Cepure un brilles, inkognito, anonīms, detektīvs, privātā pārlūkošana, spiegs, maskēšanās",
+    "id-card": "Personas apliecība, id karte, vadītāja apliecība, darbinieka karte, biedra karte",
+    "id-card-lanyard":
+      "Identifikācijas karte ar kakla lenti, vārda karte, darbinieks, caurlaide, pasākums",
+    key: "Atslēga, parole, slēdzene, piekļuve, pierakstīšanās, mājas atslēga",
+    "key-round": "Atslēga ar apaļu galvu, parole, slēdzene, piekļuve",
+    "key-square": "Atslēga ar kvadrātveida galvu, auto atslēga, slēdzene, piekļuve, noma",
+    lock: "Slēdzene, drošība, slepens, privāts, parole, piekaramā atslēga",
+    "lock-keyhole": "Slēdzene ar atslēgas caurumu, drošība, slepens, privāts, parole",
+    "lock-keyhole-open": "Atvērta slēdzene ar atslēgas caurumu, atbloķēt, piekļuve, atslēgt",
+    "lock-open": "Atvērta slēdzene, atbloķēt, piekļuve, atslēgt, publisks",
+    "message-square-lock":
+      "Kvadrātveida ziņas burbulis ar slēdzeni, slepens čats, privāta ziņa, šifrēts",
+    radar: "Radars, skenēšana, noteikt, izsekot, atrašanās vieta",
+    "rotate-ccw-key": "Atslēga ar pagrieziena bultiņu, atiestatīt paroli, nomainīt paroli, drošība",
+    "scan-eye": "Acs skenēšana, tīklene, identitātes pārbaude, priekšskatījums",
+    "scan-face": "Sejas atpazīšana, identitātes pārbaude, pierakstīšanās, biometrija, drošība",
+    shield: "Vairogs, drošība, apdrošināšana, aizsardzība, antivīruss",
+    "shield-arrow-right-enter":
+      "Vairogs ar ienākošu bultiņu, droša pierakstīšanās, aizsargāta piekļuve, ugunsmūris",
+    "shield-ban": "Vairogs ar aizlieguma zīmi, bloķēts, nav aizsardzības, drošība",
+    "shield-check": "Vairogs ar ķeksīti, drošs, aizsargāts, apdrošināts, garantija",
+    "shield-cog": "Vairogs ar zobratu, drošības iestatījumi, aizsardzība, pārvaldība",
+    "shield-cog-corner": "Vairogs ar zobratu stūrī, drošības iestatījumi, aizsardzība, pārvaldība",
+    "shield-ellipsis": "Vairogs ar daudzpunkti, drošības pārbaude, aizsardzība, gaida",
+    "shield-half": "Pusvairogs, ģerbonis, komanda, klubs, skolas emblēma",
+    "shield-house": "Vairogs ar māju, mājokļa apdrošināšana, mājas drošība, signalizācija, īpašums",
+    "shield-keyhole": "Vairogs ar atslēgas caurumu, drošība, parole, piekļuve, privātums",
+    "shield-lock":
+      "Vairogs ar slēdzeni, datu aizsardzība, šifrēšana, droša pierakstīšanās, privātums",
+    "shield-minus":
+      "Vairogs ar mīnuszīmi, noņemt aizsardzību, vājāka drošība, atcelt apdrošināšanu",
+    "shield-off": "Pārsvītrots vairogs, neaizsargāts, nedrošs, neapdrošināts",
+    "shield-question-mark":
+      "Vairogs ar jautājuma zīmi, drošības jautājums, nezināms risks, aizdomīgs",
+    "shield-user": "Vairogs ar cilvēku, administrators, konta drošība, apsargs",
+    "shield-x": "Vairogs ar krustiņu, nedrošs, apdraudējums, aizsardzība neizdevās",
+    shredder: "Papīra smalcinātājs, dokumentu iznīcināšana, konfidenciāls, birojs, iznīcināt",
+    "square-asterisk": "Zvaigznīte kvadrātā, parole, obligāts lauks, slepens",
+    "user-key": "Cilvēks ar atslēgu, tiesības, loma, atļauja, piekļuve",
+    "user-lock": "Cilvēks ar slēdzeni, bloķēts konts, privāts profils",
+    "user-round-key": "Cilvēka siluets ar atslēgu, tiesības, loma, atļauja, piekļuve",
+    "user-round-shield": "Cilvēka siluets ar vairogu, administrators, apsargs, konta drošība",
+    waypoints: "Maršruta punkti, maršruts, pieturas, savienojums, vpn, ceļš",
+    "wifi-lock": "Wi-Fi ar slēdzeni, aizsargāts tīkls, wi-fi parole, viesu tīkls",
+  },
+};

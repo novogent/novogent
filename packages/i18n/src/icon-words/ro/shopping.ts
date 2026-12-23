@@ -1,0 +1,47 @@
+import type { Translated } from "../../translation";
+
+export const shopping: Translated = {
+  name: "Cumpărături",
+  icons: {
+    "badge-dollar-sign": "Insignă cu dolar, reducere, vânzare, preț, voucher, ofertă",
+    "badge-percent": "Insignă cu procent, reducere, promoție, ofertă, vânzare",
+    "circle-percent": "Procent în cerc, reducere, rată, promoție, dobândă",
+    "credit-card-check": "Card bancar cu bifă, plată aprobată, plătit, bancă",
+    "credit-card-minus": "Card bancar cu minus, elimină cardul, plată anulată, bancă",
+    "credit-card-plus": "Card bancar cu plus, adaugă un card, card nou, metodă de plată",
+    "credit-card-reader": "POS, terminal de plată, cititor de carduri, casă de marcat, plată",
+    "credit-card-x": "Card bancar cu X, plată respinsă, card nevalid, card refuzat, bancă",
+    "diamond-percent": "Procent în romb, reducere, promoție, rată",
+    gift: "Cadou, zi de naștere, surpriză, cutie, dar, promoție",
+    groceries: "Pungă cu alimente, cumpărături, băcănie, piață, legume, supermarket",
+    "hand-truck": "Cărucior de marfă, liză, transport, depozit, mutare, colete, cutii",
+    handbag: "Geantă de damă, poșetă, modă, accesoriu, cumpărături",
+    leather: "Piele, blană, material, tapițerie, marochinărie",
+    "paper-bag": "Pungă de hârtie, mâncare la pachet, prânz, cumpărături, sacoșă",
+    percent: "Semnul procentului, %, procent, reducere, dobândă, TVA, comision",
+    "perfume-bottle": "Sticlă de parfum, parfum, miros, apă de colonie, cosmetice",
+    receipt: "Bon fiscal, chitanță, factură, cheltuială, taxe, plată",
+    "receipt-text": "Bon detaliat, factură, notă de plată, chitanță, extras",
+    scan: "Cadru de scanare, scanează, cameră, cod QR, focalizare",
+    "scan-box": "Cutie în cadru de scanare, recunoașterea obiectelor, scanare 3D, scanează coletul",
+    "scan-line": "Linie de scanare, scanează, cod de bare, cititor",
+    "scan-qr-code": "Cod QR în cadru de scanare, scanează codul QR, meniu, plată",
+    shirt: "Tricou, haine, îmbrăcăminte, modă, cămașă, echipament sportiv",
+    "shopping-bag": "Sacoșă de cumpărături, magazin, pungă, shopping, modă",
+    "shopping-basket": "Coș de cumpărături, coș de mână, piață, magazin, alimente",
+    "shopping-cart":
+      "Cărucior de cumpărături, coș de cumpărături, magazin online, comandă, supermarket",
+    "shopping-cart-minus":
+      "Cărucior de cumpărături cu minus, scoate din coș, elimină produsul, comandă",
+    "shopping-cart-plus":
+      "Cărucior de cumpărături cu plus, adaugă în coș, cumpără, comandă, produs",
+    "square-percent": "Procent în pătrat, reducere, rată, promoție",
+    tag: "Etichetă, preț, reducere, categorie, vânzare",
+    "tag-plus": "Etichetă cu plus, etichetă nouă, adaugă un preț, categorie",
+    "tag-x": "Etichetă cu X, șterge eticheta, elimină prețul, categorie",
+    tags: "Etichete, prețuri, categorii, reduceri, vânzări",
+    "ticket-percent": "Bilet cu procent, cupon, voucher, reducere, promoție",
+    "tube-lotion": "Tub de cremă, cremă de soare, îngrijirea pielii, pastă de dinți, unguent",
+    wardrobe: "Dulap de haine, șifonier, garderobă, dormitor, mobilă",
+  },
+};

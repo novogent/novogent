@@ -1,0 +1,22 @@
+{
+  "title": "Fluksi i parasë",
+  "promise": "Çfarë hyri, çfarë doli, çfarë pret pagesë",
+  "use": "Paratë e kompanisë në një periudhë: gjendja, hyrjet, daljet dhe pagesat e ardhshme",
+  "page": {
+    "balance": "Gjendja",
+    "in": "Hyrjet",
+    "out": "Daljet",
+    "due": "Me afat së shpejti"
+  },
+  "sample": {
+    "period": "dhjetor",
+    "w1": "Java 1",
+    "w2": "Java 2",
+    "w3": "Java 3",
+    "w4": "Java 4",
+    "a": "Faturë, Hotel Bayview",
+    "aday": "E premte",
+    "b": "Qiraja",
+    "bday": "1 janar"
+  }
+}

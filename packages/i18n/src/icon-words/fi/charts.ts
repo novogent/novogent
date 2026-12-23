@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Kaaviot",
+  icons: {
+    "chart-area": "Aluekaavio, tilasto, raportti, data, analyysi",
+    "chart-bar": "Palkkikaavio, vaakapalkki, tilasto, vertailu, raportti",
+    "chart-bar-big": "Palkkikaavio paksuilla palkeilla, vaakapalkki, tilasto, raportti, data",
+    "chart-bar-decreasing": "Laskeva palkkikaavio, vaakapalkki, lasku, vähennys, tilasto",
+    "chart-bar-increasing": "Nouseva palkkikaavio, vaakapalkki, nousu, kasvu, tilasto",
+    "chart-bar-stacked": "Pinottu palkkikaavio, vaakapalkki, jakauma, tilasto, raportti",
+    "chart-bell-curve": "Kellokäyrä, normaalijakauma, Gaussin käyrä, todennäköisyys, tilasto",
+    "chart-candlestick": "Kynttiläkaavio, pörssi, osake, kurssi, sijoittaminen, krypto",
+    "chart-column": "Pylväskaavio, tilasto, vertailu, raportti, myynti",
+    "chart-column-big": "Pylväskaavio paksuilla pylväillä, tilasto, raportti, data",
+    "chart-column-decreasing": "Laskeva pylväskaavio, lasku, vähennys, tilasto, raportti",
+    "chart-column-increasing": "Nouseva pylväskaavio, nousu, kasvu, tilasto, myynti",
+    "chart-column-stacked": "Pinottu pylväskaavio, jakauma, tilasto, raportti, data",
+    "chart-gantt": "Gantt-kaavio, projektisuunnitelma, aikajana, aikataulu, janakaavio",
+    "chart-line": "Viivakaavio, trendi, tilasto, kehitys, käyrä, raportti",
+    "chart-network": "Verkostokaavio, yhteydet, suhteet, klusteri, verkko",
+    "chart-no-axes-column": "Pylväskaavio ilman akseleita, tilasto, raportti, kysely, tulokset",
+    "chart-no-axes-column-decreasing":
+      "Laskeva pylväskaavio ilman akseleita, lasku, vähennys, tilasto",
+    "chart-no-axes-column-increasing":
+      "Nouseva pylväskaavio ilman akseleita, nousu, kasvu, signaali, kenttä",
+    "chart-no-axes-combined": "Yhdistelmäkaavio ilman akseleita, kasvu, nousu, analyysi, raportti",
+    "chart-no-axes-gantt": "Gantt-kaavio ilman akseleita, projektisuunnitelma, aikajana, tehtävät",
+    "chart-pie": "Ympyräkaavio, piirakkakaavio, ympyrädiagrammi, osuus, prosentti, jakauma",
+    "chart-quadrant": "Nelikenttä, matriisi, SWOT, riskianalyysi, priorisointi, vertailu",
+    "chart-radar": "Tutkakaavio, säteittäinen kaavio, suorituskyky, vertailu, profiili",
+    "chart-scatter": "Hajontakaavio, pistekaavio, tilasto, analyysi, korrelaatio",
+    "chart-spline": "Käyräkaavio, käyrä, trendi, funktio, tilasto",
+    "diagram-flow-horizontal":
+      "Vaakasuuntainen vuokaavio, miellekartta, ideat, suunnittelu, aivoriihi, prosessi",
+    "diagram-flow-vertical": "Pystysuuntainen vuokaavio, työnkulku, prosessi, päätöspuu, hierarkia",
+    "diagram-sankey": "Sankey-kaavio, virta, jakauma, siirtymä, kaavio",
+    "file-chart-column": "Tiedosto ja pylväskaavio, raportti, tilasto, analyysi, asiakirja",
+    "file-chart-column-increasing":
+      "Tiedosto ja nouseva pylväskaavio, raportti, kasvu, myyntiraportti, analyysi",
+    "file-chart-line": "Tiedosto ja viivakaavio, raportti, trendi, analyysi, asiakirja",
+    "file-chart-pie": "Tiedosto ja ympyräkaavio, raportti, jakauma, budjettiraportti, analyysi",
+    "folder-kanban": "Kansio ja kanban-taulu, projektikansio, projekti, tehtävät, suunnitelma",
+    gauge: "Mittari, nopeusmittari, nopeus, paine, suorituskyky, taso",
+    "graph-path": "Polkuverkko, polku, reitti, haarautuminen, analyysi, solmut",
+    "graph-ring": "Rengasverkko, kehä, sykli, hajautettu, solmut",
+    "graph-star": "Tähtiverkko, miellekartta, ideat, keskus, yhteydet",
+    kanban: "Kanban-taulu, projekti, tehtävät, työnkulku, suunnitelma",
+    "square-chart-gantt": "Gantt-kaavio neliössä, projektisuunnitelma, aikajana, tehtävät",
+    "square-dashed-kanban": "Kanban-taulu katkoviivaneliössä, projektitaulu, luonnos, tehtävät",
+    "square-kanban": "Kanban-taulu neliössä, projektitaulu, tehtävät, työnkulku",
+    "square-kanban-plus":
+      "Kanban-taulu neliössä ja plusmerkki, uusi projekti, uusi taulu, lisää tehtävä",
+    "trending-down": "Laskeva trendi, lasku, vähennys, tappio, kaavio",
+    "trending-up": "Nouseva trendi, nousu, kasvu, tuotto, kaavio",
+    "trending-up-down": "Vaihteleva trendi, epävarma, ennuste, heilahtelu, pörssi",
+  },
+};

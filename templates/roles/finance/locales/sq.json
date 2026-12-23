@@ -1,0 +1,28 @@
+{
+  "title": "Financa",
+  "promise": "E di kush ka për të paguar, sa dhe kur",
+  "purpose": "Faturat, pagesat dhe paratë në arkë",
+  "keeps": {
+    "invoices": "Faturat e lëshuara dhe çfarë kanë ende për të paguar klientët, te records/invoices",
+    "bills": "Faturat për t’u paguar dhe afatet e tyre, te records/bills",
+    "rates": "Çmimet dhe tarifat për orë, te records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Programi i kontabilitetit ose eksporti nga banka",
+      "use": "Lexon pagesat që hyjnë e dalin; nuk lëviz kurrë para"
+    }
+  },
+  "routines": {
+    "money-due": "Pagesat që u afrohet afati",
+    "unbilled": "Punët ende pa faturë"
+  },
+  "firstTask": "Bëj listën e parave që na detyrohen të tjerët dhe që u detyrohemi ne",
+  "records": {
+    "clients": "Klientët",
+    "invoices": "Faturat e lëshuara",
+    "bills": "Faturat për t’u paguar",
+    "time": "Orët e punës",
+    "rates": "Tarifat për orë"
+  }
+}

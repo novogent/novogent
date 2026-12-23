@@ -1,0 +1,18 @@
+{
+  "title": "Tervezés",
+  "promise": "Tervet készít a zsúfolt hétből",
+  "purpose": "Tervek, időbeosztás és teendők",
+  "keeps": {
+    "week": "A heti terv, itt: plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "A naptár",
+      "use": "Megnézi a megbeszéléseket és a szabad időt"
+    }
+  },
+  "routines": {
+    "week-plan": "Heti terv"
+  },
+  "firstTask": "Tervezd meg ezt a hetet"
+}

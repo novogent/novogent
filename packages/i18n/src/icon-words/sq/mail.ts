@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Posta",
+  icons: {
+    archive: "Arkiv, kopje rezervë, ruajtje, kuti, dokumente të vjetra",
+    "archive-arrow-down": "Arkiv me shigjetë poshtë, arkivo, ruaj, shkarko, kopje rezervë",
+    "archive-arrow-up": "Arkiv me shigjetë lart, nxirr nga arkivi, rikthe, kuti",
+    "archive-x": "Arkiv me X, fshi arkivin, e padëshiruar, plehra, kuti",
+    "at-sign": "Shenja @, et, email, përmend, adresë, etiketo",
+    forward: "Përcill, dërgo më tej, ridrejto, ndaj, email",
+    inbox: "Kuti hyrëse, email, mesazhe, postë, inbox",
+    mail: "Email, postë, letër, zarf, mesazh, mail",
+    "mail-badge": "Email me distinktiv, postë e regjistruar, shkresë zyrtare, vulë, i vërtetuar",
+    "mail-check": "Email me shenjë kontrolli, u dorëzua, u lexua, abonim i konfirmuar",
+    "mail-clock": "Email me orë, dërgim i planifikuar, dërgo më vonë, në pritje, rikujtesë",
+    "mail-dot": "Email me pikë, email i ri, i palexuar, letër",
+    "mail-exclamation-point":
+      "Email me pikëçuditje, gabim dërgimi, email i rëndësishëm, nuk u dorëzua",
+    "mail-minus": "Email me minus, fshi emailin, çabonohu, hiq",
+    "mail-open": "Email i hapur, i lexuar, letër, zarf i hapur, ftesë",
+    "mail-pen": "Email me laps, shkruaj email, përgjigju, shkruaj letër",
+    "mail-plus": "Email me plus, email i ri, fto, shkruaj letër",
+    "mail-question-mark": "Email me pikëpyetje, email i panjohur, nuk u dorëzua, pyetje",
+    "mail-search": "Email me lupë, kërko në email, gjej email, kërkim",
+    "mail-send": "Email me shigjetë, dërgo email, ftesë, kuti dalëse, nis",
+    "mail-x": "Email me X, fshi emailin, nuk u dorëzua, spam",
+    mailbox: "Kuti postare, letër, postë, email, buletin, adresë",
+    mails: "Emaile, letra, postë, buletin, dërgim në grup",
+    paperclip: "Kapëse letrash, bashkëngjitje, bashkëngjit skedar, kancelari",
+    reply: "Përgjigju, përgjigje, kthe përgjigje, email",
+    "reply-all": "Përgjigju të gjithëve, përgjigje në grup, email, të gjithë",
+    send: "Dërgo, aeroplan letre, mesazh, email, nis",
+    "send-horizontal": "Aeroplan letre horizontal, dërgo, mesazh, email, nis",
+    trash: "Kosh plehrash, fshi, plehra, mbeturina, hiq, pastro",
+    "trash-off": "Kosh plehrash me vijë të pjerrët, nuk fshihet, i mbrojtur, mos fshi",
+  },
+};

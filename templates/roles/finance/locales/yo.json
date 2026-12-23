@@ -1,0 +1,28 @@
+{
+  "title": "Owó",
+  "promise": "Ó mọ gbèsè tó wà nílẹ̀ àti ìgbà tó yẹ ní sísan",
+  "purpose": "Ìwé owó, gbèsè àti owó ọwọ́",
+  "keeps": {
+    "invoices": "Ìwé owó àti ohun tí oníbàárà ṣì jẹ, nínú records/invoices",
+    "bills": "Ìwé owó tí a máa san àti ọjọ́ tó yẹ ní sísan, nínú records/bills",
+    "rates": "Iye owó ọjà àti ti wákàtí iṣẹ́, nínú records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Áàpù ìṣírò owó tàbí àkọsílẹ̀ báńkì",
+      "use": "Ó ń ka owó tó wọlé àti èyí tó jáde; kì í fi owó ránṣẹ́ láé"
+    }
+  },
+  "routines": {
+    "money-due": "Owó tó tó san",
+    "unbilled": "Iṣẹ́ tí kò tíì ní ìwé owó"
+  },
+  "firstTask": "Kọ gbèsè tí wọ́n jẹ wá àti èyí tí a jẹ",
+  "records": {
+    "clients": "Oníbàárà",
+    "invoices": "Ìwé owó",
+    "bills": "Ìwé owó láti san",
+    "time": "Wákàtí iṣẹ́",
+    "rates": "Owó wákàtí kan"
+  }
+}

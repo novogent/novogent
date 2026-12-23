@@ -1,0 +1,18 @@
+{
+  "title": "a5a718fe",
+  "promise": "e88ef051",
+  "purpose": "cbd76f61",
+  "keeps.invoices": "c95d8567",
+  "keeps.bills": "66cb78ca",
+  "keeps.rates": "d2f274d8",
+  "accounts.books.name": "3f6a37b1",
+  "accounts.books.use": "a394980d",
+  "routines.money-due": "5cbef524",
+  "routines.unbilled": "d176582b",
+  "firstTask": "b1bdcddc",
+  "records.clients": "350e7714",
+  "records.invoices": "7152e6ad",
+  "records.bills": "75f1af85",
+  "records.time": "9ecbadd2",
+  "records.rates": "09230374"
+}

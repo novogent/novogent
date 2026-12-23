@@ -1,0 +1,17 @@
+{
+  "title": "Stokk",
+  "promise": "X’se jispiċċa l-ewwel",
+  "use": "L-għadd tal-istokk tal-prodotti mqabbel mal-limiti biex terġa’ tordna, l-iktar baxxi l-ewwel",
+  "page": {
+    "low": "x’terġa’ tordna",
+    "of": "limitu"
+  },
+  "sample": {
+    "at": "Illum, 08:00",
+    "a": "Fardal tal-għażel",
+    "b": "Trej tal-ballut",
+    "c": "Tazza taċ-ċeramika",
+    "d": "Sarvetta tal-qoton",
+    "anote": "Jaslu 40 il-Ġimgħa"
+  }
+}

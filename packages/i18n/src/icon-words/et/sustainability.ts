@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Kestlikkus",
+  icons: {
+    dam: "Pais, tamm, hüdroelektrijaam, vesi, elekter, energia",
+    flower: "Lill, õis, kevad, taim, aed, lillepood",
+    "flower-2": "Varrega lill, tulp, karikakar, kevad, taim, aed",
+    "house-plug": "Maja pistikuga, elekter, energia, nutikodu, päikeseenergia",
+    leaf: "Leht, puuleht, loodus, taim, keskkond, sügis, mahe",
+    "leafy-green": "Lehtsalat, lehtköögivili, salat, kapsas, spinat, tervislik",
+    recycle: "Taaskasutus, ringlussevõtt, prügi sorteerimine, keskkond, jäätmed",
+    "solar-panel": "Päikesepaneel, päikeseenergia, elekter, katus, taastuvenergia",
+    sprout: "Võrse, idu, kasv, taim, seeme, aed, põllumajandus",
+    sun: "Päike, ilm, suvi, hele kujundus, heledus, soe",
+    tractor: "Traktor, põllumajandus, põllumees, põld, saak, talu",
+    "trash-leaf": "Prügikast lehega, biojäätmed, kompost, aiajäätmed, toidujäätmed",
+    "tree-deciduous": "Lehtpuu, puu, tamm, mets, park, loodus",
+    "tree-palm": "Palm, palmipuu, puhkus, rand, saar, suvi",
+    "tree-pine": "Okaspuu, kuusk, mänd, mets, jõulupuu, talv",
+    trees: "Puud, mets, park, loodus, haljasala",
+    "utility-pole": "Elektripost, elektriliin, post, telefonipost, juhtmed",
+    vegan: "Vegan, taimne, taimetoitlane, taimetoit, lihavaba",
+    "waves-arrow-down": "Lained allanoolega, veetase langeb, mõõn, meri, vähenemine",
+    "waves-arrow-up": "Lained ülesnoolega, veetase tõuseb, tõus, meri, üleujutus",
+    "waves-horizontal": "Lained, meri, vesi, ujumine, ookean",
+    wind: "Tuul, ilm, tuuleiil, torm, õhk",
+    "wind-arrow-down": "Tuul allanoolega, õhurõhk, tuul vaibub, õhuvool",
+    "wind-arrow-up": "Tuul ülesnoolega, õhurõhk, tuul tugevneb, õhuvool",
+  },
+};

@@ -1,0 +1,9 @@
+{
+  "title": "Glavni Bot",
+  "promise": "Pomaga pri vsakdanjih nalogah in usklajuje druge Bote",
+  "purpose": "Opravi vaše naloge in po potrebi vključi druge Bote",
+  "keeps": {
+    "open": "Naloge, ki jih dobi neposredno od vas",
+    "plan": "Načrt delovnega prostora v company/plan, če ga imate"
+  }
+}

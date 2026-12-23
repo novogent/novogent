@@ -1,0 +1,36 @@
+import type { Translated } from "../../translation";
+
+export const auth: Translated = {
+  signIn: "Conectează-te",
+  signOut: "Deconectează-te",
+  welcomeBack: "Bine ai revenit",
+  signInHint: "Nu ai cont? Cere un link de invitație de la persoana care a instalat Novogent.",
+  ownerTitle: "Configurează Novogent",
+  ownerIntro:
+    "Ești prima persoană de aici. Poți administra acest spațiu de lucru și poți invita alți oameni.",
+  ownerCode: "Cod de configurare",
+  ownerCodeHint: "Codul de la finalul instalării sau NOVOGENT_OWNER_CODE într-un container.",
+  ownerCodeMissing: "Introdu codul de configurare",
+  invitedTitle: "Ai primit o invitație",
+  invitedIntro: "Creează un cont ca să lucrezi cu Boții din acest spațiu de lucru.",
+  createAccount: "Creează un cont",
+  toSignIn: "Mergi la conectare",
+  unreachable: "Novogent nu răspunde momentan.",
+  name: "Nume",
+  email: "E-mail",
+  password: "Parolă",
+  submitting: "Se trimite…",
+  invalidEmail: "Introdu o adresă de e-mail validă",
+  shortName: "Folosește cel puțin 2 caractere",
+  shortPassword: "Folosește cel puțin 8 caractere",
+  signInWithPasskey: "Conectează-te cu o cheie de acces",
+  signInWithPassword: "Conectează-te cu parola",
+  orPassword: "Sau folosește e-mailul și parola",
+  passkeyWaiting: "Se așteaptă cheia de acces…",
+  createAccountWithPasskey: "Creează un cont cu o cheie de acces",
+  createAccountWithPassword: "Creează un cont cu parolă",
+  usePasswordInstead: "Folosește o parolă",
+  usePasskeyInstead: "Folosește o cheie de acces",
+  passkeyNotHere:
+    "Cheile de acces nu funcționează la această adresă, așa că acest cont folosește o parolă.",
+};

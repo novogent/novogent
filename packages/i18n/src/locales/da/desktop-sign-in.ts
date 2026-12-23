@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Log ind med din browser",
+  withBrowserHint: "Din browser kan bruge din adgangsnøgle.",
+  starting: "Åbner din browser…",
+  waitingTitle: "Fortsæt i din browser",
+  waitingBody: "Log ind der, og godkend koden. Så logger dette vindue selv ind.",
+  code: "Kode",
+  openAgain: "Åbn browseren igen",
+  cancel: "Annuller",
+  denied: "Login blev afvist i browseren.",
+  expired: "Koden udløb, før den blev godkendt.",
+  failed: "Login gik ikke i gang. Tjek din internetforbindelse, og prøv igen.",
+  tryAgain: "Prøv igen",
+  approval: {
+    title: "Log ind i desktopappen",
+    signInFirst: "Log først ind her. Godkend så den kode, desktopappen viser.",
+    body: "Novogents desktopapp vil logge ind som {{name}}. Godkend kun, hvis din desktopapp viser præcis denne kode lige nu.",
+    approve: "Godkend",
+    deny: "Afvis",
+    working: "Gemmer…",
+    approved: "Desktopappen er logget ind. Du kan lukke denne side.",
+    denied: "Afvist. Desktopappen er ikke logget ind.",
+    invalid: "Koden virker ikke. Start forfra i desktopappen.",
+    expired: "Koden er udløbet. Start forfra i desktopappen.",
+    used: "Koden er allerede brugt. Start forfra i desktopappen, hvis du har brug for det.",
+    enterCode: "Kode fra desktopappen",
+    continue: "Fortsæt",
+    loadFailed: "Koden kunne ikke tjekkes. Prøv igen.",
+  },
+};

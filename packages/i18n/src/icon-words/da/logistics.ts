@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistik",
+  icons: {
+    barcode: "Stregkode, vare, kasse, scan, lager, etiket",
+    boxes: "Kasser, pakker, lager, varer, beholdning, terninger",
+    "boxes-linked": "Forbundne kasser, blockchain, forsyningskæde, kæde, modul",
+    "briefcase-conveyor-belt": "Bagagebånd, kuffert, lufthavn, bagage, rejse",
+    container: "Container, fragt, logistik, last, eksport, told",
+    "door-closed-package": "Pakke ved døren, levering, hjemmelevering, bud, pakkepost",
+    forklift: "Gaffeltruck, lager, løft, palle, industri, transport",
+    package: "Pakke, kasse, levering, forsendelse, vare, ordre",
+    "package-2": "Papkasse, pakke, forsendelse, levering, lager",
+    "package-arrow-bend-up-left": "Pakke med returpil, returnering, retur, send tilbage, ombyt",
+    "package-check": "Pakke med flueben, leveret, ordre afsluttet, forsendelse",
+    "package-minus": "Pakke med minus, fjern vare, tag fra lager, forsendelse",
+    "package-open": "Åben pakke, pak ud, modtaget, åben kasse, tom kasse",
+    "package-pen": "Pakke med blyant, rediger ordre, vareoplysninger, mærk pakke",
+    "package-plus": "Pakke med plus, ny vare, læg på lager, ny ordre",
+    "package-question-mark":
+      "Pakke med spørgsmålstegn, bortkommet pakke, ukendt pakke, hvor er pakken",
+    "package-search": "Pakke med lup, find pakke, track and trace, spor ordre",
+    route: "Rute, vej, rejse, stoppested, rutevejledning, kort",
+    "route-arrow-right": "Rute med pil til højre, ensrettet, envejs, kørerute",
+    "route-off": "Overstreget rute, ingen rute, ryd rute, lukket vej",
+    "scan-barcode": "Stregkode i scanningsramme, scan stregkode, vare, kasse, lager, supermarked",
+    "ship-cargo": "Fragtskib, containerskib, eksport, import, logistik, havn",
+    trailer: "Trailer, anhænger, påhængsvogn, fragt, transport",
+    truck: "Lastbil, levering, fragt, transport, vognmand, logistik",
+    "truck-electric": "Ellastbil, el-lastbil, levering, grøn transport, opladning, fragt",
+    van: "Varevogn, kassevogn, minibus, håndværker, levering, bil",
+    warehouse: "Lager, lagerbygning, lagerhal, depot, logistik",
+  },
+};

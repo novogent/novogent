@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Logg inn med nettleseren",
+  withBrowserHint: "Nettleseren kan bruke tilgangsnøkkelen din.",
+  starting: "Åpner nettleseren…",
+  waitingTitle: "Fortsett i nettleseren",
+  waitingBody: "Logg inn der og godkjenn denne koden. Dette vinduet logger inn av seg selv.",
+  code: "Kode",
+  openAgain: "Åpne nettleseren på nytt",
+  cancel: "Avbryt",
+  denied: "Innloggingen ble avslått i nettleseren.",
+  expired: "Koden utløp før den ble godkjent.",
+  failed: "Kunne ikke starte innloggingen. Sjekk nettforbindelsen og prøv igjen.",
+  tryAgain: "Prøv igjen",
+  approval: {
+    title: "Logg inn i skrivebordsappen",
+    signInFirst: "Logg inn her først, og godkjenn så koden som skrivebordsappen viser.",
+    body: "Skrivebordsappen for Novogent ber om å få logge inn som {{name}}. Godkjenn bare hvis skrivebordsappen din viser akkurat denne koden nå.",
+    approve: "Godkjenn",
+    deny: "Avslå",
+    working: "Lagrer…",
+    approved: "Skrivebordsappen er logget inn. Du kan lukke denne siden.",
+    denied: "Avslått. Skrivebordsappen er fortsatt logget ut.",
+    invalid: "Denne koden fungerer ikke. Start på nytt i skrivebordsappen.",
+    expired: "Koden er utløpt. Start på nytt i skrivebordsappen.",
+    used: "Koden er allerede brukt. Start på nytt i skrivebordsappen hvis du trenger det.",
+    enterCode: "Kode fra skrivebordsappen",
+    continue: "Fortsett",
+    loadFailed: "Kunne ikke sjekke koden. Prøv igjen.",
+  },
+};

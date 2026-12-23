@@ -1,0 +1,24 @@
+{
+  "title": "Procesu vadība",
+  "promise": "Gādā, lai preces nebeigtos un pasūtījumi nekavētos",
+  "purpose": "Krājumi, pasūtījumi un piegādātāji",
+  "keeps": {
+    "stock": "Krājumu atlikumi un pasūtīšanas sliekšņi, mapē records/products",
+    "orders": "Pasūtījumi no saņemšanas līdz piegādei, mapē records/orders",
+    "suppliers": "Iepirkumi un piegādātāji"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Veikala vai pasūtījumu sistēma",
+      "use": "Lasa pasūtījumus un krājumus un atzīmē nosūtītos pasūtījumus"
+    }
+  },
+  "routines": {
+    "stock-orders": "Zemi krājumi un kavēti pasūtījumi"
+  },
+  "firstTask": "Saskaiti krājumus un nosaki pasūtīšanas sliekšņus",
+  "records": {
+    "products": "Preces",
+    "orders": "Pasūtījumi"
+  }
+}

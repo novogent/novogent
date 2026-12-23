@@ -1,0 +1,41 @@
+import type { Translated } from "../../translation";
+
+export const social: Translated = {
+  name: "Ìkànnì àjùmọ̀lò",
+  icons: {
+    "badge-check": "Báàjì pẹ̀lú àmì ó tọ́, verified, àkáǹtì tó dájú, premium, àtìlẹ́yìn ọjà",
+    "badge-minus": "Báàjì pẹ̀lú àmì àyọkúrò, yọ kúrò, dín kù",
+    "badge-plus": "Báàjì pẹ̀lú àmì àròpọ̀, fi kún un, tuntun",
+    "badge-x": "Báàjì pẹ̀lú àmì X, fagi lé, a kọ̀ ọ́, àṣìṣe",
+    "book-heart": "Ìwé pẹ̀lú àmì ọkàn, ìwé ìrántí, ìwé ìfẹ́, ìwé ààyò, àṣírí",
+    "circle-fading-play":
+      "Bọ́tìnì play nínú òbíríkítí tó ń parẹ́, story, reels, fídíò kúkúrú, status",
+    "external-link": "Líǹkì síta, ṣí ní táàbù tuntun, pín, ṣí",
+    "hand-heart": "Ọwọ́ pẹ̀lú àmì ọkàn, ìtọrẹ àánú, ìrànlọ́wọ́, ìfẹ́, ìtọ́jú",
+    hash: "Àmì hashtag, #, nọ́ńbà, àkòrí",
+    "heart-minus": "Ọkàn pẹ̀lú àmì àyọkúrò, unlike, yọ kúrò nínú ààyò",
+    "heart-off": "Ọkàn tí a fà lé, unlike, mi ò fẹ́ràn rẹ̀, kì í ṣe ààyò",
+    "heart-plus": "Ọkàn pẹ̀lú àmì àròpọ̀, like, fi kún ààyò, ṣe àtìlẹ́yìn",
+    "heart-x": "Ọkàn pẹ̀lú àmì X, unlike, yọ kúrò nínú ààyò, ìyapa",
+    "playing-cards-fan": "Káàdì eré tó tẹ́ sílẹ̀, káàdì, eré káàdì, whot, eré",
+    "qr-code": "Kóòdù QR, scan, líǹkì, barcode",
+    "repeat-2": "Tún un pín, repost, retweet, lẹ́ẹ̀kan sí i",
+    rss: "RSS, ìròyìn, blog, ṣàlábàápín, podcast",
+    share: "Pín, share, fi ránṣẹ́, kó jáde",
+    "share-2": "Pín pẹ̀lú àmì tótó tó so pọ̀, share, ìkànnì àjùmọ̀lò, nẹ́tíwọ̀kì",
+    "square-arrow-up-exit": "Ọfà òkè tó jáde nínú igun mẹ́rin, pín, gbé sókè, share",
+    "square-arrow-up-right": "Ọfà òkè ọ̀tún nínú igun mẹ́rin, pín, ìhà, bọ́tìnì",
+    "square-arrow-up-right-exit":
+      "Ọfà òkè ọ̀tún tó jáde nínú igun mẹ́rin, líǹkì síta, ṣí ní táàbù tuntun",
+    "star-half": "Ìlàjì ìràwọ̀, máàkì, àgbéyẹ̀wò, ààbọ̀",
+    "star-off": "Ìràwọ̀ tí a fà lé, kì í ṣe ààyò, kò sí máàkì",
+    "sticky-note": "Ìwé àkíyèsí alálẹ̀mọ́, post-it, ìránnilétí, èrò, àkíyèsí",
+    "sticky-note-check": "Ìwé àkíyèsí alálẹ̀mọ́ pẹ̀lú àmì ó tọ́, ó ti parí, ìránnilétí",
+    "sticky-note-minus": "Ìwé àkíyèsí alálẹ̀mọ́ pẹ̀lú àmì àyọkúrò, pa àkíyèsí rẹ́, yọ kúrò",
+    "sticky-note-off": "Ìwé àkíyèsí alálẹ̀mọ́ tí a fà lé, kò sí àkíyèsí, bo àkíyèsí mọ́lẹ̀",
+    "sticky-note-plus": "Ìwé àkíyèsí alálẹ̀mọ́ pẹ̀lú àmì àròpọ̀, àkíyèsí tuntun, ìránnilétí, èrò",
+    "sticky-note-x": "Ìwé àkíyèsí alálẹ̀mọ́ pẹ̀lú àmì X, pa àkíyèsí rẹ́, fagi lé",
+    "sticky-notes": "Ìwé àkíyèsí alálẹ̀mọ́ púpọ̀, post-it, ìránnilétí, èrò, àkójọ",
+    vote: "Ìbò, dìbò, ìdìbò, àpótí ìbò, ìbò èrò",
+  },
+};

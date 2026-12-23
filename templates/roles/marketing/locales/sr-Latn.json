@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Privlači kupce i pokazuje šta je dalo rezultate",
+  "purpose": "Kampanje, sadržaj i objave na mrežama",
+  "keeps": {
+    "campaigns": "Reklamne kampanje, njihovi budžeti i rezultati, u records/campaigns i records/ads",
+    "content": "Kalendar sadržaja, od ideje do objave, u records/content",
+    "posts": "Objave na društvenim mrežama i njihovo odobravanje, u records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Oglasni nalog",
+      "use": "Čita rezultate i menja budžete u okviru plana"
+    },
+    "social": {
+      "name": "Nalozi na društvenim mrežama",
+      "use": "Objavljuje ono što je odobreno i čita odgovore"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanje koje odstupaju od budžeta",
+    "content-due": "Sadržaj i objave na redu"
+  },
+  "firstTask": "Napiši kalendar sadržaja za sledeći mesec",
+  "records": {
+    "campaigns": "Reklamne kampanje",
+    "ads": "Dnevni rezultati oglasa",
+    "content": "Članci i stranice",
+    "posts": "Objave na društvenim mrežama"
+  }
+}

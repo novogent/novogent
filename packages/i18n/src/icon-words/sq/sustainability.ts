@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Qëndrueshmëria",
+  icons: {
+    dam: "Digë, ujë, elektricitet, energji, hidrocentral",
+    flower: "Lule, pranverë, natyrë, bimë, kopsht, luleshitës",
+    "flower-2": "Lule me kërcell, tulipan, luleshqerrë, pranverë, bimë, kopsht",
+    "house-plug": "Shtëpi me spinë, energji elektrike, shtëpi inteligjente, energji diellore",
+    leaf: "Gjethe, natyrë, bimë, mjedis, vjeshtë, organike",
+    "leafy-green": "Perime me gjethe, marule, sallatë, spinaq, ushqim i shëndetshëm",
+    recycle: "Riciklim, mjedis, mbeturina, natyrë, ekologji",
+    "solar-panel": "Panel diellor, energji diellore, elektricitet, çati, energji e rinovueshme",
+    sprout: "Filiz, fidan, rritje, farë, kopsht, bujqësi, natyrë",
+    sun: "Diell, mot, verë, modaliteti i çelët, nxehtë",
+    tractor: "Traktor, bujqësi, fermer, arë, korrje, fshat",
+    "trash-leaf": "Kosh plehrash me gjethe, kompost, mbetje organike, riciklim, mbetje ushqimore",
+    "tree-deciduous": "Pemë gjetherënëse, dru, natyrë, pyll, park, kopsht",
+    "tree-palm": "Palmë, pushime, plazh, ishull, verë",
+    "tree-pine": "Pishë, bredh, pyll, natyrë, krishtlindje, viti i ri",
+    trees: "Pemë të shumta, pyll, park, natyrë, hapësirë e gjelbër",
+    "utility-pole": "Shtyllë elektrike, linjë elektrike, shtyllë telefoni, kabllo",
+    vegan: "Vegan, vegjetarian, bimor, dietë, pa mish",
+    "waves-arrow-down": "Dallgë me shigjetë poshtë, niveli i ujit, zbaticë, det, ulje",
+    "waves-arrow-up": "Dallgë me shigjetë lart, niveli i ujit, baticë, det, përmbytje",
+    "waves-horizontal": "Dallgë, valë, det, ujë, not, oqean",
+    wind: "Erë, mot, fllad, stuhi, ajër",
+    "wind-arrow-down": "Erë me shigjetë poshtë, presion, era po bie, rrymë ajri",
+    "wind-arrow-up": "Erë me shigjetë lart, presion, era po forcohet, rrymë ajri",
+  },
+};

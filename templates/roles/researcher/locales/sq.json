@@ -1,0 +1,12 @@
+{
+  "title": "Kërkime",
+  "promise": "Gjen dhe verifikon gjëra për ty",
+  "purpose": "Kërkime dhe verifikim faktesh",
+  "keeps": {
+    "findings": "Gjetjet e kërkimeve dhe burimet e tyre, te research/"
+  },
+  "routines": {
+    "watch": "Çfarë ndryshoi këtë javë"
+  },
+  "firstTask": "Përshkruaj tre konkurrentët tanë më të afërt"
+}

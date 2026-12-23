@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Uredi meni",
+  saved: "Meni je sačuvan.",
+  undone: "Vraćen je prethodni meni.",
+  unavailable: "Meni nije učitan. Pokušajte ponovo.",
+  failed: "Meni nije sačuvan. Pokušajte ponovo.",
+  conflict:
+    "Meni je promijenjen na drugom mjestu. Ponovo otvorite uređivanje da vidite najnoviju verziju.",
+  hint: "Prevucite stranice i grupe gdje želite. Skrivene stranice ostaju pod „Više”.",
+  main: "Glavni meni",
+  show: "Prikaži u meniju: {{name}}",
+  hide: "Premjesti pod „Više”: {{name}}",
+  hidden: "Sada pod „Više”: {{name}}.",
+  allShown: "Sve stranice su u meniju. Prevucite stranicu ovamo da je sakrijete.",
+  up: "Pomjeri gore",
+  down: "Pomjeri dolje",
+  options: "Opcije: {{name}}",
+  moveTo: "Premjesti u",
+  empty: "Prevucite stranicu ovamo.",
+  addGroup: "Dodaj grupu",
+  addGroupHint: "Ili ispustite stranicu ovdje da s njom počnete novu grupu.",
+  groupName: "Naziv grupe",
+  untitled: "Nova grupa",
+  groupPlaceholder: "Učenje, putovanja…",
+  removeGroup: "Ukloni grupu, zadrži stranice",
+  titleError: "Dajte svakoj grupi drugačiji naziv.",
+  invalid:
+    "Provjerite je li naziv svake grupe drugačiji i pojavljuje li se svaka stranica samo jednom.",
+  limit: "Najveći broj grupa je {{max}}.",
+  placed: "{{name}}: {{group}}, {{position}}. mjesto.",
+  movedGroup: "Grupa {{name}} je sada {{position}}. po redu.",
+  ungrouped: "Stranice iz grupe {{name}} sada su u glavnom meniju.",
+  reset: "Vrati zadano",
+  undo: "Opozovi posljednje čuvanje",
+  save: "Sačuvaj meni",
+};

@@ -1,0 +1,141 @@
+import type { Translated } from "../../translation";
+
+export const rules: Translated = {
+  title: "Rialacha oibre",
+  intro:
+    "Conas is mian leat go n-oibreoidh do chuid Botanna. Leanann siad iad seo ón gcéad teachtaireacht eile. Is féidir leat a rá le Bot i gcomhrá freisin rud éigin a choinneáil mar riail.",
+  rowDetail: "Conas is mian leat go n-oibreoidh do chuid Botanna",
+  count_one: "Riail amháin",
+  count_two: "{{count}} riail",
+  count_few: "{{count}} riail",
+  count_many: "{{count}} riail",
+  count_other: "{{count}} riail",
+  loadError:
+    "Ní féidir na rialacha a lódáil faoi láthair. Féach an bhfuil an freastalaí ag rith agus bain triail eile as.",
+  add: "Cuir riail leis",
+  edit: "Cuir an riail in eagar",
+  view: "Riail oibre",
+  empty: "Níl aon riail ann fós",
+  emptyDetail:
+    "Scríobh uair amháin an rud a déarfá arís agus arís eile, mar shampla leagan amach tuairisce nó cad atá le seiceáil sula seoltar ríomhphost.",
+  binding: "Ceangailteach",
+  waiting: "Gan athbhreithniú fós",
+  waitingRemoval: "Bainte, gan athbhreithniú fós",
+  readWhen: "Le léamh: {{when}}",
+  writtenBy: "{{name}}, {{when}}",
+  writtenVia: "{{name}} tríd an mBot {{bot}}, {{when}}",
+  someone: "Duine éigin",
+  scope: {
+    label: "Cé dó",
+    person: "Domsa amháin",
+    team: "M’fhoireann",
+    bot: "Bot amháin",
+    company: "Gach duine",
+    onlyBot: "{{name}} amháin",
+    teamOf: "Foireann: {{name}}",
+    personHint:
+      "Leanann do chuid Botanna í nuair atá siad ag obair duit. Ní fheiceann aon duine eile í.",
+    teamHint:
+      "Baineann sí le hobair na foirne. Má tá duine eile i gceannas ar an bhfoireann, cuirtear an duine sin ar an eolas.",
+    botHint:
+      "Leanann an Bot í, is cuma cé dó a bhfuil sé ag obair. Is féidir le duine ar bith a bhainistíonn an Bot í a athrú.",
+    companyHint:
+      "Leanann gach Bot í láithreach. Cuirtear an t-úinéir ar an eolas agus is féidir leis an úinéir í a chur ar ceal.",
+    companyHintOwner: "Leanann gach Bot í, is cuma cé dó a bhfuil sé ag obair.",
+    pickTeam: "Foireann",
+    pickBot: "Bot",
+  },
+  groups: {
+    person: "Domsa amháin",
+    personFooter: "Ní fheiceann aon duine eile iad seo.",
+    company: "Gach duine",
+    order:
+      "Nuair a thagann dhá riail salach ar a chéile, is é an ceann is gaire a bhfuil feidhm leis: riail an duine, ansin riail an Bhot, riail na foirne agus riail gach duine. Tá riail cheangailteach os a gcionn ar fad.",
+  },
+  bot: {
+    row: "Rialacha oibre an Bhot {{name}}",
+    intro:
+      "Na rialacha a leanann {{name}} is cuma cé dó a bhfuil sé ag obair, an ceann is láidre ar dtús. Tá feidhm freisin leis na rialacha a scríobh tú duit féin amháin nuair atá sé ag obair duitse.",
+    own: "{{name}} amháin",
+    ownEmpty: "Níl aon riail dá chuid féin aige fós.",
+    above: "Óna fhoirne agus ó gach duine",
+    aboveFooter: "Tá an ceann is láidre ar dtús.",
+  },
+  form: {
+    title: "Teideal",
+    titlePlaceholder: "Praghsanna i luachana",
+    text: "An riail",
+    textPlaceholder:
+      "Scríobh praghsanna gan CBL i gcónaí, agus tabhair an t-iomlán le CBL thíos fúthu.",
+    when: "Cathain a léann na Botanna í",
+    always: "I gcónaí",
+    forWork: "D’obair áirithe",
+    work: "An obair lena mbaineann sí",
+    workPlaceholder: "Sula scríobhtar luachan",
+    guideHint:
+      "Osclaíonn na Botanna í nuair a thagann an obair sin chun cinn, agus mar sin is cuma má tá sí fada.",
+    alwaysHint: "Bíonn sí ag na Botanna i ngach comhrá. Coinnigh gearr í.",
+    binding: "Ceangailteach",
+    bindingHint: {
+      company: "Ní féidir le haon riail eile í a mhaolú, agus níl ach úinéir in ann í a athrú.",
+      team: "Ní féidir le foireann níos ísle, Bot ná duine í a mhaolú. Níl ach ceannaire na foirne nó úinéir in ann í a athrú.",
+      bot: "Ní féidir le duine a oibríonn leis an mBot í a mhaolú.",
+    },
+    save: "Sábháil",
+    remove: "Bain an riail",
+    locked: {
+      company: "Tá an riail seo ceangailteach, agus mar sin níl ach úinéir in ann í a athrú.",
+      team: "Níl ach ceannaire na foirne nó úinéir in ann an riail seo a athrú.",
+      bot: "Níl ach duine a bhainistíonn an Bot in ann an riail seo a athrú.",
+    },
+    refused: "Níl tú in ann an riail seo a athrú a thuilleadh. Tá sí faoi chúram duine eile anois.",
+    seeDecision: "Féach ar an athrú",
+  },
+  saved: "Sábháladh í. Leanfaidh do chuid Botanna í ón gcéad teachtaireacht eile.",
+  savedOwner: "Sábháladh í. Tá sí i bhfeidhm anois, agus cuireadh an t-úinéir ar an eolas.",
+  savedLead: "Sábháladh í. Tá sí i bhfeidhm anois, agus cuireadh ceannaire na foirne ar an eolas.",
+  removed: "Baineadh an riail.",
+  removedTold: "Baineadh an riail. Cuireadh an duine atá ina bun ar an eolas.",
+  undo: "Cuir ar ceal",
+  failed: "Níorbh fhéidir an riail a shábháil. Bain triail eile as.",
+  conflict: "D’athraigh duine éigin an riail seo idir an dá linn. Dún í agus oscail arís í.",
+  tooLong:
+    "Thógfadh na rialacha a bhíonn ag na Botanna i gcónaí {{used}} carachtar anseo, agus níl spás ach do {{max}}. Giorraigh í, nó déan riail d’obair áirithe di.",
+  tooMany:
+    "Tá spás anseo do {{max}} riail d’obair áirithe. Cuir na cinn a bhaineann le chéile in aon riail amháin.",
+  decision: {
+    title: {
+      added: "Riail nua: {{title}}",
+      changed: "Athraíodh riail: {{title}}",
+      removed: "Baineadh riail: {{title}}",
+      proposed: "Riail mholta: {{title}}",
+      proposedChange: "Athrú molta: {{title}}",
+      proposedRemoval: "Molta le baint: {{title}}",
+    },
+    by: "Iarrtha ag {{name}}",
+    proposedBy: "Molta ag {{name}}",
+    suggestion: "Moladh",
+    current: "Faoi láthair",
+    before: "Roimhe",
+    after: "Anois",
+    none: "Gan riail",
+    readWhen: "Le léamh: {{when}}",
+    everyone: "Do gach duine",
+    onlyYou: "Duitse amháin",
+    option: {
+      keep: "Coinnigh é",
+      undo: "Cuir ar ceal é",
+      edit: "Curtha in eagar",
+      accept: "Déan riail de",
+      decline: "Ná déan",
+    },
+    proposedHint:
+      "Molann {{name}} é seo ó obair a rinne sé uaidh féin. Ní leanfaidh aon duine é go dtí go nglacann tú leis.",
+    accepted: "Déanta. Beidh sí i bhfeidhm ón gcéad teachtaireacht eile.",
+    declined: "Diúltaíodh dó. Ní mholfaidh {{name}} arís é go ceann tamaill.",
+    hint: "Tá an t-athrú i bhfeidhm cheana do gach duine eile. I do chuid oibre féin, fanann an leagan roimhe go dtí go bhfreagraíonn tú. Cuirfear {{name}} ar an eolas faoi do chinneadh.",
+    kept: "Fanann an t-athrú.",
+    undone: "Cuireadh ar ceal é. Tá an leagan roimhe i bhfeidhm arís.",
+    replaced: "Tháinig athrú níos nuaí ina áit, {{when}}",
+  },
+};

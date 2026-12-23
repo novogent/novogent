@@ -1,0 +1,23 @@
+{
+  "title": "Klienditugi",
+  "promise": "Vastab klientidele lahkelt ja kiiresti",
+  "purpose": "Klientide küsimused ja mured",
+  "keeps": {
+    "questions": "Klientide küsimused saabumisest lahenduseni, kaustas records/tickets",
+    "answers": "Vastused, mida kliendid saavad, failis company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Koht, kuhu kliendid kirjutavad: e-post, vestlus või poe postkast",
+      "use": "Loeb küsimusi ja vastab neile"
+    }
+  },
+  "routines": {
+    "tickets-due": "Vastust ootavad kliendid",
+    "top-questions": "Mida kliendid küsivad"
+  },
+  "firstTask": "Kirjuta vastused kümnele kõige sagedasemale küsimusele",
+  "records": {
+    "tickets": "Klientide küsimused"
+  }
+}

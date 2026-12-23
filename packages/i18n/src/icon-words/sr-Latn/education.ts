@@ -1,0 +1,40 @@
+import type { Translated } from "../../translation";
+
+export const education: Translated = {
+  name: "Obrazovanje",
+  icons: {
+    backpack: "Ranac, školska torba, đak, izlet, kampovanje, putovanje",
+    book: "Knjiga, čitanje, biblioteka, roman, lektira, književnost",
+    "book-bookmark": "Knjiga sa obeleživačem, gde sam stao, čitanje, pročitaj kasnije, izvor",
+    "book-check": "Knjiga sa kvačicom, pročitano, naučeno, ispit, položeno",
+    "book-copy": "Kopija knjige, knjige, kopiraj, umnoži, repozitorijum",
+    "book-exclamation-point": "Knjiga sa uzvičnikom, upozorenje, važno, pažnja, pravilnik",
+    "book-minus": "Knjiga sa minusom, ukloni knjigu, izbaci, cenzura, zabranjena knjiga",
+    "book-open": "Otvorena knjiga, čitanje, učenje, stranica, časopis",
+    "book-open-check":
+      "Otvorena knjiga sa kvačicom, pročitano, lekcija završena, ispit, domaći urađen",
+    "book-open-text":
+      "Otvorena knjiga sa tekstom, uputstvo, priručnik, baza znanja, beleške sa predavanja",
+    "book-plus": "Knjiga sa plusom, nova knjiga, lista za čitanje, biblioteka",
+    "book-search": "Knjiga sa lupom, istraživanje, biblioteka, pronađi izvor, proučavanje",
+    calculator: "Kalkulator, digitron, računanje, budžet, knjigovodstvo, matematika",
+    eraser: "Gumica, gumica za brisanje, brisanje, olovka, škola, ispravi",
+    "graduation-cap": "Diplomska kapa, diploma, fakultet, škola, obrazovanje, student, matura",
+    highlighter: "Marker, signir, isticanje, podvlačenje, obeležavanje teksta",
+    lectern: "Govornica, govor, konferencija, predavanje, izlaganje, seminar",
+    library: "Biblioteka, knjige, čitanje, polica, obrazovanje",
+    "library-big": "Velika biblioteka, knjige, čitanje, arhiva, polica",
+    notebook: "Sveska, beleške, rokovnik, notes, dnevnik",
+    "notebook-pen": "Sveska sa olovkom, beleška, zapiši, pisanje, dnevnik",
+    "notepad-text": "Beležnica, beleške, notes, blokčić, planer",
+    "notepad-text-dashed": "Isprekidana beležnica, nacrt, šablon, blokčić",
+    "pencil-ruler": "Olovka i lenjir, dizajn, mera, crtanje, arhitekta, škola",
+    presentation: "Prezentacija, tabla, sastanak, predavanje, slajdovi, PowerPoint",
+    ruler: "Lenjir, mera, dužina, centimetar, škola, crtanje",
+    "ruler-dimension-line": "Lenjir sa mernom linijom, dimenzije, dužina, širina, centimetar",
+    school: "Škola, obrazovanje, učenik, đak, nastava, nastavnik, učionica",
+    "scratch-blocks": "Blokovi za programiranje, Scratch, programiranje za decu, učenje, robotika",
+    "square-library": "Biblioteka u kvadratu, knjige, čitanje, polica, obrazovanje",
+    university: "Fakultet, univerzitet, obrazovanje, student, studije, kampus",
+  },
+};

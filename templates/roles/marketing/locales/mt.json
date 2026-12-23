@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Iġib in-nies u juri x’ħadem",
+  "purpose": "Kampanji, kontenut u social media",
+  "keeps": {
+    "campaigns": "Il-kampanji tar-riklami, il-baġits u r-riżultati tagħhom, f’records/campaigns u records/ads",
+    "content": "Il-kalendarju tal-kontenut, mill-idea sal-pubblikazzjoni, f’records/content",
+    "posts": "Il-posts fuq is-social media u l-approvazzjoni tagħhom, f’records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Il-kont tar-riklami",
+      "use": "Jaqra r-riżultati u jibdel il-baġits skont il-pjan"
+    },
+    "social": {
+      "name": "Il-kontijiet tas-social media",
+      "use": "Jippubblika posts approvati u jaqra r-risposti"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanji barra mill-baġit",
+    "content-due": "Kontenut u posts li jmiss"
+  },
+  "firstTask": "Ikteb il-kalendarju tal-kontenut tax-xahar li ġej",
+  "records": {
+    "campaigns": "Kampanji ta’ riklami",
+    "ads": "Riżultati tar-riklami ta’ kuljum",
+    "content": "Artikli u paġni",
+    "posts": "Posts fuq is-social media"
+  }
+}

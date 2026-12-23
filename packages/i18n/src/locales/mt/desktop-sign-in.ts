@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Idħol mill-browser",
+  withBrowserHint: "Il-browser jista’ juża l-passkey tiegħek.",
+  starting: "Qed jinfetaħ il-browser…",
+  waitingTitle: "Kompli fil-browser",
+  waitingBody: "Idħol hemm u approva dan il-kodiċi. Din it-tieqa tidħol waħedha.",
+  code: "Kodiċi",
+  openAgain: "Erġa’ iftaħ il-browser",
+  cancel: "Ikkanċella",
+  denied: "Id-dħul ġie rrifjutat fil-browser.",
+  expired: "Il-kodiċi skada qabel ma ġie approvat.",
+  failed: "Id-dħul ma bediex. Ara l-konnessjoni u erġa’ pprova.",
+  tryAgain: "Erġa’ pprova",
+  approval: {
+    title: "Idħol fl-app tad-desktop",
+    signInFirst: "L-ewwel idħol hawn. Imbagħad approva l-kodiċi li turik l-app tad-desktop.",
+    body: "L-app tad-desktop ta’ Novogent trid tidħol bħala {{name}}. Approva biss jekk l-app tad-desktop tiegħek qed turi dan l-istess kodiċi bħalissa.",
+    approve: "Approva",
+    deny: "Irrifjuta",
+    working: "Qed jissejvja…",
+    approved: "L-app tad-desktop daħlet fil-kont. Tista’ tagħlaq din il-paġna.",
+    denied: "Irrifjutajt it-talba. L-app tad-desktop ma daħlitx fil-kont.",
+    invalid: "Dan il-kodiċi ma jaħdimx. Erġa’ ibda mill-app tad-desktop.",
+    expired: "Dan il-kodiċi skada. Erġa’ ibda mill-app tad-desktop.",
+    used: "Dan il-kodiċi diġà ntuża. Jekk hemm bżonn, erġa’ ibda mill-app tad-desktop.",
+    enterCode: "Kodiċi mill-app tad-desktop",
+    continue: "Kompli",
+    loadFailed: "Il-kodiċi ma ġiex iċċekkjat. Erġa’ pprova.",
+  },
+};

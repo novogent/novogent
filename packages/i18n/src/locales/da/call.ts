@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Ring op",
+  startLabel: "Ring til {{name}}",
+  heading: "Opkald med {{name}}",
+  back: "Tilbage til opkaldet",
+  onCall: "I opkald",
+  status: {
+    connecting: "Opretter forbindelse…",
+    listening: "Lytter",
+    transcribing: "Tænker",
+    thinking: "Tænker",
+    speaking: "Taler",
+    waiting: "{{name}} har brug for dig på skærmen",
+    ended: "Opkaldet er slut",
+    muted: "Mikrofonen er slået fra",
+  },
+  you: "Dig",
+  spokenMark: "Sagt i et opkald",
+  doneTalking: "Færdig med at tale",
+  mute: "Slå mikrofonen fra",
+  typeInstead: "Skriv i stedet",
+  end: "Læg på",
+  openChat: "Åbn chatten",
+  tryAgain: "Prøv igen",
+  chooseVoice: "Vælg en stemme",
+  turnByTurn: "Tal på skift",
+  problems: {
+    notSetUp: "{{name}} kan hverken høre eller tale endnu. Vælg en stemme for at komme i gang.",
+    notHeard: "Det var ikke til at høre. Sig det igen.",
+    notSent: "Det nåede ikke frem til {{name}}. Sig det igen.",
+    notSpoken: "Svaret kunne ikke læses højt. Du finder teksten i chatten.",
+    replyFailed: "{{name}} kunne ikke svare. Sig det igen, eller læg på.",
+    liveFailed: "Livestemmen til {{name}} faldt ud. Prøv igen, eller tal på skift.",
+  },
+};

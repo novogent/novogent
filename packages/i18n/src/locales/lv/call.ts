@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Zvanīt",
+  startLabel: "Zvanīt Botam {{name}}",
+  heading: "Zvans ar Botu {{name}}",
+  back: "Atpakaļ uz zvanu",
+  onCall: "Zvans",
+  status: {
+    connecting: "Savieno…",
+    listening: "Klausās",
+    transcribing: "Domā",
+    thinking: "Domā",
+    speaking: "Runā",
+    waiting: "{{name}} gaida jūs ekrānā",
+    ended: "Zvans beidzies",
+    muted: "Mikrofons izslēgts",
+  },
+  you: "Jūs",
+  spokenMark: "Teikts zvanā",
+  doneTalking: "Viss pateikts",
+  mute: "Izslēgt mikrofonu",
+  typeInstead: "Turpināt rakstot",
+  end: "Beigt zvanu",
+  openChat: "Atvērt čatu",
+  tryAgain: "Mēģināt vēlreiz",
+  chooseVoice: "Izvēlēties balsi",
+  turnByTurn: "Runāt pārmaiņus",
+  problems: {
+    notSetUp: "{{name}} vēl nevar dzirdēt un runāt. Lai sarunātos, izvēlieties balsi.",
+    notHeard: "Neizdevās saprast teikto. Pasakiet vēlreiz.",
+    notSent: "Teiktais nesasniedza Botu {{name}}. Pasakiet vēlreiz.",
+    notSpoken: "Neizdevās to pateikt balsī. Teksts ir čatā.",
+    replyFailed: "{{name}} nevarēja atbildēt. Pasakiet vēlreiz vai beidziet zvanu.",
+    liveFailed: "Bota {{name}} reāllaika balss pārtrūka. Mēģiniet vēlreiz vai runājiet pārmaiņus.",
+  },
+};

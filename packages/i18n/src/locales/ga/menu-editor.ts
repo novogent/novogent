@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const menuEditor: Translated = {
+  title: "Cuir an roghchlár in eagar",
+  saved: "Sábháladh an roghchlár.",
+  undone: "Athchóiríodh an roghchlár a bhí ann roimhe.",
+  unavailable: "Níorbh fhéidir an roghchlár a lódáil. Bain triail eile as.",
+  failed: "Níorbh fhéidir an roghchlár a shábháil. Bain triail eile as.",
+  conflict:
+    "Athraíodh an roghchlár in áit eile. Oscail an t-eagarthóir arís chun an leagan is déanaí a fheiceáil.",
+  hint: "Tarraing leathanaigh agus rannóga go dtí an áit is mian leat. Fanann leathanaigh fholaithe faoi “Tuilleadh”.",
+  main: "Príomhroghchlár",
+  show: "Taispeáin {{name}} sa roghchlár",
+  hide: "Bog {{name}} go “Tuilleadh”",
+  hidden: "Tá {{name}} faoi “Tuilleadh” anois.",
+  allShown: "Tá gach leathanach sa roghchlár. Tarraing leathanach anseo chun é a fholú.",
+  up: "Bog suas",
+  down: "Bog síos",
+  options: "Roghanna: {{name}}",
+  moveTo: "Bog go dtí",
+  empty: "Tarraing leathanach anseo.",
+  addGroup: "Cuir rannóg leis",
+  addGroupHint: "Nó scaoil leathanach anseo chun rannóg a thosú leis.",
+  groupName: "Ainm na rannóige",
+  untitled: "Rannóg nua",
+  groupPlaceholder: "Staidéar, taisteal…",
+  removeGroup: "Bain an rannóg, coinnigh na leathanaigh",
+  titleError: "Tabhair ainm difriúil do gach rannóg.",
+  invalid:
+    "Féach go bhfuil ainm difriúil ar gach rannóg agus nach bhfuil aon leathanach ann faoi dhó.",
+  limit: "Is féidir suas le {{max}} rannóg a chur leis.",
+  placed: "Tá {{name}} faoi “{{group}}”, ionad {{position}}.",
+  movedGroup: "Tá {{name}} in ionad {{position}} anois.",
+  ungrouped: "Tá na leathanaigh a bhí faoi “{{name}}” sa phríomhroghchlár anois.",
+  reset: "Athchóirigh na réamhshocruithe",
+  undo: "Cuir an tsábháil dheireanach ar ceal",
+  save: "Sábháil an roghchlár",
+};

@@ -1,0 +1,69 @@
+{
+  "title": "Spletna trgovina",
+  "promise": "Naročila, zaloga in stranke trgovine, vsak dan pod nadzorom",
+  "fits": "Trgovina, ki prodaja na spletu, na svoji strani ali na tržnicah: lastne izdelke, kupljeno blago ali blago, ki ga pošilja dobavitelj.",
+  "main": {
+    "keeps": {
+      "whole": "Celotna trgovina: cilji, načrt in zadeve za lastnika",
+      "suppliers": "Pogovori z dobavitelji in partnerji"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Zaloga, naročila in dostava",
+      "keeps": {
+        "stock": "Stanje zaloge, meje za naročanje in nabava",
+        "orders": "Naročila od oddaje do dostave in vrnjeno blago"
+      }
+    },
+    "marketing": {
+      "when": "Trgovina vsak mesec plačuje oglase ali objavlja več kot dvakrat na teden"
+    },
+    "finance": {
+      "when": "Več kot deset računov dobaviteljev na mesec ali pa lastnik do petega v mesecu ne ve, kakšen je bil dobiček",
+      "keeps": {
+        "money": "Računi dobaviteljev, izplačila in mesečni rezultat"
+      },
+      "firstTask": "Zapiši prihodke in stroške prejšnjega meseca"
+    },
+    "catalog": {
+      "purpose": "Strani izdelkov",
+      "when": "Več kot trideset strani izdelkov ali pa isto vprašanje o izdelkih pride petkrat na teden",
+      "keeps": {
+        "pages": "Strani izdelkov in slog trgovine"
+      },
+      "firstTask": "Oceni vse strani izdelkov in na novo napiši najslabšo"
+    }
+  },
+  "goals": {
+    "sales": "Prodaja ta mesec",
+    "shipped": "Pravočasno odposlana naročila",
+    "answered": "Pravočasno odgovorjena vprašanja"
+  },
+  "policy": {
+    "act": "Vsakdanje delo trgovine v okviru pravil: odgovarjanje strankam, popravljanje stanja zaloge, naročanje do meje, zamenjava izdelka z napako, pisanje strani in objav.",
+    "record": "Vračila denarja, nabava, nova obljuba o dostavi, spremembe objavljene strani izdelka.",
+    "refunds": "Vračilo denarja nad zneskom, ki ga dovoljujejo pravila trgovine, ali po izteku roka za vračilo.",
+    "prices": "Sprememba cene, popusta ali stroškov dostave.",
+    "claims": "Trditve o zdravju, varnosti ali sestavinah, ki jih dobavitelj ni pisno potrdil.",
+    "suppliers": "Nov dobavitelj ali dogovor z njim."
+  },
+  "routines": {
+    "brief": "Jutranji pregled",
+    "goals": "Stanje ciljev",
+    "sync": "Prenos naročil in zaloge iz trgovine",
+    "stock": "Nizka zaloga in zamujena naročila",
+    "tickets": "Stranke, ki čakajo",
+    "questions": "Kaj sprašujejo stranke",
+    "pace": "Kampanje, ki odstopajo od proračuna",
+    "content": "Vsebine in objave na vrsti",
+    "money": "Računi za plačilo",
+    "review": "Mesečni pregled ekipe"
+  },
+  "groups": {
+    "shop": "Ekipa trgovine"
+  },
+  "records": {
+    "bills": "Računi za plačilo"
+  }
+}

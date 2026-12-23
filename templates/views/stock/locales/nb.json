@@ -1,0 +1,17 @@
+{
+  "title": "Lager",
+  "promise": "Hva som går tomt først",
+  "use": "Lagertall for produkter mot bestillingsgrensene, laveste først",
+  "page": {
+    "low": "må bestilles",
+    "of": "grense"
+  },
+  "sample": {
+    "at": "I dag kl. 08:00",
+    "a": "Linforkle",
+    "b": "Eikebrett",
+    "c": "Keramikkopp",
+    "d": "Bomullsserviett",
+    "anote": "40 kommer på fredag"
+  }
+}

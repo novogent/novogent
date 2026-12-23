@@ -1,0 +1,23 @@
+{
+  "title": "ሶፍትዌር",
+  "promise": "ሶፍትዌርዎን ይገነባል፣ ይሞክራል፣ ያስተካክላል",
+  "purpose": "ኮድ፣ ሙከራዎች እና አዳዲስ ስሪቶች",
+  "keeps": {
+    "projects": "የሶፍትዌር ፕሮጀክቶች እና ምዕራፎቻቸው፣ በrecords/projects እና በrecords/milestones ውስጥ",
+    "code": "በprojects/ ውስጥ ያለው ኮድ እና ሙከራዎቹ"
+  },
+  "accounts": {
+    "repository": {
+      "name": "የኮድ ሪፖዚተሪው",
+      "use": "ኮዱን ያነባል፣ በቅርንጫፎች ላይ ይሠራል"
+    }
+  },
+  "routines": {
+    "milestones-due": "ሊዘገዩ የሚችሉ ምዕራፎች"
+  },
+  "firstTask": "እያንዳንዱን ፕሮጀክት አስጀምርና ያለበትን ሁኔታ ጻፍ",
+  "records": {
+    "projects": "የሶፍትዌር ፕሮጀክቶች",
+    "milestones": "ምዕራፎች"
+  }
+}

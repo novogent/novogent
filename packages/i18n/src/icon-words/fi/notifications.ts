@@ -1,0 +1,62 @@
+import type { Translated } from "../../translation";
+
+export const notifications: Translated = {
+  name: "Ilmoitukset",
+  icons: {
+    "alarm-clock": "Herätyskello, herätys, aamu, hälytys, muistutus",
+    "alarm-clock-check": "Herätyskello ja valintamerkki, herätys asetettu, muistutus, valmis",
+    "alarm-clock-minus": "Herätyskello ja miinusmerkki, poista herätys, poista muistutus",
+    "alarm-clock-off": "Yliviivattu herätyskello, herätys pois, äänetön, mykistetty",
+    "alarm-clock-plus": "Herätyskello ja plusmerkki, uusi herätys, aseta herätys, muistutus",
+    bell: "Soittokello, ilmoitus, muistutus, hälytys, kello, tiuku",
+    "bell-check": "Soittokello ja valintamerkki, ilmoitukset käytössä, muistutus, kuitattu",
+    "bell-dot": "Soittokello ja piste, uusi ilmoitus, lukematon, huomio",
+    "bell-electric": "Sähköinen soittokello, palohälytin, koulun kello, ovikello, hätätilanne",
+    "bell-minus": "Soittokello ja miinusmerkki, poista ilmoitus, poista muistutus, hiljennä",
+    "bell-off": "Yliviivattu soittokello, ilmoitukset pois, äänetön, älä häiritse",
+    "bell-plus": "Soittokello ja plusmerkki, uusi ilmoitus, lisää muistutus, lisää hälytys",
+    "bell-ring": "Soiva soittokello, ilmoitus, hälytys, muistutus, huomio",
+    check: "Valintamerkki, valmis, tehty, kyllä, oikein, ok",
+    "check-check": "Kaksi valintamerkkiä, luettu, toimitettu, nähty, vastaanotettu",
+    "check-line": "Alleviivattu valintamerkki, valmis, tehty, hyväksytty",
+    "circle-check": "Valintamerkki ympyrässä, valmis, onnistui, hyväksytty, tehty",
+    "circle-check-big": "Suuri valintamerkki ympyrässä, valmis, onnistui, hyväksytty, tehty",
+    "circle-dashed-check":
+      "Valintamerkki katkoviivaympyrässä, alustava hyväksyntä, tarkistus, luonnos hyväksytty",
+    "circle-exclamation-point": "Huutomerkki ympyrässä, varoitus, huomio, virhe, tärkeä",
+    "circle-fading-check": "Valintamerkki häipyvässä ympyrässä, vahvistetaan, käsitellään, kesken",
+    "circle-x": "Rasti ympyrässä, väärin, virhe, sulje, peruuta, epäonnistui",
+    "copy-check": "Kopio ja valintamerkki, kopioitu, monistettu, valitse kaikki",
+    "copy-x": "Kopio ja rasti, poista kopio, peruuta, sulje kaikki",
+    "exclamation-mark": "Huutomerkki, huomio, tärkeä, varoitus, kiireellinen",
+    "file-exclamation-point":
+      "Tiedosto ja huutomerkki, varoitus, puuttuva asiakirja, tärkeä, ongelma",
+    "image-exclamation-point": "Kuva ja huutomerkki, viallinen kuva, heikko tarkkuus, varoitus",
+    "laptop-minimal-check":
+      "Kannettava tietokone ja valintamerkki, läppäri, laite hyväksytty, yhdistetty",
+    megaphone: "Megafoni, markkinointi, mainos, tiedote, kampanja, kuulutus",
+    "megaphone-off": "Yliviivattu megafoni, ei tiedotteita, mainonta pois, hiljainen",
+    "message-circle-exclamation-point":
+      "Pyöreä puhekupla ja huutomerkki, ilmianto, varoitus, tärkeä viesti",
+    "message-square-dot": "Kulmikas puhekupla ja piste, uusi viesti, lukematon, ilmoitus",
+    "message-square-exclamation-point":
+      "Kulmikas puhekupla ja huutomerkki, ilmianto, varoitus, tärkeä viesti",
+    "notebook-dot": "Muistikirja ja piste, muistiinpano, merkintä, päiväkirja, vihko",
+    "octagon-exclamation-point": "Huutomerkki kahdeksankulmiossa, varoitus, vaara, huomio, virhe",
+    "octagon-x": "Rasti kahdeksankulmiossa, seis, stop, virhe, peruuta, varoitus",
+    "question-mark": "Kysymysmerkki, kysymys, ohje, apua, tuntematon, UKK",
+    "shield-exclamation-point": "Kilpi ja huutomerkki, turvavaroitus, riski, uhka, haavoittuvuus",
+    siren: "Hälytysvalo, sireeni, hätätilanne, poliisi, ambulanssi, hälytys",
+    "siren-off": "Yliviivattu hälytysvalo, ei hälytystä, sireeni pois, äänetön",
+    "square-check": "Valintamerkki neliössä, valintaruutu, tehty, valmis, tehtävä",
+    "square-check-big": "Suuri valintamerkki neliössä, valintaruutu, tehty, valmis, tehtävä",
+    "square-exclamation-point": "Huutomerkki neliössä, varoitus, huomio, tärkeä, ilmoitus",
+    "square-x": "Rasti neliössä, sulje, peruuta, poista, väärin",
+    "triangle-exclamation-point":
+      "Huutomerkki kolmiossa, varoituskolmio, varoitus, vaara, riski, huomio",
+    vibrate: "Värinä, puhelin, äänetön tila, ilmoitus, tärinä",
+    "vibrate-off": "Yliviivattu värinä, värinä pois, puhelin, ilmoitukset pois",
+    x: "Rasti, sulje, peruuta, poista, väärin, ruksi",
+    "x-line-top": "X ja yläviiva, keskiarvo, tilasto, matematiikka, x̄",
+  },
+};

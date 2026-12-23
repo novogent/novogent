@@ -1,0 +1,12 @@
+{
+  "title": "Rešerše",
+  "promise": "Hledá a ověřuje, co potřebujete vědět",
+  "purpose": "Rešerše a ověřování faktů",
+  "keeps": {
+    "findings": "Výsledky rešerší a jejich zdroje, v research/"
+  },
+  "routines": {
+    "watch": "Co se tento týden změnilo"
+  },
+  "firstTask": "Popiš naše tři nejbližší konkurenty"
+}

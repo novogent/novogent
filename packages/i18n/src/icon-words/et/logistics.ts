@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistika",
+  icons: {
+    barcode: "Vöötkood, triipkood, toode, kassa, laoseis, skannimine",
+    boxes: "Karbid, kastid, laoseis, ladu, tooted, kuubikud",
+    "boxes-linked": "Ühendatud karbid, plokiahel, tarneahel, seosed, moodulid",
+    "briefcase-conveyor-belt": "Pagasilint, kohver, lennujaam, pagas, reisimine",
+    container: "Merekonteiner, konteiner, kaubavedu, last, eksport, toll",
+    "door-closed-package": "Pakk ukse ees, kojutoomine, kuller, saadetis, kohaletoimetamine",
+    forklift: "Kahveltõstuk, tõstuk, ladu, kaup, tööstus, tõstmine",
+    package: "Pakk, saadetis, karp, tarne, toode, tellimus",
+    "package-2": "Pappkast, pakk, saadetis, tarne, ladu",
+    "package-arrow-bend-up-left":
+      "Pakk tagasinoolega, tagastamine, tagasisaatmine, vahetamine, tagastus",
+    "package-check": "Pakk linnukesega, kohale toimetatud, tellimus täidetud, pakk käes",
+    "package-minus": "Pakk miinusega, toote eemaldamine, laost maha, saadetis",
+    "package-open": "Avatud pakk, lahtipakkimine, pakk käes, tühi karp",
+    "package-pen": "Pakk pliiatsiga, tellimuse muutmine, paki märgistamine, toote andmed",
+    "package-plus": "Pakk plussiga, uus toode, kauba lisamine, uus tellimus",
+    "package-question-mark": "Pakk küsimärgiga, kadunud pakk, tundmatu pakk, kus on pakk",
+    "package-search": "Pakk luubiga, saadetise jälgimine, toote otsimine, tellimuse jälgimine",
+    route: "Marsruut, teekond, tee, reis, peatus, kaart",
+    "route-arrow-right": "Marsruut paremnoolega, ühesuunaline, teekond, suund",
+    "route-off": "Läbikriipsutatud marsruut, teekonda pole, marsruudi tühistamine, suletud tee",
+    "scan-barcode": "Vöötkood skannimisraamis, triipkoodi skannimine, toode, kassa, laoseis",
+    "ship-cargo": "Kaubalaev, konteinerlaev, eksport, import, sadam, meretransport",
+    trailer: "Haagis, järelhaagis, poolhaagis, kaubavedu, transport",
+    truck: "Veoauto, veok, tarne, kaubavedu, kuller, transport",
+    "truck-electric": "Elektriveoauto, elektriveok, tarne, keskkonnasäästlik vedu, laadimine",
+    van: "Kaubik, väikebuss, mahtuniversaal, transport, kullerauto, sõiduk",
+    warehouse: "Laohoone, ladu, laoseis, logistika, hoidla",
+  },
+};

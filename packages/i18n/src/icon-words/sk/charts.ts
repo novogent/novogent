@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Grafy",
+  icons: {
+    "chart-area": "Plošný graf, štatistika, report, dáta, analýza",
+    "chart-bar": "Pruhový graf, štatistika, porovnanie, report, dáta",
+    "chart-bar-big": "Hrubý pruhový graf, štatistika, report, dáta",
+    "chart-bar-decreasing": "Klesajúci pruhový graf, pokles, štatistika, report",
+    "chart-bar-increasing": "Rastúci pruhový graf, rast, nárast, štatistika, report",
+    "chart-bar-stacked": "Skladaný pruhový graf, rozdelenie, podiely, štatistika, report",
+    "chart-bell-curve":
+      "Gaussova krivka, normálne rozdelenie, zvonová krivka, štatistika, pravdepodobnosť",
+    "chart-candlestick": "Sviečkový graf, burza, akcie, investície, krypto, obchodovanie, kurz",
+    "chart-column": "Stĺpcový graf, štatistika, porovnanie, report, predaj",
+    "chart-column-big": "Hrubý stĺpcový graf, štatistika, report, dáta",
+    "chart-column-decreasing": "Klesajúci stĺpcový graf, pokles, štatistika, report",
+    "chart-column-increasing": "Rastúci stĺpcový graf, rast, nárast, predaj, štatistika",
+    "chart-column-stacked": "Skladaný stĺpcový graf, rozdelenie, podiely, štatistika, report",
+    "chart-gantt": "Ganttov diagram, plán projektu, časový plán, harmonogram, termíny",
+    "chart-line": "Čiarový graf, trend, vývoj, štatistika, report",
+    "chart-network": "Sieťový graf, prepojenia, vzťahy, uzly, sieť, klaster",
+    "chart-no-axes-column": "Stĺpcový graf bez osí, štatistika, report, poradie, anketa",
+    "chart-no-axes-column-decreasing": "Klesajúce stĺpce bez osí, pokles, graf, signál",
+    "chart-no-axes-column-increasing": "Rastúce stĺpce bez osí, rast, graf, signál, nárast",
+    "chart-no-axes-combined": "Kombinovaný graf bez osí, rast, analýza, report, štatistika",
+    "chart-no-axes-gantt": "Ganttov diagram bez osí, plán projektu, harmonogram, úlohy",
+    "chart-pie": "Koláčový graf, podiel, percentá, rozdelenie, rozpočet",
+    "chart-quadrant": "Kvadrantový graf, matica, SWOT, analýza rizík, priority, porovnanie",
+    "chart-radar": "Radarový graf, lúčový graf, pavučinový graf, výkon, porovnanie, profil",
+    "chart-scatter": "Bodový graf, body, korelácia, štatistika, analýza, dáta",
+    "chart-spline": "Krivkový graf, krivka, trend, funkcia, štatistika, report",
+    "diagram-flow-horizontal":
+      "Vodorovný vývojový diagram, myšlienková mapa, nápady, proces, brainstorming",
+    "diagram-flow-vertical":
+      "Zvislý vývojový diagram, pracovný postup, proces, rozhodovací strom, hierarchia",
+    "diagram-sankey": "Sankeyho diagram, tok, rozdelenie, presun, graf",
+    "file-chart-column": "Súbor so stĺpcovým grafom, report, štatistika, analýza, dokument",
+    "file-chart-column-increasing":
+      "Súbor s rastúcim grafom, report, rast, výsledky predaja, analýza",
+    "file-chart-line": "Súbor s čiarovým grafom, report, trend, analýza, dokument",
+    "file-chart-pie": "Súbor s koláčovým grafom, report, podiely, prehľad rozpočtu, analýza",
+    "folder-kanban": "Priečinok s kanbanom, projekt, nástenka, úlohy, plán",
+    gauge: "Tachometer, ukazovateľ, rýchlosť, výkon, tlak, meranie",
+    "graph-path": "Graf cesty, trasa, vetvenie, uzly, analýza, postup",
+    "graph-ring": "Kruhová sieť, cyklus, slučka, uzly, prepojenie, decentralizácia",
+    "graph-star": "Hviezdicová sieť, myšlienková mapa, nápady, stred, uzly, molekula",
+    kanban: "Kanban, nástenka, projekt, úlohy, plán práce, stĺpce",
+    "square-chart-gantt": "Ganttov diagram vo štvorci, plán projektu, harmonogram, úlohy",
+    "square-dashed-kanban":
+      "Kanban v prerušovanom štvorci, návrh nástenky, projekt, úlohy, šablóna",
+    "square-kanban": "Kanban vo štvorci, nástenka projektu, úlohy, plán práce",
+    "square-kanban-plus": "Kanban vo štvorci s plusom, nový projekt, nová nástenka, pridať úlohu",
+    "trending-down": "Klesajúci trend, pokles, strata, zníženie, graf",
+    "trending-up": "Rastúci trend, rast, nárast, zisk, úspech, graf",
+    "trending-up-down": "Kolísavý trend, neistota, výkyvy, odhad, predpoveď, burza",
+  },
+};

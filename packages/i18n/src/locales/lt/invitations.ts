@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const invitations: Translated = {
+  open: "Pakviesti žmonių",
+  title: "Kvietimai",
+  intro:
+    "Su kvietimo nuoroda paskyrą susikuria vienas žmogus. Kiekviena nuoroda veikia vieną kartą.",
+  label: "Kam skirta?",
+  labelHint: "Neprivaloma. Matote tik jūs.",
+  bots: "Botai šiam žmogui",
+  botsHint:
+    "Žmogus matys tik tuos Botus, kuriuos čia įjungsite. Vėliau tai galėsite pakeisti puslapyje „Komandos struktūra“.",
+  newPerson: "Naujas žmogus",
+  first: "Pirmiausia atsidaro",
+  theyChoose: "Pasirinks pats žmogus",
+  gives: "Botai: {{names}}",
+  create: "Sukurti kvietimo nuorodą",
+  creating: "Kuriama…",
+  readyTitle: "Kvietimo nuoroda paruošta",
+  readyNote: "Nukopijuokite ją ir nusiųskite žmogui. Daugiau ji nebus rodoma.",
+  link: "Kvietimo nuoroda",
+  copy: "Kopijuoti nuorodą",
+  copied: "Nukopijuota",
+  expires: "Galioja iki: {{time}}",
+  listTitle: "Visi kvietimai",
+  empty: "Kvietimų dar nėra.",
+  loadError: "Nepavyko įkelti kvietimų.",
+  untitled: "Kvietimas",
+  created: "Sukurta: {{time}}",
+  pending: "Laukia iki: {{time}}",
+  used: "Panaudojo {{name}}",
+  usedUnknown: "Panaudota",
+  expired: "Nebegalioja",
+  revoked: "Atšaukta",
+  revoke: "Atšaukti",
+  forbidden: "Pakviesti žmonių gali tik „Novogent“ įdiegęs žmogus.",
+};

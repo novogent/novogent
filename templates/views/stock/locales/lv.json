@@ -1,0 +1,17 @@
+{
+  "title": "Krājumi",
+  "promise": "Kas beigsies vispirms",
+  "use": "Preču atlikumi un pasūtīšanas sliekšņi, vispirms mazākie",
+  "page": {
+    "low": "jāpasūta",
+    "of": "slieksnis"
+  },
+  "sample": {
+    "at": "Šodien plkst. 08:00",
+    "a": "Lina priekšauts",
+    "b": "Ozolkoka paplāte",
+    "c": "Keramikas krūze",
+    "d": "Kokvilnas salvete",
+    "anote": "Piektdien pienāks 40"
+  }
+}

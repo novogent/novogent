@@ -1,0 +1,23 @@
+{
+  "title": "Tarkvaraarendus",
+  "promise": "Arendab, testib ja parandab sinu tarkvara",
+  "purpose": "Kood, testid ja väljalasked",
+  "keeps": {
+    "projects": "Tarkvaraprojektid ja nende vahe-eesmärgid, kaustades records/projects ja records/milestones",
+    "code": "Kood kaustas projects/ ja selle testid"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Koodirepositoorium",
+      "use": "Loeb koodi ja töötab harudes"
+    }
+  },
+  "routines": {
+    "milestones-due": "Ohus olevad vahe-eesmärgid"
+  },
+  "firstTask": "Käivita iga projekt ja pane kirja selle seis",
+  "records": {
+    "projects": "Tarkvaraprojektid",
+    "milestones": "Vahe-eesmärgid"
+  }
+}

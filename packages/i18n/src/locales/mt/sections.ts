@@ -1,0 +1,25 @@
+import type { Translated } from "../../translation";
+
+export const sections: Translated = {
+  name: "Isem tat-taqsima",
+  loose: "Chats oħra",
+  placeholder: "Klijenti, Dar…",
+  save: "Issejvja",
+  cancel: "Ikkanċella",
+  more: "Iktar għażliet għal {{name}}",
+  rename: "Ibdel l-isem",
+  moveUp: "Mexxi ’l fuq",
+  moveDown: "Mexxi ’l isfel",
+  delete: "Ħassar it-taqsima",
+  deleted: "It-taqsima {{name}} tħassret",
+  undo: "Reġġa’ lura",
+  emptyTouch: "Żomm Bot magħfus biex tmexxih hawn.",
+  emptyPointer: "Kaxkar Bot hawn, jew agħfsu bil-buttuna tal-lemin biex tmexxih.",
+  unread_one: "wieħed ġdid",
+  unread_two: "tnejn ġodda",
+  unread_few: "{{count}} ġodda",
+  unread_many: "{{count}} ġodda",
+  unread_other: "{{count}} ġodda",
+  failed: "Hermes ma żammx il-bidla. Erġa’ pprova.",
+  unavailable: "Dan Hermes ma jistax iżomm taqsimiet.",
+};

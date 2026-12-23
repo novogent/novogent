@@ -1,0 +1,22 @@
+{
+  "title": "Pénzforgalom",
+  "promise": "Mi jött be, mi ment ki, és mi esedékes",
+  "use": "A cég pénze egy időszakban: egyenleg, bejövő és kimenő pénz, és ami legközelebb esedékes",
+  "page": {
+    "balance": "Egyenleg",
+    "in": "Bejött",
+    "out": "Kiment",
+    "due": "Esedékes"
+  },
+  "sample": {
+    "period": "december",
+    "w1": "1. hét",
+    "w2": "2. hét",
+    "w3": "3. hét",
+    "w4": "4. hét",
+    "a": "Számla, Bayview Hotel",
+    "aday": "péntek",
+    "b": "Bérleti díj",
+    "bday": "január 1."
+  }
+}

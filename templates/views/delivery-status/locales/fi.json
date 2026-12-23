@@ -1,0 +1,26 @@
+{
+  "title": "Projektien tilanne",
+  "promise": "Mitkä projektit ovat aikataulussa ja mitkä eivät",
+  "use": "Käynnissä olevat projektit, niiden seuraava välitavoite, sen päivä ja se, ollaanko aikataulussa",
+  "page": {
+    "ontime": "projektia aikataulussa",
+    "on-track": "Aikataulussa",
+    "at-risk": "Vaarassa",
+    "late": "Myöhässä"
+  },
+  "sample": {
+    "at": "Maanantai 14. joulukuuta",
+    "a": "Asiakasportaali",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta asiakkaalle",
+    "adue": "Perjantai",
+    "anote": "Odottaa testitilejä",
+    "b": "Tilaussovellus",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Julkaisu sovelluskaupassa",
+    "bdue": "18. joulukuuta",
+    "c": "Oma verkkosivusto",
+    "cmile": "Ensimmäinen luonnos",
+    "cdue": "8. tammikuuta"
+  }
+}

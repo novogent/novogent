@@ -1,0 +1,23 @@
+{
+  "title": "Fejlesztés",
+  "promise": "Megírja, teszteli és javítja a szoftveredet",
+  "purpose": "Kód, tesztek és kiadások",
+  "keeps": {
+    "projects": "Szoftverprojektek és a mérföldköveik, itt: records/projects és records/milestones",
+    "code": "A projects/ mappában lévő kód és a tesztjei"
+  },
+  "accounts": {
+    "repository": {
+      "name": "A kódtároló",
+      "use": "Olvassa a kódot, és külön ágakon dolgozik"
+    }
+  },
+  "routines": {
+    "milestones-due": "Veszélyben lévő mérföldkövek"
+  },
+  "firstTask": "Indíts el minden projektet, és jegyezd fel, milyen állapotban van",
+  "records": {
+    "projects": "Szoftverprojektek",
+    "milestones": "Mérföldkövek"
+  }
+}

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "تماس",
+  startLabel: "تماس با {{name}}",
+  heading: "تماس با {{name}}",
+  back: "بازگشت به تماس",
+  onCall: "در تماس",
+  status: {
+    connecting: "در حال اتصال…",
+    listening: "در حال شنیدن",
+    transcribing: "در حال فکر کردن",
+    thinking: "در حال فکر کردن",
+    speaking: "در حال صحبت کردن",
+    waiting: "{{name}} روی صفحه منتظر شماست",
+    ended: "تماس تمام شد",
+    muted: "بی‌صدا",
+  },
+  you: "شما",
+  spokenMark: "در تماس گفته شد",
+  doneTalking: "حرفم تمام شد",
+  mute: "بی‌صدا کردن",
+  typeInstead: "نوشتن به‌جای صحبت",
+  end: "پایان تماس",
+  openChat: "باز کردن گفتگو",
+  tryAgain: "تلاش دوباره",
+  chooseVoice: "انتخاب صدا",
+  turnByTurn: "صحبت نوبتی",
+  problems: {
+    notSetUp: "{{name}} هنوز نمی‌تواند بشنود یا صحبت کند. برای صحبت کردن یک صدا انتخاب کنید.",
+    notHeard: "حرف شما واضح نبود. دوباره بگویید.",
+    notSent: "حرف شما به {{name}} نرسید. دوباره بگویید.",
+    notSpoken: "این پاسخ با صدا پخش نشد. متنش در گفتگو هست.",
+    replyFailed: "{{name}} پاسخ نداد. دوباره بگویید یا تماس را تمام کنید.",
+    liveFailed: "صدای زندهٔ {{name}} قطع شد. دوباره امتحان کنید یا نوبتی صحبت کنید.",
+  },
+};

@@ -1,0 +1,151 @@
+{
+  "title": "Aģentūra",
+  "promise": "Mārketings un programmatūra klientiem, no pirmās sarunas līdz apmaksātam rēķinam",
+  "fits": "Aģentūrai vai studijai, kas strādā klientiem: mārketings, saturs, dizains, tīmekļa vietnes vai programmatūra ar samaksu par mēnesi, stundu vai projektu.",
+  "units": {
+    "clients": "klienti",
+    "leads": "potenciālie klienti"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Visa aģentūra: mērķi, plāns un tas, kas jāizlemj īpašniekam",
+      "priorities": "Prioritātes starp komandām"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Procesu vadība un finanses",
+      "keeps": {
+        "books": "Rēķini, darba laika uzskaite, likmes un līgumi",
+        "review": "Riskantu darbu pārbaude, pirms tie tiek nodoti"
+      }
+    },
+    "sales": {
+      "purpose": "Jauni klienti"
+    },
+    "growth": {
+      "purpose": "Mārketinga klienti",
+      "keeps": {
+        "clients": "Mārketinga klienti: stratēģija un nedēļas pārskati",
+        "rest": "Mārketinga darbi, ko komandā vēl nepārzina neviens Bots"
+      },
+      "firstTask": "Uzraksti par katru mārketinga klientu vienas lapas kopsavilkumu"
+    },
+    "delivery": {
+      "purpose": "Programmatūras projekti",
+      "when": "Parakstīts pirmais programmatūras projekts vai vienlaikus norit divi",
+      "keeps": {
+        "projects": "Programmatūras projekti: starpmērķi, riski un klientu apstiprinājumi",
+        "queue": "Izstrādes komandas darbu rinda"
+      },
+      "firstTask": "Pieraksti visus aktīvos projektus un to starpmērķus"
+    },
+    "seo": {
+      "purpose": "Optimizācija meklētājiem",
+      "when": "Par optimizāciju meklētājiem maksā trīs klienti",
+      "keeps": {
+        "rankings": "Visu klientu pozīcijas meklētājos, tehniskie uzlabojumi un pāradresācijas"
+      },
+      "firstTask": "Pieraksti, kādā vietā meklētājos ir katrs klients"
+    },
+    "content": {
+      "purpose": "Raksti, lapas un e-pasta vēstules",
+      "when": "Klientiem apsolītas vairāk nekā desmit satura vienības mēnesī",
+      "keeps": {
+        "calendar": "Darba uzdevumi, melnraksti un satura kalendārs"
+      },
+      "firstTask": "Uzraksti katram klientam nākamo četru nedēļu saturu"
+    },
+    "ads": {
+      "purpose": "Reklāmas kampaņas",
+      "when": "Darbojas vairāk nekā trīs reklāmas konti vai izdevumi reklāmai pārsniedz 10 000 USD mēnesī",
+      "keeps": {
+        "campaigns": "Reklāmas kampaņas: budžeti, izdevumi un atdeve"
+      },
+      "firstTask": "Pieraksti visas aktīvās kampaņas un to budžetus"
+    },
+    "social": {
+      "purpose": "Sociālie tīkli",
+      "when": "Vismaz diviem klientiem ieraksti jāpublicē katru dienu",
+      "keeps": {
+        "posts": "Ieraksti sociālajos tīklos, to apstiprināšana un atbildes sekotājiem"
+      },
+      "firstTask": "Pieraksti visus ieplānotos ierakstus un to, vai tie ir apstiprināti"
+    },
+    "design": {
+      "purpose": "Ekrāni un dizaina sistēmas",
+      "when": "Neviens jauns projekts nevar sākties, kamēr nav dizaina",
+      "keeps": {
+        "screens": "Ekrāni, dizaina sistēmas un dizaina apstiprinājumi"
+      },
+      "firstTask": "Savāc visu klientu dizainu vienuviet"
+    },
+    "dev": {
+      "purpose": "Klientu kods",
+      "when": "Botam `delivery` katru nedēļu jāraksta kods",
+      "keeps": {
+        "code": "Klientu kods: katra izmaiņa tiek pārbaudīta, pirms to uzskata par pabeigtu"
+      }
+    },
+    "qa": {
+      "purpose": "Testēšana",
+      "when": "Katru nedēļu iznāk jauna versija vai klients mēnesī divas reizes atrod kļūdu, ko palaidām garām",
+      "keeps": {
+        "tests": "Testi, versiju pārbaudes un kļūdu pieteikumi"
+      },
+      "firstTask": "Palaid visu projektu testus un katram projektam uzraksti, kas jāpārbauda pirms versijas izlaišanas"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Klientu Search Console konti",
+      "use": "Lasa pozīcijas un pārmeklēšanas kļūdas"
+    },
+    "ads": {
+      "name": "Klientu reklāmas konti",
+      "use": "Lasa rezultātus un maina budžetus apstiprinātās kopsummas robežās"
+    },
+    "social": {
+      "name": "Klientu sociālo tīklu konti",
+      "use": "Publicē apstiprinātus ierakstus un lasa atbildes"
+    }
+  },
+  "goals": {
+    "revenue": "Ikmēneša regulārie ieņēmumi",
+    "clients": "Klienti ar mēneša maksu",
+    "onTime": "Laikā sasniegtie starpmērķi",
+    "leads": "Piemēroti potenciālie klienti šomēnes",
+    "adReturn": "Klientu reklāmas atdeve šomēnes"
+  },
+  "policy": {
+    "act": "Darbi klientiem parakstītā apjoma, cenrāža un apstiprinātā budžeta robežās: rakstīt, izstrādāt, publicēt testa vietnē, pārdalīt budžetu, nemainot kopsummu.",
+    "record": "Budžeta izmaiņas virs 10%, versiju izlaišana klientu lietotājiem, viss, ko klientam nosūta aģentūras vārdā.",
+    "contracts": "Parakstīt, mainīt vai izbeigt līgumu ar klientu.",
+    "prices": "Cena, atlaide vai mēneša maksa, kuras nav cenrādī.",
+    "release": "Izlaist klienta programmatūru lietotājiem bez klienta rakstiskas piekrišanas.",
+    "claims": "Apgalvojumi par veselību, finansēm vai tiesībām klienta tekstos, kamēr tos nav apstiprinājis speciālists."
+  },
+  "routines": {
+    "brief": "Rīta apskats",
+    "goals": "Mērķu skaitļi",
+    "leads": "Potenciālie klienti, kam laiks rakstīt",
+    "money": "Maksājumi, kam pienācis termiņš",
+    "unbilled": "Darbi bez rēķina",
+    "reports": "Nedēļas pārskati klientiem",
+    "pace": "Kampaņas, kas novirzījušās no budžeta",
+    "content": "Saturs, kam pienācis termiņš",
+    "posts": "Ieraksti, kas gaida apstiprinājumu",
+    "ranks": "Meklējumi, kuros pozīcija kritusies",
+    "milestones": "Apdraudētie starpmērķi",
+    "tests": "Nakts testi",
+    "review": "Mēneša komandas izvērtējums"
+  },
+  "groups": {
+    "leads": "Komandu vadītāji",
+    "growth": "Mārketinga komanda",
+    "delivery": "Izstrādes komanda"
+  },
+  "records": {
+    "rankings": "Pozīcijas meklētājos"
+  }
+}

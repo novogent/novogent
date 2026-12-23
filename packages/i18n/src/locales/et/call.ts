@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Helista",
+  startLabel: "Helista Botile {{name}}",
+  heading: "Kõne Botiga {{name}}",
+  back: "Tagasi kõnesse",
+  onCall: "Kõne käib",
+  status: {
+    connecting: "Ühendamine…",
+    listening: "Kuulab",
+    transcribing: "Mõtleb",
+    thinking: "Mõtleb",
+    speaking: "Räägib",
+    waiting: "{{name}} ootab sind ekraanil",
+    ended: "Kõne lõppes",
+    muted: "Vaigistatud",
+  },
+  you: "Sina",
+  spokenMark: "Öeldud kõnes",
+  doneTalking: "Olen lõpetanud",
+  mute: "Vaigista",
+  typeInstead: "Kirjuta hoopis",
+  end: "Lõpeta kõne",
+  openChat: "Ava vestlus",
+  tryAgain: "Proovi uuesti",
+  chooseVoice: "Vali hääl",
+  turnByTurn: "Räägi kordamööda",
+  problems: {
+    notSetUp: "{{name}} ei saa veel kuulda ega rääkida. Rääkimiseks vali hääl.",
+    notHeard: "Öeldust ei saanud aru. Ütle uuesti.",
+    notSent: "Öeldu ei jõudnud Botini {{name}}. Ütle uuesti.",
+    notSpoken: "Seda ei õnnestunud ette lugeda. Tekst on vestluses.",
+    replyFailed: "{{name}} ei saanud vastata. Ütle uuesti või lõpeta kõne.",
+    liveFailed: "Boti {{name}} reaalajas hääl katkes. Proovi uuesti või räägi kordamööda.",
+  },
+};

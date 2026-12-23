@@ -1,0 +1,22 @@
+{
+  "title": "Prodajni levak",
+  "promise": "Koliko je potencijalnih klijenata na svakom koraku",
+  "use": "Dokle su stigli potencijalni klijenti, koliko ih postaje klijent i kome se prvo treba javiti",
+  "page": {
+    "won": "potencijalnih klijenata je pridobijeno",
+    "next": "Sledeće"
+  },
+  "sample": {
+    "period": "Decembar",
+    "new": "Novi",
+    "talk": "U pregovorima",
+    "offer": "Ponuda poslata",
+    "won": "Dobijeni",
+    "a": "Hotel Bayview",
+    "astep": "Pozovi u vezi sa ponudom",
+    "b": "Ordinacija Oak Street",
+    "bstep": "Pošalji cenovnik",
+    "today": "Danas",
+    "friday": "petak"
+  }
+}

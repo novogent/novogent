@@ -1,0 +1,24 @@
+{
+  "title": "Ìṣàkóso iṣẹ́",
+  "promise": "Ó ń jẹ́ kí ọjà àti ìbéèrè ọjà máa lọ déédéé",
+  "purpose": "Ọjà tó wà nílẹ̀, ìbéèrè ọjà àti olùpèsè ọjà",
+  "keeps": {
+    "stock": "Iye ọjà tó wà nílẹ̀ àti ààlà àtúnrà, nínú records/products",
+    "orders": "Ìbéèrè ọjà láti ìgbà tó wọlé títí tó fi dé ọwọ́ oníbàárà, nínú records/orders",
+    "suppliers": "Ọjà rírà àti olùpèsè ọjà"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Ṣọ́ọ̀bù tàbí áàpù ìbéèrè ọjà",
+      "use": "Ó ń ka ìbéèrè ọjà àti ọjà tó wà nílẹ̀, ó sì ń sàmì sí èyí tó ti lọ"
+    }
+  },
+  "routines": {
+    "stock-orders": "Ọjà tó ń tán lọ àti ìbéèrè tó pẹ́"
+  },
+  "firstTask": "Ka ọjà tó wà nílẹ̀, kí o sì yan ààlà àtúnrà",
+  "records": {
+    "products": "Ọjà",
+    "orders": "Ìbéèrè ọjà"
+  }
+}

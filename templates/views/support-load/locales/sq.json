@@ -1,0 +1,20 @@
+{
+  "title": "Pyetjet e klientëve",
+  "promise": "Çfarë pyetën klientët dhe kush pret ende",
+  "use": "Pyetjet e klientëve në një periudhë: të zgjidhura, ende të hapura, me vonesë, dhe temat më të shpeshta",
+  "page": {
+    "solved": "të zgjidhura",
+    "open": "Të hapura",
+    "late": "Me vonesë",
+    "answer": "Koha e përgjigjes",
+    "topics": "Më të pyeturat"
+  },
+  "sample": {
+    "period": "Këtë javë",
+    "answer": "2 orë",
+    "a": "Ku është porosia ime?",
+    "acause": "Emaili i gjurmimit niset një ditë me vonesë",
+    "b": "Kthimet",
+    "c": "Masat"
+  }
+}

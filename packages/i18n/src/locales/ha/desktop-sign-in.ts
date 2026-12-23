@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Shiga da burauza",
+  withBrowserHint: "Burauzarku na iya amfani da mabuɗin shigarku.",
+  starting: "Ana buɗe burauzarku…",
+  waitingTitle: "Ku ci gaba a burauza",
+  waitingBody: "Ku shiga a can, ku amince da wannan lambar. Wannan tagar za ta shiga da kanta.",
+  code: "Lamba",
+  openAgain: "Sake buɗe burauza",
+  cancel: "Soke",
+  denied: "An ƙi shigar a burauza.",
+  expired: "Lambar ta ƙare kafin a amince da ita.",
+  failed: "An kasa fara shiga. Ku duba intanet, sannan ku sake gwadawa.",
+  tryAgain: "Sake gwadawa",
+  approval: {
+    title: "Shiga manhajar kwamfuta",
+    signInFirst: "Ku fara shiga a nan. Sannan ku amince da lambar da manhajar kwamfuta ke nunawa.",
+    body: "Manhajar kwamfuta ta Novogent na neman shiga da asusun {{name}}. Ku amince ne kawai idan manhajar kwamfutarku na nuna wannan lambar a yanzu.",
+    approve: "Amince",
+    deny: "Ƙi",
+    working: "Ana ajiyewa…",
+    approved: "An shiga a manhajar kwamfuta. Kuna iya rufe wannan shafin.",
+    denied: "An ƙi. Ba a shiga a manhajar kwamfuta ba.",
+    invalid: "Wannan lambar ba ta aiki. Ku sake farawa a manhajar kwamfuta.",
+    expired: "Wannan lambar ta ƙare. Ku sake farawa a manhajar kwamfuta.",
+    used: "An riga an yi amfani da wannan lambar. Idan kuna buƙata, ku sake farawa a manhajar kwamfuta.",
+    enterCode: "Lamba daga manhajar kwamfuta",
+    continue: "Ci gaba",
+    loadFailed: "An kasa duba lambar. Ku sake gwadawa.",
+  },
+};

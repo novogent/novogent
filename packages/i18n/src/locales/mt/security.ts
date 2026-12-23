@@ -1,0 +1,52 @@
+import type { Translated } from "../../translation";
+
+export const security: Translated = {
+  title: "Dħul u sigurtà",
+  loadFailed: "Din il-parti ma llowdjatx. Erġa’ pprova.",
+  confirm: {
+    title: "Ikkonferma min int",
+    body: "Għas-sigurtà tiegħek, erġa’ idħol qabel tkompli.",
+    passkey: "Ikkonferma b’passkey",
+    password: "Password",
+    submit: "Ikkonferma bil-password",
+    working: "Qed jiċċekkja…",
+  },
+  passkeys: {
+    title: "Passkeys",
+    footer:
+      "B’passkey tidħol bil-marka ta’ subgħajk, b’wiċċek jew bil-PIN tal-apparat. Taħdem fl-indirizz prinċipali ta’ dan l-ispazju tax-xogħol.",
+    unnamed: "Passkey",
+    added: "Miżjuda: {{date}}",
+    empty: "Għad m’hemmx passkeys",
+    add: "Żid passkey",
+    adding: "Qed jistenna l-passkey…",
+    remove: "Neħħi",
+    lastWayIn: "Żid password jew passkey oħra qabel tneħħi l-unika passkey li għandek.",
+    notHere: "Il-passkeys ma jaħdmux f’din it-tieqa jew f’dan l-indirizz.",
+  },
+  password: {
+    title: "Password",
+    footer: "Uża l-password fejn il-passkeys ma jaħdmux, bħal fl-app tad-desktop.",
+    isSet: "Issettjata",
+    none: "M’hemmx",
+    setUp: "Issettja password ta’ riżerva",
+    change: "Ibdel il-password",
+    current: "Password ta’ bħalissa",
+    new: "Password ġdida",
+    save: "Issejvja l-password",
+    saving: "Qed jissejvja…",
+    saved: "Il-password ġiet issejvjata.",
+    changed: "Il-password inbidlet. L-apparati l-oħra tiegħek ħarġu mill-kont.",
+    cancel: "Ikkanċella",
+  },
+  devices: {
+    title: "Apparati",
+    footer: "Meta toħroġ minn apparat, id-dħul jintemm fuqu. Tista’ terġa’ tidħol minnu.",
+    thisDevice: "Dan l-apparat",
+    lastActive: "L-aħħar użu: {{time}}",
+    desktop: "App tad-desktop ta’ Novogent",
+    unknown: "Apparat mhux magħruf",
+    signOut: "Oħroġ",
+    signOutOthers: "Oħroġ mill-apparati l-oħra kollha",
+  },
+};

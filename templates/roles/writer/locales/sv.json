@@ -1,0 +1,9 @@
+{
+  "title": "Text",
+  "promise": "Gör tydliga texter av lösa idéer",
+  "purpose": "Skriva och redigera",
+  "keeps": {
+    "voice": "Företagets tonalitet och texter, i writing/"
+  },
+  "firstTask": "Beskriv vår tonalitet utifrån det vi redan har skrivit"
+}

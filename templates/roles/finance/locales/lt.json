@@ -1,0 +1,28 @@
+{
+  "title": "Finansai",
+  "promise": "Žino, kas kam skolingas ir iki kada",
+  "purpose": "Sąskaitos, mokėjimai ir pinigai",
+  "keeps": {
+    "invoices": "Išrašytos sąskaitos ir klientų skolos (records/invoices)",
+    "bills": "Gautos sąskaitos ir jų apmokėjimo terminai (records/bills)",
+    "rates": "Kainos ir valandiniai įkainiai (records/rates)"
+  },
+  "accounts": {
+    "books": {
+      "name": "Apskaitos programa arba banko išrašas",
+      "use": "Skaito gautus ir išsiųstus mokėjimus, bet pinigų niekada nejudina"
+    }
+  },
+  "routines": {
+    "money-due": "Artėjantys mokėjimai",
+    "unbilled": "Darbai, už kuriuos dar neišrašyta sąskaita"
+  },
+  "firstTask": "Surašyk, kas skolingas mums ir kam skolingi mes",
+  "records": {
+    "clients": "Klientai",
+    "invoices": "Išrašytos sąskaitos",
+    "bills": "Mokėtinos sąskaitos",
+    "time": "Dirbtos valandos",
+    "rates": "Valandiniai įkainiai"
+  }
+}

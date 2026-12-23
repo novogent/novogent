@@ -1,0 +1,22 @@
+{
+  "title": "Pardavimai",
+  "promise": "Nepamiršta nė vieno potencialaus kliento",
+  "purpose": "Potencialūs klientai, pasiūlymai ir priminimai",
+  "keeps": {
+    "leads": "Potencialūs klientai ir kitas žingsnis su kiekvienu (records/leads)",
+    "offers": "Pasiūlymai ir tolesnis bendravimas, kol klientas sutiks arba atsisakys"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Pašto dėžutė, į kurią rašo potencialūs klientai",
+      "use": "Skaito naujas užklausas ir rengia atsakymų juodraščius"
+    }
+  },
+  "routines": {
+    "leads-due": "Potencialūs klientai, kuriems laikas parašyti"
+  },
+  "firstTask": "Surašyk visus dar neapsisprendusius potencialius klientus",
+  "records": {
+    "leads": "Potencialūs klientai"
+  }
+}

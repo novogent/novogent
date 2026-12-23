@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} vrea să ruleze o comandă",
+    folder: "{{name}} vrea să vadă ce este într-un folder",
+    folderWrite: "{{name}} vrea să modifice fișiere dintr-un folder",
+    site: "{{name}} vrea acces la {{host}}",
+    screen: "{{name}} vrea să își folosească computerul",
+    reason: "De ce întreabă: {{reason}}",
+    once: "Permite",
+    session: "Permite în această conversație",
+    always: "Permite mereu",
+    deny: "Nu permite",
+    denyWithReason: "Nu permite și spune de ce",
+    reasonLabel: "Ce vrei să facă {{name}} în schimb?",
+    reasonPlaceholder: "Opțional",
+    sendDeny: "Nu permite",
+    showMore: "Afișează mai mult",
+    showLess: "Afișează mai puțin",
+    more: "Mai multe opțiuni",
+  },
+  question: {
+    from: "Întrebare de la {{name}}",
+    several: "Câteva întrebări",
+    step: "Întrebarea {{current}} din {{total}}",
+    suggests: "{{name}} recomandă",
+    write: "Scrie alt răspuns",
+    typeAnswer: "Scrie răspunsul",
+    send: "Trimite",
+    skip: "Omite",
+  },
+  secret: {
+    title: "{{name}} are nevoie de o cheie",
+    field: "Cheie",
+    note: "Se păstrează în setările Botului {{name}}, niciodată în această conversație.",
+    save: "Salvează",
+    waitsForManager:
+      "Doar cine administrează {{name}} îi poate da o cheie sau date de conectare de păstrat. Cere-i persoanei respective să le adauge sau alege „Nu acum” ca să continui fără ele.",
+  },
+  request: {
+    title: "{{name}} cere o cheie sau o parolă",
+    note: "Ajunge direct acolo unde se păstrează. {{name}} nu o vede niciodată și nu apare în această conversație.",
+    goesTo: "Ajunge la: {{hosts}}",
+    says: "Mesaj de la {{name}}: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Configurează serviciul folosit de un instrument al unui Bot",
+      },
+      accounts: {
+        addKey: "Adaugă o cheie la un serviciu de modele",
+        probeServer: "Verifică un server de modele la adresa lui",
+        saveServer: "Salvează un server de modele pentru toți Boții",
+      },
+      backups: {
+        restore: "Înlocuiește tot ce este în Novogent cu un backup, apoi repornește",
+        setS3: "Stabilește spațiul de stocare în care se încarcă backupurile",
+      },
+      computer: {
+        answerSetup: "Folosește parola serverului la configurarea computerului",
+      },
+      connections: {
+        addByAddress: "Adaugă unui Bot o conexiune după adresă",
+      },
+      memory: {
+        addLinkedSpace: "Conectează un spațiu de memorie de pe alt computer",
+        connect: "Conectează memoria la un serviciu",
+      },
+      messaging: {
+        savePlatform: "Configurează o aplicație de mesagerie pentru un Bot",
+        telegramLink: "Conectează un bot Telegram la un Bot",
+      },
+      passwords: {
+        add: "Salvează date de conectare sau un card bancar în seiful unui Bot",
+        addKey: "Salvează o cheie pe care o pot citi comenzile unui Bot",
+        replaceKey: "Înlocuiește o cheie a unui Bot",
+        unlock: "Deblochează un manager de parole",
+      },
+      remoteAccess: {
+        change: "Schimbă modul în care se ajunge la Novogent din afară",
+      },
+      routines: {
+        saveHook: "Configurează webhookul unei rutine și secretul lui",
+      },
+      voice: {
+        choose: "Alege serviciul de voce pentru toți Boții",
+      },
+    },
+    refused: "Nu s-a acceptat. {{name}} îți va spune de ce.",
+    saved: "Salvat",
+    savedLine: "{{name}} va ști că valoarea este la locul ei, fără să o vadă.",
+    answered: "Trimis deja",
+    answeredLine: "{{name}} a primit ce a cerut aici.",
+    forbidden: "Doar un proprietar poate da asta",
+    forbiddenLine:
+      "Modifică o setare a întregii instalări. Cere-i unui proprietar să deschidă această conversație.",
+    failed: "Nu s-a putut trimite. Încearcă din nou.",
+  },
+  scan: {
+    title: "{{name}} îți cere să scanezi un cod",
+    for: {
+      messaging: {
+        telegramStart: "Creează un bot Telegram propriu pentru {{bot}}",
+        whatsAppStart: "Asociază WhatsApp cu {{bot}}",
+      },
+    },
+    show: "Afișează codul",
+    note: "Codul apare doar pe ecranul tău. {{name}} nu îl vede niciodată.",
+    forbidden: "Doar un proprietar poate scana codul",
+    forbiddenLine:
+      "Asociază o aplicație de mesagerie cu un Bot. Cere-i unui proprietar să deschidă această conversație.",
+    ownerAtIt: "Un proprietar scanează codul acum.",
+    failed: "Nu a pornit. Încearcă din nou.",
+  },
+  sudo: {
+    title: "{{name}} are nevoie de parola computerului",
+    field: "Parolă",
+    note: "Ajunge doar la această comandă, niciodată în conversație.",
+  },
+  unlock: {
+    title: "{{name}} are nevoie de parola pentru {{what}}",
+    field: "Parolă",
+    note: "Deblochează doar de data aceasta. Parola nu se păstrează în conversație.",
+  },
+  code: {
+    title: "Introdu codul pentru {{site}}",
+    titlePlain: "Introdu codul",
+    field: "Cod",
+    hint: "Din aplicația de autentificare, dintr-un SMS sau dintr-un e-mail.",
+    note: "Ajunge direct pe site, niciodată în conversație.",
+    enter: "Introdu",
+  },
+  login: {
+    title: "Salvează datele de conectare pentru {{site}}",
+    identifier: "E-mail sau nume de utilizator",
+    password: "Parolă",
+    note: "Se păstrează în seiful Botului {{name}}, niciodată în conversație.",
+    save: "Salvează",
+  },
+  notNow: "Nu acum",
+  sending: "Se trimite…",
+  failed: "Răspunsul tău nu a ajuns la {{name}}. Încearcă din nou.",
+  receipt: {
+    once: "Permis",
+    session: "Permis în această conversație",
+    always: "Permis mereu",
+    deny: "Nepermis",
+    answered: "Răspuns trimis",
+    missed: "Te-a întrebat, fără răspuns",
+    instead: "Ai scris altceva în schimb",
+    declined: "S-a omis",
+    value: "Trimis",
+    expired: "Cererea a expirat",
+  },
+  done: {
+    undo: "Anulează",
+    sent: "Răspunsul s-a trimis.",
+    sentWith: "Răspunsul s-a trimis: {{answer}}",
+    back: "Retras",
+    ran: "A rulat deja, așa că nu mai poate fi retras.",
+    askAgain: "{{name}} va ști și te va întreba din nou.",
+    mayRun: "{{name}} va ști că poate continua.",
+    forgot: "{{name}} te va întreba din nou data viitoare.",
+    failed: "Răspunsul nu s-a putut retrage. Încearcă din nou.",
+    gone: "Acest răspuns nu mai poate fi retras.",
+  },
+  stopAsking: {
+    action: "Nu mai întreba în această conversație",
+    done: "{{name}} nu mai întreabă întâi în această conversație.",
+    chip: "Nu întreabă întâi",
+    everywhereBody:
+      "{{name}} nu întreabă niciodată întâi: așa este setat Botul peste tot, nu doar în această conversație.",
+    resume: "Întreabă-mă din nou întâi",
+    failed: "Nu s-a schimbat nimic. Încearcă din nou.",
+  },
+};

@@ -1,0 +1,9 @@
+{
+  "title": "Hlavní Bot",
+  "promise": "Pomáhá s každodenními úkoly a koordinuje ostatní Boty",
+  "purpose": "Vyřizuje vaše úkoly, a když je potřeba, zapojí další Boty",
+  "keeps": {
+    "open": "Úkoly, které dostane přímo od vás",
+    "plan": "Plán pracovního prostoru v company/plan, pokud ho máte"
+  }
+}

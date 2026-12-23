@@ -1,0 +1,35 @@
+import type { Translated } from "../../translation";
+
+export const logistics: Translated = {
+  name: "Logistika",
+  icons: {
+    barcode: "Čárový kód, EAN, zboží, pokladna, skenování, sklad",
+    boxes: "Krabice na sobě, krabice, zásoby, sklad, kostky, zboží",
+    "boxes-linked": "Propojené krabice, dodavatelský řetězec, blockchain, moduly, závislosti",
+    "briefcase-conveyor-belt": "Zavazadlový pás, zavazadla, letiště, kufr, výdej zavazadel",
+    container: "Kontejner, lodní kontejner, náklad, přeprava, export, clo",
+    "door-closed-package": "Balík u dveří, doručení domů, kurýr, zásilka, rozvoz",
+    forklift: "Vysokozdvižný vozík, ještěrka, sklad, náklad, logistika, paleta",
+    package: "Balík, zásilka, balíček, krabice, doručení, objednávka",
+    "package-2": "Zalepená krabice, balík, zásilka, sklad, doručení",
+    "package-arrow-bend-up-left": "Balík se šipkou zpět, vrácení zboží, reklamace, výměna, vratka",
+    "package-check": "Balík s fajfkou, doručeno, objednávka vyřízena, zásilka",
+    "package-minus": "Balík s minusem, odebrat zboží, vyskladnit, zásilka",
+    "package-open": "Otevřený balík, rozbalit, prázdná krabice, převzato, unboxing",
+    "package-pen": "Balík s tužkou, upravit objednávku, popsat zásilku, produkt",
+    "package-plus": "Balík s plusem, nová zásilka, nový produkt, naskladnit, nová objednávka",
+    "package-question-mark": "Balík s otazníkem, ztracená zásilka, neznámý balík, kde je zásilka",
+    "package-search": "Balík s lupou, sledování zásilky, najít zboží, stav objednávky",
+    route: "Trasa, cesta, zastávky, navigace, plánování cesty, mapa",
+    "route-arrow-right": "Trasa se šipkou doprava, jednosměrná cesta, směr, navigace",
+    "route-off": "Přeškrtnutá trasa, bez trasy, uzavírka, zrušit trasu",
+    "scan-barcode": "Sken čárového kódu, čárový kód, čtečka, pokladna, sklad",
+    "ship-cargo": "Nákladní loď, kontejnerová loď, export, import, přístav, lodní doprava",
+    trailer: "Přívěs, návěs, vlek, náklad, přeprava",
+    truck: "Nákladní auto, kamion, náklaďák, doručení, přeprava, rozvoz",
+    "truck-electric":
+      "Elektrické nákladní auto, elektrický náklaďák, ekologická přeprava, nabíjení",
+    van: "Dodávka, minibus, mikrobus, rozvoz, přeprava, auto",
+    warehouse: "Sklad, skladiště, zásoby, hala, logistika, depo",
+  },
+};

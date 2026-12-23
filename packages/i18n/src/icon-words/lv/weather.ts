@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Laikapstākļi",
+  icons: {
+    cloud: "Mākonis, laikapstākļi, debesis, mākoņkrātuve, apmācies",
+    "cloud-drizzle": "Mākonis ar smidzinošu lietu, smidzina, smalks lietus, laikapstākļi",
+    "cloud-exclamation-point":
+      "Mākonis ar izsaukuma zīmi, savienojuma problēma, sinhronizācijas kļūda, brīdinājums",
+    "cloud-fog": "Mākonis ar miglu, migla, dūmaka, laikapstākļi, redzamība",
+    "cloud-hail": "Mākonis ar krusu, krusa, nokrišņi, laikapstākļi, negaiss",
+    "cloud-lightning": "Mākonis ar zibeni, pērkona negaiss, zibens, pērkons, vētra, laikapstākļi",
+    "cloud-moon": "Mākonis ar mēnesi, nakts, mainīgs mākoņu daudzums, laikapstākļi",
+    "cloud-moon-rain":
+      "Mākonis ar mēnesi un lietu, lietus naktī, lietusgāze, nokrišņi, laikapstākļi",
+    "cloud-off": "Pārsvītrots mākonis, bezsaistē, nav savienojuma, nav sinhronizēts",
+    "cloud-rain": "Mākonis ar lietu, lietus, līst, nokrišņi, laikapstākļi, lietussargs",
+    "cloud-rain-wind": "Mākonis ar lietusgāzi, stiprs lietus, vējš, vētra, laikapstākļi",
+    "cloud-snow": "Mākonis ar sniegu, sniegs, snieg, putenis, ziema, laikapstākļi",
+    "cloud-sun": "Mākonis ar sauli, mainīgs mākoņu daudzums, daļēji saulains, laikapstākļi, diena",
+    "cloud-sun-rain": "Mākonis ar sauli un lietu, īslaicīgs lietus, pavasara lietus, laikapstākļi",
+    cloudy: "Mākoņi, mākoņains, apmācies, laikapstākļi, debesis",
+    droplet: "Piliens, lāse, ūdens, šķidrums, lietus, mitrums, asinis",
+    "droplet-off": "Pārsvītrots piliens, nav ūdens, sauss, ūdensizturīgs",
+    droplets: "Pilieni, lāses, ūdens, mitrums, lietus, sviedri",
+    flame: "Liesma, uguns, karsts, ugunsgrēks, populārs, degt",
+    haze: "Dūmaka, migla, laikapstākļi, saule, apvārsnis",
+    parasol: "Saulessargs, pludmale, jūra, vasara, ēna, atvaļinājums",
+    rainbow: "Varavīksne, krāsas, laikapstākļi, cerība, pēc lietus",
+    snowflake: "Sniegpārsla, sniegs, ziema, auksts, sals, saldēts",
+    "sun-snow": "Saule un sniegs, gadalaiki, karsts un auksts, kondicionieris, temperatūra",
+    sunrise: "Saullēkts, rīts, saule, agrs, rītausma",
+    sunset: "Saulriets, vakars, saule, ainava, krēsla",
+    thermometer: "Termometrs, temperatūra, grādi, drudzis, laikapstākļi",
+    "thermometer-snowflake": "Termometrs ar sniegpārslu, sals, auksts, ziema, zema temperatūra",
+    "thermometer-sun": "Termometrs ar sauli, karsts, vasara, augsta temperatūra, karstums",
+    tornado: "Virpuļviesulis, tornado, viesuļvētra, vētra, vējš, katastrofa",
+    umbrella: "Lietussargs, lietus, apdrošināšana, laikapstākļi, aizsardzība",
+    "umbrella-off": "Pārsvītrots lietussargs, bez apdrošināšanas, neaizsargāts, bez lietus",
+    "waves-vertical": "Tvaiks, karsts, siltums, dūmi, smarža, vārīties, pirts",
+    zap: "Zibens, elektrība, ātri, enerģija, zibspuldze, spriegums",
+  },
+};

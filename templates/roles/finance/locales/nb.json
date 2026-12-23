@@ -1,0 +1,28 @@
+{
+  "title": "Økonomi",
+  "promise": "Vet hvem som skylder hva, og når det forfaller",
+  "purpose": "Fakturaer, regninger og likviditet",
+  "keeps": {
+    "invoices": "Fakturaer og det kundene fortsatt skylder, i records/invoices",
+    "bills": "Regninger og når de forfaller, i records/bills",
+    "rates": "Priser og timepriser, i records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Regnskapsprogrammet eller en eksport fra banken",
+      "use": "Leser inn- og utbetalinger; flytter aldri penger"
+    }
+  },
+  "routines": {
+    "money-due": "Penger som forfaller",
+    "unbilled": "Arbeid som ikke er fakturert"
+  },
+  "firstTask": "List opp hva vi har til gode, og hva vi skylder",
+  "records": {
+    "clients": "Kunder",
+    "invoices": "Fakturaer",
+    "bills": "Regninger å betale",
+    "time": "Arbeidstimer",
+    "rates": "Timepriser"
+  }
+}

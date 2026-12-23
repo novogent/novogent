@@ -1,0 +1,23 @@
+{
+  "title": "Þjónustuver",
+  "promise": "Svarar viðskiptavinum hlýlega og hratt",
+  "purpose": "Spurningar og vandamál viðskiptavina",
+  "keeps": {
+    "questions": "Spurningar viðskiptavina, frá því þær berast þar til þær leysast, í records/tickets",
+    "answers": "Svörin sem viðskiptavinir fá, í company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Þar sem viðskiptavinir skrifa: tölvupóstur, spjall eða pósthólf verslunar",
+      "use": "Les spurningar og svarar þeim"
+    }
+  },
+  "routines": {
+    "tickets-due": "Viðskiptavinir sem bíða",
+    "top-questions": "Það sem viðskiptavinir spyrja um"
+  },
+  "firstTask": "Skrifa svör við tíu algengustu spurningunum",
+  "records": {
+    "tickets": "Spurningar viðskiptavina"
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Talous",
+  "promise": "Tietää, mitä on maksamatta ja milloin se erääntyy",
+  "purpose": "Laskut, maksut ja kassa",
+  "keeps": {
+    "invoices": "Myyntilaskut ja asiakkaiden avoimet saldot (records/invoices)",
+    "bills": "Ostolaskut ja niiden eräpäivät (records/bills)",
+    "rates": "Hinnat ja tuntihinnat (records/rates)"
+  },
+  "accounts": {
+    "books": {
+      "name": "Kirjanpito-ohjelma tai pankin tiliote",
+      "use": "Lukee saapuvat ja lähtevät maksut, ei koskaan siirrä rahaa"
+    }
+  },
+  "routines": {
+    "money-due": "Erääntyvät maksut",
+    "unbilled": "Laskuttamattomat työt"
+  },
+  "firstTask": "Listaa saatavamme ja velkamme",
+  "records": {
+    "clients": "Asiakkaat",
+    "invoices": "Laskut",
+    "bills": "Maksettavat laskut",
+    "time": "Työtunnit",
+    "rates": "Tuntihinnat"
+  }
+}

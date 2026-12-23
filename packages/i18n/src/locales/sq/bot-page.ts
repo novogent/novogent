@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Biseda",
+  mainBot: "Boti yt kryesor",
+  yourBot: "Boti yt",
+  face: "{{name}}, {{state}}",
+  model: "Modeli: {{model}}. Ndrysho",
+  chooseModel: "Zgjidh një model",
+  tiles: "Çfarë di të bëjë {{name}}",
+  week: {
+    title: "Këtë javë",
+    messages_one: "mesazh",
+    messages_other: "mesazhe",
+    thisMonth: "këtë muaj",
+    estimate: "Vlerësim i Hermes sipas çmimit të çdo modeli",
+    chart_one:
+      "Mesazhet e tua për {{name}} në çdo ditë të kësaj jave. Dita më e ngarkuar: {{day}}, {{count}}.",
+    chart_other:
+      "Mesazhet e tua për {{name}} në çdo ditë të kësaj jave. Dita më e ngarkuar: {{day}}, {{count}}.",
+    mostUsed: "Më të përdorurat",
+  },
+  kinds: {
+    web: "Interneti",
+    browser: "Shfletuesi",
+    commands: "Komandat",
+    files: "Skedarët",
+    code: "Kodi",
+    helpers: "Ndihmësit",
+    memory: "Kujtesa",
+    skills: "Aftësitë",
+    plans: "Planet",
+    images: "Imazhet",
+    voice: "Zëri",
+    messages: "Mesazhet",
+    routines: "Rutinat",
+    pastChats: "Bisedat e kaluara",
+    board: "Tabela",
+  },
+  look: {
+    title: "Dukja dhe sjellja",
+    save: "Ruaj ndryshimet",
+    discard: "Mos i ruaj",
+  },
+  manage: {
+    title: "Menaxhimi",
+  },
+  details: {
+    title: "Detajet",
+    profile: "Profili në Hermes",
+    model: "ID-ja e modelit",
+    service: "Shërbimi i modelit",
+    skills: "Aftësitë",
+    none: "Pa caktuar",
+  },
+  notGiven: {
+    title: "Nuk e hap dot këtë për {{name}}",
+    body: "Një pronar mund të ta japë lejen te Organigrama.",
+    owner: "Këtë e hap vetëm një pronar.",
+    change: "Këtë mund ta ndryshojë vetëm një pronar.",
+    lost: "Nuk ke më leje ta ndryshosh Botin {{name}}, prandaj nuk u ruajt asgjë. Një pronar mund të ta kthejë lejen te Organigrama.",
+  },
+  notFound: "Ky Bot nuk është më këtu.",
+  notFoundBody: "Mund të jetë fshirë. Zgjidh një Bot tjetër për të vazhduar.",
+  allBots: "Të gjithë Botët",
+  loadError: "Hermes nuk përgjigjet. Kontrollo nëse po punon, pastaj provo përsëri.",
+};

@@ -1,0 +1,23 @@
+{
+  "title": "Utvikling",
+  "promise": "Bygger og tester programvaren din og retter feil",
+  "purpose": "Kode, tester og lanseringer",
+  "keeps": {
+    "projects": "Programvareprosjekter og milepælene deres, i records/projects og records/milestones",
+    "code": "Koden under projects/ og testene til den"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Koderepoet",
+      "use": "Leser koden og jobber i grener"
+    }
+  },
+  "routines": {
+    "milestones-due": "Milepæler i faresonen"
+  },
+  "firstTask": "Få hvert prosjekt til å kjøre og noter tilstanden",
+  "records": {
+    "projects": "Programvareprosjekter",
+    "milestones": "Milepæler"
+  }
+}

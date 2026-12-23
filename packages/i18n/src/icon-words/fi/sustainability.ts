@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Kestävä kehitys",
+  icons: {
+    dam: "Pato, vesivoima, vesi, sähkö, energia",
+    flower: "Kukka, kevät, luonto, kasvi, puutarha",
+    "flower-2": "Varrellinen kukka, tulppaani, kevät, kasvi, puutarha",
+    "house-plug": "Talo ja pistoke, kodin sähkö, energia, sähkönkulutus, omavarainen",
+    leaf: "Puun lehti, luonto, kasvi, ympäristö, syksy, luomu",
+    "leafy-green": "Lehtivihannes, salaatti, pinaatti, kaali, terveellinen",
+    recycle: "Kierrätys, kierrätä, ympäristö, jäte, uusiokäyttö",
+    "solar-panel": "Aurinkopaneeli, aurinkoenergia, aurinkosähkö, sähkö, uusiutuva energia",
+    sprout: "Verso, taimi, kasvu, siemen, itu, puutarha",
+    sun: "Aurinko, sää, kesä, kirkkaus, vaalea teema, lämmin",
+    tractor: "Traktori, maatalous, maanviljelijä, pelto, maatila",
+    "trash-leaf": "Biojäteastia, biojäte, komposti, kierrätys, puutarhajäte, ruokahävikki",
+    "tree-deciduous": "Lehtipuu, puu, metsä, puisto, luonto, koivu",
+    "tree-palm": "Palmu, loma, ranta, saari, etelä",
+    "tree-pine": "Havupuu, kuusi, mänty, joulukuusi, metsä",
+    trees: "Puut, metsä, puisto, luonto, viheralue",
+    "utility-pole": "Sähköpylväs, sähkölinja, puhelinpylväs, voimalinja, kaapeli",
+    vegan: "Vegaanimerkki, vegaaninen, kasvisruoka, kasvipohjainen, vegetaarinen",
+    "waves-arrow-down": "Aallot ja alas osoittava nuoli, vedenpinta laskee, laskuvesi, meri",
+    "waves-arrow-up": "Aallot ja ylös osoittava nuoli, vedenpinta nousee, nousuvesi, meri, tulva",
+    "waves-horizontal": "Aallot, meri, vesi, uinti, taajuus",
+    wind: "Tuuli, sää, puhuri, myrsky, ilma, tuulivoima",
+    "wind-arrow-down": "Tuuli ja alas osoittava nuoli, heikkenevä tuuli, paine, ilmavirta",
+    "wind-arrow-up": "Tuuli ja ylös osoittava nuoli, voimistuva tuuli, puuska, ilmavirta",
+  },
+};

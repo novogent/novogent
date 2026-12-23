@@ -1,0 +1,22 @@
+{
+  "title": "Mtiririko wa pesa",
+  "promise": "Kilichoingia, kilichotoka na kinachotakiwa kulipwa",
+  "use": "Pesa za kampuni kwa kipindi fulani: salio, zilizoingia na kutoka, na malipo yanayofuata",
+  "page": {
+    "balance": "Salio",
+    "in": "Zilizoingia",
+    "out": "Zilizotoka",
+    "due": "Malipo yajayo"
+  },
+  "sample": {
+    "period": "Desemba",
+    "w1": "Wiki ya 1",
+    "w2": "Wiki ya 2",
+    "w3": "Wiki ya 3",
+    "w4": "Wiki ya 4",
+    "a": "Ankara, Hoteli ya Bayview",
+    "aday": "Ijumaa",
+    "b": "Kodi ya pango",
+    "bday": "1 Januari"
+  }
+}

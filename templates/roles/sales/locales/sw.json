@@ -1,0 +1,22 @@
+{
+  "title": "Mauzo",
+  "promise": "Humfuatilia kila mteja mtarajiwa",
+  "purpose": "Wateja watarajiwa, ofa na ufuatiliaji",
+  "keeps": {
+    "leads": "Wateja watarajiwa na hatua inayofuata ya kila mmoja, kwenye records/leads",
+    "offers": "Ofa na ufuatiliaji, hadi mteja mtarajiwa anunue au aghairi"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Barua pepe ambayo wateja watarajiwa huandikia",
+      "use": "Husoma maombi mapya na kuandika rasimu za majibu"
+    }
+  },
+  "routines": {
+    "leads-due": "Wateja watarajiwa wa kufuatilia"
+  },
+  "firstTask": "Orodhesha wateja watarajiwa wote tunaozungumza nao",
+  "records": {
+    "leads": "Wateja watarajiwa"
+  }
+}

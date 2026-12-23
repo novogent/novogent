@@ -1,0 +1,23 @@
+{
+  "title": "Software",
+  "promise": "Îți dezvoltă, testează și repară softul",
+  "purpose": "Cod, teste și lansări",
+  "keeps": {
+    "projects": "Proiectele software și etapele lor, în records/projects și records/milestones",
+    "code": "Codul din projects/ și testele lui"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Repository-ul de cod",
+      "use": "Citește codul și lucrează pe ramuri separate"
+    }
+  },
+  "routines": {
+    "milestones-due": "Etape cu risc de întârziere"
+  },
+  "firstTask": "Pornește fiecare proiect și notează în ce stare este",
+  "records": {
+    "projects": "Proiecte software",
+    "milestones": "Etape"
+  }
+}

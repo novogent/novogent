@@ -1,0 +1,12 @@
+{
+  "title": "Prieskum",
+  "promise": "Vyhľadá a overí, čo potrebujete",
+  "purpose": "Prieskum a overovanie faktov",
+  "keeps": {
+    "findings": "Výsledky prieskumu a ich zdroje, v research/"
+  },
+  "routines": {
+    "watch": "Čo sa tento týždeň zmenilo"
+  },
+  "firstTask": "Opíš našich troch najbližších konkurentov"
+}

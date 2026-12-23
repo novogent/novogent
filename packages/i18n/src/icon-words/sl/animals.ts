@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const animals: Translated = {
+  name: "Živali",
+  icons: {
+    bird: "Ptica, ptič, svoboda, mir, narava, krila",
+    birdhouse: "Ptičja hišica, ptičnica, vrt, narava, les",
+    bone: "Kost, pes, okostje, zdravje, ortopedija, priboljšek",
+    bug: "Hrošč, žuželka, napaka, programska napaka, mrčes, testiranje",
+    "bug-off": "Prečrtan hrošč, odpravljena napaka, zatiranje mrčesa, brez napak, rešeno",
+    "bug-play": "Hrošč z gumbom za predvajanje, ponovi napako, testiranje, programska napaka",
+    "bug-stop":
+      "Hrošč z znakom za ustavitev, ustavi odpravljanje napak, programska napaka, testiranje",
+    "bug-x": "Hrošč s križcem, neveljavna napaka, nerešeno, programska napaka",
+    cat: "Mačka, muca, domača žival, mucek, veterinar",
+    dog: "Pes, kuža, domača žival, mladiček, veterinar",
+    doghouse: "Pasja uta, pes, domača žival, vrt, zavetišče",
+    duck: "Raca, ptica, žival, jezero, gumijasta račka",
+    egg: "Jajce, zajtrk, kokoš, beljakovine, velika noč, pirh",
+    "egg-crack": "Počeno jajce, razbito, piščanček, recept, krhko",
+    feather: "Pero, ptica, pisatelj, književnost, lahko, poezija",
+    fish: "Riba, morska hrana, jed, akvarij, ribarnica",
+    "fish-off": "Prečrtana riba, brez rib, alergija, dieta, vegansko",
+    "fish-symbol": "Simbol ribe, morska hrana, ribarnica, krščanstvo, alergen",
+    origami: "Origami, zgibanje papirja, ptica, žerjav, ročno delo",
+    panda: "Panda, žival, medved, živalski vrt, bambus",
+    "paw-print": "Šapa, tačka, domača žival, mačka, pes, veterinar",
+    rabbit: "Zajec, kunec, žival, hitro, domača žival, velika noč",
+    rat: "Podgana, miš, glodavec, žival, škodljivec",
+    shell: "Školjka, plaža, obala, počitnice, morje, polžja hišica",
+    shrimp: "Kozica, rak, morski sadeži, škamp, jed",
+    "shrimp-off": "Prečrtana kozica, brez rakov, brez morskih sadežev, alergija, dieta",
+    snail: "Polž, počasi, žival, vrt, spirala",
+    squirrel: "Veverica, žival, gozd, lešniki, narava, park",
+    turtle: "Želva, počasi, žival, domača žival, morje",
+    worm: "Črv, deževnik, ličinka, zemlja, vaba, zlonamerna programska oprema",
+  },
+};

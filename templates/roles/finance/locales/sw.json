@@ -1,0 +1,28 @@
+{
+  "title": "Fedha",
+  "promise": "Anajua nani anadaiwa nini na lini",
+  "purpose": "Ankara, bili na mtiririko wa pesa",
+  "keeps": {
+    "invoices": "Ankara na madeni ya wateja, kwenye records/invoices",
+    "bills": "Bili na tarehe zake za mwisho za kulipa, kwenye records/bills",
+    "rates": "Bei na viwango vya malipo kwa saa, kwenye records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Programu ya uhasibu au taarifa ya benki",
+      "use": "Husoma malipo yanayoingia na kutoka; hahamishi pesa kamwe"
+    }
+  },
+  "routines": {
+    "money-due": "Malipo yanayodaiwa",
+    "unbilled": "Kazi ambazo hazijatozwa"
+  },
+  "firstTask": "Orodhesha tunachodai na tunachodaiwa",
+  "records": {
+    "clients": "Wateja",
+    "invoices": "Ankara",
+    "bills": "Bili za kulipa",
+    "time": "Saa zilizofanyiwa kazi",
+    "rates": "Viwango vya malipo kwa saa"
+  }
+}

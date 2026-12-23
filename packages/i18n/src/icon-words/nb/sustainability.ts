@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Bærekraft",
+  icons: {
+    dam: "Demning, vannkraft, vann, strøm, energi, kraftverk",
+    flower: "Blomst, vår, natur, plante, hage, blomsterbutikk",
+    "flower-2": "Blomst med stilk, tulipan, prestekrage, vår, plante, hage",
+    "house-plug": "Hus med støpsel, strøm, energi, smarthjem, solenergi",
+    leaf: "Blad, løv, natur, plante, miljø, høst, økologisk",
+    "leafy-green": "Bladgrønnsak, salat, spinat, kål, sunt",
+    recycle: "Resirkulering, gjenvinning, kildesortering, miljø, avfall, gjenbruk",
+    "solar-panel": "Solcellepanel, solenergi, solceller, strøm, fornybar energi, tak",
+    sprout: "Spire, vekst, natur, frø, hage, landbruk",
+    sun: "Sol, vær, sommer, lyst tema, varme, lysstyrke",
+    tractor: "Traktor, landbruk, bonde, gård, innhøsting, jorde",
+    "trash-leaf": "Papirkurv med blad, kompost, matavfall, bioavfall, hageavfall",
+    "tree-deciduous": "Løvtre, tre, natur, skog, park, hage",
+    "tree-palm": "Palme, ferie, strand, øy, sommer",
+    "tree-pine": "Grantre, gran, furu, juletre, skog, vinter",
+    trees: "Trær, skog, park, natur, grøntområde",
+    "utility-pole": "Strømmast, strømstolpe, kraftledning, telefonstolpe, kabel",
+    vegan: "Vegansk, veganer, vegetar, plantebasert, kjøttfri, diett",
+    "waves-arrow-down": "Bølger med pil ned, vannstand, lavvann, fjære, hav, synker",
+    "waves-arrow-up": "Bølger med pil opp, vannstand, høyvann, flo, hav, flom",
+    "waves-horizontal": "Vannrette bølger, bølger, hav, sjø, vann, bading",
+    wind: "Vind, vær, bris, storm, luft",
+    "wind-arrow-down": "Vind med pil ned, lufttrykk, avtakende vind, luftstrøm",
+    "wind-arrow-up": "Vind med pil opp, lufttrykk, økende vind, luftstrøm",
+  },
+};

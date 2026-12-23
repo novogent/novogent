@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const accessibility: Translated = {
+  name: "Pristupačnost",
+  icons: {
+    ad: "Reklama, oglas, promocija, marketing, kampanja, sponzor",
+    "badge-info": "Značka s informacijom, pomoć, informacije, objašnjenje",
+    "badge-question-mark": "Značka s upitnikom, pomoć, pitanje, podrška",
+    captions: "Titlovi, podnaslovi, film, prijevod, pristupačnost, transkript",
+    "captions-off": "Prekriženi titlovi, bez titlova, bez prijevoda, film",
+    "circle-question-mark": "Upitnik u krugu, pomoć, pitanje, podrška, nepoznato",
+    "closed-caption":
+      "Titlovi CC, titlovi za gluhe, film, televizija, pristupačnost, oštećenje sluha",
+    contrast: "Kontrast, postavke zaslona, svjetlina, prikaz, tamno i svijetlo",
+    ear: "Uho, sluh, slušanje, zvuk, čuti",
+    "ear-off": "Prekriženo uho, gluhoća, oštećenje sluha, tišina",
+    eclipse: "Pomrčina, pomrčina Sunca, pomrčina Mjeseca, svemir, tamni način",
+    elevator: "Dizalo, lift, kat, zgrada, predvorje",
+    eye: "Oko, vidi, gledaj, vidljivo, pogled, pregled",
+    "eye-closed": "Zatvoreno oko, sakrij, spavanje, skriveno, nevidljivo",
+    "eye-dashed": "Isprekidano oko, poluvidljivo, skriveno, sakrij",
+    "eye-off": "Prekriženo oko, sakrij, ne prikazuj, sakrij lozinku, nevidljivo",
+    glasses: "Naočale, optika, čitanje, vid, dioptrija",
+    info: "Informacije, info, o aplikaciji, pomoć, objašnjenje, detalji",
+    "life-buoy": "Pojas za spašavanje, pomoć, podrška, spašavanje, more, sigurnost",
+    moon: "Mjesec, noć, tamni način, spavanje, polumjesec",
+    "moon-star": "Mjesec sa zvijezdom, noć, spavanje, ramazan, polumjesec",
+    mouth: "Usta, govor, usne, okus, zubi, glas",
+    "mouth-off": "Prekrižena usta, tišina, bez govora, šuti, gubitak okusa",
+    "scan-search": "Skeniranje s povećalom, traži na slici, pregled, pronađi",
+    speech: "Osoba koja govori, govor, glas, čitanje naglas, naracija",
+    "sun-dim": "Prigušeno sunce, manja svjetlina, svjetlina zaslona, slabo svjetlo",
+    "sun-medium": "Sunce srednje jačine, srednja svjetlina, svjetlina zaslona, vrijeme",
+    "sun-moon": "Sunce i mjesec, dan i noć, automatska tema, tamni način",
+    "zoom-in": "Povećalo s plusom, približi, povećaj, zumiraj, detalji",
+    "zoom-out": "Povećalo s minusom, udalji, smanji, odzumiraj, cijeli prikaz",
+  },
+};

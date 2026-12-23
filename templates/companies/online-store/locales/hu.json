@@ -1,0 +1,69 @@
+{
+  "title": "Webáruház",
+  "promise": "Az áruház rendelései, készlete és vásárlói, minden nap gondozva",
+  "fits": "Az interneten árusító boltnak, saját oldalon vagy piactereken: saját, felvásárolt vagy a beszállító által küldött termékekkel.",
+  "main": {
+    "keeps": {
+      "whole": "Az egész áruház: célok, terv, és ami a tulajdonos elé kerül",
+      "suppliers": "Egyeztetés a beszállítókkal és a partnerekkel"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Készlet, rendelések és szállítás",
+      "keeps": {
+        "stock": "Készletszámok, minimumkészletek és beszerzések",
+        "orders": "Rendelések a leadástól a kézbesítésig, és a visszaküldött áruk"
+      }
+    },
+    "marketing": {
+      "when": "Ha az áruház minden hónapban költ hirdetésre, vagy hetente kettőnél többször posztol"
+    },
+    "finance": {
+      "when": "Ha havonta több mint tíz beszállítói számla jön, vagy a tulajdonos 5-éig nem tudja, mennyi volt a havi nyereség",
+      "keeps": {
+        "money": "Beszállítói számlák, kifizetések és a havi eredmény"
+      },
+      "firstTask": "Írd össze a múlt havi bevételeket és költségeket"
+    },
+    "catalog": {
+      "purpose": "Termékoldalak",
+      "when": "Ha harmincnál több termékoldal van, vagy hetente ötször érkezik ugyanaz a kérdés a termékekről",
+      "keeps": {
+        "pages": "A termékoldalak és az áruház hangneme"
+      },
+      "firstTask": "Pontozd az összes termékoldalt, és írd át a leggyengébbet"
+    }
+  },
+  "goals": {
+    "sales": "Eladások ebben a hónapban",
+    "shipped": "Időben feladott rendelések",
+    "answered": "Időben megválaszolt kérdések"
+  },
+  "policy": {
+    "act": "Mindennapi bolti munka a szabályokon belül: válasz a vásárlóknak, készletszámok javítása, utánrendelés a limiten belül, hibás termék cseréje, oldalak és posztok írása.",
+    "record": "Visszatérítések, beszerzések, új szállítási vállalás, élő termékoldal módosítása.",
+    "refunds": "Visszatérítés az áruház szabályaiban megengedett összeg felett vagy a visszaküldési határidőn túl.",
+    "prices": "Ár, kedvezmény vagy szállítási díj módosítása.",
+    "claims": "Egészségre, biztonságra vagy összetevőkre vonatkozó állítások, amelyeket a beszállító nem erősített meg írásban.",
+    "suppliers": "Új beszállító, vagy megállapodás egy beszállítóval."
+  },
+  "routines": {
+    "brief": "Reggeli összefoglaló",
+    "goals": "Célok állása",
+    "sync": "Az áruház rendeléseinek és készletének átmásolása",
+    "stock": "Fogyó készlet és késésben lévő rendelések",
+    "tickets": "Válaszra váró vásárlók",
+    "questions": "Miről kérdeznek a vásárlók",
+    "pace": "A keretüktől eltérő kampányok",
+    "content": "Esedékes tartalmak és posztok",
+    "money": "Esedékes számlák",
+    "review": "Havi csapatértékelés"
+  },
+  "groups": {
+    "shop": "Áruházi csapat"
+  },
+  "records": {
+    "bills": "Fizetendő számlák"
+  }
+}

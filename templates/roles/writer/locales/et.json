@@ -1,0 +1,9 @@
+{
+  "title": "Kirjutaja",
+  "promise": "Teeb toorestest mõtetest selge teksti",
+  "purpose": "Kirjutamine ja toimetamine",
+  "keeps": {
+    "voice": "Ettevõtte hääletoon ja tekstid, kaustas writing/"
+  },
+  "firstTask": "Kirjelda meie hääletooni seniste tekstide põhjal"
+}

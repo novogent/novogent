@@ -1,0 +1,22 @@
+{
+  "title": "Salgstragt",
+  "promise": "Hvor mange leads der er på hvert trin",
+  "use": "Hvor leads er i forløbet, hvor mange der bliver kunder, og hvem der skal kontaktes først",
+  "page": {
+    "won": "af alle leads blev kunder",
+    "next": "Næste"
+  },
+  "sample": {
+    "period": "December",
+    "new": "Nye",
+    "talk": "I dialog",
+    "offer": "Tilbud sendt",
+    "won": "Vundet",
+    "a": "Hotel Fjordblik",
+    "astep": "Ring om tilbuddet",
+    "b": "Tandklinikken Egegade",
+    "bstep": "Send prislisten",
+    "today": "I dag",
+    "friday": "Fredag"
+  }
+}

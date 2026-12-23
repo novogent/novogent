@@ -1,0 +1,9 @@
+{
+  "title": "Bot prinċipali",
+  "promise": "Jgħin fil-kompiti ta’ kuljum u jikkoordina l-Bots l-oħra",
+  "purpose": "Jieħu ħsieb il-kompiti tiegħek u jdaħħal Bots oħra meta jkun hemm bżonn",
+  "keeps": {
+    "open": "Il-kompiti li tagħtini int direttament",
+    "plan": "Il-pjan tal-ispazju tax-xogħol f’company/plan, jekk hemm wieħed"
+  }
+}

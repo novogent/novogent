@@ -1,0 +1,31 @@
+{
+  "title": "Margaíocht",
+  "promise": "Meallann sé daoine agus taispeánann sé cad a d’oibrigh",
+  "purpose": "Feachtais, ábhar agus postálacha sóisialta",
+  "keeps": {
+    "campaigns": "Feachtais fógraíochta, a mbuiséid agus a dtorthaí, i records/campaigns agus records/ads",
+    "content": "An féilire ábhair, ón smaoineamh go dtí an foilsiú, i records/content",
+    "posts": "Postálacha sóisialta agus a bhfaomhadh, i records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "An cuntas fógraíochta",
+      "use": "Léann sé torthaí agus athraíonn sé buiséid laistigh den phlean"
+    },
+    "social": {
+      "name": "Na cuntais shóisialta",
+      "use": "Foilsíonn sé postálacha faofa agus léann sé freagraí"
+    }
+  },
+  "routines": {
+    "ads-pace": "Feachtais nach bhfuil de réir buiséid",
+    "content-due": "Ábhar agus postálacha le foilsiú"
+  },
+  "firstTask": "Scríobh féilire ábhair na míosa seo chugainn",
+  "records": {
+    "campaigns": "Feachtais fógraíochta",
+    "ads": "Torthaí laethúla fógraíochta",
+    "content": "Ailt agus leathanaigh",
+    "posts": "Postálacha sóisialta"
+  }
+}

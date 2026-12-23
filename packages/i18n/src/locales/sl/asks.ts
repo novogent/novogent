@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} želi zagnati ukaz",
+    folder: "{{name}} želi pogledati v mapo",
+    folderWrite: "{{name}} želi spremeniti datoteke v mapi",
+    site: "{{name}} želi dostopati do naslova {{host}}",
+    screen: "{{name}} želi uporabiti svoj računalnik",
+    reason: "Razlog: {{reason}}",
+    once: "Dovoli",
+    session: "Dovoli za ta klepet",
+    always: "Vedno dovoli",
+    deny: "Ne dovoli",
+    denyWithReason: "Ne dovoli in povej, zakaj",
+    reasonLabel: "Kaj naj namesto tega naredi {{name}}?",
+    reasonPlaceholder: "Neobvezno",
+    sendDeny: "Ne dovoli",
+    showMore: "Pokaži več",
+    showLess: "Pokaži manj",
+    more: "Več možnosti",
+  },
+  question: {
+    from: "Sprašuje {{name}}",
+    several: "Nekaj vprašanj",
+    step: "Vprašanje {{current}} od {{total}}",
+    suggests: "{{name}} predlaga",
+    write: "Napiši drug odgovor",
+    typeAnswer: "Napišite odgovor",
+    send: "Pošlji",
+    skip: "Preskoči",
+  },
+  secret: {
+    title: "{{name}} potrebuje ključ",
+    field: "Ključ",
+    note: "Shrani se v nastavitve Bota {{name}}, nikoli v ta klepet.",
+    save: "Shrani",
+    waitsForManager:
+      "Ključ ali podatke za prijavo lahko shrani samo oseba, ki upravlja Bota {{name}}. Prosite jo, naj jih doda, ali izberite »Ne zdaj« za nadaljevanje brez njih.",
+  },
+  request: {
+    title: "{{name}} prosi za ključ ali geslo",
+    note: "Shrani se neposredno na svoje mesto. {{name}} vsebine ne vidi, v ta klepet pa se ne zapiše.",
+    goesTo: "Pošlje se na: {{hosts}}",
+    says: "{{name}} pravi: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Nastavi storitev, ki jo uporablja orodje Bota",
+      },
+      accounts: {
+        addKey: "Doda ključ za storitev z modeli",
+        probeServer: "Preveri strežnik z modeli na njegovem naslovu",
+        saveServer: "Shrani strežnik z modeli za vse Bote",
+      },
+      backups: {
+        restore: "Vse v tem Novogentu zamenja z varnostno kopijo in ga znova zažene",
+        setS3: "Nastavi shrambo, v katero se nalagajo varnostne kopije",
+      },
+      computer: {
+        answerSetup: "Geslo strežnika posreduje začetni nastavitvi računalnika",
+      },
+      connections: {
+        addByAddress: "Botu doda povezavo prek njenega naslova",
+      },
+      memory: {
+        addLinkedSpace: "Poveže prostor spomina z drugega računalnika",
+        connect: "Poveže spomin s storitvijo",
+      },
+      messaging: {
+        savePlatform: "Za Bota nastavi aplikacijo za sporočanje",
+        telegramLink: "Poveže bota v Telegramu z Botom",
+      },
+      passwords: {
+        add: "V trezor Bota shrani podatke za prijavo ali plačilno kartico",
+        addKey: "Shrani ključ, ki ga lahko berejo ukazi Bota",
+        replaceKey: "Zamenja ključ, ki ga hrani Bot",
+        unlock: "Odklene upravitelj gesel",
+      },
+      remoteAccess: {
+        change: "Spremeni način dostopa do Novogenta od zunaj",
+      },
+      routines: {
+        saveHook: "Nastavi webhook rutine in njegov skrivni ključ",
+      },
+      voice: {
+        choose: "Nastavi glasovno storitev za vse Bote",
+      },
+    },
+    refused: "Ni sprejeto. {{name}} vam pove, zakaj.",
+    saved: "Shranjeno",
+    savedLine: "{{name}} izve, da je podatek shranjen, vsebine pa ne vidi.",
+    answered: "Že posredovano",
+    answeredLine: "{{name}} že ima, kar je tukaj potrebno.",
+    forbidden: "To lahko vnese samo lastnik",
+    forbiddenLine:
+      "S tem se spremeni nastavitev celotne namestitve. Prosite lastnika, naj odpre ta klepet.",
+    failed: "Pošiljanje ni uspelo. Poskusite znova.",
+  },
+  scan: {
+    title: "{{name}} vas prosi, da skenirate kodo",
+    for: {
+      messaging: {
+        telegramStart: "Za Bota {{bot}} ustvari bota v Telegramu",
+        whatsAppStart: "Poveže WhatsApp z Botom {{bot}}",
+      },
+    },
+    show: "Pokaži kodo",
+    note: "Koda se prikaže samo na vašem zaslonu. {{name}} je ne vidi.",
+    forbidden: "To lahko skenira samo lastnik",
+    forbiddenLine:
+      "S tem se aplikacija za sporočanje poveže z Botom. Prosite lastnika, naj odpre ta klepet.",
+    ownerAtIt: "Lastnik jo pravkar skenira.",
+    failed: "Začetek ni uspel. Poskusite znova.",
+  },
+  sudo: {
+    title: "{{name}} potrebuje geslo računalnika",
+    field: "Geslo",
+    note: "Uporabi se samo za ta ukaz in se nikoli ne zapiše v klepet.",
+  },
+  unlock: {
+    title: "{{name}} potrebuje geslo za {{what}}",
+    field: "Geslo",
+    note: "Odklene samo za zdaj. V tem klepetu se ne shrani.",
+  },
+  code: {
+    title: "Vnesite kodo za {{site}}",
+    titlePlain: "Vnesite kodo",
+    field: "Koda",
+    hint: "Iz aplikacije za preverjanje pristnosti, SMS-a ali e-pošte.",
+    note: "Pošlje se neposredno na spletno mesto, nikoli v ta klepet.",
+    enter: "Potrdi",
+  },
+  login: {
+    title: "Shranite podatke za prijavo na {{site}}",
+    identifier: "E-poštni naslov ali uporabniško ime",
+    password: "Geslo",
+    note: "Shrani se v trezor Bota {{name}}, nikoli v ta klepet.",
+    save: "Shrani",
+  },
+  notNow: "Ne zdaj",
+  sending: "Pošiljanje…",
+  failed: "Odgovor ni prišel do Bota {{name}}. Poskusite znova.",
+  receipt: {
+    once: "Dovoljeno",
+    session: "Dovoljeno za ta klepet",
+    always: "Vedno dovoljeno",
+    deny: "Ni dovoljeno",
+    answered: "Odgovorjeno",
+    missed: "Vprašanje je ostalo brez odgovora",
+    instead: "Namesto odgovora ste poslali sporočilo",
+    declined: "Preskočeno",
+    value: "Poslano",
+    expired: "Zahteva je potekla",
+  },
+  done: {
+    undo: "Umakni",
+    sent: "Odgovor je poslan.",
+    sentWith: "Odgovor je poslan: {{answer}}",
+    back: "Umaknjeno",
+    ran: "Dejanje je že izvedeno, zato ga ni mogoče umakniti.",
+    askAgain: "{{name}} to izve in vas znova vpraša.",
+    mayRun: "{{name}} izve, da lahko nadaljuje.",
+    forgot: "{{name}} vas naslednjič spet vpraša.",
+    failed: "Odgovora ni bilo mogoče umakniti. Poskusite znova.",
+    gone: "Tega odgovora ni več mogoče umakniti.",
+  },
+  stopAsking: {
+    action: "Ne sprašuj več v tem klepetu",
+    done: "{{name}} v tem klepetu ne sprašuje več vnaprej.",
+    chip: "Ne sprašuje vnaprej",
+    everywhereBody:
+      "{{name}} nikoli ne sprašuje vnaprej. Tako je nastavljeno za Bota v celoti, ne le za ta klepet.",
+    resume: "Spet sprašuj vnaprej",
+    failed: "Nastavitve ni bilo mogoče spremeniti. Poskusite znova.",
+  },
+};

@@ -1,0 +1,17 @@
+{
+  "title": "Lager",
+  "promise": "Det som tar slut först",
+  "use": "Produkternas lagersaldon jämfört med beställningspunkterna, lägst först",
+  "page": {
+    "low": "att beställa",
+    "of": "gräns"
+  },
+  "sample": {
+    "at": "I dag 08:00",
+    "a": "Linneförkläde",
+    "b": "Ekbricka",
+    "c": "Keramikmugg",
+    "d": "Bomullsservett",
+    "anote": "40 kommer på fredag"
+  }
+}

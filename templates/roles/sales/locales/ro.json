@@ -1,0 +1,22 @@
+{
+  "title": "Vânzări",
+  "promise": "Nu uită de niciun client potențial",
+  "purpose": "Clienți potențiali, oferte și follow-up",
+  "keeps": {
+    "leads": "Clienții potențiali și pasul următor pentru fiecare, în records/leads",
+    "offers": "Oferte și follow-up, până când clientul acceptă sau renunță"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "Căsuța de e-mail unde scriu clienții potențiali",
+      "use": "Citește cererile noi și pregătește ciornele de răspuns"
+    }
+  },
+  "routines": {
+    "leads-due": "Clienți potențiali de contactat"
+  },
+  "firstTask": "Fă o listă cu toți clienții potențiali activi",
+  "records": {
+    "leads": "Clienți potențiali"
+  }
+}

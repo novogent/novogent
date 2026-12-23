@@ -1,0 +1,47 @@
+import type { Translated } from "../../translation";
+
+export const shopping: Translated = {
+  name: "Vásárlás",
+  icons: {
+    "badge-dollar-sign": "Jelvény dollárjellel, akció, ár, eladás, kupon, ajánlat",
+    "badge-percent": "Jelvény százalékjellel, akció, kedvezmény, leárazás, promóció",
+    "circle-percent": "Százalékjel körben, kedvezmény, arány, akció, kamat",
+    "credit-card-check": "Bankkártya pipával, sikeres fizetés, kifizetve, jóváhagyott kártya",
+    "credit-card-minus":
+      "Bankkártya mínuszjellel, kártya eltávolítása, fizetés visszavonása, letiltás",
+    "credit-card-plus": "Bankkártya pluszjellel, új kártya, fizetési mód hozzáadása, bank",
+    "credit-card-reader": "Bankkártya-leolvasó, POS-terminál, kártyás fizetés, pénztár, kassza",
+    "credit-card-x": "Bankkártya X-szel, elutasított fizetés, érvénytelen kártya, letiltott kártya",
+    "diamond-percent": "Százalékjel rombuszban, kedvezmény, akció, arány",
+    gift: "Ajándék, ajándékdoboz, születésnap, meglepetés, karácsony",
+    groceries: "Élelmiszer, bevásárlás, zöldség, zöldséges, közért, papírzacskó",
+    "hand-truck": "Molnárkocsi, kézikocsi, raktár, szállítás, költözés, doboz",
+    handbag: "Kézitáska, női táska, retikül, divat, kiegészítő",
+    leather: "Bőr, állatbőr, hasított bőr, anyag, kárpit, táska",
+    "paper-bag": "Papírzacskó, elvitel, ebéd, uzsonna, vásárlás, zacskó",
+    percent: "Százalékjel, százalék, arány, kedvezmény, kamat, áfa, jutalék",
+    "perfume-bottle": "Parfümösüveg, parfüm, illat, kölni, kozmetikum, ajándék",
+    receipt: "Nyugta, blokk, számla, bizonylat, kiadás, fizetés",
+    "receipt-text": "Tételes nyugta, blokk, számla, részletek, bizonylat",
+    scan: "Beolvasás, szkennelés, kamera, QR-kód, fókusz, keret",
+    "scan-box": "Doboz beolvasása, tárgyfelismerés, 3D-szkennelés, csomag beolvasása",
+    "scan-line": "Beolvasás vonallal, vonalkód, szkenner, leolvasás",
+    "scan-qr-code": "QR-kód beolvasása, QR-kód, leolvasás, étlap, fizetés",
+    shirt: "Póló, ruha, ruházat, öltözék, divat, mez",
+    "shopping-bag": "Bevásárlótáska, szatyor, bolt, vásárlás, webáruház, divat",
+    "shopping-basket": "Bevásárlókosár, kosár, bolt, élelmiszer, vásárlás",
+    "shopping-cart": "Bevásárlókocsi, kosár, webáruház, rendelés, vásárlás, bolt",
+    "shopping-cart-minus":
+      "Bevásárlókocsi mínuszjellel, eltávolítás a kosárból, termék törlése, rendelés",
+    "shopping-cart-plus":
+      "Bevásárlókocsi pluszjellel, kosárba, hozzáadás a kosárhoz, megveszem, rendelés",
+    "square-percent": "Százalékjel négyzetben, kedvezmény, arány, akció",
+    tag: "Címke, árcédula, ár, akció, kategória, biléta",
+    "tag-plus": "Címke pluszjellel, új címke, címke hozzáadása, ár, kategória",
+    "tag-x": "Címke X-szel, címke törlése, ár törlése, kategória",
+    tags: "Címkék, árcédulák, árak, kategóriák, akció",
+    "ticket-percent": "Jegy százalékjellel, kupon, kedvezményes jegy, akció, utalvány",
+    "tube-lotion": "Tubusos krém, krém, naptej, testápoló, fogkrém, bőrápolás, kenőcs",
+    wardrobe: "Ruhásszekrény, gardrób, szekrény, ruha, hálószoba, bútor",
+  },
+};

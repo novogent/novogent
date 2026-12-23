@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Aimsir",
+  icons: {
+    cloud: "Scamall, néal, aimsir, spéir, stóráil sa scamall",
+    "cloud-drizzle": "Scamall ceobhráin, ceobhrán, brádán, báisteach éadrom, aimsir",
+    "cloud-exclamation-point":
+      "Scamall le comhartha uaillbhreasa, fadhb cheangail, earráid sioncronaithe, rabhadh",
+    "cloud-fog": "Scamall ceo, ceo, ceobhrán, aimsir, léargas",
+    "cloud-hail": "Scamall cloch shneachta, clocha sneachta, aimsir, stoirm",
+    "cloud-lightning": "Scamall tintrí, tintreach, toirneach, stoirm, aimsir",
+    "cloud-moon": "Scamall le gealach, oíche, gealach, breacscamallach, aimsir",
+    "cloud-moon-rain": "Báisteach oíche, gealach, cith, aimsir, fearthainn",
+    "cloud-off": "Scamall le líne trasna, as líne, gan cheangal, gan sioncronú",
+    "cloud-rain": "Scamall báistí, báisteach, fearthainn, cith, aimsir",
+    "cloud-rain-wind": "Báisteach agus gaoth, stoirm, fearthainn, cith, aimsir",
+    "cloud-snow": "Scamall sneachta, sneachta, geimhreadh, síobadh sneachta, aimsir",
+    "cloud-sun": "Scamall le grian, breacscamallach, grian, aimsir, lá",
+    "cloud-sun-rain": "Grian agus báisteach, cith gréine, cith, aimsir, earrach",
+    cloudy: "Scamallach, scamaill, aimsir, spéir, modartha",
+    droplet: "Braon, uisce, leacht, báisteach, taise, fuil",
+    "droplet-off": "Braon le líne trasna, gan uisce, tirim, uiscedhíonach, triomach",
+    droplets: "Braonta, uisce, taise, báisteach, allas, leacht",
+    flame: "Lasair, tine, dóiteán, te, teas, faiseanta",
+    haze: "Smúit, ceo, aimsir, léaslíne, ceo bruithne",
+    parasol: "Scáth gréine, trá, samhradh, scáth, saoire, grian",
+    rainbow: "Bogha báistí, tuar ceatha, dathanna, aimsir, dóchas, ladta",
+    snowflake: "Calóg shneachta, sneachta, geimhreadh, fuar, sioc, reo",
+    "sun-snow": "Grian agus sneachta, séasúir, te agus fuar, teocht, aerchóiriú",
+    sunrise: "Éirí na gréine, maidin, grian, breacadh an lae, luath",
+    sunset: "Luí na gréine, dul faoi na gréine, tráthnóna, grian, clapsholas",
+    thermometer: "Teirmiméadar, teocht, céim, celsius, fiabhras, aimsir",
+    "thermometer-snowflake":
+      "Teirmiméadar le calóg shneachta, fuar, sioc, geimhreadh, teocht íseal",
+    "thermometer-sun": "Teirmiméadar le grian, te, samhradh, teocht ard, brothall",
+    tornado: "Tornádó, stoirm, gaoth, hairicín, cuaifeach, tubaiste",
+    umbrella: "Scáth báistí, scáth fearthainne, báisteach, aimsir, árachas, cosaint",
+    "umbrella-off": "Scáth báistí le líne trasna, gan árachas, gan chosaint, gan bháisteach",
+    "waves-vertical": "Gal, teas, te, deatach, boladh, fiuchadh, sáuna",
+    zap: "Splanc, tintreach, leictreachas, tapa, fuinneamh, cumhacht",
+  },
+};

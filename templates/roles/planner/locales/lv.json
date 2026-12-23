@@ -1,0 +1,18 @@
+{
+  "title": "Plānošana",
+  "promise": "Saspringtu nedēļu pārvērš plānā",
+  "purpose": "Plāni, grafiki un darāmie darbi",
+  "keeps": {
+    "week": "Nedēļas plāns, mapē plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalendārs",
+      "use": "Lasa tikšanās un brīvo laiku"
+    }
+  },
+  "routines": {
+    "week-plan": "Nedēļas plāns"
+  },
+  "firstTask": "Izplāno šo nedēļu"
+}

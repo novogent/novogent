@@ -1,0 +1,22 @@
+{
+  "title": "Hatua za mauzo",
+  "promise": "Kuna wateja watarajiwa wangapi kwenye kila hatua",
+  "use": "Wateja watarajiwa wako hatua gani, wangapi wanakuwa wateja na nani wa kushughulikia kwanza",
+  "page": {
+    "won": "ya wateja watarajiwa wamekuwa wateja",
+    "next": "Kinachofuata"
+  },
+  "sample": {
+    "period": "Desemba",
+    "new": "Wapya",
+    "talk": "Kwenye mazungumzo",
+    "offer": "Wametumiwa ofa",
+    "won": "Wamenunua",
+    "a": "Hoteli ya Bayview",
+    "astep": "Piga simu kuhusu ofa",
+    "b": "Kliniki ya meno ya Oak Street",
+    "bstep": "Tuma orodha ya bei",
+    "today": "Leo",
+    "friday": "Ijumaa"
+  }
+}

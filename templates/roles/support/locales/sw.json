@@ -1,0 +1,23 @@
+{
+  "title": "Huduma kwa wateja",
+  "promise": "Huwajibu wateja kwa upole na haraka",
+  "purpose": "Maswali na matatizo ya wateja",
+  "keeps": {
+    "questions": "Maswali ya wateja, tangu yanapofika hadi yanapotatuliwa, kwenye records/tickets",
+    "answers": "Majibu wanayopewa wateja, kwenye company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Mahali wateja huandika: barua pepe, gumzo au kikasha cha duka",
+      "use": "Husoma maswali na kuyajibu"
+    }
+  },
+  "routines": {
+    "tickets-due": "Wateja wanaosubiri",
+    "top-questions": "Wateja wanauliza nini"
+  },
+  "firstTask": "Andika majibu ya maswali kumi yanayoulizwa zaidi",
+  "records": {
+    "tickets": "Maswali ya wateja"
+  }
+}

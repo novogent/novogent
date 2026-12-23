@@ -1,0 +1,31 @@
+{
+  "title": "Markaðsmál",
+  "promise": "Laðar að fólk og sýnir hvað virkaði",
+  "purpose": "Herferðir, efni og færslur á samfélagsmiðlum",
+  "keeps": {
+    "campaigns": "Auglýsingaherferðir, fjárheimildir þeirra og niðurstöður, í records/campaigns og records/ads",
+    "content": "Efnisdagatalið, frá hugmynd að birtingu, í records/content",
+    "posts": "Færslur á samfélagsmiðlum og samþykki þeirra, í records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Auglýsingareikningurinn",
+      "use": "Les niðurstöður og breytir fjárheimildum innan áætlunar"
+    },
+    "social": {
+      "name": "Samfélagsmiðlareikningarnir",
+      "use": "Birtir samþykktar færslur og les svör"
+    }
+  },
+  "routines": {
+    "ads-pace": "Herferðir utan fjárheimildar",
+    "content-due": "Efni og færslur á áætlun"
+  },
+  "firstTask": "Skrifa efnisdagatal næsta mánaðar",
+  "records": {
+    "campaigns": "Auglýsingaherferðir",
+    "ads": "Daglegar tölur auglýsinga",
+    "content": "Greinar og síður",
+    "posts": "Færslur á samfélagsmiðlum"
+  }
+}

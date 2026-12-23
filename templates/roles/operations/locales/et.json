@@ -1,0 +1,24 @@
+{
+  "title": "Töökorraldus",
+  "promise": "Hoiab kauba ja tellimused liikumas",
+  "purpose": "Laoseis, tellimused ja tarnijad",
+  "keeps": {
+    "stock": "Laoseis ja tellimispiirid, kaustas records/products",
+    "orders": "Tellimused esitamisest kättetoimetamiseni, kaustas records/orders",
+    "suppliers": "Ostud ja tarnijad"
+  },
+  "accounts": {
+    "shop": {
+      "name": "Poe- või tellimussüsteem",
+      "use": "Loeb tellimusi ja laoseisu ning märgib tellimused saadetuks"
+    }
+  },
+  "routines": {
+    "stock-orders": "Otsakorral kaup ja hilinevad tellimused"
+  },
+  "firstTask": "Loe laoseis üle ja määra tellimispiirid",
+  "records": {
+    "products": "Tooted",
+    "orders": "Tellimused"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "title": "Loja online",
+  "promise": "As encomendas, o stock e os clientes de uma loja, acompanhados todos os dias",
+  "fits": "Uma loja que vende online, no próprio site ou em marketplaces: produtos próprios, comprados para revenda ou enviados por um fornecedor.",
+  "main": {
+    "keeps": {
+      "whole": "A loja no seu todo: os objetivos, o plano e o que segue para o proprietário",
+      "suppliers": "As conversas com fornecedores e parceiros"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stock, encomendas e envios",
+      "keeps": {
+        "stock": "Contagens de stock, limites de reposição e compras",
+        "orders": "As encomendas, do pedido à entrega, e as devoluções"
+      }
+    },
+    "marketing": {
+      "when": "Quando a loja investir em anúncios todos os meses ou publicar mais de duas vezes por semana"
+    },
+    "finance": {
+      "when": "Quando houver mais de dez faturas de fornecedores por mês ou o proprietário chegar ao dia 5 sem saber o lucro do mês anterior",
+      "keeps": {
+        "money": "Faturas de fornecedores, valores recebidos e o resultado do mês"
+      },
+      "firstTask": "Escrever as receitas e os custos do mês passado"
+    },
+    "catalog": {
+      "purpose": "Páginas de produtos",
+      "when": "Quando houver mais de trinta páginas de produtos ou a mesma pergunta sobre produtos surgir cinco vezes por semana",
+      "keeps": {
+        "pages": "As páginas de produtos e o tom da loja"
+      },
+      "firstTask": "Avaliar todas as páginas de produtos e reescrever a mais fraca"
+    }
+  },
+  "goals": {
+    "sales": "Vendas este mês",
+    "shipped": "Encomendas enviadas a tempo",
+    "answered": "Perguntas respondidas a tempo"
+  },
+  "policy": {
+    "act": "O dia a dia da loja, dentro das regras: responder a clientes, corrigir contagens, repor stock dentro do limite, substituir um produto com defeito, escrever páginas e publicações.",
+    "record": "Reembolsos, compras, um novo prazo de entrega prometido, alterações numa página de produto já publicada.",
+    "refunds": "Um reembolso acima do valor permitido pelas regras da loja ou fora do prazo de devolução.",
+    "prices": "Alterar um preço, um desconto ou os portes de envio.",
+    "claims": "Afirmações sobre saúde, segurança ou ingredientes que o fornecedor não tenha confirmado por escrito.",
+    "suppliers": "Um novo fornecedor ou um acordo com um fornecedor."
+  },
+  "routines": {
+    "brief": "Resumo da manhã",
+    "goals": "Números dos objetivos",
+    "sync": "Copiar as encomendas e o stock da loja",
+    "stock": "Stock baixo e encomendas em atraso",
+    "tickets": "Clientes à espera",
+    "questions": "O que os clientes perguntam",
+    "pace": "Campanhas fora do orçamento",
+    "content": "Conteúdos e publicações a entregar",
+    "money": "Contas a vencer",
+    "review": "Balanço mensal da equipa"
+  },
+  "groups": {
+    "shop": "Equipa da loja"
+  },
+  "records": {
+    "bills": "Contas a pagar"
+  }
+}

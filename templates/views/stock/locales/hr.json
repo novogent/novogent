@@ -1,0 +1,17 @@
+{
+  "title": "Zalihe",
+  "promise": "Čega će prvo ponestati",
+  "use": "Stanje zaliha u odnosu na granicu za novu narudžbu, prvo najniže",
+  "page": {
+    "low": "za naručivanje",
+    "of": "granica"
+  },
+  "sample": {
+    "at": "Danas u 08:00",
+    "a": "Lanena pregača",
+    "b": "Pladanj od hrastovine",
+    "c": "Keramička šalica",
+    "d": "Pamučni ubrus",
+    "anote": "U petak stiže 40 komada"
+  }
+}

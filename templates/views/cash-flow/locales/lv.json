@@ -1,0 +1,22 @@
+{
+  "title": "Naudas plūsma",
+  "promise": "Kas ienāca, kas izgāja un kas vēl jāmaksā",
+  "use": "Uzņēmuma nauda noteiktā laikā: atlikums, ienākošie un izejošie maksājumi un tuvākie termiņi",
+  "page": {
+    "balance": "Atlikums",
+    "in": "Ienāca",
+    "out": "Izgāja",
+    "due": "Gaidāmie maksājumi"
+  },
+  "sample": {
+    "period": "Decembris",
+    "w1": "1. nedēļa",
+    "w2": "2. nedēļa",
+    "w3": "3. nedēļa",
+    "w4": "4. nedēļa",
+    "a": "Rēķins, viesnīca Bayview",
+    "aday": "Piektdiena",
+    "b": "Īre",
+    "bday": "1. janvāris"
+  }
+}

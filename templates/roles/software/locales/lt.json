@@ -1,0 +1,23 @@
+{
+  "title": "Programavimas",
+  "promise": "Kuria, testuoja ir taiso jūsų programas",
+  "purpose": "Kodas, testai ir versijos",
+  "keeps": {
+    "projects": "Programavimo projektai ir jų etapai (records/projects ir records/milestones)",
+    "code": "Kodas aplanke projects/ ir jo testai"
+  },
+  "accounts": {
+    "repository": {
+      "name": "Kodo saugykla",
+      "use": "Skaito kodą ir dirba atskirose šakose"
+    }
+  },
+  "routines": {
+    "milestones-due": "Etapai, kurie gali vėluoti"
+  },
+  "firstTask": "Paleisk kiekvieną projektą ir užrašyk jo būklę",
+  "records": {
+    "projects": "Programavimo projektai",
+    "milestones": "Etapai"
+  }
+}

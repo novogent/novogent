@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "Tá {{name}} ag iarraidh ordú a rith",
+    folder: "Tá {{name}} ag iarraidh féachaint i bhfillteán",
+    folderWrite: "Tá {{name}} ag iarraidh comhaid i bhfillteán a athrú",
+    site: "Tá {{name}} ag iarraidh dul chuig {{host}}",
+    screen: "Tá {{name}} ag iarraidh a ríomhaire a úsáid",
+    reason: "Cén fáth: {{reason}}",
+    once: "Ceadaigh",
+    session: "Ceadaigh don chomhrá seo",
+    always: "Ceadaigh i gcónaí",
+    deny: "Ná ceadaigh",
+    denyWithReason: "Ná ceadaigh, agus abair cén fáth",
+    reasonLabel: "Cad a dhéanfaidh {{name}} ina ionad?",
+    reasonPlaceholder: "Roghnach",
+    sendDeny: "Ná ceadaigh",
+    showMore: "Taispeáin tuilleadh",
+    showLess: "Taispeáin níos lú",
+    more: "Tuilleadh roghanna",
+  },
+  question: {
+    from: "Tá ceist ag {{name}}",
+    several: "Cúpla ceist",
+    step: "Ceist {{current}} as {{total}}",
+    suggests: "Molta ag {{name}}",
+    write: "Scríobh freagra eile",
+    typeAnswer: "Scríobh do fhreagra",
+    send: "Seol",
+    skip: "Ná bac leis",
+  },
+  secret: {
+    title: "Tá eochair ag teastáil ón mBot {{name}}",
+    field: "Eochair",
+    note: "Coinnítear i socruithe an Bhot {{name}} í, ní sa chomhrá seo riamh.",
+    save: "Sábháil",
+    waitsForManager:
+      "Ní féidir ach le duine a bhainistíonn {{name}} eochair nó sonraí logála isteach a thabhairt dó le coinneáil. Iarr ar an duine sin iad a chur leis, nó roghnaigh “Ní anois” chun leanúint ar aghaidh gan iad.",
+  },
+  request: {
+    title: "Tá {{name}} ag iarraidh eochrach nó pasfhocail",
+    note: "Téann sé díreach go dtí an áit a gcoinnítear é. Ní fheiceann {{name}} riamh é agus ní chuirtear sa chomhrá seo é.",
+    goesTo: "Seolfar é chuig {{hosts}}",
+    says: "Deir {{name}}: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Seirbhís a úsáideann uirlis de chuid Bot a shocrú",
+      },
+      accounts: {
+        addKey: "Eochair a chur le seirbhís samhlacha",
+        probeServer: "Freastalaí samhlacha a sheiceáil ag a sheoladh",
+        saveServer: "Freastalaí samhlacha a shábháil do gach Bot",
+      },
+      backups: {
+        restore: "Cúltaca a chur in ionad gach ruda sa Novogent seo agus é a atosú",
+        setS3: "An stóras a n-uaslódáiltear cúltacaí chuige a shocrú",
+      },
+      computer: {
+        answerSetup: "Pasfhocal an fhreastalaí a thabhairt do shocrú an ríomhaire",
+      },
+      connections: {
+        addByAddress: "Ceangal a chur le Bot de réir a sheolta",
+      },
+      memory: {
+        addLinkedSpace: "Spás cuimhne ó ríomhaire eile a cheangal",
+        connect: "An chuimhne a cheangal le seirbhís",
+      },
+      messaging: {
+        savePlatform: "Aip teachtaireachtaí a shocrú do Bhot",
+        telegramLink: "Ceangal a dhéanamh idir bot Telegram agus Bot",
+      },
+      passwords: {
+        add: "Sonraí logála isteach nó cárta a shábháil i dtaisceadán Bot",
+        addKey: "Eochair a shábháil is féidir le horduithe Bot a léamh",
+        replaceKey: "Eochair nua a chur in ionad ceann atá ag Bot",
+        unlock: "Bainisteoir pasfhocal a dhíghlasáil",
+      },
+      remoteAccess: {
+        change: "An bealach isteach in Novogent ón taobh amuigh a athrú",
+      },
+      routines: {
+        saveHook: "Webhook gnáthaimh agus a rún a shocrú",
+      },
+      voice: {
+        choose: "Seirbhís ghutha gach Bot a shocrú",
+      },
+    },
+    refused: "Níor glacadh leis. Inseoidh {{name}} duit cén fáth.",
+    saved: "Sábháilte",
+    savedLine: "Cloisfidh {{name}} gur sábháladh é, ach ní fheicfidh sé an luach féin.",
+    answered: "Tugtha cheana",
+    answeredLine: "Tá an rud a bhí á iarraidh anseo ag {{name}}.",
+    forbidden: "Ní féidir ach le húinéir é seo a thabhairt",
+    forbiddenLine:
+      "Athraíonn sé socrú don tsuiteáil ar fad. Iarr ar úinéir an comhrá seo a oscailt.",
+    failed: "Níor éirigh leis. Bain triail eile as.",
+  },
+  scan: {
+    title: "Tá {{name}} ag iarraidh ort cód a scanadh",
+    for: {
+      messaging: {
+        telegramStart: "Déantar bot Telegram faoi leith don Bhot {{bot}}",
+        whatsAppStart: "Ceanglaítear WhatsApp leis an mBot {{bot}}",
+      },
+    },
+    show: "Taispeáin an cód",
+    note: "Is ar do scáileán féin amháin a thaispeántar an cód. Ní fheiceann {{name}} riamh é.",
+    forbidden: "Ní féidir ach le húinéir é seo a scanadh",
+    forbiddenLine:
+      "Ceanglaíonn sé aip teachtaireachtaí le Bot. Iarr ar úinéir an comhrá seo a oscailt.",
+    ownerAtIt: "Tá úinéir á scanadh anois.",
+    failed: "Níor thosaigh sé. Bain triail eile as.",
+  },
+  sudo: {
+    title: "Tá pasfhocal an ríomhaire ag teastáil ón mBot {{name}}",
+    field: "Pasfhocal",
+    note: "Téann sé chuig an ordú seo amháin, ní chuig an gcomhrá seo riamh.",
+  },
+  unlock: {
+    title: "Tá pasfhocal ag teastáil ón mBot {{name}}: {{what}}",
+    field: "Pasfhocal",
+    note: "Díghlasálann sé é go ceann tamaill; ní choinnítear sa chomhrá seo riamh é.",
+  },
+  code: {
+    title: "Cuir isteach an cód: {{site}}",
+    titlePlain: "Cuir isteach an cód",
+    field: "Cód",
+    hint: "Ó d’aip fíordheimhnithe, ó theachtaireacht téacs nó ó ríomhphost.",
+    note: "Téann sé díreach chuig an suíomh, ní chuig an gcomhrá seo riamh.",
+    enter: "Cuir isteach",
+  },
+  login: {
+    title: "Sábháil sonraí logála isteach: {{site}}",
+    identifier: "Ríomhphost nó ainm úsáideora",
+    password: "Pasfhocal",
+    note: "Coinnítear i dtaisceadán an Bhot {{name}} iad, ní sa chomhrá seo riamh.",
+    save: "Sábháil",
+  },
+  notNow: "Ní anois",
+  sending: "Á sheoladh…",
+  failed: "Níor shroich do fhreagra {{name}}. Bain triail eile as.",
+  receipt: {
+    once: "Ceadaithe",
+    session: "Ceadaithe don chomhrá seo",
+    always: "Ceadaithe i gcónaí",
+    deny: "Níor ceadaíodh",
+    answered: "Freagartha",
+    missed: "Cuireadh ceist ort, gan freagra",
+    instead: "Scríobh tú teachtaireacht ina ionad",
+    declined: "Níor bacadh leis",
+    value: "Seolta",
+    expired: "Chuaigh an t-iarratas as feidhm",
+  },
+  done: {
+    undo: "Cuir ar ceal",
+    sent: "Seoladh do fhreagra.",
+    sentWith: "Seoladh do fhreagra: {{answer}}",
+    back: "Tarraingthe siar",
+    ran: "Ritheadh cheana é, mar sin ní féidir é a tharraingt siar.",
+    askAgain: "Cloisfidh {{name}} é sin agus fiafróidh sé arís.",
+    mayRun: "Cloisfidh {{name}} go bhfuil cead aige leanúint ar aghaidh.",
+    forgot: "Fiafróidh {{name}} arís an chéad uair eile.",
+    failed: "Níorbh fhéidir é a tharraingt siar. Bain triail eile as.",
+    gone: "Ní féidir an freagra seo a tharraingt siar a thuilleadh.",
+  },
+  stopAsking: {
+    action: "Stop de bheith ag fiafraí sa chomhrá seo",
+    done: "Ní fhiafróidh {{name}} ar dtús sa chomhrá seo.",
+    chip: "Gan fiafraí ar dtús",
+    everywhereBody:
+      "Ní fhiafraíonn {{name}} ar dtús riamh: tá sé sin socraithe don Bhot ar fad, ní don chomhrá seo amháin.",
+    resume: "Fiafraigh ar dtús arís",
+    failed: "Níor athraíodh é sin. Bain triail eile as.",
+  },
+};

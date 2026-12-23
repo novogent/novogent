@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const accessibility: Translated = {
+  name: "Sauƙin amfani ga kowa",
+  icons: {
+    ad: "Talla, tallace-tallace, kasuwanci, kamfen, mai ɗaukar nauyi, ad",
+    "badge-info": "Baji mai alamar bayani, taimako, bayani, ƙarin bayani",
+    "badge-question-mark": "Baji mai alamar tambaya, taimako, tambaya, tallafi",
+    captions: "Rubutun ƙasan bidiyo, subtitles, fim, fassara, captions",
+    "captions-off": "Rubutun ƙasan bidiyo a kashe, babu subtitles, babu fassara, fim",
+    "circle-question-mark":
+      "Alamar tambaya a cikin da’ira, taimako, tambaya, tallafi, ba a sani ba",
+    "closed-caption": "Alamar CC, subtitles, fim, talabijin, kurame, rubutun ƙasan bidiyo",
+    contrast: "Bambancin haske da duhu, contrast, saitunan sikirin, haske, kamanni",
+    ear: "Kunne, ji, sauraro, sauti, saurare",
+    "ear-off": "Kunne da aka soke, kurma, rashin ji, shiru, kurumta",
+    eclipse: "Kisfewar rana, kusufi, husufin wata, sararin samaniya, yanayin duhu, eclipse",
+    elevator: "Lif, elevator, hawa, bene, gini",
+    eye: "Ido, gani, kallo, duba, nuna, bayyane",
+    "eye-closed": "Rufaffen ido, ɓoye, bacci, a ɓoye, boye",
+    "eye-dashed": "Ido mai layin yanke-yanke, rabin ɓoyewa, sirri, a ɓoye, boye",
+    "eye-off": "Ido da aka soke, ɓoye, kar a nuna, ɓoye kalmar sirri, boye",
+    glasses: "Tabarau, gilashin ido, karatu, ido, glasses",
+    info: "Bayani, game da, taimako, ƙarin bayani, info",
+    "life-buoy": "Zoben ceto, taimako, tallafi, ceto, ruwa, agaji",
+    moon: "Wata, dare, yanayin duhu, bacci, jinjirin wata",
+    "moon-star": "Wata da tauraro, dare, bacci, Ramadan, azumi, jinjirin wata",
+    mouth: "Baki, magana, leɓe, ɗanɗano, haƙori, murya",
+    "mouth-off": "Baki da aka soke, shiru, babu magana, yi shiru, rashin ɗanɗano",
+    "scan-search": "Bincike a cikin scan, madubin bincike, bincika hoto, duba",
+    speech: "Mutum mai magana, magana, murya, jawabi, karantawa",
+    "sun-dim": "Rana mai ƙarancin haske, hasken sikirin, dishi-dishi, rage haske, karancin haske",
+    "sun-medium": "Rana mai matsakaicin haske, hasken sikirin, yanayi",
+    "sun-moon": "Rana da wata, dare da rana, jigo, yanayin duhu, sauyawa da kansa",
+    "zoom-in": "Ƙara girma, zoom in, matso da hoto kusa, madubin bincike, kara girma",
+    "zoom-out": "Rage girma, zoom out, nesanta hoto, madubin bincike, kallo gaba ɗaya",
+  },
+};

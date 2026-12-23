@@ -1,0 +1,12 @@
+{
+  "title": "Uurija",
+  "promise": "Otsib ja kontrollib sinu eest",
+  "purpose": "Uurimistöö ja faktikontroll",
+  "keeps": {
+    "findings": "Uurimistulemused ja nende allikad, kaustas research/"
+  },
+  "routines": {
+    "watch": "Mis sel nädalal muutus"
+  },
+  "firstTask": "Kirjelda meie kolme lähimat konkurenti"
+}

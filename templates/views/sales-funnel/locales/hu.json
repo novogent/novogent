@@ -1,0 +1,22 @@
+{
+  "title": "Értékesítési tölcsér",
+  "promise": "Hány érdeklődő áll az egyes lépéseknél",
+  "use": "Hol tartanak az érdeklődők szakaszonként, hányan lesznek ügyfelek, és kivel kell először foglalkozni",
+  "page": {
+    "won": "lett ügyfél az érdeklődőkből",
+    "next": "Következő"
+  },
+  "sample": {
+    "period": "december",
+    "new": "Új",
+    "talk": "Egyeztetés alatt",
+    "offer": "Ajánlat elküldve",
+    "won": "Megnyert",
+    "a": "Bayview Hotel",
+    "astep": "Felhívni az ajánlat miatt",
+    "b": "Oak Street Fogászat",
+    "bstep": "Elküldeni az árlistát",
+    "today": "ma",
+    "friday": "péntek"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "title": "Hirdetési eredmények",
+  "promise": "Mennyit költöttek és mennyit hoztak a kampányok",
+  "use": "Hirdetési kampányok eredményei egy időszakban: költés, eladás és megtérülés kampányonként",
+  "page": {
+    "return": "bevétel a költéshez képest",
+    "spent": "Költés",
+    "sales": "Eladás",
+    "orders": "Konverzió"
+  },
+  "sample": {
+    "period": "december 1–7.",
+    "a": "Téli akció",
+    "b": "Újdonságok",
+    "c": "Ajándékötletek",
+    "search": "Kereső",
+    "social": "Közösségi média"
+  }
+}

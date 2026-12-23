@@ -1,0 +1,19 @@
+{
+  "title": "Rezultatet e reklamave",
+  "promise": "Sa shpenzoi dhe sa solli çdo fushatë",
+  "use": "Rezultatet e fushatave reklamuese në një periudhë: shpenzimet, shitjet dhe kthimi sipas fushatës",
+  "page": {
+    "return": "të kthyera për çdo 1 të shpenzuar",
+    "spent": "Shpenzime",
+    "sales": "Shitje",
+    "orders": "Konvertime"
+  },
+  "sample": {
+    "period": "1–7 dhjetor",
+    "a": "Ulje dimërore",
+    "b": "Të sapoardhura",
+    "c": "Ide për dhurata",
+    "search": "Kërkim",
+    "social": "Rrjete sociale"
+  }
+}

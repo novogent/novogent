@@ -1,0 +1,17 @@
+{
+  "title": "Stoku",
+  "promise": "Çfarë po mbaron e para",
+  "use": "Sasitë e produkteve në stok përballë kufirit të riporositjes, më të ulëtat më parë",
+  "page": {
+    "low": "për t’u riporositur",
+    "of": "kufiri"
+  },
+  "sample": {
+    "at": "Sot, 08:00",
+    "a": "Përparëse liri",
+    "b": "Tabaka lisi",
+    "c": "Filxhan qeramike",
+    "d": "Pecetë pambuku",
+    "anote": "40 copë vijnë të premten"
+  }
+}

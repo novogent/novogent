@@ -1,0 +1,26 @@
+{
+  "title": "Projektstatus",
+  "promise": "Hvilke projekter der er til tiden, og hvilke der ikke er",
+  "use": "Igangværende projekter med næste milepæl, dens dato, og om den holder",
+  "page": {
+    "ontime": "projekter til tiden",
+    "on-track": "Til tiden",
+    "at-risk": "I fare",
+    "late": "Forsinket"
+  },
+  "sample": {
+    "at": "Mandag den 14. december",
+    "a": "Kundeportal",
+    "aclient": "Atlas Logistik",
+    "amile": "Beta til kunden",
+    "adue": "Fredag",
+    "anote": "Venter på testkonti",
+    "b": "Bestillingsapp",
+    "bclient": "Café Blå Kop",
+    "bmile": "Udgivelse i appbutikken",
+    "bdue": "18. december",
+    "c": "Eget websted",
+    "cmile": "Første udkast",
+    "cdue": "8. januar"
+  }
+}

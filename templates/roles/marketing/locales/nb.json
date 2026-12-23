@@ -1,0 +1,31 @@
+{
+  "title": "Markedsføring",
+  "promise": "Skaffer kunder og viser hva som virket",
+  "purpose": "Kampanjer, innhold og innlegg i sosiale medier",
+  "keeps": {
+    "campaigns": "Annonsekampanjer med budsjetter og resultater, i records/campaigns og records/ads",
+    "content": "Innholdskalenderen, fra idé til publisert, i records/content",
+    "posts": "Innlegg i sosiale medier og godkjenning av dem, i records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Annonsekontoen",
+      "use": "Leser resultater og endrer budsjetter innenfor planen"
+    },
+    "social": {
+      "name": "Kontoene i sosiale medier",
+      "use": "Publiserer godkjente innlegg og leser svar"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampanjer utenfor budsjettet",
+    "content-due": "Innhold og innlegg som skal ut"
+  },
+  "firstTask": "Skriv innholdskalenderen for neste måned",
+  "records": {
+    "campaigns": "Annonsekampanjer",
+    "ads": "Daglige annonseresultater",
+    "content": "Artikler og sider",
+    "posts": "Innlegg i sosiale medier"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "title": "Stanje projekata",
+  "promise": "Koji projekti idu po planu, a koji ne",
+  "use": "Projekti u toku, njihova sljedeća prekretnica, njen datum i ide li sve po planu",
+  "page": {
+    "ontime": "projekata ide po planu",
+    "on-track": "Po planu",
+    "at-risk": "Ugroženo",
+    "late": "Kasni"
+  },
+  "sample": {
+    "at": "Ponedjeljak, 14. decembar",
+    "a": "Portal za kupce",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta za klijenta",
+    "adue": "petak",
+    "anote": "Čeka testne račune",
+    "b": "Aplikacija za narudžbe",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Objava u prodavnici aplikacija",
+    "bdue": "18. decembar",
+    "c": "Naša web stranica",
+    "cmile": "Prvi nacrt",
+    "cdue": "8. januar"
+  }
+}

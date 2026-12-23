@@ -1,0 +1,22 @@
+{
+  "title": "Prodaja",
+  "promise": "Nijedan potencijalni klijent ne ostaje bez odgovora",
+  "purpose": "Potencijalni klijenti, ponude i daljnji kontakt",
+  "keeps": {
+    "leads": "Potencijalni klijenti i sljedeći korak za svakog, u records/leads",
+    "offers": "Ponude i daljnji kontakt, sve do dogovora ili odustajanja"
+  },
+  "accounts": {
+    "inbox": {
+      "name": "E-pošta na koju stižu upiti",
+      "use": "Čita nove upite i piše nacrte odgovora"
+    }
+  },
+  "routines": {
+    "leads-due": "Potencijalni klijenti na redu"
+  },
+  "firstTask": "Popiši sve otvorene potencijalne klijente",
+  "records": {
+    "leads": "Potencijalni klijenti"
+  }
+}

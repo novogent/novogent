@@ -1,0 +1,151 @@
+{
+  "title": "Agencija",
+  "promise": "Marketing in programska oprema za stranke, od prvega stika do plačanega računa",
+  "fits": "Agencija ali studio, ki dela za stranke: marketing, vsebine, oblikovanje, spletne strani ali programska oprema, s plačilom na mesec, uro ali projekt.",
+  "units": {
+    "clients": "strank",
+    "leads": "potencialnih strank"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Celotna agencija: cilji, načrt in zadeve za lastnika",
+      "priorities": "Prednostne naloge med ekipami"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Poslovanje in finance",
+      "keeps": {
+        "books": "Računi, evidenca ur, cene in pogodbe",
+        "review": "Pregled tveganega dela pred objavo ali pošiljanjem"
+      }
+    },
+    "sales": {
+      "purpose": "Nove stranke"
+    },
+    "growth": {
+      "purpose": "Marketing za stranke",
+      "keeps": {
+        "clients": "Marketing za stranke: strategija in tedenska poročila",
+        "rest": "Marketinško delo, za katero v ekipi še ne skrbi noben Bot"
+      },
+      "firstTask": "Za vsako stranko, ki ji vodimo marketing, napiši povzetek na eni strani"
+    },
+    "delivery": {
+      "purpose": "Projekti programske opreme",
+      "when": "Podpisan je prvi projekt programske opreme ali pa hkrati tečeta dva",
+      "keeps": {
+        "projects": "Projekti programske opreme: mejniki, tveganja in potrditve strank",
+        "queue": "Vrstni red dela izvedbene ekipe"
+      },
+      "firstTask": "Zapiši vse tekoče projekte in njihove mejnike"
+    },
+    "seo": {
+      "purpose": "Optimizacija za iskalnike",
+      "when": "Tri stranke plačujejo za optimizacijo za iskalnike",
+      "keeps": {
+        "rankings": "Uvrstitve v iskalnikih, tehnična optimizacija in preusmeritve vseh strank"
+      },
+      "firstTask": "Zapiši, kako visoko je v iskalnikih uvrščena vsaka stranka"
+    },
+    "content": {
+      "purpose": "Članki, strani in e-sporočila",
+      "when": "Strankam je obljubljenih več kot deset vsebin na mesec",
+      "keeps": {
+        "calendar": "Izhodišča, osnutki in koledar vsebin"
+      },
+      "firstTask": "Za vsako stranko napiši vsebine za naslednje štiri tedne"
+    },
+    "ads": {
+      "purpose": "Oglaševalske kampanje",
+      "when": "Aktivni so več kot trije oglaševalski računi ali pa poraba za oglase preseže 10.000 USD na mesec",
+      "keeps": {
+        "campaigns": "Oglaševalske kampanje: proračuni, poraba in donos"
+      },
+      "firstTask": "Zapiši vse aktivne kampanje in njihove proračune"
+    },
+    "social": {
+      "purpose": "Družbena omrežja",
+      "when": "Objave za vsaj dve stranki izhajajo vsak dan",
+      "keeps": {
+        "posts": "Objave na družbenih omrežjih, njihova odobritev in odgovarjanje skupnosti"
+      },
+      "firstTask": "Zapiši vse načrtovane objave in njihovo odobritev"
+    },
+    "design": {
+      "purpose": "Zasloni in oblikovalski sistemi",
+      "when": "Vsak nov projekt pred začetkom čaka na oblikovanje",
+      "keeps": {
+        "screens": "Zasloni, oblikovalski sistemi in potrditve oblikovanja"
+      },
+      "firstTask": "Na enem mestu zberi oblikovne zasnove vseh strank"
+    },
+    "dev": {
+      "purpose": "Koda za stranke",
+      "when": "`delivery` ima vsak teden kodo, ki jo je treba napisati",
+      "keeps": {
+        "code": "Koda za stranke: vsaka sprememba je preverjena, preden obvelja za končano"
+      }
+    },
+    "qa": {
+      "purpose": "Testiranje",
+      "when": "Vsak teden kaj izide ali pa je stranka dvakrat v mesecu našla napako, ki smo jo spregledali",
+      "keeps": {
+        "tests": "Izvajanje testov, preverjanje izdaj in prijave napak"
+      },
+      "firstTask": "Zaženi teste vseh projektov in za vsakega napiši kontrolni seznam za izdajo"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Računi strank v orodju Search Console",
+      "use": "Bere uvrstitve in napake pri pregledovanju strani"
+    },
+    "ads": {
+      "name": "Oglaševalski računi strank",
+      "use": "Bere rezultate in spreminja proračune v okviru odobrenega zneska"
+    },
+    "social": {
+      "name": "Računi strank na družbenih omrežjih",
+      "use": "Objavlja odobrene objave in bere odgovore"
+    }
+  },
+  "goals": {
+    "revenue": "Mesečni ponavljajoči se prihodki",
+    "clients": "Stranke z mesečnim plačilom",
+    "onTime": "Pravočasno doseženi mejniki",
+    "leads": "Resne potencialne stranke ta mesec",
+    "adReturn": "Donos oglasov strank ta mesec"
+  },
+  "policy": {
+    "act": "Delo za stranke v okviru podpisanega obsega, cenika in odobrenega proračuna: pisanje, razvoj, objava na testni strani, prerazporeditev proračuna znotraj skupnega zneska.",
+    "record": "Spremembe proračuna nad 10 %, produkcijske izdaje, vse, kar gre stranki v imenu agencije.",
+    "contracts": "Podpis, sprememba ali prekinitev pogodbe s stranko.",
+    "prices": "Cena, popust ali mesečno plačilo zunaj cenika.",
+    "release": "Produkcijska izdaja programske opreme stranke brez njenega pisnega soglasja.",
+    "claims": "Trditve o zdravju, financah ali pravu v besedilih strank, dokler jih ne potrdi strokovnjak."
+  },
+  "routines": {
+    "brief": "Jutranji pregled",
+    "goals": "Stanje ciljev",
+    "leads": "Potencialne stranke na vrsti",
+    "money": "Zapadla plačila",
+    "unbilled": "Nezaračunano delo",
+    "reports": "Tedenska poročila za stranke",
+    "pace": "Kampanje, ki odstopajo od proračuna",
+    "content": "Vsebine na vrsti",
+    "posts": "Objave, ki čakajo na odobritev",
+    "ranks": "Iskalni izrazi, ki jim je padla uvrstitev",
+    "milestones": "Ogroženi mejniki",
+    "tests": "Nočni testi",
+    "review": "Mesečni pregled ekipe"
+  },
+  "groups": {
+    "leads": "Vodje ekip",
+    "growth": "Marketinška ekipa",
+    "delivery": "Izvedbena ekipa"
+  },
+  "records": {
+    "rankings": "Uvrstitve v iskalnikih"
+  }
+}

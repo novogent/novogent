@@ -1,0 +1,151 @@
+{
+  "title": "Aġenzija",
+  "promise": "Marketing u software għall-klijenti, mill-ewwel kuntatt sal-fattura mħallsa",
+  "fits": "Aġenzija jew studio li jaħdem għall-klijenti: marketing, kontenut, disinn, siti web jew software, bi ħlas bix-xahar, bis-siegħa jew bil-proġett.",
+  "units": {
+    "clients": "klijenti",
+    "leads": "klijenti potenzjali"
+  },
+  "main": {
+    "keeps": {
+      "whole": "L-aġenzija kollha: l-għanijiet, il-pjan u dak li jasal għand is-sid",
+      "priorities": "Il-prijoritajiet bejn it-timijiet"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operazzjonijiet u finanzi",
+      "keeps": {
+        "books": "Fatturi, sigħat tax-xogħol, rati u kuntratti",
+        "review": "Il-kontroll ta’ xogħol riskjuż qabel ma joħroġ"
+      }
+    },
+    "sales": {
+      "purpose": "Klijenti ġodda"
+    },
+    "growth": {
+      "purpose": "Klijenti tal-marketing",
+      "keeps": {
+        "clients": "Klijenti tal-marketing: strateġija u rapporti ta’ kull ġimgħa",
+        "rest": "Xogħol tal-marketing li fit-tim għad m’hemm l-ebda Bot li jieħu ħsiebu"
+      },
+      "firstTask": "Ikteb paġna waħda dwar kull klijent tal-marketing"
+    },
+    "delivery": {
+      "purpose": "Proġetti tas-software",
+      "when": "Jiġi ffirmat l-ewwel proġett tas-software, jew ikunu għaddejjin tnejn f’daqqa",
+      "keeps": {
+        "projects": "Proġetti tas-software: tragwardi, riskji u approvazzjonijiet tal-klijenti",
+        "queue": "Ix-xogħol li jmiss tat-tim tal-proġetti"
+      },
+      "firstTask": "Irreġistra kull proġett li għaddej u t-tragwardi tiegħu"
+    },
+    "seo": {
+      "purpose": "Tiftix fuq il-web",
+      "when": "Tliet klijenti jħallsu għal xogħol fuq it-tiftix",
+      "keeps": {
+        "rankings": "Il-pożizzjoni fit-tiftix, ix-xogħol tekniku u r-redirects ta’ kull klijent"
+      },
+      "firstTask": "Irreġistra fejn jinsab kull klijent fit-tiftix"
+    },
+    "content": {
+      "purpose": "Artikli, paġni u emails",
+      "when": "Il-klijenti jkunu mwiegħda iktar minn għaxar biċċiet fix-xahar",
+      "keeps": {
+        "calendar": "Briefs, abbozzi u l-kalendarju tal-kontenut"
+      },
+      "firstTask": "Ikteb il-kontenut tal-erba’ ġimgħat li jmiss għal kull klijent"
+    },
+    "ads": {
+      "purpose": "Kampanji ta’ riklami",
+      "when": "Ikun hemm iktar minn tliet kontijiet tar-riklami, jew l-infiq fuq ir-riklami jaqbeż l-10,000 dollaru Amerikan fix-xahar",
+      "keeps": {
+        "campaigns": "Kampanji ta’ riklami: baġits, infiq u redditu"
+      },
+      "firstTask": "Irreġistra kull kampanja li għaddejja u l-baġit tagħha"
+    },
+    "social": {
+      "purpose": "Social media",
+      "when": "Joħorġu posts kuljum għal żewġ klijenti jew iktar",
+      "keeps": {
+        "posts": "Posts fuq is-social media, l-approvazzjoni tagħhom u r-risposti lill-komunità"
+      },
+      "firstTask": "Irreġistra kull post ippjanat u l-approvazzjoni tiegħu"
+    },
+    "design": {
+      "purpose": "Skrins u sistemi tad-disinn",
+      "when": "Kull proġett ġdid joqgħod jistenna disinn qabel ma jibda",
+      "keeps": {
+        "screens": "Skrins, sistemi tad-disinn u approvazzjonijiet tad-disinn"
+      },
+      "firstTask": "Iġbor id-disinn ta’ kull klijent f’post wieħed"
+    },
+    "dev": {
+      "purpose": "Kodiċi tal-klijenti",
+      "when": "`delivery` ikollu kodiċi x’jinkiteb kull ġimgħa",
+      "keeps": {
+        "code": "Kodiċi tal-klijenti: kull bidla tiġi ċċekkjata qabel ma tingħad lesta"
+      }
+    },
+    "qa": {
+      "purpose": "Ittestjar",
+      "when": "Toħroġ verżjoni kull ġimgħa, jew klijent isib żball li ħarbilna darbtejn f’xahar",
+      "keeps": {
+        "tests": "Testijiet, kontrolli qabel verżjoni ġdida u rapporti ta’ żbalji"
+      },
+      "firstTask": "Ħaddem it-testijiet ta’ kull proġett u ikteb il-checklist tiegħu għal verżjoni ġdida"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Is-search consoles tal-klijenti",
+      "use": "Jaqra l-pożizzjonijiet u l-iżbalji tal-crawl"
+    },
+    "ads": {
+      "name": "Il-kontijiet tar-riklami tal-klijenti",
+      "use": "Jaqra r-riżultati u jibdel il-baġits sat-total approvat"
+    },
+    "social": {
+      "name": "Il-kontijiet tas-social media tal-klijenti",
+      "use": "Jippubblika posts approvati u jaqra r-risposti"
+    }
+  },
+  "goals": {
+    "revenue": "Dħul regolari fix-xahar",
+    "clients": "Klijenti bi ħlas ta’ kull xahar",
+    "onTime": "Tragwardi milħuqa fil-ħin",
+    "leads": "Klijenti potenzjali tajbin dan ix-xahar",
+    "adReturn": "Redditu mir-riklami tal-klijenti dan ix-xahar"
+  },
+  "policy": {
+    "act": "Xogħol tal-klijenti fil-limiti tal-ftehim iffirmat, tal-lista tal-prezzijiet u tal-baġit approvat: tikteb, tibni, tippubblika fuq sit tat-testijiet, iċċaqlaq flus fil-baġit bla ma taqbeż it-total.",
+    "record": "Bidliet fil-baġit ta’ iktar minn 10%, verżjonijiet li joħorġu live, u kull ma jintbagħat lil klijent f’isem l-aġenzija.",
+    "contracts": "Tiffirma, tibdel jew ittemm kuntratt ma’ klijent.",
+    "prices": "Prezz, skont jew ħlas ta’ kull xahar li mhux fil-lista tal-prezzijiet.",
+    "release": "Toħroġ live software ta’ klijent mingħajr l-approvazzjoni tiegħu bil-miktub.",
+    "claims": "Stqarrijiet dwar saħħa, finanzi jew liġi fit-testi ta’ klijent qabel ma japprovahom espert."
+  },
+  "routines": {
+    "brief": "Sommarju ta’ filgħodu",
+    "goals": "Ċifri tal-għanijiet",
+    "leads": "Klijenti potenzjali li jmisshom",
+    "money": "Ħlasijiet li jmiss",
+    "unbilled": "Xogħol li għadu mhux iffatturat",
+    "reports": "Rapporti ta’ kull ġimgħa għall-klijenti",
+    "pace": "Kampanji barra mill-baġit",
+    "content": "Kontenut li jmiss",
+    "posts": "Posts li qed jistennew approvazzjoni",
+    "ranks": "Termini li niżlu fit-tiftix",
+    "milestones": "Tragwardi f’riskju",
+    "tests": "Testijiet ta’ kull lejl",
+    "review": "Analiżi tat-tim ta’ kull xahar"
+  },
+  "groups": {
+    "leads": "Kapijiet tat-timijiet",
+    "growth": "Tim tal-marketing",
+    "delivery": "Tim tal-proġetti"
+  },
+  "records": {
+    "rankings": "Pożizzjonijiet fit-tiftix"
+  }
+}

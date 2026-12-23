@@ -1,0 +1,151 @@
+{
+  "title": "Agjenci",
+  "promise": "Marketing dhe softuer për klientë, nga kontakti i parë te fatura e paguar",
+  "fits": "Një agjenci ose studio që punon për klientë: marketing, përmbajtje, dizajn, sajte ose softuer, me pagesë mujore, me orë ose për projekt.",
+  "units": {
+    "clients": "klientë",
+    "leads": "klientë të mundshëm"
+  },
+  "main": {
+    "keeps": {
+      "whole": "Gjithë agjencia: objektivat, plani dhe çfarë i shkon pronarit",
+      "priorities": "Përparësitë mes ekipeve"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operacione dhe financa",
+      "keeps": {
+        "books": "Faturat, orët e punës, tarifat dhe kontratat",
+        "review": "Kontrolli i punëve të rrezikshme para se të dalin jashtë"
+      }
+    },
+    "sales": {
+      "purpose": "Klientë të rinj"
+    },
+    "growth": {
+      "purpose": "Klientët e marketingut",
+      "keeps": {
+        "clients": "Klientët e marketingut: strategjia dhe raportet javore",
+        "rest": "Punët e marketingut që nuk i ka marrë ende asnjë Bot i ekipit"
+      },
+      "firstTask": "Shkruaj një përmbledhje njëfaqëshe për çdo klient të marketingut"
+    },
+    "delivery": {
+      "purpose": "Projekte softuerike",
+      "when": "Kur nënshkruhet projekti i parë softuerik ose kur ka dy njëkohësisht",
+      "keeps": {
+        "projects": "Projektet softuerike: etapat, rreziqet dhe miratimet e klientëve",
+        "queue": "Radha e punëve të ekipit të zhvillimit"
+      },
+      "firstTask": "Regjistro çdo projekt në vazhdim dhe etapat e tij"
+    },
+    "seo": {
+      "purpose": "Pozicionim në kërkim (SEO)",
+      "when": "Kur tre klientë paguajnë për punë SEO",
+      "keeps": {
+        "rankings": "Pozicionet në kërkim, punët teknike të SEO-s dhe ridrejtimet e çdo klienti"
+      },
+      "firstTask": "Regjistro pozicionin e çdo klienti në kërkim"
+    },
+    "content": {
+      "purpose": "Artikuj, faqe dhe emaile",
+      "when": "Kur klientëve u janë premtuar më shumë se dhjetë tekste në muaj",
+      "keeps": {
+        "calendar": "Kërkesat, draftet dhe kalendari i përmbajtjes"
+      },
+      "firstTask": "Shkruaj përmbajtjen e katër javëve të ardhshme për çdo klient"
+    },
+    "ads": {
+      "purpose": "Fushata reklamuese",
+      "when": "Kur ka më shumë se tri llogari reklamash aktive ose shpenzimet për reklama kalojnë 10 000 USD në muaj",
+      "keeps": {
+        "campaigns": "Fushatat reklamuese: buxhetet, shpenzimet dhe kthimi"
+      },
+      "firstTask": "Regjistro çdo fushatë aktive dhe buxhetin e saj"
+    },
+    "social": {
+      "purpose": "Rrjetet sociale",
+      "when": "Kur dalin postime çdo ditë për dy ose më shumë klientë",
+      "keeps": {
+        "posts": "Postimet në rrjetet sociale, miratimi i tyre dhe përgjigjet për komunitetin"
+      },
+      "firstTask": "Regjistro çdo postim të planifikuar dhe miratimin e tij"
+    },
+    "design": {
+      "purpose": "Ekrane dhe sisteme dizajni",
+      "when": "Kur çdo projekt i ri pret një dizajn para se të nisë",
+      "keeps": {
+        "screens": "Ekranet, sistemet e dizajnit dhe miratimet e dizajnit"
+      },
+      "firstTask": "Mblidh dizajnin e çdo klienti në një vend"
+    },
+    "dev": {
+      "purpose": "Kodi i klientëve",
+      "when": "Kur `delivery` ka çdo javë kod për të shkruar",
+      "keeps": {
+        "code": "Kodi i klientëve: çdo ndryshim kontrollohet para se të quhet i kryer"
+      }
+    },
+    "qa": {
+      "purpose": "Testim",
+      "when": "Kur publikohet diçka çdo javë ose kur një klient gjen dy herë në muaj një gabim që na ka shpëtuar",
+      "keeps": {
+        "tests": "Testet, kontrollet para publikimit dhe raportet e gabimeve"
+      },
+      "firstTask": "Ekzekuto testet e çdo projekti dhe shkruaj listën e kontrollit para publikimit"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "Llogaritë e klientëve në mjetet e kërkimit",
+      "use": "Lexon pozicionet dhe gabimet e indeksimit"
+    },
+    "ads": {
+      "name": "Llogaritë e reklamave të klientëve",
+      "use": "Lexon rezultatet dhe ndryshon buxhetet brenda shumës së miratuar"
+    },
+    "social": {
+      "name": "Llogaritë e klientëve në rrjetet sociale",
+      "use": "Publikon postimet e miratuara dhe lexon përgjigjet"
+    }
+  },
+  "goals": {
+    "revenue": "Të ardhurat e përsëritura mujore",
+    "clients": "Klientët me pagesë mujore",
+    "onTime": "Etapat e dorëzuara në kohë",
+    "leads": "Klientët e mundshëm seriozë këtë muaj",
+    "adReturn": "Kthimi nga reklamat e klientëve këtë muaj"
+  },
+  "policy": {
+    "act": "Puna për klientët brenda kontratës së nënshkruar, listës së çmimeve dhe buxhetit të miratuar: shkrimi, zhvillimi, publikimi në një sajt prove, lëvizja e buxhetit brenda shumës së tij.",
+    "record": "Lëvizjet e buxhetit mbi 10%, publikimet për përdorim real, çdo gjë që i dërgohet një klienti në emër të agjencisë.",
+    "contracts": "Nënshkrimi, ndryshimi ose mbyllja e një kontrate me klientin.",
+    "prices": "Një çmim, zbritje ose pagesë mujore jashtë listës së çmimeve.",
+    "release": "Publikimi i softuerit të klientit pa miratimin e tij me shkrim.",
+    "claims": "Pohimet për shëndetin, financat ose ligjin në tekstet e klientit para se t’i miratojë një ekspert."
+  },
+  "routines": {
+    "brief": "Përmbledhja e mëngjesit",
+    "goals": "Shifrat e objektivave",
+    "leads": "Klientët e mundshëm për t’u kontaktuar",
+    "money": "Pagesat që u afrohet afati",
+    "unbilled": "Punët ende pa faturë",
+    "reports": "Raportet javore të klientëve",
+    "pace": "Fushatat që dalin nga buxheti",
+    "content": "Përmbajtja që i vjen radha",
+    "posts": "Postimet që presin miratim",
+    "ranks": "Termat që ranë në kërkim",
+    "milestones": "Etapat në rrezik",
+    "tests": "Testet e natës",
+    "review": "Bilanci mujor i ekipit"
+  },
+  "groups": {
+    "leads": "Drejtuesit e ekipeve",
+    "growth": "Ekipi i marketingut",
+    "delivery": "Ekipi i zhvillimit"
+  },
+  "records": {
+    "rankings": "Pozicionet në kërkim"
+  }
+}

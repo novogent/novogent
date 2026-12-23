@@ -1,0 +1,81 @@
+import type { Translated } from "../../translation";
+
+export const time: Translated = {
+  name: "Wakati na kalenda",
+  icons: {
+    calendar: "Kalenda, tarehe, siku, mwezi, miadi, tukio",
+    "calendar-1": "Kalenda yenye namba 1, siku ya kwanza, leo, tarehe moja, siku moja",
+    "calendar-arrow-down": "Kalenda na mshale wa chini, pakua kalenda, panga, tarehe",
+    "calendar-arrow-left":
+      "Kalenda na mshale wa kushoto, iliyotangulia, iliyopita, rudisha nyuma, badilisha tarehe",
+    "calendar-arrow-right": "Kalenda na mshale wa kulia, ahirisha, inayofuata, ijayo, sogeza mbele",
+    "calendar-arrow-up": "Kalenda na mshale wa juu, pakia kalenda, panga, tarehe",
+    "calendar-check":
+      "Kalenda na alama ya tiki, miadi imethibitishwa, imepangwa, leo, tarehe kamili",
+    "calendar-check-2":
+      "Kalenda na alama ya tiki pembeni, miadi imethibitishwa, imepangwa, tarehe kamili",
+    "calendar-chevrons-left":
+      "Kalenda na mishale miwili ya kushoto, rudi nyuma, mwezi uliopita, iliyopita",
+    "calendar-chevrons-right": "Kalenda na mishale miwili ya kulia, nenda mbele, mwezi ujao, ijayo",
+    "calendar-clock": "Kalenda na saa, miadi, ratiba, tarehe ya mwisho, muda",
+    "calendar-cog": "Kalenda na gia, mipangilio ya kalenda, mipangilio ya tukio, kupanga",
+    "calendar-days": "Kalenda yenye siku, wiki, ratiba ya wiki, ajenda, siku",
+    "calendar-fold": "Kalenda yenye kona iliyokunjwa, tarehe, ajenda, ukurasa",
+    "calendar-heart": "Kalenda na moyo, siku ya wapendanao, harusi, maadhimisho, siku maalumu",
+    "calendar-minus": "Kalenda na alama ya kutoa pembeni, ondoa tukio, ghairi miadi, tarehe",
+    "calendar-minus-2": "Kalenda na alama ya kutoa, ondoa tukio, ondoa tarehe, miadi",
+    "calendar-off": "Kalenda na mstari wa kukata, likizo, ruhusa ya kazi, hakuna tukio, sipatikani",
+    "calendar-plus":
+      "Kalenda na alama ya kujumlisha pembeni, tukio jipya, weka miadi, ongeza tarehe",
+    "calendar-plus-2": "Kalenda na alama ya kujumlisha, tukio jipya, weka miadi, ongeza tarehe",
+    "calendar-range": "Kalenda na kipindi cha tarehe, kipindi, wiki, likizo, muda",
+    "calendar-rss":
+      "Kalenda na mawimbi ya RSS, jiandikishe, fuata matukio, kalenda ya umma, matukio yajayo",
+    "calendar-search": "Kalenda na kioo cha kukuzia, tafuta tukio, tafuta tarehe, siku iliyo wazi",
+    "calendar-sync":
+      "Kalenda na mishale ya kusawazisha, sawazisha kalenda, inayojirudia, sync, nakala rudufu",
+    "calendar-x": "Kalenda na alama ya X, imeghairiwa, siku imejaa, tukio limeghairiwa",
+    "calendar-x-2":
+      "Kalenda na alama ya X pembeni, imeghairiwa, tukio limeghairiwa, miadi imefutwa",
+    calendars: "Kalenda mbili, tarehe, matukio, miezi, ajenda",
+    "clipboard-clock": "Ubao wa karatasi na saa, saa za kazi, mahudhurio, rekodi ya muda, miadi",
+    clock: "Saa, wakati, muda, saa za kazi",
+    "clock-1": "Saa 01:00, 13:00, saa saba, muda, wakati",
+    "clock-10": "Saa 10:00, 22:00, saa nne, muda, wakati",
+    "clock-11": "Saa 11:00, 23:00, saa tano, muda, wakati",
+    "clock-12": "Saa 12:00, 00:00, saa sita, adhuhuri, usiku wa manane",
+    "clock-2": "Saa 02:00, 14:00, saa nane, muda, wakati",
+    "clock-3": "Saa 03:00, 15:00, saa tisa, muda, wakati",
+    "clock-4": "Saa 04:00, 16:00, saa kumi, muda, wakati",
+    "clock-5": "Saa 05:00, 17:00, saa kumi na moja, muda, wakati",
+    "clock-6": "Saa 06:00, 18:00, saa kumi na mbili, muda, wakati",
+    "clock-7": "Saa 07:00, 19:00, saa moja, muda, wakati",
+    "clock-8": "Saa 08:00, 20:00, saa mbili, muda, wakati",
+    "clock-9": "Saa 09:00, 21:00, saa tatu, muda, wakati",
+    "clock-arrow-down": "Saa na mshale wa chini, punguza muda, panga kwa muda",
+    "clock-arrow-left": "Saa na mshale wa kushoto, rudisha nyuma, saa iliyopita, panga muda",
+    "clock-arrow-right": "Saa na mshale wa kulia, ahirisha, saa inayofuata, sogeza mbele",
+    "clock-arrow-up": "Saa na mshale wa juu, ongeza muda, panga kwa muda",
+    "clock-check": "Saa na alama ya tiki, kwa wakati, muda umetimia, imekamilika",
+    "clock-exclamation-point":
+      "Saa na alama ya mshangao, umechelewa, dharura, dakika za mwisho, onyo la muda",
+    "clock-fading": "Saa inayofifia, kusubiri, muda unakwisha, muda uliopita",
+    "clock-plus": "Saa na alama ya kujumlisha, ongeza muda, muda wa ziada, saa za ziada",
+    "clock-x": "Saa na alama ya X, muda umekwisha, imechelewa, imeghairiwa, timeout",
+    "file-clock": "Faili na saa, historia, hati inayosubiri, rekodi, log",
+    "folder-clock": "Folda na saa, historia, inasubiri, hati za karibuni",
+    hourglass: "Saa ya mchanga, subiri, muda, inapakia, kusubiri",
+    "hourglass-cog": "Saa ya mchanga na gia, kuhesabu muda, mpangilio wa muda, inachakata",
+    "list-clock": "Orodha na saa, historia, shughuli za karibuni, rekodi, ratiba",
+    metronome: "Metronomu, muziki, tempo, mdundo, mazoezi ya muziki",
+    "rotate-ccw-clock":
+      "Saa inayorudi nyuma, historia, matoleo ya awali, rejesha, shughuli za karibuni",
+    "rotate-cw-clock": "Saa inayoenda mbele, sasisha, pakia upya, mabadiliko, toleo jipya",
+    "rotate-cw-fading-clock": "Saa inayozunguka na kufifia, inasubiri, inapakia, muda",
+    timeline: "Mstari wa matukio, historia, ratiba, hatua, timeline",
+    timer: "Kipima muda, timer, saa ya kuhesabu sekunde, kuhesabu muda, michezo",
+    "timer-off": "Kipima muda na mstari wa kukata, bila kikomo cha muda, zima kipima muda",
+    "timer-reset": "Kipima muda na mshale wa kuanza upya, anza upya, rudisha muda, reset",
+    watch: "Saa ya mkononi, saa mahiri, smartwatch, muda, pambo",
+  },
+};

@@ -1,0 +1,69 @@
+{
+  "title": "Internetska trgovina",
+  "promise": "Svakodnevna briga o narudžbama, zalihama i kupcima trgovine",
+  "fits": "Trgovina koja prodaje robu na internetu, na svojim stranicama ili na internetskim tržištima: vlastite proizvode, nabavljenu robu ili robu koju šalje dobavljač.",
+  "main": {
+    "keeps": {
+      "whole": "Cijela trgovina: ciljevi, plan i ono što ide vlasniku",
+      "suppliers": "Razgovori s dobavljačima i partnerima"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Zalihe, narudžbe i dostava",
+      "keeps": {
+        "stock": "Stanje zaliha, granice za novu narudžbu i nabava",
+        "orders": "Narudžbe od primitka do dostave i vraćena roba"
+      }
+    },
+    "marketing": {
+      "when": "Trgovina se oglašava svaki mjesec ili objavljuje češće od dvaput tjedno"
+    },
+    "finance": {
+      "when": "Stiže više od deset računa dobavljača mjesečno ili se ni petog u mjesecu ne zna dobit za prošli",
+      "keeps": {
+        "money": "Računi dobavljača, isplate i rezultat mjeseca"
+      },
+      "firstTask": "Zapiši prihode i troškove prošlog mjeseca"
+    },
+    "catalog": {
+      "purpose": "Stranice proizvoda",
+      "when": "Ima više od trideset stranica proizvoda ili isto pitanje o proizvodima stiže pet puta tjedno",
+      "keeps": {
+        "pages": "Stranice proizvoda i ton komunikacije trgovine"
+      },
+      "firstTask": "Ocijeni sve stranice proizvoda i ponovno napiši najslabiju"
+    }
+  },
+  "goals": {
+    "sales": "Prodaja ovaj mjesec",
+    "shipped": "Narudžbe poslane na vrijeme",
+    "answered": "Pitanja odgovorena na vrijeme"
+  },
+  "policy": {
+    "act": "Svakodnevni posao trgovine unutar pravila: odgovarati kupcima, ispravljati stanje, naručivati nove zalihe unutar dogovorene granice, zamijeniti neispravan proizvod, pisati stranice i objave.",
+    "record": "Povrati novca, nabava, novo obećanje o roku dostave, promjene na objavljenoj stranici proizvoda.",
+    "refunds": "Povrat novca iznad iznosa koji dopuštaju pravila trgovine ili nakon isteka roka za povrat.",
+    "prices": "Promijeniti cijenu, popust ili trošak dostave.",
+    "claims": "Tvrdnje o zdravlju, sigurnosti ili sastojcima koje dobavljač nije pisano potvrdio.",
+    "suppliers": "Novi dobavljač ili dogovor s dobavljačem."
+  },
+  "routines": {
+    "brief": "Jutarnji pregled",
+    "goals": "Brojke za ciljeve",
+    "sync": "Preuzimanje narudžbi i zaliha iz trgovine",
+    "stock": "Niske zalihe i zakašnjele narudžbe",
+    "tickets": "Kupci koji čekaju",
+    "questions": "Što kupci pitaju",
+    "pace": "Kampanje koje odstupaju od proračuna",
+    "content": "Sadržaj i objave na redu",
+    "money": "Dospjeli računi",
+    "review": "Mjesečni pregled tima"
+  },
+  "groups": {
+    "shop": "Tim trgovine"
+  },
+  "records": {
+    "bills": "Računi za plaćanje"
+  }
+}

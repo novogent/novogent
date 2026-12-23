@@ -1,0 +1,22 @@
+{
+  "title": "Pinigų srautai",
+  "promise": "Kas gauta, kas išleista ir ką reikės mokėti",
+  "use": "Laikotarpio įmonės pinigai: likutis, įplaukos, išlaidos ir artimiausi mokėjimai",
+  "page": {
+    "balance": "Likutis",
+    "in": "Gauta",
+    "out": "Išleista",
+    "due": "Artėja"
+  },
+  "sample": {
+    "period": "Gruodis",
+    "w1": "1 savaitė",
+    "w2": "2 savaitė",
+    "w3": "3 savaitė",
+    "w4": "4 savaitė",
+    "a": "Sąskaita, viešbutis „Bayview“",
+    "aday": "Penktadienis",
+    "b": "Nuoma",
+    "bday": "Sausio 1 d."
+  }
+}

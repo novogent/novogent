@@ -1,0 +1,136 @@
+import type { Translated } from "../../translation";
+
+export const voice: Translated = {
+  title: "Guth",
+  linkWord: "an nasc",
+  language: {
+    title: "An teanga a labhraím",
+    note: "Éisteann na Botanna le do chuid taifeadtaí agus glaonna sa teanga seo, agus freagraíonn siad sa teanga a labhraíonn tú. Is féidir í a athrú am ar bith le linn glao, nó iarraidh ar an mBot é a dhéanamh.",
+    app: "Mar an gcéanna leis an aip ({{language}})",
+    auto: "Aithin gach uair í",
+    autoShort: "Uathoibríoch",
+    call: "An teanga a labhraíonn tú: {{language}}",
+  },
+  dictate: "Labhair in ionad scríobh",
+  dictation: {
+    listening: "Ag éisteacht…",
+    working: "Téacs á dhéanamh de…",
+    done: "Déanta, déan téacs de",
+    cancel: "Cealaigh",
+    level: "Leibhéal an mhicreafóin",
+    sendNote: "Seol mar theachtaireacht ghutha",
+    sending: "Teachtaireacht ghutha á seoladh…",
+  },
+  note: {
+    label: "Teachtaireacht ghutha",
+    play: "Seinn an teachtaireacht ghutha",
+    pause: "Cuir an teachtaireacht ghutha ar sos",
+    failed: "Níorbh fhéidir an teachtaireacht ghutha sin a sheinm. Bain triail eile as.",
+  },
+  readAloud: "Léigh os ard",
+  stopReading: "Stop den léamh",
+  listen: "Éist",
+  listenTo: "Éist leis an mBot {{name}}",
+  problems: {
+    micDenied:
+      "Ní féidir le Novogent an micreafón a úsáid. Ceadaigh é don suíomh seo i socruithe an bhrabhsálaí agus bain triail eile as.",
+    micMissing: "Níor aimsíodh micreafón. Ceangail ceann agus bain triail eile as.",
+    micBusy: "Tá aip eile ag úsáid an mhicreafóin. Dún í agus bain triail eile as.",
+    micInsecure:
+      "Ní thugann brabhsálaithe an micreafón ach do leathanaigh shlána. Oscail Novogent le https agus bain triail eile as.",
+    micFailed: "Níorbh fhéidir an micreafón a thosú. Bain triail eile as.",
+    notSetUp: "Níl an deachtú socraithe fós. Is féidir leat scríobh mar is gnách.",
+    nothingHeard: "Níor chualathas aon rud. Bain triail eile as, beagán níos gaire don mhicreafón.",
+    tooLong: "Bhí an taifeadadh sin rófhada. Bain triail as ceann níos giorra.",
+    notHeard: "Níorbh fhéidir téacs a dhéanamh de sin. Bain triail eile as.",
+    noteNotSent: "Níor seoladh an teachtaireacht ghutha. Bain triail eile as.",
+    cantSpeak: "Níl {{name}} in ann labhairt fós. Roghnaigh guth sna socruithe.",
+    notSpoken: "Níorbh fhéidir é sin a léamh os ard. Tá na focail sa chomhrá.",
+  },
+  calls: {
+    title: "Glaonna",
+    saved: "Sábháladh modh na nglaonna: {{name}} · {{mode}}",
+    savedAll: "Sábháladh modh na nglaonna do gach Bot · {{mode}}",
+    now: "An chéad ghlao eile leis an mBot {{name}} · {{mode}}",
+    failed: "Níorbh fhéidir modh na nglaonna a shábháil. Bain triail eile as.",
+    partial:
+      "Níorbh fhéidir modh na nglaonna a shocrú do gach Bot. B’fhéidir gur athraíodh cuid acu.",
+    modes: {
+      chained: "Gach re seal",
+      auto: "Guth beo, nuair atá ceann réidh",
+      "gpt-live": "GPT-Live",
+      "grok-live": "Grok Voice",
+      "gemini-live": "Gemini Live",
+      "elevenlabs-live": "ElevenLabs Realtime",
+    },
+    notes: {
+      chained: "Éisteann an Bot le gach seal cainte agus freagraíonn sé ina ghuth féin.",
+      auto: "Guth beo a bhfuil a eochair socraithe, nó gach re seal mura bhfuil ceann ann.",
+      "gpt-live": "Labhraíonn guth beo OpenAI leat agus tugann sé gach iarratas don Bhot.",
+      "grok-live": "Labhraíonn guth beo xAI leat agus tugann sé gach iarratas don Bhot.",
+      "gemini-live": "Labhraíonn guth beo Google leat agus tugann sé gach iarratas don Bhot.",
+      "elevenlabs-live":
+        "Labhraíonn guth beo ElevenLabs leat agus tugann sé gach iarratas don Bhot.",
+    },
+    needs: {
+      "gpt-live": "Tá eochair OpenAI nó logáil isteach ChatGPT ag teastáil, faoi Samhlacha.",
+      "grok-live": "Tá eochair xAI nó logáil isteach ag teastáil, faoi Samhlacha.",
+      "gemini-live": "Tá eochair Google Gemini ag teastáil, faoi Samhlacha.",
+      "elevenlabs-live": "Tá eochair ElevenLabs ag teastáil: roghnaigh an guth ElevenLabs thuas.",
+    },
+  },
+  sheet: {
+    description:
+      "Conas a chloiseann {{name}} thú agus conas a labhraíonn sé: ar ghlaonna, le linn deachtaithe agus nuair a léann sé os ard.",
+    everyBot: "Cuir i bhfeidhm do gach Bot",
+    only: "Ní bhaineann na roghanna gutha agus glaonna ach leis an mBot {{name}}.",
+    all: "Baineann na roghanna le Botanna ar gach ríomhaire. Taispeánann na ticeanna cad a úsáideann {{name}}.",
+    options: {
+      hermes: "Guth Hermes féin",
+      openai: "OpenAI API",
+      elevenlabs: "ElevenLabs API",
+    },
+    notes: {
+      hermes: "Saor in aisce, gan chuntas",
+      openai: "Gearrann OpenAI táille ar gach nóiméad éisteachta agus cainte",
+      elevenlabs: "An guth is nádúrtha, ach gearrann ElevenLabs táille",
+    },
+    other: "Socraithe in Hermes",
+    otherNote: "Guth a roghnaigh duine éigin in Hermes féin",
+    inUse: "In úsáid",
+    addKey: "Cuir eochair leis",
+    setUp: "Socraigh",
+    settingUp: "Á shocrú…",
+    settingUpNote:
+      "Tá aithint cainte á suiteáil ar an ríomhaire a bhfuil {{name}} ag rith air. D’fhéadfadh sé cúpla nóiméad a thógáil, agus leanann sé ar aghaidh má fhágann tú an leathanach.",
+    needsSetupNote:
+      "Chun tú a chloisteáil, tá socrú aon uaire ag teastáil ar ríomhaire an Bhot {{name}}.",
+    cantHear: "Níl sé in ann cloisteáil fós",
+    cantSpeak: "Níl sé in ann labhairt fós",
+    details: "{{name}} · éisteacht: {{hearing}} · caint: {{speaking}}",
+    nothing: "dada fós",
+    keyLabel: "Eochair {{name}}",
+    keyPlaceholder: "Greamaigh an eochair",
+    showKey: "Taispeáin an eochair",
+    hideKey: "Folaigh an eochair",
+    useKey: "Úsáid an eochair seo",
+    useKeyAll: "Úsáid do gach Bot",
+    checking: "Á seiceáil…",
+    keyPrivacy:
+      "Sábhálann Hermes an eochair seo don Bhot {{name}} amháin. Ní thaispeánfaidh Novogent arís í.",
+    keyPrivacyAll:
+      "Sábhálann Hermes an eochair seo do gach Bot ar gach ríomhaire. Ní thaispeánfaidh Novogent arís í.",
+    keyRejected: "Níor oibrigh an eochair sin. Seiceáil í agus greamaigh arís í.",
+    keyNeeded: "Greamaigh eochair don ghuth seo ar dtús.",
+    failed: "Níorbh fhéidir an guth a athrú. Bain triail eile as.",
+    partial: "Níorbh fhéidir an guth a shocrú do gach Bot. B’fhéidir gur athraíodh cuid acu.",
+    partialKey:
+      "Níorbh fhéidir an guth a shocrú do gach Bot. B’fhéidir go bhfuair cuid acu an eochair seo.",
+    saved: "Sábháladh an guth: {{name}} · {{voice}}",
+    savedAll: "Sábháladh an guth do gach Bot · {{voice}}",
+    hello: "Haigh, is mise {{name}}. Seo é mo ghuth.",
+    member: "Is é an duine a shuiteáil Novogent a roghnaíonn an guth.",
+    loadError:
+      "Ní féidir na socruithe gutha a léamh. Féach an bhfuil Hermes ag rith agus bain triail eile as.",
+  },
+};

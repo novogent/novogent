@@ -1,0 +1,31 @@
+{
+  "title": "Turundus",
+  "promise": "Toob inimesi ja näitab, mis töötas",
+  "purpose": "Kampaaniad, sisu ja sotsiaalmeedia",
+  "keeps": {
+    "campaigns": "Reklaamikampaaniad, nende eelarved ja tulemused, kaustades records/campaigns ja records/ads",
+    "content": "Sisukalender ideest avaldamiseni, kaustas records/content",
+    "posts": "Sotsiaalmeedia postitused ja nende heakskiit, kaustas records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Reklaamikonto",
+      "use": "Loeb tulemusi ja muudab eelarveid plaani piires"
+    },
+    "social": {
+      "name": "Sotsiaalmeediakontod",
+      "use": "Avaldab heakskiidetud postitusi ja loeb vastuseid"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampaaniad, mis ei püsi eelarves",
+    "content-due": "Valmimist ootav sisu ja postitused"
+  },
+  "firstTask": "Koosta järgmise kuu sisukalender",
+  "records": {
+    "campaigns": "Reklaamikampaaniad",
+    "ads": "Reklaami päevatulemused",
+    "content": "Artiklid ja lehed",
+    "posts": "Sotsiaalmeedia postitused"
+  }
+}

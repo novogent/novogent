@@ -1,0 +1,22 @@
+{
+  "title": "Myyntisuppilo",
+  "promise": "Montako liidiä on kussakin vaiheessa",
+  "use": "Liidit vaiheittain, kuinka moni niistä päätyy asiakkaaksi ja mihin tarttua ensin",
+  "page": {
+    "won": "liideistä päätyi asiakkaiksi",
+    "next": "Seuraavaksi"
+  },
+  "sample": {
+    "period": "Joulukuu",
+    "new": "Uusi",
+    "talk": "Neuvottelussa",
+    "offer": "Tarjous lähetetty",
+    "won": "Voitettu",
+    "a": "Hotelli Bayview",
+    "astep": "Soita tarjouksesta",
+    "b": "Oak Street Dental",
+    "bstep": "Lähetä hinnasto",
+    "today": "Tänään",
+    "friday": "Perjantai"
+  }
+}

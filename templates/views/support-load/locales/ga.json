@@ -1,0 +1,20 @@
+{
+  "title": "Ceisteanna custaiméirí",
+  "promise": "Cad a d’fhiafraigh custaiméirí agus cé atá fós ag fanacht",
+  "use": "Ceisteanna custaiméirí thar thréimhse: réitithe, fós oscailte, déanach agus na hábhair is coitianta",
+  "page": {
+    "solved": "réitithe",
+    "open": "Oscailte",
+    "late": "Déanach",
+    "answer": "Am freagartha",
+    "topics": "Na ceisteanna is coitianta"
+  },
+  "sample": {
+    "period": "An tseachtain seo",
+    "answer": "2 uair an chloig",
+    "a": "Cá bhfuil m’ordú?",
+    "acause": "Téann an ríomhphost rianaithe amach lá déanach",
+    "b": "Earraí ar ais",
+    "c": "Méideanna"
+  }
+}

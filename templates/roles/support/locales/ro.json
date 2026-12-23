@@ -1,0 +1,23 @@
+{
+  "title": "Asistență clienți",
+  "promise": "Le răspunde clienților repede și cu amabilitate",
+  "purpose": "Întrebările și problemele clienților",
+  "keeps": {
+    "questions": "Întrebările clienților, de la primire la rezolvare, în records/tickets",
+    "answers": "Răspunsurile pentru clienți, în company/answers.md"
+  },
+  "accounts": {
+    "channel": {
+      "name": "Locul unde scriu clienții: e-mail, mesagerie sau mesajele magazinului",
+      "use": "Citește întrebările și răspunde la ele"
+    }
+  },
+  "routines": {
+    "tickets-due": "Clienți care așteaptă",
+    "top-questions": "Ce întreabă clienții"
+  },
+  "firstTask": "Scrie răspunsuri la cele mai frecvente zece întrebări",
+  "records": {
+    "tickets": "Întrebări de la clienți"
+  }
+}

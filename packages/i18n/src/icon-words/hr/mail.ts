@@ -1,0 +1,38 @@
+import type { Translated } from "../../translation";
+
+export const mail: Translated = {
+  name: "Pošta",
+  icons: {
+    archive: "Arhiva, arhiviraj, pohrana, stari zapisi, kutija, spremište",
+    "archive-arrow-down": "Arhiva sa strelicom dolje, arhiviraj, spremi, pohrani, preuzmi",
+    "archive-arrow-up": "Arhiva sa strelicom gore, vrati iz arhive, izvadi, vraćanje",
+    "archive-x": "Arhiva s križićem, izbriši arhivu, neželjeno, smeće",
+    "at-sign": "Znak @, et, manki, e-pošta, mail, spominjanje, adresa",
+    forward: "Prosljeđivanje, proslijedi, pošalji dalje, podijeli, e-pošta",
+    inbox: "Ulazna pošta, pristigla pošta, inbox, mail, poruke",
+    mail: "Omotnica, kuverta, e-pošta, mail, pismo, poruka, pošta",
+    "mail-badge": "Omotnica s rozetom, preporučeno pismo, službeni dopis, ovjereno, pečat, značka",
+    "mail-check": "Omotnica s kvačicom, isporučeno, pročitana e-pošta, pretplaćeno",
+    "mail-clock": "Omotnica sa satom, zakazano slanje, pošalji kasnije, podsjetnik, na čekanju",
+    "mail-dot": "Omotnica s točkom, nova e-pošta, nepročitano, pismo",
+    "mail-exclamation-point":
+      "Omotnica s uskličnikom, pogreška pri slanju, važna poruka, nije isporučeno",
+    "mail-minus": "Omotnica s minusom, izbriši e-poruku, otkaži pretplatu, ukloni",
+    "mail-open": "Otvorena omotnica, pročitano, e-pošta, pismo, pozivnica",
+    "mail-pen": "Omotnica s olovkom, napiši e-poruku, odgovori, napiši pismo",
+    "mail-plus": "Omotnica s plusom, nova e-poruka, pozovi, napiši pismo",
+    "mail-question-mark": "Omotnica s upitnikom, nepoznata e-poruka, status isporuke, upit",
+    "mail-search": "Omotnica s povećalom, pretraži poštu, pronađi e-poruku, traženje",
+    "mail-send": "Omotnica sa strelicom, pošalji e-poruku, izlazna pošta, poslano, pozovi",
+    "mail-x": "Omotnica s križićem, izbriši e-poruku, nije isporučeno, spam",
+    mailbox: "Poštanski sandučić, pisma, pošta, newsletter, adresa",
+    mails: "Omotnice, e-poruke, pisma, newsletter, skupno slanje",
+    paperclip: "Spajalica, privitak, prilog, priloži datoteku, uredski pribor",
+    reply: "Odgovor, odgovori, uzvrati, strelica natrag, e-pošta",
+    "reply-all": "Odgovor svima, odgovori svima, grupni odgovor, e-pošta",
+    send: "Papirnati avion, pošalji, slanje, poruka, e-pošta",
+    "send-horizontal": "Papirnati avion udesno, pošalji, slanje, poruka",
+    trash: "Kanta za smeće, koš, izbriši, smeće, otpad, ukloni",
+    "trash-off": "Prekrižena kanta za smeće, brisanje onemogućeno, ne briši, zaštićeno",
+  },
+};

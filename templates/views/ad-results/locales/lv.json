@@ -1,0 +1,19 @@
+{
+  "title": "Reklāmas rezultāti",
+  "promise": "Cik katra kampaņa iztērēja un cik nopelnīja",
+  "use": "Reklāmas kampaņu rezultāti noteiktā laikā: katras kampaņas izdevumi, pārdošana un atdeve",
+  "page": {
+    "return": "reklāmas atdeve",
+    "spent": "Iztērēts",
+    "sales": "Pārdots",
+    "orders": "Konversijas"
+  },
+  "sample": {
+    "period": "1.–7. decembris",
+    "a": "Ziemas izpārdošana",
+    "b": "Jaunumi",
+    "c": "Dāvanu ceļvedis",
+    "search": "Meklētāji",
+    "social": "Sociālie tīkli"
+  }
+}

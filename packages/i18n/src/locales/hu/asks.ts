@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "{{name}} parancsot szeretne futtatni",
+    folder: "{{name}} bele szeretne nézni egy mappába",
+    folderWrite: "{{name}} fájlokat szeretne módosítani egy mappában",
+    site: "{{name}} csatlakozni szeretne ide: {{host}}",
+    screen: "{{name}} használni szeretné a számítógépét",
+    reason: "Ezért kérdezi: {{reason}}",
+    once: "Engedélyezem",
+    session: "Engedélyezem ebben a csevegésben",
+    always: "Mindig engedélyezem",
+    deny: "Nem engedélyezem",
+    denyWithReason: "Nem engedélyezem, és megírom, miért",
+    reasonLabel: "Mit csináljon {{name}} helyette?",
+    reasonPlaceholder: "Nem kötelező",
+    sendDeny: "Nem engedélyezem",
+    showMore: "Több megjelenítése",
+    showLess: "Kevesebb megjelenítése",
+    more: "További lehetőségek",
+  },
+  question: {
+    from: "{{name}} kérdezi",
+    several: "Néhány kérdés",
+    step: "Kérdés: {{current}} / {{total}}",
+    suggests: "{{name}} javaslata",
+    write: "Más válasz írása",
+    typeAnswer: "Írd be a válaszodat",
+    send: "Küldés",
+    skip: "Kihagyás",
+  },
+  secret: {
+    title: "{{name}} kulcsot kér",
+    field: "Kulcs",
+    note: "{{name}} beállításai közé kerül, ebbe a csevegésbe soha.",
+    save: "Mentés",
+    waitsForManager:
+      "Kulcsot vagy bejelentkezést csak az adhat {{name}} Botnak, aki kezeli. Kérd meg, hogy adja hozzá, vagy a „Most nem” gombbal folytasd nélküle.",
+  },
+  request: {
+    title: "{{name}} kulcsot vagy jelszót kér",
+    note: "Egyenesen oda kerül, ahol tárolva lesz. {{name}} soha nem látja, és ebbe a csevegésbe sem kerül be.",
+    goesTo: "Ide kerül: {{hosts}}",
+    says: "{{name}} üzeni: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Beállítja a szolgáltatást, amelyet egy Bot eszköze használ",
+      },
+      accounts: {
+        addKey: "Kulcsot ad egy modellszolgáltatáshoz",
+        probeServer: "Ellenőriz egy modellszervert a megadott címen",
+        saveServer: "Elment egy modellszervert az összes Bot számára",
+      },
+      backups: {
+        restore: "Ebben a Novogentben mindent lecserél egy biztonsági mentésre, majd újraindítja",
+        setS3: "Beállítja a tárhelyet, ahová a biztonsági mentések feltöltődnek",
+      },
+      computer: {
+        answerSetup: "Megadja a szerver jelszavát a számítógép beállításához",
+      },
+      connections: {
+        addByAddress: "Cím alapján kapcsolatot ad egy Bothoz",
+      },
+      memory: {
+        addLinkedSpace: "Csatlakoztat egy memóriaterületet egy másik számítógépről",
+        connect: "Szolgáltatáshoz csatlakoztatja a memóriát",
+      },
+      messaging: {
+        savePlatform: "Üzenetküldőt állít be egy Botnak",
+        telegramLink: "Összekapcsol egy Telegram-botot egy Bottal",
+      },
+      passwords: {
+        add: "Bejelentkezést vagy bankkártyát ment egy Bot széfjébe",
+        addKey: "Olyan kulcsot ment, amelyet egy Bot parancsai olvashatnak",
+        replaceKey: "Lecserél egy kulcsot, amelyet egy Bot használ",
+        unlock: "Felold egy jelszókezelőt",
+      },
+      remoteAccess: {
+        change: "Módosítja, hogyan érhető el a Novogent kívülről",
+      },
+      routines: {
+        saveHook: "Beállítja egy rutin webhookját és annak titkos kulcsát",
+      },
+      voice: {
+        choose: "Beállítja az összes Bot hangszolgáltatását",
+      },
+    },
+    refused: "Nem fogadható el. {{name}} megírja, miért.",
+    saved: "Mentve",
+    savedLine: "{{name}} megtudja, hogy a helyére került, de magát az értéket nem látja.",
+    answered: "Már megadták",
+    answeredLine: "{{name}} megkapta, amit itt kért.",
+    forbidden: "Ezt csak egy tulajdonos adhatja meg",
+    forbiddenLine:
+      "Az egész telepítés egyik beállítását módosítja. Kérj meg egy tulajdonost, hogy nyissa meg ezt a csevegést.",
+    failed: "Nem ment át. Próbáld újra.",
+  },
+  scan: {
+    title: "{{name}} kéri, hogy olvass be egy kódot",
+    for: {
+      messaging: {
+        telegramStart: "Saját Telegram-botot hoz létre {{bot}} részére",
+        whatsAppStart: "Összekapcsolja a WhatsAppot {{bot}} Bottal",
+      },
+    },
+    show: "Kód megjelenítése",
+    note: "A kód csak a te képernyődön jelenik meg. {{name}} soha nem látja.",
+    forbidden: "Ezt csak egy tulajdonos olvashatja be",
+    forbiddenLine:
+      "Üzenetküldőt kapcsol össze egy Bottal. Kérj meg egy tulajdonost, hogy nyissa meg ezt a csevegést.",
+    ownerAtIt: "Egy tulajdonos épp beolvassa.",
+    failed: "Nem indult el. Próbáld újra.",
+  },
+  sudo: {
+    title: "{{name}} a számítógép jelszavát kéri",
+    field: "Jelszó",
+    note: "Csak ez az egy parancs kapja meg, ebbe a csevegésbe soha nem kerül be.",
+  },
+  unlock: {
+    title: "{{name}} jelszót kér ehhez: {{what}}",
+    field: "Jelszó",
+    note: "Most az egyszer feloldja, ebben a csevegésben nem marad meg.",
+  },
+  code: {
+    title: "Írd be a kódot: {{site}}",
+    titlePlain: "Írd be a kódot",
+    field: "Kód",
+    hint: "A hitelesítő alkalmazásból, egy SMS-ből vagy egy e-mailből.",
+    note: "Egyenesen a webhelyre kerül, ebbe a csevegésbe soha.",
+    enter: "Beírás",
+  },
+  login: {
+    title: "Bejelentkezés mentése: {{site}}",
+    identifier: "E-mail-cím vagy felhasználónév",
+    password: "Jelszó",
+    note: "{{name}} széfjébe kerül, ebbe a csevegésbe soha.",
+    save: "Mentés",
+  },
+  notNow: "Most nem",
+  sending: "Küldés…",
+  failed: "{{name}} nem kapta meg a válaszodat. Próbáld újra.",
+  receipt: {
+    once: "Engedélyezve",
+    session: "Engedélyezve ebben a csevegésben",
+    always: "Mindig engedélyezve",
+    deny: "Nincs engedélyezve",
+    answered: "Megválaszolva",
+    missed: "Kérdezett, de nem jött válasz",
+    instead: "Válasz helyett üzenetet írtál",
+    declined: "Kihagyva",
+    value: "Elküldve",
+    expired: "A kérés lejárt",
+  },
+  done: {
+    undo: "Visszavonás",
+    sent: "A válaszod elment.",
+    sentWith: "A válaszod elment: {{answer}}",
+    back: "Visszavonva",
+    ran: "Már lefutott, ezért nem vonható vissza.",
+    askAgain: "{{name}} megtudja, és újra megkérdezi.",
+    mayRun: "{{name}} megtudja, hogy folytathatja.",
+    forgot: "{{name}} legközelebb újra megkérdezi.",
+    failed: "Nem sikerült visszavonni. Próbáld újra.",
+    gone: "Ez a válasz már nem vonható vissza.",
+  },
+  stopAsking: {
+    action: "Ne kérdezzen ebben a csevegésben",
+    done: "{{name}} ebben a csevegésben mostantól kérdés nélkül dolgozik.",
+    chip: "Kérdés nélkül dolgozik",
+    everywhereBody:
+      "{{name}} mindig kérdés nélkül dolgozik. Ez a beállítás az egész Botra vonatkozik, nem csak erre a csevegésre.",
+    resume: "Megint kérdezzen meg előbb",
+    failed: "Nem sikerült módosítani. Próbáld újra.",
+  },
+};

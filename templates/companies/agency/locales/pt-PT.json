@@ -1,0 +1,151 @@
+{
+  "title": "Agência",
+  "promise": "Marketing e software para clientes, do primeiro contacto à fatura paga",
+  "fits": "Uma agência ou um estúdio que trabalha para clientes: marketing, conteúdos, design, sites ou software, com pagamento ao mês, à hora ou por projeto.",
+  "units": {
+    "clients": "clientes",
+    "leads": "potenciais clientes"
+  },
+  "main": {
+    "keeps": {
+      "whole": "A agência no seu todo: os objetivos, o plano e o que segue para o proprietário",
+      "priorities": "As prioridades entre equipas"
+    }
+  },
+  "bots": {
+    "ops": {
+      "purpose": "Operações e finanças",
+      "keeps": {
+        "books": "Faturas, registo de horas, preços e contratos",
+        "review": "A verificação do trabalho arriscado antes de sair"
+      }
+    },
+    "sales": {
+      "purpose": "Novos negócios"
+    },
+    "growth": {
+      "purpose": "Clientes de marketing",
+      "keeps": {
+        "clients": "Clientes de marketing: estratégia e relatórios semanais",
+        "rest": "O trabalho de marketing que ainda não está a cargo de nenhum Bot da equipa"
+      },
+      "firstTask": "Escrever um resumo de uma página sobre cada cliente de marketing"
+    },
+    "delivery": {
+      "purpose": "Projetos de software",
+      "when": "Quando for assinado o primeiro projeto de software ou houver dois em simultâneo",
+      "keeps": {
+        "projects": "Projetos de software: marcos, riscos e aprovações dos clientes",
+        "queue": "A fila de trabalho da equipa de projetos"
+      },
+      "firstTask": "Registar todos os projetos em curso e os seus marcos"
+    },
+    "seo": {
+      "purpose": "Pesquisa (SEO)",
+      "when": "Quando três clientes pagarem por trabalho de SEO",
+      "keeps": {
+        "rankings": "As posições na pesquisa, o SEO técnico e os redirecionamentos de cada cliente"
+      },
+      "firstTask": "Registar a posição de cada cliente na pesquisa"
+    },
+    "content": {
+      "purpose": "Artigos, páginas e emails",
+      "when": "Quando houver mais de dez conteúdos por mês prometidos a clientes",
+      "keeps": {
+        "calendar": "Briefings, rascunhos e o calendário de conteúdos"
+      },
+      "firstTask": "Escrever os conteúdos das próximas quatro semanas para cada cliente"
+    },
+    "ads": {
+      "purpose": "Campanhas de anúncios",
+      "when": "Quando houver mais de três contas de anúncios ativas ou o investimento em anúncios passar de 10 000 USD por mês",
+      "keeps": {
+        "campaigns": "Campanhas de anúncios: orçamentos, gastos e retorno"
+      },
+      "firstTask": "Registar todas as campanhas ativas e o respetivo orçamento"
+    },
+    "social": {
+      "purpose": "Redes sociais",
+      "when": "Quando houver publicações diárias para dois ou mais clientes",
+      "keeps": {
+        "posts": "As publicações nas redes sociais, a sua aprovação e as respostas à comunidade"
+      },
+      "firstTask": "Registar todas as publicações planeadas e a sua aprovação"
+    },
+    "design": {
+      "purpose": "Ecrãs e sistemas de design",
+      "when": "Quando todos os novos projetos ficarem à espera do design para começar",
+      "keeps": {
+        "screens": "Ecrãs, sistemas de design e aprovações do design"
+      },
+      "firstTask": "Reunir num só sítio o design de cada cliente"
+    },
+    "dev": {
+      "purpose": "Código dos clientes",
+      "when": "Quando `delivery` tiver código para escrever todas as semanas",
+      "keeps": {
+        "code": "O código dos clientes: cada alteração é verificada antes de ser dada como concluída"
+      }
+    },
+    "qa": {
+      "purpose": "Testes",
+      "when": "Quando houver lançamentos todas as semanas ou um cliente encontrar, duas vezes num mês, uma falha que nos escapou",
+      "keeps": {
+        "tests": "Execução de testes, verificações antes do lançamento e registo de falhas"
+      },
+      "firstTask": "Executar os testes de cada projeto e escrever a sua lista de verificação de lançamento"
+    }
+  },
+  "accounts": {
+    "search": {
+      "name": "As contas de Search Console dos clientes",
+      "use": "Lê as posições e os erros de rastreio"
+    },
+    "ads": {
+      "name": "As contas de anúncios dos clientes",
+      "use": "Lê os resultados e altera os orçamentos dentro do total aprovado"
+    },
+    "social": {
+      "name": "As contas dos clientes nas redes sociais",
+      "use": "Publica o que foi aprovado e lê as respostas"
+    }
+  },
+  "goals": {
+    "revenue": "Receita mensal recorrente",
+    "clients": "Clientes com avença mensal",
+    "onTime": "Marcos entregues a tempo",
+    "leads": "Potenciais clientes qualificados este mês",
+    "adReturn": "Retorno dos anúncios dos clientes este mês"
+  },
+  "policy": {
+    "act": "Trabalho para clientes dentro do âmbito assinado, da tabela de preços e do orçamento aprovado: escrever, desenvolver, publicar num site de testes, redistribuir um orçamento sem mexer no total.",
+    "record": "Mudanças de orçamento acima de 10%, lançamentos em produção, tudo o que for enviado a um cliente em nome da agência.",
+    "contracts": "Assinar, alterar ou terminar um contrato com um cliente.",
+    "prices": "Um preço, desconto ou avença mensal fora da tabela de preços.",
+    "release": "Lançar em produção software de um cliente que não o tenha aprovado por escrito.",
+    "claims": "Afirmações sobre saúde, finanças ou direito nos textos de um cliente antes de um especialista as aprovar."
+  },
+  "routines": {
+    "brief": "Resumo da manhã",
+    "goals": "Números dos objetivos",
+    "leads": "Potenciais clientes a contactar",
+    "money": "Pagamentos a vencer",
+    "unbilled": "Trabalho por faturar",
+    "reports": "Relatórios semanais dos clientes",
+    "pace": "Campanhas fora do orçamento",
+    "content": "Conteúdos a entregar",
+    "posts": "Publicações à espera de aprovação",
+    "ranks": "Termos de pesquisa em queda",
+    "milestones": "Marcos em risco",
+    "tests": "Testes noturnos",
+    "review": "Balanço mensal da equipa"
+  },
+  "groups": {
+    "leads": "Responsáveis das equipas",
+    "growth": "Equipa de marketing",
+    "delivery": "Equipa de projetos"
+  },
+  "records": {
+    "rankings": "Posições na pesquisa"
+  }
+}

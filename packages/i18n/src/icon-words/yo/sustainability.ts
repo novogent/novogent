@@ -1,0 +1,31 @@
+import type { Translated } from "../../translation";
+
+export const sustainability: Translated = {
+  name: "Àbójútó àyíká",
+  icons: {
+    dam: "Ìdídò, omi, iná mànàmáná, agbára, Kainji, dam",
+    flower: "Òdòdó, ọgbà, ewéko, ẹwà, flower",
+    "flower-2": "Òdòdó pẹ̀lú igi rẹ̀, ọgbà, ewéko, túlípì, ẹwà",
+    "house-plug": "Ilé pẹ̀lú púlọ́ọ̀gì, iná, agbára, sólà, NEPA",
+    leaf: "Ewé, ìṣẹ̀dá, àyíká, ewéko, leaf",
+    "leafy-green": "Ẹ̀fọ́ tútù, tẹ̀tẹ̀, ṣọkọ, sàláàdì, oúnjẹ aṣaralóore",
+    recycle: "Àtúnlò, àyíká, pàǹtí, tún un lò, recycle",
+    "solar-panel": "Páńẹ́ẹ̀lì sólà, sólà, iná oòrùn, agbára, inverter",
+    sprout: "Èéhù, irúgbìn, ìdàgbà, ewéko, iṣẹ́ àgbẹ̀, ọ̀gbìn",
+    sun: "Oòrùn, ojú ọjọ́, ooru, ìmọ́lẹ̀, ọ̀sán, sun",
+    tractor: "Katakata, tírákítọ̀, iṣẹ́ àgbẹ̀, oko, ìkórè, àgbẹ̀",
+    "trash-leaf": "Garawa ìdọ̀tí pẹ̀lú ewé, ajílẹ̀, ìdọ̀tí oúnjẹ, àtúnlò, compost",
+    "tree-deciduous": "Igi eléwé, igi, igbó, ọgbà, tree",
+    "tree-palm": "Ọ̀pẹ, igi àgbọn, etíkun, ìsinmi, erékùṣù",
+    "tree-pine": "Igi páìnì, igi Kérésìmesì, igbó, ọdún, pine",
+    trees: "Àwọn igi, igbó, ọgbà, ìṣẹ̀dá, trees",
+    "utility-pole": "Òpó iná, wáyà iná, iná mànàmáná, NEPA, tẹlifóònù",
+    vegan: "Vegan, ewébẹ̀ nìkan, kì í jẹ ẹran, ẹ̀fọ́, vegetarian",
+    "waves-arrow-down": "Ìgbì omi pẹ̀lú ọfà ìsàlẹ̀, omi ń fà, ìwọ̀n omi, òkun",
+    "waves-arrow-up": "Ìgbì omi pẹ̀lú ọfà òkè, omi ń kún, ìwọ̀n omi, omíyalé",
+    "waves-horizontal": "Ìgbì omi, omi, òkun, ọ̀sà, lúwẹ̀ẹ́, odò",
+    wind: "Atẹ́gùn, afẹ́fẹ́, ojú ọjọ́, ìjì, wind",
+    "wind-arrow-down": "Atẹ́gùn pẹ̀lú ọfà ìsàlẹ̀, atẹ́gùn ń dín kù, ìfúnpá, afẹ́fẹ́",
+    "wind-arrow-up": "Atẹ́gùn pẹ̀lú ọfà òkè, atẹ́gùn ń pọ̀ sí i, ìfúnpá, afẹ́fẹ́",
+  },
+};

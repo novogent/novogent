@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Vær",
+  icons: {
+    cloud: "Sky, vær, himmel, skylagring, overskyet",
+    "cloud-drizzle": "Sky med yr, duskregn, lett regn, vær",
+    "cloud-exclamation-point":
+      "Sky med utropstegn, tilkoblingsproblem, synkroniseringsfeil, advarsel",
+    "cloud-fog": "Sky med tåke, tåke, dis, vær, sikt",
+    "cloud-hail": "Sky med hagl, hagl, haglbyge, nedbør, vær",
+    "cloud-lightning": "Sky med lyn, tordenvær, torden, lyn, uvær, vær",
+    "cloud-moon": "Sky med måne, natt, delvis skyet, vær",
+    "cloud-moon-rain": "Sky med måne og regn, nattregn, regnbyge, vær, nedbør",
+    "cloud-off": "Overstrøket sky, frakoblet, uten nett, ikke synkronisert",
+    "cloud-rain": "Sky med regn, regn, regnvær, nedbør, vær, paraply",
+    "cloud-rain-wind": "Sky med regn og vind, uvær, regnskyll, storm, nedbør, vær",
+    "cloud-snow": "Sky med snø, snøvær, snø, snøstorm, vinter, vær",
+    "cloud-sun": "Sky med sol, delvis skyet, lettskyet, vær, dag",
+    "cloud-sun-rain": "Sky med sol og regn, regnbyge, vårregn, skiftende vær",
+    cloudy: "Skyer, overskyet, skyet, gråvær, vær, himmel",
+    droplet: "Dråpe, vanndråpe, vann, væske, regn, fuktighet, blod",
+    "droplet-off": "Overstrøket dråpe, uten vann, tørr, vannavstengning, vanntett",
+    droplets: "Dråper, vanndråper, vann, fuktighet, regn, svette",
+    flame: "Flamme, ild, brann, varme, populært, trend",
+    haze: "Dis, tåke, disig, vær, horisont",
+    parasol: "Parasoll, solskjerm, strand, sommer, skygge, ferie",
+    rainbow: "Regnbue, farger, vær, håp, etter regnet",
+    snowflake: "Snøfnugg, snøkrystall, vinter, kulde, frost, snø",
+    "sun-snow": "Sol og snøfnugg, årstider, varmt og kaldt, klimaanlegg, temperatur",
+    sunrise: "Soloppgang, morgen, sol, daggry, tidlig",
+    sunset: "Solnedgang, kveld, sol, skumring, utsikt",
+    thermometer: "Termometer, temperatur, feber, grader, vær",
+    "thermometer-snowflake":
+      "Termometer med snøfnugg, kulde, frost, vinter, lav temperatur, kuldegrader",
+    "thermometer-sun": "Termometer med sol, varme, sommer, høy temperatur, hetebølge",
+    tornado: "Tornado, virvelstorm, orkan, storm, skypumpe, uvær",
+    umbrella: "Paraply, regn, forsikring, vær, beskyttelse",
+    "umbrella-off": "Overstrøket paraply, uforsikret, ubeskyttet, oppholdsvær",
+    "waves-vertical": "Loddrette bølger, damp, varme, røyk, lukt, koker",
+    zap: "Lyn, strøm, rask, energi, elektrisitet, blits",
+  },
+};

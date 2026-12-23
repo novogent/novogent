@@ -1,0 +1,176 @@
+import type { Translated } from "../../translation";
+
+export const asks: Translated = {
+  approval: {
+    command: "Il-Bot {{name}} irid iħaddem kmand",
+    folder: "Il-Bot {{name}} irid jara x’hemm f’folder",
+    folderWrite: "Il-Bot {{name}} irid ibiddel fajls f’folder",
+    site: "Il-Bot {{name}} irid jaċċessa {{host}}",
+    screen: "Il-Bot {{name}} irid juża l-kompjuter tiegħu",
+    reason: "Għala qed jistaqsi: {{reason}}",
+    once: "Ħalli",
+    session: "Ħalli għal din iċ-chat",
+    always: "Ħalli dejjem",
+    deny: "Tħallix",
+    denyWithReason: "Tħallix, u għid għala",
+    reasonLabel: "Minflok, x’għandu jagħmel il-Bot {{name}}?",
+    reasonPlaceholder: "Mhux obbligatorju",
+    sendDeny: "Tħallix",
+    showMore: "Uri iktar",
+    showLess: "Uri inqas",
+    more: "Iktar għażliet",
+  },
+  question: {
+    from: "Mistoqsija minn {{name}}",
+    several: "Ftit mistoqsijiet",
+    step: "Mistoqsija {{current}} minn {{total}}",
+    suggests: "Suġġeriment ta’ {{name}}",
+    write: "Ikteb risposta oħra",
+    typeAnswer: "Ikteb ir-risposta",
+    send: "Ibgħat",
+    skip: "Aqbeż",
+  },
+  secret: {
+    title: "Il-Bot {{name}} għandu bżonn ċavetta",
+    field: "Ċavetta",
+    note: "Tinżamm fis-settings ta’ {{name}}, mhux f’din iċ-chat.",
+    save: "Issejvja",
+    waitsForManager:
+      "Ċwievet u dettalji tal-login għal {{name}} jagħtihom biss min jieħu ħsieb dan il-Bot. Għidlu jżidhom, jew agħżel “Mhux issa” biex tkompli mingħajrhom.",
+  },
+  request: {
+    title: "Il-Bot {{name}} qed jitlob ċavetta jew password",
+    note: "Tmur dritt fejn tinżamm. Il-Bot {{name}} ma jaraha qatt, u ma tidhirx f’din iċ-chat.",
+    goesTo: "Tintbagħat hawn: {{hosts}}",
+    says: "Messaġġ minn {{name}}: {{reason}}",
+    for: {
+      abilities: {
+        setUpTool: "Jissettja s-servizz li tuża għodda ta’ Bot",
+      },
+      accounts: {
+        addKey: "Iżid ċavetta ma’ servizz tal-mudelli",
+        probeServer: "Jiċċekkja server tal-mudelli fl-indirizz tiegħu",
+        saveServer: "Jissejvja server tal-mudelli għall-Bots kollha",
+      },
+      backups: {
+        restore: "Jibdel dak kollu li hemm f’dan Novogent b’backup u jirristartjah",
+        setS3: "Jissettja l-ħażna fejn jittellgħu l-backups",
+      },
+      computer: {
+        answerSetup: "Jagħti l-password tas-server lill-issettjar tal-kompjuter",
+      },
+      connections: {
+        addByAddress: "Iżid konnessjoni ma’ Bot permezz tal-indirizz tagħha",
+      },
+      memory: {
+        addLinkedSpace: "Iqabbad spazju tal-memorja minn kompjuter ieħor",
+        connect: "Jikkonnettja l-memorja ma’ servizz",
+      },
+      messaging: {
+        savePlatform: "Jissettja app tal-messaġġi għal Bot",
+        telegramLink: "Iqabbad bot ta’ Telegram ma’ Bot",
+      },
+      passwords: {
+        add: "Jissejvja dettalji tal-login jew karta tal-bank fil-kaxxaforti ta’ Bot",
+        addKey: "Jissejvja ċavetta li jistgħu jaqraw il-kmandi ta’ Bot",
+        replaceKey: "Jibdel ċavetta li għandu Bot",
+        unlock: "Jiftaħ password manager",
+      },
+      remoteAccess: {
+        change: "Ibiddel kif tidħol f’Novogent minn barra",
+      },
+      routines: {
+        saveHook: "Jissettja l-webhook ta’ rutina u s-sigriet tiegħu",
+      },
+      voice: {
+        choose: "Jissettja s-servizz tal-vuċi għall-Bots kollha",
+      },
+    },
+    refused: "Mhux aċċettata. Ir-raġuni tasal mingħand {{name}}.",
+    saved: "Issejvjata",
+    savedLine: "Il-Bot {{name}} isir jaf li tpoġġiet f’postha, mingħajr ma jaraha.",
+    answered: "Diġà ngħatat",
+    answeredLine: "Il-Bot {{name}} diġà għandu dak li talab hawn.",
+    forbidden: "Din jista’ jagħtiha biss wieħed mis-sidien",
+    forbiddenLine:
+      "Din tbiddel is-settings tal-installazzjoni kollha. Għid lil wieħed mis-sidien jiftaħ din iċ-chat.",
+    failed: "Ma ntbagħtitx. Erġa’ pprova.",
+  },
+  scan: {
+    title: "Il-Bot {{name}} jixtieqek tiskennja kodiċi",
+    for: {
+      messaging: {
+        telegramStart: "Joħloq bot ta’ Telegram għal {{bot}}",
+        whatsAppStart: "Iqabbad WhatsApp ma’ {{bot}}",
+      },
+    },
+    show: "Uri l-kodiċi",
+    note: "Il-kodiċi jidher fuq l-iskrin tiegħek biss. Il-Bot {{name}} ma jarah qatt.",
+    forbidden: "Dan jista’ jiskennjah biss wieħed mis-sidien",
+    forbiddenLine:
+      "Iqabbad app tal-messaġġi ma’ Bot. Għid lil wieħed mis-sidien jiftaħ din iċ-chat.",
+    ownerAtIt: "Wieħed mis-sidien qed jiskennjah bħalissa.",
+    failed: "Ma bediex. Erġa’ pprova.",
+  },
+  sudo: {
+    title: "Il-Bot {{name}} għandu bżonn il-password tal-kompjuter",
+    field: "Password",
+    note: "Tintuża għal dan il-kmand biss, u qatt ma tidher f’din iċ-chat.",
+  },
+  unlock: {
+    title: "Il-Bot {{name}} għandu bżonn il-password ta’ {{what}}",
+    field: "Password",
+    note: "Tiftaħ għal issa biss; qatt ma tinżamm f’din iċ-chat.",
+  },
+  code: {
+    title: "Daħħal il-kodiċi għal {{site}}",
+    titlePlain: "Daħħal il-kodiċi",
+    field: "Kodiċi",
+    hint: "Mill-authenticator app, minn SMS jew minn email.",
+    note: "Imur dritt fis-sit, mhux f’din iċ-chat.",
+    enter: "Daħħal",
+  },
+  login: {
+    title: "Issejvja d-dettalji tal-login għal {{site}}",
+    identifier: "Email jew isem tal-utent",
+    password: "Password",
+    note: "Jinżammu fil-kaxxaforti ta’ {{name}}, mhux f’din iċ-chat.",
+    save: "Issejvja",
+  },
+  notNow: "Mhux issa",
+  sending: "Qed jintbagħat…",
+  failed: "Ir-risposta tiegħek ma waslitx għand {{name}}. Erġa’ pprova.",
+  receipt: {
+    once: "Permess mogħti",
+    session: "Permess mogħti għal din iċ-chat",
+    always: "Permess mogħti għal dejjem",
+    deny: "Permess miċħud",
+    answered: "Imwieġba",
+    missed: "Staqsiek, bla risposta",
+    instead: "Minflok ktibt messaġġ",
+    declined: "Maqbuża",
+    value: "Intbagħat",
+    expired: "It-talba skadiet",
+  },
+  done: {
+    undo: "Reġġa’ lura",
+    sent: "Ir-risposta tiegħek intbagħtet.",
+    sentWith: "Ir-risposta tiegħek intbagħtet: {{answer}}",
+    back: "Irtirata",
+    ran: "Diġà sar, għalhekk ma tistax tirtira r-risposta.",
+    askAgain: "Il-Bot {{name}} isir jaf u jerġa’ jistaqsi.",
+    mayRun: "Il-Bot {{name}} isir jaf li jista’ jkompli.",
+    forgot: "Id-darba li jmiss il-Bot {{name}} jerġa’ jistaqsi.",
+    failed: "Ir-risposta ma ġietx irtirata. Erġa’ pprova.",
+    gone: "M’għadekx tista’ tirtira din ir-risposta.",
+  },
+  stopAsking: {
+    action: "Tistaqsix iktar f’din iċ-chat",
+    done: "F’din iċ-chat il-Bot {{name}} mhux se jistaqsi l-ewwel.",
+    chip: "Ma jistaqsix l-ewwel",
+    everywhereBody:
+      "Il-Bot {{name}} qatt ma jistaqsi l-ewwel: din l-għażla tgħodd għall-Bot kollu, mhux għal din iċ-chat biss.",
+    resume: "Erġa’ staqsi l-ewwel",
+    failed: "Il-bidla ma saritx. Erġa’ pprova.",
+  },
+};

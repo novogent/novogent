@@ -1,0 +1,26 @@
+{
+  "title": "Projektu statuss",
+  "promise": "Kuri projekti iekļaujas termiņā un kuri ne",
+  "use": "Aktīvie projekti ar nākamo starpmērķi, tā termiņu un to, vai tas tiks sasniegts laikā",
+  "page": {
+    "ontime": "projektu iekļaujas termiņā",
+    "on-track": "Laikā",
+    "at-risk": "Apdraudēts",
+    "late": "Kavējas"
+  },
+  "sample": {
+    "at": "Pirmdiena, 14. decembris",
+    "a": "Klientu portāls",
+    "aclient": "Atlas Logistics",
+    "amile": "Beta versija klientam",
+    "adue": "Piektdiena",
+    "anote": "Gaida testa kontus",
+    "b": "Pasūtījumu lietotne",
+    "bclient": "Blue Cup Cafe",
+    "bmile": "Izlaišana lietotņu veikalā",
+    "bdue": "18. decembris",
+    "c": "Mūsu tīmekļa vietne",
+    "cmile": "Pirmais melnraksts",
+    "cdue": "8. janvāris"
+  }
+}

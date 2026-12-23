@@ -1,0 +1,19 @@
+{
+  "title": "Rezultati oglasa",
+  "promise": "Koliko je svaka kampanja potrošila i donijela",
+  "use": "Rezultati oglasnih kampanja u nekom razdoblju: potrošnja, prodaja i povrat po kampanji",
+  "page": {
+    "return": "povrat na potrošeno",
+    "spent": "Potrošeno",
+    "sales": "Prodaja",
+    "orders": "Konverzije"
+  },
+  "sample": {
+    "period": "1.–7. prosinca",
+    "a": "Zimska rasprodaja",
+    "b": "Novo u ponudi",
+    "c": "Vodič za darove",
+    "search": "Tražilice",
+    "social": "Društvene mreže"
+  }
+}

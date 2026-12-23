@@ -1,0 +1,67 @@
+import type { Translated } from "../../translation";
+
+export const botPage: Translated = {
+  chat: "Vestlus",
+  mainBot: "Sinu põhibot",
+  yourBot: "Sinu Bot",
+  face: "{{name}}, {{state}}",
+  model: "Mudel: {{model}}. Vaheta",
+  chooseModel: "Vali mudel",
+  tiles: "Mida {{name}} oskab",
+  week: {
+    title: "See nädal",
+    messages_one: "sõnum",
+    messages_other: "sõnumit",
+    thisMonth: "sel kuul",
+    estimate: "Hermese hinnang mudelite hindade järgi",
+    chart_one:
+      "Sinu sõnumid Botile {{name}} selle nädala päevade kaupa. Kõige rohkem: {{day}}, {{count}} sõnum.",
+    chart_other:
+      "Sinu sõnumid Botile {{name}} selle nädala päevade kaupa. Kõige rohkem: {{day}}, {{count}} sõnumit.",
+    mostUsed: "Enim kasutatud",
+  },
+  kinds: {
+    web: "Veeb",
+    browser: "Brauser",
+    commands: "Käsud",
+    files: "Failid",
+    code: "Kood",
+    helpers: "Abilised",
+    memory: "Mälu",
+    skills: "Oskused",
+    plans: "Plaanid",
+    images: "Pildid",
+    voice: "Hääl",
+    messages: "Sõnumid",
+    routines: "Rutiinid",
+    pastChats: "Varasemad vestlused",
+    board: "Tahvel",
+  },
+  look: {
+    title: "Välimus ja käitumine",
+    save: "Salvesta muudatused",
+    discard: "Loobu",
+  },
+  manage: {
+    title: "Haldamine",
+  },
+  details: {
+    title: "Üksikasjad",
+    profile: "Hermese profiil",
+    model: "Mudeli ID",
+    service: "Mudeli pakkuja",
+    skills: "Oskused",
+    none: "Määramata",
+  },
+  notGiven: {
+    title: "Sul pole siin juurdepääsu Botile {{name}}",
+    body: "Omanik saab sulle juurdepääsu anda lehel „Struktuur“.",
+    owner: "Selle saab avada ainult omanik.",
+    change: "Seda saab muuta ainult omanik.",
+    lost: "Sa ei saa enam Botti {{name}} muuta, seega jäid muudatused salvestamata. Omanik saab õiguse tagasi anda lehel „Struktuur“.",
+  },
+  notFound: "Seda Botti siin enam pole.",
+  notFoundBody: "Võib-olla on ta kustutatud. Jätkamiseks vali mõni teine Bot.",
+  allBots: "Kõik Botid",
+  loadError: "Hermesega ei saa ühendust. Kontrolli, kas see töötab, ja proovi uuesti.",
+};

@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Hívás",
+  startLabel: "{{name}} hívása",
+  heading: "Hívás {{name}} Bottal",
+  back: "Vissza a híváshoz",
+  onCall: "Hívásban",
+  status: {
+    connecting: "Csatlakozás…",
+    listening: "Figyel",
+    transcribing: "Gondolkodik",
+    thinking: "Gondolkodik",
+    speaking: "Beszél",
+    waiting: "{{name}} a képernyőn vár rád",
+    ended: "A hívás véget ért",
+    muted: "Némítva",
+  },
+  you: "Te",
+  spokenMark: "Hívás közben hangzott el",
+  doneTalking: "Befejeztem",
+  mute: "Némítás",
+  typeInstead: "Inkább írok",
+  end: "Hívás befejezése",
+  openChat: "Csevegés megnyitása",
+  tryAgain: "Újra",
+  chooseVoice: "Hang kiválasztása",
+  turnByTurn: "Beszélgetés felváltva",
+  problems: {
+    notSetUp: "{{name}} még nem hall és nem beszél. Válassz hangot a beszélgetéshez.",
+    notHeard: "Ez nem volt érthető. Mondd el újra.",
+    notSent: "Ez nem jutott el {{name}} Bothoz. Mondd el újra.",
+    notSpoken: "Ezt nem sikerült felolvasni. A szöveg ott van a csevegésben.",
+    replyFailed: "{{name}} nem tudott válaszolni. Mondd el újra, vagy fejezd be a hívást.",
+    liveFailed: "{{name}} élő hangja megszakadt. Próbáld újra, vagy beszélgessetek felváltva.",
+  },
+};

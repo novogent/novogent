@@ -1,0 +1,58 @@
+import type { Translated } from "../../translation";
+
+export const charts: Translated = {
+  name: "Zane-zanen bayanai",
+  icons: {
+    "chart-area": "Zanen layi mai inuwa, ƙididdiga, rahoto, bayanai, nazari",
+    "chart-bar": "Zanen sanduna a kwance, ƙididdiga, kwatanta, rahoto, bayanai",
+    "chart-bar-big": "Zanen manyan sanduna a kwance, ƙididdiga, rahoto, bayanai",
+    "chart-bar-decreasing": "Sanduna a kwance masu raguwa, raguwa, faɗuwa, zane, ƙididdiga",
+    "chart-bar-increasing": "Sanduna a kwance masu ƙaruwa, ƙaruwa, ci gaba, zane, ƙididdiga",
+    "chart-bar-stacked": "Sanduna a kwance masu sassa, zane, rabo, ƙididdiga, rahoto",
+    "chart-bell-curve": "Zane mai siffar ƙararrawa, ƙididdiga, rabon maki, yiwuwa, matsakaici",
+    "chart-candlestick": "Zanen kyandir na kasuwa, hannun jari, kirifto, farashi, zuba jari",
+    "chart-column": "Zanen ginshiƙai, ƙididdiga, kwatanta, rahoto, tallace-tallace",
+    "chart-column-big": "Zanen manyan ginshiƙai, ƙididdiga, rahoto, bayanai",
+    "chart-column-decreasing": "Ginshiƙai masu raguwa, raguwa, faɗuwa, zane, ƙididdiga",
+    "chart-column-increasing": "Ginshiƙai masu ƙaruwa, ƙaruwa, ci gaba, bunƙasa, ciniki",
+    "chart-column-stacked": "Ginshiƙai masu sassa, zane, rabo, ƙididdiga, rahoto",
+    "chart-gantt": "Zanen Gantt, tsarin aiki, jadawalin aiki, wa’adi, matakan shiri",
+    "chart-line": "Zanen layi, ƙididdiga, ci gaba, sauyi, rahoto",
+    "chart-network": "Zanen hanyar sadarwa, haɗe-haɗe, dangantaka, network, gungu",
+    "chart-no-axes-column": "Zanen ginshiƙai marar layin awo, ƙididdiga, zaɓe, rahoto, matsayi",
+    "chart-no-axes-column-decreasing":
+      "Ginshiƙai masu raguwa marasa layin awo, raguwa, faɗuwa, zane",
+    "chart-no-axes-column-increasing":
+      "Ginshiƙai masu ƙaruwa marasa layin awo, ƙaruwa, ƙarfin sabis, zane",
+    "chart-no-axes-combined": "Haɗaɗɗen zane marar layin awo, bunƙasa, ƙaruwa, nazari, rahoto",
+    "chart-no-axes-gantt": "Zanen Gantt marar layin awo, tsarin aiki, jadawali, ayyuka",
+    "chart-pie": "Zanen da’ira mai yanka, kaso, rabo, kashi, kasafin kuɗi, pie chart",
+    "chart-quadrant": "Zane mai sassa huɗu, kwatanta, nazarin haɗari, fifiko, SWOT",
+    "chart-radar": "Zanen radar, ƙoƙari, kwatanta, ƙwarewa, auna aiki",
+    "chart-scatter": "Zanen ɗigo-ɗigo, ɗigogi, ƙididdiga, nazari, bayanai",
+    "chart-spline": "Zanen layi mai lanƙwasa, sauyi, ƙididdiga, lissafi, rahoto",
+    "diagram-flow-horizontal":
+      "Zanen matakai a kwance, taswirar tunani, dabaru, tsari, tsarin aiki",
+    "diagram-flow-vertical": "Zanen matakai a tsaye, matakan aiki, tsari, yanke shawara, rassa",
+    "diagram-sankey": "Zanen Sankey, gudanar bayanai, rabo, rarrabawa, zane",
+    "file-chart-column": "Fayil mai zanen ginshiƙai, rahoto, ƙididdiga, nazari, takarda",
+    "file-chart-column-increasing":
+      "Fayil mai ginshiƙai masu ƙaruwa, rahoton ciniki, ci gaba, nazari",
+    "file-chart-line": "Fayil mai zanen layi, rahoto, sauyi, nazari, takarda",
+    "file-chart-pie": "Fayil mai zanen da’ira, rahoton kasafin kuɗi, rabo, kaso, nazari",
+    "folder-kanban": "Folda mai allon Kanban, foldar shiri, allon ayyuka, ayyuka, tsari",
+    gauge: "Ma’aunin gudu, mita, gudu, awo, matsa lamba, ƙoƙari",
+    "graph-path": "Zanen hanya mai ɗigogi, rassa, hanya, matakai, nazari",
+    "graph-ring": "Haɗin da’ira, zagaye, network, haɗe-haɗe, ɗigogi",
+    "graph-star": "Haɗin tauraro, taswirar tunani, cibiya, dabaru, haɗe-haɗe",
+    kanban: "Allon Kanban, allon ayyuka, shiri, bin aiki, tsari",
+    "square-chart-gantt": "Zanen Gantt a cikin murabba’i, tsarin aiki, jadawali, ayyuka",
+    "square-dashed-kanban":
+      "Allon Kanban a cikin murabba’i mai layin yanke-yanke, daftarin shiri, allon ayyuka",
+    "square-kanban": "Allon Kanban a cikin murabba’i, allon ayyuka, shiri, bin aiki",
+    "square-kanban-plus": "Allon Kanban mai alamar ƙari, sabon allo, sabon shiri, ƙara aiki",
+    "trending-down": "Layin raguwa, faɗuwa, asara, zane, yin ƙasa",
+    "trending-up": "Layin ƙaruwa, bunƙasa, riba, ci gaba, tashe, zane",
+    "trending-up-down": "Layin hawa da sauka, rashin tabbas, hasashe, kasuwa, sauyi",
+  },
+};

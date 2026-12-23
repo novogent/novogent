@@ -1,0 +1,37 @@
+import type { Translated } from "../../translation";
+
+export const call: Translated = {
+  start: "Обади се",
+  startLabel: "Обади се на {{name}}",
+  heading: "Обаждане до {{name}}",
+  back: "Назад към обаждането",
+  onCall: "В разговор",
+  status: {
+    connecting: "Свързване…",
+    listening: "Слуша",
+    transcribing: "Мисли",
+    thinking: "Мисли",
+    speaking: "Говори",
+    waiting: "{{name}} ви чака на екрана",
+    ended: "Обаждането приключи",
+    muted: "Микрофонът е изключен",
+  },
+  you: "Вие",
+  spokenMark: "Казано по време на обаждане",
+  doneTalking: "Приключих",
+  mute: "Изключи микрофона",
+  typeInstead: "Пиши с клавиатурата",
+  end: "Край на обаждането",
+  openChat: "Отвори чата",
+  tryAgain: "Опитай отново",
+  chooseVoice: "Избери глас",
+  turnByTurn: "Говори поред",
+  problems: {
+    notSetUp: "{{name}} още не може да чува и да говори. Изберете глас, за да започнете разговор.",
+    notHeard: "Не се разбра. Кажете го отново.",
+    notSent: "Казаното не стигна до {{name}}. Повторете го.",
+    notSpoken: "Отговорът не можа да се изговори. Ще го намерите в чата.",
+    replyFailed: "{{name}} не успя да отговори. Повторете или приключете обаждането.",
+    liveFailed: "Гласът на живо на {{name}} прекъсна. Опитайте отново или говорете поред.",
+  },
+};

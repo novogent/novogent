@@ -1,0 +1,136 @@
+import type { Translated } from "../../translation";
+
+export const voice: Translated = {
+  title: "Ääni",
+  linkWord: "linkki",
+  language: {
+    title: "Kieli, jota puhun",
+    note: "Botit kuulevat nauhoituksesi ja puhelusi tällä kielellä ja vastaavat kielellä, jota puhut. Puhelun aikana voit vaihtaa kieltä milloin vain tai pyytää Bottia vaihtamaan sen.",
+    app: "Sama kuin sovelluksessa ({{language}})",
+    auto: "Tunnista joka kerta",
+    autoShort: "Automaattinen",
+    call: "Kieli, jota puhut: {{language}}",
+  },
+  dictate: "Puhu kirjoittamisen sijaan",
+  dictation: {
+    listening: "Kuunnellaan…",
+    working: "Muutetaan tekstiksi…",
+    done: "Valmis, muuta tekstiksi",
+    cancel: "Peruuta",
+    level: "Mikrofonin taso",
+    sendNote: "Lähetä ääniviestinä",
+    sending: "Lähetetään ääniviestiä…",
+  },
+  note: {
+    label: "Ääniviesti",
+    play: "Toista ääniviesti",
+    pause: "Keskeytä ääniviesti",
+    failed: "Ääniviestiä ei voitu toistaa. Yritä uudelleen.",
+  },
+  readAloud: "Lue ääneen",
+  stopReading: "Lopeta lukeminen",
+  listen: "Kuuntele",
+  listenTo: "Kuuntele: {{name}}",
+  problems: {
+    micDenied:
+      "Novogent ei voi käyttää mikrofonia. Salli se tälle sivustolle selaimen asetuksissa ja yritä uudelleen.",
+    micMissing: "Mikrofonia ei löytynyt. Kytke mikrofoni ja yritä uudelleen.",
+    micBusy: "Toinen sovellus käyttää mikrofonia. Sulje se ja yritä uudelleen.",
+    micInsecure:
+      "Selaimet antavat mikrofonin vain suojattujen sivujen käyttöön. Avaa Novogent https-osoitteesta ja yritä uudelleen.",
+    micFailed: "Mikrofonia ei voitu käynnistää. Yritä uudelleen.",
+    notSetUp: "Sanelua ei ole vielä otettu käyttöön. Voit silti kirjoittaa.",
+    nothingHeard: "Mitään ei kuulunut. Yritä uudelleen hieman lähempänä mikrofonia.",
+    tooLong: "Nauhoitus oli liian pitkä. Kokeile lyhyempää.",
+    notHeard: "Puhetta ei voitu muuttaa tekstiksi. Yritä uudelleen.",
+    noteNotSent: "Ääniviesti ei lähtenyt. Yritä uudelleen.",
+    cantSpeak: "{{name}} ei osaa vielä puhua. Valitse ääni asetuksista.",
+    notSpoken: "Tekstiä ei voitu lukea ääneen. Se on luettavissa keskustelussa.",
+  },
+  calls: {
+    title: "Puhelut",
+    saved: "Puhelutapa tallennettu: {{name}} · {{mode}}",
+    savedAll: "Puhelutapa tallennettu kaikille Boteille · {{mode}}",
+    now: "Seuraava puhelu: {{name}} · {{mode}}",
+    failed: "Puhelutapaa ei voitu tallentaa. Yritä uudelleen.",
+    partial: "Puhelutapaa ei voitu asettaa kaikille Boteille. Osalla se on saattanut vaihtua.",
+    modes: {
+      chained: "Vuorotellen",
+      auto: "Reaaliaikainen ääni, kun sellainen on valmiina",
+      "gpt-live": "GPT-Live",
+      "grok-live": "Grok Voice",
+      "gemini-live": "Gemini Live",
+      "elevenlabs-live": "ElevenLabs Realtime",
+    },
+    notes: {
+      chained: "Botti kuuntelee jokaisen puheenvuoron ja vastaa omalla äänellään.",
+      auto: "Reaaliaikainen ääni, jonka avain on asetettu, tai vuorotellen, jos sellaista ei ole.",
+      "gpt-live":
+        "OpenAI:n reaaliaikainen ääni keskustelee kanssasi ja välittää jokaisen pyynnön Botille.",
+      "grok-live":
+        "xAI:n reaaliaikainen ääni keskustelee kanssasi ja välittää jokaisen pyynnön Botille.",
+      "gemini-live":
+        "Googlen reaaliaikainen ääni keskustelee kanssasi ja välittää jokaisen pyynnön Botille.",
+      "elevenlabs-live":
+        "ElevenLabsin reaaliaikainen ääni keskustelee kanssasi ja välittää jokaisen pyynnön Botille.",
+    },
+    needs: {
+      "gpt-live": "Vaatii OpenAI-avaimen tai ChatGPT-kirjautumisen sivulla ”Mallit”.",
+      "grok-live": "Vaatii xAI-avaimen tai -kirjautumisen sivulla ”Mallit”.",
+      "gemini-live": "Vaatii Google Gemini -avaimen sivulla ”Mallit”.",
+      "elevenlabs-live": "Vaatii ElevenLabs-avaimen: valitse yltä ElevenLabs-ääni.",
+    },
+  },
+  sheet: {
+    description: "Miten {{name}} kuulee sinua ja puhuu puheluissa, sanelussa ja ääneen luettaessa.",
+    everyBot: "Käytä kaikille Boteille",
+    only: "Ääni ja puhelutapa koskevat vain tätä Bottia: {{name}}.",
+    all: "Valinnat koskevat Botteja kaikilla tietokoneilla. Valintamerkit näyttävät, mitä {{name}} käyttää.",
+    options: {
+      hermes: "Hermeksen oma",
+      openai: "OpenAI API",
+      elevenlabs: "ElevenLabs API",
+    },
+    notes: {
+      hermes: "Ilmainen, ei vaadi tiliä",
+      openai: "OpenAI laskuttaa jokaisesta kuullusta ja puhutusta minuutista",
+      elevenlabs: "Luonnollisin, laskuttaja ElevenLabs",
+    },
+    other: "Määritetty Hermeksessä",
+    otherNote: "Ääni, jonka joku on valinnut suoraan Hermeksessä",
+    inUse: "Käytössä",
+    addKey: "Lisää avain",
+    setUp: "Ota käyttöön",
+    settingUp: "Otetaan käyttöön…",
+    settingUpNote:
+      "Puheentunnistusta asennetaan tietokoneelle, jolla {{name}} toimii. Tämä voi kestää muutaman minuutin ja jatkuu, vaikka poistut sivulta.",
+    needsSetupNote:
+      "Jotta {{name}} kuulee sinua, sen tietokoneella tarvitaan kertaluonteinen käyttöönotto.",
+    cantHear: "Ei vielä kuule",
+    cantSpeak: "Ei vielä puhu",
+    details: "{{name}} · kuulee: {{hearing}} · puhuu: {{speaking}}",
+    nothing: "ei vielä mitään",
+    keyLabel: "{{name}}-avain",
+    keyPlaceholder: "Liitä avain",
+    showKey: "Näytä avain",
+    hideKey: "Piilota avain",
+    useKey: "Käytä tätä avainta",
+    useKeyAll: "Käytä kaikille Boteille",
+    checking: "Tarkistetaan…",
+    keyPrivacy:
+      "Hermes tallentaa avaimen vain {{name}}-botille. Novogent ei näytä sitä enää uudelleen.",
+    keyPrivacyAll:
+      "Hermes tallentaa avaimen kaikille Boteille kaikilla tietokoneilla. Novogent ei näytä sitä enää uudelleen.",
+    keyRejected: "Avain ei toiminut. Tarkista se ja liitä uudelleen.",
+    keyNeeded: "Liitä ensin tämän äänen avain.",
+    failed: "Ääntä ei voitu vaihtaa. Yritä uudelleen.",
+    partial: "Ääntä ei voitu asettaa kaikille Boteille. Osalla se on saattanut vaihtua.",
+    partialKey: "Ääntä ei voitu asettaa kaikille Boteille. Osa on saattanut saada tämän avaimen.",
+    saved: "Ääni tallennettu: {{name}} · {{voice}}",
+    savedAll: "Ääni tallennettu kaikille Boteille · {{voice}}",
+    hello: "Hei, olen {{name}}. Tältä kuulostan.",
+    member: "Äänen valitsee Novogentin asentaja.",
+    loadError:
+      "Ääniasetuksia ei voi lukea. Tarkista, että Hermes on käynnissä, ja yritä uudelleen.",
+  },
+};

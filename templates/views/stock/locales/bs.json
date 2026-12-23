@@ -1,0 +1,17 @@
+{
+  "title": "Zalihe",
+  "promise": "Šta će se prvo potrošiti",
+  "use": "Stanje zaliha u odnosu na minimalne količine, od najniže",
+  "page": {
+    "low": "treba naručiti",
+    "of": "minimum"
+  },
+  "sample": {
+    "at": "Danas, 08:00",
+    "a": "Lanena kecelja",
+    "b": "Hrastova tacna",
+    "c": "Keramička šolja",
+    "d": "Pamučna salveta",
+    "anote": "40 komada stiže u petak"
+  }
+}

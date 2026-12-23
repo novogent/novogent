@@ -1,0 +1,69 @@
+{
+  "title": "Dyqan online",
+  "promise": "Porositë, stoku dhe klientët e një dyqani, nën kujdes çdo ditë",
+  "fits": "Një dyqan që shet online, në sajtin e vet ose në platforma shitjeje: produkte të vetat, mallra të blera ose mallra që i dërgon furnitori.",
+  "main": {
+    "keeps": {
+      "whole": "Gjithë dyqani: objektivat, plani dhe çfarë i shkon pronarit",
+      "suppliers": "Bisedimet me furnitorët dhe partnerët"
+    }
+  },
+  "bots": {
+    "stock": {
+      "purpose": "Stoku, porositë dhe dërgesat",
+      "keeps": {
+        "stock": "Sasitë në stok, kufijtë e riporositjes dhe blerjet",
+        "orders": "Porositë nga momenti që bëhen deri te dorëzimi, dhe mallrat e kthyera"
+      }
+    },
+    "marketing": {
+      "when": "Kur dyqani shpenzon çdo muaj për reklama ose poston më shumë se dy herë në javë"
+    },
+    "finance": {
+      "when": "Kur vijnë mbi dhjetë fatura furnitorësh në muaj ose kur më datën pesë pronari ende nuk e di fitimin e muajit të kaluar",
+      "keeps": {
+        "money": "Faturat e furnitorëve, pagesat që merr dyqani dhe rezultati i muajit"
+      },
+      "firstTask": "Shkruaj të ardhurat dhe shpenzimet e muajit të kaluar"
+    },
+    "catalog": {
+      "purpose": "Faqet e produkteve",
+      "when": "Kur ka mbi tridhjetë faqe produktesh ose kur e njëjta pyetje për produktet vjen pesë herë në javë",
+      "keeps": {
+        "pages": "Faqet e produkteve dhe stili i të shkruarit i dyqanit"
+      },
+      "firstTask": "Vlerëso me pikë çdo faqe produkti dhe rishkruaj më të dobëtën"
+    }
+  },
+  "goals": {
+    "sales": "Shitjet këtë muaj",
+    "shipped": "Porositë e nisura në kohë",
+    "answered": "Pyetjet që morën përgjigje në kohë"
+  },
+  "policy": {
+    "act": "Punët e përditshme të dyqanit brenda rregullave: përgjigjet për klientët, korrigjimi i sasive, riporositja brenda kufirit, ndërrimi i një produkti me defekt, shkrimi i faqeve dhe postimeve.",
+    "record": "Rimbursimet, blerjet, një premtim i ri dorëzimi, ndryshimet në një faqe produkti të publikuar.",
+    "refunds": "Një rimbursim mbi shumën që lejojnë rregullat e dyqanit ose jashtë afatit të kthimit.",
+    "prices": "Ndryshimi i një çmimi, i një zbritjeje ose i tarifës së dërgesës.",
+    "claims": "Pohimet për shëndetin, sigurinë ose përbërësit që furnitori nuk i ka konfirmuar me shkrim.",
+    "suppliers": "Një furnitor i ri ose një marrëveshje me të."
+  },
+  "routines": {
+    "brief": "Përmbledhja e mëngjesit",
+    "goals": "Shifrat e objektivave",
+    "sync": "Kopjimi i porosive dhe i stokut të dyqanit",
+    "stock": "Stoku i ulët dhe porositë e vonuara",
+    "tickets": "Klientët në pritje",
+    "questions": "Çfarë pyesin klientët",
+    "pace": "Fushatat që dalin nga buxheti",
+    "content": "Përmbajtja dhe postimet që u vjen radha",
+    "money": "Faturat që u afrohet afati",
+    "review": "Bilanci mujor i ekipit"
+  },
+  "groups": {
+    "shop": "Ekipi i dyqanit"
+  },
+  "records": {
+    "bills": "Faturat për t’u paguar"
+  }
+}

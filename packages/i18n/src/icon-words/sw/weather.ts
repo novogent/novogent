@@ -1,0 +1,43 @@
+import type { Translated } from "../../translation";
+
+export const weather: Translated = {
+  name: "Hali ya hewa",
+  icons: {
+    cloud: "Wingu, hali ya hewa, anga, hifadhi ya wingu, cloud",
+    "cloud-drizzle": "Wingu na manyunyu, manyunyu, rasharasha, mvua nyepesi, hali ya hewa",
+    "cloud-exclamation-point":
+      "Wingu na alama ya mshangao, tatizo la mtandao, hitilafu ya kusawazisha, onyo",
+    "cloud-fog": "Wingu na ukungu, ukungu, hali ya hewa, kutoona mbali",
+    "cloud-hail": "Wingu na mvua ya mawe, mvua ya mawe, dhoruba, hali ya hewa",
+    "cloud-lightning": "Wingu na radi, radi, ngurumo, dhoruba, hali ya hewa",
+    "cloud-moon": "Wingu na mwezi, usiku, mawingu kiasi, hali ya hewa",
+    "cloud-moon-rain": "Wingu na mwezi na mvua, mvua ya usiku, hali ya hewa, usiku",
+    "cloud-off":
+      "Wingu na mstari wa kukata, nje ya mtandao, hakuna intaneti, haijasawazishwa, offline",
+    "cloud-rain": "Wingu na mvua, mvua, masika, hali ya hewa, mwavuli",
+    "cloud-rain-wind": "Wingu na mvua na upepo, dhoruba, mvua kubwa, hali ya hewa",
+    "cloud-snow": "Wingu na theluji, theluji, baridi, hali ya hewa",
+    "cloud-sun": "Wingu na jua, mawingu kiasi, mchana, hali ya hewa",
+    "cloud-sun-rain": "Wingu na jua na mvua, mvua za vipindi, vuli, hali ya hewa",
+    cloudy: "Mawingu, mawingu mengi, hali ya hewa, anga",
+    droplet: "Tone, maji, damu, mvua, unyevu, kimiminika",
+    "droplet-off": "Tone na mstari wa kukata, hakuna maji, maji yamekatika, kavu, haipitishi maji",
+    droplets: "Matone, maji, unyevu, mvua, jasho",
+    flame: "Mwali wa moto, moto, joto, inayovuma, maarufu, kuungua",
+    haze: "Ukungu na jua, ukungu, hali ya hewa, vumbi angani",
+    parasol: "Mwavuli wa ufukweni, ufukwe, kivuli, jua, likizo, pwani",
+    rainbow: "Upinde wa mvua, rangi, hali ya hewa, matumaini, baada ya mvua",
+    snowflake: "Chembe ya theluji, theluji, baridi, kugandisha, barafu, kiyoyozi",
+    "sun-snow": "Jua na theluji, joto na baridi, majira, kiyoyozi, halijoto",
+    sunrise: "Macheo, jua kuchomoza, asubuhi, alfajiri, mapambazuko",
+    sunset: "Machweo, jua kuzama, jioni, magharibi, futari",
+    thermometer: "Kipimajoto, halijoto, homa, digrii, hali ya hewa",
+    "thermometer-snowflake": "Kipimajoto na chembe ya theluji, baridi, baridi kali, kugandisha",
+    "thermometer-sun": "Kipimajoto na jua, joto, joto kali, kiangazi",
+    tornado: "Kimbunga, tufani, dhoruba, upepo mkali, maafa",
+    umbrella: "Mwavuli, mvua, bima, ulinzi, hali ya hewa",
+    "umbrella-off": "Mwavuli na mstari wa kukata, bila bima, bila ulinzi, hakuna mvua",
+    "waves-vertical": "Mvuke, moto, joto, moshi, harufu, kuchemka",
+    zap: "Radi, umeme, nishati, haraka, mweko, flash",
+  },
+};

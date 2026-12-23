@@ -1,0 +1,20 @@
+{
+  "title": "Otázky zákazníkov",
+  "promise": "Na čo sa zákazníci pýtali a kto ešte čaká",
+  "use": "Otázky zákazníkov za obdobie: vyriešené, otvorené, oneskorené a najčastejšie témy",
+  "page": {
+    "solved": "vyriešených",
+    "open": "Otvorené",
+    "late": "Po termíne",
+    "answer": "Čas odpovede",
+    "topics": "Najčastejšie otázky"
+  },
+  "sample": {
+    "period": "Tento týždeň",
+    "answer": "2 hodiny",
+    "a": "Kde je moja objednávka?",
+    "acause": "E-mail so sledovaním zásielky chodí o deň neskôr",
+    "b": "Vrátenie tovaru",
+    "c": "Veľkosti"
+  }
+}

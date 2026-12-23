@@ -1,0 +1,32 @@
+import type { Translated } from "../../translation";
+
+export const desktopSignIn: Translated = {
+  withBrowser: "Fi aṣàwákiri rẹ wọlé",
+  withBrowserHint: "Aṣàwákiri rẹ lè lo kọ́kọ́rọ́ ìwọlé rẹ.",
+  starting: "Ń ṣí aṣàwákiri rẹ…",
+  waitingTitle: "Tẹ̀síwájú nínú aṣàwákiri rẹ",
+  waitingBody: "Wọlé níbẹ̀, kí o sì fọwọ́ sí kóòdù yìí. Fèrèsé yìí máa wọlé fúnra rẹ̀.",
+  code: "Kóòdù",
+  openAgain: "Tún aṣàwákiri ṣí",
+  cancel: "Fagilé",
+  denied: "Ìwọlé náà kò gba ìfọwọ́sí nínú aṣàwákiri.",
+  expired: "Àkókò kóòdù náà kọjá kó tó gba ìfọwọ́sí.",
+  failed: "Ìwọlé kò bẹ̀rẹ̀. Yẹ ìsopọ̀ rẹ wò, kí o sì tún gbìyànjú.",
+  tryAgain: "Tún gbìyànjú",
+  approval: {
+    title: "Wọ áàpù kọ̀ǹpútà",
+    signInFirst: "Kọ́kọ́ wọlé níbí. Lẹ́yìn náà, fọwọ́ sí kóòdù tí áàpù kọ̀ǹpútà fi hàn.",
+    body: "Áàpù kọ̀ǹpútà Novogent fẹ́ wọlé gẹ́gẹ́ bí {{name}}. Kóòdù yìí gan-an ló gbọ́dọ̀ wà lójú áàpù rẹ báyìí kí o tó fọwọ́ sí i.",
+    approve: "Fọwọ́ sí i",
+    deny: "Kọ̀ ọ́",
+    working: "Ń fi pamọ́…",
+    approved: "Áàpù kọ̀ǹpútà ti wọlé. O lè pa ojú ìwé yìí dé.",
+    denied: "O ti kọ̀ ọ́. Áàpù kọ̀ǹpútà kò wọlé.",
+    invalid: "Kóòdù yìí kò ṣiṣẹ́. Tún bẹ̀rẹ̀ nínú áàpù kọ̀ǹpútà.",
+    expired: "Àkókò kóòdù yìí ti kọjá. Tún bẹ̀rẹ̀ nínú áàpù kọ̀ǹpútà.",
+    used: "Wọ́n ti lo kóòdù yìí. Tún bẹ̀rẹ̀ nínú áàpù kọ̀ǹpútà tó bá pọndandan.",
+    enterCode: "Kóòdù láti áàpù kọ̀ǹpútà",
+    continue: "Tẹ̀síwájú",
+    loadFailed: "Kóòdù náà kò ṣeé yẹ̀ wò. Tún gbìyànjú.",
+  },
+};

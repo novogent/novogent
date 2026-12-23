@@ -1,0 +1,9 @@
+{
+  "title": "Põhibot",
+  "promise": "Aitab igapäevaste ülesannetega ja juhib teiste Bottide koostööd",
+  "purpose": "Teeb sinu ülesandeid ja kaasab vajadusel teisi Botte",
+  "keeps": {
+    "open": "Ülesanded, mille annad otse mulle",
+    "plan": "Tööruumi plaan kaustas company/plan, kui see on olemas"
+  }
+}

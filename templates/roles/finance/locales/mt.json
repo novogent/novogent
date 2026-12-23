@@ -1,0 +1,28 @@
+{
+  "title": "Finanzi",
+  "promise": "Jaf min għandu jagħti lil min, u meta",
+  "purpose": "Fatturi, ħlasijiet u flus",
+  "keeps": {
+    "invoices": "Il-fatturi u dak li għad iridu jħallsu l-klijenti, f’records/invoices",
+    "bills": "Il-fatturi li rridu nħallsu u l-iskadenzi tagħhom, f’records/bills",
+    "rates": "Il-prezzijiet u r-rati bis-siegħa, f’records/rates"
+  },
+  "accounts": {
+    "books": {
+      "name": "Il-programm tal-kontabbiltà jew l-esportazzjoni tal-bank",
+      "use": "Jaqra l-ħlasijiet li jidħlu u joħorġu; qatt ma jċaqlaq flus"
+    }
+  },
+  "routines": {
+    "money-due": "Ħlasijiet li jmiss",
+    "unbilled": "Xogħol li għadu mhux iffatturat"
+  },
+  "firstTask": "Agħmel lista ta’ min għandu jagħtina u lil min għandna nagħtu",
+  "records": {
+    "clients": "Klijenti",
+    "invoices": "Fatturi",
+    "bills": "Fatturi x’jitħallsu",
+    "time": "Sigħat maħduma",
+    "rates": "Rati bis-siegħa"
+  }
+}

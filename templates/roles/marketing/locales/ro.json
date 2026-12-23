@@ -1,0 +1,31 @@
+{
+  "title": "Marketing",
+  "promise": "Aduce clienți și arată ce a funcționat",
+  "purpose": "Campanii, conținut și postări",
+  "keeps": {
+    "campaigns": "Campaniile publicitare, bugetele și rezultatele lor, în records/campaigns și records/ads",
+    "content": "Calendarul de conținut, de la idee la publicare, în records/content",
+    "posts": "Postările și aprobarea lor, în records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Contul de reclame",
+      "use": "Citește rezultatele și modifică bugetele în limita planului"
+    },
+    "social": {
+      "name": "Conturile de pe rețelele sociale",
+      "use": "Publică postările aprobate și citește răspunsurile"
+    }
+  },
+  "routines": {
+    "ads-pace": "Campanii care se abat de la buget",
+    "content-due": "Conținut și postări de publicat"
+  },
+  "firstTask": "Scrie calendarul de conținut pentru luna viitoare",
+  "records": {
+    "campaigns": "Campanii publicitare",
+    "ads": "Rezultate zilnice ale reclamelor",
+    "content": "Articole și pagini",
+    "posts": "Postări"
+  }
+}

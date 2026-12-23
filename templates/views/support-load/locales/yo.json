@@ -1,0 +1,20 @@
+{
+  "title": "Ìbéèrè oníbàárà",
+  "promise": "Ohun tí oníbàárà béèrè àti ẹni tó ṣì ń dúró",
+  "use": "Ìbéèrè oníbàárà láàárín àkókò kan: èyí tó yanjú, èyí tó kù, èyí tó pẹ́ àti àkòrí tó ń wá jù",
+  "page": {
+    "solved": "ti yanjú",
+    "open": "Ó kù",
+    "late": "Ó ti pẹ́",
+    "answer": "Àkókò ìdáhùn",
+    "topics": "Tí wọ́n béèrè jù"
+  },
+  "sample": {
+    "period": "Ọ̀sẹ̀ yìí",
+    "answer": "wákàtí 2",
+    "a": "Ọjà mi dà?",
+    "acause": "Ímeèlì ìtọpasẹ̀ ọjà ń fi ọjọ́ kan pẹ́",
+    "b": "Ọjà tí wọ́n dá padà",
+    "c": "Ìwọ̀n"
+  }
+}

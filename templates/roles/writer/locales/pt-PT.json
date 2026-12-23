@@ -1,0 +1,9 @@
+{
+  "title": "Escrita",
+  "promise": "Transforma ideias soltas em textos claros",
+  "purpose": "Escrita e revisão de textos",
+  "keeps": {
+    "voice": "O tom da empresa e os seus textos, em writing/"
+  },
+  "firstTask": "Descrever o nosso tom a partir do que já escrevemos"
+}

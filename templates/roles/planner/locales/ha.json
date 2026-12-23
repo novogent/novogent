@@ -1,0 +1,18 @@
+{
+  "title": "Mai tsara aiki",
+  "promise": "Yana mayar da mako mai cike da aiki zuwa tsari",
+  "purpose": "Tsare-tsare, jadawali da abubuwan yi",
+  "keeps": {
+    "week": "Tsarin mako, a plans/"
+  },
+  "accounts": {
+    "calendar": {
+      "name": "Kalanda",
+      "use": "Yana karanta tarurruka da lokacin da babu komai"
+    }
+  },
+  "routines": {
+    "week-plan": "Tsarin mako"
+  },
+  "firstTask": "Tsara wannan makon"
+}

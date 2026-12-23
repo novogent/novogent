@@ -1,0 +1,31 @@
+{
+  "title": "Mārketings",
+  "promise": "Piesaista cilvēkus un parāda, kas nostrādāja",
+  "purpose": "Kampaņas, saturs un ieraksti sociālajos tīklos",
+  "keeps": {
+    "campaigns": "Reklāmas kampaņas, to budžeti un rezultāti, mapēs records/campaigns un records/ads",
+    "content": "Satura kalendārs no idejas līdz publicēšanai, mapē records/content",
+    "posts": "Ieraksti sociālajos tīklos un to apstiprināšana, mapē records/posts"
+  },
+  "accounts": {
+    "ads": {
+      "name": "Reklāmas konts",
+      "use": "Lasa rezultātus un maina budžetus plāna robežās"
+    },
+    "social": {
+      "name": "Sociālo tīklu konti",
+      "use": "Publicē apstiprinātus ierakstus un lasa atbildes"
+    }
+  },
+  "routines": {
+    "ads-pace": "Kampaņas, kas novirzījušās no budžeta",
+    "content-due": "Saturs un ieraksti, kam pienācis termiņš"
+  },
+  "firstTask": "Uzraksti nākamā mēneša satura kalendāru",
+  "records": {
+    "campaigns": "Reklāmas kampaņas",
+    "ads": "Reklāmas rezultāti pa dienām",
+    "content": "Raksti un lapas",
+    "posts": "Ieraksti sociālajos tīklos"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "title": "Teksti",
+  "promise": "Neskaidras idejas pārvērš skaidros vārdos",
+  "purpose": "Rakstīšana un rediģēšana",
+  "keeps": {
+    "voice": "Uzņēmuma valodas stils un teksti, mapē writing/"
+  },
+  "firstTask": "Apraksti mūsu valodas stilu pēc tā, ko jau esam uzrakstījuši"
+}

@@ -1,0 +1,17 @@
+{
+  "title": "Stoc",
+  "promise": "Ce se termină primul",
+  "use": "Stocul produselor față de pragul de reaprovizionare, cele mai puține întâi",
+  "page": {
+    "low": "de reaprovizionat",
+    "of": "prag"
+  },
+  "sample": {
+    "at": "Azi, 08:00",
+    "a": "Șorț din in",
+    "b": "Tavă din stejar",
+    "c": "Cană din ceramică",
+    "d": "Șervețel din bumbac",
+    "anote": "Vineri sosesc 40"
+  }
+}
