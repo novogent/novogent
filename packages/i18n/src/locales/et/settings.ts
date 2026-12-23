@@ -897,6 +897,18 @@ export const settings: Translated = {
         title: "Sinu keel ja kujundus algusest peale",
         body: "Uus inimene valib kõigepealt oma seadme keele ja kujunduse. Alguses on keel sama mis seadmes või, kui seda pole, inglise keel.",
       },
+      securityUpdates: {
+        title: "Turvauuendused installivad end ise",
+        body: "Novogent installib nüüd oma turvauuendused ise ja annab sellest omanikule teada. Kui see pole võimalik, näiteks Dockeris, näeb omanik teadet, mis ütleb, mida teha. Omanik saab automaatse installimise välja lülitada siin: Seaded > Server.",
+      },
+      botsCall: {
+        title: "Botid võivad sulle helistada",
+        body: "Bot võib sulle Novogentis helistada, kui oled seda palunud või kui asi on oluline. Sina valid, millised Botid võivad helistada ja millal.",
+      },
+      setupInChat: {
+        title: "Seadista Novogent Botiga vesteldes",
+        body: "Põhibot aitab omanikul Novogenti vestluses samm-sammult seadistada ja teeb pärast nõusolekut suurema osa ise ära.",
+      },
       designedCards: {
         title: "Botid teevad ilusamaid kaarte",
         body: "See, mida Bot vastusesse joonistab, on nüüd kaardil, mille servades on ruumi ning millel on oma fondid ja ikoonid. Botid alustavad viieteistkümnest valmis kujundusest ja saavad teada, kui tekst oli raskesti loetav või ulatus kaardist välja.",

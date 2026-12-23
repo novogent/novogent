@@ -906,6 +906,18 @@ export const settings: Translated = {
         title: "Sava valoda un izskats jau no sākuma",
         body: "Jauns dalībnieks vispirms izvēlas valodu un izskatu. Sākumā tā ir ierīces valoda vai, ja tādas nav, angļu.",
       },
+      securityUpdates: {
+        title: "Drošības atjauninājumi instalējas paši",
+        body: "Novogent tagad pats instalē savus drošības atjauninājumus un paziņo par tiem īpašniekam. Kur tas nav iespējams, piemēram, Docker vidē, īpašnieks saņem paziņojumu ar norādēm, kas jādara. Automātisko instalēšanu īpašnieks var izslēgt sadaļā Iestatījumi > Serveris.",
+      },
+      botsCall: {
+        title: "Boti var jums piezvanīt",
+        body: "Bots var jums piezvanīt lietotnē Novogent, ja to lūdzāt vai ja ir kas svarīgs. Jūs izvēlaties, kuri Boti drīkst zvanīt un kad.",
+      },
+      setupInChat: {
+        title: "Iestatīšana sarunā ar Botu",
+        body: "Galvenais Bots čatā izved īpašnieku cauri iestatīšanai un, saņēmis piekrišanu, lielāko daļu izdara pats.",
+      },
       designedCards: {
         title: "Glītākas Botu kartītes",
         body: "Tas, ko Bots uzzīmē atbildē, tagad ir kartītē ar brīvu vietu malās, saviem fontiem un ikonām. Botiem ir piecpadsmit gatavi dizaini, ar ko sākt, un tie uzzina, ja teksts bija grūti salasāms vai neietilpa kartītē.",

@@ -895,6 +895,18 @@ export const settings: Translated = {
         title: "Gjuha dhe dukja jote që në fillim",
         body: "Kush vjen për herë të parë zgjedh së pari gjuhën dhe dukjen për pajisjen e vet. Si fillim merret gjuha e pajisjes, përndryshe anglishtja.",
       },
+      securityUpdates: {
+        title: "Përditësimet e sigurisë instalohen vetë",
+        body: "Novogent tani i instalon vetë përditësimet e sigurisë dhe njofton pronarin. Kur nuk mundet, si në Docker, pronari sheh një njoftim që tregon çfarë duhet bërë. Pronari mund ta çaktivizojë instalimin automatik te Cilësimet > Serveri.",
+      },
+      botsCall: {
+        title: "Botët mund të të thërrasin",
+        body: "Një Bot mund të të thërrasë në Novogent kur ia ke kërkuar ose kur ka diçka të rëndësishme. Ti zgjedh cilët Botë mund të thërrasin dhe kur.",
+      },
+      setupInChat: {
+        title: "Konfiguro Novogent duke biseduar me një Bot",
+        body: "Në bisedë, Boti kryesor e shoqëron pronarin gjatë konfigurimit dhe, pasi merr miratimin, pjesën më të madhe e bën vetë.",
+      },
       designedCards: {
         title: "Karta më të bukura nga Botët",
         body: "Çfarë vizaton një Bot në përgjigje tani qëndron në një kartë me hapësirë anash, me fontet dhe ikonat e veta. Botët nisin nga pesëmbëdhjetë dizajne të gatshme dhe e marrin vesh kur teksti lexohet me vështirësi ose del jashtë kartës.",

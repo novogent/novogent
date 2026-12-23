@@ -913,6 +913,18 @@ export const settings: Translated = {
         title: "Váš jazyk a vzhled hned od začátku",
         body: "Kdo přijde poprvé, vybere si nejdřív jazyk a vzhled na svém zařízení. Předvolený je jazyk zařízení, a pokud chybí, angličtina.",
       },
+      securityUpdates: {
+        title: "Bezpečnostní aktualizace se instalují samy",
+        body: "Novogent si teď své bezpečnostní aktualizace instaluje sám a dá o tom vlastníkovi vědět. Kde to nejde, třeba v Dockeru, uvidí vlastník oznámení s tím, co má udělat. Automatickou instalaci může vypnout v Nastavení > Server.",
+      },
+      botsCall: {
+        title: "Boti vám můžou zavolat",
+        body: "Bot vám může v Novogentu zavolat, když ho o to požádáte nebo když jde o něco důležitého. Vyberete si, kteří Boti můžou volat a kdy.",
+      },
+      setupInChat: {
+        title: "Nastavení v chatu s Botem",
+        body: "Hlavní Bot provede vlastníka v chatu celým nastavením a s jeho souhlasem většinu věcí udělá sám.",
+      },
       designedCards: {
         title: "Hezčí karty od vašich Botů",
         body: "Co Bot v odpovědi nakreslí, má teď vlastní kartu s okraji, písmy a ikonami. Boti vycházejí z patnácti hotových návrhů a dozvědí se, když se text špatně četl nebo se na kartu nevešel.",

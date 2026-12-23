@@ -923,6 +923,18 @@ export const settings: Translated = {
         title: "Jūsų kalba ir išvaizda nuo pat pradžių",
         body: "Naujas žmogus pirmiausia pasirenka savo įrenginio kalbą ir išvaizdą. Iš pradžių siūloma įrenginio kalba, o jei jos nėra, anglų.",
       },
+      securityUpdates: {
+        title: "Saugos naujiniai įdiegiami automatiškai",
+        body: "„Novogent“ dabar pats įdiegia savo saugos naujinius ir apie tai praneša savininkui. Kur pats to padaryti negali, pavyzdžiui, veikdamas per „Docker“, savininkui parodo, ką daryti. Automatinį diegimą savininkas gali išjungti puslapyje Nustatymai > Serveris.",
+      },
+      botsCall: {
+        title: "Botai gali jums paskambinti",
+        body: "Botas gali paskambinti jums per „Novogent“, kai to paprašote arba kai yra kas nors svarbaus. Kurie Botai ir kada gali skambinti, pasirenkate jūs.",
+      },
+      setupInChat: {
+        title: "Sąranka kalbantis su Botu",
+        body: "Pagrindinis Botas pokalbyje padeda savininkui žingsnis po žingsnio užbaigti sąranką, o gavęs sutikimą didžiąją dalį nustato pats.",
+      },
       designedCards: {
         title: "Gražesnės Botų kortelės",
         body: "Tai, ką Botas nupiešia atsakyme, dabar rodoma kortelėje su paraštėmis, savais šriftais ir piktogramomis. Botai pradeda nuo penkiolikos paruoštų dizainų ir sužino, jei tekstas buvo sunkiai įskaitomas ar netilpo į kortelę.",

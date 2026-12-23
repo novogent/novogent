@@ -918,6 +918,18 @@ export const settings: Translated = {
         title: "Von Anfang an deine Sprache und dein Design",
         body: "Wer neu dazukommt, wählt zuerst Sprache und Design für das Gerät. Vorausgewählt ist die Sprache des Geräts, sonst Englisch.",
       },
+      securityUpdates: {
+        title: "Sicherheitsupdates installieren sich von selbst",
+        body: "Novogent installiert seine Sicherheitsupdates jetzt selbst und sagt den Admins Bescheid. Wo das nicht geht, etwa in Docker, sehen sie einen Hinweis, was zu tun ist. Unter Einstellungen > Server können Admins die automatische Installation ausschalten.",
+      },
+      botsCall: {
+        title: "Bots können dich anrufen",
+        body: "Ein Bot kann dich in Novogent anrufen, wenn du darum gebeten hast oder wenn es etwas Wichtiges gibt. Du bestimmst, welche Bots anrufen dürfen und wann.",
+      },
+      setupInChat: {
+        title: "Novogent im Chat mit einem Bot einrichten",
+        body: "Der Haupt-Bot führt Admins im Chat durch die Einrichtung und erledigt nach einem Ja das meiste selbst.",
+      },
       designedCards: {
         title: "Schönere Karten von deinen Bots",
         body: "Was ein Bot in einer Antwort zeichnet, steht jetzt auf einer Karte mit Abstand zum Rand und mit eigenen Schriften und Icons. Bots bauen auf fünfzehn fertigen Designs auf und erfahren, wenn Text schlecht lesbar war oder über die Karte hinausging.",

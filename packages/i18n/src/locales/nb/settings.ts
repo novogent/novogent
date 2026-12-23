@@ -897,6 +897,18 @@ export const settings: Translated = {
         title: "Riktig språk og utseende fra starten",
         body: "Nye personer velger først språk og utseende for enheten sin. Språket følger enheten, ellers er det engelsk.",
       },
+      securityUpdates: {
+        title: "Sikkerhetsoppdateringer installeres av seg selv",
+        body: "Novogent installerer nå sine egne sikkerhetsoppdateringer og sier ifra til eieren. Der det ikke går, for eksempel i Docker, får eieren et varsel om hva som må gjøres. Eieren kan slå dette av under Innstillinger > Server.",
+      },
+      botsCall: {
+        title: "Botene kan ringe deg",
+        body: "En Bot kan ringe deg i Novogent når du har bedt om det, eller når noe er viktig. Du velger hvilke Boter som kan ringe, og når.",
+      },
+      setupInChat: {
+        title: "Sett opp Novogent ved å chatte med en Bot",
+        body: "Hovedboten tar eieren gjennom oppsettet i chatten og gjør det meste selv når eieren har sagt ja.",
+      },
       designedCards: {
         title: "Finere kort fra Botene dine",
         body: "Det en Bot tegner i et svar, ligger nå på et kort med luft rundt kantene og med egne skrifttyper og ikoner. Botene tar utgangspunkt i femten ferdige design og får vite det når teksten var vanskelig å lese eller gikk utenfor kortet.",

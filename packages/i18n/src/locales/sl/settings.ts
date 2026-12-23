@@ -917,6 +917,18 @@ export const settings: Translated = {
         title: "Vaš jezik in videz že od začetka",
         body: "Kdor pride na novo, najprej izbere jezik in videz za svojo napravo. Na začetku je izbran jezik naprave, če ni na voljo, pa angleščina.",
       },
+      securityUpdates: {
+        title: "Varnostne posodobitve se namestijo same",
+        body: "Novogent zdaj sam namesti svoje varnostne posodobitve in o tem obvesti lastnika. Kjer to ni mogoče, na primer v Dockerju, lastnik vidi obvestilo, ki pove, kaj je treba narediti. Samodejno namestitev lahko lastnik izklopi pod Nastavitve > Strežnik.",
+      },
+      botsCall: {
+        title: "Boti vas lahko pokličejo",
+        body: "Bot vas lahko pokliče v Novogentu, kadar ste ga za to prosili ali kadar gre za kaj pomembnega. Sami izberete, kateri Boti vas lahko kličejo in kdaj.",
+      },
+      setupInChat: {
+        title: "Začetna nastavitev v pogovoru z Botom",
+        body: "Glavni Bot v klepetu vodi lastnika skozi začetno nastavitev in po njegovi potrditvi večino uredi sam.",
+      },
       designedCards: {
         title: "Lepše kartice vaših Botov",
         body: "Kar Bot nariše v odgovoru, je zdaj na kartici s prostorom ob robovih ter s svojimi pisavami in ikonami. Boti začnejo s petnajstimi dodelanimi predlogami in izvedo, če je bilo besedilo težko berljivo ali je segalo čez rob kartice.",

@@ -892,6 +892,18 @@ export const settings: Translated = {
         title: "Tungumál og útlit að þínu vali frá byrjun",
         body: "Nýtt fólk byrjar á að velja tungumál og útlit fyrir tækið sitt. Fyrst er stungið upp á tungumáli tækisins, annars ensku.",
       },
+      securityUpdates: {
+        title: "Öryggisuppfærslur eru settar upp sjálfkrafa",
+        body: "Novogent setur nú sjálfkrafa upp eigin öryggisuppfærslur og lætur eigandann vita. Ef það er ekki hægt, til dæmis í Docker, fær eigandinn tilkynningu um hvað þarf að gera. Eigandinn getur slökkt á þessu undir Stillingar > Netþjónn.",
+      },
+      botsCall: {
+        title: "Bottar geta hringt í þig",
+        body: "Botti getur hringt í þig í Novogent þegar þú hefur beðið um það eða þegar eitthvað mikilvægt kemur upp. Þú velur hvaða Bottar mega hringja og hvenær.",
+      },
+      setupInChat: {
+        title: "Uppsetning í spjalli við Botta",
+        body: "Aðalbottinn leiðir eigandann í gegnum uppsetninguna í spjallinu og sér sjálfur um megnið af henni þegar eigandinn hefur sagt já.",
+      },
       designedCards: {
         title: "Fallegri kort frá Bottunum þínum",
         body: "Það sem Botti teiknar í svari er nú á korti með góðum spássíum, eigin letri og táknum. Bottar byrja með fimmtán tilbúnar hannanir og fá að vita ef texti var illlæsilegur eða komst ekki fyrir á kortinu.",

@@ -893,6 +893,18 @@ export const settings: Translated = {
         title: "Đúng ngôn ngữ và giao diện ngay từ đầu",
         body: "Người mới sẽ chọn ngôn ngữ và giao diện trước tiên. Ngôn ngữ ban đầu là của thiết bị, nếu chưa có thì là tiếng Anh.",
       },
+      securityUpdates: {
+        title: "Bản cập nhật bảo mật tự cài đặt",
+        body: "Novogent giờ tự cài đặt bản cập nhật bảo mật và báo cho chủ sở hữu. Ở nơi không tự cài đặt được, chẳng hạn trong Docker, chủ sở hữu sẽ thấy thông báo cho biết cần làm gì. Chủ sở hữu có thể tắt tính năng này trong Cài đặt > Máy chủ.",
+      },
+      botsCall: {
+        title: "Bot có thể gọi cho bạn",
+        body: "Bot gọi cho bạn ngay trong Novogent khi bạn đã yêu cầu hoặc khi có chuyện quan trọng. Bạn chọn Bot nào được gọi và gọi vào lúc nào.",
+      },
+      setupInChat: {
+        title: "Thiết lập bằng cách chat với Bot",
+        body: "Bot chính hướng dẫn chủ sở hữu thiết lập ngay trong đoạn chat và tự làm phần lớn các bước sau khi chủ sở hữu đồng ý.",
+      },
       designedCards: {
         title: "Thẻ của Bot đẹp hơn",
         body: "Những gì Bot vẽ trong câu trả lời giờ nằm trên một thẻ có lề thoáng, với phông chữ và biểu tượng riêng. Bot bắt đầu từ mười lăm thiết kế hoàn chỉnh, và được báo khi chữ khó đọc hoặc tràn ra ngoài thẻ.",

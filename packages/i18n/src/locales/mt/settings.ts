@@ -928,6 +928,18 @@ export const settings: Translated = {
         title: "Il-lingwa u d-dehra tiegħek mill-bidu",
         body: "Min jidħol għall-ewwel darba jagħżel mal-ewwel il-lingwa u d-dehra tal-apparat tiegħu. Il-lingwa tibda bħal dik tal-apparat, inkella bl-Ingliż.",
       },
+      securityUpdates: {
+        title: "L-aġġornamenti tas-sigurtà jinstallaw ruħhom",
+        body: "Novogent issa jinstalla waħdu l-aġġornamenti tas-sigurtà tiegħu u jgħarraf lil sid l-ispazju tax-xogħol. Fejn ma jistax, pereżempju f’Docker, is-sid jara avviż li jgħidlu x’għandu jagħmel. Is-sid jista’ jitfi l-installazzjoni awtomatika minn Settings > Server.",
+      },
+      botsCall: {
+        title: "Il-Bots jistgħu jċemplulek",
+        body: "Bot jista’ jċempillek f’Novogent meta tkun tlabtu jew meta jkun hemm xi ħaġa importanti. Int tagħżel liema Bots jistgħu jċemplulek, u meta.",
+      },
+      setupInChat: {
+        title: "Issettja Novogent billi titkellem ma’ Bot",
+        body: "Il-Bot prinċipali jiggwida lis-sid fl-issettjar pass wara pass fiċ-chat, u malli jingħata l-OK jagħmel il-biċċa l-kbira tax-xogħol waħdu.",
+      },
       designedCards: {
         title: "Karti isbaħ mill-Bots tiegħek",
         body: "Dak li jpinġi Bot f’risposta issa joqgħod fuq karta bi spazju fit-truf, bil-fonts u l-ikoni tagħha. Il-Bots jibdew minn ħmistax-il disinn lest, u jsiru jafu meta kitba kienet diffiċli tinqara jew ħarġet barra mill-karta.",

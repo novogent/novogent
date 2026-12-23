@@ -919,6 +919,18 @@ export const settings: Translated = {
         title: "Idioma e aparência do seu jeito desde o início",
         body: "Quem chega começa escolhendo o idioma e a aparência. O idioma já vem igual ao do dispositivo ou, se o Novogent ainda não falar esse idioma, em inglês.",
       },
+      securityUpdates: {
+        title: "Atualizações de segurança automáticas",
+        body: "O Novogent agora instala as próprias atualizações de segurança e avisa o proprietário. Onde isso não é possível, como no Docker, o proprietário vê um aviso com o que precisa fazer. Ele pode desativar a instalação automática em Configurações > Servidor.",
+      },
+      botsCall: {
+        title: "Os Bots podem ligar para você",
+        body: "Um Bot pode ligar para você no Novogent quando você pedir ou quando algo for importante. Você escolhe quais Bots podem ligar e quando.",
+      },
+      setupInChat: {
+        title: "Faça a configuração conversando com um Bot",
+        body: "O Bot principal orienta o proprietário em cada etapa da configuração, na própria conversa, e, depois de um sim, faz a maior parte sozinho.",
+      },
       designedCards: {
         title: "Cartões mais bonitos dos seus Bots",
         body: "O que um Bot desenha em uma resposta agora fica em um cartão com margens, fontes e ícones próprios. Os Bots partem de quinze designs prontos e ficam sabendo quando o texto ficou difícil de ler ou saiu do cartão.",

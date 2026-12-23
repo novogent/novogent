@@ -827,6 +827,18 @@ export const settings: Translated = {
         title: "从一开始就用你的语言和外观",
         body: "新成员会先选择语言和外观。语言默认与设备相同，不支持时使用英语。",
       },
+      securityUpdates: {
+        title: "安全更新自动安装",
+        body: "Novogent 现在会自动安装自己的安全更新，并通知所有者。在 Docker 等无法自动安装的环境中，所有者会收到提示，了解该怎么做。所有者可以在“设置 > 服务器”中关闭自动安装。",
+      },
+      botsCall: {
+        title: "Bot 可以给你打电话",
+        body: "你要求来电时，或者有重要的事时，Bot 可以在 Novogent 中给你打电话。哪些 Bot 可以打、什么时候可以打，都由你决定。",
+      },
+      setupInChat: {
+        title: "和 Bot 聊着天完成设置",
+        body: "主 Bot 会在聊天中带所有者一步步完成初始设置。所有者同意后，大部分设置由它自己完成。",
+      },
       designedCards: {
         title: "Bot 的卡片更好看了",
         body: "Bot 在回复中绘制的内容现在放在留有边距的卡片上，并有自己的字体和图标。Bot 可以从 15 种现成设计入手。如果文字难以看清或超出卡片，Bot 也会收到提示。",

@@ -913,6 +913,18 @@ export const settings: Translated = {
         title: "Lugha na mwonekano wako tangu mwanzo",
         body: "Mtu mpya huchagua kwanza lugha na mwonekano wa kifaa chake. Lugha huanza na ile ya kifaa, au Kiingereza ikiwa haipo.",
       },
+      securityUpdates: {
+        title: "Masasisho ya usalama hujisakinisha yenyewe",
+        body: "Novogent sasa husakinisha yenyewe masasisho yake ya usalama na kumjulisha mmiliki. Pale isipoweza, kwa mfano kwenye Docker, mmiliki huona taarifa inayoeleza la kufanya. Mmiliki anaweza kuzima usakinishaji wa kiotomatiki kwenye Mipangilio > Seva.",
+      },
+      botsCall: {
+        title: "Bot wanaweza kukupigia simu",
+        body: "Bot anaweza kukupigia simu ndani ya Novogent ukimwomba au kukiwa na jambo muhimu. Unachagua Bot wanaoweza kupiga simu na wakati wanaoweza kupiga.",
+      },
+      setupInChat: {
+        title: "Fanya maandalizi kwa kuzungumza na Bot",
+        body: "Bot mkuu humwongoza mmiliki hatua kwa hatua kwenye gumzo. Mmiliki akikubali, Bot hufanya sehemu kubwa ya maandalizi yeye mwenyewe.",
+      },
       designedCards: {
         title: "Kadi nzuri zaidi kutoka kwa Bot wako",
         body: "Anachochora Bot kwenye jibu sasa hukaa kwenye kadi yenye nafasi pembeni, pamoja na fonti na aikoni zake. Bot huanza na miundo kumi na mitano iliyo tayari, na huambiwa maandishi yakiwa magumu kusomeka au yakitoka nje ya kadi.",

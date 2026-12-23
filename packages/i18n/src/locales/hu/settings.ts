@@ -906,6 +906,18 @@ export const settings: Translated = {
         title: "A saját nyelved és megjelenésed már az elejétől",
         body: "Az új emberek először a készülékük nyelvét és megjelenését választják ki. A nyelv alapból a készüléké, vagy ha az nem elérhető, az angol.",
       },
+      securityUpdates: {
+        title: "A biztonsági frissítések maguktól települnek",
+        body: "A Novogent mostantól maga telepíti a saját biztonsági frissítéseit, és szól róluk a tulajdonosnak. Ahol erre nincs mód, például a Dockerben, a tulajdonos értesítést kap arról, mi a teendő. Az automatikus telepítést a tulajdonos itt kapcsolhatja ki: Beállítások > Szerver.",
+      },
+      botsCall: {
+        title: "A Botok fel is hívhatnak",
+        body: "Egy Bot felhívhat a Novogentben, ha te kérted, vagy ha valami fontos történt. Te döntöd el, melyik Bot hívhat, és mikor.",
+      },
+      setupInChat: {
+        title: "Beállítás egy Bottal beszélgetve",
+        body: "A fő Bot a csevegésben végigvezeti a tulajdonost a beállításon, és ha igent kap, a nagy részét maga végzi el.",
+      },
       designedCards: {
         title: "Szebb kártyák a Botjaidtól",
         body: "Amit egy Bot a válaszába rajzol, mostantól szellős margójú kártyán jelenik meg, saját betűtípusokkal és ikonokkal. A Botok tizenöt előre elkészített tervből indulnak ki, és megtudják, ha a szöveg nehezen olvasható volt, vagy kilógott a kártyáról.",

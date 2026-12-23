@@ -892,6 +892,18 @@ export const settings: Translated = {
         title: "Bahasa dan penampilan pilihan Anda sejak awal",
         body: "Orang baru lebih dulu memilih bahasa dan penampilan untuk perangkatnya. Pilihan awalnya bahasa perangkat itu, atau bahasa Inggris jika bahasa itu belum tersedia.",
       },
+      securityUpdates: {
+        title: "Pembaruan keamanan diinstal otomatis",
+        body: "Novogent kini menginstal sendiri pembaruan keamanannya dan memberi tahu pemilik. Jika tidak bisa, misalnya di Docker, pemilik mendapat pesan tentang apa yang perlu dilakukan. Pemilik bisa menonaktifkan instalasi otomatis ini di Pengaturan > Server.",
+      },
+      botsCall: {
+        title: "Bot bisa menelepon Anda",
+        body: "Bot bisa menelepon Anda di Novogent saat Anda memintanya atau saat ada hal penting. Anda yang menentukan Bot mana yang boleh menelepon, dan kapan.",
+      },
+      setupInChat: {
+        title: "Siapkan Novogent lewat chat dengan Bot",
+        body: "Bot utama memandu pemilik selama penyiapan di chat. Setelah disetujui, Bot ini mengerjakan sebagian besarnya sendiri.",
+      },
       designedCards: {
         title: "Kartu dari Bot kini lebih cantik",
         body: "Gambar atau diagram yang dibuat Bot dalam balasan kini tampil di kartu dengan tepi yang lega, lengkap dengan font dan ikonnya sendiri. Bot memulai dari lima belas desain siap pakai, dan diberi tahu jika teksnya sulit dibaca atau keluar dari kartu.",

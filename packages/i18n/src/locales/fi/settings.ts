@@ -910,6 +910,18 @@ export const settings: Translated = {
         title: "Oma kieli ja ulkoasu alusta asti",
         body: "Uusi henkilö valitsee ensimmäiseksi laitteensa kielen ja ulkoasun. Oletuksena on laitteen oma kieli tai sen puuttuessa englanti.",
       },
+      securityUpdates: {
+        title: "Tietoturvapäivitykset asentuvat itsestään",
+        body: "Novogent asentaa nyt tietoturvapäivityksensä itse ja kertoo niistä omistajalle. Jos se ei onnistu, esimerkiksi Dockerissa, omistaja saa ilmoituksen, jossa on ohjeet. Omistaja voi poistaa toiminnon käytöstä kohdassa Asetukset > Palvelin.",
+      },
+      botsCall: {
+        title: "Botit voivat soittaa sinulle",
+        body: "Botti voi soittaa sinulle Novogentissa, kun olet pyytänyt sitä tai kun asia on tärkeä. Sinä valitset, mitkä Botit saavat soittaa ja milloin.",
+      },
+      setupInChat: {
+        title: "Käyttöönotto Botin kanssa keskustellen",
+        body: "Pääbotti opastaa omistajan käyttöönoton läpi keskustelussa ja hoitaa luvan saatuaan suurimman osan itse.",
+      },
       designedCards: {
         title: "Boteilta entistä kauniimpia kortteja",
         body: "Botin vastaukseensa piirtämä sisältö on nyt kortilla, jossa on tilaa reunoilla sekä omat fontit ja kuvakkeet. Botit lähtevät liikkeelle viidestätoista valmiista mallipohjasta ja saavat tiedon, jos teksti oli vaikealukuista tai ei mahtunut kortille.",

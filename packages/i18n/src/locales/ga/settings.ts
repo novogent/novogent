@@ -957,6 +957,18 @@ export const settings: Translated = {
         title: "Do theanga agus do chuma ón tús",
         body: "Roghnaíonn duine nua teanga agus cuma don ghléas sula ndéantar aon rud eile. Is í teanga an ghléis a bhíonn roghnaithe ó thús, nó Béarla mura bhfuil sí ar fáil.",
       },
+      securityUpdates: {
+        title: "Suiteáiltear nuashonruithe slándála go huathoibríoch",
+        body: "Suiteálann Novogent a chuid nuashonruithe slándála féin anois agus cuireann sé an t-úinéir ar an eolas. Nuair nach féidir leis é sin a dhéanamh, in Docker mar shampla, feiceann an t-úinéir fógra a deir cad atá le déanamh. Is féidir leis an úinéir é seo a mhúchadh in Socruithe > Freastalaí.",
+      },
+      botsCall: {
+        title: "Is féidir le Botanna glaoch ort",
+        body: "Is féidir le Bot glaoch ort in Novogent nuair a iarrann tú air é nó nuair a bhíonn rud éigin tábhachtach ann. Is tusa a roghnaíonn cé na Botanna a bhfuil cead glaoch acu, agus cathain.",
+      },
+      setupInChat: {
+        title: "Socraigh Novogent trí chomhrá le Bot",
+        body: "Treoraíonn an príomh-Bhot an t-úinéir tríd an socrú sa chomhrá, agus déanann sé féin an chuid is mó de nuair a thugann an t-úinéir cead dó.",
+      },
       designedCards: {
         title: "Cártaí níos deise ó do chuid Botanna",
         body: "Bíonn an méid a tharraingíonn Bot i bhfreagra ar chárta anois, le spás timpeall air agus a chlónna agus a dheilbhíní féin aige. Tosaíonn Botanna le cúig dhearadh déag réamhdhéanta, agus cuirtear in iúl dóibh é má bhí téacs deacair a léamh nó má chuaigh sé thar imeall an chárta.",

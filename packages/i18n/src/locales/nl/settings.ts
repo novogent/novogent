@@ -916,6 +916,18 @@ export const settings: Translated = {
         title: "Vanaf het begin je eigen taal en thema",
         body: "Wie nieuw is, kiest eerst de taal en het thema voor het eigen apparaat. De taal van het apparaat staat al klaar, en anders Engels.",
       },
+      securityUpdates: {
+        title: "Beveiligingsupdates gaan vanzelf",
+        body: "Novogent installeert de eigen beveiligingsupdates nu zelf en laat dat de eigenaar weten. Waar dat niet kan, zoals in Docker, ziet de eigenaar een melding met wat er moet gebeuren. De eigenaar kan dit uitzetten bij Instellingen > Server.",
+      },
+      botsCall: {
+        title: "Bots kunnen je bellen",
+        body: "Een Bot kan je in Novogent bellen als je daarom hebt gevraagd of als er iets belangrijks is. Je kiest zelf welke Bots mogen bellen en wanneer.",
+      },
+      setupInChat: {
+        title: "Instellen door te chatten met een Bot",
+        body: "In de chat helpt de hoofdbot de eigenaar stap voor stap met het instellen van Novogent. Na een akkoord doet de Bot het meeste zelf.",
+      },
       designedCards: {
         title: "Mooiere kaarten van je Bots",
         body: "Wat een Bot in een antwoord tekent, staat nu op een kaart met ruimte langs de randen en met eigen lettertypen en pictogrammen. Bots beginnen met vijftien kant-en-klare ontwerpen en krijgen het te horen als tekst slecht leesbaar was of buiten de kaart viel.",

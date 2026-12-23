@@ -93,11 +93,14 @@ describe("heavy-check lock", () => {
     delete env.HEAVY_LOCK_HELD;
     const free = spawn(process.execPath, [copy, process.execPath, "-e", "process.exit(5)"], {
       env,
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     });
-    const started = Date.now();
-    strictEqual(await new Promise((done) => free.on("exit", done)), 5);
-    strictEqual(Date.now() - started < 1_000, true, "the default lock was free");
+    let waited = "";
+    free.stderr.on("data", (chunk) => {
+      waited += chunk;
+    });
+    strictEqual(await new Promise((done) => free.on("close", done)), 5);
+    strictEqual(waited.includes("waiting for"), false, "the default lock was free");
 
     const named = spawn(
       process.execPath,
@@ -109,7 +112,7 @@ describe("heavy-check lock", () => {
       stderr += chunk;
     });
     setTimeout(() => release(lockDirectory(root, "smoke"), process.pid), 1_200);
-    strictEqual(await new Promise((done) => named.on("exit", done)), 6);
+    strictEqual(await new Promise((done) => named.on("close", done)), 6);
     strictEqual(stderr.includes("waiting for"), true, "the same name waits for its holder");
     strictEqual(holds({ HEAVY_LOCK_HELD: "smoke" }), false);
     strictEqual(holds(holding({ HEAVY_LOCK_HELD: "smoke" })), true);

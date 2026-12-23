@@ -876,6 +876,18 @@ export const settings: Translated = {
         title: "Èdè àti ìrísí rẹ láti ìbẹ̀rẹ̀",
         body: "Ẹni tuntun máa kọ́kọ́ yan èdè àti ìrísí tó fẹ́ lórí ẹ̀rọ rẹ̀. Èdè ẹ̀rọ náà ló máa kọ́kọ́ wà níbẹ̀, tí kò bá sí, á jẹ́ Gẹ̀ẹ́sì.",
       },
+      securityUpdates: {
+        title: "Ìmúdójúìwọ̀n ààbò ń wọ ẹ̀rọ fúnra rẹ̀",
+        body: "Novogent ti ń fi ìmúdójúìwọ̀n ààbò rẹ̀ sórí ẹ̀rọ fúnra rẹ̀ báyìí, ó sì ń fi tó olùdarí létí. Níbi tí kò bá ti ṣeé ṣe, bíi nínú Docker, olùdarí máa rí ìfitónilétí tó sọ ohun tó yẹ kó ṣe. Olùdarí lè pa èyí ní Ààtò > Sáfà.",
+      },
+      botsCall: {
+        title: "Àwọn Bot lè pè ọ́",
+        body: "Bot lè pè ọ́ nínú Novogent tí o bá ní kó pè ọ́ tàbí tí ohun pàtàkì bá ṣẹlẹ̀. Ìwọ lo máa yan Bot tó lè pè ọ́ àti ìgbà tó lè pè.",
+      },
+      setupInChat: {
+        title: "Ṣe ìṣètò nípa bíbá Bot sọ̀rọ̀",
+        body: "Bot gbòógì máa tọ́ olùdarí sọ́nà nínú ìtàkùrọ̀sọ jálẹ̀ ìṣètò náà. Tí olùdarí bá ti gbà, Bot náà á ṣe èyí tó pọ̀ jù fúnra rẹ̀.",
+      },
       designedCards: {
         title: "Káàdì tó rẹwà sí i láti ọ̀dọ̀ àwọn Bot rẹ",
         body: "Báyìí, ohun tí Bot bá yà nínú èsì máa ń wà lórí káàdì tó ní àyè létí, pẹ̀lú fọ́ǹtì àti àmì tirẹ̀. Àwòṣe 15 tó ti wà nílẹ̀ ni àwọn Bot fi ń bẹ̀rẹ̀, wọ́n sì máa ń mọ̀ tí ọ̀rọ̀ bá ṣòro láti kà tàbí tó bá yọ kúrò lórí káàdì.",

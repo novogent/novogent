@@ -901,6 +901,18 @@ export const settings: Translated = {
         title: "Harshenku da kamanninku tun daga farko",
         body: "Sabon mutum zai fara da zaɓar harshe da kamanni na na’urarsa. Ana farawa da harshen na’urar, idan babu shi kuma da Turanci.",
       },
+      securityUpdates: {
+        title: "Ana girka sabuntawar tsaro ta atomatik",
+        body: "Yanzu Novogent na girka sabuntawar tsaronsa da kansa, kuma yana sanar da mai mallaka. Inda ba zai iya yin haka ba, misali a Docker, mai mallaka zai ga sanarwa mai bayanin abin da za a yi. Mai mallaka na iya kashe wannan a Saituna > Server.",
+      },
+      botsCall: {
+        title: "Bots na iya kiranku",
+        body: "Bot na iya kiranku a Novogent idan kun nema ko idan akwai abu mai muhimmanci. Ku ne za ku zaɓi Bots da za su iya kira, da lokacin da za su iya kira.",
+      },
+      setupInChat: {
+        title: "Ku kafa Novogent kuna hira da Bot",
+        body: "Babban Bot na yi wa mai mallaka jagora a hira wajen kafa Novogent. Da zarar an amince, yana yin yawancin aikin da kansa.",
+      },
       designedCards: {
         title: "Katuna masu kyau daga Bots ɗinku",
         body: "Abin da Bot ya zana a amsa yanzu yana zama a kan kati mai sarari a gefensa, da nasa salon rubutu da alamomi. Bots na farawa daga zane goma sha biyar na shirye, kuma ana sanar da su idan rubutu ya yi wuyar karantawa ko ya fita daga katin.",

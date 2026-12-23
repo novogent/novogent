@@ -916,6 +916,18 @@ export const settings: Translated = {
         title: "Limba și aspectul tău, de la început",
         body: "O persoană nouă alege mai întâi limba și aspectul. La început apare limba dispozitivului sau, dacă aceasta nu există în Novogent, engleza.",
       },
+      securityUpdates: {
+        title: "Actualizările de securitate se instalează automat",
+        body: "Novogent își instalează acum automat actualizările de securitate și îl anunță pe proprietar. Unde nu poate, de exemplu în Docker, proprietarul vede o notificare care îi spune ce are de făcut. Tot el poate dezactiva instalarea automată în Setări > Server.",
+      },
+      botsCall: {
+        title: "Boții te pot suna",
+        body: "Un Bot te poate suna în Novogent când i-ai cerut asta sau când apare ceva important. Tu alegi ce Boți te pot suna și când.",
+      },
+      setupInChat: {
+        title: "Configurează Novogent vorbind cu un Bot",
+        body: "Botul principal îl ghidează pe proprietar prin configurare, direct în conversație, iar după ce primește acordul se ocupă el de cea mai mare parte.",
+      },
       designedCards: {
         title: "Carduri mai frumoase de la Boți",
         body: "Ce desenează un Bot într-un răspuns apare acum pe un card cu margini aerisite, cu fonturi și pictograme proprii. Boții pornesc de la cincisprezece designuri gata de folosit și află când textul a fost greu de citit sau a ieșit din card.",
