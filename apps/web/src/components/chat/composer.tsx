@@ -557,11 +557,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             event.target.value = "";
           }}
         />
-        {stacked ? (
-          <>
-            {field}
-            <div className={composerRow("stacked")}>
-              {addMenu}
+        {stacked ? field : null}
+        <div className={composerRow(props.layout)}>
+          {addMenu}
+          {stacked ? (
+            <>
               <button
                 type="button"
                 data-composer="files"
@@ -575,48 +575,50 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </button>
               {editing ? null : <span className={ROOM.chips}>{props.chips}</span>}
               <span className="flex-1" />
-              {editing ? null : <span className={ROOM.meter}>{props.meter}</span>}
-              {editing ? null : props.accessory}
-              {showStop ? (
-                <StopButton id={stopId} layout="stacked" label={t("chat.stop")} onStop={onStop} />
-              ) : (
-                <SendPill
-                  disabled={empty}
-                  {...(busy && !editing ? { way: t(`chat.busyInput.${chosen}`) } : {})}
-                  {...(editing
-                    ? {}
-                    : {
-                        menu: waysMenu(SEND_MENU, <ChevronDown aria-hidden strokeWidth={2.25} />),
-                      })}
-                />
+            </>
+          ) : (
+            field
+          )}
+          {editing ? null : (
+            <span className={stacked ? ROOM.meter : "contents"}>{props.meter}</span>
+          )}
+          {/* One place in both layouts, never taken away while words or a reply come in: it holds a
+              recording that goes on. The pill shows its microphone only while it is empty. */}
+          {props.accessory && !editing ? (
+            <span
+              className={cn(
+                "contents",
+                !stacked && (showStop || !empty) && "[&>[data-voice=dictate]]:hidden",
               )}
-            </div>
-          </>
-        ) : (
-          <div className={composerRow("pill")}>
-            {addMenu}
-            {field}
-            {editing ? null : props.meter}
-            {showStop ? (
-              <StopButton id={stopId} layout="pill" label={t("chat.stop")} onStop={onStop} />
-            ) : empty && !editing && props.accessory ? (
-              props.accessory
-            ) : (
-              <>
-                {canChoose
-                  ? waysMenu(
-                      composerTool("pill", "plain"),
-                      <ChevronUp aria-hidden strokeWidth={2.25} />,
-                    )
-                  : null}
-                <SendDisc
-                  disabled={empty}
-                  label={busy && !editing ? t(`chat.busyInput.${chosen}`) : t("chat.send")}
-                />
-              </>
-            )}
-          </div>
-        )}
+            >
+              {props.accessory}
+            </span>
+          ) : null}
+          {showStop ? (
+            <StopButton id={stopId} layout={props.layout} label={t("chat.stop")} onStop={onStop} />
+          ) : stacked ? (
+            <SendPill
+              disabled={empty}
+              {...(busy && !editing ? { way: t(`chat.busyInput.${chosen}`) } : {})}
+              {...(editing
+                ? {}
+                : { menu: waysMenu(SEND_MENU, <ChevronDown aria-hidden strokeWidth={2.25} />) })}
+            />
+          ) : empty && !editing && props.accessory ? null : (
+            <>
+              {canChoose
+                ? waysMenu(
+                    composerTool("pill", "plain"),
+                    <ChevronUp aria-hidden strokeWidth={2.25} />,
+                  )
+                : null}
+              <SendDisc
+                disabled={empty}
+                label={busy && !editing ? t(`chat.busyInput.${chosen}`) : t("chat.send")}
+              />
+            </>
+          )}
+        </div>
       </form>
     </div>
   );

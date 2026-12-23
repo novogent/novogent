@@ -226,17 +226,27 @@ test("the composer's microphone turns speech into text to read over, and says wh
   capture,
 }) => {
   await page.route(TRANSCRIBE, (route) => answer(route, { text: "Book the train for Friday" }));
-  await openChat(page);
-  await composer(page).fill("Please");
-  await dictate(page).click();
-  await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
-  await expect(dictateDone(page), "Done takes focus while it records").toBeFocused();
   await capture("dictation", async (each) => {
     await each.route(TRANSCRIBE, (route) => answer(route, { text: "Book the train for Friday" }));
     await openChat(each);
     await dictate(each).click();
     await expect(dictateDone(each)).toBeEnabled({ timeout: 30_000 });
   });
+  // On a phone, words written meanwhile on another device arrive under the recording.
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openChat(page);
+  await dictate(page).click();
+  await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
+  await expect(dictateDone(page), "Done takes focus while it records").toBeFocused();
+  const other = await page.context().newPage();
+  await openChat(other);
+  await composer(other).fill("Please");
+  await expectWritten(composer(page), "Please", { timeout: 30_000 });
+  await expect(dictateDone(page), "the recording goes on").toBeEnabled();
+  await other.close();
+  if (wide) await page.setViewportSize(wide);
+  await expect(dictateDone(page), "the recording goes on").toBeEnabled();
   await dictateDone(page).click();
   await expectWritten(composer(page), "Please Book the train for Friday", {
     message: "the words land in the box; nothing is sent",
