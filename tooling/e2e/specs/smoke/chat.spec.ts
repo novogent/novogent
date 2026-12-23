@@ -140,10 +140,14 @@ test("a message to ada streams the fake model's reply, and the history shows it 
     "true",
     { timeout: 15_000 },
   );
+  // The wide header's face is too small to show depth; a phone's is not.
+  const wide = page.viewportSize();
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(headerFace.locator("ng-avatar"), "a new Bot's face is drawn in 3D").toHaveAttribute(
     "data-view",
     "3d",
   );
+  if (wide) await page.setViewportSize(wide);
 
   await composer(page).fill(message);
   await expect(sendButton(page)).toBeEnabled();

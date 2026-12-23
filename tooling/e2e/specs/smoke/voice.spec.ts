@@ -239,12 +239,14 @@ test("the composer's microphone turns speech into text to read over, and says wh
   await dictate(page).click();
   await expect(dictateDone(page)).toBeEnabled({ timeout: 30_000 });
   await expect(dictateDone(page), "Done takes focus while it records").toBeFocused();
-  const other = await page.context().newPage();
-  await openChat(other);
-  await composer(other).fill("Please");
+  const kept = /\/rpc\/drafts\/get/;
+  await page.route(kept, (route) =>
+    answer(route, { text: "Please", quotes: [], version: Date.now() }),
+  );
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expectWritten(composer(page), "Please", { timeout: 30_000 });
+  await page.unroute(kept);
   await expect(dictateDone(page), "the recording goes on").toBeEnabled();
-  await other.close();
   if (wide) await page.setViewportSize(wide);
   await expect(dictateDone(page), "the recording goes on").toBeEnabled();
   await dictateDone(page).click();

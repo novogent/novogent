@@ -25,6 +25,7 @@ import {
   restorePolicy,
   signUp,
   rpc,
+  Refused,
 } from "../../src/account.ts";
 import AxeBuilder from "@axe-core/playwright";
 
@@ -2002,7 +2003,14 @@ test("a budget set in the window tells at its warning share and stops the Bot at
     for (let turn = 1; turn <= 5; turn += 1) {
       const before = await spent();
       if (before.stoppedBy) break;
-      await rpc(stack, "bots/send", { botId: bot, text: `Desktop budget turn ${turn}` }, cookies);
+      await rpc(
+        stack,
+        "bots/send",
+        { botId: bot, text: `Desktop budget turn ${turn}` },
+        cookies,
+      ).catch((error: unknown) => {
+        if (!(error instanceof Refused && error.code === "BUDGET_STOPPED")) throw error;
+      });
       await expect
         .poll(
           async () => {
