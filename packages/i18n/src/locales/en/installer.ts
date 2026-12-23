@@ -380,7 +380,7 @@ export const installer = {
     turnOn:
       "To turn memory on, pick memory's models in the app under Settings, Memory, then Set up memory.",
     elsewhere:
-      "Memory runs on Honcho. Novogent sets it up itself on Linux; here, connect a Honcho you run in the app under Settings, Memory.",
+      "Memory runs on Honcho. Novogent sets it up itself on Linux and macOS; here, connect a Honcho you run in the app under Settings, Memory.",
     docker: {
       missing:
         "Memory runs on Honcho in Docker, which this computer doesn't have. Install Docker with Compose, then set memory up in the app under Settings, Memory.",
@@ -390,7 +390,7 @@ export const installer = {
         "Memory runs on Honcho in Docker, which refuses this user. Add the user to the docker group, then set memory up in the app under Settings, Memory.",
     },
     problems: {
-      unsupported: "Novogent sets memory's Honcho up itself only on Linux.",
+      unsupported: "Novogent sets memory's Honcho up itself only on Linux and macOS.",
       noDocker: "Docker with Compose is missing.",
       dockerStopped: "Docker isn't running.",
       dockerDenied: "Docker refuses this user.",

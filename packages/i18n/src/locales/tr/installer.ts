@@ -380,7 +380,7 @@ export const installer: Catalog["installer"] = {
     turnOn:
       "Belleği açmak için uygulamada Ayarlar, Bellek'te belleğin modellerini seç, sonra Belleği kur'a bas.",
     elsewhere:
-      "Bellek Honcho üzerinde çalışır. Novogent onu yalnızca Linux'ta kendisi kurar; burada uygulamada Ayarlar, Bellek'ten çalıştırdığın bir Honcho'yu bağla.",
+      "Bellek Honcho üzerinde çalışır. Novogent onu yalnızca Linux ve macOS'ta kendisi kurar; burada uygulamada Ayarlar, Bellek'ten çalıştırdığın bir Honcho'yu bağla.",
     docker: {
       missing:
         "Bellek Docker'daki Honcho üzerinde çalışır ve bu bilgisayarda Docker yok. Docker'ı Compose ile kur, sonra belleği uygulamada Ayarlar, Bellek'ten kur.",
@@ -390,7 +390,7 @@ export const installer: Catalog["installer"] = {
         "Bellek Docker'daki Honcho üzerinde çalışır ve Docker bu kullanıcıyı reddediyor. Kullanıcıyı docker grubuna ekle, sonra belleği uygulamada Ayarlar, Bellek'ten kur.",
     },
     problems: {
-      unsupported: "Novogent belleğin Honcho'sunu yalnızca Linux'ta kendisi kurar.",
+      unsupported: "Novogent belleğin Honcho'sunu yalnızca Linux ve macOS'ta kendisi kurar.",
       noDocker: "Compose'lu Docker yok.",
       dockerStopped: "Docker çalışmıyor.",
       dockerDenied: "Docker bu kullanıcıyı reddediyor.",

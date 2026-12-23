@@ -8,7 +8,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
+import { delimiter, join } from "node:path";
 
 import { z } from "zod";
 
@@ -35,7 +35,7 @@ urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=2).read()`;
  * The compose file Novogent runs Honcho with. deploy/honcho/compose.yaml is the same file for a
  * Honcho run by hand or by a platform, and a test refuses the two drifting apart.
  */
-export const HONCHO_COMPOSE = `# Honcho for Novogent's memory (ADR-026), on the machine Novogent runs on. On Linux Novogent writes
+const HOST_COMPOSE = `# Honcho for Novogent's memory (ADR-026), on the machine Novogent runs on. On Linux Novogent writes
 # this same file and runs it itself (Settings, Memory); the steps below are for running it by hand.
 #
 # Honcho's own model work goes to the Novogent server's model route, which answers on loopback
@@ -147,6 +147,69 @@ volumes:
 `;
 
 /**
+ * What differs on macOS, where Docker runs in a virtual machine: the containers share a network of
+ * their own instead of the computer's, only Honcho's port is published and on 127.0.0.1 alone, and
+ * the model route is reached through the name Docker gives the computer.
+ */
+const MAC_COMPOSE: readonly (readonly [find: string, put: string, times: number])[] = [
+  [
+    "# only, so every container shares the machine's network and listens on 127.0.0.1: nothing here is\n# reachable from outside.",
+    "# only. On macOS Docker hands a container's call to host.docker.internal over on loopback, and only\n# Honcho's own port is published, on 127.0.0.1: nothing here is reachable from outside.",
+    1,
+  ],
+  ["\n  network_mode: host", "", 1],
+  ["\n    network_mode: host", "", 1],
+  ["@127.0.0.1:${HONCHO_DB_PORT", "@database:${HONCHO_DB_PORT", 1],
+  ["host all all 127.0.0.1/32 scram-sha-256", "host all all all scram-sha-256", 1],
+  ["listen_addresses=127.0.0.1", "listen_addresses=*", 1],
+  ["fastapi run --host 127.0.0.1", "fastapi run --host 0.0.0.0", 1],
+  ["0100007F:", "00000000:", 1],
+  ["http://127.0.0.1:5831/memory-model", "http://host.docker.internal:5831/memory-model", 3],
+  [
+    "    depends_on:\n      database:",
+    '    ports:\n      - "127.0.0.1:${HONCHO_PORT:-5836}:${HONCHO_PORT:-5836}"\n    depends_on:\n      database:',
+    1,
+  ],
+];
+
+/** `text` as it reads on `platform`; a part that is no longer there stops here, not in Docker. */
+function onPlatform(text: string, platform: NodeJS.Platform, parts = MAC_COMPOSE): string {
+  if (platform !== "darwin") return text;
+  return parts.reduce((at, [find, put, times]) => {
+    const pieces = at.split(find);
+    if (pieces.length !== times + 1) throw new Error(`Honcho's compose file changed at: ${find}`);
+    return pieces.join(put);
+  }, text);
+}
+
+/**
+ * Where Docker Desktop and Homebrew put Docker on a Mac. The server's PATH is the one its
+ * installation wrote, so a Docker installed since then is not on it.
+ */
+const dockerFolders = (): readonly string[] =>
+  process.platform === "darwin" ? ["/usr/local/bin", "/opt/homebrew/bin"] : [];
+
+const dockerProgram = () => which("docker", dockerFolders());
+
+/** Docker starts helpers of its own by name, such as the one that keeps its sign-ins. */
+const dockerEnv = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  PATH: [process.env.PATH, ...dockerFolders()].filter(Boolean).join(delimiter),
+});
+
+/** The compose file for this system; on Linux the one deploy/honcho ships. */
+export const honchoCompose = (platform: NodeJS.Platform = process.platform): string =>
+  onPlatform(HOST_COMPOSE, platform);
+
+const ownAnswer = () => onPlatform(OWN_ANSWER, process.platform, [["0100007F:", "00000000:", 1]]);
+
+/** The model route's address as a container reaches it: on macOS its own 127.0.0.1 is not the Mac's. */
+const fromContainer = (address: string): string =>
+  process.platform === "darwin"
+    ? address.replace("//127.0.0.1:", "//host.docker.internal:")
+    : address.replace("//host.docker.internal:", "//127.0.0.1:");
+
+/**
  * The size of the vectors Honcho keeps and asks the search model for, fixed when its database is
  * made; the compose file's default above is the same number.
  */
@@ -182,17 +245,20 @@ export type HonchoStep = "download" | "start" | "wait";
 
 /**
  * Whether Novogent runs Honcho itself on this system. Honcho reaches the server's model route on
- * loopback, which a container shares only with host networking; Docker Desktop on macOS and
- * Windows offers it only behind a Docker account and a setting the person turns on.
+ * loopback: with host networking on Linux, and on macOS through `host.docker.internal`, whose calls
+ * Docker makes from the Mac itself. Nobody has run it on Windows.
  */
 export const honchoSupported = (platform: NodeJS.Platform = process.platform): boolean =>
-  platform === "linux";
+  platform === "linux" || platform === "darwin";
 
 /** Whether Docker with Compose is here and answers this user. */
 export async function detectDocker(): Promise<DockerState> {
-  const docker = which("docker");
+  const docker = dockerProgram();
   if (!docker) return "missing";
-  const compose = await run(docker, ["compose", "version"], { timeoutMs: 15_000 });
+  const compose = await run(docker, ["compose", "version"], {
+    env: dockerEnv(),
+    timeoutMs: 15_000,
+  });
   if (!compose.ok) return "missing";
   const info = await run(docker, ["info", "--format", "{{.ServerVersion}}"], {
     timeoutMs: 15_000,
@@ -274,7 +340,10 @@ function composeArgs({ files, name }: Project, args: readonly string[]): string[
 }
 
 function compose(target: Project, args: readonly string[], timeoutMs: number): Promise<RunResult> {
-  return run(which("docker") ?? "docker", composeArgs(target, args), { timeoutMs });
+  return run(dockerProgram() ?? "docker", composeArgs(target, args), {
+    env: dockerEnv(),
+    timeoutMs,
+  });
 }
 
 async function requireDocker(): Promise<void> {
@@ -316,7 +385,7 @@ async function writeFiles(
     // Fixed when the database is made; a model that makes larger vectors is asked for this size.
     HONCHO_EMBEDDING_DIMENSIONS: kept.HONCHO_EMBEDDING_DIMENSIONS ?? String(HONCHO_DIMENSIONS),
     ...(model
-      ? { NOVOGENT_MODEL_ADDRESS: model.address, NOVOGENT_MODEL_KEY: model.key }
+      ? { NOVOGENT_MODEL_ADDRESS: fromContainer(model.address), NOVOGENT_MODEL_KEY: model.key }
       : {
           ...(kept.NOVOGENT_MODEL_ADDRESS
             ? { NOVOGENT_MODEL_ADDRESS: kept.NOVOGENT_MODEL_ADDRESS }
@@ -324,14 +393,14 @@ async function writeFiles(
           ...(kept.NOVOGENT_MODEL_KEY ? { NOVOGENT_MODEL_KEY: kept.NOVOGENT_MODEL_KEY } : {}),
         }),
   };
-  writeFileSync(files.compose, HONCHO_COMPOSE, { mode: 0o644 });
+  writeFileSync(files.compose, honchoCompose(), { mode: 0o644 });
   writeEnvFile(files.env, settings, SETTINGS_HEADER);
   return settings;
 }
 
 /** Waits for the project's own Honcho to answer; the database is made on the first start. */
 async function waitForHealth(target: Project, timeoutMs: number): Promise<boolean> {
-  const check = ["exec", "-T", "api", "/app/.venv/bin/python", "-c", OWN_ANSWER];
+  const check = ["exec", "-T", "api", "/app/.venv/bin/python", "-c", ownAnswer()];
   const until = Date.now() + timeoutMs;
   while (Date.now() < until) {
     if ((await compose(target, check, 15_000)).ok) return true;
@@ -441,7 +510,7 @@ function inDatabase(target: Project, tool: string, args: readonly string[]): str
 export async function honchoBytes(home: string): Promise<number> {
   if ((await honchoRunning(home)) !== true) return 0;
   const size = await run(
-    which("docker") ?? "docker",
+    dockerProgram() ?? "docker",
     inDatabase(project(home), "psql", ["-tAc", "SELECT pg_database_size(current_database())"]),
     { timeoutMs: 30_000 },
   );
@@ -455,7 +524,7 @@ export async function honchoBytes(home: string): Promise<number> {
  */
 export async function dumpHoncho(home: string, file: string, signal?: AbortSignal): Promise<void> {
   const dumped = await runStreaming(
-    which("docker") ?? "docker",
+    dockerProgram() ?? "docker",
     inDatabase(project(home), "pg_dump", ["--format=custom"]),
     { output: file },
     30 * 60_000,
@@ -507,7 +576,7 @@ function restoreSettings({ settings, dump, serverPort }: HonchoRestore) {
   // Only the local model route may receive the restored key.
   return {
     ...parsed.data,
-    NOVOGENT_MODEL_ADDRESS: `http://127.0.0.1:${serverPort}/memory-model/v1`,
+    NOVOGENT_MODEL_ADDRESS: fromContainer(`http://127.0.0.1:${serverPort}/memory-model/v1`),
   };
 }
 
@@ -614,7 +683,7 @@ export async function prepareHonchoRestore(home: string, restore: HonchoRestore)
   record(home, journal);
   const rollback = () => finishRestore(home, "rollback", next);
   try {
-    writeFileSync(files.compose, HONCHO_COMPOSE, { mode: 0o644 });
+    writeFileSync(files.compose, honchoCompose(), { mode: 0o644 });
     writeEnvFile(files.env, settings, SETTINGS_HEADER);
     restore.step?.("download");
     const pulled = await compose(candidate, ["pull", "--quiet"], 30 * 60_000);
@@ -637,7 +706,7 @@ export async function prepareHonchoRestore(home: string, restore: HonchoRestore)
     const database = await compose(candidate, ["up", "--detach", "--wait", "database"], 5 * 60_000);
     if (!database.ok) throw new HonchoError("start", "Could not start the new Honcho database");
     const filled = await runStreaming(
-      which("docker") ?? "docker",
+      dockerProgram() ?? "docker",
       inDatabase(candidate, "pg_restore", ["--no-owner", "--exit-on-error"]),
       { input: restore.dump },
       30 * 60_000,

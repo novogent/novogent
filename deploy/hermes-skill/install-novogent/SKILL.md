@@ -75,7 +75,7 @@ Send one message and wait for the person's yes:
 
    Cloudflare's first sign-in needs a browser and a tunnel token is a credential, so onboard cannot do either for you; without an earlier sign-in it stops with "Signing in to Cloudflare needs a browser". Install with another way now; the owner switches later in the app under Settings, Remote access, which opens the Cloudflare sign-in on any device and takes a token there.
 
-3. Memory: set up later in the app under Settings, Memory, once its models are picked (`--no-memory`, recommended), or prepared now on Linux with Docker (`--memory`).
+3. Memory: set up later in the app under Settings, Memory, once its models are picked (`--no-memory`, recommended), or prepared now on Linux or macOS with Docker (`--memory`).
 4. Where things go: the source and its build in `~/.novogent-build`, the installation in `~/.novogent`, the company's work folder `~/Novogent` (`--workspace <absolute path>` for another, outside any git repository).
 5. That the install can restart the Hermes gateway this chat runs through, which ends your reply mid-way: on macOS when the gateway's service definition is out of date, and on any system when Hermes is older than Novogent needs and onboard updates it. If you go quiet, they write to you again once Hermes answers, and you finish the install and send the link.
 

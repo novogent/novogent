@@ -272,16 +272,16 @@ export const memory: Catalog["memory"] = {
       notInstalled:
         "Bu Novogent bir kurulum klasörü olmadan çalışıyor, bu yüzden Honcho'yu kendisi kuramaz. Aşağıdan çalıştırdığın bir Honcho'yu kullan.",
       unsupported:
-        "Novogent, Honcho'yu yalnızca Linux'ta kendisi kurar. Bu bilgisayarda aşağıdan çalıştırdığın bir Honcho'yu kullan.",
+        "Novogent, Honcho'yu yalnızca Linux ve macOS'ta kendisi kurar. Bu bilgisayarda aşağıdan çalıştırdığın bir Honcho'yu kullan.",
       noDocker:
-        "Bellek Docker'daki Honcho üzerinde çalışır ve bu bilgisayarda Compose'lu Docker yok. Kur, sonra tekrar kontrol et.",
+        "Bellek Docker'daki Honcho üzerinde çalışır ve bu bilgisayarda Compose'lu Docker yok. Ana Bot'undan belleği kurmasını iste ya da Docker'ı kendin kurup tekrar kontrol et.",
       dockerStopped: "Docker kurulu ama çalışmıyor. Başlat, sonra tekrar kontrol et.",
       dockerDenied:
         "Docker, Novogent'in çalıştığı kullanıcıyı reddediyor. O kullanıcıyı docker grubuna ekle, Novogent'i yeniden başlat, sonra tekrar kontrol et.",
     },
     problems: {
       notInstalled: "Bu Novogent bir kurulum klasörü olmadan çalışıyor.",
-      unsupported: "Novogent, Honcho'yu yalnızca Linux'ta kendisi kurar.",
+      unsupported: "Novogent, Honcho'yu yalnızca Linux ve macOS'ta kendisi kurar.",
       noDocker: "Bu bilgisayarda Compose'lu Docker yok.",
       dockerStopped: "Docker çalışmıyor. Başlat ve yeniden dene.",
       dockerDenied: "Docker, Novogent'in çalıştığı kullanıcıyı reddediyor.",

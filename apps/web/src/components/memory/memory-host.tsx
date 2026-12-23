@@ -13,7 +13,7 @@ import { client, orpc } from "@/utils/orpc";
 
 import { useKeeperDraft, useKeptNote } from "./turning-on";
 
-const DOCKER_INSTALL = "https://docs.docker.com/engine/install/";
+const DOCKER_INSTALL = "https://docs.docker.com/get-started/get-docker/";
 
 type Run =
   | { step: "check" | "download" | "start" | "wait" | "connect" }

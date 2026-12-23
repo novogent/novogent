@@ -275,16 +275,16 @@ export const memory = {
       notInstalled:
         "This Novogent runs without an installation folder, so it can’t set Honcho up itself. Use a Honcho you run below.",
       unsupported:
-        "Novogent sets Honcho up itself on Linux. On this computer, use a Honcho you run below.",
+        "Novogent sets Honcho up itself on Linux and macOS. On this computer, use a Honcho you run below.",
       noDocker:
-        "Memory runs on Honcho in Docker, and Docker with Compose isn’t on this computer. Install it, then check again.",
+        "Memory runs on Honcho in Docker, and Docker with Compose isn’t on this computer. Ask your main Bot to set memory up, or install Docker yourself and check again.",
       dockerStopped: "Docker is installed but isn’t running. Start it, then check again.",
       dockerDenied:
         "Docker refuses the user Novogent runs as. Add that user to the docker group, restart Novogent, then check again.",
     },
     problems: {
       notInstalled: "This Novogent runs without an installation folder.",
-      unsupported: "Novogent sets Honcho up itself only on Linux.",
+      unsupported: "Novogent sets Honcho up itself only on Linux and macOS.",
       noDocker: "Docker with Compose isn’t on this computer.",
       dockerStopped: "Docker isn’t running. Start it and try again.",
       dockerDenied: "Docker refuses the user Novogent runs as.",

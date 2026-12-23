@@ -17,10 +17,10 @@ import { test, type TestContext } from "node:test";
 
 import { readEnvFile, writeEnvFile } from "../state.ts";
 import {
-  HONCHO_COMPOSE,
   HONCHO_DIMENSIONS,
   HonchoError,
   honchoAddress,
+  honchoCompose,
   honchoFiles,
   honchoProject,
   honchoSupported,
@@ -31,19 +31,30 @@ import {
 
 const repository = join(import.meta.dirname, "..", "..", "..", "..");
 
+const LINUX = honchoCompose("linux");
+
+test("on a Mac only Honcho's port is published, on loopback, and it calls the models on the Mac", () => {
+  const mac = honchoCompose("darwin");
+  assert.doesNotMatch(mac, /network_mode/);
+  assert.deepEqual(mac.match(/^ +- "127\.0\.0\.1:.*$/gm), [
+    `      - "127.0.0.1:\${HONCHO_PORT:-5836}:\${HONCHO_PORT:-5836}"`,
+  ]);
+  assert.match(mac, /@database:/);
+  assert.match(mac, /host all all all scram-sha-256/);
+  assert.doesNotMatch(mac, /host .*trust/);
+  assert.match(mac, /BASE_URL: .*http:\/\/host\.docker\.internal:5831/);
+});
+
 test("Novogent runs Honcho with the compose file deploy/honcho ships", () => {
-  assert.equal(
-    HONCHO_COMPOSE,
-    readFileSync(join(repository, "deploy/honcho/compose.yaml"), "utf8"),
-  );
-  assert.ok(HONCHO_COMPOSE.includes(`\${HONCHO_EMBEDDING_DIMENSIONS:-${HONCHO_DIMENSIONS}}`));
+  assert.equal(LINUX, readFileSync(join(repository, "deploy/honcho/compose.yaml"), "utf8"));
+  assert.ok(LINUX.includes(`\${HONCHO_EMBEDDING_DIMENSIONS:-${HONCHO_DIMENSIONS}}`));
 });
 
 test("Honcho's database asks every program on the machine for its password", () => {
-  assert.match(HONCHO_COMPOSE, /host all all 127\.0\.0\.1\/32 scram-sha-256/);
-  assert.match(HONCHO_COMPOSE, /- hba_file=\/etc\/postgresql\/pg_hba\.conf/);
-  assert.doesNotMatch(HONCHO_COMPOSE, /host .*trust/);
-  assert.match(HONCHO_COMPOSE, /\/honcho\?require_auth=scram-sha-256/);
+  assert.match(LINUX, /host all all 127\.0\.0\.1\/32 scram-sha-256/);
+  assert.match(LINUX, /- hba_file=\/etc\/postgresql\/pg_hba\.conf/);
+  assert.doesNotMatch(LINUX, /host .*trust/);
+  assert.match(LINUX, /\/honcho\?require_auth=scram-sha-256/);
 });
 
 test("preparing Honcho keeps its secrets owner-only and the same on every run, and needs Docker", async (t) => {
@@ -86,7 +97,7 @@ test("preparing Honcho keeps its secrets owner-only and the same on every run, a
   assert.equal(first.HONCHO_PORT, "15836");
   assert.equal(first.HONCHO_DB_PORT, "15837");
   assert.ok((first.HONCHO_JWT_SECRET ?? "").length >= 32);
-  assert.equal(readFileSync(files.compose, "utf8"), HONCHO_COMPOSE);
+  assert.equal(readFileSync(files.compose, "utf8"), honchoCompose());
   assert.match(
     readFileSync(log, "utf8"),
     new RegExp(`compose --project-name ${honchoProject(home)} .* pull --quiet`),
@@ -95,6 +106,11 @@ test("preparing Honcho keeps its secrets owner-only and the same on every run, a
   await setUpHoncho(home, { serverPort: 15831, model: null });
   assert.equal(readEnvFile(files.env).HONCHO_JWT_SECRET, first.HONCHO_JWT_SECRET);
 
+  // A Mac is also searched where Docker Desktop and Homebrew put Docker.
+  const platform = Object.getOwnPropertyDescriptor(process, "platform");
+  assert.ok(platform);
+  t.after(() => Object.defineProperty(process, "platform", platform));
+  Object.defineProperty(process, "platform", { ...platform, value: "linux" });
   process.env.PATH = join(scratch, "nothing");
   await assert.rejects(
     setUpHoncho(home, { serverPort: 15831, model: null }),
@@ -156,7 +172,7 @@ function restoreFixture(t: TestContext) {
   process.env.PATH = home;
   const prior = honchoFiles(home);
   mkdirSync(prior.folder, { mode: 0o700 });
-  writeFileSync(prior.compose, HONCHO_COMPOSE);
+  writeFileSync(prior.compose, LINUX);
   writeEnvFile(prior.env, { HONCHO_PORT: "15846", HONCHO_DB_PORT: "15847" });
   const dump = join(home, "honcho.dump");
   writeFileSync(dump, "PGDMP");
