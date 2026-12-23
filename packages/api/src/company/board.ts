@@ -65,7 +65,8 @@ export function toCard(owner: OwnerAt, card: kanban.BoardCard, assignedAt?: numb
     until: card.status === "scheduled" ? ms(card.scheduled_until) : null,
     commentCount: card.comment_count ?? 0,
     progress: card.progress ?? null,
-    summary: card.latest_summary?.trim() || null,
+    // Parking a card leaves its reason here, with the marker that carries the date.
+    summary: kanban.withoutUntil(card.latest_summary ?? "") || null,
     createdAt: ms(card.created_at),
     startedAt: ms(card.current_run_started_at ?? card.started_at),
     completedAt: ms(card.completed_at),

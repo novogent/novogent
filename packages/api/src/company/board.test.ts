@@ -351,6 +351,7 @@ test("the board lists every column in workflow order, and a status Hermes adds l
     { ...card("t-1", "running"), latest_summary: "  Half done  ", started_at: 1_800_000_010 },
     card("t-2", "someday"),
     { ...card("t-3", "done"), completed_at: 1_800_000_020, progress: { done: 2, total: 2 } },
+    { ...card("t-4", "scheduled"), latest_summary: "SCHEDULED_UNTIL=2026-12-24T08:00:00.000Z" },
   ]);
   const board = await companyBoard(source);
   assert.deepEqual(
@@ -359,6 +360,9 @@ test("the board lists every column in workflow order, and a status Hermes adds l
   );
   const running = board.columns.find((column) => column.status === "running")?.cards[0];
   assert.equal(running?.summary, "Half done");
+  const parked = board.columns.find((column) => column.status === "scheduled")?.cards[0];
+  assert.equal(parked?.id, "t-4");
+  assert.equal(parked?.summary, null);
   assert.equal(running?.startedAt, 1_800_000_010_000);
   assert.equal(running?.botId, botIdOf(hub, "ada"));
   const done = board.columns.find((column) => column.status === "done")?.cards[0];
