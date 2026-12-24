@@ -62,11 +62,24 @@ export function speechLanguageOf(
   return SPEECH_LANGUAGES.find((code) => code === spoken) ?? "auto";
 }
 
+/** Own names of languages Chromium ships no names in: its Intl answers with the English ones. */
+const OWN_NAMES: Readonly<Record<string, string>> = {
+  be: "Беларуская",
+  ga: "Gaeilge",
+  is: "Íslenska",
+  mk: "Македонски",
+  mt: "Malti",
+  sq: "Shqip",
+  yo: "Yorùbá",
+};
+
 /**
  * A language's name in `locale` ("Türkçe", "Turkish"), capitalized as a choice in a list (CLDR
  * writes "français"), or its code where Intl has none.
  */
 export function languageName(code: string, locale: string): string {
+  const own = code === locale ? OWN_NAMES[code] : undefined;
+  if (own) return own;
   try {
     const name = new Intl.DisplayNames([locale], { type: "language" }).of(code) ?? code;
     return name.charAt(0).toLocaleUpperCase(locale) + name.slice(1);
