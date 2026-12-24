@@ -719,6 +719,6 @@ test("the app that sent a message keeps its own copy when the chat echoes it", (
   assert.equal(mine.pending[0]?.author, undefined);
   assert.deepEqual(
     timeline(mine).map((entry) => entry.kind),
-    ["user", "turn"],
+    ["time", "user", "turn"],
   );
 });

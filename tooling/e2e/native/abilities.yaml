@@ -37,17 +37,9 @@ appId: com.novogent.bot
 - tapOn:
     id: "skill-when"
 - inputText: "Use it for the harbour log."
-# The keyboard covers it on a short screen.
-- runFlow:
-    when:
-      notVisible:
-        id: "skill-how"
-    commands:
-      - scrollUntilVisible:
-          element:
-            id: "skill-how"
-          centerElement: true
-      - waitForAnimationToEnd
+# The keyboard covers it on a short screen, where the simulator still calls it visible.
+- scroll
+- waitForAnimationToEnd
 - tapOn:
     id: "skill-how"
 - inputText: "Write one line for each ship."
