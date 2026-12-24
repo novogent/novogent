@@ -11,6 +11,11 @@ appId: com.novogent.bot
 - tapOn:
     text: "Open|Aç"
     optional: true
+# The ready Bots push the rows under them down when they load.
+- extendedWaitUntil:
+    visible:
+      id: "role-.*"
+    timeout: 20000
 - scrollUntilVisible:
     element:
       id: "from-scratch"
@@ -52,11 +57,11 @@ appId: com.novogent.bot
 - tapOn:
     id: "bot-create"
 
-# Its chat opens once Hermes made it.
+# Its chat opens once Hermes made it, which alone waits up to 120 s for the Bot's plugins.
 - extendedWaitUntil:
     visible:
       id: "composer"
-    timeout: 120000
+    timeout: 240000
 - tapOn:
     id: "composer"
 - inputText: "Hello"
