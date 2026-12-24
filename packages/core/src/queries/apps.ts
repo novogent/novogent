@@ -7,6 +7,7 @@ import { useState } from "react";
 import { centsFrom, dollarsText, rosterWords } from "../index.ts";
 import { useApi } from "./api.ts";
 import type { NameOfBot } from "./decisions.ts";
+import { useFileTime } from "./files.ts";
 
 /** How long an opened address is used again; the server signs it for at least 12 hours. */
 const OPEN_FOR_MS = 60 * 60 * 1000;
@@ -83,12 +84,13 @@ export function useAppHistory(name: string, readable = true) {
 
 /** The versions to pick from, each by when and by whom it was published; none below two. */
 export function useAppVersions(app: AppSummary, botName: NameOfBot) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  // With the hour: several versions of one day are common.
+  const time = useFileTime();
   const versions = useAppHistory(app.name) ?? [];
   if (versions.length < 2) return [];
-  const words = rosterWords((key, values) => t(key, values ?? {}), i18n.language);
   return versions.map(({ id, at, by }) => {
-    const when = words.time(at, Date.now());
+    const when = time(at, true);
     return {
       id,
       label: id === app.version ? t("apps.version.newest", { when }) : when,

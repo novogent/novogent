@@ -44,7 +44,7 @@ export function BotCheckRow({
         <BotFace botId={bot.id} hue={hueForBot(bot)} size={28} />
         <span
           className={cn(
-            "flex min-w-0 flex-1 flex-col self-stretch justify-center",
+            "-my-2 flex min-w-0 flex-1 flex-col justify-center self-stretch py-2",
             !last && "hairline-b",
           )}
         >
