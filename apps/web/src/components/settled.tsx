@@ -13,7 +13,8 @@ const QUIET_MS = 60;
 function useSettled(): boolean {
   const queryClient = useQueryClient();
   const [settled, setSettled] = useState(false);
-  // The parts below start their questions in effects of their own, which run before this one.
+  // The parts below start their questions in effects that run before this one, the page around it in
+  // effects that run after, so a page with nothing asked yet is looked at again once those ran.
   useEffect(() => {
     if (settled) return;
     const asking = () =>
@@ -21,10 +22,10 @@ function useSettled(): boolean {
         predicate: (query) => query.state.data === undefined && query.getObserversCount() > 0,
       }) > 0;
     const done = () => setSettled(true);
-    if (!asking()) {
-      done();
-      return;
-    }
+    let gone = false;
+    queueMicrotask(() => {
+      if (!gone && !asking()) done();
+    });
     let quiet: ReturnType<typeof setTimeout> | undefined;
     const limit = setTimeout(done, WAIT_MS);
     const stop = queryClient.getQueryCache().subscribe(() => {
@@ -32,6 +33,7 @@ function useSettled(): boolean {
       quiet = asking() ? undefined : setTimeout(done, QUIET_MS);
     });
     return () => {
+      gone = true;
       stop();
       clearTimeout(limit);
       clearTimeout(quiet);
