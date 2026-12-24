@@ -102,5 +102,50 @@ export const steps = {
     done: "Checked how the reply looks",
     failed: "Couldn’t check how the reply looks",
   },
+  workspace: {
+    running: "Working in the workspace",
+    done: "Worked in the workspace",
+    failed: "Couldn’t do it in the workspace",
+  },
+  newBot: {
+    running: "Setting up a Bot",
+    done: "Set up a Bot",
+    failed: "Couldn’t set up the Bot",
+  },
+  decision: {
+    running: "Recording a decision",
+    done: "Recorded a decision",
+    failed: "Couldn’t record the decision",
+  },
+  bring: {
+    running: "Bringing it to you",
+    done: "Brought it to you",
+    failed: "Couldn’t bring it to you",
+  },
+  precedent: {
+    running: "Looking at earlier decisions",
+    done: "Looked at earlier decisions",
+    failed: "Couldn’t look at earlier decisions",
+  },
+  goal: {
+    running: "Updating a goal",
+    done: "Updated a goal",
+    failed: "Couldn’t update the goal",
+  },
+  report: {
+    running: "Publishing a report",
+    done: "Published a report",
+    failed: "Couldn’t publish the report",
+  },
+  react: {
+    running: "Reacting to a message",
+    done: "Reacted to a message",
+    failed: "Couldn’t react to the message",
+  },
+  video: {
+    running: "Making a video",
+    done: "Made a video",
+    failed: "Couldn’t make the video",
+  },
   other: { running: "Working", done: "Worked on it", failed: "Didn’t finish" },
 } as const;

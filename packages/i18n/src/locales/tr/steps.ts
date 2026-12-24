@@ -95,5 +95,50 @@ export const steps: Catalog["steps"] = {
     done: "Yanıtın nasıl göründüğüne baktı",
     failed: "Yanıtın nasıl göründüğüne bakamadı",
   },
+  workspace: {
+    running: "Çalışma alanında işlem yapıyor",
+    done: "Çalışma alanında işlem yaptı",
+    failed: "Çalışma alanında işlem yapamadı",
+  },
+  newBot: {
+    running: "Bir Bot kuruyor",
+    done: "Bir Bot kurdu",
+    failed: "Bot’u kuramadı",
+  },
+  decision: {
+    running: "Bir kararı kaydediyor",
+    done: "Bir kararı kaydetti",
+    failed: "Kararı kaydedemedi",
+  },
+  bring: {
+    running: "Sana getiriyor",
+    done: "Sana getirdi",
+    failed: "Sana getiremedi",
+  },
+  precedent: {
+    running: "Önceki kararlara bakıyor",
+    done: "Önceki kararlara baktı",
+    failed: "Önceki kararlara bakamadı",
+  },
+  goal: {
+    running: "Bir hedefi güncelliyor",
+    done: "Bir hedefi güncelledi",
+    failed: "Hedefi güncelleyemedi",
+  },
+  report: {
+    running: "Rapor yayımlıyor",
+    done: "Rapor yayımladı",
+    failed: "Raporu yayımlayamadı",
+  },
+  react: {
+    running: "Bir mesaja tepki veriyor",
+    done: "Bir mesaja tepki verdi",
+    failed: "Mesaja tepki veremedi",
+  },
+  video: {
+    running: "Video hazırlıyor",
+    done: "Video hazırladı",
+    failed: "Videoyu hazırlayamadı",
+  },
   other: { running: "Çalışıyor", done: "Üzerinde çalıştı", failed: "Tamamlanmadı" },
 };

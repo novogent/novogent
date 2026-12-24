@@ -7,6 +7,7 @@
 
 import { ACTION_PAGES, type ActionPageEvent } from "@novogent/api/schemas/actions";
 
+import { readableName } from "../knowledge/abilities.ts";
 import { appPage, type AppPage } from "./pages.ts";
 
 export type StepFamily =
@@ -40,6 +41,15 @@ export type StepFamily =
   | "scan"
   | "settings"
   | "checkReply"
+  | "workspace"
+  | "newBot"
+  | "decision"
+  | "bring"
+  | "precedent"
+  | "goal"
+  | "report"
+  | "react"
+  | "video"
   | "other";
 
 export type StepPhase = "running" | "done" | "failed";
@@ -63,10 +73,10 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^execute_code$/, "code"],
   [/^session_search$/, "chats"],
   [/^cronjob/, "routine"],
-  [/^kanban_/, "board"],
+  [/^(kanban_|assign_work$)/, "board"],
   [/^text_to_speech$/, "audio"],
-  [/^(send_message|message_agent)$/, "message"],
-  [/^(tool_search|tool_describe)$/, "findTool"],
+  [/^(send_message|message_agent|ask_teammate)$/, "message"],
+  [/^(tool_search|tool_describe|find_novogent_action)$/, "findTool"],
   [/^computer_use$/, "computer"],
   [/^manage_connections$/, "connect"],
   [/^ask_to_take_over$/, "takeover"],
@@ -75,6 +85,15 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^request_scan$/, "scan"],
   [/^offer_settings$/, "settings"],
   [/^check_reply$/, "checkReply"],
+  [/^(run_novogent_action|update_directory)$/, "workspace"],
+  [/^set_up_bot$/, "newBot"],
+  [/^record_decision$/, "decision"],
+  [/^(escalate|raise_card)$/, "bring"],
+  [/^find_precedent$/, "precedent"],
+  [/^report_metric$/, "goal"],
+  [/^publish_report$/, "report"],
+  [/^react_(with_emoji|to_message)$/, "react"],
+  [/^video_generate$/, "video"],
 ];
 
 /** The family a tool belongs to; an unknown tool (a connection's, a plugin's) is `other`. */
@@ -156,6 +175,7 @@ export function stepDetail(step: {
         return image ? (siteOf(image) ?? fileName(image)) : undefined;
       }
       case "image":
+      case "video":
         return text(args, "prompt");
       // The words being said; Hermes's own label for the tool is in Hermes's language, not the person's.
       case "audio":
@@ -165,14 +185,19 @@ export function stepDetail(step: {
       case "knowHow":
         return text(args, "name", "skill");
       case "chats":
+      case "precedent":
         return text(args, "query");
       case "routine":
+      case "newBot":
         return text(args, "name");
       case "message":
         return text(args, "to", "agent", "target");
       case "takeover":
         return text(args, "step");
       case "review":
+      case "decision":
+      case "bring":
+      case "report":
         return text(args, "title");
       case "secret":
       case "scan":
@@ -180,6 +205,11 @@ export function stepDetail(step: {
         return text(args, "reason");
       case "plan":
       case "helpers":
+      // What these name (a Novogent action, a goal, a message) is an id, not words for a person.
+      case "findTool":
+      case "workspace":
+      case "goal":
+      case "react":
         return undefined;
       default:
         return step.label ?? step.context;
@@ -195,6 +225,16 @@ export function stepLabel(
 ): { key: `steps.${StepFamily}.${StepPhase}`; detail?: string } {
   const detail = stepDetail(step);
   return { key: `steps.${stepFamily(step.tool)}.${phase}`, ...(detail ? { detail } : {}) };
+}
+
+/** What a tool did, for a list of finished calls; a connection's own tool keeps its name. */
+export function doneLabel(
+  tool: string,
+  failed: boolean,
+): { key: `steps.${StepFamily}.${"done" | "failed"}` } | { name: string } {
+  const family = stepFamily(tool);
+  if (family === "other") return { name: readableName(tool) };
+  return { key: `steps.${family}.${failed ? "failed" : "done"}` };
 }
 
 /** A duration as a chat shows it: seconds under a minute, then minutes, then hours and minutes. */

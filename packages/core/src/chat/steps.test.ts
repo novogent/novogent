@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  doneLabel,
   durationParts,
   onPersonsComputer,
   stepDetail,
@@ -47,7 +48,17 @@ test("tools map to families the person reads, never to the tool's own name", () 
   assert.equal(stepFamily("browser_exec"), "browser");
   assert.equal(stepFamily("todo_list"), "plan");
   assert.equal(stepFamily("delegate_task"), "helpers");
+  assert.equal(stepFamily("ask_teammate"), "message");
+  assert.equal(stepFamily("run_novogent_action"), "workspace");
   assert.equal(stepFamily("mcp_github_create_issue"), "other");
+});
+
+test("a finished call says what it did, and a connection's own tool keeps its name", () => {
+  assert.deepEqual(doneLabel("raise_card", false), { key: "steps.bring.done" });
+  assert.deepEqual(doneLabel("ask_teammate", true), { key: "steps.message.failed" });
+  assert.deepEqual(doneLabel("mcp_github_create_issue", false), {
+    name: "Mcp github create issue",
+  });
 });
 
 test("the detail comes from the step's arguments", () => {

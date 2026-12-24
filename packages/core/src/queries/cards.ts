@@ -20,10 +20,10 @@ import {
   COMPANY_SCOPE,
   dateFormat,
   dayKey,
+  doneLabel,
   limitReachedOn,
   machineLabels,
   platformName,
-  readableName,
   rosterWords,
   startOfToday,
   type AccessRequestsState,
@@ -540,13 +540,16 @@ export function useBotActions(botId: string) {
     /** How many days the server keeps them. */
     kept: BOT_ACTION_DAYS,
     days: byDay(log.data?.pages.flatMap((page) => page.actions) ?? []),
-    words: (action: BotAction) => ({
-      title: readableName(action.tool),
-      line: parts(
-        action.outcome === "ok" ? null : t(`actions.${action.outcome}`),
-        action.summary ?? t("actions.private"),
-      ),
-    }),
+    words: (action: BotAction) => {
+      const label = doneLabel(action.tool, action.outcome !== "ok");
+      return {
+        title: "name" in label ? label.name : t(label.key),
+        line: parts(
+          action.outcome === "ok" ? null : t(`actions.${action.outcome}`),
+          action.summary ?? t("actions.private"),
+        ),
+      };
+    },
   };
 }
 
