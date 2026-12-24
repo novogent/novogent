@@ -542,7 +542,7 @@ function createSlot(id: string, visible: boolean): Slot {
   window.on("minimize", () => markAway(slot));
   window.on("show", () => tellWhenBack(slot));
   window.on("restore", () => tellWhenBack(slot));
-  window.on("focus", () => markFront(slot));
+  window.on("focus", () => focused(slot));
   window.on("close", (event) => closeSlot(slot, event));
   window.on("closed", () => {
     // A page that closed to free its memory leaves its notes to the company's follower.
@@ -979,6 +979,23 @@ function frontSlot(): Slot {
   return addingSlot() ?? addCompany();
 }
 
+/** How long the system may take to give a window the focus `present` asked for. */
+const FOCUS_MS = 1000;
+/** The window asked for last, until it has the focus. */
+let asked: { slot: Slot; at: number } | null = null;
+
+/**
+ * A window has the focus. macOS activates the app after `present` returns and can then focus a
+ * window asked for before the last one, so that one hands the focus on, once.
+ */
+function focused(slot: Slot): void {
+  const last = asked;
+  asked = null;
+  const late = last && last.slot !== slot && Date.now() - last.at < FOCUS_MS;
+  if (late && live(last.slot) && last.slot.window.isVisible()) return last.slot.window.focus();
+  markFront(slot);
+}
+
 /** The company whose window the person used last is the one in front, and its language the menus'. */
 function markFront(slot: Slot): void {
   // While the app quits, the system focuses whichever window closes last, which the person did not.
@@ -1006,10 +1023,12 @@ function present(slot: Slot): void {
   if (lock.locked) return lock.pass(() => live(slot) && present(slot));
   const { window } = slot;
   if (window.isMinimized()) window.restore();
+  asked = { slot, at: Date.now() };
   window.show();
   tellWhenBack(slot);
   window.focus();
   if (isMac) app.focus({ steal: true });
+  if (window.isFocused()) asked = null;
   markFront(slot);
 }
 
