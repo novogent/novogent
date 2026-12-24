@@ -99,6 +99,8 @@ test("an entry corrected on the memory page is what the Bot answers with on its 
   await page.goto(`/bots/${testBotId}/memory`);
   await expect(entries(page)).toHaveCount(2, { timeout: 60_000 });
   const entry = entries(page).filter({ hasText: PROJECT });
+  // The page shows its parts together, and a part takes no focus before that.
+  await expect(entry).toBeVisible();
   await entry.focus();
   await page.keyboard.press("Enter");
   await expect(editor(page)).toBeFocused();

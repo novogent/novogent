@@ -1367,65 +1367,73 @@ test.describe("installed on a phone's home screen", () => {
   });
 });
 
-test("both sidebars go out of sight and come back by the button and the key, kept with the person", async ({
-  page,
-}) => {
-  await page.setViewportSize(DESK);
-  await page.goto("/");
-  await expect(sideLink(page, fixtures.ada)).toBeVisible();
-  const columns = page.locator('[data-fold="columns"]');
-  const hid = saved(page);
-  await columns.click();
-  await expect(sidebar(page)).toBeHidden();
-  await expect(page.locator("#page-rail")).toHaveCount(0);
-  await expect(columns, "the press keeps its focus").toBeFocused();
-  await hid;
-  expect(describeViolations(await scanAccessibility(page))).toEqual([]);
+test.describe("what a person hides, pins and widens", () => {
+  test.afterEach(async ({ page, owner, stack }) => {
+    const { cookies } = await owner.session();
+    await page.goto("about:blank");
+    await resetAppearance(stack, cookies);
+  });
 
-  await page.reload();
-  await expect(columns).toBeVisible({ timeout: 60_000 });
-  await expect(sidebar(page)).toBeHidden();
-  const shown = saved(page);
-  await page.keyboard.press("Control+.");
-  await expect(sideLink(page, fixtures.ada)).toBeVisible();
-  await expect(page.locator("#page-rail")).toBeVisible();
-  await shown;
-});
+  test("both sidebars go out of sight and come back by the button and the key, kept with the person", async ({
+    page,
+  }) => {
+    await page.setViewportSize(DESK);
+    await page.goto("/");
+    await expect(sideLink(page, fixtures.ada)).toBeVisible();
+    const columns = page.locator('[data-fold="columns"]');
+    const hid = saved(page);
+    await columns.click();
+    await expect(sidebar(page)).toBeHidden();
+    await expect(page.locator("#page-rail")).toHaveCount(0);
+    await expect(columns, "the press keeps its focus").toBeFocused();
+    await hid;
+    expect(describeViolations(await scanAccessibility(page))).toBe("");
 
-test("a pinned Bot leads the list for the person until it is unpinned", async ({ page }) => {
-  await page.setViewportSize(DESK);
-  await page.goto("/");
-  const row = sideLink(page, fixtures.bora);
-  await expect(row).toBeVisible();
-  const menuOf = async (item: string) => {
-    await row.click({ button: "right" });
+    await page.reload();
+    await expect(columns).toBeVisible({ timeout: 60_000 });
+    await expect(sidebar(page)).toBeHidden();
+    const shown = saved(page);
+    await page.keyboard.press("Control+.");
+    await expect(sideLink(page, fixtures.ada)).toBeVisible();
+    await expect(page.locator("#page-rail")).toBeVisible();
+    await shown;
+  });
+
+  test("a pinned Bot leads the list for the person until it is unpinned", async ({ page }) => {
+    await page.setViewportSize(DESK);
+    await page.goto("/");
+    const row = sideLink(page, fixtures.bora);
+    await expect(row).toBeVisible();
+    const menuOf = async (item: string) => {
+      await row.click({ button: "right" });
+      const kept = saved(page);
+      await action(page, item).click();
+      await kept;
+    };
+    await menuOf("pin");
+    await expect(block(page, ":pinned").locator("a[data-roster-link]")).toHaveCount(1);
+    await expect(row).toHaveCount(1);
+    expect((await blockOrder(page))[0]).toBe(":pinned");
+    expect(describeViolations(await scanAccessibility(page))).toBe("");
+    await page.reload();
+    await expect(block(page, ":pinned")).toBeVisible({ timeout: 60_000 });
+    await menuOf("pin");
+    await expect(block(page, ":pinned")).toHaveCount(0);
+  });
+
+  test("a chat takes the width the person chooses", async ({ page }) => {
+    await page.setViewportSize(DESK);
+    await settleChat(page, fixtures.ada);
+    const composer = page.locator("#composer");
+    const width = async () => (await composer.boundingBox())?.width ?? 0;
+    const usual = await width();
+    await page.locator("#chat-menu").click();
+    await page.locator('[data-item="width"]').click();
     const kept = saved(page);
-    await action(page, item).click();
+    await page.locator('[data-width="full"]').click();
+    await expect.poll(width).toBeGreaterThan(usual + 100);
     await kept;
-  };
-  await menuOf("pin");
-  await expect(block(page, ":pinned").locator("a[data-roster-link]")).toHaveCount(1);
-  await expect(row).toHaveCount(1);
-  expect((await blockOrder(page))[0]).toBe(":pinned");
-  expect(describeViolations(await scanAccessibility(page))).toEqual([]);
-  await page.reload();
-  await expect(block(page, ":pinned")).toBeVisible({ timeout: 60_000 });
-  await menuOf("pin");
-  await expect(block(page, ":pinned")).toHaveCount(0);
-});
-
-test("a chat takes the width the person chooses", async ({ page }) => {
-  await page.setViewportSize(DESK);
-  await settleChat(page, fixtures.ada);
-  const composer = page.locator("#composer");
-  const width = async () => (await composer.boundingBox())?.width ?? 0;
-  const usual = await width();
-  await page.locator("#chat-menu").click();
-  await page.locator('[data-item="width"]').click();
-  const kept = saved(page);
-  await page.locator('[data-width="full"]').click();
-  await expect.poll(width).toBeGreaterThan(usual + 100);
-  await kept;
-  await page.goto("/settings/profile");
-  await expect(page.locator("#settings-chat-width input:checked")).toHaveValue("full");
+    await page.goto("/settings/profile");
+    await expect(page.locator("#settings-chat-width input:checked")).toHaveValue("full");
+  });
 });

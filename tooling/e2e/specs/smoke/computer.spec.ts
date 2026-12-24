@@ -212,7 +212,7 @@ test("setting computers up: the offer, the run, the password, a failure, a membe
   await capture("computer-setup-offer", (each) => openWith(each, notSetUp()));
   await capture("computer-setting-up", async (each) => {
     await openWith(each, notSetUp({ setup: setupOf("running", { line: "Unpacking xfwm4" }) }));
-    await expect(each.locator("main [aria-busy='true']")).toBeVisible();
+    await expect(each.locator("main section[aria-busy='true']")).toBeVisible();
   });
 
   // Hermes asks for the server's password: the sheet asks, and declining sends no password.
@@ -295,7 +295,9 @@ test("the computer's other states: someone else has it, low memory, none here, e
       await guardSetup(each);
       await each.route(STATUS, () => new Promise(() => undefined));
       await each.goto(`/bots/${fixtures.ada}/computer`);
-      await expect(each.locator("main [role='status'][aria-busy='true']")).toBeVisible();
+      await expect(
+        each.locator("main [role='status'][aria-busy='true']").filter({ visible: true }),
+      ).toBeVisible();
     },
     { ignore: STATUS },
   );

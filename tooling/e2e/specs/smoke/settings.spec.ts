@@ -95,7 +95,8 @@ async function chooseLanguage(page: Page, current: string, value: string): Promi
   await page.locator(`[role="option"][data-value="${value}"]`).click();
   await expect(language).toHaveAttribute("data-value", value);
 }
-const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
+const busy = (page: Page) =>
+  page.locator('main [role="status"][aria-busy="true"]').filter({ visible: true });
 
 /** Settings' list on a phone and its sections' list on a wide screen both link to About. */
 const SETTINGS_OPEN = 'main a[href="/settings/about"]';

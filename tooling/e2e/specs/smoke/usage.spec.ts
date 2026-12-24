@@ -46,7 +46,7 @@ test("the usage history counts a Bot's turn and switches its period in the addre
   const period = (days: number) => page.locator(`main fieldset input[value="${days}"]`);
   await page
     .locator("main fieldset label")
-    .filter({ has: period(7) })
+    .filter({ has: page.locator('input[value="7"]') })
     .click();
   await expect(page).toHaveURL(/\/company\/usage\?days=7$/);
   await expect(page.locator('[data-usage="7"]')).toBeVisible({ timeout: 60_000 });
