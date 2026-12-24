@@ -332,6 +332,13 @@ async function applyRoutine(
     return item;
   };
 
+  const dropCheck = async (script: string | null | undefined) => {
+    if (!script) return;
+    await routines
+      .list(profile)
+      .then((jobs) => routineCheck.dropUnusedCheck(hub, profile, script, jobs))
+      .catch(() => undefined);
+  };
   const { op } = input;
   switch (op) {
     case "list": {
@@ -388,12 +395,15 @@ async function applyRoutine(
     case "stop":
       await routines.get(profile, input.routineId);
       return { op, value: { stopped: await routines.cancelRun(profile, input.routineId) } };
-    case "remove":
+    case "remove": {
+      const { script } = await routines.get(profile, input.routineId);
       await routines.remove(profile, input.routineId);
+      await dropCheck(script);
       if (routineHooks.JOB_ID.test(input.routineId)) {
         await routineHooks.removeHook(hub, profile, input.routineId).catch(() => undefined);
       }
       return { op, value: { removed: true } };
+    }
     case "create": {
       await checkChannels(routines, profile, input.channels);
       const deliver = deliverTo(profile, input.channels, input.result);
@@ -454,12 +464,7 @@ async function applyRoutine(
       };
       const job = await routines.update(profile, input.routineId, fields);
       const value = await one(job, input.routineId);
-      if (before?.script && before.script !== job.script) {
-        const jobs = await routines.list(profile);
-        await routineCheck
-          .dropUnusedCheck(hub, profile, before.script, jobs)
-          .catch(() => undefined);
-      }
+      if (before?.script !== job.script) await dropCheck(before?.script);
       return { op, value };
     }
   }

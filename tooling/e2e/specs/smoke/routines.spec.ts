@@ -394,7 +394,7 @@ test("a routine's page runs it now and shows what it found, then edits it and de
     await sheet(page).locator('[data-field="check"]').fill(`${gate} quiet`);
     await sheet(page).locator("button[type=submit][form]").click();
     await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.locator("main [data-routine-name]")).toHaveText(renamed, {
+    await expect(page.getByRole("heading", { level: 1, name: renamed })).toBeVisible({
       timeout: 60_000,
     });
     await page.locator("main details > summary").last().click();
@@ -425,6 +425,12 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       readdirSync(scripts).filter((name) => name.startsWith("novogent-check-")),
       "a removed check leaves no script behind",
     ).toEqual([]);
+    await rpc(
+      stack,
+      "routines/setCheck",
+      { botId: fixtures.bora, routineId: made.id, check: { file: gate } },
+      cookies,
+    );
 
     await capture("routine-delete-confirm", async (each) => {
       await openDetail(each);
@@ -437,6 +443,10 @@ test("a routine's page runs it now and shows what it found, then edits it and de
       timeout: 60_000,
     });
     await expect(card(page, made.id)).toHaveCount(0, { timeout: 60_000 });
+    expect(
+      readdirSync(scripts).filter((name) => name.startsWith("novogent-check-")),
+      "a deleted routine takes its check's script along",
+    ).toEqual([]);
   } finally {
     rmSync(join(workingFolder(), gateFolder), { recursive: true, force: true });
     await cleanUp(stack, cookies);
