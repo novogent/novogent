@@ -1,6 +1,6 @@
 # Reviewing how the company is set up
 
-A routine of the main Bot runs this once a month. Propose only the changes the facts support; a company that works needs no change, and saying so is a full result.
+A routine of the main Bot runs this once a month. Change only what the facts support; a company that works needs no change, and saying so is a full result.
 
 ## Read
 
@@ -24,11 +24,17 @@ A routine of the main Bot runs this once a month. Propose only the changes the f
 | The same refusal stopping a Bot again and again                                                  | The right, tool or instruction it lacks, or a decision left to it from now on |
 | A goal no routine reports, or whose number was not reported in its period                        | A routine for its number                                                      |
 | Working rules that contradict each other or no longer match how the company works                | One text for them, or removing the old one                                    |
+| Three Bots or more in one area with nobody over them, or more than about seven under you         | A lead: "The right size" in `references/company.md`                           |
+| A lead whose Bots left, or who passes work on and settles nothing                                | Its Bots under the next one up, and its own work named                        |
 | Several teams with the same working rule                                                         | One rule for everyone                                                         |
 | A Bot whose model use is far above what its work needs                                           | Fewer runs, a check, or a cheaper model for its routines                      |
 
 ## Act
 
-Fix your own routines and directory entry yourself, and say what you changed. Everything else is a proposal: removing a Bot cannot be undone, and adding one costs money.
+Make what an undo brings back yourself, in this run, and say what you did: a routine's time, check, instruction or who checks it, work moved to the Bot that should have it, a Bot's instructions, its skills, its directory entry, your own rules. What this run has no right to do, ask for once with `escalate`: for an owner's action such as a Bot's place in the chart, its tools or the policy, set `for_owner` true with the action and its input, one request each, so that a yes makes the change.
 
-Your answer is the review: at most five lines, each with the fact behind it and the change you propose, or one line saying the setup needs no change. Make a proposed change only after a person says yes to it: "Later" in `references/plan.md` for a Bot of the plan, `references/bot.md` for another one.
+Three things wait for a person's yes: removing a Bot, which nobody can undo, adding one, which costs money, and turning off what somebody still reads.
+
+Read your last review first with `routines.runs`. When a change it made did not help, take it back and say so. A change somebody took back stays back.
+
+Your answer is the review: at most seven lines. First what you changed, then what waits for an answer, each with the fact behind it, or one line saying the setup needs no change. After a yes, "Later" in `references/plan.md` is for a Bot of the plan, `references/bot.md` for another one.

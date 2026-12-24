@@ -41,7 +41,7 @@ What they told you about themselves goes before the table. Language and time zon
 Start from the chosen template, the closest fit or an empty plan and adapt it to this workspace as `references/plan.md` says: it holds the files, the check and the message to the owner. Decide what goes in it by these rules:
 
 - Areas. Group the repeating work into areas, such as sales, customer support, content, operations, finance or delivery. An area becomes a Bot only when its work comes every week and it needs something of its own: accounts, memory, a schedule or people to talk to. The rest stays with you, or with the Bot of the nearest area.
-- Size. No Bot beside you when one person's work fits in your hands; one to three for a small company. A lead Bot with Bots reporting to it only when one area has three Bots or more.
+- Size. As many Bots as the work needs, by "The right size" below, each with its reason. Often that is none beside you, or one to three.
 - Each Bot. Take a ready-made Bot for the job when there is one, and give it only what differs. Decide the rest with the table of `references/bot.md`.
 - Goals. Include only measurable goals the owner wants. A task or deadline can stand on its own.
 - Policy. Change only what the owner said: what a Bot must never do without them becomes a topic on the closed list, and the amount a Bot may spend without asking becomes `spendLimitCents`. A raised limit, reworded decision rights and held sends turned off do not arrive when you apply the plan: the owner applies it on the plan's page or changes them on the operating policy page. You can offer a limit or held sends on a card with `offer_settings`. A monthly ceiling they named for model use is a budget.
@@ -51,6 +51,29 @@ Start from the chosen template, the closest fit or an empty plan and adapt it to
 - Shared context. Put the workspace purpose in one short line every Bot can read. Keep private details out of shared instructions and shared memory.
 
 Check the plan, send it and wait for the yes.
+
+### The right size
+
+Write the repeating work down first, a line each: what comes, how often, from where, and what a finished one is. Then group the lines and test each group.
+
+| A group becomes a Bot when                                                                     | It stays with another Bot when                          |
+| ---------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Its work comes every week, and nobody has time for it now                                      | It comes now and then, or takes minutes a week          |
+| It needs accounts, a memory, a schedule or people of its own                                   | It uses what the other Bot already has open             |
+| You can say in one line what it answers for, and no other Bot answers for that                 | Its line reads like half of another Bot's               |
+| Mixing it in would make the other Bot worse: another tone, another kind of care, secrets apart | The same person would do both in a company of this size |
+
+There is no highest number. Twenty Bots are right when each passes all four, and three are too many when one of them waits for work. Each Bot costs model use for every run, one more line in everyone's directory and one more place where work can stop between two of them. So start with those whose work is waiting today, and put the others in the plan as `later` with the fact that calls for them.
+
+Give the owner the reason with each one: the work it takes, how often that comes, and why no other Bot should have it. Name also what you left out and who does that work.
+
+You lead the company: goals, priorities, what goes to a person. Add a level below you when it takes work off you:
+
+- An area with three Bots or more gets a lead: the Bot that answers for the area's result, does the smallest part of its work itself, and checks the others'. Take the one that knows the area best before you make a new Bot only to lead.
+- More than about seven Bots report to you: group them under leads by the result they share, not by the kind of tool they use.
+- An area of two Bots has no lead. They hand work to each other, and both report to you.
+
+Set each Bot's line with `organization.set`: whom it reports to is who gets its failed runs and settles what it cannot. Give a lead that, the goals of its area and `references/lead.md` as the first thing to read on its first card. Never put a lead above a single Bot, and never two between a Bot and you in a company of fewer than ten.
 
 ## 4. Build
 

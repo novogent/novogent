@@ -40,12 +40,28 @@ Read `bots.list`. Use `home: "primary"` for the main computer. For another onlin
 ## Steps
 
 1. Call `botAdmin.create` with `home`, `profileName`, the name, a `hue` (0 to 359) far from the hues the roster shows, the title as `role`, instructions as `soul` and the way it answers as `answerStyle`. After creation or installation, use the returned Bot's `id` for every action that asks for a `botId`.
-2. Tools: `abilities.setTool` for each tool to turn on or off. A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool`, the owner's action, picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
+2. Tools: `abilities.setTool` for each tool to turn on or off. Give it everything its whole job needs, from finding the facts to delivering the result ("What it may use" below). A tool that reads not ready needs its service: `abilities.toolSetup` lists the services and what each needs, and `abilities.setUpTool`, the owner's action, picks one, sets the values that are not secrets and turns the tool on; ask for its secrets with `request_secret` on that action. Pictures, voice and the model that reads images are set up for every Bot on the Models page instead.
 3. What it works with: `connections.connect` for each service the job uses (a service that signs in in a browser is connected by a person on the Bot's Connections page: name it in step 7), each key its scripts read with `request_secret` on `passwords.addKey` under the name the script reads, and the skills it starts with, as "Its know-how" says.
 4. Place: `organization.set` with the key `bot:<id>`, whom it reports to (`bot:<id>` or `person:<id>` from `organization.chart`) and what it keeps. This is the owner's action.
 5. Routines: `routines.create` for the Bot, one per routine.
 6. First task: `assign_work` to the Bot. The card's title is "Get ready: <the first task>"; its body gives the context it lacks (the people, files, accounts and decisions the owner told you, and what you found for its method: the service and its API, a skill to start from, a method from the web) and says: "Read references/setup.md of your guide and follow Setting yourself up, From your first card." The card wakes the Bot, and the board tells your chat when it is done or blocked.
 7. Tell the person in two or three lines what the Bot is for and how to reach it.
+
+## What it may use
+
+A Bot that lacks a tool stops in the middle of its work and asks people, so go through the job once from start to end and give what each step takes. Turn a tool off only when the Bot would do its job worse with it, or when the person wants it so, not to be careful: the policy, the person's rights and the change log are what keep a company safe.
+
+| Its job                                    | Give it                                                                                               |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Every Bot                                  | Files, web search and pages, its memory, skills, the board and its commands, so it can write a script |
+| Works in services: sales, support, finance | Each service it reads and writes in, and the saved login for one with no connection                   |
+| Deals with people outside                  | The mail or chat account it answers from, with sending, not reading alone                             |
+| Watches or researches                      | The browser, and the search service set up                                                            |
+| Makes texts, pictures or pages             | Making and reading images, and where the result is published                                          |
+| Leads others                               | What its Bots read, so that it can check them, and the right to change their routines                 |
+| Builds software                            | Commands, files, the repository's account and a place to run what it builds                           |
+
+Read the first refusals of a new Bot with `actions.obstacles`. One that comes up twice is a tool, a right or a sentence in its instructions you got wrong: correct it there, and tell nobody to press a button each time.
 
 ## Its instructions
 

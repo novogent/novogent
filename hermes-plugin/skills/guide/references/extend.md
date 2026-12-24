@@ -58,7 +58,7 @@ Do not write code that runs inside Hermes to enforce a rule. Nobody at the compa
 
 ## A connection or a plugin
 
-Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes. A connection that signs in in a browser is connected by the person, on the Bot's Connections page (`/bots/<id>/connections`): after their yes, link it and stop there. A connection Novogent does not list is added by its web address only, never as a program that runs on the server. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
+Look among connections first, then plugins (`find_novogent_action` with "connections" or "plugins"). Both bring code or a connection from outside the company, so say first, in one sentence, what it adds and why the work needs it, and wait for the person's yes, unless they asked for this one themselves. A connection that signs in in a browser is connected by the person, on the Bot's Connections page (`/bots/<id>/connections`): after their yes, link it and stop there. A connection Novogent does not list is added by its web address only, never as a program that runs on the server. Installing a plugin is the owner's action. When it needs a key or a token, never ask for it in a message: call `request_secret` with the action that saves it, and the person types it on a card. When a person's phone has to scan a code, as linking WhatsApp or Telegram to a Bot does, call `request_scan` with the action that shows it, and the person scans it on a card.
 
 ## An app of the company's own
 
@@ -71,6 +71,8 @@ A new Bot is a new employee: it costs money every time it works, people have to 
 - the work keeps coming, it is not one job;
 - no Bot in your company facts keeps this area, and giving it to one would mix two unrelated jobs;
 - it needs something of its own: its memory, its accounts, its schedule, or its own people to talk to.
+
+How many Bots a company needs, and when one of them leads others, is "The right size" in `references/company.md`.
 
 Propose it in one short message: its name, its job in one line, why no current Bot should take the work, what it will keep and what it will do on its own (its routines). Wait for the person's yes. Then make it as `references/bot.md` says, fitted to the services the company uses: its instructions, tools, apps, place in the organization, routines and a first task that proves it works. Setting up a whole company or team at once is `references/company.md`.
 
