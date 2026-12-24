@@ -255,7 +255,8 @@ function ListBlock({ list }: { list: Extract<Block, { t: "list" }> }) {
                 <Icon icon={item.checked ? SquareCheck : Square} tone={ground.icon} />
               </View>
             ) : null}
-            <View className="min-w-0 flex-1 gap-2">{item.c.map(renderBlock)}</View>
+            {/* As wide as its words: one that grows from nothing gives the bubble a false size. */}
+            <View className="min-w-0 shrink gap-2">{item.c.map(renderBlock)}</View>
           </View>
         );
       })}
@@ -280,7 +281,7 @@ function Callout({ kind, children }: { kind: CalloutKind; children: ReactNode })
   return (
     <View className={`flex-row gap-3 rounded-xl px-4 py-3 ${own ? ground.fill : box}`}>
       <Icon icon={icon} tone={own ? ground.icon : tone} />
-      <View className="min-w-0 flex-1 gap-2">
+      <View className="min-w-0 shrink gap-2">
         <Text className={`font-strong text-body ${ground.text}`}>{t(`chat.callout.${kind}`)}</Text>
         {children}
       </View>

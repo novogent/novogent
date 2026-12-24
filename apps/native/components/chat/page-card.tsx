@@ -223,7 +223,7 @@ export function PageCard({
           <Icon icon={ICONS[page.kind]} size={16} />
         )}
       </View>
-      <View className="flex-1">
+      <View className="shrink grow">
         <Text size="subhead" strong numberOfLines={2}>
           {name}
         </Text>
