@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import type { Step } from "../chat.ts";
-import { mayChangeFiles, replyCheckpoints, turnChanges } from "./changes.ts";
+import { changedFileName, mayChangeFiles, replyCheckpoints, turnChanges } from "./changes.ts";
 import type { TimelineEntry, TurnGroup } from "./timeline.ts";
 
 const step = (id: string, changes?: Step["changes"]): Step => ({
@@ -19,6 +19,13 @@ const work = (id: string, steps: Step[]): TurnGroup => ({
   reasoning: "",
   live: false,
   images: [],
+});
+
+test("a changed file reads by its folder in the Bot's workspace, or its whole one elsewhere", () => {
+  const home = "/srv/data/workspace/bots/b~0a1b";
+  assert.deepEqual(changedFileName(`${home}/plan.md`), { name: "plan.md", folder: "" });
+  assert.deepEqual(changedFileName(`${home}/site/a.css`), { name: "a.css", folder: "site" });
+  assert.deepEqual(changedFileName("/etc/app/a.conf"), { name: "a.conf", folder: "/etc/app" });
 });
 
 test("a turn's edits add up per file, in the order the turn first touched them", () => {

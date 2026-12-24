@@ -85,8 +85,9 @@ export function helperDoing(helper: Helper, { t, step }: ChatWords): string {
     const { words, detail } = step({ tool: helper.tool }, "running");
     return [words, helper.detail ?? detail].filter(Boolean).join(" · ");
   }
-  // The answer is Markdown; its one line here is its words.
-  const said = helper.summary ? readableLine(helper.summary) : "";
+  // The answer is Markdown, whose one line here is its words, or data (JSON), which has none.
+  const data = /^\s*(?:```(?:json)?\s*)?[{[]\s*["{[]/.test(helper.summary ?? "");
+  const said = helper.summary && !data ? readableLine(helper.summary) : "";
   if (helper.status === "done") return said || t("chat.helpers.done");
   if (helper.status === "stopped") return t("chat.helpers.stopped");
   return [t("chat.helpers.failed"), said].filter(Boolean).join(" · ");

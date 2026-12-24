@@ -1,4 +1,5 @@
 import type { FileChanges } from "@novogent/api/schemas/chat";
+import { changedFileName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { FileDiff } from "lucide-react";
 import { memo } from "react";
@@ -40,13 +41,12 @@ export const ChangeCard = memo(function ChangeCard({
       </div>
       <ul className="flex flex-col gap-1.5">
         {changes.files.map((file) => {
-          const cut = file.path.lastIndexOf("/");
-          const folder = cut > 0 ? file.path.slice(0, cut) : "";
+          const { name, folder } = changedFileName(file.path);
           return (
             <li key={file.path} className="flex items-center gap-2.5 text-subhead">
               <FileDiff aria-hidden className="size-4 shrink-0 text-ink-2" />
               <span dir="ltr" title={file.path} className="min-w-0 flex-1 truncate text-start">
-                {file.path.slice(cut + 1)}
+                {name}
                 {folder ? <span className="text-ink-2"> {folder}</span> : null}
               </span>
               <Lines added={file.added} removed={file.removed} />
