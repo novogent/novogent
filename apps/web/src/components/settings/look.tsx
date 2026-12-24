@@ -1,11 +1,21 @@
+import { CHAT_WIDTHS, type ChatWidth } from "@novogent/api/schemas/appearance";
 import { TEXT_SIZES, languageName, type TextSize, type Theme } from "@novogent/core";
 import { isBeta, languages, useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { Slider } from "@novogent/ui/components/slider";
-import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
+import {
+  Monitor,
+  Moon,
+  RectangleHorizontal,
+  RectangleVertical,
+  Square,
+  Sun,
+  type LucideIcon,
+} from "lucide-react";
 import { useState } from "react";
 
+import { useShell } from "@/components/shell/shell-context";
 import { useTheme } from "@/components/theme-provider";
 
 import { useLanguage, useTextSize } from "./preferences";
@@ -93,6 +103,39 @@ export function TextSizeSlider() {
       }}
       ends={[sample("text-footnote"), sample("text-title compact:text-headline")]}
       className="w-full"
+    />
+  );
+}
+
+/** Each width as a box that grows wider. */
+const WIDTH_ICONS: Record<ChatWidth, LucideIcon> = {
+  usual: RectangleVertical,
+  wide: Square,
+  full: RectangleHorizontal,
+};
+
+/**
+ * How wide a chat's messages and composer run; it shows only in the wide frame, so its callers
+ * leave it out of a narrow window. `icons` draws the choices as `ThemeChoice` does.
+ */
+export function ChatWidthTrack({ icons = false }: { icons?: boolean }) {
+  const { t } = useTranslation();
+  const { chatWidth } = useShell();
+  return (
+    <Segmented<ChatWidth>
+      legend={t("chat.width.title")}
+      value={chatWidth.width}
+      onChange={chatWidth.set}
+      className={icons ? "w-full" : "shrink-0"}
+      options={CHAT_WIDTHS.map((value) => {
+        const name = t(`chat.width.${value}`);
+        const Icon = WIDTH_ICONS[value];
+        return {
+          value,
+          name,
+          label: icons ? <Icon className="size-4.5" strokeWidth={1.75} /> : name,
+        };
+      })}
     />
   );
 }

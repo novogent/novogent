@@ -1,10 +1,8 @@
-import { CHAT_WIDTHS } from "@novogent/api/schemas/appearance";
 import { keyHint, SHORTCUT_KEYS } from "@novogent/core";
 import { PERSON_NAME_MAX, useProfileName, useProfilePicture } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -16,7 +14,12 @@ import { applePlatform } from "@/components/palette/state";
 import { PersonMark } from "@/components/person-mark";
 import { unwrap } from "@/components/security/queries";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
-import { LanguageChoice, TextSizeChoice, ThemeChoice } from "@/components/settings/look";
+import {
+  ChatWidthTrack,
+  LanguageChoice,
+  TextSizeChoice,
+  ThemeChoice,
+} from "@/components/settings/look";
 import { TimeZoneChoice } from "@/components/settings/time-zone";
 import { PictureChoice } from "@/components/settings/picture-choice";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -59,6 +62,14 @@ function ProfileScreen() {
       <ListGroup title={t("settings.appearance.title")} footer={t("settings.appearance.note")}>
         <Row title={t("settings.appearance.theme")} trailing={<ThemeChoice />} folds />
         <Row title={t("settings.appearance.textSize")} trailing={<TextSizeChoice />} />
+        {wide ? (
+          <Row
+            id="settings-chat-width"
+            title={t("chat.width.title")}
+            folds
+            trailing={<ChatWidthTrack />}
+          />
+        ) : null}
         <Row title={t("settings.language.title")} trailing={<LanguageChoice />} />
         <Row
           id="settings-time-zone"
@@ -96,31 +107,12 @@ function ProfileScreen() {
   );
 }
 
-/** How a chat shows: its width in a wide window, and a Bot's steps while it works. */
+/** How a chat shows a Bot's work: its steps while it works, and the lookout's side notes. */
 function ChatChoices() {
   const { t } = useTranslation();
-  const { wide, chatWidth, stepsOpen, lookout } = useShell();
+  const { stepsOpen, lookout } = useShell();
   return (
     <ListGroup title={t("settings.chat.title")}>
-      {wide ? (
-        <Row
-          id="settings-chat-width"
-          title={t("chat.width.title")}
-          folds
-          trailing={
-            <Segmented
-              legend={t("chat.width.title")}
-              value={chatWidth.width}
-              options={CHAT_WIDTHS.map((width) => ({
-                value: width,
-                label: t(`chat.width.${width}`),
-                name: t(`chat.width.${width}`),
-              }))}
-              onChange={chatWidth.set}
-            />
-          }
-        />
-      ) : null}
       <Row
         id="settings-steps-open"
         title={t("settings.chat.steps")}

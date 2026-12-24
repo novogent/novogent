@@ -11,13 +11,19 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { useMemberTitle } from "@novogent/core/queries";
 import type { DeferredPopupProps } from "@/components/deferred-popup";
 import { PersonMark } from "@/components/person-mark";
-import { LanguageChoice, TextSizeSlider, ThemeChoice } from "@/components/settings/look";
+import {
+  ChatWidthTrack,
+  LanguageChoice,
+  TextSizeSlider,
+  ThemeChoice,
+} from "@/components/settings/look";
 import { PlanLimitsPanel } from "@/components/settings/plan-limits";
 import { useTheme } from "@/components/theme-provider";
 import { authClient } from "@/lib/auth-client";
 import type { DesktopCompany } from "@/lib/desktop";
 import { leaveSession } from "@/lib/sign-out";
 
+import { useShell } from "./shell-context";
 import { WorkspaceList } from "./workspace-list";
 
 /**
@@ -98,6 +104,7 @@ const action =
 function Person({ close }: { close: () => void }) {
   const { t } = useTranslation();
   const { resolvedTheme } = useTheme();
+  const { wide } = useShell();
   const user = authClient.useSession().data?.user;
   const title = useMemberTitle(user?.id);
   const name = user?.name || user?.email || t("settings.profile.title");
@@ -143,6 +150,14 @@ function Person({ close }: { close: () => void }) {
             <TextSizeSlider />
           </div>
         </div>
+        {wide ? (
+          <div data-account="chat-width" className={setting}>
+            <span aria-hidden>{t("chat.width.title")}</span>
+            <div className={control}>
+              <ChatWidthTrack icons />
+            </div>
+          </div>
+        ) : null}
         <div className={setting}>
           <label htmlFor="account-language">{t("settings.language.title")}</label>
           <div className={control}>
