@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 
+import { MANY_SPECS, readArguments } from "./arguments.ts";
 import { cacheDir, pruneRuns } from "./paths.ts";
 import {
   divide,
@@ -20,8 +21,6 @@ import {
 // (src/workspaces.ts); `NOVOGENT_SMOKE_PARTS` says how many. The other configs run as one in the
 // first workspace, except the evaluation, whose real model is set up in the development home.
 const PARTS = Number(process.env.NOVOGENT_SMOKE_PARTS ?? 2);
-const DIVIDED = ["playwright.config.ts", "desktop.config.ts"];
-
 const IN_DEVELOPMENT_HOME = "eval.config.ts";
 
 const args = process.argv.slice(2).filter((arg) => arg !== "--evidence");
@@ -29,22 +28,7 @@ const env: NodeJS.ProcessEnv = { ...process.env };
 delete env.NOVOGENT_SMOKE_EVIDENCE;
 if (process.argv.includes("--evidence")) env.NOVOGENT_SMOKE_EVIDENCE = "1";
 
-/** Playwright's options that take their value as the next argument. */
-const VALUED = /^(-c|--config|-g|--grep|-gv|--grep-invert|--project|--max-failures|--timeout)$/;
-const options: string[] = [];
-const filters: string[] = [];
-let config = "playwright.config.ts";
-for (let at = 0; at < args.length; at += 1) {
-  const arg = args[at] ?? "";
-  if (VALUED.test(arg)) {
-    const value = args[(at += 1)] ?? "";
-    options.push(arg, value);
-    if (arg === "-c" || arg === "--config") config = value;
-  } else if (arg.startsWith("-")) {
-    options.push(arg);
-    if (arg.startsWith("--config=")) config = arg.slice("--config=".length);
-  } else filters.push(arg);
-}
+const { config, options, filters } = readArguments(args);
 
 const children = new Set<ReturnType<typeof spawn>>();
 for (const signal of ["SIGINT", "SIGTERM"] as const)
@@ -84,7 +68,7 @@ function selected(): string[] {
 
 async function divided(): Promise<number> {
   // A line of a file names one test, which leaves nothing to divide.
-  const whole = !DIVIDED.includes(config) || filters.some((filter) => /:\d+$/.test(filter));
+  const whole = !MANY_SPECS.includes(config) || filters.some((filter) => /:\d+$/.test(filter));
   const files = whole ? [] : selected();
   if (!whole && files.length === 0) return playwright(args, {});
   const parts = whole ? [[]] : divide(files, PARTS, readDurations(config));

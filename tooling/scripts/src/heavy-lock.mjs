@@ -17,6 +17,7 @@
  * (`.cache/<name>.lock`) instead. `pnpm smoke` uses `--lock smoke`: its runs
  * must not overlap each other, because their specs talk to the same Bots of
  * the smoke workspaces, but they need not hold back typechecks and unit tests.
+ * `pnpm smoke:native` takes it too: simulators beside browsers overload the machine.
  * `HEAVY_LOCK_HELD` lists the locks a process already holds, comma-separated,
  * so a nested command waits only for the others. `holds` and `holding` are the
  * one reader and writer of that list; `ci.mjs` uses them too.

@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "smoke": "heavy-lock --lock smoke node src/smoke.ts",
+    "smoke": "node src/named.ts heavy-lock --lock smoke node src/smoke.ts --",
     "bots:eval": "heavy-lock --lock smoke node src/smoke.ts --config eval.config.ts",
-    "smoke:native": "heavy-lock --lock native node src/native.ts",
+    "smoke:native": "node src/named.ts heavy-lock --lock smoke node src/native.ts --",
     "smoke:list": "playwright test --list",
     "browsers": "node src/browsers.ts",
     "perf": "node src/perf/run.ts",
