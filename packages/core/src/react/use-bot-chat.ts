@@ -160,8 +160,8 @@ export interface BotChat extends ChatState {
   /** Reads every older page (for find), at most `maxPages` of them. */
   loadAll: (maxPages?: number) => Promise<void>;
   /**
-   * Reads older pages until the stored row `rowId` is loaded, at most `maxPages` of them; resolves
-   * false when the chat's start came first.
+   * Loads the stored row `rowId`: the newest page for a row newer than the loaded ones, else older
+   * pages, at most `maxPages` of them. Resolves false when the chat's start came first.
    */
   loadTo: (rowId: number, maxPages?: number) => Promise<boolean>;
   retryHistory: () => void;
@@ -229,9 +229,11 @@ export function useBotChat({
       const readAt = Date.now();
       try {
         const page = await client.bots.history({ botId, topic, limit: pageSize }, { signal });
-        if (signal?.aborted || read !== latestRead.current) return;
-        setHistoryFailed(false);
-        dispatch({ type: "history", items: page.items, cursor: page.cursor, readAt });
+        if (!signal?.aborted && read === latestRead.current) {
+          setHistoryFailed(false);
+          dispatch({ type: "history", items: page.items, cursor: page.cursor, readAt });
+        }
+        return page.items;
       } catch (error) {
         if (!signal?.aborted && isClosed(error)) markGone();
         else if (!signal?.aborted && read === latestRead.current) setHistoryFailed(true);
@@ -682,9 +684,14 @@ export function useBotChat({
     async (rowId: number, maxPages = 50) => {
       const holds = (items: HistoryItem[]) =>
         items.some((item) => item.kind === "message" && item.rowId === rowId);
-      return holds(stateRef.current.items) || readOlder(maxPages, holds);
+      const { items } = stateRef.current;
+      if (holds(items)) return true;
+      // A pressed note brings the person back before the chat has read what came meanwhile.
+      const newer = items.every((item) => item.kind !== "message" || (item.rowId ?? 0) < rowId);
+      if (newer && holds(await loadLatest())) return true;
+      return readOlder(maxPages, holds);
     },
-    [readOlder],
+    [loadLatest, readOlder],
   );
 
   const retryHistory = useCallback(() => setHistoryTry((n) => n + 1), []);
