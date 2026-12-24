@@ -1,11 +1,8 @@
-import { join } from "node:path";
-
 import { botIdSchema } from "@novogent/api/schemas/bots";
 import {
   BrowserWindow,
   ipcMain,
   screen,
-  session,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
   type Rectangle,
@@ -13,14 +10,9 @@ import {
 import { z } from "zod";
 
 import { TRAY_CHANNELS, type TrayPanelState, type TrayPress } from "../shared/tray.ts";
-import { originOf, SETUP_SCHEME } from "./navigation.ts";
-import { servePage } from "./setup-page.ts";
+import { ShellPage } from "./shell-page.ts";
 import { panelBounds, PANEL_WIDTH } from "./state.ts";
 
-const HOST = "tray";
-const PAGE = `${SETUP_SCHEME}://${HOST}/index.html`;
-/** A session of its own that no workspace's page shares, and the only one that serves this page. */
-const PARTITION = "novogent-tray";
 /** A press on the icon takes the focus from the panel first; it closes it and does not open it again. */
 const SAME_PRESS_MS = 300;
 
@@ -52,6 +44,7 @@ export interface TrayPanelOptions {
  */
 export class TrayPanel {
   private readonly options: TrayPanelOptions;
+  private readonly page: ShellPage;
   private window: BrowserWindow | null = null;
   private opening = false;
   private closedAt = 0;
@@ -59,6 +52,7 @@ export class TrayPanel {
 
   constructor(options: TrayPanelOptions) {
     this.options = options;
+    this.page = new ShellPage(options.directory, "tray", { dataImages: true });
     ipcMain.handle(TRAY_CHANNELS.state, (event) => (this.own(event) ? options.state() : null));
     ipcMain.on(TRAY_CHANNELS.drawn, (event, raw: unknown) => {
       const height = heightSchema.safeParse(raw);
@@ -128,14 +122,7 @@ export class TrayPanel {
       fullscreenable: false,
       skipTaskbar: true,
       backgroundColor: this.options.background(),
-      webPreferences: {
-        session: this.pages(),
-        preload: join(this.options.directory, "tray.cjs"),
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-        backgroundThrottling: false,
-      },
+      webPreferences: { ...this.page.preferences(), backgroundThrottling: false },
     });
     window.setAlwaysOnTop(true, "pop-up-menu");
     window.setVisibleOnAllWorkspaces(true, {
@@ -147,28 +134,11 @@ export class TrayPanel {
     window.on("closed", () => {
       if (this.window === window) this.window = null;
     });
-    void window.loadURL(PAGE).catch(() => undefined);
+    void window.loadURL(this.page.url).catch(() => undefined);
     return window;
   }
 
-  private pages() {
-    const ses = session.fromPartition(PARTITION);
-    if (!ses.protocol.isProtocolHandled(SETUP_SCHEME)) {
-      servePage(join(this.options.directory, HOST), HOST, ses, { dataImages: true });
-      ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-      ses.setPermissionCheckHandler(() => false);
-    }
-    return ses;
-  }
-
   private own(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
-    const { sender, senderFrame } = event;
-    return (
-      this.window !== null &&
-      sender === this.window.webContents &&
-      senderFrame !== null &&
-      senderFrame === sender.mainFrame &&
-      senderFrame.origin === originOf(PAGE)
-    );
+    return this.page.sent(event, this.window);
   }
 }

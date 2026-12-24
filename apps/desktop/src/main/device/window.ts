@@ -1,9 +1,6 @@
-import { join } from "node:path";
-
 import {
   BrowserWindow,
   ipcMain,
-  session,
   type BrowserWindowConstructorOptions,
   type IpcMainEvent,
   type IpcMainInvokeEvent,
@@ -11,13 +8,8 @@ import {
 import { z } from "zod";
 
 import { COMPUTER_CHANNELS, type ComputerState } from "../../shared/computer.ts";
-import { originOf, SETUP_SCHEME } from "../navigation.ts";
-import { servePage } from "../setup-page.ts";
+import { ShellPage } from "../shell-page.ts";
 
-const HOST = "computer";
-const PAGE = `${SETUP_SCHEME}://${HOST}/index.html`;
-/** A session of its own that no workspace's page shares, and the only one that serves this page. */
-const PARTITION = "novogent-computer";
 const allowSchema = z.strictObject({
   workspace: z.string().max(200),
   bot: z.string().max(200),
@@ -37,10 +29,12 @@ export interface ComputerWindowOptions {
 /** The window in which the person sees and changes what Bots may do here. Only its own page counts. */
 export class ComputerWindow {
   private readonly options: ComputerWindowOptions;
+  private readonly page: ShellPage;
   private window: BrowserWindow | null = null;
 
   constructor(options: ComputerWindowOptions) {
     this.options = options;
+    this.page = new ShellPage(options.directory, "computer");
     ipcMain.handle(COMPUTER_CHANNELS.state, (event) => (this.own(event) ? options.state() : null));
     ipcMain.on(COMPUTER_CHANNELS.allow, (event, raw: unknown) => {
       const asked = allowSchema.safeParse(raw);
@@ -67,17 +61,11 @@ export class ComputerWindow {
       title: this.options.title(),
       autoHideMenuBar: true,
       ...this.options.look(),
-      webPreferences: {
-        session: this.pages(),
-        preload: join(this.options.directory, "computer.cjs"),
-        contextIsolation: true,
-        sandbox: true,
-        nodeIntegration: false,
-      },
+      webPreferences: this.page.preferences(),
     });
     this.window = window;
     window.on("closed", () => (this.window = null));
-    void window.loadURL(PAGE).catch(() => undefined);
+    void window.loadURL(this.page.url).catch(() => undefined);
   }
 
   close(): void {
@@ -89,24 +77,7 @@ export class ComputerWindow {
     this.window?.webContents.send(COMPUTER_CHANNELS.changed);
   }
 
-  private pages() {
-    const ses = session.fromPartition(PARTITION);
-    if (!ses.protocol.isProtocolHandled(SETUP_SCHEME)) {
-      servePage(join(this.options.directory, HOST), HOST, ses);
-      ses.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-      ses.setPermissionCheckHandler(() => false);
-    }
-    return ses;
-  }
-
   private own(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
-    const { sender, senderFrame } = event;
-    return (
-      this.window !== null &&
-      sender === this.window.webContents &&
-      senderFrame !== null &&
-      senderFrame === sender.mainFrame &&
-      senderFrame.origin === originOf(PAGE)
-    );
+    return this.page.sent(event, this.window);
   }
 }
