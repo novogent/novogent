@@ -272,7 +272,7 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
   const { t } = useTranslation();
   const { bot, holder, size, at, meta, picked, checked, drag } = useEntry(entry, bots, handlers);
   const where = showFolder ? folderLabel(parentOf(entry.path)) : null;
-  const name = bot?.name ?? entry.name;
+  const name = entry.folder ? folderLabel(entry.path) : entry.name;
   return (
     <li
       data-entry={entry.path}
@@ -400,7 +400,7 @@ export function EntryTile({
   const { t } = useTranslation();
   const { bot, holder, sized, at, picked, checked, drag } = useEntry(entry, bots, handlers);
   const where = showFolder ? folderLabel(parentOf(entry.path)) : null;
-  const name = bot?.name ?? entry.name;
+  const name = entry.folder ? folderLabel(entry.path) : entry.name;
   const thumb =
     !entry.folder && viewerOf(entry.name) === "image" && (entry.size ?? 0) <= THUMB_MAX
       ? `${fileUrl(entry.path)}&v=${entry.at ?? 0}`

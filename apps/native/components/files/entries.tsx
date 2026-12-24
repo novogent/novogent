@@ -194,7 +194,7 @@ function useEntry({ entry, showFolder, bots, folderLabel, handlers }: EntryProps
   const words = useEntryWords()(entry);
   const checked = picked?.has(entry.path) ?? false;
   const picking = (picked?.size ?? 0) > 0;
-  const name = owners.bot?.name ?? entry.name;
+  const name = entry.folder ? folderLabel(entry.path) : entry.name;
   const line = entry.match
     ? t("files.matchLine", { line: entry.match.line, text: entry.match.text })
     : null;

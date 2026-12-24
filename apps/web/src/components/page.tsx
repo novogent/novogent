@@ -193,7 +193,12 @@ export function Section({
         <h2 id={heading} className="min-w-0 font-heading text-title break-words">
           {title}
         </h2>
-        {aside ? <div className="shrink-0 text-footnote text-ink-2">{aside}</div> : null}
+        {/* A link here is one small word; its press area grows into the space around the heading. */}
+        {aside ? (
+          <div className="shrink-0 text-footnote text-ink-2 [&>a]:relative [&>a]:after:absolute [&>a]:after:-inset-x-2 [&>a]:after:-top-5 [&>a]:after:-bottom-2.5 [&>a]:hover:text-ink">
+            {aside}
+          </div>
+        ) : null}
       </div>
       {children}
     </section>

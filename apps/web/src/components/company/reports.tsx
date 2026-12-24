@@ -120,7 +120,7 @@ export function BotChoice({
         display={(option) => <span className="min-w-0 truncate">{option?.label}</span>}
         onValueChange={(next) => onChange(next || null)}
         bare
-        className="gap-1 rounded-full font-medium data-disabled:opacity-100 [&>span>svg]:size-3.5 [&>span>svg]:text-ink-3"
+        className="gap-1 self-stretch rounded-full font-medium data-disabled:opacity-100 [&>span>svg]:size-3.5 [&>span>svg]:text-ink-3"
       />
     </span>
   );

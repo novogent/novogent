@@ -1,5 +1,5 @@
 import { entryNameSchema, type FolderEntry } from "@novogent/api/schemas/files";
-import { nameOf, parentOf } from "@novogent/core";
+import { parentOf } from "@novogent/core";
 import { useMoveFolders } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -105,8 +105,7 @@ export function MoveSheet({
   onMove: (parent: string) => void;
 }) {
   const { t } = useTranslation();
-  const { at, setAt, listing, folders, already } = useMoveFolders(entries);
-  const here = at ? nameOf(at) : t("files.home");
+  const { at, setAt, listing, folders, label, already } = useMoveFolders(entries);
   const [only] = entries;
   return (
     <Sheet
@@ -132,7 +131,7 @@ export function MoveSheet({
       }
     >
       <p className="px-4 pb-2 text-footnote font-semibold text-ink-2" aria-live="polite">
-        {here}
+        {label(at)}
       </p>
       {error ? (
         <p role="alert" className="px-4 pb-2 text-footnote text-danger">
@@ -163,12 +162,12 @@ export function MoveSheet({
               <button
                 type="button"
                 data-move-into={entry.path}
-                aria-label={t("files.moveInto", { name: entry.name })}
+                aria-label={t("files.moveInto", { name: label(entry.path) })}
                 onClick={() => setAt(entry.path)}
                 className="flex min-h-13 w-full items-center gap-3 px-4 text-start text-body"
               >
                 <Folder aria-hidden className="size-5 flex-none text-accent" strokeWidth={1.85} />
-                <span className="min-w-0 flex-1 truncate">{entry.name}</span>
+                <span className="min-w-0 flex-1 truncate">{label(entry.path)}</span>
                 <ChevronRight aria-hidden className="size-4.5 text-ink-3" strokeWidth={2} />
               </button>
             </li>

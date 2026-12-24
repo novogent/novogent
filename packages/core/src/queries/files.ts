@@ -11,6 +11,7 @@ import type { UploadItem } from "../files/uploads.ts";
 import { dateFormat, dayKey, daysApart, startOfToday, wallClock } from "../index.ts";
 import { errorCode } from "../voice/problems.ts";
 import { useApi } from "./api.ts";
+import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How many files a filtered list shows; the walk counts the rest. */
@@ -35,14 +36,16 @@ export function useFileBots(): ReadonlyMap<string, Bot> {
 export function useFolderLabel(): (path: string) => string {
   const { t } = useTranslation();
   const bots = useFileBots();
+  const sayBot = useSayBot();
   return useCallback(
     (path: string) => {
       if (!path) return t("files.home");
       if (path === BOTS_FOLDER) return t("files.places.bots");
       const bot = botOfFolder(path);
-      return (bot && bots.get(bot)?.name) || nameOf(path);
+      // Until the Bots are read, none of them is said to be gone.
+      return bot ? sayBot(bots.size ? bots.get(bot)?.name : NAMELESS_BOT, bot) : nameOf(path);
     },
-    [bots, t],
+    [bots, sayBot, t],
   );
 }
 
@@ -464,6 +467,7 @@ export function useEntryEdit(path: string, close: () => void, onMoved?: () => vo
 /** The folders a move can go into from `at`; a folder never goes inside itself. */
 export function useMoveFolders(entries: readonly FolderEntry[]) {
   const { orpc } = useApi();
+  const label = useFolderLabel();
   const [at, setAt] = useState(parentOf(entries[0]?.path ?? ""));
   const listing = useQuery({
     ...orpc.files.list.queryOptions({ input: { path: at } }),
@@ -480,6 +484,7 @@ export function useMoveFolders(entries: readonly FolderEntry[]) {
     setAt,
     listing,
     folders,
+    label,
     /** Every entry is in this folder already, so nothing would move. */
     already: entries.every((entry) => parentOf(entry.path) === at),
   };

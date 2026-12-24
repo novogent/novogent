@@ -1,5 +1,5 @@
 import { entryNameSchema, type FolderEntry } from "@novogent/api/schemas/files";
-import { errorCode, nameOf, parentOf } from "@novogent/core";
+import { errorCode, parentOf } from "@novogent/core";
 import { useMoveFolders } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
@@ -100,7 +100,7 @@ export function MoveSheet({
   onMove: (parent: string) => void;
 }) {
   const { t } = useTranslation();
-  const { at, setAt, listing, folders, already } = useMoveFolders(entries);
+  const { at, setAt, listing, folders, label, already } = useMoveFolders(entries);
   const [only] = entries;
   return (
     <Sheet
@@ -131,7 +131,7 @@ export function MoveSheet({
         accessibilityLiveRegion="polite"
         className="px-5 pb-1"
       >
-        {at ? nameOf(at) : t("files.home")}
+        {label(at)}
       </Text>
       {error ? (
         <Text
@@ -169,7 +169,7 @@ export function MoveSheet({
               key={entry.path}
               testID={`into-${entry.name}`}
               leading={<Tile icon={Folder} />}
-              title={entry.name}
+              title={label(entry.path)}
               opens
               onPress={() => setAt(entry.path)}
             />
