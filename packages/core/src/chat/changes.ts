@@ -30,11 +30,17 @@ export function turnChanges(groups: TurnGroup[]): FileChanges | null {
 }
 
 /**
- * A changed file as a person reads it: its name, and its folder within the Bot's own workspace, where
- * the server's path to that workspace says nothing. A file anywhere else keeps its whole folder.
+ * The server's path to a Bot's own folder, under whatever name the company's folder has, or to the
+ * company's folder by the names an installation gives it: `~/Novogent`, else `workspace`.
+ */
+const COMPANY_FOLDER = /^(?:.*\/bots\/b~[0-9a-f]+|.*?\/(?:Novogent|workspace))\//;
+
+/**
+ * A changed file as a person reads it: its name, and its folder within the Bot's own folder or the
+ * company's, whose place on the server says nothing. A file anywhere else keeps its whole folder.
  */
 export function changedFileName(path: string): { name: string; folder: string } {
-  const own = path.replace(/^.*\/workspace\/bots\/b~[0-9a-f]+\//, "");
+  const own = path.replace(COMPANY_FOLDER, "");
   const cut = own.lastIndexOf("/");
   return { name: own.slice(cut + 1), folder: cut > 0 ? own.slice(0, cut) : "" };
 }

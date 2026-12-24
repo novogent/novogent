@@ -21,10 +21,14 @@ const work = (id: string, steps: Step[]): TurnGroup => ({
   images: [],
 });
 
-test("a changed file reads by its folder in the Bot's workspace, or its whole one elsewhere", () => {
+test("a changed file reads by its folder in the Bot's or the company's folder, or its whole one", () => {
   const home = "/srv/data/workspace/bots/b~0a1b";
   assert.deepEqual(changedFileName(`${home}/plan.md`), { name: "plan.md", folder: "" });
   assert.deepEqual(changedFileName(`${home}/site/a.css`), { name: "a.css", folder: "site" });
+  assert.deepEqual(changedFileName("/home/x/Novogent/reports/q1/a.md"), {
+    name: "a.md",
+    folder: "reports/q1",
+  });
   assert.deepEqual(changedFileName("/etc/app/a.conf"), { name: "a.conf", folder: "/etc/app" });
 });
 
