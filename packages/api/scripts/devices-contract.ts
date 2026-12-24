@@ -10,7 +10,7 @@ import { audienceOf, openSharedIn } from "@novogent/auth/shared-conversations";
 import { session as sessions } from "@novogent/db/schema/auth";
 import { workPlace } from "@novogent/db/schema/company";
 import { createTestDatabase } from "@novogent/db/testing";
-import { HermesHub, profiles, type BotEvent } from "@novogent/hermes";
+import { HermesHub, messaging, profiles, type BotEvent } from "@novogent/hermes";
 import { developmentHome, requireContractModel } from "@novogent/scripts/src/dev-hermes.mjs";
 import { call } from "@orpc/server";
 import { eq } from "drizzle-orm";
@@ -135,6 +135,9 @@ try {
   await allow("deniz", botId);
   await allow("mert", mertBot);
   const bot = hub.bot(probe);
+  // A running server has Hermes's API up since its start. Started by the first message instead, it
+  // can take longer than a message waits for it, and that message then goes without its computer.
+  await messaging.readGateway(hub, probe);
 
   const signIn = async (person: Session): Promise<Session> => {
     const [row] = await store.db
