@@ -212,9 +212,9 @@ test("recordings are scoped and malformed audio and vendor exceptions stay out o
   assert.equal(speechAction.safeParse({ ...action, data: "****" }).success, false);
   assert.equal(speechAction.safeParse({ ...action, profile: "bora" }).success, false);
   second.api.request = async (_method, path, input) => {
-    assert.equal(input.profile, "ada");
     assert.ok(path.endsWith("/audio/transcribe"));
     assert.deepEqual(input.body, {
+      profile: "ada",
       data_url: "data:audio/webm;base64," + data,
       mime_type: action.mime,
       language: "tr",
