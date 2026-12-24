@@ -42,6 +42,9 @@ const BARE_PATH = new RegExp(
   "gi",
 );
 
+/** Inline code that is a path and nothing else: the way most models name a file they made. */
+const CODE_PATH = new RegExp(`\`(?<path>(?:~/|/)[^\`\\n]*\\.(?:${ALTERNATION}))\``, "gi");
+
 /** The largest file a person can download from a chat. */
 export const MAX_DELIVERABLE_BYTES = 50 * 1024 * 1024;
 
@@ -79,14 +82,15 @@ export class DeliverableRefused extends Error {}
  * Spans of fenced code, inline code and quoted lines, where a path is an example, not a file, and
  * preview lines, whose file the reply draws in place rather than hands over.
  */
-function protectedSpans(text: string): [number, number][] {
+function protectedSpans(text: string, inlineCode = true): [number, number][] {
   const spans: [number, number][] = [];
   for (const match of text.matchAll(/^::preview\{[^}\n]*\}/gm))
     spans.push([match.index, match.index + match[0].length]);
   for (const match of text.matchAll(/^(```|~~~)[^\n]*\n[\s\S]*?(?:^\1[^\n]*$|(?![\s\S]))/gm))
     spans.push([match.index, match.index + match[0].length]);
-  for (const match of text.matchAll(/`[^`\n]+`/g))
-    spans.push([match.index, match.index + match[0].length]);
+  if (inlineCode)
+    for (const match of text.matchAll(/`[^`\n]+`/g))
+      spans.push([match.index, match.index + match[0].length]);
   for (const match of text.matchAll(/^>[^\n]*$/gm))
     spans.push([match.index, match.index + match[0].length]);
   return spans;
@@ -102,7 +106,8 @@ const servable = (path: string, roots: string[]) => servedPath(expand(path), roo
 
 /**
  * Splits a reply into the words a person reads and the files it hands over. A named file counts
- * only when it exists inside the served folders; any other path stays in the words as written.
+ * only when it exists inside the served folders; any other path stays in the words as written. One
+ * written as inline code keeps its name there, because a sentence is usually built around it.
  * `unserved` lists the `MEDIA:` paths that handed nothing over, which the Bot is told about.
  */
 export async function findDeliverables(
@@ -112,7 +117,7 @@ export async function findDeliverables(
 ): Promise<{ text: string; files: Deliverable[]; unserved: string[] }> {
   if (!text.includes("/")) return { text, files: [], unserved: [] };
   const spans = protectedSpans(text);
-  const found: { raw: string; path: string; tagged?: true }[] = [];
+  const found: { raw: string; path: string; tagged?: true; name?: string }[] = [];
   for (const match of text.matchAll(MEDIA_TAG)) {
     if (inside(spans, match.index)) continue;
     found.push({ raw: match[0], path: unquote(match.groups?.path ?? ""), tagged: true });
@@ -122,6 +127,12 @@ export async function findDeliverables(
     if (inside(spans, match.index) || tagged.includes(match[0])) continue;
     found.push({ raw: match[0], path: match[0] });
   }
+  const examples = protectedSpans(text, false);
+  for (const match of text.matchAll(CODE_PATH)) {
+    if (inside(examples, match.index) || tagged.includes(match[0])) continue;
+    const path = match.groups?.path ?? "";
+    found.push({ raw: match[0], path, name: `\`${basename(path)}\`` });
+  }
   if (found.length === 0) return { text, files: [], unserved: [] };
 
   const roots = await fileRoots(install, bot, "reply");
@@ -129,13 +140,13 @@ export async function findDeliverables(
   const files: Deliverable[] = [];
   const unserved: string[] = [];
   let words = text;
-  for (const { raw, path, tagged } of found) {
+  for (const { raw, path, tagged, name } of found) {
     const real = await servable(path, roots);
     if (!real || !EXTENSIONS.includes(extname(real).toLowerCase())) {
       if (tagged) unserved.push(path);
       continue;
     }
-    words = words.replace(raw, "");
+    words = words.replace(raw, () => name ?? "");
     if (files.some((file) => file.path === real)) continue;
     const size = await sizeOf(real);
     if (size === null) {

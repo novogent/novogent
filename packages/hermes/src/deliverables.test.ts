@@ -61,6 +61,16 @@ test("a MEDIA line and a bare path hand files over and leave the reply's words",
   assert.equal(found.text, "Here is the chart.\n\nThe numbers are in .");
 });
 
+test("a path that is a whole piece of inline code hands its file over and keeps its name", async () => {
+  const sheet = join(workspace, "reports", "sales.csv");
+  const found = await findDeliverables(install(), owner(), `The sheet is ready: \`${sheet}\`.`);
+  assert.deepEqual(
+    found.files.map((file) => file.name),
+    ["sales.csv"],
+  );
+  assert.equal(found.text, "The sheet is ready: `sales.csv`.");
+});
+
 test("a path in code, a missing file and a file outside the served folders stay as words", async () => {
   const text = [
     "Run `cat " + join(workspace, "reports", "sales.csv") + "` to see it.",
