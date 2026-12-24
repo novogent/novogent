@@ -326,8 +326,11 @@ export function ChatHeader({
                   aria-label={t("chat.panel.routines")}
                   title={t("chat.panel.routines")}
                   onClick={() => details.onTab(details.tab === "routines" ? null : "routines")}
-                  // Beside an open panel there is no room for it, and the panel has a tab for it.
-                  className={cn(TRACK_ITEM, details.tab && "@max-md:hidden")}
+                  // Beside an open panel there is room for one of the two: the one that closes it.
+                  className={cn(
+                    TRACK_ITEM,
+                    details.tab && details.tab !== "routines" && "@max-md:hidden",
+                  )}
                 >
                   <AlarmClock aria-hidden strokeWidth={1.85} />
                 </button>
@@ -338,7 +341,7 @@ export function ChatHeader({
                   aria-label={t(details.tab ? "chat.panel.hide" : "chat.panel.show")}
                   title={t(details.tab ? "chat.panel.hide" : "chat.panel.show")}
                   onClick={() => details.onTab(details.tab ? null : "info")}
-                  className={TRACK_ITEM}
+                  className={cn(TRACK_ITEM, details.tab === "routines" && "@max-md:hidden")}
                 >
                   <PanelRight aria-hidden strokeWidth={1.85} />
                 </button>
