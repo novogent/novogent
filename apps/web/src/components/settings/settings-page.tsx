@@ -4,6 +4,7 @@ import { createContext, useContext, useId, type ReactNode } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { Page } from "@/components/page";
+import { Settled } from "@/components/settled";
 import { useShownPath } from "@/components/shell/shown-path";
 
 import { settingsSectionAt } from "./sections";
@@ -45,7 +46,7 @@ export function SettingsPage({
 
   if (!framed) {
     return (
-      <Page title={title} intro={intro} back={back} actions={actions} aside={aside}>
+      <Page title={title} intro={intro} back={back} actions={actions} aside={aside} together>
         {children}
       </Page>
     );
@@ -73,7 +74,7 @@ export function SettingsPage({
           </div>
         ) : null}
       </div>
-      <div className={cn("space-y-8", width === "column" && "max-w-160")}>{children}</div>
+      <Settled className={cn("space-y-8", width === "column" && "max-w-160")}>{children}</Settled>
     </section>
   );
 }

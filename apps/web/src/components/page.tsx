@@ -4,6 +4,7 @@ import { createContext, useContext, useId, type ComponentProps, type ReactNode }
 
 import { BackButton } from "@/components/back-button";
 import { PaletteButton } from "@/components/palette/button";
+import { Settled } from "@/components/settled";
 import { useWide } from "@/components/shell/browser";
 import { MenuButton } from "@/components/shell/menu-button";
 import { useShownPath } from "@/components/shell/shown-path";
@@ -39,6 +40,7 @@ export function Page({
   aside,
   width = "column",
   fill = false,
+  together = false,
   children,
 }: {
   title: string;
@@ -71,6 +73,8 @@ export function Page({
    * own parts rather than as a page: the wide board, whose columns each scroll.
    */
   fill?: boolean;
+  /** Its parts load data of their own and show together, so none pushes the others down. */
+  together?: boolean;
   children: ReactNode;
 }) {
   const scrolled = useScrolled(24);
@@ -158,14 +162,18 @@ export function Page({
         </div>
         {lead ? <div className="pb-6">{lead}</div> : null}
         <PageLead.Provider value={null}>
-          <div
-            className={cn(
-              "space-y-4 min-[900px]:space-y-6",
-              fill && "flex min-h-0 flex-1 flex-col",
-            )}
-          >
-            {children}
-          </div>
+          {together ? (
+            <Settled className="space-y-4 min-[900px]:space-y-6">{children}</Settled>
+          ) : (
+            <div
+              className={cn(
+                "space-y-4 min-[900px]:space-y-6",
+                fill && "flex min-h-0 flex-1 flex-col",
+              )}
+            >
+              {children}
+            </div>
+          )}
         </PageLead.Provider>
       </main>
     </div>

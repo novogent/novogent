@@ -21,6 +21,7 @@ import { ListSkeleton } from "@/components/states";
 import { SpeechLanguageChoice } from "@/components/voice/speech-language";
 import { SpeechWordsRow } from "@/components/voice/speech-words";
 import { authClient } from "@/lib/auth-client";
+import { sessionQuery } from "@/lib/session";
 
 export const Route = createFileRoute("/_auth/settings/profile")({
   component: ProfileScreen,
@@ -34,7 +35,9 @@ function ProfileScreen() {
   const { t } = useTranslation();
   const { editMenu } = useShell();
   const session = authClient.useSession();
-  const user = session.data?.user;
+  const known = useQueryClient().getQueryData(sessionQuery.queryKey);
+  // The page's own check already knows the person while the live session is still being asked.
+  const user = (session.data ?? known)?.user;
   return (
     <SettingsPage title={t("settings.account.title")} intro={t("settings.account.intro")}>
       {user ? (

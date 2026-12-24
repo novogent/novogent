@@ -27,15 +27,18 @@ export const Route = createFileRoute("/_auth/invitations")({
 
 function InvitationsScreen() {
   const { t } = useTranslation();
+  const { roster } = useShell();
   const { list, forbidden, created, failure, creating, create, revoking, revoke } =
     useInvitations();
 
   return (
-    <Page title={t("invitations.title")} intro={t("invitations.intro")} back={{ to: "/" }}>
+    <Page title={t("invitations.title")} intro={t("invitations.intro")} back={{ to: "/" }} together>
       {forbidden ? (
         <p role="alert" className="py-16 text-center text-subhead text-ink-2">
           {t("invitations.forbidden")}
         </p>
+      ) : roster.status === "loading" ? (
+        <ListSkeleton rows={5} />
       ) : (
         <>
           <div className="space-y-4">

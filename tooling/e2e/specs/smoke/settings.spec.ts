@@ -1499,3 +1499,24 @@ test("a picker in a sheet stays open when the press is held a moment, and the sh
   await expect(field).toHaveAttribute("data-value", second ?? "");
   await expect(page.locator("dialog[open] #way-key")).toBeVisible();
 });
+
+test("the parts of a settings page arrive together and do not push each other down", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const seen = window as unknown as { shift: number };
+    seen.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries())
+        seen.shift += (entry as PerformanceEntry & { value: number }).value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  for (const path of ["/settings/company", "/settings/transfer", "/settings/profile"]) {
+    await page.goto(path);
+    await expect(page.locator("main section").last()).toBeVisible({ timeout: 60_000 });
+    await page.waitForTimeout(1_000);
+    const shift = await page.evaluate(() => (window as unknown as { shift: number }).shift);
+    // 0.1 is the largest total a reader does not notice (Core Web Vitals, "good").
+    expect(shift, path).toBeLessThan(0.1);
+  }
+});

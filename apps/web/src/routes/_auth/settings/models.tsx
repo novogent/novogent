@@ -78,6 +78,8 @@ function Models() {
   const [picking, setPicking] = useState(false);
   const [helperTask, setHelperTask] = useState<HelperTask | null>(null);
   const helpers = useHelperModels(home);
+  // Asked with the services, so the spend does not join the card's figures after they are read.
+  const month = useMonthSpend();
   const helperChoice = (task: HelperTask) =>
     helpers.data?.find((row) => row.task === task)?.choice ?? null;
   const [adding, setAdding] = useState(false);
@@ -160,6 +162,7 @@ function Models() {
             <div className="space-y-6 @2xl:space-y-4">
               <DefaultModelCard
                 overview={overview.data}
+                month={month}
                 mainName={mainName}
                 onChange={() => setPicking(true)}
                 onOpen={setOpened}
@@ -290,11 +293,13 @@ function Models() {
  */
 function DefaultModelCard({
   overview,
+  month,
   mainName,
   onChange,
   onOpen,
 }: {
   overview: AccountsOverview;
+  month: ReturnType<typeof useMonthSpend>;
   mainName: string;
   onChange: () => void;
   onOpen: (service: Service) => void;
@@ -348,7 +353,7 @@ function DefaultModelCard({
       ) : null}
       <div className="mt-4 grid auto-cols-fr grid-flow-col gap-5 border-t border-line pt-3.5">
         {service ? <PlanFigure service={service} /> : null}
-        <SpendFigure />
+        {month ? <SpendFigure month={month} /> : null}
         <ServicesFigure count={overview.services.length} resting={card.resting} />
       </div>
     </section>
@@ -409,10 +414,8 @@ function PlanFigure({ service }: { service: Service }) {
 }
 
 /** This month's spend, which is what the Bots' models cost, against the company's monthly limit. */
-function SpendFigure() {
+function SpendFigure({ month }: { month: NonNullable<ReturnType<typeof useMonthSpend>> }) {
   const { t } = useTranslation();
-  const month = useMonthSpend();
-  if (!month) return null;
   return (
     <Figure caption={t("accounts.hero.spent")} figure={month.spent}>
       {month.limit ? (

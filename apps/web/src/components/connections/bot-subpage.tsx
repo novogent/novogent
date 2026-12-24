@@ -46,6 +46,7 @@ export function BotSubpage({
       title={title}
       intro={intro}
       back={back ?? { to: "/bots/$botId/about", params: { botId } }}
+      together
     >
       {children}
     </Page>

@@ -29,7 +29,7 @@ function CompanyScreen() {
 
   if (wide)
     return (
-      <Page title={t("company.title")} intro={intro} width="wide">
+      <Page title={t("company.title")} intro={intro} width="wide" together>
         <div className="flex flex-wrap items-stretch gap-3.5">
           <div className="flex min-w-0 flex-[999_1_35rem] flex-col gap-3.5">
             <SpendCard />
@@ -45,7 +45,7 @@ function CompanyScreen() {
     );
 
   return (
-    <Page title={t("company.title")} intro={intro}>
+    <Page title={t("company.title")} intro={intro} together>
       <CompanySummary />
       <CompanyPages />
       <HubCards hideWhenQuiet />
