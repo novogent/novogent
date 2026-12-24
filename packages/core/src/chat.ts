@@ -1044,7 +1044,8 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
     }
     case "turn.end": {
       // Until the stored history arrives, the reply stays on screen as it was written.
-      const text = event.text || textOf(turn);
+      // A failed turn's text is Hermes's account of the failure, which the failure card tells.
+      const text = (event.status === "error" ? "" : event.text) || textOf(turn);
       const parts = turn.parts.some((p) => p.kind === "text" && p.text)
         ? turn.parts
         : text

@@ -10,6 +10,7 @@ import { DecisionMadeLine } from "@/components/company/decisions";
 
 import { HelpersBack } from "./helpers";
 import { UserMessage } from "./message";
+import { FailedLine } from "./notes";
 import { RestoreLine } from "./restore";
 import { RoutineResult } from "./routine-result";
 import { OfferAnswerLine } from "./offer-card";
@@ -255,6 +256,8 @@ export const Thread = memo(function Thread({
           }
           case "learned":
             return <LearnedLine key={entry.id} botId={ctx.botId} text={entry.text} />;
+          case "failed":
+            return <FailedLine key={entry.id} name={ctx.botName} failure={entry.failure} />;
           case "restore":
             return <RestoreLine key={entry.id} restore={entry.restore} />;
           case "compaction":

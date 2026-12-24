@@ -136,7 +136,9 @@ export function useBotNow(
           ? t("roster.line.unreachable")
           : row.subtitle.kind === "message"
             ? row.subtitle.text
-            : t(row.face === "done" ? "roster.now.done" : "roster.now.idle");
+            : row.subtitle.kind === "failed"
+              ? words.subtitle(row.subtitle)
+              : t(row.face === "done" ? "roster.now.done" : "roster.now.idle");
   const meta =
     chat?.kind === "ask" && chat.more > 0
       ? t("roster.now.more", { count: chat.more })

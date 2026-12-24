@@ -1,4 +1,6 @@
+import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 import { hasFormatting, type Aside, type BudgetStopper } from "@novogent/core";
+import { useFailedWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -82,6 +84,11 @@ export function ErrorNote({
 /** A quiet centred line in the thread, such as "Stopped". */
 export function QuietNote({ children }: { children: ReactNode }) {
   return <p className="mx-auto max-w-96 text-center text-footnote text-ink-2">{children}</p>;
+}
+
+/** An earlier reply that failed, where it stopped. */
+export function FailedLine({ name, failure }: { name: string; failure: TurnFailure | undefined }) {
+  return <QuietNote>{useFailedWords(name, failure)}</QuietNote>;
 }
 
 const ASIDE_ICONS = {

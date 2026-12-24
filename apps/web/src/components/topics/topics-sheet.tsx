@@ -225,7 +225,7 @@ function TopicRow({
             botId={botId}
             topic={topic}
             current={current}
-            line={topic.lastReply}
+            line={topic.failed ? t("roster.line.failed") : topic.lastReply}
             time={topic.running ? "running" : topic.at}
             onGo={onClose}
             className="pe-12"

@@ -16,6 +16,8 @@ export const topicSchema = z.object({
   /** The first message, shortened. */
   preview: z.string().nullable(),
   lastReply: z.string().nullable(),
+  /** The newest reply failed; `lastReply` is then null. */
+  failed: z.boolean(),
   /** When it last moved (ms). */
   at: z.number().nullable(),
   /** When it was opened (ms). */

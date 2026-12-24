@@ -14,6 +14,7 @@ import { personId } from "@novogent/api/schemas/person";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
 import type { OfferAnswer } from "@novogent/api/schemas/settings-offers";
+import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 
 import {
   TURN_START_SLACK_MS,
@@ -165,6 +166,8 @@ export type TimelineEntry =
       run?: ListedRun;
     }
   | { kind: "compaction"; id: string; at: number | null; count?: number }
+  /** A turn that did not finish, after whatever it did; `error` is Hermes's own words for why. */
+  | { kind: "failed"; id: string; at: number | null; error?: string; failure?: TurnFailure }
   /** Hermes's background review saved a memory or changed a skill; `text` is its own summary. */
   | { kind: "learned"; id: string; text: string; at: number }
   /** A person put files back from one of the chat's snapshots. */
@@ -396,6 +399,11 @@ function fromHistory(items: HistoryItem[]): TimelineEntry[] {
             ...(item.author ? { author: item.author } : {}),
             ...(item.note ? { note: item.note } : {}),
           });
+          break;
+        }
+        if (item.via === "failed") {
+          flush();
+          out.push({ kind: "failed", id: item.id, at: ms(item.at), ...item.failed });
           break;
         }
         {
@@ -782,7 +790,7 @@ export function timeline(
   for (const entry of entries) {
     const at = entryAt(entry);
     // A reply belongs with the message before it; only an exchange's start gets a header.
-    const starts = entry.kind !== "turn" || !opensExchange(previous);
+    const starts = entry.kind !== "failed" && (entry.kind !== "turn" || !opensExchange(previous));
     const quiet =
       entry.kind === "compaction" || entry.kind === "learned" || entry.kind === "restore";
     if (starts && !quiet && at !== null && needsTimeHeader(lastEnd, at)) {
@@ -814,6 +822,44 @@ function withHeard(entry: TimelineEntry, state: ChatState): TimelineEntry {
       const reactions = group.kind === "text" ? heard(group.rowId) : undefined;
       return reactions ? { ...group, reactions } : group;
     }),
+  };
+}
+
+/** The failure at the end of a chat, which the screen draws as a card after the thread. */
+export interface OpenFailure {
+  error?: string;
+  failure?: TurnFailure;
+  /** The person's message the failed turn answered; none when no message began it. */
+  asked?: Extract<TimelineEntry, { kind: "user" }>;
+}
+
+/**
+ * Takes the failure a chat ends with out of its thread: the stored one, or until the history holds
+ * it the one the last turn ended with. An earlier failure stays in the thread as a line.
+ */
+export function splitFailure(
+  state: ChatState,
+  entries: TimelineEntry[],
+): { entries: TimelineEntry[]; failure: OpenFailure | null } {
+  if (state.turn) return { entries, failure: null };
+  const beside = (entry: TimelineEntry) => entry.kind === "learned" || entry.kind === "restore";
+  const last = entries.findLastIndex((entry) => !beside(entry));
+  const stored = entries[last];
+  const ended = state.ended?.status === "error" ? state.ended : null;
+  if (stored?.kind !== "failed" && !ended) return { entries, failure: null };
+  const before = entries.findLast(
+    (entry, index) =>
+      index <= last && entry.kind !== "failed" && entry.kind !== "turn" && !beside(entry),
+  );
+  const error = (stored?.kind === "failed" ? stored.error : undefined) ?? ended?.error;
+  const failure = (stored?.kind === "failed" ? stored.failure : undefined) ?? ended?.failure;
+  return {
+    entries: stored?.kind === "failed" ? entries.filter((entry) => entry !== stored) : entries,
+    failure: {
+      ...(error ? { error } : {}),
+      ...(failure ? { failure } : {}),
+      ...(before?.kind === "user" ? { asked: before } : {}),
+    },
   };
 }
 

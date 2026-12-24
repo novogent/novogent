@@ -1,5 +1,6 @@
+import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
 import { type Aside, type BudgetStopper, hasFormatting } from "@novogent/core";
-import { useApi } from "@novogent/core/queries";
+import { useApi, useFailedWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
@@ -83,6 +84,11 @@ export function QuietNote({ children }: { children: ReactNode }) {
       {children}
     </Text>
   );
+}
+
+/** An earlier reply that failed, where it stopped. */
+export function FailedLine({ name, failure }: { name: string; failure: TurnFailure | undefined }) {
+  return <QuietNote>{useFailedWords(name, failure)}</QuietNote>;
 }
 
 const ASIDE_ICONS = {

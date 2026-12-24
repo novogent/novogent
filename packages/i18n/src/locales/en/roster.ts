@@ -27,6 +27,7 @@ export const roster = {
     helpers_other: "{{count}} helpers are at work…",
     empty: "No messages yet",
     unreachable: "Can’t reach this Bot",
+    failed: "The last reply didn’t finish",
   },
   doing: {
     web: "Searching the web…",

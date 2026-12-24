@@ -527,10 +527,12 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
      * taking back an answer to the Bot's ask (`answer`), or the server telling the Bot how a
      * person's answer to its request for a secret went (`secret`, by `author`, with no `text`) or
      * how the link a person started on its scan card ended (`scan`, the same way), or what they did
-     * with the settings it offered (`settings`, the same way).
+     * with the settings it offered (`settings`, the same way). `failed` closes a turn that did not
+     * finish, with no `text`.
      */
     via: z
       .enum([
+        "failed",
         "voice",
         "routine",
         "system",
@@ -552,6 +554,10 @@ export const historyItemSchema = z.discriminatedUnion("kind", [
     board: z.array(boardEventSchema).optional(),
     /** What each helper a `helpers` message reports on came back with; `text` is then empty. */
     helpers: z.array(helperReportSchema).optional(),
+    /** What stopped the turn a `failed` message closes, as Hermes named it; empty when it did not. */
+    failed: z
+      .object({ error: z.string().optional(), failure: turnFailureSchema.optional() })
+      .optional(),
     /** The decision a `decision` message brought to the Bot: an answer, a silence default or a reversal. */
     decision: z.string().optional(),
     /** What a `secret` message reports. */

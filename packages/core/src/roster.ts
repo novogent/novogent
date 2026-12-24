@@ -39,6 +39,8 @@ export type RosterSubtitle =
   | { kind: "elsewhere"; work: RosterWork }
   | { kind: "ask"; need: AskNeed; ask: Ask }
   | { kind: "message"; text: string }
+  /** The newest reply did not finish. */
+  | { kind: "failed" }
   | { kind: "role"; text: string }
   | { kind: "main" }
   | { kind: "empty" }
@@ -158,6 +160,7 @@ export function subtitleOf(entry: RosterBot): RosterSubtitle {
     return { kind: "activity", activity: entry.live.activity ?? { kind: "thinking" } };
   const work = entry.elsewhere[0];
   if (work) return { kind: "elsewhere", work };
+  if (entry.last?.failed) return { kind: "failed" };
   // The stored preview is the start of the Markdown the Bot wrote; the row shows its words.
   const message = clean(entry.last ? readableLine(entry.last.text) : null);
   if (message) return { kind: "message", text: message };

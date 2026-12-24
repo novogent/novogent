@@ -808,8 +808,9 @@ export function normalizeEvent(raw: RawGatewayEvent): HermesEvent | null {
         sessionId,
         text: asText(p.data.text) || asText(p.data.content),
         status: p.data.status ?? "complete",
-        ...((p.data.error ?? p.data.failure_reason)
-          ? { error: p.data.error ?? p.data.failure_reason ?? "" }
+        // A cause code is no sentence for a person; `failure` carries it.
+        ...(p.data.error && p.data.error !== (failure?.code ?? p.data.failure_reason)
+          ? { error: p.data.error }
           : {}),
         ...(failure ? { failure } : {}),
         ...(p.data.recoverable != null ? { recoverable: p.data.recoverable } : {}),

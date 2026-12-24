@@ -34,6 +34,7 @@ const topic = (id: string, over: Partial<Topic> = {}): Topic => ({
   title: id,
   preview: null,
   lastReply: null,
+  failed: false,
   at: 1,
   startedAt: Date.now(),
   messages: 0,

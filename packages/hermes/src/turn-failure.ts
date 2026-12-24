@@ -38,3 +38,39 @@ export function turnFailure(surface: unknown): TurnFailure | null {
     ...(resets != null ? { resetsAt: Math.round(resets * 1000) } : {}),
   };
 }
+
+/**
+ * How Hermes's own closing lines for a turn that failed or was cut off begin
+ * (`agent/turn_failure_copy.py`). A chat's row carries `display_kind: "failed_turn"`; the previews
+ * of the session list carry the line alone, shortened, and are known by it.
+ */
+const NOTICES = [
+  "Your request was not processed. Send it again",
+  "This turn did not complete. Some actions may",
+  "An automated delivery was interrupted and was",
+  "An earlier request in this chat was interrupted",
+  "Hermes restarted before it finished your last",
+];
+
+/** Whether a stored reply's preview is Hermes's line for a failed turn, not the Bot's words. */
+export const isFailureNotice = (text: string | null | undefined): boolean =>
+  !!text && NOTICES.some((notice) => text.trimStart().startsWith(notice));
+
+const failedRow = z.object({
+  error: z.string().nullish().catch(null),
+  error_surface: z.unknown().optional(),
+});
+
+/** What stopped a stored turn, from its `failed_turn` row; null for any other row. */
+export function storedFailure(row: {
+  display_kind?: string | null | undefined;
+  display_metadata?: unknown;
+}): { error?: string; failure?: TurnFailure } | null {
+  if (row.display_kind !== "failed_turn") return null;
+  const meta = failedRow.safeParse(row.display_metadata);
+  const failure = meta.success ? turnFailure(meta.data.error_surface) : null;
+  return {
+    ...(meta.success && meta.data.error ? { error: meta.data.error } : {}),
+    ...(failure ? { failure } : {}),
+  };
+}

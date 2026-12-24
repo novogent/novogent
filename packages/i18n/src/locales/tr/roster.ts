@@ -29,6 +29,7 @@ export const roster: Catalog["roster"] = {
     helpers_other: "{{count}} yardımcı çalışıyor…",
     empty: "Henüz mesaj yok",
     unreachable: "Bu Bot'a ulaşılamıyor",
+    failed: "Son cevap tamamlanamadı",
   },
   doing: {
     web: "Web'de arıyor…",

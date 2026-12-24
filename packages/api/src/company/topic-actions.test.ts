@@ -17,6 +17,7 @@ const row: Topic = {
   title: "Orders",
   preview: null,
   lastReply: null,
+  failed: false,
   at: 20,
   startedAt: 10,
   messages: 2,

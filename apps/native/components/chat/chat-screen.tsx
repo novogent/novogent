@@ -6,7 +6,6 @@ import {
   looseConnections,
   reactionExpression,
   readerOf,
-  type TimelineEntry,
   viewerOf,
   withQuotes,
 } from "@novogent/core";
@@ -174,6 +173,7 @@ export function ChatScreen({
     stoppedBy,
     chatRuns,
     entries,
+    failure,
     busy,
     snapshots,
     previewChat,
@@ -314,9 +314,7 @@ export function ChatScreen({
 
   if (chat.gone || (bots.isSuccess && !bot)) return <BotGone botId={botId} />;
 
-  const lastUser = entries.findLast(
-    (entry): entry is Extract<TimelineEntry, { kind: "user" }> => entry.kind === "user",
-  );
+  const asked = failure?.asked;
   const empty = chat.loaded && entries.length === 0;
   const shownName = machine?.botName ?? name;
 
@@ -327,16 +325,16 @@ export function ChatScreen({
       {chat.ended?.status === "interrupted" && !chat.ended.quiet && !chat.turn ? (
         <QuietNote>{t("chat.stopped")}</QuietNote>
       ) : null}
-      {chat.ended?.status === "error" && !chat.turn ? (
+      {failure ? (
         <FailureCard
           botId={botId}
           topic={topic}
           name={name}
-          error={chat.ended.error}
-          failure={chat.ended.failure}
+          error={failure.error}
+          failure={failure.failure}
           onModel={() => openModel()}
-          {...(lastUser?.text && !bySomeoneElse(lastUser.author, reader)
-            ? { onRetry: () => void chat.send(lastUser.text) }
+          {...(asked?.text && !bySomeoneElse(asked.author, reader)
+            ? { onRetry: () => void chat.send(asked.text) }
             : {})}
         />
       ) : null}

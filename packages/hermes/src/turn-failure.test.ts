@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { turnFailure } from "./turn-failure";
+import { isFailureNotice, storedFailure, turnFailure } from "./turn-failure";
 
 test("a failed turn's cause is read from Hermes's descriptor, and its end of a limit in milliseconds", () => {
   assert.deepEqual(
@@ -29,4 +29,25 @@ test("a failed turn's cause is read from Hermes's descriptor, and its end of a l
 test("a turn without the descriptor, or with one of another shape, names no cause", () => {
   assert.equal(turnFailure(undefined), null);
   assert.equal(turnFailure({ message: "invalid api key" }), null);
+});
+
+test("a stored failed turn gives its cause, and a reply gives none", () => {
+  assert.deepEqual(
+    storedFailure({
+      display_kind: "failed_turn",
+      display_metadata: {
+        error: "HTTP 400: refused",
+        error_surface: { layer: "provider", code: "format_error" },
+      },
+    }),
+    { error: "HTTP 400: refused", failure: { layer: "provider", code: "format_error" } },
+  );
+  assert.deepEqual(storedFailure({ display_kind: "failed_turn" }), {});
+  assert.equal(storedFailure({ display_kind: null, display_metadata: { error: "x" } }), null);
+});
+
+test("a preview of Hermes's failure line is no reply, and a Bot's words about one are", () => {
+  assert.ok(isFailureNotice("Your request was not processed. Send it again if you st"));
+  assert.ok(!isFailureNotice("I saw: Your request was not processed. Send it again"));
+  assert.ok(!isFailureNotice(null));
 });

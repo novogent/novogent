@@ -18,6 +18,7 @@ import {
   type BotConnection,
   type HermesInstall,
   type TranscriptRow,
+  storedFailure,
 } from "@novogent/hermes";
 import { z } from "zod";
 
@@ -643,6 +644,19 @@ export function toHistoryItem(stored: TranscriptRow, index: number): HistoryItem
     };
   }
   if (row.role !== "user" && row.role !== "assistant") return null;
+  // Hermes closes a turn that failed with a line of its own, which is not the Bot's.
+  const failed = row.role === "assistant" ? storedFailure(row) : null;
+  if (failed)
+    return {
+      kind: "message",
+      id,
+      rowId: row.row_id ?? null,
+      role: "assistant",
+      text: "",
+      at,
+      via: "failed",
+      failed,
+    };
   // A person's message (typed, spoken or steered into a turn) carries their name as the label the
   // Bot saw, and the row's submission id names them; Hermes's own notes open with brackets too.
   // Messages Hermes ran as one turn share one row, and read as one message of their author; where

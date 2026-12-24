@@ -48,6 +48,7 @@ beforeEach(async () => {
         title: title ?? null,
         preview: null,
         lastReply: null,
+        failed: false,
         at: 1,
         startedAt: Date.now(),
         messages: 0,

@@ -5,7 +5,7 @@ import type { ChatEvent, HistoryItem } from "@novogent/api/schemas/chat";
 import type { ListedRun } from "@novogent/api/schemas/routines";
 
 import { chatReducer, initialChatState, type ChatAction, type ChatState } from "../chat.ts";
-import { entryOfRow, lastUserRow, timeline } from "./timeline.ts";
+import { entryOfRow, lastUserRow, splitFailure, timeline } from "./timeline.ts";
 
 const HOUR = 3600;
 const user = (id: string, at: number, text = "hi"): HistoryItem => ({
@@ -970,4 +970,59 @@ test("a reaction on the reply's row reaches the turn that just ended", () => {
   const text = turn?.kind === "turn" ? turn.groups.find((g) => g.kind === "text") : undefined;
   assert.equal(text?.kind === "text" && text.rowId, 9);
   assert.deepEqual(text?.kind === "text" && text.reactions, [{ emoji: HEART, author: "user" }]);
+});
+
+test("the failure a chat ends with is its card, and an earlier one stays in the thread", () => {
+  const failed = (id: string, at: number, error: string): HistoryItem => ({
+    kind: "message",
+    id,
+    rowId: Number(id),
+    role: "assistant",
+    text: "",
+    at,
+    via: "failed",
+    failed: { error },
+  });
+  const state = withItems([
+    user("1", 1000),
+    failed("2", 1001, "first"),
+    user("3", 1002, "again"),
+    step("s1", 1003),
+    failed("4", 1004, "second"),
+  ]);
+  const { entries, failure } = splitFailure(state, timeline(state));
+  assert.deepEqual(
+    entries.map((entry) => entry.kind),
+    ["time", "user", "failed", "user", "turn"],
+  );
+  assert.equal(failure?.error, "second");
+  assert.equal(failure?.asked?.text, "again");
+  const answered = withItems([
+    user("1", 1000),
+    failed("2", 1001, "x"),
+    user("3", 1002),
+    reply("4", 1003),
+  ]);
+  assert.equal(splitFailure(answered, timeline(answered)).failure, null);
+});
+
+test("a failed turn no message began offers no message to send again", () => {
+  const state = withItems([
+    user("1", 1000, "old"),
+    reply("2", 1001),
+    { kind: "message", id: "3", rowId: 3, role: "user", text: "", at: 1002, via: "helpers" },
+    {
+      kind: "message",
+      id: "4",
+      rowId: 4,
+      role: "assistant",
+      text: "",
+      at: 1003,
+      via: "failed",
+      failed: {},
+    },
+  ]);
+  const { failure } = splitFailure(state, timeline(state));
+  assert.ok(failure);
+  assert.equal(failure.asked, undefined);
 });

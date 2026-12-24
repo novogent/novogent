@@ -12,7 +12,7 @@ export type RosterKey =
   | `roster.app.${"telegram" | "whatsapp"}`
   | "roster.detail"
   | `roster.doing.${ToolKind}`
-  | `roster.line.${"empty" | "helpers" | "thinking" | "unreachable" | "working" | "writing"}`
+  | `roster.line.${"empty" | "failed" | "helpers" | "thinking" | "unreachable" | "working" | "writing"}`
   | `roster.machine.${"never" | "primary" | "seen" | "unnamed"}`
   | `roster.machine.${NonNullable<Bot["machine"]>["state"]}`
   | `roster.need.${AskNeed["kind"]}`
@@ -110,6 +110,8 @@ export function rosterWords(t: RosterTranslate, language: string) {
         return t("bots.mainBot");
       case "empty":
         return t("roster.line.empty");
+      case "failed":
+        return t("roster.line.failed");
       case "unreachable":
         return t("roster.line.unreachable");
     }

@@ -4,6 +4,7 @@ import type { BoundProfile } from "../company/bindings";
 import {
   activeSessions,
   groups as hermesGroups,
+  isFailureNotice,
   readRosterProfile,
   ROOM_SOURCE,
   routines as hermesRoutines,
@@ -157,7 +158,13 @@ function newest(
   stoppedAt: number,
 ): NonNullable<RosterBot["last"]> {
   const stopped = stoppedAt > 0 && stamped <= stoppedAt + STOP_STORED_MS;
-  return { text, at: Math.max(stamped, movedAt), ...(stopped ? { stopped } : {}) };
+  const failed = isFailureNotice(text);
+  return {
+    text: failed ? "" : text,
+    at: Math.max(stamped, movedAt),
+    ...(stopped ? { stopped } : {}),
+    ...(failed ? { failed } : {}),
+  };
 }
 
 /** The Bot Chat's newest message and when the chat last moved (ms); null before any message. */
@@ -865,7 +872,15 @@ export class RosterWatch {
       lane.last =
         row.messages === 0
           ? null
-          : newest(row.lastReply ?? row.preview ?? "", row.at ?? 0, movedAt, lane.live.stoppedAt);
+          : {
+              ...newest(
+                row.lastReply ?? (row.failed ? "" : row.preview) ?? "",
+                row.at ?? 0,
+                movedAt,
+                lane.live.stoppedAt,
+              ),
+              ...(row.failed ? { failed: true as const } : {}),
+            };
     }
   }
 }

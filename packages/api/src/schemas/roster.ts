@@ -88,9 +88,15 @@ export const rosterBotSchema = z.object({
   /**
    * The Bot Chat's newest message and when the chat last moved (ms); null before any message.
    * `stopped`: a person stopped the newest reply, so what is stored of it is news to nobody.
+   * `failed`: the newest reply failed, and `text` is empty.
    */
   last: z
-    .object({ text: z.string(), at: z.number(), stopped: z.literal(true).optional() })
+    .object({
+      text: z.string(),
+      at: z.number(),
+      stopped: z.literal(true).optional(),
+      failed: z.literal(true).optional(),
+    })
     .nullable(),
   /** The section the Bot is filed under, when that section is on the list. */
   sectionId: z.string().nullable(),

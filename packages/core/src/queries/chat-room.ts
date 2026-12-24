@@ -1,4 +1,5 @@
 import type { AskAnswer, AskFirstState, ChatEvent } from "@novogent/api/schemas/chat";
+import { failureFix, type TurnFailure } from "@novogent/api/schemas/turn-failure";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -9,6 +10,7 @@ import {
   previewPaths,
   replyCheckpoints,
   threadWithoutCallMarks,
+  splitFailure,
   timeline,
   useBotChat,
   type BotState,
@@ -126,8 +128,8 @@ export function useChatRoom({
     const listed = restoreList.data ?? [];
     return since === null ? listed : listed.filter((restore) => restore.at >= since);
   }, [restoreList.data, since]);
-  const entries = useMemo(
-    () => threadWithoutCallMarks(timeline(chat, chatRuns, restores)),
+  const { entries, failure } = useMemo(
+    () => splitFailure(chat, threadWithoutCallMarks(timeline(chat, chatRuns, restores))),
     [chat, chatRuns, restores],
   );
 
@@ -261,6 +263,8 @@ export function useChatRoom({
     stoppedBy,
     chatRuns,
     entries,
+    /** The failure the chat ends with, drawn as a card after the thread. */
+    failure,
     busy,
     snapshots,
     previewChat,
@@ -368,4 +372,13 @@ export function useRowTarget(loadTo: (rowId: number) => Promise<boolean>) {
   );
   const reached = useCallback(() => setTarget(null), []);
   return { target, show, reached };
+}
+
+/** What an earlier failed reply's line in the thread says: that it did not finish, and a known cause. */
+export function useFailedWords(name: string, failure: TurnFailure | undefined): string {
+  const { t } = useTranslation();
+  const fix = failureFix(failure);
+  const said = t("chat.failed", { name });
+  if (!fix) return said;
+  return `${said} ${t(`chat.failure.why.${fix}`, { service: failure?.service ?? t("chat.failure.service") })}`;
 }

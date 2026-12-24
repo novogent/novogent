@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isFailureNotice } from "./turn-failure";
+
 /**
  * A Bot's main conversation is the profile's session titled exactly "Bot Chat" (Hermes Bot Mode).
  * The title is the identity: it is looked up every time and never replaced by a stored id.
@@ -102,6 +104,8 @@ export interface Topic {
   /** The first message, shortened by Hermes. */
   preview: string | null;
   lastReply: string | null;
+  /** The newest reply failed, so there are no words of it to show. */
+  failed: boolean;
   /** When it last moved (ms). */
   at: number | null;
   /** When it was opened (ms). */
@@ -151,11 +155,13 @@ export function isTopicRow(row: SessionRow): boolean {
 
 export function toTopic(row: SessionRow, archived: boolean): Topic {
   const seconds = row.last_active_at ?? row.started_at ?? null;
+  const failed = isFailureNotice(row.last_reply);
   return {
     id: row.id,
     title: row.title?.trim() || null,
     preview: row.preview?.trim() || null,
-    lastReply: row.last_reply?.trim() || null,
+    lastReply: failed ? null : row.last_reply?.trim() || null,
+    failed,
     at: seconds === null ? null : Math.round(seconds * 1000),
     startedAt: row.started_at == null ? null : Math.round(row.started_at * 1000),
     messages: row.message_count ?? 0,
