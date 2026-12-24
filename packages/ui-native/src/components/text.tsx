@@ -57,3 +57,8 @@ export function Text({ size = "body", tone = "ink", strong, className, ...props 
     />
   );
 }
+
+/** Words whose look the caller sets whole, as in a reply's formatted text, with the same limit. */
+export function RawText(props: NativeTextProps) {
+  return <NativeText maxFontSizeMultiplier={MOST_GROWTH} {...props} />;
+}

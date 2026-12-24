@@ -1,8 +1,8 @@
+import { RawText as Text } from "@novogent/ui-native/components/text";
 import { mentionRanges, type Mentionable, type RosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { createContext, memo, type ReactNode, useContext } from "react";
-import { Text } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { ShellContext } from "@/components/shell/shell-context";

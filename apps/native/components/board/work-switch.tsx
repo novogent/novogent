@@ -45,7 +45,14 @@ export function WorkSwitch() {
               current ? "bg-elevated shadow-float" : ""
             }`}
           >
-            <Text size="subhead" strong tone={current ? "ink" : "ink-2"} className="text-center">
+            <Text
+              size="subhead"
+              strong
+              tone={current ? "ink" : "ink-2"}
+              // Three names share the width of a phone; larger ones would break within a word.
+              maxFontSizeMultiplier={1.4}
+              className="text-center"
+            >
               {t(section.label)}
             </Text>
           </Pressable>

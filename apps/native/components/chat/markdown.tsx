@@ -1,3 +1,4 @@
+import { RawText as Text } from "@novogent/ui-native/components/text";
 import { useTextScale } from "@novogent/ui-native/large-text";
 import {
   type Block,
@@ -29,7 +30,7 @@ import {
   TriangleAlert,
 } from "lucide-react-native";
 import { createContext, memo, type ReactNode, useContext, useMemo, useState } from "react";
-import { I18nManager, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { I18nManager, Platform, Pressable, ScrollView, View } from "react-native";
 
 import { openLink } from "@/lib/browser";
 import { useSession } from "@/lib/session";

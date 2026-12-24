@@ -1,6 +1,7 @@
+import { RawText as Text } from "@novogent/ui-native/components/text";
 import { hasFormatting } from "@novogent/core";
 import { memo, useMemo } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 
 import { GroundContext } from "./ground";
 import { Markdown } from "./markdown";
