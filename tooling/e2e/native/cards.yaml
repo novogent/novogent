@@ -25,6 +25,17 @@ appId: com.novogent.bot
       id: "ask-question"
     timeout: 60000
 - takeScreenshot: cards-question
+# The keyboard leaves room for the end of a long card only. The swipe starts in the chat: the middle
+# of the screen may be the message box.
+- repeat:
+    times: 4
+    while:
+      notVisible:
+        id: "ask-choice-1"
+    commands:
+      - swipe:
+          start: "50%,20%"
+          end: "50%,40%"
 - tapOn:
     id: "ask-choice-1"
 - extendedWaitUntil:

@@ -29,6 +29,11 @@ appId: com.novogent.bot
     visible:
       id: "live-view"
     timeout: 20000
+# The page itself, drawn with its sample data. An iPhone paints it a moment after its words are read.
+- extendedWaitUntil:
+    visible:
+      text: ".*910.*"
+    timeout: 20000
 - takeScreenshot: apps-ready-view
 - scrollUntilVisible:
     element:

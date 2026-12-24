@@ -92,8 +92,8 @@ appId: com.novogent.bot
 - tapOn:
     id: "routine-for-.*"
     index: 0
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "preset-own"
     timeout: 20000
 - tapOn:
