@@ -7,7 +7,13 @@ import { TabBar } from "@/components/shell/tab-bar";
 export default function TabsLayout() {
   return (
     <View className="flex-1 bg-bg">
-      <Tabs screenOptions={{ headerShown: false }} tabBar={() => <TabBar />} />
+      <Tabs screenOptions={{ headerShown: false }} tabBar={() => <TabBar />}>
+        {/* The router draws only the pages named here. */}
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="waiting" />
+        <Tabs.Screen name="board" />
+        <Tabs.Screen name="company" />
+      </Tabs>
     </View>
   );
 }

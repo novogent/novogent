@@ -14,7 +14,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 
-import { useOpenSheet } from "../open-sheets";
+import { useOpenSheet, useSheetTurn } from "../open-sheets";
 import { IconButton } from "./button";
 import { Text } from "./text";
 import { SheetToast } from "./toast";
@@ -56,13 +56,14 @@ export function Sheet({
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const still = useReducedMotion();
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
+  const [shown, setShown] = useState(false);
+  useSheetTurn(open, shown, () => setShown(true));
   useOpenSheet(shown, onClose);
   const away = useSharedValue(1);
   const pulled = useSharedValue(0);
 
   useEffect(() => {
+    if (!shown) return;
     if (open) pulled.value = 0;
     away.value = withTiming(
       open ? 0 : 1,
@@ -71,7 +72,7 @@ export function Sheet({
         if (finished && !open) scheduleOnRN(setShown, false);
       },
     );
-  }, [open, still, away, pulled]);
+  }, [open, shown, still, away, pulled]);
 
   // iOS says so itself, through the modal's `onDismiss`, which Android does not have.
   const left = useEffectEvent(() => onGone?.());
@@ -110,7 +111,12 @@ export function Sheet({
           <Animated.View style={scrim} className="absolute inset-0 bg-scrim">
             <Pressable accessible={false} onPress={onClose} className="flex-1" />
           </Animated.View>
-          <View pointerEvents="box-none" className="flex-1 items-center justify-end">
+          <View
+            pointerEvents="box-none"
+            // Over the keyboard a long sheet takes what is left, and still ends under the clock.
+            style={{ paddingTop: insets.top }}
+            className="flex-1 items-center justify-end"
+          >
             <Animated.View
               accessibilityViewIsModal
               onAccessibilityEscape={onClose}

@@ -38,7 +38,7 @@ face.addEventListener("face-shown", () => say("shown"), { once: true });
 window.show = ({ look, state, size, still, muted }) => {
   face.setAttribute("motion", still ? "reduce" : "full");
   face.wear(look);
-  face.style.setProperty("--face-size", size + "px");
+  face.setAttribute("size", size);
   face.style.filter = muted;
   if (!face.isConnected) document.body.append(face);
   face.enter(state);

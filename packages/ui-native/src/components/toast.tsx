@@ -69,7 +69,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <Toasts.Provider value={show}>
       <Current.Provider value={shown}>
         {children}
-        {sheets.length === 0 ? <Message shown={shown} /> : null}
+        {sheets.length === 0 ? <Message shown={shown} below={64} /> : null}
       </Current.Provider>
     </Toasts.Provider>
   );
@@ -81,17 +81,18 @@ export function SheetToast() {
   const id = useId();
   const enter = shown?.enter;
   useEffect(() => enter?.(id), [enter, id]);
-  return shown && shown.sheets.at(-1) === id ? <Message shown={shown} /> : null;
+  return shown && shown.sheets.at(-1) === id ? <Message shown={shown} below={88} /> : null;
 }
 
-function Message({ shown: { toast, clear } }: { shown: Shown }) {
+/** `below` is the height of the bar with the page's or the sheet's buttons, which stay in reach. */
+function Message({ shown: { toast, clear }, below }: { shown: Shown; below: number }) {
   const insets = useSafeAreaInsets();
   if (!toast) return null;
   return (
     <View
       pointerEvents="box-none"
       testID="toast-message"
-      style={{ top: insets.top + 8 }}
+      style={{ top: insets.top + below }}
       className="absolute inset-x-4 items-center"
     >
       <Animated.View

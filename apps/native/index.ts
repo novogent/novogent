@@ -1,3 +1,4 @@
+import "@/lib/engine";
 import "expo-router/entry";
 import * as SplashScreen from "expo-splash-screen";
 import { AppRegistry } from "react-native";

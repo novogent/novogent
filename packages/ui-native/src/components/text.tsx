@@ -1,4 +1,4 @@
-import type { Ref } from "react";
+import type { ComponentRef, Ref } from "react";
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 
 const ROLE = {
@@ -41,7 +41,7 @@ export interface TextProps extends NativeTextProps {
   /** The medium weight, for a label or a name in a role that is regular. */
   strong?: boolean;
   /** For moving a screen reader's focus to these words. */
-  ref?: Ref<NativeText>;
+  ref?: Ref<ComponentRef<typeof NativeText>>;
 }
 
 /**

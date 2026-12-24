@@ -1,4 +1,4 @@
-import { useOpenSheet } from "@novogent/ui-native/open-sheets";
+import { useOpenSheet, useSheetTurn } from "@novogent/ui-native/open-sheets";
 import { type ReactNode, useEffect, useState } from "react";
 import { I18nManager, Modal, Pressable, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
@@ -33,14 +33,15 @@ export function SideSheet({
   const { width: screen } = useWindowDimensions();
   const width = Math.min(WIDTH, screen * 0.85);
   const still = useReducedMotion();
-  const [shown, setShown] = useState(open);
-  if (open && !shown) setShown(true);
+  const [shown, setShown] = useState(false);
+  useSheetTurn(open, shown, () => setShown(true));
   useOpenSheet(shown, onClose);
   const away = useSharedValue(1);
   /** The way out: to the left, or to the right where the page is read from there. */
   const out = I18nManager.isRTL ? 1 : -1;
 
   useEffect(() => {
+    if (!shown) return;
     away.value = withTiming(
       open ? 0 : 1,
       { duration: still ? 150 : open ? 280 : 220, easing: SHEET },
@@ -48,7 +49,7 @@ export function SideSheet({
         if (finished && !open) scheduleOnRN(setShown, false);
       },
     );
-  }, [open, still, away]);
+  }, [open, shown, still, away]);
 
   const scrim = useAnimatedStyle(() => ({ opacity: 1 - away.value }));
   const panel = useAnimatedStyle(() => ({

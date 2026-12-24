@@ -1,5 +1,4 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import { cookieHeader } from "@novogent/core/cookies";
 import { listsDevice } from "@novogent/core/notifications";
 import { createORPCClient } from "@orpc/client";
@@ -33,7 +32,7 @@ export async function answerNote(press: unknown): Promise<boolean> {
     if (!cookie) return false;
     const client: AppRouterClient = createORPCClient(
       requestLink(doorOf(workspace).wait, {
-        headers: () => ({ cookie: cookieHeader(cookie), origin: APP_ORIGIN }),
+        headers: () => ({ cookie: cookieHeader(cookie) }),
       }),
     );
     if (device && !(await listsDevice(client, device))) return false;
