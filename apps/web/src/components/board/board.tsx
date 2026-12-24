@@ -2,6 +2,7 @@ import type { BoardCard, BoardColumn } from "@novogent/api/schemas/board";
 import type { CardMove } from "@novogent/core";
 import {
   cardTarget,
+  cardWith,
   phoneColumns,
   useBoardColumns,
   useBoardLive,
@@ -73,12 +74,12 @@ function Reason({ text, size }: { text: string; size: "wide" | "phone" }) {
   return size === "wide" ? (
     <span className="mt-2 flex items-start gap-1.75 rounded-lg bg-warning-soft px-2.25 py-1.75 text-caption break-words compact:text-footnote">
       <span aria-hidden className="mt-1.25 size-1.5 shrink-0 rounded-full bg-warning" />
-      <span className="min-w-0">{text}</span>
+      <span className="line-clamp-3 min-w-0">{text}</span>
     </span>
   ) : (
     <span className="mt-2.5 flex items-start gap-2 rounded-lg bg-warning-soft px-2.75 py-2.25 text-footnote break-words">
       <TriangleAlert aria-hidden className="mt-px size-4 shrink-0 text-warning" strokeWidth={2.1} />
-      <span className="min-w-0">{text}</span>
+      <span className="line-clamp-3 min-w-0">{text}</span>
     </span>
   );
 }
@@ -344,6 +345,7 @@ function WideBoard({
   const chosen = search.bot;
   const ids = [...counts.keys()];
   if (chosen && !counts.has(chosen)) ids.push(chosen);
+  const [gone] = ids.filter((id) => !around.bots.has(id));
   const known = [...around.bots.values()].filter((bot) => ids.includes(bot.id));
   const options = [
     // A Bot ID is never empty, so "" is All.
@@ -360,14 +362,20 @@ function WideBoard({
       ),
       count: counts.get(bot.id) ?? 0,
     })),
-    ...ids
-      .filter((id) => !around.bots.has(id))
-      .map((id) => ({ value: id, label: t("board.unknownBot"), count: counts.get(id) ?? 0 })),
+    ...(gone
+      ? [
+          {
+            value: chosen && !around.bots.has(chosen) ? chosen : gone,
+            label: t("board.unknownBot"),
+            count: cards.filter((card) => cardWith(card, gone, around)).length,
+          },
+        ]
+      : []),
   ];
   const shown = chosen
     ? columns.map((column) => ({
         ...column,
-        cards: column.cards.filter((card) => cardTarget(card) === chosen),
+        cards: column.cards.filter((card) => cardWith(card, chosen, around)),
       }))
     : columns;
   return (

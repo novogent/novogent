@@ -14,7 +14,7 @@ import type { ReactNode } from "react";
 
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
-import { Notice } from "@/components/states";
+import { LoadError, Notice } from "@/components/states";
 import { useFrameLocale } from "@/lib/page-frame";
 import { useBotNames } from "@/lib/use-bot-names";
 
@@ -112,7 +112,9 @@ function Pills({ items, empty }: { items: readonly string[]; empty: string }) {
  */
 function Problems({ app }: { app: AppSummary }) {
   const { t } = useTranslation();
-  const { isPending, seen } = useAppProblems(app);
+  const { isPending, failed, retry, seen } = useAppProblems(app);
+  if (failed && app.problems.length === 0)
+    return <LoadError message={t("apps.problems.loadError")} onRetry={retry} />;
   if (app.problems.length === 0 && seen.length === 0)
     return (
       <p data-app-problems="none" className="px-1 text-footnote text-ink-2">

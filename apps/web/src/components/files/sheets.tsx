@@ -9,7 +9,7 @@ import { ChevronRight, CornerLeftUp, Folder } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { ListSkeleton } from "@/components/states";
+import { ListSkeleton, LoadError } from "@/components/states";
 
 /** Asks for one name: a new folder's, or an entry's new one. `error` is the server's refusal. */
 export function NameSheet({
@@ -141,6 +141,8 @@ export function MoveSheet({
       ) : null}
       {listing.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={3} />
+      ) : listing.isError && !listing.data ? (
+        <LoadError message={t("files.loadError")} onRetry={() => void listing.refetch()} />
       ) : (
         <ul data-move-folders className="card overflow-hidden">
           {at ? (

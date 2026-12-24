@@ -195,7 +195,6 @@ function RunRow({
     <button
       type="button"
       onClick={onOpen}
-      aria-label={t("routines.runs.open", { routine: run.routine, time })}
       className="flex min-h-14 w-full items-start gap-3 px-4 py-3 text-start transition-colors duration-100 hover:bg-fill-1"
     >
       <BotFace botId={bot.id} hue={hueForBot(bot)} size={28} />

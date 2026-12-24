@@ -142,6 +142,9 @@ export function useAppProblems(app: AppSummary) {
   const words = rosterWords((key, values) => t(key, values ?? {}), i18n.language);
   return {
     isPending: used.isPending,
+    /** Reading them failed, so none in `seen` does not mean there were none. */
+    failed: used.isError && !used.data,
+    retry: () => void used.refetch(),
     seen: (used.data ?? []).map((problem) => ({
       key: `${problem.kind}:${problem.message}`,
       message: problem.message,

@@ -45,7 +45,7 @@ import { useAnswerCard } from "@/components/company/blocked-card";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
-import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
+import { EmptyState, HermesSays, ListSkeleton, LoadError, Notice } from "@/components/states";
 
 import { AddCardWait, CardFiles, Plan } from "./card-plan";
 import { useBoardBots } from "./live";
@@ -477,7 +477,8 @@ function Waiting({
       }
     >
       <p className="font-semibold">{t(`board.stuck.${stuck}`)}</p>
-      {reason ? <p className="mt-0.5 break-words">{reason}</p> : null}
+      {reason && failed ? <HermesSays text={reason} /> : null}
+      {reason && !failed ? <p className="mt-0.5 break-words">{reason}</p> : null}
       {answering ? (
         <form
           className="mt-2.5 space-y-2"

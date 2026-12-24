@@ -3,6 +3,7 @@ import type { CardMove } from "@novogent/core";
 import {
   type CardAround,
   cardTarget,
+  cardWith,
   phoneColumns,
   type ShownColumn,
   useBoardColumns,
@@ -127,7 +128,7 @@ function BoardCardItem({
         {reason ? (
           <View className="mt-2.5 flex-row items-start gap-2 rounded-lg bg-warning-soft px-3 py-2">
             <Icon icon={TriangleAlert} size={16} tone="warning" />
-            <Text size="footnote" className="flex-1">
+            <Text size="footnote" numberOfLines={3} className="flex-1">
               {reason}
             </Text>
           </View>
@@ -257,18 +258,27 @@ function WideBoard({
   const chosen = search.bot;
   const ids = [...counts.keys()];
   if (chosen && !counts.has(chosen)) ids.push(chosen);
+  const [gone] = ids.filter((id) => !around.bots.has(id));
   const options = [
     // A Bot ID is never empty, so "" is All.
     { value: "", label: t("board.all"), count: cards.length },
-    ...ids.map((id) => ({
-      value: id,
-      label: around.bots.get(id)?.name ?? t("board.unknownBot"),
-      count: counts.get(id) ?? 0,
-    })),
+    ...ids.flatMap((id) => {
+      const bot = around.bots.get(id);
+      return bot ? [{ value: id, label: bot.name, count: counts.get(id) ?? 0 }] : [];
+    }),
+    ...(gone
+      ? [
+          {
+            value: chosen && !around.bots.has(chosen) ? chosen : gone,
+            label: t("board.unknownBot"),
+            count: cards.filter((card) => cardWith(card, gone, around)).length,
+          },
+        ]
+      : []),
   ];
   const shown = columns.map((column) => ({
     ...column,
-    cards: chosen ? column.cards.filter((card) => cardTarget(card) === chosen) : column.cards,
+    cards: chosen ? column.cards.filter((card) => cardWith(card, chosen, around)) : column.cards,
   }));
   const full = shown.filter((column) => column.cards.length > 0).length;
   const left = room - 32 - (shown.length - full) * EMPTY_LANE - (shown.length - 1) * LANE_GAP;

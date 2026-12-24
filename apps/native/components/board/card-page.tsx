@@ -45,6 +45,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { PersonMark } from "@/components/marks";
+import { Folded } from "@/components/settings/server-parts";
 import { back, backTo, go } from "@/lib/go";
 
 import { AddCardWait, CardFiles, Plan } from "./card-plan";
@@ -392,7 +393,9 @@ function Waiting({
           <Text size="subhead" strong>
             {t(`board.stuck.${stuck}`)}
           </Text>
-          {reason ? (
+          {reason && failed ? (
+            <Folded label={t("settings.hermesUpdate.hermesSays")} text={reason} />
+          ) : reason ? (
             <Text size="subhead" selectable>
               {reason}
             </Text>

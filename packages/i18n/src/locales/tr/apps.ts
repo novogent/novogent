@@ -128,6 +128,7 @@ export const apps: Catalog["apps"] = {
     noBackend: "Yok",
   },
   problems: {
+    loadError: "Uygulamadaki sorunlar yüklenemedi.",
     title: "Ters gidenler",
     none: "Bu sürümde ters giden bir şey olmadı.",
     error_one: "Sayfa bir kez hata verdi, {{when}}",

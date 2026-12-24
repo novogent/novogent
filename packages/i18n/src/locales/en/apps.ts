@@ -128,6 +128,7 @@ export const apps = {
     noBackend: "None",
   },
   problems: {
+    loadError: "What went wrong in the app could not be loaded.",
     title: "What went wrong",
     none: "Nothing went wrong in this version.",
     error_one: "The page failed once, {{when}}",

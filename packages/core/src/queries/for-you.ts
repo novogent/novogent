@@ -9,7 +9,8 @@ import { useHubBoard } from "./hub-board.ts";
  * What waits for the person, as For you lists it: the company decisions waiting for a person, each
  * Bot asking in its chat, each card a Bot blocked on a person on the board, and each person asking
  * to message a Bot. `count` is what is still theirs to do, the number the For you tab carries; a
- * request just allowed stays as its receipt.
+ * request just allowed stays as its receipt. Until `loading` is over and while `boardUnread` holds,
+ * an empty list does not mean that nothing waits.
  */
 export function useWaiting({
   roster,
@@ -29,7 +30,8 @@ export function useWaiting({
   const open = access.requests.filter((request) => !request.allowed).length;
   return {
     decisions,
-    board,
+    loading: decisions.isPending || board.isPending || roster.status === "loading",
+    boardUnread: board.data ? !board.data.boardRead : board.isError,
     pending,
     blocked,
     waiting: roster.waiting,

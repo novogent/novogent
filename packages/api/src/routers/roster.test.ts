@@ -124,6 +124,13 @@ test("a search passage reads as pieces, the searched words marked and Hermes's e
     { text: "pine", match: true },
     { text: "…", match: false },
   ]);
+  assert.deepEqual(
+    snippetParts(
+      "Here is the >>>list<<< @file:`bots/b/uploads/notes (1).txt` --- Attached Context --- the file",
+    ).map((part) => part.text),
+    ["Here is the ", "list", " notes (1).txt"],
+    "what Hermes adds for the Bot stays out",
+  );
   assert.deepEqual(snippetParts("no marks here"), [{ text: "no marks here", match: false }]);
   assert.deepEqual(snippetParts(">>>open only"), [{ text: "open only", match: false }]);
 });

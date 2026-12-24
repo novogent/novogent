@@ -81,10 +81,9 @@ type Open = (key: string | undefined) => void;
 export function ForYouScreen({ open, onOpen }: { open?: string; onOpen: Open }) {
   const { t } = useTranslation();
   const { person } = useSession();
-  const { roster, wide } = useShell();
-  const { decisions, board, count, asks, items } = useWaitItems();
+  const { wide } = useShell();
+  const { decisions, loading, boardUnread, count, asks, items } = useWaitItems();
   const [filter, setFilter] = useState<Filter>("all");
-  const busy = decisions.isPending || roster.status === "loading";
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
   const kept = new Set(asks.entries.flatMap((entry) => entry.done?.answer ?? []));
@@ -172,13 +171,11 @@ export function ForYouScreen({ open, onOpen }: { open?: string; onOpen: Open }) 
           onRetry={() => void decisions.refetch()}
         />
       ) : null}
-      {board.data && !board.data.boardRead ? (
-        <Notice icon={Info}>{t("company.hub.boardUnread")}</Notice>
-      ) : null}
-      {busy && items.length === 0 ? (
+      {boardUnread ? <Notice icon={Info}>{t("company.hub.boardUnread")}</Notice> : null}
+      {loading && items.length === 0 ? (
         <ListSkeleton rows={3} />
       ) : nothing ? (
-        decisions.isError ? null : (
+        decisions.isError || boardUnread ? null : (
           <NothingWaits />
         )
       ) : wide ? (

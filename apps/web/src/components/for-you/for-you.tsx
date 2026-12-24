@@ -74,10 +74,8 @@ type Opened = Waits | { type: "decision"; key: string; id: string; view?: Decisi
 export function ForYouScreen({ open }: { open?: string }) {
   const { t } = useTranslation();
   const wide = useWide();
-  const { roster } = useShell();
-  const { decisions, board, count, asks, items } = useWaitItems();
+  const { decisions, loading, boardUnread, count, asks, items } = useWaitItems();
   const [filter, setFilter] = useState<Filter>("all");
-  const busy = decisions.isPending || roster.status === "loading";
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
   const kept = new Set(asks.entries.flatMap((entry) => entry.done?.answer ?? []));
@@ -136,7 +134,7 @@ export function ForYouScreen({ open }: { open?: string }) {
       aside={filters}
       width="wide"
     >
-      <div id="for-you" aria-busy={busy} className="flex flex-col gap-4">
+      <div id="for-you" aria-busy={loading} className="flex flex-col gap-4">
         <SecurityUpdateNotice />
         {decisions.isError ? (
           <LoadError
@@ -144,15 +142,15 @@ export function ForYouScreen({ open }: { open?: string }) {
             onRetry={() => void decisions.refetch()}
           />
         ) : null}
-        {board.data && !board.data.boardRead ? (
+        {boardUnread ? (
           <Notice role="status" id="for-you-board-unread">
             {t("company.hub.boardUnread")}
           </Notice>
         ) : null}
-        {busy && items.length === 0 ? (
+        {loading && items.length === 0 ? (
           <ListSkeleton rows={3} />
         ) : nothing ? (
-          decisions.isError ? null : (
+          decisions.isError || boardUnread ? null : (
             <NothingWaits />
           )
         ) : wide ? (

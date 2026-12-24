@@ -15,21 +15,7 @@ import { RefreshCw } from "lucide-react";
 
 import { RepairProgress, useRepair } from "@/components/settings/hermes-offline";
 import { ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
-
-/** Hermes's own words, folded away: they are technical and English. */
-function HermesSays({ text }: { text: string }) {
-  const { t } = useTranslation();
-  return (
-    <details className="mt-1.5 rounded-lg bg-fill-1 px-3 text-footnote">
-      <summary className="flex min-h-11 cursor-pointer items-center font-medium text-ink-2 select-none hover:text-ink">
-        {t("settings.hermesUpdate.hermesSays")}
-      </summary>
-      <pre className="pb-3 font-mono text-caption break-words whitespace-pre-wrap text-ink-2">
-        {text}
-      </pre>
-    </details>
-  );
-}
+import { HermesSays } from "@/components/states";
 
 /** Where a running update stands, with the choices it offers while it waits for the Bots' work. */
 function UpdateProgress({

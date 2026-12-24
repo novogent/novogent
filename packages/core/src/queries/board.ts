@@ -238,6 +238,13 @@ export interface ShownColumn {
 /** A transfer stays findable under its intended Bot until the assignment is confirmed. */
 export const cardTarget = (card: BoardCard): string | null => card.transferTo ?? card.botId;
 
+/** Whether a card is with the Bot the board is narrowed to; every Bot that is gone counts as one. */
+export const cardWith = (card: BoardCard, chosen: string, around: Pick<CardAround, "bots">) => {
+  const target = cardTarget(card);
+  if (target === chosen) return true;
+  return target !== null && !around.bots.has(chosen) && !around.bots.has(target);
+};
+
 /** The columns with only the cards whose title, summary, Bot or reason holds the searched words. */
 function matching(columns: ShownColumn[], searched: string, around: CardAround): ShownColumn[] {
   if (!searched) return columns;
@@ -296,7 +303,11 @@ export function useBoardColumns(bots: readonly Bot[]) {
   const around: CardAround = {
     bots: new Map(bots.map((bot) => [bot.id, bot])),
     reasons: new Map(
-      (hub.data?.blocked ?? []).flatMap((card) => (card.reason ? [[card.id, card.reason]] : [])),
+      (hub.data?.blocked ?? []).flatMap((card) => {
+        // Why a run failed is the engine's own technical text; the card's page keeps it folded.
+        const reason = card.kind === "failed" ? t("board.stuck.failed") : card.reason;
+        return reason ? [[card.id, reason]] : [];
+      }),
     ),
   };
   const inColumn = (status: BoardColumn) =>

@@ -9,6 +9,8 @@ import { RotateCw, Send } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
+import { Folded } from "@/components/settings/server-parts";
+
 export { useAnswerCard, useBlockedLine };
 
 /** What a blocked card needs in its Bot's words, and the field and button that answer it. */
@@ -26,7 +28,9 @@ export function CardAnswer({
   const failed = card.kind === "failed";
   return (
     <View className="gap-3">
-      {card.reason ? (
+      {card.reason && failed ? (
+        <Folded label={t("settings.hermesUpdate.hermesSays")} text={card.reason} />
+      ) : card.reason ? (
         <View className="rounded-lg bg-fill-2 px-3 py-2">
           <Text size="subhead" selectable>
             {card.reason}

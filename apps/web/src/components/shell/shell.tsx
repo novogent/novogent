@@ -485,14 +485,16 @@ function useFoldKey(
 function useDocumentTitle(roster: RosterState, selectedId: string | null, visible: boolean) {
   const { t } = useTranslation();
   const name = selectedId
-    ? (roster.rows.find((row) => row.id === selectedId)?.bot.name ?? selectedId)
+    ? (roster.rows.find((row) => row.id === selectedId)?.bot.name ?? null)
     : null;
   const page = useRouterState({ select: ({ location }) => appPage(location.pathname)?.kind });
   const unread = roster.unreadCount;
   useEffect(() => {
     const app = t("app.name");
-    const at = page && page !== "bot" && page !== "home" ? t(PAGE_TITLES[page]) : null;
-    const place = [at, name].filter(Boolean).join(" · ");
+    const at =
+      page && page !== "bot" && page !== "home" ? t(PAGE_TITLES[page], { name: name ?? "" }) : null;
+    // Some pages are named after their Bot already ("What Ada can do").
+    const place = [at, name && at?.includes(name) ? null : name].filter(Boolean).join(" · ");
     const title = place ? t("shell.title", { name: place, app }) : app;
     document.title =
       !visible && unread > 0 ? t("shell.titleUnread", { count: unread, title }) : title;

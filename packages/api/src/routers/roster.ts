@@ -55,9 +55,24 @@ async function sectionWrite<T>(
   }
 }
 
+const FILE_REFERENCE = /@file:(?:`([^`]*)`?|"([^"]*)"?|'([^']*)'?|(\S+))/g;
+
+/**
+ * A found message without what Hermes wrote into it for the Bot: the text of its attached files goes
+ * unless the find is in there, and a file's reference reads as its name.
+ */
+function withoutFileNotes(raw: string): string {
+  const [words = "", ...files] = raw.split("--- Attached Context ---");
+  const shown = files.length === 0 || words.includes(">>>") ? words : files.join(" ");
+  return shown.replace(FILE_REFERENCE, (_match, ...values: (string | undefined)[]) => {
+    const path = values.slice(0, 4).find((value) => value !== undefined) ?? "";
+    return path.split("/").pop() ?? path;
+  });
+}
+
 /** ">>>pine<<<apple…" as pieces, the searched words marked; Hermes's "..." edges read as "…". */
 export function snippetParts(raw: string): SnippetPart[] {
-  const flat = raw
+  const flat = withoutFileNotes(raw)
     .replace(/\s+/g, " ")
     .replace(/^\.\.\.\s*/, "…")
     .replace(/\s*\.\.\.$/, "…")

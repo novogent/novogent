@@ -8,7 +8,7 @@ import {
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
-import { Notice } from "@novogent/ui-native/components/states";
+import { LoadError, Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { Lock, TriangleAlert } from "lucide-react-native";
 import { View } from "react-native";
@@ -72,7 +72,9 @@ export function AppList({
  */
 function Problems({ app }: { app: AppSummary }) {
   const { t } = useTranslation();
-  const { isPending, seen } = useAppProblems(app);
+  const { isPending, failed, retry, seen } = useAppProblems(app);
+  if (failed && app.problems.length === 0)
+    return <LoadError message={t("apps.problems.loadError")} onRetry={retry} />;
   if (app.problems.length === 0 && seen.length === 0)
     return (
       <Text testID="app-problems-none" size="footnote" tone="ink-2" className="px-1">

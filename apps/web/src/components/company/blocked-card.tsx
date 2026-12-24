@@ -7,6 +7,8 @@ import { Textarea } from "@novogent/ui/components/field";
 import { RotateCw, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
+import { HermesSays } from "@/components/states";
+
 export { useAnswerCard, useBlockedLine };
 
 /** What a blocked card needs in its Bot's words, and the field and button that answer it. */
@@ -30,7 +32,9 @@ export function CardAnswer({
   };
   return (
     <form onSubmit={onSubmit}>
-      {card.reason ? (
+      {card.reason && failed ? (
+        <HermesSays text={card.reason} />
+      ) : card.reason ? (
         <blockquote className="mt-3 rounded-lg bg-fill-2 px-3 py-2 text-subhead text-pretty break-words whitespace-pre-wrap select-text">
           {card.reason}
         </blockquote>
