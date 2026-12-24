@@ -16,7 +16,8 @@ export const macUpdateChannel = (arch: string): string =>
  * The electron-builder arguments that sign a macOS build ad hoc when electron-builder has no
  * certificate to sign it with: none in `CSC_LINK` or `CSC_NAME`, and none it may take from the
  * keychain. Unsigned, the bundle keeps only Electron's own signature, which no longer matches it,
- * and macOS refuses it as a damaged app.
+ * and macOS refuses it as a damaged app. Beside a revoked certificate it names the valid one,
+ * because electron-builder takes the first the keychain lists, and macOS refuses a revoked one too.
  */
 export function macSignatureArgs(input: {
   env: Readonly<Record<string, string | undefined>>;
@@ -24,12 +25,22 @@ export function macSignatureArgs(input: {
   identities: string;
 }): string[] {
   const { env, identities } = input;
+  if (env.CSC_LINK?.trim() || env.CSC_NAME?.trim()) return [];
   // electron-builder falls back to any valid identity, an Apple Development one included. A
   // revoked one is listed with its error after the name.
-  const discovered =
-    env.CSC_IDENTITY_AUTO_DISCOVERY !== "false" &&
-    /^\s*\d+\) [0-9A-F]{40} "[^"]*"\s*$/m.test(identities);
-  if (env.CSC_LINK?.trim() || env.CSC_NAME?.trim() || discovered) return [];
+  const listed =
+    env.CSC_IDENTITY_AUTO_DISCOVERY === "false"
+      ? []
+      : [...identities.matchAll(/^\s*\d+\) ([0-9A-F]{40}) "([^"]*)"[ \t]*(\(.*\))?[ \t]*$/gm)].map(
+          ([, hash, name, error]) => ({ hash, name, error }),
+        );
+  const valid = listed.filter((identity) => !identity.error);
+  if (valid.length > 0) {
+    if (valid.length === listed.length) return [];
+    const best =
+      valid.find(({ name }) => name?.startsWith("Developer ID Application:")) ?? valid[0];
+    return [`--config.mac.identity=${best?.hash}`];
+  }
   // The hardened runtime's library validation refuses ad-hoc frameworks, which have no team.
   return ["--config.mac.identity=-", "--config.mac.hardenedRuntime=false"];
 }

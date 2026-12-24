@@ -66,6 +66,15 @@ test("a macOS build with no certificate to sign it is signed ad hoc, never left 
   const revoked = keychain.replace(/"$/m, '" (CSSMERR_TP_CERT_REVOKED)');
   assert.notEqual(revoked, keychain);
   assert.deepEqual(macSignatureArgs({ env: {}, identities: revoked }), adHoc);
+  const valid = "0A1B2C3D".repeat(5);
+  assert.deepEqual(
+    macSignatureArgs({
+      env: {},
+      identities: `${revoked}  2) ${valid} "Apple Development: Other (TEAM654321)"\n`,
+    }),
+    [`--config.mac.identity=${valid}`],
+    "electron-builder would take the revoked one, which is listed first",
+  );
   assert.deepEqual(
     macSignatureArgs({ env: { CSC_LINK: "certificate.p12" }, identities: none }),
     [],
