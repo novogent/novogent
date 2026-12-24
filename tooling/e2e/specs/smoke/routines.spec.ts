@@ -261,7 +261,10 @@ test("a cron line that cannot run keeps Add off; one a form can say reads back a
     await sheet(page).locator("[data-routine-submit]").click();
     await expect(sheet(page)).toHaveCount(0, { timeout: 60_000 });
 
-    await cardNamed(page, name).getByRole("link").click({ timeout: 60_000 });
+    // Opened by its address: a wide list shows the routine beside it already, so after a click on
+    // the link Edit would be pressed on the page that is about to go.
+    const link = cardNamed(page, name).getByRole("link");
+    await page.goto((await link.getAttribute("href", { timeout: 60_000 })) ?? "");
     await page.locator("[data-action=edit]").click({ timeout: 60_000 });
     await expect(field(page, "when")).toHaveAttribute("data-value", "month");
     await expect(field(page, "month-day")).toHaveAttribute("data-value", "last");
