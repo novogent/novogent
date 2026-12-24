@@ -249,6 +249,8 @@ export const files = {
   handedOver: {
     title: "Teslim edilenler",
     intro: "Botların sohbetlerinde teslim ettiği dosyalar, en yenisi önce.",
+    sectionIntro:
+      "Bot’larının sana teslim ettiği dosyalar, en yenisi önce. Çalışma klasörünün tamamını sahipler açar.",
     open: "Botların teslim ettikleri",
     empty: "Henüz hiçbir Bot dosya teslim etmedi.",
     partial: "Bazı Botların sohbetleri okunamadı; bu liste bazı dosyaları kaçırmış olabilir.",

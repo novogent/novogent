@@ -10,7 +10,7 @@ export const transfer = {
     exportFailed: "Couldn’t export the settings. Try again.",
     import: "Import settings",
     importing: "Importing…",
-    ownerOnly: "Only the owner imports settings.",
+    ownerOnly: "Only an owner takes the settings and Bots out of this workspace or brings them in.",
     notSettings: "That isn’t a Novogent settings file.",
     tooLong: "The operating policy in that file is too long for the Bots’ instructions.",
     unreachable:

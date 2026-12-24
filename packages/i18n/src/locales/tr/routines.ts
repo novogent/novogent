@@ -25,6 +25,7 @@ export const routines: Catalog["routines"] = {
     "{{name}} kendiliğinden bir iş yapsın: sabah özeti, bir hatırlatma ya da bir konudaki haberler. Sonuçlar sohbete düşer.",
   allEmptyTitle: "Henüz rutin yok",
   allEmptyBody: "Kendiliğinden bir iş yapması için bir Bot seç.",
+  allEmptyNone: "Bir sahip sana bir Bot’a iş verme yetkisi verince buradan rutin kurabilirsin.",
   offline_one: "{{count}} Bot’un rutinlerine ulaşılamıyor",
   offline_other: "{{count}} Bot’un rutinlerine ulaşılamıyor",
   stopped: {

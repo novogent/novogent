@@ -7,6 +7,7 @@ export const company: Catalog["company"] = {
   dated: "{{counts}} · {{weekday}}, {{date}}",
   named: "{{name}} · {{counts}}",
   summary: {
+    unread: "Okunamadı",
     label: "Bu ay",
     soFar: "{{month}}, şu ana kadar",
     limit: "/ {{limit}}",
@@ -140,6 +141,8 @@ export const company: Catalog["company"] = {
     count_one: "{{count}} rapor",
     count_other: "{{count}} rapor",
     empty: "Henüz rapor yok. İncelemeleri yazacak bir Bot seç; raporları buraya gelir.",
+    emptyMember:
+      "Henüz rapor yok. Bir sahip incelemeleri yazacak Bot’u seçince raporlar buraya gelir.",
     kind: {
       weekly_review: "Haftalık inceleme",
       nightly_review: "Gece incelemesi",

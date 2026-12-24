@@ -7,6 +7,7 @@ import { useId, useState } from "react";
 
 import { BackButton, useHistoryBack } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
+import { MakerGate } from "@/components/bot-page/rights";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
 import { ComesWith } from "@/components/bot-editor/comes-with";
 import { CreateButton } from "@/components/bot-editor/create-button";
@@ -21,8 +22,17 @@ import { ListSkeleton, LoadError, Notice } from "@/components/states";
 
 export const Route = createFileRoute("/_auth/bots/new")({
   validateSearch: startSearch,
-  component: NewBotScreen,
+  component: NewBotRoute,
 });
+
+function NewBotRoute() {
+  const { t } = useTranslation();
+  return (
+    <MakerGate title={t("botEditor.newTitle")}>
+      <NewBotScreen />
+    </MakerGate>
+  );
+}
 
 function NewBotScreen() {
   const { t } = useTranslation();

@@ -28,7 +28,7 @@ import { HermesOffline } from "@/components/settings/hermes-offline";
 import { ButtonRow, LinkRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShell } from "@/components/shell/shell-context";
-import { ListSkeleton, LoadError } from "@/components/states";
+import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { saveFile } from "@/lib/save-file";
 import { useBotNames } from "@/lib/use-bot-names";
 import { client } from "@/utils/orpc";
@@ -39,23 +39,29 @@ export const Route = createFileRoute("/_auth/settings/transfer")({
 
 /**
  * Move and hand over: the company's settings as a file another Novogent brings in, each Bot's own
- * file, and the installation's owners. Everyone exports; an owner imports and picks the owners.
+ * file, and the installation's owners. All of it is an owner's; anyone else reads who the owners are.
  */
 function TransferScreen() {
   const { t } = useTranslation();
-  const { owner } = useAccessStatus();
+  const { owner, isPending } = useAccessStatus();
 
   return (
     <SettingsPage title={t("transfer.title")} intro={t("transfer.intro")}>
-      <SettingsFile owner={owner} />
-      <BotFiles />
+      {owner ? (
+        <>
+          <SettingsFile />
+          <BotFiles />
+        </>
+      ) : isPending ? null : (
+        <Notice>{t("transfer.settings.ownerOnly")}</Notice>
+      )}
       <Owner owner={owner} />
       {owner ? <WebhooksLeft /> : null}
     </SettingsPage>
   );
 }
 
-function SettingsFile({ owner }: { owner: boolean }) {
+function SettingsFile() {
   const { t } = useTranslation();
   const picker = useRef<HTMLInputElement>(null);
   const settings = useSettingsFile({
@@ -67,10 +73,7 @@ function SettingsFile({ owner }: { owner: boolean }) {
   });
 
   return (
-    <ListGroup
-      title={t("transfer.settings.title")}
-      footer={owner ? t("transfer.settings.explain") : t("transfer.settings.ownerOnly")}
-    >
+    <ListGroup title={t("transfer.settings.title")} footer={t("transfer.settings.explain")}>
       <ButtonRow
         id="export-settings"
         icon={
@@ -84,22 +87,20 @@ function SettingsFile({ owner }: { owner: boolean }) {
         disabled={settings.exporting}
         onClick={settings.export}
       />
-      {owner ? (
-        <ButtonRow
-          id="import-settings"
-          icon={
-            <Tile>
-              <Upload />
-            </Tile>
-          }
-          title={
-            settings.importing ? t("transfer.settings.importing") : t("transfer.settings.import")
-          }
-          disabled={settings.importing}
-          onClick={() => picker.current?.click()}
-        />
-      ) : null}
-      {owner && settings.pending ? (
+      <ButtonRow
+        id="import-settings"
+        icon={
+          <Tile>
+            <Upload />
+          </Tile>
+        }
+        title={
+          settings.importing ? t("transfer.settings.importing") : t("transfer.settings.import")
+        }
+        disabled={settings.importing}
+        onClick={() => picker.current?.click()}
+      />
+      {settings.pending ? (
         <BotMapping
           choices={settings.pending}
           busy={settings.importing}
@@ -121,7 +122,7 @@ function SettingsFile({ owner }: { owner: boolean }) {
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file && owner) settings.take(file);
+          if (file) settings.take(file);
         }}
       />
     </ListGroup>

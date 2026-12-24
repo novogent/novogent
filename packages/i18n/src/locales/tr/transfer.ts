@@ -12,7 +12,7 @@ export const transfer: Catalog["transfer"] = {
     exportFailed: "Ayarlar dışa aktarılamadı. Tekrar dene.",
     import: "Ayarları içe aktar",
     importing: "İçe aktarılıyor…",
-    ownerOnly: "Ayarları yalnızca sahip içe aktarır.",
+    ownerOnly: "Ayarları ve Bot dosyalarını yalnızca bir sahip dışa ve içe aktarır.",
     notSettings: "Bu bir Novogent ayar dosyası değil.",
     tooLong: "Bu dosyadaki yetki sınırları Bot’ların talimatlarına sığmayacak kadar uzun.",
     unreachable:

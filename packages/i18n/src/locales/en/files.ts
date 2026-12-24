@@ -247,6 +247,8 @@ export const files = {
   handedOver: {
     title: "Handed over",
     intro: "Files Bots handed over in their chats, newest first.",
+    sectionIntro:
+      "The files your Bots handed over to you, newest first. The whole working folder is open to owners.",
     open: "Handed over by Bots",
     empty: "No Bot has handed over a file yet.",
     partial: "Some Bots' chats couldn't be read, so this list may miss files.",

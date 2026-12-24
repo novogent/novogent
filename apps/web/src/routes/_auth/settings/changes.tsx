@@ -29,7 +29,7 @@ function ChangesScreen() {
   return (
     <SettingsPage title={t("company.changes.title")} intro={t("company.changes.intro")}>
       {access.data?.superadmin === false ? (
-        <EmptyState id="changes-owner">{t("settings.readOnly")}</EmptyState>
+        <EmptyState id="changes-owner">{t("common.ownerOnly")}</EmptyState>
       ) : log.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />
       ) : log.isError ? (

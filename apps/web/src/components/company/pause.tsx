@@ -47,12 +47,12 @@ export function PausedNotice({ className }: { className?: string }) {
 
 /**
  * The Budget page's Pause all: a white pill with its words in the wide frame, a raised disc on a
- * phone. It shows only while the company runs; a paused company shows the notice instead.
+ * phone. It shows an owner while the company runs; a paused company shows the notice instead.
  */
 export function PauseAllButton({ wide }: { wide: boolean }) {
   const { t } = useTranslation();
-  const { paused, pause, busy } = usePause();
-  if (paused) return null;
+  const { paused, pause, busy, owner } = usePause();
+  if (paused || !owner) return null;
   if (!wide)
     return (
       <IconButton

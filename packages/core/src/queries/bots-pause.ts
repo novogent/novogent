@@ -4,19 +4,22 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useApi } from "./api.ts";
 import { useFileTime } from "./files.ts";
+import { useAccessStatus } from "./settings.ts";
 
-/** Whether every Bot of the workspace is paused, and the two presses that change it. */
+/** Whether every Bot of the workspace is paused, and the two presses that change it, an owner's. */
 export function usePause(): {
   paused: CompanyPause | null;
   delivery: BudgetState["pauseDelivery"] | undefined;
   pause: () => void;
   resume: () => void;
   busy: boolean;
+  owner: boolean;
 } {
   const { t } = useTranslation();
   const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const state = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
+  const { owner } = useAccessStatus();
   const settle = () => void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
   const pause = useMutation({
     mutationFn: () => client.budget.pauseAll(),
@@ -40,6 +43,7 @@ export function usePause(): {
     pause: () => pause.mutate(),
     resume: () => resume.mutate(),
     busy: pause.isPending || resume.isPending,
+    owner,
   };
 }
 
@@ -62,7 +66,7 @@ function usePauseLine(paused: CompanyPause | null): string {
  */
 export function usePauseNotice() {
   const { t } = useTranslation();
-  const { paused, delivery, resume, busy } = usePause();
+  const { paused, delivery, resume, busy, owner } = usePause();
   const line = usePauseLine(paused);
   if (!delivery) return null;
   const { total, pending, failed, independent } = delivery;
@@ -80,8 +84,8 @@ export function usePauseNotice() {
     line: paused ? `${line} ${t("company.pause.holds")}` : null,
     unconfirmed: unresolved ? t("company.pause.unconfirmed", { unresolved, total }) : null,
     independent: independent ? t("company.pause.independent", { independent, total }) : null,
-    /** Lifts the pause; null while there is none to lift. */
-    resume: paused ? resume : null,
+    /** Lifts the pause; null while there is none to lift, and for anyone but an owner. */
+    resume: paused && owner ? resume : null,
     busy,
   };
 }

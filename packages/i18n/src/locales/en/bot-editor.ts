@@ -187,6 +187,10 @@ export const botEditor = {
     stopFailed: "Couldn’t stop sharing. Try again.",
     loadError: "Can’t load what {{name}} can share.",
   },
+  ownerOnly: {
+    title: "Only an owner adds Bots",
+    body: "Ask an owner to add one, or to open one of theirs to you.",
+  },
   fromLink: {
     entry: "From a template link",
     title: "Bot from a link",

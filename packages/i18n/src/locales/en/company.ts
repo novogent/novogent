@@ -5,6 +5,7 @@ export const company = {
   dated: "{{counts}} · {{weekday}}, {{date}}",
   named: "{{name}} · {{counts}}",
   summary: {
+    unread: "Couldn’t be read",
     label: "This month",
     soFar: "{{month}}, so far",
     limit: "/ {{limit}}",
@@ -140,6 +141,8 @@ export const company = {
     count_one: "{{count}} report",
     count_other: "{{count}} reports",
     empty: "No reports yet. Pick a Bot to write the reviews, and its reports arrive here.",
+    emptyMember:
+      "No reports yet. They arrive here once an owner picks the Bot that writes the reviews.",
     kind: {
       weekly_review: "Weekly review",
       nightly_review: "Nightly review",

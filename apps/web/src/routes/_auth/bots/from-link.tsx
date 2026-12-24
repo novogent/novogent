@@ -11,6 +11,7 @@ import { useState } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { PageBar } from "@/components/bot-page/page-bar";
+import { MakerGate } from "@/components/bot-page/rights";
 import { usePageScroll } from "@/components/bot-page/use-page-scroll";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { ListGroup, Row } from "@/components/settings/list";
@@ -19,8 +20,17 @@ import { EmptyState, Notice } from "@/components/states";
 import { TextFiles } from "@/components/text-files";
 
 export const Route = createFileRoute("/_auth/bots/from-link")({
-  component: FromLinkScreen,
+  component: FromLinkRoute,
 });
+
+function FromLinkRoute() {
+  const { t } = useTranslation();
+  return (
+    <MakerGate title={t("botEditor.fromLink.title")}>
+      <FromLinkScreen />
+    </MakerGate>
+  );
+}
 
 /**
  * A Bot made from a template link: the person pastes the link, reads every part the template

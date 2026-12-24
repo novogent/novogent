@@ -53,7 +53,7 @@ import { browserStorage } from "@/components/shell/browser";
 import { EdgeResizer } from "@/components/shell/edge-resizer";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
 import { useRosterWords } from "@/components/roster/words";
-import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
+import { EmptyState, isForbidden, ListSkeleton, LoadError } from "@/components/states";
 import { openOnComputer } from "@/lib/desktop";
 import { orpc } from "@/utils/orpc";
 
@@ -197,6 +197,18 @@ function WithEntry({
   const { t } = useTranslation();
   const { listing, entry, code } = useFileEntry(path);
   if (listing.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
+  if (isForbidden(listing.error))
+    return (
+      <EmptyState
+        action={
+          <Link to="/files" search={{}} className={buttonVariants()}>
+            {t("files.title")}
+          </Link>
+        }
+      >
+        {t("common.ownerOnly")}
+      </EmptyState>
+    );
   if (listing.isError && code !== "NOT_FOUND")
     return (
       <LoadError
@@ -626,7 +638,7 @@ export function FileView({ path }: { path: string }) {
 
   return (
     <Page
-      title={name}
+      title={name || t("files.title")}
       back={{ to: "/files", search: parent ? { path: parent } : {} }}
       width="wide"
       actions={

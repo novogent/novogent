@@ -2,6 +2,7 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import type { ReportSummary, ReportView, ScorecardLine } from "@novogent/api/schemas/reports";
 import { openingLine } from "@novogent/core";
 import {
+  useAccessStatus,
   TREND_BOX,
   trendPoints,
   trendShape,
@@ -644,6 +645,8 @@ export function ReportsScreen({
   useReportsLive();
   const { state, bots, byId: botsById, voice } = useReports();
   const data = state.data;
+  const { owner } = useAccessStatus();
+  const empty = t(owner ? "company.reports.empty" : "company.reports.emptyMember");
   // The saved choice is the picker's start, so a change saved anywhere resets it.
   const picker = data ? (
     <ReviewBotPicker
@@ -676,7 +679,7 @@ export function ReportsScreen({
         <div className="space-y-5">
           <WeekScorecard key={week} weeks={data.scorecards} start={week} voice={voice} wide />
           {open === null ? (
-            <EmptyState id="reports-empty">{t("company.reports.empty")}</EmptyState>
+            <EmptyState id="reports-empty">{empty}</EmptyState>
           ) : (
             <div className="grid grid-cols-[minmax(0,23.75rem)_minmax(0,1fr)] gap-4">
               <section aria-labelledby="reports-heading" className="card px-1.5 pt-3.5 pb-1.5">
@@ -702,7 +705,7 @@ export function ReportsScreen({
                   </ul>
                 ) : (
                   <EmptyState id="reports-empty" quiet className="py-6">
-                    {t("company.reports.empty")}
+                    {empty}
                   </EmptyState>
                 )}
               </section>
@@ -739,7 +742,7 @@ export function ReportsScreen({
                 ))}
               </ul>
             ) : (
-              <EmptyState id="reports-empty">{t("company.reports.empty")}</EmptyState>
+              <EmptyState id="reports-empty">{empty}</EmptyState>
             )}
           </section>
         </div>

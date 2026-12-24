@@ -30,6 +30,7 @@ import {
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { BackButton } from "@/components/back-button";
 import { BotFace, type FacePlay } from "@/components/bot-face";
 import { ComputerChip } from "@/components/computer/status-chip";
@@ -139,6 +140,7 @@ export function ChatHeader({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { may } = useBotRights(botId);
   const openTopic = useTopic(botId, topic);
   const topicName = useTopicName();
   const title = openTopic ? topicName(openTopic) : name;
@@ -319,21 +321,23 @@ export function ChatHeader({
             />
             {details ? (
               <>
-                <button
-                  type="button"
-                  data-tool="routines"
-                  aria-pressed={details.tab === "routines"}
-                  aria-label={t("chat.panel.routines")}
-                  title={t("chat.panel.routines")}
-                  onClick={() => details.onTab(details.tab === "routines" ? null : "routines")}
-                  // Beside an open panel there is room for one of the two: the one that closes it.
-                  className={cn(
-                    TRACK_ITEM,
-                    details.tab && details.tab !== "routines" && "@max-md:hidden",
-                  )}
-                >
-                  <AlarmClock aria-hidden strokeWidth={1.85} />
-                </button>
+                {may("assign") ? (
+                  <button
+                    type="button"
+                    data-tool="routines"
+                    aria-pressed={details.tab === "routines"}
+                    aria-label={t("chat.panel.routines")}
+                    title={t("chat.panel.routines")}
+                    onClick={() => details.onTab(details.tab === "routines" ? null : "routines")}
+                    // Beside an open panel there is room for one of the two: the one that closes it.
+                    className={cn(
+                      TRACK_ITEM,
+                      details.tab && details.tab !== "routines" && "@max-md:hidden",
+                    )}
+                  >
+                    <AlarmClock aria-hidden strokeWidth={1.85} />
+                  </button>
+                ) : null}
                 <button
                   type="button"
                   data-tool="panel"

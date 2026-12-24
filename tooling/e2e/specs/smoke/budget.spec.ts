@@ -433,11 +433,9 @@ test("a member reads the spend and the budgets but cannot change one or resume a
     await openBudget(view);
     await expect(botRow(view)).toHaveAttribute("data-stopped", "bot");
     await expect(botRow(view).locator('[role="meter"]')).toBeVisible();
-    // Anyone may pause the company, so Pause all is the one action a member is offered.
-    await expect(view.locator('main [data-action="pause-all"]')).toBeVisible();
     await expect(
-      view.locator('main [data-action]:not([data-action="pause-all"])'),
-      "a member is offered no budget change",
+      view.locator("main [data-action]"),
+      "a member is offered no budget change and no pause",
     ).toHaveCount(0);
   } finally {
     await context.close();

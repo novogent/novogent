@@ -94,6 +94,9 @@ export function canShow(step: WelcomeStep, state: SetupState): boolean {
       return state.canSetUp;
     case "waiting":
       return !state.canSetUp && needsSetup(state);
+    // Somebody no Bot is open to has none to greet.
+    case "arrived":
+      return state.bots.length > 0;
     default:
       return true;
   }

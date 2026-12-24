@@ -1,5 +1,7 @@
 import type { RosterRow } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { buttonVariants } from "@novogent/ui/components/button";
+import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { BackButton } from "@/components/back-button";
@@ -21,6 +23,33 @@ export function useBotRights(botId: string) {
     row,
     may: (need: BotNeed): boolean => (need === "owner" ? roster.canMake : row?.can[need] === true),
   };
+}
+
+/** The screens that make a Bot, for whoever may; anyone else reads whom to ask. */
+export function MakerGate({ title, children }: { title: string; children: ReactNode }) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  if (roster.status !== "ready" || roster.canMake) return children;
+  return (
+    <div data-not-given="make" className="flex min-h-pane flex-col justify-center px-5">
+      <h1 className="sr-only">{title}</h1>
+      <EmptyState
+        quiet
+        art={<BotFace botId="novogent" size={64} />}
+        title={t("botEditor.ownerOnly.title")}
+        action={
+          <div className="flex items-center gap-2">
+            <BackButton fallback={{ to: "/" }} />
+            <Link to="/company/organization" className={buttonVariants()}>
+              {t("roster.state.noneAction")}
+            </Link>
+          </div>
+        }
+      >
+        {t("botEditor.ownerOnly.body")}
+      </EmptyState>
+    </div>
+  );
 }
 
 /** A Bot's screen for whoever holds `need`; anyone else reads whom to ask, and nothing is loaded. */

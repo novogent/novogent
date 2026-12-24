@@ -23,6 +23,7 @@ export const routines = {
     "Pick something for {{name}} to do on its own: a morning briefing, a reminder, the news on a topic. The results land in the chat.",
   allEmptyTitle: "No routines yet",
   allEmptyBody: "Pick a Bot to give it something to do on its own.",
+  allEmptyNone: "You can set one up once an owner lets you give a Bot work.",
   offline_one: "Can’t read routines for {{count}} Bot",
   offline_other: "Can’t read routines for {{count}} Bots",
   stopped: {

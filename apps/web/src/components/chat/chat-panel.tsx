@@ -21,6 +21,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { useWide } from "@/components/shell/browser";
 import { EdgeResizer } from "@/components/shell/edge-resizer";
 import { useShell } from "@/components/shell/shell-context";
@@ -308,7 +309,7 @@ function useDragDown(
 
 /** The tabs and what the open one shows, or a file read over it: the side panel's and the drawer's. */
 function PanelTabs({
-  tab,
+  tab: asked,
   onTab,
   onClose,
   botId,
@@ -335,6 +336,12 @@ function PanelTabs({
   drag,
 }: PanelProps & { reader: Reader; drag?: DragDown }) {
   const { t } = useTranslation();
+  const { may } = useBotRights(botId);
+  // A tab the person's rights leave shut is not offered; one kept open from another Bot is Info.
+  const shownTabs = PANEL_TABS.filter(
+    (each) => (each !== "files" || may("owner")) && (each !== "routines" || may("assign")),
+  );
+  const tab = shownTabs.includes(asked) ? asked : "info";
   const navigate = useNavigate();
   const chatPlace = useChatPlace();
   const label: Record<PanelTab, string> = {
@@ -372,7 +379,7 @@ function PanelTabs({
             !drag && "justify-between",
           )}
         >
-          {PANEL_TABS.map((each) => {
+          {shownTabs.map((each) => {
             const Icon = ICONS[each];
             const open = tab === each;
             return (

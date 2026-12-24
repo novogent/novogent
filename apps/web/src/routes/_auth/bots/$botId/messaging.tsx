@@ -5,6 +5,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
+import { BotGate } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";
@@ -33,7 +34,12 @@ export const Route = createFileRoute("/_auth/bots/$botId/messaging")({
 
 function MessagingRoute() {
   const { botId } = Route.useParams();
-  return <MessagingScreen key={botId} botId={botId} />;
+  const { t } = useTranslation();
+  return (
+    <BotGate botId={botId} need="manage" title={t("messaging.title")}>
+      <MessagingScreen key={botId} botId={botId} />
+    </BotGate>
+  );
 }
 
 function MessagingScreen({ botId }: { botId: string }) {

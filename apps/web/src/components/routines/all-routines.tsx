@@ -16,6 +16,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { Page } from "@/components/page";
 import { useBotMachines } from "@/components/roster/machines";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import type { RoutinesSearch } from "@/routes/_auth/routines";
 import { orpc } from "@/utils/orpc";
@@ -58,7 +59,9 @@ export function AllRoutines({
     name: machines.get(bot.id)?.botName ?? bot.name,
   }));
   const offline = new Set(all.data?.offline);
-  const available = known.filter((bot) => !offline.has(bot.id));
+  const { roster } = useShell();
+  const given = new Set(roster.rows.filter((row) => row.can.assign).map((row) => row.id));
+  const available = known.filter((bot) => !offline.has(bot.id) && given.has(bot.id));
   const botOf = (id: string): Pick<Bot, "id" | "name" | "isDefault" | "hue"> =>
     known.find((bot) => bot.id === id) ?? { id, name: id, isDefault: false, hue: null };
   const rowBot = (id: string) => {
@@ -172,11 +175,13 @@ export function AllRoutines({
             <section className="pt-6 text-center">
               <h2 className="text-title">{t("routines.allEmptyTitle")}</h2>
               <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
-                {t("routines.allEmptyBody")}
+                {t(available.length ? "routines.allEmptyBody" : "routines.allEmptyNone")}
               </p>
-              <div className="mx-auto mt-6 max-w-120 text-start">
-                <BotChoices bots={available} />
-              </div>
+              {available.length ? (
+                <div className="mx-auto mt-6 max-w-120 text-start">
+                  <BotChoices bots={available} />
+                </div>
+              ) : null}
             </section>
           ) : view !== "list" ? (
             <div className="max-w-160 space-y-4">

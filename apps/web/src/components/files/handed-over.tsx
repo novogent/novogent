@@ -9,6 +9,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowDownToLine } from "lucide-react";
 
+import { useWorkTitle } from "@/components/board/work-switch";
 import { useChatFileDownload } from "@/components/chat/chat-file";
 import { Page } from "@/components/page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -84,9 +85,13 @@ export function HandedRow({ file, bot }: { file: HandedFile; bot: Bot | undefine
   );
 }
 
-/** The files Bots handed over in their chats, newest first, each one a download. */
-export function HandedOver() {
+/**
+ * The files Bots handed over in their chats, newest first, each one a download. As the Files
+ * `section` itself it is all that somebody who is no owner sees of the files.
+ */
+export function HandedOver({ section = false }: { section?: boolean }) {
   const { t } = useTranslation();
+  const title = useWorkTitle(t("files.title"));
   const bots = useFileBots();
   const handed = useQuery({
     ...orpc.files.handedOver.queryOptions(),
@@ -95,9 +100,9 @@ export function HandedOver() {
 
   return (
     <Page
-      title={t("files.handedOver.title")}
-      intro={t("files.handedOver.intro")}
-      back={{ to: "/files" }}
+      title={section ? title : t("files.handedOver.title")}
+      intro={t(section ? "files.handedOver.sectionIntro" : "files.handedOver.intro")}
+      back={{ to: section ? "/" : "/files" }}
     >
       {handed.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={4} />

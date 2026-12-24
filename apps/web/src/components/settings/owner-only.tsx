@@ -16,7 +16,7 @@ export function OwnerOnly<T>({
 }) {
   const { t } = useTranslation();
   if (access.isPending) return <ListSkeleton />;
-  if (access.data?.superadmin !== true) return <EmptyState>{t("settings.readOnly")}</EmptyState>;
+  if (access.data?.superadmin !== true) return <EmptyState>{t("common.ownerOnly")}</EmptyState>;
   return (
     <Loaded query={status} failed={t("settings.loadError")}>
       {children}

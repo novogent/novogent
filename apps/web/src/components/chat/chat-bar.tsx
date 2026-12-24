@@ -66,7 +66,7 @@ export function ChatBar({
   const count = list.length;
   const running = list.filter((each) => each.running && each.id !== openId).length;
   const go = (id: string | null) => void navigate(chatPlace({ botId, topic: id }));
-  const items = 3 + Number(talks) + Number(adds);
+  const items = 2 + Number(assigns) + Number(talks) + Number(adds);
   const place = talks && openId !== null ? 1 : 0;
 
   return (
@@ -130,14 +130,16 @@ export function ChatBar({
               ) : null}
             </span>
           </Item>
-          <Item
-            item="routines"
-            label={t("chat.panel.routines")}
-            opens
-            onPress={() => onPanel("routines")}
-          >
-            <AlarmClock aria-hidden strokeWidth={1.85} />
-          </Item>
+          {may("assign") ? (
+            <Item
+              item="routines"
+              label={t("chat.panel.routines")}
+              opens
+              onPress={() => onPanel("routines")}
+            >
+              <AlarmClock aria-hidden strokeWidth={1.85} />
+            </Item>
+          ) : null}
           <Item item="panel" label={t("chat.panel.label")} opens onPress={() => onPanel("work")}>
             <PanelRight aria-hidden strokeWidth={1.85} />
           </Item>

@@ -190,6 +190,10 @@ export const botEditor: Catalog["botEditor"] = {
     stopFailed: "Paylaşım durdurulamadı. Yeniden dene.",
     loadError: "{{name}} adlı Bot’un paylaşabilecekleri yüklenemiyor.",
   },
+  ownerOnly: {
+    title: "Yeni Bot’u yalnızca bir sahip ekler",
+    body: "Bir sahipten yeni bir Bot eklemesini ya da var olan bir Bot’u sana açmasını iste.",
+  },
   fromLink: {
     entry: "Şablon bağlantısından",
     title: "Bağlantıdan Bot",

@@ -1,3 +1,4 @@
+import { errorCodeOf } from "@novogent/core/queries";
 import type { BotFaceState } from "@novogent/tokens";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
@@ -60,7 +61,13 @@ export function LoadError({
   );
 }
 
-/** A query's loading rows, or its failure with a retry, until its data is in for `children`. */
+/** Whether the server keeps what was asked for to the owners. */
+export const isForbidden = (error: unknown) => errorCodeOf(error) === "FORBIDDEN";
+
+/**
+ * A query's loading rows, or its failure with a retry, until its data is in for `children`. What
+ * the person has no right to read says so, with nothing to retry.
+ */
 export function Loaded<T>({
   query,
   failed,
@@ -73,7 +80,9 @@ export function Loaded<T>({
   rows?: number;
   children: (data: T) => ReactNode;
 }) {
+  const { t } = useTranslation();
   if (query.isPending) return <ListSkeleton rows={rows} />;
+  if (isForbidden(query.error)) return <EmptyState>{t("common.ownerOnly")}</EmptyState>;
   if (query.isError) return <LoadError message={failed} onRetry={() => void query.refetch()} />;
   return children(query.data);
 }
