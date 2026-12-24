@@ -110,9 +110,17 @@ export async function loadAgain(): Promise<void> {
 export function startAppUpdates(router: AnyRouter): void {
   if (started) return;
   started = true;
+  // The router keeps a page whose code did not load as failed for the life of the document, so once
+  // the network is back the next page opened takes a load of its own.
+  let missedOffline = false;
   window.addEventListener("vite:preloadError", (event) => {
     // Kept from the router offline too: it answers a missing file with a load of its own.
-    if (loadNewCode() || !navigator.onLine) event.preventDefault();
+    if (!navigator.onLine) missedOffline = true;
+    if (loadNewCode() || missedOffline) event.preventDefault();
+  });
+  router.subscribe("onBeforeNavigate", (event) => {
+    if (missedOffline && navigator.onLine && event.pathChanged)
+      window.location.assign(event.toLocation.publicHref);
   });
   if (!("serviceWorker" in navigator)) return;
   let touched = false;

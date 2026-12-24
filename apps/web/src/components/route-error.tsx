@@ -30,7 +30,8 @@ export function NoPage() {
 /**
  * A page that failed to open, in the page's place. A page still running the version before an
  * update, whose code file the server no longer has, loads the new version at once; any other
- * failure, or one that stays after that load, offers to load the page again.
+ * failure, or one that stays after that load, offers to load the page again, and does so itself once
+ * a lost network is back.
  */
 export function RouteError({ error }: ErrorComponentProps) {
   const { t } = useTranslation();
@@ -39,6 +40,10 @@ export function RouteError({ error }: ErrorComponentProps) {
   useEffect(() => {
     if (stale && !loadNewCode()) setUpdating(false);
   }, [stale]);
+  useEffect(() => {
+    window.addEventListener("online", loadNewCode);
+    return () => window.removeEventListener("online", loadNewCode);
+  }, []);
   return (
     <div className="mx-auto w-full max-w-120 px-4 py-10 compact:px-8">
       <LoadError
