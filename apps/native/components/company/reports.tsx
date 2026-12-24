@@ -6,6 +6,7 @@ import {
   TREND_BOX,
   trendPoints,
   trendShape,
+  useAccessStatus,
   useReport,
   useReports,
   useReportsLive,
@@ -558,6 +559,7 @@ export function ReportsScreen({
   const { t } = useTranslation();
   const { wide } = useShell();
   const split = useRoomy();
+  const { owner } = useAccessStatus();
   useReportsLive();
   const { state, bots, byId, voice } = useReports();
   const [picked, setPicked] = useState(reportId);
@@ -611,7 +613,9 @@ export function ReportsScreen({
                   ))}
                 </Card>
               ) : (
-                <EmptyState title={t("company.reports.empty")} />
+                <EmptyState
+                  title={t(owner ? "company.reports.empty" : "company.reports.emptyMember")}
+                />
               )}
             </View>
           );

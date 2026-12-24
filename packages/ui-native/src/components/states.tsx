@@ -76,11 +76,19 @@ export function LoadError({
 interface Read<T> {
   isPending: boolean;
   isError: boolean;
+  error?: unknown;
   data: T | undefined;
   refetch: () => unknown;
 }
 
-/** A query's three outcomes: loading rows, what failed with a retry, or the data drawn. */
+/** Whether the server keeps what was asked for to the owners. */
+const isForbidden = (error: unknown) =>
+  error instanceof Object && "code" in error && error.code === "FORBIDDEN";
+
+/**
+ * A query's outcomes: loading rows, what failed with a retry, or the data drawn. What the person
+ * has no right to read says so, with nothing to retry.
+ */
 export function Loaded<T>({
   query,
   failed,
@@ -93,6 +101,8 @@ export function Loaded<T>({
   rows?: number;
   children: (data: T) => ReactNode;
 }) {
+  const { t } = useTranslation();
+  if (isForbidden(query.error)) return <EmptyState title={t("common.ownerOnly")} />;
   if (query.data !== undefined) return children(query.data);
   if (query.isPending) return <ListSkeleton rows={rows} />;
   return <LoadError message={failed} onRetry={() => void query.refetch()} />;

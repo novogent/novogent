@@ -131,9 +131,15 @@ export function ChatBar({
             />
           ) : null}
         </Item>
-        <Item item="routines" label={t("chat.panel.routines")} onPress={() => onPanel("routines")}>
-          <Icon icon={AlarmClock} size={22} tone="ink-2" />
-        </Item>
+        {assigns ? (
+          <Item
+            item="routines"
+            label={t("chat.panel.routines")}
+            onPress={() => onPanel("routines")}
+          >
+            <Icon icon={AlarmClock} size={22} tone="ink-2" />
+          </Item>
+        ) : null}
         <Item item="panel" label={t("chat.panel.label")} onPress={() => onPanel("work")}>
           <Icon icon={PanelBottom} size={22} tone="ink-2" />
         </Item>

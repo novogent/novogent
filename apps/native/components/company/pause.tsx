@@ -28,13 +28,13 @@ export function PausedNotice() {
 }
 
 /**
- * The Budget page's Pause all: a button with its words on an iPad, a disc on a phone. It shows only
- * while the company runs; a paused company shows the notice instead.
+ * The Budget page's Pause all: a button with its words on an iPad, a disc on a phone. It shows an
+ * owner while the company runs; a paused company shows the notice instead.
  */
 export function PauseAllButton({ wide }: { wide: boolean }) {
   const { t } = useTranslation();
-  const { paused, pause, busy } = usePause();
-  if (paused) return null;
+  const { paused, pause, busy, owner } = usePause();
+  if (paused || !owner) return null;
   if (!wide)
     return (
       <IconButton

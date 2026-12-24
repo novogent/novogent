@@ -7,7 +7,7 @@ import { View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { useShell } from "@/components/shell/shell-context";
-import { back } from "@/lib/go";
+import { back, go } from "@/lib/go";
 
 /** What a screen or control of a Bot asks for: one of the person's rights on it, or an owner. */
 export type BotNeed = keyof RosterRow["can"] | "owner";
@@ -23,6 +23,30 @@ export function useBotRights(botId: string) {
     row,
     may: (need: BotNeed): boolean => (need === "owner" ? roster.canMake : row?.can[need] === true),
   };
+}
+
+/** The screens that make a Bot, for whoever may; anyone else reads whom to ask. */
+export function MakerGate({ children }: { children: ReactNode }) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  if (roster.status !== "ready" || roster.canMake) return children;
+  return (
+    <View testID="not-given" className="flex-1 justify-center gap-3 bg-bg px-5">
+      <EmptyState
+        art={<BotFace botId="novogent" size={64} />}
+        title={t("botEditor.ownerOnly.title")}
+        body={t("botEditor.ownerOnly.body")}
+        action={
+          <View className="flex-row flex-wrap justify-center gap-2">
+            <Button onPress={() => back("/")}>{t("common.back")}</Button>
+            <Button onPress={() => go("/company/organization")}>
+              {t("roster.state.noneAction")}
+            </Button>
+          </View>
+        }
+      />
+    </View>
+  );
 }
 
 /** A Bot's screen for whoever holds `need`; anyone else reads whom to ask, and nothing is loaded. */

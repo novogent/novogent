@@ -12,6 +12,7 @@ import { type ReactNode, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { useBotRights } from "@/components/bot-page/rights";
 import { go, type Path } from "@/lib/go";
 
 import { AppReader } from "./app-reader";
@@ -109,7 +110,7 @@ export function ChatDrawer(props: PanelProps) {
 }
 
 function PanelTabs({
-  tab,
+  tab: asked,
   onTab,
   botId,
   topic,
@@ -135,6 +136,12 @@ function PanelTabs({
 }: PanelProps & { tab: PanelTab; leave: (then: () => void) => void }) {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
+  const { may } = useBotRights(botId);
+  // A tab the person's rights leave shut is not offered.
+  const shown = TABS.filter(
+    (each) => (each !== "files" || may("owner")) && (each !== "routines" || may("assign")),
+  );
+  const tab = shown.find((each) => each === asked) ?? "info";
   // The folder the Files tab shows, relative to the Bot's own.
   const [folder, setFolder] = useState("");
   const backLabel = t("chat.panel.back", { tab: t(`chat.panel.${tab}`) });
@@ -147,7 +154,7 @@ function PanelTabs({
   return (
     <View className="flex-1 gap-2">
       <View accessibilityRole="tablist" className="flex-row justify-between gap-1 px-4">
-        {TABS.map((each) => {
+        {shown.map((each) => {
           const open = tab === each;
           return (
             <Pressable

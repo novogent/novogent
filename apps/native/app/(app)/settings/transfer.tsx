@@ -16,10 +16,10 @@ import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
 import { ListGroup, Row, Tile } from "@novogent/ui-native/components/list";
 import { Select } from "@novogent/ui-native/components/select";
-import { ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
+import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
 import { Switch } from "@novogent/ui-native/components/switch";
 import { Text } from "@novogent/ui-native/components/text";
-import { Download, FileUp, Upload } from "lucide-react-native";
+import { Download, FileUp, Info, Upload } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -39,22 +39,28 @@ import { type LocalFile, useFileSources, useUploadClient } from "@/lib/upload";
 
 /**
  * Move and hand over: the company's settings as a file another Novogent brings in, each Bot's own
- * file, and the installation's owners. Everyone exports; an owner imports and picks the owners.
+ * file, and the installation's owners. All of it is an owner's; anyone else reads who the owners are.
  */
 export default function TransferScreen() {
   const { t } = useTranslation();
-  const { owner } = useAccessStatus();
+  const { owner, isPending } = useAccessStatus();
   return (
     <SettingsPage title={t("transfer.title")} intro={t("transfer.intro")}>
-      <SettingsFile owner={owner} />
-      <BotFiles />
+      {owner ? (
+        <>
+          <SettingsFile />
+          <BotFiles />
+        </>
+      ) : isPending ? null : (
+        <Notice icon={Info}>{t("transfer.settings.ownerOnly")}</Notice>
+      )}
       <Owners owner={owner} />
       {owner ? <WebhooksLeft /> : null}
     </SettingsPage>
   );
 }
 
-function SettingsFile({ owner }: { owner: boolean }) {
+function SettingsFile() {
   const { t } = useTranslation();
   const share = useShareAnswer();
   const file = useSettingsFile<LocalFile>({
@@ -67,10 +73,7 @@ function SettingsFile({ owner }: { owner: boolean }) {
     if (picked) file.take(picked);
   });
   return (
-    <ListGroup
-      title={t("transfer.settings.title")}
-      footer={t(owner ? "transfer.settings.explain" : "transfer.settings.ownerOnly")}
-    >
+    <ListGroup title={t("transfer.settings.title")} footer={t("transfer.settings.explain")}>
       <Row
         testID="export-settings"
         leading={<Tile icon={Download} />}
@@ -78,16 +81,14 @@ function SettingsFile({ owner }: { owner: boolean }) {
         disabled={file.exporting}
         onPress={file.export}
       />
-      {owner ? (
-        <Row
-          testID="import-settings"
-          leading={<Tile icon={Upload} />}
-          title={t(file.importing ? "transfer.settings.importing" : "transfer.settings.import")}
-          disabled={file.importing}
-          onPress={() => void documents()}
-        />
-      ) : null}
-      {owner && file.pending ? (
+      <Row
+        testID="import-settings"
+        leading={<Tile icon={Upload} />}
+        title={t(file.importing ? "transfer.settings.importing" : "transfer.settings.import")}
+        disabled={file.importing}
+        onPress={() => void documents()}
+      />
+      {file.pending ? (
         <BotMapping
           choices={file.pending}
           busy={file.importing}

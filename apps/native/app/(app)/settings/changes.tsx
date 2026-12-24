@@ -26,7 +26,7 @@ export default function ChangesScreen() {
   return (
     <SettingsPage title={t("company.changes.title")} intro={t("company.changes.intro")}>
       {access.data?.superadmin === false ? (
-        <EmptyState title={t("settings.readOnly")} />
+        <EmptyState title={t("common.ownerOnly")} />
       ) : log.isPending ? (
         <ListSkeleton rows={4} />
       ) : log.isError ? (

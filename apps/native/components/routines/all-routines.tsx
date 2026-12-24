@@ -54,7 +54,7 @@ export function AllRoutines({
 }) {
   const { t, i18n } = useTranslation();
   const { orpc } = useApi();
-  const { wide } = useShell();
+  const { wide, roster } = useShell();
   const title = useWorkTitle(t("routines.title"));
   const split = useRoomy();
   const { now } = useRoutineWords();
@@ -71,7 +71,8 @@ export function AllRoutines({
     name: machines.get(bot.id)?.botName ?? bot.name,
   }));
   const offline = new Set(all.data?.offline);
-  const available = known.filter((bot) => !offline.has(bot.id));
+  const given = new Set(roster.rows.filter((row) => row.can.assign).map((row) => row.id));
+  const available = known.filter((bot) => !offline.has(bot.id) && given.has(bot.id));
   const botOf = (id: string): Pick<Bot, "id" | "name" | "isDefault" | "hue"> =>
     known.find((bot) => bot.id === id) ?? { id, name: id, isDefault: false, hue: null };
   const routines = all.data?.routines ?? [];
@@ -171,8 +172,11 @@ export function AllRoutines({
           <RoutinesHeld list={all.data} />
           {!any && offline.size ? null : !any ? (
             <>
-              <EmptyState title={t("routines.allEmptyTitle")} body={t("routines.allEmptyBody")} />
-              <BotChoices bots={available} onPick={addFor} />
+              <EmptyState
+                title={t("routines.allEmptyTitle")}
+                body={t(available.length ? "routines.allEmptyBody" : "routines.allEmptyNone")}
+              />
+              {available.length ? <BotChoices bots={available} onPick={addFor} /> : null}
             </>
           ) : (
             <>

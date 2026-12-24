@@ -15,6 +15,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { ReadText } from "@/components/bot-editor/arrival-review";
+import { MakerGate } from "@/components/bot-page/rights";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { useShell } from "@/components/shell/shell-context";
 import { TextFiles } from "@/components/text-files";
@@ -26,6 +27,14 @@ import { back, go } from "@/lib/go";
  * they want and names the Bot; Hermes's installer brings the parts in, the routines paused.
  */
 export default function FromLinkRoute() {
+  return (
+    <MakerGate>
+      <FromLinkScreen />
+    </MakerGate>
+  );
+}
+
+function FromLinkScreen() {
   const { t } = useTranslation();
   const [link, setLink] = useState("");
   const { read, busy, problem, found } = useTemplateRead();

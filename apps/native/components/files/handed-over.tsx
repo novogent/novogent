@@ -13,7 +13,9 @@ import { CircleAlert, Share } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 
+import { useWorkTitle, WorkSwitch } from "@/components/board/work-switch";
 import { useChatFileDownload } from "@/components/chat/chat-file";
+import { useShell } from "@/components/shell/shell-context";
 import { back, go } from "@/lib/go";
 
 import { FileTile } from "./entries";
@@ -75,9 +77,14 @@ export function HandedRow({ file, bot }: { file: HandedFile; bot: Bot | undefine
   );
 }
 
-/** The files Bots handed over in their chats, newest first. */
-export function HandedOver() {
+/**
+ * The files Bots handed over in their chats, newest first. As the Files `section` itself it is all
+ * that somebody who is no owner sees of the files.
+ */
+export function HandedOver({ section = false }: { section?: boolean }) {
   const { t } = useTranslation();
+  const { wide } = useShell();
+  const title = useWorkTitle(t("files.title"));
   const { orpc } = useApi();
   const bots = useFileBots();
   const handed = useQuery({
@@ -89,9 +96,10 @@ export function HandedOver() {
 
   return (
     <Page
-      title={t("files.handedOver.title")}
-      intro={t("files.handedOver.intro")}
-      onBack={() => back("/files")}
+      title={section ? title : t("files.handedOver.title")}
+      intro={t(section ? "files.handedOver.sectionIntro" : "files.handedOver.intro")}
+      onBack={() => back(section ? "/" : "/files")}
+      lead={section && !wide ? <WorkSwitch /> : undefined}
     >
       {handed.isPending ? (
         <ListSkeleton rows={4} />

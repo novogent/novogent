@@ -125,16 +125,17 @@ function WithEntry({
   const { listing, entry } = useFileEntry(path);
   const code = listing.isError ? errorCode(listing.error) : null;
   if (listing.isPending) return <ListSkeleton rows={4} />;
+  if (code === "FORBIDDEN")
+    return (
+      <EmptyState
+        title={t("common.ownerOnly")}
+        action={<Button onPress={() => backTo("/files")}>{t("files.title")}</Button>}
+      />
+    );
   if (listing.isError && code !== "NOT_FOUND")
     return (
       <LoadError
-        message={
-          code === "SERVICE_UNAVAILABLE"
-            ? t("files.noFolder")
-            : code === "FORBIDDEN"
-              ? t("phone.files.refused")
-              : t("files.view.loadError")
-        }
+        message={code === "SERVICE_UNAVAILABLE" ? t("files.noFolder") : t("files.view.loadError")}
         onRetry={() => void listing.refetch()}
       />
     );

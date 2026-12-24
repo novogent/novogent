@@ -8,6 +8,7 @@ import { TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 
 import { ComesWith } from "@/components/bot-editor/comes-with";
+import { MakerGate } from "@/components/bot-page/rights";
 import { CreateButton } from "@/components/bot-editor/create-button";
 import { EditorFields } from "@/components/bot-editor/editor-fields";
 import { MakingBot } from "@/components/bot-editor/making-bot";
@@ -25,6 +26,14 @@ const START_MAX = 32;
  * blank Bot it names, which is a page of its own over them, so Back returns to the ways.
  */
 export default function NewBotRoute() {
+  return (
+    <MakerGate>
+      <NewBotScreen />
+    </MakerGate>
+  );
+}
+
+function NewBotScreen() {
   const params = useLocalSearchParams<{ start?: string; home?: string }>();
   const { t } = useTranslation();
   const start = params.start && params.start.length <= START_MAX ? params.start : undefined;

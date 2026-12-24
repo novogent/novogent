@@ -54,7 +54,7 @@ export default function ServerScreen() {
         access.isPending ? (
           <ListSkeleton />
         ) : (
-          <EmptyState title={t("settings.readOnly")} />
+          <EmptyState title={t("common.ownerOnly")} />
         )
       ) : primary || choice.available ? (
         <Diagnostics key={home} selection={selection} owner={owner} />
