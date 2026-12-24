@@ -9,6 +9,7 @@ import { desktopSignIn } from "./desktop";
 import { plainHostsFor, signInOriginsFor, trustedOriginsFor, type AuthConfig } from "./origins";
 import { passkeys } from "./passkeys";
 import { passwordFallback } from "./password";
+import { phonePairing } from "./phone";
 import { signInLimits } from "./rate-limit";
 
 export { trustedOriginsFor, type AuthConfig };
@@ -87,6 +88,7 @@ export function createAuth(
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
       passwordFallback(),
       ...desktopSignIn(env.CORS_ORIGIN),
+      phonePairing(),
     ],
   });
 }

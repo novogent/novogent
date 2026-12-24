@@ -4,7 +4,12 @@ import { botIdSchema } from "./bots";
 import { botRightsSchema } from "./company";
 
 // A constants-only module: it imports nothing, so clients may load it with the schemas.
-export { ACCESS_ERROR_CODES, type AccessErrorCode, DESKTOP_CLIENT_ID } from "@novogent/auth/codes";
+export {
+  ACCESS_ERROR_CODES,
+  type AccessErrorCode,
+  DESKTOP_CLIENT_ID,
+  PHONE_CLIENT_ID,
+} from "@novogent/auth/codes";
 
 /**
  * What this installation lets a visitor do now: create the first account (which becomes the

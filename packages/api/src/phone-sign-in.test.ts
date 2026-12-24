@@ -1,0 +1,96 @@
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, test } from "node:test";
+
+import { type Auth, createAuth } from "@novogent/auth";
+import { PHONE_CLIENT_ID } from "@novogent/auth/codes";
+import { session, verification } from "@novogent/db/schema/auth";
+import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
+import z from "zod";
+
+import { AuthWindow, env, ownerBrowser, sessionSchema } from "./auth-window.fixtures";
+
+// A phone's two ways in through better-auth's own HTTP handler: the code a signed-in device shows,
+// and the approval in the phone's browser that the desktop app uses too.
+
+let store: TestDatabase;
+let auth: Auth;
+
+beforeEach(() => {
+  store = createTestDatabase();
+  auth = createAuth(env, store.db);
+});
+afterEach(() => store.close());
+
+async function pairingCode(browser: AuthWindow): Promise<string> {
+  const made = await browser.call("/phone/pairing-code", {});
+  assert.equal(made.status, 200);
+  return z.object({ code: z.string() }).parse(made.json).code;
+}
+
+const refuses = async (code: string) => {
+  const phone = new AuthWindow(auth);
+  const refused = await phone.call("/phone/pair", { code });
+  assert.equal(refused.status, 400);
+  assert.equal(refused.json.code, "PAIRING_CODE_INVALID");
+  assert.equal(refused.setCookies.length, 0);
+};
+
+test("a scanned code signs the phone in once, with a session of its own", async () => {
+  const browser = await ownerBrowser(auth);
+  const code = await pairingCode(browser);
+  const stored = JSON.stringify(await store.db.select().from(verification));
+  assert.ok(!stored.includes(code), "the database holds no usable code");
+
+  const phone = new AuthWindow(auth, "Novogent/0.0.0 (iPhone)");
+  const paired = await phone.call("/phone/pair", { code });
+  assert.equal(paired.status, 200);
+  assert.deepEqual(paired.json, { signedIn: true }, "no token in the body");
+
+  const mine = sessionSchema.parse((await phone.call("/get-session")).json);
+  const theirs = sessionSchema.parse((await browser.call("/get-session")).json);
+  assert.equal(mine.user.email, theirs.user.email);
+  assert.notEqual(mine.session.id, theirs.session.id, "one more device, closable on its own");
+  assert.equal(mine.session.userAgent, "Novogent/0.0.0 (iPhone)");
+  await refuses(code);
+});
+
+test("a code that expired, or whose maker signed out since, signs nothing in", async () => {
+  const browser = await ownerBrowser(auth);
+  const expired = await pairingCode(browser);
+  await store.db.update(verification).set({ expiresAt: new Date(Date.now() - 1000) });
+  await refuses(expired);
+
+  const orphan = await pairingCode(browser);
+  assert.equal((await browser.call("/sign-out", {})).status, 200);
+  await refuses(orphan);
+  await refuses("A".repeat(43));
+});
+
+test("only a recent sign-in makes a code", async () => {
+  const stranger = await new AuthWindow(auth).call("/phone/pairing-code", {});
+  assert.equal(stranger.status, 401);
+
+  const browser = await ownerBrowser(auth);
+  await store.db.update(session).set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1000) });
+  const refused = await browser.call("/phone/pairing-code", {});
+  assert.equal(refused.status, 403);
+  assert.equal(refused.json.code, "SESSION_NOT_FRESH");
+});
+
+test("the phone may ask for a code to approve in its browser", async () => {
+  const asked = await new AuthWindow(auth).call("/device/code", { client_id: PHONE_CLIENT_ID });
+  assert.equal(asked.status, 200);
+});
+
+test("codes cannot be tried without limit", async () => {
+  const live = createAuth({ ...env, NODE_ENV: "production" }, store.db);
+  const phone = new AuthWindow(live);
+  const answers: number[] = [];
+  for (let attempt = 0; attempt < 11; attempt++)
+    answers.push((await phone.call("/phone/pair", { code: "A".repeat(43) })).status);
+  assert.deepEqual(
+    answers.slice(0, 10),
+    Array.from({ length: 10 }, () => 400),
+  );
+  assert.equal(answers[10], 429);
+});

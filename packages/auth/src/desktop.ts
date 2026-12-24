@@ -3,14 +3,14 @@ import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/a
 import { setSessionCookie } from "better-auth/cookies";
 import { deviceAuthorization } from "better-auth/plugins";
 
-import { DESKTOP_CLIENT_ID } from "./codes";
+import { DESKTOP_CLIENT_ID, PHONE_CLIENT_ID } from "./codes";
 import { requireRecentSignIn } from "./recent-sign-in";
 
 /** How long an expired code stays, so a desktop still asking is told that it expired. */
 const EXPIRED_KEPT_MS = 60 * 60 * 1000;
 
 /**
- * Desktop sign-in through the person's own browser, where passkeys work: the desktop app asks for
+ * App sign-in through the person's own browser, where passkeys work: the desktop or phone app asks for
  * a code, the browser page `/device` on the web address shows it, and the signed-in person
  * approves it there. The desktop app then gets a sign-in of its own, so it is one more device in
  * the person's list and closes on its own.
@@ -66,7 +66,7 @@ export function desktopSignIn(webOrigin: string): BetterAuthPlugin[] {
   };
   return [
     deviceAuthorization({
-      validateClient: (clientId) => clientId === DESKTOP_CLIENT_ID,
+      validateClient: (clientId) => clientId === DESKTOP_CLIENT_ID || clientId === PHONE_CLIENT_ID,
       verificationUri: new URL("/device", webOrigin).toString(),
       expiresIn: "10m",
       interval: "5s",

@@ -14,5 +14,6 @@ export const ACCESS_ERROR_CODES = [
 
 export type AccessErrorCode = (typeof ACCESS_ERROR_CODES)[number];
 
-/** The client id the desktop app asks for a sign-in code with; the server accepts no other. */
+/** The client ids the desktop and the phone app ask for a sign-in code with; no other is accepted. */
 export const DESKTOP_CLIENT_ID = "novogent-desktop";
+export const PHONE_CLIENT_ID = "novogent-phone";
