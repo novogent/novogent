@@ -1,0 +1,239 @@
+# What a Bot asks for and a person gives, read again on another device: a command allowed, a form of
+# three questions, a secret that never shows, a refused microphone, and a budget set and removed.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      microphone: deny
+- runFlow: parts/pair.yaml
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+
+# Without the microphone the app says where to allow it, and typing goes on.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "dictate"
+      - tapOn:
+          text: "Don.t allow|İzin verme"
+          optional: true
+      - extendedWaitUntil:
+          visible:
+            text: ".*may not use the microphone.*|.*mikrofonu kullanamıyor.*"
+          timeout: 10000
+      - takeScreenshot: asks-microphone
+
+# A command that needs a yes runs after one press, once.
+- tapOn:
+    id: "composer"
+- inputText: "Clean up the old build [[scenario: approval]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "ask-once"
+    timeout: 60000
+- takeScreenshot: asks-approval
+- tapOn:
+    id: "ask-once"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Done with the clean-up.*"
+    timeout: 60000
+- assertNotVisible:
+    id: "ask-once"
+
+- hideKeyboard
+- tapOn:
+    id: "push-later"
+    optional: true
+
+# One choice, several choices and words of the person's own.
+- tapOn:
+    id: "composer"
+- inputText: "Set up the meeting [[scenario: questions]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "ask-choice-0"
+    timeout: 60000
+- hideKeyboard
+- tapOn:
+    id: "ask-choice-0"
+- extendedWaitUntil:
+    visible:
+      id: "ask-send"
+    timeout: 60000
+- tapOn:
+    id: "ask-choice-0"
+- tapOn:
+    id: "ask-choice-2"
+- takeScreenshot: asks-several
+- tapOn:
+    id: "ask-send"
+- extendedWaitUntil:
+    visible:
+      id: "ask-answer"
+    timeout: 60000
+- tapOn:
+    id: "ask-answer"
+- inputText: "Keep it short"
+- hideKeyboard
+- tapOn:
+    id: "ask-send"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Budget, Roadmap.*"
+    timeout: 60000
+
+# A secret goes from the phone to its place: the Bot hears that it is there, the chat never shows it.
+- evalScript: ${output.key = "PHONE_KEY_" + Date.now()}
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: secret
+      BOT: default
+      TEXT: ${output.key}
+- tapOn:
+    id: "composer"
+- inputText: ${output.ask}
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*The request says.*|(?s).*addKey went.*"
+    timeout: 60000
+- hideKeyboard
+# The card stands over the Bot's long reply.
+- scrollUntilVisible:
+    element:
+      id: "secret-save"
+    direction: UP
+    timeout: 40000
+- scrollUntilVisible:
+    element:
+      id: "secret-0"
+    direction: UP
+- tapOn:
+    id: "secret-0"
+- inputText: "phone-value-7319"
+- takeScreenshot: asks-secret
+- hideKeyboard
+- tapOn:
+    id: "secret-save"
+- tapOn:
+    text: "Latest|En yeni"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*passwords.addKey ran with it.*"
+    timeout: 60000
+- assertNotVisible:
+    text: "(?s).*phone-value-7319.*"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: key
+      BOT: default
+      TEXT: ${output.key}
+- assertTrue: ${output.kept}
+
+# A reply with a callout, a chart and a folded part.
+- tapOn:
+    id: "composer"
+- inputText: "Sum up the spend [[scenario: forms]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "chat-send|dictate"
+    timeout: 60000
+- waitForAnimationToEnd
+- takeScreenshot: asks-forms
+
+# A budget set on the phone holds everywhere, and comes off again.
+- openLink: novogent://company/budget
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "budget-company"
+    timeout: 20000
+- tapOn:
+    id: "edit-company-budget"
+- extendedWaitUntil:
+    visible:
+      id: "budget-limit"
+    timeout: 20000
+- tapOn:
+    id: "budget-limit"
+- inputText: "7"
+- inputText: "5"
+- inputText: "0"
+- assertVisible:
+    id: "budget-limit"
+    text: "750"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "save-budget"
+- tapOn:
+    id: "save-budget"
+# The sheet closes and a message offers the way back for some seconds.
+- extendedWaitUntil:
+    visible:
+      text: "Undo|Geri al"
+    timeout: 20000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: budget
+- assertTrue: ${output.budget === 75000}
+- tapOn:
+    text: "Undo|Geri al"
+- extendedWaitUntil:
+    notVisible:
+      text: ".*\\$750.*"
+    timeout: 20000
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: budget
+- assertTrue: ${output.budget === 0}
+
+# A chat pinned from its menu stands first under a name of its own, until it is let go.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "bora.*"
+    timeout: 30000
+- waitForAnimationToEnd
+- longPressOn:
+    text: "bora.*"
+- tapOn:
+    text: "Pin|Sabitle"
+- extendedWaitUntil:
+    visible:
+      text: "Pinned|Sabitlenenler"
+    timeout: 10000
+- takeScreenshot: asks-pinned
+- longPressOn:
+    text: "bora.*"
+- tapOn:
+    text: "Unpin|Sabitlemeyi kaldır"
+- extendedWaitUntil:
+    notVisible:
+      text: "Pinned|Sabitlenenler"
+    timeout: 10000
