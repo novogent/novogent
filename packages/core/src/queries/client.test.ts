@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { ORPCError } from "@orpc/client";
 import { MutationObserver, onlineManager, QueryObserver } from "@tanstack/react-query";
 
 import { workspaceQueryClient } from "./client.ts";
@@ -18,6 +19,27 @@ test("offline, a page with nothing to show and a press both fail instead of wait
     await assert.rejects(press.mutate());
   } finally {
     onlineManager.setOnline(true);
+    queries.clear();
+  }
+});
+
+test("what the server refuses is said at once instead of asked again", async () => {
+  const queries = workspaceQueryClient();
+  let asked = 0;
+  const page = new QueryObserver(queries, {
+    queryKey: ["a"],
+    queryFn: async () => {
+      asked += 1;
+      throw new ORPCError("FORBIDDEN");
+    },
+  });
+  const leave = page.subscribe(() => undefined);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(asked, 1);
+    assert.equal(page.getCurrentResult().isError, true);
+  } finally {
+    leave();
     queries.clear();
   }
 });

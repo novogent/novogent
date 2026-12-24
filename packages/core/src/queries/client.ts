@@ -1,6 +1,15 @@
+import { ORPCError } from "@orpc/client";
 import { onlineManager, QueryClient } from "@tanstack/react-query";
 
 const online = () => onlineManager.isOnline();
+
+/** An answer the server meant (no right to it, not there, a wrong input): asking again changes nothing. */
+export const isRefusal = (error: unknown): boolean =>
+  error instanceof ORPCError &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  error.status !== 408 &&
+  error.status !== 429;
 
 /**
  * The query client of an open workspace. By default the library holds every request while the device
@@ -18,7 +27,7 @@ export const workspaceQueryClient = () =>
         refetchOnWindowFocus: online,
         refetchOnReconnect: true,
         // Asking again without a network only delays saying so.
-        retry: (failures) => online() && failures < 3,
+        retry: (failures, error) => online() && !isRefusal(error) && failures < 3,
       },
       mutations: { networkMode: "always" },
     },
