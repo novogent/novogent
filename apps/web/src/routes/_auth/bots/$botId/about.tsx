@@ -55,12 +55,16 @@ function BotPageScreen() {
 function ManagedBotPage({ botId }: { botId: string }) {
   const { t } = useTranslation();
   const { details, takenNames, gone } = useManagedBot(botId);
+  const { row } = useBotRights(botId);
 
   if (details.isError) {
     return (
-      <main className="flex min-h-pane flex-col items-center justify-center gap-3 bg-bg px-5 text-center">
+      <WaitingFrame
+        botId={botId}
+        className="flex flex-1 flex-col items-center justify-center gap-3 px-5 text-center"
+      >
         <BotFace botId={botId} size={64} state="offline" />
-        <h1 role="alert" className="text-title text-balance">
+        <h1 role="alert" className="font-heading text-title text-balance">
           {gone ? t("botPage.notFound") : t("botPage.loadError")}
         </h1>
         {gone ? <p className="text-subhead text-ink-2">{t("botPage.notFoundBody")}</p> : null}
@@ -73,27 +77,51 @@ function ManagedBotPage({ botId }: { botId: string }) {
             {t("common.retry")}
           </Button>
         )}
-      </main>
+      </WaitingFrame>
     );
   }
 
   if (!details.data) {
     return (
-      <main className="min-h-pane bg-bg">
+      <WaitingFrame botId={botId}>
+        <h1 className="sr-only">{row?.bot.name ?? t("common.loading")}</h1>
         <SkeletonGroup
           label={t("common.loading")}
-          className="mx-auto flex max-w-160 flex-col items-center pt-24"
+          className="mx-auto flex max-w-160 flex-col items-center pt-11"
         >
           <span aria-hidden className="block size-26 rounded-face bg-fill-2" />
           <Skeleton className="mt-5 h-6 w-40" />
           <Skeleton className="mt-2 h-4 w-56 bg-fill-1" />
         </SkeletonGroup>
-      </main>
+      </WaitingFrame>
     );
   }
 
   // Keyed, so an unsaved edit of one Bot never shows on the next Bot the route opens.
   return <LoadedBotPage key={botId} details={details.data} takenNames={takenNames} />;
+}
+
+/** The page before the Bot is read, or when it cannot be: the way back is there all the while. */
+function WaitingFrame({
+  botId,
+  className,
+  children,
+}: {
+  botId: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex min-h-pane flex-col bg-bg">
+      <PageBar
+        title=""
+        scrolled={false}
+        under={false}
+        leading={<BackButton fallback={{ to: "/bots/$botId", params: { botId } }} />}
+      />
+      <main className={className}>{children}</main>
+    </div>
+  );
 }
 
 /** The page once the Bot is read; its look and behaviour are edited here and saved from the foot. */
