@@ -641,6 +641,39 @@ export async function save(
 }
 
 /**
+ * `save`, except that a file already there with this content, under the name or a numbered one of
+ * it, is the one: a file sent again because its answer was lost lands once. Two sends of one name
+ * go in order, since the first may still be landing when the second comes.
+ */
+export async function saveOnce(
+  api: Api & Pick<HermesApi, "filesRoot">,
+  path: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<FolderEntry> {
+  const parent = path.slice(0, Math.max(0, path.lastIndexOf("/")));
+  const name = path.slice(path.lastIndexOf("/") + 1);
+  const end = extname(name);
+  const stem = name.slice(0, name.length - end.length);
+  const isNamed = (other: string) =>
+    other === name ||
+    (other.startsWith(`${stem} (`) &&
+      other.endsWith(`)${end}`) &&
+      /^\d+$/.test(other.slice(stem.length + 2, other.length - end.length - 1)));
+  return writeInOrder(`${api.filesRoot ?? ""}\0${path}`, async () => {
+    const there = await listed(api, parent).catch((error: unknown) => {
+      if (error instanceof FolderRefused && error.reason === "missing") return [];
+      throw error;
+    });
+    for (const entry of there) {
+      if (entry.folder || entry.size !== bytes.byteLength || !isNamed(entry.name)) continue;
+      const held = await readSmall(api, entry.path, bytes.byteLength).catch(() => null);
+      if (held?.equals(bytes)) return entry;
+    }
+    return save(api, path, bytes);
+  });
+}
+
+/**
  * A file's bytes as Hermes serves them, with `range` passed on: Hermes's own download up to its
  * 100 MB cap, the plugin's read above it. The body streams; the caller sets how it is shown.
  */

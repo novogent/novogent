@@ -563,7 +563,7 @@ export const appsRouter = {
         const hub = await context.hermes();
         const bytes = new Uint8Array(await file.arrayBuffer());
         const { path } = await inFolder(() =>
-          folder.save(hub.api, `${ATTACHMENTS_FOLDER}/${uploadName(file.name)}`, bytes),
+          folder.saveOnce(hub.api, `${ATTACHMENTS_FOLDER}/${uploadName(file.name)}`, bytes),
         );
         return { path };
       }),

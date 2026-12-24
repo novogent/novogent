@@ -197,6 +197,10 @@ class FilesTest(unittest.TestCase):
         self.assertEqual(done["entry"], {**done["entry"], "path": "docs/big.bin", "size": len(body)})
         self.assertEqual((self.root / "docs" / "big.bin").read_bytes(), body)
         self.assertEqual(self.get(f"/files/uploads/{upload}").status_code, 404)
+        # The answer was lost and the client gives up, then asks again: the same file, once.
+        self.assertEqual(self.client.delete(f"{PREFIX}/files/uploads/{upload}").status_code, 404)
+        self.assertEqual(self.post(f"/files/uploads/{upload}/finish", {}).json(), done)
+        self.assertFalse((self.root / "docs" / "big (2).bin").exists())
 
     def test_an_upload_holds_no_more_than_it_said_and_never_over_the_cap(self):
         started = self.post("/files/uploads", {"path": "x.bin", "size": 4}).json()

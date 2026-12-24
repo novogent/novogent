@@ -17,6 +17,7 @@ import re
 import secrets
 import shutil
 import subprocess
+import threading
 import time
 import unicodedata
 from pathlib import Path, PurePosixPath
@@ -510,7 +511,13 @@ class UploadStart(BaseModel):
     size: int = Field(ge=0, le=MAX_UPLOAD_BYTES)
 
 
-def _upload(upload_id: str) -> tuple[dict[str, Any], Path, Path]:
+# One finish at a time: the same one asked again waits for the first and answers with its file.
+_landing = threading.Lock()
+
+
+def _upload(upload_id: str, landed: bool = False) -> tuple[dict[str, Any], Path, Path]:
+    """What an upload said of itself and where its bytes gather; one that landed is over, except for
+    a finish asked again."""
     if not _ID.match(upload_id):
         raise HTTPException(status_code=400, detail="Not an upload id")
     folder = _state("uploads")
@@ -518,6 +525,8 @@ def _upload(upload_id: str) -> tuple[dict[str, Any], Path, Path]:
     try:
         meta = json.loads(meta_path.read_text())
     except (FileNotFoundError, ValueError):
+        raise HTTPException(status_code=404, detail="No such upload")
+    if "landed" in meta and not landed:
         raise HTTPException(status_code=404, detail="No such upload")
     return meta, meta_path, part
 
@@ -569,14 +578,20 @@ async def upload_chunk(upload_id: str, offset: int, request: Request) -> dict:
 
 @router.post("/files/uploads/{upload_id}/finish")
 def finish_upload(upload_id: str) -> dict:
-    meta, meta_path, part = _upload(upload_id)
-    if part.stat().st_size != int(meta["size"]):
-        raise HTTPException(status_code=409, detail="The upload is not complete")
-    target, root = _writable(str(meta["path"]))
-    target = _free_name(target)
-    shutil.move(str(part), str(target))
-    meta_path.unlink(missing_ok=True)
-    return {"entry": _entry(root, target)}
+    """Puts the bytes in the folder. The record stays until it is purged, so a finish whose answer was
+    lost can be asked again and leaves no second copy."""
+    with _landing:
+        meta, meta_path, part = _upload(upload_id, landed=True)
+        if "landed" in meta:
+            path, root = _named(str(meta["landed"]))
+            return {"entry": _entry(root, path)}
+        if part.stat().st_size != int(meta["size"]):
+            raise HTTPException(status_code=409, detail="The upload is not complete")
+        target, root = _writable(str(meta["path"]))
+        target = _free_name(target)
+        shutil.move(str(part), str(target))
+        meta_path.write_text(json.dumps({**meta, "landed": _relative(root, target)}))
+        return {"entry": _entry(root, target)}
 
 
 @router.delete("/files/uploads/{upload_id}")

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -13,6 +13,7 @@ import {
   list,
   readPage,
   readText,
+  saveOnce,
   TextChanged,
   writeText,
 } from "./folder";
@@ -218,6 +219,51 @@ test("a link to a secret or another workspace never reaches the text reader", as
     await assert.rejects(readText({ ...api, filesRoot: root }, name), FolderRefused);
     assert.equal(calls.length, 0);
   }
+});
+
+test("a file sent twice lands once, and another one of its name beside it", async (t) => {
+  const root = await realpath(await mkdtemp(join(tmpdir(), "novogent-sent-")));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const uploads = join(root, "uploads");
+  await mkdir(uploads);
+  let sent: Uint8Array<ArrayBuffer> = new Uint8Array();
+  const id = "a".repeat(24);
+  const progress = { id, path: "uploads/plan.txt", size: 0, offset: 0 };
+  const { api } = host(async (path) => {
+    const names = await readdir(uploads);
+    const described = (name: string) => ({
+      name,
+      path: join(uploads, name),
+      is_directory: false,
+      size: 3,
+      mtime: 1,
+    });
+    if (path === "/api/files") return { path: uploads, root, entries: names.map(described) };
+    if (path === "/api/files/mkdir")
+      return { root, entry: { ...described("uploads"), path: uploads, is_directory: true } };
+    if (!path.endsWith("/finish")) return progress;
+    const name = names.length ? `plan (${names.length + 1}).txt` : "plan.txt";
+    await writeFile(join(uploads, name), sent);
+    return { entry: { path: `uploads/${name}`, name, folder: false, size: 3, mtime: 1 } };
+  });
+  const folder = {
+    ...api,
+    filesRoot: root,
+    fetch: async (_method: string, _path: string, request?: { body?: unknown }) => {
+      if (request?.body instanceof Uint8Array) sent = new Uint8Array(request.body);
+      return Response.json(progress);
+    },
+  };
+  const send = (text: string) =>
+    saveOnce(folder, "uploads/plan.txt", new Uint8Array(Buffer.from(text)));
+  const both = await Promise.all([send("one"), send("one")]);
+  assert.deepEqual(
+    both.map((entry) => entry.name),
+    ["plan.txt", "plan.txt"],
+  );
+  assert.equal((await send("two")).name, "plan (2).txt");
+  assert.equal((await send("two")).name, "plan (2).txt");
+  assert.deepEqual((await readdir(uploads)).sort(), ["plan (2).txt", "plan.txt"]);
 });
 
 test("a page of the working folder comes with the pictures it names from the folder only", async () => {

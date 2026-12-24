@@ -1028,8 +1028,11 @@ test("a private collection is each person's own, a managed one its manager's too
     { context: as(ece) },
   );
   const written: unknown[] = [];
+  const there: { name: string; path: string; is_directory: false; size: number; mtime: null }[] =
+    [];
   hub.api.request = async (_method, path, input) => {
     const folder = { name: "attachments", path: "/w/attachments", is_directory: true };
+    if (path === "/api/files") return input.schema.parse({ ...folder, root: "/w", entries: there });
     if (path === "/api/files/mkdir")
       return input.schema.parse({ root: "/w", entry: { ...folder, size: null, mtime: null } });
     written.push(input.body);
@@ -1041,6 +1044,14 @@ test("a private collection is each person's own, a managed one its manager's too
     { path: "attachments/AGENTS.md.txt", size: 1 },
     { path: "attachments/a receipt.txt", size: 7 },
   ]);
+  // A file copied before is answered as it stands, not beside itself under a numbered name.
+  const copied = { name: "a receipt.txt", path: "/w/attachments/a receipt.txt" };
+  there.push({ ...copied, is_directory: false, size: 7, mtime: null });
+  mkdirSync(join(root, "attachments"));
+  writeFileSync(join(root, "attachments", copied.name), "receipt");
+  assert.deepEqual(await call(apps.files.copy, one, { context: as(ece) }), {
+    path: "attachments/a receipt.txt",
+  });
   await call(apps.files.remove, one, { context: as(ece) });
   await assert.rejects(read(ece), code("NOT_FOUND"));
   await call(company.undo, { id: await latest("appUpload") }, { context: as(boss) });

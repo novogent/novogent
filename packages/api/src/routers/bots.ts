@@ -178,7 +178,8 @@ async function rewritten(
 
 /**
  * Saves a file a person sends in the Bot's own folder of the working folder, under a free name, and
- * returns where it is on disk; null without a working folder or for a name it refuses.
+ * returns where it is on disk; null without a working folder or for a name it refuses. The same file
+ * sent again is the one already there.
  */
 async function keepInFolder(
   hub: HermesHub,
@@ -188,7 +189,7 @@ async function keepInFolder(
 ): Promise<string | null> {
   if (!hub.workspace) return null;
   try {
-    const entry = await folder.save(hub.api, `${botFolder(botId)}/uploads/${name}`, bytes);
+    const entry = await folder.saveOnce(hub.api, `${botFolder(botId)}/uploads/${name}`, bytes);
     return await folder.locate(hub.api, entry.path);
   } catch (error) {
     if (error instanceof folder.FolderUnavailable) return null;
