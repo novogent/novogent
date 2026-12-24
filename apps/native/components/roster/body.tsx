@@ -74,12 +74,31 @@ export function ListFilter() {
   );
 }
 
-/** Today's open tasks by name and how many are done, opening the board. */
+const NO_WORK_KEY = "novogent:roster:no-work";
+
+/**
+ * Today's open tasks by name and how many are done, opening the board. Its place is kept while it
+ * loads, unless there was nothing the last time: a card that came later would push the Bots away
+ * from under a finger.
+ */
 export function TodayWork() {
   const { t } = useTranslation();
   const { roster } = useShell();
+  const { storage } = useSession();
+  const { orpc } = useApi();
+  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
   const today = useTodaysWork(roster.now);
-  if (!today) return null;
+  const [emptyLast] = useState(() => storage.getItem(NO_WORK_KEY) !== null);
+  const nothing = board.isSuccess ? !today : null;
+  useEffect(() => {
+    if (nothing === null) return;
+    if (nothing) storage.setItem(NO_WORK_KEY, "1");
+    else storage.removeItem(NO_WORK_KEY);
+  }, [nothing, storage]);
+  if (!today)
+    return board.isPending && !emptyLast ? (
+      <View className="min-h-18 rounded-3xl bg-elevated shadow-card" />
+    ) : null;
   const line = today.line ?? t("board.offline");
   const { count } = today;
   return (
@@ -123,8 +142,8 @@ export function TodayWork() {
   );
 }
 
-/** How long the rows wait for the groups and today's work, which would push them down later. */
-const REST_WAIT_MS = 1000;
+/** How long the rows wait for the first list of groups, which would push them down later. */
+const GROUPS_WAIT_MS = 1000;
 
 /**
  * The roster in whatever state it is in: loading, what went wrong when nothing can be shown, the
@@ -133,18 +152,16 @@ const REST_WAIT_MS = 1000;
 export function RosterBody() {
   const { t } = useTranslation();
   const { roster, groups } = useShell();
-  const { orpc } = useApi();
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
   const [waited, setWaited] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setWaited(true), REST_WAIT_MS);
+    const timer = setTimeout(() => setWaited(true), GROUPS_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   if (
     roster.status === "loading" ||
-    (roster.rows.length > 0 && (groups.status === "loading" || board.isPending) && !waited)
+    (roster.rows.length > 0 && groups.status === "loading" && !waited)
   )
     return <ListSkeleton rows={4} />;
   if (roster.rows.length === 0) {

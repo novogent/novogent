@@ -111,7 +111,12 @@ function open(workspace: Workspace, personId: string, kept: string, onLost: () =
     return opened;
   });
   const client: AppRouterClient = createORPCClient(
-    new DynamicLink((_options, path) => (LIVE_STREAMS.has(path.join(".")) ? live : requests)),
+    new DynamicLink(async (_options, path) => {
+      if (!LIVE_STREAMS.has(path.join("."))) return requests;
+      // A socket opened before the address is known fails, and the app would start as cut off.
+      await door.wait();
+      return live;
+    }),
   );
   const storage = storageOf(id);
   keepStorageFor(storage, personId);
