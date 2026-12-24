@@ -54,6 +54,12 @@ export const notifications: Catalog["notifications"] = {
       edit: "“{{title}}” senin değişikliğinden sonra düzenlendi.",
     },
     ruleSettledHidden: "Bir kural değişikliğin yanıtlandı",
+    botLeft: {
+      title: "{{name}} silindi",
+      moved: "İşleri {{to}} devraldı. Rutin: {{count}}, açık görev: {{cards}}.",
+      asked: "Ona bağlı işler kalmıştı. {{lead}} bunları düzenliyor.",
+      both: "İşleri {{to}} devraldı. Rutin: {{count}}, açık görev: {{cards}}. Kalanını {{lead}} düzenliyor.",
+    },
     companyBudget: "Çalışma alanı bütçesi",
     budgetWarned: "Bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",
     budgetStopped: "Durdu: bu ayki {{limit}} bütçesinin {{spent}} kadarını harcadı",

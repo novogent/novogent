@@ -286,6 +286,8 @@ export function hearsOf(
   if (OF_USE.has(fact.kind) && !access.uses(fact.botId)) return false;
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;
   switch (fact.kind) {
+    case "botLeft":
+      return access.owner;
     case "ruleSettled":
     case "test":
       return true;

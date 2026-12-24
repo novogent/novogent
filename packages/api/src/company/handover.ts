@@ -49,19 +49,19 @@ async function remembers(context: Context, lead: string): Promise<boolean> {
  * Hands the team `from` leads to `to`: everyone who reports to `from` reports to `to`; `to` takes
  * the place of `from` in the chart (whom it reports to) unless `to` is above `from`; the team's
  * budget moves when `to` has none; its working rules move; and while memory is on, the team's memory
- * moves to `to`'s.
+ * moves to `to`'s. `gone`: the lead is a Bot that was deleted.
  */
 export async function handOver(
   context: Context,
   actor: Actor,
-  input: { from: string; to: string },
+  input: { from: string; to: string; gone?: boolean },
   now = Date.now(),
 ) {
   const { db } = context;
   const { from, to } = input;
   const desk = organizationDesk(context);
   if (from === to) throw new ReportingCycle(to);
-  if (!(await desk.exists(from))) throw new MemberNotFound(from);
+  if (!input.gone && !(await desk.exists(from))) throw new MemberNotFound(from);
   if (!(await desk.exists(to))) throw new MemberNotFound(to);
 
   const before = await db.select().from(orgMember);

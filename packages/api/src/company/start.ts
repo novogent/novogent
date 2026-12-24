@@ -3,6 +3,7 @@ import { unavailable } from "./callbacks";
 import { activeBinding, BindingError } from "./bindings";
 import type { RemoteHome } from "./remote";
 import { followNewBots } from "./bots";
+import { followDepartures } from "./departures";
 import { discoverBots, directoryOf } from "./identity";
 
 import type { Database } from "@novogent/db";
@@ -138,6 +139,7 @@ export function startCompany(
     try {
       const hub = await options.hermes();
       const newBots = followNewBots(options, hub, { log: options.log });
+      const lookForDepartures = followDepartures(options, options.log);
       const writePrompts = async () => {
         const { policy } = await readPolicy(options.db);
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
@@ -254,6 +256,7 @@ export function startCompany(
           if (await keepWorkPlace(options.db, hub))
             options.log("company: Hermes had lost the rule on where Bots work, and has it again");
           await newBots.look();
+          await lookForDepartures();
         },
         log: options.log,
       });

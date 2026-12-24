@@ -106,16 +106,19 @@ export function useBotCopy({
   };
 }
 
-/** Deletes a Bot with everything of its own, which cannot be undone; `gone` leaves its pages. */
+/**
+ * Deletes a Bot with everything of its own, which cannot be undone; `gone` leaves its pages. Its
+ * routines and open tasks go to the Bot `remove` names, or its lead is asked to see to them.
+ */
 export function useDeleteBot(bot: Pick<Bot, "id" | "name">, gone: () => void) {
   const { t } = useTranslation();
   const { client, tell } = useApi();
   const queryClient = useQueryClient();
   const [deleting, setDeleting] = useState(false);
-  const remove = async () => {
+  const remove = async (successor?: string) => {
     setDeleting(true);
     try {
-      await client.botAdmin.delete({ botId: bot.id });
+      await client.botAdmin.delete({ botId: bot.id, ...(successor ? { successor } : {}) });
       tell({ text: t("botEditor.deleted", { name: bot.name }) });
       void queryClient.invalidateQueries();
       gone();

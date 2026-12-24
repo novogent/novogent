@@ -145,8 +145,11 @@ export const botEditor = {
   },
   delete: "Delete Bot",
   deleteTitle: "Delete {{name}}?",
-  deleteBody:
-    "Its chat, its memory, what it learned and its routines go with it. This can’t be undone.",
+  deleteBody: "Its chat, its memory and what it learned go with it. This can’t be undone.",
+  successor: "Who takes over its work",
+  successorHint: "Its routines, open tasks and team go to this Bot.",
+  successorLead: "Its lead decides",
+  successorLeadHint: "Its lead, or your main Bot, gets the list of its work and hands it on.",
   deleteConfirm: "Delete {{name}}",
   deleteConfirmBot: "Delete this Bot",
   deleting: "Deleting…",

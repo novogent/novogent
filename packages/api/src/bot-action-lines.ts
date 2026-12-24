@@ -550,7 +550,10 @@ export const ACTION_LINES: {
       update: "Change a Bot's name, title (role), colour, avatar or picture: rename a Bot.",
       setInstructions: "Change a Bot's instructions: who it is and how it works.",
       setAnswerStyle: "Set how a Bot answers: its tone, length and rules (answer style).",
-      delete: "Delete a Bot with its chat, memory, skills and routines.",
+      delete:
+        "Delete a Bot with its chat, memory and skills. Name a successor and its routines, open cards and team go there.",
+      departures: "List deleted Bots whose routines no Bot has taken over.",
+      moveWork: "Move the routines, open cards and team of a deleted Bot to another Bot.",
       export: "Export a Bot as a file.",
       import: "Bring a Bot in from a file.",
       week: "Read what a Bot did this week and what it cost.",

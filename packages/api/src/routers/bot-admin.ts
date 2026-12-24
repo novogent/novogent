@@ -1,11 +1,21 @@
-import { eventIterator } from "@orpc/server";
+import { eventIterator, ORPCError } from "@orpc/server";
 import { z } from "zod";
+import type { Access } from "../access/access";
+import { askerOf, standingOf } from "../access/authority";
 import { onOwnDevice } from "../access/own-device";
 import { followMaking } from "../bot-making";
 import { changeInstructions, recordInstructions } from "../company/instructions";
 import { conversationFor } from "../company/conversations";
-import { BindingError } from "../company/bindings";
+import { activeBinding, BindingError } from "../company/bindings";
 import { decisionDesk } from "../company/decisions";
+import {
+  DepartureNotFound,
+  forgetDeparture,
+  moveWork,
+  openDepartures,
+  recordDeparture,
+  settleDeparture,
+} from "../company/departures";
 import { ruleDesk } from "../company/rules";
 import { runProfile, showProfile } from "../company/profile-dispatch";
 import { editDraft } from "../company/profile-actions";
@@ -54,6 +64,13 @@ const arrivalSchema = z.object({
 /** Whether a call says that somebody read what the Bot brings. */
 const vouches = (input: unknown) =>
   typeof input === "object" && input !== null && Reflect.get(input, "reviewed") !== undefined;
+
+function requireOwnersWork(access: Access): void {
+  if (!access.ownersWork)
+    throw new ORPCError("FORBIDDEN", {
+      message: "Only an owner, or a routine or card an owner set, moves a deleted Bot's work.",
+    });
+}
 
 export const botAdminRouter = {
   /** One Bot with what it is told and the technical facts its page lists under Details. */
@@ -192,14 +209,76 @@ export const botAdminRouter = {
       }),
     })),
 
-  /** Deletes a Bot with its chat, memory, skills and routines. This cannot be undone. */
+  /**
+   * Deletes a Bot with its chat, memory and skills. This cannot be undone. Its routines, open cards
+   * and team go to `successor`; without one, a card gives its lead or the main Bot what is left to
+   * hand on, and `moveWork` does it. The owners are told either way.
+   */
   delete: superadminProcedure
-    .input(botInput)
-    .output(z.object({ deleted: z.boolean() }))
+    .input(botInput.extend({ successor: botIdSchema.optional() }))
+    .output(
+      z.object({
+        deleted: z.boolean(),
+        /** What went to the successor; null without one. */
+        moved: z.object({ routines: z.number(), cards: z.number() }).nullable(),
+      }),
+    )
     .handler(async ({ context, input, signal }) => {
-      await runProfile(context, input.botId, { op: "delete" }, signal);
-      decisionDesk(context).ruleChanged(await ruleDesk(context.db).forgetBot(input.botId));
-      return { deleted: true };
+      const { botId, successor } = input;
+      if (successor === botId)
+        throw new ORPCError("BAD_REQUEST", { message: "Name another Bot to take its work over." });
+      if (successor) await activeBinding(context.db, successor);
+      await recordDeparture(context, botId, askerOf(context), successor ?? null);
+      try {
+        await runProfile(context, botId, { op: "delete" }, signal);
+      } catch (error) {
+        await forgetDeparture(context.db, botId);
+        throw error;
+      }
+      decisionDesk(context).ruleChanged(await ruleDesk(context.db).forgetBot(botId));
+      // The Bot is gone by now; what could not be moved at once, the server's own look tries again.
+      const moved = await settleDeparture(context, context.actor, botId, successor ?? null).catch(
+        () => null,
+      );
+      return {
+        deleted: true,
+        moved: moved && { routines: moved.routines, cards: moved.cards },
+      };
+    }),
+
+  /** The Bots that were deleted and whose routines no Bot has taken over, with the routines' names. */
+  departures: protectedProcedure
+    .output(
+      z.array(
+        z.object({
+          botId: botIdSchema,
+          name: z.string(),
+          leftAt: z.number(),
+          routines: z.array(z.string()),
+        }),
+      ),
+    )
+    .handler(({ context }) => {
+      requireOwnersWork(context.access);
+      return openDepartures(context.db);
+    }),
+
+  /**
+   * Moves the routines, open cards and team of a deleted Bot to the Bot `to`. Each routine runs for the
+   * person it ran for before. `left` says what was not carried over; a repeat goes on from there.
+   */
+  moveWork: protectedProcedure
+    .input(botInput.extend({ to: botIdSchema }))
+    .output(z.object({ routines: z.number(), cards: z.number(), left: z.array(z.string()) }))
+    .handler(async ({ context, input }) => {
+      requireOwnersWork(context.access);
+      await activeBinding(context.db, input.to);
+      return moveWork(context, context.actor, input.botId, input.to, standingOf(context)).catch(
+        (error: unknown) => {
+          if (error instanceof DepartureNotFound) throw new ORPCError("NOT_FOUND");
+          throw error;
+        },
+      );
     }),
 
   /** The Bot as a file to keep or bring into another Novogent or Hermes; keys and sign-ins stay here. */

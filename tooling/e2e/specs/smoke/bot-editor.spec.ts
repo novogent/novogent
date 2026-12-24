@@ -82,6 +82,9 @@ async function deleteBot(page: Page, bot: string): Promise<void> {
   await page.goto(`/bots/${bot}/about`);
   await page.locator("main #bot-delete").click({ timeout: 60_000 });
   await expect(sheet(page).getByRole("heading")).toBeVisible();
+  // The first choice leaves the work to its lead; the next is a Bot that takes it over.
+  await sheet(page).locator('[data-name="successor"]').click(ACT);
+  await page.getByRole("option").nth(1).click(ACT);
   await sheet(page).locator('button[name="confirm-delete"]').click(ACT);
   await expect(page).toHaveURL(/\/$/, { timeout: 120_000 });
   // Hermes lists a deleted profile until its gateway's next rescan; the roster drops it at once.

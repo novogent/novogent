@@ -58,6 +58,10 @@ export type NoteKey =
   | "notifications.note.ruleSettled.undo"
   | "notifications.note.ruleSettled.edit"
   | "notifications.note.ruleSettledHidden"
+  | "notifications.note.botLeft.title"
+  | "notifications.note.botLeft.moved"
+  | "notifications.note.botLeft.asked"
+  | "notifications.note.botLeft.both"
   | "notifications.note.companyBudget"
   | "notifications.note.budgetWarned"
   | "notifications.note.budgetStopped"
@@ -260,6 +264,24 @@ export function noteText(
         title: t("notifications.note.ruleTitle"),
         body: t("notifications.note.rulesWaiting", { count: fact.count }),
       };
+    case "botLeft": {
+      const work = { count: fact.routines, cards: fact.cards, to: oneLine(fact.to ?? "") };
+      const lead = oneLine(fact.lead ?? "");
+      const moved = fact.to !== null && fact.routines + fact.cards > 0;
+      return {
+        title: clip(
+          t("notifications.note.botLeft.title", { name: oneLine(fact.name) }),
+          NOTE_TITLE_MAX,
+        ),
+        body: clip(
+          moved && fact.lead
+            ? t("notifications.note.botLeft.both", { ...work, lead })
+            : moved
+              ? t("notifications.note.botLeft.moved", work)
+              : t("notifications.note.botLeft.asked", { lead }),
+        ),
+      };
+    }
     case "ruleSettled":
       return {
         title: t("notifications.note.ruleTitle"),

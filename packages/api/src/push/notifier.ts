@@ -220,6 +220,8 @@ const tagOf = (fact: NoteFact) => {
       return "novogent-rules-waiting";
     case "ruleSettled":
       return `novogent-rule-${fact.title}`;
+    case "botLeft":
+      return `novogent-bot-left-${fact.name}`;
     case "budget":
       return `novogent-budget-${fact.plan ? "plan" : fact.team ? `team-${fact.team}` : fact.botId || "company"}`;
     case "card":
@@ -258,6 +260,7 @@ const OF_NO_BOT: ReadonlySet<NoteFact["kind"]> = new Set([
   "rule",
   "rulesWaiting",
   "ruleSettled",
+  "botLeft",
 ]);
 
 /** Where opening the note goes: the page of what it is about, a reply's own place in its chat. */
@@ -289,6 +292,8 @@ const hrefOf = (fact: NoteFact) => {
       return "/company/decisions";
     case "ruleSettled":
       return "/company/rules";
+    case "botLeft":
+      return "/company/board";
     case "budget":
       return "/company/budget";
     case "card":

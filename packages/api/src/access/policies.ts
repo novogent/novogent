@@ -361,6 +361,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     setInstructions: manage,
     setAnswerStyle: manage,
     delete: owner,
+    departures: OWNERS_WORK,
+    moveWork: OWNERS_WORK,
     export: owner,
     import: owner,
     week: manage,

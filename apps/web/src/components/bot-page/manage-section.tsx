@@ -4,6 +4,8 @@ import { homeOf, mayDeleteBot, useBotCopy, useDeleteBot } from "@novogent/core/q
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
+import { Field } from "@novogent/ui/components/field";
+import { Select } from "@novogent/ui/components/select";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, Download, Share2 } from "lucide-react";
@@ -13,6 +15,7 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { ArrivalSheet } from "@/components/bot-editor/arrival-review";
 import { ShareTemplateSheet } from "@/components/bot-editor/share-template";
+import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Section } from "@/components/page";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
@@ -178,6 +181,11 @@ function DeleteDialog({
     onOpenChange(false);
     void navigate({ to: "/", replace: true });
   });
+  const { roster } = useShell();
+  const [successor, setSuccessor] = useState("");
+  const others = useBotOptions(
+    roster.rows.flatMap((row) => (row.bot && row.id !== bot.id ? [row.bot] : [])),
+  );
   const name = botButtonName(bot.name);
 
   return (
@@ -189,12 +197,29 @@ function DeleteDialog({
       <div className="flex flex-col items-center text-center">
         <BotFace botId={bot.id} hue={bot.hue} size={64} state={deleting ? "working" : "idle"} />
         <p className="mt-4 text-subhead text-ink-2 text-pretty">{t("botEditor.deleteBody")}</p>
+        <Field
+          className="mt-6 w-full text-start"
+          label={t("botEditor.successor")}
+          hint={t(successor ? "botEditor.successorHint" : "botEditor.successorLeadHint")}
+        >
+          {({ id, describedBy }) => (
+            <Select
+              id={id}
+              name="successor"
+              value={successor}
+              onValueChange={setSuccessor}
+              options={[{ value: "", label: t("botEditor.successorLead") }, ...others]}
+              disabled={deleting}
+              aria-describedby={describedBy}
+            />
+          )}
+        </Field>
         <div className="mt-6 grid w-full gap-2">
           <Button
             variant="danger"
             size="lg"
             name="confirm-delete"
-            onClick={() => void remove()}
+            onClick={() => void remove(successor || undefined)}
             busy={deleting}
           >
             <span className="truncate">

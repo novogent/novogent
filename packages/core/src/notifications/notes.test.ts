@@ -65,6 +65,12 @@ const ENGLISH: Record<NoteKey, string> = {
   "notifications.note.ruleSettled.undo": "Your change to “{{title}}” was undone.",
   "notifications.note.ruleSettled.edit": "“{{title}}” was edited after your change.",
   "notifications.note.ruleSettledHidden": "Your change to a rule was answered",
+  "notifications.note.botLeft.title": "{{name}} was deleted",
+  "notifications.note.botLeft.moved":
+    "Work moved to {{to}}. Routines: {{count}}, open tasks: {{cards}}.",
+  "notifications.note.botLeft.asked": "Work still depended on it. {{lead}} is sorting it out.",
+  "notifications.note.botLeft.both":
+    "Work moved to {{to}}. Routines: {{count}}, open tasks: {{cards}}. {{lead}} is sorting out the rest.",
   "notifications.note.companyBudget": "Company budget",
   "notifications.note.budgetWarned": "Spent {{spent}} of its {{limit}} budget this month",
   "notifications.note.budgetStopped": "Stopped: spent {{spent}} of its {{limit}} budget this month",

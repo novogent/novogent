@@ -52,6 +52,12 @@ export const notifications = {
       edit: "“{{title}}” was edited after your change.",
     },
     ruleSettledHidden: "Your change to a rule was answered",
+    botLeft: {
+      title: "{{name}} was deleted",
+      moved: "Work moved to {{to}}. Routines: {{count}}, open tasks: {{cards}}.",
+      asked: "Work still depended on it. {{lead}} is sorting it out.",
+      both: "Work moved to {{to}}. Routines: {{count}}, open tasks: {{cards}}. {{lead}} is sorting out the rest.",
+    },
     companyBudget: "Workspace budget",
     budgetWarned: "Spent {{spent}} of its {{limit}} budget this month",
     budgetStopped: "Stopped: spent {{spent}} of its {{limit}} budget this month",

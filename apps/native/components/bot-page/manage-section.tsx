@@ -203,6 +203,9 @@ function DeleteSheet({
         <Text size="subhead" tone="ink-2" className="text-center">
           {t("botEditor.deleteBody")}
         </Text>
+        <Text size="subhead" tone="ink-2" className="text-center">
+          {t("botEditor.successorLeadHint")}
+        </Text>
       </View>
     </Sheet>
   );

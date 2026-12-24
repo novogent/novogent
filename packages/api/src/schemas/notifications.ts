@@ -341,6 +341,19 @@ export type NoteFact =
       outcome: "keep" | "undo" | "edit";
       note: string | null;
     }
+  /**
+   * A Bot was deleted: what of its work went to `to`, or that `lead` was given the rest to hand on.
+   */
+  | {
+      kind: "botLeft";
+      botId: "";
+      botName: "";
+      name: string;
+      to: string | null;
+      lead: string | null;
+      routines: number;
+      cards: number;
+    }
   /** A card the Bot raised shows on the Hub: just raised, or back after being postponed. */
   | (About & {
       kind: "card";
