@@ -1,4 +1,3 @@
-import type { Topic } from "@novogent/api/schemas/topics";
 import {
   filteredLines,
   groupRosterRow,
@@ -8,7 +7,7 @@ import {
   type RosterLine,
   type RosterRow,
 } from "@novogent/core";
-import { useRowTopicList, useSectionChanges, useStartingTopic } from "@novogent/core/queries";
+import { useRowTopicList, useSectionChanges } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
@@ -24,7 +23,6 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
-  ChevronUp,
   FolderOutput,
   FolderPlus,
   House,
@@ -40,13 +38,12 @@ import { Pressable, View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { useShell } from "@/components/shell/shell-context";
-import { TopicMenu } from "@/components/topics/topic-menu";
-import { TopicRow } from "@/components/topics/topic-row";
 import { useStartTopic } from "@/components/topics/use-topics";
 import { go } from "@/lib/go";
 
 import { GroupRow } from "./group-row";
 import { BotRow } from "./row";
+import { RowTopics } from "./row-topics";
 
 /** Section changes from the list and its menus. */
 export function useSectionActions() {
@@ -91,7 +88,9 @@ export function RosterList() {
     <>
       <Card className="px-1">
         {kept
-          ? kept.map((line) => <Line key={lineKey(line)} line={line} />)
+          ? kept.map((line, at) => (
+              <Line key={lineKey(line)} line={line} last={!isRow(kept[at + 1])} />
+            ))
           : blocks.map((block, index) => (
               <View key={block.id}>
                 {block.header ? (
@@ -101,8 +100,8 @@ export function RosterList() {
                     down={blocks[index + 1]?.place ?? null}
                   />
                 ) : null}
-                {block.lines.map((line) => (
-                  <Line key={lineKey(line)} line={line} />
+                {block.lines.map((line, at) => (
+                  <Line key={lineKey(line)} line={line} last={!isRow(block.lines[at + 1])} />
                 ))}
               </View>
             ))}
@@ -115,12 +114,22 @@ export function RosterList() {
 const lineKey = (line: RosterLine) =>
   line.kind === "empty" ? `empty:${line.sectionId}` : `${line.kind}:${line.row.id}`;
 
-function Line({ line }: { line: RosterLine }) {
+/** A Bot or group row, which draws a hairline under itself when another row follows. */
+const isRow = (line: RosterLine | undefined) => line?.kind === "row" || line?.kind === "group";
+
+function Line({ line, last }: { line: RosterLine; last: boolean }) {
   const { t } = useTranslation();
   const { roster, selectedGroup } = useShell();
-  if (line.kind === "row") return <BotLine row={line.row} />;
+  if (line.kind === "row") return <BotLine row={line.row} last={last} />;
   if (line.kind === "group")
-    return <GroupRow row={line.row} now={roster.now} selected={line.row.id === selectedGroup} />;
+    return (
+      <GroupRow
+        row={line.row}
+        now={roster.now}
+        selected={line.row.id === selectedGroup}
+        last={last}
+      />
+    );
   return (
     <Text size="footnote" tone="ink-2" className="px-4 pt-1 pb-3">
       {t("sections.emptyTouch")}
@@ -128,92 +137,32 @@ function Line({ line }: { line: RosterLine }) {
   );
 }
 
-/** How many topics stand under a Bot before the person asks for more. */
-const SHOWN = 3;
-
-function BotLine({ row }: { row: RosterRow }) {
-  const { t } = useTranslation();
+function BotLine({ row, last }: { row: RosterRow; last: boolean }) {
   const { roster, wide, selectedId } = useShell();
   const [menu, setMenu] = useState(false);
-  const [room, setRoom] = useState(SHOWN);
-  const [topicMenu, setTopicMenu] = useState<Topic | null>(null);
-  const start = useStartTopic(row.id);
-  const starting = useStartingTopic(row.id);
   const here = wide && row.id === selectedId;
   const topics = useRowTopicList(row, { seen: true, opens: here });
-  const running = topics.list.filter((topic) => topic.running).length;
-  const count = t("topics.count", { count: topics.list.length });
   return (
     <View className={topics.open ? "rounded-2xl bg-fill-1" : ""}>
       <BotRow
         row={row}
         now={roster.now}
         selected={here}
+        last={last || topics.open}
         onMenu={() => setMenu(true)}
-        end={
-          topics.list.length > 0 ? (
-            <Pressable
-              testID={`topics-${row.id}`}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: topics.open }}
-              accessibilityLabel={[
-                row.bot.name,
-                count,
-                running > 0 ? t("topics.running", { count: running }) : null,
-              ]
-                .filter(Boolean)
-                .join(", ")}
-              hitSlop={8}
-              onPress={topics.toggle}
-              className="me-2 min-h-7 flex-row items-center gap-1 rounded-full bg-fill-1 px-2.5 active:bg-fill-2"
-            >
-              {running > 0 && !topics.open ? (
-                <View className="size-1.75 rounded-full bg-success" />
-              ) : null}
-              <Text size="caption" tone="ink-2" strong className="tabular-nums">
-                {count}
-              </Text>
-              <Icon icon={topics.open ? ChevronUp : ChevronDown} size={12} tone="ink-2" />
-            </Pressable>
-          ) : null
+        topics={
+          topics.list.length > 0
+            ? {
+                count: topics.list.length,
+                running: topics.list.filter((topic) => topic.running).length,
+                open: topics.open,
+                onToggle: topics.toggle,
+              }
+            : null
         }
       />
-      {topics.open ? (
-        <View className="ps-14 pb-1">
-          {topics.list.slice(0, room).map((topic) => (
-            <TopicRow
-              key={topic.id}
-              botId={row.id}
-              topic={topic}
-              onMenu={() => setTopicMenu(topic)}
-            />
-          ))}
-          <View className="flex-row justify-between">
-            {row.can.message ? (
-              <Button variant="quiet" size="sm" icon={Plus} busy={starting} onPress={start}>
-                {t("topics.new")}
-              </Button>
-            ) : (
-              <View />
-            )}
-            {topics.list.length > SHOWN ? (
-              <Button
-                variant="quiet"
-                size="sm"
-                onPress={() => setRoom((was) => (was < topics.list.length ? was + 20 : SHOWN))}
-              >
-                {room < topics.list.length
-                  ? t("topics.showMore", { count: topics.list.length - room })
-                  : t("topics.showLess")}
-              </Button>
-            ) : null}
-          </View>
-        </View>
-      ) : null}
+      {topics.open ? <RowTopics row={row} topics={topics.list} /> : null}
       <BotMenu row={row} open={menu} onClose={() => setMenu(false)} />
-      {topicMenu ? (
-        <TopicMenu botId={row.id} topic={topicMenu} onClose={() => setTopicMenu(null)} />
-      ) : null}
     </View>
   );
 }

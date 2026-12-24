@@ -60,10 +60,12 @@ export function GroupRow({
   row,
   now,
   selected,
+  last,
 }: {
   row: GroupRosterRow;
   now: number;
   selected: boolean;
+  last: boolean;
 }) {
   const { t } = useTranslation();
   const words = useRosterWords();
@@ -125,6 +127,7 @@ export function GroupRow({
         loud={row.face !== "idle"}
         unread={row.unread}
         selected={selected}
+        last={last}
         spoken={[group.name, line, time, row.unread ? t("groups.roster.unread") : null]
           .filter(Boolean)
           .join(", ")}

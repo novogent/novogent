@@ -1,6 +1,8 @@
 import { type AskNeed, keptBy, type RosterFace, type RosterRow, rosterWords } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
+import { Icon } from "@novogent/ui-native/components/icon";
 import { Text } from "@novogent/ui-native/components/text";
+import { ChevronDown, ChevronUp } from "lucide-react-native";
 import { type ReactNode, useMemo } from "react";
 import { Pressable, View } from "react-native";
 
@@ -57,9 +59,35 @@ export function PresenceDot({ face }: { face: RosterFace }) {
   );
 }
 
+/** The Bot's topics as its row offers them: how many, how many are at work, and their list. */
+export interface RowTopicsChip {
+  count: number;
+  running: number;
+  open: boolean;
+  onToggle: () => void;
+}
+
+/** The chip's look; the row draws it once unseen, to end its second line before the button. */
+function ChipFace({ topics, className }: { topics: RowTopicsChip; className: string }) {
+  const { t } = useTranslation();
+  return (
+    <View
+      className={`min-h-7 flex-row items-center gap-1 rounded-full ps-2.25 pe-1.75 ${className}`}
+    >
+      {topics.running > 0 && !topics.open ? (
+        <View className="size-1.75 rounded-full bg-success" />
+      ) : null}
+      <Text size="caption" tone="ink-2" strong className="tabular-nums">
+        {t("topics.count", { count: topics.count })}
+      </Text>
+      <Icon icon={topics.open ? ChevronUp : ChevronDown} size={12} tone="ink-2" />
+    </View>
+  );
+}
+
 /**
  * The box of every row in the list: art, a name with the time it last moved, and a second line with
- * a dot at its end while something is unread.
+ * a dot at its end while something is unread. A hairline under the words parts it from the next.
  */
 export function RowFrame({
   art,
@@ -67,7 +95,8 @@ export function RowFrame({
   time,
   line,
   lead,
-  end,
+  topics = null,
+  last = false,
   muted = false,
   loud = false,
   unread,
@@ -77,6 +106,7 @@ export function RowFrame({
   onLongPress,
   menuLabel,
   testID,
+  topicsID,
 }: {
   art: ReactNode;
   name: string;
@@ -84,8 +114,10 @@ export function RowFrame({
   line: string;
   /** Before the second line, such as what the Bot waits for. */
   lead?: ReactNode;
-  /** After the second line, such as the topics' button. */
-  end?: ReactNode;
+  /** The button at the end of the second line, for a Bot with topics. */
+  topics?: RowTopicsChip | null;
+  /** The last row of its group: no hairline under it. */
+  last?: boolean;
   muted?: boolean;
   loud?: boolean;
   unread: boolean;
@@ -97,9 +129,15 @@ export function RowFrame({
   /** What a screen reader offers for the long press. */
   menuLabel?: string;
   testID?: string;
+  topicsID?: string;
 }) {
+  const { t } = useTranslation();
   return (
-    <View className="flex-row items-center">
+    <View>
+      {topics?.open ? (
+        // The rail of the topics below starts under the face.
+        <View className="absolute start-8.25 top-1/2 bottom-0 mt-6.25 w-0.5 bg-line-strong" />
+      ) : null}
       <Pressable
         testID={testID}
         accessibilityRole="button"
@@ -113,12 +151,18 @@ export function RowFrame({
         }}
         onPress={onPress}
         onLongPress={onLongPress}
-        className={`min-h-16 flex-1 flex-row items-center gap-3 rounded-2xl px-3 py-2 active:bg-fill-2 ${selected ? "bg-fill-1" : ""}`}
+        className={`min-h-16 flex-row items-center gap-3 rounded-2xl px-3 active:bg-fill-2 ${selected ? "bg-fill-1" : ""}`}
       >
         {art}
-        <View className="flex-1 gap-0.5">
+        <View
+          className={`flex-1 justify-center gap-0.75 self-stretch border-b py-2 ${last ? "border-transparent" : "border-line"}`}
+        >
           <View className="flex-row items-baseline gap-2">
-            <Text strong tone={muted ? "ink-2" : "ink"} numberOfLines={1} className="flex-1">
+            <Text
+              tone={muted ? "ink-2" : "ink"}
+              numberOfLines={1}
+              className="flex-1 font-heading leading-5"
+            >
               {name}
             </Text>
             {time ? (
@@ -138,10 +182,29 @@ export function RowFrame({
               {line}
             </Text>
             {unread ? <View className="size-2.5 rounded-full bg-accent" /> : null}
+            {topics ? <ChipFace topics={topics} className="-my-0.75 opacity-0" /> : null}
           </View>
         </View>
       </Pressable>
-      {end}
+      {topics ? (
+        <Pressable
+          testID={topicsID}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: topics.open }}
+          accessibilityLabel={[
+            name,
+            t("topics.count", { count: topics.count }),
+            topics.running > 0 ? t("topics.running", { count: topics.running }) : null,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          hitSlop={{ top: 10, bottom: 6, left: 8, right: 12 }}
+          onPress={topics.onToggle}
+          className="absolute end-3 bottom-1.5 rounded-full bg-fill-1 active:bg-fill-2"
+        >
+          <ChipFace topics={topics} className="" />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -151,13 +214,16 @@ export function BotRow({
   row,
   now,
   selected,
-  end,
+  topics,
+  last,
   onMenu,
 }: {
   row: RosterRow;
   now: number;
   selected: boolean;
-  end?: ReactNode;
+  /** Null while the Bot has no topics. */
+  topics: RowTopicsChip | null;
+  last: boolean;
   onMenu: () => void;
 }) {
   const { t } = useTranslation();
@@ -179,7 +245,9 @@ export function BotRow({
       time={time}
       line={line}
       lead={need ? <NeedTag need={need} /> : null}
-      end={end}
+      topics={topics}
+      topicsID={`topics-${row.id}`}
+      last={last}
       muted={row.face === "offline"}
       loud={live}
       unread={row.unread}
