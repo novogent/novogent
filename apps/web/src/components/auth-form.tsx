@@ -235,6 +235,12 @@ export function AuthForm({
       if (error) fail(errorCodeOf(error));
       else await finish();
     },
+    // The first field to correct takes the focus, once its message is drawn.
+    onSubmitInvalid: () => {
+      requestAnimationFrame(() =>
+        document.querySelector<HTMLElement>('form [aria-invalid="true"]')?.focus(),
+      );
+    },
     validators: {
       onSubmit: z.object({
         name: signUp ? name : z.string(),

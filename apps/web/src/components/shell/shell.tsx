@@ -487,7 +487,11 @@ function useDocumentTitle(roster: RosterState, selectedId: string | null, visibl
   const name = selectedId
     ? (roster.rows.find((row) => row.id === selectedId)?.bot.name ?? null)
     : null;
-  const page = useRouterState({ select: ({ location }) => appPage(location.pathname)?.kind });
+  // A file's page is known by its address with the path it shows.
+  const page = useRouterState({
+    select: ({ location: { pathname, searchStr } }) =>
+      (appPage(pathname) ?? appPage(`${pathname}${searchStr}`))?.kind,
+  });
   const unread = roster.unreadCount;
   useEffect(() => {
     const app = t("app.name");
