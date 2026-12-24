@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 
 import { z } from "zod";
 
-import type { HermesApi } from "./api";
+import { type HermesApi, HermesApiError } from "./api";
 import type { HermesHub } from "./hub";
 import { hermesProcessEnv, profileFolder } from "./install";
 import { readLearningGraph } from "./memory";
@@ -257,6 +257,15 @@ export async function searchSkillHub(
   }));
 }
 
+const hubScanSchema = z.object({
+  verdict: z.string(),
+  summary: z.string().nullish(),
+  policy: z.enum(["allow", "ask", "block"]),
+  findings: z.array(
+    z.object({ severity: z.string(), description: z.string(), file: z.string().nullish() }),
+  ),
+});
+
 export interface HubScan {
   /** Hermes's install policy for this skill: install, ask a person first, or refuse. */
   policy: "allow" | "ask" | "block";
@@ -271,22 +280,17 @@ export async function scanHubSkill(
   profile: string,
   identifier: string,
 ): Promise<HubScan> {
-  const result = await api.request("GET", "/api/skills/hub/scan", {
-    profile,
-    query: { identifier },
-    schema: z.object({
-      verdict: z.string(),
-      summary: z.string().nullish(),
-      policy: z.enum(["allow", "ask", "block"]),
-      findings: z.array(
-        z.object({
-          severity: z.string(),
-          description: z.string(),
-          file: z.string().nullish(),
-        }),
-      ),
-    }),
-  });
+  const result = await api
+    .request("GET", "/api/skills/hub/scan", {
+      profile,
+      query: { identifier },
+      schema: hubScanSchema,
+    })
+    .catch((error: unknown): z.infer<typeof hubScanSchema> => {
+      // Hermes scans no skill it has revoked; its reason stands in the refusal (since 1.1.0).
+      if (!(error instanceof HermesApiError && error.status === 409)) throw error;
+      return { verdict: "revoked", summary: error.reason, policy: "block", findings: [] };
+    });
   return {
     policy: result.policy,
     verdict: result.verdict,
