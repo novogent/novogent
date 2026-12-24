@@ -1,0 +1,95 @@
+# Topics: one started on the phone and read on another device, a branch from one of its messages, and
+# a search that opens a message in another topic.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- evalScript: ${output.word = "Lantern" + Date.now()}
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "bar-topics"
+- extendedWaitUntil:
+    visible:
+      id: "new-topic"
+    timeout: 10000
+- tapOn:
+    id: "new-topic"
+- waitForAnimationToEnd
+- tapOn:
+    id: "composer"
+- inputText: ${output.word}
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Fake reply. ${output.word}.*"
+    timeout: 60000
+- takeScreenshot: topics-new
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: history
+      BOT: default
+      TOPICS: "yes"
+      TEXT: ${output.word}
+- assertTrue: ${output.said === 1}
+
+# The branch holds the chat up to its message, and the topic keeps its own.
+- tapOn:
+    id: "branch-.*"
+    index: 0
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Fake reply. ${output.word}.*"
+    timeout: 30000
+- takeScreenshot: topics-branch
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: history
+      BOT: default
+      TOPICS: "yes"
+      TEXT: ${output.word}
+- assertTrue: ${output.chats === 2}
+
+# From the list of Bots, the search opens the message where it stands.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 40000
+- tapOn:
+    id: "search"
+- extendedWaitUntil:
+    visible:
+      id: "search-field"
+    timeout: 5000
+- inputText: ${output.word}
+- extendedWaitUntil:
+    visible:
+      id: "result-.*"
+      text: "(?s).*${output.word}.*"
+    timeout: 20000
+- takeScreenshot: topics-search
+- tapOn:
+    id: "result-.*"
+    text: "(?s).*${output.word}.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "message-user"
+    timeout: 30000
+- assertVisible:
+    text: "(?s).*${output.word}.*"
+- takeScreenshot: topics-found

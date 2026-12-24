@@ -297,7 +297,7 @@ try {
   const { server } = stack;
   let current: Device | undefined;
   const signsIn = (spec: string) =>
-    /people\.js|parts\/pair\.yaml/.test(readFileSync(join(specsDir, spec), "utf8"));
+    /(people|elsewhere)\.js|parts\/pair\.yaml/.test(readFileSync(join(specsDir, spec), "utf8"));
   if (specs.some(signsIn))
     people = await ownerElsewhere(stack, async (act) => void (await current?.person[act]()));
   // One from before servers named their version, one that has left this app behind and an older one.

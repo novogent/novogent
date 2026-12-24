@@ -1,5 +1,6 @@
 // Has the workspace's owner do ACTION on another device: `pair` answers with a link, `member`
-// with one for a new person who may only write to the Bot ada, `approve?code=` approves the code the
+// with one for a new person who may only write to the Bot ada, `companion` with one for a person who
+// may write to ada and bora, `approve?code=` approves the code the
 // app shows, and `close` signs every other device out. `enroll`, `show` and
 // `leave` give the phone a face, finger or passcode, show it, and take it away. `switcher` opens
 // Android's app switcher, for which Maestro has no key. `cut` and `join` take an Android phone off

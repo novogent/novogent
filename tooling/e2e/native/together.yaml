@@ -1,0 +1,134 @@
+# The phone beside another device: messages that wait for a running reply, one changed and one taken
+# back, a reply stopped, and a decision answered elsewhere. Both devices end with the same chat.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- evalScript: ${output.tag = "" + Date.now()}
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+
+# The reply is held, so what is sent now waits for its end. Its screen
+# never stands still, and a press waits for that only briefly.
+- tapOn:
+    id: "composer"
+    waitToSettleTimeoutMs: 300
+- inputText: "Long job [[scenario: plan hold]]"
+- tapOn:
+    id: "chat-send"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: "chat-stop"
+    timeout: 60000
+- tapOn:
+    id: "composer"
+    waitToSettleTimeoutMs: 300
+- inputText: "First ${output.tag}"
+- tapOn:
+    id: "send-ways"
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 800
+- tapOn:
+    text: "Send after this reply.*|Bu yanıttan sonra gönder.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: "edit-queued"
+    timeout: 20000
+- takeScreenshot: together-waiting
+- tapOn:
+    id: "edit-queued"
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 800
+- eraseText: 60
+- inputText: "Changed ${output.tag}"
+- tapOn:
+    id: "chat-send"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: ".*Changed ${output.tag}.*"
+    timeout: 20000
+- tapOn:
+    id: "composer"
+    waitToSettleTimeoutMs: 300
+- inputText: "Second ${output.tag}"
+- tapOn:
+    id: "send-ways"
+    waitToSettleTimeoutMs: 300
+- waitForAnimationToEnd:
+    timeout: 800
+- tapOn:
+    text: "Send after this reply.*|Bu yanıttan sonra gönder.*"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      id: "take-back"
+      index: 1
+    timeout: 20000
+- takeScreenshot: together-two
+- tapOn:
+    id: "take-back"
+    index: 1
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    notVisible:
+      id: "take-back"
+      index: 1
+    timeout: 20000
+# Its words are back in the box, to change or drop.
+- assertVisible:
+    id: "composer"
+    text: "Second ${output.tag}"
+- eraseText: 60
+- tapOn:
+    id: "chat-stop"
+    waitToSettleTimeoutMs: 300
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Fake reply. Changed ${output.tag}.*"
+    timeout: 90000
+- takeScreenshot: together-after
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: history
+      BOT: default
+      TOPICS: "no"
+      TEXT: ${output.tag}
+- assertTrue: ${output.said === 1}
+
+# A decision the Bot brings, answered on the other device: its card here closes by itself.
+- tapOn:
+    id: "composer"
+- inputText: "Ask me [[scenario: escalate Plan ${output.tag}?|60]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      text: ".*Recorded as a decision.*"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      id: "escalation-waiting"
+    direction: UP
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: decide
+      TEXT: ${output.tag}
+- extendedWaitUntil:
+    notVisible:
+      id: "escalation-waiting"
+    timeout: 30000
+- takeScreenshot: together-decided

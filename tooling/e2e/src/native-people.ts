@@ -47,24 +47,34 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
     if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
     return (await answer.json()) as Record<string, unknown>;
   };
-  /** Somebody who may only write to the Bot `ada`, in a conversation of their own with it. */
-  const newMember = async () => {
+  /** Somebody who may only write to the Bots `names`, with others too when they may `share` them. */
+  const newMember = async (name: string, names: readonly string[], share = false) => {
     const cookies = await signIn(stack, owner);
     const bots = (await rpc(stack, "bots/list", undefined, cookies)) as {
       id: string;
       profileName: string;
     }[];
-    const ada = bots.find((bot) => bot.profileName === "ada");
-    if (!ada) throw new Error("The development Bot ada is missing");
-    const rights = { message: true, share: false, assign: false, manage: false };
-    const token = await createInvitationToken(stack, cookies, "Phone member", [
-      { botId: ada.id, rights },
-    ]);
-    return signUp(stack, newCredentials("Phone member"), token);
+    const theirs = bots.filter((bot) => names.includes(bot.profileName));
+    if (theirs.length !== names.length) throw new Error("A development Bot is missing");
+    const rights = { message: true, share, assign: false, manage: false };
+    const access = theirs.map(({ id }) => ({ botId: id, rights }));
+    const token = await createInvitationToken(stack, cookies, name, access);
+    return signUp(stack, newCredentials(name), token);
   };
-  const act = async (url: URL): Promise<string> => {
-    if (url.pathname === "/pair" || url.pathname === "/member") {
-      const member = url.pathname === "/member" ? await newMember() : undefined;
+  const members: Record<string, () => ReturnType<typeof newMember>> = {
+    "/member": () => newMember("Phone member", ["ada"]),
+    "/companion": () => newMember("Phone companion", ["ada", "bora"], true),
+  };
+  let elsewhere: Awaited<ReturnType<typeof signIn>> | undefined;
+  const act = async (url: URL, body: string): Promise<string> => {
+    if (url.pathname.startsWith("/rpc/")) {
+      elsewhere ??= await signIn(stack, owner);
+      const { input } = JSON.parse(body) as { input?: unknown };
+      const answer = await rpc(stack, url.pathname.slice("/rpc/".length), input, elsewhere);
+      return JSON.stringify(answer ?? null);
+    }
+    if (url.pathname === "/pair" || url.pathname in members) {
+      const member = await members[url.pathname]?.();
       const { code } = await post("/phone/pairing-code", member);
       return `novogent://pair?${new URLSearchParams({ at: stack.server, code: String(code) })}`;
     }
@@ -75,6 +85,7 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
     }
     if (url.pathname === "/close") {
       await post("/revoke-other-sessions");
+      elsewhere = undefined;
       return "";
     }
     const act = url.pathname.slice(1);
@@ -85,10 +96,14 @@ export async function ownerElsewhere(stack: StackUrls, atPhone: (act: PersonAct)
     throw new Error(`Nobody does ${url.pathname}`);
   };
   const listener = createServer((request, response) => {
-    act(new URL(request.url ?? "/", "http://localhost")).then(
-      (text) => response.writeHead(200).end(text),
-      (error: unknown) => response.writeHead(500).end(String(error)),
-    );
+    const url = new URL(request.url ?? "/", "http://localhost");
+    const body = Array.fromAsync(request, String).then((parts) => parts.join(""));
+    void body
+      .then((given) => act(url, given))
+      .then(
+        (text) => response.writeHead(200).end(text),
+        (error: unknown) => response.writeHead(500).end(String(error)),
+      );
   });
   await new Promise<void>((listening) => listener.listen(0, "127.0.0.1", listening));
   return {
