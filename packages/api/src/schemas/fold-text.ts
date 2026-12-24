@@ -59,13 +59,28 @@ function fold(char: string): string {
   return LETTERS[small] ?? latinDigits(small);
 }
 
+/**
+ * What each character folded to. On Android one `normalize` takes about 0.1 ms, so a chat folded
+ * letter by letter froze the phone for seconds; a language's characters are few and come back.
+ */
+const seen = new Map<string, string>();
+const SEEN_MOST = 20_000;
+
+function foldOnce(char: string): string {
+  const known = seen.get(char);
+  if (known !== undefined) return known;
+  const out = fold(char);
+  if (seen.size < SEEN_MOST) seen.set(char, out);
+  return out;
+}
+
 /** The folded text and, for each folded character, the index of the original character it came from. */
 export function foldText(text: string): { folded: string; origin: number[] } {
   let folded = "";
   const origin: number[] = [];
   let index = 0;
   for (const char of text) {
-    const out = fold(char);
+    const out = foldOnce(char);
     for (let i = 0; i < out.length; i++) origin.push(index);
     folded += out;
     index += char.length;
