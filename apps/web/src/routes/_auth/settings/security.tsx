@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { DevicesSection } from "@/components/security/devices";
+import { PairPhoneSection } from "@/components/security/pair-phone";
 import { PasskeysSection } from "@/components/security/passkeys";
 import { PasswordSection } from "@/components/security/password";
 import { AuthRefusal, useDevices } from "@/components/security/queries";
@@ -42,6 +43,7 @@ function SecurityScreen() {
         <>
           <PasskeysSection />
           <PasswordSection email={email} />
+          <PairPhoneSection devices={devices.data} />
           <DevicesSection devices={devices.data} current={current} />
         </>
       )}

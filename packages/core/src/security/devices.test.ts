@@ -38,6 +38,14 @@ test("the desktop app is told from the browser it is built on", () => {
   );
 });
 
+test("the phone app is told from the phone's browser", () => {
+  assert.deepEqual(deviceKind("Novogent/0.0.7 (iPhone)"), {
+    app: "phone",
+    browser: null,
+    system: "iOS",
+  });
+});
+
 test("a missing or unknown agent names nothing", () => {
   assert.deepEqual(deviceKind(null), { app: "browser", browser: null, system: null });
   assert.deepEqual(deviceKind("curl/8.10.1"), { app: "browser", browser: null, system: null });

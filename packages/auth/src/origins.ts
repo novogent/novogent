@@ -46,6 +46,20 @@ export function signInOriginsFor(env: AuthConfig): string[] {
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**
+ * The addresses a pairing code tells a phone, https first. This computer's own loopback names mean
+ * the phone itself there, so they count only in development, where a simulator shares them.
+ */
+export function phoneAddressesFor(env: AuthConfig): string[] {
+  const origins = signInOriginsFor(env).filter(
+    (origin) =>
+      !DEVELOPMENT_ORIGINS.includes(origin) &&
+      (env.NODE_ENV !== "production" || !LOOPBACK.has(new URL(origin).hostname)),
+  );
+  const secure = (origin: string) => origin.startsWith("https:");
+  return [...origins.filter(secure), ...origins.filter((origin) => !secure(origin))];
+}
+
+/**
  * The hosts (`name:port`) of the plain http sign-in addresses outside this computer, such as a
  * local network address. A browser keeps no Secure cookie from them; it does from localhost.
  */

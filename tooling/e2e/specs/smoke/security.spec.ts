@@ -193,3 +193,29 @@ test("a passkey-only member keeps their only passkey, sets a fallback password a
     "the buttons read 'Saving…' and 'Waiting for your passkey…' only while a request runs, which the stack answers in milliseconds",
   );
 });
+
+test("a code on this page signs a phone in, and the phone appears among the devices", async ({
+  page,
+  stack,
+  owner,
+  playwright,
+}) => {
+  await signInHere(page, stack, owner);
+  await openSecurity(page);
+  const made = page.waitForResponse(/\/api\/auth\/phone\/pairing-code$/);
+  await page.locator('[data-action="pair-phone"]').click();
+  const { code } = (await (await made).json()) as { code: string };
+  await expect(page.locator("[data-pairing] [data-qr]")).toBeVisible();
+
+  // The phone: a client with no cookie of this browser.
+  const phone = await playwright.request.newContext({
+    userAgent: "Novogent/0.0.0 (iPhone)",
+    extraHTTPHeaders: { origin: stack.web },
+  });
+  const pair = () => phone.post(`${stack.web}/api/auth/phone/pair`, { data: { code } });
+  expect((await pair()).status()).toBe(200);
+  await expect(page.locator("[data-pairing]")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('[data-action="sign-out-device"]').first()).toBeVisible();
+  expect((await pair()).status(), "the code works once").toBe(400);
+  await phone.dispose();
+});

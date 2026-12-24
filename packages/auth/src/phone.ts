@@ -29,8 +29,9 @@ const pairingInvalid = () =>
  * Pairing a phone: a signed-in device shows a code, and the phone that scans it gets a sign-in of
  * its own, one more device in the person's list. A code works once and for a few minutes, and ends
  * with the sign-in it was made in. It travels in a body, never in a URL the server would log.
+ * `addresses` are where the phone finds this server; without one no code is made.
  */
-export function phonePairing(): BetterAuthPlugin {
+export function phonePairing(addresses: readonly string[]): BetterAuthPlugin {
   return {
     id: "novogent-phone-pairing",
     rateLimit: [
@@ -45,6 +46,7 @@ export function phonePairing(): BetterAuthPlugin {
           const { session } = ctx.context.session;
           // The phone's sign-in is a new one and counts as recent everywhere.
           requireRecentSignIn(ctx, { session });
+          if (addresses.length === 0) return ctx.json({ addresses, code: null, expiresAt: null });
           const code = randomBytes(32).toString("base64url");
           const expiresAt = new Date(Date.now() + PAIRING_LIFETIME_MS);
           await ctx.context.internalAdapter.createVerificationValue({
@@ -52,7 +54,7 @@ export function phonePairing(): BetterAuthPlugin {
             value: JSON.stringify({ userId: session.userId, sessionId: session.id }),
             expiresAt,
           });
-          return ctx.json({ code, expiresAt });
+          return ctx.json({ addresses, code, expiresAt });
         },
       ),
       pairPhone: createAuthEndpoint(

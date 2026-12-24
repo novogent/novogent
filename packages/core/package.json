@@ -9,6 +9,7 @@
     "./desktop": "./src/desktop.ts",
     "./markdown": "./src/chat/markdown.ts",
     "./notifications": "./src/notifications/index.ts",
+    "./pairing-link": "./src/security/pairing-link.ts",
     "./preferences": "./src/settings/preferences.ts",
     "./server-address": "./src/server-address.ts"
   },

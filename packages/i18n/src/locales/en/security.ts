@@ -37,7 +37,18 @@ export const security = {
     changed: "Password changed. Your other devices are signed out.",
     cancel: "Cancel",
   },
+  pairing: {
+    title: "Phone app",
+    body: "Sign your phone in without typing an address or a password.",
+    show: "Show a code",
+    scan: "Scan this code with your phone. It works once, for five minutes, and signs the phone in as you, so show it to nobody else.",
+    done: "Your phone is signed in.",
+    unreachable:
+      "A phone can’t reach this Novogent yet, because it answers only on its own computer. The owner can change that in Settings, Remote access.",
+    failed: "The code couldn’t be made. Check the connection and try again.",
+  },
   devices: {
+    phoneApp: "Novogent phone app",
     title: "Devices",
     footer: "Signing a device out ends its sign-in there. It can sign in again.",
     thisDevice: "This device",

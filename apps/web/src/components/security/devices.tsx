@@ -55,7 +55,12 @@ export function DevicesSection({
       <ListGroup title={t("security.devices.title")} footer={t("security.devices.footer")}>
         {sorted.map((device) => {
           const kind = deviceKind(device.userAgent);
-          const app = kind.app === "desktop" ? t("security.devices.desktop") : kind.browser;
+          const app =
+            kind.app === "desktop"
+              ? t("security.devices.desktop")
+              : kind.app === "phone"
+                ? t("security.devices.phoneApp")
+                : kind.browser;
           const label =
             [app, kind.system].filter(Boolean).join(" · ") || t("security.devices.unknown");
           const here = device.token === current;

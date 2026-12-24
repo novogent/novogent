@@ -66,6 +66,16 @@ test("a code that expired, or whose maker signed out since, signs nothing in", a
   await refuses("A".repeat(43));
 });
 
+test("an installation no phone can reach makes no code", async () => {
+  const local = createAuth(
+    { ...env, NODE_ENV: "production", BETTER_AUTH_URL: env.CORS_ORIGIN },
+    store.db,
+  );
+  const browser = await ownerBrowser(auth);
+  const made = await browser.at(local).call("/phone/pairing-code", {});
+  assert.deepEqual(made.json, { addresses: [], code: null, expiresAt: null });
+});
+
 test("only a recent sign-in makes a code", async () => {
   const stranger = await new AuthWindow(auth).call("/phone/pairing-code", {});
   assert.equal(stranger.status, 401);

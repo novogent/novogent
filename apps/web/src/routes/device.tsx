@@ -1,4 +1,4 @@
-import { DESKTOP_CLIENT_ID } from "@novogent/api/schemas/access";
+import { DESKTOP_CLIENT_ID, PHONE_CLIENT_ID } from "@novogent/api/schemas/access";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -13,7 +13,7 @@ import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { authClient } from "@/lib/auth-client";
 import { errorCodeOf } from "@/lib/errors";
 
-/** A desktop sign-in code with its dash and spaces taken out, or nothing usable. */
+/** An app's sign-in code with its dash and spaces taken out, or nothing usable. */
 const normalizeCode = (raw: string): string | null => {
   const code = raw.replace(/[\s-]/g, "").toUpperCase();
   return /^[A-Z0-9]{4,16}$/.test(code) ? code : null;
@@ -42,6 +42,9 @@ const refusalOf = (error: object): DeviceRefusal => {
 
 type Outcome = "approved" | "denied" | "invalid" | "expired" | "used";
 
+/** The apps whose sign-in this page approves. */
+const APPS: ReadonlySet<unknown> = new Set([DESKTOP_CLIENT_ID, PHONE_CLIENT_ID]);
+
 const OUTCOME = {
   approved: "desktopSignIn.approval.approved",
   denied: "desktopSignIn.approval.denied",
@@ -60,8 +63,8 @@ const outcomeOf = (error: unknown): Outcome | null => {
 };
 
 /**
- * Where the desktop app's sign-in is approved, in the person's own browser: sign in first if
- * needed, compare the code with the one the desktop app shows, then approve or decline it.
+ * Where an app's sign-in is approved, in the person's own browser: sign in first if
+ * needed, compare the code with the one the app shows, then approve or decline it.
  */
 function DeviceScreen() {
   const { t } = useTranslation();
@@ -147,7 +150,7 @@ function Approval({
         ? "approved"
         : check.data.status === "denied"
           ? "denied"
-          : check.data.status !== "pending" || check.data.client_id !== DESKTOP_CLIENT_ID
+          : check.data.status !== "pending" || !APPS.has(check.data.client_id)
             ? "used"
             : null);
 
@@ -164,7 +167,7 @@ function Approval({
       </Page>
     );
   }
-  // Approving gives the desktop a new sign-in, so it takes a recent one here; the person then
+  // Approving gives the app a new sign-in, so it takes a recent one here; the person then
   // presses Approve again.
   if (answer.error instanceof DeviceRefusal && answer.error.code === "SESSION_NOT_FRESH")
     return (

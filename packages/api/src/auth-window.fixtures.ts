@@ -21,9 +21,15 @@ export const sessionSchema = z.object({
 export class AuthWindow {
   private readonly cookies = new Map<string, string>();
   constructor(
-    private readonly auth: Auth,
+    private auth: Auth,
     private readonly userAgent?: string,
   ) {}
+
+  /** The same window, talking to a server with other settings. */
+  at(auth: Auth): this {
+    this.auth = auth;
+    return this;
+  }
 
   async call(path: string, body?: unknown) {
     const response = await this.auth.handler(

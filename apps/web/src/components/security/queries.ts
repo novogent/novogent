@@ -23,11 +23,12 @@ export const AUTH_KEY = ["auth"] as const;
 
 const options = { retry: false, meta: { ownErrorState: true } } as const;
 
-/** The signed-in devices. better-auth lists them only for a recent sign-in. */
-export function useDevices() {
+/** The signed-in devices, looked at again every `refetchInterval` ms. Only a recent sign-in may. */
+export function useDevices(refetchInterval?: number) {
   return useQuery({
     queryKey: [...AUTH_KEY, "devices"],
     queryFn: () => unwrap(authClient.listSessions()),
+    refetchInterval,
     ...options,
   });
 }
@@ -58,6 +59,26 @@ export function setFallbackPassword(newPassword: string): Promise<unknown> {
     authClient
       .$fetch("/password/set", { method: "POST", body: { newPassword }, throw: false })
       .then((answer) => answerSchema.parse(answer)),
+  );
+}
+
+const pairingSchema = z.object({
+  data: z
+    .object({
+      addresses: z.array(z.string()),
+      code: z.string().nullable(),
+      expiresAt: z.coerce.date().nullable(),
+    })
+    .nullable(),
+  error: z.object({ code: z.string().optional() }).nullable(),
+});
+
+/** A one-time code that signs a phone in (packages/auth/src/phone.ts), null where none can come. */
+export function makePairingCode() {
+  return unwrap(
+    authClient
+      .$fetch("/phone/pairing-code", { method: "POST", body: {}, throw: false })
+      .then((answer) => pairingSchema.parse(answer)),
   );
 }
 

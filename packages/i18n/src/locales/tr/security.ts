@@ -41,7 +41,18 @@ export const security: Catalog["security"] = {
     changed: "Parola değişti. Diğer cihazlarının oturumu kapatıldı.",
     cancel: "Vazgeç",
   },
+  pairing: {
+    title: "Telefon uygulaması",
+    body: "Adres ya da şifre yazmadan telefonunda giriş yap.",
+    show: "Kod göster",
+    scan: "Bu kodu telefonunla tara. Kod beş dakika içinde bir kez çalışır ve telefonda senin adına giriş yapar, bu yüzden kimseye gösterme.",
+    done: "Telefonunda giriş yapıldı.",
+    unreachable:
+      "Telefon bu Novogent’e henüz ulaşamıyor, çünkü yalnızca kendi bilgisayarında açılıyor. Sahibi bunu Ayarlar, Uzaktan erişim bölümünden değiştirebilir.",
+    failed: "Kod oluşturulamadı. Bağlantıyı kontrol edip tekrar dene.",
+  },
   devices: {
+    phoneApp: "Novogent telefon uygulaması",
     title: "Cihazlar",
     footer: "Bir cihazdan çıkış yapınca oradaki giriş sona erer. O cihaz yeniden giriş yapabilir.",
     thisDevice: "Bu cihaz",

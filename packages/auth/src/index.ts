@@ -6,7 +6,13 @@ import { betterAuth } from "better-auth";
 
 import { accessRules } from "./access";
 import { desktopSignIn } from "./desktop";
-import { plainHostsFor, signInOriginsFor, trustedOriginsFor, type AuthConfig } from "./origins";
+import {
+  phoneAddressesFor,
+  plainHostsFor,
+  signInOriginsFor,
+  trustedOriginsFor,
+  type AuthConfig,
+} from "./origins";
 import { passkeys } from "./passkeys";
 import { passwordFallback } from "./password";
 import { phonePairing } from "./phone";
@@ -88,7 +94,7 @@ export function createAuth(
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
       passwordFallback(),
       ...desktopSignIn(env.CORS_ORIGIN),
-      phonePairing(),
+      phonePairing(phoneAddressesFor(env)),
     ],
   });
 }
