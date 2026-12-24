@@ -17,6 +17,7 @@ import { passkeys } from "./passkeys";
 import { passwordFallback } from "./password";
 import { phonePairing } from "./phone";
 import { signInLimits } from "./rate-limit";
+import { authenticatorCodes, UNUSED_TWO_FACTOR_PATHS } from "./two-factor";
 
 export { trustedOriginsFor, type AuthConfig };
 
@@ -64,7 +65,7 @@ export function createAuth(
     trustedOrigins: trustedOriginsFor(env),
     rateLimit: { enabled: env.NODE_ENV === "production", customStorage: signInLimits(database) },
     emailAndPassword: { enabled: true },
-    disabledPaths: UNUSED_PATHS,
+    disabledPaths: [...UNUSED_PATHS, ...UNUSED_TWO_FACTOR_PATHS],
     user: {
       additionalFields: {
         // Set on the installation's owners: its first account, and each person an owner made one
@@ -95,6 +96,7 @@ export function createAuth(
       expo(),
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
       passwordFallback(),
+      ...authenticatorCodes(),
       ...desktopSignIn(env.CORS_ORIGIN),
       phonePairing(phoneAddressesFor(env), {
         caller: CLIENT_ADDRESS,

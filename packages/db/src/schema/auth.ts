@@ -14,6 +14,7 @@ export const user = sqliteTable("user", {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }).default(false),
   superadmin: integer("superadmin", { mode: "boolean" }),
 });
 
@@ -109,6 +110,25 @@ export const passkey = sqliteTable(
   ],
 );
 
+export const twoFactor = sqliteTable(
+  "two_factor",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    verified: integer("verified", { mode: "boolean" }).default(true),
+    failedVerificationCount: integer("failed_verification_count").default(0),
+    lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("twoFactor_secret_idx").on(table.secret),
+    index("twoFactor_userId_idx").on(table.userId),
+  ],
+);
+
 export const deviceCode = sqliteTable(
   "device_code",
   {
@@ -130,7 +150,7 @@ export const deviceCode = sqliteTable(
 );
 
 export const authRelations = defineRelationsPart(
-  { user, session, account, verification, passkey, deviceCode },
+  { user, session, account, verification, passkey, twoFactor, deviceCode },
   (r) => ({
     user: {
       sessions: r.many.session({
@@ -144,6 +164,10 @@ export const authRelations = defineRelationsPart(
       passkeys: r.many.passkey({
         from: r.user.id,
         to: r.passkey.userId,
+      }),
+      twoFactors: r.many.twoFactor({
+        from: r.user.id,
+        to: r.twoFactor.userId,
       }),
     },
     session: {
@@ -161,6 +185,12 @@ export const authRelations = defineRelationsPart(
     passkey: {
       user: r.one.user({
         from: r.passkey.userId,
+        to: r.user.id,
+      }),
+    },
+    twoFactor: {
+      user: r.one.user({
+        from: r.twoFactor.userId,
         to: r.user.id,
       }),
     },

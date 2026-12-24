@@ -172,6 +172,9 @@ async function earlierCompany(t: TestContext) {
   db.exec(`
     INSERT INTO passkey (id, user_id, public_key, credential_id, counter, device_type, backed_up)
       VALUES ('key', 'owner', hex(randomblob(32)), hex(randomblob(16)), 1, 'singleDevice', 0);
+    INSERT INTO two_factor (id, user_id, secret, backup_codes)
+      VALUES ('codes', 'owner', hex(randomblob(32)), hex(randomblob(32)));
+    UPDATE user SET two_factor_enabled = 1;
     INSERT INTO skill_reader (bot_id, skill, use)
       SELECT bot_id, 'orders', 'needed' FROM bot_binding WHERE profile = 'ada' AND installation_id IN
         (SELECT id FROM hermes_installation WHERE is_primary = 0);
@@ -212,6 +215,8 @@ test("a backup cannot undo a changed account, owner, login, machine, binding or 
     "DELETE FROM passkey",
     "UPDATE passkey SET public_key = hex(randomblob(32))",
     "UPDATE passkey SET counter = counter + 1",
+    "UPDATE user SET two_factor_enabled = 0",
+    "UPDATE two_factor SET secret = hex(randomblob(32))",
     "UPDATE hermes_installation SET identity = lower(hex(randomblob(16))) WHERE is_primary = 1",
     "UPDATE hermes_installation SET identity = lower(hex(randomblob(16))) WHERE is_primary = 0",
     `UPDATE bot_binding SET retired_at = 1 WHERE installation_id IN

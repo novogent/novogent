@@ -137,9 +137,10 @@ export function recoveryLedger(databaseFile: string): RecoveryHome[] {
 // Compare the binding interval, since restoring a verified primary changes its directory proofs.
 // A missing skill choice can grant access again when the default for new Bots is on.
 const trustColumns = [
-  ["id, email, email_verified, coalesce(superadmin, 0)", "user"],
+  ["id, email, email_verified, coalesce(superadmin, 0), coalesce(two_factor_enabled, 0)", "user"],
   ["id, user_id, account_id, provider_id, password", "account"],
   ["id, user_id, public_key, credential_id, counter", "passkey"],
+  ["id, user_id, secret, backup_codes", "two_factor WHERE verified = 1"],
   ["id, identity, is_primary", "hermes_installation WHERE revoked_at IS NULL"],
   ["id, installation_id, bot_id, profile, is_main", "bot_binding WHERE retired_at IS NULL"],
   ["bot_id, skill, use", "skill_reader"],
