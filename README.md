@@ -10,7 +10,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/novogent/novogent?label=release&color=d8f24d&labelColor=111114)](https://github.com/novogent/novogent/releases/latest)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial-d8f24d?labelColor=111114)](LICENSE.md)
-[![Runs on macOS, Windows and Linux](https://img.shields.io/badge/runs%20on-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](deploy/README.md)
+[![Download for macOS, Windows and Linux](https://img.shields.io/badge/download-macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-d8f24d?labelColor=111114)](deploy/README.md)
 
 </div>
 
