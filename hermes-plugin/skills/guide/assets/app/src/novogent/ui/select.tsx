@@ -181,7 +181,8 @@ function ShortSelect<Value extends string>({
         data-slot="select-trigger"
         className={cn(bare ? BARE_TRIGGER : TRIGGER, className)}
       >
-        <SelectPrimitive.Value className="min-w-0">
+        {/* What a caller draws lies in the trigger's own row, as it does in a searched list. */}
+        <SelectPrimitive.Value className={display ? "contents" : "min-w-0"}>
           {(chosen: Value | null) => {
             const option = chosen === null ? undefined : byValue.get(chosen);
             return display ? display(option) : <Chosen option={option} placeholder={placeholder} />;
