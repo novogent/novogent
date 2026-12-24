@@ -23,8 +23,12 @@ const LIVE_FROM = 64;
 const NEAR_FROM = 96;
 /** How often a live face hears the voice's level; each time is a message to its page. */
 const LEVEL_MS = 80;
-/** The room around the face for its antenna and its movement, as a share of its size. */
-const ROOM = 0.25;
+/**
+ * The room around the face for its antenna and its movement, as a share of its size. A small one
+ * stands in a bar right under the clock, where iOS draws a line over the part of a web view that
+ * reaches behind it.
+ */
+const roomOf = (size: number) => size * (size < LIVE_FROM ? 1 / 6 : 0.25);
 
 const STILL_EYES: Partial<Record<BotFaceState, StillEyes>> = {
   done: "happy",
@@ -215,7 +219,7 @@ function Live({
   const [ready, setReady] = useState(false);
   const reduced = useReducedMotion();
   const near = size >= NEAR_FROM;
-  const room = size * ROOM;
+  const room = roomOf(size);
   const source = useMemo(() => ({ html: PAGE }), []);
   const asked = JSON.stringify({
     look: {
