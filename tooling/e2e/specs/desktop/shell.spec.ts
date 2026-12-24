@@ -21,6 +21,7 @@ import {
   FRAME,
   clickMenu,
   closedPort,
+  deadControls,
   hideCompany,
   islandTop,
   leave,
@@ -255,6 +256,15 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
     .toMatchObject(
       leading ? { frame: true, rows: 3, dragged: true, controlsClick: true } : { frame: false },
     );
+  // With the side columns hidden the row is a strip over the island, whose button brings them back.
+  const columns = page.locator('[data-fold="columns"]');
+  expect(await deadControls(page)).toEqual([]);
+  await columns.click();
+  await expect(page.locator("#page-rail")).toHaveCount(0);
+  expect(await deadControls(page), "the strip's buttons keep their clicks").toEqual([]);
+  expect(await titleBar(page)).toMatchObject({ dragged: "drag", controlsKeepClear: true });
+  await columns.click();
+  await expect(page.locator("#page-rail")).toBeVisible();
   // Small text shrinks the page's rem but not the window's buttons: the row keeps their height.
   await page.evaluate(() => localStorage.setItem("novogent-text-size", "small"));
   await page.reload();

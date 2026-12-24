@@ -354,8 +354,21 @@ export function Shell({ children }: { children: ReactNode }) {
                 />
               ) : null}
               {strip ? (
-                <div className="title-bar scheme-dark ms-(--ng-notch) flex h-(--ng-frame-top) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink">
-                  {trailing ? <WindowMenuButton /> : null}
+                <div
+                  className={cn(
+                    "scheme-dark ms-(--ng-notch) flex h-(--ng-frame-top) flex-none items-center justify-end pe-[max(0.25rem,var(--ng-titlebar-end))] text-ink",
+                    // A title bar takes the clicks of what precedes it in the document, whatever is
+                    // on top. With the columns hidden the first row is the title bar, buttons and all.
+                    hidden ? null : "title-bar",
+                  )}
+                >
+                  {trailing ? (
+                    <WindowMenuButton
+                      className={
+                        hidden ? "[-webkit-app-region:no-drag] [app-region:no-drag]" : undefined
+                      }
+                    />
+                  ) : null}
                 </div>
               ) : null}
               <div
@@ -449,10 +462,10 @@ export function Shell({ children }: { children: ReactNode }) {
 /**
  * How far the frame's first row reaches: the window's buttons (or the rail's inset), then the fold
  * button with back and forward, or alone in the rail's width, or alone up to the faces' gap. With
- * the columns hidden it is as wide as what it holds.
+ * the columns hidden it is the whole strip over the island.
  */
 const NAV_WIDTH = {
-  hidden: "[--ng-nav-w:max-content]",
+  hidden: "[--ng-nav-w:100%]",
   full: "[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_7rem))] pointer-coarse:[--ng-nav-w:max(var(--ng-rail-w),calc(max(0.8125rem,var(--ng-titlebar-start))_+_9.625rem))]",
   rail: "[--ng-nav-w:var(--ng-rail-w)]",
   faces: "[--ng-nav-w:max(7.75rem,calc(var(--ng-titlebar-start)_+_2.25rem))]",

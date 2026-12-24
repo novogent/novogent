@@ -259,6 +259,32 @@ export const islandTop = (page: Page) =>
     };
   });
 
+/**
+ * The labels of the first row's controls whose clicks the window takes to move itself. The system
+ * reads the drag and no-drag boxes in document order, the last one over a point winning whatever is
+ * drawn on top, and a click Playwright sends never meets them, so only this sees a dead button.
+ */
+export const deadControls = (page: Page) =>
+  page.evaluate(() => {
+    const regions = [...document.querySelectorAll("body *")].flatMap((element) => {
+      const region = getComputedStyle(element).getPropertyValue("-webkit-app-region");
+      return region === "drag" || region === "no-drag"
+        ? [{ region, box: element.getBoundingClientRect() }]
+        : [];
+    });
+    return [...document.querySelectorAll("[data-frame-nav] :is(a, button), [data-window-menu]")]
+      .filter((control) => {
+        const box = control.getBoundingClientRect();
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const last = regions.findLast(
+          ({ box: over }) => x >= over.left && x < over.right && y >= over.top && y < over.bottom,
+        );
+        return box.width > 0 && last?.region === "drag";
+      })
+      .map((control) => control.getAttribute("aria-label"));
+  });
+
 export const menuLabels = (app: ElectronApplication) =>
   app.evaluate(({ Menu }) => Menu.getApplicationMenu()?.items.map((item) => item.label) ?? []);
 

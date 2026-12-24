@@ -49,7 +49,9 @@ export function FrameNav({
     <div
       data-frame-nav
       className={cn(
-        "scheme-dark absolute start-0 top-0 z-20 flex h-(--ng-nav-h) w-(--ng-nav-w) bg-frame text-ink",
+        "scheme-dark absolute start-0 top-0 z-20 flex h-(--ng-nav-h) w-(--ng-nav-w) text-ink",
+        // Over the whole strip it lets a press through to the window's menu button at its end.
+        hidden ? "pointer-events-none [&_:is(a,button)]:pointer-events-auto" : "bg-frame",
         overlay && "title-bar",
         notch && NOTCH,
         // The faces leave only the panel's 8 px gap beside the black.
