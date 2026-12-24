@@ -1,10 +1,16 @@
 import type { InstallFlow } from "./install.ts";
+import type { TileLook } from "./tile.ts";
 
 /**
  * What the address page and the main process say to each other. `first`: no company in the app
  * yet; `add`: another company, in a window of its own; `change`: a new address for the company
  * in this window; `offline`: the company in this window did not answer.
  */
+/** Another workspace of the app, which the page can open in its place. */
+export interface SetupWorkspace extends TileLook {
+  id: string;
+}
+
 export type SetupMode = "first" | "add" | "change" | "offline";
 
 export interface SetupState {
@@ -33,7 +39,9 @@ export interface SetupState {
   createHere: boolean;
   /** The window's company is the Novogent on this computer, so the offline page offers its repair. */
   localHere: boolean;
-  /** The `desktop.setup` group in the person's language, with the words for `createHere`. */
+  /** The app's workspaces but this window's own. */
+  workspaces: SetupWorkspace[];
+  /** The `desktop.setup` group in the person's language, with the words it borrows. */
   strings: Record<string, string>;
 }
 

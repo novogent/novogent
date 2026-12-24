@@ -45,6 +45,7 @@ export const CHANNELS = {
   setupState: "novogent:setup-state",
   setupConnect: "novogent:setup-connect",
   setupBack: "novogent:setup-back",
+  setupSwitch: "novogent:setup-switch",
   setupCreateWorkspace: "novogent:setup-create-workspace",
   setupCheck: "novogent:setup-check",
   setupOpenLocal: "novogent:setup-open-local",

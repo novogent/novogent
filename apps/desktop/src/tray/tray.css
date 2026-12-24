@@ -3,3 +3,4 @@
 @import "@novogent/tokens/tokens.css";
 @source "./index.html";
 @source "./tray.ts";
+@source "../shared/tile.ts";

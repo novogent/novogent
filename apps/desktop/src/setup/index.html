@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Novogent</title>
@@ -16,99 +16,121 @@
     <div
       class="title-bar fixed inset-x-0 top-0 z-10 h-[env(titlebar-area-height,0px)] bg-sunken"
     ></div>
+    <!-- The web app's frame of every page before the app (sign-in-frame.tsx), in plain HTML. -->
     <main
       id="page"
-      class="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center px-5 pt-[calc(env(titlebar-area-height,0px)+3rem)] pb-12"
+      class="mx-auto flex min-h-dvh w-full max-w-110 flex-col px-5 pt-[env(titlebar-area-height,0px)] pb-6"
       hidden
     >
-      <p class="flex items-center gap-2 text-footnote font-semibold text-ink-2">
-        <svg id="mark" viewBox="0 0 64 64" aria-hidden="true" class="size-6 text-ink"></svg>
-        <span>Novogent</span>
-      </p>
-      <h1 id="title" class="mt-1 text-large font-semibold tracking-[-0.025em]"></h1>
-      <p id="intro" class="mt-2 text-subhead text-ink-2"></p>
-
-      <div id="offline" class="mt-8 space-y-3" hidden>
-        <button
-          id="retry"
-          type="button"
-          class="pressable h-13 w-full rounded-full bg-accent text-body font-medium text-accent-ink"
-        ></button>
-        <button
-          id="repair"
-          type="button"
-          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
-          hidden
-        ></button>
-        <button
-          id="another"
-          type="button"
-          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
-        ></button>
-      </div>
-
-      <form id="form" novalidate class="mt-8 space-y-4">
-        <div class="space-y-1.5">
-          <label
-            id="label"
-            for="address"
-            class="block text-footnote font-medium text-ink-2"
-          ></label>
-          <input
-            id="address"
-            name="address"
-            type="text"
-            inputmode="url"
-            autocomplete="url"
-            autocapitalize="off"
-            spellcheck="false"
-            aria-describedby="error"
-            class="h-12 w-full rounded-lg bg-fill-1 px-4 text-body ring-danger outline-offset-2 aria-invalid:ring-1"
-          />
-        </div>
-        <p
-          id="error"
-          role="alert"
-          class="rounded-lg bg-[color-mix(in_oklab,var(--ng-danger)_8%,transparent)] px-4 py-3 text-subhead empty:hidden"
-        ></p>
-        <label id="startup" class="flex min-h-11 items-center gap-3 text-subhead" hidden>
-          <input id="open-at-login" type="checkbox" class="size-5 shrink-0 accent-accent" />
-          <span id="startup-label"></span>
-        </label>
-        <button
-          id="connect"
-          type="submit"
-          class="pressable mt-2 h-13 w-full rounded-full bg-accent text-body font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
-        ></button>
+      <div class="flex min-h-14 items-end">
         <button
           id="back"
           type="button"
-          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
+          class="pressable grid size-11 place-items-center rounded-full bg-elevated text-ink shadow-card hover:bg-elevated-hover compact:size-9"
           hidden
-        ></button>
-      </form>
+        >
+          <svg
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            class="size-5 rtl:-scale-x-100"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+      </div>
+      <div class="flex flex-1 flex-col justify-center py-6 md:pb-14">
+        <header class="flex flex-col items-center text-center">
+          <span class="grid size-16 place-items-center rounded-2xl bg-elevated shadow-card">
+            <svg id="mark" viewBox="0 0 64 64" aria-hidden="true" class="size-10 text-ink"></svg>
+          </span>
+          <h1 id="title" class="mt-5 font-heading text-large text-balance"></h1>
+          <p id="intro" class="mt-2 max-w-88 text-body text-balance text-ink-2"></p>
+        </header>
 
-      <p id="hint" class="mt-6 text-center text-footnote text-ink-2"></p>
+        <div class="mt-7 card p-5">
+          <div id="offline" class="space-y-3" hidden>
+            <button
+              id="retry"
+              type="button"
+              class="pressable h-control-lg w-full rounded-full bg-accent text-body font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
+            ></button>
+            <button
+              id="repair"
+              type="button"
+              class="pressable h-control-lg w-full rounded-full bg-fill-1 text-body font-medium hover:bg-fill-2 disabled:text-ink-2"
+              hidden
+            ></button>
+            <button
+              id="another"
+              type="button"
+              class="pressable h-control-lg w-full rounded-full bg-fill-1 text-body font-medium hover:bg-fill-2 disabled:text-ink-2"
+            ></button>
+          </div>
 
-      <!-- Install or open Novogent here, or connect Hermes to an existing company. -->
-      <section id="here" class="mt-10 space-y-3 border-t border-line pt-6" hidden>
-        <p id="here-intro" class="text-subhead text-ink-2"></p>
-        <p
-          id="here-error"
-          role="alert"
-          class="rounded-lg bg-danger-soft px-4 py-3 text-subhead empty:hidden"
-        ></p>
-        <button
-          id="here-button"
-          type="button"
-          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium disabled:text-ink-2"
-        ></button>
-        <button
-          id="companion"
-          type="button"
-          class="pressable h-12 w-full rounded-full bg-fill-2 text-subhead font-medium"
-        ></button>
-      </section>
+          <form id="form" novalidate class="space-y-4">
+            <div class="space-y-1.5">
+              <label id="label" for="address" class="block text-subhead font-medium"></label>
+              <input
+                id="address"
+                name="address"
+                type="text"
+                inputmode="url"
+                autocomplete="url"
+                autocapitalize="off"
+                spellcheck="false"
+                aria-describedby="error hint"
+                class="field-surface h-control-field w-full min-w-0 rounded-lg px-3 text-body text-ink outline-none placeholder:text-ink-3"
+              />
+              <p id="hint" class="text-footnote text-pretty text-ink-2"></p>
+            </div>
+            <p
+              id="error"
+              role="alert"
+              class="rounded-xl bg-danger-soft px-4 py-3 text-subhead text-pretty empty:hidden"
+            ></p>
+            <label id="startup" class="flex min-h-11 items-center gap-3 text-subhead" hidden>
+              <input id="open-at-login" type="checkbox" class="size-5 shrink-0 accent-accent" />
+              <span id="startup-label"></span>
+            </label>
+            <button
+              id="connect"
+              type="submit"
+              class="pressable h-control-lg w-full rounded-full bg-accent text-body font-medium text-accent-ink disabled:bg-fill-3 disabled:text-ink-2"
+            ></button>
+          </form>
+        </div>
+
+        <!-- The app's other workspaces: the way out of an address that does not answer. -->
+        <section id="workspaces" aria-labelledby="workspaces-title" class="mt-6 space-y-1.5" hidden>
+          <h2 id="workspaces-title" class="px-1 text-footnote font-medium text-ink-2"></h2>
+          <ul id="workspaces-list" class="card overflow-hidden py-1"></ul>
+        </section>
+
+        <!-- Install or open Novogent here, or connect Hermes to an existing company. -->
+        <section id="here" class="mt-6 space-y-3 card p-5" hidden>
+          <p id="here-intro" class="text-subhead text-pretty text-ink-2"></p>
+          <p
+            id="here-error"
+            role="alert"
+            class="rounded-xl bg-danger-soft px-4 py-3 text-subhead empty:hidden"
+          ></p>
+          <button
+            id="here-button"
+            type="button"
+            class="pressable h-control-lg w-full rounded-full bg-fill-1 text-body font-medium hover:bg-fill-2 disabled:text-ink-2"
+          ></button>
+          <button
+            id="companion"
+            type="button"
+            class="pressable h-control-lg w-full rounded-full bg-fill-1 text-body font-medium hover:bg-fill-2 disabled:text-ink-2"
+          ></button>
+        </section>
+      </div>
     </main>
 
     <!-- The installer: a flow of @novogent/installer the main process runs, with its questions. -->

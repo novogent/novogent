@@ -12,9 +12,10 @@ import {
   type StillEyes,
 } from "@novogent/avatar";
 import { directionOf } from "@novogent/i18n/languages";
-import { botHue, hueHex, inkOn } from "@novogent/tokens";
+import { botHue } from "@novogent/tokens";
 
 import { element, keepingFocus, make } from "../shared/page.ts";
+import { workspaceTile } from "../shared/tile.ts";
 import type { TrayBot, TrayPanelState, TrayPress, TrayWorkspace } from "../shared/tray.ts";
 
 interface TrayBridge {
@@ -91,31 +92,13 @@ function faceOf(bot: TrayBot): HTMLElement {
   return face;
 }
 
-/** The workspace's tile, its logo on its colour or its initial, as wide as the faces under it. */
-function tileOf(workspace: TrayWorkspace): HTMLElement {
-  const colour = workspace.colour ?? (workspace.hue === null ? null : hueHex(workspace.hue));
-  const ink =
-    colour === null
-      ? "bg-fill-3 text-ink-2"
-      : inkOn(colour) === "dark"
-        ? "on-light text-ink"
-        : "on-dark text-ink";
-  const tile = make(
+/** The workspace's tile, as wide as the faces under it. */
+const tileOf = (workspace: TrayWorkspace): HTMLElement =>
+  make(
     "span",
-    `grid size-6 shrink-0 place-items-center overflow-hidden rounded-md text-caption font-medium ${ink}`,
+    "grid w-8 shrink-0 place-items-center",
+    workspaceTile(workspace, "size-6 rounded-md text-caption"),
   );
-  tile.setAttribute("aria-hidden", "true");
-  if (colour !== null) tile.style.background = colour;
-  if (workspace.logo) {
-    const logo = make("img", "size-full object-contain");
-    logo.alt = "";
-    logo.src = workspace.logo;
-    tile.append(logo);
-  } else {
-    tile.append((/[\p{L}\p{N}]/u.exec(workspace.name)?.[0] ?? "?").toLocaleUpperCase());
-  }
-  return make("span", "grid w-8 shrink-0 place-items-center", tile);
-}
 
 const chevron = () =>
   draw(

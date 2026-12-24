@@ -1091,6 +1091,24 @@ function leaveSetup(slot: Slot): void {
   present(frontSlot());
 }
 
+/**
+ * Another company in the address page's place. The page of a company not added closes, and one that
+ * asks for a new address goes back to its company; one that waits for an answer goes on waiting.
+ */
+function leaveSetupFor(slot: Slot, id: string): void {
+  const company = companyOf(id);
+  if (!company || id === slot.id) return;
+  if (companyOf(slot.id)) {
+    switchCompany(slot, id);
+    if (slot.setup.mode !== "offline") leaveSetup(slot);
+    return;
+  }
+  const open = slots.get(id);
+  const to = open && live(open) ? open : openCompany(company, false);
+  slot.window.destroy();
+  present(to);
+}
+
 /** The installation on this computer as its installer recorded it, or null when there is none. */
 function localInstall(): InstallState | null {
   try {
@@ -2033,6 +2051,18 @@ function listen(): void {
       localHere:
         local !== null &&
         (companyOf(slot.id)?.local === true || (own !== null && own === localAddress(local))),
+      workspaces: companies()
+        .filter(({ id }) => id !== slot.id)
+        .map((company) => {
+          const look = looks.get(company.id);
+          return {
+            id: company.id,
+            name: companyLabel(company, look?.name),
+            hue: look?.hue ?? null,
+            colour: look?.colour ?? null,
+            logo: look?.logo ?? null,
+          };
+        }),
       strings: strings.setupStrings(),
     };
   });
@@ -2130,6 +2160,10 @@ function listen(): void {
   ipcMain.on(CHANNELS.setupBack, (event) => {
     const sender = senderOf(event);
     if (sender.role === "setup") leaveSetup(sender.slot);
+  });
+  ipcMain.on(CHANNELS.setupSwitch, (event, raw: unknown) => {
+    const sender = senderOf(event);
+    if (sender.role === "setup" && typeof raw === "string") leaveSetupFor(sender.slot, raw);
   });
 }
 

@@ -4,3 +4,4 @@
 @source "./index.html";
 @source "./setup.ts";
 @source "./installer.ts";
+@source "../shared/tile.ts";

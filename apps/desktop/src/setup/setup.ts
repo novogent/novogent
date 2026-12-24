@@ -14,7 +14,10 @@ import {
   type ConnectResult,
   type SetupMode,
   type SetupState,
+  type SetupWorkspace,
 } from "../shared/setup.ts";
+import { element, make } from "../shared/page.ts";
+import { workspaceTile } from "../shared/tile.ts";
 import { createInstaller, type InstallBridge } from "./installer.ts";
 
 interface SetupBridge {
@@ -22,6 +25,8 @@ interface SetupBridge {
   /** `openAtLogin` is the first run's answer, null where the page did not ask. */
   connect(address: string, openAtLogin: boolean | null): Promise<unknown>;
   back(): void;
+  /** Opens another workspace of the app in place of this page. */
+  switchTo(id: string): void;
   /** Asks the company that did not answer again; true when it answered and its page opens. */
   check(): Promise<unknown>;
   /** Leaves this page for the page of this computer's Novogent that creates a workspace. */
@@ -39,6 +44,18 @@ declare global {
 
 const MODES: ReadonlySet<unknown> = new Set(["first", "add", "change", "offline"]);
 
+function isWorkspace(value: unknown): value is SetupWorkspace {
+  if (typeof value !== "object" || value === null) return false;
+  const { id, name, hue, colour, logo } = value as Record<string, unknown>;
+  return (
+    typeof id === "string" &&
+    typeof name === "string" &&
+    (hue === null || typeof hue === "number") &&
+    (colour === null || typeof colour === "string") &&
+    (logo === null || typeof logo === "string")
+  );
+}
+
 function isState(value: unknown): value is SetupState {
   if (typeof value !== "object" || value === null) return false;
   const state = value as Record<string, unknown>;
@@ -52,6 +69,8 @@ function isState(value: unknown): value is SetupState {
     typeof state.installedHere === "boolean" &&
     typeof state.createHere === "boolean" &&
     typeof state.localHere === "boolean" &&
+    Array.isArray(state.workspaces) &&
+    state.workspaces.every(isWorkspace) &&
     typeof state.strings === "object" &&
     state.strings !== null &&
     Object.values(state.strings).every((text) => typeof text === "string")
@@ -83,12 +102,6 @@ function isResult(value: unknown): value is ConnectResult {
       Object.hasOwn(PROBLEM_KEYS, result.problem) &&
       typeof result.host === "string")
   );
-}
-
-function element<T extends HTMLElement>(id: string, type: new () => T): T {
-  const found = document.getElementById(id);
-  if (!(found instanceof type)) throw new Error(`The address page has no #${id}`);
-  return found;
 }
 
 /** Novogent's mark in an empty `<svg>` of the page, from the drawing the web app uses. */
@@ -159,7 +172,24 @@ async function start(bridge: SetupBridge): Promise<void> {
   repair.textContent = t("repairHere");
   companion.textContent = t("flowCompanion");
   another.textContent = t("another");
-  back.textContent = t("back", { host });
+  back.setAttribute("aria-label", t("back", { host }));
+  back.title = t("back", { host });
+  element("workspaces-title", HTMLHeadingElement).textContent = t("workspaces");
+  element("workspaces", HTMLElement).hidden = state.workspaces.length === 0;
+  element("workspaces-list", HTMLUListElement).append(
+    ...state.workspaces.map((workspace) => {
+      const button = make(
+        "button",
+        "flex min-h-12 w-full items-center gap-3 px-3 py-2 text-start text-subhead transition-colors hover:bg-fill-2 focus-visible:-outline-offset-2 active:bg-fill-2 compact:min-h-11 compact:text-title",
+        workspaceTile(workspace, "size-8 rounded-lg text-footnote"),
+        make("span", "min-w-0 flex-1 truncate", workspace.name),
+      );
+      button.type = "button";
+      button.dataset.workspace = workspace.name;
+      button.addEventListener("click", () => bridge.switchTo(workspace.id));
+      return make("li", "", button);
+    }),
+  );
   element("startup-label", HTMLSpanElement).textContent = t("openAtLogin");
   startup.hidden = state.openAtLogin === null;
   openAtLogin.checked = state.openAtLogin ?? false;
@@ -215,7 +245,9 @@ async function start(bridge: SetupBridge): Promise<void> {
     hereError.textContent = "";
   };
 
+  let shown = state.mode;
   const show = (mode: SetupMode) => {
+    shown = mode;
     installer.hide();
     const isOffline = mode === "offline";
     clearTimeout(retrying);
@@ -281,10 +313,15 @@ async function start(bridge: SetupBridge): Promise<void> {
     page.hidden = true;
     installer.run("repair");
   });
-  back.addEventListener("click", () => bridge.back());
+  // From another address back to the page that opened it, else out of the address page.
+  const goBack = () => {
+    if (state.mode === "offline" && shown === "change") show("offline");
+    else bridge.back();
+  };
+  back.addEventListener("click", goBack);
   another.addEventListener("click", () => show("change"));
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !back.hidden && !page.hidden) bridge.back();
+    if (event.key === "Escape" && !back.hidden && !page.hidden) goBack();
   });
 
   refresh();

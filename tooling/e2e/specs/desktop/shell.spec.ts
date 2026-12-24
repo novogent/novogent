@@ -2709,7 +2709,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
     let add = await adding;
     await add.waitForURL("novogent-shell://setup/**");
     await expect(add.getByRole("heading", { level: 1 })).toHaveText("Add a workspace");
-    await expect(add.locator("#back")).toHaveText(`Back to ${firstHost}`);
+    await expect(add.locator("#back")).toHaveAccessibleName(`Back to ${firstHost}`);
     await shoot(app, add, info, "address-add", "en");
     await add.locator("#address").fill(stack.web);
     await add.keyboard.down("Enter");
@@ -3058,7 +3058,13 @@ test("the address page in Turkish, and an unanswered Novogent", async ({}, info)
       const add = await adding;
       await add.waitForURL("novogent-shell://setup/**");
       await expect(add.getByRole("heading", { level: 1 })).toHaveText("Çalışma alanı ekle");
-      await expect(add.locator("#back")).toHaveText(`${new URL(offlineServer).host} adresine dön`);
+      await expect(add.locator("#back")).toHaveAccessibleName(
+        `${new URL(offlineServer).host} adresine dön`,
+      );
+      await expect(
+        add.locator("#workspaces-list button"),
+        "the app's workspaces are offered beside the new address",
+      ).toHaveCount(1);
       await shoot(shell, add, info, "address-add", "tr");
     }
     await shell.close();

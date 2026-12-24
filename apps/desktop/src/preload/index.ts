@@ -237,6 +237,7 @@ if (answer && inApp) {
       connect: (address: string, openAtLogin: boolean | null) =>
         ipcRenderer.invoke(CHANNELS.setupConnect, address, openAtLogin),
       back: () => ipcRenderer.send(CHANNELS.setupBack),
+      switchTo: (id: string) => ipcRenderer.send(CHANNELS.setupSwitch, id),
       createWorkspace: () => ipcRenderer.send(CHANNELS.setupCreateWorkspace),
       check: () => ipcRenderer.invoke(CHANNELS.setupCheck),
       openLocal: (openAtLogin: boolean | null) =>

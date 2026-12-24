@@ -53,6 +53,7 @@ export async function createStrings(language: Language): Promise<Strings> {
     // The page this leads to says the same words.
     setupStrings: () => ({
       ...group("setup"),
+      workspaces: fixed("shell.companies.title"),
       createHere: fixed("settings.workspaces.create"),
       createHereIntro: fixed("settings.workspaces.hint"),
     }),
