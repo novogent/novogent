@@ -202,6 +202,9 @@ test("something else: a time already past keeps Add off, and an hourly routine i
   const pastOnce = async (each: Page) => {
     await openOwn(each);
     await choose(each, selectNamed(sheet(each), "when"), "once");
+    // From 23:00 on the form starts at tomorrow, whose midnight is ahead.
+    await sheet(each).locator('button[aria-haspopup="dialog"]:has(.lucide-calendar-days)').click();
+    await each.locator('[data-day][aria-current="date"]').click();
     await chooseTime(each, sheet(each), "time", "00:00");
     await expect(sheet(each).locator("[data-routine-submit]")).toBeDisabled();
   };
