@@ -18,16 +18,17 @@ import { Text } from "@novogent/ui-native/components/text";
 import * as Notifications from "expo-notifications";
 import { useGlobalSearchParams, usePathname } from "expo-router";
 import { useCallback, useEffect } from "react";
-import { AppState, View } from "react-native";
+import { AppState, Platform, View } from "react-native";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BotFace } from "@/components/bot-face";
 import { useIsTalking } from "@/components/call/answered";
 import { backTo } from "@/lib/go";
+import { useInFront } from "@/lib/device";
 import { offersPush, type PhonePush, usePhonePush, usePushSync } from "@/lib/push";
 import { usePhoneNews } from "@/lib/push-news";
-import { setOnScreen } from "@/lib/push-notes";
+import { setOnScreen, takeReadNotes } from "@/lib/push-notes";
 import { useNoteOpening } from "@/lib/push-opening";
 import { startPresence, touched } from "@/lib/push-presence";
 import { useSession } from "@/lib/session";
@@ -65,6 +66,10 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
     setOnScreen(conversation);
     return () => setOnScreen(null);
   }, [conversation]);
+  const front = useInFront();
+  useEffect(() => {
+    if (front && conversation !== null) void takeReadNotes(id, conversation).catch(nothing);
+  }, [front, id, conversation]);
   usePhoneNews(roster, push.state === "on");
   useNoteOpening(roster, touched);
 
@@ -93,11 +98,18 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   return <NotificationOffer bot={offer.bot} push={push} onDone={offer.close} />;
 }
 
-/** The number on the app's icon, where the phone's home screen shows one. */
+/**
+ * The number on the app's icon. Android counts the notes themselves, and the library takes a zero
+ * there as a wish to clear every one of them.
+ */
 function useAppBadge(count: number | null) {
-  useEffect(() => () => void Notifications.setBadgeCountAsync(0).catch(nothing), []);
   useEffect(() => {
-    if (count !== null) void Notifications.setBadgeCountAsync(count).catch(nothing);
+    if (Platform.OS !== "ios") return;
+    return () => void Notifications.setBadgeCountAsync(0).catch(nothing);
+  }, []);
+  useEffect(() => {
+    if (Platform.OS === "ios" && count !== null)
+      void Notifications.setBadgeCountAsync(count).catch(nothing);
   }, [count]);
 }
 

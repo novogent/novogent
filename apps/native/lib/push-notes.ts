@@ -37,6 +37,40 @@ function shows({ request }: Notifications.Notification): boolean {
   return conversationOnScreen(path, search) !== onScreen;
 }
 
+/** The conversation an Android note is about, from the tag the server gave it (`tagOf` there). */
+function conversationOfTag(tag: string): string | null {
+  const [, kind, about = ""] = /^novogent-(bot|topic|group)-(.+)$/.exec(tag) ?? [];
+  if (kind === "bot") return conversationOnScreen(`/bots/${about}`, "");
+  if (kind === "group") return conversationOnScreen(`/groups/${about}`, "");
+  // A Bot's id has no dash.
+  const cut = about.indexOf("-");
+  if (kind !== "topic" || cut < 1) return null;
+  const topic = new URLSearchParams({ topic: about.slice(cut + 1) }).toString();
+  return conversationOnScreen(`/bots/${about.slice(0, cut)}`, topic);
+}
+
+/** Takes away the notes of the conversation the person has just opened. */
+export async function takeReadNotes(workspace: string, conversation: string): Promise<void> {
+  const about = ({ request: { identifier, content } }: Notifications.Notification) => {
+    const data = dataSchema.safeParse(content.data);
+    if (data.success) {
+      const [path = "", search = ""] = data.data.href.split("?");
+      return data.data.workspace === workspace ? conversationOnScreen(path, search) : null;
+    }
+    // The library names a note it did not write itself by its system tag.
+    const tag = decodeURIComponent(/[?&]tag=([^&]*)/.exec(identifier)?.[1] ?? "");
+    return tag.startsWith(`${workspace}|`)
+      ? conversationOfTag(tag.slice(workspace.length + 1))
+      : null;
+  };
+  const shown = await Notifications.getPresentedNotificationsAsync();
+  await Promise.all(
+    shown
+      .filter((note) => about(note) === conversation)
+      .map(({ request }) => Notifications.dismissNotificationAsync(request.identifier)),
+  );
+}
+
 /** Shows a note under the name `identifier`, in the place of an older one of the same name. */
 async function show(
   identifier: string,
