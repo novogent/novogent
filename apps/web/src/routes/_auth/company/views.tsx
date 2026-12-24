@@ -1,19 +1,15 @@
-import type { ReadyViewEntry } from "@novogent/api/schemas/plans";
-import type { ViewSummary } from "@novogent/api/schemas/views";
-import { useLanguage, useTranslation } from "@novogent/i18n";
+import { openView, useAddView, useCompanyViews, useRemoveView } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
 import { RecentChanges } from "@/components/company/changes";
 import { ReadyViewDetail, ReadyViewList, ViewDetail, ViewList } from "@/components/company/views";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 const nameIn = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -36,49 +32,14 @@ const SUBJECTS = ["view"] as const;
  */
 function ViewsScreen() {
   const { t } = useTranslation();
-  const language = useLanguage();
   const wide = useWide();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const queryClient = useQueryClient();
-  const list = useQuery({ ...orpc.views.list.queryOptions(), meta: { ownErrorState: true } });
-  const views = list.data ?? [];
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  // Every person's replies draw with a view, so only an owner removes one.
-  const canRemove = access.data?.superadmin === true;
-  const readyMade = useQuery({
-    ...orpc.templates.views.queryOptions({ input: { language } }),
-    meta: { ownErrorState: true },
-  });
-  const ready = (readyMade.data ?? []).filter((view) => !view.here);
-  const named = views.find((view) => view.name === search.view);
-  const offered = ready.find((view) => view.id === search.ready);
-  const open = offered ? undefined : wide ? (named ?? views[0]) : named;
-  const openReady = offered ?? (wide && list.isSuccess && !open ? ready[0] : undefined);
-  const add = useMutation({
-    mutationFn: (view: ReadyViewEntry) => client.templates.addView({ id: view.id, language }),
-    onSuccess: async (_, view) => {
-      await Promise.all(
-        [orpc.views.list.key(), orpc.templates.views.key(), orpc.company.audit.key()].map(
-          (queryKey) => queryClient.invalidateQueries({ queryKey }),
-        ),
-      );
-      toast.success(t("views.ready.added", { view: view.title }));
-      void navigate({ search: { view: view.id }, replace: true });
-    },
-    onError: (_, view) => toast.error(t("views.ready.addFailed", { view: view.title })),
-  });
-  const remove = useMutation({
-    mutationFn: (view: ViewSummary) => client.views.remove({ name: view.name }),
-    onSuccess: (next, view) => {
-      queryClient.setQueryData(orpc.views.list.queryKey(), next);
-      void queryClient.invalidateQueries({ queryKey: orpc.templates.views.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      toast(t("views.removed", { view: view.title }));
-      void navigate({ search: {}, replace: true });
-    },
-    onError: () => toast.error(t("views.removeFailed")),
-  });
+  const company = useCompanyViews();
+  const { list, views, ready, canRemove } = company;
+  const { open, openReady } = openView(company, search, wide);
+  const add = useAddView((view) => void navigate({ search: { view }, replace: true }));
+  const remove = useRemoveView(() => void navigate({ search: {}, replace: true }));
 
   // A phone opens a view as its own page, with Back to the list and Remove in its bar.
   if (!wide && open) {

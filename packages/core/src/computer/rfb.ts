@@ -3,7 +3,8 @@
  * password (Hermes's screen has none; the server relay is the way in), the Tight, Hextile,
  * CopyRect and Raw encodings, desktop size changes, pointer, keys and pasting. Bytes go in through
  * `receive`; what to draw comes out as operations a platform applies in order, so web and native
- * share it. Tight's zlib streams are inflated by the platform (`Inflater`).
+ * share it. Tight's zlib streams are inflated by the platform (`Inflater`), or go still packed to
+ * where they are drawn (`TightSink`).
  */
 
 export type RfbDraw =
@@ -30,8 +31,8 @@ export interface RfbEvents {
   resize(size: { width: number; height: number }): void;
   /** Awaited before the next operation, so a picture that decodes later still lands in order. */
   draw(op: RfbDraw): void | Promise<void>;
-  /** One update has been drawn whole. */
-  updated?(): void;
+  /** One update has been drawn whole; awaited before the next is asked for. */
+  updated?(): void | Promise<void>;
   bell?(): void;
   clipboard?(text: string): void;
   failed(reason: RfbFailure): void;
@@ -41,6 +42,29 @@ export interface RfbEvents {
 export interface Inflater {
   inflate(data: Uint8Array, size: number): Promise<Uint8Array>;
   reset(): void;
+}
+
+/** One Tight rectangle of pixels as it came. */
+export interface TightRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** Which of the four zlib streams `data` continues, or null when it is not packed. */
+  stream: number | null;
+  data: Uint8Array;
+  /** Bytes in `data` once it is inflated. */
+  size: number;
+  filter: "copy" | "palette" | "gradient";
+  /** The colours of a `palette` rectangle, three bytes each. */
+  palette: Uint8Array | null;
+}
+
+/** Takes Tight's rectangles still packed, for an app whose drawing side inflates them. */
+export interface TightSink {
+  /** Starts these zlib streams (a bit each) over. */
+  reset(streams: number): void | Promise<void>;
+  draw(rect: TightRect): void | Promise<void>;
 }
 
 /** Buttons as the pointer message carries them. */
@@ -193,8 +217,10 @@ function paint(target: Uint8ClampedArray, stride: number, rect: number[], rgb: n
 }
 
 export interface RfbOptions {
-  /** One inflater per Tight stream (0 to 3); without it Tight is not offered. */
+  /** One inflater per Tight stream (0 to 3); without it or `tight`, Tight is not offered. */
   inflater?: (stream: number) => Inflater;
+  /** Takes the packed rectangles instead of an inflater. */
+  tight?: TightSink;
   /** Tight's JPEG quality, 0 to 9. */
   quality?: number;
   /** Tight's compression level, 0 to 9. */
@@ -218,6 +244,10 @@ export class RfbClient {
       for (let stream = 0; stream < 4; stream++) this.inflaters.push(options.inflater(stream));
     }
     void this.run();
+  }
+
+  private get takesTight(): boolean {
+    return this.inflaters.length > 0 || this.options.tight !== undefined;
   }
 
   /** Bytes from the server, in the order they came. */
@@ -316,11 +346,11 @@ export class RfbClient {
     const quality = Math.max(0, Math.min(9, this.options.quality ?? 6));
     const compression = Math.max(0, Math.min(9, this.options.compression ?? 2));
     const encodings = [
-      ...(this.inflaters.length ? [ENCODING.tight] : []),
+      ...(this.takesTight ? [ENCODING.tight] : []),
       ENCODING.copyRect,
       ENCODING.hextile,
       ENCODING.raw,
-      ...(this.inflaters.length ? [-32 + quality, -256 + compression] : []),
+      ...(this.takesTight ? [-32 + quality, -256 + compression] : []),
       ENCODING.desktopSize,
       ENCODING.extendedDesktopSize,
       ENCODING.lastRect,
@@ -394,7 +424,8 @@ export class RfbClient {
       await this.rect(encoding, x, y, width, height);
       if (this.stopped) return;
     }
-    this.events.updated?.();
+    await this.events.updated?.();
+    if (this.stopped) return;
     this.requestUpdate(true);
   }
 
@@ -428,7 +459,7 @@ export class RfbClient {
       case ENCODING.hextile:
         return this.hextile(x, y, width, height);
       case ENCODING.tight:
-        if (!this.inflaters.length) throw new Error("tight");
+        if (!this.takesTight) throw new Error("tight");
         return this.tight(x, y, width, height);
       case ENCODING.desktopSize:
         this.setSize(width, height);
@@ -509,14 +540,18 @@ export class RfbClient {
   }
 
   /** Tight data: under 12 bytes it comes as is, else zlib-compressed on one of four streams. */
-  private async tightData(size: number, stream: number): Promise<Uint8Array> {
-    if (size < 12) return this.queue.take(size);
-    const compressed = await this.queue.take(await this.compactLength());
+  private async tightData(size: number, stream: number) {
+    if (size < 12) return { data: await this.queue.take(size), stream: null };
+    return { data: await this.queue.take(await this.compactLength()), stream };
+  }
+
+  private async inflated({ stream, data, size }: TightRect): Promise<Uint8Array> {
+    if (stream === null) return data;
     const inflater = this.inflaters[stream];
     if (!inflater) throw new Error("stream");
-    const data = await inflater.inflate(compressed, size);
-    if (data.length < size) throw new Error("inflate");
-    return data;
+    const out = await inflater.inflate(data, size);
+    if (out.length < size) throw new Error("inflate");
+    return out;
   }
 
   private async tight(x: number, y: number, width: number, height: number): Promise<void> {
@@ -524,8 +559,8 @@ export class RfbClient {
     for (let stream = 0; stream < 4; stream++) {
       if (control & (1 << stream)) this.inflaters[stream]?.reset();
     }
+    if (control & 15) await this.options.tight?.reset(control & 15);
     const type = control >> 4;
-    const pixels = width * height;
     if (type === 0x08) {
       const rgb = rgbOf(await this.queue.take(3));
       await this.events.draw({ kind: "fill", x, y, width, height, rgb });
@@ -539,49 +574,65 @@ export class RfbClient {
     if (type > 0x09) throw new Error("tight type");
     const stream = type & 0x03;
     const filter = type & 0x04 ? ((await this.queue.take(1))[0] ?? 0) : 0;
-    let rgba: Uint8ClampedArray;
-    if (filter === 0) {
-      rgba = toRgba(await this.tightData(pixels * 3, stream), pixels, 3);
-    } else if (filter === 1) {
+    let palette: Uint8Array | null = null;
+    let size = width * height * 3;
+    if (filter === 1) {
       const colours = ((await this.queue.take(1))[0] ?? 0) + 1;
-      const palette = await this.queue.take(colours * 3);
-      const rowBytes = colours === 2 ? Math.ceil(width / 8) : width;
-      const data = await this.tightData(rowBytes * height, stream);
-      rgba = new Uint8ClampedArray(pixels * 4);
-      for (let row = 0; row < height; row++) {
-        for (let col = 0; col < width; col++) {
-          const index =
-            colours === 2
-              ? ((data[row * rowBytes + (col >> 3)] ?? 0) >> (7 - (col & 7))) & 1
-              : (data[row * width + col] ?? 0);
-          const at = (row * width + col) * 4;
-          rgba[at] = palette[index * 3] ?? 0;
-          rgba[at + 1] = palette[index * 3 + 1] ?? 0;
-          rgba[at + 2] = palette[index * 3 + 2] ?? 0;
-          rgba[at + 3] = 255;
-        }
-      }
-    } else if (filter === 2) {
-      const data = await this.tightData(pixels * 3, stream);
-      rgba = new Uint8ClampedArray(pixels * 4);
-      for (let row = 0; row < height; row++) {
-        for (let col = 0; col < width; col++) {
-          const at = (row * width + col) * 4;
-          for (let c = 0; c < 3; c++) {
-            const left = col > 0 ? (rgba[at - 4 + c] ?? 0) : 0;
-            const up = row > 0 ? (rgba[at - width * 4 + c] ?? 0) : 0;
-            const corner = row > 0 && col > 0 ? (rgba[at - width * 4 - 4 + c] ?? 0) : 0;
-            const predicted = Math.max(0, Math.min(255, left + up - corner));
-            rgba[at + c] = ((data[(row * width + col) * 3 + c] ?? 0) + predicted) & 0xff;
-          }
-          rgba[at + 3] = 255;
-        }
-      }
-    } else {
-      throw new Error("tight filter");
-    }
+      palette = await this.queue.take(colours * 3);
+      size = (colours === 2 ? Math.ceil(width / 8) : width) * height;
+    } else if (filter > 2) throw new Error("tight filter");
+    const rect: TightRect = {
+      x,
+      y,
+      width,
+      height,
+      size,
+      palette,
+      filter: filter === 0 ? "copy" : filter === 1 ? "palette" : "gradient",
+      ...(await this.tightData(size, stream)),
+    };
+    if (this.options.tight) return this.options.tight.draw(rect);
+    const rgba = tightPixels(rect, await this.inflated(rect));
     await this.events.draw({ kind: "pixels", x, y, width, height, rgba });
   }
+}
+
+/** The pixels of a Tight rectangle, from its inflated bytes. */
+function tightPixels({ width, height, filter, palette }: TightRect, data: Uint8Array) {
+  const pixels = width * height;
+  if (filter === "copy") return toRgba(data, pixels, 3);
+  const rgba = new Uint8ClampedArray(pixels * 4);
+  if (palette) {
+    const two = palette.length === 6;
+    const rowBytes = two ? Math.ceil(width / 8) : width;
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const index = two
+          ? ((data[row * rowBytes + (col >> 3)] ?? 0) >> (7 - (col & 7))) & 1
+          : (data[row * width + col] ?? 0);
+        const at = (row * width + col) * 4;
+        rgba[at] = palette[index * 3] ?? 0;
+        rgba[at + 1] = palette[index * 3 + 1] ?? 0;
+        rgba[at + 2] = palette[index * 3 + 2] ?? 0;
+        rgba[at + 3] = 255;
+      }
+    }
+    return rgba;
+  }
+  for (let row = 0; row < height; row++) {
+    for (let col = 0; col < width; col++) {
+      const at = (row * width + col) * 4;
+      for (let c = 0; c < 3; c++) {
+        const left = col > 0 ? (rgba[at - 4 + c] ?? 0) : 0;
+        const up = row > 0 ? (rgba[at - width * 4 + c] ?? 0) : 0;
+        const corner = row > 0 && col > 0 ? (rgba[at - width * 4 - 4 + c] ?? 0) : 0;
+        const predicted = Math.max(0, Math.min(255, left + up - corner));
+        rgba[at + c] = ((data[(row * width + col) * 3 + c] ?? 0) + predicted) & 0xff;
+      }
+      rgba[at + 3] = 255;
+    }
+  }
+  return rgba;
 }
 
 class SecurityRefused extends Error {}

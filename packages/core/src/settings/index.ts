@@ -2,6 +2,7 @@ export * from "./local-models";
 export * from "./menu";
 export * from "./plan-usage";
 export * from "./preferences";
+export * from "./sections";
 export * from "./sign-in";
 export * from "./use-local-setup";
 export * from "./use-appearance";

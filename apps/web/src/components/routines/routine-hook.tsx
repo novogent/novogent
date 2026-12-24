@@ -1,46 +1,27 @@
-import { sampleOf, type HookSigner, type RoutineHook } from "@novogent/api/schemas/routines";
+import type { HookSigner, RoutineHook } from "@novogent/api/schemas/routines";
+import {
+  useRoutineHook,
+  useHookForm,
+  useHookTrial,
+  HOOK_SIGNERS,
+  privateAddress,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Input, Textarea } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, FlaskConical, KeyRound, Webhook } from "lucide-react";
-import { useEffect, useId, useState } from "react";
-import { toast } from "sonner";
+import { useId, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { useCopy } from "@/components/chat/use-copy";
 import { RestartMessaging } from "@/components/messaging/notices";
 import { SERVER_URL } from "@/lib/server-url";
-import { orpc } from "@/utils/orpc";
 
 import { Choices, Field } from "./controls";
-import { useFailureText } from "./use-words";
-
-const SIGNERS: HookSigner[] = ["standard", "github", "gitlab", "linear"];
-/** While Hermes starts its listener, the state is read again this often. */
-const STARTING_POLL_MS = 3000;
 
 /** The full address a service calls: this client's server address with the webhook's path. */
 const addressOf = (path: string) => `${SERVER_URL}${path}`;
-
-/** An address only this machine or its network reaches, which a service on the internet cannot call. */
-function isPrivate(address: string): boolean {
-  try {
-    const host = new URL(address).hostname.replace(/^\[|\]$/g, "");
-    return (
-      host === "localhost" ||
-      host.endsWith(".local") ||
-      host === "::1" ||
-      /^(127|10)\./.test(host) ||
-      host.startsWith("192.168.") ||
-      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-      /^f[cd][0-9a-f]{2}:/i.test(host)
-    );
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Starting a routine from a webhook: an address another service (GitHub, a form, a script) calls,
@@ -65,28 +46,13 @@ export function RoutineHookSection({
   onStarted: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const failureText = useFailureText();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const superadmin = access.data?.superadmin === true;
-  const input = { botId, routineId };
-  const hook = useQuery({
-    ...orpc.routines.hook.queryOptions({ input }),
-    meta: { ownErrorState: true },
-    refetchInterval: (query) =>
-      query.state.data?.listener === "starting" ? STARTING_POLL_MS : false,
-  });
+  const hook = useRoutineHook(botId, routineId);
+  const { superadmin, secret } = hook;
   const [editing, setEditing] = useState(false);
   const [trying, setTrying] = useState(false);
-  const [secret, setSecret] = useState<string | null>(null);
-  const toggle = useMutation(orpc.routines.setHookOn.mutationOptions());
-  const renew = useMutation(orpc.routines.saveHook.mutationOptions());
 
-  const show = (next: RoutineHook) =>
-    queryClient.setQueryData(orpc.routines.hook.queryKey({ input }), next);
-
-  if (!hook.data || (!hook.data.hook && !superadmin)) return null;
-  const current = hook.data.hook;
+  if (!hook.state || (!hook.state.hook && !superadmin)) return null;
+  const { hook: current, listener } = hook.state;
 
   return (
     <section aria-labelledby="routine-hook">
@@ -121,17 +87,8 @@ export function RoutineHookSection({
               <Switch
                 checked={current.on}
                 label={t("routines.hook.toggle", { name: routineName })}
-                disabled={toggle.isPending}
-                onCheckedChange={(on) =>
-                  toggle.mutate(
-                    { ...input, on },
-                    {
-                      onSuccess: show,
-                      onError: (error) =>
-                        toast.error(failureText(error, t("routines.hook.toggleFailed"))),
-                    },
-                  )
-                }
+                disabled={hook.toggling}
+                onCheckedChange={hook.setOn}
               />
             ) : null}
           </div>
@@ -142,16 +99,18 @@ export function RoutineHookSection({
               ? ` ${t("routines.hook.events", { events: joinList(current.events, i18n.language) })}`
               : ""}
           </p>
-          {current.on ? <ListenerNote state={hook.data.listener} botId={botId} /> : null}
+          {current.on ? (
+            <ListenerNote state={listener} botId={botId} onRestarted={hook.reread} />
+          ) : null}
           {secret ? (
-            <SecretPanel secret={secret} signer={current.signer} onDone={() => setSecret(null)} />
+            <SecretPanel secret={secret} signer={current.signer} onDone={hook.hideSecret} />
           ) : null}
           {superadmin ? (
             <div className="flex flex-wrap gap-2 pb-1">
               <Button data-action="hook-change" onClick={() => setEditing(true)}>
                 {t("routines.hook.change")}
               </Button>
-              {current.on && hook.data.listener === "listening" ? (
+              {current.on && listener === "listening" ? (
                 <Button
                   data-action="hook-try"
                   icon={<FlaskConical strokeWidth={2.25} aria-hidden />}
@@ -163,20 +122,8 @@ export function RoutineHookSection({
               <Button
                 data-action="hook-new-secret"
                 icon={<KeyRound strokeWidth={2.25} aria-hidden />}
-                busy={renew.isPending}
-                onClick={() =>
-                  renew.mutate(
-                    { ...input, signer: current.signer, events: current.events, newSecret: true },
-                    {
-                      onSuccess: ({ secret: made, ...next }) => {
-                        show(next);
-                        setSecret(made);
-                      },
-                      onError: (error) =>
-                        toast.error(failureText(error, t("routines.hook.saveFailed"))),
-                    },
-                  )
-                }
+                busy={hook.renewing}
+                onClick={hook.newSecret}
               >
                 {t("routines.hook.newSecret")}
               </Button>
@@ -192,11 +139,9 @@ export function RoutineHookSection({
           botId={botId}
           routineId={routineId}
           current={current}
-          onSaved={({ secret: made, ...next }) => {
-            show(next);
-            setSecret(made);
+          onSaved={(saved) => {
+            hook.saved(saved);
             setEditing(false);
-            toast.success(t("routines.hook.saved"));
           }}
         />
       ) : null}
@@ -240,7 +185,7 @@ function Address({ path }: { path: string }) {
           {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
         </IconButton>
       </div>
-      {isPrivate(address) ? (
+      {privateAddress(address) ? (
         <p className="mt-1.5 px-3 text-footnote text-pretty text-ink-2">
           {t("routines.hook.privateAddress")}
         </p>
@@ -249,9 +194,16 @@ function Address({ path }: { path: string }) {
   );
 }
 
-function ListenerNote({ state, botId }: { state: RoutineHook["listener"]; botId: string }) {
+function ListenerNote({
+  state,
+  botId,
+  onRestarted,
+}: {
+  state: RoutineHook["listener"];
+  botId: string;
+  onRestarted: () => Promise<unknown>;
+}) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   if (state === "listening") return null;
   if (state === "starting")
     return (
@@ -266,12 +218,7 @@ function ListenerNote({ state, botId }: { state: RoutineHook["listener"]; botId:
       </p>
       {state === "waiting" ? (
         <div className="mt-2">
-          <RestartMessaging
-            botId={botId}
-            onRestarted={() =>
-              queryClient.invalidateQueries({ queryKey: orpc.routines.hook.key() })
-            }
-          />
+          <RestartMessaging botId={botId} onRestarted={onRestarted} />
         </div>
       ) : null}
     </div>
@@ -340,48 +287,25 @@ function TrialSheet({
   onStarted: () => void;
 }) {
   const { t } = useTranslation();
-  const failureText = useFailureText();
+  const trial = useHookTrial({ botId, routineId, events, onStarted });
+  const { event, sample, bad } = trial;
   const formId = useId();
   const eventId = useId();
   const sampleId = useId();
-  const [picked, setPicked] = useState<string | null>(null);
-  const [written, setWritten] = useState<string | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
-  const attempt = useMutation(orpc.routines.tryHook.mutationOptions());
-
-  const event = picked && events.includes(picked) ? picked : events[0];
-  const sample = written ?? JSON.stringify({ message: t("routines.hook.trial.example") }, null, 2);
-  const bad = sampleOf(sample) === null;
-
-  const submit = () => {
-    if (bad || attempt.isPending) return;
-    setFailure(null);
-    attempt.mutate(
-      { botId, routineId, sample, ...(event ? { event } : {}) },
-      {
-        onSuccess: ({ trial }) => {
-          if (trial === "started") onStarted();
-          else setFailure(t(`routines.hook.trial.${trial}`));
-        },
-        onError: (error) => setFailure(failureText(error, t("routines.hook.trial.failed"))),
-      },
-    );
-  };
-
   return (
     <Sheet
       open={open}
       onOpenChange={(next) => {
-        setFailure(null);
+        trial.forget();
         onOpenChange(next);
       }}
       title={t("routines.hook.trial.title", { name: routineName })}
       description={t("routines.hook.trial.intro")}
       footer={
         <div>
-          {failure ? (
+          {trial.failure ? (
             <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
-              {failure}
+              {trial.failure}
             </p>
           ) : null}
           <Button
@@ -391,7 +315,7 @@ function TrialSheet({
             variant="primary"
             size="lg"
             disabled={bad}
-            busy={attempt.isPending}
+            busy={trial.pending}
           >
             {t("routines.hook.trial.send")}
           </Button>
@@ -403,7 +327,7 @@ function TrialSheet({
         className="space-y-6"
         onSubmit={(submitted) => {
           submitted.preventDefault();
-          submit();
+          trial.submit();
         }}
       >
         {event && events.length > 1 ? (
@@ -412,7 +336,7 @@ function TrialSheet({
               labelledBy={eventId}
               value={event}
               options={events.map((each) => ({ value: each, label: each }))}
-              onChange={setPicked}
+              onChange={trial.setEvent}
             />
           </Field>
         ) : null}
@@ -429,7 +353,7 @@ function TrialSheet({
             spellCheck={false}
             dir="ltr"
             aria-invalid={bad}
-            onChange={(changed) => setWritten(changed.target.value)}
+            onChange={(changed) => trial.setSample(changed.target.value)}
             className="max-h-80 font-mono text-footnote"
           />
           {bad ? (
@@ -461,44 +385,12 @@ function HookSheet({
   onSaved: (saved: RoutineHook & { secret: string | null }) => void;
 }) {
   const { t } = useTranslation();
-  const failureText = useFailureText();
   const formId = useId();
   const signerId = useId();
   const eventsId = useId();
   const secretId = useId();
-  const [signer, setSigner] = useState<HookSigner>("standard");
-  const [events, setEvents] = useState("");
-  const [secret, setSecret] = useState("");
-  const [failure, setFailure] = useState<string | null>(null);
-  const save = useMutation(orpc.routines.saveHook.mutationOptions());
-
-  useEffect(() => {
-    if (!open) return;
-    setSigner(current?.signer ?? "standard");
-    setEvents(current?.events.join(", ") ?? "");
-    setSecret("");
-    setFailure(null);
-    // Only an opening resets the form; a refetch while it is open keeps the person's edits.
-  }, [open]);
-
-  const list = events
-    .split(",")
-    .map((each) => each.trim())
-    .filter(Boolean);
-  const pasted = secret.trim();
-  const badSecret = pasted !== "" && !/^[\x21-\x7e]{16,256}$/.test(pasted);
-
-  const submit = () => {
-    if (badSecret || save.isPending) return;
-    setFailure(null);
-    save.mutate(
-      { botId, routineId, signer, events: list, ...(pasted ? { secret: pasted } : {}) },
-      {
-        onSuccess: onSaved,
-        onError: (error) => setFailure(failureText(error, t("routines.hook.saveFailed"))),
-      },
-    );
-  };
+  const form = useHookForm({ botId, routineId, current, open, onSaved });
+  const { signer, badSecret } = form;
 
   return (
     <Sheet
@@ -508,9 +400,9 @@ function HookSheet({
       description={t("routines.hook.intro")}
       footer={
         <div>
-          {failure ? (
+          {form.failure ? (
             <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
-              {failure}
+              {form.failure}
             </p>
           ) : null}
           <Button
@@ -520,9 +412,9 @@ function HookSheet({
             variant="primary"
             size="lg"
             disabled={badSecret}
-            busy={save.isPending}
+            busy={form.pending}
           >
-            {save.isPending ? t("routines.hook.sheet.saving") : t("routines.hook.sheet.save")}
+            {form.pending ? t("routines.hook.sheet.saving") : t("routines.hook.sheet.save")}
           </Button>
         </div>
       }
@@ -532,18 +424,18 @@ function HookSheet({
         className="space-y-6"
         onSubmit={(event) => {
           event.preventDefault();
-          submit();
+          form.submit();
         }}
       >
         <Field label={t("routines.hook.sheet.signer")} labelId={signerId}>
           <Choices
             labelledBy={signerId}
             value={signer}
-            options={SIGNERS.map((each) => ({
+            options={HOOK_SIGNERS.map((each) => ({
               value: each,
               label: t(`routines.hook.signers.${each}`),
             }))}
-            onChange={setSigner}
+            onChange={form.setSigner}
           />
           <p className="px-4 text-footnote text-pretty text-ink-2">
             {t(`routines.hook.signerHints.${signer}`)}
@@ -556,11 +448,11 @@ function HookSheet({
         >
           <Input
             id={eventsId}
-            value={events}
+            value={form.events}
             maxLength={600}
             autoComplete="off"
             spellCheck={false}
-            onChange={(event) => setEvents(event.target.value)}
+            onChange={(event) => form.setEvents(event.target.value)}
             className="font-mono"
           />
         </Field>
@@ -571,12 +463,12 @@ function HookSheet({
         >
           <Input
             id={secretId}
-            value={secret}
+            value={form.secret}
             maxLength={256}
             autoComplete="off"
             spellCheck={false}
             aria-invalid={badSecret}
-            onChange={(event) => setSecret(event.target.value)}
+            onChange={(event) => form.setSecret(event.target.value)}
             className="font-mono"
           />
           {badSecret ? (

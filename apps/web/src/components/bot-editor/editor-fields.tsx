@@ -1,28 +1,19 @@
 import { BOT_NAME_MAX, BOT_ROLE_MAX } from "@novogent/api/schemas/bots";
 import { BOT_PICTURE } from "@novogent/api/schemas/picture";
 import { draftAvatar, editBotDraft, freeNames, type BotDraft } from "@novogent/core";
+import { useEditedFace, useRotating } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import type { BotFaceState } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 // Only icons no screen outside the editor uses: a shared icon can merge the editor's chunk into that
 // screen's first load (ADR-043, "Grouping").
 import { ImageUp, Palette } from "lucide-react";
-import {
-  lazy,
-  Suspense,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { lazy, Suspense, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { PictureChoice } from "@/components/settings/picture-choice";
 
-import { useMedia, useRotating } from "./hooks";
+import { useMedia } from "./hooks";
 import { AnswerStyleFields, InstructionsField } from "./told-fields";
 
 const AvatarDrawer = lazy(() =>
@@ -63,33 +54,12 @@ export function EditorFields({
 }) {
   const { t } = useTranslation();
   const short = useMedia("(max-height: 700px)");
-  const [hop, setHop] = useState(false);
-  const hopTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(hopTimer.current), []);
+  const reduce = useMedia("(prefers-reduced-motion: reduce)");
   const set = (patch: Partial<BotDraft>) => onChange(editBotDraft(draft, patch));
-
-  const playDone = () => {
-    setHop(true);
-    clearTimeout(hopTimer.current);
-    hopTimer.current = setTimeout(() => setHop(false), 900);
-  };
-  // The face changes once a typed name settles, with a hop, not on every keystroke.
-  const [settledFace, setSettledFace] = useState(faceId);
-  useEffect(() => {
-    if (faceId === settledFace) return;
-    const timer = setTimeout(
-      () => {
-        setSettledFace(faceId);
-        if (!busy) playDone();
-      },
-      busy ? 0 : 650,
-    );
-    return () => clearTimeout(timer);
-  }, [faceId, settledFace, busy]);
+  const { settled: settledFace, state: faceState, playDone } = useEditedFace(faceId, busy);
 
   const free = useMemo(() => freeNames(takenNames), [takenNames]);
-  const placeholder = useRotating(free, 2400, !draft.name);
-  const faceState: BotFaceState = busy ? "working" : hop ? "done" : "idle";
+  const placeholder = useRotating(free, 2400, !draft.name && !reduce);
   const rise = (ms: number) =>
     entering ? { className: "animate-rise", style: { animationDelay: `${ms}ms` } } : {};
 

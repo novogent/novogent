@@ -188,6 +188,8 @@ function resolve(value: string, all: Declarations): string {
 /** Theme names the phone takes as they are; the rest of `@theme` is the browser's. */
 const FIXED = /^--(?:text|radius|spacing|tracking|ease)-/;
 const THEMED = /^--(?:color|shadow)-/;
+/** The palette of charts and of a Bot's page, which the browser reads by its own name. */
+const DATA = /^--ng-(data-\d)$/;
 
 export function nativeCss(): string {
   const css = readFileSync(source, "utf8");
@@ -223,8 +225,12 @@ export function nativeCss(): string {
       };`,
     ];
   });
+  const data = [...light].flatMap(([name]): [string, string][] => {
+    const own = DATA.exec(name)?.[1];
+    return own ? [[`--color-${own}`, `var(${name})`]] : [];
+  });
   const themed = (all: Declarations, indent: string) =>
-    [...theme].flatMap(([name, value]) =>
+    [...theme, ...data].flatMap(([name, value]) =>
       THEMED.test(name) ? [`${indent}${name}: ${resolve(value, all)};`] : [],
     );
   return `/* Written by scripts/native-css.mts from tokens.css. Do not edit. */

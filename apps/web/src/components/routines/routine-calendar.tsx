@@ -1,13 +1,8 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { Routine } from "@novogent/api/schemas/routines";
 import {
-  addDays,
-  calendarOf,
   dateFormat,
-  dayKey,
-  dayStart,
   routineKey,
-  spanDays,
   stepSpan,
   weekOrder,
   type CalendarDay,
@@ -15,6 +10,7 @@ import {
   type CalendarRun,
   type CalendarSpan,
 } from "@novogent/core";
+import { useCalendarView, keyDate } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -25,18 +21,10 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BotFace } from "@/components/bot-face";
 import { EmptyState } from "@/components/states";
 
-import { useRoutineWords } from "./use-words";
-
 type BotInfo = Pick<Bot, "id" | "name" | "isDefault" | "hue">;
 
 const SPANS: readonly CalendarSpan[] = ["day", "week", "month"];
 const DOTS = 3;
-
-// A `YYYY-MM-DD` key as a date to format; read in UTC so no zone moves it to the next day.
-const keyDate = (key: string) => {
-  const [y = 1970, mo = 1, d = 1] = key.split("-").map(Number);
-  return Date.UTC(y, mo - 1, d);
-};
 
 /**
  * Every Bot's routines on a calendar: a day, a week or a month on the reader's clock, with the
@@ -56,55 +44,22 @@ export function RoutineCalendar({
   day: string;
   onMove: (to: { span?: CalendarSpan; day?: string }) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const { now, name, schedule } = useRoutineWords();
-  const locale = i18n.language;
-  const today = dayKey(now);
-  const days = spanDays(day, span, locale);
-  const last = days.at(-1)?.key ?? day;
-  const from = days[0]?.start ?? dayStart(day);
-  const to = dayStart(addDays(last, 1));
-  const { runs, repeats } = calendarOf(routines, from, to, now);
-  const routineOf = new Map(
-    routines.map((routine) => [routineKey(routine.botId, routine.id), routine]),
-  );
-
-  const byDay = new Map<string, CalendarRun[]>();
-  for (const run of runs) {
-    const key = dayKey(run.at);
-    byDay.set(key, [...(byDay.get(key) ?? []), run]);
-  }
-  const repeatsOn = (target: CalendarDay) => {
-    const end = dayStart(addDays(target.key, 1));
-    return target.key < today ? [] : repeats.filter((repeat) => repeat.from < end);
-  };
-
-  const fmt = (options: Intl.DateTimeFormatOptions) =>
-    dateFormat(locale, { ...options, timeZone: "UTC" });
-  const title =
-    span === "day"
-      ? fmt({ weekday: "long", day: "numeric", month: "long" }).format(keyDate(day))
-      : span === "week"
-        ? fmt({ day: "numeric", month: "short", year: "numeric" }).formatRange(
-            keyDate(days[0]?.key ?? day),
-            keyDate(last),
-          )
-        : fmt({ month: "long", year: "numeric" }).format(keyDate(day));
-  const showsToday = days.some((d) => d.key === today && d.inMonth);
-  const selected = days.find((d) => d.key === day) ?? days[0];
+  const { t } = useTranslation();
+  const view = useCalendarView(routines, span, day);
+  const { days, today, selected } = view;
 
   const listOf = (target: CalendarDay) => (
     <DayRuns
       key={target.key}
       day={target}
       today={target.key === today}
-      runs={byDay.get(target.key) ?? []}
-      repeats={repeatsOn(target)}
-      routineOf={routineOf}
+      runs={view.runsOn(target)}
+      repeats={view.repeatsOn(target)}
+      routineOf={view.routineOf}
       botOf={botOf}
       heading={span !== "day"}
-      nameOf={name}
-      scheduleOf={schedule}
+      nameOf={view.name}
+      scheduleOf={view.schedule}
     />
   );
 
@@ -132,7 +87,7 @@ export function RoutineCalendar({
           aria-live="polite"
           className="min-w-0 flex-1 truncate text-center text-body font-semibold"
         >
-          {title}
+          {view.title}
         </h2>
         <IconButton
           variant="accent"
@@ -142,7 +97,7 @@ export function RoutineCalendar({
           <ChevronRight aria-hidden />
         </IconButton>
       </div>
-      {showsToday ? null : (
+      {view.showsToday ? null : (
         <div className="-mt-2 mb-4 flex justify-center">
           <Button variant="accent" onClick={() => onMove({ day: today })}>
             {t("routines.calendar.today")}
@@ -156,10 +111,10 @@ export function RoutineCalendar({
             days={days}
             today={today}
             selected={selected?.key ?? day}
-            countOf={(target) => (byDay.get(target.key)?.length ?? 0) + repeatsOn(target).length}
+            countOf={(target) => view.runsOn(target).length + view.repeatsOn(target).length}
             huesOf={(target) => [
               ...new Set(
-                [...repeatsOn(target), ...(byDay.get(target.key) ?? [])].map((entry) =>
+                [...view.repeatsOn(target), ...view.runsOn(target)].map((entry) =>
                   hueForBot(botOf(entry.botId)),
                 ),
               ),
@@ -168,7 +123,7 @@ export function RoutineCalendar({
           />
           <div className="mt-6">{selected ? listOf(selected) : null}</div>
         </>
-      ) : runs.length === 0 && repeats.length === 0 ? (
+      ) : view.empty ? (
         <EmptyState role="status">{t("routines.calendar.nothingSpan")}</EmptyState>
       ) : (
         <div className="space-y-6">{days.map(listOf)}</div>
@@ -278,7 +233,7 @@ function DayRuns({
   today: boolean;
   runs: CalendarRun[];
   repeats: CalendarRepeat[];
-  routineOf: Map<string, Routine>;
+  routineOf: (entry: CalendarRun | CalendarRepeat) => Routine | undefined;
   botOf: (id: string) => BotInfo;
   heading: boolean;
   nameOf: (routine: Routine) => string;
@@ -338,7 +293,7 @@ function DayRuns({
         <ul className="card overflow-hidden">
           {repeats.map((repeat) => {
             const key = routineKey(repeat.botId, repeat.routineId);
-            const routine = routineOf.get(key);
+            const routine = routineOf(repeat);
             return row(
               `repeat-${key}`,
               routine,
@@ -348,7 +303,7 @@ function DayRuns({
           })}
           {runs.map((run) => {
             const key = routineKey(run.botId, run.routineId);
-            const routine = routineOf.get(key);
+            const routine = routineOf(run);
             return row(
               `${key}-${run.at}`,
               routine,

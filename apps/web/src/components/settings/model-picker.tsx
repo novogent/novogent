@@ -1,16 +1,12 @@
 import type { HelperTask, ModelChoice } from "@novogent/api/schemas/accounts";
-import type { ModelWarning } from "@novogent/api/schemas/models";
-import { pinKey, prettyModel, samePick } from "@novogent/core";
+import { useModelPick, usePickerOptions } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ModelList, ModelWarnings } from "@/components/model/model-list";
-import { usePickerOptions } from "@/components/model/use-picker-options";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { useModelBot, useModelHome } from "./model-home";
 
@@ -71,86 +67,21 @@ function Picker({
   current,
   task,
   onPick,
-  picking: pickingOutside = false,
+  picking,
   exclude = [],
 }: PickerProps & { botId: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
+  const scope = useModelHome();
   const options = usePickerOptions(botId);
-  const [asking, setAsking] = useState<{ choice: ModelChoice; warnings: ModelWarning[] } | null>(
-    null,
-  );
-  const [picked, setPicked] = useState<ModelChoice | null>(null);
-
-  const save = useMutation(
-    orpc.accounts.setDefault.mutationOptions({
-      onSuccess: async (result, input) => {
-        if (result.outcome === "confirm") {
-          const choice = { service: input.service, model: input.model };
-          setAsking({ choice, warnings: result.warnings });
-          return;
-        }
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
-        await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
-        await queryClient.invalidateQueries({
-          queryKey: orpc.models.options.key({ input: { botId } }),
-        });
-        toast.success(t("accounts.saved", { model: prettyModel(input.model) }));
-        onOpenChange(false);
-      },
-      onError: () => toast.error(t("accounts.saveFailed")),
-    }),
-  );
-
-  const helper = useMutation(
-    orpc.accounts.setHelper.mutationOptions({
-      onSuccess: async (result, input) => {
-        if (result.outcome === "confirm" && input.choice) {
-          setAsking({ choice: input.choice, warnings: result.warnings });
-          return;
-        }
-        await queryClient.invalidateQueries({
-          queryKey: orpc.accounts.helpers.key({ input: { home } }),
-        });
-        toast.success(t("accounts.helpers.saved"));
-        onOpenChange(false);
-      },
-      onError: () => toast.error(t("accounts.saveFailed")),
-    }),
-  );
-
-  const send = (choice: ModelChoice, confirmed: boolean) =>
-    task
-      ? helper.mutate({ home, task, choice, confirmed })
-      : save.mutate({ home, ...choice, confirmed });
-
-  const pick = (choice: ModelChoice) => {
-    if (samePick(current, choice) && !onPick) {
-      onOpenChange(false);
-    } else if (onPick) {
-      setPicked(choice);
-      onPick(choice);
-    } else {
-      setAsking(null);
-      send(choice, false);
-    }
-  };
-
-  // The model being saved, or "lead" while Automatic saves.
-  const saving: string | null = onPick
-    ? pickingOutside && picked
-      ? pinKey(picked)
-      : null
-    : task
-      ? helper.isPending
-        ? helper.variables?.choice
-          ? pinKey(helper.variables.choice)
-          : "lead"
-        : null
-      : save.isPending && save.variables
-        ? pinKey(save.variables)
-        : null;
+  const { asking, confirm, confirming, saving, pick, lead } = useModelPick({
+    scope,
+    botId,
+    current,
+    task,
+    onPick,
+    picking,
+    onDone: () => onOpenChange(false),
+  });
 
   if (options.isPending) return <ListSkeleton label={t("models.loading")} rows={4} />;
   if (!options.data)
@@ -161,8 +92,8 @@ function Picker({
         <ModelWarnings
           model={asking.choice.model}
           warnings={asking.warnings}
-          busy={save.isPending || helper.isPending}
-          onConfirm={() => send(asking.choice, true)}
+          busy={confirming}
+          onConfirm={confirm}
         />
       ) : null}
       <ModelList
@@ -172,20 +103,7 @@ function Picker({
         saving={saving}
         onPick={pick}
         exclude={exclude}
-        lead={
-          task
-            ? {
-                label: t("accounts.helpers.auto"),
-                hint: t("accounts.helpers.autoHint"),
-                selected: current === null,
-                busy: saving === "lead",
-                onPick: () =>
-                  current === null
-                    ? onOpenChange(false)
-                    : helper.mutate({ home, task, choice: null }),
-              }
-            : undefined
-        }
+        lead={lead}
       />
     </div>
   );

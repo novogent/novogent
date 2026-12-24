@@ -1,14 +1,11 @@
 import type { OrgMember } from "@novogent/api/schemas/organization";
-import { botGoals, botTasks, teamOf } from "@novogent/core";
+import { useBoardLive, useBotStanding } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ListTodo, Target, Users, type LucideIcon } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode } from "react";
 
-import { useBoardLive } from "@/components/board/live";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 import { LookoutIcon, LookoutPanel, type TrayNote } from "./lookout-note";
 
@@ -37,25 +34,9 @@ export function ChatTray({
   const { t, i18n } = useTranslation();
   const panelId = useId();
   useBoardLive();
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  const goalsState = useQuery({
-    ...orpc.goals.state.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
-  });
   const { roster } = useShell();
   const bot = roster.rows.find((row) => row.id === botId)?.bot;
-  const unavailable =
-    bot && board.data?.offline.some((id) => !bot.machine || bot.machine.id === id);
-  const tasks = useMemo(() => (board.data ? botTasks(board.data, botId) : []), [board.data, botId]);
-  const goals = useMemo(
-    () => (goalsState.data ? botGoals(goalsState.data.goals, botId) : []),
-    [goalsState.data, botId],
-  );
-  const team = useMemo(() => teamOf(chart.data?.members ?? [], botId), [chart.data, botId]);
+  const { tasks, goals, team, unavailable } = useBotStanding(botId, bot);
   const language = i18n.resolvedLanguage ?? i18n.language;
   const number = useMemo(
     () => new Intl.NumberFormat(language, { maximumFractionDigits: 2 }),

@@ -5,28 +5,19 @@ import type {
   PlatformField,
 } from "@novogent/api/schemas/messaging";
 import type { AccessRequestsState } from "@novogent/core";
+import { platformFieldsKey, usePlatformSettings, usePlatformSwitch } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import type { ReactNode } from "react";
 
 import { SecretField, TextField } from "@/components/connections/fields";
 import { ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { ChannelOwner } from "./channel-owner";
 import { ChannelRules } from "./channel-rules";
-import {
-  channelIssue,
-  CheckChannel,
-  OpenLink,
-  SetupHero,
-  StatusPill,
-  type ScreenBot,
-} from "./parts";
+import { CheckChannel, OpenLink, SetupHero, StatusPill, type ScreenBot } from "./parts";
 import { People } from "./people";
 
 /**
@@ -80,7 +71,7 @@ export function PlatformScreen({
       <div className="mt-8 w-full space-y-6 text-start">
         <PlatformRows botId={bot.id} platform={platform} canManage={canManage} />
         {canManage && !platform.shared ? (
-          <PlatformSettings key={fieldsKey(platform)} botId={bot.id} platform={platform} />
+          <PlatformSettings key={platformFieldsKey(platform)} botId={bot.id} platform={platform} />
         ) : !canManage && platform.state === "off" ? (
           <Notice>{t("messaging.ownerOnly")}</Notice>
         ) : null}
@@ -120,10 +111,6 @@ export function PlatformScreen({
   );
 }
 
-/** The form starts over whenever Hermes's saved settings change under it. */
-const fieldsKey = (platform: Platform) =>
-  platform.fields.map((field) => `${field.key}:${field.set}:${field.value ?? ""}`).join("|");
-
 function PlatformRows({
   botId,
   platform,
@@ -134,34 +121,7 @@ function PlatformRows({
   canManage: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const on = platform.state !== "off";
-  const switchable = canManage && !platform.shared && (on || platform.configured);
-  const toggle = async (next: boolean) => {
-    setBusy(true);
-    try {
-      const result = await client.messaging.savePlatform({
-        botId,
-        platform: platform.id,
-        enabled: next,
-      });
-      if (!result.ok) {
-        toast.error(result.message);
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-      toast(
-        t(next ? "messaging.platform.turnedOn" : "messaging.platform.turnedOff", {
-          platform: platform.name,
-        }),
-      );
-    } catch (error) {
-      toast.error(t(channelIssue(error) ?? "messaging.platform.switchFailed"));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { on, busy, switchable, toggle } = usePlatformSwitch(botId, platform, canManage);
   const rows: ReactNode[] = [];
   if (switchable) {
     rows.push(
@@ -176,7 +136,7 @@ function PlatformRows({
             checked={on}
             busy={busy}
             label={t("messaging.platform.use", { platform: platform.name })}
-            onCheckedChange={(next) => void toggle(next)}
+            onCheckedChange={toggle}
           />
         }
       />,
@@ -195,114 +155,16 @@ function PlatformRows({
   return rows.length > 0 ? <ListGroup>{rows}</ListGroup> : null;
 }
 
-/** What one field holds while the owner edits it. */
-interface Draft {
-  values: Record<string, string>;
-  cleared: ReadonlySet<string>;
-}
-
-const startDraft = (fields: readonly PlatformField[]): Draft => ({
-  values: Object.fromEntries(
-    fields.filter((field) => field.list).map((field) => [field.key, field.value ?? ""]),
-  ),
-  cleared: new Set(),
-});
-
-/** The change Hermes gets: typed values, emptied lists and removed settings. */
-function changeOf(fields: readonly PlatformField[], draft: Draft) {
-  const values: Record<string, string> = {};
-  const clear: string[] = [];
-  for (const field of fields) {
-    const typed = draft.values[field.key]?.trim() ?? "";
-    if (field.list) {
-      if (typed === (field.value ?? "").trim()) continue;
-      if (typed) values[field.key] = typed;
-      else if (field.set) clear.push(field.key);
-    } else if (draft.cleared.has(field.key)) {
-      clear.push(field.key);
-    } else if (typed) {
-      values[field.key] = typed;
-    }
-  }
-  return { values, clear };
-}
-
 function PlatformSettings({ botId, platform }: { botId: string; platform: Platform }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(() => startDraft(platform.fields));
-  const [refused, setRefused] = useState<{
-    field: string | null;
-    message: string;
-    lang?: string;
-  } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const first = platform.state === "off" && !platform.configured;
-  const change = changeOf(platform.fields, draft);
-  const dirty = Object.keys(change.values).length > 0 || change.clear.length > 0;
-  const missing = platform.fields.some(
-    (field) =>
-      field.required &&
-      !draft.values[field.key]?.trim() &&
-      (!field.set || draft.cleared.has(field.key)),
+  // The restart that finishes the change waits at the top of the page: take the owner there.
+  const form = usePlatformSettings(botId, platform, () =>
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLButtonElement>("[data-restart]")?.focus(),
+    ),
   );
-  const known = new Set(platform.fields.map((field) => field.key));
-  const formError = refused && (!refused.field || !known.has(refused.field)) ? refused : null;
-  const basic = platform.fields.filter((field) => !field.advanced);
-  const advanced = platform.fields.filter((field) => field.advanced);
-
-  const save = async () => {
-    setBusy(true);
-    setRefused(null);
-    try {
-      const result = await client.messaging.savePlatform({
-        botId,
-        platform: platform.id,
-        enabled: first ? true : undefined,
-        ...change,
-      });
-      if (!result.ok) {
-        setRefused({ field: result.field, message: result.message, lang: "en" });
-        return;
-      }
-      await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-      toast(t("messaging.platform.saved", { platform: platform.name }));
-      // The restart that finishes the change waits at the top of the page: take the owner there.
-      if (result.restart === "needed") {
-        requestAnimationFrame(() =>
-          document.querySelector<HTMLButtonElement>("[data-restart]")?.focus(),
-        );
-      }
-    } catch (error) {
-      setRefused({
-        field: null,
-        message: t(channelIssue(error, true) ?? "messaging.platform.failed"),
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const field = (one: PlatformField) => (
-    <SettingField
-      key={one.key}
-      field={one}
-      value={draft.values[one.key] ?? ""}
-      cleared={draft.cleared.has(one.key)}
-      error={refused?.field === one.key ? refused.message : null}
-      onChange={(value) =>
-        setDraft((all) => ({ ...all, values: { ...all.values, [one.key]: value } }))
-      }
-      onClear={(clear) =>
-        setDraft((all) => {
-          const cleared = new Set(all.cleared);
-          if (clear) cleared.add(one.key);
-          else cleared.delete(one.key);
-          return { values: { ...all.values, [one.key]: "" }, cleared };
-        })
-      }
-    />
-  );
+  const { advanced, formError, busy } = form;
+  const field = (one: (typeof advanced)[number]) => <SettingField key={one.field.key} {...one} />;
 
   if (platform.fields.length === 0) return null;
   return (
@@ -311,7 +173,7 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!busy && dirty && !missing) void save();
+        form.save();
       }}
     >
       <div className="space-y-1 px-4">
@@ -322,11 +184,11 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
           {t("messaging.platform.settingsNote")}
         </p>
       </div>
-      {basic.map(field)}
+      {form.basic.map(field)}
       {advanced.length > 0 ? (
         <details
           className="group rounded-xl bg-fill-1 px-1 pb-1"
-          open={advanced.some((one) => one.key === refused?.field) || undefined}
+          open={form.advancedRefused || undefined}
         >
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-subhead font-medium text-ink-2 select-none hover:text-ink">
             {t("messaging.platform.advanced", { count: advanced.length })}
@@ -337,24 +199,14 @@ function PlatformSettings({ botId, platform }: { botId: string; platform: Platfo
       {formError ? (
         <p
           role="alert"
-          lang={formError.lang}
+          lang={formError.byHermes ? "en" : undefined}
           className="px-4 text-footnote text-pretty text-danger"
         >
           {formError.message}
         </p>
       ) : null}
-      <Button
-        type="submit"
-        variant="primary"
-        size="lg"
-        busy={busy}
-        disabled={busy || !dirty || missing}
-      >
-        {busy
-          ? t("messaging.platform.saving")
-          : first
-            ? t("messaging.platform.connect", { platform: platform.name })
-            : t("messaging.platform.save")}
+      <Button type="submit" variant="primary" size="lg" busy={busy} disabled={!form.ready}>
+        {form.submitLabel}
       </Button>
     </form>
   );

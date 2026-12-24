@@ -1,14 +1,16 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
 import {
+  APP_SANDBOX,
+  appStorage,
   createAppHost,
   followAppRecords,
   type AppCapture,
   type AppHostMessage,
   type FrameTheme,
 } from "@novogent/core";
+import { useOpenedApp } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 
@@ -17,7 +19,7 @@ import { authClient } from "@/lib/auth-client";
 import { pageFontFaces } from "@/lib/page-fonts";
 import { useFrameLocale, useFrameTheme } from "@/lib/page-frame";
 import { SERVER_URL } from "@/lib/server-url";
-import { client, orpc } from "@/utils/orpc";
+import { client } from "@/utils/orpc";
 
 import { isPressed, isPressedIn } from "./pressed";
 
@@ -30,40 +32,6 @@ const CaptureSheet = lazy(() =>
 interface Taking {
   kind: AppCapture;
   done: (file: File | null) => void;
-}
-
-/** What an app's page may do, as a Bot's page may: run scripts, submit, open links, save files. */
-const APP_SANDBOX =
-  "allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals";
-/** How long an opened address is used again; the server signs it for at least 12 hours. */
-const OPEN_FOR_MS = 60 * 60 * 1000;
-
-/** Where this device keeps what an app stores for the signed-in person. */
-const storageKey = (person: string, app: string) => `novogent.app.${person}.${app}`;
-
-function deviceStorage(key: string) {
-  return {
-    read(): Record<string, string> {
-      try {
-        const kept: unknown = JSON.parse(localStorage.getItem(key) ?? "{}");
-        if (!kept || typeof kept !== "object" || Array.isArray(kept)) return {};
-        return Object.fromEntries(
-          Object.entries(kept).filter(
-            (entry): entry is [string, string] => typeof entry[1] === "string",
-          ),
-        );
-      } catch {
-        return {};
-      }
-    },
-    write(values: Record<string, string>): void {
-      try {
-        localStorage.setItem(key, JSON.stringify(values));
-      } catch {
-        // A full or refused storage keeps the values for this opening only.
-      }
-    },
-  };
 }
 
 /**
@@ -95,16 +63,7 @@ export function AppFrame({
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const theme = useFrameTheme(box);
-  const version = earlier ?? app.version;
-  const input = { name: app.name, version: earlier ?? undefined };
-  const open = useQuery({
-    queryKey: [...orpc.apps.open.queryKey({ input }), version, session?.session.id],
-    queryFn: () => client.apps.open(input),
-    enabled: !!session,
-    staleTime: OPEN_FOR_MS,
-    meta: { ownErrorState: true },
-  });
-  const opened = session && open.data?.version === version ? open.data : null;
+  const { opened, failed, again } = useOpenedApp(app, earlier, session?.session.id);
   // The scheme and page a version loads with; later ones reach it through the bridge, not a reload.
   const [start, setStart] = useState<{
     version: string;
@@ -122,7 +81,7 @@ export function AppFrame({
   onPageRef.current = onPage;
 
   const frameKey =
-    !open.isError && opened && start?.version === opened.version
+    !failed && opened && start?.version === opened.version
       ? JSON.stringify([opened.grant, locale, personId, personName])
       : null;
   useLayoutEffect(() => {
@@ -154,7 +113,7 @@ export function AppFrame({
             })
           : router.navigate({ to: "/apps/$app", params: { app: app.name }, replace }));
       },
-      storage: deviceStorage(storageKey(personId, app.name)),
+      storage: appStorage(() => localStorage, personId, app.name),
       fonts: () => pageFontFaces(opened.fonts),
       followRecords: (onChange) => followAppRecords(client, app.name, onChange),
       capture: (kind) =>
@@ -221,9 +180,9 @@ export function AppFrame({
       // No card of its own: the page paints the grey ground and its own white cards, as screens do.
       className={cn("relative min-h-0 overflow-hidden rounded-2xl", className)}
     >
-      {open.isError ? (
+      {failed ? (
         <div className="flex h-full items-center justify-center p-4">
-          <LoadError message={t("apps.openFailed")} onRetry={() => void open.refetch()} />
+          <LoadError message={t("apps.openFailed")} onRetry={again} />
         </div>
       ) : frameKey && opened && start ? (
         <iframe

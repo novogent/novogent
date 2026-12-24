@@ -1,5 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { ARRIVAL_FACES, arrivalLayout, cappedCount, namesLine } from "@novogent/core";
+import { ARRIVAL_FACES, arrivalLayout } from "@novogent/core";
+import { useArrivalWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot, seededRandom, type BotFaceState } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -37,7 +38,8 @@ export function ArrivedScene({
   chats: number | null;
   onStart: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const said = useArrivalWords(bots, chats);
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const narrow = useMedia("(max-width: 359px)");
   const phone = useMedia("(max-width: 419px)");
@@ -87,19 +89,6 @@ export function ArrivedScene({
     return { x: Math.cos(angle) * radius - slotX, y: Math.sin(angle) * radius * 0.75 };
   };
 
-  const line = namesLine(
-    bots.map((bot) => bot.name),
-    bots.length,
-  );
-  const who = new Intl.ListFormat(i18n.language, { type: "conjunction" }).format([
-    ...line.names,
-    ...(line.more > 0 ? [t("onboarding.arrived.more", { count: line.more })] : []),
-  ]);
-  const body =
-    chats !== null && chats > 0
-      ? t("onboarding.arrived.withChats", { who })
-      : t("onboarding.arrived.ready", { who, count: bots.length });
-  const chatCount = chats === null ? null : cappedCount(chats);
   const words = still ? 0 : landed;
 
   return (
@@ -170,25 +159,20 @@ export function ArrivedScene({
           className="ng-onboarding-rise mt-10 w-full max-w-88 text-large text-balance outline-none"
           style={delay(words + 200)}
         >
-          {t("onboarding.arrived.title", { count: bots.length })}
+          {said.title}
         </h1>
         <p
           className="ng-onboarding-rise mt-2 max-w-80 text-body text-balance text-ink-2"
           style={delay(words + 260)}
         >
-          {body}
+          {said.body}
         </p>
-        {chatCount ? (
+        {said.counts ? (
           <p
             className="ng-onboarding-rise mt-3 text-footnote text-ink-2 tabular-nums"
             style={delay(words + 320)}
           >
-            {t("onboarding.arrived.counts", {
-              bots: t("onboarding.arrived.bots", { count: bots.length }),
-              chats: chatCount.capped
-                ? t("onboarding.arrived.chatsCapped")
-                : t("onboarding.arrived.chats", { count: chatCount.count }),
-            })}
+            {said.counts}
           </p>
         ) : null}
       </div>
@@ -197,9 +181,7 @@ export function ArrivedScene({
         style={delay(words + 440)}
       >
         <Button variant="primary" size="lg" name="continue" onClick={onStart}>
-          {bots.length === 1
-            ? t("onboarding.arrived.openChat")
-            : t("onboarding.arrived.openRoster")}
+          {said.start}
         </Button>
       </div>
     </main>

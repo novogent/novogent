@@ -1,10 +1,8 @@
 import { computerChip } from "@novogent/core";
+import { useComputerStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Monitor } from "lucide-react";
-
-import { orpc } from "@/utils/orpc";
 
 import { PAGE_VIEWER } from "./screen-stream";
 
@@ -14,11 +12,7 @@ import { PAGE_VIEWER } from "./screen-stream";
  */
 export function ComputerChip({ botId }: { botId: string }) {
   const { t } = useTranslation();
-  const status = useQuery({
-    ...orpc.computer.status.queryOptions({ input: { botId, viewer: PAGE_VIEWER } }),
-    meta: { ownErrorState: true },
-    refetchInterval: 5000,
-  });
+  const status = useComputerStatus(botId, PAGE_VIEWER, 5000);
   const chip = status.data ? computerChip(status.data) : null;
   if (!chip) return null;
   return (

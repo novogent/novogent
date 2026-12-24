@@ -14,6 +14,13 @@ export type LiveState =
 
 export const LIVE_START: LiveState = { phase: "connecting", attempt: 0 };
 
+/** A finger held this long presses the right button. */
+export const LONG_PRESS_MS = 550;
+/** How far a finger moves for one step of the wheel. */
+export const SCROLL_STEP = 30;
+/** A finger that moved less than this is still a tap. */
+export const MOVE_SLOP = 10;
+
 /** The pause before attempt `attempt` (0 first): half a second, doubling, at most 8 s. */
 export function reconnectDelay(attempt: number): number {
   return Math.min(8000, 500 * 2 ** Math.max(0, attempt));

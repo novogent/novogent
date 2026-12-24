@@ -11,6 +11,7 @@ import {
   type ConnectionAttempt,
   type DescribedConnection,
 } from "@novogent/core";
+import { isSigningIn } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -141,9 +142,6 @@ export function ConnectionsList({
     </>
   );
 }
-
-const isSigningIn = (attempt: ConnectionAttempt | undefined) =>
-  attempt?.phase === "adding" || attempt?.phase === "signing-in" || attempt?.phase === "blocked";
 
 function ConnectedRow({
   botId,

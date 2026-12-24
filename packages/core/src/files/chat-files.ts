@@ -1,0 +1,50 @@
+import type { AppRouterClient } from "@novogent/api/routers/index";
+import { fileRefKey } from "@novogent/api/schemas/file-ref";
+import type { PageFile } from "@novogent/api/schemas/files";
+
+/** How the server reads a file a chat named: a picture, a file handed over or one a person sent. */
+export type ChatFileDoor = "image" | "deliverable" | "attachment";
+
+/** Asks for a file a chat named through the door it came by; every door refuses any other address. */
+export function openChatFile(
+  client: AppRouterClient,
+  door: ChatFileDoor,
+  botId: string,
+  path: string,
+  signal?: AbortSignal,
+): ReturnType<AppRouterClient["files"][ChatFileDoor]> {
+  return client.files[door]({ botId, path }, { signal });
+}
+
+/**
+ * A web page a Bot handed over, with the pictures it names put in and its styles compiled, as a
+ * reply's preview reads it; null for a file that came by another door.
+ */
+export function chatPageReader(
+  client: AppRouterClient,
+  door: ChatFileDoor,
+  botId: string,
+  path: string,
+): ((signal?: AbortSignal) => Promise<PageFile>) | null {
+  if (door !== "deliverable") return null;
+  return async (signal) => {
+    const preview = await client.files.preview({ botId, path }, { signal });
+    if (preview.kind !== "page") throw new Error("not a page to draw");
+    return preview;
+  };
+}
+
+/** Where a chat's picture is kept once read: the chat, the lightbox and the panel share it. */
+export const chatImageKey = (botId: string, path: string) =>
+  ["chat-image", botId, fileRefKey(path)] as const;
+
+/** Where a file a chat named is kept once read as `as`; a picture's blob is the chat's own. */
+export function chatFileKey(
+  botId: string,
+  file: { door: ChatFileDoor; path: string },
+  as: "text" | "bytes" | "blob" | "page",
+): readonly unknown[] {
+  return file.door === "image" && as === "blob"
+    ? chatImageKey(botId, file.path)
+    : ["chat-file", file.door, botId, fileRefKey(file.path), as];
+}

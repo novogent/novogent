@@ -1,65 +1,26 @@
-import { RELEASES, whatsNewFor, type Release } from "@novogent/core";
+import type { Release } from "@novogent/core";
+import { useWhatsNew } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { ChevronRight, Sparkles } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { orpc } from "@/utils/orpc";
 
-/** Records that the signed-in person has read the notes up to the running version. */
-function useMarkRead() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    ...orpc.settings.markWhatsNew.mutationOptions(),
-    onSuccess: (read) => queryClient.setQueryData(orpc.settings.whatsNew.queryKey(), read),
-  });
-}
-
-/**
- * Opens "What's new" once after Novogent is updated, on whichever device the person uses next.
- * A first visit, or an update whose releases brought no notes, is recorded as read in silence.
- */
+/** Opens "What's new" once after Novogent is updated, on whichever device the person uses next. */
 export function WhatsNewOnUpdate() {
-  const state = useQuery({
-    ...orpc.settings.whatsNew.queryOptions(),
-    staleTime: Number.POSITIVE_INFINITY,
-    meta: { ownErrorState: true },
-  });
-  const mark = useMarkRead();
-  const [open, setOpen] = useState(true);
-  const marked = useRef(false);
-  const current = state.data?.current;
-  const unread = state.data ? whatsNewFor(state.data.current, state.data.seen) : null;
-
-  useEffect(() => {
-    if (!current || !unread?.mark || marked.current) return;
-    marked.current = true;
-    mark.mutate({ version: current });
-  }, [current, unread?.mark, mark]);
-
-  if (!current || !unread || unread.releases.length === 0) return null;
+  const news = useWhatsNew();
+  if (!news) return null;
   return (
     <WhatsNewSheet
-      open={open}
-      releases={unread.releases}
+      open={news.open}
+      releases={news.releases}
       onOpenChange={(next) => {
-        setOpen(next);
-        if (!next && !marked.current) {
-          marked.current = true;
-          mark.mutate({ version: current });
-        }
+        if (!next) news.close();
       }}
     />
   );
-}
-
-/** The notes of the running version, for the About page to open again. */
-export function currentRelease(version: string): Release[] {
-  return RELEASES.filter((release) => release.version === version);
 }
 
 /** The notes of one or more releases, newest first, each thing with a way to its page. */

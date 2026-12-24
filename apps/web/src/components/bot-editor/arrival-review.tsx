@@ -1,4 +1,5 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
+import { type Arrival, arrivalParts } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { TriangleAlert } from "lucide-react";
@@ -7,15 +8,6 @@ import type { ReactNode } from "react";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
 import { TextFiles } from "@/components/text-files";
-import type { client } from "@/utils/orpc";
-
-/** What a Bot from elsewhere brings, as the server read it; `digest` names exactly these files. */
-export type Arrival = Awaited<ReturnType<typeof client.botAdmin.reviewFile>>;
-
-/** Texts that open from the list of files; every other one a Bot follows shows at once. */
-const IN_THE_LIST = /^(?:skills|knowledge|preferences|scripts)\/|\.yaml$/;
-/** The Bot's picture, the one file it neither reads nor runs. */
-const PICTURE = /^assets\/avatar\.\w+$/;
 
 /**
  * A Bot from another computer or a file, read before it is brought in. Everything here is text
@@ -65,14 +57,12 @@ export function ArrivalSheet({
 
 function Brought({ arrival }: { arrival: Arrival }) {
   const { t } = useTranslation();
-  const texts = new Map(arrival.instructions.map(({ file, text }) => [file, text]));
-  const followed = arrival.instructions.filter(({ file }) => !IN_THE_LIST.test(file));
-  const unread = arrival.files.filter((file) => !texts.has(file) && !PICTURE.test(file));
+  const { followed, files, unread } = arrivalParts(arrival);
   return (
     <div id="arrival-review" className="space-y-5">
-      {unread.length > 0 ? (
-        <Notice tone="warning" icon={<TriangleAlert />} data-arrival-unread={unread.length}>
-          {t("botEditor.arrival.unread", { count: unread.length })}
+      {unread > 0 ? (
+        <Notice tone="warning" icon={<TriangleAlert />} data-arrival-unread={unread}>
+          {t("botEditor.arrival.unread", { count: unread })}
         </Notice>
       ) : null}
       <Part title={t("botEditor.fromLink.instructions")}>
@@ -113,11 +103,9 @@ function Brought({ arrival }: { arrival: Arrival }) {
           </>
         )}
       </Part>
-      <Part title={t("botEditor.arrival.files", { count: arrival.files.length })}>
+      <Part title={t("botEditor.arrival.files", { count: files.length })}>
         <div className="rounded-xl bg-sunken px-4 py-1">
-          <TextFiles
-            files={arrival.files.map((path) => ({ path, content: texts.get(path) ?? null }))}
-          />
+          <TextFiles files={files} />
         </div>
       </Part>
     </div>

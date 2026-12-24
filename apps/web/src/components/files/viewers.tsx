@@ -1,6 +1,13 @@
-import { extensionOf } from "@novogent/api/schemas/file-kinds";
 import type { PageFile } from "@novogent/api/schemas/files";
-import { splitFrontMatter, VIEW_LIMIT, viewerOf, type FileViewer } from "@novogent/core";
+import {
+  codeLanguage,
+  type FileViewer,
+  nameOf,
+  prettyJson,
+  splitFrontMatter,
+  VIEW_LIMIT,
+  viewerOf,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
@@ -26,31 +33,13 @@ import { useBlobUrl } from "@/lib/use-blob-url";
 import { client } from "@/utils/orpc";
 
 import { ActionPill, DownloadButton, OpenButtons, type ListedFile } from "./file-actions";
-import { fileUrl, nameOf, readFile } from "./shared";
+import { fileUrl, readFile } from "./shared";
 
 // The heavy readers load only when a file of their kind opens.
 const PdfReader = lazy(() => import("./pdf-reader"));
 const CsvReader = lazy(() => import("./csv-reader"));
 const XlsxReader = lazy(() => import("./xlsx-reader"));
 const DocxReader = lazy(() => import("./docx-reader"));
-
-// Extensions the highlighter knows under another language's name; every other one is its own alias.
-const CODE_LANGUAGE: Record<string, string> = {
-  geojson: "json",
-  jsonl: "json",
-  kml: "xml",
-  gpx: "xml",
-};
-
-/** JSON laid out for reading; text that does not parse, or is too long to lay out, as written. */
-function prettyJson(text: string): string {
-  if (text.length > 2 * 1024 * 1024) return text;
-  try {
-    return JSON.stringify(JSON.parse(text), null, 2);
-  } catch {
-    return text;
-  }
-}
 
 /**
  * Where a reader takes a file from: the working folder through the server's file route, or a door
@@ -326,17 +315,15 @@ function TextReader({
   if (viewer === "markdown") return <MarkdownFile text={text.data} />;
   if (viewer === "svg") return <SvgView text={text.data} name={name} onError={onBroken} />;
   if (viewer === "html") return <HtmlView source={source} text={text.data} name={name} />;
-  if (viewer === "json" || viewer === "code") {
-    const ext = extensionOf(name);
+  if (viewer === "json" || viewer === "code")
     return (
       <div data-code>
         <CodeBlock
-          lang={CODE_LANGUAGE[ext] ?? ext}
+          lang={codeLanguage(name)}
           code={viewer === "json" ? prettyJson(text.data) : text.data}
         />
       </div>
     );
-  }
   return (
     <pre
       data-text

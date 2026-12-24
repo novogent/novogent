@@ -1,4 +1,10 @@
-import { callClock, type AppCapture } from "@novogent/core";
+import {
+  callClock,
+  capturedName,
+  PHOTO_MAX,
+  RECORDING_MAX_MS,
+  type AppCapture,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -9,9 +15,6 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { micAvailable, VOICE_CONSTRAINTS } from "@/components/voice/audio";
 import { Notice } from "@/components/states";
 
-/** The longest side of a photo, enough to read a receipt and small enough to send. */
-const PHOTO_MAX = 2560;
-const RECORDING_MAX_MS = 10 * 60_000;
 const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"];
 
 type Problem = "refused" | "missing" | "insecure" | "failed";
@@ -26,8 +29,6 @@ function problemOf(error: unknown): Problem {
 const stop = (stream: MediaStream | null) => {
   for (const track of stream?.getTracks() ?? []) track.stop();
 };
-
-const stamp = () => new Date().toISOString().slice(0, 19).replaceAll(":", "-");
 
 /** What was taken, with an address to show it at that ends with the component. */
 function useTaken() {
@@ -155,7 +156,7 @@ function Photo({ onUse }: { onUse: (file: File) => void }) {
     canvas.toBlob(
       (blob) =>
         blob
-          ? keep(new File([blob], `photo-${stamp()}.jpg`, { type: "image/jpeg" }))
+          ? keep(new File([blob], capturedName("photo", "jpg"), { type: "image/jpeg" }))
           : setProblem("failed"),
       "image/jpeg",
       0.9,
@@ -279,7 +280,7 @@ function Recording({ onUse }: { onUse: (file: File) => void }) {
         const bare = (made.mimeType || "audio/webm").split(";")[0] ?? "audio/webm";
         const ending = bare === "audio/mp4" ? "m4a" : bare === "audio/ogg" ? "ogg" : "webm";
         setPhase("idle");
-        keep(new File(chunks, `recording-${stamp()}.${ending}`, { type: bare }));
+        keep(new File(chunks, capturedName("audio", ending), { type: bare }));
       };
       made.start(1_000);
       recorder.current = made;

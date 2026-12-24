@@ -8,11 +8,20 @@ import {
   type Service,
 } from "@novogent/api/schemas/accounts";
 import { planSummary, prettyModel } from "@novogent/core";
+import {
+  useAccountsOverview,
+  useBackupModels,
+  useDefaultModel,
+  useDisconnect,
+  useHelperModels,
+  usePicturesSwitch,
+  useResetText,
+  useServiceWords,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Cpu, Image, KeyRound, Plus, Server, Sparkles, UserRound } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
@@ -31,7 +40,6 @@ import {
 } from "@/components/settings/model-home";
 import { ModelPicker } from "@/components/settings/model-picker";
 import { PlanLimits } from "@/components/settings/plan-limits";
-import { useBackAt, useResetText } from "@/components/settings/plan-line";
 import { ServiceSheet } from "@/components/settings/service-sheet";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
@@ -46,10 +54,6 @@ export const Route = createFileRoute("/_auth/settings/models")({
   },
   component: ModelsScreen,
 });
-
-/** A refusal the server meant (signed out, Hermes says no) is final; only failures retry. */
-const retryTransient = (count: number, error: Error) =>
-  !(error instanceof ORPCError && error.status < 500) && count < 2;
 
 function ModelsScreen() {
   const { t } = useTranslation();
@@ -70,20 +74,12 @@ function ModelsScreen() {
 function Models() {
   const { t } = useTranslation();
   const { home } = useModelHome();
-  const overview = useQuery({
-    ...orpc.accounts.overview.queryOptions({ input: { home } }),
-    retry: retryTransient,
-    meta: { ownErrorState: true },
-  });
+  const overview = useAccountsOverview(home);
   const main = useModelBot();
   const mainName = main?.name ?? t("accounts.machine.defaultBot");
   const [picking, setPicking] = useState(false);
   const [helperTask, setHelperTask] = useState<HelperTask | null>(null);
-  const helpers = useQuery({
-    ...orpc.accounts.helpers.queryOptions({ input: { home } }),
-    retry: retryTransient,
-    meta: { ownErrorState: true },
-  });
+  const helpers = useHelperModels(home);
   const helperChoice = (task: HelperTask) =>
     helpers.data?.find((row) => row.task === task)?.choice ?? null;
   const [adding, setAdding] = useState(false);
@@ -307,9 +303,8 @@ function DefaultModelCard({
 }) {
   const { t } = useTranslation();
   const heading = useId();
-  const chosen = overview.defaultModel;
-  const service = overview.services.find((each) => each.id === chosen?.service);
-  const expired = service?.expiredSignIn ? service : null;
+  const card = useDefaultModel(overview, mainName);
+  const { service, expired } = card;
   return (
     <section
       aria-labelledby={heading}
@@ -327,11 +322,11 @@ function DefaultModelCard({
       </div>
       <div className="mt-0.5 flex flex-wrap items-end gap-x-3">
         <p className="min-w-0 font-heading text-large break-words compact:text-figure">
-          {chosen ? prettyModel(chosen.model) : t("accounts.defaultNone")}
+          {card.model}
         </p>
-        {service ? (
+        {card.via ? (
           <p className="pb-1 text-footnote text-ink-2 compact:pb-1.5 compact:text-subhead">
-            {t("accounts.hero.via", { service: service.name })}
+            {card.via}
           </p>
         ) : null}
       </div>
@@ -344,7 +339,7 @@ function DefaultModelCard({
             role="status"
             className="max-w-130 min-w-0 flex-1 text-footnote font-medium text-pretty text-warning compact:text-subhead"
           >
-            {t("accounts.expired.card", { service: expired.name, name: mainName })}
+            {card.expiredWords}
           </p>
           {overview.canChange ? (
             <Button id="default-sign-in" onClick={() => onOpen(expired)}>
@@ -356,7 +351,7 @@ function DefaultModelCard({
       <div className="mt-4 grid auto-cols-fr grid-flow-col gap-5 border-t border-line pt-3.5">
         {service ? <PlanFigure service={service} /> : null}
         <SpendFigure />
-        <ServicesFigure services={overview.services} />
+        <ServicesFigure count={overview.services.length} resting={card.resting} />
       </div>
     </section>
   );
@@ -434,26 +429,16 @@ function SpendFigure() {
 }
 
 /** How many services are connected, naming the one at its limit first. */
-function ServicesFigure({ services }: { services: Service[] }) {
+function ServicesFigure({ count, resting }: { count: number; resting: string | null }) {
   const { t } = useTranslation();
-  const backAt = useBackAt();
-  const resting = services.find((service) => service.restingUntil !== null);
   return (
-    <Figure caption={t("accounts.hero.services")} figure={services.length}>
-      {resting?.restingUntil ? (
-        <p className="mt-1.5 text-caption text-ink-2 compact:text-footnote">
-          {t("accounts.hero.resting", {
-            name: resting.name,
-            time: backAt(resting.restingUntil),
-          })}
-        </p>
+    <Figure caption={t("accounts.hero.services")} figure={count}>
+      {resting ? (
+        <p className="mt-1.5 text-caption text-ink-2 compact:text-footnote">{resting}</p>
       ) : null}
     </Figure>
   );
 }
-
-const serviceName = (services: Service[], id: string | undefined) =>
-  services.find((s) => s.id === id)?.name;
 
 function ServiceIcon({ service }: { service: Service }) {
   const icon = {
@@ -467,30 +452,9 @@ function ServiceIcon({ service }: { service: Service }) {
 }
 
 function ServiceRow({ service, onOpen }: { service: Service; onOpen: () => void }) {
-  const { t } = useTranslation();
   const { home } = useModelHome();
-  const detail =
-    service.kind === "key"
-      ? service.keyEnding
-        ? t("accounts.detail.keyEnding", { ending: service.keyEnding })
-        : t("accounts.detail.key")
-      : service.kind === "server"
-        ? (service.host ?? t("accounts.detail.models", { count: service.models.length }))
-        : service.kind === "account"
-          ? t("accounts.detail.account")
-          : service.kind === "local"
-            ? t("accounts.detail.local")
-            : t("accounts.detail.other");
-  // Its plan stands in the limits above the list, so the line under the name says how it connects.
-  const subtitle = service.expiredSignIn ? (
-    <span className="text-warning">
-      {service.expiredSignIn.account
-        ? t("accounts.expired.row", { account: service.expiredSignIn.account })
-        : t("accounts.expired.rowAnonymous")}
-    </span>
-  ) : (
-    detail
-  );
+  const line = useServiceWords().line(service);
+  const subtitle = service.expiredSignIn ? <span className="text-warning">{line}</span> : line;
 
   if (service.kind === "local") {
     return (
@@ -522,18 +486,10 @@ function ServiceRow({ service, onOpen }: { service: Service; onOpen: () => void 
  * limit until when, or ready.
  */
 function ServiceState({ service }: { service: Service }) {
-  const { t } = useTranslation();
-  const backAt = useBackAt();
-  const [tone, words] = service.expiredSignIn
-    ? ["bg-warning", t("accounts.expired.action")]
-    : service.restingUntil
-      ? ["bg-warning", t("accounts.hero.stateResting", { time: backAt(service.restingUntil) })]
-      : service.current
-        ? ["bg-success", t("accounts.current")]
-        : ["bg-success", t("accounts.hero.stateReady")];
+  const { tone, words } = useServiceWords().state(service);
   return (
     <span className="inline-flex h-6 max-w-full items-center gap-1.5 rounded-full bg-fill-1 ps-2 pe-2.5 text-caption font-medium text-ink compact:text-footnote">
-      <StatusDot tone={tone} />
+      <StatusDot tone={tone === "warning" ? "bg-warning" : "bg-success"} />
       <span className="truncate">{words}</span>
     </span>
   );
@@ -555,37 +511,13 @@ function BackupsGroup({
   canChange: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
   const [picking, setPicking] = useState(false);
   const [acting, setActing] = useState<number | null>(null);
   const models = backups.models;
-  const save = useMutation(
-    orpc.accounts.setBackups.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: orpc.accounts.overview.key({ input: { home } }),
-        });
-        setPicking(false);
-        setActing(null);
-        toast.success(t("accounts.backups.saved"));
-      },
-      onError: () => toast.error(t("accounts.backups.failed")),
-    }),
-  );
-  const write = (next: ModelChoice[], waitOutShortLimits = backups.waitOutShortLimits) =>
-    save.mutate({
-      home,
-      models: next.map(({ service, model }) => ({ service, model })),
-      waitOutShortLimits,
-    });
-  const move = (from: number, to: number) => {
-    const next = [...models];
-    const [row] = next.splice(from, 1);
-    if (row) next.splice(to, 0, row);
-    write(next);
-  };
-  const exclude = defaultModel ? [...models, defaultModel] : models;
+  const list = useBackupModels(useModelHome(), backups, services, defaultModel, () => {
+    setPicking(false);
+    setActing(null);
+  });
   const position = (index: number) => (
     <span
       aria-hidden
@@ -594,8 +526,6 @@ function BackupsGroup({
       {index + 1}
     </span>
   );
-  const subtitleOf = (row: Backups["models"][number]) =>
-    row.ready ? serviceName(services, row.service) : t("accounts.backups.notReady");
   const shown = acting === null ? null : models[acting];
 
   if (!canChange && models.length === 0) return null;
@@ -616,7 +546,7 @@ function BackupsGroup({
               icon={position(index)}
               title={prettyModel(row.model)}
               subtitle={
-                <span className={row.ready ? undefined : "text-warning"}>{subtitleOf(row)}</span>
+                <span className={row.ready ? undefined : "text-warning"}>{list.lineOf(row)}</span>
               }
             />
           ) : (
@@ -624,7 +554,7 @@ function BackupsGroup({
               key={`${row.service}-${row.model}`}
               icon={position(index)}
               title={prettyModel(row.model)}
-              subtitle={subtitleOf(row)}
+              subtitle={list.lineOf(row)}
             />
           ),
         )}
@@ -647,15 +577,11 @@ function BackupsGroup({
             wrap
             trailing={
               <Switch
-                checked={
-                  save.isPending
-                    ? (save.variables?.waitOutShortLimits ?? backups.waitOutShortLimits)
-                    : backups.waitOutShortLimits
-                }
-                busy={save.isPending}
-                disabled={!canChange || save.isPending}
+                checked={list.waits}
+                busy={list.busy}
+                disabled={!canChange || list.busy}
                 label={t("accounts.backups.waitShort")}
-                onCheckedChange={(next) => write(models, next)}
+                onCheckedChange={list.setWaits}
               />
             }
           />
@@ -667,9 +593,9 @@ function BackupsGroup({
         onOpenChange={setPicking}
         current={null}
         title={t("accounts.backups.pickTitle")}
-        exclude={exclude}
-        picking={save.isPending}
-        onPick={(choice) => write([...models, choice])}
+        exclude={list.exclude}
+        picking={list.busy}
+        onPick={list.add}
       />
       <Sheet
         open={shown !== undefined && shown !== null}
@@ -684,23 +610,23 @@ function BackupsGroup({
           <div className="grid gap-2 pt-2">
             <Button
               size="lg"
-              disabled={acting === 0 || save.isPending}
-              onClick={() => move(acting, acting - 1)}
+              disabled={acting === 0 || list.busy}
+              onClick={() => list.move(acting, acting - 1)}
             >
               {t("accounts.backups.moveUp")}
             </Button>
             <Button
               size="lg"
-              disabled={acting === models.length - 1 || save.isPending}
-              onClick={() => move(acting, acting + 1)}
+              disabled={acting === models.length - 1 || list.busy}
+              onClick={() => list.move(acting, acting + 1)}
             >
               {t("accounts.backups.moveDown")}
             </Button>
             <Button
               variant="quietDanger"
               size="lg"
-              disabled={save.isPending}
-              onClick={() => write(models.filter((_, index) => index !== acting))}
+              disabled={list.busy}
+              onClick={() => list.remove(acting)}
             >
               {t("accounts.backups.remove")}
             </Button>
@@ -721,22 +647,11 @@ function DisconnectSheet({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
+  const scope = useModelHome();
   const [shown, setShown] = useState<Service | null>(service);
   if (service && service !== shown) setShown(service);
 
-  const disconnect = useMutation(
-    orpc.accounts.disconnect.mutationOptions({
-      onSuccess: async (_result, input) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
-        await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
-        toast.success(t("accounts.disconnected", { name: shown?.name ?? input.service }));
-        onClose();
-      },
-      onError: () => toast.error(t("accounts.disconnectFailed", { name: shown?.name ?? "" })),
-    }),
-  );
+  const disconnect = useDisconnect(scope, shown, onClose);
 
   return (
     <Sheet
@@ -750,12 +665,7 @@ function DisconnectSheet({
       }
     >
       <div className="grid gap-2 pt-2">
-        <Button
-          variant="danger"
-          size="lg"
-          busy={disconnect.isPending}
-          onClick={() => shown && disconnect.mutate({ home, service: shown.id })}
-        >
+        <Button variant="danger" size="lg" busy={disconnect.busy} onClick={disconnect.run}>
           {t("accounts.disconnect")}
         </Button>
         <Button size="lg" onClick={onClose}>
@@ -776,28 +686,7 @@ function PicturesRow({
   canChange: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
-  const [ready, setReady] = useState(false);
-  const set = useMutation(
-    orpc.accounts.setPictures.mutationOptions({
-      onSuccess: async (_result, input) => {
-        await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
-        setReady(input.on);
-      },
-      onError: () => toast.error(t("accounts.picturesFailed")),
-    }),
-  );
-  const status = set.isPending
-    ? set.variables?.on
-      ? t("accounts.picturesOn")
-      : t("accounts.picturesOff")
-    : ready && on
-      ? t("accounts.picturesReady")
-      : via
-        ? t("accounts.picturesVia", { service: via })
-        : undefined;
-  const checked = set.isPending ? (set.variables?.on ?? on) : on;
+  const pictures = usePicturesSwitch(useModelHome(), { on, via });
 
   return (
     <Row
@@ -807,17 +696,14 @@ function PicturesRow({
         </Tile>
       }
       title={t("accounts.pictures")}
-      subtitle={<span className={set.isPending ? "text-shimmer" : undefined}>{status}</span>}
+      subtitle={<span className={pictures.busy ? "text-shimmer" : undefined}>{pictures.line}</span>}
       trailing={
         <Switch
-          checked={checked}
-          busy={set.isPending}
-          disabled={!canChange || set.isPending}
+          checked={pictures.checked}
+          busy={pictures.busy}
+          disabled={!canChange || pictures.busy}
           label={t("accounts.pictures")}
-          onCheckedChange={(next) => {
-            setReady(false);
-            set.mutate({ home, on: next });
-          }}
+          onCheckedChange={pictures.set}
         />
       }
     />

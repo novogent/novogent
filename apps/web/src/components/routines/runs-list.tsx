@@ -1,19 +1,18 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { ListedRun } from "@novogent/api/schemas/routines";
+import { messageClock, previewPaths, readableLine, routineKey, timeHeader } from "@novogent/core";
 import {
-  dayKey,
-  messageClock,
-  previewPaths,
-  readableLine,
-  routineKey,
-  timeHeader,
-} from "@novogent/core";
+  waitingOn,
+  useRecentRuns,
+  rowsByDay,
+  runAt,
+  type RunListRow,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
@@ -21,47 +20,13 @@ import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { PreviewProvider } from "@/components/chat/preview-card";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-import { RunDetail, waitingOn } from "./run-detail";
+import { RunDetail } from "./run-detail";
 
 type Filter = "all" | "needs" | "failed";
 
-/** A row of the list: one run, or a routine's quiet runs in a row, told once. */
-type Row = { kind: "run"; run: ListedRun } | { kind: "quiet"; runs: ListedRun[] };
-
-const runAt = (run: ListedRun) => run.endedAt ?? run.startedAt ?? 0;
-
 /** A filter's name with how many runs it holds, when it holds any. */
 const counted = (label: string, count: number) => (count > 0 ? `${label} · ${count}` : label);
-
-/** Each day's rows, newest first; a routine's quiet runs that follow one another make one row. */
-function rowsByDay(runs: readonly ListedRun[]): { day: string; at: number; rows: Row[] }[] {
-  const days: { day: string; at: number; rows: Row[] }[] = [];
-  for (const run of runs) {
-    const at = runAt(run);
-    const day = dayKey(at);
-    let group = days.at(-1);
-    if (!group || group.day !== day) {
-      group = { day, at, rows: [] };
-      days.push(group);
-    }
-    const last = group.rows.at(-1);
-    if (
-      run.outcome === "quiet" &&
-      last?.kind === "quiet" &&
-      last.runs[0]?.routineId === run.routineId &&
-      last.runs[0].botId === run.botId
-    ) {
-      last.runs.push(run);
-    } else if (run.outcome === "quiet") {
-      group.rows.push({ kind: "quiet", runs: [run] });
-    } else {
-      group.rows.push({ kind: "run", run });
-    }
-  }
-  return days;
-}
 
 /**
  * Every routine's runs on one page, newest first and by day: what each one found, which ones wait
@@ -72,12 +37,7 @@ export function RunsList({ bots }: { bots: Bot[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const [bot, setBot] = useState<string>("");
   const [open, setOpen] = useState<ListedRun | null>(null);
-  const runs = useQuery({
-    ...orpc.routines.recentRuns.queryOptions({ input: { limit: 300 } }),
-    refetchInterval: (query) =>
-      query.state.data?.some((run) => run.outcome === "running") ? 5_000 : 30_000,
-    meta: { ownErrorState: true },
-  });
+  const runs = useRecentRuns({ limit: 300 });
   const botOf = (id: string): Pick<Bot, "id" | "name" | "isDefault" | "hue"> =>
     bots.find((each) => each.id === id) ?? { id, name: id, isDefault: false, hue: null };
 
@@ -206,7 +166,7 @@ function RunRow({
   bot,
   onOpen,
 }: {
-  row: Row;
+  row: RunListRow;
   run: ListedRun;
   bot: Pick<Bot, "id" | "name" | "isDefault" | "hue">;
   onOpen: () => void;

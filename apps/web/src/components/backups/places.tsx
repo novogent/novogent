@@ -1,19 +1,9 @@
 import type { BackupStatus } from "@novogent/api/schemas/backups";
+import { useBackupFolder, useBackupStorage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { isDefinedError } from "@orpc/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type ComponentProps } from "react";
-import { toast } from "sonner";
-
-import { orpc } from "@/utils/orpc";
-
-/** Keeps the page's status in step with what a change returned. */
-export function useStatusUpdate() {
-  const queryClient = useQueryClient();
-  return (next: BackupStatus) => queryClient.setQueryData(orpc.backups.status.queryKey(), next);
-}
+import type { ComponentProps } from "react";
 
 export function TextInput({
   label,
@@ -45,24 +35,7 @@ export function TextInput({
 /** The folder on the server's computer each backup is also copied into. */
 export function FolderPlace({ status }: { status: BackupStatus }) {
   const { t } = useTranslation();
-  const update = useStatusUpdate();
-  const [folder, setFolder] = useState(status.folder ?? "");
-  const [problem, setProblem] = useState<string | null>(null);
-  const save = useMutation(
-    orpc.backups.setFolder.mutationOptions({
-      onSuccess: (next) => {
-        update(next);
-        setFolder(next.folder ?? "");
-        setProblem(null);
-      },
-      onError: (error) => {
-        if (isDefinedError(error) && error.code === "FOLDER_UNWRITABLE")
-          setProblem(t("settings.backups.folder.unwritable"));
-        else toast.error(t("settings.loadError"));
-      },
-    }),
-  );
-  const changed = folder.trim() !== (status.folder ?? "");
+  const { folder, setFolder, problem, busy, canSave, save, remove } = useBackupFolder(status);
   return (
     <section aria-labelledby="backup-folder-title" className="space-y-3">
       <h2 id="backup-folder-title" className="px-4 text-footnote font-semibold text-ink-2">
@@ -73,7 +46,7 @@ export function FolderPlace({ status }: { status: BackupStatus }) {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (folder.trim()) save.mutate({ folder: folder.trim() });
+          save();
         }}
       >
         <TextInput
@@ -85,15 +58,11 @@ export function FolderPlace({ status }: { status: BackupStatus }) {
           onChange={(event) => setFolder(event.target.value)}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!changed || !folder.trim() || save.isPending}>
+          <Button type="submit" disabled={!canSave}>
             {t("settings.backups.folder.save")}
           </Button>
           {status.folder ? (
-            <Button
-              variant="quietDanger"
-              disabled={save.isPending}
-              onClick={() => save.mutate({ folder: null })}
-            >
+            <Button variant="quietDanger" disabled={busy} onClick={remove}>
               {t("settings.backups.folder.remove")}
             </Button>
           ) : null}
@@ -106,51 +75,13 @@ export function FolderPlace({ status }: { status: BackupStatus }) {
   );
 }
 
-const EMPTY = { endpoint: "", region: "auto", bucket: "", prefix: "", accessKeyId: "" };
-
 /** S3-compatible storage each backup is also uploaded to; the server checks the keys first. */
 export function S3Place({ status }: { status: BackupStatus }) {
   const { t } = useTranslation();
-  const update = useStatusUpdate();
-  const [target, setTarget] = useState(status.s3 ?? EMPTY);
-  const [secret, setSecret] = useState("");
-  const [problem, setProblem] = useState<string | null>(null);
-  const save = useMutation(
-    orpc.backups.setS3.mutationOptions({
-      onSuccess: (next) => {
-        update(next);
-        setTarget(next.s3 ?? EMPTY);
-        setSecret("");
-        setProblem(null);
-      },
-      onError: (error) => {
-        if (!isDefinedError(error)) return void toast.error(t("settings.loadError"));
-        if (error.code === "S3_REFUSED")
-          setProblem(
-            t("settings.backups.s3.refused", {
-              code: error.data.code ?? String(error.data.status),
-            }),
-          );
-        else if (error.code === "S3_UNREACHABLE") setProblem(t("settings.backups.s3.unreachable"));
-        else if (error.code === "S3_NEEDS_SECRET") setProblem(t("settings.backups.s3.needsSecret"));
-        else toast.error(t("settings.loadError"));
-      },
-    }),
-  );
-  const set = (field: keyof typeof EMPTY) => (event: { target: { value: string } }) =>
-    setTarget((now) => ({ ...now, [field]: event.target.value }));
-  // The saved secret goes only where it was given for.
-  const kept =
-    status.s3 !== null &&
-    (["endpoint", "region", "bucket", "accessKeyId"] as const).every(
-      (field) => status.s3?.[field] === target[field].trim(),
-    );
-  const complete =
-    target.endpoint.trim() &&
-    target.region.trim() &&
-    target.bucket.trim() &&
-    target.accessKeyId.trim() &&
-    (secret.trim() || kept);
+  const { target, secret, setSecret, kept, problem, busy, canSave, save, remove, ...form } =
+    useBackupStorage(status);
+  const set = (field: keyof typeof target) => (event: { target: { value: string } }) =>
+    form.set(field, event.target.value);
 
   return (
     <section aria-labelledby="backup-s3-title" className="space-y-3">
@@ -162,17 +93,7 @@ export function S3Place({ status }: { status: BackupStatus }) {
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (complete)
-            save.mutate({
-              target: {
-                endpoint: target.endpoint.trim(),
-                region: target.region.trim(),
-                bucket: target.bucket.trim(),
-                prefix: target.prefix.trim(),
-                accessKeyId: target.accessKeyId.trim(),
-                secretAccessKey: secret.trim(),
-              },
-            });
+          save();
         }}
       >
         <TextInput
@@ -222,15 +143,11 @@ export function S3Place({ status }: { status: BackupStatus }) {
           onChange={(event) => setSecret(event.target.value)}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" disabled={!complete || save.isPending}>
+          <Button type="submit" disabled={!canSave}>
             {t("settings.backups.s3.save")}
           </Button>
           {status.s3 ? (
-            <Button
-              variant="quietDanger"
-              disabled={save.isPending}
-              onClick={() => save.mutate({ target: null })}
-            >
+            <Button variant="quietDanger" disabled={busy} onClick={remove}>
               {t("settings.backups.s3.remove")}
             </Button>
           ) : null}

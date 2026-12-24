@@ -1,5 +1,11 @@
 import type { ReadinessItem, ReadinessItemId } from "@novogent/api/schemas/setup";
-import { READINESS_GROUPS, firstInput, readinessGroups, type ReadinessGroup } from "@novogent/core";
+import {
+  READINESS_GROUPS,
+  firstInput,
+  readinessGroups,
+  readinessPlace,
+  type ReadinessGroup,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { mainActionClass, MainActionIcon } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -50,66 +56,6 @@ const TONES: Record<ReadinessItem["state"], string | null> = {
   unknown: "bg-ink-3",
   unsupported: null,
 };
-
-/** Pages only an owner opens; a member reads these items without a way in. */
-const OWNERS_PAGES = new Set<ReadinessItemId>(["remoteAccess", "backups"]);
-
-type Place =
-  | {
-      to:
-        | "/settings/models"
-        | "/settings/memory"
-        | "/settings/remote-access"
-        | "/settings/backups"
-        | "/settings/notifications"
-        | "/settings/server"
-        | "/company";
-    }
-  | {
-      to:
-        | "/bots/$botId/about"
-        | "/bots/$botId/abilities"
-        | "/bots/$botId/messaging"
-        | "/bots/$botId/computer";
-      params: { botId: string };
-    };
-
-/** The page where an item is set up by hand: the first Bot it names, or the main Bot's. */
-function placeOf(item: ReadinessItem, main: string | null): Place | null {
-  const bot = item.bots[0]?.id ?? main;
-  const onBot = (
-    to:
-      | "/bots/$botId/about"
-      | "/bots/$botId/abilities"
-      | "/bots/$botId/messaging"
-      | "/bots/$botId/computer",
-  ): Place | null => (bot ? { to, params: { botId: bot } } : null);
-  switch (item.id) {
-    case "mainModel":
-    case "voice":
-      return { to: "/settings/models" };
-    case "botModels":
-      return item.bots[0] ? onBot("/bots/$botId/about") : { to: "/settings/models" };
-    case "tools":
-      return onBot("/bots/$botId/abilities");
-    case "memory":
-      return { to: "/settings/memory" };
-    case "remoteAccess":
-      return { to: "/settings/remote-access" };
-    case "backups":
-      return { to: "/settings/backups" };
-    case "phone":
-      return { to: "/settings/notifications" };
-    case "company":
-      return { to: "/company" };
-    case "hermes":
-      return { to: "/settings/server" };
-    case "messaging":
-      return onBot("/bots/$botId/messaging");
-    case "computer":
-      return item.state === "unsupported" ? null : onBot("/bots/$botId/computer");
-  }
-}
 
 /**
  * Settings' Setup: every capability of the installation in four groups, what is still to do first,
@@ -219,7 +165,7 @@ function ReadinessGroupList({
             </>
           ) : null,
         };
-        const place = owner || !OWNERS_PAGES.has(item.id) ? placeOf(item, main) : null;
+        const place = readinessPlace(item, main, owner);
         return place ? (
           <LinkRow key={item.id} {...place} {...content} />
         ) : (

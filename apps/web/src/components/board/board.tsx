@@ -1,12 +1,20 @@
-import type { Bot } from "@novogent/api/schemas/bots";
 import type { BoardCard, BoardColumn } from "@novogent/api/schemas/board";
-import { boardSize, findIn, type CardMove } from "@novogent/core";
+import type { CardMove } from "@novogent/core";
+import {
+  cardTarget,
+  phoneColumns,
+  useBoardColumns,
+  useBoardLive,
+  useCardFacts,
+  useMoveCard,
+  type CardAround,
+  type ShownColumn,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, IconButton, iconButtonVariants, MainAction } from "@novogent/ui/components/button";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Ellipsis, Plus, TriangleAlert } from "lucide-react";
 import {
@@ -23,12 +31,11 @@ import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { CARD_PANEL, CardPanel } from "./card-page";
 import { BoardDrag, useCardDrag, useColumnDrop } from "./drag";
-import { useBoardBots, useBoardLive } from "./live";
-import { BlockSheet, MoveItems, useMoveCard } from "./moves";
+import { useBoardBots } from "./live";
+import { BlockSheet, MoveItems } from "./moves";
 import { NewCardSheet } from "./new-card";
 import {
   CardFace,
@@ -38,7 +45,6 @@ import {
   PartsBar,
   StatusChip,
   StatusMark,
-  useWhen,
 } from "./parts";
 import { useCardSearch } from "./search";
 import { useWorkTitle } from "./work-switch";
@@ -55,35 +61,6 @@ export interface BoardSearch {
 
 /** What a pick or a drop does: waiting on a person asks for the reason first. */
 type Pick = (card: BoardCard, to: CardMove) => void;
-
-/** What a card shows besides itself: its Bot and, while it waits on a person, what for. */
-interface Around {
-  bots: ReadonlyMap<string, Bot>;
-  reasons: ReadonlyMap<string, string>;
-}
-
-type Column = { status: BoardColumn; cards: BoardCard[] };
-
-/** A transfer stays findable under its intended Bot until the assignment is confirmed. */
-const targetOf = (card: BoardCard) => card.transferTo ?? card.botId;
-
-/** The columns with only the cards whose title, summary, Bot or reason holds the searched words. */
-function matching(columns: Column[], searched: string, around: Around): Column[] {
-  if (!searched) return columns;
-  const holds = (card: BoardCard) =>
-    findIn(
-      [
-        card.title,
-        card.summary,
-        around.bots.get(targetOf(card) ?? "")?.name,
-        around.reasons.get(card.id),
-      ]
-        .filter(Boolean)
-        .join("\n"),
-      searched,
-    ).length > 0;
-  return columns.map((column) => ({ ...column, cards: column.cards.filter(holds) }));
-}
 
 /** A column's drop state while a card is dragged, for its look and for tests. */
 function dropState(drop: { dragging: boolean; takes: boolean; over: boolean }) {
@@ -104,20 +81,6 @@ function Reason({ text, size }: { text: string; size: "wide" | "phone" }) {
       <span className="min-w-0">{text}</span>
     </span>
   );
-}
-
-/** What a card shows besides its title: its Bot, why it is blocked and when it last moved. */
-function useCardFacts(card: BoardCard, around: Around) {
-  const { t } = useTranslation();
-  const when = useWhen();
-  const target = targetOf(card);
-  const bot = target ? around.bots.get(target) : undefined;
-  return {
-    bot,
-    name: bot?.name ?? (target ? t("board.unknownBot") : t("board.onNobody")),
-    reason: card.transferTo ? t("board.card.transferPending") : around.reasons.get(card.id),
-    time: when.card(card),
-  };
 }
 
 /** A card's place in its list: held, it drags onto another column (or a column's pill) and floats. */
@@ -158,7 +121,7 @@ function WideCard({
   onPick,
 }: {
   card: BoardCard;
-  around: Around;
+  around: CardAround;
   selected: boolean;
   onPick: Pick;
 }) {
@@ -256,8 +219,8 @@ function Lane({
   selected,
   onPick,
 }: {
-  column: Column;
-  around: Around;
+  column: ShownColumn;
+  around: CardAround;
   selected: string | undefined;
   onPick: Pick;
 }) {
@@ -364,8 +327,8 @@ function WideBoard({
   onSearch,
   onPick,
 }: {
-  columns: Column[];
-  around: Around;
+  columns: ShownColumn[];
+  around: CardAround;
   search: BoardSearch;
   onSearch: (next: Partial<BoardSearch>) => void;
   onPick: Pick;
@@ -375,7 +338,7 @@ function WideBoard({
   const cards = columns.flatMap((column) => column.cards);
   const counts = new Map<string, number>();
   for (const card of cards) {
-    const target = targetOf(card);
+    const target = cardTarget(card);
     if (target) counts.set(target, (counts.get(target) ?? 0) + 1);
   }
   const chosen = search.bot;
@@ -404,7 +367,7 @@ function WideBoard({
   const shown = chosen
     ? columns.map((column) => ({
         ...column,
-        cards: column.cards.filter((card) => targetOf(card) === chosen),
+        cards: column.cards.filter((card) => cardTarget(card) === chosen),
       }))
     : columns;
   return (
@@ -439,7 +402,7 @@ function WideBoard({
  * A card on a phone: its Bot and team, when, its title and what to know, then where it stands. It
  * opens the card's page; held, it drags onto a column's pill.
  */
-function PhoneCard({ card, around }: { card: BoardCard; around: Around }) {
+function PhoneCard({ card, around }: { card: BoardCard; around: CardAround }) {
   const { t } = useTranslation();
   const { bot, name, reason, time } = useCardFacts(card, around);
   return (
@@ -539,8 +502,8 @@ function PhoneBoard({
   dragging,
   onSearch,
 }: {
-  columns: Column[];
-  around: Around;
+  columns: ShownColumn[];
+  around: CardAround;
   chosen: BoardColumn;
   dragging: boolean;
   onSearch: (next: Partial<BoardSearch>) => void;
@@ -614,90 +577,34 @@ export function BoardScreen({
   const { t } = useTranslation();
   const wide = useWide();
   const title = useWorkTitle(t("board.title"));
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
   const team = useBoardBots();
-  // What the blocked cards wait for; the board shows them without it when it cannot be read.
-  const hub = useQuery({ ...orpc.hub.board.queryOptions(), meta: { ownErrorState: true } });
+  const { board, unreachable, columns, cards, size, partial, around, intro } = useBoardColumns(
+    team.bots,
+  );
   const [adding, setAdding] = useState(false);
   const [blockingId, setBlockingId] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const { move } = useMoveCard();
   useBoardLive();
-  const unreachable =
-    board.isError &&
-    typeof board.error === "object" &&
-    "code" in board.error &&
-    board.error.code === "SERVICE_UNAVAILABLE";
-
-  const columns: Column[] = board.data?.columns ?? [];
-  const size = board.isSuccess ? boardSize(board.data) : 0;
-  const partial = board.isSuccess && board.data.offline.length > 0;
   const showActions = size > 0 || partial;
-  const around: Around = {
-    bots: new Map(team.bots.map((bot) => [bot.id, bot])),
-    reasons: new Map(
-      (hub.data?.blocked ?? []).flatMap((card) => (card.reason ? [[card.id, card.reason]] : [])),
-    ),
-  };
-  const inColumn = (status: BoardColumn) =>
-    columns.find((column) => column.status === status)?.cards.length ?? 0;
   const cardSearch = useCardSearch(!wide && size > 0);
-  const found = matching(columns, cardSearch.searched, around);
-  const inFound = (status: BoardColumn) =>
-    found.find((column) => column.status === status)?.cards.length ?? 0;
+  const phone = phoneColumns(columns, cardSearch.searched, around, search.column);
 
-  const blocking = blockingId
-    ? columns.flatMap((column) => column.cards).find((card) => card.id === blockingId)
-    : undefined;
+  const blocking = blockingId ? cards.find((card) => card.id === blockingId) : undefined;
   const pick: Pick = (card, to) => {
     if (card.transferTo) return;
     if (to === "blocked") setBlockingId(card.id);
     else move(card, to);
   };
   const dropped = (id: string, to: BoardColumn) => {
-    const card = columns.flatMap((column) => column.cards).find((each) => each.id === id);
+    const card = cards.find((each) => each.id === id);
     if (card && to !== "running" && to !== "review") pick(card, to);
   };
-
-  const intro = () => {
-    if (size === 0 || partial) return t("board.intro");
-    const chosen = wide && search.bot;
-    if (chosen) {
-      const shown = columns
-        .flatMap((column) => column.cards)
-        .filter((card) => targetOf(card) === chosen).length;
-      return [
-        around.bots.get(chosen)?.name ?? t("board.unknownBot"),
-        t("board.count", { count: shown }),
-      ].join(" · ");
-    }
-    const running = wide ? inColumn("running") : 0;
-    const waiting = inColumn("blocked");
-    return [
-      t("board.count", { count: size }),
-      running > 0 ? t("board.running", { count: running }) : null,
-      waiting > 0 ? t("board.waiting", { count: waiting }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  };
-  // A phone opens at the work under way, or else at the first column with cards; while searching,
-  // a chosen column the words leave empty gives way the same.
-  const chosenColumn =
-    search.column && (!cardSearch.searched || inFound(search.column) > 0)
-      ? search.column
-      : undefined;
-  const phoneColumn =
-    chosenColumn ??
-    (inFound("running") > 0
-      ? "running"
-      : (found.find((column) => column.cards.length > 0)?.status ?? search.column ?? "running"));
-  const noMatch = cardSearch.searched !== "" && found.every((column) => column.cards.length === 0);
 
   const page = (
     <Page
       title={title}
-      intro={intro()}
+      intro={intro({ wide, bot: search.bot })}
       width="full"
       fill={wide && size > 0}
       field={cardSearch.field}
@@ -802,7 +709,7 @@ export function BoardScreen({
                 onSearch={onSearch}
                 onPick={pick}
               />
-            ) : noMatch ? (
+            ) : phone.noMatch ? (
               <p
                 id="board-no-match"
                 role="status"
@@ -812,9 +719,9 @@ export function BoardScreen({
               </p>
             ) : (
               <PhoneBoard
-                columns={found}
+                columns={phone.found}
                 around={around}
-                chosen={phoneColumn}
+                chosen={phone.open}
                 dragging={dragging}
                 onSearch={onSearch}
               />

@@ -5,26 +5,23 @@ import {
   type SkillDetail as SkillDocumentRead,
 } from "@novogent/api/schemas/abilities";
 import { readableName, splitSkillDocument } from "@novogent/core";
+import { useRemoveSkill, useSkillPage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { PenLine, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { SkillFiles } from "./skill-files";
 import { SkillFormSheet } from "./skill-form-sheet";
 import { SkillReadersCard } from "./skill-readers";
-import { rereadSkills, useSkillUndo } from "./use-skill-undo";
-import { useSwitching } from "./use-switching";
 
 const USES = skillUseSchema.options;
 
@@ -35,27 +32,7 @@ const USES = skillUseSchema.options;
 export function SkillDetail({ botId, skillName }: { botId: string; skillName: string }) {
   const { t } = useTranslation();
   const { name } = useBotOf(botId);
-  const input = { botId };
-  const skills = useQuery({
-    ...orpc.abilities.skills.queryOptions({ input }),
-    meta: { ownErrorState: true },
-  });
-  const skill = skills.data?.find((s) => s.name === skillName);
-  const text = useQuery({
-    ...orpc.abilities.skill.queryOptions({ input: { botId, name: skillName } }),
-    enabled: skill !== undefined,
-    meta: { ownErrorState: true },
-  });
-  const switching = useSwitching<Skill>({
-    queryKey: orpc.abilities.skills.queryKey({ input }),
-    send: ({ name: target, use }) => client.abilities.setSkill({ botId, name: target, use }),
-    failed: (s) => t("abilities.skills.changeFailed", { title: readableName(s.name) }),
-    retry: t("common.retry"),
-  });
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const place = text.data?.place;
-  // A company skill is every reader's instructions, so an owner writes it.
-  const writable = place === "own" || (place === "company" && access.data?.superadmin === true);
+  const { skills, skill, setUse, text, company, writable } = useSkillPage(botId, skillName);
 
   return (
     <BotSubpage
@@ -90,7 +67,7 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
                   label: t(`abilities.use.${use}`),
                   name: t(`abilities.use.${use}`),
                 }))}
-                onChange={(use) => void switching.change(skill, { ...skill, use })}
+                onChange={(use) => setUse(skill, use)}
               />
               <p aria-live="polite" className="text-footnote text-pretty text-ink-2">
                 {t(`abilities.use.${skill.use}Note`, { name })}
@@ -113,7 +90,7 @@ export function SkillDetail({ botId, skillName }: { botId: string; skillName: st
             </>
           ) : null}
           {writable ? (
-            <RemoveSkill botId={botId} name={name} skill={skill} company={place === "company"} />
+            <RemoveSkill botId={botId} name={name} skill={skill} company={company} />
           ) : null}
         </>
       )}
@@ -234,26 +211,13 @@ function RemoveSkill({
 }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const { offer } = useSkillUndo(botId);
-  const title = readableName(skill.name);
-  const remove = useMutation({
-    mutationFn: () => client.abilities.removeSkill({ botId, name: skill.name }),
-    onSuccess: async ({ undo }) => {
-      offer(
-        t(company ? "abilities.skill.removedForAll" : "abilities.skill.removed", { name, title }),
-        skill.name,
-        undo,
-      );
-      await navigate({
-        to: "/bots/$botId/abilities",
-        params: { botId },
-        search: {},
-        replace: true,
-      });
-    },
-    onError: () => toast.error(t("abilities.skill.removeFailed", { title })),
-    onSettled: () => rereadSkills(queryClient),
+  const remove = useRemoveSkill({
+    botId,
+    name,
+    skill: skill.name,
+    company,
+    onRemoved: () =>
+      navigate({ to: "/bots/$botId/abilities", params: { botId }, search: {}, replace: true }),
   });
   return (
     <ListGroup footer={company ? t("abilities.skill.removeForAllNote") : undefined}>

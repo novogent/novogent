@@ -134,7 +134,8 @@ export interface PageFontFace {
   family: PageFontFamily;
   weight: string;
   unicodeRange: string;
-  bytes: ArrayBuffer;
+  /** What the file holds, or a CSS `url(data:…)` where only text crosses, as to a web view. */
+  bytes: ArrayBuffer | string;
 }
 
 /** A message the bridge posts to its host, read from the frame's object or a web view's string. */

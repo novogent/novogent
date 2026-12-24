@@ -1,18 +1,15 @@
-import { telegramTokenSchema, type TelegramSetup } from "@novogent/api/schemas/messaging";
+import type { TelegramSetup } from "@novogent/api/schemas/messaging";
 import { telegramBotLink, type ChannelSetupsState } from "@novogent/core";
+import { useTelegramToken } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
-import { useQueryClient } from "@tanstack/react-query";
 import { Bot as BotIcon, CircleAlert, Lock, MessagesSquare } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { toast } from "sonner";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import {
-  channelIssue,
   Heading,
   LinkSteps,
   Live,
@@ -125,18 +122,10 @@ function Intro({ bot, overview, setups }: Omit<SetupScreenProps, "connected">) {
 /** "Already have a bot from BotFather?": its token, masked, goes to Hermes and nowhere else. */
 function TokenLink({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const field = useId();
   const hint = useId();
-  const [open, setOpen] = useState(false);
-  const [token, setToken] = useState("");
-  const [problem, setProblem] = useState<
-    | "messaging.telegram.tokenInvalid"
-    | "messaging.telegram.tokenRefused"
-    | "messaging.telegram.tokenFailed"
-    | ReturnType<typeof channelIssue>
-  >(null);
-  const [saving, setSaving] = useState(false);
+  const form = useTelegramToken(botId, name);
+  const { open, problem, saving } = form;
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (open) input.current?.focus();
@@ -145,47 +134,19 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
   if (!open) {
     return (
       <div className="mt-2 flex justify-center">
-        <Button variant="quiet" data-token-open onClick={() => setOpen(true)}>
+        <Button variant="quiet" data-token-open onClick={form.show}>
           {t("messaging.telegram.tokenOpen")}
         </Button>
       </div>
     );
   }
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (saving) return;
-    const parsed = telegramTokenSchema.safeParse(token);
-    if (!parsed.success) {
-      setProblem("messaging.telegram.tokenInvalid");
-      return;
-    }
-    setSaving(true);
-    setProblem(null);
-    try {
-      const result = await client.messaging.telegramLink({ botId, token: parsed.data });
-      if (!result.ok) {
-        setProblem("messaging.telegram.tokenRefused");
-        return;
-      }
-      setToken("");
-      setOpen(false);
-      toast(
-        result.restart === "needed"
-          ? t("messaging.restart.body")
-          : t("messaging.telegram.tokenSaved", { name }),
-      );
-      await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-    } catch (error) {
-      setProblem(channelIssue(error, true) ?? "messaging.telegram.tokenFailed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <form
-      onSubmit={(event) => void submit(event)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        form.save();
+      }}
       className="mt-6 animate-fade card p-4 text-start"
     >
       <label htmlFor={field} className="block text-subhead font-medium text-ink">
@@ -197,41 +158,27 @@ function TokenLink({ botId, name }: { botId: string; name: string }) {
         type="password"
         autoComplete="off"
         spellCheck={false}
-        value={token}
-        onChange={(event) => {
-          setToken(event.target.value);
-          setProblem(null);
-        }}
+        value={form.token}
+        onChange={(event) => form.setToken(event.target.value)}
         aria-describedby={hint}
-        aria-invalid={
-          problem === "messaging.telegram.tokenInvalid" ||
-          problem === "messaging.telegram.tokenRefused" ||
-          undefined
-        }
+        aria-invalid={form.invalid || undefined}
         className="mt-2 bg-elevated ring-[0.5px] ring-line-strong"
       />
       <p id={hint} className="mt-2 text-footnote text-pretty text-ink-2">
         {problem ? (
           <span role="alert" className="flex gap-1.5 text-ink">
             <CircleAlert className="mt-px size-4 shrink-0 text-danger" aria-hidden />
-            {t(problem)}
+            {problem}
           </span>
         ) : (
           t("messaging.telegram.tokenHint")
         )}
       </p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <Button type="submit" variant="primary" disabled={token.trim() === ""} busy={saving}>
+        <Button type="submit" variant="primary" disabled={form.token.trim() === ""} busy={saving}>
           {saving ? t("messaging.telegram.tokenSaving") : t("messaging.telegram.tokenSave")}
         </Button>
-        <Button
-          variant="quiet"
-          onClick={() => {
-            setOpen(false);
-            setToken("");
-            setProblem(null);
-          }}
-        >
+        <Button variant="quiet" onClick={form.close}>
           {t("messaging.cancel")}
         </Button>
       </div>

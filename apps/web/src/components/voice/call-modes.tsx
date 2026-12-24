@@ -1,52 +1,8 @@
-import {
-  CALL_MODES,
-  type CallMode,
-  type LiveEngine,
-  type LiveStatus,
-} from "@novogent/api/schemas/voice";
+import { CALL_MODES } from "@novogent/api/schemas/voice";
+import { blockedEngine, useCallModes, type useCallModeChoice } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
-import { toast } from "sonner";
-
-import { orpc } from "@/utils/orpc";
-
-import { clearLiveGrants } from "./live/voice-live-grant";
-
-const engineOf = (mode: CallMode): LiveEngine | null =>
-  mode === "auto" || mode === "chained" ? null : mode;
-
-/** The engine a row names when its keys cannot start it; turn by turn and automatic always can. */
-function blocked(status: LiveStatus, mode: CallMode): LiveEngine | null {
-  const engine = engineOf(mode);
-  return engine && !status.engines.find((row) => row.engine === engine)?.available ? engine : null;
-}
-
-/** The scope switch stays locked until a voice or call choice has finished saving. */
-export function useCallModeChoice(name: string) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  return useMutation(
-    orpc.voice.live.choose.mutationOptions({
-      onSuccess: ({ ok }, input) => {
-        clearLiveGrants();
-        void queryClient.invalidateQueries({
-          queryKey: input.everyBot
-            ? orpc.voice.live.status.key()
-            : orpc.voice.live.status.key({ input: { botId: input.botId } }),
-        });
-        if (!ok) {
-          toast.error(t(input.everyBot ? "voice.calls.partial" : "voice.calls.failed"));
-          return;
-        }
-        const mode = t(`voice.calls.modes.${input.mode}`);
-        toast(t(input.everyBot ? "voice.calls.savedAll" : "voice.calls.saved", { mode, name }));
-      },
-      onError: () => toast.error(t("voice.calls.failed")),
-    }),
-  );
-}
 
 /** Availability and the current mode always describe the named Bot, even when applying to all. */
 export function CallModes({
@@ -63,12 +19,8 @@ export function CallModes({
   choose: ReturnType<typeof useCallModeChoice>;
 }) {
   const { t } = useTranslation();
-  const status = useQuery({
-    ...orpc.voice.live.status.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  if (!status.data) return null;
-  const live = status.data;
+  const live = useCallModes(botId);
+  if (!live) return null;
 
   return (
     <section aria-labelledby="call-modes" className="space-y-2 pt-3">
@@ -78,7 +30,7 @@ export function CallModes({
       <ul className="card overflow-hidden">
         {CALL_MODES.map((mode) => {
           const chosen = live.selected === mode;
-          const needs = blocked(live, mode);
+          const needs = blockedEngine(live, mode);
           const busy = choose.isPending && choose.variables?.mode === mode;
           return (
             <li key={mode} className="not-first:separator-t" data-call-mode={mode}>

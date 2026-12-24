@@ -1,4 +1,5 @@
 import { todaysWork } from "@novogent/core";
+import { useBoardLive } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -6,7 +7,6 @@ import { Link } from "@tanstack/react-router";
 import { CalendarCheck } from "lucide-react";
 import { useMemo } from "react";
 
-import { useBoardLive } from "@/components/board/live";
 import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
 

@@ -1,8 +1,7 @@
 import type { AvailableComputer } from "@novogent/api/schemas/computer";
+import { useComputerStill } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { EyeOff, Maximize2, Monitor } from "lucide-react";
-
-import { useComputerStill } from "./use-computer";
 
 /**
  * The computer's screen, small: a still that refreshes every two seconds while the Bot has it, a
@@ -26,7 +25,7 @@ export function ComputerPreview({
   const { t } = useTranslation();
   const watching = status.running && status.control === "bot";
   const still = useComputerStill(botId, watching);
-  const picture = watching ? (still.data?.picture ?? null) : null;
+  const picture = watching ? still : null;
   const hidden = status.running && status.control !== "bot";
   const body = (
     <>

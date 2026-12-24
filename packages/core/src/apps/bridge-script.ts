@@ -10,16 +10,17 @@ import { HTML_TAG } from "../chat/html-tag.ts";
  * is on the root as `light` or `dark` before the app draws, so Novogent's tokens follow the person's
  * theme from the first frame rather than the device's. The app's page the person opened (`?page=`)
  * is `novogent.page` from the start too; a later one arrives through `onPage`, never a reload.
- * The web frame transfers its reply port only to its parent. Another document navigating this
- * window can neither post on that port nor receive its replies.
+ * The frame transfers its reply port only to its parent. Another document navigating this window can
+ * neither post on that port nor receive its replies.
+ * A phone's web view saves no download, so there (`hello.saves`) the page hands the file over. Its
+ * blobs are kept until it lets go of them, since WebKit cannot read one revoked right after a click.
  * `capture` looks for the press here: the press that opened the app counts only for the page around it.
  * A live page of a reply published as an app finds what the reply's frame gave it: `html`,
  * `window.hermes.send` and `data-hermes-send`, which go the way `novogent.send` does.
  */
 export const APP_BRIDGE = `(function(){
-var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},helloed,hello=null,port=null;
-function post(m){if(port){port.postMessage(m);return true;}
-var w=window.ReactNativeWebView;if(w&&w.postMessage){w.postMessage(JSON.stringify(m));return true;}return false;}
+var D=document,R=D.documentElement,seq=0,waiting={},urls={},themed=[],paged=[],watches=[],seen={},made={},helloed,hello=null,port=null;
+function post(m){if(port){port.postMessage(m);return true;}return false;}
 function memory(mirror){var d={};var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null;},
 setItem:function(k,v){k=String(k);v=String(v);d[k]=v;if(mirror)post({type:"novogent:storage",key:k,value:v});},
 removeItem:function(k){k=String(k);delete d[k];if(mirror)post({type:"novogent:storage",key:k,value:null});},
@@ -39,7 +40,7 @@ var ready=new Promise(function(r){helloed=r;});
 function receive(e){var d=e.data;if(typeof d==="string"){try{d=JSON.parse(d);}catch(x){return;}}if(!d||typeof d.type!=="string")return;
 if(d.type==="novogent:hello"){hello=d;local._seed(d.storage||{});paint(d.theme);
 (d.fonts||[]).forEach(function(f){try{D.fonts.add(new FontFace(f.family,f.bytes,{weight:f.weight,unicodeRange:f.unicodeRange}));}catch(x){}});
-var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.timeZone=d.timeZone;n.scheme=d.theme.scheme;turn(bare(d.page));helloed(n);return;}
+var n=window.novogent;n.app=d.app;n.person=d.person;n.locale=d.locale;n.timeZone=d.timeZone;n.scheme=d.theme.scheme;turn(bare(d.page));if(d.saves)saving();helloed(n);return;}
 if(d.type==="novogent:theme"){window.novogent.scheme=d.theme.scheme;paint(d.theme);return;}
 if(d.type==="novogent:page"){turn(bare(d.page));return;}
 if(d.type==="novogent:records"){watches.forEach(function(w){if(w.c===d.collection)w.soon();});return;}
@@ -69,6 +70,13 @@ list:function(o){o=o||{};return call("apps.files.list",{collection:c,person:o.pe
 open:function(id){return ask({type:"novogent:file",file:String(id)});},
 url:function(id){id=String(id);if(!urls[id]){urls[id]=ask({type:"novogent:file",file:id}).then(function(f){return URL.createObjectURL(f);});urls[id].catch(function(){delete urls[id];});}return urls[id];},
 remove:function(id){return call("apps.files.remove",{id:String(id)}).then(function(r){var u=urls[id];delete urls[id];if(u)u.then(URL.revokeObjectURL,function(){});return r;});}};}
+function save(a,e){var h=a.href,own=new URL(".",location.href).href;if(!a.hasAttribute("download")||(!/^(blob|data):/.test(h)&&h.indexOf(own)!==0))return false;
+var name=a.getAttribute("download")||(/^(blob|data):/.test(h)?"file":h.split(/[?#]/)[0].split("/").pop())||"file";if(e)e.preventDefault();
+(made[h]?Promise.resolve(made[h]):fetch(h).then(function(r){return r.blob();})).then(function(b){post({type:"novogent:save",name:name,file:b});}).catch(function(x){problem("Could not save "+name+": "+x);});return true;}
+function saving(){var create=URL.createObjectURL,revoke=URL.revokeObjectURL;
+URL.createObjectURL=function(b){var u=create.call(URL,b);if(b instanceof Blob)made[u]=b;return u;};URL.revokeObjectURL=function(u){delete made[u];revoke.call(URL,u);};
+var click=HTMLAnchorElement.prototype.click;HTMLAnchorElement.prototype.click=function(){if(this.isConnected||!save(this))click.call(this);};
+D.addEventListener("click",function(e){var a=e.target&&e.target.closest?e.target.closest("a[download]"):null;if(a&&!e.defaultPrevented)save(a,e);});}
 function capture(k){var a=navigator.userActivation;if(a&&!a.isActive){var er=new Error("Call capture from a press, such as a button's click.");er.code="NEEDS_PRESS";return Promise.reject(er);}
 return ask({type:"novogent:capture",kind:String(k)});}
 function watch(c,f,o){var on=true,busy=false,again=false,timer=null;
@@ -101,8 +109,5 @@ if(el){e.preventDefault();window.hermes.send(el.getAttribute("data-hermes-send")
 if(parent!==window){
 var channel=new MessageChannel();port=channel.port1;port.onmessage=receive;
 parent.postMessage({type:"novogent:ready"},"*",[channel.port2]);
-}else if(window.ReactNativeWebView){
-function nativeReply(e){if(!e.source||e.source===parent)receive(e);}
-addEventListener("message",nativeReply);D.addEventListener("message",nativeReply);
-post({type:"novogent:ready"});}
+}
 })();`;

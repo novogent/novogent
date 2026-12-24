@@ -1,5 +1,6 @@
 import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/schemas/local-models";
-import { fitOf, offerOf, progressOf, timeLeftOf, type Fit } from "@novogent/core";
+import { fitOf, offerOf, type Fit } from "@novogent/core";
+import { useJobWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Check, CircleAlert, Ellipsis, Eye, MemoryStick, Trash2 } from "lucide-react";
@@ -213,25 +214,7 @@ export function Progress({
   onCancel?: () => void;
 }) {
   const { t } = useTranslation();
-  const format = useFormat();
-  const fraction = progressOf(job);
-  const percent = fraction === null ? "" : format.percent(fraction);
-  const left = timeLeftOf(job.etaSeconds);
-  const paused = job.status === "paused";
-  const status = paused
-    ? t("localModels.paused", { percent })
-    : fraction === null
-      ? t("localModels.preparing")
-      : t("localModels.downloading", { percent });
-  const eta = paused
-    ? t("localModels.pausedNote")
-    : !left
-      ? ""
-      : left.kind === "underMinute"
-        ? t("localModels.underMinute")
-        : left.kind === "minutes"
-          ? t("localModels.minutesLeft", { count: left.count })
-          : t("localModels.hoursLeft", { count: left.count });
+  const { fraction, paused, status, eta } = useJobWords(job);
 
   return (
     <div className="mt-3">

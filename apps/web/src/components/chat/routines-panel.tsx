@@ -1,16 +1,18 @@
 import type { ListedRun, Routine } from "@novogent/api/schemas/routines";
 import { readableLine, routineKey } from "@novogent/core";
+import {
+  useRoutineWords,
+  useBotRoutines,
+  waitingOn,
+  useRecentRuns,
+  runAt,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AlarmClock, ChevronRight, Plus, TriangleAlert } from "lucide-react";
 
-import { listRefresh } from "@/components/routines/actions";
-import { waitingOn } from "@/components/routines/run-detail";
-import { useRoutineWords } from "@/components/routines/use-words";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import type { PanelRun } from "./panel-run";
 
@@ -22,8 +24,6 @@ const twoLines =
 
 /** How many of the Bot's latest runs the tab lists; the Runs page holds the rest. */
 const RUNS_SHOWN = 12;
-
-const runAt = (run: ListedRun) => run.endedAt ?? run.startedAt ?? 0;
 
 /**
  * The Bot's routines beside its chat: each with when it runs next or how it last went, a way to
@@ -40,18 +40,9 @@ export function RoutinesPanel({
   onRun: (run: PanelRun) => void;
 }) {
   const { t } = useTranslation();
-  const list = useQuery({
-    ...orpc.routines.list.queryOptions({ input: { botId } }),
-    refetchInterval: (query) => listRefresh(query.state.data),
-    meta: { ownErrorState: true },
-  });
+  const list = useBotRoutines(botId);
   // The same read the chat makes for its cards, so the two share it.
-  const runs = useQuery({
-    ...orpc.routines.recentRuns.queryOptions({ input: { botId, limit: 80 } }),
-    refetchInterval: (query) =>
-      query.state.data?.some((run) => run.outcome === "running") ? 5_000 : 30_000,
-    meta: { ownErrorState: true },
-  });
+  const runs = useRecentRuns({ botId, limit: 80 });
   const routines = list.data?.routines ?? [];
   const offline = list.data?.offline.includes(botId);
   const latest = (runs.data ?? []).slice(0, RUNS_SHOWN);

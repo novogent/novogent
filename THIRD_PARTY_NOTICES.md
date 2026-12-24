@@ -285,7 +285,7 @@ SOFTWARE.
 ## Live voice engines
 
 - Source: Hermes Agent by Nous Research, https://github.com/NousResearch/hermes-agent (`apps/desktop/src/lib/`)
-- Copied into: `apps/web/src/components/voice/live/` from commit `e84079c395` (2026-12-16): the live voice transports (GPT-Live over WebRTC, Grok Voice and ElevenLabs Realtime over one WebSocket transport, Gemini Live), their microphone, playback, transcript and hand-off helpers, and the session grant cache. Changed for Novogent: sessions are opened through the Novogent server instead of the Hermes API, the status, sign-in and settings helpers are removed, the stop-phrase check reads no settings, and each transport reports its output level.
+- Copied into: `packages/core/src/voice/live/`, `apps/web/src/components/voice/live/` and `apps/native/lib/audio-peer.ts` from commit `e84079c395` (2026-12-16): the live voice transports (GPT-Live over WebRTC, Grok Voice and ElevenLabs Realtime over one WebSocket transport, Gemini Live), their microphone, playback, transcript and hand-off helpers, and the session grant cache. Changed for Novogent: sessions are opened through the Novogent server instead of the Hermes API, the status, sign-in and settings helpers are removed, the stop-phrase check reads no settings, and each transport reports its output level.
 - License: MIT
 
 ```text

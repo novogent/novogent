@@ -1,17 +1,13 @@
 import type { AllowedPerson } from "@novogent/api/schemas/messaging";
 import type { AccessRequestsState } from "@novogent/core";
+import { useAllowedPerson } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useState } from "react";
-import { toast } from "sonner";
+import { useId } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
 import { ListGroup } from "@/components/settings/list";
 import { Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
-
-import { channelIssue, useMessagingWords } from "./parts";
 
 /** The Bot page and each channel share the same request feed. */
 export function RequestsUnavailable({ name }: { name: string }) {
@@ -79,30 +75,7 @@ export function People({
 
 function Person({ botId, name, person }: { botId: string; name: string; person: AllowedPerson }) {
   const { t } = useTranslation();
-  const words = useMessagingWords();
-  const queryClient = useQueryClient();
-  const who = words.person(person);
-  const [sure, setSure] = useState(false);
-  const remove = useMutation(
-    orpc.messaging.revoke.mutationOptions({
-      onSuccess: () => {
-        toast(t("messaging.people.removed", { person: who, name }));
-        void queryClient.invalidateQueries({
-          queryKey: orpc.messaging.people.key({ input: { botId } }),
-        });
-      },
-      onError: (error) => {
-        setSure(false);
-        toast.error(t(channelIssue(error) ?? "messaging.people.removeFailed", { person: who }));
-      },
-    }),
-  );
-  // "Remove", then "Remove?" in red: two taps, since they would have to ask all over again.
-  useEffect(() => {
-    if (!sure) return;
-    const timer = setTimeout(() => setSure(false), 3500);
-    return () => clearTimeout(timer);
-  }, [sure]);
+  const { who, sure, busy, leave, press } = useAllowedPerson(botId, name, person);
   return (
     <>
       <span
@@ -116,12 +89,9 @@ function Person({ botId, name, person }: { botId: string; name: string; person: 
         variant={sure ? "danger" : "quiet"}
         size="sm"
         data-remove
-        onBlur={() => setSure(false)}
-        onClick={() => {
-          if (!sure) return setSure(true);
-          remove.mutate({ botId, platform: person.platform, userId: person.userId });
-        }}
-        busy={remove.isPending}
+        onBlur={leave}
+        onClick={press}
+        busy={busy}
       >
         {sure ? t("messaging.people.removeSure") : t("messaging.people.remove")}
       </Button>

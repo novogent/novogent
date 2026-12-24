@@ -1,23 +1,17 @@
 import { readableName } from "@novogent/core";
+import { useSkillChanges, useSkillUndo } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 
 import { ListGroup, Row } from "@/components/settings/list";
 import { useFormat } from "@/components/settings/format";
-import { orpc } from "@/utils/orpc";
-
-import { useSkillUndo } from "./use-skill-undo";
 
 /** The newest changes to the Bot's know-how, each with an undo; nothing while there are none. */
 export function SkillChanges({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
   const format = useFormat();
   const { undo } = useSkillUndo(botId);
-  const changes = useQuery({
-    ...orpc.abilities.skillChanges.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
+  const changes = useSkillChanges(botId);
 
   if (changes.isPending) return null;
   if (changes.isError) {

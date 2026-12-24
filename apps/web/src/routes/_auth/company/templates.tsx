@@ -1,8 +1,13 @@
 import type { CompanySummary } from "@novogent/api/schemas/plans";
-import { useLanguage, useTranslation } from "@novogent/i18n";
+import {
+  useAccessStatus,
+  useCompanyTemplate,
+  useTemplateCatalog,
+  useTemplateTeam,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { mainActionClass, MainActionIcon } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronRight } from "lucide-react";
 
@@ -13,7 +18,6 @@ import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, Loaded, LoadError } from "@/components/states";
 import { useMainBot } from "@/lib/use-main-bot";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/templates")({
   validateSearch: (search: Record<string, unknown>): { template?: string } => ({
@@ -33,15 +37,10 @@ const FACES = 5;
  */
 function TemplatesScreen() {
   const { t } = useTranslation();
-  const language = useLanguage();
   const wide = useWide();
   const { template } = Route.useSearch();
   const bot = useMainBot()?.name ?? t("settings.mainBot.fallback");
-  const catalog = useQuery({
-    ...orpc.templates.catalog.queryOptions({ input: { language } }),
-    staleTime: Number.POSITIVE_INFINITY,
-    meta: { ownErrorState: true },
-  });
+  const catalog = useTemplateCatalog();
   const companies = catalog.data?.companies ?? [];
   const named = companies.find(({ id }) => id === template);
   const open = wide ? (named ?? companies[0]) : named;
@@ -95,12 +94,13 @@ function CompanyList({
   const { t } = useTranslation();
   const wide = useWide();
   const main = useMainBot();
+  const teamOf = useTemplateTeam();
   return (
     <nav aria-label={t("plan.templates.title")}>
       <ul className="space-y-2.5">
-        {companies.map(({ id, title, promise, bots }) => {
-          const team = bots.filter((bot) => bot.start === "now");
-          const later = bots.length - team.length;
+        {companies.map((company) => {
+          const { id, title, promise } = company;
+          const { team, line } = teamOf(company);
           return (
             <li key={id}>
               <Link
@@ -140,16 +140,7 @@ function CompanyList({
                   </span>
                   <span className="block text-footnote text-pretty text-ink-2">{promise}</span>
                 </span>
-                <span className="text-footnote text-ink-2">
-                  {[
-                    team.length
-                      ? t("plan.templates.team", { count: team.length })
-                      : t("plan.templates.solo"),
-                    later > 0 ? t("plan.templates.later", { count: later }) : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+                <span className="text-footnote text-ink-2">{line}</span>
               </Link>
             </li>
           );
@@ -162,15 +153,10 @@ function CompanyList({
 /** One ready-made company: whom it fits and what it costs, the action, then its parts. */
 function Detail({ company, bot }: { company: CompanySummary; bot: string }) {
   const { t } = useTranslation();
-  const language = useLanguage();
   const main = useMainBot();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const access = useAccessStatus();
   const owner = access.data?.superadmin === true;
-  const view = useQuery({
-    ...orpc.templates.company.queryOptions({ input: { id: company.id, language } }),
-    staleTime: Number.POSITIVE_INFINITY,
-    meta: { ownErrorState: true },
-  });
+  const view = useCompanyTemplate(company.id);
   if (view.isError)
     return (
       <LoadError message={t("plan.templates.loadError")} onRetry={() => void view.refetch()} />

@@ -27,4 +27,7 @@ export const errors = {
   page: "This page couldn’t open.",
   pageUpdated: "Novogent was updated. Loading the new version…",
   pageRetry: "Load again",
+  noPage: "There’s nothing at this address.",
+  noPageBody: "The link may be old, or part of it is missing.",
+  noPageAction: "Go to the Bots",
 } as const;

@@ -1,47 +1,13 @@
 import type { ListedRun } from "@novogent/api/schemas/routines";
+import { useRoutineWords, useRunAgain, useStopRun } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Play, Square, TriangleAlert } from "lucide-react";
-import { toast } from "sonner";
 
 import { Markdown } from "@/components/chat/markdown";
 import { useChatWords } from "@/components/chat/words";
-import { orpc } from "@/utils/orpc";
-
-import { useStopRun } from "./actions";
-import { useFailureText, useRoutineWords } from "./use-words";
-
-/** Starts a run's routine again, with a toast either way; the lists read again once it started. */
-export function useRunAgain() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const failureText = useFailureText();
-  const mutation = useMutation(orpc.routines.runNow.mutationOptions());
-  return {
-    pending: (run: Pick<ListedRun, "botId" | "routineId">) =>
-      mutation.isPending &&
-      mutation.variables?.botId === run.botId &&
-      mutation.variables.routineId === run.routineId,
-    start: (run: Pick<ListedRun, "botId" | "routineId">) =>
-      mutation.mutate(
-        { botId: run.botId, routineId: run.routineId },
-        {
-          onSuccess: () => {
-            toast.success(t("chat.run.started"));
-            void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
-          },
-          onError: (error) => toast.error(failureText(error, t("chat.run.startFailed"))),
-        },
-      ),
-  };
-}
-
-/** The decisions a run brought that nobody has answered yet. */
-export const waitingOn = (run: Pick<ListedRun, "decisions"> | undefined) =>
-  run?.decisions.filter((decision) => decision.pending).length ?? 0;
 
 /**
  * One routine run read in full, in the chat's side panel or over the list of runs: when it ran and

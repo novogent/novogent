@@ -1,4 +1,5 @@
 import { callClock } from "@novogent/core";
+import { METER_BARS } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -8,7 +9,7 @@ import { toast } from "sonner";
 
 import { composerTool } from "@/components/chat/composer-parts";
 
-import { METER_BARS, useDictation } from "./use-dictation";
+import { useDictation } from "./use-dictation";
 
 /** The recording panel's round controls, the composer's 40 px tools (44 px under a finger). */
 const TOOL_SIZE = "size-10 pointer-coarse:size-11";

@@ -1,7 +1,6 @@
 import type { AskFirstState } from "@novogent/api/schemas/chat";
-import { connectionsTileNote } from "@novogent/core";
+import { useConnectionsSummary } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { LayoutGrid, ShieldOff } from "lucide-react";
 
@@ -16,7 +15,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "@/components/shell/menu";
-import { orpc } from "@/utils/orpc";
 
 import { ROOM } from "./composer-parts";
 
@@ -99,24 +97,7 @@ export function AskFirstChip({
  * whoever does not manage the Bot.
  */
 export function useConnectionsNote(botId: string): { label: string; waiting: boolean } | null {
-  const { t } = useTranslation();
-  const manages = useBotRights(botId).may("manage");
-  const summary = useQuery({
-    ...orpc.connections.summary.queryOptions({ input: { botId } }),
-    enabled: manages,
-    meta: { ownErrorState: true },
-  });
-  if (!manages || summary.isError || summary.data?.available === false) return null;
-  const note = summary.data ? connectionsTileNote(summary.data) : null;
-  return {
-    label: note
-      ? t("chat.composer.connections", {
-          state:
-            note.key === "connections.tile.on" ? t(note.key, { count: note.count }) : t(note.key),
-        })
-      : t("connections.tile.label"),
-    waiting: note?.key === "connections.tile.connecting",
-  };
+  return useConnectionsSummary(botId, useBotRights(botId).may("manage"));
 }
 
 /** The "+" menu's way to the Bot's connections, saying how many are on or that a sign-in waits. */

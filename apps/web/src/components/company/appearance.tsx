@@ -1,38 +1,26 @@
 import { hueName } from "@novogent/core";
+import {
+  COMPANY_NAME_MAX,
+  useCompanyColour,
+  useCompanyLogo,
+  useCompanyLook,
+  useCompanyNameForm,
+  type CompanyLook,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { BOT_HUES, hueHex, inkOn } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus } from "lucide-react";
-import { useEffect, useId, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, type CSSProperties, type ReactNode } from "react";
 
 import { ColourEntry } from "@/components/colour-entry";
 import { RadioGrid } from "@/components/radio-grid";
 import { PictureChoice } from "@/components/settings/picture-choice";
 import { useDesktopCompanies } from "@/lib/desktop";
-import { orpc } from "@/utils/orpc";
 
-/** How a company looks: a palette hue, and a `#rrggbb` of the owner's own that replaces it. */
-export interface CompanyLook {
-  hue: number | null;
-  colour: string | null;
-}
-
-/** How this company looks, as its server keeps it, its name and logo with it; null until read. */
-export function useCompanyLook(): {
-  name: string | null;
-  hue: number;
-  colour: string | null;
-  logo: string | null;
-} | null {
-  const appearance = useQuery({
-    ...orpc.company.appearance.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  return appearance.data ?? null;
-}
+export { useCompanyLook, type CompanyLook };
 
 /**
  * What the company is called: the name its owner gave it, else, in the desktop app, the address
@@ -57,9 +45,6 @@ function companyPaint(look: CompanyLook): { className: string; style?: CSSProper
   };
 }
 
-/** The longest company name the server keeps (`companyNameSchema`). */
-const NAME_MAX = 80;
-
 /** The owner's name for the company, which the rail, the menus and the Company page show. */
 export function CompanyName() {
   const look = useCompanyLook();
@@ -70,34 +55,27 @@ export function CompanyName() {
 
 function NameForm({ saved }: { saved: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(saved);
-  const save = useMutation(
-    orpc.company.setName.mutationOptions({
-      onSuccess: (look) => queryClient.setQueryData(orpc.company.appearance.queryKey(), look),
-    }),
-  );
-  const next = draft.trim();
+  const { draft, setDraft, changed, busy, failed, save } = useCompanyNameForm(saved);
   return (
     <form
       data-company-name
       className="space-y-3 card p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (next !== saved) save.mutate({ name: next || null });
+        save();
       }}
     >
       <Field
         label={t("settings.company.name")}
         hint={t("settings.company.nameHint")}
-        error={save.isError ? t("settings.company.nameFailed") : null}
+        error={failed ? t("settings.company.nameFailed") : null}
       >
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
             name="company-name"
             autoComplete="organization"
-            maxLength={NAME_MAX}
+            maxLength={COMPANY_NAME_MAX}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
             aria-describedby={describedBy}
@@ -105,13 +83,7 @@ function NameForm({ saved }: { saved: string }) {
           />
         )}
       </Field>
-      <Button
-        variant="primary"
-        size="lg"
-        type="submit"
-        disabled={next === saved}
-        busy={save.isPending}
-      >
+      <Button variant="primary" size="lg" type="submit" disabled={!changed} busy={busy}>
         {t("settings.company.saveName")}
       </Button>
     </form>
@@ -122,16 +94,8 @@ function NameForm({ saved }: { saved: string }) {
 export function CompanyColour() {
   const { t } = useTranslation();
   const id = useId();
-  const queryClient = useQueryClient();
-  const look = useCompanyLook();
-  const save = useMutation(
-    orpc.company.setAppearance.mutationOptions({
-      onSuccess: (appearance) =>
-        queryClient.setQueryData(orpc.company.appearance.queryKey(), appearance),
-    }),
-  );
-  if (look === null) return null;
-  const shown = save.isPending ? save.variables : look;
+  const { look: shown, failed, pickHue, pickColour } = useCompanyColour();
+  if (shown === null) return null;
 
   return (
     <div className="space-y-2">
@@ -145,9 +109,7 @@ export function CompanyColour() {
           options={BOT_HUES}
           // A colour of the owner's own checks no palette hue.
           value={shown.colour === null ? shown.hue : -1}
-          onChange={(hue) => {
-            if (hue !== shown.hue || shown.colour !== null) save.mutate({ hue, colour: null });
-          }}
+          onChange={pickHue}
           label={(option) => t(`botEditor.colours.${hueName(option)}`)}
           render={(option, selected) => (
             <span className="relative grid size-11 place-items-center">
@@ -166,10 +128,10 @@ export function CompanyColour() {
         <ColourEntry
           colour={shown.colour ?? hueHex(shown.hue)}
           chosen={shown.colour !== null}
-          onPick={(colour) => save.mutate({ hue: shown.hue, colour })}
+          onPick={pickColour}
         />
       </div>
-      {save.isError ? (
+      {failed ? (
         <p role="alert" className="px-4 text-footnote text-danger">
           {t("settings.appearance.companyColourFailed")}
         </p>
@@ -219,26 +181,18 @@ export function CompanyLogoMark({
 /** The owner's logo for the company, which everyone sees beside its colour. */
 export function CompanyLogo() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const look = useCompanyLook();
-  const save = useMutation(
-    orpc.company.setLogo.mutationOptions({
-      onSuccess: (appearance) =>
-        queryClient.setQueryData(orpc.company.appearance.queryKey(), appearance),
-    }),
-  );
-  if (look === null) return null;
-  const shown = save.isPending ? { ...look, logo: save.variables.logo } : look;
+  const { look: shown, busy, failed, pick } = useCompanyLogo();
+  if (shown === null) return null;
   return (
     <PictureChoice
       label={t("settings.appearance.companyLogo")}
       action="company-logo"
       fit="contain"
       chosen={shown.logo !== null}
-      saving={save.isPending}
-      failed={save.isError ? t("settings.appearance.companyLogoFailed") : null}
+      saving={busy}
+      failed={failed ? t("settings.appearance.companyLogoFailed") : null}
       note={t("settings.appearance.companyLogoNote")}
-      onPick={(logo) => save.mutate({ logo })}
+      onPick={pick}
       mark={
         <CompanyLogoMark
           look={shown}

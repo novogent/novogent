@@ -1,3 +1,4 @@
+import { chatFileKey, chatPageReader } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -11,8 +12,9 @@ import { readFile, useDownload } from "@/components/files/shared";
 import { FileContent, type FileSource } from "@/components/files/viewers";
 import { Lightbox, LightboxDownload } from "@/components/lightbox";
 import { useBlobUrl } from "@/lib/use-blob-url";
+import { client } from "@/utils/orpc";
 
-import { chatFileKey, readChatFile, readChatPage, useChatFileDownload } from "./chat-file";
+import { readChatFile, useChatFileDownload } from "./chat-file";
 import { panelFileName, type PanelFile } from "./panel-file";
 
 const iconButton = iconButtonVariants({ size: "sm" });
@@ -33,7 +35,7 @@ export function ChatFile({
       size: file.size,
       key: (as) => chatFileKey(botId, file, as),
       read: (signal) => readChatFile(file.door, botId, file.path, signal),
-      page: readChatPage(file.door, botId, file.path),
+      page: chatPageReader(client, file.door, botId, file.path),
       src: null,
       elsewhere: (
         <Button

@@ -1,17 +1,11 @@
-import { deviceZone, setReaderZone, zoneCity, type AppearanceState } from "@novogent/core";
+import { deviceZone, setReaderZone, type AppearanceState } from "@novogent/core";
+import { useCompanyZoneChoice, usePersonZones } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Select, type SelectOption } from "@novogent/ui/components/select";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Select } from "@novogent/ui/components/select";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { toast } from "sonner";
 
-import { useShell } from "@/components/shell/shell-context";
 import { ListGroup, Row } from "@/components/settings/list";
-import { useCompanyZone, useServerZone } from "@novogent/core/queries";
-import { orpc } from "@/utils/orpc";
-
-/** The choice that follows the device, kept as no choice in the account. */
-const DEVICE = "device";
+import { useShell } from "@/components/shell/shell-context";
 
 /**
  * Puts the app on the clock the person reads by: the zone in their account, else this device's,
@@ -38,64 +32,20 @@ export function useReaderZone(
   }, [visible, loaded, deviceTimeZone, update]);
 }
 
-/** How far a zone's clock is from UTC now, as the language writes it ("GMT+3"). */
-function offsetOf(zone: string, locale: string): string {
-  const parts = new Intl.DateTimeFormat(locale, {
-    timeZone: zone,
-    timeZoneName: "shortOffset",
-  }).formatToParts();
-  return parts.find((part) => part.type === "timeZoneName")?.value ?? "";
-}
-
-/** Every zone to choose from, `first` ones on top with their notes, the others by city. */
-function useZoneOptions(first: { zone: string; note: string }[], chosen: string | null) {
-  const { i18n } = useTranslation();
-  const locale = i18n.language;
-  const key = JSON.stringify(first);
-  return useMemo((): SelectOption<string>[] => {
-    const top = JSON.parse(key) as typeof first;
-    const known = new Set([...Intl.supportedValuesOf("timeZone"), deviceZone()]);
-    if (chosen) known.add(chosen);
-    for (const { zone } of top) known.delete(zone);
-    const option = (zone: string, note?: string) => ({
-      value: zone,
-      label: zoneCity(zone),
-      detail: [note, zone.replaceAll("_", " "), offsetOf(zone, locale)].filter(Boolean).join(" · "),
-    });
-    return [
-      ...top.map(({ zone, note }) => option(zone, note)),
-      ...[...known]
-        .map((zone) => option(zone))
-        .sort((a, b) => a.label.localeCompare(b.label, locale)),
-    ];
-  }, [key, locale, chosen]);
-}
+const useZoneNames = () => useMemo(() => Intl.supportedValuesOf("timeZone"), []);
 
 /** The clock the person reads and types times on, kept in their account, on their account page. */
 export function TimeZoneChoice() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { timeZone } = useShell();
-  const company = useCompanyZone();
-  const zones = useZoneOptions(
-    [{ zone: company, note: t("settings.timeZone.company") }],
-    timeZone.setting,
-  );
-  const device = deviceZone();
-  const options = [
-    {
-      value: DEVICE,
-      label: t("settings.timeZone.device", { zone: zoneCity(device) }),
-      detail: offsetOf(device, i18n.language),
-    },
-    ...zones,
-  ];
+  const zones = usePersonZones(useZoneNames(), timeZone.setting);
   return (
     <Select
       aria-label={t("settings.timeZone.title")}
       name="timeZone"
-      value={timeZone.setting ?? DEVICE}
-      onValueChange={(value) => timeZone.set(value === DEVICE ? null : value)}
-      options={options}
+      value={zones.value}
+      onValueChange={(value) => timeZone.set(zones.settingOf(value))}
+      options={zones.options}
       className="w-52 shrink-0 rounded-full"
     />
   );
@@ -104,23 +54,7 @@ export function TimeZoneChoice() {
 /** The owner's choice of the clock the company's weeks and new routines are on. */
 export function CompanyTimeZone() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const company = useCompanyZone();
-  const options = useZoneOptions(
-    [{ zone: useServerZone(), note: t("settings.timeZone.server") }],
-    company,
-  );
-  const save = useMutation(
-    orpc.company.setTimeZone.mutationOptions({
-      onSuccess: (clock) => {
-        queryClient.setQueryData(orpc.settings.clock.queryKey(), clock);
-        // The weeks start on another clock now, and Novogent's reviews moved with it.
-        for (const queryKey of [orpc.reports.key(), orpc.goals.key(), orpc.routines.key()])
-          void queryClient.invalidateQueries({ queryKey });
-      },
-      onError: () => toast.error(t("settings.company.timeZoneFailed")),
-    }),
-  );
+  const zones = useCompanyZoneChoice(useZoneNames());
   return (
     <ListGroup>
       <Row
@@ -132,10 +66,10 @@ export function CompanyTimeZone() {
           <Select
             aria-label={t("settings.company.timeZone")}
             name="companyTimeZone"
-            value={save.isPending ? save.variables.timeZone : company}
-            onValueChange={(timeZone) => save.mutate({ timeZone })}
-            disabled={save.isPending}
-            options={options}
+            value={zones.value}
+            onValueChange={zones.set}
+            disabled={zones.busy}
+            options={zones.options}
             className="w-52 shrink-0 rounded-full"
           />
         }

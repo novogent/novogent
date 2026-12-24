@@ -1,55 +1,6 @@
-import type { LearnedFact } from "@novogent/api/schemas/memory";
 import { IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
-import { ORPCError } from "@orpc/client";
 import { Search, X } from "lucide-react";
-import { useState } from "react";
-
-/** Whether memory is off for this installation, so the screen can hide its memory sections. */
-export const isMemoryOff = (error: unknown) =>
-  error instanceof ORPCError && error.code === "MEMORY_OFF";
-
-/** First page and next-page rule shared by the paginated fact lists. */
-export const FACT_FIRST_PAGE = 1;
-export const nextFactPage = (last: { pages: number }, all: unknown[]) =>
-  all.length < last.pages ? all.length + 1 : undefined;
-
-/** Query retry and error ownership shared by the fact lists and their searches. */
-export const factRetry = (count: number, error: unknown) => !isMemoryOff(error) && count < 1;
-export const FACT_QUERY_META = { ownErrorState: true } as const;
-
-/** Search box state for a fact list: the typed query and the words being searched. */
-export function useFactSearch() {
-  const [query, setQuery] = useState("");
-  const [searched, setSearched] = useState<string | null>(null);
-  return {
-    query,
-    searched,
-    change: (value: string) => {
-      setQuery(value);
-      if (!value) setSearched(null);
-    },
-    search: () => {
-      const words = query.trim();
-      setSearched(words ? words : null);
-    },
-    clear: () => {
-      setQuery("");
-      setSearched(null);
-    },
-  };
-}
-
-/** The facts to show for the current search, or the loaded pages when no search is active. */
-export function shownFacts(
-  facts: { pages: { facts: LearnedFact[] }[] } | undefined,
-  found: { facts: LearnedFact[] } | undefined,
-  searched: string | null,
-): LearnedFact[] {
-  return searched !== null
-    ? (found?.facts ?? [])
-    : (facts?.pages.flatMap((page) => page.facts) ?? []);
-}
 
 /** The search box shared by a memory's facts and a linked workspace's facts. */
 export function FactSearchForm({

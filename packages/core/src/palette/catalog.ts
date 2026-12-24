@@ -115,7 +115,8 @@ export interface PaletteCatalogInput {
   /** A device with a keyboard and a fine pointer: keyboard shortcut help is offered. */
   keyboard: boolean;
   theme: Theme;
-  textSize: TextSize;
+  /** Missing where the text's size is the device's own setting. */
+  textSize?: TextSize;
   language: string;
   languages: readonly string[];
 }
@@ -189,7 +190,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
       current: theme === input.theme,
     });
   }
-  for (const size of TEXT_SIZES) {
+  for (const size of input.textSize ? TEXT_SIZES : []) {
     items.push({
       id: `text-size:${size}`,
       section: "commands",

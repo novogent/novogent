@@ -1,6 +1,6 @@
+import { useAccessStatus, useChangeLog } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ScrollText, Undo2 } from "lucide-react";
 
@@ -9,13 +9,10 @@ import { useRosterWords } from "@/components/roster/words";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/changes")({
   component: ChangesScreen,
 });
-
-const PAGE = 30;
 
 /**
  * The audit log (ADR-004): every company-layer change with who made it, newest first. The latest
@@ -24,20 +21,10 @@ const PAGE = 30;
 function ChangesScreen() {
   const { t } = useTranslation();
   const words = useRosterWords();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const log = useInfiniteQuery({
-    ...orpc.company.audit.infiniteOptions({
-      input: (cursor: string | undefined) => ({ cursor, limit: PAGE }),
-      initialPageParam: undefined,
-      getNextPageParam: (page) => page.next ?? undefined,
-    }),
-    enabled: access.data?.superadmin === true,
-    meta: { ownErrorState: true },
-  });
+  const access = useAccessStatus();
+  const { log, entries } = useChangeLog(access.owner);
   const lines = useChangeLines();
   const undo = useUndoChange();
-
-  const entries = log.data?.pages.flatMap((page) => page.entries) ?? [];
 
   return (
     <SettingsPage title={t("company.changes.title")} intro={t("company.changes.intro")}>

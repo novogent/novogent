@@ -1,4 +1,5 @@
 import type { FolderEntry } from "@novogent/api/schemas/files";
+import { nameOf } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -6,7 +7,7 @@ import { useMutation } from "@tanstack/react-query";
 import { ArrowDownToLine, Check, FolderInput, Minus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
-import { downloadFile, nameOf } from "./shared";
+import { downloadFile } from "./shared";
 
 /**
  * The round mark that picks an entry, drawn over a visually hidden checkbox so the keyboard and a

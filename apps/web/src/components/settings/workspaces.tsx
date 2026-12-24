@@ -1,35 +1,18 @@
+import { useServerWorkspaces } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { PanelsTopLeft, Plus, RefreshCw } from "lucide-react";
 
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { openWorkspace } from "@/lib/desktop";
-import { client, orpc } from "@/utils/orpc";
 
 import { ListGroup, Row, Tile } from "./list";
 
 export function Workspaces() {
   const { t } = useTranslation();
-  const list = useQuery({
-    ...orpc.workspaces.list.queryOptions(),
-    meta: { ownErrorState: true },
-    networkMode: "always",
-    retry: false,
-  });
-  const refresh = () => list.refetch();
-  const open = useMutation({
-    retry: false,
-    networkMode: "always",
-    // The address can carry a setup code. Keep it out of the mutation cache.
-    mutationFn: async (id: string) => {
-      const { url } = await client.workspaces.open({ id });
-      await openWorkspace(url);
-    },
-    onError: refresh,
-  });
+  const { list, refresh, open, opening: at, failed } = useServerWorkspaces(openWorkspace);
 
   if (list.data === null) return null;
   if (list.isPending) return <ListSkeleton rows={2} />;
@@ -45,7 +28,7 @@ export function Workspaces() {
             size="sm"
             label={t("settings.workspaces.refresh")}
             disabled={list.isFetching}
-            onClick={() => void refresh()}
+            onClick={refresh}
           >
             <RefreshCw aria-hidden />
           </IconButton>
@@ -55,7 +38,7 @@ export function Workspaces() {
           <Row title={t("settings.workspaces.empty")} wrap />
         ) : null}
         {list.data.map((workspace) => {
-          const opening = open.isPending && open.variables === workspace.id;
+          const opening = at === workspace.id;
           return (
             <Row
               key={workspace.id}
@@ -69,7 +52,7 @@ export function Workspaces() {
               subtitle={
                 !workspace.available ? (
                   t("settings.workspaces.unavailable")
-                ) : open.isError && open.variables === workspace.id ? (
+                ) : failed === workspace.id ? (
                   <span role="alert">{t("settings.workspaces.openFailed")}</span>
                 ) : null
               }
@@ -79,11 +62,9 @@ export function Workspaces() {
                   aria-label={t("settings.workspaces.openNamed", { name: workspace.name })}
                   disabled={!workspace.available}
                   aria-busy={opening}
-                  aria-disabled={workspace.available ? open.isPending : undefined}
+                  aria-disabled={workspace.available ? at !== null : undefined}
                   icon={opening ? <Spinner /> : null}
-                  onClick={() => {
-                    if (!open.isPending) open.mutate(workspace.id);
-                  }}
+                  onClick={() => open(workspace.id)}
                 >
                   {t("settings.workspaces.open")}
                 </Button>

@@ -1,15 +1,12 @@
+import { useTopicName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { ORPCError } from "@orpc/client";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { client } from "@/utils/orpc";
 
 import { askTopicDelete, useDeleteTarget } from "./delete-target";
-import { useRefreshTopics } from "@novogent/core/queries";
-import { useLeaveTopic, useTopicName } from "./use-topics";
+import { useTopicActions } from "./use-topics";
 
 /** The one question before a topic is deleted, which cannot be undone. */
 export function TopicDeleteSheet() {
@@ -20,8 +17,7 @@ export function TopicDeleteSheet() {
 function Question({ botId, topic }: NonNullable<ReturnType<typeof useDeleteTarget>>) {
   const { t } = useTranslation();
   const name = useTopicName()(topic);
-  const refresh = useRefreshTopics();
-  const leave = useLeaveTopic(botId);
+  const actions = useTopicActions(botId);
   const [deleting, setDeleting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
@@ -29,21 +25,10 @@ function Question({ botId, topic }: NonNullable<ReturnType<typeof useDeleteTarge
   const remove = async () => {
     setDeleting(true);
     setFailure(null);
-    try {
-      await client.topics.remove({ botId, topic: topic.id });
-    } catch (error) {
-      setDeleting(false);
-      setFailure(
-        error instanceof ORPCError && error.code === "CHAT_BUSY"
-          ? t("topics.delete.busy")
-          : t("topics.delete.failed"),
-      );
-      return;
-    }
-    close();
-    leave(topic.id);
-    void refresh(botId);
-    toast(t("topics.delete.done", { name }));
+    const problem = await actions.remove(topic);
+    if (!problem) return close();
+    setDeleting(false);
+    setFailure(problem);
   };
 
   return (

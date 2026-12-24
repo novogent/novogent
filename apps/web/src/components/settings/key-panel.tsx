@@ -1,14 +1,11 @@
 import type { KeyOption } from "@novogent/api/schemas/accounts";
+import { useServiceKey } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
-import { ORPCError } from "@orpc/client";
-import { useMutation } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
-
-import { orpc } from "@/utils/orpc";
 
 import { hostOf } from "./format";
 import { useModelHome } from "./model-home";
@@ -30,37 +27,16 @@ export function KeyPanel({
 }) {
   const { t, i18n } = useTranslation();
   const { home } = useModelHome();
-  const [key, setKey] = useState(ways[0]?.key ?? "");
-  const [value, setValue] = useState("");
   const [reveal, setReveal] = useState(false);
-  const way = ways.find((w) => w.key === key);
-
-  const save = useMutation(
-    orpc.accounts.addKey.mutationOptions({
-      gcTime: 0,
-      onSuccess: (result) => {
-        setValue("");
-        onConnected(way?.name ?? "", result.verified);
-      },
-    }),
-  );
-  const refusal =
-    save.error instanceof ORPCError
-      ? save.error.code === "KEY_REJECTED"
-        ? t("accounts.key.rejected")
-        : save.error.code === "KEY_UNKNOWN"
-          ? t("accounts.key.unknown")
-          : t("accounts.failed")
-      : save.error
-        ? t("accounts.failed")
-        : null;
+  const form = useServiceKey(home, ways, onConnected);
+  const { way, value } = form;
 
   return (
     <form
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (value.trim() && way) save.mutate({ home, service: way.service, value: value.trim() });
+        form.submit();
       }}
     >
       {ways.length > 1 ? (
@@ -74,18 +50,15 @@ export function KeyPanel({
           <Select
             id="key-service"
             name="service"
-            value={key}
+            value={form.key}
             options={ways.map((w) => ({ value: w.key, label: w.name }))}
-            onValueChange={(next) => {
-              setKey(next);
-              save.reset();
-            }}
+            onValueChange={form.choose}
           />
         </div>
       ) : null}
       <Field
         label={t("accounts.key.label", { name: way?.name ?? "" })}
-        error={refusal}
+        error={form.refusal}
         hint={
           way?.keysUrl ? (
             <a
@@ -107,7 +80,7 @@ export function KeyPanel({
               id={id}
               type={reveal ? "text" : "password"}
               value={value}
-              onChange={(event) => setValue(event.target.value)}
+              onChange={(event) => form.setValue(event.target.value)}
               placeholder={t("accounts.key.placeholder")}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
@@ -130,18 +103,8 @@ export function KeyPanel({
       {way?.keysUrl ? (
         <p className="px-4 text-footnote text-ink-2">{t("accounts.key.privacy")}</p>
       ) : null}
-      <Button
-        variant="primary"
-        size="lg"
-        type="submit"
-        disabled={!value.trim()}
-        busy={save.isPending}
-      >
-        {save.isPending
-          ? t("accounts.key.checking")
-          : way?.connected
-            ? t("accounts.service.addKey")
-            : t("accounts.key.connect")}
+      <Button variant="primary" size="lg" type="submit" disabled={!value.trim()} busy={form.busy}>
+        {form.submitLabel}
       </Button>
       {notHere.length > 0 ? (
         <p className="px-4 text-footnote text-pretty text-ink-2">

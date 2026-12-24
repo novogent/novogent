@@ -1,7 +1,8 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { extensionOf, fileCategory } from "@novogent/api/schemas/file-kinds";
 import type { FolderEntry } from "@novogent/api/schemas/files";
-import { fileSize, viewerOf } from "@novogent/core";
+import { parentOf, viewerOf } from "@novogent/core";
+import { type Editing, entryBots, useEntryWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { iconButtonVariants } from "@novogent/ui/components/button";
@@ -26,16 +27,10 @@ import { pickUp, putDown, useFolderDrop } from "./drag";
 import { OpenOnComputerItems, useOpenOnComputer } from "./file-actions";
 import { FILE_ICONS } from "./icons";
 import { PickMark } from "./selection";
-import { botAbove, botOfFolder, fileUrl, parentOf, useDownload, useFileTime } from "./shared";
+import { fileUrl, useDownload } from "./shared";
 
 /** An entry as a list shows it: a search inside files adds the line that matched. */
 export type ListedEntry = FolderEntry & { match?: { line: number; text: string } };
-
-/** What a person is doing to an entry through a sheet. */
-export type Editing =
-  | { kind: "new-folder" }
-  | { kind: "rename"; entry: FolderEntry }
-  | { kind: "move"; entries: FolderEntry[] };
 
 /** What a list does with its entries: open a file beside it, and the writes of its menu. */
 export interface EntryHandlers {
@@ -230,30 +225,10 @@ interface EntryProps {
  * holds a file at its corner, the words under its name, its pick and its drag.
  */
 function useEntry(entry: FolderEntry, bots: ReadonlyMap<string, Bot>, handlers: EntryHandlers) {
-  const { t, i18n } = useTranslation();
-  const fileTime = useFileTime();
-  const ownBot = entry.folder ? botOfFolder(entry.path) : null;
-  const holder = entry.folder ? null : botAbove(entry.path);
   const { picked } = handlers;
-  // A folder's size is how many items it holds, where its listing counted them.
-  const size = entry.folder
-    ? entry.items !== null
-      ? t("files.items", { count: entry.items })
-      : null
-    : entry.size !== null
-      ? fileSize(entry.size, i18n.language)
-      : null;
-  const short = entry.at !== null ? t("files.changed", { when: fileTime(entry.at) }) : null;
-  const sized = size ?? (entry.folder ? t("files.folder") : null);
   return {
-    bot: ownBot ? bots.get(ownBot) : undefined,
-    holder: holder ? bots.get(holder) : undefined,
-    size,
-    /** Its size, or the word Folder for a folder not counted. */
-    sized,
-    at: entry.at !== null ? fileTime(entry.at, true) : null,
-    /** The line under the name where a row stacks: where it is, its size and when it changed. */
-    meta: (where: string | null) => [where, sized, short].filter(Boolean).join(" · "),
+    ...entryBots(entry, bots),
+    ...useEntryWords()(entry),
     picked,
     checked: picked?.has(entry.path) ?? false,
     drag: useEntryDrag(entry, picked),

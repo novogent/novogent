@@ -1,5 +1,6 @@
 import { CALL_WAITS, type CallSettings } from "@novogent/api/schemas/calls";
 import { levelOf, type BotChoices } from "@novogent/api/schemas/notifications";
+import { useCallsNote, useNotAskedBots } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -14,7 +15,7 @@ import {
   Siren,
   Timer,
 } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -75,16 +76,7 @@ export function CallChoicesList({
 
   return (
     <>
-      <ListGroup
-        title={t("notifications.settings.calls.title")}
-        footer={
-          !calls.on
-            ? t("notifications.settings.calls.off")
-            : calls.own && calls.ownInQuietHours
-              ? t("notifications.settings.calls.onOwnQuiet")
-              : t("notifications.settings.calls.on")
-        }
-      >
+      <ListGroup title={t("notifications.settings.calls.title")} footer={useCallsNote(calls)}>
         <Row
           id="calls-on"
           icon={
@@ -204,11 +196,7 @@ export function CallChoicesList({
  */
 function NotAskedBots({ calls, choices }: { calls: CallSettings; choices: ChoicesState }) {
   const { t } = useTranslation();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const [seen, setSeen] = useState(calls.notAskedBots);
-  const added = calls.notAskedBots.filter((id) => !seen.includes(id));
-  if (added.length > 0) setSeen([...seen, ...added]);
-  const listed = (bots.data ?? []).filter((bot) => seen.includes(bot.id));
+  const listed = useNotAskedBots(calls);
   if (listed.length === 0) return null;
   return (
     <>

@@ -1,24 +1,12 @@
-import type {
-  ChannelRules as Rules,
-  ChannelRulesInput,
-  StrangerRule,
-} from "@novogent/api/schemas/messaging";
+import type { ChannelRules as Rules, StrangerRule } from "@novogent/api/schemas/messaging";
+import { useChannelRules } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useId, useState, type ReactNode } from "react";
-import { toast } from "sonner";
-
-import { client, orpc } from "@/utils/orpc";
-
-import { channelIssue } from "./parts";
+import { useId, type ReactNode } from "react";
 
 const STRANGERS: readonly StrangerRule[] = ["pair", "decline", "ignore"];
-
-const idsIn = (typed: string): string[] => [...new Set(typed.split(/[\s,]+/).filter(Boolean))];
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /** One rule: its name, the control and a line on what it does. */
 function Rule({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
@@ -73,54 +61,10 @@ function RulesForm({
   rules: Rules;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const title = useId();
-  const [mention, setMention] = useState(rules.mention);
-  const [free, setFree] = useState(rules.free?.join(", ") ?? "");
-  const [allowed, setAllowed] = useState(rules.allowed?.join(", ") ?? "");
-  const [together, setTogether] = useState(rules.together);
-  const [strangers, setStrangers] = useState(rules.strangers);
-
-  // A list set by hand is shown empty, so only what is typed there replaces it.
-  const listChange = (typed: string, saved: string[] | null | undefined) => {
-    const ids = idsIn(typed);
-    return saved === undefined || (saved === null ? ids.length === 0 : same(ids, saved))
-      ? undefined
-      : ids;
-  };
-  const freeIds = listChange(free, rules.free);
-  const allowedIds = listChange(allowed, rules.allowed);
-  const change: ChannelRulesInput = {
-    ...(mention == null || mention === rules.mention ? {} : { mention }),
-    ...(freeIds ? { free: freeIds } : {}),
-    ...(allowedIds ? { allowed: allowedIds } : {}),
-    ...(together === rules.together ? {} : { together }),
-    ...(strangers === rules.strangers ? {} : { strangers }),
-  };
-  const dirty = Object.keys(change).length > 0;
-  const restarts = change.together !== undefined || change.strangers !== undefined;
-  /** What the change replaced, without what was never shown. */
-  const before = Object.fromEntries(
-    Object.entries(rules).filter(([rule, value]) => rule in change && value !== null),
-  ) as ChannelRulesInput;
-
-  const save = useMutation({
-    mutationFn: async (next: ChannelRulesInput) => {
-      const result = await client.messaging.savePlatform({ botId, platform, rules: next });
-      if (!result.ok) throw new Error("refused");
-      await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-    },
-  });
-  const undo = async () => {
-    try {
-      const result = await client.messaging.savePlatform({ botId, platform, rules: before });
-      if (!result.ok) throw new Error("refused");
-      toast(t("messaging.rules.undone"));
-    } catch (error) {
-      toast.error(t(channelIssue(error, true) ?? "messaging.platform.failed"));
-    }
-    await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-  };
+  const form = useChannelRules({ botId, platform, rules });
+  const { mention, setMention, free, setFree, allowed, setAllowed } = form;
+  const { together, setTogether, strangers, setStrangers } = form;
   const byHand = (value: unknown, note?: ReactNode) =>
     value === null ? t("messaging.rules.byHand") : note;
   const list = (
@@ -155,16 +99,7 @@ function RulesForm({
       className="mt-8 w-full space-y-3 text-start"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!dirty || save.isPending) return;
-        save.mutate(change, {
-          onSuccess: () =>
-            toast(t("messaging.rules.saved"), {
-              action:
-                Object.keys(before).length > 0
-                  ? { label: t("messaging.rules.undo"), onClick: () => void undo() }
-                  : undefined,
-            }),
-        });
+        form.save();
       }}
     >
       <h3 id={title} className="px-4 text-footnote font-semibold text-ink-2">
@@ -240,18 +175,18 @@ function RulesForm({
           </Rule>
         ) : null}
       </div>
-      {restarts ? (
+      {form.restarts ? (
         <p role="status" className="px-4 text-footnote text-pretty text-ink-2">
           {t("messaging.rules.restarts")}
         </p>
       ) : null}
-      {save.isError ? (
+      {form.problem ? (
         <p role="alert" className="px-4 text-footnote text-pretty text-danger">
-          {t(channelIssue(save.error, true) ?? "messaging.platform.failed")}
+          {form.problem}
         </p>
       ) : null}
-      <Button type="submit" size="lg" busy={save.isPending} disabled={!dirty || save.isPending}>
-        {save.isPending ? t("messaging.platform.saving") : t("messaging.platform.save")}
+      <Button type="submit" size="lg" busy={form.saving} disabled={!form.dirty || form.saving}>
+        {form.saving ? t("messaging.platform.saving") : t("messaging.platform.save")}
       </Button>
     </form>
   );

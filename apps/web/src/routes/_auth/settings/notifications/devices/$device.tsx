@@ -1,3 +1,4 @@
+import { noteDevice } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
@@ -24,11 +25,8 @@ function DeviceNotificationsScreen() {
   const { device: id } = Route.useParams();
   const choices = useNotificationChoices();
   const { overview } = choices;
-  const device = overview.data?.devices.find((each) => each.id === id);
+  const { device, enabled, own } = noteDevice(choices, id);
   const name = device?.label || t("notifications.settings.unknownDevice");
-  const pending = choices.pendingDevice?.device === id ? choices.pendingDevice : undefined;
-  const enabled = pending?.enabled ?? device?.enabled ?? false;
-  const own = pending?.ownBots ?? (device ? device.bots !== null : false);
 
   // A refused removal stays here, where the failure note says so.
   const remove = async () => {

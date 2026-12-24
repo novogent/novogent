@@ -1,21 +1,26 @@
-import type { AnswerView } from "@novogent/api/schemas/chat";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import type { BlockedCard } from "@novogent/api/schemas/hub";
+import type { ShownRequest } from "@novogent/core";
 import {
-  budgetStanding,
-  COMPANY_SCOPE,
-  dateFormat,
-  limitReachedOn,
-  platformName,
-  startOfToday,
-  type ShownRequest,
-} from "@novogent/core";
+  answeredKey,
+  ASK_KINDS,
+  DECISION,
+  useAnsweredToday,
+  useAnsweredWords,
+  useBudgetWarning,
+  useDecision,
+  useWaitWords,
+  type Answered,
+  type AskKind,
+  type OnAskAnswered as OnAnswered,
+  type WaitingEntry,
+  type Waits,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
 import { cn } from "@novogent/ui/lib/utils";
-import { skipToken, useQuery } from "@tanstack/react-query";
 import { Link, Navigate } from "@tanstack/react-router";
 import { ChevronRight, CircleAlert, KanbanSquare } from "lucide-react";
 import { useId, useState } from "react";
@@ -24,7 +29,7 @@ import { RequestCard, useRequestAnswer } from "@/components/access/request-card"
 import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
 import { AskBody, askHeading, askLabel, Buttons, useTakeBack } from "@/components/chat/ask-card";
-import { CardAnswer, useBlockedLine } from "@/components/company/blocked-card";
+import { CardAnswer } from "@/components/company/blocked-card";
 import { useMoney } from "@/components/company/budget";
 import {
   DecisionDetail,
@@ -34,37 +39,27 @@ import {
   DETAIL_HEADING,
   DetailPlate,
   PlateTitle,
-  useDecision,
   useDecisionWords,
   WaitingDot,
 } from "@/components/company/decisions";
 import { PlatformBadge } from "@/components/messaging/glyph";
 import { useMessagingWords } from "@/components/messaging/parts";
 import { Page, Section } from "@/components/page";
-import { useWaitingAsk, useWaitingEntries, type WaitingEntry } from "@/components/roster/waiting";
+import { useWaitingAsk } from "@/components/roster/waiting";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { SecurityUpdateNotice } from "@/components/update/security";
 import { authClient } from "@/lib/auth-client";
-import { useServerZone } from "@novogent/core/queries";
-import { orpc } from "@/utils/orpc";
 
-import { ASK_BUTTON, ASK_KINDS, type AskKind } from "./ask-card";
-import { DECISION, useWaitItems, type Waits } from "./use-for-you";
+import { ASK_BUTTON } from "./ask-card";
+import { useWaitItems } from "./use-for-you";
 
 type Filter = "all" | AskKind;
 
 /** What the address opens: one of the list's items, or a decision answered today by its id. */
 type Opened = Waits | { type: "decision"; key: string; id: string; view?: DecisionView };
-
-/** What the person answered since midnight: a decision they settled or a Bot's ask. */
-type Answered =
-  | { kind: "decision"; view: DecisionView; at: number }
-  | { kind: "ask"; answer: AnswerView; at: number };
-
-type OnAnswered = ReturnType<typeof useWaitingEntries>["answered"];
 
 /**
  * For you (the phone's second tab, and a rail page from 900 px): everything only the person can
@@ -86,7 +81,7 @@ export function ForYouScreen({ open }: { open?: string }) {
 
   // An ask answered here stays in the list as answered, so today's answers leave it out.
   const kept = new Set(asks.entries.flatMap((entry) => entry.done?.answer ?? []));
-  const answered = useAnsweredToday(kept);
+  const answered = useAnsweredToday(authClient.useSession().data?.user.id, kept);
 
   const counts = Object.fromEntries(
     ASK_KINDS.map((kind) => [kind, items.filter((each) => each.open && each.kind === kind).length]),
@@ -280,9 +275,6 @@ function PhoneList({ items, answered }: { items: Waits[]; answered: Answered[] }
   );
 }
 
-const answeredKey = (each: Answered) =>
-  each.kind === "decision" ? `${DECISION}${each.view.id}` : `answer:${each.answer.id}`;
-
 /** A list row by density: 54 px and lit while open beside the list, 68 px with rules on a phone. */
 const ROW = {
   wide: {
@@ -306,7 +298,7 @@ const ROW = {
  * title, and a line with who brought it, what it asks and when; it opens the item.
  */
 function WaitRow({ item, current, wide }: { item: Waits; current: boolean; wide: boolean }) {
-  const words = useWaitWords();
+  const words = useWaitWords(useDecisionWords(), useMessagingWords().person);
   const row = wide ? ROW.wide : ROW.phone;
   const { title, amount, line } = words(item);
   return (
@@ -340,23 +332,14 @@ function AnsweredRow({
   current: string | undefined;
   wide: boolean;
 }) {
-  const { t, i18n } = useTranslation();
-  const words = useDecisionWords();
+  const { t } = useTranslation();
+  const words = useAnsweredWords(useDecisionWords())(each);
   const takeBack = useTakeBack();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   const row = wide ? ROW.wide : ROW.phone;
-  const clock = dateFormat(i18n.resolvedLanguage ?? i18n.language, {
-    timeStyle: "short",
-  }).format(each.at);
+  const bot = useBotOf(each.kind === "ask" ? each.answer.botId : "");
   if (each.kind === "decision") {
     const { view } = each;
     const key = `${DECISION}${view.id}`;
-    const did =
-      view.kind === "review"
-        ? view.review?.every((item) => item.verdict === "approve")
-          ? t("shell.forYou.answered.approved")
-          : t("shell.forYou.answered.reviewed")
-        : t("shell.forYou.answered.answered");
     return (
       <li className={row.item}>
         <Link
@@ -368,44 +351,20 @@ function AnsweredRow({
           className={row.link}
         >
           <DecisionFace view={view} size={row.face} />
-          <RowText
-            title={words.title(view)}
-            amount={words.amount(view)}
-            line={[view.bot ? words.botName(view.bot) : null, did, clock]
-              .filter(Boolean)
-              .join(" · ")}
-            wide={wide}
-          />
+          <RowText {...words} wide={wide} />
         </Link>
         {wide ? null : <RowChevron />}
       </li>
     );
   }
   const { answer } = each;
-  const did = answer.undone
-    ? t("asks.done.back")
-    : answer.choice
-      ? t(`asks.receipt.${answer.choice}`)
-      : t("shell.forYou.answered.answered");
-  const bot = bots.data?.find((candidate) => candidate.id === answer.botId);
   return (
     <li
       data-answer={answer.id}
       className={wide ? "flex h-13.5 items-center gap-3 rounded-xl ps-3 pe-2" : row.item}
     >
-      <BotFace
-        botId={answer.botId}
-        hue={hueForBot(bot ?? { id: answer.botId })}
-        size={row.face}
-        state="idle"
-      />
-      <RowText
-        title={
-          answer.asked ?? t(`roster.tag.${answer.kind === "value" ? "permission" : answer.kind}`)
-        }
-        line={[bot?.name ?? answer.botId, did, clock].join(" · ")}
-        wide={wide}
-      />
+      <BotFace botId={answer.botId} hue={bot.hue} size={row.face} state="idle" />
+      <RowText {...words} wide={wide} />
       {answer.undo ? (
         <Button
           size="sm"
@@ -494,59 +453,6 @@ function WaitFace({ item, size }: { item: Waits; size: 36 | 40 }) {
       {item.open ? <WaitingDot large={size === 40} /> : null}
     </span>
   );
-}
-
-/**
- * A waiting item's words for its row: the title, a decision's amount, and the line with who
- * brought it, what it asks (approval, a question, permission) and when it is due or came; once
- * answered here, what the person did.
- */
-function useWaitWords() {
-  const { t } = useTranslation();
-  const decision = useDecisionWords();
-  const time = useRosterWords().time;
-  const messaging = useMessagingWords();
-  const blockedLine = useBlockedLine();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const parts = (...items: (string | null)[]) => items.filter(Boolean).join(" · ");
-  return (item: Waits): { title: string; amount?: string | null; line: string } => {
-    const kind = t(`roster.tag.${item.kind}`);
-    if (item.type === "decision")
-      return {
-        title: decision.title(item.view),
-        amount: decision.amount(item.view),
-        line: parts(
-          item.view.bot ? decision.botName(item.view.bot) : null,
-          kind,
-          decision.due(item.view),
-        ),
-      };
-    if (item.type === "ask") {
-      const { card } = item.entry;
-      return {
-        title: askHeading(card.ask, card.bot.name, t),
-        line: item.open
-          ? parts(card.bot.name, kind, item.at ? time(item.at, Date.now()) : null)
-          : parts(card.bot.name, t("shell.forYou.answered.answered")),
-      };
-    }
-    if (item.type === "card")
-      return {
-        title: item.card.title,
-        line: blockedLine(
-          item.card,
-          bots.data?.find((bot) => bot.id === item.card.botId),
-        ),
-      };
-    const { request } = item;
-    const name = bots.data?.find((bot) => bot.id === request.botId)?.name ?? request.botId;
-    return {
-      title: t("shell.forYou.request.title", { person: messaging.person(request), name }),
-      line: item.open
-        ? parts(platformName(request.platform), kind, time(request.at, Date.now()))
-        : parts(platformName(request.platform), t("messaging.request.youAllowed")),
-    };
-  };
 }
 
 /**
@@ -800,37 +706,6 @@ function PhoneWait({
   );
 }
 
-/**
- * What the person answered since midnight, newest first: the decisions they settled and their
- * answers to Bots' asks, leaving out the asks answered on this page (`kept`), which stay in the
- * list above as answered.
- */
-function useAnsweredToday(kept: ReadonlySet<string>): Answered[] {
-  const me = authClient.useSession().data?.user.id;
-  const midnight = startOfToday(Date.now());
-  const settled = useQuery({
-    ...orpc.company.decisions.queryOptions({
-      input: me ? { settledSince: midnight, settledBy: me, limit: 100 } : skipToken,
-    }),
-    meta: { ownErrorState: true },
-  });
-  const answers = useQuery({
-    ...orpc.bots.answers.queryOptions({ input: { since: midnight } }),
-    meta: { ownErrorState: true },
-  });
-  if (!me) return [];
-  return [
-    ...(settled.data?.decisions ?? []).map((view): Answered => ({
-      kind: "decision",
-      view,
-      at: view.settledAt ?? view.createdAt,
-    })),
-    ...(answers.data?.answers ?? [])
-      .filter((answer) => !kept.has(answer.id))
-      .map((answer): Answered => ({ kind: "ask", answer, at: answer.at })),
-  ].sort((a, b) => b.at - a.at);
-}
-
 /** Nothing waits: three of the Bots, happy, and what will show here; a card beside the list. */
 function NothingWaits({ card = false }: { card?: boolean }) {
   const { t } = useTranslation();
@@ -876,41 +751,18 @@ function NothingWaits({ card = false }: { card?: boolean }) {
  * far; nothing while it is under that share, has no budget, or is already stopped at the limit.
  */
 function BudgetWarning() {
-  const { t, i18n } = useTranslation();
-  const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  // The month and the day it runs out are the server's, which counts the spend.
-  const zone = useServerZone();
-  if (!budget.data) return null;
-  const standing = budgetStanding(budget.data, COMPANY_SCOPE);
-  if (standing.level !== "near" || !standing.rule) return null;
-  const reached = limitReachedOn({
-    spentCents: standing.spentCents,
-    limitCents: standing.rule.limitCents,
-    month: budget.data.month,
-    now: Date.now(),
-    zone,
-  });
-  const values = { spent: money(standing.spentCents), limit: money(standing.rule.limitCents) };
-  const line = reached
-    ? t("shell.forYou.budget.reachedOn", {
-        ...values,
-        date: dateFormat(i18n.resolvedLanguage ?? i18n.language, {
-          day: "numeric",
-          month: "long",
-          timeZone: zone,
-        }).format(reached),
-      })
-    : t("shell.forYou.budget.lasts", values);
+  const { t } = useTranslation();
+  const warning = useBudgetWarning(useMoney());
+  if (!warning) return null;
   return (
     <Notice id="for-you-budget" tone="warning" icon={<CircleAlert />}>
       <p className="font-medium">{t("shell.forYou.budget.title")}</p>
-      <p className="mt-0.5 text-ink-2">{line}</p>
+      <p className="mt-0.5 text-ink-2">{warning.line}</p>
       <Link
         to="/company/budget"
         className={cn(buttonVariants({ variant: "accent", size: "sm" }), "-ms-3 mt-2")}
       >
-        {budget.data.canEdit ? t("shell.forYou.budget.change") : t("shell.forYou.budget.see")}
+        {warning.canEdit ? t("shell.forYou.budget.change") : t("shell.forYou.budget.see")}
       </Link>
     </Notice>
   );

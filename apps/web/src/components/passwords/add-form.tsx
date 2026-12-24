@@ -1,14 +1,11 @@
 import type { NewPassword } from "@novogent/api/schemas/passwords";
-import { cardDigits, cardLabel, expiryYears, isCardNumber, isSite, siteName } from "@novogent/core";
+import { expiryYears } from "@novogent/core";
+import { useSavedPasswordForm } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
-import { useState } from "react";
 
 import { SecretField, Segmented, TextField } from "@/components/connections/fields";
-
-type Kind = NewPassword["kind"];
-type IdentifierType = "email" | "phone" | "username";
 
 const MONTHS = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 
@@ -30,83 +27,10 @@ export function AddPasswordForm({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const [kind, setKind] = useState<Kind>("login");
-  const [tried, setTried] = useState(false);
-  const [alsoFor, setAlsoFor] = useState<string[]>([]);
-  const [v, setV] = useState({
-    label: "",
-    site: "",
-    identifierType: "email" as IdentifierType,
-    identifier: "",
-    password: "",
-    codeKey: "",
-    number: "",
-    expMonth: "",
-    expYear: "",
-    cvc: "",
-    holder: "",
-    postalCode: "",
-    line1: "",
-    line2: "",
-    city: "",
-    region: "",
-    country: "",
-  });
-  const field = (key: keyof typeof v) => (value: string) =>
-    setV((all) => ({ ...all, [key]: value }));
-  const need = (value: string) => (tried && !value.trim() ? t("passwords.form.required") : null);
-  const siteError = tried && !isSite(v.site) ? t("passwords.form.invalidSite") : null;
-  const numberError =
-    tried && kind === "card" && !isCardNumber(v.number) ? t("passwords.form.invalidNumber") : null;
-
-  const build = (): NewPassword | null => {
-    if (!isSite(v.site)) return null;
-    const site = v.site.trim();
-    const label = v.label.trim();
-    if (kind === "login") {
-      if (!v.identifier.trim() || !v.password) return null;
-      return {
-        kind,
-        label: label || siteName(site) || site,
-        site,
-        identifierType: v.identifierType,
-        identifier: v.identifier.trim(),
-        password: v.password,
-        ...(v.codeKey.trim() ? { codeKey: v.codeKey.trim() } : {}),
-      };
-    }
-    if (kind === "card") {
-      const number = cardDigits(v.number);
-      if (!isCardNumber(number) || !v.expMonth || !v.expYear || !/^\d{3,4}$/.test(v.cvc)) {
-        return null;
-      }
-      return {
-        kind,
-        label: label || cardLabel(number, t("passwords.form.cardFallback")),
-        site,
-        number,
-        expMonth: v.expMonth,
-        expYear: v.expYear,
-        cvc: v.cvc,
-        ...(v.holder.trim() ? { name: v.holder.trim() } : {}),
-        ...(v.postalCode.trim() ? { postalCode: v.postalCode.trim() } : {}),
-      };
-    }
-    if (!v.line1.trim() || !v.city.trim() || !v.postalCode.trim() || !v.country.trim()) {
-      return null;
-    }
-    return {
-      kind,
-      label: label || v.line1.trim(),
-      site,
-      line1: v.line1.trim(),
-      ...(v.line2.trim() ? { line2: v.line2.trim() } : {}),
-      city: v.city.trim(),
-      ...(v.region.trim() ? { region: v.region.trim() } : {}),
-      postalCode: v.postalCode.trim(),
-      country: v.country.trim(),
-    };
-  };
+  const form = useSavedPasswordForm(onSave);
+  const { kind, values: v, need, alsoFor } = form;
+  const field = (key: Exclude<keyof typeof v, "identifierType">) => (value: string) =>
+    form.set(key, value);
 
   return (
     <form
@@ -116,19 +40,14 @@ export function AddPasswordForm({
       autoComplete="off"
       onSubmit={(event) => {
         event.preventDefault();
-        setTried(true);
-        const item = build();
-        if (item && !saving) onSave(item, alsoFor);
+        if (!saving) form.submit();
       }}
     >
       <h2 className="text-title">{t("passwords.form.title", { name })}</h2>
       <Segmented
         label={t("passwords.form.kind")}
         value={kind}
-        onChange={(next) => {
-          setKind(next);
-          setTried(false);
-        }}
+        onChange={form.setKind}
         options={[
           { value: "login", label: t("passwords.form.login") },
           { value: "card", label: t("passwords.form.card") },
@@ -140,7 +59,7 @@ export function AddPasswordForm({
         id="password-site"
         label={t("passwords.form.site")}
         hint={t("passwords.form.siteHint")}
-        error={siteError}
+        error={form.siteProblem}
         value={v.site}
         onChange={field("site")}
         inputMode="url"
@@ -155,7 +74,7 @@ export function AddPasswordForm({
           <Segmented
             label={t("passwords.form.signsInWith")}
             value={v.identifierType}
-            onChange={(next) => setV((all) => ({ ...all, identifierType: next }))}
+            onChange={(next) => form.set("identifierType", next)}
             options={[
               { value: "email", label: t("passwords.form.email") },
               { value: "phone", label: t("passwords.form.phone") },
@@ -165,7 +84,7 @@ export function AddPasswordForm({
           <TextField
             id="password-identifier"
             label={t(`passwords.form.${v.identifierType}`)}
-            error={need(v.identifier)}
+            error={need("identifier")}
             value={v.identifier}
             onChange={field("identifier")}
             type={
@@ -180,7 +99,7 @@ export function AddPasswordForm({
           <SecretField
             id="password-password"
             label={t("passwords.form.password")}
-            error={tried && !v.password ? t("passwords.form.required") : null}
+            error={form.passwordProblem}
             value={v.password}
             onChange={field("password")}
             maxLength={1024}
@@ -200,7 +119,7 @@ export function AddPasswordForm({
           <TextField
             id="password-number"
             label={t("passwords.form.number")}
-            error={numberError}
+            error={form.numberProblem}
             value={v.number}
             onChange={(value) => field("number")(value.replace(/[^\d ]+/g, ""))}
             inputMode="numeric"
@@ -218,7 +137,7 @@ export function AddPasswordForm({
               value={v.expMonth}
               onChange={field("expMonth")}
               options={MONTHS}
-              error={need(v.expMonth)}
+              error={need("expMonth")}
             />
             <ExpiryChoice
               id="password-year"
@@ -226,13 +145,13 @@ export function AddPasswordForm({
               value={v.expYear}
               onChange={field("expYear")}
               options={expiryYears(new Date())}
-              error={need(v.expYear)}
+              error={need("expYear")}
             />
           </fieldset>
           <SecretField
             id="password-cvc"
             label={t("passwords.form.cvc")}
-            error={tried && !/^\d{3,4}$/.test(v.cvc) ? t("passwords.form.required") : null}
+            error={form.cvcProblem}
             value={v.cvc}
             onChange={(value) => field("cvc")(value.replace(/\D+/g, ""))}
             inputMode="numeric"
@@ -265,7 +184,7 @@ export function AddPasswordForm({
           <TextField
             id="password-line1"
             label={t("passwords.form.line1")}
-            error={need(v.line1)}
+            error={need("line1")}
             value={v.line1}
             onChange={field("line1")}
             autoComplete="off"
@@ -283,7 +202,7 @@ export function AddPasswordForm({
           <TextField
             id="password-city"
             label={t("passwords.form.city")}
-            error={need(v.city)}
+            error={need("city")}
             value={v.city}
             onChange={field("city")}
             autoComplete="off"
@@ -301,7 +220,7 @@ export function AddPasswordForm({
           <TextField
             id="password-postal"
             label={t("passwords.form.postalCode")}
-            error={need(v.postalCode)}
+            error={need("postalCode")}
             value={v.postalCode}
             onChange={field("postalCode")}
             autoComplete="off"
@@ -311,7 +230,7 @@ export function AddPasswordForm({
           <TextField
             id="password-country"
             label={t("passwords.form.country")}
-            error={need(v.country)}
+            error={need("country")}
             value={v.country}
             onChange={field("country")}
             autoComplete="off"
@@ -347,11 +266,7 @@ export function AddPasswordForm({
                   <input
                     type="checkbox"
                     checked={on}
-                    onChange={() =>
-                      setAlsoFor((all) =>
-                        on ? all.filter((id) => id !== bot.id) : [...all, bot.id],
-                      )
-                    }
+                    onChange={() => form.toggleBot(bot.id)}
                     className="sr-only"
                   />
                   {bot.name}

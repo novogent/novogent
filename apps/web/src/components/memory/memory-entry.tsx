@@ -1,17 +1,12 @@
 import type { MemoryEntry, MemoryOverview } from "@novogent/api/schemas/memory";
-import { roomAfterEdit } from "@novogent/core";
+import { useMemoryEntryEdit } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
 import { Check, CircleAlert, X } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-
-import { client } from "@/utils/orpc";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 
 import { useEditField } from "./use-edit-field";
-
-type SaveProblem = "failed" | "changed" | "full" | null;
 
 interface MemoryEntryCardProps {
   botId: string;
@@ -100,34 +95,16 @@ function Editor({
   onShowLatest,
 }: MemoryEntryCardProps) {
   const { t } = useTranslation();
-  const [text, setText] = useState(entry.text);
-  const [saving, setSaving] = useState(false);
-  const [problem, setProblem] = useState<SaveProblem>(null);
+  const { text, setText, saving, changed, ready, notice, save } = useMemoryEntryEdit({
+    botId,
+    name,
+    entry,
+    overview,
+    onDone,
+  });
   const ref = useRef<HTMLTextAreaElement>(null);
-  const room = roomAfterEdit(overview, entry, text);
-  const empty = text.trim().length === 0;
 
   useEditField(ref, text);
-
-  const save = async () => {
-    if (saving || empty || !room.fits) return;
-    if (text.trim() === entry.text) return onDone(null);
-    setSaving(true);
-    setProblem(null);
-    try {
-      await client.memory.edit({ botId, id: entry.id, text });
-      onDone(text.trim());
-    } catch (error) {
-      setProblem(
-        error instanceof ORPCError && error.code === "MEMORY_CHANGED"
-          ? "changed"
-          : error instanceof ORPCError && error.code === "MEMORY_FULL"
-            ? "full"
-            : "failed",
-      );
-      setSaving(false);
-    }
-  };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === "Escape") {
@@ -141,26 +118,15 @@ function Editor({
     const submit = finePointer ? !event.shiftKey : event.metaKey || event.ctrlKey;
     if (!submit) return;
     event.preventDefault();
-    void save();
+    save();
   };
-
-  const notice =
-    problem === "changed"
-      ? t("memory.changed", { name })
-      : problem === "failed"
-        ? t("memory.saveFailed")
-        : !room.fits
-          ? t("memory.over", { count: room.over, name })
-          : problem === "full"
-            ? t("memory.tooLong", { name })
-            : null;
 
   return (
     <form
       className="px-4 pt-3 pb-3"
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        save();
       }}
     >
       <label className="sr-only" htmlFor={`memory-${entry.id}`}>
@@ -174,10 +140,7 @@ function Editor({
         disabled={saving}
         aria-invalid={notice !== null || undefined}
         aria-describedby={notice ? `memory-${entry.id}-notice` : undefined}
-        onChange={(event) => {
-          setText(event.target.value);
-          if (problem === "full" || problem === "failed") setProblem(null);
-        }}
+        onChange={(event) => setText(event.target.value)}
         onKeyDown={onKeyDown}
         className="block w-full resize-none bg-transparent text-body text-ink outline-none [overflow-wrap:anywhere] disabled:opacity-60"
       />
@@ -192,7 +155,7 @@ function Editor({
         </p>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        {problem === "changed" ? (
+        {changed ? (
           <Button variant="accent" onClick={onShowLatest} className="me-auto">
             {t("memory.showLatest")}
           </Button>
@@ -200,12 +163,7 @@ function Editor({
         <Button variant="quiet" onClick={() => onDone(null)} disabled={saving}>
           {t("memory.cancel")}
         </Button>
-        <Button
-          type="submit"
-          variant="primary"
-          disabled={empty || !room.fits || problem === "changed"}
-          busy={saving}
-        >
+        <Button type="submit" variant="primary" disabled={!ready} busy={saving}>
           {saving ? t("memory.saving") : t("memory.save")}
         </Button>
       </div>

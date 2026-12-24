@@ -1,79 +1,18 @@
-import { ORPCError } from "@orpc/client";
-import { useRef } from "react";
-import type { Bot } from "@novogent/api/schemas/bots";
+import { type HomeChoiceState, useHomeChoiceOf } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { Select, type SelectOption } from "@novogent/ui/components/select";
+import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 
-/** Only roster entries identify the computer. A Bot read in isolation can omit its machine. */
-export function homeOf(bot: Bot): string {
-  return bot.machine && !bot.machine.primary ? bot.machine.id : "primary";
-}
+export { homeOf } from "@novogent/core/queries";
 
-type Placement = { profileName: string; name: string; hue: number };
-
-/** The roster may include the new profile by the time a later setup step fails. */
-export function usePlacement<T extends Pick<Placement, "profileName"> = Placement>() {
-  const active = useRef<{ key: string; choice: T } | null>(null);
-  return {
-    take(key: string, choice: T) {
-      if (active.current?.key === key) return active.current.choice;
-      active.current = { key, choice };
-      return choice;
-    },
-    clear() {
-      active.current = null;
-    },
-    failed(error: unknown) {
-      if (error instanceof ORPCError && error.code === "CONFLICT") active.current = null;
-    },
-  };
-}
-
-/** Check profile names and connection status against the same live roster. */
-export function useHomeChoice(home: string) {
-  const { t } = useTranslation();
-  const { roster } = useShell();
-  const machines = useBotMachines();
-  const options = new Map<string, SelectOption<string>>();
-  const takenProfiles: string[] = [];
-  // Without a primary row, a companion alone cannot establish that the main server is online.
-  options.set("primary", {
-    value: "primary",
-    label: t("roster.machine.primary"),
-    disabled: machines.size > 0,
-    detail: machines.size > 0 ? t("roster.machine.offline") : undefined,
-  });
-  for (const { bot } of roster.rows) {
-    const value = homeOf(bot);
-    if (value === home) takenProfiles.push(bot.profileName);
-    const machine = machines.get(bot.id);
-    if (!machine) continue;
-    options.set(value, {
-      value,
-      label: machine.label,
-      detail: machine.status ?? undefined,
-      disabled: machine.status !== null,
-    });
-  }
-  const selected = options.get(home);
-  const available = roster.status === "ready" && !!selected && !selected.disabled;
-  return {
-    home,
-    takenProfiles,
-    options,
-    selected,
-    available,
-    visible: options.size > 1 || !available,
-    status: roster.status,
-    retry: roster.retry,
-  };
-}
+/** Checks profile names and connection status against the same live roster. */
+export const useHomeChoice = (home: string): HomeChoiceState =>
+  useHomeChoiceOf(home, useShell().roster, useBotMachines());
 
 export function HomeChoice({
   id,
@@ -84,7 +23,7 @@ export function HomeChoice({
   label,
 }: {
   id: string;
-  choice: ReturnType<typeof useHomeChoice>;
+  choice: HomeChoiceState;
   onChange: (home: string) => void;
   disabled?: boolean;
   className?: string;

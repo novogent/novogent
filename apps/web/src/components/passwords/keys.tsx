@@ -1,17 +1,14 @@
-import { newKeyNameSchema, type BotKey } from "@novogent/api/schemas/passwords";
-import { joinList, useTranslation } from "@novogent/i18n";
+import type { BotKey } from "@novogent/api/schemas/passwords";
+import { useAddKey, useBotKeys } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { isDefinedError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { toast } from "sonner";
 
 import { SecretField, TextField } from "@/components/connections/fields";
 import { EmptyState, ListSkeleton, Notice } from "@/components/states";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 /**
  * The keys a Bot holds, from Hermes's credential store: what each one opens and never its value.
@@ -20,40 +17,8 @@ import { orpc } from "@/utils/orpc";
  */
 export function BotKeys({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const keys = useQuery({
-    ...orpc.passwords.keys.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.passwords.keys.key() });
-  const replace = useMutation(
-    orpc.passwords.replaceKey.mutationOptions({
-      onSuccess: (_result, input) => {
-        void refresh();
-        toast(t("passwords.keys.replaced", { what: whatOf(keys.data, input.name) }));
-      },
-      onError: () => toast.error(t("passwords.keys.failed")),
-    }),
-  );
-  const remove = useMutation(
-    orpc.passwords.removeKey.mutationOptions({
-      onSuccess: (_result, input) => {
-        void refresh();
-        toast(t("passwords.keys.removed", { what: whatOf(keys.data, input.name) }));
-      },
-      onError: () => toast.error(t("passwords.keys.failed")),
-    }),
-  );
-  const whatOf = (list: BotKey[] | undefined, key: string) => {
-    const found = list?.find((each) => each.name === key);
-    return found ? titleOf(found) : key;
-  };
-  const titleOf = (key: BotKey) =>
-    key.connection
-      ? t("passwords.keys.forConnection", { connection: key.connection })
-      : key.provider
-        ? t("passwords.keys.forService", { service: key.provider })
-        : key.name;
+  const store = useBotKeys(botId);
+  const { keys } = store;
 
   return (
     // ListGroup's look, with the fixed ids the connections check reads the list and its states by.
@@ -84,18 +49,11 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
             <KeyRow
               key={key.name}
               item={key}
-              title={titleOf(key)}
-              busy={
-                (replace.isPending && replace.variables?.name === key.name) ||
-                (remove.isPending && remove.variables?.name === key.name)
-              }
-              onReplace={(value) =>
-                replace.mutateAsync({ botId, name: key.name, value }).then(
-                  () => true,
-                  () => false,
-                )
-              }
-              onRemove={() => remove.mutate({ botId, name: key.name })}
+              title={store.titleOf(key)}
+              details={store.details(key)}
+              busy={store.busy(key)}
+              onReplace={(value) => store.replace(key, value)}
+              onRemove={() => store.remove(key)}
             />
           ))}
         </ul>
@@ -103,58 +61,35 @@ export function BotKeys({ botId, name }: { botId: string; name: string }) {
       <p className="px-4 text-footnote text-pretty text-ink-2">
         {t("passwords.keys.note", { name })}
       </p>
-      <AddKey botId={botId} name={name} onAdded={refresh} />
+      <AddKey botId={botId} name={name} />
     </section>
   );
 }
 
 /** Adds a key under a name the person chooses; the Bot's commands and scripts read it by that name. */
-function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded: () => void }) {
-  const { t, i18n } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const [keyName, setKeyName] = useState("");
-  const [value, setValue] = useState("");
-  const [everyBot, setEveryBot] = useState(false);
+function AddKey({ botId, name }: { botId: string; name: string }) {
+  const { t } = useTranslation();
   const managesEvery = useShell().roster.rows.every((row) => row.can.manage);
-  const [problem, setProblem] = useState<string | null>(null);
-  const opener = useRef<HTMLButtonElement>(null);
-  const close = () => {
-    setOpen(false);
-    setKeyName("");
-    setValue("");
-    setEveryBot(false);
-    setProblem(null);
-    requestAnimationFrame(() => opener.current?.focus());
+  const form = useAddKey(botId);
+  // Closing the form, saved or not, puts focus back on the button that opened it.
+  const opened = useRef(false);
+  const refocus = (node: HTMLButtonElement | null) => {
+    if (!node || !opened.current) return;
+    opened.current = false;
+    node.focus();
   };
-  const add = useMutation(
-    orpc.passwords.addKey.mutationOptions({
-      onSuccess: (result, input) => {
-        onAdded();
-        toast(
-          result.failed.length
-            ? t("passwords.keys.addedSome", {
-                what: input.name,
-                bots: joinList(result.failed, i18n.language),
-              })
-            : t("passwords.keys.added", { what: input.name }),
-        );
-        close();
-      },
-      onError: (error) => {
-        if (isDefinedError(error) && error.code === "KEY_NAME_TAKEN")
-          setProblem(t("passwords.keys.nameTaken"));
-        else if (isDefinedError(error) && error.code === "KEY_NAME_REFUSED")
-          setProblem(t("passwords.keys.nameRefused"));
-        else toast.error(t("passwords.keys.failed"));
-      },
-    }),
-  );
-  const ready = newKeyNameSchema.safeParse(keyName).success && value.trim().length > 0;
 
-  if (!open)
+  if (!form.open)
     return (
       <div className="px-4">
-        <Button id="bot-key-add" ref={opener} onClick={() => setOpen(true)}>
+        <Button
+          id="bot-key-add"
+          ref={refocus}
+          onClick={() => {
+            opened.current = true;
+            form.show();
+          }}
+        >
           <Plus aria-hidden />
           {t("passwords.keys.add")}
         </Button>
@@ -166,20 +101,16 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!ready || add.isPending) return;
-        add.mutate({ botId, name: keyName, value, everyBot });
+        form.save();
       }}
     >
       <TextField
         id="bot-key-name"
         label={t("passwords.keys.name")}
         hint={t("passwords.keys.nameHint")}
-        error={problem}
-        value={keyName}
-        onChange={(next) => {
-          setProblem(null);
-          setKeyName(next.toUpperCase().replace(/[^A-Z0-9_]/g, "_"));
-        }}
+        error={form.problem}
+        value={form.keyName}
+        onChange={form.setKeyName}
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
@@ -190,8 +121,8 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
         id="bot-key-value"
         label={t("passwords.keys.value")}
         hint={t("passwords.keys.commandsNote", { name })}
-        value={value}
-        onChange={setValue}
+        value={form.value}
+        onChange={form.setValue}
         autoComplete="off"
         maxLength={8192}
       />
@@ -200,17 +131,17 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
           <span className="text-body">{t("passwords.keys.everyBot")}</span>
           <Switch
             id="bot-key-every"
-            checked={everyBot}
-            onCheckedChange={setEveryBot}
+            checked={form.everyBot}
+            onCheckedChange={form.setEveryBot}
             label={t("passwords.keys.everyBot")}
           />
         </div>
       ) : null}
       <div className="flex flex-wrap gap-2 px-4">
-        <Button type="submit" variant="primary" disabled={!ready || add.isPending}>
+        <Button type="submit" variant="primary" disabled={!form.ready}>
           {t("passwords.keys.save")}
         </Button>
-        <Button onClick={close}>{t("passwords.form.cancel")}</Button>
+        <Button onClick={form.close}>{t("passwords.form.cancel")}</Button>
       </div>
     </form>
   );
@@ -219,12 +150,14 @@ function AddKey({ botId, name, onAdded }: { botId: string; name: string; onAdded
 function KeyRow({
   item,
   title,
+  details,
   busy,
   onReplace,
   onRemove,
 }: {
   item: BotKey;
   title: string;
+  details: string;
   busy: boolean;
   onReplace: (value: string) => Promise<boolean>;
   onRemove: () => void;
@@ -256,15 +189,7 @@ function KeyRow({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{title}</span>
-          <span className="block truncate text-footnote text-ink-2">
-            {[
-              title === item.name ? null : item.name,
-              t("passwords.keys.saved"),
-              item.commands ? t("passwords.keys.readable") : null,
-            ]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+          <span className="block truncate text-footnote text-ink-2">{details}</span>
         </span>
         {mode === "idle" ? (
           <>

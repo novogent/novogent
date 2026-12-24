@@ -1,16 +1,25 @@
 import { BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
+import { botOfFolder, errorCode, type FilesSearch, nameOf } from "@novogent/core";
+import {
+  type Editing,
+  notMoved,
+  useBotPlaces,
+  useFileBots,
+  useFilesPlace,
+  useFilesSummary,
+  useFolderLabel,
+  useFolderWrites,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton, MainAction } from "@novogent/ui/components/button";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowUp, ChevronRight, FolderPlus, Search, Upload } from "lucide-react";
 import {
   useDeferredValue,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type KeyboardEvent,
@@ -24,39 +33,16 @@ import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { lineKey } from "@/lib/arrow-keys";
 import { inOwnLayer } from "@/lib/use-modal";
-import { orpc } from "@/utils/orpc";
 
 import { carriesFiles, FolderDrop, useFolderDrop, type FolderDropActions } from "./drag";
-import {
-  EntryRow,
-  EntryTile,
-  ListHead,
-  type Editing,
-  type EntryHandlers,
-  type ListedEntry,
-} from "./entries";
+import { EntryRow, EntryTile, ListHead, type EntryHandlers, type ListedEntry } from "./entries";
 import { FilePane } from "./file-view";
 import { FolderPane } from "./folder-pane";
-import { FilesOverview, useFilesSummary } from "./home";
-import { useBotPlaces } from "./places";
-import { FILE_SPANS, type FileSort, type FilesSearch } from "./search";
+import { FilesOverview } from "./home";
 import { SelectionBar } from "./selection";
-import {
-  botOfFolder,
-  errorCode,
-  nameOf,
-  sortEntries,
-  useCollator,
-  useFileBots,
-  useFolderLabel,
-} from "./shared";
 import { FilesToolbar, useFilesView, type FilesView } from "./toolbar";
 import { sendFiles, UploadsPanel } from "./uploads-panel";
-import { EditSheet, notMoved, useFolderWrites } from "./writes";
-
-const DAY = 24 * 60 * 60 * 1000;
-/** How many files a filtered list shows; the walk counts the rest. */
-const FOUND_SHOWN = 200;
+import { EditSheet } from "./writes";
 
 /** A folder above the one open, in the path: it opens it, and takes a drop as a way up. */
 function Crumb({ path, children }: { path: string; children: ReactNode }) {
@@ -256,30 +242,15 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
   const overview = !wide && path === "" && !flat;
   const title = useWorkTitle(t("files.title"));
   const summary = useFilesSummary(overview);
-  const sort: FileSort = search.sort ?? (flat ? "recent" : "name");
   const botId = botOfFolder(path);
   const bot = botId ? bots.get(botId) : undefined;
-  const collator = useCollator();
-  // Fixed when the filter is picked, so the list is not read again on every render.
-  const since = useMemo(() => (when ? Date.now() - FILE_SPANS[when] * DAY : undefined), [when]);
-
-  const listing = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path } }),
-    enabled: !flat && !overview,
-    meta: { ownErrorState: true },
-  });
-  const found = useQuery({
-    ...orpc.files.find.queryOptions({
-      input: { under: path, category: kind, since, sort, limit: FOUND_SHOWN },
-    }),
-    enabled: flat,
-    meta: { ownErrorState: true },
-  });
-  const searchResult = useQuery({
-    ...orpc.files.search.queryOptions({ input: { query: searched, inside, under: path } }),
-    enabled: searched.length > 0,
-    meta: { ownErrorState: true },
-  });
+  const {
+    sort,
+    listing,
+    found,
+    searched: searchResult,
+    entries,
+  } = useFilesPlace(search, { overview, query: searched, inside });
   useEffect(() => {
     setQuery("");
     setSearchAsked(false);
@@ -296,12 +267,6 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
   useEffect(() => setPicked(new Set()), [path, flat, kind, when]);
 
   const shown = flat ? found : listing;
-  // The entries the list shows, in its order: what "all" picks and what a pick refers to.
-  const entries = useMemo(
-    () =>
-      flat ? (found.data?.entries ?? []) : sortEntries(listing.data?.entries ?? [], sort, collator),
-    [flat, found.data, listing.data, sort, collator],
-  );
   const pickedEntries = entries.filter((entry) => picked.has(entry.path));
   // An entry gone from the list (moved, deleted, renamed) is no longer picked, so a drag of the
   // picked entries never carries one.

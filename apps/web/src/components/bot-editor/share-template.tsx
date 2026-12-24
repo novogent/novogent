@@ -1,24 +1,19 @@
-import type { TemplateShare, TemplateSources } from "@novogent/api/schemas/templates";
-import { dateFormat } from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+import type { TemplateSources } from "@novogent/api/schemas/templates";
+import { useOpenShares, useTemplateShare, useTemplateSources } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { useId } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { SERVER_URL } from "@/lib/server-url";
-import { client, orpc } from "@/utils/orpc";
 
 type Bot = { id: string; name: string; hue: number };
-
-/** The address another Novogent reads a shared template at. */
-export const templateLink = (token: string) => `${SERVER_URL}/api/templates/${token}`;
 
 /**
  * Shares a Bot as a template by link: the person picks its instructions, know-how and routines
@@ -49,10 +44,7 @@ export function ShareTemplateSheet({
 
 function ShareBody({ bot }: { bot: Bot }) {
   const { t } = useTranslation();
-  const sources = useQuery({
-    ...orpc.templates.sources.queryOptions({ input: { botId: bot.id } }),
-    meta: { ownErrorState: true },
-  });
+  const sources = useTemplateSources(bot.id);
   if (sources.isPending) return <ListSkeleton rows={3} />;
   if (sources.isError) {
     return (
@@ -67,37 +59,9 @@ function ShareBody({ bot }: { bot: Bot }) {
 
 function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const hintId = useId();
-  const [instructions, setInstructions] = useState(sources.instructions);
-  const [skills, setSkills] = useState(() => new Set(sources.skills.map((skill) => skill.name)));
-  const [routines, setRoutines] = useState(
-    () => new Set(sources.routines.map((routine) => routine.id)),
-  );
-  const [link, setLink] = useState<string | null>(null);
-  const picked = instructions || skills.size + routines.size > 0;
-
-  const share = useMutation({
-    mutationFn: () =>
-      client.templates.share({
-        botId: bot.id,
-        instructions,
-        skills: [...skills],
-        routines: [...routines],
-      }),
-    onSuccess: ({ token }) => {
-      setLink(templateLink(token));
-      void queryClient.invalidateQueries({ queryKey: orpc.templates.shares.key() });
-    },
-    onError: () => toast.error(t("botEditor.share.failed")),
-  });
-
-  const toggle = (set: Set<string>, value: string, on: boolean) => {
-    const next = new Set(set);
-    if (on) next.add(value);
-    else next.delete(value);
-    return next;
-  };
+  const form = useTemplateShare({ botId: bot.id, sources, origin: SERVER_URL });
+  const { instructions, skills, routines, picked, link, busy } = form;
 
   return (
     <div data-share-template className="flex flex-col gap-6">
@@ -114,7 +78,7 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
             <Switch
               checked={instructions}
               disabled={!sources.instructions}
-              onCheckedChange={setInstructions}
+              onCheckedChange={form.setInstructions}
               label={t("botEditor.share.instructions")}
             />
           }
@@ -133,7 +97,7 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
               trailing={
                 <Switch
                   checked={skills.has(skill.name)}
-                  onCheckedChange={(on) => setSkills((was) => toggle(was, skill.name, on))}
+                  onCheckedChange={() => form.toggleSkill(skill.name)}
                   label={skill.name}
                 />
               }
@@ -154,7 +118,7 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
               trailing={
                 <Switch
                   checked={routines.has(routine.id)}
-                  onCheckedChange={(on) => setRoutines((was) => toggle(was, routine.id, on))}
+                  onCheckedChange={() => form.toggleRoutine(routine.id)}
                   label={routine.name}
                 />
               }
@@ -172,11 +136,11 @@ function SharePicker({ bot, sources }: { bot: Bot; sources: TemplateSources }) {
             size="lg"
             data-share-create
             disabled={!picked}
-            busy={share.isPending}
+            busy={busy}
             aria-describedby={picked ? undefined : hintId}
-            onClick={() => share.mutate()}
+            onClick={form.share}
           >
-            {share.isPending ? t("botEditor.share.creating") : t("botEditor.share.create")}
+            {busy ? t("botEditor.share.creating") : t("botEditor.share.create")}
           </Button>
           {picked ? null : (
             <p id={hintId} className="px-4 text-center text-footnote text-ink-2">
@@ -226,64 +190,25 @@ function CreatedLink({ link }: { link: string }) {
 }
 
 function OpenShares({ botId }: { botId: string }) {
-  const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const shares = useQuery({
-    ...orpc.templates.shares.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  const day = useMemo(() => dateFormat(i18n.language, { dateStyle: "medium" }), [i18n.language]);
-  const stop = useMutation({
-    mutationFn: (id: string) => client.templates.stop({ id }),
-    onSuccess: () => {
-      toast(t("botEditor.share.stopped"));
-      void queryClient.invalidateQueries({ queryKey: orpc.templates.shares.key() });
-    },
-    onError: () => toast.error(t("botEditor.share.stopFailed")),
-  });
-  const parts = (share: TemplateShare) =>
-    joinList(
-      [
-        share.instructions ? t("botEditor.share.partInstructions") : null,
-        share.skills.length > 0
-          ? t("botEditor.share.partSkills", { count: share.skills.length })
-          : null,
-        share.routines.length > 0
-          ? t("botEditor.share.partRoutines", { count: share.routines.length })
-          : null,
-      ].filter((each) => each !== null),
-      i18n.language,
-    );
-
-  if (!shares.data?.length) return null;
+  const { t } = useTranslation();
+  const { shares, stopping, stop } = useOpenShares(botId);
+  if (shares.length === 0) return null;
   return (
     <ListGroup title={t("botEditor.share.shared")}>
-      {shares.data.map((share) => {
-        const when = day.format(share.createdAt);
-        return (
-          <Row
-            key={share.id}
-            id={`template-share-${share.id}`}
-            title={parts(share)}
-            subtitle={
-              share.sharedBy
-                ? t("botEditor.share.sharedBy", { name: share.sharedBy, when })
-                : t("botEditor.share.sharedWhen", { when })
-            }
-            trailing={
-              <Button
-                size="sm"
-                data-action="stop-share"
-                disabled={stop.isPending}
-                onClick={() => stop.mutate(share.id)}
-              >
-                {t("botEditor.share.stop")}
-                <span className="sr-only"> {parts(share)}</span>
-              </Button>
-            }
-          />
-        );
-      })}
+      {shares.map(({ id, parts, by }) => (
+        <Row
+          key={id}
+          id={`template-share-${id}`}
+          title={parts}
+          subtitle={by}
+          trailing={
+            <Button size="sm" data-action="stop-share" disabled={stopping} onClick={() => stop(id)}>
+              {t("botEditor.share.stop")}
+              <span className="sr-only"> {parts}</span>
+            </Button>
+          }
+        />
+      ))}
     </ListGroup>
   );
 }

@@ -1,41 +1,19 @@
-import { pairingLink } from "@novogent/core/pairing-link";
+import { usePairPhone } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
 import { Smartphone } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import { CodeFrame } from "@/components/messaging/qr-code";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
 
-import { makePairingCode, useDevices } from "./queries";
+import { authCalls } from "./queries";
 
 const SIZE = 232;
-/** How often the page looks whether the phone arrived. */
-const LOOK_MS = 3_000;
 
 /** Signs the person's phone in: a code on this screen, which the phone scans. */
 export function PairPhoneSection({ devices }: { devices: readonly { token: string }[] }) {
   const { t } = useTranslation();
-  const [known, setKnown] = useState<ReadonlySet<string>>(new Set());
-  const [expired, setExpired] = useState(false);
-  const make = useMutation({
-    mutationFn: makePairingCode,
-    onMutate: () => {
-      setKnown(new Set(devices.map((device) => device.token)));
-      setExpired(false);
-    },
-  });
-  const { code = null, addresses = [], expiresAt = null } = make.data ?? {};
-  const done = code !== null && devices.some((device) => !known.has(device.token));
-  const waiting = code !== null && !done && !expired;
-  useDevices(waiting ? LOOK_MS : undefined);
-
-  useEffect(() => {
-    if (!waiting || !expiresAt) return;
-    const timer = setTimeout(() => setExpired(true), expiresAt.getTime() - Date.now());
-    return () => clearTimeout(timer);
-  }, [waiting, expiresAt]);
+  const { make, making, done, expired, link, problem } = usePairPhone(authCalls, devices);
 
   return (
     <div className="space-y-2">
@@ -48,27 +26,16 @@ export function PairPhoneSection({ devices }: { devices: readonly { token: strin
           }
           title={done ? t("security.pairing.done") : t("security.pairing.body")}
           trailing={
-            code !== null && !done ? null : (
-              <Button
-                size="sm"
-                data-action="pair-phone"
-                busy={make.isPending}
-                onClick={() => make.mutate()}
-              >
+            link ? null : (
+              <Button size="sm" data-action="pair-phone" busy={making} onClick={make}>
                 {t("security.pairing.show")}
               </Button>
             )
           }
         />
-        {code !== null && !done ? (
+        {link ? (
           <div data-pairing className="space-y-3 px-4 pt-2 pb-4">
-            <CodeFrame
-              qr={pairingLink({ addresses, code })}
-              size={SIZE}
-              expired={expired}
-              face={null}
-              onNewCode={() => make.mutate()}
-            />
+            <CodeFrame qr={link} size={SIZE} expired={expired} face={null} onNewCode={make} />
             <p className="mx-auto max-w-sm text-center text-footnote text-pretty text-ink-2">
               {t("security.pairing.scan")}
             </p>
@@ -78,9 +45,9 @@ export function PairPhoneSection({ devices }: { devices: readonly { token: strin
       <p role="status" className="sr-only">
         {done ? t("security.pairing.done") : ""}
       </p>
-      {make.isError || (make.data && code === null) ? (
+      {problem ? (
         <p role="alert" className="px-4 text-footnote text-pretty text-danger">
-          {t(make.isError ? "security.pairing.failed" : "security.pairing.unreachable")}
+          {t(`security.pairing.${problem}`)}
         </p>
       ) : null}
     </div>

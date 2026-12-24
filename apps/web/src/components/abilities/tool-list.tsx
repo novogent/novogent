@@ -1,35 +1,22 @@
 import { useBotModelSearch } from "@/components/settings/model-home";
 import type { ToolFamily } from "@novogent/api/schemas/abilities";
-import {
-  countOn,
-  fallbackToolDescription,
-  fallbackToolTitle,
-  groupToolFamilies,
-  toolFamilyKey,
-  type ToolFamilyKey,
-} from "@novogent/core";
+import { countOn, groupToolFamilies } from "@novogent/core";
+import { useToolFamilies } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { toast } from "sonner";
 
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ListGroup } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
-
-import { useSwitching } from "./use-switching";
 
 const ToolSetupSheet = lazy(() =>
   import("./tool-setup-sheet").then((module) => ({ default: module.ToolSetupSheet })),
 );
-
-type Family = ToolFamily & { key: ToolFamilyKey | null };
 
 /** The Bot's tool families by group, each on or off, with their technical names in the details. */
 export function ToolList({ botId, name }: { botId: string; name: string }) {
@@ -38,25 +25,8 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
   const [setupFor, setSetupFor] = useState<{ family: string; tool: string } | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const settings = useBotModelSearch(botId);
-  const input = { botId };
-  const tools = useQuery({
-    ...orpc.abilities.tools.queryOptions({ input }),
-    meta: { ownErrorState: true },
-  });
-  const titleOf = (family: Pick<ToolFamily, "label" | "name">) => {
-    const key = toolFamilyKey(family.name);
-    return key ? t(`abilities.families.${key}.name`) : fallbackToolTitle(family);
-  };
-  const switching = useSwitching<ToolFamily>({
-    queryKey: orpc.abilities.tools.queryKey({ input }),
-    send: async (family) => {
-      const { name: tool, on } = family;
-      const result = await client.abilities.setTool({ botId, name: tool, on });
-      if (result.settingUp) toast(t("abilities.tools.settingUp", { name, tool: titleOf(family) }));
-    },
-    failed: (family) => t("abilities.tools.changeFailed", { tool: titleOf(family) }),
-    retry: t("common.retry"),
-  });
+  const { tools, words, pending, turn } = useToolFamilies(botId, name);
+  const titleOf = words.title;
 
   return (
     <section aria-labelledby="tools-title" className="space-y-3">
@@ -93,8 +63,9 @@ export function ToolList({ botId, name }: { botId: string; name: string }) {
                     family={family}
                     settings={settings}
                     title={titleOf(family)}
-                    busy={switching.pending.has(family.name)}
-                    onToggle={(on) => void switching.change(family, { ...family, on })}
+                    description={words.description(family)}
+                    busy={pending.has(family.name)}
+                    onToggle={(on) => turn(family, on)}
                     onSetUp={() => {
                       setSetupFor({ family: family.name, tool: titleOf(family) });
                       setSetupOpen(true);
@@ -145,21 +116,20 @@ function ToolRow({
   settings,
   family,
   title,
+  description,
   busy,
   onToggle,
   onSetUp,
 }: {
   settings: ReturnType<typeof useBotModelSearch>;
-  family: Family;
+  family: ToolFamily;
   title: string;
+  description: string;
   busy: boolean;
   onToggle: (on: boolean) => void;
   onSetUp: () => void;
 }) {
   const { t } = useTranslation();
-  const description = family.key
-    ? t(`abilities.families.${family.key}.description`)
-    : fallbackToolDescription(family);
   // Only an owner decides what a Bot can reach, whichever way the switch goes.
   const locked = !family.canTurnOn;
   const noteId = `tool-${family.name}-note`;

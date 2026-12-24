@@ -95,6 +95,14 @@
   --shadow-float: 0 0 0 1px #00000014, 0 2px 3px -1px #0000000f, 0 4px 6px -2px #0000000f, 0 12px 24px -6px #00000014;
   --shadow-sheet: 0 0 0 1px #00000014, 0 2px 3px -1px #0000000f, 0 8px 12px -4px #0000000f, 0 16px 24px -6px #0000000f, 0 32px 48px -8px #00000014;
   --shadow-field: 0 1px 2px 0 #0000000a;
+  --color-data-1: #3177dc;
+  --color-data-2: #d36d00;
+  --color-data-3: #25984d;
+  --color-data-4: #cd4290;
+  --color-data-5: #7e5acc;
+  --color-data-6: #0f9293;
+  --color-data-7: #b08400;
+  --color-data-8: #cc3336;
 }
 
 @layer theme {
@@ -147,6 +155,14 @@
       --shadow-float: 0 0 0 1px #00000014, 0 2px 3px -1px #0000000f, 0 4px 6px -2px #0000000f, 0 12px 24px -6px #00000014;
       --shadow-sheet: 0 0 0 1px #00000014, 0 2px 3px -1px #0000000f, 0 8px 12px -4px #0000000f, 0 16px 24px -6px #0000000f, 0 32px 48px -8px #00000014;
       --shadow-field: 0 1px 2px 0 #0000000a;
+      --color-data-1: #3177dc;
+      --color-data-2: #d36d00;
+      --color-data-3: #25984d;
+      --color-data-4: #cd4290;
+      --color-data-5: #7e5acc;
+      --color-data-6: #0f9293;
+      --color-data-7: #b08400;
+      --color-data-8: #cc3336;
     }
     @variant dark {
       --color-bg: #0c0c0e;
@@ -196,6 +212,14 @@
       --shadow-float: 0 0 0 1px #ffffff1a, 0 8px 16px -4px #00000080, 0 16px 32px -8px #00000066;
       --shadow-sheet: 0 0 0 1px #ffffff1a, 0 8px 16px -4px #00000080, 0 32px 64px -12px #00000099;
       --shadow-field: 0 1px 0 0 #0000004d;
+      --color-data-1: #68a5ff;
+      --color-data-2: #f49752;
+      --color-data-3: #5ac576;
+      --color-data-4: #f072b3;
+      --color-data-5: #ac8ff8;
+      --color-data-6: #5ecbcb;
+      --color-data-7: #eebc4a;
+      --color-data-8: #f66d67;
     }
   }
 }

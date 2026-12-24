@@ -1,23 +1,17 @@
-import type { ChannelId, MessagingOverview } from "@novogent/api/schemas/messaging";
+import type { MessagingOverview } from "@novogent/api/schemas/messaging";
 import type { BotFaceState } from "@novogent/tokens";
-import {
-  channelStatus,
-  countdown,
-  errorCode,
-  personName,
-  type ChannelSetupsState,
-  type ChannelStatus,
-  type PersonName,
-} from "@novogent/core";
+import { channelStatus, countdown, linkSteps, type ChannelSetupsState } from "@novogent/core";
+import { useChannelCheck, useMessagingWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
-import { orpc } from "@/utils/orpc";
 
 import { PlatformBadge } from "./glyph";
+
+export { CHANNEL_NAMES, channelIssue } from "@novogent/core";
+export { useMessagingWords, useNow } from "@novogent/core/queries";
 
 /** The Bot a setup screen is about. */
 export interface ScreenBot {
@@ -33,29 +27,6 @@ export interface SetupScreenProps {
   setups: ChannelSetupsState;
   /** The channel's status, check, people and turn-off, shown once it is set up. */
   connected: ReactNode;
-}
-
-export const CHANNEL_NAMES: Record<ChannelId, string> = {
-  telegram: "Telegram",
-  whatsapp: "WhatsApp",
-};
-
-/** Show only known channel failures. A provider error may contain a credential. */
-export function channelIssue(error: unknown, account = false) {
-  switch (errorCode(error)) {
-    case "CONFLICT":
-      return account ? "messaging.accountConflict" : "messaging.changed";
-    case "NOT_KEPT_APART":
-      return "messaging.notKeptApart";
-    case "SERVICE_UNAVAILABLE":
-    case "BAD_GATEWAY":
-    case "GATEWAY_TIMEOUT":
-    case "NOT_IMPLEMENTED":
-    case "GONE":
-      return "messaging.unavailable";
-    default:
-      return null;
-  }
 }
 
 const PHONE = "(pointer: coarse) and (max-width: 899px)";
@@ -74,32 +45,6 @@ export function usePhone(): boolean {
     () => window.matchMedia(PHONE).matches,
     () => false,
   );
-}
-
-/** The time now, ticking every second while `active`. */
-export function useNow(active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return now;
-}
-
-/** Status lines, person names and request ages in the interface language. */
-export function useMessagingWords() {
-  const { t } = useTranslation();
-  const status = (line: ChannelStatus) =>
-    "values" in line ? t(line.key, line.values) : t(line.key);
-  const person = (name: PersonName) => ("name" in name ? name.name : t(name.key, name.values));
-  return {
-    status,
-    channel: (channel: Parameters<typeof channelStatus>[0]) =>
-      status(channelStatus(channel).status),
-    person: (who: Parameters<typeof personName>[0]) => person(personName(who)),
-  };
 }
 
 /** The Bot's face with the channel's badge at its corner. */
@@ -170,25 +115,7 @@ export function LinkSteps({
   name?: string;
 }) {
   const { t } = useTranslation();
-  const steps =
-    app === "whatsapp"
-      ? [
-          { key: "settings", text: t("messaging.whatsapp.stepSettings") },
-          { key: "linked", text: t("messaging.whatsapp.stepLinked") },
-          { key: "scan", text: t("messaging.whatsapp.stepScan") },
-        ]
-      : phone
-        ? [
-            { key: "open", text: t("messaging.telegram.stepOpen") },
-            { key: "start", text: t("messaging.telegram.stepStartPhone") },
-            { key: "back", text: t("messaging.telegram.stepBackPhone") },
-          ]
-        : [
-            { key: "scan", text: t("messaging.telegram.stepScan") },
-            { key: "start", text: t("messaging.telegram.stepStart") },
-            { key: "back", text: t("messaging.telegram.stepBack", { name }) },
-          ];
-  return <Steps steps={steps} />;
+  return <Steps steps={linkSteps(app, phone).map((key) => ({ key, text: t(key, { name }) }))} />;
 }
 
 /** "Waiting for Telegram · 9:41": a breathing light so the person knows it listens. */
@@ -271,21 +198,17 @@ export function CheckChannel({
   name: string;
 }) {
   const { t } = useTranslation();
-  const check = useMutation(orpc.messaging.check.mutationOptions());
+  const { checking, check, said } = useChannelCheck(botId, channel, name);
   return (
     <div className="mt-4 flex flex-col items-center gap-1">
-      <Button data-check onClick={() => check.mutate({ botId, channel })} busy={check.isPending}>
-        {check.isPending ? t("messaging.check.working") : t("messaging.check.action")}
+      <Button data-check onClick={check} busy={checking}>
+        {checking ? t("messaging.check.working") : t("messaging.check.action")}
       </Button>
       <p
         role="status"
         className="min-h-5 max-w-80 text-center text-footnote text-pretty text-ink-2"
       >
-        {check.isError
-          ? t(channelIssue(check.error) ?? "messaging.check.failed")
-          : check.data
-            ? t(`messaging.check.${check.data.verdict}`, { name })
-            : null}
+        {said}
       </p>
     </div>
   );

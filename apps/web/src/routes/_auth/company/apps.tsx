@@ -1,10 +1,9 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
+import { useCompanyApps, useRemoveApp } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowUpRight, Trash2 } from "lucide-react";
-import { toast } from "sonner";
 
 import { AppIcon } from "@/components/apps/app-icon";
 import { AppDetail, AppList } from "@/components/apps/manage";
@@ -12,7 +11,6 @@ import { RecentChanges } from "@/components/company/changes";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 const nameIn = (value: unknown) => (typeof value === "string" && value !== "" ? value : undefined);
 
@@ -36,21 +34,11 @@ function AppsScreen() {
   const wide = useWide();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
-  const queryClient = useQueryClient();
-  const list = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
+  const list = useCompanyApps();
   const apps = list.data ?? [];
   const named = apps.find((app) => app.name === search.app);
   const open = wide ? (named ?? apps[0]) : named;
-  const remove = useMutation({
-    mutationFn: (app: AppSummary) => client.apps.remove({ name: app.name }),
-    onSuccess: (next, app) => {
-      queryClient.setQueryData(orpc.apps.list.queryKey(), next);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      toast(t("apps.removed", { app: app.title }));
-      void navigate({ search: {}, replace: true });
-    },
-    onError: () => toast.error(t("apps.removeFailed")),
-  });
+  const remove = useRemoveApp(() => void navigate({ search: {}, replace: true }));
 
   const openLink = (app: AppSummary) =>
     app.access.opens ? (

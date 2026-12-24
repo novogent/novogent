@@ -3,30 +3,21 @@ import { adviceSchema } from "@novogent/api/schemas/company";
 import {
   OPEN_ANSWERS,
   type OfferAnswer,
-  type OfferOutcome,
   type SettingChoice,
 } from "@novogent/api/schemas/settings-offers";
-import {
-  EMPTY_OFFER_DRAFT,
-  offerCardView,
-  offerChoices,
-  offeredSpend,
-  type OfferDraft,
-} from "@novogent/core";
+import { offeredSpend } from "@novogent/core";
+import { useOfferRequest } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SlidersHorizontal } from "lucide-react";
-import { useId, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { useId, type ReactNode } from "react";
 
 import { SpendInput } from "@/components/company/spend-input";
 import { AskDone, useAsker } from "@/components/for-you/ask-card";
 import { useNumbers } from "@/lib/use-numbers";
-import { client, orpc } from "@/utils/orpc";
 
 import { Buttons } from "./ask-card";
 import { RequestEndLine, RequestFrame } from "./request-card";
@@ -58,10 +49,6 @@ export function OfferAnswerLine({
   );
 }
 
-/** How often and how long a card looks for an offer Hermes has not stored yet. */
-const LOOK_EVERY_MS = 2000;
-const LOOKS = 15;
-
 const LENGTHS = [OPEN_ANSWERS, ...ANSWER_LENGTHS] as const;
 const TONES = [OPEN_ANSWERS, ...ANSWER_TONES] as const;
 
@@ -79,35 +66,9 @@ export function OfferCard({
   callId: string;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const asker = useAsker(botId, null);
-  const input = { botId, topic, callId };
-  const offer = useQuery({
-    ...orpc.offers.request.queryOptions({ input }),
-    refetchInterval: (query) =>
-      query.state.data?.state === "missing" && query.state.dataUpdateCount < LOOKS
-        ? LOOK_EVERY_MS
-        : false,
-    meta: { ownErrorState: true },
-  });
-  const [draft, setDraft] = useState<OfferDraft>(EMPTY_OFFER_DRAFT);
-  const [outcome, setOutcome] = useState<OfferOutcome | null>(null);
-  const answer = useMutation({
-    mutationFn: (sent: { revision: string; choices: SettingChoice[] | null }) =>
-      client.offers.answer({ ...input, ...sent }),
-    onSuccess: (result) => {
-      setOutcome(result);
-      void queryClient.invalidateQueries({ queryKey: orpc.offers.request.queryKey({ input }) });
-      void queryClient.invalidateQueries({ queryKey: orpc.setup.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.company.policy.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.botAdmin.key() });
-    },
-    onError: () => {
-      void offer.refetch();
-      toast.error(t("asks.offer.failed"));
-    },
-  });
-  const view = offerCardView(offer.data, outcome);
+  const offer = useOfferRequest({ botId, topic, callId });
+  const { view, draft, choices } = offer;
   if (view.kind === "hidden") return null;
   if (view.kind !== "form") {
     return (
@@ -123,19 +84,13 @@ export function OfferCard({
     );
   }
   const label = t("asks.offer.title", { name: asker.name });
-  const choices = offerChoices(view.suggested, draft);
-  const choose = (choice: SettingChoice) =>
-    setDraft((before) => ({
-      ...before,
-      choices: { ...before.choices, [choice.setting]: choice },
-    }));
   return (
     <div data-offer="waiting" className="max-w-full">
       <RequestFrame botId={botId} asker={asker} label={label} what={null} reason={view.reason}>
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (choices && !answer.isPending) answer.mutate({ revision: view.revision, choices });
+            offer.apply();
           }}
         >
           <ul className="flex flex-col gap-4">
@@ -148,8 +103,8 @@ export function OfferCard({
                   suggested.setting === "spendLimit" ? offeredSpend(suggested.value, draft) : ""
                 }
                 invalid={choices === null}
-                onChange={choose}
-                onSpend={(spend) => setDraft((before) => ({ ...before, spend }))}
+                onChange={offer.choose}
+                onSpend={offer.spend}
               />
             ))}
           </ul>
@@ -159,19 +114,14 @@ export function OfferCard({
             </p>
           ) : null}
           <Buttons>
-            <Button
-              variant="quiet"
-              name="decline"
-              disabled={answer.isPending}
-              onClick={() => answer.mutate({ revision: view.revision, choices: null })}
-            >
+            <Button variant="quiet" name="decline" disabled={offer.busy} onClick={offer.decline}>
               {t("asks.notNow")}
             </Button>
             <Button
               variant="primary"
               type="submit"
               name="apply"
-              busy={answer.isPending}
+              busy={offer.busy}
               disabled={!choices}
             >
               {t("asks.offer.apply")}

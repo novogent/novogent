@@ -1,49 +1,30 @@
-import { SPEECH_WORDS_MAX, type SpeechWord } from "@novogent/api/schemas/voice";
+import type { SpeechWord } from "@novogent/api/schemas/voice";
+import { useSpeechWordRows, useSpeechWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ButtonRow } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { orpc } from "@/utils/orpc";
-
-interface Draft {
-  key: number;
-  word: string;
-  heardAs: string;
-}
 
 /** The names and terms the person taught speech-to-text: a row of their account that opens the list. */
 export function SpeechWordsRow() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const words = useQuery({ ...orpc.voice.words.queryOptions(), meta: { ownErrorState: true } });
-  const count = words.data?.length;
+  const { words, failed, save, detail } = useSpeechWords();
   return (
     <>
       <ButtonRow
         id="speech-words"
         title={t("voice.words.title")}
-        detail={
-          count === undefined
-            ? undefined
-            : count
-              ? t("voice.words.count", { count })
-              : t("voice.words.none")
-        }
+        detail={detail}
         onClick={() => setOpen(true)}
         chevron
       />
-      <WordsSheet
-        open={open}
-        onOpenChange={setOpen}
-        words={words.data}
-        failed={words.isError && !words.data}
-      />
+      <WordsSheet open={open} onOpenChange={setOpen} words={words} failed={failed} save={save} />
     </>
   );
 }
@@ -53,16 +34,16 @@ function WordsSheet({
   onOpenChange,
   words,
   failed,
+  save,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   words: SpeechWord[] | undefined;
   failed: boolean;
+  save: ReturnType<typeof useSpeechWords>["save"];
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const queryClient = useQueryClient();
-  const save = useMutation(orpc.voice.setWords.mutationOptions());
   return (
     <Sheet
       open={open}
@@ -94,17 +75,7 @@ function WordsSheet({
         <WordsForm
           id={formId}
           words={words}
-          onSave={(next) =>
-            save.mutate(
-              { words: next },
-              {
-                onSuccess: (kept) => {
-                  queryClient.setQueryData(orpc.voice.words.queryKey(), kept);
-                  onOpenChange(false);
-                },
-              },
-            )
-          }
+          onSave={(next) => save.mutate({ words: next }, { onSuccess: () => onOpenChange(false) })}
         />
       ) : failed ? (
         <p role="alert" className="text-footnote text-danger">
@@ -127,24 +98,11 @@ function WordsForm({
   onSave: (words: SpeechWord[]) => void;
 }) {
   const { t } = useTranslation();
-  const next = useRef(0);
-  const row = (word = "", heardAs = ""): Draft => ({ key: next.current++, word, heardAs });
-  const [rows, setRows] = useState<Draft[]>(() =>
-    words.length ? words.map((each) => row(each.word, each.heardAs ?? "")) : [row()],
-  );
-  const [added, setAdded] = useState<number | null>(null);
+  const { rows, added, full, change, add, remove, kept } = useSpeechWordRows(words);
   const fields = useRef(new Map<number, HTMLInputElement>());
   useEffect(() => {
     if (added !== null) fields.current.get(added)?.focus();
   }, [added]);
-
-  const change = (key: number, patch: Partial<Draft>) =>
-    setRows((current) => current.map((each) => (each.key === key ? { ...each, ...patch } : each)));
-  const add = () => {
-    const made = row();
-    setRows((current) => [...current, made]);
-    setAdded(made.key);
-  };
 
   return (
     <form
@@ -152,11 +110,7 @@ function WordsForm({
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        onSave(
-          rows.flatMap(({ word, heardAs }) =>
-            word.trim() ? [{ word: word.trim(), heardAs: heardAs.trim() || null }] : [],
-          ),
-        );
+        onSave(kept());
       }}
     >
       <ul className="space-y-2">
@@ -191,7 +145,7 @@ function WordsForm({
                   ? t("voice.words.remove", { word: each.word.trim() })
                   : t("voice.words.removeEmpty")
               }
-              onClick={() => setRows((current) => current.filter(({ key }) => key !== each.key))}
+              onClick={() => remove(each.key)}
             >
               <X aria-hidden />
             </IconButton>
@@ -201,7 +155,7 @@ function WordsForm({
       <Button
         data-action="add-speech-word"
         icon={<Plus aria-hidden />}
-        disabled={rows.length >= SPEECH_WORDS_MAX}
+        disabled={full}
         onClick={add}
       >
         {t("voice.words.add")}

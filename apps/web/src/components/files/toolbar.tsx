@@ -1,4 +1,12 @@
-import { FILE_CATEGORIES, type FileCategory } from "@novogent/api/schemas/file-kinds";
+import type { FileCategory } from "@novogent/api/schemas/file-kinds";
+import {
+  FILE_KINDS,
+  FILE_SORTS,
+  FILE_SPANS,
+  type FileSort,
+  type FileSpan,
+  type FilesSearch,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
@@ -23,8 +31,6 @@ import {
   MenuTrigger,
 } from "@/components/shell/menu";
 
-import { FILE_SORTS, FILE_SPANS, type FileSort, type FileSpan, type FilesSearch } from "./search";
-
 export type FilesView = "list" | "grid";
 const VIEW_KEY = "novogent.files.view";
 
@@ -43,7 +49,6 @@ export function useFilesView(): [FilesView, (view: FilesView) => void] {
 }
 
 const ANY = "any";
-const KINDS: readonly FileCategory[] = [...FILE_CATEGORIES, "other"];
 const SPANS = Object.keys(FILE_SPANS) as FileSpan[];
 
 /**
@@ -171,7 +176,7 @@ export function FilesToolbar({
               active={search.kind !== undefined}
               options={[
                 { value: ANY, label: t("files.filter.anyKind") },
-                ...KINDS.map((kind) => ({ value: kind, label: t(`files.kinds.${kind}`) })),
+                ...FILE_KINDS.map((kind) => ({ value: kind, label: t(`files.kinds.${kind}`) })),
               ]}
               onChange={(kind) => onSearch({ ...search, kind: kind === ANY ? undefined : kind })}
             />

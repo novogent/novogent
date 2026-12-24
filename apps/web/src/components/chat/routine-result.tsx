@@ -5,13 +5,12 @@ import {
   runOfResult,
   type TimelineEntry,
 } from "@novogent/core";
+import { waitingOn, useRunAgain } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { MessageSquareQuote, Play } from "lucide-react";
 import { useId, useState } from "react";
-
-import { useRunAgain, waitingOn } from "@/components/routines/run-detail";
 
 import { usePanelRun, useChatRuns } from "./panel-run";
 import { ResultPeek } from "./result-peek";

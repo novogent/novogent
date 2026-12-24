@@ -1,5 +1,6 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 import { groupDays, groupRoutines, routineKey } from "@novogent/core";
+import { useRoutineWords, lastRunText } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
@@ -9,34 +10,10 @@ import type { ReactNode } from "react";
 import { BotFace } from "@/components/bot-face";
 
 import type { useRoutineToggle } from "./actions";
-import { useRoutineWords } from "./use-words";
 
 export interface RowBot {
   name: string;
   hue: number;
-}
-
-/** How a routine's newest run went, for a routine with no run ahead to name. */
-export function lastRunText(
-  routine: Routine,
-  t: ReturnType<typeof useTranslation>["t"],
-  moment: (at: number) => string,
-): string {
-  const last = routine.lastRun;
-  if (!last) return t("routines.card.never");
-  const when = moment(last.at);
-  switch (last.outcome) {
-    case "ok":
-      return t("routines.card.lastOk", { when });
-    case "failed":
-      return t("routines.card.lastFailed", { when });
-    case "undelivered":
-      return t("routines.card.lastUndelivered", { when });
-    case "stopped":
-      return t("routines.card.lastStopped", { when });
-    case null:
-      return t("routines.card.lastAt", { when });
-  }
 }
 
 /**

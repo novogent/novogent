@@ -1,71 +1,13 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { BlockedCard, HubBoard } from "@novogent/api/schemas/hub";
+import type { BlockedCard } from "@novogent/api/schemas/hub";
+import { useAnswerCard, useBlockedLine } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Textarea } from "@novogent/ui/components/field";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { RotateCw, Send } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
-import { useRosterWords } from "@/components/roster/words";
-import { client, orpc } from "@/utils/orpc";
-
-/** Who blocked a card, what it needs and since when, as one line. */
-export function useBlockedLine() {
-  const { t } = useTranslation();
-  const words = useRosterWords();
-  return (
-    card: Pick<BlockedCard, "botId" | "kind" | "since">,
-    bot: Pick<Bot, "name"> | undefined,
-  ) =>
-    [
-      bot?.name ?? card.botId ?? t("company.hub.card.nobody"),
-      t(`company.hub.card.kind.${card.kind}`),
-      card.since === null ? null : words.time(card.since, Date.now()),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-}
-
-/**
- * Answers a card a Bot blocked on a person: the answer goes on the card as a comment in the
- * person's name and the card goes back to its Bot. A card that moved on meanwhile leaves the lists.
- */
-export function useAnswerCard(cardId: string, bot: Pick<Bot, "name"> | undefined) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const drop = () => {
-    queryClient.setQueryData(orpc.hub.board.queryKey(), (old: HubBoard | undefined) =>
-      old ? { ...old, blocked: old.blocked.filter((each) => each.id !== cardId) } : old,
-    );
-    void queryClient.invalidateQueries({ queryKey: orpc.hub.board.key() });
-    void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
-    void queryClient.invalidateQueries({ queryKey: orpc.goals.state.key() });
-  };
-  return useMutation({
-    mutationFn: (text: string) => client.hub.answerCard({ id: cardId, text }),
-    onSuccess: () => {
-      drop();
-      toast.success(
-        bot ? t("board.card.answered", { bot: bot.name }) : t("board.card.answeredNobody"),
-      );
-    },
-    onError: (error) => {
-      if (error instanceof ORPCError && error.code === "CARD_WITHDRAWN") {
-        // The card and the typed answer stay: somebody who may give the Bot work can take it on.
-        toast(t("board.card.answerWithdrawn"));
-      } else if (
-        error instanceof ORPCError &&
-        (error.code === "CARD_MOVED" || error.code === "NOT_FOUND")
-      ) {
-        drop();
-        toast(t("board.card.answerMoved"));
-      } else toast.error(t("board.card.answerFailed"));
-    },
-  });
-}
+export { useAnswerCard, useBlockedLine };
 
 /** What a blocked card needs in its Bot's words, and the field and button that answer it. */
 export function CardAnswer({

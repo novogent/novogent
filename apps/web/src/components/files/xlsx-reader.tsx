@@ -1,7 +1,7 @@
-import { dateFormat } from "@novogent/core";
+import { cellText } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import readXlsxFile, { type CellValue } from "read-excel-file/browser";
+import readXlsxFile from "read-excel-file/browser";
 import { useEffect, useMemo, useState } from "react";
 
 import { ListSkeleton } from "@/components/states";
@@ -11,36 +11,6 @@ import { TableGrid } from "./table-grid";
 interface SheetRows {
   name: string;
   rows: string[][];
-}
-
-/** A cell as a spreadsheet shows it: dates and times as written there, numbers without grouping. */
-function useCellText(): (value: CellValue | null) => string {
-  const { t, i18n } = useTranslation();
-  return useMemo(() => {
-    const numbers = new Intl.NumberFormat(i18n.language, {
-      useGrouping: false,
-      maximumFractionDigits: 10,
-    });
-    // The file stores a wall-clock time, which the reader hands over as that time in UTC.
-    const day = dateFormat(i18n.language, { dateStyle: "medium", timeZone: "UTC" });
-    const moment = dateFormat(i18n.language, {
-      dateStyle: "medium",
-      timeStyle: "short",
-      timeZone: "UTC",
-    });
-    return (value) => {
-      if (value === null) return "";
-      if (typeof value === "string") return value;
-      if (typeof value === "number") return numbers.format(value);
-      if (typeof value === "boolean")
-        return value ? t("files.view.cellTrue") : t("files.view.cellFalse");
-      if (value instanceof Date)
-        return value.getUTCHours() || value.getUTCMinutes() || value.getUTCSeconds()
-          ? moment.format(value)
-          : day.format(value);
-      return String(value);
-    };
-  }, [i18n.language, t]);
 }
 
 /** A workbook (.xlsx), one sheet at a time, its rows scrolled in a window. */
@@ -53,8 +23,11 @@ export default function XlsxReader({
   name: string;
   onError: () => void;
 }) {
-  const { t } = useTranslation();
-  const cellText = useCellText();
+  const { t, i18n } = useTranslation();
+  const words = useMemo(
+    () => cellText(i18n.language, { yes: t("files.view.cellTrue"), no: t("files.view.cellFalse") }),
+    [i18n.language, t],
+  );
   const [sheets, setSheets] = useState<SheetRows[] | null>(null);
   const [shown, setShown] = useState(0);
 
@@ -66,7 +39,7 @@ export default function XlsxReader({
         setSheets(
           read.map((sheet) => ({
             name: sheet.sheet,
-            rows: sheet.data.map((row) => row.map(cellText)),
+            rows: sheet.data.map((row) => row.map(words)),
           })),
         );
         setShown(0);
@@ -76,7 +49,7 @@ export default function XlsxReader({
     return () => {
       live = false;
     };
-  }, [bytes, cellText, onError]);
+  }, [bytes, words, onError]);
 
   if (!sheets) return <ListSkeleton label={t("common.loading")} rows={6} />;
   const sheet = sheets[shown] ?? sheets[0];

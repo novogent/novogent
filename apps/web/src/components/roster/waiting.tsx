@@ -1,66 +1,24 @@
-import type { AskAnswer } from "@novogent/api/schemas/chat";
-import type { Receipt, WaitingCard } from "@novogent/core";
+import type { WaitingCard } from "@novogent/core";
+import {
+  useRespond,
+  useWaitingEntries,
+  type OnAskAnswered,
+  type WaitingEntry,
+} from "@novogent/core/queries";
 import { hueForBot } from "@novogent/tokens";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "@novogent/i18n";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ChevronRight } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { AnsweredAsk, AskCard } from "@/components/chat/ask-card";
 import { useAsker } from "@/components/for-you/ask-card";
 import { useShell } from "@/components/shell/shell-context";
-import { client, orpc } from "@/utils/orpc";
 
 import { NeedTag, type Density } from "./row";
 import { useRosterWords } from "./words";
 
-/** An ask answered on this screen: its card stays, closed, with Undo while the answer allows. */
-interface AnsweredHere {
-  card: WaitingCard;
-  receipt: Receipt;
-  answer: string | undefined;
-  /** Where the card stood when it was answered, so it closes in its place. */
-  index: number;
-}
-
-/** A Bot waiting on the person, or one this screen just answered. */
-export interface WaitingEntry {
-  card: WaitingCard;
-  done: AnsweredHere | null;
-}
-
-/**
- * The waiting cards with the ones answered here kept in their places: the roster drops an ask the
- * moment it is answered, and the drawn card closes where it was instead of leaving.
- */
-export function useWaitingEntries(waiting: WaitingCard[]) {
-  const [done, setDone] = useState<Record<string, AnsweredHere>>({});
-  const entries = useMemo(() => {
-    const list: WaitingEntry[] = waiting
-      .filter((card) => !done[card.ask.id])
-      .map((card) => ({ card, done: null }));
-    const closed = Object.values(done).sort((a, b) => a.index - b.index);
-    for (const each of closed)
-      list.splice(Math.min(each.index, list.length), 0, { card: each.card, done: each });
-    return list;
-  }, [waiting, done]);
-  const answered = useCallback(
-    (card: WaitingCard, receipt: Receipt, answer: string | undefined) =>
-      setDone((all) => ({
-        ...all,
-        [card.ask.id]: {
-          card,
-          receipt,
-          answer,
-          index: waiting.findIndex((each) => each.ask.id === card.ask.id),
-        },
-      })),
-    [waiting],
-  );
-  return { entries, answered };
-}
+export { useWaitingEntries };
 
 /**
  * One Bot that waits on the person in its chat. Roomy (For you, the Hub), it is the chat's own ask
@@ -74,7 +32,7 @@ export function WaitingBotLink({
 }: {
   entry: WaitingEntry;
   density: Density;
-  onAnswered?: (card: WaitingCard, receipt: Receipt, answer: string | undefined) => void;
+  onAnswered?: OnAskAnswered;
 }) {
   const words = useRosterWords();
   const { card } = entry;
@@ -98,13 +56,7 @@ export function WaitingBotLink({
   return <WaitingAsk entry={entry} onAnswered={onAnswered} />;
 }
 
-function WaitingAsk({
-  entry,
-  onAnswered,
-}: {
-  entry: WaitingEntry;
-  onAnswered?: (card: WaitingCard, receipt: Receipt, answer: string | undefined) => void;
-}) {
+function WaitingAsk({ entry, onAnswered }: { entry: WaitingEntry; onAnswered?: OnAskAnswered }) {
   const { card } = entry;
   const { asker, respond, answered } = useWaitingAsk(entry, onAnswered);
   if (answered) return answered;
@@ -126,10 +78,7 @@ function WaitingAsk({
  * A waiting ask's parts for its card: who asked and when, how to answer it, and `answered`, the
  * card that takes its place once answered here (with Undo while the answer allows).
  */
-export function useWaitingAsk(
-  entry: WaitingEntry,
-  onAnswered?: (card: WaitingCard, receipt: Receipt, answer: string | undefined) => void,
-) {
+export function useWaitingAsk(entry: WaitingEntry, onAnswered?: OnAskAnswered) {
   const { card, done } = entry;
   const asker = useAsker(card.bot.id, useAskedAt(card.bot.id));
   const respond = useRespond(card, onAnswered);
@@ -152,22 +101,6 @@ export function useWaitingAsk(
 function useAskedAt(botId: string): number | null {
   const { roster } = useShell();
   return roster.rows.find((row) => row.id === botId)?.at ?? null;
-}
-
-/**
- * Sends the person's answer to a waiting ask, refreshes today's answers, and reports an answer
- * the Bot took to `onAnswered` with its kept record, for the card to close where it stands.
- */
-function useRespond(
-  card: WaitingCard,
-  onAnswered?: (card: WaitingCard, receipt: Receipt, answer: string | undefined) => void,
-) {
-  const queryClient = useQueryClient();
-  return async (answer: AskAnswer, receipt: Receipt) => {
-    const kept = await client.bots.respond({ botId: card.bot.id, askId: card.ask.id, answer });
-    void queryClient.invalidateQueries({ queryKey: orpc.bots.answers.key() });
-    if (kept.answered) onAnswered?.(card, receipt, kept.answer ?? undefined);
-  };
 }
 
 /**

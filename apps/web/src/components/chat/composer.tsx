@@ -1,8 +1,6 @@
 import type { BusyInput } from "@novogent/api/schemas/bots";
 import type { Command } from "@novogent/api/schemas/chat";
 import {
-  checkAttachments,
-  isImageType,
   LONG_PASTE_CHARS,
   paletteItems,
   pastedTextName,
@@ -10,6 +8,7 @@ import {
   type PaletteItem,
   type StagedFile,
 } from "@novogent/core";
+import { useAttachedFiles, type SendWay } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
@@ -36,7 +35,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
 
 import { FileCard } from "@/components/files/file-card";
 import { Keys } from "@/components/palette/keys";
@@ -67,15 +65,10 @@ const BUSY_WAYS = [
   { how: "queue", keys: "alt+enter", Icon: ListEnd },
 ] as const;
 
-/** How a message goes while a reply is written, or as a request the Bot does in the background. */
-export type SendWay = BusyInput | "background";
+export type { SendWay };
 
-interface Attached {
-  key: string;
-  file: File;
-  preview?: string;
-  staged?: StagedFile;
-}
+const preview = (file: File) => URL.createObjectURL(file);
+const release = (address: string) => URL.revokeObjectURL(address);
 
 export interface ComposerHandle {
   focus: () => void;
@@ -149,17 +142,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const stopId = usePaneId("chat-stop");
   const ref = useRef<RichFieldHandle>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<Attached[]>([]);
+  const { files, add, remove, take } = useAttachedFiles<File>({ upload, preview, release });
   usePageHold(files.length > 0);
   const [active, setActive] = useState(0);
   const listId = useId();
-  const counter = useRef(0);
 
   const query = paletteQuery(draft);
   const items =
     query === null || commands === undefined ? [] : paletteItems(query, commands).slice(0, 40);
   const paletteOpen = items.length > 0;
-  const uploading = files.some((file) => !file.staged);
   const quotes = editing ? null : props.quotes;
   const empty = draft.trim().length === 0 && files.length === 0 && !quotes;
   const showStop = busy && empty && !editing;
@@ -173,69 +164,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   const fine = useFinePointer();
 
   useEffect(() => setActive(0), [query]);
-  // Previews of files still in the strip go when the composer does; a removed file revokes its own.
-  const filesRef = useRef(files);
-  filesRef.current = files;
-  useEffect(
-    () => () => {
-      for (const file of filesRef.current) if (file.preview) URL.revokeObjectURL(file.preview);
-    },
-    [],
-  );
 
   const addFiles = (picked: File[]) => {
-    if (editing || picked.length === 0) return;
-    const { accepted, refused } = checkAttachments(picked, files.length);
-    for (const { file, problem } of refused) {
-      toast.error(
-        problem === "tooMany"
-          ? t("chat.composer.tooMany")
-          : t(`chat.composer.${problem}`, { name: file.name }),
-      );
-    }
-    const added: Attached[] = accepted.map((file) => {
-      counter.current += 1;
-      return {
-        key: `${counter.current}-${file.name}`,
-        file,
-        ...(isImageType(file.type) ? { preview: URL.createObjectURL(file) } : {}),
-      };
-    });
-    setFiles((all) => [...all, ...added]);
-    for (const item of added) {
-      upload(item.file).then(
-        (staged) =>
-          setFiles((all) =>
-            all.map((each) =>
-              each.key === item.key
-                ? {
-                    ...each,
-                    staged: {
-                      upload: staged,
-                      local: {
-                        kind: staged.kind,
-                        name: item.file.name,
-                        ...(item.preview ? { preview: item.preview } : {}),
-                      },
-                    },
-                  }
-                : each,
-            ),
-          ),
-        () => {
-          toast.error(t("chat.composer.uploadFailed", { name: item.file.name }));
-          remove(item.key);
-        },
-      );
-    }
+    if (!editing) add(picked);
   };
-
-  const remove = (key: string) =>
-    setFiles((all) => {
-      const gone = all.find((each) => each.key === key);
-      if (gone?.preview) URL.revokeObjectURL(gone.preview);
-      return all.filter((each) => each.key !== key);
-    });
 
   useImperativeHandle(handle, () => ({
     focus: () => ref.current?.focus(),
@@ -248,14 +180,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   const submit = (how?: SendWay) => {
     if (empty) return;
-    if (uploading) {
-      toast(t("chat.composer.stillAdding"));
-      return;
-    }
-    const staged = files.flatMap((file) => (file.staged ? [file.staged] : []));
-    onSubmit(draft, staged, canChoose || how === "background" ? how : undefined);
-    // Previews stay with the sent message; only the strip is cleared.
-    setFiles([]);
+    const staged = take();
+    if (staged) onSubmit(draft, staged, canChoose || how === "background" ? how : undefined);
   };
 
   const pick = (item: PaletteItem) => {

@@ -14,8 +14,6 @@
  * and the tray, and quiet hours show notes without sound.
  */
 import {
-  BudgetNews,
-  DecisionNews,
   desktopAttention,
   desktopCallNote,
   desktopRing,
@@ -38,7 +36,12 @@ import { useRouter } from "@tanstack/react-router";
 import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
-import { refreshDecisionLists } from "@novogent/core/queries";
+import {
+  refreshDecisionLists,
+  useBudgetNews,
+  useDecisionNews,
+  useNoteRules,
+} from "@novogent/core/queries";
 import { useRosterWords } from "@/components/roster/words";
 import { usePageHeld } from "@/lib/page-hold";
 import { sessionQuery } from "@/lib/session";
@@ -387,17 +390,13 @@ export function useDesktopLook(): void {
   }, [resolvedTheme]);
 }
 
+const notify = main && ((note: DesktopNote) => main.notify(note));
+
 /** Connects the signed-in app frame to the desktop app; does nothing in a browser. */
 export function useDesktopShell(roster: RosterState): void {
   const words = useRosterWords();
   const { t } = useTranslation();
-  // The same query as Settings > Notifications on this window, so a change there applies at once.
-  const overview = useQuery({
-    ...orpc.notifications.overview.queryOptions({ input: {} }),
-    enabled: main !== undefined,
-    meta: { ownErrorState: true },
-  });
-  const choices = overview.data ?? (overview.isError ? UNREAD_CHOICES : undefined);
+  const choices = useNoteRules(main !== undefined);
   const router = useRouter();
   const queryClient = useQueryClient();
   const sessionId = useQuery({ ...sessionQuery, enabled: false }).data?.session.id;
@@ -426,8 +425,11 @@ export function useDesktopShell(roster: RosterState): void {
   }, [sessionId, settled, seen, busy]);
   useEffect(() => () => bridge?.setRest?.(null), [sessionId]);
 
-  useDesktopDecisions(choices);
-  useDesktopBudget(choices);
+  // Named as the Decisions screens name them: a Bot made a moment ago may still carry its profile
+  // name in the roster, which a hidden window does not refresh.
+  const botName = useBotNames();
+  useDecisionNews(choices, botName, notify);
+  useBudgetNews(choices, botName, notify);
 
   // The same query as the rail's colour, so a new name, colour or logo reaches the switchers at once.
   const appearance = useQuery({
@@ -494,13 +496,9 @@ export function useDesktopCalls(
   onNotAsked: (botId: string) => void,
 ): void {
   const { t } = useTranslation();
-  const overview = useQuery({
-    ...orpc.notifications.overview.queryOptions({ input: {} }),
-    enabled: main !== undefined,
-    meta: { ownErrorState: true },
-  });
+  const read = useNoteRules(main !== undefined);
   const choices = useRef<NoteChoices>(UNREAD_CHOICES);
-  choices.current = overview.data ?? UNREAD_CHOICES;
+  choices.current = read ?? UNREAD_CHOICES;
   useEffect(() => {
     const say: CallTranslate = (key, values) => t(key, values ?? {});
     main?.ring?.(call && desktopRing(call, say, true));
@@ -516,52 +514,6 @@ export function useDesktopCalls(
       if (note) main.notify(note);
     });
   }, [t]);
-}
-
-/** A native note when a budget starts telling people or stops Bots while the app runs. */
-function useDesktopBudget(choices: NoteChoices | undefined): void {
-  const { t, i18n } = useTranslation();
-  const botName = useBotNames();
-  const state = useQuery({
-    ...orpc.budget.state.queryOptions(),
-    enabled: main !== undefined,
-    meta: { ownErrorState: true },
-  });
-  const news = useRef<BudgetNews | null>(null);
-
-  useEffect(() => {
-    if (!main || !choices || !state.data) return;
-    news.current ??= new BudgetNews();
-    const say: NoteTranslate = (key, values) => t(key, values ?? {});
-    const language = i18n.resolvedLanguage ?? i18n.language;
-    for (const note of news.current.hear(state.data, choices, botName, say, language))
-      main.notify(note);
-  }, [state.data, choices, botName, t, i18n.resolvedLanguage, i18n.language]);
-}
-
-/**
- * A native note for each decision that starts waiting while the app runs; a button on it answers
- * through this page, signed in as the person.
- */
-function useDesktopDecisions(choices: NoteChoices | undefined): void {
-  const { t } = useTranslation();
-  // Named as the Decisions screens name them: a Bot made a moment ago may still carry its profile
-  // name in the roster, which a hidden window does not refresh.
-  const botName = useBotNames();
-  const pending = useQuery({
-    ...orpc.company.waiting.queryOptions(),
-    enabled: main !== undefined,
-    meta: { ownErrorState: true },
-  });
-  const news = useRef<DecisionNews | null>(null);
-
-  useEffect(() => {
-    if (!main || !choices || !pending.data) return;
-    news.current ??= new DecisionNews();
-    const say: NoteTranslate = (key, values) => t(key, values ?? {});
-    for (const note of news.current.hear(pending.data.decisions, choices, botName, say))
-      main.notify(note);
-  }, [pending.data, choices, botName, t]);
 }
 
 /**

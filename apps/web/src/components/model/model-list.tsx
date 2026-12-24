@@ -18,16 +18,17 @@ import { Button, buttonVariants, iconButtonVariants } from "@novogent/ui/compone
 import { Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, Pin, Search } from "lucide-react";
-import { useMemo, useState, type KeyboardEvent } from "react";
-import { toast } from "sonner";
+import { useState, type KeyboardEvent } from "react";
 
 import { useBackAt } from "@/components/settings/plan-line";
 import { EmptyState } from "@/components/states";
-import { changeCached } from "@novogent/core/queries";
-import { client, orpc } from "@/utils/orpc";
+import { useModelPrice, usePinModel } from "@novogent/core/queries";
+import { orpc } from "@/utils/orpc";
+
+export { usePriceFormat } from "@novogent/core/queries";
 
 /** A choice above every model, such as Automatic or "Same as Ada". */
 export interface LeadChoice {
@@ -76,29 +77,6 @@ export function ModelWarnings({
       </Button>
     </div>
   );
-}
-
-/** Dollars as the reader's language writes them, to three significant digits ("$0.075", "$15"). */
-export function useMoney(): Intl.NumberFormat {
-  const { i18n } = useTranslation();
-  return useMemo(
-    () =>
-      new Intl.NumberFormat(i18n.language, {
-        style: "currency",
-        currency: "USD",
-        maximumSignificantDigits: 3,
-      }),
-    [i18n.language],
-  );
-}
-
-function usePrice() {
-  const { t } = useTranslation();
-  const money = useMoney();
-  return (price: NonNullable<ModelInfo["price"]>) =>
-    price.input === 0 && price.output === 0
-      ? t("models.free")
-      : t("models.price", { input: money.format(price.input), output: money.format(price.output) });
 }
 
 /**
@@ -179,37 +157,13 @@ export function ModelList({
   initialQuery?: string;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const settings = useBotModelSearch(botId);
-  const describe = usePrice();
+  const describe = useModelPrice();
+  const pin = usePinModel(botId, options.pins);
   const backAt = useBackAt();
   const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const key = orpc.models.options.queryKey({ input: { botId } });
-
-  const pin = async (pick: ModelPick, pinned: boolean) => {
-    const k = pinKey(pick);
-    const before =
-      (
-        await changeCached<ModelOptions>(queryClient, key, (data) => ({
-          ...data,
-          pins: [...data.pins.filter((p) => p !== k), ...(pinned ? [k] : [])],
-        }))
-      )?.pins ?? options.pins;
-    try {
-      const { pins } = await client.models.pin({ botId, ...pick, pinned });
-      queryClient.setQueryData<ModelOptions>(key, (data) => (data ? { ...data, pins } : data));
-      void queryClient.invalidateQueries({ queryKey: orpc.models.options.key() });
-    } catch {
-      queryClient.setQueryData<ModelOptions>(key, (data) =>
-        data ? { ...data, pins: before } : data,
-      );
-      toast.error(
-        t(pinned ? "models.pinFailed" : "models.unpinFailed", { model: prettyModel(pick.model) }),
-      );
-    }
-  };
 
   const owner = access.data?.superadmin === true && settings !== null;
   const count = modelCount(options.groups);

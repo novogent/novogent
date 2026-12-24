@@ -397,6 +397,7 @@ test("a question reaches the server with the frame's grant, and a used-up day is
 test("a page keeps files as its app, and gets a photo only from the person and one at a time", async () => {
   const posted: AppHostMessage[] = [];
   const puts: { app: string; grant: string; collection: string; file: File }[] = [];
+  const saved: [string, number][] = [];
   let give: (file: File | null) => void = () => undefined;
   const host = createAppHost({
     client: {
@@ -432,6 +433,7 @@ test("a page keeps files as its app, and gets a photo only from the person and o
     fonts: async () => [],
     followRecords: () => () => undefined,
     capture: () => new Promise((resolve) => (give = resolve)),
+    save: (name, file) => saved.push([name, file.size]),
   });
   const turn = () => new Promise((resolve) => setTimeout(resolve, 0));
   const result = (id: number) =>
@@ -443,7 +445,9 @@ test("a page keeps files as its app, and gets a photo only from the person and o
   host.receive({ ...upload, id: 3, file: new Blob([new Uint8Array(25 * 1024 * 1024 + 1)]) });
   host.receive({ type: "novogent:capture", id: 4, kind: "photo" });
   host.receive({ type: "novogent:capture", id: 5, kind: "photo" });
+  host.receive({ type: "novogent:save", name: "list.csv", file: new Blob(["a,b"]) });
   await turn();
+  assert.deepEqual(saved, [["list.csv", 3]]);
   assert.deepEqual(
     puts.map(({ app, collection, file }) => [app, collection, file.name, file.type]),
     [["claims", "receipts", "a.txt", "text/plain"]],

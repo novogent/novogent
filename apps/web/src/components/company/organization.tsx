@@ -3,26 +3,27 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import type { BudgetState } from "@novogent/api/schemas/budget";
 import {
   MEMBER_KEEPS_MAX,
-  type HandOverResult,
   type Organization,
   type OrgMember,
 } from "@novogent/api/schemas/organization";
+import { keepsLine, linkDirection, type OrgBranch, type RosterRow } from "@novogent/core";
 import {
-  keepsLine,
-  keptBy,
-  managerChoices,
-  orgOrder,
-  orgTree,
-  type OrgBranch,
-  type RosterRow,
-} from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+  chartShape,
+  type ChartView,
+  MEMBER_TITLE_MAX,
+  useCrew,
+  useHandOver,
+  useIdleLine,
+  useMemberDetail,
+  useMemberForm,
+  useStateCounts,
+  useTitleLine,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, MainActionIcon, mainActionClass } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
@@ -31,14 +32,14 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
-import { linkDirection, LinkTag } from "@/components/company/bot-links";
+import { LinkTag } from "@/components/company/bot-links";
 import { BudgetMeter, useMoney } from "@/components/company/budget";
-import { rereadMemories } from "@/components/memory/learned-facts";
 import { PersonMark } from "@/components/person-mark";
 import { NeedTag, PresenceDot, showsStateDot, STATE_DOT } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
+
+export { rereadHandedOver, useCrew, type ChartView } from "@novogent/core/queries";
 
 /** A person's picture or the first letter of their name on a quiet disc; a Bot shows its face. */
 export function MemberMark({ member, bot }: { member: OrgMember; bot: Bot | undefined }) {
@@ -57,76 +58,6 @@ export function MemberMark({ member, bot }: { member: OrgMember; bot: Bot | unde
       className="size-7 bg-fill-2 text-subhead text-ink-2"
     />
   );
-}
-
-/** What the chart shows beside each member: the Bots, what each is doing now, and who is reading. */
-export interface ChartView {
-  chart: Organization;
-  bots: ReadonlyMap<string, Bot>;
-  rows: ReadonlyMap<string, RosterRow>;
-  /** The signed-in person's member key. */
-  self: string | null;
-  /** The time the roster rows were worked out at, for relative times. */
-  now: number;
-}
-
-/**
- * The chart as it is drawn: a spine of cards down its middle, then the branches its columns start
- * from. The spine opens with the one member at the top, or the owner when several are and the
- * owner reports to no one; the others with no line then hang from the owner, the company's head.
- * It runs on through each member that alone holds the level below and leads a team of its own.
- */
-function chartShape(chart: Organization): { spine: OrgBranch[]; columns: OrgBranch[] } {
-  const tree = orgTree(chart.members);
-  const owners = tree.filter((branch) => branch.member.superadmin);
-  const head =
-    tree.length === 1
-      ? tree[0]
-      : owners.length === 1 && owners[0]
-        ? {
-            member: owners[0].member,
-            reports: [...owners[0].reports, ...tree.filter((branch) => branch !== owners[0])],
-          }
-        : undefined;
-  if (!head) return { spine: [], columns: tree };
-  const spine = [head];
-  let level = head.reports;
-  while (level.length === 1 && level[0] && level[0].reports.length > 0) {
-    spine.push(level[0]);
-    level = level[0].reports;
-  }
-  return { spine, columns: level };
-}
-
-/** Whether the chart draws `member` at its very top: the spine's head, or one of several there. */
-function drawnAtTop(chart: Organization, member: OrgMember): boolean {
-  const { spine, columns } = chartShape(chart);
-  return spine.length > 0
-    ? spine[0]?.member.key === member.key
-    : columns.some((branch) => branch.member.key === member.key);
-}
-
-/** "7 Bots · 3 people", "2 Bots" or "1 person" for a group of members; null for none. */
-export function useCrew(): (members: readonly OrgMember[]) => string | null {
-  const { t } = useTranslation();
-  return (members) => {
-    const people = members.filter((member) => member.kind === "person").length;
-    const bots = members.length - people;
-    const botWords = t("company.botCount", { count: bots });
-    const peopleWords = t("company.peopleCount", { count: people });
-    if (bots > 0 && people > 0)
-      return t("company.headcount", { bots: botWords, people: peopleWords });
-    return bots > 0 ? botWords : people > 0 ? peopleWords : null;
-  };
-}
-
-/** A member's line under their name: a person's title, a Bot's purpose, and "you" for the reader. */
-function useTitleLine(view: ChartView): (member: OrgMember) => string {
-  const { t } = useTranslation();
-  return (member) => {
-    const title = member.title ?? t("company.organization.noTitle");
-    return member.key === view.self ? t("company.organization.you", { title }) : title;
-  };
 }
 
 const FACE_DISC = {
@@ -191,8 +122,8 @@ function OwnerTag() {
  * tag, with when it asked; or how long it has rested. On a picked card the lime's ink holds it.
  */
 function BotNow({ row, now, picked = false }: { row: RosterRow; now: number; picked?: boolean }) {
-  const { t } = useTranslation();
   const words = useRosterWords();
+  const idle = useIdleLine(words);
   const quiet = cn("truncate", picked ? "text-highlight-ink/60" : "text-ink-3");
   if (row.subtitle.kind === "ask")
     return (
@@ -213,35 +144,20 @@ function BotNow({ row, now, picked = false }: { row: RosterRow; now: number; pic
     );
   if (row.face === "offline")
     return <span className={quiet}>{words.subtitle({ kind: "unreachable" })}</span>;
-  return (
-    <span className={quiet}>
-      {row.at !== null
-        ? t("company.organization.idleSince", { when: words.time(row.at, now) })
-        : t("company.organization.idle")}
-    </span>
-  );
+  return <span className={quiet}>{idle(row, now)}</span>;
 }
+
+const COUNT_DOT = {
+  working: "bg-success",
+  waiting: "bg-warning",
+  idle: "ring-[1.5px] ring-ink-3 ring-inset",
+} as const;
 
 /** How many Bots of the chart work, wait for a person and rest, each beside its dot. */
 export function StateCounts({ view }: { view: ChartView }) {
   const { t } = useTranslation();
-  const rows = view.chart.members
-    .filter((member) => member.kind === "bot")
-    .flatMap((member) => view.rows.get(member.ref) ?? []);
-  if (rows.length === 0) return null;
-  const working = rows.filter((row) => keptBy("working", row.face)).length;
-  const waiting = rows.filter((row) => keptBy("waiting", row.face)).length;
-  const idle = rows.filter((row) => row.face === "idle" || row.face === "done").length;
-  const items = [
-    { key: "working", label: t("roster.filter.working"), count: working, dot: "bg-success" },
-    { key: "waiting", label: t("roster.filter.waitingForYou"), count: waiting, dot: "bg-warning" },
-    {
-      key: "idle",
-      label: t("company.organization.idle"),
-      count: idle,
-      dot: "ring-[1.5px] ring-ink-3 ring-inset",
-    },
-  ];
+  const items = useStateCounts(view);
+  if (items.length === 0) return null;
   return (
     <ul aria-label={t("company.organization.states")} className="flex h-8.5 items-center gap-4">
       {items.map((item) => (
@@ -250,7 +166,7 @@ export function StateCounts({ view }: { view: ChartView }) {
           data-state-count={item.key}
           className="flex items-center gap-1.75 text-footnote text-ink-2 compact:text-subhead"
         >
-          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", item.dot)} />
+          <span aria-hidden className={cn("size-2 shrink-0 rounded-full", COUNT_DOT[item.key])} />
           {item.label}
           <span className="text-ink-3 tabular-nums">{item.count}</span>
         </li>
@@ -840,60 +756,17 @@ export function MemberDetail({
   onHandOver: (member: OrgMember) => void;
   onAccess: (member: OrgMember) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const words = useRosterWords();
+  const { t } = useTranslation();
   const money = useMoney();
   const titleLine = useTitleLine(view);
   const { chart } = view;
-  const row = member.kind === "bot" ? view.rows.get(member.ref) : undefined;
-  const manager = member.reportsTo
-    ? chart.members.find((each) => each.key === member.reportsTo)
-    : undefined;
-  const team = chart.members.filter((each) => each.reportsTo === member.key);
-  const keeps = member.keeps ? keepsLine(member.keeps).split("; ") : [];
-  const leads = chart.teams.includes(member.key);
-
-  const status = (() => {
-    if (member.kind === "person") {
-      const who =
-        member.key === view.self
-          ? t("company.organization.detail.you")
-          : t("company.organization.detail.person");
-      return member.superadmin ? t("company.organization.detail.ownerToo", { who }) : who;
-    }
-    if (!row) return null;
-    if (row.subtitle.kind === "ask") return words.need(row.subtitle.need);
-    if (
-      row.face === "offline" ||
-      row.subtitle.kind === "activity" ||
-      row.subtitle.kind === "elsewhere"
-    )
-      return words.subtitle(row.face === "offline" ? { kind: "unreachable" } : row.subtitle);
-    return row.at !== null
-      ? t("company.organization.idleSince", { when: words.time(row.at, view.now) })
-      : t("company.organization.idle");
-  })();
+  const { row, status, reportsTo, team, keeps, spend, leads } = useMemberDetail(
+    view,
+    member,
+    budget,
+    useRosterWords(),
+  );
   const dot = row && showsStateDot(row.face) ? STATE_DOT[row.face] : null;
-
-  const spend = (() => {
-    if (!budget) return null;
-    if (member.kind === "bot") {
-      const own = budget.bots.find((each) => each.botId === member.ref);
-      const rule = budget.rules.find((each) => each.botId === member.ref);
-      return {
-        label: t("company.organization.detail.spent"),
-        cents: Math.round((own?.spent ?? 0) * 100),
-        rule,
-      };
-    }
-    const owned = budget.teams.find((each) => each.lead === member.key);
-    if (!owned) return null;
-    return {
-      label: t("company.organization.detail.teamSpent"),
-      cents: Math.round(owned.spent * 100),
-      rule: budget.rules.find((each) => each.team === member.key),
-    };
-  })();
 
   return (
     <div data-member-detail={member.key} className="flex flex-col gap-4.5">
@@ -913,20 +786,9 @@ export function MemberDetail({
         ) : null}
       </div>
       <dl className="flex flex-col gap-3.5 pt-3.5 hairline-t">
-        <DetailTerm label={t("company.organization.sheet.reportsTo")}>
-          {manager
-            ? `${manager.name} · ${manager.title ?? t("company.organization.noTitle")}`
-            : drawnAtTop(chart, member)
-              ? t("company.organization.detail.top")
-              : t("company.organization.detail.noLine")}
-        </DetailTerm>
-        {team.length > 0 ? (
-          <DetailTerm label={t("company.organization.detail.team")}>
-            {joinList(
-              team.map((each) => each.name),
-              i18n.language,
-            )}
-          </DetailTerm>
+        <DetailTerm label={t("company.organization.sheet.reportsTo")}>{reportsTo}</DetailTerm>
+        {team ? (
+          <DetailTerm label={t("company.organization.detail.team")}>{team}</DetailTerm>
         ) : null}
         {keeps.length > 0 ? (
           <div>
@@ -1045,37 +907,11 @@ export function MemberSheet({
   member: OrgMember;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const formId = useId();
-  const [title, setTitle] = useState(member.kind === "person" ? (member.title ?? "") : "");
-  const [reportsTo, setReportsTo] = useState(member.reportsTo ?? "");
-  const [keeps, setKeeps] = useState(member.keeps ?? "");
-  const choices = managerChoices(chart.members, member.key);
-  const save = useMutation({
-    mutationFn: () =>
-      client.organization.set({
-        key: member.key,
-        reportsTo: reportsTo === "" ? null : reportsTo,
-        ...(member.kind === "person"
-          ? { title: title.trim() === "" ? null : title.trim() }
-          : { keeps: keeps.trim() === "" ? null : keeps.trim() }),
-      }),
-    onSuccess: (next) => {
-      queryClient.setQueryData(orpc.organization.chart.queryKey(), next);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      toast(t("company.organization.sheet.saved"));
-      onOpenChange(false);
-    },
-    onError: (error) =>
-      toast.error(
-        error instanceof ORPCError && error.code === "CYCLE"
-          ? t("company.organization.sheet.loop")
-          : t("company.organization.sheet.saveFailed"),
-      ),
-  });
+  const form = useMemberForm(chart, member, () => onOpenChange(false));
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    if (!save.isPending) save.mutate();
+    form.save();
   };
 
   return (
@@ -1085,8 +921,8 @@ export function MemberSheet({
       title={t("company.organization.sheet.title", { name: member.name })}
       description={t("company.organization.sheet.explain", { name: member.name })}
       footer={
-        <Button variant="primary" size="lg" type="submit" form={formId} busy={save.isPending}>
-          {save.isPending
+        <Button variant="primary" size="lg" type="submit" form={formId} busy={form.saving}>
+          {form.saving
             ? t("company.organization.sheet.saving")
             : t("company.organization.sheet.save")}
         </Button>
@@ -1103,10 +939,10 @@ export function MemberSheet({
                 id={id}
                 name="title"
                 autoComplete="organization-title"
-                maxLength={80}
-                value={title}
+                maxLength={MEMBER_TITLE_MAX}
+                value={form.title}
                 aria-describedby={describedBy}
-                onChange={(event) => setTitle(event.target.value)}
+                onChange={(event) => form.setTitle(event.target.value)}
               />
             )}
           </Field>
@@ -1127,9 +963,9 @@ export function MemberSheet({
                   name="keeps"
                   rows={4}
                   maxLength={MEMBER_KEEPS_MAX}
-                  value={keeps}
+                  value={form.keeps}
                   aria-describedby={describedBy}
-                  onChange={(event) => setKeeps(event.target.value)}
+                  onChange={(event) => form.setKeeps(event.target.value)}
                 />
               )}
             </Field>
@@ -1137,31 +973,13 @@ export function MemberSheet({
         )}
         <ChoiceList
           legend={t("company.organization.sheet.reportsTo")}
-          value={reportsTo}
-          onChange={setReportsTo}
-          options={[
-            {
-              value: "",
-              label: t("company.organization.sheet.nobody"),
-              hint: t("company.organization.sheet.nobodyHint"),
-            },
-            ...choices.map((choice) => ({
-              value: choice.key,
-              label: choice.name,
-              hint: choice.title ?? t("company.organization.noTitle"),
-            })),
-          ]}
+          value={form.reportsTo}
+          onChange={form.setReportsTo}
+          options={form.options}
         />
       </form>
     </Sheet>
   );
-}
-
-/** Rereads what a hand-over, or its undo, moved: the chart, the budgets and the memories. */
-export function rereadHandedOver(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() });
-  void queryClient.invalidateQueries({ queryKey: orpc.budget.key() });
-  void rereadMemories(queryClient);
 }
 
 /**
@@ -1181,47 +999,9 @@ export function HandOverSheet({
   member: OrgMember;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [to, setTo] = useState("");
-  const [factsLeft, setFactsLeft] = useState(0);
-  const lead = chart.members.find((each) => each.key === to);
-  const choices = orgOrder(chart.members)
-    .map((node) => node.member)
-    .filter((each) => each.key !== member.key);
-  const handOver = useMutation({
-    mutationFn: () => client.organization.handOver({ from: member.key, to }),
-    onSuccess: (result: HandOverResult) => {
-      queryClient.setQueryData(orpc.organization.chart.queryKey(), result.chart);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      rereadHandedOver(queryClient);
-      const names = { from: member.name, to: lead?.name ?? "" };
-      const summary = [
-        result.lines > 0 ? t("company.organization.handOver.lines", { count: result.lines }) : null,
-        result.budget === "moved" ? t("company.organization.handOver.budgetMoved") : null,
-        result.budget === "kept" ? t("company.organization.handOver.budgetKept", names) : null,
-        result.facts > 0 ? t("company.organization.handOver.facts", { count: result.facts }) : null,
-        result.factsLeft > 0
-          ? t("company.organization.handOver.factsLeft", { count: result.factsLeft })
-          : null,
-      ].filter(Boolean);
-      toast(t("company.organization.handOver.done", names), {
-        description: summary.length > 0 ? summary.join(" ") : undefined,
-      });
-      setFactsLeft(result.factsLeft);
-      if (result.factsLeft === 0) onOpenChange(false);
-    },
-    onError: (error) =>
-      toast.error(
-        !(error instanceof ORPCError)
-          ? t("company.organization.handOver.failed")
-          : error.code === "NOTHING_TO_HAND_OVER"
-            ? t("company.organization.handOver.nothing", { name: member.name })
-            : error.code === "CYCLE"
-              ? t("company.organization.sheet.loop")
-              : error.code === "NOT_FOUND"
-                ? t("company.organization.handOver.missing")
-                : t("company.organization.handOver.failed"),
-      ),
+  const { to, setTo, lead, factsLeft, options, busy, run } = useHandOver(chart, member, {
+    onDone: () => onOpenChange(false),
+    onMoved: (title, description) => toast(title, { description }),
   });
 
   return (
@@ -1236,12 +1016,10 @@ export function HandOverSheet({
           size="lg"
           data-action="hand-over"
           disabled={!lead}
-          busy={handOver.isPending}
-          onClick={() => {
-            if (lead && !handOver.isPending) handOver.mutate();
-          }}
+          busy={busy}
+          onClick={run}
         >
-          {handOver.isPending
+          {busy
             ? t("company.organization.handOver.working")
             : lead
               ? t("company.organization.handOver.actionTo", { to: lead.name })
@@ -1259,11 +1037,7 @@ export function HandOverSheet({
           legend={t("company.organization.handOver.to")}
           value={to}
           onChange={setTo}
-          options={choices.map((choice) => ({
-            value: choice.key,
-            label: choice.name,
-            hint: choice.title ?? t("company.organization.noTitle"),
-          }))}
+          options={options}
         />
       </div>
     </Sheet>

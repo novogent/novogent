@@ -1,12 +1,17 @@
 import {
-  PALETTE_SECTIONS,
   markedPieces,
   paletteKeep,
   paletteMove,
-  paletteResults,
   type PaletteSection,
   type Ranked,
 } from "@novogent/core";
+import {
+  type PaletteRow,
+  paletteSource,
+  type PaletteViewSection,
+  paletteVisit,
+  usePaletteView,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { fieldClass } from "@novogent/ui/components/field";
@@ -20,7 +25,7 @@ import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { EmptyState } from "@/components/states";
 import { useBackdropPress } from "@/lib/backdrop-press";
 
-import { usePaletteEntries, type Lead, type SourceState, type WebEntry } from "./entries";
+import { paletteIcon, usePaletteEntries } from "./entries";
 import { Keys } from "./keys";
 import { usePreferences, useRunTarget } from "./run";
 import { ShortcutsSheet } from "./shortcuts-sheet";
@@ -72,12 +77,6 @@ function PaletteDialog({ open }: { open: boolean }) {
   );
 }
 
-interface ViewSection {
-  section: PaletteSection;
-  items: Ranked<WebEntry>[];
-  state: SourceState;
-}
-
 const retryId = (section: PaletteSection) => `retry:${section}`;
 
 function PaletteBody() {
@@ -97,30 +96,22 @@ function PaletteBody() {
     language: preferences.language,
     keyboard: fine,
   });
-  const typed = query.trim() !== "";
-
-  const results = useMemo(
-    () =>
-      new Map(paletteResults(prepared, query, recents).map((each) => [each.section, each.items])),
-    [prepared, query, recents],
-  );
-  const view = useMemo((): ViewSection[] => {
-    return PALETTE_SECTIONS.flatMap((section) => {
-      const items = results.get(section) ?? [];
-      const state = states[section] ?? "ready";
-      // Before anything is typed only the Bots' own loading shows; a search's sources show theirs.
-      const shown = items.length > 0 || (state !== "ready" && (typed || section === "bots"));
-      return shown ? [{ section, items, state }] : [];
-    });
-  }, [results, states, typed]);
+  // A listbox holds only what can be chosen; a section that is still loading waits beside it.
+  const { typed, loading, choosable, pending, missing, nothing, count } = usePaletteView({
+    prepared,
+    states,
+    partial,
+    query,
+    recents,
+  });
 
   const ids = useMemo(
     () =>
-      view.flatMap((section) => [
+      choosable.flatMap((section) => [
         ...section.items.map((item) => item.entry.id),
         ...(section.state === "failed" ? [retryId(section.section)] : []),
       ]),
-    [view],
+    [choosable],
   );
   const active = paletteKeep(ids, activeId);
   const optionId = (id: string) => `${listId}-${encodeURIComponent(id)}`;
@@ -134,17 +125,16 @@ function PaletteBody() {
 
   const choose = (id: string | null) => {
     if (!id) return;
-    const failed = view.find((section) => retryId(section.section) === id);
+    const failed = choosable.find((section) => retryId(section.section) === id);
     if (failed) {
       retry(failed.section);
       return;
     }
-    const entry = view
+    const entry = choosable
       .flatMap((section) => section.items)
       .find((item) => item.entry.id === id)?.entry;
     if (!entry || entry.target.kind === "retry") return;
-    // A found topic or passage counts as a visit to its Bot.
-    rememberRecent(entry.target.kind === "chat" ? `chat:${entry.target.botId}` : entry.id);
+    rememberRecent(paletteVisit(entry));
     closeLayer();
     run(entry.target);
   };
@@ -160,20 +150,7 @@ function PaletteBody() {
     }
   };
 
-  const loading = view.some((section) => section.state === "loading");
-  // A listbox holds only what can be chosen; a section that is still loading waits beside it.
-  const choosable = view.filter(
-    (section) => section.items.length > 0 || section.state === "failed",
-  );
-  const pending = view.filter(
-    (section) => section.items.length === 0 && section.state === "loading",
-  );
-  const missing = PALETTE_SECTIONS.filter(
-    (section) => partial[section] && !results.get(section)?.length,
-  );
-  const nothing = typed && ids.length === 0 && !loading && !missing.length;
   const listed = choosable.length > 0;
-  const count = view.reduce((sum, section) => sum + section.items.length, 0);
 
   return (
     <div className="flex h-full max-h-[inherit] flex-col">
@@ -275,9 +252,6 @@ function PaletteBody() {
   );
 }
 
-const sourceWords = (section: PaletteSection) =>
-  section === "routines" || section === "messages" ? section : "bots";
-
 const headClass =
   "px-5 pt-1 pb-1 text-footnote font-semibold text-ink-2 min-[900px]:px-4 min-[900px]:text-caption";
 
@@ -292,7 +266,7 @@ function PendingSection({ section }: { section: PaletteSection }) {
       </h2>
       <p className="mx-2 flex min-h-11 items-center gap-3 px-2.5 text-footnote text-ink-2">
         <span aria-hidden className="size-7 flex-none animate-pulse rounded-md bg-fill-2" />
-        {t(`palette.loading.${sourceWords(section)}`)}
+        {t(`palette.loading.${paletteSource(section)}`)}
       </p>
     </section>
   );
@@ -315,7 +289,7 @@ function SectionView({
   onHover,
   onChoose,
 }: {
-  section: ViewSection;
+  section: PaletteViewSection;
   partial: string | undefined;
   active: string | null;
   optionId: (id: string) => string;
@@ -357,7 +331,7 @@ function SectionView({
           >
             <RotateCw className="size-4" strokeWidth={2} />
           </span>
-          {t(`palette.failed.${sourceWords(section.section)}`)}
+          {t(`palette.failed.${paletteSource(section.section)}`)}
         </div>
       ) : null}
       <PartialNote text={partial} />
@@ -373,7 +347,7 @@ function Row({
   onHover,
   onChoose,
 }: {
-  item: Ranked<WebEntry>;
+  item: Ranked<PaletteRow>;
   id: string;
   active: boolean;
   fine: boolean;
@@ -392,7 +366,7 @@ function Row({
       onClick={() => onChoose(entry.id)}
       className="mx-2 flex min-h-11 cursor-default items-center gap-3 rounded-lg px-2.5 py-1.5 select-none aria-selected:bg-fill-2 active:bg-fill-2 pointer-coarse:min-h-13"
     >
-      <LeadView lead={entry.lead} />
+      <LeadView entry={entry} />
       <span className="min-w-0 flex-1">
         <span className="flex items-baseline gap-2">
           {entry.iconMask ? (
@@ -451,7 +425,7 @@ function Row({
   );
 }
 
-function LeadView({ lead }: { lead: Lead }) {
+function LeadView({ entry: { lead, target } }: { entry: PaletteRow }) {
   if (lead.kind === "face") {
     return (
       <BotFace
@@ -463,7 +437,7 @@ function LeadView({ lead }: { lead: Lead }) {
       />
     );
   }
-  const Icon = lead.icon;
+  const Icon = paletteIcon(target);
   if (lead.hue === null) {
     return (
       <span

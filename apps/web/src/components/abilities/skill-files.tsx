@@ -1,14 +1,13 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { SkillDetail } from "@novogent/api/schemas/abilities";
 import { fileSize } from "@novogent/core";
+import { useSkillFile } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ButtonRow, ListGroup } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /**
  * The files beside a piece of know-how, each opening as plain text: sharing it hands them to
@@ -52,11 +51,7 @@ export function SkillFiles({ botId, detail }: { botId: string; detail: SkillDeta
 
 function FileText(input: { botId: string; name: string; version: string; path: string }) {
   const { t } = useTranslation();
-  const file = useQuery({
-    ...orpc.abilities.skillFile.queryOptions({ input }),
-    retry: false,
-    meta: { ownErrorState: true },
-  });
+  const file = useSkillFile(input);
   if (file.isPending) return <ListSkeleton rows={4} />;
   if (file.isError)
     return (

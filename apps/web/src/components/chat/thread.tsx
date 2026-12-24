@@ -8,6 +8,7 @@ import { memo } from "react";
 import { useBotRights } from "@/components/bot-page/rights";
 import { DecisionMadeLine } from "@/components/company/decisions";
 
+import { HelpersBack } from "./helpers";
 import { UserMessage } from "./message";
 import { RestoreLine } from "./restore";
 import { RoutineResult } from "./routine-result";
@@ -215,6 +216,8 @@ export const Thread = memo(function Thread({
                   dimmed={dimmed}
                 />
               ) : null;
+            if (entry.origin === "helpers" && entry.helpers?.length)
+              return <HelpersBack key={entry.id} helpers={entry.helpers} dimmed={dimmed} />;
             return (
               <p
                 key={entry.id}

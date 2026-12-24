@@ -1,9 +1,8 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { usePinOrder } from "@novogent/core/queries";
 import type { ReactNode } from "react";
 
 import { DragArea, useSortItem } from "@/lib/drag";
-
-import { usePinOrder } from "./use-topics";
 
 // Pinned topics dragged into the person's own order. Only a pointer drags: a topic's menu moves it
 // up or down for the keyboard and a finger (WCAG 2.5.7).

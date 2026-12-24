@@ -1,51 +1,28 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
-import { startOfToday } from "@novogent/core";
+import {
+  type BotPlaces,
+  RECENT_SHOWN,
+  useFilesOverview,
+  useFileTime,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Folder, FolderPlus } from "lucide-react";
-import { useMemo } from "react";
 
 import { FaceRow } from "@/components/group/faces";
 import { Section } from "@/components/page";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { EntryRow, type EntryHandlers } from "./entries";
 import { cardRows, HandedRow } from "./handed-over";
-import type { BotPlaces } from "./places";
-import { botOfFolder, useCollator, useFileTime } from "./shared";
 
-/** How many rows each list of the overview shows before "See all". */
+/** How many files handed over show before "See all". */
 const HANDED_SHOWN = 3;
-const RECENT_SHOWN = 4;
 /** How many Bots' faces the Bots card stacks before a count of the rest. */
 const FACES = 3;
-
-/** The words under the Work title on a phone: how many files there are and how many changed today. */
-export function useFilesSummary(enabled: boolean): string | null {
-  const { t } = useTranslation();
-  // Fixed once, so the list is not read again on every render.
-  const since = useMemo(() => startOfToday(Date.now()), []);
-  const every = useQuery({
-    ...orpc.files.find.queryOptions({ input: { under: "", sort: "recent", limit: RECENT_SHOWN } }),
-    enabled,
-    meta: { ownErrorState: true },
-  });
-  const today = useQuery({
-    ...orpc.files.find.queryOptions({ input: { under: "", since, limit: 1 } }),
-    enabled,
-    meta: { ownErrorState: true },
-  });
-  if (!every.data) return null;
-  const files = t("files.summary.files", { count: every.data.total });
-  return today.data?.total
-    ? `${files} · ${t("files.summary.today", { count: today.data.total })}`
-    : files;
-}
 
 const tile = "flex h-26 w-33 flex-none flex-col justify-between rounded-2xl bg-elevated p-3.5";
 const tileName = "truncate font-heading text-subhead leading-5";
@@ -134,23 +111,7 @@ export function FilesOverview({
   onNewFolder: () => void;
 }) {
   const { t } = useTranslation();
-  const collator = useCollator();
-  const root = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path: "" } }),
-    meta: { ownErrorState: true },
-  });
-  const botFolders = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path: BOTS_FOLDER } }),
-    meta: { ownErrorState: true },
-  });
-  const recent = useQuery({
-    ...orpc.files.find.queryOptions({ input: { under: "", sort: "recent", limit: RECENT_SHOWN } }),
-    meta: { ownErrorState: true },
-  });
-  const handed = useQuery({
-    ...orpc.files.handedOver.queryOptions(),
-    meta: { ownErrorState: true },
-  });
+  const { root, recent, handed, folders, bots: botTiles } = useFilesOverview(places);
 
   if (root.isError)
     return (
@@ -161,17 +122,6 @@ export function FilesOverview({
       />
     );
 
-  const folders = (root.data?.entries ?? [])
-    .filter((entry) => entry.folder && entry.path !== BOTS_FOLDER)
-    .sort((a, b) => collator.compare(a.name, b.name));
-  // The Bots whose folders exist, in the order the places list them.
-  const kept = new Set(
-    (botFolders.data?.entries ?? []).flatMap((entry) => {
-      const id = entry.folder ? botOfFolder(entry.path) : null;
-      return id ? [id] : [];
-    }),
-  );
-  const botTiles = [...places.first, ...places.more].filter((bot) => kept.has(bot.id));
   const rows = { ...handlers, picked: null };
 
   return (

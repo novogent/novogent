@@ -1,25 +1,18 @@
 import type { DecisionView, ReviewItem, ReviewVerdict } from "@novogent/api/schemas/company";
 import { decisionState } from "@novogent/core";
+import { useReview, type ReviewDraft } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton, mainActionClass, MainActionIcon } from "@novogent/ui/components/button";
 import { Textarea } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Check, Pencil, SkipForward, X, type LucideIcon } from "lucide-react";
-import { useId, useState } from "react";
-import { toast } from "sonner";
+import { useId } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { DecisionChat, PLATE, useDecisionWords } from "@/components/company/decisions";
-import { refreshDecisionLists } from "@novogent/core/queries";
 import { ASK_TEXT, AskDone, useAsker } from "@/components/for-you/ask-card";
-import { client, orpc } from "@/utils/orpc";
-
-type Draft = Record<string, { verdict: ReviewVerdict | null; note: string }>;
-type Verdicts = { id: string; verdict: ReviewVerdict; note?: string }[];
 
 const VERDICTS = [
   {
@@ -47,17 +40,8 @@ const VERDICTS = [
   Icon: LucideIcon;
 }[];
 
-/** The ink plate at the head of a waiting decision, in the dark palette's words. */
-
 /** The 52 px round buttons beside the main answer, ringed by a hairline. */
 const RING = "size-13 border border-line text-ink compact:size-13 [&_svg]:size-4.5";
-
-/** Every option has a verdict and every change says what to change. */
-const complete = (items: readonly ReviewItem[], draft: Draft) =>
-  items.every((item) => {
-    const each = draft[item.id];
-    return each?.verdict && (each.verdict !== "change" || each.note.trim() !== "");
-  });
 
 /**
  * Options a Bot asked a person to review, where it asked, in its chat, For you, the Hub or the
@@ -77,58 +61,10 @@ export function ReviewCard({
 }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
-  const queryClient = useQueryClient();
   const hintId = useId();
-  const decision = useQuery({
-    ...orpc.company.decision.queryOptions({ input: { id: decisionId } }),
-    ...(initial ? { initialData: initial, staleTime: 30_000 } : {}),
-    meta: { ownErrorState: true },
-  });
-  const view = decision.data;
-  const items = view?.review ?? [];
-  const waiting = view ? decisionState(view) === "waiting" : true;
+  const review = useReview({ decisionId, initial, botName: words.botName });
+  const { view, items, waiting, editing, ready, busy } = review;
   const asker = useAsker(view?.bot ?? null, view?.createdAt ?? null);
-  const [draft, setDraft] = useState<Draft>({});
-  const [editing, setEditing] = useState(false);
-  const send = useMutation({
-    mutationFn: (verdicts: Verdicts) => client.company.answerReview({ id: decisionId, verdicts }),
-    onSuccess: (answered) => {
-      queryClient.setQueryData(
-        orpc.company.decision.queryKey({ input: { id: decisionId } }),
-        answered,
-      );
-      refreshDecisionLists(orpc, queryClient);
-      toast(
-        t(answered.delivered ? "company.decisions.review.sent" : "company.decisions.notDelivered", {
-          bot: words.botName(answered.bot),
-        }),
-      );
-    },
-    onError: (error) => {
-      void queryClient.invalidateQueries({ queryKey: orpc.company.decision.key() });
-      toast.error(
-        error instanceof ORPCError && error.code === "ALREADY_SETTLED"
-          ? t("company.decisions.alreadySettled")
-          : t("company.decisions.review.failed"),
-      );
-    },
-  });
-  const change = (id: string, next: Partial<Draft[string]>) =>
-    setDraft((was) => ({
-      ...was,
-      [id]: { verdict: was[id]?.verdict ?? null, note: was[id]?.note ?? "", ...next },
-    }));
-  const every = (verdict: ReviewVerdict) =>
-    send.mutate(items.map((item) => ({ id: item.id, verdict })));
-  const sendDraft = () =>
-    send.mutate(
-      items.map((item) => {
-        const each = draft[item.id];
-        const note = each?.note.trim() ?? "";
-        return { id: item.id, verdict: each?.verdict ?? "skip", ...(note ? { note } : {}) };
-      }),
-    );
-  const ready = complete(items, draft);
   const heading = view ? words.title(view) : (title ?? t("company.decisions.review.title"));
   const sum = view ? words.amount(view) : null;
   const author =
@@ -193,7 +129,6 @@ export function ReviewCard({
     );
   }
 
-  const busy = send.isPending;
   return (
     <section
       {...shared}
@@ -291,9 +226,9 @@ export function ReviewCard({
               {editing ? (
                 <Verdict
                   item={item}
-                  value={draft[item.id] ?? { verdict: null, note: "" }}
+                  value={review.draftOf(item.id)}
                   disabled={busy}
-                  onChange={(next) => change(item.id, next)}
+                  onChange={(next) => review.change(item.id, next)}
                 />
               ) : null}
             </li>
@@ -309,7 +244,7 @@ export function ReviewCard({
               disabled={!ready || busy}
               aria-busy={busy || undefined}
               aria-describedby={ready ? undefined : hintId}
-              onClick={sendDraft}
+              onClick={review.sendDrafts}
               className={cn(mainActionClass, "h-13 min-w-0 flex-1 justify-between ps-5 pe-2")}
             >
               <span className="truncate">{t("company.decisions.review.send")}</span>
@@ -321,7 +256,7 @@ export function ReviewCard({
               data-review-all
               disabled={busy}
               aria-busy={busy || undefined}
-              onClick={() => every("approve")}
+              onClick={() => review.every("approve")}
               className={cn(mainActionClass, "h-13 min-w-0 flex-1 justify-between ps-5 pe-2")}
             >
               <span className="truncate">
@@ -339,7 +274,7 @@ export function ReviewCard({
             label={t("company.decisions.review.change")}
             aria-pressed={editing}
             disabled={busy}
-            onClick={() => setEditing((was) => !was)}
+            onClick={review.toggleEditing}
             className={cn(RING, editing && "bg-accent text-accent-ink hover:bg-accent-hover")}
           >
             <Pencil aria-hidden />
@@ -348,7 +283,7 @@ export function ReviewCard({
             data-review-reject
             label={t("company.decisions.review.reject")}
             disabled={busy}
-            onClick={() => every("skip")}
+            onClick={() => review.every("skip")}
             className={RING}
           >
             <X aria-hidden />
@@ -371,9 +306,9 @@ function Verdict({
   onChange,
 }: {
   item: ReviewItem;
-  value: Draft[string];
+  value: ReviewDraft;
   disabled: boolean;
-  onChange: (next: Partial<Draft[string]>) => void;
+  onChange: (next: Partial<ReviewDraft>) => void;
 }) {
   const { t } = useTranslation();
   const noteId = useId();

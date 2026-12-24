@@ -1,8 +1,13 @@
-import type { AppProblem, AppSummary } from "@novogent/api/schemas/apps";
+import type { AppSummary } from "@novogent/api/schemas/apps";
 import { fileSize } from "@novogent/core";
+import {
+  useAppHistory,
+  useAppMaker,
+  useAppProblems,
+  useCollectionName,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Lock, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
@@ -12,7 +17,6 @@ import { useWide } from "@/components/shell/browser";
 import { Notice } from "@/components/states";
 import { useFrameLocale } from "@/lib/page-frame";
 import { useBotNames } from "@/lib/use-bot-names";
-import { orpc } from "@/utils/orpc";
 
 import { AppIcon } from "./app-icon";
 import { AppAsking } from "./asking";
@@ -73,18 +77,6 @@ export function AppList({ apps, current }: { apps: AppSummary[]; current: string
   );
 }
 
-/** Who published a version, in words. */
-function useMaker(): (by: AppSummary["by"]) => string {
-  const { t } = useTranslation();
-  const botName = useBotNames();
-  return (by) =>
-    by.kind === "bot" && by.id
-      ? botName(by.id)
-      : by.kind === "person" && by.name
-        ? by.name
-        : t("apps.someone");
-}
-
 /** One fact of the facts card: its name over its value. */
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -120,16 +112,11 @@ function Pills({ items, empty }: { items: readonly string[]; empty: string }) {
  */
 function Problems({ app }: { app: AppSummary }) {
   const { t } = useTranslation();
-  const words = useRosterWords();
-  const used = useQuery({
-    ...orpc.apps.problems.queryOptions({ input: { name: app.name } }),
-    meta: { ownErrorState: true },
-  });
-  const seen: AppProblem[] = used.data ?? [];
+  const { isPending, seen } = useAppProblems(app);
   if (app.problems.length === 0 && seen.length === 0)
     return (
       <p data-app-problems="none" className="px-1 text-footnote text-ink-2">
-        {used.isPending ? t("common.loading") : t("apps.problems.none")}
+        {isPending ? t("common.loading") : t("apps.problems.none")}
       </p>
     );
   return (
@@ -146,16 +133,11 @@ function Problems({ app }: { app: AppSummary }) {
         </Notice>
       ))}
       {seen.map((problem) => (
-        <Notice key={`${problem.kind}:${problem.message}`} tone="warning" icon={<TriangleAlert />}>
+        <Notice key={problem.key} tone="warning" icon={<TriangleAlert />}>
           <span dir="ltr" className="line-clamp-4 font-mono text-caption break-all">
             {problem.message}
           </span>
-          <span className="mt-1 block text-caption text-ink-2">
-            {t(problem.kind === "call" ? "apps.problems.call" : "apps.problems.error", {
-              count: problem.count,
-              when: words.time(problem.lastAt, Date.now()),
-            })}
-          </span>
+          <span className="mt-1 block text-caption text-ink-2">{problem.line}</span>
         </Notice>
       ))}
     </section>
@@ -169,15 +151,11 @@ function Problems({ app }: { app: AppSummary }) {
 export function AppDetail({ app }: { app: AppSummary }) {
   const { t } = useTranslation();
   const words = useRosterWords();
-  const maker = useMaker();
   const botName = useBotNames();
+  const maker = useAppMaker(botName);
+  const collectionName = useCollectionName();
   const locale = useFrameLocale();
-  const history = useQuery({
-    ...orpc.apps.history.queryOptions({ input: { name: app.name } }),
-    enabled: app.access.opens,
-    meta: { ownErrorState: true },
-  });
-  const versions = history.data?.filter((version) => !version.removed).length;
+  const versions = useAppHistory(app.name, app.access.opens)?.length;
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <AppSharing app={app} />
@@ -193,12 +171,7 @@ export function AppDetail({ app }: { app: AppSummary }) {
             </span>
           </Fact>
           <Fact label={t("apps.facts.collections")}>
-            <Pills
-              items={app.collections.map(({ name, access }) =>
-                access === "shared" ? name : `${name} · ${t(`apps.facts.access.${access}`)}`,
-              )}
-              empty={t("apps.facts.none")}
-            />
+            <Pills items={app.collections.map(collectionName)} empty={t("apps.facts.none")} />
           </Fact>
           <Fact label={t("apps.facts.actions")}>
             <Pills items={app.actions} empty={t("apps.facts.none")} />

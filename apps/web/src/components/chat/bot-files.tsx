@@ -1,6 +1,7 @@
 import { fileCategory } from "@novogent/api/schemas/file-kinds";
 import { botFolder, type FolderEntry } from "@novogent/api/schemas/files";
-import { fileSize } from "@novogent/core";
+import { errorCode, fileSize, nameOf, parentOf, sortEntries, stepToward } from "@novogent/core";
+import { useCollator } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +10,6 @@ import { ChevronLeft, ChevronRight, Folder, FolderOpen } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { FILE_ICONS } from "@/components/files/icons";
-import { errorCode, sortEntries, useCollator } from "@/components/files/shared";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { orpc } from "@/utils/orpc";
@@ -18,17 +18,6 @@ import { openBeside, type PanelFile } from "./panel-file";
 
 const row =
   "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-start text-ink-2 transition-colors duration-100 hover:bg-fill-1 hover:text-ink";
-
-const parentOf = (folder: string) =>
-  folder.includes("/") ? folder.slice(0, folder.lastIndexOf("/")) : "";
-const lastOf = (folder: string) => folder.slice(folder.lastIndexOf("/") + 1);
-
-/** The subfolder of `folder` on the way down to `deeper`, or null when `deeper` is not under it. */
-function stepToward(folder: string, deeper: string): string | null {
-  if (deeper === folder || (folder && !deeper.startsWith(`${folder}/`))) return null;
-  const step = (folder ? deeper.slice(folder.length + 1) : deeper).split("/")[0];
-  return folder ? `${folder}/${step}` : step;
-}
 
 function EntryIcon({ entry }: { entry: FolderEntry }) {
   if (entry.folder)
@@ -95,7 +84,7 @@ export function BotFiles({
 
   const code = listing.isError ? errorCode(listing.error) : null;
   const rootLabel = t("chat.botFiles.root", { name });
-  const parentLabel = parentOf(folder) ? lastOf(parentOf(folder)) : rootLabel;
+  const parentLabel = parentOf(folder) ? nameOf(parentOf(folder)) : rootLabel;
   const entries = sortEntries(listing.data?.entries ?? [], "recent", collator);
   const now = Date.now();
 
@@ -202,7 +191,7 @@ export function BotFiles({
           dir="auto"
           className="min-w-0 flex-1 truncate px-1 text-footnote font-semibold text-ink-2"
         >
-          {folder ? lastOf(folder) : rootLabel}
+          {folder ? nameOf(folder) : rootLabel}
         </h3>
         <Link
           to="/files"

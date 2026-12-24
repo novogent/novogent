@@ -1,49 +1,27 @@
-import { callClock, type CallPhase, type CallProblem, type CallState } from "@novogent/core";
+import {
+  CALL_FACE,
+  CALL_PROBLEM_TEXT,
+  callClock,
+  callStatusKey,
+  isMicProblem,
+  type CallState,
+} from "@novogent/core";
+import { useVoiceStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import type { BotFaceState } from "@novogent/tokens";
 import { Button, IconButton } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, Keyboard, Mic, MicOff, PhoneOff } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { CallLanguage } from "@/components/voice/speech-language";
 import { VoiceSheet } from "@/components/voice/voice-sheet";
-import { orpc } from "@/utils/orpc";
 
 import { CallHalo } from "./call-halo";
 import "./call.css";
 import type { BotCall } from "./use-bot-call";
 
-const FACE: Record<CallPhase, BotFaceState> = {
-  connecting: "idle",
-  listening: "listening",
-  hearing: "listening",
-  transcribing: "thinking",
-  thinking: "thinking",
-  speaking: "speaking",
-  waiting: "waiting",
-  ended: "idle",
-};
-
 /** The face in the middle of the call; the rings of dots start just outside it. */
 const FACE_SIZE = 128;
-
-const PROBLEM_TEXT = {
-  micDenied: "voice.problems.micDenied",
-  micMissing: "voice.problems.micMissing",
-  micBusy: "voice.problems.micBusy",
-  micInsecure: "voice.problems.micInsecure",
-  micFailed: "voice.problems.micFailed",
-  notSetUp: "call.problems.notSetUp",
-  notHeard: "call.problems.notHeard",
-  notSent: "call.problems.notSent",
-  notSpoken: "call.problems.notSpoken",
-  replyFailed: "call.problems.replyFailed",
-  liveFailed: "call.problems.liveFailed",
-} as const satisfies Record<CallProblem, string>;
-
-const isMicProblem = (problem: CallProblem) => PROBLEM_TEXT[problem].startsWith("voice.");
 
 /**
  * A call with a Bot, full screen: its name and the call's time on top, its large live face in rings
@@ -77,12 +55,7 @@ export function CallSurface({
   const [voiceOpen, setVoiceOpen] = useState(false);
   const { state } = call;
   const shown = call.open && !state.folded;
-  const voice = useQuery({
-    ...orpc.voice.status.queryOptions({ input: { botId } }),
-    enabled: call.open,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
+  const voice = useVoiceStatus(botId, call.open);
   // A live voice hears and speaks by itself; the Bot's own voice matters turn by turn only.
   const notSetUp =
     state.problem === "notSetUp" ||
@@ -99,7 +72,10 @@ export function CallSurface({
   }, [shown]);
 
   const problem = notSetUp ? "notSetUp" : state.problem;
-  const status = statusLine(state, activity, working, name, t);
+  const status =
+    working && activity && state.phase === "thinking" && !state.muted
+      ? activity
+      : t(callStatusKey(state), { name });
   const { player } = call;
   const botLevel = useCallback(() => player.current?.level() ?? 0, [player]);
 
@@ -149,7 +125,7 @@ export function CallSurface({
               botId={botId}
               hue={hue}
               size={FACE_SIZE}
-              state={problem && isMicProblem(problem) ? "error" : FACE[state.phase]}
+              state={problem && isMicProblem(problem) ? "error" : CALL_FACE[state.phase]}
               level={state.phase === "speaking" ? botLevel : call.level}
             />
           </CallHalo>
@@ -165,7 +141,7 @@ export function CallSurface({
             ) : null}
           </div>
           {problem ? (
-            <Problem text={t(PROBLEM_TEXT[problem], { name })}>
+            <Problem text={t(CALL_PROBLEM_TEXT[problem], { name })}>
               {problem === "notSetUp" ? (
                 <Button onClick={() => setVoiceOpen(true)}>{t("call.chooseVoice")}</Button>
               ) : isMicProblem(problem) ? (
@@ -232,32 +208,6 @@ export function CallSurface({
       ) : null}
     </dialog>
   );
-}
-
-function statusLine(
-  state: CallState,
-  activity: string | null,
-  working: boolean,
-  name: string,
-  t: ReturnType<typeof useTranslation>["t"],
-): string {
-  if (state.phase === "ended") return t("call.status.ended");
-  if (state.muted) return t("call.status.muted");
-  switch (state.phase) {
-    case "connecting":
-      return t("call.status.connecting");
-    case "listening":
-    case "hearing":
-      return t("call.status.listening");
-    case "transcribing":
-      return t("call.status.transcribing");
-    case "thinking":
-      return working && activity ? activity : t("call.status.thinking");
-    case "speaking":
-      return t("call.status.speaking");
-    case "waiting":
-      return t("call.status.waiting", { name });
-  }
 }
 
 /** The call's time, stopped when it ends. */

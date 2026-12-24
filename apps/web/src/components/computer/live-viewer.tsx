@@ -1,5 +1,21 @@
 import type { AvailableComputer } from "@novogent/api/schemas/computer";
-import { BUTTON, KEYSYM, keysymOfKey, typedBetween, type LiveState } from "@novogent/core";
+import {
+  BUTTON,
+  clickAt,
+  keysymOfKey,
+  KEYSYM,
+  LIVE_START,
+  liveLineKey,
+  liveTitleKey,
+  LONG_PRESS_MS,
+  MOVE_SLOP,
+  pasteInto,
+  pressKey,
+  SCROLL_STEP,
+  typedBetween,
+  type LiveState,
+  type ScreenStream,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -11,11 +27,7 @@ import { toast } from "sonner";
 import { BotFace } from "@/components/bot-face";
 import { useWide } from "@/components/shell/browser";
 
-import { openScreenStream, type ScreenStream } from "./screen-stream";
-
-const LONG_PRESS_MS = 550;
-const SCROLL_STEP_PX = 30;
-const MOVE_SLOP_PX = 10;
+import { openScreenStream } from "./screen-stream";
 
 /** Browser buttons (`PointerEvent.buttons`) as the screen's pointer buttons. */
 const buttonsOf = (buttons: number) =>
@@ -61,7 +73,7 @@ export function LiveViewer({
   const typing = useRef<HTMLInputElement>(null);
   const pasteField = useRef<HTMLInputElement>(null);
   const stream = useRef<ScreenStream | null>(null);
-  const [live, setLive] = useState<LiveState>({ phase: "connecting", attempt: 0 });
+  const [live, setLive] = useState<LiveState>(LIVE_START);
   const [size, setSize] = useState(status.size);
   const [box, setBox] = useState({ width: 0, height: 0 });
   const [keyboard, setKeyboard] = useState(false);
@@ -114,22 +126,12 @@ export function LiveViewer({
     };
   };
 
-  const press = (keysym: number) => {
-    stream.current?.session?.key(keysym, true);
-    stream.current?.session?.key(keysym, false);
-  };
+  const press = (keysym: number) => pressKey(stream.current?.session, keysym);
 
   const paste = (text: string) => {
     const session = stream.current?.session;
     if (!session || !text) return;
-    if (!session.clipboard(text)) {
-      toast.error(t("computer.live.tooLong"));
-      return;
-    }
-    // The page gets a real paste: the text on the screen's clipboard, then Ctrl+V in its browser.
-    session.key(KEYSYM.control, true);
-    press(KEYSYM.v);
-    session.key(KEYSYM.control, false);
+    if (!pasteInto(session, text)) toast.error(t("computer.live.tooLong"));
   };
 
   // Mouse, touch and keys reach the screen only while this page has it (Hermes lets them through
@@ -149,11 +151,8 @@ export function LiveViewer({
       held: boolean;
       timer: ReturnType<typeof setTimeout>;
     } | null = null;
-    const click = (at: { x: number; y: number }, button: number) => {
-      send(at.x, at.y, 0);
-      send(at.x, at.y, button);
-      send(at.x, at.y, 0);
-    };
+    const click = (at: { x: number; y: number }, button: number) =>
+      clickAt(stream.current?.session, at, button);
 
     const down = (event: PointerEvent) => {
       const at = position(event);
@@ -190,18 +189,18 @@ export function LiveViewer({
       }
       if (!touch || touch.id !== event.pointerId) return;
       const far =
-        Math.abs(event.clientX - touch.startX) > MOVE_SLOP_PX ||
-        Math.abs(event.clientY - touch.startY) > MOVE_SLOP_PX;
+        Math.abs(event.clientX - touch.startX) > MOVE_SLOP ||
+        Math.abs(event.clientY - touch.startY) > MOVE_SLOP;
       if (!far && !touch.scrolled) return;
       touch.scrolled = true;
       clearTimeout(touch.timer);
       // A finger dragged up scrolls the page down, as on a phone.
-      while (Math.abs(event.clientY - touch.lastY) >= SCROLL_STEP_PX) {
+      while (Math.abs(event.clientY - touch.lastY) >= SCROLL_STEP) {
         const upward = event.clientY < touch.lastY;
         const wheel = upward ? BUTTON.wheelDown : BUTTON.wheelUp;
         send(touch.at.x, touch.at.y, wheel);
         send(touch.at.x, touch.at.y, 0);
-        touch.lastY += upward ? -SCROLL_STEP_PX : SCROLL_STEP_PX;
+        touch.lastY += upward ? -SCROLL_STEP : SCROLL_STEP;
       }
     };
     const up = (event: PointerEvent) => {
@@ -335,33 +334,8 @@ export function LiveViewer({
 
   const scale =
     box.width && box.height ? Math.min(box.width / size.width, box.height / size.height) : 0;
-  const title =
-    status.control === "you"
-      ? t("computer.live.you")
-      : status.control === "you-elsewhere"
-        ? t("computer.live.youElsewhere")
-        : status.control === "someone"
-          ? t("computer.live.someone")
-          : t("computer.live.title", { name });
-  const line = !status.running
-    ? t("computer.live.off")
-    : live.phase === "live"
-      ? status.control === "bot"
-        ? t("computer.live.live")
-        : t("computer.live.waits", { name })
-      : live.phase === "reconnecting"
-        ? t("computer.live.reconnecting")
-        : live.phase === "off"
-          ? t("computer.live.off")
-          : live.phase === "ended"
-            ? t(
-                live.why === "signed-out"
-                  ? "computer.live.signedOut"
-                  : live.why === "refused"
-                    ? "computer.live.refused"
-                    : "computer.live.unavailable",
-              )
-            : t("computer.live.connecting");
+  const title = t(liveTitleKey(status), { name });
+  const line = t(liveLineKey(status, live), { name });
 
   const primary = (
     <button

@@ -17,6 +17,7 @@ export const settingValueSchema = z.union([
   z.null(),
   z.array(z.union([z.string().max(1000), z.number(), z.boolean()])).max(200),
 ]);
+export type SettingValue = z.infer<typeof settingValueSchema>;
 
 /** Which settings to list, by one of three ways; with none, only the sections are listed. */
 export const settingsWantedSchema = z.object({

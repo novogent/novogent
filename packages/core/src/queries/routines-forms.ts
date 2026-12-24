@@ -1,0 +1,607 @@
+import type {
+  CreateRoutineInput,
+  HookSigner,
+  Preset,
+  Routine,
+  RoutineHook,
+  RoutineResult,
+} from "@novogent/api/schemas/routines";
+import { sampleOf } from "@novogent/api/schemas/routines";
+import { useTranslation } from "@novogent/i18n";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+
+import {
+  checkInput,
+  createInput,
+  describeWhen,
+  draftClock,
+  draftProblem,
+  draftWhen,
+  editDraft,
+  gallery,
+  GALLERY,
+  type GalleryKey,
+  nameFromInstruction,
+  ownDraft,
+  presetDraft,
+  presetNameSource,
+  type RoutineDraft,
+  startValues,
+  updateInput,
+  WHEN_KINDS,
+  type WhenKind,
+} from "../index.ts";
+import { useApi } from "./api.ts";
+import { useCompanyZone } from "./clock.ts";
+import { useFailureText, useRoutineWords } from "./routines.ts";
+
+// After Run now the runs are read every few seconds for this long, so the new run shows up.
+const FAST_AFTER_RUN_MS = 90_000;
+const CHOICES_STALE_MS = 10 * 60_000;
+
+/** What a Bot's routines can be made of and sent to, read once a form opens. */
+function useRoutineChoices(botId: string, open: boolean) {
+  const { orpc } = useApi();
+  return useQuery({
+    ...orpc.routines.choices.queryOptions({ input: { botId } }),
+    enabled: open,
+    staleTime: CHOICES_STALE_MS,
+    meta: { ownErrorState: true },
+  });
+}
+
+/** Whether the person is the superadmin, who alone sets what runs on the server itself. */
+function useSuperadmin(): boolean {
+  const { orpc } = useApi();
+  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  return access.data?.superadmin === true;
+}
+
+/**
+ * What a routine's own page does with it: run it now, change how its results arrive and delete it,
+ * each told as a notice. `fast` says that a run was just started, so its runs are read more often.
+ */
+export function useRoutineActions(
+  routine: Routine,
+  botName: string,
+  leave: {
+    /** Opens the list of every run. */
+    toRuns: () => void;
+    /** Opens the Bot's chat, where the result lands. */
+    toChat: () => void;
+    /** Runs once the routine is gone, before the lists are read again. */
+    onDeleted: () => void;
+  },
+) {
+  const { t } = useTranslation();
+  const { orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useFailureText();
+  const { botId, id: routineId } = routine;
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+  const [ranAt, setRanAt] = useState<number | null>(null);
+  const [fast, setFast] = useState(false);
+  useEffect(() => {
+    if (ranAt === null) return;
+    setFast(true);
+    const timer = setTimeout(() => setFast(false), FAST_AFTER_RUN_MS);
+    return () => clearTimeout(timer);
+  }, [ranAt]);
+
+  const runNow = useMutation(orpc.routines.runNow.mutationOptions());
+  const remove = useMutation(orpc.routines.remove.mutationOptions());
+  const save = useMutation(orpc.routines.update.mutationOptions());
+  const [picked, setPicked] = useState<RoutineResult | null>(null);
+
+  /** A run was started, by a press or by a trial call of the webhook. */
+  const started = () => {
+    setRanAt(Date.now());
+    refresh();
+    const list = routine.result === "list";
+    tell({
+      tone: "success",
+      text: t(list ? "routines.detail.started" : "routines.detail.startedChat", { name: botName }),
+      action: {
+        label: t(list ? "routines.runs.title" : "routines.detail.openChat"),
+        onPress: list ? leave.toRuns : leave.toChat,
+      },
+    });
+  };
+
+  return {
+    fast,
+    started,
+    starting: runNow.isPending,
+    start: () =>
+      runNow.mutate(
+        { botId, routineId },
+        {
+          onSuccess: started,
+          onError: (error) =>
+            tell({ tone: "error", text: failureText(error, t("routines.detail.runFailed")) }),
+        },
+      ),
+    removing: remove.isPending,
+    remove: () =>
+      remove.mutate(
+        { botId, routineId },
+        {
+          onSuccess: () => {
+            tell({ tone: "success", text: t("routines.remove.done") });
+            leave.onDeleted();
+            refresh();
+          },
+          onError: (error) =>
+            tell({ tone: "error", text: failureText(error, t("routines.remove.failed")) }),
+        },
+      ),
+    /** The picked way results arrive, shown while it is saved. */
+    result: picked ?? routine.result,
+    saving: save.isPending,
+    setResult: (next: RoutineResult) => {
+      if (next === routine.result) return;
+      setPicked(next);
+      save.mutate(
+        { botId, routineId, result: next },
+        {
+          onSuccess: () => {
+            tell({ tone: "success", text: t("routines.saved") });
+            refresh();
+          },
+          onError: (error) =>
+            tell({ tone: "error", text: failureText(error, t("routines.saveFailed")) }),
+          onSettled: () => setPicked(null),
+        },
+      );
+    },
+  };
+}
+
+/** A way results arrive, by name and in a line on what it means. */
+export function useResultWords(botName: string): {
+  name: (value: RoutineResult) => string;
+  note: (value: RoutineResult) => string;
+} {
+  const { t } = useTranslation();
+  return {
+    name: (value) =>
+      value === "review"
+        ? t("routines.form.result.review", { name: botName })
+        : t(`routines.form.result.${value}`),
+    note: (value) =>
+      value === "list"
+        ? t("routines.form.result.listNote")
+        : t(`routines.form.result.${value}Note`, { name: botName }),
+  };
+}
+
+/** Where the new-routine form stands: picking one, a ready-made one, or the person's own. */
+export type NewRoutineView =
+  | { page: "pick" }
+  | { page: "preset"; key: GalleryKey }
+  | { page: "own" };
+
+/**
+ * The form that sets up a routine for one Bot: the ready-made ones to pick from, then the picked
+ * one's draft with what still stops it (`problem`) and, once it can run, when it will (`footnote`).
+ */
+export function useNewRoutine({
+  botId,
+  botName,
+  open,
+  onCreated,
+}: {
+  botId: string;
+  botName: string;
+  open: boolean;
+  onCreated: (routine: Routine) => void;
+}) {
+  const { t } = useTranslation();
+  const { client, orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useFailureText();
+  const words = useRoutineWords();
+  const choices = useRoutineChoices(botId, open);
+  const owner = useSuperadmin();
+  const company = useCompanyZone();
+  const [view, setView] = useState<NewRoutineView>({ page: "pick" });
+  const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now(), company));
+  const [failure, setFailure] = useState<string | null>(null);
+  const create = useMutation({
+    mutationFn: async (input: CreateRoutineInput) => {
+      const made = await client.routines.create(input);
+      const check = checkInput(draft, made);
+      if (!check) return made;
+      return client.routines.setCheck(check).catch(async (error: unknown) => {
+        // Without its check it would wake the Bot on every run, so a refused check makes no routine.
+        await client.routines.remove({ botId, routineId: made.id }).catch(() => undefined);
+        throw error;
+      });
+    },
+  });
+
+  // Each opening starts at the gallery.
+  useEffect(() => {
+    if (open) {
+      setView({ page: "pick" });
+      setFailure(null);
+    }
+  }, [open]);
+
+  const presets = choices.data ? gallery(choices.data.presets) : null;
+  const preset: Preset | undefined =
+    view.page === "preset" ? presets?.find((p) => p.key === view.key) : undefined;
+
+  // The form a page starts from. A preset picked before Hermes's catalog arrived starts once it does.
+  const [draftFor, setDraftFor] = useState<string | null>(null);
+  const start = (next: NewRoutineView, found: Preset | undefined) => {
+    if (next.page === "own") {
+      setDraft(ownDraft(Date.now(), company));
+      setDraftFor("own");
+    } else if (next.page === "preset" && found) {
+      setDraft(presetDraft(found, Date.now(), company, startValues(next.key, found.fields)));
+      setDraftFor(next.key);
+    } else setDraftFor(null);
+  };
+  useEffect(() => {
+    if (view.page === "preset" && preset && draftFor !== view.key) start(view, preset);
+  });
+
+  const loading = view.page === "preset" && (!preset || draftFor !== view.key);
+  const problem =
+    view.page === "pick" || loading
+      ? null
+      : draftProblem(draft, { now: Date.now(), preset, needsInstruction: view.page === "own" });
+  const when = draftWhen(draft);
+
+  const nameOf = (): string => {
+    if (view.page === "own")
+      return nameFromInstruction(draft.instruction) || t("routines.newRoutine");
+    if (view.page !== "preset") return "";
+    const source = presetNameSource(view.key, draft.values);
+    if (source.kind === "words") return source.text;
+    if (source.kind === "topic")
+      return t("routines.gallery.news-digest.name", { topic: source.topic });
+    return t(`routines.gallery.${view.key}.title`);
+  };
+
+  return {
+    view,
+    pick: (next: NewRoutineView) => {
+      setFailure(null);
+      start(next, next.page === "preset" ? presets?.find((p) => p.key === next.key) : undefined);
+      setView(next);
+    },
+    /** The ready-made ones to show; every one Novogent knows until Hermes's catalog arrives. */
+    keys: (presets
+      ? presets.map((p) => p.key)
+      : choices.isError
+        ? []
+        : [...GALLERY]) as GalleryKey[],
+    galleryFailed: choices.isError,
+    preset,
+    loading,
+    draft,
+    setDraft,
+    problem,
+    owner,
+    channels: choices.data?.channels ?? [],
+    review: choices.data?.review === true,
+    title:
+      view.page === "pick"
+        ? t("routines.newRoutine")
+        : view.page === "own"
+          ? t("routines.gallery.own.title")
+          : t(`routines.gallery.${view.key}.title`),
+    failure,
+    footnote:
+      problem === "instruction"
+        ? t("routines.form.problem.instruction", { name: botName })
+        : problem === "field"
+          ? t("routines.form.problem.field")
+          : when
+            ? t(`routines.form.footnote.${draft.result}`, {
+                schedule: describeWhen(when, words.words, draftClock(draft, words.now)),
+                name: botName,
+              })
+            : null,
+    pending: create.isPending,
+    submit: () => {
+      if (problem || loading || create.isPending || view.page === "pick") return;
+      const input = createInput(draft, {
+        botId,
+        name: nameOf(),
+        ...(view.page === "preset" ? { preset: view.key } : {}),
+      });
+      if (!input) return;
+      setFailure(null);
+      create.mutate(input, {
+        onSuccess: (routine) => {
+          void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+          tell({ tone: "success", text: t("routines.created", { name: botName }) });
+          onCreated(routine);
+        },
+        onError: (error) => setFailure(failureText(error, t("routines.addFailed"))),
+      });
+    },
+  };
+}
+
+/** The form that changes a routine's name, instructions, schedule, check or extra channels. */
+export function useEditRoutine({
+  routine,
+  botName,
+  open,
+  onSaved,
+}: {
+  routine: Routine;
+  botName: string;
+  open: boolean;
+  onSaved: () => void;
+}) {
+  const { t } = useTranslation();
+  const { client, orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useFailureText();
+  const words = useRoutineWords();
+  const [draft, setDraft] = useState<RoutineDraft>(() => editDraft(routine, Date.now()));
+  const [name, setName] = useState(routine.name);
+  const [failure, setFailure] = useState<string | null>(null);
+  const choices = useRoutineChoices(routine.botId, open);
+  const owner = useSuperadmin();
+  const save = useMutation({
+    // The check first: a refused one leaves the rest of the routine as it was.
+    mutationFn: async () => {
+      const check = owner ? checkInput(draft, routine) : null;
+      if (check) await client.routines.setCheck(check);
+      return client.routines.update(updateInput(draft, routine, name));
+    },
+  });
+
+  // Each opening starts from the routine as it is now.
+  useEffect(() => {
+    if (!open) return;
+    setDraft(editDraft(routine, Date.now()));
+    setName(routine.name);
+    setFailure(null);
+    // Only an opening resets the form; a refetch while it is open must not undo the person's edits.
+  }, [open]);
+
+  const other = routine.schedule.kind === "other";
+  const kinds: WhenKind[] = other ? ["keep", ...WHEN_KINDS] : [...WHEN_KINDS];
+  const problem = name.trim()
+    ? draftProblem(draft, { now: Date.now(), needsInstruction: true })
+    : "instruction";
+  const when = draftWhen(draft);
+  return {
+    draft,
+    setDraft,
+    name,
+    setName,
+    kinds,
+    keepText: routine.schedule.kind === "other" ? routine.schedule.text : words.schedule(routine),
+    problem,
+    owner,
+    channels: choices.data?.channels ?? [],
+    review: choices.data?.review === true,
+    failure,
+    footnote: when
+      ? t(`routines.form.footnote.${draft.result}`, {
+          schedule: describeWhen(when, words.words, draftClock(draft, words.now, routine)),
+          name: botName,
+        })
+      : null,
+    pending: save.isPending,
+    submit: () => {
+      if (problem || save.isPending) return;
+      setFailure(null);
+      save.mutate(undefined, {
+        onSuccess: () => {
+          void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
+          tell({ tone: "success", text: t("routines.saved") });
+          onSaved();
+        },
+        onError: (error) => setFailure(failureText(error, t("routines.saveFailed"))),
+      });
+    },
+  };
+}
+
+/** Who can call a routine's webhook, by how each signs its calls. */
+export const HOOK_SIGNERS: readonly HookSigner[] = ["standard", "github", "gitlab", "linear"];
+/** While Hermes starts its listener, the state is read again this often. */
+const STARTING_POLL_MS = 3000;
+
+/** An address only this machine or its network reaches, which a service on the internet cannot call. */
+export function privateAddress(address: string): boolean {
+  try {
+    const host = new URL(address).hostname.replace(/^\[|\]$/g, "");
+    return (
+      host === "localhost" ||
+      host.endsWith(".local") ||
+      host === "::1" ||
+      /^(127|10)\./.test(host) ||
+      host.startsWith("192.168.") ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
+      /^f[cd][0-9a-f]{2}:/i.test(host)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A routine's webhook: whether it is on and listened for, and for the superadmin the switch, a new
+ * secret and the settings. `secret` is the one just made, shown once.
+ */
+export function useRoutineHook(botId: string, routineId: string) {
+  const { t } = useTranslation();
+  const { orpc, tell } = useApi();
+  const queryClient = useQueryClient();
+  const failureText = useFailureText();
+  const superadmin = useSuperadmin();
+  const input = { botId, routineId };
+  const hook = useQuery({
+    ...orpc.routines.hook.queryOptions({ input }),
+    meta: { ownErrorState: true },
+    refetchInterval: (query) =>
+      query.state.data?.listener === "starting" ? STARTING_POLL_MS : false,
+  });
+  const [secret, setSecret] = useState<string | null>(null);
+  const toggle = useMutation(orpc.routines.setHookOn.mutationOptions());
+  const renew = useMutation(orpc.routines.saveHook.mutationOptions());
+  const show = (next: RoutineHook) =>
+    queryClient.setQueryData(orpc.routines.hook.queryKey({ input }), next);
+  const current = hook.data?.hook ?? null;
+  return {
+    /** Undefined until it was read. */
+    state: hook.data,
+    superadmin,
+    secret,
+    hideSecret: () => setSecret(null),
+    toggling: toggle.isPending,
+    setOn: (on: boolean) =>
+      toggle.mutate(
+        { ...input, on },
+        {
+          onSuccess: show,
+          onError: (error) =>
+            tell({ tone: "error", text: failureText(error, t("routines.hook.toggleFailed")) }),
+        },
+      ),
+    renewing: renew.isPending,
+    newSecret: () => {
+      if (!current) return;
+      renew.mutate(
+        { ...input, signer: current.signer, events: current.events, newSecret: true },
+        {
+          onSuccess: ({ secret: made, ...next }) => {
+            show(next);
+            setSecret(made);
+          },
+          onError: (error) =>
+            tell({ tone: "error", text: failureText(error, t("routines.hook.saveFailed")) }),
+        },
+      );
+    },
+    /** Takes what the settings form saved. */
+    saved: ({ secret: made, ...next }: RoutineHook & { secret: string | null }) => {
+      show(next);
+      setSecret(made);
+      tell({ tone: "success", text: t("routines.hook.saved") });
+    },
+    /** Reads the webhook again, after messaging restarted. */
+    reread: () => queryClient.invalidateQueries({ queryKey: orpc.routines.hook.key() }),
+  };
+}
+
+/** The webhook's settings form: who calls it, for which events, and a secret the service gave. */
+export function useHookForm({
+  botId,
+  routineId,
+  current,
+  open,
+  onSaved,
+}: {
+  botId: string;
+  routineId: string;
+  current: RoutineHook["hook"];
+  open: boolean;
+  onSaved: (saved: RoutineHook & { secret: string | null }) => void;
+}) {
+  const { t } = useTranslation();
+  const { orpc } = useApi();
+  const failureText = useFailureText();
+  const [signer, setSigner] = useState<HookSigner>("standard");
+  const [events, setEvents] = useState("");
+  const [secret, setSecret] = useState("");
+  const [failure, setFailure] = useState<string | null>(null);
+  const save = useMutation(orpc.routines.saveHook.mutationOptions());
+
+  useEffect(() => {
+    if (!open) return;
+    setSigner(current?.signer ?? "standard");
+    setEvents(current?.events.join(", ") ?? "");
+    setSecret("");
+    setFailure(null);
+    // Only an opening resets the form; a refetch while it is open keeps the person's edits.
+  }, [open]);
+
+  const list = events
+    .split(",")
+    .map((each) => each.trim())
+    .filter(Boolean);
+  const pasted = secret.trim();
+  const badSecret = pasted !== "" && !/^[\x21-\x7e]{16,256}$/.test(pasted);
+  return {
+    signer,
+    setSigner,
+    events,
+    setEvents,
+    secret,
+    setSecret,
+    badSecret,
+    failure,
+    pending: save.isPending,
+    submit: () => {
+      if (badSecret || save.isPending) return;
+      setFailure(null);
+      save.mutate(
+        { botId, routineId, signer, events: list, ...(pasted ? { secret: pasted } : {}) },
+        {
+          onSuccess: onSaved,
+          onError: (error) => setFailure(failureText(error, t("routines.hook.saveFailed"))),
+        },
+      );
+    },
+  };
+}
+
+/** Sends the webhook a signed call with a sample in it, so a rule is seen to work before a service calls. */
+export function useHookTrial({
+  botId,
+  routineId,
+  events,
+  onStarted,
+}: {
+  botId: string;
+  routineId: string;
+  events: readonly string[];
+  onStarted: () => void;
+}) {
+  const { t } = useTranslation();
+  const { orpc } = useApi();
+  const failureText = useFailureText();
+  const [picked, setPicked] = useState<string | null>(null);
+  const [written, setWritten] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const attempt = useMutation(orpc.routines.tryHook.mutationOptions());
+  const event = picked && events.includes(picked) ? picked : events[0];
+  const sample = written ?? JSON.stringify({ message: t("routines.hook.trial.example") }, null, 2);
+  const bad = sampleOf(sample) === null;
+  return {
+    event,
+    setEvent: setPicked,
+    sample,
+    setSample: setWritten,
+    bad,
+    failure,
+    forget: () => setFailure(null),
+    pending: attempt.isPending,
+    submit: () => {
+      if (bad || attempt.isPending) return;
+      setFailure(null);
+      attempt.mutate(
+        { botId, routineId, sample, ...(event ? { event } : {}) },
+        {
+          onSuccess: ({ trial }) => {
+            if (trial === "started") onStarted();
+            else setFailure(t(`routines.hook.trial.${trial}`));
+          },
+          onError: (error) => setFailure(failureText(error, t("routines.hook.trial.failed"))),
+        },
+      );
+    },
+  };
+}

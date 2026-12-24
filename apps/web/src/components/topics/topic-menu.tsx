@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { usePinOrder } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Archive, ArrowDown, ArrowUp, Pencil, Pin, PinOff, Shapes, Trash2 } from "lucide-react";
 
@@ -6,7 +7,7 @@ import { MenuItem } from "@/components/shell/menu";
 
 import { askTopicDelete } from "./delete-target";
 import { chooseTopicIcon } from "./icon-target";
-import { useKeeps, usePinOrder, useTopicActions } from "./use-topics";
+import { useKeeps, useTopicActions } from "./use-topics";
 
 /**
  * What a topic's menus offer: a pinned one's place among the pinned, which is everyone's own, and

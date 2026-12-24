@@ -1,12 +1,19 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import {
-  cardStatusSchema,
-  type CardEvent,
-  type CardHold,
-  type CardStatus,
-  type CardView,
-} from "@novogent/api/schemas/board";
+import { cardStatusSchema, type CardEvent, type CardView } from "@novogent/api/schemas/board";
 import { cardMoves } from "@novogent/core";
+import {
+  errorCodeOf,
+  heldBy,
+  plannable,
+  useAssignCard,
+  useCard,
+  useCommentCard,
+  useEditCard,
+  useHistoryLine,
+  useMoveCard,
+  useWaits,
+  useWhen,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import {
@@ -18,7 +25,6 @@ import {
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Archive,
@@ -31,7 +37,6 @@ import {
   X,
 } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
@@ -41,12 +46,11 @@ import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
 import { Menu, MenuContent, MenuTrigger } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-import { AddCardWait, CardFiles, Plan, plannable, useWaits } from "./card-plan";
-import { useBoardBots, useBoardLive } from "./live";
-import { BlockSheet, errorCode, MoveItems, useCardChange, useMoveCard } from "./moves";
-import { CardFace, StatusChip, StatusMark, useWhen } from "./parts";
+import { AddCardWait, CardFiles, Plan } from "./card-plan";
+import { useBoardBots } from "./live";
+import { BlockSheet, MoveItems } from "./moves";
+import { CardFace, StatusChip, StatusMark } from "./parts";
 
 /** The id of the card open beside the board, which its card on the board says it controls. */
 export const CARD_PANEL = "card-panel";
@@ -112,41 +116,8 @@ function Standing({ card }: { card: CardView }) {
 
 /** What happened to the card, newest first, in the board's words. */
 function History({ events, bots }: { events: CardEvent[]; bots: Bot[] }) {
-  const { t } = useTranslation();
   const when = useWhen();
-  const name = (id: string) => bots.find((bot) => bot.id === id)?.name ?? t("board.unknownBot");
-  const line = (event: CardEvent) => {
-    switch (event.kind) {
-      case "assigned":
-        return event.detail
-          ? t("board.events.assigned", { bot: name(event.detail) })
-          : t("board.card.takenOff");
-      case "moved": {
-        const column = event.detail as CardStatus | null;
-        return t("board.events.moved", {
-          column: column ? t(`board.columns.${column}`, { defaultValue: column }) : "",
-        });
-      }
-      case "blocked":
-        return event.detail
-          ? t("board.events.blocked", { reason: event.detail })
-          : t("board.events.blockedPlain");
-      case "failed":
-      case "gaveUp":
-      case "waits":
-        return event.detail
-          ? t(`board.events.${event.kind}`, { reason: event.detail })
-          : t(`board.events.${event.kind}Plain`);
-      case "held":
-        return t(`board.events.held.${(event.detail as CardHold | null) ?? "other"}`);
-      case "scheduled":
-        return event.until
-          ? t("board.events.scheduledUntil", { time: when.ahead(event.until) })
-          : t("board.events.scheduled");
-      default:
-        return t(`board.events.${event.kind}`);
-    }
-  };
+  const line = useHistoryLine(bots);
   return (
     <ol>
       {[...events].reverse().map((event) => (
@@ -170,20 +141,11 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
   const when = useWhen();
   const hintId = useId();
   const fieldId = useId();
-  const change = useCardChange(card.id);
   const [text, setText] = useState("");
-  const send = useMutation(
-    orpc.board.comment.mutationOptions({
-      onSuccess: (next) => {
-        change.settle(next);
-        setText("");
-      },
-      onError: () => toast.error(t("board.card.commentFailed")),
-    }),
-  );
+  const { pending, send } = useCommentCard(card.id, () => setText(""));
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (!card.transferTo && text.trim()) send.mutate({ id: card.id, text: text.trim() });
+    if (!card.transferTo && text.trim()) send(text.trim());
   };
   return (
     <>
@@ -265,7 +227,7 @@ function Comments({ card, bot, bots }: { card: CardView; bot: Bot | undefined; b
               size="sm"
               data-action="send-comment"
               disabled={!text.trim()}
-              busy={send.isPending}
+              busy={pending}
             >
               {t("board.card.send")}
             </Button>
@@ -286,19 +248,9 @@ function EditSheet({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const change = useCardChange(card.id);
   const [title, setTitle] = useState(card.title);
   const [body, setBody] = useState(card.body);
-  const save = useMutation(
-    orpc.board.edit.mutationOptions({
-      onSuccess: (next) => {
-        change.settle(next);
-        toast.success(t("board.card.saved"));
-        onOpenChange(false);
-      },
-      onError: change.failed,
-    }),
-  );
+  const { pending, save } = useEditCard(card.id, () => onOpenChange(false));
   return (
     <Sheet
       open
@@ -311,7 +263,7 @@ function EditSheet({
           type="submit"
           form={formId}
           disabled={!title.trim()}
-          busy={save.isPending}
+          busy={pending}
         >
           {t("board.card.save")}
         </Button>
@@ -322,7 +274,7 @@ function EditSheet({
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (title.trim()) save.mutate({ id: card.id, title: title.trim(), body: body.trim() });
+          if (title.trim()) save({ title: title.trim(), body: body.trim() });
         }}
       >
         <Field label={t("board.newCard.name")}>
@@ -362,36 +314,11 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   const { t } = useTranslation();
   // A faint grey disc on the panel's white, a white one on the page's grey ground.
   const disc = place === "panel" ? "soft" : "raised";
-  const change = useCardChange(card.id);
   const [editing, setEditing] = useState(false);
   const [blocking, setBlocking] = useState(false);
   const { move, pending } = useMoveCard();
-  const assign = useMutation(
-    orpc.board.assign.mutationOptions({
-      retry: false,
-      onError: async (error) => {
-        if (errorCode(error) === "CARD_REFUSED") change.failed(error);
-        else toast.error(t("board.card.assignmentUnconfirmed"));
-        // A missing reply can leave the task between boards. Read its original ID again.
-        await change.recheck();
-      },
-      onSuccess: async (next, input) => {
-        if (next.id !== input.id || next.transferTo || next.botId !== input.botId) {
-          toast.error(t("board.card.assignmentUnconfirmed"));
-          await change.recheck();
-          return;
-        }
-        change.settle(next);
-        const given = bots.find((each) => each.id === next.botId);
-        toast.success(
-          next.botId
-            ? t("board.card.given", { bot: given?.name ?? t("board.unknownBot") })
-            : t("board.card.takenOff"),
-        );
-      },
-    }),
-  );
-  const busy = pending || assign.isPending;
+  const assignment = useAssignCard(card, bots);
+  const busy = pending || assignment.pending;
   const bot = bots.find((each) => each.id === card.botId);
   const name = bot?.name ?? (card.botId ? t("board.unknownBot") : t("board.onNobody"));
   const botOptions = useBotOptions(bots);
@@ -411,7 +338,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
             size="sm"
             data-action="retry-assignment"
             busy={busy}
-            onClick={() => assign.mutate({ id: card.id, botId: destination })}
+            onClick={() => assignment.assign(destination)}
           >
             {t("common.retry")}
           </Button>
@@ -425,7 +352,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
     );
   }
   const giveTo = (botId: string) => {
-    if (botId !== (card.botId ?? "")) assign.mutate({ id: card.id, botId: botId || null });
+    if (botId !== (card.botId ?? "")) assignment.assign(botId || null);
   };
 
   return (
@@ -696,16 +623,16 @@ function Links({ card, place }: { card: CardView; place: Place }) {
 function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: Place }) {
   const { t } = useTranslation();
   const bot = bots.find((each) => each.id === card.botId);
-  const last = card.history.findLast(({ kind }) => kind !== "commented");
+  const held = heldBy(card);
   return (
     <div>
       <Actions card={card} bots={bots} place={place} />
       {!card.transferTo && card.waiting ? (
         <Waiting card={card} waiting={card.waiting} bot={bot} />
       ) : null}
-      {card.status === "ready" && !card.waiting && last?.kind === "held" ? (
+      {held ? (
         <Notice role="status" className="mt-4" icon={<Clock strokeWidth={2} />}>
-          {t(`board.events.held.${(last.detail as CardHold | null) ?? "other"}`)}
+          {t(`board.events.held.${held}`)}
         </Notice>
       ) : null}
       <Block title={t("board.card.what")} id="card-what" place={place}>
@@ -752,28 +679,23 @@ function CardBody({ card, bots, place }: { card: CardView; bots: Bot[]; place: P
 }
 
 /** A card and the Bots, read for its page or its panel and kept live with the board. */
-function useCard(id: string) {
-  useBoardLive();
-  const card = useQuery({
-    ...orpc.board.card.queryOptions({ input: { id } }),
-    meta: { ownErrorState: true },
-    retry: (count, error) => errorCode(error) !== "NOT_FOUND" && count < 2,
-  });
+function useOpenCard(id: string) {
+  const card = useCard(id);
   const { bots } = useBoardBots();
   return { card, bots };
 }
 
 /** A card that could not be read: gone from the board, or out of reach for now. */
-function Unread({ card, back }: { card: ReturnType<typeof useCard>["card"]; back: ReactNode }) {
+function Unread({ card, back }: { card: ReturnType<typeof useOpenCard>["card"]; back: ReactNode }) {
   const { t } = useTranslation();
-  return errorCode(card.error) === "NOT_FOUND" ? (
+  return errorCodeOf(card.error) === "NOT_FOUND" ? (
     <EmptyState id="card-gone" action={back}>
       {t("board.card.gone")}
     </EmptyState>
   ) : (
     <LoadError
       message={
-        errorCode(card.error) === "SERVICE_UNAVAILABLE"
+        errorCodeOf(card.error) === "SERVICE_UNAVAILABLE"
           ? t("board.card.unavailable")
           : t("board.card.loadError")
       }
@@ -790,7 +712,7 @@ function Unread({ card, back }: { card: ReturnType<typeof useCard>["card"]; back
 export function CardPanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { t } = useTranslation();
   const when = useWhen();
-  const { card, bots } = useCard(id);
+  const { card, bots } = useOpenCard(id);
   const view = card.data;
   const time = view ? when.card(view) : null;
   return (
@@ -864,7 +786,7 @@ export function CardPanel({ id, onClose }: { id: string; onClose: () => void }) 
 export function CardPage({ id }: { id: string }) {
   const { t } = useTranslation();
   const when = useWhen();
-  const { card, bots } = useCard(id);
+  const { card, bots } = useOpenCard(id);
   const view = card.data;
   return (
     <Page

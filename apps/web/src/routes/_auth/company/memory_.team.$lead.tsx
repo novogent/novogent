@@ -1,6 +1,5 @@
-import { memberOf } from "@novogent/core";
+import { useTeamOfMemory } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { LearnedFacts, MemoryOffState } from "@/components/memory/learned-facts";
@@ -8,7 +7,6 @@ import { useMemoryService } from "@/components/memory/use-memory-service";
 import { Page } from "@/components/page";
 import { EmptyState, ListSkeleton, Loaded, Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/memory_/team/$lead")({
   component: TeamMemoryScreen,
@@ -22,18 +20,7 @@ function TeamMemoryScreen() {
   const { lead } = Route.useParams();
   const { t } = useTranslation();
   const service = useMemoryService();
-  const botName = useBotNames();
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const parts = memberOf(lead);
-  const member = chart.data?.members.find((each) => each.key === lead);
-  const name =
-    parts?.kind === "bot"
-      ? botName(parts.ref)
-      : (member?.name ?? (chart.isPending ? null : t("memory.team.someone")));
-  const leading = chart.data ? chart.data.teams.includes(lead) : true;
+  const { known, name, leading } = useTeamOfMemory(lead, useBotNames());
 
   return (
     <Page
@@ -41,7 +28,7 @@ function TeamMemoryScreen() {
       intro={name ? t("memory.team.intro", { name }) : undefined}
       back={{ to: "/company/memory" }}
     >
-      {parts === null ? (
+      {!known ? (
         <EmptyState id="team-memory-missing">{t("memory.team.missing")}</EmptyState>
       ) : (
         <Loaded query={service} failed={t("memory.learned.loadFailed")}>

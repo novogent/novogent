@@ -8,11 +8,17 @@ import type {
   TerminalSignIn,
 } from "@novogent/api/schemas/accounts";
 import { prettyModel } from "@novogent/core";
+import {
+  useBackAt,
+  useCredentials,
+  useKeyOrder,
+  usePlanOverage,
+  useServiceDetail,
+  useServiceUsage,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { KeyRound, Plus, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -20,24 +26,12 @@ import { useEffect, useRef, useState } from "react";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { useNumbers } from "@/lib/use-numbers";
-import { orpc } from "@/utils/orpc";
 
 import { KeyPanel } from "./key-panel";
 import { ButtonRow, ListGroup, Row, Tile } from "./list";
 import { useModelHome } from "./model-home";
-import { PlanWindows, useBackAt } from "./plan-line";
+import { PlanWindows } from "./plan-line";
 import { SignInPanel, TerminalSignIns } from "./sign-in-panel";
-
-/** The usage window the sheet sums: the company usage page's middle choice. */
-const USAGE_DAYS = 30;
-
-const ORDERS: readonly KeyOrder[] = ["inOrder", "takeTurns", "leastUsed", "random"];
-const OVERAGES: readonly PlanOverage[] = ["stop", "keepGoing"];
-
-/** Retries only failures, not the server's refusals. */
-const retryTransient = (count: number, error: Error) =>
-  !(error instanceof ORPCError && error.status < 500) && count < 2;
 
 /**
  * One service up close: what is left of its plan, what it cost lately, its keys and accounts and
@@ -57,15 +51,10 @@ export function ServiceSheet({
   const { t } = useTranslation();
   const [shown, setShown] = useState<Service | null>(service);
   if (service && service !== shown) setShown(service);
-  const id = shown?.id ?? "";
   const { home } = useModelHome();
 
-  const detail = useQuery({
-    ...orpc.accounts.service.queryOptions({ input: { home, service: id } }),
-    enabled: service !== null,
-    retry: retryTransient,
-    meta: { ownErrorState: true },
-  });
+  const detail = useServiceDetail(home, service?.id ?? undefined);
+  const { data } = detail;
 
   return (
     <Sheet
@@ -75,40 +64,34 @@ export function ServiceSheet({
     >
       {detail.isPending ? (
         <ListSkeleton label={t("common.loading")} rows={3} />
-      ) : detail.isError ? (
+      ) : !data ? (
         <LoadError
           message={t("accounts.service.loadError")}
           retry={t("common.retry")}
-          onRetry={() => void detail.refetch()}
+          onRetry={detail.refetch}
         />
       ) : (
         <div className="space-y-7">
-          <PlanSection service={detail.data.service} />
-          <UsageSection service={detail.data.service.id} />
+          <PlanSection service={data.service} />
+          <UsageSection service={data.service.id} />
           <CredentialsSection
-            service={detail.data.service}
-            credentials={detail.data.credentials}
+            service={data.service}
+            credentials={data.credentials}
             canChange={canChange}
-            keyOption={detail.data.key}
-            signIn={detail.data.signIn}
-            terminal={detail.data.terminal}
+            keyOption={data.key}
+            signIn={data.signIn}
+            terminal={data.terminal}
           />
-          {detail.data.credentials.length > 1 ? (
-            <OrderSection
-              service={detail.data.service.id}
-              order={detail.data.order}
-              canChange={canChange}
-            />
+          {data.credentials.length > 1 ? (
+            <OrderSection service={data.service.id} order={data.order} canChange={canChange} />
           ) : null}
-          {detail.data.overage ? (
-            <OverageSection overage={detail.data.overage} canChange={canChange} />
-          ) : null}
-          {canChange && detail.data.service.removable ? (
+          {data.overage ? <OverageSection overage={data.overage} canChange={canChange} /> : null}
+          {canChange && data.service.removable ? (
             <Button
               id="service-disconnect"
               variant="quietDanger"
               size="lg"
-              onClick={() => onDisconnect(detail.data.service)}
+              onClick={() => onDisconnect(data.service)}
             >
               {t("accounts.disconnect")}
             </Button>
@@ -201,37 +184,21 @@ function PlanSection({ service }: { service: Service }) {
 /** What the service cost every Bot over the last 30 days, from the company's usage. */
 function UsageSection({ service }: { service: string }) {
   const { t } = useTranslation();
-  const numbers = useNumbers();
-  const usage = useQuery({
-    ...orpc.budget.usage.queryOptions({ input: { days: USAGE_DAYS } }),
-    meta: { ownErrorState: true },
-  });
-  if (usage.isError) return null;
-  const line = usage.data?.byService.find((row) => row.service === service);
-  const tokens = line ? line.tokens.input + line.tokens.output : 0;
+  const usage = useServiceUsage(service);
+  if (usage.failed) return null;
 
   return (
     <section>
       <SectionTitle>{t("accounts.service.usageTitle")}</SectionTitle>
-      {usage.isPending ? (
+      {usage.pending ? (
         <ListSkeleton label={t("common.loading")} rows={1} />
-      ) : !line || (line.calls === 0 && tokens === 0) ? (
+      ) : !usage.cells ? (
         <p className="rounded-xl bg-fill-1 px-4 py-3 text-footnote text-ink-2">
           {t("accounts.service.usageNone")}
         </p>
       ) : (
         <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-xl bg-line">
-          {[
-            {
-              label: t("accounts.service.usageCost"),
-              value:
-                line.cost === 0 && line.calls > 0
-                  ? t("accounts.service.usageIncluded")
-                  : numbers.cost(line.cost),
-            },
-            { label: t("accounts.service.usageCalls"), value: numbers.count(line.calls) },
-            { label: t("accounts.service.usageTokens"), value: numbers.count(tokens) },
-          ].map((cell) => (
+          {usage.cells.map((cell) => (
             <div key={cell.label} className="min-w-0 bg-fill-1 px-3 py-2.5">
               <dt className="truncate text-caption text-ink-2">{cell.label}</dt>
               <dd className="truncate text-subhead font-semibold tabular-nums">{cell.value}</dd>
@@ -267,54 +234,18 @@ function CredentialsSection({
   terminal: TerminalSignIn | null;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
+  const keys = useCredentials(useModelHome(), service, credentials);
+  const { confirming, setConfirming } = keys;
   // An expired sign-in opens on the way to sign in again, since that is why the owner came.
   const [adding, setAdding] = useState<"key" | "account" | null>(
     canChange && service.expiredSignIn && (signIn || terminal) ? "account" : null,
   );
-  const [confirming, setConfirming] = useState<Credential | null>(null);
   const confirm = useRef<HTMLDivElement>(null);
-  const accounts = credentials.filter((c) => c.kind === "account").length;
 
   // The question opens below the list; focus follows so the next key press answers it.
   useEffect(() => {
     if (confirming) confirm.current?.focus();
   }, [confirming]);
-
-  const refresh = async () => {
-    await queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
-    await queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
-  };
-  const remove = useMutation(
-    orpc.accounts.removeCredential.mutationOptions({
-      onSuccess: async () => {
-        setConfirming(null);
-        await refresh();
-        toast.success(t("accounts.service.removed"));
-      },
-      onError: () => toast.error(t("accounts.service.removeFailed")),
-    }),
-  );
-
-  const titleOf = (credential: Credential, index: number) => {
-    if (credential.kind === "account") {
-      return accounts > 1
-        ? t("accounts.service.accountName", { n: index + 1 })
-        : t("accounts.service.account");
-    }
-    return credential.ending
-      ? t("accounts.detail.keyEnding", { ending: credential.ending })
-      : t("accounts.detail.key");
-  };
-  const subtitleOf = (credential: Credential) => {
-    const state = t(`accounts.service.credentialState.${credential.state}`);
-    return credential.uses > 0
-      ? `${state} · ${t("accounts.service.uses", { count: credential.uses })}`
-      : state;
-  };
-  const accountIndex = (credential: Credential) =>
-    credentials.filter((c) => c.kind === "account").indexOf(credential);
 
   return (
     <section className="space-y-3">
@@ -333,10 +264,10 @@ function CredentialsSection({
             <Row
               key={credential.id}
               icon={<Tile>{credential.kind === "account" ? <UserRound /> : <KeyRound />}</Tile>}
-              title={titleOf(credential, accountIndex(credential))}
+              title={keys.titleOf(credential)}
               subtitle={
                 <span className={credential.state === "ok" ? undefined : "text-warning"}>
-                  {subtitleOf(credential)}
+                  {keys.lineOf(credential)}
                 </span>
               }
               trailing={
@@ -344,14 +275,11 @@ function CredentialsSection({
                   <Button
                     size="sm"
                     onClick={() => setConfirming(credential)}
-                    disabled={remove.isPending}
+                    disabled={keys.removing}
                     data-action="remove-credential"
                   >
                     {t("accounts.service.removeCredential")}
-                    <span className="sr-only">
-                      {" "}
-                      {titleOf(credential, accountIndex(credential))}
-                    </span>
+                    <span className="sr-only"> {keys.titleOf(credential)}</span>
                   </Button>
                 ) : undefined
               }
@@ -400,25 +328,11 @@ function CredentialsSection({
         >
           <div>
             <p id="remove-credential-title" className="text-body font-medium">
-              {t("accounts.service.removeTitle", {
-                what:
-                  confirming.kind === "account"
-                    ? t("accounts.service.removeWhatAccount")
-                    : t("accounts.service.removeWhatKey"),
-              })}
+              {keys.confirmTitle}
             </p>
-            <p className="mt-0.5 text-footnote text-pretty text-ink-2">
-              {credentials.length === 1
-                ? t("accounts.service.removeBodyLast", { name: service.name })
-                : t("accounts.service.removeBody", { name: service.name })}
-            </p>
+            <p className="mt-0.5 text-footnote text-pretty text-ink-2">{keys.confirmBody}</p>
           </div>
-          <Button
-            variant="danger"
-            size="lg"
-            busy={remove.isPending}
-            onClick={() => remove.mutate({ home, service: service.id, id: confirming.id })}
-          >
+          <Button variant="danger" size="lg" busy={keys.removing} onClick={keys.remove}>
             {t("accounts.service.removeCredential")}
           </Button>
           <Button size="lg" onClick={() => setConfirming(null)}>
@@ -434,10 +348,7 @@ function CredentialsSection({
             ways={[keyOption]}
             onConnected={(_name, verified) => {
               setAdding(null);
-              void refresh();
-              toast.success(t("accounts.service.keyAdded"), {
-                description: verified ? undefined : t("accounts.key.unverified"),
-              });
+              keys.keyAdded(verified);
             }}
           />
         </div>
@@ -460,8 +371,7 @@ function CredentialsSection({
             ways={[signIn]}
             onConnected={(name) => {
               setAdding(null);
-              void refresh();
-              toast.success(t("accounts.connectedName", { name }));
+              keys.signedIn(name);
             }}
           />
         </div>
@@ -481,23 +391,7 @@ function OrderSection({
   canChange: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
-  const [chosen, setChosen] = useState(order);
-  const save = useMutation(
-    orpc.accounts.setKeyOrder.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: orpc.accounts.service.key({ input: { home } }),
-        });
-        toast.success(t("accounts.service.orderSaved"));
-      },
-      onError: () => {
-        setChosen(order);
-        toast.error(t("accounts.failed"));
-      },
-    }),
-  );
+  const { chosen, options, choose } = useKeyOrder(useModelHome(), service, order);
 
   if (!canChange) {
     return (
@@ -517,15 +411,8 @@ function OrderSection({
       <ChoiceList
         legend={t("accounts.service.orderTitle")}
         value={chosen}
-        options={ORDERS.map((value) => ({
-          value,
-          label: t(`accounts.service.order.${value}`),
-          hint: t(`accounts.service.order.${value}Hint`),
-        }))}
-        onChange={(next) => {
-          setChosen(next);
-          save.mutate({ home, service, order: next });
-        }}
+        options={options}
+        onChange={choose}
       />
       <p className="px-4 text-footnote text-pretty text-ink-2">
         {t("accounts.service.orderFooter")}
@@ -537,23 +424,7 @@ function OrderSection({
 /** What every Bot on the plan does once it is used up: stop, or go on into paid extra usage. */
 function OverageSection({ overage, canChange }: { overage: PlanOverage; canChange: boolean }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
-  const [chosen, setChosen] = useState(overage);
-  const save = useMutation(
-    orpc.accounts.setPlanOverage.mutationOptions({
-      onSuccess: async () => {
-        await queryClient.invalidateQueries({
-          queryKey: orpc.accounts.service.key({ input: { home } }),
-        });
-        toast.success(t("accounts.service.overageSaved"));
-      },
-      onError: () => {
-        setChosen(overage);
-        toast.error(t("accounts.failed"));
-      },
-    }),
-  );
+  const { chosen, options, choose } = usePlanOverage(useModelHome(), overage);
 
   if (!canChange) {
     return (
@@ -573,15 +444,8 @@ function OverageSection({ overage, canChange }: { overage: PlanOverage; canChang
       <ChoiceList
         legend={t("accounts.service.overageTitle")}
         value={chosen}
-        options={OVERAGES.map((value) => ({
-          value,
-          label: t(`accounts.service.overage.${value}`),
-          hint: t(`accounts.service.overage.${value}Hint`),
-        }))}
-        onChange={(next) => {
-          setChosen(next);
-          save.mutate({ home, overage: next });
-        }}
+        options={options}
+        onChange={choose}
       />
       <p className="px-4 text-footnote text-pretty text-ink-2">
         {t("accounts.service.overageFooter")}

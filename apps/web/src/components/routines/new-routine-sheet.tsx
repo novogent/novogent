@@ -1,44 +1,19 @@
-import type { CreateRoutineInput, Preset, Routine } from "@novogent/api/schemas/routines";
-import {
-  checkInput,
-  createInput,
-  draftClock,
-  draftProblem,
-  draftWhen,
-  describeWhen,
-  FIELD_WORDS,
-  gallery,
-  GALLERY,
-  IDEAS,
-  nameFromInstruction,
-  ownDraft,
-  presetDraft,
-  presetNameSource,
-  startValues,
-  WHEN_KINDS,
-  type GalleryKey,
-  type RoutineDraft,
-} from "@novogent/core";
+import type { Preset, Routine } from "@novogent/api/schemas/routines";
+import { FIELD_WORDS, IDEAS, WHEN_KINDS, type GalleryKey, type RoutineDraft } from "@novogent/core";
+import { useNewRoutine, type NewRoutineView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input, Textarea } from "@novogent/ui/components/field";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useId, useRef } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
-import { useCompanyZone } from "@novogent/core/queries";
-import { client, orpc } from "@/utils/orpc";
 
 import { CheckField, Choices, Field } from "./controls";
 import { Glyph } from "./parts";
-import { useFailureText, useRoutineWords } from "./use-words";
 import { WhenFields } from "./when-fields";
-
-type View = { page: "pick" } | { page: "preset"; key: GalleryKey } | { page: "own" };
 
 /**
  * Sets up a routine for one Bot: first a ready-made one from the gallery (or "something else"),
@@ -58,110 +33,17 @@ export function NewRoutineSheet({
   onCreated?: (routine: Routine) => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const failureText = useFailureText();
-  const words = useRoutineWords();
-  const choices = useQuery({
-    ...orpc.routines.choices.queryOptions({ input: { botId } }),
-    enabled: open,
-    staleTime: 10 * 60_000,
-    meta: { ownErrorState: true },
-  });
-  const company = useCompanyZone();
-  const [view, setView] = useState<View>({ page: "pick" });
-  const [draft, setDraft] = useState<RoutineDraft>(() => ownDraft(Date.now(), company));
-  const [failure, setFailure] = useState<string | null>(null);
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const create = useMutation({
-    mutationFn: async (input: CreateRoutineInput) => {
-      const made = await client.routines.create(input);
-      const check = checkInput(draft, made);
-      if (!check) return made;
-      return client.routines.setCheck(check).catch(async (error: unknown) => {
-        // Without its check it would wake the Bot on every run, so a refused check makes no routine.
-        await client.routines.remove({ botId, routineId: made.id }).catch(() => undefined);
-        throw error;
-      });
+  const form = useNewRoutine({
+    botId,
+    botName,
+    open,
+    onCreated: (routine) => {
+      onOpenChange(false);
+      onCreated?.(routine);
     },
   });
-
-  // Each opening starts at the gallery.
-  useEffect(() => {
-    if (open) {
-      setView({ page: "pick" });
-      setFailure(null);
-    }
-  }, [open]);
-
-  const presets = choices.data ? gallery(choices.data.presets) : null;
-  const preset: Preset | undefined =
-    view.page === "preset" ? presets?.find((p) => p.key === view.key) : undefined;
-
-  // The form a page starts from. A preset picked before Hermes's catalog arrived starts once it does.
-  const [draftFor, setDraftFor] = useState<string | null>(null);
-  const start = (next: View, found: Preset | undefined) => {
-    if (next.page === "own") {
-      setDraft(ownDraft(Date.now(), company));
-      setDraftFor("own");
-    } else if (next.page === "preset" && found) {
-      setDraft(presetDraft(found, Date.now(), company, startValues(next.key, found.fields)));
-      setDraftFor(next.key);
-    } else setDraftFor(null);
-  };
-  useEffect(() => {
-    if (view.page === "preset" && preset && draftFor !== view.key) start(view, preset);
-  });
-
-  const pick = (next: View) => {
-    setFailure(null);
-    start(next, next.page === "preset" ? presets?.find((p) => p.key === next.key) : undefined);
-    setView(next);
-  };
-
-  const loading = view.page === "preset" && (!preset || draftFor !== view.key);
-  const problem =
-    view.page === "pick" || loading
-      ? null
-      : draftProblem(draft, { now: Date.now(), preset, needsInstruction: view.page === "own" });
-  const when = draftWhen(draft);
-
-  const nameOf = (): string => {
-    if (view.page === "own")
-      return nameFromInstruction(draft.instruction) || t("routines.newRoutine");
-    if (view.page !== "preset") return "";
-    const source = presetNameSource(view.key, draft.values);
-    if (source.kind === "words") return source.text;
-    if (source.kind === "topic")
-      return t("routines.gallery.news-digest.name", { topic: source.topic });
-    return t(`routines.gallery.${view.key}.title`);
-  };
-
-  const submit = () => {
-    if (problem || loading || create.isPending || view.page === "pick") return;
-    const input = createInput(draft, {
-      botId,
-      name: nameOf(),
-      ...(view.page === "preset" ? { preset: view.key } : {}),
-    });
-    if (!input) return;
-    setFailure(null);
-    create.mutate(input, {
-      onSuccess: (routine) => {
-        void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
-        toast.success(t("routines.created", { name: botName }));
-        onOpenChange(false);
-        onCreated?.(routine);
-      },
-      onError: (error) => setFailure(failureText(error, t("routines.addFailed"))),
-    });
-  };
-
-  const title =
-    view.page === "pick"
-      ? t("routines.newRoutine")
-      : view.page === "own"
-        ? t("routines.gallery.own.title")
-        : t(`routines.gallery.${view.key}.title`);
+  const { view, preset, loading, problem, failure } = form;
+  const unfilled = problem === "instruction" || problem === "field";
 
   const footer =
     view.page === "pick" ? undefined : (
@@ -170,29 +52,23 @@ export function NewRoutineSheet({
           <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
             {failure}
           </p>
-        ) : problem === "instruction" || problem === "field" ? (
-          <p className="mb-2.5 text-center text-footnote text-ink-2">
-            {problem === "instruction"
-              ? t("routines.form.problem.instruction", { name: botName })
-              : t("routines.form.problem.field")}
-          </p>
-        ) : when ? (
-          <p className="mb-2.5 text-center text-footnote text-ink-2" aria-live="polite">
-            {t(`routines.form.footnote.${draft.result}`, {
-              schedule: describeWhen(when, words.words, draftClock(draft, words.now)),
-              name: botName,
-            })}
+        ) : form.footnote ? (
+          <p
+            className="mb-2.5 text-center text-footnote text-ink-2"
+            aria-live={unfilled ? undefined : "polite"}
+          >
+            {form.footnote}
           </p>
         ) : null}
         <Button
           data-routine-submit
           variant="primary"
           size="lg"
-          onClick={submit}
+          onClick={form.submit}
           disabled={Boolean(problem) || loading}
-          busy={create.isPending}
+          busy={form.pending}
         >
-          {create.isPending ? t("routines.form.adding") : t("routines.form.add")}
+          {form.pending ? t("routines.form.adding") : t("routines.form.add")}
         </Button>
       </div>
     );
@@ -201,7 +77,7 @@ export function NewRoutineSheet({
     <Sheet
       open={open}
       onOpenChange={onOpenChange}
-      title={title}
+      title={form.title}
       description={
         view.page === "pick" ? t("routines.gallery.intro", { name: botName }) : undefined
       }
@@ -210,9 +86,9 @@ export function NewRoutineSheet({
       {view.page === "pick" ? (
         <Gallery
           botName={botName}
-          keys={presets ? presets.map((p) => p.key) : choices.isError ? [] : [...GALLERY]}
-          failed={choices.isError}
-          onPick={pick}
+          keys={form.keys}
+          failed={form.galleryFailed}
+          onPick={form.pick}
         />
       ) : (
         <PageForm
@@ -220,15 +96,15 @@ export function NewRoutineSheet({
           view={view}
           preset={preset}
           loading={loading}
-          draft={draft}
-          onDraft={setDraft}
+          draft={form.draft}
+          onDraft={form.setDraft}
           botName={botName}
-          channels={choices.data?.channels ?? []}
-          review={choices.data?.review === true}
-          checks={access.data?.superadmin === true}
+          channels={form.channels}
+          review={form.review}
+          checks={form.owner}
           past={problem === "past"}
-          onBack={() => pick({ page: "pick" })}
-          onSubmit={submit}
+          onBack={() => form.pick({ page: "pick" })}
+          onSubmit={form.submit}
         />
       )}
     </Sheet>
@@ -244,7 +120,7 @@ function Gallery({
   botName: string;
   keys: GalleryKey[];
   failed: boolean;
-  onPick: (view: View) => void;
+  onPick: (view: NewRoutineView) => void;
 }) {
   const { t } = useTranslation();
   return (
@@ -315,7 +191,7 @@ function PageForm({
   onBack,
   onSubmit,
 }: {
-  view: Exclude<View, { page: "pick" }>;
+  view: Exclude<NewRoutineView, { page: "pick" }>;
   preset: Preset | undefined;
   loading: boolean;
   draft: RoutineDraft;

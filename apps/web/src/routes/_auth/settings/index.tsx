@@ -1,6 +1,15 @@
-import { readinessGroups } from "@novogent/core";
+import {
+  useAboutDetail,
+  useAccessStatus,
+  useBackupsDetail,
+  useHeadcount,
+  useMemberTitle,
+  useModelsDetail,
+  useQuietDetail,
+  useRemoteAccessDetail,
+  useSetupDetail,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { Navigate, createFileRoute } from "@tanstack/react-router";
 import {
   Archive,
@@ -18,7 +27,6 @@ import {
 import type { ReactNode } from "react";
 
 import { useCompanyName } from "@/components/company/appearance";
-import { useHeadcount, useMemberTitle } from "@novogent/core/queries";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { Page } from "@/components/page";
 import { PersonMark } from "@/components/person-mark";
@@ -28,7 +36,6 @@ import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ThemeChoice } from "@/components/settings/look";
 import { useWide } from "@/components/shell/browser";
 import { authClient } from "@/lib/auth-client";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/")({
   component: SettingsScreen,
@@ -41,8 +48,7 @@ export const Route = createFileRoute("/_auth/settings/")({
 function SettingsScreen() {
   const { t } = useTranslation();
   const wide = useWide();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
+  const { owner } = useAccessStatus();
   if (wide) return <Navigate to="/settings/models" replace />;
   return (
     <Page title={t("settings.title")} back={{ to: "/" }}>
@@ -142,23 +148,12 @@ function SectionRow({
 
 function SetupRow() {
   const { t } = useTranslation();
-  const readiness = useQuery({
-    ...orpc.setup.readiness.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const todo = readiness.data ? readinessGroups(readiness.data.items).todo.length : undefined;
   return (
     <SectionRow
       to="/settings/setup"
       icon={<ListChecks />}
       title={t("settings.sections.setup")}
-      detail={
-        todo === undefined
-          ? null
-          : todo === 0
-            ? t("readiness.states.ready")
-            : t("readiness.todo", { count: todo })
-      }
+      detail={useSetupDetail()}
     />
   );
 }
@@ -179,49 +174,24 @@ function CompanyRow() {
 
 function ModelsRow() {
   const { t } = useTranslation();
-  const overview = useQuery({
-    ...orpc.accounts.overview.queryOptions({ input: { home: "primary" } }),
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-  const count = overview.data?.services.length;
   return (
     <SectionRow
       to="/settings/models"
       icon={<Sparkles />}
       title={t("settings.sections.models")}
-      detail={
-        count === undefined
-          ? null
-          : count === 0
-            ? t("settings.rows.modelsNone")
-            : t("settings.index.services", { count })
-      }
+      detail={useModelsDetail()}
     />
   );
 }
 
 function NotificationsRow() {
-  const { t, i18n } = useTranslation();
-  const overview = useQuery({
-    ...orpc.notifications.overview.queryOptions({ input: {} }),
-    meta: { ownErrorState: true },
-  });
-  const quiet = overview.data?.quietHours;
-  const clock = new Intl.DateTimeFormat(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const show = (minutes: number) => clock.format(Date.UTC(2000, 0, 1, 0, minutes));
+  const { t } = useTranslation();
   return (
     <SectionRow
       to="/settings/notifications"
       icon={<Bell />}
       title={t("settings.sections.notifications")}
-      detail={
-        quiet ? t("settings.index.quiet", { start: show(quiet.start), end: show(quiet.end) }) : null
-      }
+      detail={useQuietDetail()}
     />
   );
 }
@@ -256,54 +226,24 @@ function SecurityRow() {
 
 function RemoteAccessRow() {
   const { t } = useTranslation();
-  const status = useQuery({
-    ...orpc.remoteAccess.status.queryOptions(),
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-  const address = status.data
-    ? status.data.installed
-      ? status.data.url
-      : status.data.addresses[0]
-    : undefined;
   return (
     <SectionRow
       to="/settings/remote-access"
       icon={<Globe />}
       title={t("settings.sections.remoteAccess")}
-      detail={address ? hostOf(address) : null}
+      detail={useRemoteAccessDetail()}
     />
   );
 }
 
-/** An address as a person reads it: its host, without the scheme. */
-function hostOf(address: string): string {
-  try {
-    return new URL(address).host || address;
-  } catch {
-    return address;
-  }
-}
-
 function BackupsRow() {
   const { t } = useTranslation();
-  const backups = useQuery({
-    ...orpc.backups.status.queryOptions(),
-    retry: false,
-    meta: { ownErrorState: true },
-  });
   return (
     <SectionRow
       to="/settings/backups"
       icon={<Archive />}
       title={t("settings.sections.backups")}
-      detail={
-        backups.data?.available
-          ? backups.data.on
-            ? t("settings.rows.backupsOn")
-            : t("settings.rows.backupsOff")
-          : null
-      }
+      detail={useBackupsDetail()}
     />
   );
 }
@@ -330,19 +270,13 @@ function ServerRow() {
 
 function AboutRow() {
   const { t } = useTranslation();
-  const about = useQuery({ ...orpc.settings.about.queryOptions(), meta: { ownErrorState: true } });
+  const version = useAboutDetail();
   return (
     <SectionRow
       to="/settings/about"
       icon={<Info />}
       title={t("settings.sections.about")}
-      detail={
-        about.data ? (
-          <span className="tabular-nums">
-            {t("settings.index.version", { version: about.data.novogentVersion })}
-          </span>
-        ) : null
-      }
+      detail={version ? <span className="tabular-nums">{version}</span> : null}
     />
   );
 }

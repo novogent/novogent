@@ -1,19 +1,14 @@
 import type { CatalogPlugin } from "@novogent/api/schemas/abilities";
+import { usePluginInstall, usePluginSearch, useStoreWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, ExternalLink, Search, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { orpc } from "@/utils/orpc";
-
-import { useRefreshWhenDone, whileRunning } from "./install-progress";
 import { PluginKeys } from "./plugin-sheet";
-
-const TIERS = new Set(["official", "verified", "community"]);
 
 /** Finds plugins in Hermes's curated catalog and installs one into this Bot. */
 export function PluginStoreSheet({
@@ -41,21 +36,13 @@ export function PluginStoreSheet({
   );
 }
 
-function tierOf(plugin: CatalogPlugin, t: (key: string) => string): string {
-  return t(`abilities.plugins.store.tier.${TIERS.has(plugin.tier) ? plugin.tier : "community"}`);
-}
-
 function StoreBody({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const [term, setTerm] = useState("");
   const [picked, setPicked] = useState<CatalogPlugin | null>(null);
-  const results = useQuery({
-    ...orpc.abilities.pluginSearch.queryOptions({ input: { botId, query: term } }),
-    enabled: term !== "",
-    staleTime: 5 * 60_000,
-    meta: { ownErrorState: true },
-  });
+  const { tier } = useStoreWords();
+  const results = usePluginSearch(botId, term);
 
   if (picked) {
     return (
@@ -127,7 +114,7 @@ function StoreBody({ botId, name }: { botId: string; name: string }) {
                     </span>
                   ) : null}
                   <span className="block text-caption text-ink-3">
-                    {plugin.installed ? t("abilities.plugins.store.installed") : tierOf(plugin, t)}
+                    {plugin.installed ? t("abilities.plugins.store.installed") : tier(plugin)}
                   </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
@@ -152,31 +139,15 @@ function PluginDetail({
   onBack: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const install = useMutation(orpc.abilities.pluginInstall.mutationOptions());
-  const job = install.data?.job;
-  const progress = useQuery({
-    ...orpc.abilities.pluginInstallState.queryOptions({
-      input: { botId, job: job ?? "-" },
-    }),
-    enabled: job !== undefined,
-    refetchInterval: whileRunning,
-    meta: { ownErrorState: true },
-  });
-  const state = progress.data?.state;
-  useRefreshWhenDone(state, [
-    orpc.abilities.plugins.queryKey({ input: { botId } }),
-    orpc.abilities.tools.queryKey({ input: { botId } }),
-  ]);
-
-  const installed = plugin.installed || state === "done";
-  const installing = install.isPending || (job !== undefined && (!state || state === "running"));
-  const failed = install.isError || state === "failed" || progress.isError;
+  const { tier } = useStoreWords();
+  const { owner, ownerOnly, installed, installing, failed, install } = usePluginInstall(
+    botId,
+    plugin,
+  );
   const list = (items: string[]) =>
     new Intl.ListFormat(i18n.language, { type: "unit" }).format(items);
   const meta = [
-    tierOf(plugin, t),
+    tier(plugin),
     plugin.maintainer ? t("abilities.plugins.store.by", { maintainer: plugin.maintainer }) : null,
     plugin.version ? t("abilities.plugins.store.version", { version: plugin.version }) : null,
   ].filter(Boolean);
@@ -259,7 +230,7 @@ function PluginDetail({
               <p role="alert" className="mb-2.5 text-center text-footnote text-pretty text-danger">
                 {t("abilities.plugins.store.installFailed")}
               </p>
-            ) : !owner && access.isSuccess ? (
+            ) : ownerOnly ? (
               <p className="mb-2.5 text-center text-footnote text-pretty text-ink-2">
                 {t("abilities.plugins.store.ownerOnly")}
               </p>
@@ -268,12 +239,7 @@ function PluginDetail({
                 {t("abilities.plugins.store.consent", { name })}
               </p>
             )}
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={!owner || installing}
-              onClick={() => install.mutate({ botId, name: plugin.name })}
-            >
+            <Button variant="primary" size="lg" disabled={!owner || installing} onClick={install}>
               {installing
                 ? t("abilities.plugins.store.installing")
                 : t("abilities.plugins.store.install")}

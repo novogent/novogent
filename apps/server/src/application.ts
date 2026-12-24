@@ -220,6 +220,13 @@ export async function workspaceApplication(
       });
     });
 
+    const pages = new Set([...serverContext.trustedOrigins, new URL(ENV.BETTER_AUTH_URL).origin]);
+
+    const homeOrigin = (env: unknown) => {
+      const reached = reachedAddress(env);
+      return reached ? [`http://${reached}`] : [];
+    };
+
     // A company app's built pages (ADR-028), loaded by its sandboxed frame with no cookie: the signed
     // grant in the address is the key, and the page reaches the company only through its host.
     app.on(["GET", "HEAD"], APP_FRAME_ROUTE, (c) =>
@@ -227,7 +234,8 @@ export async function workspaceApplication(
         db,
         key: workspaceFrameKey(serverContext),
         bridge: APP_BRIDGE,
-        ancestors: serverContext.trustedOrigins,
+        // The phone app frames an app from the server's own address, at home the one it was reached at.
+        ancestors: [...pages, ...homeOrigin(c.env)],
       }),
     );
 
@@ -241,7 +249,6 @@ export async function workspaceApplication(
       });
     });
 
-    const pages = new Set([...serverContext.trustedOrigins, new URL(ENV.BETTER_AUTH_URL).origin]);
     app.use("/*", async (c, next) => {
       // The address as oRPC matches it, before Hono decodes it.
       const { pathname } = new URL(c.req.raw.url);

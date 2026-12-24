@@ -1,8 +1,7 @@
-import { budgetStanding, COMPANY_SCOPE } from "@novogent/core";
+import { useCompanySummary as useMonth } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,42 +10,12 @@ import { BotFace } from "@/components/bot-face";
 import { BudgetMeter, useMoney, useMonthName } from "@/components/company/budget";
 import { useShell } from "@/components/shell/shell-context";
 import { useBotNames } from "@/lib/use-bot-names";
-import { orpc } from "@/utils/orpc";
 
 /** A grey block where a figure shows once its query answers. */
 function Pending({ className }: { className: string }) {
   return (
     <span aria-hidden className={`inline-block animate-pulse rounded-md bg-fill-2 ${className}`} />
   );
-}
-
-/** The month's spend, its budget and the decisions and goals the summary counts, from one place. */
-function useMonth() {
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const decisions = useQuery({
-    ...orpc.company.waiting.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const goals = useQuery({ ...orpc.goals.state.queryOptions(), meta: { ownErrorState: true } });
-  const standing = budget.data ? budgetStanding(budget.data, COMPANY_SCOPE) : null;
-  const open = goals.data?.goals;
-  const rising =
-    open?.filter(
-      (goal) => goal.thisWeek && goal.lastWeek && goal.thisWeek.value > goal.lastWeek.value,
-    ).length ?? 0;
-  const top = budget.data?.bots.reduce<{ botId: string; spent: number } | null>(
-    (best, bot) => (bot.spent > (best?.spent ?? 0) ? bot : best),
-    null,
-  );
-  return {
-    budget,
-    standing,
-    rule: standing?.rule ?? null,
-    pending: decisions.data?.decisions,
-    open,
-    rising,
-    top: top ?? null,
-  };
 }
 
 /** The spend against the budget: the figure, the lime meter with its warning tick and the shares. */
@@ -198,7 +167,7 @@ export function SpendCard() {
   const botName = useBotNames();
   const month = useMonth();
   const name = useMonthName(month.budget.data?.month);
-  const top = month.top && month.top.spent > 0 ? month.top : null;
+  const { top } = month;
   const { roster } = useShell();
   const topBot = top ? roster.rows.find((row) => row.id === top.botId)?.bot : undefined;
 

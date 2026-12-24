@@ -1,8 +1,8 @@
 import type { ReadyViewEntry } from "@novogent/api/schemas/plans";
 import type { ViewSummary } from "@novogent/api/schemas/views";
-import { useLanguage, useTranslation } from "@novogent/i18n";
+import { useDrawnReadyView, useDrawnView, useViewMaker, viewFields } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
@@ -11,7 +11,6 @@ import { LiveFramePage, LiveFramePlaceholder } from "@/components/chat/live-fram
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { useBotNames } from "@/lib/use-bot-names";
-import { orpc } from "@/utils/orpc";
 
 const PREVIEW_HEIGHT = 240;
 
@@ -95,18 +94,6 @@ export function ReadyViewList({
   );
 }
 
-/** Who registered a view's current version, in words. */
-function useMaker(): (by: ViewSummary["by"]) => string {
-  const { t } = useTranslation();
-  const botName = useBotNames();
-  return (by) =>
-    by.kind === "bot" && by.id
-      ? botName(by.id)
-      : by.kind === "person" && by.name
-        ? by.name
-        : t("views.someone");
-}
-
 /** A view's page drawn with its sample data as a reply would draw it. */
 function ViewSample({
   name,
@@ -157,11 +144,7 @@ function ViewFacts({
   children?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const properties = schema?.properties;
-  const fields =
-    properties && typeof properties === "object" && !Array.isArray(properties)
-      ? Object.keys(properties)
-      : [];
+  const fields = viewFields(schema);
   return (
     <div className="card flex flex-col px-4 py-1.5">
       <dl className="flex flex-col [&>div]:flex [&>div]:flex-col [&>div]:gap-1 [&>div]:py-2.5 [&>div:not(:first-child)]:separator-t">
@@ -200,20 +183,15 @@ function ViewFacts({
 export function ViewDetail({ view }: { view: ViewSummary }) {
   const { t } = useTranslation();
   const words = useRosterWords();
-  const maker = useMaker();
-  const version = useQuery({
-    ...orpc.views.drawn.queryOptions({ input: { id: view.version } }),
-    meta: { ownErrorState: true },
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-
+  const maker = useViewMaker(useBotNames());
+  const version = useDrawnView(view.version);
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <ViewSample
         name={view.name}
         title={view.title}
-        drawn={version.data}
-        failed={version.isError}
+        drawn={version.drawn}
+        failed={version.failed}
       />
       <ViewFacts name={view.name} schema={view.schema}>
         <p className="py-2.5 text-footnote text-ink-2 separator-t">
@@ -227,16 +205,11 @@ export function ViewDetail({ view }: { view: ViewSummary }) {
 
 /** A ready-made view open, drawn with its sample before anyone adds it. */
 export function ReadyViewDetail({ view }: { view: ReadyViewEntry }) {
-  const language = useLanguage();
-  const drawn = useQuery({
-    ...orpc.templates.drawnView.queryOptions({ input: { id: view.id, language } }),
-    meta: { ownErrorState: true },
-    staleTime: Number.POSITIVE_INFINITY,
-  });
+  const { drawn, failed } = useDrawnReadyView(view.id);
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <ViewSample name={view.id} title={view.title} drawn={drawn.data} failed={drawn.isError} />
-      <ViewFacts name={view.id} schema={drawn.data?.schema} />
+      <ViewSample name={view.id} title={view.title} drawn={drawn} failed={failed} />
+      <ViewFacts name={view.id} schema={drawn?.schema} />
     </div>
   );
 }

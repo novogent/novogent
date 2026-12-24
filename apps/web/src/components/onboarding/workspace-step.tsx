@@ -1,21 +1,15 @@
-import {
-  createWorkspaceSchema,
-  type Workspace,
-  type WorkspaceStep,
-} from "@novogent/api/schemas/workspaces";
+import type { WorkspaceStep as MakingStep } from "@novogent/api/schemas/workspaces";
+import { stepRows, useNewWorkspace } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, type CSSProperties } from "react";
 
 import { BotFace } from "@/components/bot-face";
-import { stepRows, useMaking } from "@/components/making";
 import { Notice } from "@/components/states";
 import { StepList } from "@/components/step-list";
 import { openWorkspace } from "@/lib/desktop";
-import { client, orpc } from "@/utils/orpc";
 
 import { Bloom, StepFrame } from "./step";
 
@@ -27,47 +21,17 @@ const rise = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
  */
 export function WorkspaceStep({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const input = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState("");
-  const [invalidName, setInvalidName] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const { making, make } = useMaking<string, WorkspaceStep, Workspace>();
-  const open = useMutation({
-    retry: false,
-    networkMode: "always",
-    // The address can carry a setup code. Keep it out of the mutation cache.
-    mutationFn: async (id: string) => {
-      const { url } = await client.workspaces.open({ id });
-      await openWorkspace(url);
-    },
+  const work = useNewWorkspace(async (url) => {
+    await openWorkspace(url);
   });
-
-  const create = async () => {
-    const parsed = createWorkspaceSchema.safeParse({ name });
-    if (!parsed.success) {
-      setInvalidName(true);
-      input.current?.focus();
-      return;
-    }
-    setFailed(false);
-    try {
-      const saved = await make(parsed.data.name, (signal) =>
-        client.workspaces.create(parsed.data, { signal }),
-      );
-      if (saved) open.mutate(saved.id);
-    } catch {
-      setFailed(true);
-    } finally {
-      void queryClient.invalidateQueries({ queryKey: orpc.workspaces.list.key() });
-    }
-  };
+  const { making } = work;
 
   if (making) {
     const title = t(making.made ? "botEditor.making.ready" : "botEditor.making.title", {
       name: making.subject,
     });
-    const label = (step: WorkspaceStep) => t(`settings.workspaces.steps.${step}`);
+    const label = (step: MakingStep) => t(`settings.workspaces.steps.${step}`);
     return (
       <StepFrame
         key="making"
@@ -99,15 +63,10 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
                 ? t("botEditor.making.now", { step: label(making.step) })
                 : null}
           </p>
-          {open.isError ? (
+          {work.openFailed ? (
             <div className="mt-auto w-full space-y-3">
               <Notice tone="danger">{t("settings.workspaces.openFailed")}</Notice>
-              <Button
-                variant="primary"
-                size="lg"
-                name="open"
-                onClick={() => open.variables && open.mutate(open.variables)}
-              >
+              <Button variant="primary" size="lg" name="open" onClick={work.openAgain}>
                 {t("settings.workspaces.open")}
               </Button>
               <Button variant="quiet" size="lg" name="back" onClick={onBack}>
@@ -130,14 +89,16 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
         className="flex flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
-          void create();
+          void work.create().then((usable) => {
+            if (!usable) input.current?.focus();
+          });
         }}
       >
         <div className="ng-onboarding-rise space-y-3" style={rise(100)}>
           <Field
             id="workspace-name"
             label={t("settings.workspaces.name")}
-            error={invalidName ? t("settings.workspaces.invalid") : null}
+            error={work.invalid ? t("settings.workspaces.invalid") : null}
           >
             {({ id, describedBy, invalid }) => (
               <Input
@@ -146,17 +107,16 @@ export function WorkspaceStep({ onBack }: { onBack: () => void }) {
                 name="workspace-name"
                 autoComplete="off"
                 autoCapitalize="words"
-                value={name}
+                value={work.name}
                 aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  setInvalidName(false);
-                }}
+                onChange={(event) => work.rename(event.target.value)}
               />
             )}
           </Field>
-          {failed ? <Notice tone="danger">{t("settings.workspaces.createFailed")}</Notice> : null}
+          {work.failed ? (
+            <Notice tone="danger">{t("settings.workspaces.createFailed")}</Notice>
+          ) : null}
         </div>
         <div
           className="ng-onboarding-rise mt-auto flex flex-col gap-2 pt-8 md:pt-10"

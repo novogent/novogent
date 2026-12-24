@@ -1,22 +1,15 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
+import { useGoals, useReadLine } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Pencil, Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import {
-  GoalDetail,
-  GoalList,
-  GoalSheet,
-  ProjectSheet,
-  useReadLine,
-} from "@/components/company/goals";
+import { GoalDetail, GoalList, GoalSheet, ProjectSheet } from "@/components/company/goals";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/goals")({
   // `?add=true` opens the new-goal sheet, so the Hub's first-goal link lands on it; `?goal=` opens
@@ -45,8 +38,7 @@ function GoalsScreen() {
   const { t } = useTranslation();
   const wide = useWide();
   const readLine = useReadLine();
-  const state = useQuery({ ...orpc.goals.state.queryOptions(), meta: { ownErrorState: true } });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const { state, goals, bots, unread: unreadWork } = useGoals();
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const [editing, setEditing] = useState<Editing>(null);
@@ -58,12 +50,8 @@ function GoalsScreen() {
   const close = (open: boolean) => {
     if (!open) setEditing(null);
   };
-  const goals = state.data?.goals ?? [];
   const named = goals.find((goal) => goal.id === search.goal);
   const open = wide ? (named ?? goals[0]) : named;
-  const hasWork = goals.some(
-    (goal) => goal.work.length > 0 || goal.projects.some((item) => item.work.length > 0),
-  );
   const add = () => setEditing({ kind: "goal", goal: null });
   const edit = (goal: GoalView) => setEditing({ kind: "goal", goal });
 
@@ -80,19 +68,18 @@ function GoalsScreen() {
     ) : editing?.kind === "project" ? (
       <ProjectSheet open onOpenChange={close} goal={editing.goal} project={editing.project} />
     ) : null;
-  const unread =
-    state.data && !state.data.boardRead && hasWork ? (
-      <Notice role="status" id="goals-board-unread">
-        {t("company.goals.boardUnread")}
-      </Notice>
-    ) : null;
+  const unread = unreadWork ? (
+    <Notice role="status" id="goals-board-unread">
+      {t("company.goals.boardUnread")}
+    </Notice>
+  ) : null;
 
   // A phone opens a goal as its own page, with Back to the list and Edit in its bar.
   if (!wide && open && state.data) {
     return (
       <Page
         title={open.title}
-        intro={readLine(open, bots.data ?? [])}
+        intro={readLine(open, bots)}
         back={{ to: "/company/goals" }}
         actions={
           <IconButton
@@ -109,7 +96,7 @@ function GoalsScreen() {
         <GoalDetail
           goal={open}
           state={state.data}
-          bots={bots.data ?? []}
+          bots={bots}
           onEdit={() => edit(open)}
           onProject={(project) => setEditing({ kind: "project", goal: open, project })}
         />
@@ -181,7 +168,7 @@ function GoalsScreen() {
               <GoalDetail
                 goal={open}
                 state={state.data}
-                bots={bots.data ?? []}
+                bots={bots}
                 onEdit={() => edit(open)}
                 onProject={(project) => setEditing({ kind: "project", goal: open, project })}
               />

@@ -1,5 +1,5 @@
 import type { NoteLanguage } from "@novogent/api/schemas/notifications";
-import { deviceLabel } from "@novogent/core";
+import { deviceLabel, listsDevice, NoPush, PushUnreachable, signUpDevice } from "@novogent/core";
 import { pickLanguage } from "@novogent/i18n";
 import { useSyncExternalStore } from "react";
 
@@ -140,25 +140,13 @@ export const isOn = (current: DeviceState = state) =>
 /** A tap belongs to the current sign-in only while the server still knows this device. */
 export async function currentDevice(device: string): Promise<boolean> {
   if (!isOn() || device !== state.device) return false;
-  const current = await client.notifications.overview({ device });
-  return isOn() && device === state.device && current.device.known && current.device.enabled;
+  const listed = await listsDevice(client, device);
+  return listed && isOn() && device === state.device;
 }
 
 /** Whether to offer them: never chosen, and the browser would still ask. */
 export const shouldOffer = (current: DeviceState = state) =>
   support === "push" && current.choice === undefined && current.permission === "default";
-
-class Unreachable extends Error {}
-class NoPush extends Error {}
-
-/** A server call; any failure reads as the server being out of reach. */
-async function server<T>(call: () => Promise<T>): Promise<T> {
-  try {
-    return await call();
-  } catch {
-    throw new Unreachable();
-  }
-}
 
 const READY_MS = 10_000;
 
@@ -190,51 +178,31 @@ async function signUp(
   attempt: number,
 ): Promise<void> {
   const registration = await worker();
-  const { publicKey, devices } = await server(() =>
-    client.notifications.overview(state.device ? { device: state.device } : {}),
-  );
-  if (attempt !== generation) throw new NoPush();
-  // A fresh sign-in to confirm identity can move this person's existing device. A removed
-  // device or one from a different account must be turned on explicitly.
-  if (!enable && !devices.some((device) => device.id === state.device)) {
-    update({ choice: "off", device: undefined });
-    await forgetOpenings();
-    return;
-  }
-  let subscription: PushSubscription | null;
-  try {
-    subscription = await registration.pushManager.getSubscription();
-    if (subscription && !madeFor(subscription, publicKey)) {
-      await subscription.unsubscribe().catch(() => false);
-      subscription = null;
-    }
-    subscription ??= await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: keyBytes(publicKey),
-    });
-  } catch {
-    throw new NoPush();
-  }
-  const json = subscription.toJSON();
-  const endpoint = json.endpoint;
-  const p256dh = json.keys?.p256dh;
-  const auth = json.keys?.auth;
-  if (!endpoint || !p256dh || !auth) throw new NoPush();
-  if (attempt !== generation) throw new NoPush();
-  const { device } = await server(() =>
-    client.notifications.register({
-      subscription: { endpoint, keys: { p256dh, auth } },
-      language,
-      label: deviceLabel(navigator.userAgent) ?? label,
-    }),
-  );
-  if (enable) await server(() => client.notifications.setDevice({ device, enabled: true }));
-  if (attempt !== generation) {
-    if (state.choice === "off")
-      await client.notifications.remove({ device }).catch(() => undefined);
-    throw new NoPush();
-  }
-  update({ device });
+  const device = await signUpDevice(client, {
+    device: state.device,
+    enable,
+    language,
+    label: deviceLabel(navigator.userAgent) ?? label,
+    wanted: () => attempt === generation,
+    turnedOff: () => state.choice === "off",
+    subscribe: async (publicKey) => {
+      let subscription = await registration.pushManager.getSubscription();
+      if (subscription && !madeFor(subscription, publicKey)) {
+        await subscription.unsubscribe().catch(() => false);
+        subscription = null;
+      }
+      subscription ??= await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: keyBytes(publicKey),
+      });
+      const { endpoint, keys } = subscription.toJSON();
+      if (!endpoint || !keys?.p256dh || !keys.auth) throw new NoPush();
+      return { endpoint, p256dh: keys.p256dh, auth: keys.auth };
+    },
+  });
+  if (device) return update({ device });
+  update({ choice: "off", device: undefined });
+  await forgetOpenings();
 }
 
 /**
@@ -259,7 +227,7 @@ export async function turnOn(language: NoteLanguage, label: string): Promise<boo
     await signUp(language, true, label, attempt);
   } catch (error) {
     if (attempt === generation)
-      update({ problem: error instanceof Unreachable ? "unreachable" : "no-push" });
+      update({ problem: error instanceof PushUnreachable ? "unreachable" : "no-push" });
     return false;
   }
   update({ choice: "on" });

@@ -1,7 +1,6 @@
 import { entryOfRow, type TimelineEntry } from "@novogent/core";
-import { useTranslation } from "@novogent/i18n";
-import { useCallback, useEffect, useState, type RefObject } from "react";
-import { toast } from "sonner";
+import { useRowTarget } from "@novogent/core/queries";
+import { useEffect, type RefObject } from "react";
 
 /** Entries drawn above a message brought into view, so it reads with what led to it. */
 const CONTEXT = 4;
@@ -24,26 +23,7 @@ export function useShowRow({
   widenTo: (entryId: string) => void;
   loadTo: (rowId: number) => Promise<boolean>;
 }) {
-  const { t } = useTranslation();
-  const [target, setTarget] = useState<number | null>(null);
-
-  const show = useCallback(
-    (rowId: number) => {
-      setTarget(rowId);
-      loadTo(rowId).then(
-        (found) => {
-          if (found) return;
-          setTarget(null);
-          toast(t("chat.pins.gone"));
-        },
-        () => {
-          setTarget(null);
-          toast.error(t("chat.cantOpen.body"));
-        },
-      );
-    },
-    [loadTo, t],
-  );
+  const { target, show, reached } = useRowTarget(loadTo);
 
   useEffect(() => {
     if (target === null) return;
@@ -55,7 +35,7 @@ export function useShowRow({
       widenTo(drawn[Math.max(0, index - CONTEXT)]?.id ?? entry.id);
       return;
     }
-    setTarget(null);
+    reached();
     // Two frames: a drawer that was open closes and hands focus back first, then the message takes it.
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
@@ -75,7 +55,7 @@ export function useShowRow({
         });
       }),
     );
-  }, [target, drawn, from, widenTo, scroller]);
+  }, [target, reached, drawn, from, widenTo, scroller]);
 
   return show;
 }

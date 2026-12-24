@@ -1,12 +1,10 @@
 import { platformName, type AccessRequestsState, type ShownRequest } from "@novogent/core";
+import { useAccessAnswer } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useQueryClient } from "@tanstack/react-query";
 import { Check, X } from "lucide-react";
-import { useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import type { ReactNode } from "react";
 
 import { useBotOf } from "@/components/connections/bot-subpage";
 import { BotFace } from "@/components/bot-face";
@@ -14,7 +12,6 @@ import { ASK_BUTTON, AskFrame, AskDone } from "@/components/for-you/ask-card";
 import { PlatformBadge } from "@/components/messaging/glyph";
 import { useMessagingWords } from "@/components/messaging/parts";
 import { useRosterWords } from "@/components/roster/words";
-import { orpc } from "@/utils/orpc";
 
 /**
  * "Sam wants to message Ada": Allow lets them in with one press and the card turns into a quiet
@@ -110,53 +107,14 @@ export function RequestCard({
   );
 }
 
-/**
- * Who asks and the answers to one request: Allow and Undo with their toasts, and the Bot's
- * people list refreshed after either, since it lists who may write.
- */
+/** Who asks and the answers to one request, with the Bot it is about. */
 export function useRequestAnswer(
   request: ShownRequest,
   access: Pick<AccessRequestsState, "allow" | "undo">,
 ) {
-  const { t } = useTranslation();
-  const words = useMessagingWords();
   const bot = useBotOf(request.botId);
-  const queryClient = useQueryClient();
-  const [busy, setBusy] = useState(false);
-  const person = words.person(request);
-  const refreshPeople = () =>
-    void queryClient.invalidateQueries({ queryKey: orpc.messaging.people.key() });
-  const values = { person, name: bot.name, platform: platformName(request.platform) };
-
-  const allow = async () => {
-    setBusy(true);
-    try {
-      const result = await access.allow(request);
-      if (result === "gone") toast(t("messaging.request.gone", values));
-      else refreshPeople();
-    } catch (error) {
-      const kept = error instanceof ORPCError && error.code === "NOT_KEPT_APART";
-      toast.error(
-        t(kept ? "messaging.request.notKeptApart" : "messaging.request.allowFailed", values),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const undo = async () => {
-    setBusy(true);
-    try {
-      await access.undo(request);
-      refreshPeople();
-      toast(t("messaging.people.removed", values));
-    } catch {
-      toast.error(t("messaging.people.removeFailed", values));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { bot, person, values, busy, allow, undo };
+  const person = useMessagingWords().person(request);
+  return { bot, person, ...useAccessAnswer(request, access, { person, name: bot.name }) };
 }
 
 /** A request as a row of the people list: the face, who asks, Allow and a cross for Not now. */

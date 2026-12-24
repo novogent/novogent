@@ -1,20 +1,15 @@
 import type { BotPlugin } from "@novogent/api/schemas/abilities";
 import { countOn, readableName } from "@novogent/core";
+import { useBotPlugins } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Ellipsis, Plus, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
-import { toast } from "sonner";
 
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
-
-import { usePluginUpdate } from "./use-plugin-update";
-import { useSwitching } from "./use-switching";
 
 const PluginSheet = lazy(() =>
   import("./plugin-sheet").then((module) => ({ default: module.PluginSheet })),
@@ -30,37 +25,8 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
   const [storeOpen, setStoreOpen] = useState(false);
   // Mounted on the first open and kept, so closing still plays the sheet's exit.
   const [storeLoaded, setStoreLoaded] = useState(false);
-  const input = { botId };
-  const plugins = useQuery({
-    ...orpc.abilities.plugins.queryOptions({ input }),
-    meta: { ownErrorState: true },
-  });
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const switching = useSwitching<BotPlugin>({
-    queryKey: orpc.abilities.plugins.queryKey({ input }),
-    send: ({ name: plugin, on }) => client.abilities.setPlugin({ botId, name: plugin, on }),
-    failed: (plugin) => t("abilities.plugins.changeFailed", { plugin: readableName(plugin.name) }),
-    retry: t("common.retry"),
-  });
-  const queryClient = useQueryClient();
-  const updates = useQuery({
-    ...orpc.abilities.pluginUpdates.queryOptions({ input }),
-    enabled: (plugins.data?.length ?? 0) > 0,
-    meta: { ownErrorState: true },
-  });
-  const updateOf = (plugin: string) => updates.data?.available.find((each) => each.name === plugin);
-  const auto = useMutation(
-    orpc.abilities.setPluginAutoUpdate.mutationOptions({
-      onError: () => toast.error(t("abilities.plugins.autoFailed")),
-      onSettled: () =>
-        queryClient.invalidateQueries({ queryKey: orpc.abilities.pluginUpdates.key({ input }) }),
-    }),
-  );
-  const every = usePluginUpdate(botId);
-  const waiting = new Set(
-    every.results?.flatMap((each) => (each.state === "review" ? each.name : [])),
-  );
+  const page = useBotPlugins(botId);
+  const { plugins, owner, updateOf } = page;
   const [opened, setOpened] = useState<string | null>(null);
   const shown = plugins.data?.find((plugin) => plugin.name === opened);
 
@@ -92,7 +58,7 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
         </p>
       ) : (
         <>
-          {!owner && access.isSuccess ? (
+          {page.ownerOnly ? (
             <p className="px-4 text-footnote text-pretty text-ink-2">
               {t("abilities.plugins.ownerOnly")}
             </p>
@@ -103,15 +69,15 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
                 key={plugin.name}
                 plugin={plugin}
                 locked={!owner}
-                busy={switching.pending.has(plugin.name)}
+                busy={page.pending.has(plugin.name)}
                 hasUpdate={updateOf(plugin.name) !== undefined}
-                needsYou={waiting.has(plugin.name)}
-                onToggle={(on) => void switching.change(plugin, { ...plugin, on })}
+                needsYou={page.needsYou(plugin.name)}
+                onToggle={(on) => page.turn(plugin, on)}
                 onOpen={() => setOpened(plugin.name)}
               />
             ))}
           </ListGroup>
-          {updates.data ? (
+          {page.auto !== null ? (
             <ListGroup footer={t("abilities.plugins.autoNote")}>
               <Row
                 wrap
@@ -119,50 +85,42 @@ export function PluginList({ botId, name }: { botId: string; name: string }) {
                 trailing={
                   <Switch
                     id="plugins-auto"
-                    checked={auto.isPending ? auto.variables.on : updates.data.auto}
+                    checked={page.auto}
                     label={t("abilities.plugins.auto")}
                     disabled={!owner}
-                    busy={auto.isPending}
-                    onCheckedChange={(on) => auto.mutate({ botId, on })}
+                    busy={page.autoBusy}
+                    onCheckedChange={page.setAuto}
                   />
                 }
               />
-              {owner && (updates.data.available.length > 0 || every.running) ? (
+              {page.updatable ? (
                 <ButtonRow
                   id="plugins-update-all"
                   title={
                     <span className="text-accent">
                       {t(
-                        every.running
+                        page.updating
                           ? "abilities.plugins.updating"
                           : "abilities.plugins.updateAll",
                       )}
                     </span>
                   }
-                  disabled={every.running}
-                  onClick={() => every.run(null)}
+                  disabled={page.updating}
+                  onClick={page.updateAll}
                 />
               ) : null}
             </ListGroup>
           ) : null}
-          {every.failed ? (
+          {page.updateFailed ? (
             <p role="alert" className="px-4 text-footnote text-danger">
               {t("abilities.plugins.updateAllFailed")}
             </p>
-          ) : every.results ? (
+          ) : page.updated ? (
             <ul role="status" className="space-y-1 px-4 text-footnote text-pretty text-ink-2">
-              {every.results.length === 0 ? (
+              {page.updated.length === 0 ? (
                 <li>{t("abilities.plugins.allCurrent")}</li>
               ) : (
-                every.results.map(({ name: plugin, state }) => (
-                  <li key={plugin}>
-                    {state === "updated" || state === "current"
-                      ? t(`abilities.plugins.${state}`, { plugin: readableName(plugin) })
-                      : state === "failed"
-                        ? t("abilities.plugins.updateFailed", { plugin: readableName(plugin) })
-                        : `${readableName(plugin)}: ${t("abilities.plugins.needsYou")}`}
-                  </li>
-                ))
+                page.updated.map((line) => <li key={line.name}>{line.text}</li>)
               )}
             </ul>
           ) : null}

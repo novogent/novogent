@@ -1,5 +1,5 @@
-import { joinList, useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
+import { useAccessStatus, useCompanyContents, useCompanySpending } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowLeftRight, Bot as BotIcon, ChartPie, Network, Users, Wallet } from "lucide-react";
 
@@ -8,7 +8,6 @@ import { useMoney } from "@/components/company/budget";
 import { LinkRow, ListGroup, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { CompanyTimeZone } from "@/components/settings/time-zone";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/company")({
   component: CompanySettingsScreen,
@@ -20,8 +19,7 @@ export const Route = createFileRoute("/_auth/settings/company")({
  */
 function CompanySettingsScreen() {
   const { t } = useTranslation();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
+  const { owner } = useAccessStatus();
   return (
     <SettingsPage title={t("settings.company.title")} intro={t("settings.company.intro")}>
       {owner ? (
@@ -49,26 +47,16 @@ function CompanySettingsScreen() {
   );
 }
 
-/**
- * The Bots, the people and the teams, each counted and opening its page; the people and the teams
- * (each named by who leads it) are named under their rows.
- */
+/** What a row adds once it is known: a number at its end and the names under its title. */
+const said = ({ count, names }: { count: number | undefined; names?: string | undefined }) => ({
+  ...(names ? { subtitle: names } : {}),
+  ...(count === undefined ? {} : { detail: <span className="tabular-nums">{count}</span> }),
+});
+
+/** The Bots, the people and the teams, each counted and opening its page. */
 function Contents({ owner }: { owner: boolean }) {
-  const { t, i18n } = useTranslation();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const members = chart.data?.members ?? [];
-  const named = (names: string[]) =>
-    names.length > 0 ? { subtitle: joinList(names, i18n.language) } : {};
-  const people = members.filter((member) => member.kind === "person");
-  const leads = (chart.data?.teams ?? []).flatMap((key) =>
-    members.filter((member) => member.key === key).map((member) => member.name),
-  );
-  const count = (value: number | undefined) =>
-    value === undefined ? {} : { detail: <span className="tabular-nums">{value}</span> };
+  const { t } = useTranslation();
+  const { bots, people, teams } = useCompanyContents();
   return (
     <ListGroup title={t("settings.company.contents")}>
       <LinkRow
@@ -79,7 +67,7 @@ function Contents({ owner }: { owner: boolean }) {
           </Tile>
         }
         title={t("settings.rows.bots")}
-        {...count(bots.data?.length)}
+        {...said(bots)}
       />
       {owner ? (
         <LinkRow
@@ -90,8 +78,7 @@ function Contents({ owner }: { owner: boolean }) {
             </Tile>
           }
           title={t("settings.rows.people")}
-          {...named(people.map((member) => member.name))}
-          {...count(chart.data ? people.length : undefined)}
+          {...said(people)}
         />
       ) : null}
       <LinkRow
@@ -102,8 +89,7 @@ function Contents({ owner }: { owner: boolean }) {
           </Tile>
         }
         title={t("settings.company.teams")}
-        {...named(leads)}
-        {...count(chart.data?.teams.length)}
+        {...said(teams)}
       />
     </ListGroup>
   );
@@ -112,14 +98,9 @@ function Contents({ owner }: { owner: boolean }) {
 /** This month's spend against the company's monthly limit, opening the Budget page. */
 function Budget() {
   const { t } = useTranslation();
-  const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const rule = budget.data?.rules.find((each) => each.botId === null);
-  const spentCents = budget.data ? Math.round(budget.data.spent * 100) : null;
-  const share =
-    rule && spentCents !== null && rule.limitCents > 0
-      ? Math.round((spentCents / rule.limitCents) * 100)
-      : null;
+  const { limit, spent } = useCompanySpending(useMoney());
+  const shown = (words: string | undefined) =>
+    words === undefined ? {} : { detail: <span className="tabular-nums">{words}</span> };
   return (
     <ListGroup title={t("settings.company.budget")}>
       <LinkRow
@@ -130,15 +111,7 @@ function Budget() {
           </Tile>
         }
         title={t("settings.company.monthlyLimit")}
-        {...(budget.data
-          ? {
-              detail: (
-                <span className="tabular-nums">
-                  {rule ? money(rule.limitCents) : t("settings.company.noLimit")}
-                </span>
-              ),
-            }
-          : {})}
+        {...shown(limit)}
       />
       <LinkRow
         to="/company/budget"
@@ -148,17 +121,7 @@ function Budget() {
           </Tile>
         }
         title={t("settings.company.spent")}
-        {...(spentCents === null
-          ? {}
-          : {
-              detail: (
-                <span className="tabular-nums">
-                  {share === null
-                    ? money(spentCents)
-                    : t("settings.company.spentShare", { spent: money(spentCents), share })}
-                </span>
-              ),
-            })}
+        {...shown(spent)}
       />
     </ListGroup>
   );

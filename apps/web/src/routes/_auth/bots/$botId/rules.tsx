@@ -1,7 +1,7 @@
 import type { Rules, RuleView } from "@novogent/api/schemas/rules";
+import { useBotRules } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useState } from "react";
@@ -13,7 +13,6 @@ import { RuleRow } from "@/components/company/rules-row";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ListGroup, NoteRow } from "@/components/settings/list";
 import { Loaded } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/$botId/rules")({ component: BotRulesRoute });
 
@@ -35,10 +34,7 @@ function BotRulesRoute() {
  */
 function BotRulesScreen({ botId, name, title }: { botId: string; name: string; title: string }) {
   const { t } = useTranslation();
-  const list = useQuery({
-    ...orpc.rules.list.queryOptions({ input: { bot: botId } }),
-    meta: { ownErrorState: true },
-  });
+  const list = useBotRules(botId);
   const [open, setOpen] = useState(false);
   const [rule, setRule] = useState<RuleView | null>(null);
   const show = (next: RuleView | null) => {

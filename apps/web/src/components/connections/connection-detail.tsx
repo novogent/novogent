@@ -2,21 +2,18 @@ import type { BotConnection, CatalogConnection } from "@novogent/api/schemas/con
 import {
   CONNECTION_ROW_STATUS_KEYS,
   connectionName,
-  connectionRowStatus,
   isSecureReturn,
   signInFailureKey,
-  useConnect,
   type ConnectionAttempt,
 } from "@novogent/core";
+import { isSigningIn, useAlsoFor, useConnectionCheck } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 
 import { ButtonRow, ListGroup, Row } from "@/components/settings/list";
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { ConnectionMark } from "./connection-mark";
 import { ConnectionTools } from "./connection-tools";
@@ -100,11 +97,7 @@ export function ConnectionDetail({
       ) : entry ? (
         <ConnectForm
           entry={entry}
-          busy={
-            attempt?.phase === "adding" ||
-            attempt?.phase === "signing-in" ||
-            attempt?.phase === "blocked"
-          }
+          busy={isSigningIn(attempt)}
           onConnect={() => onConnect(signIn)}
         />
       ) : null}
@@ -212,12 +205,7 @@ function Manage({
 }) {
   const { t } = useTranslation();
   const label = connectionName(connection.name);
-  const check = useMutation(orpc.connections.health.mutationOptions());
-  const status = connectionRowStatus(
-    connection,
-    check.isPending ? "checking" : check.data?.health,
-    signingIn,
-  );
+  const { status, checking, check, said } = useConnectionCheck(botId, connection, signingIn);
 
   const tools = connection.enabled ? (
     <div className="mt-8">
@@ -258,11 +246,11 @@ function Manage({
         <ButtonRow
           title={
             <span className="text-accent">
-              {check.isPending ? t("connections.detail.checking") : t("connections.detail.check")}
+              {checking ? t("connections.detail.checking") : t("connections.detail.check")}
             </span>
           }
-          disabled={check.isPending || !connection.enabled}
-          onClick={() => check.mutate({ botId, connection: connection.name })}
+          disabled={checking || !connection.enabled}
+          onClick={check}
         />
         {canChange && connection.signIn === "browser" ? (
           <ButtonRow
@@ -273,13 +261,7 @@ function Manage({
         ) : null}
       </ListGroup>
       <p className="mt-2 min-h-5 px-4 text-footnote text-ink-2" aria-live="polite">
-        {check.data?.health === "ok"
-          ? t("connections.detail.checkOk", { count: check.data.tools })
-          : check.data?.health === "signin"
-            ? t("connections.detail.checkSignIn", { service: label })
-            : check.data?.health === "down" || check.isError
-              ? t("connections.detail.checkDown", { service: label })
-              : null}
+        {said}
       </p>
 
       {tools}
@@ -319,29 +301,21 @@ function AlsoFor({
   entry: CatalogConnection | undefined;
 }) {
   const { t } = useTranslation();
-  const label = connectionName(connection);
-  const summary = useQuery({
-    ...orpc.connections.summary.queryOptions({ input: { botId: bot.id } }),
-    meta: { ownErrorState: true },
-  });
-  const flow = useConnect({
-    client,
+  const { has, failed, busy, loading, add } = useAlsoFor({
     botId: bot.id,
+    connection,
+    entry,
     returnOrigin: window.location.origin,
-    onChange: () => void summary.refetch(),
+    openWindow: openSignInWindow,
   });
-  const has = summary.data?.available === true && summary.data.names.includes(connection);
-  const attempt = flow.attempts[connection];
-  const busy =
-    attempt?.phase === "adding" || attempt?.phase === "signing-in" || attempt?.phase === "blocked";
 
   return (
     <li className="flex min-h-13 items-center gap-3 py-1 ps-4 pe-2 not-first:separator-t">
       <span className="min-w-0 flex-1 truncate text-body">{bot.name}</span>
-      {attempt?.phase === "failed" ? (
+      {failed ? (
         <span className="text-footnote text-danger">{t("connections.card.failed")}</span>
       ) : null}
-      {has || attempt?.phase === "connected" ? (
+      {has ? (
         <span className="px-3 text-footnote text-ink-2">
           {t("connections.detail.added", { name: bot.name })}
         </span>
@@ -355,18 +329,7 @@ function AlsoFor({
           {t("connections.detail.addTo", { name: bot.name })}
         </Link>
       ) : (
-        <Button
-          size="sm"
-          disabled={busy || summary.isPending}
-          onClick={() =>
-            void flow.connect(
-              connection,
-              entry.signIn === "browser"
-                ? openSignInWindow(t("connections.detail.opening", { service: label }))
-                : null,
-            )
-          }
-        >
+        <Button size="sm" disabled={busy || loading} onClick={add}>
           {busy ? t("connections.connecting") : t("connections.detail.addTo", { name: bot.name })}
         </Button>
       )}

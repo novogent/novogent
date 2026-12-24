@@ -1,83 +1,27 @@
-import type { BudgetState, CompanyPause } from "@novogent/api/schemas/budget";
+import { usePause, usePauseNotice } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CirclePause } from "lucide-react";
-import { toast } from "sonner";
 
-import { useFileTime } from "@/components/files/shared";
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
-
-export function usePause(): {
-  paused: CompanyPause | null;
-  delivery: BudgetState["pauseDelivery"] | undefined;
-  pause: () => void;
-  resume: () => void;
-  busy: boolean;
-} {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const state = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const settle = () => void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
-  const pause = useMutation({
-    mutationFn: () => client.budget.pauseAll(),
-    onSuccess: () => {
-      settle();
-      toast(t("company.pause.paused"));
-    },
-    onError: () => toast.error(t("company.pause.pauseFailed")),
-  });
-  const resume = useMutation({
-    mutationFn: () => client.budget.resumeAll(),
-    onSuccess: () => {
-      settle();
-      toast(t("company.pause.resumed"));
-    },
-    onError: () => toast.error(t("company.pause.resumeFailed")),
-  });
-  return {
-    paused: state.data?.paused ?? null,
-    delivery: state.data?.pauseDelivery,
-    pause: () => pause.mutate(),
-    resume: () => resume.mutate(),
-    busy: pause.isPending || resume.isPending,
-  };
-}
-
-/** Who paused the company and when, in a line; what running work does when no one is named. */
-function usePauseLine(paused: CompanyPause | null): string {
-  const { t } = useTranslation();
-  const when = useFileTime();
-  if (!paused) return "";
-  const name = paused.by?.name;
-  const time = paused.since === null ? null : when(paused.since, true);
-  if (name && time) return t("company.pause.byAt", { name, time });
-  if (name) return t("company.pause.by", { name });
-  if (time) return t("company.pause.at", { time });
-  return t("company.pause.onServer");
-}
 
 export function PausedNotice({ className }: { className?: string }) {
   const { t } = useTranslation();
-  const { paused, delivery, resume, busy } = usePause();
-  const line = usePauseLine(paused);
-  if (!delivery) return null;
-  const { total, pending, failed, independent } = delivery;
-  const unresolved = pending + failed;
-  if (!paused && !unresolved && !independent) return null;
+  const notice = usePauseNotice();
+  if (!notice) return null;
+  const { title, line, unconfirmed, independent, resume, busy } = notice;
   return (
     <section
       role="status"
       aria-labelledby="company-paused"
-      data-paused={paused ? true : undefined}
+      data-paused={line ? true : undefined}
       className={className}
     >
       <Notice
         tone="warning"
         icon={<CirclePause strokeWidth={2} />}
         action={
-          paused ? (
+          resume ? (
             <Button
               size="sm"
               variant="primary"
@@ -91,19 +35,11 @@ export function PausedNotice({ className }: { className?: string }) {
         }
       >
         <h2 id="company-paused" className="font-semibold">
-          {paused
-            ? unresolved
-              ? t("company.pause.requested")
-              : t("company.pause.title")
-            : t("company.pause.machines")}
+          {title}
         </h2>
-        {paused ? (
-          <p className="mt-0.5 text-footnote text-ink-2">
-            {line} {t("company.pause.holds")}
-          </p>
-        ) : null}
-        {unresolved ? <p>{t("company.pause.unconfirmed", { unresolved, total })}</p> : null}
-        {independent ? <p>{t("company.pause.independent", { independent, total })}</p> : null}
+        {line ? <p className="mt-0.5 text-footnote text-ink-2">{line}</p> : null}
+        {unconfirmed ? <p>{unconfirmed}</p> : null}
+        {independent ? <p>{independent}</p> : null}
       </Notice>
     </section>
   );

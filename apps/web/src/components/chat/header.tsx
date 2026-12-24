@@ -1,5 +1,6 @@
 import type { AskFirstState, ControlTarget, Goal, Loop } from "@novogent/api/schemas/chat";
 import type { Thinking } from "@novogent/api/schemas/models";
+import { useLoopWords, useRoutineWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { IconButton } from "@novogent/ui/components/button";
@@ -32,7 +33,6 @@ import { toast } from "sonner";
 import { BackButton } from "@/components/back-button";
 import { BotFace, type FacePlay } from "@/components/bot-face";
 import { ComputerChip } from "@/components/computer/status-chip";
-import { useRoutineWords } from "@/components/routines/use-words";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@/components/shell/menu";
 
 import { TopicsButton } from "@/components/topics/topics-button";
@@ -367,17 +367,6 @@ export function ChatHeader({
 
 type ControlAction = "pause" | "resume" | "clear";
 
-/** The interval in the largest whole unit: "every 2 hours", "every 15 minutes". */
-function useEvery() {
-  const { t } = useTranslation();
-  return (seconds: number) =>
-    seconds % 86_400 === 0
-      ? t("chat.every.days", { count: seconds / 86_400 })
-      : seconds % 3_600 === 0
-        ? t("chat.every.hours", { count: seconds / 3_600 })
-        : t("chat.every.minutes", { count: Math.max(1, Math.round(seconds / 60)) });
-}
-
 /**
  * The chat's loop (`/loop`): what it runs, how often and how many times. Stopping a finished loop
  * only takes its chip away.
@@ -390,7 +379,7 @@ function LoopChip({
   onAction: (action: ControlAction) => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const every = useEvery();
+  const { label, title } = useLoopWords(loop);
   const { moment } = useRoutineWords();
   const [busy, setBusy] = useState(false);
   const paused = loop.status === "paused";
@@ -401,13 +390,6 @@ function LoopChip({
       .catch(() => toast.error(t("chat.loop.failed")))
       .finally(() => setBusy(false));
   };
-  const label = done
-    ? t("chat.loop.done")
-    : paused
-      ? t("chat.loop.paused")
-      : loop.intervalSeconds === null
-        ? t("chat.loop.ownPace")
-        : t("chat.loop.chip", { every: every(loop.intervalSeconds) });
   return (
     <Menu>
       <MenuTrigger
@@ -425,11 +407,7 @@ function LoopChip({
       </MenuTrigger>
       <MenuContent align="start" className="max-w-80">
         <div className="px-3 py-2">
-          <p className="text-caption text-ink-2">
-            {loop.intervalSeconds === null
-              ? t("chat.loop.titleOwnPace")
-              : t("chat.loop.title", { every: every(loop.intervalSeconds) })}
-          </p>
+          <p className="text-caption text-ink-2">{title}</p>
           <p className="text-subhead font-medium break-words">{loop.prompt}</p>
           {loop.until ? (
             <p className="text-caption break-words text-ink-2">

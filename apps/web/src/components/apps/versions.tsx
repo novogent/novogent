@@ -1,4 +1,5 @@
 import type { AppSummary } from "@novogent/api/schemas/apps";
+import { useAppVersions, useRestoreApp } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import {
@@ -9,30 +10,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@novogent/ui/components/dropdown-menu";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
-import { useRosterWords } from "@/components/roster/words";
 import { Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
 
-/**
- * Which version of an app a screen shows: its newest one, which follows each publish, until the
- * person picks an earlier one to look at. Another app starts at its newest.
- */
-export function useShownVersion(app: Pick<AppSummary, "name" | "version"> | undefined) {
-  const [picked, setPicked] = useState<{ app: string; version: string } | null>(null);
-  const earlier =
-    app && picked?.app === app.name && picked.version !== app.version ? picked.version : null;
-  return {
-    earlier,
-    show: (version: string | null) =>
-      setPicked(app && version !== null ? { app: app.name, version } : null),
-  };
-}
+export { useShownVersion } from "@novogent/core/queries";
 
 /** The app's versions by when they were published and by whom, the newest first. */
 export function AppVersions({
@@ -47,14 +30,8 @@ export function AppVersions({
   size: "sm" | "lg";
 }) {
   const { t } = useTranslation();
-  const words = useRosterWords();
-  const botName = useBotNames();
-  const history = useQuery({
-    ...orpc.apps.history.queryOptions({ input: { name: app.name } }),
-    meta: { ownErrorState: true },
-  });
-  const versions = history.data?.filter((version) => !version.removed).toReversed() ?? [];
-  if (versions.length < 2) return null;
+  const versions = useAppVersions(app, useBotNames());
+  if (versions.length === 0) return null;
   const label = t("apps.version.pick", { app: app.title });
   return (
     <DropdownMenu>
@@ -72,16 +49,10 @@ export function AppVersions({
           onValueChange={(next: string) => onShow(next === app.version ? null : next)}
         >
           <DropdownMenuLabel>{t("apps.version.title")}</DropdownMenuLabel>
-          {versions.map(({ id, at, by }) => (
+          {versions.map(({ id, label, by }) => (
             <DropdownMenuRadioItem key={id} value={id} data-app-version={id}>
-              <span className="block truncate">
-                {id === app.version
-                  ? t("apps.version.newest", { when: words.time(at, Date.now()) })
-                  : words.time(at, Date.now())}
-              </span>
-              <span className="block truncate text-footnote text-ink-2">
-                {by.kind === "bot" && by.id ? botName(by.id) : (by.name ?? t("apps.someone"))}
-              </span>
+              <span className="block truncate">{label}</span>
+              <span className="block truncate text-footnote text-ink-2">{by}</span>
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>
@@ -101,17 +72,7 @@ export function EarlierVersion({
   onNewest: () => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const restore = useMutation({
-    mutationFn: () => client.apps.restore({ name: app.name, version }),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: orpc.apps.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      onNewest();
-      toast(t("apps.version.restored", { app: app.title }));
-    },
-    onError: () => toast.error(t("apps.version.restoreFailed")),
-  });
+  const restore = useRestoreApp(app, onNewest);
   return (
     <Notice data-earlier-version={version} icon={<History />} className="flex-none">
       <p>{t("apps.version.earlier")}</p>
@@ -122,7 +83,7 @@ export function EarlierVersion({
             size="sm"
             data-action="restore-version"
             busy={restore.isPending}
-            onClick={() => restore.mutate()}
+            onClick={() => restore.mutate(version)}
           >
             {t("apps.version.restore")}
           </Button>

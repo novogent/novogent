@@ -1,30 +1,11 @@
-import type { ServerFound } from "@novogent/api/schemas/accounts";
 import { prettyModel } from "@novogent/core";
+import { useModelServer } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { ORPCError } from "@orpc/client";
-import { useMutation } from "@tanstack/react-query";
 import { Lock } from "lucide-react";
-import { useState } from "react";
-
-import { orpc } from "@/utils/orpc";
 
 import { useModelHome } from "./model-home";
-
-const PROBLEMS = {
-  SERVER_ADDRESS: "accounts.server.badAddress",
-  SERVER_UNREACHABLE: "accounts.server.unreachable",
-  SERVER_NEEDS_KEY: "accounts.server.needsKey",
-  SERVER_KEY_REJECTED: "accounts.server.keyRejected",
-  SERVER_NOT_MODELS: "accounts.server.notModels",
-  SERVER_NO_MODELS: "accounts.server.noModels",
-} as const;
-
-const isProblem = (code: string): code is keyof typeof PROBLEMS => Object.hasOwn(PROBLEMS, code);
-
-/** Which field a refusal is about, so the message sits under the field that fixes it. */
-const keyField = (code: string) => code === "SERVER_NEEDS_KEY" || code === "SERVER_KEY_REJECTED";
 
 /**
  * A model server on the company's network or online (Ollama, LM Studio, any OpenAI-compatible
@@ -34,59 +15,27 @@ const keyField = (code: string) => code === "SERVER_NEEDS_KEY" || code === "SERV
 export function ServerPanel({ onConnected }: { onConnected: (name: string) => void }) {
   const { t } = useTranslation();
   const { home } = useModelHome();
-  const [address, setAddress] = useState("");
-  const [apiKey, setApiKey] = useState("");
-  const [found, setFound] = useState<ServerFound | null>(null);
-  const [model, setModel] = useState("");
-
-  const probe = useMutation(
-    orpc.accounts.probeServer.mutationOptions({
-      gcTime: 0,
-      onSuccess: (server) => {
-        setFound(server);
-        setModel(server.models[0] ?? "");
-      },
-    }),
-  );
-  const save = useMutation(
-    orpc.accounts.saveServer.mutationOptions({
-      gcTime: 0,
-      onSuccess: () => {
-        if (found) onConnected(found.name);
-      },
-    }),
-  );
-
-  const code = probe.error instanceof ORPCError ? probe.error.code : probe.error ? "UNKNOWN" : null;
-  const message = code ? (isProblem(code) ? t(PROBLEMS[code]) : t("accounts.failed")) : null;
-  const saveFailed = save.error ? t("accounts.failed") : null;
+  const form = useModelServer(home, onConnected);
+  const { found } = form;
 
   return (
     <form
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (found && model) {
-          save.mutate({ home, baseUrl: found.baseUrl, model, apiKey: apiKey.trim() || undefined });
-        } else if (address.trim()) {
-          probe.mutate({ home, address: address.trim(), apiKey: apiKey.trim() || undefined });
-        }
+        form.submit();
       }}
     >
       <Field
         label={t("accounts.server.address")}
         hint={t("accounts.server.addressHint")}
-        error={message && code && !keyField(code) ? message : null}
+        error={form.addressProblem}
       >
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
-            value={address}
-            onChange={(event) => {
-              setAddress(event.target.value);
-              setFound(null);
-              probe.reset();
-            }}
+            value={form.address}
+            onChange={(event) => form.setAddress(event.target.value)}
             inputMode="url"
             autoComplete="off"
             autoCapitalize="off"
@@ -97,20 +46,13 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
           />
         )}
       </Field>
-      <Field
-        label={t("accounts.server.key")}
-        error={message && code && keyField(code) ? message : null}
-      >
+      <Field label={t("accounts.server.key")} error={form.keyProblem}>
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
             type="password"
-            value={apiKey}
-            onChange={(event) => {
-              setApiKey(event.target.value);
-              setFound(null);
-              probe.reset();
-            }}
+            value={form.apiKey}
+            onChange={(event) => form.setApiKey(event.target.value)}
             autoComplete="off"
             spellCheck={false}
             aria-describedby={describedBy}
@@ -135,8 +77,8 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
                   type="radio"
                   name="server-model"
                   value={id}
-                  checked={model === id}
-                  onChange={() => setModel(id)}
+                  checked={form.model === id}
+                  onChange={() => form.setModel(id)}
                   className="size-4.5 shrink-0 accent-accent"
                 />
                 <span className="min-w-0 flex-1 truncate text-body">{prettyModel(id)}</span>
@@ -152,25 +94,13 @@ export function ServerPanel({ onConnected }: { onConnected: (name: string) => vo
         </fieldset>
       ) : null}
 
-      {saveFailed ? (
+      {form.saveProblem ? (
         <p role="alert" className="px-4 text-footnote text-danger">
-          {saveFailed}
+          {form.saveProblem}
         </p>
       ) : null}
-      <Button
-        variant="primary"
-        size="lg"
-        type="submit"
-        disabled={!found && !address.trim()}
-        busy={probe.isPending || save.isPending}
-      >
-        {found
-          ? save.isPending
-            ? t("accounts.server.saving")
-            : t("accounts.server.save", { name: found.name })
-          : probe.isPending
-            ? t("accounts.server.finding")
-            : t("accounts.server.find")}
+      <Button variant="primary" size="lg" type="submit" disabled={!form.canSubmit} busy={form.busy}>
+        {form.action}
       </Button>
     </form>
   );

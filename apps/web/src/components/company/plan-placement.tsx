@@ -1,75 +1,14 @@
-import type { PlanPlacement, PlanView } from "@novogent/api/schemas/plans";
+import type { PlanView } from "@novogent/api/schemas/plans";
+import type { PlanPlacementState, PlanRole as Role } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
-import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Section } from "@/components/page";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { useShell } from "@/components/shell/shell-context";
 import { LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
-
-type Role = PlanPlacement["roles"][number];
-
-/** Leave unchosen roles to the server, which knows where a previous run put each Bot. */
-export function usePlanPlacement(view: PlanView, enabled: boolean) {
-  const { roster } = useShell();
-  const { options } = useHomeChoice("primary");
-  const [picked, setPicked] = useState<Record<string, string>>({});
-  const starting = view.bots.filter((bot) => bot.start === "now");
-  const homes = Object.fromEntries(
-    Object.entries(picked).filter(([id]) => starting.some((bot) => bot.id === id && !bot.botId)),
-  );
-  const input = { homes };
-  const query = useQuery({
-    ...orpc.plans.placement.queryOptions({
-      input,
-      queryKey: [
-        ...orpc.plans.placement.queryKey({ input }),
-        view.id,
-        view.version,
-        starting.map(({ id, role, botId, skills }) => [id, role, botId, skills]),
-        roster.rows.map(({ bot }) => `${bot.id}:${bot.machine?.state ?? ""}`).sort(),
-      ],
-    }),
-    enabled: enabled && roster.status === "ready",
-    placeholderData: keepPreviousData,
-    retry: 1,
-    meta: { ownErrorState: true },
-  });
-  const roles = (query.data?.roles ?? []).map((role): Role => {
-    if (query.isPlaceholderData && Object.hasOwn(homes, role.id)) {
-      return { ...role, home: homes[role.id] ?? role.home, issue: null };
-    }
-    const option = options.get(role.home);
-    if (!role.issue && (!option || option.disabled)) return { ...role, issue: "offline" };
-    return role;
-  });
-  const failed =
-    query.isError ||
-    query.isPaused ||
-    (roster.status !== "ready" && roster.status !== "loading") ||
-    (query.isSuccess &&
-      !query.isPlaceholderData &&
-      starting.some((bot) => !roles.some((role) => role.id === bot.id)));
-  const checking =
-    enabled && !failed && (roster.status === "loading" || query.isFetching || query.isPending);
-  const blocked = failed || roles.some((role) => role.issue !== null);
-  return {
-    homes,
-    enabled,
-    failed,
-    checking,
-    blocked,
-    roles,
-    multiple: options.size > 1,
-    choose: (id: string, home: string) => setPicked((old) => ({ ...old, [id]: home })),
-    retry: () => (roster.status === "ready" ? void query.refetch() : roster.retry()),
-  };
-}
 
 function RolePlacement({
   role,
@@ -126,15 +65,14 @@ export function PlacementReview({
   view,
   disabled,
 }: {
-  placement: ReturnType<typeof usePlanPlacement>;
+  placement: PlanPlacementState;
   view: PlanView;
   disabled: boolean;
 }) {
   const { t } = useTranslation();
-  const { enabled, failed, checking, blocked, roles, multiple, choose, retry } = placement;
+  const { enabled, failed, checking, blocked, visible, multiple, choose, retry } = placement;
   if (!enabled) return null;
   if (failed) return <LoadError message={t("plan.placement.failed")} onRetry={retry} />;
-  const visible = roles.filter((role) => multiple || role.issue || (role.botId && !role.locked));
   if (!visible.length) return null;
   return (
     <Section

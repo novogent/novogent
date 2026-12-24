@@ -1,21 +1,17 @@
 import type { RingingCall, SettleCallInput } from "@novogent/api/schemas/calls";
-import { callReason, followLive, type CallTranslate } from "@novogent/core";
+import { ringSoftly } from "@novogent/core";
+import { useIncomingCalls } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter, useRouterState } from "@tanstack/react-router";
 import { Phone, PhoneOff } from "lucide-react";
 import { Fragment, useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
+import { webVoice } from "@/components/voice/platform";
 import { asideWindow, useDesktopCalls } from "@/lib/desktop";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
-
-import { putAnswered } from "./answered";
-import { ringSoftly } from "./sounds";
 
 /** One tab of the browser plays the tone, however many show the call. */
 const TONE_LOCK = "novogent-ring";
@@ -31,59 +27,19 @@ export function IncomingCallLayer() {
 }
 
 function IncomingCalls() {
-  const { t } = useTranslation();
   const navigate = useNavigate();
   const router = useRouter();
-  const queryClient = useQueryClient();
   const botName = useBotNames();
-  const [call, setCall] = useState<RingingCall | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(
-    () =>
-      followLive(client, (signal) => {
-        if (signal.type === "call") setCall(signal.call);
-        // The server says it again once the stream is back.
-        else if (signal.type === "drop") setCall(null);
-      }),
-    [],
-  );
-
-  const denied = useCallback(
-    (name: string) => {
-      toast(t("call.incoming.notAskedDone", { name }));
-      void queryClient.invalidateQueries({ queryKey: orpc.notifications.key() });
-    },
-    [queryClient, t],
-  );
-
-  const settle = useCallback(
-    async (id: string, as: SettleCallInput["as"], unasked?: string) => {
-      setBusy(true);
-      try {
-        const { call: mine } = await client.notifications.settleCall({ id, as });
-        setCall((now) => (now?.id === id ? null : now));
-        if (unasked) denied(unasked);
-        else if (as === "declineAndStop")
-          void queryClient.invalidateQueries({ queryKey: orpc.notifications.key() });
-        if (as !== "answer") return;
-        if (!mine) {
-          toast(t("call.incoming.over"));
-          return;
-        }
-        putAnswered(mine);
-        await navigate({
+  const { call, busy, heading, reason, settle, stopAsked, answer } = useIncomingCalls(
+    useCallback(
+      (botId: string, topic: string | null) =>
+        navigate({
           to: "/bots/$botId",
-          params: { botId: mine.botId },
-          search: mine.topic ? { topic: mine.topic } : {},
-        });
-      } catch {
-        toast(t("call.incoming.failed"));
-      } finally {
-        setBusy(false);
-      }
-    },
-    [denied, navigate, queryClient, t],
+          params: { botId },
+          search: topic ? { topic } : {},
+        }),
+      [navigate],
+    ),
   );
 
   const pressed = useRouterState({
@@ -99,21 +55,10 @@ function IncomingCalls() {
   useDesktopCalls(
     call,
     useCallback((id: string) => void settle(id, "decline"), [settle]),
-    useCallback(
-      (botId: string) => {
-        client.notifications.setBot({ botId, callsWhenAsked: false }).then(
-          () => denied(botName(botId)),
-          () => toast(t("call.incoming.failed")),
-        );
-      },
-      [botName, denied, t],
-    ),
+    useCallback((botId: string) => void stopAsked(botId, botName(botId)), [botName, stopAsked]),
   );
   useTone(call?.id ?? null);
 
-  const say: CallTranslate = (key, values) => t(key, values ?? {});
-  const heading = call ? t("call.incoming.heading", { name: call.botName }) : "";
-  const reason = call ? callReason(call.why, say) : [];
   return (
     <>
       {call ? (
@@ -121,19 +66,7 @@ function IncomingCalls() {
           <p role="alert" className="sr-only">
             {[heading, ...reason].join(" ")}
           </p>
-          <RingCard
-            call={call}
-            heading={heading}
-            reason={reason}
-            busy={busy}
-            onSettle={(as) =>
-              void settle(
-                call.id,
-                as,
-                as === "declineAndStop" && call.why.kind === "asked" ? call.botName : undefined,
-              )
-            }
-          />
+          <RingCard call={call} heading={heading} reason={reason} busy={busy} onSettle={answer} />
         </Fragment>
       ) : null}
     </>
@@ -144,12 +77,12 @@ function IncomingCalls() {
 function useTone(id: string | null): void {
   useEffect(() => {
     if (!id) return;
-    if (!("locks" in navigator)) return ringSoftly();
+    if (!("locks" in navigator)) return ringSoftly(webVoice);
     const over = new AbortController();
     void navigator.locks
       .request(TONE_LOCK, { ifAvailable: true }, (lock) => {
         if (!lock || over.signal.aborted) return;
-        const quiet = ringSoftly();
+        const quiet = ringSoftly(webVoice);
         return new Promise<void>((done) => {
           over.signal.addEventListener("abort", () => {
             quiet();

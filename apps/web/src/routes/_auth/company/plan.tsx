@@ -1,14 +1,12 @@
 import type { ApplyStep, PlanState, PlanView } from "@novogent/api/schemas/plans";
 import { OWN_PLAN } from "@novogent/api/schemas/template-format";
+import { usePlanPage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { CircleAlert } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import {
@@ -16,17 +14,17 @@ import {
   PlanChanges,
   PlanFigures,
   PlanParts,
-  planStage,
   usePlan,
 } from "@/components/company/company-plan";
 import { PLATE } from "@/components/company/decisions";
-import { PlacementReview, usePlanPlacement } from "@/components/company/plan-placement";
+import { PlacementReview } from "@/components/company/plan-placement";
 import { Page, Section } from "@/components/page";
+import { useHomeChoice } from "@/components/roster/home-choice";
 import { ListGroup, Row } from "@/components/settings/list";
+import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, Loaded, Notice } from "@/components/states";
 import { StepList, type StepState } from "@/components/step-list";
 import { useMainBot } from "@/lib/use-main-bot";
-import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/plan")({
   component: PlanScreen,
@@ -102,61 +100,11 @@ const STEP_STATES = {
 
 function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const stage = planStage(state);
-  const { steps, problems, issues } = state;
-  const errors = issues.filter((issue) => issue.level === "error").length;
-  const joining = view.bots.filter((each) => each.start === "now" && !each.botId);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.plans.key() });
-
-  // What the plan made shows across the app, so every screen reads again once its run is over.
-  const wasRunning = useRef(false);
-  const running = steps !== null;
-  useEffect(() => {
-    if (wasRunning.current && !running) void queryClient.invalidateQueries();
-    wasRunning.current = running;
-  }, [running, queryClient]);
-
-  const apply = useMutation({
-    mutationFn: (homes: Record<string, string>) => client.plans.apply({ homes }),
-    onSettled: refresh,
-    onError: () => toast.error(t("plan.applyFailed")),
-  });
-  const setBot = useMutation({
-    mutationFn: (to: { id: string; name: string; start: "now" | "later" }) =>
-      client.plans.setBot({ id: to.id, start: to.start }),
-    onSettled: refresh,
-    onError: (_, to) => toast.error(t("plan.team.setFailed", { bot: to.name })),
-  });
-
-  const press =
-    stage === "missed"
-      ? t("plan.retry")
-      : stage !== "applied"
-        ? t("plan.apply")
-        : joining.length > 0
-          ? t("plan.applyMore", { count: joining.length })
-          : null;
-  const placement = usePlanPlacement(view, owner && !running && !!press && !errors);
-  const busy = setBot.isPending || apply.isPending;
-  const openLine = errors > 0 ? t("plan.open", { count: errors, bot }) : null;
-  const note =
-    openLine ??
-    (placement.checking
-      ? t("plan.placement.checking")
-      : placement.enabled && placement.blocked
-        ? t("plan.placement.blocked")
-        : stage === "applied" && !press
-          ? t("plan.applied")
-          : t("plan.applyTakes"));
-  const nameOf = (id: string | null) => view.bots.find((each) => each.id === id)?.name ?? id ?? "";
-  const stepLabel = (step: ApplyStep) =>
-    step.stage === "bot"
-      ? t("plan.steps.bot", { bot: nameOf(step.bot) })
-      : t(`plan.steps.${step.stage}`);
-  const now = steps?.find((step) => step.state === "working");
+  const { problems } = state;
+  const { roster } = useShell();
+  const { options } = useHomeChoice("primary");
+  const page = usePlanPage({ state, view, bot, roster, options });
+  const { owner, stage, steps, press, placement, busy, note, warning } = page;
 
   return (
     <>
@@ -188,7 +136,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
         </div>
         {steps ? (
           <p role="status" className="text-subhead text-pretty">
-            {now ? t("plan.steps.now", { step: stepLabel(now) }) : t("plan.steps.title")}
+            {page.running}
           </p>
         ) : (
           <div className="space-y-3">
@@ -197,10 +145,10 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
                 <Button
                   variant="primary"
                   data-action="apply-plan"
-                  disabled={errors > 0 || busy || placement.checking || placement.blocked}
+                  disabled={!page.ready}
                   aria-describedby="plan-note"
-                  busy={apply.isPending}
-                  onClick={() => apply.mutate(placement.homes)}
+                  busy={page.applying}
+                  onClick={page.apply}
                 >
                   {press}
                 </Button>
@@ -208,7 +156,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
               <TalkButton bot={bot} />
             </div>
             <p id="plan-note" role="status" className="text-footnote text-pretty text-ink-2">
-              {press && access.data && !owner ? t("plan.ownerOnly") : note}
+              {note}
             </p>
           </div>
         )}
@@ -219,8 +167,7 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
           <StepList
             className="card px-4 py-1"
             steps={steps.map((step) => ({
-              id: step.bot ? `${step.stage}:${step.bot}` : step.stage,
-              label: stepLabel(step),
+              ...step,
               state: STEP_STATES[step.state],
             }))}
           />
@@ -240,9 +187,9 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
         </ListGroup>
       ) : null}
 
-      {owner && openLine && stage !== "draft" ? (
+      {warning ? (
         <Notice tone="warning" icon={<CircleAlert />}>
-          {openLine}
+          {warning}
         </Notice>
       ) : null}
 
@@ -253,21 +200,18 @@ function Plan({ state, view, bot }: { state: PlanState; view: PlanView; bot: str
         lead={view.id === OWN_PLAN ? null : <PlanChanges changes={state.changes} bot={bot} />}
         {...(owner && !steps
           ? {
-              control: (each) => (
-                <Switch
-                  checked={each.start === "now"}
-                  busy={setBot.isPending && setBot.variables.id === each.id}
-                  disabled={
-                    busy ||
-                    placement.checking ||
-                    placement.roles.some((role) => role.id === each.id && role.locked)
-                  }
-                  onCheckedChange={(on) =>
-                    setBot.mutate({ id: each.id, name: each.name, start: on ? "now" : "later" })
-                  }
-                  label={t("plan.team.starts", { bot: each.name })}
-                />
-              ),
+              control: (each) => {
+                const start = page.start(each);
+                return (
+                  <Switch
+                    checked={start.on}
+                    busy={start.busy}
+                    disabled={start.disabled}
+                    onCheckedChange={start.set}
+                    label={t("plan.team.starts", { bot: each.name })}
+                  />
+                );
+              },
             }
           : {})}
       />

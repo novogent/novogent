@@ -126,6 +126,35 @@ test("a connection that never comes back fails the upload and drops what the ser
   assert.equal(server.calls.at(-1), "cancel");
 });
 
+test("a retry after the answer was lost finds the file that landed", async () => {
+  const server = fakeServer();
+  const { upload } = server.client.files;
+  const { finish } = upload;
+  let lost = true;
+  Object.assign(upload, {
+    finish: async (input: { id: string }) => {
+      const entry = await finish(input);
+      if (lost) throw Object.assign(new Error("no answer"), { status: 408, entry });
+      return entry;
+    },
+  });
+  const sending = {
+    client: server.client,
+    file: new Blob([bytes(5)]),
+    parent: "docs",
+    name: "big.bin",
+    chunkBytes: 10,
+    signal: new AbortController().signal,
+    retryMs: [],
+  };
+  let unanswered = "";
+  await assert.rejects(uploadFile({ ...sending, onFinishing: (id) => (unanswered = id) }));
+  lost = false;
+  const entry = await uploadFile({ ...sending, unanswered });
+  assert.equal(entry.name, "big.bin");
+  assert.equal(server.calls.filter((made) => made === "start").length, 1, "nothing is sent again");
+});
+
 test("a cancelled upload stops and is dropped on the server", async () => {
   const server = fakeServer();
   const uploads = createUploads(server.client, 10);

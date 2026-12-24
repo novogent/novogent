@@ -16,12 +16,12 @@ import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
 import { askTopicDelete } from "./delete-target";
-import { TopicFilter, useTopicFilter } from "./filter";
+import { TopicFilter } from "./filter";
 import { PinMark, RailStop, SharedMark, stopOf } from "./rail";
 import { TopicRenameField } from "./rename-field";
 import { TopicMenuItems } from "./topic-menu";
-import { useTopics } from "@novogent/core/queries";
-import { useKeeps, usePinOrder, useTopicActions, useTopicName } from "./use-topics";
+import { usePinOrder, useTopicFilter, useTopicName, useTopics } from "@novogent/core/queries";
+import { useKeeps, useTopicActions } from "./use-topics";
 
 const ROW = "relative flex h-15.5 items-center";
 const LINK =

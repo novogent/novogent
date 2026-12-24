@@ -37,4 +37,7 @@ export * from "./company/views.ts";
 export * from "./company/apps.ts";
 export * from "./company/rules.ts";
 export * from "./apps/bridge.ts";
+export * from "./apps/capture.ts";
+export * from "./apps/carrier.ts";
+export * from "./apps/storage.ts";
 export * from "./files/index.ts";

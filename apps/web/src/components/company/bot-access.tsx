@@ -1,74 +1,30 @@
 import type { AccessState } from "@novogent/api/schemas/bot-access";
-import {
-  BOT_RIGHTS,
-  CHAT_REACH,
-  type BotRights,
-  type ChatReach,
-} from "@novogent/api/schemas/company";
+import { BOT_RIGHTS, CHAT_REACH, type BotRights } from "@novogent/api/schemas/company";
 import type { OrgMember } from "@novogent/api/schemas/organization";
-import { joinList, useTranslation } from "@novogent/i18n";
+import {
+  accessOthers,
+  useAccessLine,
+  useAccessState,
+  useLinkAccess,
+  usePairAccess,
+  useReachAccess,
+  useRightsLine,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { linked } from "@/components/company/bot-links";
 import { MemberMark, type ChartView } from "@/components/company/organization";
 import { Section } from "@/components/page";
 import { ButtonRow, ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
-export const NO_ACCESS: BotRights = { message: false, share: false, assign: false, manage: false };
-
-/** From this many choices on, a list in the sheet has a search. */
-const SEARCH_FROM = 9;
-
-/** Who works with which Bot and which Bots write to each other; only an owner may read it. */
-export function useAccessState(owner: boolean) {
-  return useQuery({
-    ...orpc.botAccess.state.queryOptions(),
-    enabled: owner,
-    meta: { ownErrorState: true },
-  });
-}
-
-const rightsOf = (state: AccessState, userId: string, botId: string): BotRights =>
-  state.grants.find((grant) => grant.userId === userId && grant.botId === botId)?.rights ??
-  NO_ACCESS;
-
-/** The rights in words, "No access" for none; an owner manages every Bot without being given it. */
-function useRightsLine() {
-  const { t } = useTranslation();
-  return (rights: BotRights, owner: boolean) =>
-    BOT_RIGHTS.filter((right) => rights[right] || (owner && right === "manage"))
-      .map((right) => t(`company.access.rights.${right}`))
-      .join(" · ") || t("company.access.none");
-}
-
-function useAccessWrite<Input>(write: (input: Input) => Promise<AccessState>) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const key = orpc.botAccess.state.queryKey();
-  return useMutation({
-    mutationFn: write,
-    onSuccess: (state) => {
-      queryClient.setQueryData(key, state);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-    },
-    onError: (error) => {
-      const conflict = error instanceof ORPCError && error.code === "CONFLICT";
-      toast.error(t(conflict ? "company.access.changedMeanwhile" : "company.access.saveFailed"));
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-}
+export { NO_ACCESS, useAccessState } from "@novogent/core/queries";
 
 /** What a person may do with a Bot, folded to a line in words, each right with its switch. */
 export function RightsCard({
@@ -162,21 +118,18 @@ function PairCard({
   mark: ReactNode;
 }) {
   const { t } = useTranslation();
-  const rights = rightsOf(state, person.ref, bot.ref);
-  const save = useAccessWrite((next: BotRights) =>
-    client.botAccess.set({ userId: person.ref, botId: bot.ref, rights: next, expected: rights }),
-  );
+  const { rights, busy, change } = usePairAccess(state, person, bot);
   const names = { person: person.name, bot: bot.name };
   return (
     <RightsCard
       id={title.key}
       title={title.name}
       mark={mark}
-      rights={save.isPending ? save.variables : rights}
+      rights={rights}
       owner={person.superadmin}
-      busy={save.isPending}
+      busy={busy}
       switchLabel={(right) => t(`company.access.switch.${right}`, names)}
-      onChange={(next) => save.mutate(next)}
+      onChange={change}
     />
   );
 }
@@ -196,38 +149,28 @@ function LinkRow({
   mark: ReactNode;
 }) {
   const { t } = useTranslation();
-  const allowed = linked(state, from.ref, to.ref);
-  const save = useAccessWrite((next: boolean) =>
-    client.botAccess.setLink({ from: from.ref, to: to.ref, allowed: next, expected: allowed }),
-  );
+  const { allowed, busy, change } = useLinkAccess(state, from, to);
   return (
     <Row
       icon={mark}
       title={title.name}
       trailing={
         <Switch
-          checked={save.isPending ? save.variables : allowed}
-          busy={save.isPending}
+          checked={allowed}
+          busy={busy}
           label={t("company.access.switch.link", { from: from.name, to: to.name })}
-          onCheckedChange={(on) => save.mutate(on)}
+          onCheckedChange={change}
         />
       }
     />
   );
 }
 
-const FULL_REACH: ChatReach = { computer: true, accounts: true, files: true };
-
 /** What the Bot may use when people talk with it. A command reaches the other two, so the computer
  * needs both on. */
 function ReachCard({ state, bot }: { state: AccessState; bot: OrgMember }) {
   const { t } = useTranslation();
-  const reach = state.limits.find(({ botId }) => botId === bot.ref)?.reach ?? FULL_REACH;
-  const save = useAccessWrite((next: ChatReach) =>
-    client.botAccess.setReach({ botId: bot.ref, reach: next, expected: reach }),
-  );
-  const shown = save.isPending ? save.variables : reach;
-  const held = !(shown.accounts && shown.files);
+  const { busy, held, on, change } = useReachAccess(state, bot);
   return (
     <div data-reach>
       <ListGroup
@@ -239,18 +182,18 @@ function ReachCard({ state, bot }: { state: AccessState; bot: OrgMember }) {
             key={part}
             title={t(`company.access.reach.${part}`)}
             subtitle={t(
-              part === "computer" && held
+              held(part)
                 ? "company.access.reach.computerHeld"
                 : `company.access.reach.hints.${part}`,
             )}
             wrap
             trailing={
               <Switch
-                checked={shown[part] && !(part === "computer" && held)}
-                disabled={part === "computer" && held}
-                busy={save.isPending}
+                checked={on(part)}
+                disabled={held(part)}
+                busy={busy}
                 label={t(`company.access.reach.switch.${part}`, { name: bot.name })}
-                onCheckedChange={(on) => save.mutate({ ...reach, [part]: on })}
+                onCheckedChange={(next) => change(part, next)}
               />
             }
           />
@@ -278,12 +221,7 @@ export function AccessSheet({
   const { t } = useTranslation();
   const access = useAccessState(open);
   const [query, setQuery] = useState("");
-  const { members } = view.chart;
-  const words = query.trim().toLocaleLowerCase();
-  const others = members.filter((each) => each.key !== member.key);
-  const found = others.filter((each) => each.name.toLocaleLowerCase().includes(words));
-  const bots = found.filter((each) => each.kind === "bot");
-  const people = found.filter((each) => each.kind === "person");
+  const { bots, people, searchable } = accessOthers(view.chart.members, member, query);
   const mark = (each: OrgMember) => <MemberMark member={each} bot={view.bots.get(each.ref)} />;
   const pairs = (list: OrgMember[], state: AccessState) => (
     <ul className="card overflow-hidden">
@@ -332,7 +270,7 @@ export function AccessSheet({
     >
       <div data-access-sheet={member.key} className="space-y-5 pt-1">
         <p className="text-footnote text-pretty text-ink-2">{t("company.access.keepsApart")}</p>
-        {others.length >= SEARCH_FROM ? (
+        {searchable ? (
           <SearchField label={t("company.access.search")} value={query} onChange={setQuery} />
         ) : null}
         {access.isPending ? (
@@ -377,38 +315,11 @@ export function AccessList({
   view: ChartView;
   onOpen: (member: OrgMember) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const access = useAccessState(true);
   const [kind, setKind] = useState<OrgMember["kind"]>("person");
   const { members } = view.chart;
-  const named = (refs: string[], of: OrgMember["kind"]) =>
-    members.filter((each) => each.kind === of && refs.includes(each.ref)).map(({ name }) => name);
-  const line = (state: AccessState, member: OrgMember) => {
-    if (member.kind === "person")
-      return (
-        joinList(
-          named(
-            state.grants.filter(({ userId }) => userId === member.ref).map(({ botId }) => botId),
-            "bot",
-          ),
-          i18n.language,
-        ) || t("company.access.noBotYet")
-      );
-    const people = named(
-      state.grants.filter(({ botId }) => botId === member.ref).map(({ userId }) => userId),
-      "person",
-    );
-    const to = named(
-      state.links.filter(({ from }) => from === member.ref).map((link) => link.to),
-      "bot",
-    );
-    return [
-      people.length > 0 ? joinList(people, i18n.language) : t("company.access.nobodyYet"),
-      ...(to.length > 0
-        ? [t("company.access.writesToList", { names: joinList(to, i18n.language) })]
-        : []),
-    ].join(" · ");
-  };
+  const line = useAccessLine(members);
   return (
     <Section title={t("company.access.title")} id="organization-access">
       <p className="px-1 text-footnote text-pretty text-ink-2 compact:text-subhead">

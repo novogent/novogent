@@ -1,20 +1,17 @@
-import { LIVE_CLOSE } from "@novogent/api/schemas/computer";
 import {
-  LIVE_START,
-  liveAfterClose,
-  retryAfter,
-  RfbClient,
+  openScreenStream as openStream,
+  screenPath,
   type Inflater,
   type LiveState,
   type RfbDraw,
+  type ScreenStream,
 } from "@novogent/core";
 
 import { SERVER_URL } from "@/lib/server-url";
 
 /**
- * The live view's plumbing on the web: the relay socket to the server, the RFB session over it,
- * and drawing onto a canvas. Reconnects by itself while the computer is on, after the pause the
- * shared live model gives.
+ * The live view's part of the browser: the relay socket to the server, inflating, and drawing onto a
+ * canvas.
  */
 
 /** This page's key for its live views; the server ties a take over to it. */
@@ -29,9 +26,7 @@ export const PAGE_VIEWER = (() => {
 function relayUrl(botId: string): string {
   const base = new URL(SERVER_URL);
   base.protocol = base.protocol === "https:" ? "wss:" : "ws:";
-  base.pathname = `${base.pathname.replace(/\/$/, "")}/screen/${encodeURIComponent(botId)}`;
-  base.search = new URLSearchParams({ viewer: PAGE_VIEWER }).toString();
-  return base.toString();
+  return `${base.origin}${base.pathname.replace(/\/$/, "")}${screenPath(botId, PAGE_VIEWER)}`;
 }
 
 /** One Tight zlib stream on the browser's own inflater. */
@@ -117,16 +112,7 @@ function canvasPainter(canvas: HTMLCanvasElement) {
   };
 }
 
-export interface ScreenStream {
-  /** The current session, for pointer, keys and pasting; null while not connected. */
-  readonly session: RfbClient | null;
-  stop(): void;
-}
-
-/**
- * Keeps a live view of `botId` on `canvas` until stopped: connects, draws, and after a drop
- * connects again. `onState` hears every change, `onSize` the screen's size in pixels.
- */
+/** Keeps a live view of `botId` on `canvas` until stopped. */
 export function openScreenStream(options: {
   botId: string;
   canvas: HTMLCanvasElement;
@@ -134,78 +120,15 @@ export function openScreenStream(options: {
   onSize: (size: { width: number; height: number }) => void;
 }): ScreenStream {
   const { botId, canvas, onState, onSize } = options;
-  let state: LiveState = LIVE_START;
-  let socket: WebSocket | null = null;
-  let session: RfbClient | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let stopped = false;
-  const paint = canvasPainter(canvas);
-
-  const set = (next: LiveState) => {
-    state = next;
-    onState(next);
-  };
-  const resize = (size: { width: number; height: number }) => {
-    if (canvas.width !== size.width) canvas.width = size.width;
-    if (canvas.height !== size.height) canvas.height = size.height;
-    onSize(size);
-  };
-
-  const connect = () => {
-    if (stopped) return;
-    const open = new WebSocket(relayUrl(botId));
-    open.binaryType = "arraybuffer";
-    socket = open;
-    const client = new RfbClient(
-      {
-        send: (bytes) => {
-          if (open.readyState === WebSocket.OPEN) open.send(bytes);
-        },
-        ready: (screen) => {
-          resize(screen);
-          set({ phase: "live" });
-        },
-        resize,
-        draw: paint,
-        // Not a clean close: that would hand the computer back while this page may still hold it.
-        failed: () => {
-          if (open.readyState === WebSocket.OPEN) open.close(LIVE_CLOSE.dropped);
-        },
-      },
-      { inflater: () => browserInflater(), quality: 6, compression: 2 },
-    );
-    session = client;
-    open.onmessage = (event) => {
-      if (event.data instanceof ArrayBuffer) client.receive(new Uint8Array(event.data));
-    };
-    open.onclose = (event) => {
-      client.close();
-      // A socket this view already replaced says nothing about the current one.
-      if (socket !== open || stopped) return;
-      socket = null;
-      session = null;
-      const next = liveAfterClose(state, event.code);
-      set(next);
-      const wait = retryAfter(next);
-      if (wait !== null) timer = setTimeout(connect, wait);
-    };
-  };
-
-  set(LIVE_START);
-  connect();
-
-  return {
-    get session() {
-      return state.phase === "live" ? session : null;
+  return openStream({
+    socket: () => new WebSocket(relayUrl(botId)),
+    onState,
+    onSize: (size) => {
+      if (canvas.width !== size.width) canvas.width = size.width;
+      if (canvas.height !== size.height) canvas.height = size.height;
+      onSize(size);
     },
-    stop() {
-      stopped = true;
-      clearTimeout(timer);
-      session?.close();
-      // A clean close: Hermes hands the computer back if this view still held it.
-      socket?.close(1000);
-      socket = null;
-      session = null;
-    },
-  };
+    draw: canvasPainter(canvas),
+    rfb: () => ({ inflater: () => browserInflater(), quality: 6, compression: 2 }),
+  });
 }

@@ -1,9 +1,9 @@
 import type { Skill } from "@novogent/api/schemas/abilities";
 import { countUsed, groupSkills, readableName } from "@novogent/core";
+import { useBotSkills } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, PenLine, Plus, Search } from "lucide-react";
 import { useState } from "react";
@@ -11,12 +11,10 @@ import { useState } from "react";
 import { failureOf, LoadProblem } from "@/components/memory/load-state";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { SkillChanges } from "./skill-changes";
 import { SkillFormSheet } from "./skill-form-sheet";
 import { SkillHubSheet } from "./skill-hub-sheet";
-import { useSwitching } from "./use-switching";
 
 /** From this many, the know-how list gets a search field. */
 const SEARCH_FROM = 8;
@@ -27,17 +25,7 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
   const [query, setQuery] = useState("");
   const [hubOpen, setHubOpen] = useState(false);
   const [writing, setWriting] = useState(false);
-  const input = { botId };
-  const skills = useQuery({
-    ...orpc.abilities.skills.queryOptions({ input }),
-    meta: { ownErrorState: true },
-  });
-  const switching = useSwitching<Skill>({
-    queryKey: orpc.abilities.skills.queryKey({ input }),
-    send: ({ name: target, use }) => client.abilities.setSkill({ botId, name: target, use }),
-    failed: (skill) => t("abilities.skills.changeFailed", { title: readableName(skill.name) }),
-    retry: t("common.retry"),
-  });
+  const { skills, pending, setUse } = useBotSkills(botId);
 
   return (
     <section aria-labelledby="skills-title" className="space-y-3">
@@ -92,10 +80,8 @@ export function SkillList({ botId, name }: { botId: string; name: string }) {
             skills={skills.data}
             query={query}
             locale={i18n.language}
-            pending={switching.pending}
-            onToggle={(skill, on) =>
-              void switching.change(skill, { ...skill, use: on ? "needed" : "off" })
-            }
+            pending={pending}
+            onToggle={(skill, on) => setUse(skill, on ? "needed" : "off")}
           />
         </>
       )}

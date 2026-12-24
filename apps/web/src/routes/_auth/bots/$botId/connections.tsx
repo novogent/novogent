@@ -1,13 +1,10 @@
-import type { CatalogConnection, ConnectionHealth } from "@novogent/api/schemas/connections";
-import { connectionName, isSecureReturn, useConnect } from "@novogent/core";
+import { connectionName, isSecureReturn } from "@novogent/core";
+import { useBotConnections } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ChevronLeft } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import { BotGate, useBotRights } from "@/components/bot-page/rights";
 import { AddressForm } from "@/components/connections/address-form";
@@ -16,7 +13,6 @@ import { ConnectionDetail } from "@/components/connections/connection-detail";
 import { ConnectionsList } from "@/components/connections/connections-list";
 import { openSignInWindow } from "@/components/connections/sign-in-window";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 type Search = { connection?: string; add?: "address" };
 
@@ -46,86 +42,16 @@ function ConnectionsScreen() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const { name, others } = useBotOf(botId);
   const owner = useBotRights(botId).may("owner");
-  const overview = useQuery({
-    ...orpc.connections.overview.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: orpc.connections.overview.key({ input: { botId } }),
-      }),
-      queryClient.invalidateQueries({ queryKey: orpc.connections.summary.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.connections.health.key() }),
-    ]);
-  const flow = useConnect({
-    client,
+  const page = useBotConnections({
     botId,
+    name,
     returnOrigin: window.location.origin,
-    onChange: () => void refresh(),
+    openWindow: openSignInWindow,
+    onRemoved: () => void navigate({ search: {} }),
   });
-  const [taken, setTaken] = useState(false);
-
-  const data = overview.data?.available ? overview.data : null;
-  const switchedOn = (data?.connections ?? []).filter(
-    (connection) => connection.enabled && !connection.managed,
-  );
-  const healthQueries = useQueries({
-    queries: switchedOn.map((connection) => ({
-      ...orpc.connections.health.queryOptions({
-        input: { botId, connection: connection.name },
-      }),
-      staleTime: 5 * 60_000,
-      retry: false,
-      meta: { ownErrorState: true },
-    })),
-  });
-  const health: Record<string, ConnectionHealth | "checking" | undefined> = Object.fromEntries(
-    switchedOn.map((connection, i) => {
-      const query = healthQueries[i];
-      return [connection.name, query?.isPending ? "checking" : query?.data?.health];
-    }),
-  );
-
-  const toggle = useMutation(
-    orpc.connections.setEnabled.mutationOptions({
-      onSettled: () => void refresh(),
-      onError: () => toast.error(t("connections.failure.saveFailed")),
-    }),
-  );
-  const remove = useMutation(
-    orpc.connections.remove.mutationOptions({
-      onSuccess: (_, input) => {
-        void refresh();
-        void navigate({ search: {} });
-        const label = connectionName(input.connection);
-        toast(t("connections.detail.removed", { service: label, name }), {
-          action: {
-            label: t("connections.detail.undo"),
-            onClick: () => {
-              const entry = data?.catalog.find((candidate) => candidate.name === input.connection);
-              void flow.connect(input.connection, signInFor(entry));
-            },
-          },
-        });
-      },
-      onError: () => toast.error(t("connections.failure.saveFailed")),
-    }),
-  );
-
-  const opening = (connection: string) =>
-    openSignInWindow(t("connections.detail.opening", { service: connectionName(connection) }));
-
-  const signInFor = (entry: CatalogConnection | undefined) =>
-    entry?.signIn === "browser" ? opening(entry.name) : null;
-
-  const connectFromList = (entry: CatalogConnection) => {
-    void navigate({ search: { connection: entry.name } });
-    void flow.connect(entry.name, signInFor(entry));
-  };
+  const { overview, data } = page;
 
   const body = () => {
     if (overview.isPending) return <ListSkeleton rows={5} />;
@@ -144,24 +70,21 @@ function ConnectionsScreen() {
       return (
         <AddressForm
           name={name}
-          taken={taken}
-          busy={Object.values(flow.attempts).some((attempt) => attempt.phase === "adding")}
-          onAdd={(input) => {
-            setTaken(false);
-            const tab = input.signIn === "browser" ? openSignInWindow(input.name) : null;
-            void flow.addByAddress(input, tab).then((added) => {
-              if (!added) return setTaken(true);
-              void navigate({ search: { connection: input.name } });
-            });
-          }}
+          taken={page.taken}
+          busy={page.adding}
+          onAdd={(input) =>
+            void page.addByAddress(input).then((added) => {
+              if (added) void navigate({ search: { connection: input.name } });
+            })
+          }
         />
       );
     }
 
     if (search.connection) {
       const connection = search.connection;
-      const entry = data.catalog.find((candidate) => candidate.name === connection);
-      const own = data.connections.find((candidate) => candidate.name === connection);
+      const entry = page.entryOf(connection);
+      const own = page.ownOf(connection);
       if (!entry && !own) {
         return <Notice>{t("connections.noMatch", { query: connectionName(connection) })}</Notice>;
       }
@@ -173,13 +96,13 @@ function ConnectionsScreen() {
           entry={entry}
           own={own}
           canChange={owner}
-          attempt={flow.attempts[connection]}
+          attempt={page.attempts[connection]}
           others={others}
-          onConnect={(signIn) => void flow.connect(connection, signIn ? opening(connection) : null)}
-          onReopen={() => flow.reopen(connection, opening(connection))}
-          onCancel={() => void flow.cancel(connection)}
-          onToggle={(enabled) => toggle.mutate({ botId, connection, enabled })}
-          onRemove={() => remove.mutate({ botId, connection })}
+          onConnect={(signIn) => page.connect(connection, signIn)}
+          onReopen={() => page.reopen(connection)}
+          onCancel={() => page.cancel(connection)}
+          onToggle={(enabled) => page.toggle(connection, enabled)}
+          onRemove={() => page.remove(connection)}
         />
       );
     }
@@ -188,16 +111,16 @@ function ConnectionsScreen() {
       <ConnectionsList
         botId={botId}
         name={name}
-        catalog={data.catalog.map((entry) => ({
-          ...entry,
-          description: t(`connections.about.${entry.name}`, { defaultValue: "" }),
-        }))}
+        catalog={page.catalog}
         own={data.connections}
         canChange={owner}
-        health={health}
-        attempts={flow.attempts}
-        onToggle={(connection, enabled) => toggle.mutate({ botId, connection, enabled })}
-        onConnect={connectFromList}
+        health={page.health}
+        attempts={page.attempts}
+        onToggle={page.toggle}
+        onConnect={(entry) => {
+          void navigate({ search: { connection: entry.name } });
+          page.connect(entry.name, entry.signIn === "browser");
+        }}
       />
     );
   };

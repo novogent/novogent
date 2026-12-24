@@ -1,4 +1,5 @@
-import { stepFamily, type Step, type WorkGroup } from "@novogent/core";
+import { stepFamily, type WorkGroup } from "@novogent/core";
+import { stepSeconds, useChatWords, workSummary } from "@novogent/core/queries";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
 import { Check, ChevronDown, ShieldAlert, X } from "lucide-react";
@@ -10,7 +11,6 @@ import { useShell } from "@/components/shell/shell-context";
 
 import { botBubble } from "./bubbles";
 import { StepImage } from "./step-image";
-import { stepSeconds, useChatWords } from "./words";
 
 /**
  * A run of steps as one line in the Bot's bubble. While the Bot works it is a live line with its
@@ -29,7 +29,8 @@ export const WorkLine = memo(function WorkLine({
   hue: number;
   botName: string;
 }) {
-  const { t, duration, step: label } = useChatWords();
+  const words = useChatWords();
+  const { t, step: label } = words;
   const { stepsOpen } = useShell();
   const [open, setOpen] = useState(false);
   // Null follows the person's setting; a tap on the live line decides for this run.
@@ -40,7 +41,7 @@ export const WorkLine = memo(function WorkLine({
   if (group.live) {
     const running = steps.findLast((each) => each.status === "running");
     const latest = running ?? steps.at(-1);
-    const words = latest
+    const said = latest
       ? label(latest, running ? "running" : latest.status === "error" ? "failed" : "done")
       : null;
     const more = steps.length > 1;
@@ -52,10 +53,10 @@ export const WorkLine = memo(function WorkLine({
           key={latest?.id ?? "thinking"}
           className="chat-roll min-w-0 flex-1 truncate text-footnote"
         >
-          {words ? (
+          {said ? (
             <>
-              <span className={running ? "text-shimmer" : "text-ink-2"}>{words.words}</span>
-              {words.detail ? <span className="text-ink-2"> · {words.detail}</span> : null}
+              <span className={running ? "text-shimmer" : "text-ink-2"}>{said.words}</span>
+              {said.detail ? <span className="text-ink-2"> · {said.detail}</span> : null}
             </>
           ) : (
             <span className="text-shimmer">{t("chat.work.thinking")}</span>
@@ -109,7 +110,7 @@ export const WorkLine = memo(function WorkLine({
     );
   }
 
-  const summary = summaryOf(group, { t, duration, label });
+  const summary = workSummary(group, words);
   if (!summary) return null;
   const failed = group.steps.some((each) => each.status === "error");
   return (
@@ -179,39 +180,6 @@ function Images({ group, botId, botName }: { group: WorkGroup; botId: string; bo
       ))}
     </div>
   );
-}
-
-function groupSeconds(steps: Step[]): number | undefined {
-  const starts = steps.map((each) => each.at).filter((at) => at > 0);
-  const ends = steps.map((each) => each.endedAt).filter((at): at is number => at !== undefined);
-  if (starts.length && ends.length) return (Math.max(...ends) - Math.min(...starts)) / 1000;
-  const total = steps.reduce((sum, each) => sum + (each.seconds ?? 0), 0);
-  return total > 0 ? total : undefined;
-}
-
-function summaryOf(
-  group: WorkGroup,
-  words: Pick<ReturnType<typeof useChatWords>, "t" | "duration"> & {
-    label: ReturnType<typeof useChatWords>["step"];
-  },
-): string | null {
-  const { t, duration, label } = words;
-  const steps = group.steps;
-  if (steps.length === 0) return group.reasoning ? t("chat.work.thought") : null;
-  if (steps.length === 1 && steps[0]) {
-    const only = steps[0];
-    const { words: text, detail } = label(only, only.status === "error" ? "failed" : "done");
-    const seconds = stepSeconds(only);
-    return [text, detail, seconds !== undefined && seconds >= 1 ? duration(seconds) : null]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  const seconds = groupSeconds(steps);
-  const lead =
-    seconds !== undefined && seconds >= 1
-      ? t("chat.work.workedFor", { duration: duration(seconds) })
-      : t("chat.work.worked");
-  return `${lead} · ${t("chat.work.steps", { count: steps.length })}`;
 }
 
 /**

@@ -14,14 +14,14 @@ import type { FrameTheme, PageFontFace } from "../chat/frame.ts";
 import { readerZone } from "../reader-clock.ts";
 
 // A company app's page (ADR-028) runs in a frame of its own origin-less kind: it reaches the company
-// only through this bridge, which its host (a web frame, a phone's web view) answers as the person
-// looking at it. The server puts `APP_BRIDGE` (./bridge-script) first in the page's head;
+// only through this bridge, which its host (Novogent's page, the phone app through ./carrier)
+// answers as the person looking at it. The server puts `APP_BRIDGE` (./bridge-script) first in the page's head;
 // `createAppHost` is the host's half, the same on every client.
 
 /** What a page may ask the person to take with Novogent's own camera or recorder. */
 export type AppCapture = "photo" | "audio";
 
-/** A message the app's page posts to its host, read from the frame's object or a web view's string. */
+/** A message the app's page posts to its host. */
 export type AppMessage =
   | { type: "novogent:ready" }
   | { type: "novogent:call"; id: number; action: string; input: unknown }
@@ -42,6 +42,8 @@ export type AppMessage =
   | { type: "novogent:file"; id: number; file: string }
   /** The page asks the person for a photo or a voice recording, which Novogent takes. */
   | { type: "novogent:capture"; id: number; kind: AppCapture }
+  /** The page hands over a file to download, where the frame it is in cannot download by itself. */
+  | { type: "novogent:save"; name: string; file: Blob }
   /** The page follows a collection's records from now on, or no longer with `on` false. */
   | { type: "novogent:watch"; collection: string; on: boolean }
   | { type: "novogent:navigate"; to: string }
@@ -112,6 +114,10 @@ export function readAppMessage(data: unknown): AppMessage | null {
       return counted && (value.kind === "photo" || value.kind === "audio")
         ? { type: value.type, id: id as number, kind: value.kind }
         : null;
+    case "novogent:save":
+      return typeof value.name === "string" && value.file instanceof Blob
+        ? { type: value.type, name: value.name, file: value.file }
+        : null;
     case "novogent:watch":
       return typeof value.collection === "string"
         ? { type: value.type, collection: value.collection, on: value.on === true }
@@ -156,6 +162,8 @@ export type AppHostMessage =
       page: string;
       storage: Record<string, string>;
       fonts: PageFontFace[];
+      /** The host takes the page's downloads, which its frame cannot keep. */
+      saves: boolean;
     }
   | { type: "novogent:theme"; theme: FrameTheme }
   /** The person opened another of the app's pages from Novogent: its rail, Back or an address. */
@@ -263,6 +271,7 @@ export function createAppHost({
   fonts,
   followRecords,
   capture,
+  save,
 }: {
   client: AppClient;
   app: OpenApp & { name: string };
@@ -274,11 +283,12 @@ export function createAppHost({
   post: (message: AppHostMessage) => void;
   /**
    * Whether the person pressed something just now. A page that only opened does not take them
-   * elsewhere; a device that cannot tell answers true.
+   * elsewhere; a device that cannot tell answers true. `what` is what the page would do then: the
+   * place it opens or the name of the file it saves.
    */
-  pressed: () => boolean;
-  /** The same of a press inside the app's own frame, which writing to its Bot in their name takes. */
-  pressedInside: () => Promise<boolean>;
+  pressed: (what: string) => boolean | Promise<boolean>;
+  /** The same of a press inside the app's own frame, which writing `prompt` to its Bot takes. */
+  pressedInside: (prompt: string) => Promise<boolean>;
   navigate: (to: string) => void;
   /** Moves Novogent's address to the app's page the app shows, in place of the last with `replace`. */
   openPage: (page: string, replace: boolean) => void;
@@ -292,6 +302,8 @@ export function createAppHost({
    * frame without an origin, and what the person has not confirmed never reaches the app.
    */
   capture: (kind: AppCapture) => Promise<File | null>;
+  /** Takes a file the page downloads, for a host whose frame downloads nothing by itself. */
+  save?: (name: string, file: Blob) => void;
 }) {
   let theme: FrameTheme | null = null;
   const bridge = {
@@ -361,6 +373,7 @@ export function createAppHost({
       page,
       storage: values,
       fonts: await fonts().catch(() => []),
+      saves: save !== undefined,
     });
   };
 
@@ -451,9 +464,21 @@ export function createAppHost({
       client.apps.files.put({
         ...bridge,
         collection,
-        file: new File([file], name, { type: file.type }),
+        // A phone's file is an address, not bytes, so one that has its name stays as it is.
+        file:
+          file instanceof File && file.name === name
+            ? file
+            : new File([file], name, { type: file.type }),
       }),
     );
+  };
+
+  /** Does `work` when the person pressed something just now; else the app's Bot hears why not. */
+  const onPress = async (what: string, call: string, work: () => void) => {
+    const pressing = await pressed(what);
+    if (closed) return;
+    if (pressing) work();
+    else problem("error", `${call}: call it from a press, such as a button's click.`);
   };
 
   let capturing = false;
@@ -473,7 +498,7 @@ export function createAppHost({
     if (!text) return fail(id, "BAD_REQUEST", "The prompt is empty.");
     if (text.length > APP_PROMPT_MAX)
       return fail(id, "BAD_REQUEST", `A prompt holds at most ${APP_PROMPT_MAX} characters.`);
-    if (!(await pressedInside()))
+    if (!(await pressedInside(text)))
       return fail(id, "NEEDS_PRESS", "Call send from a press, such as a button's click.");
     const wait = lastPrompt + APP_PROMPT_GAP_MS - Date.now();
     if (wait > 0) return fail(id, "TOO_MANY_REQUESTS", `Wait ${wait} ms before the next prompt.`);
@@ -539,12 +564,15 @@ export function createAppHost({
           return;
         case "novogent:navigate": {
           const to = appDestination(message.to);
-          if (to !== null && pressed()) navigate(to);
-          else
-            problem(
-              "error",
-              `navigate("${message.to.slice(0, 200)}"): ${to === null ? "an app does not open this page." : "call it from a press, such as a button's click."}`,
-            );
+          const call = `navigate("${message.to.slice(0, 200)}")`;
+          if (to === null) problem("error", `${call}: an app does not open this page.`);
+          else void onPress(to, call, () => navigate(to));
+          return;
+        }
+        case "novogent:save": {
+          const { name, file } = message;
+          if (save)
+            void onPress(name, `Download of "${name.slice(0, 200)}"`, () => save(name, file));
           return;
         }
         case "novogent:page": {

@@ -1,87 +1,38 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
-import { latinDigits } from "@novogent/api/schemas/fold-text";
-import { budgetStanding, centsFrom, dateFormat, dollarsText, wallClock } from "@novogent/core";
+import {
+  AMOUNT_STEP_CENTS,
+  monthCalendar,
+  projectedCents,
+  useBudgetEditor,
+  useBudgetExplain,
+  useBudgetTitle,
+  useMoney,
+  useMonthName,
+  useResumeBot,
+  useSigns,
+  useSpentPercent,
+  WARN_STEP,
+  type SpendDay,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { type QueryClient, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Minus, Plus } from "lucide-react";
 import {
   useEffect,
   useId,
-  useMemo,
   useRef,
-  useState,
   type FormEvent,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { usePlanOf } from "@/components/company/plan-use";
-import { PlanLine, useBackAt } from "@/components/settings/plan-line";
+import { PlanLine } from "@/components/settings/plan-line";
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
-/** US dollars in the person's language: cents shown, since Bots often spend less than a dollar. */
-export function useMoney(): (cents: number) => string {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const format = new Intl.NumberFormat(language, { style: "currency", currency: "USD" });
-    return (cents: number) => format.format(cents / 100);
-  }, [language]);
-}
-
-/** The month a budget counts, `2026-12`, as its name in the reader's language. */
-export function useMonthName(month: string | undefined, withYear = false): string | null {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const [year, number] = (month ?? "").split("-").map(Number);
-    if (!year || !number) return null;
-    return dateFormat(language, {
-      month: "long",
-      year: withYear ? "numeric" : undefined,
-      timeZone: "UTC",
-    }).format(Date.UTC(year, number - 1, 15));
-  }, [month, language, withYear]);
-}
-
-/**
- * How many days a budget's month has, and which of them `now` is on the clock of `zone`, the
- * server's, which counts the month: 0 outside the month.
- */
-export function monthCalendar(
-  month: string,
-  now: number,
-  zone: string,
-): { days: number; today: number } {
-  const [year = 0, number = 0] = month.split("-").map(Number);
-  if (!year || !number) return { days: 0, today: 0 };
-  const at = wallClock(now, zone);
-  const inMonth = at.y === year && at.mo === number;
-  return { days: new Date(Date.UTC(year, number, 0)).getUTCDate(), today: inMonth ? at.d : 0 };
-}
-
-/** Where the month's spend ends at the rate of its days so far; null before there is a rate. */
-export function projectedCents(
-  spentCents: number,
-  month: string,
-  now: number,
-  zone: string,
-): number | null {
-  const { days, today } = monthCalendar(month, now, zone);
-  if (!today || spentCents <= 0) return null;
-  return Math.round((spentCents / today) * days);
-}
-
-/** A share as the person's percent, "41%" or "%41". */
-function usePercent(): (share: number) => string {
-  const { t } = useTranslation();
-  return (share) => t("company.budget.percent", { percent: Math.round(share * 100) });
-}
+export { monthCalendar, projectedCents, useBudgetTitle, useMoney, useMonthName, type SpendDay };
 
 /**
  * How much of a budget is spent, as a bar with a tick at the warning share: `lg` is the month's
@@ -98,7 +49,7 @@ export function BudgetMeter({
   size?: "md" | "lg";
 }) {
   const { t } = useTranslation();
-  const percent = usePercent();
+  const percent = useSpentPercent();
   const width = Math.min(100, Math.max(share > 0 ? 2 : 0, Math.round(share * 100)));
   const tone =
     share >= 1
@@ -157,7 +108,7 @@ export function SpendRing({
   caption?: string;
 }) {
   const { t } = useTranslation();
-  const percent = usePercent();
+  const percent = useSpentPercent();
   const arc = RING * Math.min(1, Math.max(0, share));
   const tone =
     share >= 1
@@ -203,14 +154,6 @@ export function SpendRing({
 
 /** The budget's card on the page: the ink plate, so the month's figure is the first thing read. */
 export const spendCardClass = "scheme-dark rounded-3xl bg-plate text-ink";
-
-/** One day of a spend chart: its cost in dollars, or null for a day still to come. */
-export interface SpendDay {
-  day: string;
-  cost: number | null;
-  today?: boolean;
-  title: string;
-}
 
 /**
  * The cost of each day as a bar on a baseline: today's in lime with an ink edge, a day without
@@ -314,73 +257,6 @@ export interface BudgetSubject {
   mark?: ReactNode;
 }
 
-/** A budget's limit and warning share before a change, which an undo puts back; null for none. */
-type Before = { limitCents: number; warnPercent: number } | null;
-
-const AMOUNT_STEP_CENTS = 500;
-const WARN_STEP = 5;
-
-/** Where the person's language writes the dollar and the percent sign: before the number or after. */
-function useSigns() {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const place = (parts: Intl.NumberFormatPart[], type: Intl.NumberFormatPartTypes) => {
-      const sign = parts.findIndex((part) => part.type === type);
-      const number = parts.findIndex((part) => part.type === "integer");
-      return { sign: parts[sign]?.value ?? "", first: sign >= 0 && sign < number };
-    };
-    return {
-      money: place(
-        new Intl.NumberFormat(language, { style: "currency", currency: "USD" }).formatToParts(1),
-        "currency",
-      ),
-      percent: place(
-        new Intl.NumberFormat(language, { style: "percent" }).formatToParts(0.8),
-        "percentSign",
-      ),
-    };
-  }, [language]);
-}
-
-/** The editor's title for a scope: the company's budget, a Bot's or a team's. */
-export function useBudgetTitle(): (scope: BudgetScope, name: string) => string {
-  const { t } = useTranslation();
-  return (scope, name) =>
-    scope.team !== null
-      ? t("company.budget.sheet.teamTitle", { team: name })
-      : scope.botId === null
-        ? t("company.budget.sheet.companyTitle")
-        : t("company.budget.sheet.botTitle", { bot: name });
-}
-
-function useBudgetExplain(): (scope: BudgetScope, name: string) => string {
-  const { t } = useTranslation();
-  return (scope, name) =>
-    scope.team !== null
-      ? t("company.budget.sheet.teamExplain", { team: name })
-      : scope.botId === null
-        ? t("company.budget.sheet.companyExplain")
-        : t("company.budget.sheet.botExplain", { bot: name });
-}
-
-/** Writes a budget, or removes it with `limitCents` null, and keeps the cached state current. */
-async function writeBudget(
-  queryClient: QueryClient,
-  scope: BudgetScope,
-  limitCents: number | null,
-  warnPercent: number,
-) {
-  const next = await client.budget.set({
-    botId: scope.botId,
-    team: scope.team,
-    limitCents,
-    warnPercent,
-  });
-  queryClient.setQueryData(orpc.budget.state.queryKey(), next);
-  void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-}
-
 /**
  * Sets, changes or removes the company's budget, a Bot's or a team's: the monthly limit with a
  * step either way, the share at which everyone is told, and what the new limit means for this
@@ -408,13 +284,9 @@ export function BudgetEditor({
   const signs = useSigns();
   const title = useBudgetTitle();
   const explain = useBudgetExplain();
-  const queryClient = useQueryClient();
   const { scope, name } = subject;
-  const standing = budgetStanding(state, scope);
-  const rule = standing.rule;
-  const [amount, setAmount] = useState(rule ? dollarsText(rule.limitCents) : "");
-  const [warn, setWarn] = useState(String(rule?.warnPercent ?? 80));
-  const [saved, setSaved] = useState<{ line: string; before: Before } | null>(null);
+  const form = useBudgetEditor({ state, scope, stays: variant === "panel", onDone });
+  const { rule, spend, amountError, warnError, warnPercent } = form;
   const amountId = useId();
   const amountField = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -424,93 +296,16 @@ export function BudgetEditor({
   const amountNote = useId();
   const warnNote = useId();
 
-  const cents = centsFrom(amount);
-  const typedWarn = latinDigits(warn.trim());
-  const percent = /^\d{1,2}$/.test(typedWarn) ? Number(typedWarn) : null;
-  const amountOk = cents !== null && cents >= 1;
-  const warnOk = percent !== null && percent >= 1 && percent <= 99;
-  const changed = cents !== (rule?.limitCents ?? null) || percent !== (rule?.warnPercent ?? null);
-  const spend =
-    scope.botId === null ? undefined : state.bots.find((bot) => bot.botId === scope.botId);
   const planOf = usePlanOf(spend);
-  const backAt = useBackAt();
-  const stoppedBy = spend?.stoppedBy ?? null;
-  const stopTeam = state.teams.find((each) => each.lead === spend?.stopTeam)?.name ?? "";
-
-  const save = useMutation({
-    mutationFn: (change: { limitCents: number | null; before: Before }) =>
-      writeBudget(queryClient, scope, change.limitCents, percent ?? rule?.warnPercent ?? 80),
-    onSuccess: (_, { limitCents, before }) => {
-      const line =
-        limitCents === null
-          ? t("company.budget.sheet.removed")
-          : t("company.budget.sheet.saved", { limit: money(limitCents) });
-      if (limitCents === null) {
-        setAmount("");
-        setWarn("80");
-      }
-      if (variant === "panel") {
-        setSaved({ line, before });
-        return;
-      }
-      toast(line, {
-        action: {
-          label: t("company.budget.sheet.undo"),
-          onClick: () =>
-            void writeBudget(
-              queryClient,
-              scope,
-              before?.limitCents ?? null,
-              before?.warnPercent ?? 80,
-            ).then(
-              () => toast(t("company.budget.sheet.undone")),
-              () => toast.error(t("company.budget.sheet.saveFailed")),
-            ),
-        },
-      });
-      onDone?.();
-    },
-    onError: () => toast.error(t("company.budget.sheet.saveFailed")),
-  });
-
-  const undo = useMutation({
-    mutationFn: (before: Before) =>
-      writeBudget(queryClient, scope, before?.limitCents ?? null, before?.warnPercent ?? 80),
-    onSuccess: (_, before) => {
-      setSaved(null);
-      setAmount(before ? dollarsText(before.limitCents) : "");
-      setWarn(String(before?.warnPercent ?? 80));
-    },
-    onError: () => toast.error(t("company.budget.sheet.saveFailed")),
-  });
-
-  const edit = (next: () => void) => {
-    setSaved(null);
-    next();
-  };
-  const stepAmount = (delta: number) => {
-    const next = (cents ?? rule?.limitCents ?? 0) + delta;
-    if (next >= 1) edit(() => setAmount(dollarsText(next)));
-  };
-  const stepWarn = (delta: number) =>
-    edit(() => setWarn(String(Math.min(99, Math.max(1, (percent ?? 80) + delta)))));
   const arrows = (step: (delta: number) => void, by: number) => (event: KeyboardEvent) => {
     if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
     event.preventDefault();
     step(event.key === "ArrowUp" ? by : -by);
   };
-  const before: Before = rule
-    ? { limitCents: rule.limitCents, warnPercent: rule.warnPercent }
-    : null;
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    if (amountOk && warnOk && changed && !save.isPending)
-      save.mutate({ limitCents: cents, before });
+    form.save();
   };
-
-  const previewLimit = amountOk ? cents : (rule?.limitCents ?? null);
-  const previewShare = previewLimit ? standing.spentCents / previewLimit : null;
-  const previewWarn = warnOk ? percent : (rule?.warnPercent ?? 80);
 
   const head =
     variant === "panel" ? (
@@ -522,7 +317,7 @@ export function BudgetEditor({
               {title(scope, name)}
             </h2>
             <p className="text-footnote text-ink-2 tabular-nums compact:text-subhead">
-              {t("company.budget.sheet.spent", { spent: money(standing.spentCents) })}
+              {form.spent}
             </p>
           </div>
         </div>
@@ -531,53 +326,25 @@ export function BudgetEditor({
         </p>
       </>
     ) : (
-      <p className="text-footnote text-ink-2 tabular-nums">
-        {t("company.budget.sheet.spent", { spent: money(standing.spentCents) })}
-      </p>
+      <p className="text-footnote text-ink-2 tabular-nums">{form.spent}</p>
     );
 
-  const stopped = stoppedBy ? (
+  const stopped = form.stopped ? (
     <Notice role="status" tone="warning" className="mt-3">
-      {stoppedBy === "company"
-        ? t("company.budget.sheet.stoppedCompany")
-        : stoppedBy === "team"
-          ? t("company.budget.sheet.stoppedTeam", { team: stopTeam })
-          : stoppedBy === "plan" && spend?.stopPlan
-            ? t(
-                spend.stopPlan.resetsAt === null
-                  ? "company.budget.sheet.stoppedPlan"
-                  : "company.budget.sheet.stoppedPlanUntil",
-                {
-                  service: spend.stopPlan.name,
-                  left: spend.stopPlan.left,
-                  keep: spend.stopPlan.keep,
-                  time: backAt(new Date(spend.stopPlan.resetsAt ?? 0)),
-                },
-              )
-            : t("company.budget.sheet.stopped")}
+      {form.stopped}
     </Notice>
   ) : null;
 
-  const preview =
-    previewShare !== null && previewLimit ? (
-      <div className="mt-3.5 flex flex-col gap-1.5">
-        <span aria-hidden>
-          <BudgetMeter share={previewShare} warnPercent={previewWarn} />
-        </span>
-        <span className="text-caption text-ink-2 tabular-nums compact:text-footnote">
-          {t(
-            changed && amountOk
-              ? "company.budget.sheet.previewNew"
-              : "company.budget.sheet.preview",
-            {
-              spent: money(standing.spentCents),
-              limit: money(previewLimit),
-              percent: Math.round(previewShare * 100),
-            },
-          )}
-        </span>
-      </div>
-    ) : null;
+  const preview = form.preview ? (
+    <div className="mt-3.5 flex flex-col gap-1.5">
+      <span aria-hidden>
+        <BudgetMeter share={form.preview.share} warnPercent={form.preview.warnPercent} />
+      </span>
+      <span className="text-caption text-ink-2 tabular-nums compact:text-footnote">
+        {form.preview.line}
+      </span>
+    </div>
+  ) : null;
 
   const byModel = spend ? (
     <section className="mt-4 flex flex-col gap-1">
@@ -663,8 +430,6 @@ export function BudgetEditor({
       </div>
     );
 
-  const amountError = amount.trim() && !amountOk ? t("company.budget.sheet.amountInvalid") : null;
-  const warnError = warnOk ? null : t("company.budget.sheet.warnInvalid");
   const well =
     "relative flex h-11 min-w-0 flex-1 items-center rounded-lg bg-fill-1 focus-within:outline-2 focus-within:outline-focus-ring";
   const field =
@@ -688,8 +453,8 @@ export function BudgetEditor({
           variant="soft"
           tabIndex={-1}
           label={t("company.budget.sheet.less", { step: money(AMOUNT_STEP_CENTS) })}
-          disabled={(cents ?? 0) - AMOUNT_STEP_CENTS < 1}
-          onClick={() => stepAmount(-AMOUNT_STEP_CENTS)}
+          disabled={!form.canLower}
+          onClick={() => form.stepAmount(-AMOUNT_STEP_CENTS)}
           className={disc}
         >
           <Minus aria-hidden strokeWidth={2} />
@@ -704,11 +469,11 @@ export function BudgetEditor({
             name="limit"
             inputMode="decimal"
             autoComplete="off"
-            value={amount}
+            value={form.amount}
             aria-describedby={amountError ? amountNote : undefined}
             aria-invalid={amountError ? true : undefined}
-            onChange={(event) => edit(() => setAmount(event.target.value))}
-            onKeyDown={arrows(stepAmount, AMOUNT_STEP_CENTS)}
+            onChange={(event) => form.setAmount(event.target.value)}
+            onKeyDown={arrows(form.stepAmount, AMOUNT_STEP_CENTS)}
             className={field}
           />
         </div>
@@ -716,7 +481,7 @@ export function BudgetEditor({
           variant="soft"
           tabIndex={-1}
           label={t("company.budget.sheet.more", { step: money(AMOUNT_STEP_CENTS) })}
-          onClick={() => stepAmount(AMOUNT_STEP_CENTS)}
+          onClick={() => form.stepAmount(AMOUNT_STEP_CENTS)}
           className={disc}
         >
           <Plus aria-hidden strokeWidth={2} />
@@ -736,8 +501,8 @@ export function BudgetEditor({
           variant="soft"
           tabIndex={-1}
           label={t("company.budget.sheet.warnLess", { step: WARN_STEP })}
-          disabled={(percent ?? 80) <= 1}
-          onClick={() => stepWarn(-WARN_STEP)}
+          disabled={warnPercent <= 1}
+          onClick={() => form.stepWarn(-WARN_STEP)}
           className={disc}
         >
           <Minus aria-hidden strokeWidth={2} />
@@ -751,11 +516,11 @@ export function BudgetEditor({
             name="warn"
             inputMode="numeric"
             autoComplete="off"
-            value={warn}
+            value={form.warn}
             aria-describedby={warnError ? warnNote : undefined}
             aria-invalid={warnError ? true : undefined}
-            onChange={(event) => edit(() => setWarn(event.target.value))}
-            onKeyDown={arrows(stepWarn, 1)}
+            onChange={(event) => form.setWarn(event.target.value)}
+            onKeyDown={arrows(form.stepWarn, 1)}
             className={field}
           />
         </div>
@@ -763,8 +528,8 @@ export function BudgetEditor({
           variant="soft"
           tabIndex={-1}
           label={t("company.budget.sheet.warnMore", { step: WARN_STEP })}
-          disabled={(percent ?? 80) >= 99}
-          onClick={() => stepWarn(WARN_STEP)}
+          disabled={warnPercent >= 99}
+          onClick={() => form.stepWarn(WARN_STEP)}
           className={disc}
         >
           <Plus aria-hidden strokeWidth={2} />
@@ -780,7 +545,7 @@ export function BudgetEditor({
       {byModel}
 
       <span className="min-h-3.5 flex-1" />
-      {saved ? (
+      {form.saved ? (
         <div
           role="status"
           data-budget-saved=""
@@ -788,12 +553,12 @@ export function BudgetEditor({
         >
           <span aria-hidden className="size-2 flex-none rounded-full bg-success" />
           <span className="min-w-0 flex-1 text-footnote text-pretty compact:text-subhead">
-            {saved.line}
+            {form.saved}
           </span>
           <Button
             size="sm"
-            busy={undo.isPending}
-            onClick={() => undo.mutate(saved.before)}
+            busy={form.undoing}
+            onClick={form.undo}
             className="bg-elevated hover:bg-elevated-hover"
           >
             {t("company.budget.sheet.undo")}
@@ -804,20 +569,18 @@ export function BudgetEditor({
           <MainAction
             type="submit"
             icon={<ArrowUpRight />}
-            disabled={!amountOk || !warnOk || !changed || save.isPending}
+            disabled={!form.ready}
             className="h-12 flex-1 justify-between"
           >
-            {save.isPending && save.variables.limitCents !== null
-              ? t("company.budget.sheet.saving")
-              : t("company.budget.sheet.save")}
+            {form.saving ? t("company.budget.sheet.saving") : t("company.budget.sheet.save")}
           </MainAction>
           {rule ? (
             <Button
               variant="quiet"
               data-action="remove-budget"
-              disabled={save.isPending}
-              busy={save.isPending && save.variables.limitCents === null}
-              onClick={() => save.mutate({ limitCents: null, before })}
+              disabled={form.busy}
+              busy={form.removing}
+              onClick={form.remove}
               className="h-12"
             >
               {t("company.budget.sheet.remove")}
@@ -863,15 +626,7 @@ export function BudgetSheet({
 /** Lets a Bot a budget stopped work again for the rest of the month. */
 export function ResumeButton({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const resume = useMutation({
-    mutationFn: () => client.budget.resume({ botId }),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: orpc.budget.state.key() });
-      toast(t("company.budget.resumed", { bot: name }));
-    },
-    onError: () => toast.error(t("company.budget.resumeFailed")),
-  });
+  const resume = useResumeBot(botId, name);
   return (
     <Button
       size="sm"

@@ -1,5 +1,5 @@
 import type { PasswordItem } from "@novogent/api/schemas/passwords";
-import { siteName } from "@novogent/core";
+import { usePasswordDetails, usePasswordGroups } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { CreditCard, KeyRound, MapPin, Trash2 } from "lucide-react";
@@ -21,45 +21,25 @@ export function PasswordList({
   removing: string | null;
   onRemove: (item: PasswordItem) => void;
 }) {
-  const { t } = useTranslation();
-  const own = items.filter((item) => item.source === "own");
-  const groups = [
-    { id: "login", title: t("passwords.logins"), items: own.filter((i) => i.kind === "login") },
-    { id: "card", title: t("passwords.cards"), items: own.filter((i) => i.kind === "card") },
-    {
-      id: "address",
-      title: t("passwords.addresses"),
-      items: own.filter((i) => i.kind === "address"),
-    },
-  ];
-  const external = new Map<string, PasswordItem[]>();
-  for (const item of items) {
-    if (item.source !== "own")
-      external.set(item.source, [...(external.get(item.source) ?? []), item]);
-  }
+  const { own, external } = usePasswordGroups(items, sourceNames);
 
   return (
     <>
-      {groups.map((group) =>
-        group.items.length === 0 ? null : (
-          <ListGroup key={group.id} title={group.title}>
-            {group.items.map((item) => (
-              <Row
-                key={item.id}
-                item={item}
-                removing={removing === item.id}
-                onRemove={() => onRemove(item)}
-              />
-            ))}
-          </ListGroup>
-        ),
-      )}
-      {[...external].map(([source, list]) => (
-        <ListGroup
-          key={source}
-          title={t("passwords.fromSource", { source: sourceNames[source] ?? source })}
-        >
-          {list.map((item) => (
+      {own.map((group) => (
+        <ListGroup key={group.id} title={group.title}>
+          {group.items.map((item) => (
+            <Row
+              key={item.id}
+              item={item}
+              removing={removing === item.id}
+              onRemove={() => onRemove(item)}
+            />
+          ))}
+        </ListGroup>
+      ))}
+      {external.map((group) => (
+        <ListGroup key={group.id} title={group.title}>
+          {group.items.map((item) => (
             <Row key={item.id} item={item} removing={false} />
           ))}
         </ListGroup>
@@ -82,11 +62,7 @@ function Row({
   // Cancelling the question puts focus back on the remove button, which it replaced.
   const refocus = useRef(false);
   const Icon = ICONS[item.kind];
-  const details = [
-    siteName(item.site),
-    item.identifier,
-    item.hasCode ? t("passwords.withCode") : null,
-  ].filter(Boolean);
+  const details = usePasswordDetails(item);
 
   return (
     <li className="not-first:separator-t">
@@ -99,8 +75,8 @@ function Row({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-body font-medium">{item.label}</span>
-          {details.length > 0 ? (
-            <span className="block truncate text-footnote text-ink-2">{details.join(" · ")}</span>
+          {details ? (
+            <span className="block truncate text-footnote text-ink-2">{details}</span>
           ) : null}
         </span>
         {onRemove && !confirming ? (

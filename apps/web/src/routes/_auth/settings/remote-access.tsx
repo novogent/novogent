@@ -1,81 +1,28 @@
-import type {
-  AccessChangeEvent,
-  AccessChoice,
-  AccessKind,
-  AccessProblem,
-  AccessStep,
-  RemoteAccess,
-} from "@novogent/api/schemas/remote-access";
+import {
+  type AccessPhase,
+  type InstalledAccess as Installed,
+  useAccessChange,
+  useAccessNow,
+  useAccessStatus,
+  useRemoteAccess,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, CircleAlert, Globe, TriangleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 import { ChoiceList } from "@/components/choice-list";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
 import { OwnerOnly } from "@/components/settings/owner-only";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/remote-access")({
   component: RemoteAccessScreen,
 });
-
-type Installed = Extract<RemoteAccess, { installed: true }>;
-
-const KINDS: readonly AccessKind[] = [
-  "local",
-  "lan",
-  "cloudflare",
-  "cloudflare-token",
-  "tailscale",
-  "proxy",
-];
-
-/** The translation key of each way of access; `cloudflare-token` is not a key's shape. */
-const KEY = {
-  local: "local",
-  lan: "lan",
-  cloudflare: "cloudflare",
-  "cloudflare-token": "cloudflareToken",
-  tailscale: "tailscale",
-  proxy: "proxy",
-} as const satisfies Record<AccessKind, string>;
-
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-/** The host of an https address on a domain, for the field a Cloudflare tunnel starts with. */
-const hostOf = (url: string) => {
-  try {
-    return new URL(url).host;
-  } catch {
-    return "";
-  }
-};
-
-const originOf = (text: string) => {
-  try {
-    const url = new URL(text.trim());
-    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : null;
-  } catch {
-    return null;
-  }
-};
-
-type Phase =
-  | { name: "form"; problem: AccessProblem | null; stopped: boolean }
-  | { name: "running"; steps: AccessStep[]; signIn: string | null }
-  | {
-      name: "done";
-      event: Extract<AccessChangeEvent, { type: "done" }>;
-      state: "restarting" | "back" | "elsewhere" | "later" | "timeout";
-    };
 
 /**
  * Remote access (plan 6.4, ADR-013): the owner sees how people reach this Novogent and switches it
@@ -84,14 +31,8 @@ type Phase =
  */
 function RemoteAccessScreen() {
   const { t, i18n } = useTranslation();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const status = useQuery({
-    ...orpc.remoteAccess.status.queryOptions(),
-    enabled: owner,
-    retry: 1,
-    meta: { ownErrorState: true },
-  });
+  const access = useAccessStatus();
+  const status = useRemoteAccess();
 
   return (
     <SettingsPage title={t("settings.remoteAccess.title")} intro={t("settings.remoteAccess.intro")}>
@@ -122,17 +63,10 @@ function RemoteAccessScreen() {
 }
 
 function Current({ status }: { status: Installed }) {
-  const { t, i18n } = useTranslation();
-  const others = status.addresses.filter((address) => address !== status.url);
+  const { t } = useTranslation();
+  const { kind, also } = useAccessNow(status);
   return (
-    <ListGroup
-      title={t("settings.remoteAccess.now")}
-      footer={
-        others.length > 0
-          ? t("settings.remoteAccess.alsoAt", { addresses: joinList(others, i18n.language) })
-          : undefined
-      }
-    >
+    <ListGroup title={t("settings.remoteAccess.now")} footer={also}>
       <Row
         id="remote-access-now"
         icon={
@@ -140,7 +74,7 @@ function Current({ status }: { status: Installed }) {
             <Globe />
           </Tile>
         }
-        title={t(`settings.remoteAccess.kinds.${KEY[status.kind]}`)}
+        title={kind}
         wrap
         subtitle={<span className="[overflow-wrap:anywhere]">{status.url}</span>}
       />
@@ -148,163 +82,12 @@ function Current({ status }: { status: Installed }) {
   );
 }
 
-/** Where people would open Novogent after switching to `choice`, the address on this computer last. */
-function addressesAfter(status: Installed, choice: AccessChoice | null): string[] {
-  const loopback = [`http://localhost:${status.port}`, `http://127.0.0.1:${status.port}`];
-  if (!choice) return loopback;
-  switch (choice.kind) {
-    case "local":
-      return loopback;
-    case "lan":
-      return status.lan ? [status.lan, ...loopback] : loopback;
-    case "cloudflare":
-    case "cloudflare-token":
-      return [`https://${choice.hostname.trim().toLowerCase()}`, ...loopback];
-    case "tailscale":
-      return status.tailnetName ? [`https://${status.tailnetName}`, ...loopback] : loopback;
-    case "proxy":
-      return [originOf(choice.url) ?? "", ...loopback];
-  }
-}
-
-/** The problems their own field shows; any other is told above the button. */
-const FIELD_PROBLEMS = ["hostname", "token", "proxyUrl", "proxyAddress"] as const;
-
 function Change({ status }: { status: Installed }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [kind, setKind] = useState<AccessKind>(status.kind);
-  const [hostname, setHostname] = useState(
-    status.kind === "cloudflare" || status.kind === "cloudflare-token" ? hostOf(status.url) : "",
-  );
-  const [token, setToken] = useState("");
-  const [proxyUrl, setProxyUrl] = useState(status.kind === "proxy" ? status.url : "");
-  const [remote, setRemote] = useState(false);
-  const [proxyAddress, setProxyAddress] = useState("");
-  const [phase, setPhase] = useState<Phase>({ name: "form", problem: null, stopped: false });
-  const running = useRef<AbortController | null>(null);
-
-  // Leaving the page stops a change that has not been saved yet.
-  useEffect(() => () => running.current?.abort(), []);
-
-  const here = typeof window === "undefined" ? "" : window.location.origin;
-
-  const choice = ((): AccessChoice | null => {
-    switch (kind) {
-      case "local":
-        return { kind };
-      case "lan":
-        return status.lan ? { kind } : null;
-      case "cloudflare":
-        return hostname.trim() ? { kind, hostname, overwriteDns: false } : null;
-      case "cloudflare-token":
-        return hostname.trim() && token.trim() ? { kind, hostname, token } : null;
-      case "tailscale":
-        return status.tailscale === "ready" ? { kind } : null;
-      case "proxy":
-        return proxyUrl.trim() && (!remote || proxyAddress.trim())
-          ? { kind, url: proxyUrl, remote: remote ? proxyAddress : null }
-          : null;
-    }
-  })();
-  const next = addressesAfter(status, choice);
-  const leaves =
-    choice !== null && !next.includes(here) && !(kind === "lan" && status.kind === "lan");
-
-  const finish = async (event: Extract<AccessChangeEvent, { type: "done" }>) => {
-    if (!event.restarts) return setPhase({ name: "done", event, state: "later" });
-    if (!event.addresses.includes(here))
-      return setPhase({ name: "done", event, state: "elsewhere" });
-    setPhase({ name: "done", event, state: "restarting" });
-    const deadline = Date.now() + 90_000;
-    await sleep(2_000);
-    while (Date.now() < deadline) {
-      const now = await client.remoteAccess.status().catch(() => null);
-      if (now?.installed && now.startedAt > status.startedAt) {
-        setPhase({ name: "done", event, state: "back" });
-        await queryClient.invalidateQueries();
-        return;
-      }
-      await sleep(1_500);
-    }
-    setPhase({ name: "done", event, state: "timeout" });
-  };
-
-  const apply = async (chosen: AccessChoice) => {
-    const controller = new AbortController();
-    running.current = controller;
-    setPhase({ name: "running", steps: [], signIn: null });
-    let problem: AccessProblem = "failed";
-    try {
-      const stream = await client.remoteAccess.change(chosen, { signal: controller.signal });
-      for await (const event of stream) {
-        if (event.type === "step")
-          setPhase((now) =>
-            now.name === "running" ? { ...now, steps: [...now.steps, event.step] } : now,
-          );
-        else if (event.type === "signIn")
-          setPhase((now) => (now.name === "running" ? { ...now, signIn: event.url } : now));
-        else if (event.type === "done") {
-          running.current = null;
-          setToken("");
-          return void (await finish(event));
-        } else {
-          problem = event.problem;
-          break;
-        }
-      }
-    } catch {
-      // The stream broke: the server went away or the person stopped it.
-    }
-    running.current = null;
-    setPhase({
-      name: "form",
-      problem: controller.signal.aborted ? null : problem,
-      stopped: controller.signal.aborted,
-    });
-  };
-
-  if (phase.name === "running")
-    return <Progress phase={phase} onStop={() => running.current?.abort()} />;
-  if (phase.name === "done")
-    return (
-      <Finished
-        phase={phase}
-        onClose={() => {
-          setPhase({ name: "form", problem: null, stopped: false });
-          void queryClient.invalidateQueries({ queryKey: orpc.remoteAccess.key() });
-        }}
-      />
-    );
-
-  const hint = (option: AccessKind): string => {
-    switch (option) {
-      case "local":
-        return t("settings.remoteAccess.hints.local", {
-          address: `http://localhost:${status.port}`,
-        });
-      case "lan":
-        return status.lan
-          ? t("settings.remoteAccess.hints.lan", { address: status.lan })
-          : t("settings.remoteAccess.hints.lanNone");
-      case "cloudflare":
-        return t("settings.remoteAccess.hints.cloudflare");
-      case "cloudflare-token":
-        return t("settings.remoteAccess.hints.cloudflareToken");
-      case "tailscale":
-        return status.tailscale === "ready"
-          ? t("settings.remoteAccess.hints.tailscaleReady", { name: status.tailnetName ?? "" })
-          : status.tailscale === "stopped"
-            ? t("settings.remoteAccess.hints.tailscaleStopped")
-            : t("settings.remoteAccess.hints.tailscaleMissing");
-      case "proxy":
-        return t("settings.remoteAccess.hints.proxy");
-    }
-  };
-
-  const problem = phase.problem;
-  const fieldProblem = (field: (typeof FIELD_PROBLEMS)[number]) =>
-    problem === field ? t(`settings.remoteAccess.problems.${field}`) : null;
+  const form = useAccessChange(status, typeof window === "undefined" ? "" : window.location.origin);
+  const { phase, kind } = form;
+  if (phase.name === "running") return <Progress phase={phase} onStop={form.stop} />;
+  if (phase.name === "done") return <Finished phase={phase} onClose={form.close} />;
 
   return (
     <>
@@ -314,34 +97,25 @@ function Change({ status }: { status: Installed }) {
         className="space-y-5"
         onSubmit={(event) => {
           event.preventDefault();
-          if (choice) void apply(choice);
+          form.apply();
         }}
       >
-        <ChoiceList<AccessKind>
+        <ChoiceList
           legend={t("settings.remoteAccess.choose")}
           value={kind}
-          onChange={(value) => {
-            setKind(value);
-            setPhase({ name: "form", problem: null, stopped: false });
-          }}
-          options={KINDS.map((option) => ({
-            value: option,
-            label: t(`settings.remoteAccess.kinds.${KEY[option]}`),
-            hint: hint(option),
-          }))}
+          onChange={form.setKind}
+          options={form.kinds}
         />
 
         {kind === "cloudflare-token" ? (
           <>
             <p className="px-4 text-footnote text-pretty text-ink-2 [overflow-wrap:anywhere]">
-              {status.socket
-                ? t("settings.remoteAccess.tokenStepsSocket", { socket: status.socket })
-                : t("settings.remoteAccess.tokenSteps", { port: status.port })}
+              {form.tokenSteps}
             </p>
             <Field
               label={t("settings.remoteAccess.token")}
               hint={t("settings.remoteAccess.tokenHint")}
-              error={fieldProblem("token")}
+              error={form.fieldProblem("token")}
             >
               {({ id, describedBy, invalid }) => (
                 <Input
@@ -349,9 +123,9 @@ function Change({ status }: { status: Installed }) {
                   type="password"
                   autoComplete="off"
                   spellCheck={false}
-                  value={token}
+                  value={form.token}
                   maxLength={4000}
-                  onChange={(event) => setToken(event.target.value)}
+                  onChange={(event) => form.setToken(event.target.value)}
                   aria-describedby={describedBy}
                   aria-invalid={invalid || undefined}
                 />
@@ -363,16 +137,8 @@ function Change({ status }: { status: Installed }) {
         {kind === "cloudflare" || kind === "cloudflare-token" ? (
           <Field
             label={t("settings.remoteAccess.hostname")}
-            hint={
-              kind === "cloudflare"
-                ? `${t("settings.remoteAccess.hostnameHint")} ${t(
-                    status.cloudflareSignedIn
-                      ? "settings.remoteAccess.signedIn"
-                      : "settings.remoteAccess.signInFirst",
-                  )}`
-                : t("settings.remoteAccess.hostnameHint")
-            }
-            error={fieldProblem("hostname")}
+            hint={form.hostnameHint}
+            error={form.fieldProblem("hostname")}
           >
             {({ id, describedBy, invalid }) => (
               <Input
@@ -381,9 +147,9 @@ function Change({ status }: { status: Installed }) {
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
-                value={hostname}
+                value={form.hostname}
                 maxLength={253}
-                onChange={(event) => setHostname(event.target.value)}
+                onChange={(event) => form.setHostname(event.target.value)}
                 aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
               />
@@ -396,7 +162,7 @@ function Change({ status }: { status: Installed }) {
             <Field
               label={t("settings.remoteAccess.proxyUrl")}
               hint={t("settings.remoteAccess.proxyUrlHint")}
-              error={fieldProblem("proxyUrl")}
+              error={form.fieldProblem("proxyUrl")}
             >
               {({ id, describedBy, invalid }) => (
                 <Input
@@ -405,9 +171,9 @@ function Change({ status }: { status: Installed }) {
                   inputMode="url"
                   autoComplete="off"
                   spellCheck={false}
-                  value={proxyUrl}
+                  value={form.proxyUrl}
                   maxLength={500}
-                  onChange={(event) => setProxyUrl(event.target.value)}
+                  onChange={(event) => form.setProxyUrl(event.target.value)}
                   aria-describedby={describedBy}
                   aria-invalid={invalid || undefined}
                 />
@@ -419,18 +185,18 @@ function Change({ status }: { status: Installed }) {
                 wrap
                 trailing={
                   <Switch
-                    checked={remote}
-                    onCheckedChange={setRemote}
+                    checked={form.remote}
+                    onCheckedChange={form.setRemote}
                     label={t("settings.remoteAccess.remoteProxy")}
                   />
                 }
               />
             </ListGroup>
-            {remote ? (
+            {form.remote ? (
               <Field
                 label={t("settings.remoteAccess.proxyAddress")}
                 hint={t("settings.remoteAccess.proxyAddressHint")}
-                error={fieldProblem("proxyAddress")}
+                error={form.fieldProblem("proxyAddress")}
               >
                 {({ id, describedBy, invalid }) => (
                   <Input
@@ -438,9 +204,9 @@ function Change({ status }: { status: Installed }) {
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
-                    value={proxyAddress}
+                    value={form.proxyAddress}
                     maxLength={64}
-                    onChange={(event) => setProxyAddress(event.target.value)}
+                    onChange={(event) => form.setProxyAddress(event.target.value)}
                     aria-describedby={describedBy}
                     aria-invalid={invalid || undefined}
                   />
@@ -451,39 +217,29 @@ function Change({ status }: { status: Installed }) {
         ) : null}
 
         {phase.stopped ? <Notice>{t("settings.remoteAccess.stopped")}</Notice> : null}
-        {problem && !FIELD_PROBLEMS.some((field) => field === problem) ? (
+        {form.problem ? (
           <Notice
             tone="danger"
             icon={<CircleAlert />}
             action={
-              problem === "recordExists" && choice?.kind === "cloudflare" ? (
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void apply({ ...choice, overwriteDns: true })}
-                >
+              form.replaceRecord ? (
+                <Button variant="primary" size="sm" onClick={form.replaceRecord}>
                   {t("settings.remoteAccess.replaceRecord")}
                 </Button>
               ) : undefined
             }
           >
-            {t(`settings.remoteAccess.problems.${problem}`, { host: hostname.trim() })}
+            {form.problem}
           </Notice>
         ) : null}
-        {leaves ? (
+        {form.leaving ? (
           <Notice tone="warning" icon={<TriangleAlert />}>
-            <p>
-              {t("settings.remoteAccess.leaving", {
-                address: here,
-                next: next[0],
-                port: status.port,
-              })}
-            </p>
+            <p>{t("settings.remoteAccess.leaving", form.leaving)}</p>
             <p className="mt-1">{t("settings.remoteAccess.passkeys")}</p>
           </Notice>
         ) : null}
 
-        <Button variant="primary" size="lg" type="submit" disabled={!choice}>
+        <Button variant="primary" size="lg" type="submit" disabled={!form.canApply}>
           {t("settings.remoteAccess.apply")}
         </Button>
       </form>
@@ -495,7 +251,7 @@ function Progress({
   phase,
   onStop,
 }: {
-  phase: Extract<Phase, { name: "running" }>;
+  phase: Extract<AccessPhase, { name: "running" }>;
   onStop: () => void;
 }) {
   const { t } = useTranslation();
@@ -559,7 +315,7 @@ function Finished({
   phase,
   onClose,
 }: {
-  phase: Extract<Phase, { name: "done" }>;
+  phase: Extract<AccessPhase, { name: "done" }>;
   onClose: () => void;
 }) {
   const { t } = useTranslation();

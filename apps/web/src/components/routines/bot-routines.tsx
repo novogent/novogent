@@ -1,7 +1,7 @@
 import { groupRoutines, routineKey } from "@novogent/core";
+import { useRoutineWords, useBotRoutines } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
@@ -11,14 +11,12 @@ import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-import { listRefresh, useRoutineToggle } from "./actions";
+import { useRoutineToggle } from "./actions";
 import { NewRoutineSheet } from "./new-routine-sheet";
 import { RoutinesHeld } from "./parts";
 import { RoutineList } from "./routine-list";
 import { RoutinePane } from "./routine-pane";
-import { useRoutineWords } from "./use-words";
 
 /**
  * One Bot's routines grouped by when they next run, each with its switch; where the window has
@@ -40,11 +38,7 @@ export function BotRoutines({
   const split = useTwoPanes();
   const { now } = useRoutineWords();
   const bot = useBotOf(botId);
-  const list = useQuery({
-    ...orpc.routines.list.queryOptions({ input: { botId } }),
-    refetchInterval: (query) => listRefresh(query.state.data),
-    meta: { ownErrorState: true },
-  });
+  const list = useBotRoutines(botId);
   const toggle = useRoutineToggle();
   const setAdding = (open: boolean) =>
     void navigate({

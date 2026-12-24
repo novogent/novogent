@@ -1,0 +1,80 @@
+import { useTranslation } from "@novogent/i18n";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+
+import {
+  BudgetNews,
+  DecisionNews,
+  type DesktopNote,
+  type NoteChoices,
+  UNREAD_CHOICES,
+} from "../notifications/desktop.ts";
+import type { NoteTranslate } from "../notifications/notes.ts";
+import { useApi } from "./api.ts";
+
+// The notes an app writes itself while it runs, where no push reaches it: the desktop app and an
+// iPhone. `notify` is undefined where the server's push tells the person instead.
+
+type Notify = ((note: DesktopNote) => void) | undefined;
+
+/** The person's choices, the most careful ones when they cannot be read, undefined until then. */
+export function useNoteRules(enabled = true): NoteChoices | undefined {
+  const { orpc } = useApi();
+  // The same query as Settings > Notifications, so a change there applies at once.
+  const overview = useQuery({
+    ...orpc.notifications.overview.queryOptions({ input: {} }),
+    enabled,
+    meta: { ownErrorState: true },
+  });
+  return overview.data ?? (overview.isError ? UNREAD_CHOICES : undefined);
+}
+
+/** A note when a budget starts telling people or stops Bots while the app runs. */
+export function useBudgetNews(
+  choices: NoteChoices | undefined,
+  botName: (id: string) => string,
+  notify: Notify,
+): void {
+  const { orpc } = useApi();
+  const { t, i18n } = useTranslation();
+  const state = useQuery({
+    ...orpc.budget.state.queryOptions(),
+    enabled: notify !== undefined,
+    meta: { ownErrorState: true },
+  });
+  const news = useRef<BudgetNews | null>(null);
+  const language = i18n.resolvedLanguage ?? i18n.language;
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || !state.data) return;
+    news.current ??= new BudgetNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(state.data, choices, botName, say, language)) notify(note);
+  }, [state.data, choices, botName, t, language, notify]);
+}
+
+/** A note for each decision that starts waiting while the app runs. */
+export function useDecisionNews(
+  choices: NoteChoices | undefined,
+  botName: (id: string) => string,
+  notify: Notify,
+): void {
+  const { orpc } = useApi();
+  const { t } = useTranslation();
+  const pending = useQuery({
+    ...orpc.company.waiting.queryOptions(),
+    enabled: notify !== undefined,
+    meta: { ownErrorState: true },
+  });
+  const news = useRef<DecisionNews | null>(null);
+
+  useEffect(() => {
+    if (!notify) news.current = null;
+    if (!notify || !choices || !pending.data) return;
+    news.current ??= new DecisionNews();
+    const say: NoteTranslate = (key, values) => t(key, values ?? {});
+    for (const note of news.current.hear(pending.data.decisions, choices, botName, say))
+      notify(note);
+  }, [pending.data, choices, botName, t, notify]);
+}

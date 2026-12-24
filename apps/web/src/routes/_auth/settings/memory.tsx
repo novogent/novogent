@@ -1,27 +1,26 @@
-import type {
-  MemoryChange,
-  MemoryServiceStatus,
-  MemoryTally,
-  TeamLearningChoice,
-} from "@novogent/api/schemas/memory";
-import { dateFormat, startOfToday } from "@novogent/core";
+import type { MemoryChange, MemoryServiceStatus } from "@novogent/api/schemas/memory";
+import {
+  useAccessStatus,
+  useLatestChangeText,
+  useMemoryHoldings,
+  useMemoryHostState,
+  useMemorySettings,
+  useMemoryTurnOn,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
-import { ORPCError } from "@orpc/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Brain, Link2 } from "lucide-react";
-import { useState } from "react";
 import { toast } from "sonner";
 
 import { ChoiceList } from "@/components/choice-list";
-import { LearnedFacts, useChangeWords } from "@/components/memory/learned-facts";
+import { LearnedFacts } from "@/components/memory/learned-facts";
 import { LinkedSpaces } from "@/components/memory/linked-spaces";
 import { MemoryHost } from "@/components/memory/memory-host";
 import { MemoryModels, ModelConnection } from "@/components/memory/memory-models";
-import { useKeeperDraft, useKeptNote } from "@/components/memory/turning-on";
+import { useKeptNote } from "@/components/memory/turning-on";
 import { useMemoryService } from "@/components/memory/use-memory-service";
 import { useRosterWords } from "@/components/roster/words";
 import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -29,19 +28,10 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, Loaded } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/memory")({
   component: MemoryScreen,
 });
-
-/** How much a message recalls, as three plain choices inside the server's token range. */
-const RECALL = { less: 600, standard: 1200, more: 2400 } as const;
-type Recall = keyof typeof RECALL;
-const recallOf = (tokens: number): Recall =>
-  tokens <= 900 ? "less" : tokens <= 1800 ? "standard" : "more";
-
-const TEAM_LEARNING: readonly TeamLearningChoice[] = ["off", "nearest", "every"];
 
 /**
  * The company's memory (ADR-026): the superadmin picks the models Honcho works with, has Novogent
@@ -51,9 +41,8 @@ const TEAM_LEARNING: readonly TeamLearningChoice[] = ["off", "nearest", "every"]
 function MemoryScreen() {
   const { t } = useTranslation();
   const service = useMemoryService();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
+  const { owner: admin } = useAccessStatus();
   const session = authClient.useSession();
-  const admin = access.data?.superadmin === true;
   const me = session.data?.user.id;
 
   return (
@@ -62,9 +51,9 @@ function MemoryScreen() {
         {(service) =>
           service.on ? (
             <>
-              <MemoryOn admin={admin} />
+              <MemoryOn data={service} admin={admin} />
               {admin ? <MemoryModels /> : null}
-              {admin ? <OutsideConnection /> : null}
+              {admin ? <OutsideConnection saved={service} /> : null}
               {admin ? <LinkedSpaces /> : null}
               {me ? (
                 <LearnedFacts
@@ -101,11 +90,7 @@ function MemoryScreen() {
  */
 function OwnHoncho({ saved }: { saved: MemoryServiceStatus }) {
   const { t } = useTranslation();
-  const host = useQuery({ ...orpc.memory.host.queryOptions(), meta: { ownErrorState: true } });
-  const open =
-    host.data?.blocked === "notInstalled" ||
-    host.data?.blocked === "unsupported" ||
-    (saved.url !== null && host.data?.installed === false);
+  const { ownFirst: open } = useMemoryHostState(saved);
   return (
     <details className="space-y-5" id="memory-own-honcho" open={open || undefined}>
       <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-4 text-footnote font-semibold text-ink-2 select-none hover:text-ink">
@@ -120,63 +105,16 @@ function OwnHoncho({ saved }: { saved: MemoryServiceStatus }) {
 }
 
 /** The model address and key for a Honcho Novogent did not set up on this computer. */
-function OutsideConnection() {
-  const host = useQuery({ ...orpc.memory.host.queryOptions(), meta: { ownErrorState: true } });
-  return host.data && !host.data.installed ? <ModelConnection /> : null;
+function OutsideConnection({ saved }: { saved: MemoryServiceStatus }) {
+  return useMemoryHostState(saved).outside ? <ModelConnection /> : null;
 }
 
-function MemoryOn({ admin }: { admin: boolean }) {
-  const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const service = useMemoryService();
+function MemoryOn({ data, admin }: { data: MemoryServiceStatus; admin: boolean }) {
+  const { t } = useTranslation();
   const botName = useBotNames();
-  const keptNote = useKeptNote();
-  const [turningOff, setTurningOff] = useState(false);
-  const [recall, setRecall] = useState<Recall | null>(null);
-  const [teamLearning, setTeamLearning] = useState<TeamLearningChoice | null>(null);
-  const data = service.data;
-  if (!data) return null;
-  const since = data.connectedAt
-    ? dateFormat(i18n.language, { dateStyle: "medium" }).format(data.connectedAt)
-    : null;
+  const settings = useMemorySettings(data, useKeptNote());
+  const { recall, teamLearning, turningOff } = settings;
   const keeper = data.memoryBot;
-
-  const changeRecall = async (next: Recall) => {
-    setRecall(next);
-    try {
-      await client.memory.setRecall({ recallTokens: RECALL[next] });
-      await queryClient.invalidateQueries({ queryKey: orpc.memory.service.key() });
-    } catch {
-      toast.error(t("memory.setup.recallFailed"));
-    }
-    setRecall(null);
-  };
-
-  const changeTeamLearning = async (next: TeamLearningChoice) => {
-    setTeamLearning(next);
-    try {
-      const saved = await client.memory.setTeamLearning({ teamLearning: next });
-      queryClient.setQueryData(orpc.memory.service.queryKey(), (old) =>
-        old ? { ...old, teamLearning: saved.teamLearning } : old,
-      );
-    } catch {
-      toast.error(t("memory.setup.teamLearningFailed"));
-    }
-    setTeamLearning(null);
-  };
-
-  const turnOff = async () => {
-    setTurningOff(true);
-    try {
-      const { failed } = await client.memory.disconnect();
-      toast(t("memory.setup.turnedOff"));
-      keptNote(failed);
-      await queryClient.invalidateQueries({ queryKey: orpc.memory.key() });
-    } catch {
-      toast.error(t("memory.setup.turnOffFailed"));
-    }
-    setTurningOff(false);
-  };
 
   return (
     <>
@@ -190,7 +128,7 @@ function MemoryOn({ admin }: { admin: boolean }) {
           }
           title={t("memory.setup.on")}
           wrap
-          subtitle={since ? t("memory.setup.since", { date: since }) : undefined}
+          subtitle={settings.since}
         />
         {admin && data.url ? (
           <Row
@@ -224,14 +162,11 @@ function MemoryOn({ admin }: { admin: boolean }) {
           <h2 id="memory-recall" className="px-4 text-footnote font-semibold text-ink-2">
             {t("memory.setup.recall")}
           </h2>
-          <Segmented<Recall>
+          <Segmented
             legend={t("memory.setup.recall")}
-            value={recall ?? recallOf(data.recallTokens)}
-            onChange={(next) => void changeRecall(next)}
-            options={(Object.keys(RECALL) as Recall[]).map((value) => {
-              const name = t(`memory.setup.recallChoice.${value}`);
-              return { value, name, label: name };
-            })}
+            value={recall.value}
+            onChange={recall.set}
+            options={recall.options.map((each) => ({ ...each, name: each.label }))}
           />
           <p className="px-4 text-footnote text-pretty text-ink-2">
             {t("memory.setup.recallNote")}
@@ -240,15 +175,11 @@ function MemoryOn({ admin }: { admin: boolean }) {
       ) : null}
       {admin ? (
         <div id="memory-team-learning" className="space-y-2">
-          <ChoiceList<TeamLearningChoice>
+          <ChoiceList
             legend={t("memory.setup.teamLearning")}
-            value={teamLearning ?? data.teamLearning}
-            onChange={(next) => void changeTeamLearning(next)}
-            options={TEAM_LEARNING.map((value) => ({
-              value,
-              label: t(`memory.setup.teamLearningChoice.${value}`),
-              hint: t(`memory.setup.teamLearningHint.${value}`),
-            }))}
+            value={teamLearning.value}
+            onChange={teamLearning.set}
+            options={teamLearning.options}
           />
           <p className="px-4 text-footnote text-pretty text-ink-2">
             {t("memory.setup.teamLearningNote")}
@@ -257,7 +188,7 @@ function MemoryOn({ admin }: { admin: boolean }) {
       ) : null}
       {admin ? (
         <div id="memory-turn-off" className="space-y-2">
-          <Button variant="quietDanger" size="lg" busy={turningOff} onClick={() => void turnOff()}>
+          <Button variant="quietDanger" size="lg" busy={turningOff} onClick={settings.turnOff}>
             {turningOff ? t("memory.setup.turningOff") : t("memory.setup.turnOff")}
           </Button>
           <p className="px-4 text-footnote text-pretty text-ink-2">
@@ -275,23 +206,9 @@ function MemoryOn({ admin }: { admin: boolean }) {
  */
 function Holdings() {
   const { t } = useTranslation();
-  const since = startOfToday(Date.now());
-  const summary = useQuery({
-    ...orpc.memory.summary.queryOptions({ input: { since } }),
-    meta: { ownErrorState: true },
-  });
-  const unreachable =
-    summary.error instanceof ORPCError && summary.error.code === "SERVICE_UNAVAILABLE";
-  const tally = (members: "teamCount" | "personCount" | "botCount", of: MemoryTally | null) =>
-    of
-      ? `${t(`memory.setup.holds.${members}`, { count: of.members })} · ${t("memory.setup.holds.notes", { count: of.notes })}`
-      : undefined;
+  const { summary, failed, tally, today } = useMemoryHoldings();
   return (
-    <Loaded
-      query={summary}
-      rows={4}
-      failed={unreachable ? t("memory.learned.unreachable") : t("memory.learned.loadFailed")}
-    >
+    <Loaded query={summary} rows={4} failed={failed}>
       {({ notes, changes }) => (
         <>
           <ListGroup title={t("memory.setup.holds.title")}>
@@ -317,11 +234,7 @@ function Holdings() {
           </ListGroup>
           <ListGroup title={t("memory.setup.changes.title")}>
             <Row
-              title={
-                changes.today > 0
-                  ? t("memory.setup.changes.today", { count: changes.today })
-                  : t("memory.setup.changes.none")
-              }
+              title={today(changes.today)}
               subtitle={changes.latest ? <LatestChange change={changes.latest} /> : undefined}
             />
           </ListGroup>
@@ -333,92 +246,27 @@ function Holdings() {
 
 /** The latest change on one line: who did what to which note, then when, which never truncates. */
 function LatestChange({ change }: { change: MemoryChange }) {
-  const { t } = useTranslation();
   const words = useRosterWords();
-  const { who, what } = useChangeWords()(change);
+  const text = useLatestChangeText(useBotNames())(change);
   const when = words.time(change.at, Date.now());
   return (
     <span className="flex min-w-0 gap-1">
-      <span className="min-w-0 truncate">
-        {t(`memory.setup.changes.latest.${what}`, {
-          who,
-          text: change.after ?? change.before ?? "",
-        })}
-      </span>
+      <span className="min-w-0 truncate">{text}</span>
       <span className="shrink-0 tabular-nums">· {when}</span>
     </span>
   );
 }
 
-type Problem = "keyRefused" | "notReachable" | "ownAddress" | "conflict" | "failed" | null;
-
 function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const keptNote = useKeptNote();
-  const keeper = useKeeperDraft();
-  const [url, setUrl] = useState(saved.url ?? "");
-  const [companyWorkspace, setCompanyWorkspace] = useState(saved.spaces?.company?.workspace ?? "");
-  const [companyKey, setCompanyKey] = useState("");
-  const [privateWorkspace, setPrivateWorkspace] = useState(saved.spaces?.private?.workspace ?? "");
-  const [privateKey, setPrivateKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<Problem>(null);
-  const sameUrl = saved.url !== null && url.trim().replace(/\/+$/, "") === saved.url;
-  const companyKept =
-    sameUrl &&
-    saved.spaces?.company?.workspace === companyWorkspace.trim() &&
-    saved.spaces?.company?.keySaved === true;
-  const privateKept =
-    sameUrl &&
-    saved.spaces?.private?.workspace === privateWorkspace.trim() &&
-    saved.spaces?.private?.keySaved === true;
-  const ready =
-    url.trim().length > 0 &&
-    companyWorkspace.trim().length > 0 &&
-    privateWorkspace.trim().length > 0 &&
-    companyWorkspace.trim() !== privateWorkspace.trim() &&
-    (companyKey.trim().length > 0 || companyKept) &&
-    (privateKey.trim().length > 0 || privateKept) &&
-    !busy;
-
-  const submit = async () => {
-    if (!ready) return;
-    setBusy(true);
-    setProblem(null);
-    try {
-      const { failed } = await client.memory.connect({
-        url: url.trim(),
-        company: {
-          workspace: companyWorkspace.trim(),
-          ...(companyKey.trim() ? { key: companyKey.trim() } : {}),
-        },
-        private: {
-          workspace: privateWorkspace.trim(),
-          ...(privateKey.trim() ? { key: privateKey.trim() } : {}),
-        },
-        keeper: keeper(),
-      });
-      setCompanyKey("");
-      setPrivateKey("");
-      toast.success(t("memory.setup.turnedOn"), { description: t("memory.setup.turnedOnBody") });
-      keptNote(failed);
-      await queryClient.invalidateQueries();
-    } catch (error) {
-      setProblem(
-        error instanceof ORPCError && error.code === "MEMORY_KEY_REFUSED"
-          ? "keyRefused"
-          : error instanceof ORPCError && error.code === "MEMORY_SPACE_CONFLICT"
-            ? "conflict"
-            : error instanceof ORPCError && error.code === "MEMORY_NOT_REACHABLE"
-              ? "notReachable"
-              : error instanceof ORPCError && error.code === "MEMORY_OWN_ADDRESS"
-                ? "ownAddress"
-                : "failed",
-      );
-    }
-    setBusy(false);
-  };
+  const form = useMemoryTurnOn(saved, {
+    keptNote: useKeptNote(),
+    turnedOn: () =>
+      void toast.success(t("memory.setup.turnedOn"), {
+        description: t("memory.setup.turnedOnBody"),
+      }),
+  });
+  const { fields, set, busy } = form;
 
   return (
     <form
@@ -426,20 +274,14 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        form.submit();
       }}
     >
       <h2 className="px-4 text-footnote font-semibold text-ink-2">{t("memory.setup.connect")}</h2>
       <Field
         label={t("memory.setup.address")}
         hint={t("memory.setup.addressHint")}
-        error={
-          problem === "notReachable"
-            ? t("memory.setup.notReachable")
-            : problem === "ownAddress"
-              ? t("memory.setup.ownAddress")
-              : null
-        }
+        error={form.addressProblem}
       >
         {({ id, describedBy, invalid }) => (
           <Input
@@ -448,12 +290,9 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
             inputMode="url"
             autoComplete="url"
             spellCheck={false}
-            value={url}
+            value={fields.url}
             maxLength={500}
-            onChange={(event) => {
-              setUrl(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => set("url", event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
@@ -462,19 +301,16 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
       <Field
         label={t("memory.setup.companyWorkspace")}
         hint={t("memory.setup.companyWorkspaceHint")}
-        error={problem === "conflict" ? t("memory.setup.conflict") : null}
+        error={form.workspaceProblem}
       >
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
             autoComplete="off"
             spellCheck={false}
-            value={companyWorkspace}
+            value={fields.companyWorkspace}
             maxLength={500}
-            onChange={(event) => {
-              setCompanyWorkspace(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => set("companyWorkspace", event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
@@ -482,8 +318,8 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
       </Field>
       <Field
         label={t("memory.setup.companyKey")}
-        hint={companyKept ? t("memory.setup.keyKept") : t("memory.setup.keyHint")}
-        error={problem === "keyRefused" ? t("memory.setup.keyRefused") : null}
+        hint={form.companyKeyHint}
+        error={form.keyProblem}
       >
         {({ id, describedBy, invalid }) => (
           <Input
@@ -491,12 +327,9 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
             type="password"
             autoComplete="off"
             spellCheck={false}
-            value={companyKey}
+            value={fields.companyKey}
             maxLength={4000}
-            onChange={(event) => {
-              setCompanyKey(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => set("companyKey", event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
@@ -511,12 +344,9 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
             id={id}
             autoComplete="off"
             spellCheck={false}
-            value={privateWorkspace}
+            value={fields.privateWorkspace}
             maxLength={500}
-            onChange={(event) => {
-              setPrivateWorkspace(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => set("privateWorkspace", event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
@@ -524,8 +354,8 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
       </Field>
       <Field
         label={t("memory.setup.privateKey")}
-        hint={privateKept ? t("memory.setup.keyKept") : t("memory.setup.keyHint")}
-        error={problem === "keyRefused" ? t("memory.setup.keyRefused") : null}
+        hint={form.privateKeyHint}
+        error={form.keyProblem}
       >
         {({ id, describedBy, invalid }) => (
           <Input
@@ -533,23 +363,20 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
             type="password"
             autoComplete="off"
             spellCheck={false}
-            value={privateKey}
+            value={fields.privateKey}
             maxLength={4000}
-            onChange={(event) => {
-              setPrivateKey(event.target.value);
-              setProblem(null);
-            }}
+            onChange={(event) => set("privateKey", event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
         )}
       </Field>
-      {problem === "failed" ? (
+      {form.failure ? (
         <p role="alert" className="px-4 text-footnote text-danger">
-          {t("memory.setup.failed")}
+          {form.failure}
         </p>
       ) : null}
-      <Button variant="primary" size="lg" type="submit" disabled={!ready} busy={busy}>
+      <Button variant="primary" size="lg" type="submit" disabled={!form.ready} busy={busy}>
         {busy ? t("memory.setup.turningOn") : t("memory.setup.turnOn")}
       </Button>
     </form>

@@ -5,6 +5,7 @@ import {
   type GroupAnswers,
   type GroupSettings,
 } from "@novogent/api/schemas/groups";
+import { useGroupSetup, type LabelledMember } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
@@ -13,7 +14,6 @@ import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Trash2, Users } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotOption } from "@/components/bot-options";
@@ -21,7 +21,7 @@ import { Sheet } from "@/components/bot-page/sheet";
 import { ChoiceList } from "@/components/choice-list";
 import { LearnedFacts } from "@/components/memory/learned-facts";
 import { useMemoryService } from "@/components/memory/use-memory-service";
-import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
+import { MachineLabel, MachineStatus } from "@/components/roster/machines";
 import { ListGroup } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
 
@@ -29,14 +29,13 @@ import { AudienceList } from "./audience";
 import { DeleteGroupConfirm } from "./delete-confirm";
 import { FaceRow } from "./faces";
 import { MemberEditor } from "./member-editor";
-import type { MemberView } from "./members";
 
 const ANSWERS: GroupAnswers[] = ["everyone", "lead", "auto"];
 
 interface RoomProps {
   groupId: string;
   name: string;
-  members: readonly (MemberView & { machine: MachineText | undefined })[];
+  members: readonly LabelledMember[];
   /** Who reads it; null in a group only the reader ever read. */
   audience: Audience | null;
   settings: GroupSettings | null;
@@ -101,48 +100,12 @@ function SheetBody({
 }: RoomProps & { onClose: () => void }) {
   const { t } = useTranslation();
   const [changing, setChanging] = useState(false);
-  const [draftName, setDraftName] = useState(name);
-  const [renaming, setRenaming] = useState(false);
-  const [answers, setAnswers] = useState<GroupAnswers>(settings?.answers ?? "everyone");
-  const [lead, setLead] = useState<string>(settings?.lead ?? members[0]?.id ?? "");
   const botOption = useBotOption();
-  const [purpose, setPurpose] = useState(settings?.purpose ?? "");
-  const [saving, setSaving] = useState(false);
+  const setup = useGroupSetup({ name, members, settings, onRename, onSetup });
   const [confirming, setConfirming] = useState(false);
   const memory = useMemoryService();
   const me = authClient.useSession().data?.user.id;
   const hosts = audience === null || audience.host === me;
-
-  const nameChanged = draftName.trim() !== name && draftName.trim().length > 0;
-  const setupChanged =
-    answers !== (settings?.answers ?? "everyone") ||
-    (answers === "lead" && lead !== (settings?.lead ?? "")) ||
-    purpose.trim() !== (settings?.purpose ?? "");
-
-  const rename = async () => {
-    if (!nameChanged || renaming) return;
-    setRenaming(true);
-    try {
-      await onRename(draftName.trim());
-    } catch {
-      toast.error(t("groups.sheet.renameFailed"));
-    } finally {
-      setRenaming(false);
-    }
-  };
-
-  const save = async () => {
-    if (!setupChanged || saving) return;
-    setSaving(true);
-    try {
-      await onSetup({ answers, lead: answers === "lead" ? lead : null, purpose: purpose.trim() });
-      toast(t("groups.sheet.saved"));
-    } catch {
-      toast.error(t("groups.sheet.saveFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div className="flex flex-col gap-7">
@@ -153,7 +116,7 @@ function SheetBody({
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void rename();
+          void setup.rename();
         }}
       >
         <Field label={t("groups.sheet.name")}>
@@ -161,12 +124,17 @@ function SheetBody({
             <div className="flex gap-2">
               <Input
                 id={id}
-                value={draftName}
+                value={setup.draftName}
                 maxLength={GROUP_NAME_MAX}
-                onChange={(event) => setDraftName(event.target.value)}
+                onChange={(event) => setup.setDraftName(event.target.value)}
                 autoComplete="off"
               />
-              <Button type="submit" disabled={!nameChanged} busy={renaming} className="h-12">
+              <Button
+                type="submit"
+                disabled={!setup.nameChanged}
+                busy={setup.renaming}
+                className="h-12"
+              >
                 {t("groups.sheet.saveName")}
               </Button>
             </div>
@@ -239,32 +207,32 @@ function SheetBody({
         className="flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
-          void save();
+          void setup.save();
         }}
       >
         <ChoiceList
           legend={t("groups.sheet.answers")}
-          value={answers}
+          value={setup.answers}
           options={ANSWERS.map((choice) => ({
             value: choice,
             label: t(`groups.sheet.${choice}`),
             hint: t(`groups.sheet.${choice}Hint`),
           }))}
-          onChange={setAnswers}
+          onChange={setup.setAnswers}
         />
-        {answers === "lead" ? (
+        {setup.answers === "lead" ? (
           <Field label={t("groups.sheet.leadLabel")}>
             {({ id }) => (
               <Select
                 id={id}
                 name="lead"
-                value={lead}
+                value={setup.lead}
                 options={members.map((member) => ({
                   ...(member.bot ? botOption(member.bot) : { value: member.id }),
                   label: member.name,
                   ...(member.machine?.status ? { detail: member.machine.status } : {}),
                 }))}
-                onValueChange={setLead}
+                onValueChange={setup.setLead}
               />
             )}
           </Field>
@@ -273,10 +241,10 @@ function SheetBody({
           {({ id, describedBy }) => (
             <Textarea
               id={id}
-              value={purpose}
+              value={setup.purpose}
               rows={2}
               maxLength={GROUP_PURPOSE_MAX}
-              onChange={(event) => setPurpose(event.target.value)}
+              onChange={(event) => setup.setPurpose(event.target.value)}
               placeholder={t("groups.sheet.purposePlaceholder")}
               aria-describedby={describedBy}
               className="min-h-20 resize-none"
@@ -286,8 +254,8 @@ function SheetBody({
         <Button
           variant="primary"
           type="submit"
-          disabled={!setupChanged}
-          busy={saving}
+          disabled={!setup.setupChanged}
+          busy={setup.saving}
           className="self-end"
         >
           {t("groups.sheet.save")}

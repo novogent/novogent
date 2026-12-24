@@ -1,16 +1,14 @@
+import {
+  DecisionBrowseProvider,
+  useBrowse,
+  useDecisionBrowse,
+  useDecisionGroups,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { createFileRoute, Outlet, useParams } from "@tanstack/react-router";
-import type { ReactNode } from "react";
 
-import {
-  DecisionBrowseProvider,
-  DecisionFilters,
-  DecisionPaneRow,
-  DecisionSearch,
-  useBrowse,
-  useDecisionBrowse,
-} from "@/components/company/decisions";
+import { DecisionFilters, DecisionPaneRow, DecisionSearch } from "@/components/company/decisions";
 import { Page } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { ListSkeleton, LoadError } from "@/components/states";
@@ -61,6 +59,7 @@ function WideDecisions() {
 function PaneList() {
   const { t } = useTranslation();
   const browse = useBrowse();
+  const groups = useDecisionGroups(browse);
   if (browse.status === "loading") return <ListSkeleton rows={6} />;
   if (browse.status === "error")
     return (
@@ -70,45 +69,6 @@ function PaneList() {
         onRetry={browse.retry}
       />
     );
-
-  const groups: {
-    key: string;
-    title: string;
-    aside?: ReactNode;
-    empty: string;
-    rows: typeof browse.waiting;
-  }[] = browse.searching
-    ? [
-        {
-          key: "found",
-          title: t("company.decisions.found"),
-          empty: t("company.decisions.foundEmpty"),
-          rows: [...browse.waiting, ...browse.decided],
-        },
-      ]
-    : [
-        ...(browse.filter === "decided"
-          ? []
-          : [
-              {
-                key: "waiting",
-                title: t("company.decisions.waiting"),
-                aside: browse.counts.waiting,
-                empty: t("company.decisions.waitingEmpty"),
-                rows: browse.waiting,
-              },
-            ]),
-        ...(browse.filter === "waiting"
-          ? []
-          : [
-              {
-                key: "decided",
-                title: t("company.decisions.history"),
-                empty: t("company.decisions.historyEmpty"),
-                rows: browse.decided,
-              },
-            ]),
-      ];
 
   return (
     <section
@@ -120,8 +80,8 @@ function PaneList() {
         <div key={group.key} className={index > 0 ? "mt-1" : undefined}>
           <h2 className="flex h-8 items-baseline justify-between gap-3 px-3 pt-2 text-footnote font-medium text-ink-3">
             <span className="truncate">{group.title}</span>
-            {group.aside !== undefined ? (
-              <span className="shrink-0 tabular-nums">{group.aside}</span>
+            {group.count !== undefined ? (
+              <span className="shrink-0 tabular-nums">{group.count}</span>
             ) : null}
           </h2>
           {group.rows.length === 0 ? (

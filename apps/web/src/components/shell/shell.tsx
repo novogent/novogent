@@ -1,10 +1,12 @@
-import { chatOnScreen } from "@/components/notifications/opening";
 import { LIST_WIDTH } from "@novogent/api/schemas/appearance";
 import {
+  appPage,
   appShortcut,
   blockRows,
   botNumber,
+  chatOnScreen,
   neighbourBot,
+  PAGE_TITLES,
   rosterBlocks,
   speechLanguageOf,
   useAppearance,
@@ -479,19 +481,22 @@ function useFoldKey(
   }, [key, shown, setFolded]);
 }
 
-/** "Ada · Novogent" on a Bot's pages, and "(2) …" while the tab is in the background with news. */
+/** "Ada · Novogent" in a chat, "Memory · Ada · Novogent" and "Board · Novogent" elsewhere, and "(2) …" while the tab is in the background with news. */
 function useDocumentTitle(roster: RosterState, selectedId: string | null, visible: boolean) {
   const { t } = useTranslation();
   const name = selectedId
     ? (roster.rows.find((row) => row.id === selectedId)?.bot.name ?? selectedId)
     : null;
+  const page = useRouterState({ select: ({ location }) => appPage(location.pathname)?.kind });
   const unread = roster.unreadCount;
   useEffect(() => {
     const app = t("app.name");
-    const title = name ? t("shell.title", { name, app }) : app;
+    const at = page && page !== "bot" && page !== "home" ? t(PAGE_TITLES[page]) : null;
+    const place = [at, name].filter(Boolean).join(" · ");
+    const title = place ? t("shell.title", { name: place, app }) : app;
     document.title =
       !visible && unread > 0 ? t("shell.titleUnread", { count: unread, title }) : title;
-  }, [name, unread, visible, t]);
+  }, [name, page, unread, visible, t]);
 }
 
 /**

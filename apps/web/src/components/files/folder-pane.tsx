@@ -1,5 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { BOTS_FOLDER, botFolder } from "@novogent/api/schemas/files";
+import { type FilesSearch, placeOf } from "@novogent/core";
+import { type BotPlaces, useCollator } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
@@ -13,9 +15,6 @@ import { CountPill } from "@/components/shell/chats-badge";
 import { orpc } from "@/utils/orpc";
 
 import { useFolderDrop } from "./drag";
-import { placeOf, type BotPlaces } from "./places";
-import type { FilesSearch } from "./search";
-import { useCollator } from "./shared";
 
 const row =
   "flex h-9 min-w-0 flex-1 items-center gap-2.5 rounded-full px-2.5 text-body outline-none focus-visible:ring-2 focus-visible:ring-focus-ring pointer-coarse:h-11";
@@ -127,7 +126,7 @@ function TreeNode({
             })}
             onClick={() => setOpen((was) => !was)}
             style={{ insetInlineStart: `${start - 1.375}rem` }}
-            className="absolute top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-ink-3 hover:bg-fill-1 hover:text-ink"
+            className="absolute top-1/2 grid size-[24px] -translate-y-1/2 place-items-center rounded-full text-ink-3 hover:bg-fill-1 hover:text-ink"
           >
             <ChevronRight
               aria-hidden

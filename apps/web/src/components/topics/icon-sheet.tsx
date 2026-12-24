@@ -1,20 +1,18 @@
 import { maskOf, type IconList } from "@novogent/api/schemas/icons";
-import { findIn } from "@novogent/core";
-import { useLanguage, useTranslation } from "@novogent/i18n";
+import { useTopicIcons, useTopicName } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { Select } from "@novogent/ui/components/select";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
-import { useQuery } from "@tanstack/react-query";
-import { memo, useDeferredValue, useMemo, useState, type KeyboardEvent } from "react";
+import { memo, useState, type KeyboardEvent } from "react";
 
 import { AppIcon } from "@/components/apps/app-icon";
 import { Sheet } from "@/components/bot-page/sheet";
 import { LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { chooseTopicIcon, useIconTarget } from "./icon-target";
-import { useTopicActions, useTopicName } from "./use-topics";
+import { useTopicActions } from "./use-topics";
 
 type Category = IconList[number];
 
@@ -37,23 +35,7 @@ function Picker({ botId, topic }: NonNullable<ReturnType<typeof useIconTarget>>)
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const [walked, setWalked] = useState<string | null>(null);
-  const language = useLanguage();
-  // The set changes only with the server's version, which reloads the page.
-  const list = useQuery({
-    ...orpc.topics.icons.queryOptions({ input: { language } }),
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  const words = useDeferredValue(query.trim());
-  const shown = useMemo(
-    () =>
-      (list.data ?? []).flatMap((each): Category[] => {
-        if (category !== ALL && each.id !== category) return [];
-        if (!words) return [each];
-        const icons = each.icons.filter((icon) => findIn(icon.words, words).length > 0);
-        return icons.length ? [{ ...each, icons }] : [];
-      }),
-    [list.data, category, words],
-  );
+  const { list, shown, words, none } = useTopicIcons(query, category === ALL ? null : category);
   const current = topic.icon?.name ?? null;
   const has = (icon: string | null) =>
     shown.some(({ icons }) => icons.some((each) => each.name === icon));
@@ -76,7 +58,6 @@ function Picker({ botId, topic }: NonNullable<ReturnType<typeof useIconTarget>>)
     close();
     if (icon !== current) void actions.setIcon(topic, icon);
   };
-  const none = words !== "" && list.isSuccess && shown.length === 0;
   return (
     <Sheet
       open

@@ -1,3 +1,4 @@
+import { needsNewSignIn } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -6,7 +7,7 @@ import { DevicesSection } from "@/components/security/devices";
 import { PairPhoneSection } from "@/components/security/pair-phone";
 import { PasskeysSection } from "@/components/security/passkeys";
 import { PasswordSection } from "@/components/security/password";
-import { AuthRefusal, useDevices } from "@/components/security/queries";
+import { useDevices } from "@/components/security/queries";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
@@ -25,7 +26,7 @@ function SecurityScreen() {
   const devices = useDevices();
   const email = session.data?.user.email ?? "";
   const current = session.data?.session.token ?? null;
-  const stale = devices.error instanceof AuthRefusal && devices.error.code === "SESSION_NOT_FRESH";
+  const stale = needsNewSignIn(devices.error);
 
   return (
     <SettingsPage title={t("security.title")}>

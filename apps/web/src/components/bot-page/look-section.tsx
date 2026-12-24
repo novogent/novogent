@@ -1,72 +1,10 @@
-import type { BotDetails } from "@novogent/api/schemas/bots";
-import {
-  botDraftChanged,
-  botDraftFromDetails,
-  botDraftReady,
-  editedBotInput,
-  isRefused,
-  type BotDraft,
-} from "@novogent/core";
+import type { BotEdit } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
-import { toast } from "sonner";
 
 import { EditorFields } from "@/components/bot-editor/editor-fields";
 import { Section } from "@/components/page";
 import { Notice } from "@/components/states";
-import { client } from "@/utils/orpc";
-
-export type BotEdit = ReturnType<typeof useBotEdit>;
-
-/**
- * The Bot's look and what it is told as the page edits them: the draft over the Bot as it is saved,
- * whether anything changed, and the save, which reads every list again so the Bot shows its new
- * self everywhere.
- */
-export function useBotEdit(details: BotDetails) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const original = useMemo(() => botDraftFromDetails(details, hueForBot(details.bot)), [details]);
-  const [edited, setEdited] = useState<BotDraft | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState<"lost" | "failed" | null>(null);
-  const draft = edited ?? original;
-  const changed = edited !== null && botDraftChanged(edited, original);
-  const ready = botDraftReady(draft, original);
-
-  const save = async () => {
-    if (!changed || !ready || saving) return;
-    setSaving(true);
-    setFailed(null);
-    try {
-      const saved = await client.botAdmin.update({
-        botId: details.bot.id,
-        ...editedBotInput(draft, original),
-      });
-      if (saved.look === "unavailable") {
-        toast(t("botEditor.lookUnavailable", { name: saved.bot.name }));
-      } else {
-        toast.success(t("botEditor.saved"));
-      }
-      await queryClient.invalidateQueries();
-      setEdited(null);
-    } catch (error) {
-      setFailed(isRefused(error) ? "lost" : "failed");
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const discard = () => {
-    setEdited(null);
-    setFailed(null);
-  };
-
-  return { draft, original, change: setEdited, changed, ready, saving, failed, save, discard };
-}
 
 /** The editor's fields on the page itself, in a card, with their own face showing the look chosen. */
 export function LookSection({

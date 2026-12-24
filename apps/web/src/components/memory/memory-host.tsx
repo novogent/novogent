@@ -1,24 +1,16 @@
-import type { MemoryHostProblem } from "@novogent/api/schemas/memory";
+import { useMemoryHost, useMemoryHostSetup } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Loaded } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
-import { useKeeperDraft, useKeptNote } from "./turning-on";
+import { useKeptNote } from "./turning-on";
 
 const DOCKER_INSTALL = "https://docs.docker.com/get-started/get-docker/";
-
-type Run =
-  | { step: "check" | "download" | "start" | "wait" | "connect" }
-  | { problem: MemoryHostProblem }
-  | null;
 
 /**
  * Memory run by Novogent itself (ADR-026): one press sets Honcho up in Docker on the server's
@@ -27,7 +19,7 @@ type Run =
  */
 export function MemoryHost() {
   const { t } = useTranslation();
-  const host = useQuery({ ...orpc.memory.host.queryOptions(), meta: { ownErrorState: true } });
+  const host = useMemoryHost();
   return (
     <section aria-labelledby="memory-host" className="space-y-2">
       <h2 id="memory-host" className="px-4 text-footnote font-semibold text-ink-2">
@@ -89,47 +81,11 @@ function Blocked({
 
 function SetUp({ running }: { running: boolean }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const keeper = useKeeperDraft();
   const keptNote = useKeptNote();
-  const model = useQuery({ ...orpc.memory.model.queryOptions(), meta: { ownErrorState: true } });
-  const [run, setRun] = useState<Run>(null);
-  const following = useRef(false);
-  const ready = Boolean(model.data?.chat && model.data.embedding);
-
-  const follow = async () => {
-    if (following.current) return;
-    following.current = true;
-    setRun({ step: "check" });
-    try {
-      for await (const event of await client.memory.setUpHere({ keeper: keeper() })) {
-        if (event.type === "step") setRun({ step: event.step });
-        else if (event.type === "failed") setRun({ problem: event.problem });
-        else {
-          setRun(null);
-          toast.success(t("memory.setup.turnedOn"), {
-            description: t("memory.setup.turnedOnBody"),
-          });
-          keptNote(event.failed);
-          await queryClient.invalidateQueries();
-        }
-      }
-    } catch {
-      setRun({ problem: "failed" });
-    } finally {
-      following.current = false;
-    }
-  };
-
-  // A setup started before this page opened (or before a reload) is followed again.
-  const resume = useRef(follow);
-  resume.current = follow;
-  useEffect(() => {
-    if (running) void resume.current();
-  }, [running]);
-
-  const step = run && "step" in run ? run.step : null;
-  const problem = run && "problem" in run ? run.problem : null;
+  const { step, problem, ready, needsModels, start } = useMemoryHostSetup(running, (failed) => {
+    toast.success(t("memory.setup.turnedOn"), { description: t("memory.setup.turnedOnBody") });
+    keptNote(failed);
+  });
   return (
     <div className="space-y-3 px-4">
       <p className="text-subhead text-pretty text-ink-2">{t("memory.host.body")}</p>
@@ -150,13 +106,13 @@ function SetUp({ running }: { running: boolean }) {
         id="memory-set-up"
         variant="primary"
         size="lg"
-        disabled={!ready || step !== null}
+        disabled={!ready}
         busy={step !== null}
-        onClick={() => void follow()}
+        onClick={start}
       >
         {problem ? t("memory.host.again") : t("memory.host.action")}
       </Button>
-      {!ready && !model.isPending ? (
+      {needsModels ? (
         <p className="text-footnote text-pretty text-ink-2">{t("memory.host.needsModels")}</p>
       ) : null}
     </div>

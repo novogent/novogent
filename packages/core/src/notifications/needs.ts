@@ -16,6 +16,10 @@ export function startedWaiting(
   return { now, fresh };
 }
 
+/** The words of that toast, which take the Bot's `name`. */
+export const needNoticeKey = ({ need: { kind } }: WaitingCard) =>
+  `notifications.toast.${kind === "approval" || kind === "question" ? kind : "other"}` as const;
+
 const BROWSERS: readonly [RegExp, string][] = [
   [/EdgA?\//, "Edge"],
   [/SamsungBrowser\//, "Samsung Internet"],

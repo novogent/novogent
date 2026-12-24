@@ -266,7 +266,7 @@ function ChipFace({ topics, className }: { topics: RowTopicsChip; className?: st
     <span
       aria-hidden
       className={cn(
-        "flex h-7 flex-none items-center gap-1 rounded-full ps-2.25 pe-1.75 text-caption font-medium whitespace-nowrap tabular-nums transition-colors duration-150 compact:h-6 compact:text-footnote",
+        "flex h-7 flex-none items-center gap-1 rounded-full ps-2.25 pe-1.75 text-caption font-medium whitespace-nowrap tabular-nums transition-colors duration-150 compact:h-[24px] compact:text-footnote",
         className,
       )}
     >

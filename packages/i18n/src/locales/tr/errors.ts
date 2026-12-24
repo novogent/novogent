@@ -29,4 +29,7 @@ export const errors: Catalog["errors"] = {
   page: "Bu sayfa açılamadı.",
   pageUpdated: "Novogent güncellendi. Yeni sürüm yükleniyor…",
   pageRetry: "Yeniden yükle",
+  noPage: "Bu adreste bir şey yok.",
+  noPageBody: "Bağlantı eski olabilir ya da bir parçası eksiktir.",
+  noPageAction: "Bot’lara git",
 };

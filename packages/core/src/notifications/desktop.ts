@@ -43,6 +43,14 @@ export type DesktopNote = { title: string; body: string; silent?: boolean; event
   | { budget: BudgetScope }
 );
 
+/** The page a note opens. */
+export function desktopNotePath(note: DesktopNote): string {
+  if ("budget" in note) return "/company/budget";
+  if (note.decision) return `/company/decisions/${encodeURIComponent(note.decision.id)}`;
+  const chat = `/bots/${encodeURIComponent(note.botId)}`;
+  return note.topic ? `${chat}?${new URLSearchParams({ topic: note.topic })}` : chat;
+}
+
 /** The person's choices that shape a note. */
 export type NoteChoices = Pick<NotificationsOverview, "hideContent" | "quietHours" | "bots">;
 

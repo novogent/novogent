@@ -1,15 +1,20 @@
-import type { Routine, RoutineResult } from "@novogent/api/schemas/routines";
+import type { Routine } from "@novogent/api/schemas/routines";
 import { checkLine, prettyModel } from "@novogent/core";
+import {
+  useRoutineWords,
+  useStopRun,
+  useRoutineActions,
+  useResultWords,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Pencil, Play, Square, Trash2 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { toast } from "sonner";
+import { useState, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
@@ -17,16 +22,12 @@ import { ModelSheet } from "@/components/model/model-sheet";
 import { useNotificationChoices } from "@/components/notifications/use-choices";
 import { orpc } from "@/utils/orpc";
 
-import { useRoutineToggle, useStopRun } from "./actions";
+import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
 import { FailingNote } from "./parts";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
-import { useFailureText, useRoutineWords } from "./use-words";
 import { NotifyChoice, ResultChoice } from "./when-fields";
-
-// After Run now the runs are read every few seconds for this long, so the new run shows up.
-const FAST_AFTER_RUN_MS = 90_000;
 
 const sectionTitle = "mt-5.5 mb-2 text-footnote font-semibold text-ink-2 compact:text-subhead";
 
@@ -50,9 +51,7 @@ export function RoutinePane({
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const words = useRoutineWords();
-  const failureText = useFailureText();
   const toggle = useRoutineToggle();
   const botId = routine.botId;
   const bots = useQuery(orpc.bots.list.queryOptions());
@@ -67,92 +66,20 @@ export function RoutinePane({
     ...orpc.routines.choices.queryOptions({ input: { botId } }),
     enabled: choosing,
   });
-  const [ranAt, setRanAt] = useState<number | null>(null);
-  const [fast, setFast] = useState(false);
-  const refresh = () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() });
   const Heading = named ? "h3" : "h2";
-
-  useEffect(() => {
-    if (ranAt === null) return;
-    setFast(true);
-    const timer = setTimeout(() => setFast(false), FAST_AFTER_RUN_MS);
-    return () => clearTimeout(timer);
-  }, [ranAt]);
-
-  const runNow = useMutation(orpc.routines.runNow.mutationOptions());
   const stopping = useStopRun();
   const running = { botId, routineId: routine.id };
-  const remove = useMutation(orpc.routines.remove.mutationOptions());
-  const save = useMutation(orpc.routines.update.mutationOptions());
-  const [picked, setPicked] = useState<RoutineResult | null>(null);
-  const result = picked ?? routine.result;
-  const choose = (next: RoutineResult) => {
-    if (next === routine.result) return;
-    setPicked(next);
-    save.mutate(
-      { botId, routineId: routine.id, result: next },
-      {
-        onSuccess: () => {
-          toast.success(t("routines.saved"));
-          refresh();
-        },
-        onError: (error) => toast.error(failureText(error, t("routines.saveFailed"))),
-        onSettled: () => setPicked(null),
-      },
-    );
-  };
-
-  const started = () => {
-    setRanAt(Date.now());
-    refresh();
-    if (routine.result === "list") {
-      toast.success(t("routines.detail.started", { name: botName }), {
-        action: {
-          label: t("routines.runs.title"),
-          onClick: () => void navigate({ to: "/routines", search: { view: "runs" } }),
-        },
-      });
-      return;
-    }
-    toast.success(t("routines.detail.startedChat", { name: botName }), {
-      action: {
-        label: t("routines.detail.openChat"),
-        onClick: () => void navigate({ to: "/bots/$botId", params: { botId } }),
-      },
-    });
-  };
-  const start = () =>
-    runNow.mutate(
-      { botId, routineId: routine.id },
-      {
-        onSuccess: started,
-        onError: (error) => toast.error(failureText(error, t("routines.detail.runFailed"))),
-      },
-    );
-
-  const confirmDelete = () =>
-    remove.mutate(
-      { botId, routineId: routine.id },
-      {
-        onSuccess: () => {
-          setDeleting(false);
-          toast.success(t("routines.remove.done"));
-          onDeleted();
-          refresh();
-        },
-        onError: (error) => toast.error(failureText(error, t("routines.remove.failed"))),
-      },
-    );
+  const act = useRoutineActions(routine, botName, {
+    toRuns: () => void navigate({ to: "/routines", search: { view: "runs" } }),
+    toChat: () => void navigate({ to: "/bots/$botId", params: { botId } }),
+    onDeleted: () => {
+      setDeleting(false);
+      onDeleted();
+    },
+  });
+  const resultWords = useResultWords(botName);
 
   const on = routine.status === "on";
-  const resultName = (value: RoutineResult) =>
-    value === "review"
-      ? t("routines.form.result.review", { name: botName })
-      : t(`routines.form.result.${value}`);
-  const resultNote = (value: RoutineResult) =>
-    value === "list"
-      ? t("routines.form.result.listNote")
-      : t(`routines.form.result.${value}Note`, { name: botName });
   const state =
     routine.status === "done"
       ? t("routines.card.done")
@@ -223,7 +150,7 @@ export function RoutinePane({
             {next}
           </span>
         </Tile>
-        <RunStrip routine={routine} botId={botId} fast={fast} />
+        <RunStrip routine={routine} botId={botId} fast={act.fast} />
       </div>
 
       {routine.failing && on ? (
@@ -245,10 +172,10 @@ export function RoutinePane({
             data-action="run"
             variant="primary"
             icon={<Play strokeWidth={2.5} aria-hidden />}
-            onClick={start}
-            busy={runNow.isPending}
+            onClick={act.start}
+            busy={act.starting}
           >
-            {runNow.isPending ? t("routines.detail.starting") : t("routines.detail.runNow")}
+            {act.starting ? t("routines.detail.starting") : t("routines.detail.runNow")}
           </Button>
         )}
         <Button
@@ -276,12 +203,12 @@ export function RoutinePane({
         </p>
       </section>
 
-      <div className={cn("mt-2 grid gap-2 @lg:grid-cols-2", save.isPending && "opacity-80")}>
+      <div className={cn("mt-2 grid gap-2 @lg:grid-cols-2", act.saving && "opacity-80")}>
         <TileButton
           action="result"
           label={t("routines.form.results")}
-          value={resultName(result)}
-          note={resultNote(result)}
+          value={resultWords.name(act.result)}
+          note={resultWords.note(act.result)}
           onClick={() => setChoosing(true)}
         />
         <TileButton
@@ -310,7 +237,7 @@ export function RoutinePane({
             {t("routines.detail.allRuns")}
           </Link>
         </div>
-        <RunHistory routine={routine} botId={botId} fast={fast} />
+        <RunHistory routine={routine} botId={botId} fast={act.fast} />
       </section>
 
       <RoutineHookSection
@@ -319,7 +246,7 @@ export function RoutinePane({
         routineName={words.name(routine)}
         heading={Heading}
         headingClass={sectionTitle}
-        onStarted={started}
+        onStarted={act.started}
       />
 
       <details className="mt-3 rounded-xl bg-fill-1 px-4">
@@ -336,10 +263,10 @@ export function RoutinePane({
           <Detail term={t("routines.detail.resultsTo")}>
             {routine.delivery.channels.length
               ? t("routines.detail.alsoTo", {
-                  result: resultName(routine.result),
+                  result: resultWords.name(routine.result),
                   channels: joinList(routine.delivery.channels, i18n.language),
                 })
-              : resultName(routine.result)}
+              : resultWords.name(routine.result)}
           </Detail>
           {routine.check ? (
             <Detail term={t("routines.detail.runsFirst")}>
@@ -371,14 +298,14 @@ export function RoutinePane({
       <Sheet open={choosing} onOpenChange={setChoosing} title={t("routines.detail.result")}>
         <div className="space-y-4 pb-2">
           <ResultChoice
-            value={result}
-            onChange={choose}
+            value={act.result}
+            onChange={act.setResult}
             botName={botName}
             review={delivery.data?.review === true}
           />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}
-          {result === "review" || routine.delivery.channels.length === 0 ? (
+          {act.result === "review" || routine.delivery.channels.length === 0 ? (
             <RoutineNotify botId={botId} routineId={routine.id} />
           ) : null}
         </div>
@@ -406,8 +333,8 @@ export function RoutinePane({
             data-action="confirm-delete"
             variant="danger"
             size="lg"
-            onClick={confirmDelete}
-            busy={remove.isPending}
+            onClick={act.remove}
+            busy={act.removing}
           >
             {t("routines.remove.confirm")}
           </Button>

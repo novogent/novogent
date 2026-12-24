@@ -1,5 +1,6 @@
 import type { BudgetStanding, RosterRow } from "@novogent/core";
 import { fallbackToolTitle, routineKey, toolFamilyKey } from "@novogent/core";
+import { useBotNow, useRoutineWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import {
@@ -20,7 +21,6 @@ import { useMoney } from "@/components/company/budget";
 import { MachineLabel, MachineStatus, type MachineText } from "@/components/roster/machines";
 import { NeedTag, STATE_DOT } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
-import { useRoutineWords } from "@/components/routines/use-words";
 import { useShell } from "@/components/shell/shell-context";
 import { orpc } from "@/utils/orpc";
 
@@ -143,43 +143,12 @@ export function BotSummary({
  */
 function NowCard({ row, now }: { row: RosterRow; now: number }) {
   const { t } = useTranslation();
-  const words = useRosterWords();
   const { groups } = useShell();
-  const { chat, work } = row.now;
-  const elsewhere = work[0];
-  const card = !chat && elsewhere?.kind === "task" ? elsewhere.card : null;
-  const steps = card?.progress && card.progress.total > 0 ? card.progress : null;
-  const groupName = (id: string | null) => groups.groups.find((group) => group.id === id)?.name;
-  const need = chat?.kind === "ask" ? chat.need : null;
-  const live =
-    chat?.kind === "activity" || (!chat && elsewhere !== undefined && !elsewhere.waiting);
-  const line = need
-    ? (need.detail ?? words.need(need))
-    : chat?.kind === "activity"
-      ? words.activity(chat.activity)
-      : elsewhere
-        ? words.work(elsewhere, groupName(elsewhere.groupId))
-        : row.face === "offline"
-          ? t("roster.line.unreachable")
-          : row.subtitle.kind === "message"
-            ? row.subtitle.text
-            : t(row.face === "done" ? "roster.now.done" : "roster.now.idle");
-  const meta =
-    chat?.kind === "ask" && chat.more > 0
-      ? t("roster.now.more", { count: chat.more })
-      : !chat && elsewhere?.waiting
-        ? t("roster.work.waitingThere")
-        : steps && card
-          ? t("bots.summary.boardSteps", {
-              title: card.title,
-              done: steps.done,
-              count: steps.total,
-            })
-          : card
-            ? t("bots.summary.board", { title: card.title })
-            : !chat && !elsewhere && row.at !== null && row.face !== "offline"
-              ? words.time(row.at, now)
-              : null;
+  const { need, live, line, meta, steps } = useBotNow(
+    row,
+    now,
+    (id) => groups.groups.find((group) => group.id === id)?.name,
+  );
 
   return (
     <section

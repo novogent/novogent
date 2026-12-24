@@ -1,10 +1,12 @@
 import { TOPIC_TITLE_MAX } from "@novogent/api/schemas/topic-id";
 import type { Topic } from "@novogent/api/schemas/topics";
+import { useTopicName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { toast } from "sonner";
 
-import { useTopicActions, useTopicName } from "./use-topics";
+import { useTopicActions } from "./use-topics";
 
 /** A topic's title as a field: Enter keeps it, Esc puts the old one back, leaving it keeps it. */
 export function TopicRenameField({
@@ -30,7 +32,10 @@ export function TopicRenameField({
     finished.current = true;
     onDone();
     const title = value.trim();
-    if (keep && title && title !== topic.title) void actions.rename(topic, title);
+    if (keep && title && title !== topic.title)
+      void actions.rename(topic, title).then((problem) => {
+        if (problem) toast.error(problem);
+      });
   };
   return (
     <input

@@ -1,5 +1,6 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import { dayKey, groupRoutines, routineKey } from "@novogent/core";
+import { useRoutineWords, useEveryRoutine } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { IconButton, iconButtonVariants, MainAction } from "@novogent/ui/components/button";
@@ -19,13 +20,12 @@ import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import type { RoutinesSearch } from "@/routes/_auth/routines";
 import { orpc } from "@/utils/orpc";
 
-import { listRefresh, useRoutineToggle } from "./actions";
+import { useRoutineToggle } from "./actions";
 import { RoutinesHeld } from "./parts";
 import { RoutineCalendar } from "./routine-calendar";
 import { RoutineList } from "./routine-list";
 import { RoutinePane } from "./routine-pane";
 import { RunsList } from "./runs-list";
-import { useRoutineWords } from "./use-words";
 
 type View = "list" | "calendar" | "runs";
 
@@ -48,11 +48,7 @@ export function AllRoutines({
   const { now } = useRoutineWords();
   const view: View = search.view ?? "list";
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const all = useQuery({
-    ...orpc.routines.all.queryOptions(),
-    refetchInterval: (query) => listRefresh(query.state.data),
-    meta: { ownErrorState: true },
-  });
+  const all = useEveryRoutine();
   const toggle = useRoutineToggle();
   const [choosing, setChoosing] = useState(false);
 

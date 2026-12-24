@@ -5,10 +5,11 @@ import {
   whatsAppChatLink,
   type ChannelSetupsState,
 } from "@novogent/core";
+import { useSlowCode } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Check, Phone, UserRound } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Notice } from "@/components/states";
@@ -164,15 +165,7 @@ function Linking({
   const expired = link.phase === "expired" || left === 0;
   const ready = link.phase === "waiting" && link.qr !== null;
   // The first link downloads WhatsApp's bridge, which takes a minute: say so only once it is slow.
-  const [slow, setSlow] = useState(false);
-  useEffect(() => {
-    if (ready || expired) {
-      setSlow(false);
-      return;
-    }
-    const timer = setTimeout(() => setSlow(true), 6000);
-    return () => clearTimeout(timer);
-  }, [ready, expired]);
+  const slow = useSlowCode(!ready && !expired);
   return (
     <div className="pt-2 text-center">
       <h2 className="text-title text-balance">
@@ -193,7 +186,7 @@ function Linking({
         onNewCode={() => void setups.startWhatsApp(link.mode)}
         className="mt-6"
       />
-      {slow && !ready && !expired ? (
+      {slow ? (
         <p className="mt-3 animate-fade text-footnote text-ink-2">{t("messaging.code.slow")}</p>
       ) : null}
       {!expired ? (

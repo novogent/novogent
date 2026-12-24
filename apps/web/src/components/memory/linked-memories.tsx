@@ -1,24 +1,13 @@
 import type { LearnedFact, LinkedMemorySpace } from "@novogent/api/schemas/memory";
+import { useAboutName, useFactsFailure, useLinkedFacts } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { ORPCError } from "@orpc/client";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 
 import { useBotNames } from "@/lib/use-bot-names";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-import {
-  FACT_FIRST_PAGE,
-  FACT_QUERY_META,
-  FactSearchForm,
-  factRetry,
-  isMemoryOff,
-  nextFactPage,
-  shownFacts,
-  useFactSearch,
-} from "./fact-search";
+import { FactSearchForm } from "./fact-search";
 import { useMemoryService } from "./use-memory-service";
 
 /**
@@ -48,27 +37,11 @@ export function LinkedMemories() {
 function LinkedSpaceFacts({ space }: { space: LinkedMemorySpace }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const search = useFactSearch();
+  const { search, facts, found, off, shown } = useLinkedFacts(space.id);
   const { searched } = search;
-  const facts = useInfiniteQuery({
-    ...orpc.memory.linkedFacts.infiniteOptions({
-      input: (page: number) => ({ space: space.id, page }),
-      initialPageParam: FACT_FIRST_PAGE,
-      getNextPageParam: nextFactPage,
-    }),
-    retry: factRetry,
-    meta: FACT_QUERY_META,
-  });
-  const found = useQuery({
-    ...orpc.memory.linkedSearch.queryOptions({
-      input: { space: space.id, query: searched ?? "" },
-    }),
-    enabled: searched !== null,
-    meta: FACT_QUERY_META,
-  });
+  const failure = useFactsFailure("linked");
 
-  if (facts.isError && isMemoryOff(facts.error)) return null;
-  const shown = shownFacts(facts.data, found.data, searched);
+  if (off) return null;
 
   return (
     <section aria-labelledby={headingId} className="space-y-3" data-linked-memory={space.id}>
@@ -81,14 +54,7 @@ function LinkedSpaceFacts({ space }: { space: LinkedMemorySpace }) {
       {facts.isPending ? (
         <ListSkeleton />
       ) : facts.isError ? (
-        <LoadError
-          message={
-            facts.error instanceof ORPCError && facts.error.code === "SERVICE_UNAVAILABLE"
-              ? t("memory.linked.unreachable")
-              : t("memory.linked.loadFailed")
-          }
-          onRetry={() => void facts.refetch()}
-        />
+        <LoadError message={failure(facts.error)} onRetry={() => void facts.refetch()} />
       ) : (
         <>
           <FactSearchForm
@@ -104,14 +70,7 @@ function LinkedSpaceFacts({ space }: { space: LinkedMemorySpace }) {
           {searched !== null && found.isPending ? (
             <ListSkeleton rows={2} />
           ) : searched !== null && found.isError ? (
-            <LoadError
-              message={
-                found.error instanceof ORPCError && found.error.code === "SERVICE_UNAVAILABLE"
-                  ? t("memory.linked.unreachable")
-                  : t("memory.linked.loadFailed")
-              }
-              onRetry={() => void found.refetch()}
-            />
+            <LoadError message={failure(found.error)} onRetry={() => void found.refetch()} />
           ) : shown.length === 0 ? (
             <EmptyState>
               {searched !== null
@@ -142,12 +101,7 @@ function LinkedSpaceFacts({ space }: { space: LinkedMemorySpace }) {
 
 function LinkedFactCard({ fact }: { fact: LearnedFact }) {
   const { t } = useTranslation();
-  const botName = useBotNames();
-  const aboutName = (about: NonNullable<LearnedFact["about"]>) => {
-    if (about.name) return about.name;
-    if (about.key.startsWith("bot:")) return botName(about.key.slice(4));
-    return t("memory.learned.someone");
-  };
+  const aboutName = useAboutName(useBotNames());
   return (
     <li className="card px-4 py-3 text-body whitespace-pre-wrap text-ink select-text [overflow-wrap:anywhere]">
       {fact.about ? (

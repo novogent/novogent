@@ -1,4 +1,5 @@
 import { installationChoiceSchema } from "@novogent/api/schemas/enrollment";
+import type { ModelScope } from "@novogent/core/queries";
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 
@@ -19,14 +20,6 @@ export function useBotModelSearch(botId: string) {
   const { roster } = useShell();
   const bot = roster.rows.find((row) => row.id === botId)?.bot;
   return bot ? homeSearch(homeOf(bot)) : null;
-}
-
-interface ModelScope {
-  home: string;
-  toast: {
-    success: (message: string, options?: { description?: string }) => void;
-    error: (message: string) => void;
-  };
 }
 
 // Onboarding and company memory use the primary without a machine chooser.

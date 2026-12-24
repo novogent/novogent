@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { usePinOrder, useTopicFilter, useTopicName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -8,17 +9,11 @@ import { useEffect, useRef, useState } from "react";
 import { useBotRights } from "@/components/bot-page/rights";
 import { deferPopup } from "@/components/deferred-popup";
 import { useShell } from "@/components/shell/shell-context";
-import { TopicFilter, useTopicFilter } from "@/components/topics/filter";
+import { TopicFilter } from "@/components/topics/filter";
 import { TopicDrag, useTopicSort } from "@/components/topics/order";
 import { PinMark, RailStop, SharedMark, stopOf } from "@/components/topics/rail";
 import { TopicRenameField } from "@/components/topics/rename-field";
-import {
-  useKeeps,
-  useOpenTopic,
-  usePinOrder,
-  useStartTopic,
-  useTopicName,
-} from "@/components/topics/use-topics";
+import { useKeeps, useOpenTopic, useStartTopic } from "@/components/topics/use-topics";
 
 import { useLongPress } from "./use-long-press";
 import { useRosterWords } from "./words";

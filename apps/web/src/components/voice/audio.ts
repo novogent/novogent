@@ -1,16 +1,10 @@
-import { micProblemOf, type CallProblem, type DictationProblem } from "@novogent/core";
+import { Meter } from "@novogent/core";
 
 /** Browsers lend the microphone only to secure pages (https, or this computer). */
 export const micAvailable = (): boolean =>
   typeof window !== "undefined" &&
   window.isSecureContext &&
   typeof navigator.mediaDevices?.getUserMedia === "function";
-
-/** A refused or failed microphone in the person's terms. */
-export function micProblem(error: unknown): CallProblem & DictationProblem {
-  const name = error instanceof DOMException ? error.name : null;
-  return micProblemOf(name, micAvailable());
-}
 
 /** What a call and dictation ask the microphone for: one voice, cleaned of the room and the speaker. */
 export const VOICE_CONSTRAINTS: MediaTrackConstraints = {
@@ -20,33 +14,24 @@ export const VOICE_CONSTRAINTS: MediaTrackConstraints = {
   channelCount: 1,
 };
 
-/**
- * A level meter on a voice: 0 to 1, read as often as a call's rings draw. Unless `listenOnly`,
- * sound passes through `node` on its way to the context's output.
- */
-export class Meter {
-  readonly node: AnalyserNode;
-  private readonly samples = new Float32Array(512);
-
-  constructor(context: BaseAudioContext, listenOnly = false) {
-    this.node = context.createAnalyser();
-    this.node.fftSize = this.samples.length;
-    if (!listenOnly) this.node.connect(context.destination);
-  }
-
-  level(): number {
-    this.node.getFloatTimeDomainData(this.samples);
-    let sum = 0;
-    for (const sample of this.samples) sum += sample * sample;
-    return Math.min(1, Math.sqrt(sum / this.samples.length) * 4);
+/** A Web Audio context, at `rate` where the browser takes one, or null where it has none. */
+export function newAudioContext(rate?: number): AudioContext | null {
+  try {
+    return rate ? new AudioContext({ sampleRate: rate }) : new AudioContext();
+  } catch {
+    return rate ? newAudioContext() : null;
   }
 }
 
-/** A Web Audio context, or null where the browser has none. */
-export function newAudioContext(): AudioContext | null {
-  try {
-    return new AudioContext();
-  } catch {
-    return null;
-  }
+/** How loud `stream` is, 0 to 1, read without playing it. */
+export function listenTo(stream: MediaStream): { level: () => number; close: () => void } {
+  const context = newAudioContext();
+  if (!context) return { level: () => 0, close: () => undefined };
+  const analyser = context.createAnalyser();
+  const meter = new Meter({ createAnalyser: () => analyser, destination: analyser }, true);
+  context.createMediaStreamSource(stream).connect(analyser);
+  return {
+    level: () => meter.level(),
+    close: () => void context.close().catch(() => undefined),
+  };
 }

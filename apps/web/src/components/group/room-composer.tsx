@@ -1,12 +1,5 @@
 import {
-  GROUP_MAX_FILE_BYTES,
-  GROUP_MAX_FILES,
-  GROUP_MAX_FILES_BYTES,
-} from "@novogent/api/schemas/group-limits";
-import {
   activeMention,
-  checkGroupFiles,
-  fileSize,
   insertMention,
   LONG_PASTE_CHARS,
   mentionOptions,
@@ -16,6 +9,7 @@ import {
   type GroupUpload,
   type MentionOption,
 } from "@novogent/core";
+import { useGroupFileCheck, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { Paperclip, Users } from "lucide-react";
@@ -29,7 +23,6 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { PickedFiles, usePickedFiles } from "@/components/files/picked-files";
@@ -47,8 +40,6 @@ import {
 } from "@/components/chat/composer-parts";
 
 import { RichField, type RichFieldHandle } from "@/components/rich-field/rich-field";
-
-import type { MemberView } from "./members";
 
 /** The reserved word Hermes reads as the whole group, in every language. */
 const EVERYONE = "everyone";
@@ -87,11 +78,12 @@ export const RoomComposer = forwardRef<
   { layout, members, machines, draft, onDraft, quotes, working, sendTo, onSubmit, onStop },
   handle,
 ) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const picked = usePickedFiles();
   const fileRef = useRef<HTMLInputElement>(null);
   const noFilesId = useId();
   const noFiles = members.some((member) => member.elsewhere);
+  const check = useGroupFileCheck(noFiles);
   const field = useRef<RichFieldHandle>(null);
   const listId = useId();
   const [caret, setCaret] = useState(0);
@@ -123,29 +115,13 @@ export const RoomComposer = forwardRef<
     });
   };
 
-  const addFiles = (files: readonly File[]) => {
-    if (files.length === 0) return;
-    if (noFiles) {
-      toast.error(t("groups.files.elsewhere"));
-      return;
-    }
-    const { accepted, refused } = checkGroupFiles(
-      [...files],
-      picked.files.map(({ file }) => file),
+  const addFiles = (files: readonly File[]) =>
+    picked.add(
+      check(
+        [...files],
+        picked.files.map(({ file }) => file),
+      ),
     );
-    for (const { file, problem } of refused)
-      toast.error(
-        t(`groups.files.${problem}`, {
-          name: file.name,
-          count: GROUP_MAX_FILES,
-          size: fileSize(
-            problem === "tooMuch" ? GROUP_MAX_FILES_BYTES : GROUP_MAX_FILE_BYTES,
-            i18n.language,
-          ),
-        }),
-      );
-    picked.add(accepted);
-  };
 
   useImperativeHandle(handle, () => ({
     focus: () => field.current?.focus(),

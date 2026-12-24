@@ -1,14 +1,11 @@
+import { useRequestEnd, type RequestKind } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import type { LucideIcon } from "lucide-react";
-import { useContext, useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { AskFrame } from "@/components/for-you/ask-card";
-import { orpc } from "@/utils/orpc";
-
-import { SnapshotsContext } from "./restore";
 
 /**
  * A Bot's request that a person answers on their own device (a secret, a code, settings), in the
@@ -52,7 +49,11 @@ export function RequestFrame({
 }
 
 /** The event each kind of request ends in, as the chat's line names it. */
-const WAKES = { scans: "scan", secrets: "secret", offers: "settings" } as const;
+const WAKES = {
+  scans: "scan",
+  secrets: "secret",
+  offers: "settings",
+} as const satisfies Record<RequestKind, string>;
 
 /**
  * The line in the chat that says how a request ended. It arrives once Hermes has stored the turn
@@ -66,28 +67,14 @@ export function RequestEndLine({
   dimmed,
   children,
 }: {
-  request: keyof typeof WAKES;
+  request: RequestKind;
   call: string;
   outcome: string;
   icon: LucideIcon;
   dimmed: boolean;
   children: ReactNode;
 }) {
-  const chat = useContext(SnapshotsContext);
-  const queryClient = useQueryClient();
-  const botId = chat?.botId;
-  const topic = chat?.topic;
-  useEffect(() => {
-    if (botId === undefined || topic === undefined) return;
-    const input = { botId, topic, callId: call };
-    const queryKey = {
-      scans: () => orpc.scans.request.queryKey({ input }),
-      secrets: () => orpc.secrets.request.queryKey({ input }),
-      offers: () => orpc.offers.request.queryKey({ input }),
-    }[request]();
-    if (queryClient.getQueryState(queryKey)?.status === "success")
-      void queryClient.invalidateQueries({ queryKey });
-  }, [queryClient, request, botId, topic, call, outcome]);
+  useRequestEnd({ request, call, outcome });
   return (
     <p
       className={cn(

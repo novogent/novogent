@@ -1,22 +1,15 @@
 import type { HubScan, HubSkill } from "@novogent/api/schemas/abilities";
 import { readableName } from "@novogent/core";
+import { useHubInstall, useHubSearch, useStoreWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, Search, ShieldAlert, ShieldCheck, ShieldX } from "lucide-react";
 import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
-
-import { useRefreshWhenDone, whileRunning } from "./install-progress";
-
-const TRUST = new Set(["builtin", "trusted", "community"]);
-const SEVERITY = new Set(["critical", "high", "medium", "low"]);
 
 /** Finds know-how in Hermes's skills hub and installs it into this Bot after Hermes's scan. */
 export function SkillHubSheet({
@@ -49,12 +42,8 @@ function HubBody({ botId, name }: { botId: string; name: string }) {
   const [draft, setDraft] = useState("");
   const [term, setTerm] = useState("");
   const [picked, setPicked] = useState<HubSkill | null>(null);
-  const results = useQuery({
-    ...orpc.abilities.hubSearch.queryOptions({ input: { botId, query: term } }),
-    enabled: term !== "",
-    staleTime: 60_000,
-    meta: { ownErrorState: true },
-  });
+  const { trust } = useStoreWords();
+  const results = useHubSearch(botId, term);
 
   if (picked) {
     return <HubDetail botId={botId} name={name} skill={picked} onBack={() => setPicked(null)} />;
@@ -123,7 +112,7 @@ function HubBody({ botId, name }: { botId: string; name: string }) {
                     </span>
                   ) : null}
                   <span className="block text-caption text-ink-3">
-                    {skill.installed ? t("abilities.hub.installed") : trustOf(skill, t)}
+                    {skill.installed ? t("abilities.hub.installed") : trust(skill)}
                   </span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
@@ -134,10 +123,6 @@ function HubBody({ botId, name }: { botId: string; name: string }) {
       )}
     </div>
   );
-}
-
-function trustOf(skill: HubSkill, t: (key: string) => string): string {
-  return t(`abilities.hub.trust.${TRUST.has(skill.trust) ? skill.trust : "community"}`);
 }
 
 function HubDetail({
@@ -152,35 +137,11 @@ function HubDetail({
   onBack: () => void;
 }) {
   const { t } = useTranslation();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const scan = useQuery({
-    ...orpc.abilities.hubScan.queryOptions({
-      input: { botId, identifier: skill.identifier },
-    }),
-    staleTime: 5 * 60_000,
-    meta: { ownErrorState: true },
-  });
-  const install = useMutation(orpc.abilities.hubInstall.mutationOptions());
-  const action = install.data?.action;
-  const progress = useQuery({
-    ...orpc.abilities.hubInstallState.queryOptions({ input: { botId, action: action ?? "-" } }),
-    enabled: action !== undefined,
-    refetchInterval: whileRunning,
-    meta: { ownErrorState: true },
-  });
-  const state = progress.data?.state;
-  useRefreshWhenDone(state, [orpc.abilities.skills.queryKey({ input: { botId } })]);
-
-  const installed = skill.installed || state === "done";
-  const installing = install.isPending || (action !== undefined && (!state || state === "running"));
-  const refusal =
-    install.error instanceof ORPCError && install.error.code === "BLOCKED"
-      ? t("abilities.hub.blocked")
-      : install.isError || state === "failed" || progress.isError
-        ? t("abilities.hub.installFailed")
-        : null;
-  const blocked = scan.data?.policy === "block";
+  const { trust } = useStoreWords();
+  const { scan, installed, installing, refusal, ownerOnly, ready, install } = useHubInstall(
+    botId,
+    skill,
+  );
 
   return (
     <div className="pb-1">
@@ -197,7 +158,7 @@ function HubDetail({
         <p className="mt-1 text-subhead text-pretty text-ink-2">{skill.description}</p>
       ) : null}
       <p className="mt-1 text-footnote text-ink-3">
-        {trustOf(skill, t)}
+        {trust(skill)}
         {skill.source ? ` · ${skill.source}` : ""}
       </p>
 
@@ -224,17 +185,12 @@ function HubDetail({
               <p role="alert" className="mb-2.5 text-center text-footnote text-danger">
                 {refusal}
               </p>
-            ) : !owner && access.isSuccess ? (
+            ) : ownerOnly ? (
               <p className="mb-2.5 text-center text-footnote text-pretty text-ink-2">
                 {t("abilities.hub.ownerOnly")}
               </p>
             ) : null}
-            <Button
-              variant="primary"
-              size="lg"
-              disabled={!owner || !scan.isSuccess || blocked || installing}
-              onClick={() => install.mutate({ botId, identifier: skill.identifier })}
-            >
+            <Button variant="primary" size="lg" disabled={!ready} onClick={install}>
               {installing ? t("abilities.hub.installing") : t("abilities.hub.install")}
             </Button>
           </>
@@ -246,6 +202,7 @@ function HubDetail({
 
 function ScanResult({ scan }: { scan: HubScan }) {
   const { t } = useTranslation();
+  const { severity } = useStoreWords();
   const Icon =
     scan.policy === "block" ? ShieldX : scan.policy === "ask" ? ShieldAlert : ShieldCheck;
   const tone =
@@ -264,11 +221,7 @@ function ScanResult({ scan }: { scan: HubScan }) {
         <ul className="mt-2 flex flex-col gap-1.5">
           {scan.findings.map((finding, index) => (
             <li key={index} className="text-footnote text-pretty text-ink-2">
-              <span className="font-medium text-ink">
-                {SEVERITY.has(finding.severity)
-                  ? t(`abilities.hub.severity.${finding.severity}`)
-                  : finding.severity}
-              </span>
+              <span className="font-medium text-ink">{severity(finding.severity)}</span>
               {` · ${finding.description}`}
               {finding.file ? <span className="text-ink-3">{` (${finding.file})`}</span> : null}
             </li>

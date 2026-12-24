@@ -1,11 +1,8 @@
+import { useAskOnce } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { CircleAlert } from "lucide-react";
-import { useCallback, useRef, useState, type ReactNode, type Ref } from "react";
-
-import { channelIssue } from "./parts";
-
-type Step = "closed" | "asking" | "working" | { issue: ReturnType<typeof channelIssue> };
+import { useCallback, useRef, type ReactNode, type Ref } from "react";
 
 /**
  * An action that asks once, inline, before it changes something a tap cannot take back: turning a
@@ -33,7 +30,8 @@ export function InlineConfirm({
   onConfirm: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const [step, setStep] = useState<Step>("closed");
+  const ask = useAskOnce(onConfirm, failed);
+  const { busy } = ask;
   const returnFocus = useRef(false);
   // Callback refs move focus as the question appears and goes, without an effect per change.
   const focusCancel = useCallback((node: HTMLButtonElement | null) => node?.focus(), []);
@@ -43,18 +41,15 @@ export function InlineConfirm({
       node.focus();
     }
   }, []);
-  const close = () => {
+  const back = () => {
     returnFocus.current = true;
-    setStep("closed");
+  };
+  const close = () => {
+    back();
+    ask.close();
   };
 
-  if (step === "closed") return <>{trigger(() => setStep("asking"), focusTrigger)}</>;
-
-  const busy = step === "working";
-  const run = () => {
-    setStep("working");
-    onConfirm().then(close, (error: unknown) => setStep({ issue: channelIssue(error) }));
-  };
+  if (!ask.asking) return <>{trigger(ask.open, focusTrigger)}</>;
 
   return (
     <section
@@ -69,17 +64,20 @@ export function InlineConfirm({
     >
       <h3 className="text-body font-semibold">{title}</h3>
       <div className="mt-1 text-subhead text-pretty text-ink-2">{body}</div>
-      {typeof step === "object" ? (
+      {ask.problem ? (
         <p role="alert" className="mt-2 flex gap-1.5 text-footnote text-ink">
           <CircleAlert className="mt-px size-4 shrink-0 text-danger" aria-hidden />
-          {step.issue ? t(step.issue) : failed}
+          {ask.problem}
         </p>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
         <Button
           variant={tone === "danger" ? "danger" : "primary"}
           data-confirm
-          onClick={run}
+          onClick={() => {
+            back();
+            ask.run();
+          }}
           busy={busy}
         >
           {busy ? working : confirm}

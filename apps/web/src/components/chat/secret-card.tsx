@@ -1,16 +1,11 @@
 import type { SecretAnswer } from "@novogent/api/schemas/chat";
-import type { SecretOutcome } from "@novogent/api/schemas/secret-requests";
-import { secretCardView, secretValuesReady } from "@novogent/core";
+import { useSecretRequest } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import { AskDone, useAsker } from "@/components/for-you/ask-card";
-import { client, orpc } from "@/utils/orpc";
 
 import { Buttons } from "./ask-card";
 import { RequestEndLine, RequestFrame } from "./request-card";
@@ -45,10 +40,6 @@ export function SecretAnswerLine({
   );
 }
 
-/** How often and how long a card looks for a request Hermes has not stored yet. */
-const LOOK_EVERY_MS = 2000;
-const LOOKS = 15;
-
 /**
  * A Bot's request for a secret, where it asked in its chat: the card of a value only the person
  * has, with a masked field for each value. What is typed stays in this card until it is sent, goes
@@ -64,41 +55,9 @@ export function SecretCard({
   callId: string;
 }) {
   const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
   const asker = useAsker(botId, null);
-  const input = { botId, topic, callId };
-  const request = useQuery({
-    ...orpc.secrets.request.queryOptions({ input }),
-    refetchInterval: (query) =>
-      query.state.data?.state === "missing" && query.state.dataUpdateCount < LOOKS
-        ? LOOK_EVERY_MS
-        : false,
-    meta: { ownErrorState: true },
-  });
-  const revision = request.data?.state === "waiting" ? request.data.revision : null;
-  const [entry, setEntry] = useState<{ revision: string; values: Record<string, string> } | null>(
-    null,
-  );
-  const values = entry?.revision === revision ? entry.values : {};
-  const [outcome, setOutcome] = useState<SecretOutcome | null>(null);
-  const send = useMutation({
-    mutationFn: (submission: { revision: string; values: Record<string, string> }) =>
-      client.secrets.submit({ ...input, ...submission }),
-    onSuccess: (result) => {
-      setOutcome(result);
-      setEntry(null);
-      if (result.outcome !== "done")
-        void queryClient.invalidateQueries({
-          queryKey: orpc.secrets.request.queryKey({ input }),
-        });
-    },
-    onError: () => {
-      setEntry(null);
-      void request.refetch();
-      toast.error(t("asks.request.failed"));
-    },
-  });
-  const view = secretCardView(request.data, outcome);
+  const request = useSecretRequest({ botId, topic, callId });
+  const { view, ready } = request;
   if (view.kind === "hidden") return null;
   if (view.kind !== "form") {
     return (
@@ -114,7 +73,6 @@ export function SecretCard({
     );
   }
   const label = t("asks.request.title", { name: asker.name });
-  const ready = secretValuesReady(view.fields, values);
   return (
     <div data-secret="waiting" className="max-w-full">
       <RequestFrame
@@ -138,7 +96,7 @@ export function SecretCard({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (revision && ready && !send.isPending) send.mutate({ revision, values });
+            request.send();
           }}
         >
           <div className="flex flex-col gap-3">
@@ -156,14 +114,8 @@ export function SecretCard({
                   <Input
                     id={id}
                     type="password"
-                    value={values[field.name] ?? ""}
-                    onChange={(event) =>
-                      revision &&
-                      setEntry({
-                        revision,
-                        values: { ...values, [field.name]: event.target.value },
-                      })
-                    }
+                    value={request.valueOf(field.name)}
+                    onChange={(event) => request.type(field.name, event.target.value)}
                     aria-describedby={describedBy}
                     autoComplete="off"
                     spellCheck={false}
@@ -178,7 +130,7 @@ export function SecretCard({
             </p>
           ) : null}
           <Buttons>
-            <Button variant="primary" type="submit" busy={send.isPending} disabled={!ready}>
+            <Button variant="primary" type="submit" busy={request.busy} disabled={!ready}>
               {t("asks.secret.save")}
             </Button>
           </Buttons>

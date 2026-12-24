@@ -5,6 +5,8 @@ import { Button } from "@novogent/ui/components/button";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { PairPhoneSection } from "@/components/security/pair-phone";
+import { useDevices } from "@/components/security/queries";
 
 import { Bloom } from "./step";
 
@@ -15,7 +17,7 @@ const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
 /**
  * The welcome's last beat: the first Bot lands with a small bounce over a bloom, says it is ready,
- * and its chat is one tap away.
+ * and its chat is one tap away. On a computer it also offers the code that signs a phone in.
  */
 export function DoneScene({
   bot,
@@ -28,6 +30,7 @@ export function DoneScene({
 }) {
   const { t } = useTranslation();
   const hue = hueForBot(bot);
+  const devices = useDevices();
   const [state, setState] = useState<BotFaceState>("done");
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -67,6 +70,14 @@ export function DoneScene({
           {t("onboarding.done.start")}
         </Button>
       </div>
+      {devices.data ? (
+        <div
+          className="ng-onboarding-rise mx-auto hidden w-full max-w-120 pt-8 text-start md:block"
+          style={delay(560)}
+        >
+          <PairPhoneSection devices={devices.data} />
+        </div>
+      ) : null}
     </main>
   );
 }

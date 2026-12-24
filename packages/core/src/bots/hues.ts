@@ -1,3 +1,11 @@
+import { BOT_HUES, DEFAULT_BOT_HUE } from "@novogent/tokens";
+
+/** A colour of the palette that none of these Bots wears yet. */
+export function freeHue(bots: Iterable<{ hue: number | null }>): number {
+  const worn = new Set([...bots].map(({ hue }) => hue));
+  return BOT_HUES.find((hue) => !worn.has(hue)) ?? DEFAULT_BOT_HUE;
+}
+
 /**
  * Names for the Bot hues of the palette in `packages/tokens` (BOT_HUES), so the colour picker can say
  * which colour a swatch is. A hue between two palette hues takes the nearer one's name.

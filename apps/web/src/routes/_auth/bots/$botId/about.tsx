@@ -1,11 +1,10 @@
 import type { Bot, BotDetails } from "@novogent/api/schemas/bots";
-import { isNotFound, toolKind, useBotChat } from "@novogent/core";
+import { useBotChatState, useBotEdit, useBotModel, useManagedBot } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { MessageCircle } from "lucide-react";
 import { useId, useMemo, useState, type ReactNode, type Ref } from "react";
@@ -14,7 +13,7 @@ import { BotFace } from "@/components/bot-face";
 import { ActionsRow } from "@/components/actions/actions-row";
 import { BotDetailsSection } from "@/components/bot-page/details";
 import { BotHero } from "@/components/bot-page/hero";
-import { LookSection, SaveBar, useBotEdit } from "@/components/bot-page/look-section";
+import { LookSection, SaveBar } from "@/components/bot-page/look-section";
 import { useBotRights } from "@/components/bot-page/rights";
 import { ManageSection } from "@/components/bot-page/manage-section";
 import { SettingsRow } from "@/components/bot-page/settings/row";
@@ -27,7 +26,6 @@ import { WeekCard } from "@/components/bot-page/week-card";
 import { ModelSheet } from "@/components/model/model-sheet";
 import { RulesRow } from "@/components/company/rules-row";
 import { ListGroup } from "@/components/settings/list";
-import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/$botId/about")({
   component: BotPageScreen,
@@ -56,16 +54,9 @@ function BotPageScreen() {
 
 function ManagedBotPage({ botId }: { botId: string }) {
   const { t } = useTranslation();
-  const details = useQuery({
-    ...orpc.botAdmin.get.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-    retry: (count, error) => !isNotFound(error) && count < 2,
-  });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const takenNames = useMemo(() => (bots.data ?? []).map((bot) => bot.name), [bots.data]);
+  const { details, takenNames, gone } = useManagedBot(botId);
 
   if (details.isError) {
-    const gone = isNotFound(details.error);
     return (
       <main className="flex min-h-pane flex-col items-center justify-center gap-3 bg-bg px-5 text-center">
         <BotFace botId={botId} size={64} state="offline" />
@@ -213,40 +204,14 @@ interface HeroProps {
   onModel?: (() => void) | undefined;
 }
 
-/** The model the Bot uses now, read for whoever may change it. */
-function useBotModel({ bot, onModel }: HeroProps) {
-  const options = useQuery({
-    ...orpc.models.options.queryOptions({ input: { botId: bot.id } }),
-    enabled: onModel !== undefined,
-    meta: { ownErrorState: true },
-    retry: 1,
-  });
-  return { model: options.data?.current?.model ?? bot.model, modelPending: options.isPending };
-}
-
 /** The hero for a person without the Bot's chat, whose live state is not theirs to follow. */
 function RestingHero(props: HeroProps) {
-  return <BotHero {...props} {...useBotModel(props)} state="idle" />;
+  const model = useBotModel(props.bot, props.onModel !== undefined);
+  return <BotHero {...props} {...model} state="idle" />;
 }
 
 /** The hero with the Bot's live state from its Bot Chat and the model it uses now. */
 function LiveHero(props: HeroProps) {
-  const { bot } = props;
-  const { t } = useTranslation();
-  const chat = useBotChat({ client, botId: bot.id, pageSize: 1 });
-  const step = chat.turn
-    ? Object.values(chat.turn.steps).findLast((each) => each.status === "running")
-    : undefined;
-  const kind = step ? toolKind(step.tool) : null;
-  // The roster's live words, so the Bot says the same thing on both screens.
-  const activity = kind ? t(`roster.doing.${kind}`) : step?.label;
-  return (
-    <BotHero
-      {...props}
-      {...useBotModel(props)}
-      // The reducer keeps "done" until the next turn; on this page a settled Bot is idle again.
-      state={chat.state === "done" ? "idle" : chat.state}
-      activity={activity}
-    />
-  );
+  const model = useBotModel(props.bot, props.onModel !== undefined);
+  return <BotHero {...props} {...model} {...useBotChatState(props.bot.id)} />;
 }

@@ -18,6 +18,18 @@ export function deviceZone(): string {
   }
 }
 
+/**
+ * The day and minute the device's own clock shows at `date`. Only for a control of the system, which
+ * is handed and hands back a time on that clock whatever zone the person reads in.
+ */
+export function deviceClock(date: Date): { day: string; minutes: number } {
+  const two = (part: number) => String(part).padStart(2, "0");
+  return {
+    day: `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`,
+    minutes: date.getHours() * 60 + date.getMinutes(),
+  };
+}
+
 let reader: string | null = null;
 const listeners = new Set<() => void>();
 
@@ -68,7 +80,13 @@ export function dateFormat(locale: string, options: Intl.DateTimeFormatOptions):
   };
   const format: DateFormat = {
     format: (at) => intl().format(at),
-    formatRange: (from, to) => intl().formatRange(from, to),
+    // hermes-engine's Intl has no formatRange.
+    formatRange: (from, to) =>
+      typeof intl().formatRange === "function"
+        ? intl().formatRange(from, to)
+        : intl().format(from) === intl().format(to)
+          ? intl().format(from)
+          : `${intl().format(from)} – ${intl().format(to)}`,
   };
   formats.set(key, format);
   return format;

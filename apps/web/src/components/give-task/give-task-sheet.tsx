@@ -1,50 +1,15 @@
 import { fileCategory } from "@novogent/api/schemas/file-kinds";
-import {
-  ATTACHMENTS_FOLDER,
-  UPLOAD_CHUNK_BYTES,
-  UPLOAD_MAX_BYTES,
-} from "@novogent/api/schemas/files";
-import type { When as Schedule } from "@novogent/api/schemas/routines";
-import {
-  createInput,
-  dayKey,
-  describeWhen,
-  draftClock,
-  draftProblem,
-  draftWhen,
-  draftZone,
-  EVERY_DAY,
-  fileSize,
-  mainRosterRow,
-  nameFromInstruction,
-  normalizeDays,
-  ownDraft,
-  teamOf,
-  uploadFile,
-  weekdayOf,
-  type OtherClock,
-  WEEKDAYS,
-  type RosterRow,
-  type RoutineDraft,
-} from "@novogent/core";
+import { dayKey, draftZone, fileSize } from "@novogent/core";
+import { useGiveTask } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, IconButton, MainAction } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, Paperclip, X } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FormEvent,
-  type KeyboardEvent,
-} from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
@@ -54,57 +19,9 @@ import { FILE_ICONS } from "@/components/files/icons";
 import { Keys } from "@/components/palette/keys";
 import { applePlatform } from "@/components/palette/state";
 import { useBotMachines } from "@/components/roster/machines";
-import { useRosterWords } from "@/components/roster/words";
 import { ClockChoice } from "@/components/routines/clock-choice";
-import { useFailureText, useRoutineWords } from "@/components/routines/use-words";
 import { useShell } from "@/components/shell/shell-context";
 import { TimeField } from "@/components/time-field";
-import { useCompanyZone } from "@novogent/core/queries";
-import { client, orpc } from "@/utils/orpc";
-
-/** Now puts a card on the board; a chosen time or a repeat sets up a routine of the Bot. */
-type When = "now" | "once" | "repeat";
-type Often = "daily" | "weekdays" | "weekly";
-
-/** Where what was given landed: a task on the board, or a routine of the Bot that took it. */
-type Given =
-  | { kind: "card"; botId: string | null; cardId: string; title: string }
-  | { kind: "routine"; botId: string; routineId: string; when: Schedule; clock: OtherClock };
-
-/** A task's title is its first line, cut to the board's limit; the rest is its body. */
-function cardInput(text: string): { title: string; body: string } {
-  const [first = "", ...rest] = text.trim().split("\n");
-  const line = first.trim();
-  // A first line past the limit keeps every word in the body, so nothing written is lost.
-  if (line.length > 200) return { title: line.slice(0, 200).trimEnd(), body: text.trim() };
-  return { title: line, body: rest.join("\n").trim() };
-}
-
-/** A file given with the task; `landed` is its path in the working folder once it is uploaded. */
-interface Attached {
-  key: string;
-  file: File;
-  landed?: string;
-}
-
-/**
- * The words a Bot reads with one line for each file given, naming its path in the working folder
- * so the Bot finds it. Text sent to Bots stays English.
- */
-const withFiles = (words: string, paths: readonly string[]) =>
-  paths.length
-    ? [words, paths.map((path) => `Attached file in the working folder: ${path}`).join("\n")]
-        .filter(Boolean)
-        .join("\n\n")
-    : words;
-
-/** The days a repeat runs on; once a week is today's weekday on its clock. */
-const daysFor = (often: Often, zone: string) =>
-  often === "daily"
-    ? [...EVERY_DAY]
-    : often === "weekdays"
-      ? [...WEEKDAYS]
-      : normalizeDays([weekdayOf(dayKey(Date.now(), zone))]);
 
 /** A group's name above it, 4 px in from the edge of the field under it. */
 const LABEL = "block ps-1 pb-2 text-subhead font-medium text-ink compact:text-body";
@@ -152,99 +69,14 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     time: useId(),
     often: useId(),
   };
-  const queryClient = useQueryClient();
-  const failureText = useFailureText();
-  const routineWords = useRoutineWords();
-  const rosterWords = useRosterWords();
   const { roster, wide } = useShell();
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const [text, setText] = useState("");
-  const [picked, setPicked] = useState<string | null>(asked);
-  const [when, setWhen] = useState<When>("now");
-  const [often, setOften] = useState<Often>("daily");
-  // The day and time a routine starts from, set when a time or a repeat is first picked.
-  const [draft, setDraft] = useState<RoutineDraft | null>(null);
-  const [missing, setMissing] = useState(false);
-  const [late, setLate] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
-  const [given, setGiven] = useState<Given | null>(null);
-  const [attached, setAttached] = useState<Attached[]>([]);
-  const [uploading, setUploading] = useState(false);
+  const give = useGiveTask({ asked, roster, machines: useBotMachines() });
+  const { text, setText, options, botId, whoNote, needsTarget, nameOf, attach, attached } = give;
+  const { when, often, draft, setDraftPart, scheduled, late, busy, failed, given } = give;
   // A file dragged from the computer is over the sheet.
   const [dragging, setDragging] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const fileKeys = useRef(0);
-  // The uploads under way, let go when the sheet closes.
-  const sending = useRef<AbortController | null>(null);
-  useEffect(() => () => sending.current?.abort(), []);
-
-  const attach = useCallback(
-    (files: readonly File[]) => {
-      const tooLarge = files.find((file) => file.size > UPLOAD_MAX_BYTES);
-      if (tooLarge) setFailed(t("files.uploads.tooBig", { name: tooLarge.name }));
-      const taken = files.filter((file) => file.size <= UPLOAD_MAX_BYTES);
-      if (!taken.length) return;
-      const added = taken.map((file) => {
-        fileKeys.current += 1;
-        return { key: `file-${fileKeys.current}`, file };
-      });
-      setAttached((list) => [...list, ...added]);
-    },
-    [t],
-  );
-
-  // The lists refresh from the mutations' own options, which still run after the sheet lets go.
-  const card = useMutation(
-    orpc.board.create.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries({ queryKey: orpc.board.key() }),
-    }),
-  );
-  const routine = useMutation(
-    orpc.routines.create.mutationOptions({
-      onSuccess: () => void queryClient.invalidateQueries({ queryKey: orpc.routines.key() }),
-    }),
-  );
-
-  const reset = () => {
-    setText("");
-    setPicked(null);
-    setWhen("now");
-    setOften("daily");
-    setDraft(null);
-    setMissing(false);
-    setLate(false);
-    setFailed(null);
-    setGiven(null);
-    setAttached([]);
-  };
-
-  const machines = useBotMachines();
-  const rows = roster.rows.filter((row) => row.can.assign);
-  const main = mainRosterRow(rows);
-  const first =
-    rows.find((row) => row.id === roster.primaryId) ?? main ?? (rows.length === 1 ? rows[0] : null);
-  const members = chart.data?.members ?? [];
-  const handsOn = (row: RosterRow) =>
-    row === main || teamOf(members, row.id).members.some((each) => each.kind === "bot");
-  const options = [...(main ? [main] : []), ...rows.filter((row) => row !== main)].map((row) => ({
-    row,
-    chooses: handsOn(row),
-  }));
-  const botId = picked ?? first?.id ?? null;
-  const pickedRow = rows.find((row) => row.id === botId) ?? null;
-  const needsTarget = !pickedRow && (picked !== null || rows.length > 0 || when !== "now");
-  const choosing = pickedRow !== null && handsOn(pickedRow);
-  const nameOf = (id: string | null) =>
-    id
-      ? (machines.get(id)?.botName ??
-        rows.find((row) => row.id === id)?.bot.name ??
-        t("board.unknownBot"))
-      : "";
-  const busy = uploading || card.isPending || routine.isPending;
 
   // A file dropped anywhere on the sheet is given with the task, never opened by the browser.
   useEffect(() => {
@@ -277,117 +109,9 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     };
   }, [attach, busy, given]);
 
-  const company = useCompanyZone();
-  const pickWhen = (next: When) => {
-    if (next !== "now" && draft === null) setDraft(ownDraft(Date.now(), company));
-    setLate(false);
-    setWhen(next);
-  };
-  const setDraftPart = (part: Partial<RoutineDraft>) => {
-    setLate(false);
-    setDraft((current) => (current ? { ...current, ...part } : current));
-  };
-  // The routine the draft becomes for the time or repeat picked, with the words written so far.
-  const scheduled: RoutineDraft | null =
-    when === "now" || draft === null
-      ? null
-      : {
-          ...draft,
-          instruction: text.trim(),
-          kind: when === "once" ? "once" : "time",
-          days: daysFor(often, draftZone(draft)),
-        };
-  const schedule = scheduled ? draftWhen(scheduled) : null;
-  const scheduledClock = scheduled ? draftClock(scheduled, Date.now()) : null;
-
-  /**
-   * Uploads the files given into the working folder's attachments, one after another, and resolves
-   * to their paths; a file already uploaded by an earlier try is not sent again. Null when one
-   * failed, with the failure shown, or when the sheet closed. After a success the sheet stays busy
-   * until the caller hands the task on.
-   */
-  const upload = async (): Promise<string[] | null> => {
-    if (!attached.some((item) => !item.landed))
-      return attached.flatMap((item) => item.landed ?? []);
-    const controller = new AbortController();
-    sending.current = controller;
-    setUploading(true);
-    const paths: string[] = [];
-    let current: Attached | undefined;
-    try {
-      for (const item of attached) {
-        current = item;
-        const landed =
-          item.landed ??
-          (
-            await uploadFile({
-              client,
-              file: item.file,
-              parent: ATTACHMENTS_FOLDER,
-              name: item.file.name,
-              chunkBytes: UPLOAD_CHUNK_BYTES,
-              signal: controller.signal,
-            })
-          ).path;
-        setAttached((list) =>
-          list.map((each) => (each.key === item.key ? { ...each, landed } : each)),
-        );
-        paths.push(landed);
-      }
-      return paths;
-    } catch {
-      if (controller.signal.aborted) return null;
-      setUploading(false);
-      setFailed(t("shell.give.attachFailed", { name: current?.file.name ?? "" }));
-      return null;
-    }
-  };
-
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (busy || needsTarget) return;
-    const words = text.trim();
-    if (!words) {
-      setMissing(true);
-      return;
-    }
-    setFailed(null);
-    if (scheduled && botId) {
-      if (draftProblem(scheduled, { now: Date.now(), needsInstruction: true }) === "past") {
-        setLate(true);
-        return;
-      }
-      if (!schedule) return;
-    }
-    void upload().then((paths) => {
-      if (paths === null) return;
-      setUploading(false);
-      if (scheduled && botId) {
-        const input = createInput(
-          { ...scheduled, instruction: withFiles(words, paths) },
-          { botId, name: nameFromInstruction(words) || t("routines.newRoutine") },
-        );
-        if (!input) return;
-        routine.mutate(input, {
-          onSuccess: (made) =>
-            setGiven({
-              kind: "routine",
-              botId,
-              routineId: made.id,
-              when: input.when,
-              clock: scheduledClock,
-            }),
-          onError: (error) => setFailed(failureText(error, t("routines.addFailed"))),
-        });
-        return;
-      }
-      const { title, body } = cardInput(words);
-      const input = { title, body: withFiles(body, paths), botId, goalMode: false };
-      card.mutate(input, {
-        onSuccess: (made) => setGiven({ kind: "card", botId, cardId: made.id, title }),
-        onError: () => setFailed(t("board.newCard.failed")),
-      });
-    });
+    give.submit();
   };
   // Mod+Enter gives the task from the field; Enter alone starts a new line.
   const sendKeys = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -395,44 +119,6 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
     if (event.key !== "Enter" || !mod || event.nativeEvent.isComposing) return;
     event.preventDefault();
     event.currentTarget.form?.requestSubmit();
-  };
-
-  const whoNote = (row: RosterRow, chooses: boolean) => {
-    if (chooses) return t("shell.give.choosesNote", { name: nameOf(row.id) });
-    const role = row.bot.description || (row.bot.isDefault ? t("bots.mainBot") : "");
-    const state =
-      row.face === "offline"
-        ? t("roster.line.unreachable")
-        : row.subtitle.kind === "ask"
-          ? t(`roster.need.${row.subtitle.need.kind}`)
-          : row.subtitle.kind === "activity" || row.subtitle.kind === "elsewhere"
-            ? rosterWords.subtitle(row.subtitle)
-            : t("shell.give.free");
-    return role ? t("shell.give.roleState", { role, state }) : state;
-  };
-  const whenNote = (() => {
-    const name = nameOf(botId);
-    if (late) return t("routines.form.problem.past");
-    if (schedule)
-      return t("shell.give.routineNote", {
-        schedule: describeWhen(schedule, routineWords.words, scheduledClock),
-        name,
-      });
-    return choosing
-      ? t("shell.give.boardNoteChooses", { name })
-      : t("shell.give.boardNote", { name });
-  })();
-  const doneLine = (made: Given) => {
-    if (made.kind === "routine")
-      return made.when.kind === "once"
-        ? t("shell.give.tookOnce", { when: routineWords.moment(made.when.at) })
-        : t("shell.give.tookRoutine", {
-            schedule: describeWhen(made.when, routineWords.words, made.clock),
-          });
-    const took = rows.find((row) => row.id === made.botId);
-    return took && handsOn(took)
-      ? t("shell.give.tookChooses")
-      : t("shell.give.tookCard", { title: made.title });
   };
 
   return given ? (
@@ -445,7 +131,9 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
         {given.botId ? (
           <BotFace
             botId={given.botId}
-            hue={hueForBot(rows.find((row) => row.id === given.botId)?.bot ?? { id: given.botId })}
+            hue={hueForBot(
+              options.find(({ row }) => row.id === given.botId)?.row.bot ?? { id: given.botId },
+            )}
             size={wide ? 80 : 72}
             state="done"
           />
@@ -456,7 +144,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             : t("board.newCard.added")}
         </p>
         <p className="mt-1 max-w-75 text-footnote text-pretty text-ink-2 compact:text-subhead min-[900px]:max-w-90">
-          {doneLine(given)}
+          {give.doneLine(given)}
         </p>
       </div>
       <div className="mt-6 flex gap-2 min-[900px]:justify-center">
@@ -479,7 +167,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             {t("shell.give.seeRoutine")}
           </Link>
         )}
-        <Button variant="primary" className={DONE_ACTION} onClick={reset}>
+        <Button variant="primary" className={DONE_ACTION} onClick={give.reset}>
           {t("shell.give.again")}
         </Button>
       </div>
@@ -499,7 +187,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
           data-give-field
           className={cn(
             "rounded-2xl bg-fill-1 px-3.5 py-3 ring-1 ring-transparent transition-shadow duration-150 ring-inset focus-within:ring-line-strong min-[900px]:px-4 min-[900px]:py-3.5",
-            missing && !text.trim() && "ring-danger focus-within:ring-danger",
+            give.wordless && "ring-danger focus-within:ring-danger",
             dragging && "ring-2 ring-focus-ring focus-within:ring-focus-ring",
           )}
         >
@@ -509,8 +197,8 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             value={text}
             maxLength={10_000}
             placeholder={t("shell.give.whatHint")}
-            aria-describedby={missing && !text.trim() ? ids.error : undefined}
-            aria-invalid={(missing && !text.trim()) || undefined}
+            aria-describedby={give.wordless ? ids.error : undefined}
+            aria-invalid={give.wordless || undefined}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={sendKeys}
             className={cn(
@@ -559,9 +247,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                     disabled={busy}
                     aria-label={t("shell.give.detach", { name: item.file.name })}
                     title={t("shell.give.detach", { name: item.file.name })}
-                    onClick={() =>
-                      setAttached((list) => list.filter((each) => each.key !== item.key))
-                    }
+                    onClick={() => give.detach(item.key)}
                     className="grid h-11 w-10 flex-none place-items-center rounded-full text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 min-[900px]:h-10 min-[900px]:w-9"
                   >
                     <X aria-hidden className="size-3.5" strokeWidth={2} />
@@ -574,7 +260,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             </span>
           </div>
         </div>
-        {missing && !text.trim() ? (
+        {give.wordless ? (
           <p id={ids.error} role="alert" className={cn(NOTE, "text-danger")}>
             {t("shell.give.needWords")}
           </p>
@@ -594,7 +280,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
           <div
             role="radiogroup"
             aria-labelledby={ids.who}
-            aria-describedby={pickedRow ? ids.whoNote : undefined}
+            aria-describedby={whoNote ? ids.whoNote : undefined}
             className="scroll-fade-x -mx-4 -my-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] min-[900px]:mx-0 min-[900px]:flex-wrap min-[900px]:gap-1.5 min-[900px]:px-0"
           >
             {options.map((option) => (
@@ -608,7 +294,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                   name={ids.who}
                   value={option.row.id}
                   checked={botId === option.row.id}
-                  onChange={() => setPicked(option.row.id)}
+                  onChange={() => give.pick(option.row.id)}
                   className="sr-only"
                 />
                 <BotFace
@@ -623,9 +309,9 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
               </label>
             ))}
           </div>
-          {pickedRow ? (
+          {whoNote ? (
             <p id={ids.whoNote} className={NOTE}>
-              {whoNote(pickedRow, choosing)}
+              {whoNote}
             </p>
           ) : null}
         </div>
@@ -639,7 +325,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
           <Segmented
             legend={t("shell.give.when")}
             value={when}
-            onChange={pickWhen}
+            onChange={give.pickWhen}
             options={[
               { value: "now", label: t("shell.give.now"), name: t("shell.give.now") },
               { value: "once", label: t("shell.give.once"), name: t("shell.give.once") },
@@ -673,10 +359,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
                         name={ids.often}
                         value={value}
                         checked={often === value}
-                        onChange={() => {
-                          setLate(false);
-                          setOften(value);
-                        }}
+                        onChange={() => give.setOften(value)}
                         className="sr-only"
                       />
                       {t(`shell.give.${value}`)}
@@ -710,7 +393,7 @@ function GiveTask({ close, botId: asked }: { close: () => void; botId: string | 
             </div>
           ) : null}
           <p role={late ? "alert" : undefined} className={cn(NOTE, late && "text-danger")}>
-            {whenNote}
+            {give.whenNote}
           </p>
         </div>
       ) : null}

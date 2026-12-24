@@ -1,3 +1,4 @@
+import type { MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import type { BotFaceState } from "@novogent/tokens";
 import { IconButton } from "@novogent/ui/components/button";
@@ -7,7 +8,6 @@ import { BackButton } from "@/components/back-button";
 import { openChatWindow } from "@/lib/desktop";
 
 import { FaceRow } from "./faces";
-import type { MemberView } from "./members";
 
 /**
  * The group's bar: back on phones, the members' faces (whoever has the floor steps forward), the

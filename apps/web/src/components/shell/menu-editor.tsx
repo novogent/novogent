@@ -1,11 +1,11 @@
+import { MENU_GROUPS_MAX, MENU_GROUP_TITLE_MAX, type MenuState } from "@novogent/api/schemas/menu";
+import type { MenuSpot } from "@novogent/core";
 import {
-  MENU_GROUPS_MAX,
-  MENU_GROUP_TITLE_MAX,
-  menuLayoutSchema,
-  type MenuLayout,
-  type MenuState,
-} from "@novogent/api/schemas/menu";
-import { knownMenu, menuStep, placeMenuGroup, placeMenuPage, type MenuSpot } from "@novogent/core";
+  useMenuDraft,
+  useRailMenu,
+  type MenuChoice,
+  type MenuDraftGroup,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
@@ -24,7 +24,7 @@ import {
   RotateCcw,
   Undo2,
 } from "lucide-react";
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, type ReactNode } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListGroup, Tile } from "@/components/settings/list";
@@ -51,11 +51,8 @@ import {
 } from "./menu-drag";
 import { useRailEntry } from "./rail-entry";
 import { keepFocusAfterMenu } from "./shell-context";
-import { useMenuChanges, useRailMenu } from "@novogent/core/queries";
 
-type Choice = { id: string; title: string; icon: ReactNode };
-type Group = MenuLayout[number] & { key: number };
-type MovePage = (id: string, spot: MenuSpot | null) => void;
+type Choice = MenuChoice & { icon: ReactNode };
 /** A group's name as the menus of rows list it. */
 type Named = { index: number; name: string };
 
@@ -87,7 +84,6 @@ export function MenuEditor({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Freeze the revision with the draft so a Bot or another device cannot be overwritten. */
 function MenuDraft({
   initial,
   choices,
@@ -98,30 +94,13 @@ function MenuDraft({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
-  const [{ revision, canUndo }] = useState(initial);
-  const changes = useMenuChanges(onClose);
-  const { busy } = changes;
-  const [groups, setGroups] = useState<readonly Group[]>(() =>
-    knownMenu(
-      initial.layout.map((group, key) => ({ ...group, key })),
-      new Set(choices.map(({ id }) => id)),
-    ),
-  );
-  const nextKey = useRef(groups.length);
-  const [notice, setNotice] = useState("");
-  const [invalid, setInvalid] = useState<number | null>(null);
+  const draft = useMenuDraft(initial, choices, onClose);
+  const { groups, named, shown, canAdd, canUndo, busy, invalid, moveGroup, movePage } = draft;
   const formId = useId();
   const form = useRef<HTMLFormElement>(null);
   const focus = useRef<string | null>(null);
   const byId = new Map(choices.map((choice) => [choice.id, choice]));
-  const shown = new Set(groups.flatMap((group) => group.items));
   const more = choices.filter((choice) => !shown.has(choice.id));
-  const named = groups.map(({ title }, index) => ({
-    index,
-    name: title === null ? t("menuEditor.main") : title.trim() || t("menuEditor.untitled"),
-  }));
-  const canAdd = groups.length < MENU_GROUPS_MAX;
-
   // A page that changes lists mounts a new row, so the focus follows it there by its address.
   useLayoutEffect(() => {
     if (!focus.current) return;
@@ -129,55 +108,15 @@ function MenuDraft({
     focus.current = null;
   });
 
-  function change(next: readonly Group[]) {
-    setInvalid(null);
-    setGroups(next);
-  }
-
   function addGroup(page?: string) {
-    if (busy || !canAdd) return;
-    focus.current = `[data-menu-group="${groups.length}"] input`;
-    const added = [...groups, { title: "", items: [], key: nextKey.current++ }];
-    change(page ? placeMenuPage(added, page, { group: groups.length, before: null }) : added);
+    const added = draft.addGroup(page);
+    if (added !== null) focus.current = `[data-menu-group="${added}"] input`;
   }
 
   function removeGroup(index: number) {
-    const [main, ...rest] = groups;
-    const removed = groups[index];
-    if (!main || !removed || index === 0) return;
     focus.current = '[data-action="menu-add-group"]';
-    setNotice(t("menuEditor.ungrouped", { name: named[index]?.name }));
-    change([
-      { ...main, items: [...main.items, ...removed.items] },
-      ...rest.filter((group) => group !== removed),
-    ]);
+    draft.removeGroup(index);
   }
-
-  function moveGroup(from: number, before: number) {
-    const group = groups[from];
-    const next = placeMenuGroup(groups, from, before);
-    if (busy || !group || next === groups) return;
-    setNotice(
-      t("menuEditor.movedGroup", { name: named[from]?.name, position: next.indexOf(group) }),
-    );
-    change(next);
-  }
-
-  const movePage: MovePage = (id, spot) => {
-    const page = byId.get(id);
-    const next = placeMenuPage(groups, id, spot);
-    if (busy || !page || next === groups) return;
-    setNotice(
-      spot
-        ? t("menuEditor.placed", {
-            name: page.title,
-            group: named[spot.group]?.name,
-            position: (next[spot.group]?.items.indexOf(id) ?? 0) + 1,
-          })
-        : t("menuEditor.hidden", { name: page.title }),
-    );
-    change(next);
-  };
 
   /** Moves a page from a control of its row, which keeps the keyboard where the page goes. */
   const send = (id: string, spot: MenuSpot | null, action: string) => {
@@ -187,8 +126,7 @@ function MenuDraft({
   };
 
   const row = (item: Choice) => {
-    const up = menuStep(groups, item.id, "up");
-    const down = menuStep(groups, item.id, "down");
+    const { up, down, groups: others } = draft.movesOf(item.id);
     const hidden = !shown.has(item.id);
     const go = (spot: MenuSpot) => {
       keepFocusAfterMenu();
@@ -198,7 +136,7 @@ function MenuDraft({
     return {
       item,
       hidden,
-      groups: named.filter(({ index }) => !groups[index]?.items.includes(item.id)),
+      groups: others,
       up: up && (() => go(up)),
       down: down && (() => go(down)),
       moveTo: (group: number) => go({ group, before: null }),
@@ -210,13 +148,9 @@ function MenuDraft({
   };
 
   function save() {
-    const result = menuLayoutSchema.safeParse(groups.map(({ title, items }) => ({ title, items })));
-    if (result.success) return changes.save(revision, result.data);
-    const [index, field] = result.error.issues[0]?.path ?? [];
-    if (typeof index === "number" && index > 0 && field === "title") {
-      setInvalid(index);
-      form.current?.querySelector<HTMLInputElement>(`[data-menu-group="${index}"] input`)?.focus();
-    } else setInvalid(0);
+    const at = draft.save();
+    if (at)
+      form.current?.querySelector<HTMLInputElement>(`[data-menu-group="${at}"] input`)?.focus();
   }
 
   return (
@@ -253,7 +187,7 @@ function MenuDraft({
                 variant="quiet"
                 disabled={busy}
                 icon={<Undo2 aria-hidden />}
-                onClick={() => changes.undo(revision)}
+                onClick={draft.undo}
               >
                 {t("menuEditor.undo")}
               </Button>
@@ -263,7 +197,7 @@ function MenuDraft({
               variant="quiet"
               disabled={busy}
               icon={<RotateCcw aria-hidden />}
-              onClick={() => changes.save(revision, null)}
+              onClick={draft.reset}
             >
               {t("menuEditor.reset")}
             </Button>
@@ -282,7 +216,7 @@ function MenuDraft({
         noValidate
       >
         <p role="status" className="sr-only">
-          {notice}
+          {draft.notice}
         </p>
         <fieldset
           disabled={busy}
@@ -306,9 +240,7 @@ function MenuDraft({
                     index={index}
                     name={named[index]?.name ?? ""}
                     invalid={invalid === index && index > 0}
-                    rename={(title) =>
-                      change(groups.map((each) => (each === group ? { ...group, title } : each)))
-                    }
+                    rename={(title) => draft.rename(index, title)}
                     remove={() => removeGroup(index)}
                     up={index > 1 ? () => moveGroup(index, index - 1) : null}
                     down={
@@ -359,7 +291,7 @@ function MenuGroup({
   down,
   children,
 }: {
-  group: Group;
+  group: MenuDraftGroup;
   index: number;
   name: string;
   invalid: boolean;

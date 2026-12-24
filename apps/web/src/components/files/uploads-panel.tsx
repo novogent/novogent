@@ -1,5 +1,6 @@
 import { UPLOAD_MAX_BYTES } from "@novogent/api/schemas/files";
-import { fileSize, type UploadItem } from "@novogent/core";
+import type { UploadItem } from "@novogent/core";
+import { useUploadWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -8,28 +9,10 @@ import { RotateCw, X } from "lucide-react";
 import { uploads, useUploads } from "./shared";
 
 function UploadRow({ item }: { item: UploadItem }) {
-  const { t, i18n } = useTranslation();
-  const size = (bytes: number) => fileSize(bytes, i18n.language);
+  const { t } = useTranslation();
+  const words = useUploadWords();
   const share = item.size === 0 ? 1 : item.sent / item.size;
   const over = item.state === "done" || item.state === "failed" || item.state === "cancelled";
-  const said =
-    item.state === "queued"
-      ? t("files.uploads.queued")
-      : item.state === "sending"
-        ? t("files.uploads.sending", { sent: size(item.sent), size: size(item.size) })
-        : item.state === "waiting"
-          ? t("files.uploads.waiting")
-          : item.state === "done"
-            ? t("files.uploads.done")
-            : item.state === "cancelled"
-              ? t("files.uploads.cancelled")
-              : item.failure === "too-large"
-                ? t("files.uploads.tooLarge")
-                : item.failure === "not-allowed"
-                  ? t("files.uploads.notAllowed")
-                  : item.failure === "gone"
-                    ? t("files.uploads.gone")
-                    : t("files.uploads.connection");
   return (
     <li
       data-upload={item.name}
@@ -45,7 +28,7 @@ function UploadRow({ item }: { item: UploadItem }) {
               item.state === "failed" ? "text-danger" : "text-ink-2",
             )}
           >
-            {said}
+            {words(item)}
           </span>
         </span>
         {item.state === "failed" || item.state === "cancelled" ? (

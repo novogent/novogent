@@ -1,6 +1,7 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { HandedOver as HandedFiles } from "@novogent/api/schemas/files";
 import { fileSize } from "@novogent/core";
+import { useFileBots, useFileTime } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -14,7 +15,6 @@ import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states
 import { orpc } from "@/utils/orpc";
 
 import { FileTile } from "./entries";
-import { useFileBots, useFileTime } from "./shared";
 
 type HandedFile = HandedFiles["files"][number];
 

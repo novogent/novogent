@@ -1,3 +1,4 @@
+import { useJoinNames, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Skeleton, SkeletonGroup } from "@novogent/ui/components/skeleton";
@@ -8,8 +9,6 @@ import { BotFace } from "@/components/bot-face";
 import { EmptyState } from "@/components/states";
 
 import { FaceRow } from "./faces";
-import type { MemberView } from "./members";
-import { useJoinNames } from "./members";
 
 /** A group with nothing said yet: its members together, and a first message to send. */
 export function RoomEmpty({

@@ -1,62 +1,11 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { BoardCard, CardStatus } from "@novogent/api/schemas/board";
-import { dateFormat, dayKey, relativeTime } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
 import { ChevronsDown, ChevronsUp, Check, Infinity as GoalIcon, MessageSquare } from "lucide-react";
-import { useMemo } from "react";
 
 import { BotFace } from "@/components/bot-face";
-import { useRosterWords } from "@/components/roster/words";
-
-const TODAY: ReadonlySet<string> = new Set(["now", "minutes", "hours"]);
-
-/**
- * When something on the board happened, as the boards write it: the clock for today, otherwise the
- * day (`day`) or the day and the clock (`stamp`, for comments and history); `card` is the moment a
- * card shows: when it finished, when its current attempt started, or when it was opened.
- */
-export function useWhen() {
-  const { t, i18n } = useTranslation();
-  const words = useRosterWords();
-  const language = i18n.language;
-  return useMemo(() => {
-    const clock = dateFormat(language, { hour: "2-digit", minute: "2-digit" });
-    const today = (at: number, now: number) => TODAY.has(relativeTime(at, now).unit);
-    const day = (at: number) => {
-      const now = Date.now();
-      return today(at, now) ? clock.format(at) : words.time(at, now);
-    };
-    const stamp = (at: number) => {
-      const now = Date.now();
-      return today(at, now)
-        ? clock.format(at)
-        : t("board.dayAt", { day: words.time(at, now), time: clock.format(at) });
-    };
-    // A weekday leads the Turkish line in lower case ("salı açıldı"); a line starts with a capital.
-    const capital = (line: string) => line.charAt(0).toLocaleUpperCase(language) + line.slice(1);
-    const coming = dateFormat(language, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    /** A moment still to come: the clock for later today, the day with it otherwise. */
-    const ahead = (at: number) => (dayKey(at) === dayKey(Date.now()) ? clock : coming).format(at);
-    const card = (card: BoardCard): string | null => {
-      if (card.status === "scheduled" && card.until)
-        return capital(t("board.comesBackAt", { time: ahead(card.until) }));
-      if (card.status === "done" && card.completedAt)
-        return capital(t("board.finishedAt", { time: day(card.completedAt) }));
-      if (card.status === "running" && card.startedAt)
-        return capital(t("board.startedAt", { time: day(card.startedAt) }));
-      return card.createdAt ? capital(t("board.openedAt", { time: day(card.createdAt) })) : null;
-    };
-    return { day, stamp, ahead, card };
-  }, [language, t, words]);
-}
 
 /**
  * Where a card stands, as a mark before its column's name: a check once done, a filled dot while a

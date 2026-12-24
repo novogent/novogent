@@ -1,36 +1,33 @@
-import { UNAVAILABLE_COMMANDS, type AskAnswer, type ChatEvent } from "@novogent/api/schemas/chat";
-import { noteQuote, splitNoteQuote } from "@novogent/api/schemas/lookout";
+import { noteQuote } from "@novogent/api/schemas/lookout";
 import type { ChatPin } from "@novogent/api/schemas/pins";
 import {
-  chatMarkdown,
   bySomeoneElse,
   withQuotes,
   findIn,
   lastUserRow,
   looseAsks,
   looseConnections,
-  parseSlash,
   reactionExpression,
   readerOf,
-  mayChangeFiles,
-  replyCheckpoints,
-  previewPaths,
   startHit,
   stepHit,
-  threadWithoutCallMarks,
-  timeHeader,
-  timeline,
-  useBotChat,
   viewerOf,
-  type BotState,
-  type Receipt,
-  type StagedFile,
   type TimelineEntry,
 } from "@novogent/core";
+import {
+  type ChatNotice,
+  SnapshotsContext,
+  useChatCompose,
+  useChatRoom,
+  useChatStatus,
+  useFaceState,
+  useSendProblem,
+  useTranscript,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { hueForBot, type BotFaceState } from "@novogent/tokens";
+import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   lazy,
   Suspense,
@@ -55,23 +52,17 @@ import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
 import { TopicAudience } from "@/components/group/audience";
 import { OwnTopicReaders } from "@/components/group/readers-choice";
-import { useRefreshTopics } from "@novogent/core/queries";
-import {
-  useAudience,
-  useBranchTopic,
-  useStartTopic,
-  useTopic,
-} from "@/components/topics/use-topics";
+import { useBranchTopic, useStartTopic, useTopic } from "@/components/topics/use-topics";
 import { authClient } from "@/lib/auth-client";
 import { useSentFrom } from "@/lib/sent-from";
 import { useDraft } from "@/lib/use-draft";
-import { client, orpc } from "@/utils/orpc";
+import { orpc } from "@/utils/orpc";
 
 import "./chat.css";
 import { AskCard } from "./ask-card";
 import { BranchContext } from "./branch";
 import { ChatBar } from "./chat-bar";
-import { Composer, type ComposerHandle, type SendWay } from "./composer";
+import { Composer, type ComposerHandle } from "./composer";
 import { shortName } from "./composer-parts";
 import { AskFirstChip, AskFirstItems, ConnectionsItem, useConnectionsNote } from "./composer-tools";
 import { ContextMeter } from "./context-meter";
@@ -100,9 +91,7 @@ import { usePaneId } from "./pane";
 import { PanelFileContext, panelFileName, type PanelFile, type PanelItem } from "./panel-file";
 import { ChatRunsContext, PanelRunContext, type PanelRun } from "./panel-run";
 import { useChatPanel, type PanelTab } from "./panel-state";
-import { snapshotKeys, SnapshotsContext, type Snapshots } from "./restore";
 import { ChatTray } from "./chat-tray";
-import { useChatWords } from "./words";
 
 // Sheets a person opens now and then load on first use, so the chat itself starts lighter.
 const ModelSheet = lazy(() =>
@@ -157,10 +146,8 @@ export function ChatScreen({
   /** Offers to open another chat beside this one, while there is room for one more. */
   onOpenBeside?: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const { step: stepWords } = useChatWords();
+  const { t } = useTranslation();
   const dockId = usePaneId("chat-dock");
-  const queryClient = useQueryClient();
   const wide = useWide();
   const online = useOnline();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
@@ -173,7 +160,6 @@ export function ChatScreen({
   const offline = bot?.machine?.state === "offline";
   const name = bot?.name ?? botId;
   const hue = hueForBot(bot ?? { id: botId });
-  const at = useMemo(() => (topic ? { botId, topic } : { botId }), [botId, topic]);
   const draftKey = topic ? `${botId}/${topic}` : botId;
   // Wide and alone, the panel docks beside the chat; beside another chat or on a phone it is a drawer.
   const docked = wide && !pane;
@@ -206,9 +192,6 @@ export function ChatScreen({
   const openRun = panelRun?.chat === draftKey ? panelRun : null;
   // A picture opens in the lightbox on every device; the panel reads every other file.
   const [picture, setPicture] = useState<{ chat: string; file: PanelFile } | null>(null);
-  // The lookout note the person put in the message box, kept to the chat it was taken in; it goes
-  // with the message while the box still opens with its quote.
-  const [carriedAt, setCarriedAt] = useState<{ chat: string; id: string } | null>(null);
   const showFile = useCallback(
     (file: PanelItem | null) => {
       if (file === null) return setPanelFile(null);
@@ -240,38 +223,6 @@ export function ChatScreen({
   const topicTitle = useTopic(botId, topic)?.title ?? null;
   const branch = useBranchTopic(botId, topic);
 
-  const refreshTopics = useRefreshTopics();
-  const onEvent = useCallback(
-    (event: ChatEvent) => {
-      // The lists put the topic active last on top, so it moves up as its turn starts.
-      if (topic && (event.type === "turn.start" || event.type === "turn.end"))
-        void refreshTopics(botId);
-      if (event.type === "notice") {
-        const id = `hermes-notice:${event.key}`;
-        const show =
-          event.level === "error" ? toast.error : event.level === "warning" ? toast.warning : toast;
-        show(event.text, { id, ...(event.ttlMs ? { duration: event.ttlMs } : {}) });
-      } else if (event.type === "notice.clear") {
-        toast.dismiss(`hermes-notice:${event.key}`);
-      } else if (event.type === "turn.end" || event.type === "step.end") {
-        void queryClient.invalidateQueries({
-          queryKey: orpc.bots.processes.key({ input: at }),
-        });
-        if (event.type === "turn.end")
-          void queryClient.invalidateQueries({
-            queryKey: orpc.checkpoints.list.key({ input: at }),
-          });
-      } else if (event.type === "refresh") {
-        // A restore made from another app took a reply out of the history and left its record.
-        for (const queryKey of snapshotKeys()) void queryClient.invalidateQueries({ queryKey });
-      } else if (event.type === "info" && event.askFirst !== undefined) {
-        void queryClient.invalidateQueries({
-          queryKey: orpc.bots.askFirst.key({ input: at }),
-        });
-      }
-    },
-    [queryClient, at, botId, topic, refreshTopics],
-  );
   // Several people may share the chat: their messages carry their names, and only the reader's own
   // can be edited, taken back or sent again.
   const user = authClient.useSession().data?.user;
@@ -279,87 +230,37 @@ export function ChatScreen({
     () => (user ? readerOf({ id: user.id, name: user.name }) : null),
     [user?.id, user?.name],
   );
-  const audience = useAudience(botId, topic);
+  const { may } = useBotRights(botId);
+  const manages = may("manage");
   const sentFrom = useSentFrom();
-  const chat = useBotChat({
-    client,
-    botId,
-    topic,
-    onEvent,
-    reader,
-    audience: audience?.revision ?? null,
-    onAudienceChanged: () => void refreshTopics(botId),
-    sentFrom,
-  });
-  // The pause and the budgets as the server keeps them win over a refused send, so a company or a
-  // Bot let work again since shows no stop; before they load, the refusal names what held it.
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const paused = budget.data ? budget.data.paused !== null : chat.error === "paused";
-  const stoppedBy = budget.data
-    ? (budget.data.bots.find((each) => each.botId === botId)?.stoppedBy ?? null)
-    : chat.error === "budget_bot"
-      ? "bot"
-      : chat.error === "budget_team"
-        ? "team"
-        : chat.error === "budget_company"
-          ? "company"
-          : chat.error === "budget_plan"
-            ? "plan"
-            : null;
-  // A routine that shows its results as cards keeps them out of the chat's history; its runs are
-  // read beside it and drawn where each ended. Topics hold no routine results.
-  const runs = useQuery({
-    ...orpc.routines.recentRuns.queryOptions({ input: { botId, limit: 80 } }),
-    enabled: !topic,
-    refetchInterval: (query) =>
-      query.state.data?.some((run) => run.outcome === "running") ? 5_000 : 30_000,
-    meta: { ownErrorState: true },
-  });
-  // While older history is still to load, a run or a restore older than what is shown waits for it.
-  const since = useMemo(() => {
-    const first = chat.items.find((item) => item.at !== null)?.at ?? null;
-    return chat.cursor !== null && first !== null ? first * 1000 : null;
-  }, [chat.items, chat.cursor]);
-  const chatRuns = useMemo(() => {
-    const listed = topic ? [] : (runs.data ?? []);
-    return since === null
-      ? listed
-      : listed.filter((run) => (run.endedAt ?? run.startedAt ?? 0) >= since);
-  }, [topic, runs.data, since]);
-  const restoreList = useQuery({
-    ...orpc.checkpoints.restores.queryOptions({ input: at }),
-    meta: { ownErrorState: true },
-  });
-  const restores = useMemo(() => {
-    const listed = restoreList.data ?? [];
-    return since === null ? listed : listed.filter((restore) => restore.at >= since);
-  }, [restoreList.data, since]);
-  const entries = useMemo(
-    () => threadWithoutCallMarks(timeline(chat, chatRuns, restores)),
-    [chat, chatRuns, restores],
-  );
-  // Hermes's snapshots are read once a finished reply in view may have changed files.
-  const changedFiles = useMemo(
-    () =>
-      entries.some((entry) => entry.kind === "turn" && !entry.live && mayChangeFiles(entry.groups)),
-    [entries],
-  );
-  const snapshotList = useQuery({
-    ...orpc.checkpoints.list.queryOptions({ input: at }),
-    enabled: changedFiles,
-    meta: { ownErrorState: true },
-  });
+  const {
+    chat,
+    audience,
+    refreshAudience,
+    paused,
+    stoppedBy,
+    chatRuns,
+    entries,
+    busy,
+    snapshots,
+    previewChat,
+    turnsDone,
+    askFirst,
+    askFirstShown,
+    setAskFirst,
+    processes,
+    stopProcess,
+    commands,
+    respond,
+    helpers,
+  } = useChatRoom({ botId, topic, name, reader, manages, sentFrom, onNotice: showNotice });
   // The thread draws from deferred copies, in slices between other work: a long chat opening, or a
   // change every turn reads, never holds the page still while it redraws.
   const drawn = useDeferredValue(entries);
 
-  const { text: draft, setText: setDraft, quotes, setQuotes } = useDraft(draftKey, initialText);
-  const carried = carriedAt?.chat === draftKey && splitNoteQuote(draft) ? carriedAt : null;
+  const kept = useDraft(draftKey, initialText);
+  const { text: draft, setText: setDraft, quotes, setQuotes } = kept;
 
-  /** A stored message (`rowId`) or a queued one (`queued`, its pending id) being edited. */
-  const [editing, setEditing] = useState<
-    { rowId: number; before: string } | { queued: string; before: string } | null
-  >(null);
   const [finding, setFinding] = useState(false);
   const [modelOpen, setModelOpen] = useState(false);
   const [modelQuery, setModelQuery] = useState("");
@@ -378,85 +279,8 @@ export function ChatScreen({
   const composer = useRef<ComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const pins = useChatPins(botId, topic);
-  // Each finished turn may have rewritten a preview's file (a preview's prompt is answered that way).
-  const [turnsDone, setTurnsDone] = useState(0);
-  const hadTurn = useRef(false);
-  useEffect(() => {
-    if (chat.turn) hadTurn.current = true;
-    else if (hadTurn.current) {
-      hadTurn.current = false;
-      setTurnsDone((done) => done + 1);
-    }
-  }, [chat.turn]);
-  const paths = useMemo(
-    () =>
-      previewPaths([
-        ...chat.items.map((item) => (item.kind === "message" ? item.previews : undefined)),
-        ...(topic ? [] : (runs.data ?? [])).map((run) => run.previews),
-        chat.previews,
-      ]),
-    [chat.items, chat.previews, runs.data, topic],
-  );
-  const previewChat = useMemo(
-    () => ({
-      botId,
-      paths,
-      botName: name,
-      version: turnsDone,
-      reports: true,
-      onSend: (prompt: string) =>
-        client.bots
-          .send({
-            ...at,
-            text: prompt,
-            hidden: true,
-            ...(chat.audience === null ? {} : { audience: chat.audience }),
-          })
-          .then(() => undefined),
-    }),
-    [botId, at, name, paths, turnsDone, chat.audience],
-  );
-  const askFirst = useQuery({
-    ...orpc.bots.askFirst.queryOptions({ input: at }),
-    enabled: chat.loaded,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-  const { may } = useBotRights(botId);
-  const manages = may("manage");
-  // Only someone who manages the Bot lets it stop asking, so anyone else sees the choice once it is
-  // off, to turn asking back on.
-  const askFirstShown = askFirst.data === "on" && !manages ? null : (askFirst.data ?? null);
-  const processes = useQuery({
-    ...orpc.bots.processes.queryOptions({ input: at }),
-    enabled: chat.connected,
-    refetchInterval: chat.turn ? 5_000 : 20_000,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
   const connections = useConnectionsNote(botId);
   const talks = may("message");
-  const commands = useQuery({
-    ...orpc.bots.commands.queryOptions({ input: at }),
-    enabled: chat.loaded,
-    staleTime: 5 * 60_000,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-
-  const busy = chat.turn !== null || chat.state === "thinking" || chat.state === "working";
-  const snapshots = useMemo<Snapshots>(
-    () => ({
-      botId,
-      topic: topic ?? null,
-      enabled: snapshotList.data?.enabled ?? null,
-      byReply: snapshotList.data
-        ? replyCheckpoints(entries, snapshotList.data.checkpoints)
-        : new Map(),
-      running: busy,
-    }),
-    [botId, topic, snapshotList.data, entries, busy],
-  );
   // How its face takes a reaction the person gives it.
   const [playing, setPlaying] = useState<FacePlay | null>(null);
   const faceState = useFaceState(
@@ -464,19 +288,7 @@ export function ChatScreen({
     draft.length > 0,
     !offline && (chat.connected || !chat.loaded),
   );
-  const liveStep = useMemo(() => {
-    const steps = chat.turn ? Object.values(chat.turn.steps) : [];
-    return steps.reverse().find((step) => step.status === "running");
-  }, [chat.turn]);
-  const status =
-    faceState === "working" && liveStep
-      ? (() => {
-          const { words, detail } = stepWords(liveStep, "running");
-          return [words, detail].filter(Boolean).join(" · ");
-        })()
-      : faceState === "idle" || faceState === "typing"
-        ? (bot?.description ?? "")
-        : t(`botState.${faceState}`);
+  const { status, activity } = useChatStatus(chat.turn?.steps, faceState, bot?.description ?? "");
   const voice = useChatVoice({
     botId,
     topic,
@@ -486,11 +298,10 @@ export function ChatScreen({
     entries,
     draft,
     composer,
-    activity: faceState === "working" && liveStep ? status : null,
+    activity,
     wide,
   });
 
-  const helpers = useMemo(() => Object.values(chat.helpers), [chat.helpers]);
   const editableRow = useMemo(() => lastUserRow(entries), [entries]);
 
   // Long chats draw a window near the end; "Earlier" widens it, then reads older pages. The window
@@ -570,33 +381,7 @@ export function ChatScreen({
   };
 
   // Callbacks the thread's memoized rows take are kept stable, so a streaming reply redraws only itself.
-  const { asks, respond: answerAsk, react, retry, withdraw, setAskFirst: switchAskFirst } = chat;
-  const respond = useCallback(
-    async (askId: string, answer: AskAnswer, receipt: Receipt) => {
-      const ask = asks.find((each) => each.id === askId);
-      if (!ask) return;
-      await answerAsk(ask, answer, receipt);
-    },
-    [asks, answerAsk],
-  );
-  const setAskFirst = useCallback(
-    (on: boolean) => {
-      switchAskFirst(on).then(
-        () => {
-          void askFirst.refetch();
-          if (!on) {
-            toast(t("asks.stopAsking.done", { name }), {
-              action: { label: t("asks.stopAsking.resume"), onClick: () => setAskFirst(true) },
-            });
-          }
-        },
-        () => toast.error(t("asks.stopAsking.failed")),
-      );
-    },
-    [switchAskFirst, askFirst, t, name],
-  );
-  const draftRef = useRef(draft);
-  draftRef.current = draft;
+  const { react } = chat;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
   const quoting = useQuotes({
     thread: scroller,
@@ -644,196 +429,24 @@ export function ChatScreen({
     ],
   );
   const drawnCtx = useDeferredValue(ctx);
-  const onEdit = useCallback((entry: Extract<TimelineEntry, { kind: "user" }>) => {
-    if (entry.rowId === null) return;
-    setEditing({ rowId: entry.rowId, before: draftRef.current });
-    composer.current?.setText(entry.text);
-  }, []);
-  const onRetry = useCallback((id: string) => void retry(id), [retry]);
-  const onTakeBack = useCallback(
-    (id: string) => {
-      withdraw(id).then(
-        (text) => {
-          if (text === null) toast(t("chat.queueStarted"));
-          else composer.current?.setText(text);
-        },
-        () => toast.error(t("chat.takeBackFailed")),
-      );
-    },
-    [withdraw, t],
-  );
-  const { editQueued, sendQueuedNow } = chat;
-  const onQueued = useCallback(
-    (id: string, change: "edit" | "now") => {
-      if (change === "edit") {
-        const message = chat.pending.find((each) => each.id === id);
-        if (!message) return;
-        setEditing({ queued: id, before: draftRef.current });
-        composer.current?.setText(message.text);
-        return;
-      }
-      sendQueuedNow(id).then(
-        (taken) => {
-          if (!taken) toast(t("chat.queueStarted"));
-        },
-        () => toast.error(t("chat.queueChangeFailed")),
-      );
-    },
-    [chat.pending, sendQueuedNow, t],
-  );
-
-  const submit = useCallback(
-    (text: string, files: StagedFile[], how?: SendWay) => {
-      const trimmed = text.trim();
-      if (editing && "queued" in editing) {
-        const { queued, before } = editing;
-        setEditing(null);
-        setDraft(before);
-        editQueued(queued, trimmed).then(
-          (taken) => {
-            if (taken) return;
-            toast(t("chat.editStarted"));
-            setDraft(trimmed);
-          },
-          () => {
-            toast.error(t("chat.queueChangeFailed"));
-            setEditing({ queued, before });
-            setDraft(trimmed);
-          },
-        );
-        return;
-      }
-      if (editing) {
-        const { rowId, before } = editing;
-        setEditing(null);
-        setDraft(before);
-        chat.resend(rowId, trimmed).catch(() => {
-          toast.error(t("chat.composer.editFailed"));
-          setEditing({ rowId, before });
-          setDraft(trimmed);
-        });
-        return;
-      }
-      // What was quoted goes with the words, and comes back with them when they did not go out.
-      const clear = () => {
-        setDraft("");
-        setQuotes(() => []);
-      };
-      const restore = () => {
-        setDraft(trimmed);
-        setQuotes(() => quotes);
-      };
-      const background = (request: string, staged: StagedFile[] = []) => {
-        clear();
-        chat.background(withQuotes(quotes, request), staged).catch(() => {
-          toast.error(t("chat.backgroundFailed"));
-          restore();
-        });
-      };
-      if (how === "background") {
-        background(trimmed, files);
-        return;
-      }
-      const slash = files.length === 0 ? parseSlash(trimmed) : null;
-      const known =
-        slash &&
-        (slash.name === "goal" ||
-          slash.name === "btw" ||
-          slash.name === "background" ||
-          slash.name === "bg" ||
-          slash.name === "stop" ||
-          slash.name === "model" ||
-          commands.data?.some((c) => c.name === slash.name));
-      if (slash && known) {
-        const takesText = ["goal", "btw", "background", "bg"].includes(slash.name);
-        if (takesText && !slash.arg) {
-          toast(t("chat.commands.needsText", { name: slash.name }));
-          return;
-        }
-        if (slash.name === "model" && !manages) {
-          toast(t("botPage.notGiven.title", { name }), {
-            description: t("botPage.notGiven.body"),
-          });
-          return;
-        }
-        setDraft("");
-        if (slash.name === "stop") {
-          void chat.stop();
-        } else if (slash.name === "model") {
-          openModel(slash.arg);
-        } else if (slash.name === "background" || slash.name === "bg") {
-          background(slash.arg);
-        } else if (slash.name === "btw") {
-          clear();
-          chat.aside(withQuotes(quotes, slash.arg)).catch(() => {
-            toast.error(t("chat.commands.failed", { name: slash.name }));
-            restore();
-          });
-        } else {
-          chat.command(slash.name, slash.arg).then(
-            (result) => {
-              if (result.action === "send") void chat.send(result.text);
-              else if (result.action === "prefill") composer.current?.setText(result.text);
-            },
-            () => {
-              toast.error(t("chat.commands.failed", { name: slash.name }));
-              setDraft(trimmed);
-            },
-          );
-        }
-        return;
-      }
-      if (slash && UNAVAILABLE_COMMANDS.has(slash.name)) {
-        toast(t("chat.commands.unavailable", { name: slash.name }));
-        return;
-      }
-      clear();
-      stick();
-      setCarriedAt(null);
-      // A carried note is read from the start of the message, so the quotes come after it.
-      const whole = carried
-        ? [trimmed, withQuotes(quotes, "")].filter(Boolean).join("\n\n")
-        : withQuotes(quotes, trimmed);
-      void chat.send(whole, files, {
-        ...(how ? { how } : {}),
-        ...(carried ? { note: carried.id } : {}),
-      });
-    },
-    [
-      editing,
-      chat,
-      editQueued,
-      commands.data,
-      setDraft,
-      quotes,
-      setQuotes,
-      t,
-      openModel,
-      manages,
-      name,
-      stick,
-      botId,
-      topic,
-      carried,
-    ],
-  );
-
-  const transcript = useCallback(() => {
-    const words = {
-      title: t("chat.menu.title", { name }),
-      you: t("chat.you"),
-      bot: name,
-      when: (at: number) => {
-        const { day, time } = timeHeader(at, Date.now(), i18n.language, {
-          today: t("chat.today"),
-          yesterday: t("chat.yesterday"),
-        });
-        return `${day} ${time}`;
-      },
-      attachment: (file: string) => t("chat.menu.attached", { name: file }),
-    };
-    return { title: words.title, text: chatMarkdown(entries, words) };
-  }, [entries, name, t, i18n.language]);
+  const putDraft = useCallback((text: string) => composer.current?.setText(text), []);
+  const compose = useChatCompose({
+    chatKey: draftKey,
+    chat,
+    draft: kept,
+    commands,
+    manages,
+    put: putDraft,
+    onSent: stick,
+    onModel: openModel,
+    onModelRefused: () =>
+      void toast(t("botPage.notGiven.title", { name }), {
+        description: t("botPage.notGiven.body"),
+      }),
+  });
+  const { editing, leaveEdit } = compose;
+  const transcript = useTranscript(name, entries);
+  const problem = useSendProblem(chat.error, name);
 
   // Keyboard: Esc closes the top layer before it stops a reply; ⌘/Ctrl+F finds; typing goes to the composer.
   const keysHere = !pane || pane.active;
@@ -846,7 +459,7 @@ export function ChatScreen({
         if (layer || finding) return;
         if (editing) {
           event.preventDefault();
-          setEditing(null);
+          leaveEdit();
         } else if (busy) {
           event.preventDefault();
           void chat.stop();
@@ -873,7 +486,7 @@ export function ChatScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [keysHere, finding, editing, busy, chat, openFind]);
+  }, [keysHere, finding, editing, leaveEdit, busy, chat, openFind]);
 
   const onDrop = (event: DragEvent) => {
     event.preventDefault();
@@ -889,12 +502,6 @@ export function ChatScreen({
   const empty = chat.loaded && entries.length === 0;
   // Bones stay until the first draw of a loaded history lands, so the screen never goes blank.
   const drawing = chat.loaded && drawn.length === 0 && entries.length > 0;
-  const backgroundHelpers = helpers.filter(
-    (helper) => !chat.turn || helper.turnAt !== chat.turn.startedAt,
-  );
-  const turnHelpers = helpers.filter(
-    (helper) => chat.turn && helper.turnAt === chat.turn.startedAt,
-  );
 
   const panelProps = {
     botId,
@@ -902,7 +509,7 @@ export function ChatScreen({
     name,
     busy,
     info: chat.info,
-    askFirst: askFirst.data ?? null,
+    askFirst,
     onNewTopic: startTopic,
     pins: pins.pins,
     pinsFailed: pins.failed,
@@ -1025,11 +632,11 @@ export function ChatScreen({
                     ctx={drawnCtx}
                     editableRow={busy ? null : editableRow}
                     reader={reader}
-                    editingRow={editing && "rowId" in editing ? editing.rowId : null}
-                    onEdit={onEdit}
-                    onRetry={onRetry}
-                    onTakeBack={onTakeBack}
-                    onQueued={onQueued}
+                    editingRow={compose.editingRow}
+                    onEdit={compose.edit}
+                    onRetry={compose.retry}
+                    onTakeBack={compose.takeBack}
+                    onQueued={compose.changeQueued}
                     from={from}
                     hasEarlier={from > 0 || chat.cursor !== null}
                     loadingEarlier={chat.loadingOlder}
@@ -1040,12 +647,8 @@ export function ChatScreen({
               </PinsProvider>
             )}
             <div className="mt-6 flex flex-col gap-3 empty:hidden">
-              {turnHelpers.length ? (
-                <HelperCards helpers={turnHelpers} onStop={chat.stopHelper} />
-              ) : null}
-              {backgroundHelpers.some((h) => h.status === "running" || h.status === "queued") ? (
-                <HelperCards helpers={backgroundHelpers} onStop={chat.stopHelper} />
-              ) : null}
+              <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
+              <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
               {chat.ended?.status === "interrupted" && !chat.ended.quiet && !chat.turn ? (
                 <QuietNote>{t("chat.stopped")}</QuietNote>
               ) : null}
@@ -1066,18 +669,8 @@ export function ChatScreen({
                 <PausedNotice />
               ) : stoppedBy ? (
                 <BudgetNote by={stoppedBy} name={name} />
-              ) : chat.error === "send_failed" ? (
-                <ErrorNote text={t("chat.sendFailed")} />
-              ) : chat.error === "not_taken" ? (
-                <ErrorNote text={t("chat.notTaken", { name })} />
-              ) : chat.error === "audience_changed" ? (
-                <ErrorNote text={t("groups.people.changed")} />
-              ) : chat.error === "not_kept_apart" ? (
-                <ErrorNote text={t("chat.notKeptApart", { name })} />
-              ) : chat.error === "other_computer" ? (
-                <ErrorNote text={t("chat.otherComputer", { name })} />
-              ) : chat.error && chat.error !== "paused" && !chat.error.startsWith("budget_") ? (
-                <ErrorNote text={t("chat.failed", { name })} detail={chat.error} />
+              ) : problem ? (
+                <ErrorNote {...problem} />
               ) : null}
               {looseAsks(chat).map((ask) => (
                 <AskCard
@@ -1131,15 +724,8 @@ export function ChatScreen({
             {(!chat.connected && chat.loaded) || !online ? (
               <ConnectionLine online={online} />
             ) : null}
-            {processes.data?.length ? (
-              <RunningCommands
-                processes={processes.data}
-                onStop={(id) =>
-                  client.bots
-                    .stopProcess({ ...at, processId: id })
-                    .then(() => void processes.refetch())
-                }
-              />
+            {processes.length ? (
+              <RunningCommands processes={processes} onStop={stopProcess} />
             ) : null}
             <ChatTray
               key={botId}
@@ -1147,7 +733,7 @@ export function ChatScreen({
               main={bot?.isDefault === true}
               lookout={{
                 note: lookoutChoice.on ? chat.lookout : null,
-                carrying: carried !== null,
+                carrying: compose.carrying,
                 botName: name,
                 open: chat.openNote,
                 explain: chat.explainNote,
@@ -1161,7 +747,7 @@ export function ChatScreen({
                       tag: t(`chat.lookout.${note.tag}`),
                     }),
                   );
-                  setCarriedAt({ chat: draftKey, id: note.id });
+                  compose.carry(note.id);
                   return true;
                 },
                 turnOff: () => {
@@ -1175,7 +761,7 @@ export function ChatScreen({
                 botId={botId}
                 topic={topic}
                 audience={audience}
-                onChanged={() => void refreshTopics(botId)}
+                onChanged={refreshAudience}
               />
             ) : topic && empty ? (
               <OwnTopicReaders botId={botId} topic={topic} keep={draft.trim() !== ""} />
@@ -1192,16 +778,12 @@ export function ChatScreen({
               quotes={quoting.strip}
               busy={busy}
               working={busy}
-              editing={editing !== null}
-              onStopEditing={() => {
-                const before = editing?.before ?? "";
-                setEditing(null);
-                setDraft(before);
-              }}
-              commands={commands.data ?? []}
+              editing={editing}
+              onStopEditing={compose.stopEditing}
+              commands={commands}
               {...(chat.info.busyInput ? { busyInput: chat.info.busyInput } : {})}
               upload={chat.upload}
-              onSubmit={submit}
+              onSubmit={compose.submit}
               onStop={() => void chat.stop()}
               addItems={
                 <>
@@ -1315,19 +897,16 @@ export function ChatScreen({
   );
 }
 
-/** The header face: the chat's state, "done" for 1.6 s after a turn, "typing" while the person writes. */
-function useFaceState(state: BotState, typing: boolean, reachable: boolean): BotFaceState {
-  const [settled, setSettled] = useState(true);
-  useEffect(() => {
-    if (state !== "done") return;
-    setSettled(false);
-    const timer = setTimeout(() => setSettled(true), 1600);
-    return () => clearTimeout(timer);
-  }, [state]);
-  if (!reachable) return "offline";
-  if (state === "done") return settled ? (typing ? "typing" : "idle") : "done";
-  if (state === "idle" && typing) return "typing";
-  return state;
+/** Hermes's own lines over the chat, each as one toast that its key replaces or takes away. */
+function showNotice(event: ChatNotice): void {
+  const id = `hermes-notice:${event.key}`;
+  if (event.type === "notice.clear") {
+    toast.dismiss(id);
+    return;
+  }
+  const show =
+    event.level === "error" ? toast.error : event.level === "warning" ? toast.warning : toast;
+  show(event.text, { id, ...(event.ttlMs ? { duration: event.ttlMs } : {}) });
 }
 
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -1,5 +1,6 @@
 import type { ChatInfo } from "@novogent/api/schemas/chat";
 import { fullness } from "@novogent/core";
+import { useSummarize } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import {
@@ -9,10 +10,7 @@ import {
   PopoverTrigger,
 } from "@novogent/ui/components/popover";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation } from "@tanstack/react-query";
 import { MessageSquarePlus } from "lucide-react";
-
-import { orpc } from "@/utils/orpc";
 
 /** From this share the chat is close to summarizing its earliest messages. */
 const NEARLY_FULL = 85;
@@ -55,19 +53,13 @@ export function SummarizeNow({
   name: string;
 }) {
   const { t } = useTranslation();
-  const summarize = useMutation(orpc.bots.summarize.mutationOptions());
-  const failed = summarize.data?.summarized === false || summarize.isError;
+  const { run, pending, failed } = useSummarize(botId, topic);
   return (
     <span className="flex flex-col items-start gap-1">
-      <Button
-        data-summarize
-        disabled={busy}
-        busy={summarize.isPending}
-        onClick={() => summarize.mutate(topic ? { botId, topic } : { botId })}
-      >
-        {summarize.isPending ? t("chat.info.summarizing") : t("chat.info.summarize")}
+      <Button data-summarize disabled={busy} busy={pending} onClick={run}>
+        {pending ? t("chat.info.summarizing") : t("chat.info.summarize")}
       </Button>
-      {busy && !summarize.isPending ? (
+      {busy && !pending ? (
         <span className="text-footnote text-ink-2">{t("chat.info.summarizeBusy", { name })}</span>
       ) : failed ? (
         <span role="alert" className="text-footnote text-danger">

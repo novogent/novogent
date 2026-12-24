@@ -1,40 +1,10 @@
 import type { PlanWindow } from "@novogent/api/schemas/accounts";
-import {
-  daysBetween,
-  PLAN_LOW_BELOW,
-  planSummary,
-  resetWhen,
-  type ResetWhen,
-} from "@novogent/core";
+import { PLAN_LOW_BELOW, resetWhen } from "@novogent/core";
+import { useBackAt, usePlanWords, useResetText, useWindowName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 
-import { useFormat } from "./format";
-
-/** "resets in 12 min", "resets 5 PM", "resets tomorrow", "resets Tue". */
-export function useResetText() {
-  const { t } = useTranslation();
-  const format = useFormat();
-  return (when: ResetWhen): string => {
-    switch (when.kind) {
-      case "minutes":
-        return t("accounts.plan.resetsMinutes", { count: when.minutes });
-      case "today":
-        return t("accounts.plan.resetsToday", { time: format.time(when.at) });
-      case "tomorrow":
-        return t("accounts.plan.resetsTomorrow");
-      case "weekday":
-        return t("accounts.plan.resetsDay", { day: format.weekday(when.at) });
-      case "date":
-        return t("accounts.plan.resetsDay", { day: format.day(when.at) });
-    }
-  };
-}
-
-/** A time later today, else the weekday: when a resting service or model is back. */
-export function useBackAt() {
-  const format = useFormat();
-  return (at: Date) => (daysBetween(new Date(), at) <= 0 ? format.time(at) : format.weekday(at));
-}
+/** The chat and the company pages read it from here. */
+export { useBackAt };
 
 /** A small bar of what is left; it turns warm once the plan runs low. */
 export function Gauge({ left, className = "w-6" }: { left: number; className?: string }) {
@@ -63,45 +33,20 @@ export function PlanLine({
   restingUntil: Date | null;
 }) {
   const { t } = useTranslation();
-  const resetText = useResetText();
+  const words = usePlanWords()(plan);
   const backAt = useBackAt();
 
   if (restingUntil) {
     return <span>{t("accounts.plan.resting", { time: backAt(restingUntil) })}</span>;
   }
-  const summary = planSummary(plan, new Date());
-  if (!summary) return null;
-
-  const lead =
-    summary.level === "empty"
-      ? t("accounts.plan.empty")
-      : summary.level === "low"
-        ? t("accounts.plan.low", { left: summary.left })
-        : summary.level === "plenty"
-          ? summary.period
-            ? t(`accounts.plan.plenty_${summary.period}`)
-            : t("accounts.plan.plenty")
-          : summary.period
-            ? t(`accounts.plan.some_${summary.period}`, { left: summary.left })
-            : t("accounts.plan.some", { left: summary.left });
-  const reset = summary.reset ? resetText(summary.reset) : null;
+  if (!words) return null;
 
   return (
     <span className="flex min-w-0 items-center gap-1.5">
-      <Gauge left={summary.left} />
-      <span className="truncate">{reset ? t("accounts.plan.line", { lead, reset }) : lead}</span>
+      <Gauge left={words.left} />
+      <span className="truncate">{words.words}</span>
     </span>
   );
-}
-
-/** A window's name: "This week", "Opus, this week", or Hermes's own label. */
-export function useWindowName() {
-  const { t } = useTranslation();
-  return (w: PlanWindow) => {
-    const period = w.period ? t(`accounts.window.${w.period}`) : w.label;
-    if (!w.family) return period;
-    return w.period ? t("accounts.window.family", { family: w.family, period }) : w.family;
-  };
 }
 
 /**

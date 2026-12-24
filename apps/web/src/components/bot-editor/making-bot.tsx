@@ -1,4 +1,5 @@
-import type { BotAvatar, BotMakeStep } from "@novogent/api/schemas/bots";
+import type { BotMakeStep } from "@novogent/api/schemas/bots";
+import type { MakingFace } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 
@@ -9,15 +10,6 @@ import { StepList } from "@/components/step-list";
 
 /** When the screen adds that the wait is normal; Hermes takes up to a minute for a new Bot. */
 const SLOW_MS = 20_000;
-
-/** The Bot being made, as the screen draws it before Hermes has it. */
-export interface MakingFace {
-  name: string;
-  botId: string;
-  hue: number;
-  look: BotAvatar | null;
-  image: string | null;
-}
 
 /**
  * The new Bot while Hermes sets it up: its face at work, what it takes as a list that fills in as

@@ -1,7 +1,7 @@
+import { folderSearch } from "@novogent/core";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FileView } from "@/components/files/file-view";
-import { folderSearch } from "@/components/files/search";
 
 export const Route = createFileRoute("/_auth/files/view")({
   validateSearch: folderSearch,

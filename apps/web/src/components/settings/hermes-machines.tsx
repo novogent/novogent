@@ -1,15 +1,13 @@
-import { machineLabel, type Machine, type PairingRequest } from "@novogent/api/schemas/enrollment";
-import { joinList, useTranslation } from "@novogent/i18n";
+import type { Machine } from "@novogent/api/schemas/enrollment";
+import { useMachinePanel, useMachines, usePluginLine } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Monitor, Plus, RefreshCw, Server } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useOnlyOwnComputer } from "@/components/company/work-place";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { useFormat } from "./format";
 import { ButtonRow, ListGroup, Row, Tile } from "./list";
@@ -22,28 +20,7 @@ const dot = {
   unpaired: "bg-warning",
 } satisfies Record<Machine["state"], string>;
 
-function PluginStatus({ machine }: { machine: Machine }) {
-  const { t, i18n } = useTranslation();
-  const capabilities = useQuery({
-    ...orpc.capabilities.read.queryOptions({ input: { home: machine.id } }),
-    staleTime: 0,
-    retry: 1,
-    meta: { ownErrorState: true },
-  });
-  if (capabilities.isError || capabilities.isPaused) return t("settings.machines.pluginFailed");
-  const parts: string[] = [t("settings.server.plugin")];
-  if (capabilities.isPending || capabilities.isFetching) {
-    parts.push(t("settings.server.checking"));
-  } else if (capabilities.data.plugin) {
-    parts.push(
-      capabilities.data.plugin.version,
-      joinList(capabilities.data.modules, i18n.language) || t("settings.machines.noModules"),
-    );
-  } else {
-    parts.push(t("settings.server.pluginOff"));
-  }
-  return parts.join(" · ");
-}
+const PluginStatus = ({ machine }: { machine: Machine }) => usePluginLine(machine);
 
 function MachineStatus({ machine, details = false }: { machine: Machine; details?: boolean }) {
   const { t } = useTranslation();
@@ -67,13 +44,8 @@ function MachineStatus({ machine, details = false }: { machine: Machine; details
 
 export function HermesMachines() {
   const { t } = useTranslation();
-  const machines = useQuery({
-    ...orpc.settings.machines.queryOptions(),
-    meta: { ownErrorState: true },
-  });
+  const { machines, refresh, ownOnly, nameOf: name } = useMachines();
   const [selected, setSelected] = useState<string | null>(null);
-  const ownOnly = useOnlyOwnComputer() === true;
-  const refresh = () => void machines.refetch();
   const close = () => {
     setSelected(null);
     refresh();
@@ -82,12 +54,6 @@ export function HermesMachines() {
   if (!machines.data)
     return <LoadError message={t("settings.machines.loadFailed")} onRetry={refresh} />;
 
-  const name = (machine: Machine) =>
-    machine.primary
-      ? t("settings.machines.primary")
-      : (machine.label ??
-        machine.address ??
-        t("settings.machines.unnamed", { id: machine.identity.slice(0, 8) }));
   const current = machines.data.find((machine) => machine.id === selected && !machine.primary);
   return (
     <section id="hermes-machines" className="space-y-3">
@@ -168,8 +134,6 @@ export function HermesMachines() {
   );
 }
 
-type Grant = Awaited<ReturnType<typeof client.settings.pairMachine>>;
-
 /** The sheet unmounts this panel on close. A one-time code never enters the query or mutation cache. */
 function MachinePanel({
   machine,
@@ -182,42 +146,8 @@ function MachinePanel({
 }) {
   const { t } = useTranslation();
   const format = useFormat();
-  const [step, setStep] = useState<"details" | "rename" | "rotate" | "revoke">("details");
-  const [label, setLabel] = useState(machine?.label ?? "");
-  const [grant, setGrant] = useState<Grant | "expired" | null>(null);
-  const [pairing, setPairing] = useState(false);
-  const [pairFailed, setPairFailed] = useState(false);
-  const manage = useMutation(
-    orpc.settings.manageMachine.mutationOptions({
-      onSuccess: ({ ok }) => {
-        if (ok) setStep("details");
-      },
-      onSettled: refresh,
-    }),
-  );
-  const busy = pairing || manage.isPending;
-
-  const expiresAt = grant && grant !== "expired" ? grant.expiresAt : null;
-  useEffect(() => {
-    if (expiresAt === null) return;
-    const timer = window.setTimeout(() => setGrant("expired"), Math.max(0, expiresAt - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [expiresAt]);
-
-  async function pair(input: PairingRequest) {
-    if (busy) return;
-    setPairing(true);
-    setPairFailed(false);
-    try {
-      const issued = await client.settings.pairMachine(input);
-      setGrant(issued.expiresAt > Date.now() ? issued : "expired");
-    } catch {
-      setPairFailed(true);
-    } finally {
-      setPairing(false);
-      refresh();
-    }
-  }
+  const panel = useMachinePanel(machine, refresh);
+  const { step, goTo, label, busy, grant, act } = panel;
 
   if (grant) {
     return (
@@ -262,7 +192,6 @@ function MachinePanel({
     );
   }
 
-  const parsed = machineLabel.safeParse(label);
   const seen = machine?.lastSeenAt == null ? null : new Date(machine.lastSeenAt);
   return (
     <div className="space-y-4">
@@ -271,22 +200,16 @@ function MachinePanel({
           className="space-y-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!parsed.success || busy) return;
-            if (machine) manage.mutate({ id: machine.id, action: "rename", label: parsed.data });
-            else void pair({ label: parsed.data });
+            panel.save();
           }}
         >
-          <Field
-            id="machine-label"
-            label={t("settings.machines.name")}
-            error={label && !parsed.success ? t("settings.machines.invalid") : null}
-          >
+          <Field id="machine-label" label={t("settings.machines.name")} error={panel.labelError}>
             {({ id, describedBy, invalid }) => (
               <Input
                 id={id}
                 value={label}
                 disabled={busy}
-                onChange={(event) => setLabel(event.target.value)}
+                onChange={(event) => panel.setLabel(event.target.value)}
                 aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
                 autoComplete="off"
@@ -299,7 +222,7 @@ function MachinePanel({
             size="lg"
             variant="primary"
             busy={busy}
-            disabled={!parsed.success || parsed.data === machine?.label}
+            disabled={!panel.canSave}
           >
             {machine ? t("settings.machines.save") : t("settings.machines.create")}
           </Button>
@@ -317,17 +240,12 @@ function MachinePanel({
               size="lg"
               variant="primary"
               busy={busy}
-              onClick={() => void pair({ id: machine.id })}
+              onClick={panel.rotate}
             >
               {t("settings.machines.create")}
             </Button>
           ) : (
-            <Button
-              size="lg"
-              variant="danger"
-              busy={busy}
-              onClick={() => manage.mutate({ id: machine.id, action: "revoke" })}
-            >
+            <Button size="lg" variant="danger" busy={busy} onClick={() => act("revoke")}>
               {t("settings.machines.revoke")}
             </Button>
           )}
@@ -382,7 +300,7 @@ function MachinePanel({
                   <ButtonRow
                     disabled={busy}
                     title={t("settings.machines.test")}
-                    onClick={() => manage.mutate({ id: machine.id, action: "test" })}
+                    onClick={() => act("test")}
                   />
                 ) : null}
                 <ButtonRow
@@ -392,12 +310,7 @@ function MachinePanel({
                       ? t("settings.machines.reconnect")
                       : t("settings.machines.disconnect")
                   }
-                  onClick={() =>
-                    manage.mutate({
-                      id: machine.id,
-                      action: machine.state === "paused" ? "reconnect" : "disconnect",
-                    })
-                  }
+                  onClick={() => act(machine.state === "paused" ? "reconnect" : "disconnect")}
                 />
               </>
             ) : null}
@@ -405,62 +318,33 @@ function MachinePanel({
               disabled={busy}
               title={t("settings.machines.rename")}
               chevron
-              onClick={() => {
-                setLabel(machine.label ?? "");
-                manage.reset();
-                setStep("rename");
-              }}
+              onClick={() => goTo("rename")}
             />
             <ButtonRow
               disabled={busy}
               title={t("settings.machines.rotate")}
               wrap
               chevron
-              onClick={() => {
-                manage.reset();
-                setStep("rotate");
-              }}
+              onClick={() => goTo("rotate")}
             />
           </ListGroup>
-          {manage.isPending ? (
+          {panel.doing ? (
             <p role="status" className="text-subhead text-ink-2">
-              {manage.variables.action === "test"
-                ? t("settings.machines.testing")
-                : t("settings.machines.saving")}
+              {panel.doing}
             </p>
-          ) : manage.variables?.action === "test" && manage.data ? (
-            <Notice role="status" tone={manage.data.ok ? "info" : "warning"}>
-              {manage.data.ok ? t("settings.machines.testOk") : t("settings.machines.testFailed")}
+          ) : panel.tested ? (
+            <Notice role="status" tone={panel.tested.ok ? "info" : "warning"}>
+              {panel.tested.words}
             </Notice>
           ) : null}
-          <Button
-            size="lg"
-            variant="quietDanger"
-            disabled={busy}
-            onClick={() => {
-              manage.reset();
-              setStep("revoke");
-            }}
-          >
+          <Button size="lg" variant="quietDanger" disabled={busy} onClick={() => goTo("revoke")}>
             {t("settings.machines.revoke")}
           </Button>
         </>
       )}
-      {pairFailed || manage.isError ? (
-        <Notice tone="danger">
-          {pairFailed ? t("settings.machines.pairFailed") : t("settings.machines.failed")}
-        </Notice>
-      ) : null}
+      {panel.failure ? <Notice tone="danger">{panel.failure}</Notice> : null}
       {step !== "details" ? (
-        <Button
-          size="lg"
-          disabled={busy}
-          onClick={() => {
-            setPairFailed(false);
-            manage.reset();
-            setStep("details");
-          }}
-        >
+        <Button size="lg" disabled={busy} onClick={() => goTo("details")}>
           {t("common.back")}
         </Button>
       ) : null}

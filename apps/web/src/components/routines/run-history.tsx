@@ -1,17 +1,13 @@
 import type { Routine, RoutineRun } from "@novogent/api/schemas/routines";
 import { foldRuns, type RunGroup } from "@novogent/core";
+import { useRoutineWords, useRoutineRuns, useRunTally } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-import { useRoutineWords } from "./use-words";
-
-const RUNS = 20;
 // The strip of recent runs on a routine's page shows this many.
 const STRIP = 8;
 // Above this many characters a result opens folded, with "Show all".
@@ -41,21 +37,6 @@ const LOOK: Record<Outcome, { label: string; dot: string; bar: string }> = {
 };
 
 /**
- * A routine's newest runs, read again every few seconds while one runs or right after Run now.
- * The run history and the strip of recent runs share it.
- */
-export function useRoutineRuns(routine: Pick<Routine, "id">, botId: string, fast: boolean) {
-  return useQuery({
-    ...orpc.routines.runs.queryOptions({
-      input: { botId, routineId: routine.id, limit: RUNS },
-    }),
-    refetchInterval: (query) =>
-      fast || query.state.data?.some((run) => run.outcome === "running") ? 4_000 : 60_000,
-    meta: { ownErrorState: true },
-  });
-}
-
-/**
  * The tile of a routine's last runs: one bar each, oldest to newest, a full green bar for a run
  * that found something, a short grey one for a quiet run and a full amber one for a failure.
  */
@@ -71,18 +52,7 @@ export function RunStrip({
   const { t } = useTranslation();
   const runs = useRoutineRuns(routine, botId, fast);
   const recent = (runs.data ?? []).slice(0, STRIP).reverse();
-  const count = (outcome: Outcome) => recent.filter((run) => run.outcome === outcome).length;
-  const tally = [
-    ["ok", "routines.detail.tallyOk"],
-    ["failed", "routines.detail.tallyFailed"],
-    ["quiet", "routines.detail.tallyQuiet"],
-    ["running", "routines.detail.tallyRunning"],
-    ["unknown", "routines.detail.tallyUnknown"],
-  ] as const;
-  const words = tally
-    .map(([outcome, key]) => (count(outcome) ? t(key, { count: count(outcome) }) : ""))
-    .filter(Boolean)
-    .join(" · ");
+  const words = useRunTally()(recent);
   const label =
     recent.length > 0
       ? t("routines.detail.lastRuns", { count: recent.length })

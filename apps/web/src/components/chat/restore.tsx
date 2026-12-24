@@ -1,38 +1,22 @@
-import type {
-  Checkpoint,
-  CheckpointDiff,
-  FileRestore,
-  RestoreResult,
-} from "@novogent/api/schemas/checkpoints";
+import type { Checkpoint, CheckpointDiff, FileRestore } from "@novogent/api/schemas/checkpoints";
 import { messageClock } from "@novogent/core";
+import {
+  type RestoreRefusal,
+  type Snapshots,
+  SnapshotsContext,
+  useSnapshotRestore,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, RotateCcw } from "lucide-react";
-import { createContext, useContext, useId, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
-/** What a chat knows about its file snapshots, for the change cards in its replies. */
-export interface Snapshots {
-  botId: string;
-  topic: string | null;
-  /** Whether the chat's session takes snapshots; null until Hermes answered. */
-  enabled: boolean | null;
-  /** The snapshot each finished reply's changes go back to, by the reply's entry id. */
-  byReply: ReadonlyMap<string, Checkpoint>;
-  /** A reply is being written, so every file cannot be restored yet. */
-  running: boolean;
-}
-
-export const SnapshotsContext = createContext<Snapshots | null>(null);
-
-/** The query keys a restore changes: the chat's snapshots and its restores. */
-export const snapshotKeys = () => [orpc.checkpoints.list.key(), orpc.checkpoints.restores.key()];
+export { SnapshotsContext, type Snapshots };
 
 /**
  * Under a reply's change card: the way to read and restore its changes, or why they cannot be
@@ -73,8 +57,6 @@ export function ChangeRestore({ replyId, bare = false }: { replyId: string; bare
   );
 }
 
-type Refusal = Extract<RestoreResult, { ok: false }>;
-
 /** How a snapshot differs from the files now, file by file, with a restore for each and for all. */
 function RestoreSheet({
   open,
@@ -88,47 +70,25 @@ function RestoreSheet({
   checkpoint: Checkpoint;
 }) {
   const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const chat = { botId: snapshots.botId, topic: snapshots.topic };
-  const diff = useQuery({
-    ...orpc.checkpoints.diff.queryOptions({ input: { ...chat, checkpoint: checkpoint.id } }),
-    enabled: open,
-    meta: { ownErrorState: true },
-  });
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const restore = useMutation(
-    orpc.checkpoints.restore.mutationOptions({
-      onSettled: () =>
-        Promise.all(snapshotKeys().map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
-    }),
-  );
+  const {
+    diff,
+    files,
+    unsafe,
+    gone,
+    refusal,
+    run: restore,
+    pending,
+    restoring,
+  } = useSnapshotRestore(snapshots, checkpoint, open);
   const run = async (file?: string) => {
-    if (!diff.data?.ok || !diff.data.version) return;
-    const version = diff.data.version;
-    setRefusal(null);
-    const result = await restore
-      .mutateAsync({ ...chat, version, checkpoint: checkpoint.id, ...(file ? { file } : {}) })
-      .catch(() => null);
-    if (!result) {
-      setRefusal({ ok: false, reason: "refused", detail: null });
-      return;
-    }
-    if (!result.ok) {
-      setRefusal(result);
-      if (result.reason === "stale") await diff.refetch();
-      return;
-    }
+    const done = await restore(file);
+    if (!done) return;
     toast.success(
       file ? t("chat.restore.restoredFile", { file }) : t("chat.restore.restored"),
-      result.kept.length
-        ? { description: t("chat.restore.kept", { count: result.kept.length }) }
-        : {},
+      done.kept ? { description: t("chat.restore.kept", { count: done.kept }) } : {},
     );
     onOpenChange(false);
   };
-  const files = diff.data?.ok ? diff.data.files : [];
-  const unsafe = diff.data?.ok && !diff.data.version;
-  const gone = diff.data?.ok === false || refusal?.reason === "gone";
   return (
     <Sheet
       open={open}
@@ -143,8 +103,8 @@ function RestoreSheet({
               variant="primary"
               size="lg"
               data-restore="all"
-              disabled={unsafe || snapshots.running || restore.isPending}
-              busy={restore.isPending && restore.variables?.file === undefined}
+              disabled={unsafe || snapshots.running || pending}
+              busy={restoring === null}
               onClick={() => void run()}
             >
               <RotateCcw aria-hidden />
@@ -175,8 +135,8 @@ function RestoreSheet({
               <FileDifference
                 key={file.path}
                 file={file}
-                busy={restore.isPending && restore.variables?.file === file.path}
-                disabled={unsafe || restore.isPending}
+                busy={restoring === file.path}
+                disabled={unsafe || pending}
                 onRestore={() => void run(file.path)}
               />
             ))}
@@ -190,7 +150,7 @@ function RestoreSheet({
   );
 }
 
-function RefusalNotice({ refusal }: { refusal: Refusal }) {
+function RefusalNotice({ refusal }: { refusal: RestoreRefusal }) {
   const { t } = useTranslation();
   if (refusal.reason === "refused")
     return (

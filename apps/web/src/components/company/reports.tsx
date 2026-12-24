@@ -1,36 +1,34 @@
-import { companyMain } from "@novogent/api/schemas/bot-id";
 import type { Bot } from "@novogent/api/schemas/bots";
-import type {
-  ReportKind,
-  ReportSummary,
-  ReportView,
-  ScorecardLine,
-} from "@novogent/api/schemas/reports";
+import type { ReportSummary, ReportView, ScorecardLine } from "@novogent/api/schemas/reports";
+import { openingLine } from "@novogent/core";
 import {
-  dateFormat,
-  openingLine,
-  scorecardShare,
-  useGoalTicks,
-  useReportTicks,
-} from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+  TREND_BOX,
+  trendPoints,
+  trendShape,
+  useReport,
+  useReports,
+  useReportsLive,
+  useReportText,
+  useReviewBot,
+  useScoreLine,
+  useTrendLabel,
+  useWeekScorecard,
+  type ScorecardWeek,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, buttonVariants } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
 import { Skeleton } from "@novogent/ui/components/skeleton";
 import { cn } from "@novogent/ui/lib/utils";
 import { hueForBot } from "@novogent/tokens";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "lucide-react";
-import { useCallback, useId, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useId, useMemo } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useBotOptions } from "@/components/bot-options";
 import { Markdown } from "@/components/chat/markdown";
 import { CompanyCardLink } from "@/components/company/card-link";
-import { useGoalNumber } from "@/components/company/goals";
 import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
@@ -43,53 +41,13 @@ import {
 } from "@/components/shell/menu";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { ReadAloudButton } from "@/components/voice/read-aloud";
-import { useCompanyZone } from "@novogent/core/queries";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-/** How many weeks a goal's line on the wide scorecard draws, the chosen one last. */
-const TREND_WEEKS = 6;
-
-/** Reads the reports again when a Bot publishes one, and the scorecards when a goal's value moves. */
-export function useReportsLive(): void {
-  const queryClient = useQueryClient();
-  const onChange = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: orpc.reports.key() });
-  }, [queryClient]);
-  useReportTicks({ client, onChange });
-  useGoalTicks({ client, onChange });
-}
+export { useReport, useReportsLive } from "@novogent/core/queries";
 
 /** A report's and a week's words in the person's language. */
-export function useReportWords() {
-  const { t, i18n } = useTranslation();
-  const words = useRosterWords();
-  const botName = useBotNames();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  const zone = useCompanyZone();
-  return useMemo(() => {
-    // The company's clock starts a week, so its first day is named there: a reader to the west would
-    // see the Sunday before.
-    const day = dateFormat(language, { day: "numeric", month: "long", timeZone: zone });
-    const kind = (value: ReportKind) => t(`company.reports.kind.${value}`);
-    return {
-      kind,
-      botName,
-      week: (start: number) => t("company.reports.week", { date: day.format(start) }),
-      when: (report: ReportSummary) => words.time(report.at, Date.now()),
-      /** Who wrote it and what it is, for a list row that shows the time on its own. */
-      by: (report: ReportSummary) =>
-        t("company.reports.by", { bot: botName(report.botId), kind: kind(report.kind) }),
-      byline: (report: ReportSummary) =>
-        t("company.reports.byline", {
-          bot: botName(report.botId),
-          kind: kind(report.kind),
-          time: words.time(report.at, Date.now()),
-        }),
-    };
-  }, [t, words, botName, language, zone]);
-}
+export const useReportWords = () =>
+  useReportText({ botName: useBotNames(), time: useRosterWords().time });
 
 /** A Bot's face in its own hue, or an empty dot for a Bot the company no longer has. */
 function ReportFace({ bot, size }: { bot: Bot | undefined; size: number }) {
@@ -186,71 +144,32 @@ export function ReviewBotPicker({
   pill: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const fieldId = useId();
-  const [draft, setDraft] = useState(reviewBot);
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const change = useMutation({
-    mutationFn: async (botId: string | null) => {
-      const { policy } = await client.company.policy();
-      return client.company.setPolicy({
-        policy: { ...policy, reviewBot: botId },
-        updatedAt: policyUpdatedAt,
-      });
-    },
-    onSuccess: (result, botId) => {
-      queryClient.setQueryData(orpc.company.policy.queryKey(), result.view);
-      void queryClient.invalidateQueries({ queryKey: orpc.reports.key() });
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      if (result.applied && !result.applied.everyBot)
-        toast.error(t("company.reports.reviews.notReached"));
-      else if (botId)
-        toast(
-          t("company.reports.reviews.saved", {
-            bot: bots.find((bot) => bot.id === botId)?.name ?? botId,
-          }),
-        );
-      else toast(t("company.reports.reviews.stopped"));
-    },
-    onError: (error) => {
-      if (error instanceof ORPCError && error.code === "CONFLICT") {
-        void queryClient.invalidateQueries({ queryKey: orpc.reports.key() });
-        void queryClient.invalidateQueries({ queryKey: orpc.company.policy.queryKey() });
-        toast.error(t("company.policy.conflict"));
-        return;
-      }
-      // The reviews act for the owner who chose the Bot, so this owner's own rights decide.
-      const refused = error instanceof ORPCError && error.code === "REVIEWS_NEED_RIGHTS";
-      toast.error(t(`company.reports.reviews.${refused ? "needsRights" : "failed"}`));
-    },
-  });
-  const changed = draft !== reviewBot;
-
+  const review = useReviewBot({ reviewBot, policyUpdatedAt, bots });
   return (
     <div className="flex min-w-0 items-center gap-2">
       <BotChoice
         id={fieldId}
         name="review-bot"
-        value={draft}
+        value={review.draft}
         bots={bots}
         none={t("company.reports.reviews.none")}
         label={t("company.reports.reviews.by")}
         face={pill ? 28 : 22}
-        disabled={!owner || change.isPending}
-        onChange={setDraft}
+        disabled={!review.owner || review.saving}
+        onChange={review.setDraft}
         className={cn(
           "text-footnote compact:text-subhead",
           pill ? "h-10 rounded-full bg-elevated ps-1.5 pe-3.5" : "h-11 text-ink-2",
         )}
       />
-      {owner && changed ? (
+      {review.changed ? (
         <Button
           size="sm"
           variant="primary"
           data-action="save-review-bot"
-          busy={change.isPending}
-          onClick={() => change.mutate(draft)}
+          busy={review.saving}
+          onClick={review.save}
         >
           {t("company.reports.reviews.save")}
         </Button>
@@ -258,42 +177,6 @@ export function ReviewBotPicker({
     </div>
   );
 }
-
-/** A scorecard line's numbers and what reading it aloud says, in the person's language. */
-export function useScorecardWords() {
-  const { t, i18n } = useTranslation();
-  const number = useGoalNumber();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
-    const amount = (value: number, unit: string) => `${number(value)} ${unit}`.trim();
-    return {
-      amount,
-      progress: (line: ScorecardLine) => {
-        const share = scorecardShare(line);
-        return share === null
-          ? null
-          : t("company.reports.scorecard.progress", { percent: percent.format(share) });
-      },
-      said: (line: ScorecardLine) => {
-        const target = amount(line.target, line.unit);
-        if (!line.thisWeek)
-          return t("company.reports.scorecard.lineSaidNone", { goal: line.title, target });
-        const value = amount(line.thisWeek.value, line.unit);
-        return line.lastWeek
-          ? t("company.reports.scorecard.lineSaid", {
-              goal: line.title,
-              value,
-              last: amount(line.lastWeek.value, line.unit),
-              target,
-            })
-          : t("company.reports.scorecard.lineSaidNoLast", { goal: line.title, value, target });
-      },
-    };
-  }, [t, number, language]);
-}
-
-type Week = { weekStart: number; measured: number; goals: number };
 
 /**
  * The weekly scorecard on the Reports page: one tile per goal with its value that week and how it
@@ -307,7 +190,7 @@ function WeekScorecard({
   voice,
   wide,
 }: {
-  weeks: readonly Week[];
+  weeks: readonly ScorecardWeek[];
   /** A moment in the week to open on; the newest week without one. */
   start: number | undefined;
   voice: Bot | undefined;
@@ -315,34 +198,9 @@ function WeekScorecard({
 }) {
   const { t } = useTranslation();
   const words = useReportWords();
-  const said = useScorecardWords();
   const headingId = useId();
-  const [chosen, setChosen] = useState(start);
-  const found = weeks.findIndex(
-    (week) => chosen !== undefined && chosen >= week.weekStart && chosen < week.weekStart + WEEK_MS,
-  );
-  const index = Math.max(0, found);
-  const week = weeks[index];
-  const card = useQuery({
-    ...orpc.reports.scorecard.queryOptions({ input: { weekStart: week?.weekStart } }),
-    enabled: week !== undefined,
-    meta: { ownErrorState: true },
-  });
-  // The weeks a goal's line draws, oldest first; each week's card is read once and kept.
-  const span = wide ? weeks.slice(index, index + TREND_WEEKS).reverse() : [];
-  const trendCards = useQueries({
-    queries: span.map((each) => ({
-      ...orpc.reports.scorecard.queryOptions({ input: { weekStart: each.weekStart } }),
-      meta: { ownErrorState: true },
-    })),
-  });
-  const trend = (goalId: string) =>
-    trendCards.every((each) => each.data)
-      ? trendCards.map(
-          (each) =>
-            each.data?.lines.find((line) => line.goalId === goalId)?.thisWeek?.value ?? null,
-        )
-      : null;
+  const { week, choose, older, newer, card, lines, label, measured, speech, trend } =
+    useWeekScorecard({ weeks, start, trends: wide, week: words.week });
 
   const title = t("company.reports.scorecard.title");
   if (!week)
@@ -363,12 +221,6 @@ function WeekScorecard({
       </section>
     );
 
-  const thisWeek = Date.now() >= week.weekStart && Date.now() < week.weekStart + WEEK_MS;
-  const label = thisWeek
-    ? `${words.week(week.weekStart)} · ${t("company.reports.thisWeek")}`
-    : words.week(week.weekStart);
-  const measured = t("company.reports.measured", { measured: week.measured, goals: week.goals });
-  const lines = card.data?.lines ?? [];
   const listen =
     voice && lines.length > 0 ? (
       <ReadAloudButton
@@ -376,7 +228,7 @@ function WeekScorecard({
         botId={voice.id}
         name={voice.name}
         id={`scorecard-${week.weekStart}`}
-        text={lines.map(said.said).join("\n")}
+        text={speech}
       />
     ) : null;
   const tiles = card.isPending ? (
@@ -447,7 +299,7 @@ function WeekScorecard({
               <MenuContent align="end">
                 <MenuRadioGroup
                   value={String(week.weekStart)}
-                  onValueChange={(value) => setChosen(Number(value))}
+                  onValueChange={(value) => choose(Number(value))}
                 >
                   {weeks.map((each) => (
                     <MenuRadioItem key={each.weekStart} value={String(each.weekStart)}>
@@ -464,8 +316,6 @@ function WeekScorecard({
       </section>
     );
 
-  const older = weeks[index + 1];
-  const newer = index > 0 ? weeks[index - 1] : undefined;
   return (
     <section aria-labelledby={headingId} className="card ps-4 pe-3.5 pt-3.5 pb-2">
       <div className="flex items-center gap-1.5">
@@ -481,7 +331,7 @@ function WeekScorecard({
           variant="filled"
           label={t("company.reports.previousWeek")}
           disabled={!older}
-          onClick={() => older && setChosen(older.weekStart)}
+          onClick={() => older && choose(older.weekStart)}
         >
           <ChevronLeft aria-hidden />
         </IconButton>
@@ -489,7 +339,7 @@ function WeekScorecard({
           variant="filled"
           label={t("company.reports.nextWeek")}
           disabled={!newer}
-          onClick={() => newer && setChosen(newer.weekStart)}
+          onClick={() => newer && choose(newer.weekStart)}
         >
           <ChevronRight aria-hidden />
         </IconButton>
@@ -516,38 +366,7 @@ function ScoreTile({
   wide: boolean;
   trend: (number | null)[] | null;
 }) {
-  const { t } = useTranslation();
-  const words = useScorecardWords();
-  const progress = words.progress(line);
-  const now = line.thisWeek?.value ?? null;
-  const last = line.lastWeek?.value ?? null;
-  const moved = now !== null && last !== null ? now - last : null;
-  const change =
-    now === null ? (
-      last !== null ? (
-        <span className="truncate">
-          {t("company.reports.scorecard.lastWeek", { value: words.amount(last, line.unit) })}
-        </span>
-      ) : null
-    ) : moved === null ? null : moved === 0 ? (
-      <span className="truncate">{t("company.reports.scorecard.same")}</span>
-    ) : (
-      <>
-        {moved > 0 ? (
-          <ArrowUp aria-hidden strokeWidth={2.2} className="size-3.25 shrink-0" />
-        ) : (
-          <ArrowDown aria-hidden strokeWidth={2.2} className="size-3.25 shrink-0" />
-        )}
-        <span aria-hidden className="truncate">
-          {words.amount(Math.abs(moved), line.unit)}
-        </span>
-        <span className="sr-only">
-          {t(moved > 0 ? "company.reports.scorecard.up" : "company.reports.scorecard.down", {
-            value: words.amount(Math.abs(moved), line.unit),
-          })}
-        </span>
-      </>
-    );
+  const { measured, value, change, target, progress } = useScoreLine(line);
 
   return (
     <li
@@ -571,10 +390,10 @@ function ScoreTile({
         className={cn(
           "flex items-center truncate font-heading tabular-nums",
           wide ? "mt-1 h-8.5" : "mt-0.5",
-          now === null ? "text-title text-ink-2" : wide ? "text-large" : "text-headline",
+          !measured ? "text-title text-ink-2" : wide ? "text-large" : "text-headline",
         )}
       >
-        {now === null ? t("company.reports.scorecard.notMeasured") : words.amount(now, line.unit)}
+        {value}
       </p>
       <p
         className={cn(
@@ -582,14 +401,18 @@ function ScoreTile({
           wide && "compact:min-h-3.5 compact:text-footnote",
         )}
       >
-        {change}
-        {wide ? (
-          <span className="ms-auto shrink-0 ps-1 text-ink-3">
-            {t("company.reports.scorecard.target", {
-              value: words.amount(line.target, line.unit),
-            })}
+        {change?.way === "up" ? (
+          <ArrowUp aria-hidden strokeWidth={2.2} className="size-3.25 shrink-0" />
+        ) : change?.way === "down" ? (
+          <ArrowDown aria-hidden strokeWidth={2.2} className="size-3.25 shrink-0" />
+        ) : null}
+        {change ? (
+          <span aria-hidden={change.said !== null || undefined} className="truncate">
+            {change.text}
           </span>
         ) : null}
+        {change?.said ? <span className="sr-only">{change.said}</span> : null}
+        {wide ? <span className="ms-auto shrink-0 ps-1 text-ink-3">{target}</span> : null}
         {progress ? <span className="sr-only">, {progress}</span> : null}
       </p>
       {wide ? <Trend line={line} values={trend} /> : null}
@@ -602,44 +425,21 @@ function ScoreTile({
  * measured, hollow at the end of a dashed line when it was not.
  */
 function Trend({ line, values }: { line: ScorecardLine; values: (number | null)[] | null }) {
-  const { t, i18n } = useTranslation();
-  const words = useScorecardWords();
-  const known = (values ?? []).flatMap((value, at) => (value === null ? [] : [{ at, value }]));
-  const first = known[0];
-  if (!values || !first) return <div aria-hidden className="mt-3 h-8.5" />;
-  const low = Math.min(...known.map((each) => each.value));
-  const high = Math.max(...known.map((each) => each.value));
-  const step = values.length > 1 ? 120 / (values.length - 1) : 0;
-  const point = ({ at, value }: { at: number; value: number }) =>
-    [at * step, 30 - ((value - low) / (high - low || 1)) * 26] as const;
-  const points = known.map(point);
-  const end = points[points.length - 1] ?? point(first);
-  const measured = values[values.length - 1] !== null;
-  const dot = measured ? end : ([120, end[1]] as const);
-  const text = (list: readonly (readonly [number, number])[]) =>
-    list.map(([x, y]) => `${x},${y.toFixed(1)}`).join(" ");
+  const label = useTrendLabel();
+  const shape = values ? trendShape(values) : null;
+  if (!values || !shape) return <div aria-hidden className="mt-3 h-8.5" />;
+  const { points, end, dot, measured } = shape;
   return (
-    <div
-      role="img"
-      aria-label={t("company.reports.scorecard.trend", {
-        goal: line.title,
-        count: values.length,
-        values: joinList(
-          known.map((each) => words.amount(each.value, line.unit)),
-          i18n.language,
-        ),
-      })}
-      className="relative mt-3 h-8.5"
-    >
+    <div role="img" aria-label={label(line, values)} className="relative mt-3 h-8.5">
       <svg
         aria-hidden
-        viewBox="0 0 120 34"
+        viewBox={`0 0 ${TREND_BOX.width} ${TREND_BOX.height}`}
         preserveAspectRatio="none"
         className="size-full overflow-visible"
       >
         {points.length > 1 ? (
           <polyline
-            points={text(points)}
+            points={trendPoints(points)}
             fill="none"
             vectorEffect="non-scaling-stroke"
             strokeWidth={1.8}
@@ -650,7 +450,7 @@ function Trend({ line, values }: { line: ScorecardLine; values: (number | null)[
         ) : null}
         {measured ? null : (
           <polyline
-            points={text([end, dot])}
+            points={trendPoints([end, dot])}
             fill="none"
             vectorEffect="non-scaling-stroke"
             strokeWidth={1.5}
@@ -665,24 +465,13 @@ function Trend({ line, values }: { line: ScorecardLine; values: (number | null)[
           "absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-[1.5px] ring-2 ring-elevated",
           measured ? "border-ink bg-ink" : "border-ink-3 bg-elevated",
         )}
-        style={{ left: `${(dot[0] / 120) * 100}%`, top: `${(dot[1] / 34) * 100}%` }}
+        style={{
+          left: `${(dot[0] / TREND_BOX.width) * 100}%`,
+          top: `${(dot[1] / TREND_BOX.height) * 100}%`,
+        }}
       />
     </div>
   );
-}
-
-/** One report as its Bot wrote it, read again when it is published anew; a missing one says so. */
-export function useReport(id: string) {
-  const report = useQuery({
-    ...orpc.reports.report.queryOptions({ input: { id } }),
-    meta: { ownErrorState: true },
-    retry: (count, error) =>
-      !(error instanceof ORPCError && error.code === "NOT_FOUND") && count < 3,
-  });
-  return {
-    report,
-    missing: report.error instanceof ORPCError && report.error.code === "NOT_FOUND",
-  };
 }
 
 /** The report keeps its author's company ID even while the roster loads. */
@@ -853,21 +642,15 @@ export function ReportsScreen({
   const { t } = useTranslation();
   const wide = useWide();
   useReportsLive();
-  const state = useQuery({
-    ...orpc.reports.state.queryOptions({ input: {} }),
-    meta: { ownErrorState: true },
-  });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const botsById = new Map((bots.data ?? []).map((bot) => [bot.id, bot]));
+  const { state, bots, byId: botsById, voice } = useReports();
   const data = state.data;
-  const voice = data?.reviewBot ? botsById.get(data.reviewBot) : companyMain(bots.data ?? []);
   // The saved choice is the picker's start, so a change saved anywhere resets it.
   const picker = data ? (
     <ReviewBotPicker
       key={data.policyUpdatedAt ?? "defaults"}
       policyUpdatedAt={data.policyUpdatedAt}
       reviewBot={data.reviewBot}
-      bots={bots.data ?? []}
+      bots={bots}
       pill={wide}
     />
   ) : null;

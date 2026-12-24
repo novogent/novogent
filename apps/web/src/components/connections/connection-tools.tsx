@@ -1,15 +1,12 @@
-import type { ConnectionTools as Offer } from "@novogent/api/schemas/connections";
 import { connectionName } from "@novogent/core";
+import { useConnectionTools } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { ButtonRow, ListGroup, Row } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /**
  * Which of a connection's tools the Bot gets, a switch each. The list opens on request, because
@@ -68,25 +65,11 @@ function Tools({
   title: string;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const input = { botId, connection };
-  const queryKey = orpc.connections.tools.queryKey({ input });
-  const offer = useQuery({
-    ...orpc.connections.tools.queryOptions({ input }),
-    staleTime: 60_000,
-    retry: false,
-    meta: { ownErrorState: true },
+  const { offer, problem, switchTool, switchLater, switchAll } = useConnectionTools({
+    botId,
+    name,
+    connection,
   });
-  const save = useMutation(
-    orpc.connections.setTools.mutationOptions({
-      // Each save carries the whole choice, so a later one never overtakes an earlier one.
-      scope: { id: `connection-tools:${botId}:${connection}` },
-      onError: () => {
-        toast.error(t("connections.failure.saveFailed"));
-        void queryClient.invalidateQueries({ queryKey });
-      },
-    }),
-  );
 
   if (offer.isPending)
     return (
@@ -97,30 +80,15 @@ function Tools({
         <ListSkeleton rows={4} />
       </section>
     );
-  if (offer.isError || offer.data.health !== "ok") {
-    const signIn = offer.data?.health === "signin";
+  if (problem !== null || !offer.data)
     return (
       <LoadError
-        message={t(signIn ? "connections.detail.checkSignIn" : "connections.detail.checkDown", {
-          service,
-        })}
+        message={problem ?? t("connections.detail.checkDown", { service })}
         onRetry={() => void offer.refetch()}
       />
     );
-  }
 
   const { data } = offer;
-  const put = (next: Offer) => {
-    queryClient.setQueryData(queryKey, next);
-    const names = (on: boolean) => next.tools.flatMap((tool) => (tool.on === on ? tool.name : []));
-    save.mutate({ ...input, on: names(true), off: names(false), later: next.later });
-  };
-  const switchAll = (on: boolean) => {
-    put({ ...data, tools: data.tools.map((tool) => ({ ...tool, on })) });
-    toast(t("connections.tools.saved", { name, service }), {
-      action: { label: t("connections.detail.undo"), onClick: () => put(data) },
-    });
-  };
   const on = data.tools.filter((tool) => tool.on).length;
   const all = data.tools.length;
   if (all === 0) return <Notice>{t("connections.tools.none", { service })}</Notice>;
@@ -145,14 +113,7 @@ function Tools({
                 disabled={!canChange}
                 checked={tool.on}
                 label={tool.name}
-                onCheckedChange={(next) =>
-                  put({
-                    ...data,
-                    tools: data.tools.map((each) =>
-                      each.name === tool.name ? { ...each, on: next } : each,
-                    ),
-                  })
-                }
+                onCheckedChange={(next) => switchTool(tool.name, next)}
               />
             }
           />
@@ -169,7 +130,7 @@ function Tools({
               disabled={!canChange}
               checked={data.later}
               label={t("connections.tools.later", { service })}
-              onCheckedChange={(later) => put({ ...data, later })}
+              onCheckedChange={switchLater}
             />
           }
         />

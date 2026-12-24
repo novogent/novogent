@@ -1,9 +1,8 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
-import type { Ask, AskAnswer, AskQuestion } from "@novogent/api/schemas/chat";
+import type { Ask, AskQuestion } from "@novogent/api/schemas/chat";
 import {
   approvalPreview,
   approvalReason,
-  approvalTitle,
   askNeed,
   PREVIEW_LINES,
   questionsReady,
@@ -11,15 +10,28 @@ import {
   toggleChoice,
   type Receipt,
 } from "@novogent/core";
+import {
+  answeredHere,
+  answeredQuestion,
+  answeredWords,
+  askHeading,
+  askLabel,
+  endedWords,
+  questionTitle,
+  useAskAnswer,
+  useTakeBack,
+  valueAnswer,
+  valueAskWords,
+  waitsForManager,
+  type RespondToAsk,
+  type ValueAsk,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Check, CircleSlash, Clock, Ellipsis, MessageSquareText, PenLine, X } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import {
@@ -31,9 +43,10 @@ import {
 } from "@/components/for-you/ask-card";
 import { needKind } from "@/components/roster/row";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
-import { client, orpc } from "@/utils/orpc";
 
-type Respond = (answer: AskAnswer, receipt: Receipt) => Promise<void>;
+export { answeredHere, askHeading, askLabel, useTakeBack };
+
+type Answer = ReturnType<typeof useAskAnswer>["answer"];
 
 /**
  * A card for something the Bot waits on the person for, answered in place: in the chat, on For
@@ -54,7 +67,7 @@ export function AskCard({
   botName: string;
   /** Where the Bot sits and when it asked; its roster section when not given. */
   meta?: string;
-  onRespond: Respond;
+  onRespond: RespondToAsk;
   /** Offered on an approval when this chat's ask-first state is known and can be switched. */
   onStopAsking?: () => void;
 }) {
@@ -92,21 +105,10 @@ export function AskBody({
 }: {
   ask: Ask;
   botName: string;
-  onRespond: Respond;
+  onRespond: RespondToAsk;
   onStopAsking?: () => void;
 }) {
-  const { t } = useTranslation();
-  const [busy, setBusy] = useState<string | null>(null);
-  const answer = async (key: string, value: AskAnswer, receipt: Receipt) => {
-    setBusy(key);
-    try {
-      await onRespond(value, receipt);
-    } catch {
-      toast.error(t("asks.failed", { name: botName }));
-    } finally {
-      setBusy(null);
-    }
-  };
+  const { busy, answer } = useAskAnswer(botName, onRespond);
   if (ask.kind === "approval")
     return (
       <ApprovalBody
@@ -121,45 +123,6 @@ export function AskBody({
     return <QuestionBody ask={ask} botName={botName} busy={busy} answer={answer} />;
   return <ValueBody ask={ask} botName={botName} busy={busy} answer={answer} />;
 }
-
-/** What an ask is, in a sentence that names its Bot: the region's name and an approval's title. */
-export function askLabel(
-  ask: Ask,
-  botName: string,
-  t: ReturnType<typeof useTranslation>["t"],
-): string {
-  switch (ask.kind) {
-    case "approval":
-      return t(approvalTitle(ask), { name: botName, host: ask.host ?? "" });
-    case "question":
-      return t("asks.question.from", { name: botName });
-    case "secret":
-      return t("asks.secret.title", { name: botName });
-    case "password":
-      return ask.purpose === "sudo"
-        ? t("asks.sudo.title", { name: botName })
-        : t("asks.unlock.title", { name: botName, what: ask.detail ?? "" });
-    case "code":
-      return ask.site ? t("asks.code.title", { site: ask.site }) : t("asks.code.titlePlain");
-    case "login":
-      return t("asks.login.title", { site: ask.site });
-  }
-}
-
-/** The heading an ask shows: a question's own words, otherwise what it is. */
-export function askHeading(
-  ask: Ask,
-  botName: string,
-  t: ReturnType<typeof useTranslation>["t"],
-): string {
-  return ask.kind === "question" ? questionTitle(ask.questions, t) : askLabel(ask, botName, t);
-}
-
-function questionTitle(questions: AskQuestion[], t: ReturnType<typeof useTranslation>["t"]) {
-  return questions.length === 1 ? (questions[0]?.text ?? "") : t("asks.question.several");
-}
-
-type Answer = (key: string, value: AskAnswer, receipt: Receipt) => Promise<void>;
 
 /** The answers under an ask card's form: stacked under a finger, in a row at the end otherwise. */
 export function Buttons({ children }: { children: ReactNode }) {
@@ -534,7 +497,7 @@ function ValueBody({
   busy,
   answer,
 }: {
-  ask: Extract<Ask, { kind: "secret" | "password" | "code" | "login" }>;
+  ask: ValueAsk;
   botName: string;
   busy: string | null;
   answer: Answer;
@@ -544,30 +507,9 @@ function ValueBody({
   const [value, setValue] = useState("");
   const [identifier, setIdentifier] = useState("");
   const login = ask.kind === "login";
-  const note =
-    ask.kind === "secret"
-      ? t("asks.secret.note", { name: botName })
-      : ask.kind === "password"
-        ? ask.purpose === "sudo"
-          ? t("asks.sudo.note")
-          : t("asks.unlock.note")
-        : ask.kind === "code"
-          ? t("asks.code.note")
-          : t("asks.login.note", { name: botName });
-  const fieldLabel =
-    ask.kind === "secret"
-      ? t("asks.secret.field")
-      : ask.kind === "code"
-        ? t("asks.code.field")
-        : ask.kind === "login"
-          ? t("asks.login.password")
-          : ask.kind === "password" && ask.purpose === "sudo"
-            ? t("asks.sudo.field")
-            : t("asks.unlock.field");
+  const { label, note } = valueAskWords(ask, botName, t);
   const ready = value.trim().length > 0 && (!login || identifier.trim().length > 0);
-  // A key or login the Bot keeps works for everyone who writes to it, so the server takes it only
-  // from someone who manages the Bot.
-  if ((ask.kind === "secret" || ask.kind === "login") && ask.forManager)
+  if (waitsForManager(ask))
     return (
       <>
         <p className="text-subhead text-pretty text-ink-2" data-note="for-manager">
@@ -589,11 +531,9 @@ function ValueBody({
       onSubmit={(event) => {
         event.preventDefault();
         if (!ready) return;
-        const sent = login
-          ? JSON.stringify({ identifier: identifier.trim(), password: value })
-          : value.trim();
+        const sent = valueAnswer(ask, value, identifier);
         setValue("");
-        void answer("save", { kind: "value", value: sent }, { kind: "value" });
+        void answer("save", sent, { kind: "value" });
       }}
     >
       {ask.kind === "secret" && ask.prompt ? (
@@ -620,7 +560,7 @@ function ValueBody({
             )}
           </Field>
         ) : null}
-        <Field label={fieldLabel} hint={note}>
+        <Field label={label} hint={note}>
           {({ id, describedBy }) => (
             <Input
               id={id}
@@ -703,10 +643,7 @@ export function AnsweredAsk({
     ) : null;
   // The drawn question card stays open on its answer, with what followed and Undo under it.
   if (ask.kind === "question" && receipt.kind === "question") {
-    const lone = ask.questions.length === 1 ? ask.questions[0] : undefined;
-    // The choices stay when the answer was one of them; words written instead are said in the line.
-    const rows =
-      lone && !lone.multiple && lone.choices.includes(receipt.answers[0] ?? "") ? lone : undefined;
+    const rows = answeredQuestion(ask, receipt);
     const said = receipt.answers.filter(Boolean).join(" · ");
     return (
       <div data-answered className={className}>
@@ -745,20 +682,7 @@ export function AnsweredAsk({
       </div>
     );
   }
-  const asked =
-    ask.kind === "question"
-      ? questionTitle(ask.questions, t)
-      : ask.kind === "approval"
-        ? (approvalPreview(ask) ?? t(approvalTitle(ask), { name: botName, host: ask.host ?? "" }))
-        : null;
-  const title = back ? t("asks.done.back") : receiptWords(receipt, t);
-  const line = back
-    ? undo === "forget"
-      ? t("asks.done.forgot", { name: botName })
-      : t("asks.done.mayRun", { name: botName })
-    : receipt.kind === "approval" && !undo
-      ? t("asks.done.ran")
-      : asked;
+  const { title, line } = answeredWords({ ask, receipt, botName, back }, t);
   return (
     <AskDone
       botId={botId}
@@ -771,82 +695,37 @@ export function AnsweredAsk({
   );
 }
 
-/** Takes back a kept answer (`bots.unanswer`) and refreshes today's answers; refusals are toasts. */
-export function useTakeBack(onBack?: () => void) {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (id: string) => client.bots.unanswer({ id }),
-    onSuccess: () => onBack?.(),
-    onError: (error) =>
-      toast.error(
-        error instanceof ORPCError && error.code === "NOT_UNDOABLE"
-          ? t("asks.done.gone")
-          : t("asks.done.failed"),
-      ),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: orpc.bots.answers.key() }),
-  });
-}
-
-/** What an answer did, in the words its receipt line uses. */
-function receiptWords(receipt: Receipt, t: ReturnType<typeof useTranslation>["t"]): string {
-  switch (receipt.kind) {
-    case "approval":
-      return t(`asks.receipt.${receipt.choice}`);
-    case "question":
-      return t("asks.receipt.answered");
-    default:
-      return t(`asks.receipt.${receipt.kind}`);
-  }
-}
-
-/** Whether an ask ended by the person's answer here, which the answered card closes it to. */
-export const answeredHere = (receipt: Receipt) =>
-  receipt.kind === "approval" ||
-  receipt.kind === "question" ||
-  receipt.kind === "value" ||
-  receipt.kind === "declined";
-
 /** One quiet line where an ask was, once it ended without an answer here. */
 export function AskReceipt({ ask, receipt }: { ask: Ask; receipt: Receipt }) {
   const { t } = useTranslation();
-  const [icon, text] = ((): [ReactNode, string] => {
+  const { asked, text } = endedWords(ask, receipt, t);
+  const icon = ((): ReactNode => {
     switch (receipt.kind) {
       case "approval":
-        return [
-          receipt.choice === "deny" ? (
-            <CircleSlash className="size-4" />
-          ) : (
-            <Check className="size-4 text-success" />
-          ),
-          t(`asks.receipt.${receipt.choice}`),
-        ];
-      case "question":
-        return [
-          <Check className="size-4 text-success" />,
-          receipt.answers.filter(Boolean).join(" · ") || t("asks.receipt.answered"),
-        ];
+        return receipt.choice === "deny" ? (
+          <CircleSlash className="size-4" />
+        ) : (
+          <Check className="size-4 text-success" />
+        );
       case "missed":
-        return [<Clock className="size-4" />, t("asks.receipt.missed")];
       case "expired":
-        return [<Clock className="size-4" />, t("asks.receipt.expired")];
+        return <Clock className="size-4" />;
       case "instead":
-        return [<MessageSquareText className="size-4" />, t("asks.receipt.instead")];
+        return <MessageSquareText className="size-4" />;
       case "declined":
-        return [<X className="size-4" />, t("asks.receipt.declined")];
+        return <X className="size-4" />;
+      case "question":
       case "value":
-        return [<Check className="size-4 text-success" />, t("asks.receipt.value")];
+        return <Check className="size-4 text-success" />;
     }
   })();
-  const what =
-    ask.kind === "question" && ask.questions.length === 1 ? ask.questions[0]?.text : undefined;
   return (
     <p className="flex items-start gap-2 text-subhead text-ink-2">
       <span aria-hidden className="mt-0.5 shrink-0">
         {icon}
       </span>
       <span className="min-w-0 break-words">
-        {what ? <span className="text-ink-2">{what} · </span> : null}
+        {asked ? <span className="text-ink-2">{asked} · </span> : null}
         {text}
       </span>
     </p>

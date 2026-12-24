@@ -1,8 +1,7 @@
+import { computerCardTagKey } from "@novogent/core";
+import { useComputerStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-
-import { orpc } from "@/utils/orpc";
 
 import { ComputerPreview } from "./preview";
 import { PAGE_VIEWER } from "./screen-stream";
@@ -15,19 +14,9 @@ import { PAGE_VIEWER } from "./screen-stream";
 export function ComputerCard({ botId, name }: { botId: string; name: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const status = useQuery({
-    ...orpc.computer.status.queryOptions({ input: { botId, viewer: PAGE_VIEWER } }),
-    meta: { ownErrorState: true },
-    refetchInterval: 5000,
-  });
-  const data = status.data;
+  const { data } = useComputerStatus(botId, PAGE_VIEWER, 5000);
   if (data?.availability !== "available" || !data.running) return null;
-  const tag =
-    data.control === "bot"
-      ? t("computer.live.live")
-      : data.control === "someone"
-        ? t("computer.state.someone")
-        : t("computer.state.you");
+  const tag = t(computerCardTagKey(data));
   return (
     <section aria-label={t("computer.card.title", { name })} className="max-w-140">
       <ComputerPreview

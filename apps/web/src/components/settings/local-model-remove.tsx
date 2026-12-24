@@ -1,9 +1,9 @@
 import type { LocalModel } from "@novogent/api/schemas/local-models";
-import { joinList, useTranslation } from "@novogent/i18n";
+import { useModelUsers } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { homeOf } from "@/components/roster/home-choice";
 import { useShell } from "@/components/shell/shell-context";
 
 import { useFormat } from "./format";
@@ -23,12 +23,14 @@ export function LocalModelRemove({
   onClose: () => void;
   onRemove: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const format = useFormat();
   const { home } = useModelHome();
   const { roster } = useShell();
-  const users = roster.rows.flatMap(({ bot }) =>
-    homeOf(bot) === home && model.variant !== null && bot.model === model.variant ? bot.name : [],
+  const users = useModelUsers(
+    model,
+    home,
+    roster.rows.map(({ bot }) => bot),
   );
   return (
     <Sheet
@@ -53,9 +55,7 @@ export function LocalModelRemove({
     >
       <div className="space-y-3 text-subhead text-pretty">
         {users.length > 0 ? (
-          <p data-model-users>
-            {t("localModels.removeUsed", { bots: joinList(users, i18n.language) })}
-          </p>
+          <p data-model-users>{t("localModels.removeUsed", { bots: users })}</p>
         ) : null}
         <p className="text-ink-2">
           {t("localModels.removeBody", { size: format.bytes(model.sizeBytes) })}

@@ -1,4 +1,5 @@
 import { THEMES, parseLanguage, type PaletteTarget, type Theme } from "@novogent/core";
+import { useStopBot } from "@novogent/core/queries";
 import { languages, useTranslation } from "@novogent/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -9,7 +10,6 @@ import { useLanguage, useTextSize } from "@/components/settings/preferences";
 import { useShell } from "@/components/shell/shell-context";
 import { useTheme } from "@/components/theme-provider";
 import { leaveSession } from "@/lib/sign-out";
-import { client } from "@/utils/orpc";
 
 import { openShortcuts } from "./state";
 
@@ -29,11 +29,10 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
   const queryClient = useQueryClient();
   const { roster, giveTask, editMenu } = useShell();
   const { setTheme, setTextSize, setLanguage } = usePreferences();
+  const stop = useStopBot(roster.rows);
 
   return useCallback(
     (target) => {
-      const nameOf = (botId: string) =>
-        roster.rows.find((row) => row.id === botId)?.bot.name ?? botId;
       switch (target.kind) {
         case "page":
           switch (target.page) {
@@ -102,14 +101,8 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
           return editMenu();
         case "newBot":
           return void navigate({ to: "/bots/new" });
-        case "stop": {
-          const name = nameOf(target.botId);
-          client.bots.stop({ botId: target.botId }).then(
-            () => toast(t("palette.stopped", { name })),
-            () => toast.error(t("palette.stopFailed", { name })),
-          );
-          return;
-        }
+        case "stop":
+          return stop(target.botId);
         case "theme":
           return setTheme(target.theme);
         case "textSize":
@@ -133,6 +126,6 @@ export function useRunTarget(): (target: Exclude<PaletteTarget, { kind: "retry" 
           return;
       }
     },
-    [navigate, queryClient, roster.rows, giveTask, editMenu, setTheme, setTextSize, setLanguage, t],
+    [navigate, queryClient, stop, giveTask, editMenu, setTheme, setTextSize, setLanguage, t],
   );
 }

@@ -1,4 +1,5 @@
 import type { NotificationsOverview } from "@novogent/api/schemas/notifications";
+import { DEFAULT_QUIET, useDeviceState, useMinutesClock } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
@@ -23,9 +24,6 @@ import {
   type DeviceState,
 } from "./device";
 import { useNotificationChoices } from "./use-choices";
-
-/** Quiet hours a person switches on start here, on their own clock. */
-const DEFAULT_QUIET = { start: 22 * 60, end: 7 * 60 };
 
 /**
  * Settings → Notifications: whether this browser gets them (or why it cannot), whether Bots may
@@ -217,19 +215,15 @@ function Choices({
   overview: NotificationsOverview;
   choices: ChoicesState;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   // Bots chosen for that still exist; a deleted Bot's choice stays stored but counts for nothing.
   const chosen = (bots.data ?? []).filter((bot) =>
     Object.hasOwn(overview.bots.bots, bot.id),
   ).length;
   const quiet = overview.quietHours;
-  const clock = new Intl.DateTimeFormat(i18n.language, {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const show = (minutes: number) => clock.format(Date.UTC(2000, 0, 1, 0, minutes));
+  const show = useMinutesClock();
+  const stateOf = useDeviceState();
 
   return (
     <>
@@ -311,11 +305,7 @@ function Choices({
           footer={t("notifications.settings.devicesNote")}
         >
           {overview.devices.map((device) => {
-            const state = !device.enabled
-              ? t("notifications.settings.deviceOff")
-              : device.bots
-                ? t("notifications.settings.deviceOwn")
-                : t("notifications.settings.deviceFollows");
+            const state = stateOf(device);
             return (
               <LinkRow
                 key={device.id}

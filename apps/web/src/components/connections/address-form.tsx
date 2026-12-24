@@ -1,4 +1,5 @@
 import { nameFromAddress } from "@novogent/core";
+import { connectionAddressProblems } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { useState } from "react";
@@ -6,17 +7,6 @@ import { useState } from "react";
 import { SecretField, Segmented, TextField } from "./fields";
 
 type SignIn = "none" | "key" | "browser";
-
-const NAME = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
-
-function isHttpsAddress(value: string): boolean {
-  try {
-    const url = new URL(value.trim());
-    return url.protocol === "https:" || (url.protocol === "http:" && url.hostname === "localhost");
-  } catch {
-    return false;
-  }
-}
 
 /** Adds a connection that is not in the catalog by its MCP address, open, with a key or a sign-in. */
 export function AddressForm({
@@ -39,8 +29,9 @@ export function AddressForm({
   const [tried, setTried] = useState(false);
 
   const id = named ? connectionId : nameFromAddress(url);
-  const urlError = tried && !isHttpsAddress(url) ? t("connections.address.invalidUrl") : null;
-  const nameError = tried && !NAME.test(id) ? t("connections.address.invalidName") : null;
+  const wrong = connectionAddressProblems({ url, name: id });
+  const urlError = tried && wrong.url ? t("connections.address.invalidUrl") : null;
+  const nameError = tried && wrong.name ? t("connections.address.invalidName") : null;
   const keyMissing = signIn === "key" && !key.trim();
 
   return (
@@ -50,7 +41,7 @@ export function AddressForm({
       onSubmit={(event) => {
         event.preventDefault();
         setTried(true);
-        if (!isHttpsAddress(url) || !NAME.test(id) || keyMissing || busy) return;
+        if (wrong.url || wrong.name || keyMissing || busy) return;
         onAdd({
           name: id,
           url: url.trim(),

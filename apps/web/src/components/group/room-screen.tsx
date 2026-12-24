@@ -1,25 +1,9 @@
-import type { Ask } from "@novogent/api/schemas/chat";
-import {
-  memberFace,
-  membersLive,
-  mentionWord,
-  nextSpeakers,
-  pausedRound,
-  roomLine,
-  roomTimeline,
-  useGroupRoom,
-  groupDraftKey,
-  withoutMentions,
-  withQuotes,
-  type GroupUpload,
-} from "@novogent/core";
+import { groupDraftKey, withoutMentions } from "@novogent/core";
+import { useRoom } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import type { BotFaceState } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AskCard } from "@/components/chat/ask-card";
 import { LatestButton } from "@/components/chat/latest-button";
@@ -33,16 +17,13 @@ import { RosterMachines, useBotMachines } from "@/components/roster/machines";
 import { useOnline, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { useDraft } from "@/lib/use-draft";
-import { client } from "@/utils/orpc";
 
 import { AudienceLine } from "./audience";
-import { useFormerMembers, useGroupMembers, useJoinNames } from "./members";
 import { RoomComposer, type RoomComposerHandle } from "./room-composer";
 import { RoomHeader } from "./room-header";
 import { RoomSheet } from "./room-sheet";
 import { RoomCantOpen, RoomEmpty, RoomGone, RoomSkeleton } from "./room-states";
 import { RoomThread } from "./room-thread";
-import { useRoomLineWords } from "./words";
 
 /** One group chat: its members' conversation, each member's work as it happens, and the composer. */
 export function RoomScreen({ groupId }: { groupId: string }) {
@@ -50,81 +31,28 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   const wide = useWide();
   const online = useOnline();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const { groups } = useShell();
-  const listed = groups.groups.find((group) => group.id === groupId);
-  const room = useGroupRoom({ client, groupId });
-  const members = useGroupMembers(room.group?.members ?? listed?.members);
   const machines = useBotMachines();
-  // Keep the original names for mention matching and the room's stored handles.
-  const labelled = useMemo(
-    () =>
-      members.map((member) => {
-        const machine = machines.get(member.id);
-        return { ...member, name: machine?.botName ?? member.name, machine };
-      }),
-    [members, machines],
-  );
-  const former = useFormerMembers(room.items, members);
-  const speakers = useMemo(() => [...labelled, ...former], [labelled, former]);
-  const name = room.group?.name ?? listed?.name ?? "";
-  const audience = room.group?.audience ?? null;
-  const baseHue = members[0]?.hue ?? 265;
-
-  const entries = useMemo(() => roomTimeline(room, members), [room, members]);
-  const live = useMemo(() => membersLive(room), [room]);
-  const paused = useMemo(
-    () => pausedRound(room.items, room.status?.maxContinues ?? 0),
-    [room.items, room.status?.maxContinues],
-  );
-
   const { text: draft, setText: setDraft, quotes, setQuotes } = useDraft(groupDraftKey(groupId));
-  const asked = useMemo(
-    () => nextSpeakers(draft, members, room.status?.settings ?? null),
-    [draft, members, room.status?.settings],
-  );
-  const addressing = asked.everyone ? [] : asked.ids;
-  const joinNames = useJoinNames();
-  const nameOf = (id: string) => {
-    const member = members.find((each) => each.id === id);
-    return (
-      machines.get(id)?.botName ??
-      (member ? mentionWord(member, members) : t("groups.notes.someone"))
-    );
-  };
-  const sendTo =
-    asked.everyone || !asked.ids.length
-      ? undefined
-      : t("groups.sendTo", { names: joinNames(asked.ids.map(nameOf)) });
-
-  const lineWords = useRoomLineWords(labelled);
-  const line = lineWords(
-    roomLine({
-      status: room.status,
-      live,
-      stopping: room.stopping,
-      addressing,
-      memberCount: members.length,
-    }),
-  );
-  const running = room.status?.activity.find((row) => row.state === "running")?.botId ?? null;
-  const faces = useMemo(() => {
-    const out: Record<string, BotFaceState> = {};
-    for (const member of members) {
-      const face = memberFace(room, member.id);
-      // Whoever the person is addressing looks down to listen.
-      out[member.id] = face === "idle" && addressing.includes(member.id) ? "listening" : face;
-    }
-    if (!room.connected && room.loaded) for (const id of Object.keys(out)) out[id] = "offline";
-    return out;
-  }, [members, room, addressing]);
-
   const composer = useRef<RoomComposerHandle>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [continuing, setContinuing] = useState(false);
   const follow = useFollowEnd(scroller);
+  const { stick } = follow;
+  const onSent = useCallback(() => {
+    setDraft("");
+    setQuotes(() => []);
+    stick();
+  }, [setDraft, setQuotes, stick]);
+  const view = useRoom({
+    groupId,
+    groups,
+    machines,
+    draft: { text: draft, quotes },
+    onSent,
+  });
+  const { room, name, audience, members, labelled, entries, working, submit, onStop } = view;
   const focusComposer = useCallback(() => composer.current?.focus(), []);
   const quoting = useQuotes({
     thread: scroller,
@@ -135,33 +63,6 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     clean: withoutMentions,
   });
   const quote = quoting.add;
-  const { send, stop, continueRound, approve, retryTurn, rename, setup, remove } = room;
-  const submit = useCallback(
-    (text: string, files: GroupUpload[] = []) => {
-      const whole = withQuotes(quotes, text);
-      if (!send(whole, members, files)) {
-        if (whole) toast.error(t("groups.whichBot"));
-        return false;
-      }
-      setDraft("");
-      setQuotes(() => []);
-      follow.stick();
-      return true;
-    },
-    [send, members, follow, setDraft, quotes, setQuotes, t],
-  );
-  const onStop = useCallback(() => {
-    stop().catch(() => toast.error(t("groups.stopFailed")));
-  }, [stop, t]);
-  const onContinue = useCallback(
-    (discussion: string) => {
-      setContinuing(true);
-      continueRound(discussion)
-        .catch(() => toast.error(t("groups.notes.continueFailed")))
-        .finally(() => setContinuing(false));
-    },
-    [continueRound, t],
-  );
   const onRetrySend = useCallback((id: string) => void room.retrySend(id), [room]);
   const onTakeBack = useCallback(
     (id: string) => {
@@ -171,12 +72,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
     },
     [room],
   );
-  const onEarlier = useCallback(() => {
-    void room.loadOlder().catch(() => toast.error(t("groups.cantOpen.body")));
-  }, [room, t]);
-
   // Esc closes the top layer first; with nothing open it stops the round. Typing goes to the composer.
-  const working = room.status?.working ?? false;
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
@@ -207,8 +103,6 @@ export function RoomScreen({ groupId }: { groupId: string }) {
   if (room.gone) return <RoomGone groupId={groupId} />;
 
   const empty = room.loaded && entries.length === 0;
-  const approvals = room.status?.approvals ?? [];
-  const retries = room.status?.retries ?? [];
 
   return (
     <div
@@ -243,9 +137,9 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         groupId={groupId}
         name={name}
         members={members}
-        faces={faces}
-        speaking={running}
-        line={line}
+        faces={view.faces}
+        speaking={view.speaking}
+        line={view.line}
         showBack={!wide}
         scrolled={follow.scrolled}
         onOpenSheet={() => setSheetOpen(true)}
@@ -273,64 +167,38 @@ export function RoomScreen({ groupId }: { groupId: string }) {
               <RoomThread
                 groupId={groupId}
                 entries={entries}
-                members={speakers}
+                members={view.speakers}
                 mentions={members}
-                paused={paused}
-                onContinue={onContinue}
-                continuing={continuing}
+                paused={view.paused}
+                onContinue={view.onContinue}
+                continuing={view.continuing}
                 onQuote={quote}
                 onRetrySend={onRetrySend}
                 onTakeBack={onTakeBack}
                 hasEarlier={room.before !== null}
                 loadingEarlier={room.loadingOlder}
-                onEarlier={onEarlier}
+                onEarlier={view.onEarlier}
               />
             </RosterMachines>
           )}
           <div className="mt-6 flex flex-col gap-3 empty:hidden">
-            {approvals.map((approval) => {
-              const member = labelled.find((each) => each.id === approval.botId);
-              const ask: Ask = {
-                kind: "approval",
-                id: approval.id,
-                choices: ["once", "deny"],
-                target: "command",
-                ...(approval.command ? { command: approval.command } : {}),
-                ...(approval.description ? { description: approval.description } : {}),
-              };
-              return (
-                <div key={approval.id}>
-                  <AskCard
-                    ask={ask}
-                    botId={approval.botId}
-                    hue={member?.hue ?? baseHue}
-                    botName={member?.name ?? t("groups.notes.someone")}
-                    onRespond={async (answer) => {
-                      const choice =
-                        answer.kind === "approval" && answer.choice === "once" ? "once" : "deny";
-                      await approve(approval.id, choice).catch((error: unknown) => {
-                        toast.error(t("groups.notes.approveFailed"));
-                        throw error;
-                      });
-                    }}
-                  />
-                </div>
-              );
-            })}
-            {retries.map((retry) => (
-              <ErrorNote
-                key={retry.id}
-                text={
-                  retry.botId
-                    ? t("groups.notes.failed", { name: nameOf(retry.botId) })
-                    : t("groups.notes.blocked")
-                }
-                onRetry={() => {
-                  retryTurn(retry.id).catch(() => toast.error(t("groups.notes.retryFailed")));
-                }}
-              />
+            {view.approvals.map(({ ask, botId, hue, botName, answer }) => (
+              <div key={ask.id}>
+                <AskCard
+                  ask={ask}
+                  botId={botId}
+                  hue={hue}
+                  botName={botName}
+                  onRespond={(given) =>
+                    answer(given.kind === "approval" && given.choice === "once" ? "once" : "deny")
+                  }
+                />
+              </div>
             ))}
-            {room.status?.problem ? <ErrorNote text={t("groups.notes.problem")} /> : null}
+            {view.retries.map(({ id, text, again }) => (
+              <ErrorNote key={id} text={text} onRetry={again} />
+            ))}
+            {view.stuck ? <ErrorNote text={t("groups.notes.problem")} /> : null}
             <PausedNotice />
           </div>
         </div>
@@ -359,7 +227,7 @@ export function RoomScreen({ groupId }: { groupId: string }) {
             onDraft={setDraft}
             quotes={quoting.strip}
             working={working}
-            {...(sendTo ? { sendTo } : {})}
+            {...(view.sendTo ? { sendTo: view.sendTo } : {})}
             onSubmit={submit}
             onStop={onStop}
           />
@@ -373,17 +241,16 @@ export function RoomScreen({ groupId }: { groupId: string }) {
         name={name}
         members={labelled}
         audience={audience}
-        settings={room.status?.settings ?? null}
-        onRename={rename}
+        settings={view.settings}
+        onRename={room.rename}
         onBots={room.setBots}
-        onSetup={setup}
-        onDelete={async () => {
-          await remove();
-          setSheetOpen(false);
-          toast(t("groups.sheet.deleted", { name }));
-          void queryClient.invalidateQueries();
-          void navigate({ to: "/", replace: true });
-        }}
+        onSetup={room.setup}
+        onDelete={() =>
+          view.remove(() => {
+            setSheetOpen(false);
+            void navigate({ to: "/", replace: true });
+          })
+        }
       />
     </div>
   );

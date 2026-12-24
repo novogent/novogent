@@ -1,17 +1,22 @@
-import type { SignInReturn } from "@novogent/api/schemas/connections";
-import { connectionName } from "@novogent/core";
+import {
+  appReturnLink,
+  connectionName,
+  finishSignIn,
+  SIGN_IN_OUTCOME_KEYS,
+  signInAnswer,
+  type SignInOutcome,
+} from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
-import { ORPCError } from "@orpc/client";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
 import { client } from "@/utils/orpc";
 
-type Search = { code?: string; state?: string; error?: string; iss?: string };
-
-const text = (value: unknown, max: number) =>
-  typeof value === "string" && value.length > 0 && value.length <= max ? value : undefined;
+/** An iPad's browser calls itself a Mac, which has no touch screen. */
+const onPhone = () =>
+  /Android|iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 
 /**
  * Where a connection's service sends the browser back after its sign-in. The page hands the answer
@@ -19,42 +24,9 @@ const text = (value: unknown, max: number) =>
  * started, then says how it went and closes the tab it was opened in.
  */
 export const Route = createFileRoute("/connection-return/$connection")({
-  validateSearch: (search: Record<string, unknown>): Search => {
-    const code = text(search.code, 4096);
-    const state = text(search.state, 2048);
-    const error = text(search.error, 512);
-    const iss = text(search.iss, 2048);
-    return { code, state, error, iss };
-  },
+  validateSearch: signInAnswer,
   component: ConnectionReturnScreen,
 });
-
-type Outcome = SignInReturn | "signed-out" | "denied";
-
-// A return is handed over once: React may run the effect twice, and a second hand-off of the same
-// one-time code would read as "already used".
-const handed = new Map<string, Promise<Outcome>>();
-
-function handOver(connection: string, search: Search): Promise<Outcome> {
-  const state = search.state ?? "";
-  let pending = handed.get(state);
-  if (!pending) {
-    pending = client.connections
-      .finishSignIn({
-        connection,
-        state,
-        ...(search.code ? { code: search.code } : {}),
-        ...(search.error ? { error: search.error } : {}),
-        ...(search.iss ? { iss: search.iss } : {}),
-      })
-      .then(({ result }): Outcome => (search.error && result !== "expired" ? "denied" : result))
-      .catch((error: unknown): Outcome =>
-        error instanceof ORPCError && error.code === "UNAUTHORIZED" ? "signed-out" : "failed",
-      );
-    handed.set(state, pending);
-  }
-  return pending;
-}
 
 function ConnectionReturnScreen() {
   const { connection } = Route.useParams();
@@ -63,13 +35,13 @@ function ConnectionReturnScreen() {
   const { t } = useTranslation();
   // Read once: the address loses its query below, and the hand-off must not see that as a new one.
   const [given] = useState(search);
-  const [outcome, setOutcome] = useState<Outcome | null>(given.state ? null : "expired");
+  const [outcome, setOutcome] = useState<SignInOutcome | null>(given.state ? null : "expired");
   const label = connectionName(connection);
 
   useEffect(() => {
     if (!given.state) return;
     let live = true;
-    void handOver(connection, given).then((result) => {
+    void finishSignIn(client, connection, given).then((result) => {
       if (live) setOutcome(result);
     });
     return () => {
@@ -88,14 +60,21 @@ function ConnectionReturnScreen() {
     return () => clearTimeout(timer);
   }, [outcome]);
 
-  const message =
-    outcome === null
+  // The phone app opens a sign-in in the phone's browser, which the app's person is not signed in
+  // to; the app takes the answer from here.
+  const toApp =
+    given.state && onPhone() && (outcome === "signed-out" || outcome === "refused")
+      ? appReturnLink(connection, given)
+      : null;
+  useEffect(() => {
+    if (toApp) window.location.assign(toApp);
+  }, [toApp]);
+
+  const message = toApp
+    ? t("phone.abilities.toApp", { service: label })
+    : outcome === null
       ? t("connections.return.finishing")
-      : outcome === "signed-out"
-        ? t("connections.return.signedOut", { service: label })
-        : outcome === "denied"
-          ? t("connections.return.denied", { service: label })
-          : t(`connections.return.${outcome}`, { service: label });
+      : t(SIGN_IN_OUTCOME_KEYS[outcome], { service: label });
 
   return (
     <main className="flex min-h-pane flex-col items-center justify-center gap-5 bg-bg px-5 text-center">
@@ -107,7 +86,11 @@ function ConnectionReturnScreen() {
       >
         {message}
       </p>
-      {outcome !== null ? (
+      {toApp ? (
+        <a href={toApp} className={buttonVariants({ variant: "primary" })}>
+          {t("phone.abilities.openApp")}
+        </a>
+      ) : outcome !== null ? (
         <Link to={outcome === "signed-out" ? "/login" : "/"} className={buttonVariants()}>
           {t("connections.return.goBack")}
         </Link>

@@ -1,8 +1,9 @@
+import { PERSON_NAME_MAX, useProfileName, useProfilePicture } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { ListFilter, LogOut } from "lucide-react";
 import { useState } from "react";
@@ -20,14 +21,10 @@ import { ListSkeleton } from "@/components/states";
 import { SpeechLanguageChoice } from "@/components/voice/speech-language";
 import { SpeechWordsRow } from "@/components/voice/speech-words";
 import { authClient } from "@/lib/auth-client";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/profile")({
   component: ProfileScreen,
 });
-
-/** The longest name the field takes; a name is a line in the workspace menu and in the organization chart. */
-const NAME_MAX = 80;
 
 /**
  * The signed-in person's account: their picture and name as everyone in the company sees them, how
@@ -166,27 +163,18 @@ function SignOut() {
 
 function ProfilePicture({ name, picture }: { name: string; picture: string | null }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const session = authClient.useSession();
-  const save = useMutation(
-    orpc.settings.setPicture.mutationOptions({
-      onSuccess: async () => {
-        await session.refetch();
-        await queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() });
-      },
-    }),
-  );
-  const shown = save.isPending ? save.variables.picture : picture;
+  const { shown, saving, failed, pick } = useProfilePicture(picture, () => session.refetch());
   return (
     <PictureChoice
       label={t("settings.profile.picture")}
       action="profile-picture"
       fit="cover"
       chosen={shown !== null}
-      saving={save.isPending}
-      failed={save.isError ? t("settings.profile.pictureFailed") : null}
+      saving={saving}
+      failed={failed}
       note={t("settings.profile.pictureNote")}
-      onPick={(next) => save.mutate({ picture: next })}
+      onPick={pick}
       mark={
         <PersonMark name={name} picture={shown} className="size-16 bg-fill-3 text-title text-ink" />
       }
@@ -196,53 +184,34 @@ function ProfilePicture({ name, picture }: { name: string; picture: string | nul
 
 function ProfileName({ name }: { name: string }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState(name);
-  const save = useMutation({
-    mutationFn: (next: string) => unwrap(authClient.updateUser({ name: next })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: orpc.organization.chart.key() }),
-  });
-  const next = draft.trim();
-  const empty = draft.length > 0 && next === "";
+  const form = useProfileName(name, (next) => unwrap(authClient.updateUser({ name: next })));
   return (
     <form
       className="space-y-3 card p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        if (next && next !== name) save.mutate(next);
+        form.submit();
       }}
     >
       <Field
         label={t("settings.profile.name")}
         hint={t("settings.profile.nameHint")}
-        error={
-          empty
-            ? t("settings.profile.nameEmpty")
-            : save.isError
-              ? t("settings.profile.nameFailed")
-              : null
-        }
+        error={form.error}
       >
         {({ id, describedBy, invalid }) => (
           <Input
             id={id}
             name="name"
             autoComplete="name"
-            maxLength={NAME_MAX}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
+            maxLength={PERSON_NAME_MAX}
+            value={form.draft}
+            onChange={(event) => form.setDraft(event.target.value)}
             aria-describedby={describedBy}
             aria-invalid={invalid || undefined}
           />
         )}
       </Field>
-      <Button
-        variant="primary"
-        size="lg"
-        type="submit"
-        disabled={!next || next === name}
-        busy={save.isPending}
-      >
+      <Button variant="primary" size="lg" type="submit" disabled={!form.ready} busy={form.busy}>
         {t("settings.profile.save")}
       </Button>
     </form>

@@ -1,21 +1,21 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { botButtonName, profileNameFor } from "@novogent/core";
+import { botButtonName } from "@novogent/core";
+import { homeOf, mayDeleteBot, useBotCopy, useDeleteBot } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Copy, Download, Share2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
-import { ArrivalSheet, type Arrival } from "@/components/bot-editor/arrival-review";
+import { ArrivalSheet } from "@/components/bot-editor/arrival-review";
 import { ShareTemplateSheet } from "@/components/bot-editor/share-template";
 import { Sheet } from "@/components/bot-page/sheet";
 import { Section } from "@/components/page";
-import { HomeChoice, homeOf, useHomeChoice, usePlacement } from "@/components/roster/home-choice";
+import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { ButtonRow, ListGroup, Tile } from "@/components/settings/list";
 import { useShell } from "@/components/shell/shell-context";
 import { LoadError } from "@/components/states";
@@ -29,19 +29,24 @@ import { client } from "@/utils/orpc";
  */
 export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: readonly string[] }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const { roster } = useShell();
   const source = roster.rows.find((row) => row.id === bot.id)?.bot;
-  const pending = usePlacement();
   const [copyHome, setCopyHome] = useState<string | null>(null);
   const choice = useHomeChoice(copyHome ?? (source ? homeOf(source) : "primary"));
-  const sourceOption = source && choice.options.get(homeOf(source));
-  const sourceReady = sourceOption && !sourceOption.disabled;
-  const canDelete = !bot.isDefault && bot.profileName !== "default";
+  const copy = useBotCopy({
+    bot,
+    source,
+    takenNames,
+    choice,
+    copied: (name) =>
+      toast.success(t("botEditor.duplicated", { name }), {
+        description: t("botEditor.duplicatedNote"),
+      }),
+    open: (botId) => void navigate({ to: "/bots/$botId", params: { botId } }),
+  });
+  const canDelete = mayDeleteBot(bot);
   const [exporting, setExporting] = useState(false);
-  const [copying, setCopying] = useState(false);
-  const [arrival, setArrival] = useState<Arrival | null>(null);
   const [sharing, setSharing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const hue = hueForBot(bot);
@@ -59,55 +64,6 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
       toast.error(t("botEditor.exportFailed", { name: bot.name }));
     } finally {
       setExporting(false);
-    }
-  };
-
-  /** Another computer wrote this Bot, so its text is read here before a copy of it runs here. */
-  const reviewed = source && homeOf(source) !== "primary" && homeOf(source) !== choice.home;
-  const review = async () => {
-    if (!sourceReady || !choice.available || copying) return;
-    setCopying(true);
-    try {
-      setArrival(await client.botAdmin.reviewCopy({ botId: bot.id }));
-    } catch {
-      toast.error(t("botEditor.duplicateFailed", { name: bot.name }));
-    } finally {
-      setCopying(false);
-    }
-  };
-
-  const duplicate = async (digest?: string) => {
-    if (!sourceReady || !choice.available || copying) return;
-    setArrival(null);
-    setCopying(true);
-    try {
-      let copyName = t("botEditor.copyName", { name: bot.name });
-      for (let n = 2; takenNames.includes(copyName); n += 1) {
-        copyName = t("botEditor.copyNameN", { name: bot.name, n });
-      }
-      const profileName = profileNameFor(copyName, choice.takenProfiles);
-      const placement = pending.take(JSON.stringify([choice.home, bot.id]), {
-        profileName,
-        name: copyName,
-        hue: hueForBot({ id: profileName }),
-      });
-      const saved = await client.botAdmin.duplicate({
-        home: choice.home,
-        botId: bot.id,
-        ...placement,
-        ...(digest ? { reviewed: digest } : {}),
-      });
-      pending.clear();
-      toast.success(t("botEditor.duplicated", { name: saved.bot.name }), {
-        description: t("botEditor.duplicatedNote"),
-      });
-      await queryClient.invalidateQueries();
-      void navigate({ to: "/bots/$botId", params: { botId: saved.bot.id } });
-    } catch (error) {
-      pending.failed(error);
-      toast.error(t("botEditor.duplicateFailed", { name: bot.name }));
-    } finally {
-      setCopying(false);
     }
   };
 
@@ -143,10 +99,10 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
           onClick={() => setSharing(true)}
           chevron
         />
-        {roster.status === "ready" && !sourceReady ? (
+        {roster.status === "ready" && !copy.sourceReady ? (
           <li className="px-4 py-3 not-first:separator-t">
             <LoadError
-              message={sourceOption?.detail ?? t("botPage.loadError")}
+              message={copy.sourceProblem ?? t("botPage.loadError")}
               onRetry={roster.retry}
             />
           </li>
@@ -157,7 +113,7 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
               label={t("botEditor.copyTo")}
               choice={choice}
               onChange={setCopyHome}
-              disabled={copying}
+              disabled={copy.busy}
             />
           </li>
         ) : null}
@@ -169,9 +125,9 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
             </Tile>
           }
           title={name ? t("botEditor.duplicate", { name }) : t("botEditor.duplicateBot")}
-          trailing={copying ? <Spinner className="size-4 text-ink-2" /> : undefined}
-          disabled={copying || !sourceReady || !choice.available}
-          onClick={() => void (reviewed ? review() : duplicate())}
+          trailing={copy.busy ? <Spinner className="size-4 text-ink-2" /> : undefined}
+          disabled={!copy.ready}
+          onClick={copy.start}
         />
       </ListGroup>
       {!canDelete ? null : (
@@ -186,9 +142,9 @@ export function ManageSection({ bot, takenNames }: { bot: Bot; takenNames: reado
 
       <ArrivalSheet
         name={bot.name}
-        arrival={arrival}
-        onClose={() => setArrival(null)}
-        onAccept={(digest) => void duplicate(digest)}
+        arrival={copy.arrival}
+        onClose={copy.closeArrival}
+        onAccept={copy.accept}
       />
       <ShareTemplateSheet
         open={sharing}
@@ -217,24 +173,12 @@ function DeleteDialog({
   bot: { id: string; name: string; hue: number };
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [deleting, setDeleting] = useState(false);
+  const { deleting, remove } = useDeleteBot(bot, () => {
+    onOpenChange(false);
+    void navigate({ to: "/", replace: true });
+  });
   const name = botButtonName(bot.name);
-
-  const remove = async () => {
-    setDeleting(true);
-    try {
-      await client.botAdmin.delete({ botId: bot.id });
-      toast(t("botEditor.deleted", { name: bot.name }));
-      onOpenChange(false);
-      void queryClient.invalidateQueries();
-      void navigate({ to: "/", replace: true });
-    } catch {
-      toast.error(t("botEditor.deleteFailed", { name: bot.name }));
-      setDeleting(false);
-    }
-  };
 
   return (
     <Sheet

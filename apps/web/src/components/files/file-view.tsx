@@ -1,6 +1,23 @@
 import { extensionOf, fileCategory } from "@novogent/api/schemas/file-kinds";
 import type { FolderEntry } from "@novogent/api/schemas/files";
-import { fileSize, TEXT_EDITABLE, viewerOf } from "@novogent/core";
+import {
+  botAbove,
+  filePageAddress,
+  fileSize,
+  nameOf,
+  parentOf,
+  TEXT_EDITABLE,
+  viewerOf,
+} from "@novogent/core";
+import {
+  EDIT_LIMIT,
+  type Editing,
+  useFileBots,
+  useFileEntry,
+  useFileTime,
+  useFolderLabel,
+  useTextEdit,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import {
@@ -11,7 +28,7 @@ import {
 } from "@novogent/ui/components/button";
 import { fieldClass } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowDownToLine,
@@ -28,7 +45,6 @@ import {
   X,
 } from "lucide-react";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { useCopy } from "@/components/chat/use-copy";
@@ -39,9 +55,9 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/men
 import { useRosterWords } from "@/components/roster/words";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { openOnComputer } from "@/lib/desktop";
-import { client, orpc } from "@/utils/orpc";
+import { orpc } from "@/utils/orpc";
 
-import { FileTile, type Editing } from "./entries";
+import { FileTile } from "./entries";
 import {
   ActionPill,
   FileActions,
@@ -49,23 +65,8 @@ import {
   opensInTab,
   useOpenOnComputer,
 } from "./file-actions";
-import {
-  botAbove,
-  errorCode,
-  fileUrl,
-  nameOf,
-  parentOf,
-  sortEntries,
-  useCollator,
-  useDownload,
-  useFileBots,
-  useFileTime,
-  useFolderLabel,
-} from "./shared";
+import { fileUrl, useDownload } from "./shared";
 import { Reader } from "./viewers";
-
-/** The most a file may hold to open in the editor: what Hermes's text read returns whole. */
-const EDIT_LIMIT = 512 * 1024;
 
 /**
  * A text file in a plain editor. A save replaces the file without asking and offers Undo, which
@@ -73,43 +74,9 @@ const EDIT_LIMIT = 512 * 1024;
  */
 function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const name = nameOf(path);
-  const file = useQuery({
-    ...orpc.files.readText.queryOptions({ input: { path } }),
-    staleTime: 0,
-    gcTime: 0,
-    meta: { ownErrorState: true },
-  });
-  // What the person typed; null shows the file as read, so loading it again starts over.
-  const [draft, setDraft] = useState<string | null>(null);
-  const refresh = () => {
-    void queryClient.invalidateQueries({ queryKey: orpc.files.key() });
-    void queryClient.invalidateQueries({ queryKey: ["files", "text", path] });
-  };
-  const save = useMutation({
-    mutationFn: (input: { text: string; version: string }) =>
-      client.files.writeText({ path, ...input }),
-    onSuccess: ({ version: saved }) => {
-      const before = file.data?.text ?? "";
-      refresh();
-      onDone();
-      toast.success(t("files.view.saved", { name }), {
-        action: {
-          label: t("files.view.undo"),
-          onClick: () =>
-            void client.files
-              .writeText({ path, text: before, version: saved })
-              .then(() => {
-                refresh();
-                toast.success(t("files.view.undone"));
-              })
-              .catch(() => toast.error(t("files.view.saveError"))),
-        },
-      });
-    },
-  });
-  const changed = save.isError && errorCode(save.error) === "CONFLICT";
+  const edit = useTextEdit(path, onDone);
+  const { file, text } = edit;
 
   if (file.isPending) return <ListSkeleton label={t("common.loading")} rows={4} />;
   if (file.isError)
@@ -121,14 +88,12 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
       />
     );
   if (!file.data.editable) return <EmptyState>{t("files.view.notEditable")}</EmptyState>;
-  const loaded = file.data;
-  const text = draft ?? loaded.text;
   return (
     <form
       className="flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        save.mutate({ text, version: loaded.version });
+        edit.save();
       }}
     >
       <label htmlFor="file-editor" className="sr-only">
@@ -137,15 +102,15 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
       <textarea
         id="file-editor"
         value={text}
-        onChange={(event) => setDraft(event.target.value)}
+        onChange={(event) => edit.setText(event.target.value)}
         spellCheck={false}
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- the person pressed Edit to type here
         autoFocus
         className={cn(fieldClass, "min-h-[60dvh] resize-y py-3 font-mono text-footnote")}
       />
-      {save.isError ? (
+      {edit.failed ? (
         <p role="alert" className="text-footnote text-danger">
-          {changed ? t("files.view.changed") : t("files.view.saveError")}
+          {edit.changed ? t("files.view.changed") : t("files.view.saveError")}
         </p>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
@@ -153,23 +118,16 @@ function TextEditor({ path, onDone }: { path: string; onDone: () => void }) {
           type="submit"
           data-action="save"
           variant="primary"
-          disabled={text === loaded.text}
-          busy={save.isPending}
+          disabled={edit.unchanged}
+          busy={edit.saving}
         >
-          {save.isPending ? t("files.view.saving") : t("files.view.save")}
+          {edit.saving ? t("files.view.saving") : t("files.view.save")}
         </Button>
         <Button data-action="cancel-edit" onClick={onDone}>
           {t("files.view.cancelEdit")}
         </Button>
-        {changed ? (
-          <Button
-            data-action="reload"
-            onClick={() => {
-              save.reset();
-              setDraft(null);
-              void file.refetch();
-            }}
-          >
+        {edit.changed ? (
+          <Button data-action="reload" onClick={edit.reload}>
             {t("files.view.reload")}
           </Button>
         ) : null}
@@ -226,28 +184,6 @@ function FileHistory({ path }: { path: string }) {
       )}
     </section>
   );
-}
-
-/** The file's entry and, in the order its folder lists by name, the files before and after it. */
-function useFileEntry(path: string) {
-  const collator = useCollator();
-  const listing = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path: parentOf(path) } }),
-    meta: { ownErrorState: true },
-  });
-  const files = sortEntries(
-    listing.data?.entries.filter((each) => !each.folder) ?? [],
-    "name",
-    collator,
-  );
-  const at = files.findIndex((each) => each.path === path);
-  return {
-    listing,
-    entry: files[at],
-    previous: at > 0 ? files[at - 1] : undefined,
-    next: at >= 0 ? files[at + 1] : undefined,
-    code: listing.isError ? errorCode(listing.error) : null,
-  };
 }
 
 /** The file's entry from its folder's listing, or the listing's loading, error and missing states. */
@@ -490,9 +426,7 @@ function PaneMore({ entry }: { entry: FolderEntry }) {
         <MenuItem
           data-action="copy-link"
           icon={<Link2 aria-hidden />}
-          onClick={() =>
-            void copy(`${window.location.origin}/files/view?path=${encodeURIComponent(entry.path)}`)
-          }
+          onClick={() => void copy(filePageAddress(window.location.origin, entry.path))}
         >
           {t("files.open.copyLink")}
         </MenuItem>

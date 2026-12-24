@@ -1,22 +1,8 @@
 import type { Section } from "@novogent/api/schemas/roster";
-import { keptBy, type RosterFace, type RosterRow } from "@novogent/core";
+import type { RosterRow } from "@novogent/core";
+import { type BotsFilter, keepsBot, sectionFilter } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { FilterPills } from "@novogent/ui/components/filter-pills";
-
-/** Which cards the All Bots page keeps: every Bot, the Bots in one state, or one section's. */
-export type BotsFilter = "all" | "working" | "waiting" | "idle" | `section:${string}`;
-
-const RESTING: ReadonlySet<RosterFace> = new Set(["idle", "done"]);
-
-export const sectionFilter = (id: string) => `section:${id}` as const;
-
-/** Whether a Bot's card stays under the filter; an unreachable Bot is in no state's. */
-export function keeps(filter: BotsFilter, row: RosterRow): boolean {
-  if (filter === "all") return true;
-  if (filter === "working" || filter === "waiting") return keptBy(filter, row.face);
-  if (filter === "idle") return RESTING.has(row.face);
-  return row.sectionId === filter.slice("section:".length);
-}
 
 /**
  * The wide frame's filters over the cards: All, Working, Waiting and Idle, then after a hairline
@@ -35,7 +21,7 @@ export function BotFilters({
   onChange: (filter: BotsFilter) => void;
 }) {
   const { t } = useTranslation();
-  const count = (filter: BotsFilter) => rows.filter((row) => keeps(filter, row)).length;
+  const count = (filter: BotsFilter) => rows.filter((row) => keepsBot(filter, row)).length;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <FilterPills

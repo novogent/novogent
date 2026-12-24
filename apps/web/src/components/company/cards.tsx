@@ -1,14 +1,13 @@
 import type { BotCard, CardRating } from "@novogent/api/schemas/cards";
-import { dateFormat, deadlineState, postponeChoices } from "@novogent/core";
+import { postponeChoices } from "@novogent/core";
+import { HUB_CARD_FOLD, useHubCard, useHubCards } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { DEFAULT_BOT_HUE, hueForBot } from "@novogent/tokens";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, ThumbsDown, ThumbsUp } from "lucide-react";
-import { useId, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useId, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Markdown } from "@/components/chat/markdown";
@@ -18,32 +17,6 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/men
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
-
-/** A body longer than this starts folded, with a way to read it all. */
-const FOLD_CHARS = 320;
-
-function useWhen() {
-  const { i18n } = useTranslation();
-  return useMemo(() => {
-    const format = dateFormat(i18n.language, {
-      weekday: "short",
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-    return (ms: number) => format.format(ms);
-  }, [i18n.language]);
-}
-
-/** Saves a change to a card and keeps the Hub's list current; a failure says so and changes nothing. */
-function useCardChange() {
-  const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.cards.list.key() });
-  return { refresh, failed: () => toast.error(t("company.cards.failed")) };
-}
 
 /**
  * For you: the cards Bots raised (the morning brief, follow-ups and deadlines), each rated helpful
@@ -53,7 +26,7 @@ function useCardChange() {
 export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean }) {
   const { t } = useTranslation();
   const botName = useBotNames();
-  const cards = useQuery({ ...orpc.cards.list.queryOptions(), meta: { ownErrorState: true } });
+  const cards = useHubCards();
   const list = cards.data?.cards ?? [];
   if (hideWhenQuiet && cards.data && list.length === 0 && cards.data.later === 0) return null;
 
@@ -90,43 +63,14 @@ export function HubCards({ hideWhenQuiet = false }: { hideWhenQuiet?: boolean })
 function CardItem({ card, author }: { card: BotCard; author: string }) {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const when = useWhen();
-  const { refresh, failed } = useCardChange();
+  const act = useHubCard(card);
+  const { busy, due } = act;
   const titleId = useId();
   const bodyId = useId();
   const [open, setOpen] = useState(false);
   const bot = roster.rows.find((row) => row.id === card.botId)?.bot;
   const hue = bot ? hueForBot(bot) : DEFAULT_BOT_HUE;
-  const long = card.body.length > FOLD_CHARS;
-
-  const rate = useMutation({
-    mutationFn: (rating: CardRating | null) => client.cards.rate({ id: card.id, rating }),
-    onSuccess: () => void refresh(),
-    onError: failed,
-  });
-  const restore = () => void client.cards.restore({ id: card.id }).then(refresh).catch(failed);
-  const postpone = useMutation({
-    mutationFn: (until: number) => client.cards.postpone({ id: card.id, until }),
-    onSuccess: (saved) => {
-      void refresh();
-      toast(t("company.cards.postponedToast", { when: when(saved.showAt) }), {
-        action: { label: t("company.cards.undo"), onClick: restore },
-      });
-    },
-    onError: failed,
-  });
-  const done = useMutation({
-    mutationFn: () => client.cards.done({ id: card.id }),
-    onSuccess: () => {
-      void refresh();
-      toast(t("company.cards.doneToast"), {
-        action: { label: t("company.cards.undo"), onClick: restore },
-      });
-    },
-    onError: failed,
-  });
-  const busy = rate.isPending || postpone.isPending || done.isPending;
-  const due = card.dueAt === null ? null : deadlineState(card.dueAt, Date.now());
+  const long = card.body.length > HUB_CARD_FOLD;
 
   return (
     <li data-card={card.id} data-kind={card.kind} aria-labelledby={titleId} className="card p-4">
@@ -145,17 +89,19 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
       <h3 id={titleId} className="mt-2 text-subhead font-semibold text-pretty break-words">
         {card.title}
       </h3>
-      {card.dueAt !== null ? (
+      {due ? (
         <p
-          data-due={due}
+          data-due={due.state}
           className={cn(
             "mt-0.5 text-footnote font-medium tabular-nums",
-            due === "overdue" ? "text-danger" : due === "soon" ? "text-accent" : "text-ink-2",
+            due.state === "overdue"
+              ? "text-danger"
+              : due.state === "soon"
+                ? "text-accent"
+                : "text-ink-2",
           )}
         >
-          {t(due === "overdue" ? "company.cards.overdue" : "company.cards.due", {
-            when: when(card.dueAt),
-          })}
+          {due.text}
         </p>
       ) : null}
       {card.body ? (
@@ -187,25 +133,15 @@ function CardItem({ card, author }: { card: BotCard; author: string }) {
         </div>
       ) : null}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <RateButton
-          rating="helpful"
-          current={card.rating}
-          disabled={busy}
-          onRate={(next) => rate.mutate(next)}
-        />
-        <RateButton
-          rating="not_helpful"
-          current={card.rating}
-          disabled={busy}
-          onRate={(next) => rate.mutate(next)}
-        />
+        <RateButton rating="helpful" current={card.rating} disabled={busy} onRate={act.rate} />
+        <RateButton rating="not_helpful" current={card.rating} disabled={busy} onRate={act.rate} />
         <span className="flex-1" />
-        <PostponeMenu disabled={busy} onPick={(until) => postpone.mutate(until)} />
+        <PostponeMenu disabled={busy} onPick={act.postpone} />
         <Button
           variant="primary"
           name="card-done"
           disabled={busy}
-          onClick={() => done.mutate()}
+          onClick={act.done}
           icon={<Check aria-hidden strokeWidth={2.25} />}
         >
           {t("company.cards.done")}
@@ -224,7 +160,7 @@ function RateButton({
   rating: CardRating;
   current: CardRating | null;
   disabled: boolean;
-  onRate: (next: CardRating | null) => void;
+  onRate: (rating: CardRating) => void;
 }) {
   const { t } = useTranslation();
   const on = current === rating;
@@ -238,7 +174,7 @@ function RateButton({
       aria-pressed={on}
       label={label}
       disabled={disabled}
-      onClick={() => onRate(on ? null : rating)}
+      onClick={() => onRate(rating)}
       className={
         on ? "bg-accent-soft text-accent hover:bg-accent-soft" : "text-ink-2 hover:text-ink"
       }
@@ -248,13 +184,13 @@ function RateButton({
   );
 }
 
-/** Later: a menu of when the card comes back, each time worked out at the moment it is picked. */
+/** Later: a menu of when the card comes back. */
 function PostponeMenu({
   disabled,
   onPick,
 }: {
   disabled: boolean;
-  onPick: (until: number) => void;
+  onPick: ReturnType<typeof useHubCard>["postpone"];
 }) {
   const { t } = useTranslation();
   return (
@@ -265,14 +201,7 @@ function PostponeMenu({
       </MenuTrigger>
       <MenuContent align="end">
         {postponeChoices(Date.now()).map((each) => (
-          <MenuItem
-            key={each.choice}
-            data-choice={each.choice}
-            onClick={() => {
-              const now = postponeChoices(Date.now()).find((one) => one.choice === each.choice);
-              if (now) onPick(now.until);
-            }}
-          >
+          <MenuItem key={each.choice} data-choice={each.choice} onClick={() => onPick(each.choice)}>
             {t(`company.cards.postpone.${each.choice}`)}
           </MenuItem>
         ))}

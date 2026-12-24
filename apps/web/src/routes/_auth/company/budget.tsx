@@ -1,6 +1,15 @@
-import type { Bot } from "@novogent/api/schemas/bots";
-import type { BotSpend, BudgetMonth, BudgetState } from "@novogent/api/schemas/budget";
-import { budgetStanding, COMPANY_SCOPE, dateFormat, type BudgetStanding } from "@novogent/core";
+import type { BudgetMonth, BudgetState } from "@novogent/api/schemas/budget";
+import { COMPANY_SCOPE, type BudgetStanding } from "@novogent/core";
+import {
+  useBudgetLines,
+  useBudgetNotes,
+  useBudgetStatus,
+  useCompanyMonth,
+  useDailySpend,
+  useServerDaysNote,
+  type BotBudgetLine as BotLine,
+  type TeamBudgetLine as TeamLine,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
@@ -17,9 +26,7 @@ import {
   BudgetEditor,
   BudgetMeter,
   BudgetSheet,
-  monthCalendar,
   NoBudgetMeter,
-  projectedCents,
   ResumeButton,
   SpendBars,
   SpendRing,
@@ -27,7 +34,6 @@ import {
   useMoney,
   useMonthName,
   type BudgetSubject,
-  type SpendDay,
 } from "@/components/company/budget";
 import { PauseAllButton, PausedNotice } from "@/components/company/pause";
 import { UnpricedUse } from "@/components/company/plan-use";
@@ -36,38 +42,12 @@ import { PersonMark } from "@/components/person-mark";
 import { useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { useServerDaysNote, useServerZone } from "@novogent/core/queries";
 import { useBotNames } from "@/lib/use-bot-names";
-import { useNumbers } from "@/lib/use-numbers";
 import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/budget")({
   component: BudgetScreen,
 });
-
-/** One Bot's line: its spend this month against its own budget, and what the chart calls it. */
-interface BotLine {
-  id: string;
-  name: string;
-  bot: Bot | null;
-  standing: BudgetStanding;
-  spend: BotSpend | undefined;
-  title: string | null;
-}
-
-/** One team's line, named and marked by its lead in the organization chart. */
-interface TeamLine {
-  lead: string;
-  name: string;
-  /** The lead's Bot when the lead is a Bot, whose face marks the team. */
-  leadBot: { id: string; bot: Bot | null } | null;
-  /** A person lead's picture; null for a Bot lead or a person without one. */
-  picture: string | null;
-  /** The names of the team's Bots besides its lead; the lead's alone when it has none under it. */
-  members: string[];
-  bots: number;
-  standing: BudgetStanding;
-}
 
 /** Whose budget is open: the company's, a Bot's by id or a team's by its lead. */
 type Chosen = "company" | `bot:${string}` | `team:${string}`;
@@ -85,8 +65,7 @@ const teamRowId = (lead: string) => `budget-team-${lead.replace(":", "-")}`;
  * company's card, every budget in a table and the open one's editor share the page.
  */
 function BudgetScreen() {
-  const { t, i18n } = useTranslation();
-  const botName = useBotNames();
+  const { t } = useTranslation();
   const wide = useWide();
   const state = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
   const [period, setPeriod] = useState<Period>("now");
@@ -146,46 +125,7 @@ function BudgetScreen() {
       ) : (
         <>
           <PausedNotice className={wide ? "mb-4" : "mb-3"} />
-          {period === "now" && state.data.pauseDelivery.total > 1 ? (
-            <p className="mb-3 text-footnote text-ink-2">{t("company.budget.authority")}</p>
-          ) : null}
-          {period === "now" && state.data.missing.length > 0 ? (
-            <p
-              id="budget-missing"
-              role="status"
-              className="mb-3 px-4 text-footnote text-pretty text-ink-2"
-            >
-              {t("company.budget.missing", {
-                bots: joinList(state.data.missing.map(botName), i18n.language),
-              })}
-            </p>
-          ) : null}
-          {period === "now"
-            ? state.data.delivery.map(({ botId, action, status, workEnded }) => {
-                const bot = botName(botId);
-                const message =
-                  status === "applied"
-                    ? workEnded === false
-                      ? t("company.budget.interruptUnknown", { bot })
-                      : null
-                    : action === "stop"
-                      ? status === "pending"
-                        ? t("company.budget.stopPending", { bot })
-                        : t("company.budget.stopFailed", { bot })
-                      : status === "pending"
-                        ? t("company.budget.resumePending", { bot })
-                        : t("company.budget.resumeUnconfirmed", { bot });
-                return message ? (
-                  <p
-                    key={botId}
-                    role="status"
-                    className="mb-3 px-4 text-footnote text-pretty text-ink-2"
-                  >
-                    {message}
-                  </p>
-                ) : null;
-              })
-            : null}
+          {period === "now" ? <BudgetNotes state={state.data} /> : null}
           <Segmented<Period>
             legend={t("company.budget.period")}
             value={period}
@@ -218,76 +158,28 @@ function BudgetScreen() {
   );
 }
 
-/** Every Bot Hermes lists and every Bot the server read spend for, most spent first. */
-function useLines(state: BudgetMonth): { bots: BotLine[]; teams: TeamLine[] } {
-  const listed = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const { roster } = useShell();
-  // The shell's roster is cached, so names and faces show before the list from Hermes arrives.
-  const known = listed.data ?? roster.rows.map((row) => row.bot);
-  const members = chart.data?.members ?? [];
-  const titles = new Map(
-    members.filter((member) => member.kind === "bot").map((member) => [member.ref, member.title]),
+/** How far a stop or a resume has reached, over this month's budgets. */
+function BudgetNotes({ state }: { state: BudgetState }) {
+  const { authority, missing, notes } = useBudgetNotes(state, useBotNames());
+  const line = "mb-3 px-4 text-footnote text-pretty text-ink-2";
+  return (
+    <>
+      {authority ? <p className="mb-3 text-footnote text-ink-2">{authority}</p> : null}
+      {missing ? (
+        <p id="budget-missing" role="status" className={line}>
+          {missing}
+        </p>
+      ) : null}
+      {notes.map(({ botId, text }) => (
+        <p key={botId} role="status" className={line}>
+          {text}
+        </p>
+      ))}
+    </>
   );
-  const line = (id: string, name: string, bot: Bot | null): BotLine => ({
-    id,
-    name,
-    bot,
-    standing: budgetStanding(state, { botId: id, team: null }),
-    spend: state.bots.find((each) => each.botId === id),
-    title: titles.get(id) ?? null,
-  });
-  // A Bot deleted this month is no longer listed but still counts toward the company's spend.
-  const bots = [
-    ...known.map((bot) => line(bot.id, bot.name, bot)),
-    ...state.bots
-      .filter((spend) => !known.some((bot) => bot.id === spend.botId))
-      .map((spend) => line(spend.botId, spend.botId, null)),
-  ].sort((a, b) => b.standing.spentCents - a.standing.spentCents || a.name.localeCompare(b.name));
-  const nameOf = (id: string) => bots.find((each) => each.id === id)?.name ?? id;
-  const teams = state.teams.map((team): TeamLine => {
-    const leadId = team.lead.startsWith("bot:") ? team.lead.slice(4) : null;
-    const others = team.bots.filter((id) => id !== leadId);
-    return {
-      lead: team.lead,
-      name: team.name,
-      leadBot: leadId ? { id: leadId, bot: known.find((bot) => bot.id === leadId) ?? null } : null,
-      picture: members.find((member) => member.key === team.lead)?.picture ?? null,
-      members: (others.length > 0 ? others : team.bots).map(nameOf),
-      bots: team.bots.length,
-      standing: budgetStanding(state, { botId: null, team: team.lead }),
-    };
-  });
-  return { bots, teams };
 }
 
-/** What stops a Bot or brings it near its limit, in words, with the colour that marks it. */
-function useBotStatus(state: BudgetMonth) {
-  const { t } = useTranslation();
-  return (line: BotLine): { text: string; tone: "danger" | "warning" } | null => {
-    const stoppedBy = line.spend?.stoppedBy ?? null;
-    const team = state.teams.find((each) => each.lead === line.spend?.stopTeam)?.name ?? "";
-    if (stoppedBy === "company")
-      return { text: t("company.budget.stoppedCompany"), tone: "danger" };
-    if (stoppedBy === "team")
-      return { text: t("company.budget.stoppedTeam", { team }), tone: "danger" };
-    if (stoppedBy === "bot") return { text: t("company.budget.stoppedBot"), tone: "danger" };
-    if (stoppedBy === "plan")
-      return {
-        text: t("company.budget.stoppedPlan", { service: line.spend?.stopPlan?.name ?? "" }),
-        tone: "danger",
-      };
-    if (line.standing.level === "near" && line.standing.rule)
-      return {
-        text: t("company.budget.near", { percent: line.standing.rule.warnPercent }),
-        tone: "warning",
-      };
-    return null;
-  };
-}
+const useLines = (state: BudgetMonth) => useBudgetLines(state, useShell().roster.rows);
 
 /** The subject an editor opens for a choice, with the mark its panel leads with. */
 function useSubject(lines: { bots: BotLine[]; teams: TeamLine[] }) {
@@ -387,44 +279,13 @@ function CompanyCard({
   const { t } = useTranslation();
   const money = useMoney();
   const month = useMonthName(state.month);
-  const standing = budgetStanding(state, COMPANY_SCOPE);
+  const { standing, first, pace, metered: metering } = useCompanyMonth(state, closed);
   const rule = standing.rule;
-  const now = Date.now();
-  const zone = useServerZone();
-  const { days, today } = monthCalendar(state.month, now, zone);
-  const left = rule ? rule.limitCents - standing.spentCents : 0;
-  const remaining = days - today;
-  const metered = (["memory", "apps"] as const).map((of) =>
-    state[`${of}Spent`] > 0 ? (
-      <p key={of} className="text-footnote text-ink-2 tabular-nums">
-        {t(`company.budget.${of}Spent`, { amount: money(Math.round(state[`${of}Spent`] * 100)) })}
-      </p>
-    ) : null,
-  );
-  const stopped = state.bots.filter((bot) => bot.stoppedBy !== null).length;
-  const first = closed
-    ? !rule
-      ? t("company.budget.companyNoneThen")
-      : left <= 0
-        ? t("company.budget.reachedThen")
-        : t("company.budget.notReached", { left: money(left) })
-    : !rule
-      ? t("company.budget.companyNone")
-      : left <= 0
-        ? t("company.budget.reached")
-        : today === 0
-          ? null
-          : remaining === 0
-            ? t("company.budget.leftToday", { left: money(left) })
-            : t("company.budget.left", { count: remaining, left: money(left) });
-  const projected = closed ? null : projectedCents(standing.spentCents, state.month, now, zone);
-  const pace = closed
-    ? stopped === 0
-      ? t("company.budget.stoppedNone")
-      : t("company.budget.stoppedCount", { count: stopped })
-    : projected !== null
-      ? t("company.budget.pace", { projected: money(projected) })
-      : null;
+  const metered = metering.map((line) => (
+    <p key={line} className="text-footnote text-ink-2 tabular-nums">
+      {line}
+    </p>
+  ));
   const ring =
     rule && standing.share !== null ? (
       <SpendRing
@@ -557,7 +418,7 @@ function ClosedMonth({ month, layout }: { month: BudgetMonth | null; layout: "ph
 function ClosedMonthView({ month, layout }: { month: BudgetMonth; layout: "phone" | "wide" }) {
   const { t } = useTranslation();
   const lines = useLines(month);
-  const status = useBotStatus(month);
+  const status = useBudgetStatus(month);
   const name = useMonthName(month.month) ?? month.month;
   // Only the Bots whose spend of that month was kept; a Bot made since had none.
   const bots = lines.bots.filter((line) => line.spend !== undefined);
@@ -666,7 +527,7 @@ function StatusLine({
 function PhoneBudget({ state }: { state: BudgetState }) {
   const { t } = useTranslation();
   const lines = useLines(state);
-  const status = useBotStatus(state);
+  const status = useBudgetStatus(state);
   const subjectOf = useSubject(lines);
   const [chosen, setChosen] = useState<Chosen>("company");
   const [open, setOpen] = useState(false);
@@ -829,57 +690,9 @@ function WideBudget({ state }: { state: BudgetState }) {
 
 /** What each day of the month has cost so far, against the company budget's daily share. */
 function DailySpend({ state }: { state: BudgetState }) {
-  const { t, i18n } = useTranslation();
-  const money = useMoney();
-  const numbers = useNumbers();
-  const monthName = useMonthName(state.month);
+  const { t } = useTranslation();
   const serverDays = useServerDaysNote();
-  const { days, today } = monthCalendar(state.month, Date.now(), useServerZone());
-  // The window ends today, so 30 days reach the first of the month on any day but the 31st.
-  const usage = useQuery({
-    ...orpc.budget.usage.queryOptions({ input: { days: today > 30 ? 90 : 30 } }),
-    meta: { ownErrorState: true },
-  });
-  const rule = budgetStanding(state, COMPANY_SCOPE).rule;
-  const costs = new Map((usage.data?.byDay ?? []).map((day) => [day.day, day.cost]));
-  const short = dateFormat(i18n.resolvedLanguage ?? i18n.language, {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-  const chart: SpendDay[] = Array.from({ length: days }, (_, index) => {
-    const date = `${state.month}-${String(index + 1).padStart(2, "0")}`;
-    const cost = usage.data && (today === 0 || index + 1 <= today) ? (costs.get(date) ?? 0) : null;
-    return {
-      day: date,
-      cost,
-      today: index + 1 === today,
-      title: t("company.budget.dayTitle", {
-        day: numbers.day(date),
-        cost: money(Math.round((cost ?? 0) * 100)),
-      }),
-    };
-  });
-  const spentDays = chart.filter((day) => day.cost !== null);
-  const total = spentDays.reduce((sum, day) => sum + (day.cost ?? 0), 0);
-  const peak = spentDays.reduce<SpendDay | null>(
-    (best, day) => ((day.cost ?? 0) > (best?.cost ?? 0) ? day : best),
-    null,
-  );
-  const pace = rule && days > 0 ? rule.limitCents / 100 / days : null;
-  const top = Math.max(peak?.cost ?? 0, pace ?? 0) * 1.1;
-  const ticks = [1, 7, 14, 21, 28]
-    .filter((day) => day <= days)
-    .map((day) => ({
-      at: day - 1,
-      label: day === 1 ? short.format(Date.parse(`${state.month}-01T12:00:00Z`)) : String(day),
-    }));
-  const peakWords = peak
-    ? {
-        day: numbers.day(peak.day),
-        peak: money(Math.round((peak.cost ?? 0) * 100)),
-      }
-    : null;
+  const { pending, days, pace, paceLine, top, ticks, line, label } = useDailySpend(state);
 
   return (
     <section aria-labelledby="budget-daily" className="card px-5.5 pt-4.5 pb-4">
@@ -889,16 +702,7 @@ function DailySpend({ state }: { state: BudgetState }) {
             {t("company.budget.daily")}
           </h2>
           <p className="mt-0.5 text-footnote text-ink-2 tabular-nums compact:text-subhead">
-            {usage.isError
-              ? t("company.budget.dailyError")
-              : usage.isPending
-                ? null
-                : peakWords && spentDays.length > 0
-                  ? t("company.budget.dailyLine", {
-                      average: money(Math.round((total / spentDays.length) * 100)),
-                      ...peakWords,
-                    })
-                  : t("company.budget.sheet.noSpend")}
+            {line}
           </p>
           {serverDays ? <p className="text-footnote text-ink-2">{serverDays}</p> : null}
         </div>
@@ -914,32 +718,16 @@ function DailySpend({ state }: { state: BudgetState }) {
             <span className="size-2.5 rounded-face bg-highlight ring-[1.5px] ring-ink ring-inset" />
             {t("company.budget.legendToday")}
           </span>
-          {pace ? (
+          {paceLine ? (
             <span className="flex items-center gap-1.5 tabular-nums">
               <span className="w-3.5 border-t-[1.5px] border-dashed border-ink-3" />
-              {t("company.budget.legendPace", { share: money(Math.round(pace * 100)) })}
+              {paceLine}
             </span>
           ) : null}
         </div>
       </div>
-      <div aria-busy={usage.isPending} className="mt-4.5">
-        <SpendBars
-          days={chart}
-          top={top}
-          pace={pace}
-          ticks={ticks}
-          className="h-32"
-          label={
-            peakWords && monthName
-              ? t("company.budget.chartLabel", {
-                  month: monthName,
-                  total: money(Math.round(total * 100)),
-                  count: spentDays.length,
-                  ...peakWords,
-                })
-              : t("company.budget.chartEmpty", { month: monthName ?? state.month })
-          }
-        />
+      <div aria-busy={pending} className="mt-4.5">
+        <SpendBars days={days} top={top} pace={pace} ticks={ticks} className="h-32" label={label} />
       </div>
     </section>
   );
@@ -968,7 +756,7 @@ function BudgetTable({
   onChoose: (chosen: Chosen, focus: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const status = useBotStatus(state);
+  const status = useBudgetStatus(state);
   const editable = state.canEdit;
 
   return (

@@ -1,15 +1,15 @@
 import type { SignInOption, TerminalSignIn } from "@novogent/api/schemas/accounts";
 import { clock, secondsLeft, useSignIn, type SignIn } from "@novogent/core";
+import { useAccountsRecheck, useSignInFailure } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants, IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { client, orpc } from "@/utils/orpc";
+import { client } from "@/utils/orpc";
 
 import { useModelHome } from "./model-home";
 
@@ -45,6 +45,7 @@ export function SignInPanel({
   const { home } = useModelHome();
   const signIn = useSignIn(client, home, () => onConnected(name));
   const { flow } = signIn;
+  const failure = useSignInFailure();
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -129,30 +130,7 @@ export function SignInPanel({
   }
 
   if (flow.status === "expired" || flow.status === "failed") {
-    const copy =
-      flow.status === "expired"
-        ? {
-            title: t("accounts.signIn.expiredTitle"),
-            body: t("accounts.signIn.expiredBody"),
-            retry: t("accounts.signIn.newCode"),
-          }
-        : flow.reason === "declined"
-          ? {
-              title: t("accounts.signIn.declinedTitle"),
-              body: t("accounts.signIn.declinedBody", { name }),
-              retry: t("accounts.signIn.retry"),
-            }
-          : flow.reason === "disabled"
-            ? {
-                title: t("accounts.signIn.disabledTitle"),
-                body: t("accounts.signIn.disabledBody"),
-                retry: t("accounts.signIn.retry"),
-              }
-            : {
-                title: t("accounts.signIn.failedTitle", { name }),
-                body: t("accounts.signIn.failedBody", { name }),
-                retry: t("accounts.signIn.retry"),
-              };
+    const copy = failure(flow, name);
     return (
       <div role="alert" className="space-y-4 text-center">
         <div>
@@ -231,10 +209,9 @@ export function SignInPanel({
  */
 export function TerminalSignIns({ rows }: { rows: TerminalSignIn[] }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const { home } = useModelHome();
   const [copied, setCopied] = useState<string | null>(null);
-  const [checking, setChecking] = useState(false);
+  const { checking, check } = useAccountsRecheck(home);
 
   useEffect(() => {
     if (!copied) return;
@@ -288,16 +265,7 @@ export function TerminalSignIns({ rows }: { rows: TerminalSignIn[] }) {
       <span aria-live="polite" className="sr-only">
         {copied ? t("accounts.signIn.terminalCopied") : ""}
       </span>
-      <Button
-        size="lg"
-        busy={checking}
-        onClick={() => {
-          setChecking(true);
-          void queryClient
-            .invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) })
-            .finally(() => setChecking(false));
-        }}
-      >
+      <Button size="lg" busy={checking} onClick={check}>
         {t("accounts.signIn.checkAgain")}
       </Button>
     </section>

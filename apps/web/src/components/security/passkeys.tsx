@@ -1,6 +1,7 @@
+import { AuthRefusal, refusalKey, usePasskeyList, useRefreshAuth } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { KeyRound, Plus } from "lucide-react";
 import { useState } from "react";
 
@@ -8,30 +9,20 @@ import { useFormat } from "@/components/settings/format";
 import { ButtonRow, ListGroup, NoteRow, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
-import { errorKey } from "@novogent/core/queries";
 import { PASSKEY_CANCELLED, passkeysWorkHere } from "@/lib/passkeys";
 
-import { AUTH_KEY, AuthRefusal, unwrap, useHasPassword, usePasskeys } from "./queries";
-
-const refusalKey = (error: unknown) =>
-  errorKey(error instanceof AuthRefusal ? error.code : undefined);
+import { authCalls, unwrap } from "./queries";
 
 /** The account's passkeys: add one on this device, or remove one while another way in remains. */
 export function PasskeysSection() {
   const { t } = useTranslation();
   const format = useFormat();
-  const queryClient = useQueryClient();
-  const passkeys = usePasskeys();
-  const hasPassword = useHasPassword();
+  const { passkeys, keys, remove, lastWayIn } = usePasskeyList(authCalls);
   const [here] = useState(passkeysWorkHere);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: AUTH_KEY });
+  const refresh = useRefreshAuth();
 
   const add = useMutation({
     mutationFn: () => unwrap(authClient.passkey.addPasskey()),
-    onSuccess: refresh,
-  });
-  const remove = useMutation({
-    mutationFn: (id: string) => unwrap(authClient.passkey.deletePasskey({ id })),
     onSuccess: refresh,
   });
 
@@ -45,9 +36,6 @@ export function PasskeysSection() {
       />
     );
 
-  const keys = passkeys.data;
-  // The last way in stays: the server refuses it too (LAST_WAY_IN).
-  const lastWayIn = hasPassword.data === false && keys.length <= 1;
   const cancelled = add.error instanceof AuthRefusal && PASSKEY_CANCELLED.has(add.error.code ?? "");
   const failure =
     add.error && !cancelled

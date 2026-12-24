@@ -1,16 +1,15 @@
+import { currentRelease, useAbout, useAccessStatus, useDiagnostics } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { ComputerSettings } from "@/components/settings/computer";
 import { StatusDot } from "@/components/settings/frame";
 import { ButtonRow, LinkRow, ListGroup, NoteRow, Row } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { currentRelease, WhatsNewSheet } from "@/components/settings/whats-new";
+import { WhatsNewSheet } from "@/components/settings/whats-new";
 import { saveFile } from "@/lib/save-file";
-import { client, orpc } from "@/utils/orpc";
+import { client } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/about")({
   component: AboutScreen,
@@ -18,46 +17,30 @@ export const Route = createFileRoute("/_auth/settings/about")({
 
 function AboutScreen() {
   const { t } = useTranslation();
-  const about = useQuery({ ...orpc.settings.about.queryOptions(), meta: { ownErrorState: true } });
-  const server = useQuery({
-    ...orpc.settings.server.queryOptions(),
-    retry: 1,
-    meta: { ownErrorState: true },
+  const { novogent, hermes, checking, connected } = useAbout();
+  const { owner } = useAccessStatus();
+  const { preparing, run } = useDiagnostics(async () => {
+    const { file } = await client.settings.diagnostics();
+    saveFile(file, file.name);
   });
-  const connected = server.isSuccess;
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const [preparing, setPreparing] = useState(false);
   const [notes, setNotes] = useState(false);
-  const release = about.data ? currentRelease(about.data.novogentVersion) : [];
-
-  const diagnostics = async () => {
-    setPreparing(true);
-    try {
-      const { file } = await client.settings.diagnostics();
-      saveFile(file, file.name);
-    } catch {
-      toast.error(t("settings.about.diagnosticsFailed"));
-    } finally {
-      setPreparing(false);
-    }
-  };
+  const release = novogent ? currentRelease(novogent) : [];
 
   return (
     <SettingsPage title={t("settings.about.title")} intro={t("app.tagline")}>
       <ListGroup>
         <Row
           title={t("settings.about.versionRow")}
-          detail={<span className="tabular-nums">{about.data?.novogentVersion ?? "–"}</span>}
+          detail={<span className="tabular-nums">{novogent ?? "–"}</span>}
         />
         <Row
           title={t("settings.about.hermes")}
-          detail={<span className="tabular-nums">{server.data?.hermesVersion ?? "–"}</span>}
+          detail={<span className="tabular-nums">{hermes ?? "–"}</span>}
         />
         <Row
           title={t("settings.about.connection")}
           detail={
-            server.isPending ? (
+            checking ? (
               t("common.loading")
             ) : (
               <span className="flex items-center gap-2">
@@ -89,7 +72,7 @@ function AboutScreen() {
               preparing ? t("settings.about.diagnosticsPreparing") : t("settings.about.diagnostics")
             }
             disabled={preparing || !connected}
-            onClick={() => void diagnostics()}
+            onClick={() => void run()}
           />
         ) : null}
       </ListGroup>

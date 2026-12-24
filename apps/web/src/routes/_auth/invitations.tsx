@@ -1,13 +1,17 @@
-import type { Invitation, InvitedBot } from "@novogent/api/schemas/access";
-import type { BotRights } from "@novogent/api/schemas/company";
-import { dateFormat } from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+import type { Invitation } from "@novogent/api/schemas/access";
+import {
+  invitationLink,
+  useInvitationForm,
+  useInvitations,
+  useInvitationTime,
+  useInvitationWords,
+  type InvitationInput,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { hueForBot } from "@novogent/tokens";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 
@@ -16,49 +20,15 @@ import { NO_ACCESS, RightsCard } from "@/components/company/bot-access";
 import { Page } from "@/components/page";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { errorKey } from "@novogent/core/queries";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/invitations")({
   component: InvitationsScreen,
 });
 
-/** A refusal the server meant (signed out, not the superadmin) is final; only failures retry. */
-const retryTransient = (count: number, error: Error) =>
-  !(error instanceof ORPCError && error.status < 500) && count < 3;
-
 function InvitationsScreen() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const list = useQuery({
-    ...orpc.invitations.list.queryOptions(),
-    retry: retryTransient,
-    meta: { ownErrorState: true },
-  });
-  const [created, setCreated] = useState<{ token: string; expiresAt: Date } | null>(null);
-  const [failure, setFailure] = useState<ReturnType<typeof errorKey> | null>(null);
-  const refresh = () => queryClient.invalidateQueries({ queryKey: orpc.invitations.list.key() });
-  const fail = (error: Error) =>
-    setFailure(errorKey(error instanceof ORPCError ? error.code : undefined));
-
-  const create = useMutation(
-    orpc.invitations.create.mutationOptions({
-      onMutate: () => setFailure(null),
-      onSuccess: (result) => {
-        setCreated({ token: result.token, expiresAt: result.invitation.expiresAt });
-        void refresh();
-      },
-      onError: fail,
-    }),
-  );
-  const revoke = useMutation(
-    orpc.invitations.revoke.mutationOptions({
-      onMutate: () => setFailure(null),
-      onSuccess: () => void refresh(),
-      onError: fail,
-    }),
-  );
-  const forbidden = list.error instanceof ORPCError && list.error.code === "FORBIDDEN";
+  const { list, forbidden, created, failure, creating, create, revoking, revoke } =
+    useInvitations();
 
   return (
     <Page title={t("invitations.title")} intro={t("invitations.intro")} back={{ to: "/" }}>
@@ -72,8 +42,8 @@ function InvitationsScreen() {
             <CreateForm
               // A new link starts the next invitation from nothing.
               key={created?.token}
-              creating={create.isPending}
-              onCreate={(input) => create.mutate(input)}
+              creating={creating}
+              onCreate={create}
             />
             {created ? (
               <CreatedLink
@@ -103,8 +73,8 @@ function InvitationsScreen() {
                   <InvitationRow
                     key={invitation.id}
                     invitation={invitation}
-                    revoking={revoke.isPending && revoke.variables?.id === invitation.id}
-                    onRevoke={() => revoke.mutate({ id: invitation.id })}
+                    revoking={revoking(invitation.id)}
+                    onRevoke={() => revoke(invitation.id)}
                   />
                 ))}
               </ul>
@@ -116,44 +86,33 @@ function InvitationsScreen() {
   );
 }
 
-/** The choice "the person picks": no Bot has an empty ID. */
-const THEY_CHOOSE = "";
-
 function CreateForm({
   creating,
   onCreate,
 }: {
   creating: boolean;
-  onCreate: (input: { label?: string; bots: InvitedBot[]; primaryBot: string | null }) => void;
+  onCreate: (input: InvitationInput) => void;
 }) {
   const { t } = useTranslation();
   const { roster } = useShell();
   const firstId = useId();
-  const [label, setLabel] = useState("");
-  const [given, setGiven] = useState<Record<string, BotRights>>({});
-  const [first, setFirst] = useState(THEY_CHOOSE);
-  const bots = roster.rows.flatMap(({ id }) => {
-    const rights = given[id];
-    return rights && Object.values(rights).some(Boolean) ? [{ botId: id, rights }] : [];
-  });
-  const open = roster.rows.filter(({ id }) => given[id]?.message);
-  const primary = open.some(({ id }) => id === first) ? first : THEY_CHOOSE;
+  const form = useInvitationForm(roster.rows);
   return (
     <form
       className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
-        onCreate({ label: label.trim() || undefined, bots, primaryBot: primary || null });
+        onCreate(form.input());
       }}
     >
       <Field id="invitation-label" label={t("invitations.label")} hint={t("invitations.labelHint")}>
         {({ id, describedBy }) => (
           <Input
             id={id}
-            value={label}
+            value={form.label}
             maxLength={80}
             autoComplete="off"
-            onChange={(event) => setLabel(event.target.value)}
+            onChange={(event) => form.setLabel(event.target.value)}
             aria-describedby={describedBy}
           />
         )}
@@ -175,20 +134,20 @@ function CreateForm({
                     <BotFace botId={id} hue={hueForBot(bot)} size={28} />
                   </span>
                 }
-                rights={given[id] ?? NO_ACCESS}
+                rights={form.given[id] ?? NO_ACCESS}
                 switchLabel={(right) =>
                   t(`company.access.switch.${right}`, {
-                    person: label.trim() || t("invitations.newPerson"),
+                    person: form.person,
                     bot: bot.name,
                   })
                 }
-                onChange={(rights) => setGiven((all) => ({ ...all, [id]: rights }))}
+                onChange={(rights) => form.give(id, rights)}
               />
             ))}
           </ul>
         </fieldset>
       ) : null}
-      {open.length > 1 ? (
+      {form.first ? (
         <div className="space-y-1.5">
           <label htmlFor={firstId} className="block px-4 text-footnote font-semibold text-ink-2">
             {t("invitations.first")}
@@ -196,12 +155,9 @@ function CreateForm({
           <Select
             id={firstId}
             name="primary-bot"
-            value={primary}
-            options={[
-              { value: THEY_CHOOSE, label: t("invitations.theyChoose") },
-              ...open.map(({ id, bot }) => ({ value: id, label: bot.name })),
-            ]}
-            onValueChange={setFirst}
+            value={form.first.value}
+            options={form.first.options}
+            onValueChange={form.first.set}
           />
         </div>
       ) : null}
@@ -215,12 +171,10 @@ function CreateForm({
 /** The new link, shown once: the server keeps only its hash and cannot show it again. */
 function CreatedLink({ token, expiresAt }: { token: string; expiresAt: Date }) {
   const { t } = useTranslation();
-  const formatTime = useTimeFormat();
+  const formatTime = useInvitationTime();
   const input = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
-  const url = new URL("/login", window.location.origin);
-  url.searchParams.set("invite", token);
-  const link = url.toString();
+  const link = invitationLink(window.location.origin, token);
 
   const copy = () => {
     // The clipboard needs a secure context; on a plain-http LAN address the selected text is the fallback.
@@ -267,41 +221,24 @@ function InvitationRow({
   revoking: boolean;
   onRevoke: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const formatTime = useTimeFormat();
-  const { rows } = useShell().roster;
-  const names = invitation.bots.flatMap(
-    ({ botId }) => rows.find(({ id }) => id === botId)?.bot.name ?? [],
-  );
-  const status = {
-    pending: () => t("invitations.pending", { time: formatTime(invitation.expiresAt) }),
-    used: () =>
-      invitation.usedBy
-        ? t("invitations.used", { name: invitation.usedBy.name })
-        : t("invitations.usedUnknown"),
-    expired: () => t("invitations.expired"),
-    revoked: () => t("invitations.revoked"),
-  }[invitation.status]();
+  const { t } = useTranslation();
+  const words = useInvitationWords(useShell().roster.rows)(invitation);
 
   return (
     <li className="flex min-h-13 items-center gap-3 px-4 py-3 not-first:separator-t">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-medium">
-          {invitation.label ?? t("invitations.untitled")}
-        </p>
+        <p className="truncate text-body font-medium">{words.title}</p>
         <p
           className={`text-footnote ${invitation.status === "pending" ? "text-ink" : "text-ink-2"}`}
         >
-          {status}
+          {words.status}
         </p>
-        {names.length > 0 ? (
+        {words.gives ? (
           <p data-invited className="text-footnote text-pretty text-ink-2">
-            {t("invitations.gives", { names: joinList(names, i18n.language) })}
+            {words.gives}
           </p>
         ) : null}
-        <p className="text-caption text-ink-2">
-          {t("invitations.created", { time: formatTime(invitation.createdAt) })}
-        </p>
+        <p className="text-caption text-ink-2">{words.created}</p>
       </div>
       {invitation.status === "pending" ? (
         <Button variant="quietDanger" size="sm" onClick={onRevoke} busy={revoking}>
@@ -310,16 +247,4 @@ function InvitationRow({
       ) : null}
     </li>
   );
-}
-
-/** A short date and time as the reader's language writes it; invitations live for days, not years. */
-function useTimeFormat(): (date: Date) => string {
-  const { i18n } = useTranslation();
-  const format = dateFormat(i18n.language, {
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-  return (date) => format.format(date);
 }

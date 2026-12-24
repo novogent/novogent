@@ -1,37 +1,10 @@
-import { useMachineLabels } from "@/components/roster/machines";
-import type { DecisionView } from "@novogent/api/schemas/company";
+import { useAskerOf, type AskKind } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
-import { useRosterWords } from "@/components/roster/words";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
-
-/** What a card waiting for the person asks of them: For you's filters and each card's lime tag. */
-export type AskKind = "approval" | "question" | "permission";
-
-export const ASK_KINDS = [
-  "approval",
-  "question",
-  "permission",
-] as const satisfies readonly AskKind[];
-
-/** A company decision by what it asks: options to approve, one answer to pick, or a hand on its computer. */
-export function decisionKind(view: Pick<DecisionView, "kind">): AskKind {
-  if (view.kind === "takeover") return "permission";
-  if (
-    view.kind === "review" ||
-    view.kind === "draft" ||
-    view.kind === "change" ||
-    view.kind === "rule"
-  )
-    return "approval";
-  return "question";
-}
 
 /**
  * The drawn sizes of an ask card's words at both densities (the drawings give 14 px names, 13 and
@@ -68,33 +41,15 @@ export function AskTag({
   );
 }
 
-/** The roster section a Bot is filed under, by its name; null for a Bot filed nowhere. */
-export function useBotSection(botId: string | null): string | null {
-  const { roster } = useShell();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const section = botId ? bots.data?.find((each) => each.id === botId)?.section : null;
-  return section ? (roster.sections.find((each) => each.id === section)?.name ?? null) : null;
-}
-
 /**
  * The Bot a card speaks for: its name, its hue and the line under its name, the roster section
  * it is filed under and how long ago it asked.
  */
-export function useAsker(botId: string | null, at: number | null) {
-  const { t } = useTranslation();
-  const words = useRosterWords();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const bot = botId ? bots.data?.find((each) => each.id === botId) : undefined;
-  const labels = useMachineLabels(bots.data ?? []);
-  const section = useBotSection(botId);
-  const when = at === null ? null : words.time(at, Date.now());
-  return {
-    id: botId ?? "",
-    name: bot ? (labels.get(bot.id)?.botName ?? bot.name) : (botId ?? t("common.loading")),
-    hue: hueForBot(bot ?? { id: botId ?? "" }),
-    meta: [section, when].filter(Boolean).join(" · "),
-  };
-}
+export const useAsker = (botId: string | null, at: number | null) =>
+  useAskerOf(useShell().roster.sections, botId, at);
+
+/** The roster section a Bot is filed under, by its name; null for a Bot filed nowhere. */
+export const useBotSection = (botId: string | null): string | null => useAsker(botId, null).section;
 
 /**
  * An ask as the permission card draws it: the asker's 40 px face beside its name, where it sits

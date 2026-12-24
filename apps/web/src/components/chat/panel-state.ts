@@ -1,10 +1,9 @@
+import { PANEL_TABS, type PanelTab } from "@novogent/core/queries";
 import { useCallback, useState } from "react";
 
 import { browserStorage } from "@/components/shell/browser";
 
-/** The side panel's tabs, in the order they show. */
-export const PANEL_TABS = ["info", "work", "routines", "files", "topics", "pins"] as const;
-export type PanelTab = (typeof PANEL_TABS)[number];
+export { PANEL_TABS, type PanelTab };
 
 const KEY = "novogent.chat.panel";
 

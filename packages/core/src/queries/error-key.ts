@@ -49,8 +49,9 @@ export function errorKey(code: unknown): (typeof KEYS)[keyof typeof KEYS] | "err
   return typeof code === "string" && isKnown(code) ? KEYS[code] : "errors.unknown";
 }
 
-/** The field-free code on an error from the auth client, whose error shapes do not all carry one. */
-export function errorCodeOf(error: object): string | undefined {
+/** The field-free code on an error, whose shapes do not all carry one. */
+export function errorCodeOf(error: unknown): string | undefined {
+  if (typeof error !== "object" || !error) return undefined;
   const code: unknown = Reflect.get(error, "code");
   return typeof code === "string" ? code : undefined;
 }

@@ -1,3 +1,23 @@
+import type { AccessState } from "@novogent/api/schemas/bot-access";
+
+/** Whether the Bot `from` may write to the Bot `to`. */
+export const linked = (state: AccessState, from: string, to: string) =>
+  state.links.some((link) => link.from === from && link.to === to);
+
+export type LinkDirection = "sends" | "receives" | "both";
+
+/** How the Bot `botId` is linked to `picked`: it may write to it, hear from it, or both. */
+export function linkDirection(
+  state: AccessState | undefined,
+  picked: string,
+  botId: string,
+): LinkDirection | null {
+  if (!state || picked === botId) return null;
+  const receives = linked(state, picked, botId);
+  if (linked(state, botId, picked)) return receives ? "both" : "sends";
+  return receives ? "receives" : null;
+}
+
 /** A member of the organization chart, as far as a team needs it. */
 interface Lined {
   key: string;

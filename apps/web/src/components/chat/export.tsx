@@ -1,26 +1,14 @@
 import type { ChatExportFormat } from "@novogent/api/schemas/chat";
-import { exportFileName } from "@novogent/core";
+import { useChatExport, useChatName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
-import { ORPCError } from "@orpc/client";
-import { useMutation } from "@tanstack/react-query";
 import { Download } from "lucide-react";
 import { useId, useState } from "react";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useTopics } from "@novogent/core/queries";
-import { useTopicName } from "@/components/topics/use-topics";
 import { saveFile } from "@/lib/save-file";
-import { client } from "@/utils/orpc";
-
-const MIME: Record<ChatExportFormat, string> = {
-  md: "text/markdown;charset=utf-8",
-  html: "text/html;charset=utf-8",
-  json: "application/json;charset=utf-8",
-};
 
 /**
  * Saves a chat (the Bot Chat or a topic) as a file in Markdown, HTML or JSON, as Hermes renders it,
@@ -46,23 +34,15 @@ export function ExportSheet({
   const hint = useId();
   const [format, setFormat] = useState<ChatExportFormat>("md");
   const [redact, setRedact] = useState(true);
-  const run = useMutation({
-    mutationFn: () => client.bots.export({ botId, format, redact, ...(topic ? { topic } : {}) }),
-    onSuccess: ({ content }) => {
-      saveFile(
-        new Blob([content], { type: MIME[format] }),
-        exportFileName(t("chat.export.file", { name, chat }), format),
-      );
+  const run = useChatExport({
+    botId,
+    topic,
+    name,
+    chat,
+    onFile: (file) => {
+      saveFile(new Blob([file.content], { type: file.type }), file.name);
       onOpenChange(false);
     },
-    onError: (error) =>
-      void toast.error(
-        error instanceof ORPCError && error.code === "TOO_LARGE"
-          ? t("chat.export.tooLarge")
-          : error instanceof ORPCError && error.code === "EMPTY"
-            ? t("chat.export.empty")
-            : t("chat.export.failed"),
-      ),
   });
   return (
     <Sheet
@@ -76,7 +56,7 @@ export function ExportSheet({
           size="lg"
           data-export="save"
           busy={run.isPending}
-          onClick={() => run.mutate()}
+          onClick={() => run.mutate({ format, redact })}
         >
           <Download aria-hidden />
           {t("chat.export.save")}
@@ -111,20 +91,4 @@ export function ExportSheet({
       </div>
     </Sheet>
   );
-}
-
-/**
- * The chat's name for the file: the main chat, or the topic's title, archived ones too. The topic
- * lists are read only while `enabled`.
- */
-function useChatName(botId: string, topic: string | null, enabled: boolean): string {
-  const nameOf = useTopicName();
-  const shown = useTopics(botId, { enabled: enabled && topic !== null });
-  const listed = shown.data?.find((each) => each.id === topic);
-  const archived = useTopics(botId, {
-    archived: true,
-    enabled: enabled && topic !== null && shown.isSuccess && !listed,
-  });
-  if (topic === null) return nameOf(null);
-  return nameOf(listed ?? archived.data?.find((each) => each.id === topic) ?? { title: null });
 }

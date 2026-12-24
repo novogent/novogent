@@ -1,13 +1,11 @@
-import { personId } from "@novogent/api/schemas/person";
 import { messageClock } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { PersonMark } from "@/components/person-mark";
 import { authClient } from "@/lib/auth-client";
-import { orpc } from "@/utils/orpc";
+
+export { usePeoplePictures } from "@novogent/core/queries";
 
 /**
  * What opens a run of a Bot's replies in a chat or a group: its 24 px face, its name, then the
@@ -80,29 +78,4 @@ export function useReaderMark(): { id: string | null; name: string; picture: str
     name: user?.name || user?.email || "",
     picture: user?.image ?? null,
   };
-}
-
-/**
- * The pictures of the company's people by the id a chat names them with (`person:<user id>`).
- * The organization chart is read only while `needed`, when the chat shows another person's message.
- */
-export function usePeoplePictures(needed: boolean): ReadonlyMap<string, string> {
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    enabled: needed,
-    staleTime: 5 * 60_000,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-  return useMemo(
-    () =>
-      new Map(
-        (chart.data?.members ?? []).flatMap((member) =>
-          member.kind === "person" && member.picture
-            ? [[personId(member.ref), member.picture] as const]
-            : [],
-        ),
-      ),
-    [chart.data],
-  );
 }

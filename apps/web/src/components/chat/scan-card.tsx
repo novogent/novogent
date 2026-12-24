@@ -1,17 +1,10 @@
-import type { ScanEnd, ScanStart } from "@novogent/api/schemas/scan-requests";
-import {
-  phoneLabel,
-  scanCardView,
-  telegramActive,
-  whatsAppActive,
-  type ScanCardView,
-} from "@novogent/core";
+import type { ScanEnd } from "@novogent/api/schemas/scan-requests";
+import { phoneLabel, type ScanCardView } from "@novogent/core";
+import { useScanRequest } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScanQrCode } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { BotFace } from "@/components/bot-face";
 import { AskDone, useAsker } from "@/components/for-you/ask-card";
@@ -27,7 +20,6 @@ import {
 import { CodeFrame } from "@/components/messaging/qr-code";
 import { useBotMachines } from "@/components/roster/machines";
 import { LoadError } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { Buttons } from "./ask-card";
 import { RequestEndLine, RequestFrame } from "./request-card";
@@ -62,12 +54,6 @@ export function ScanEndLine({
   );
 }
 
-/** How often and how long a card looks for a request Hermes has not stored yet. */
-const LOOK_EVERY_MS = 2000;
-const LOOKS = 15;
-/** How often a running link is read, as the messaging pages read it. */
-const FOLLOW_EVERY_MS = 1500;
-
 type Shown = Exclude<ScanCardView, { kind: "hidden" }>;
 
 /**
@@ -83,71 +69,26 @@ export function ScanCard(props: { botId: string; topic: string | null; callId: s
 
 function ScanRequestCard({ botId, topic, callId }: Parameters<typeof ScanCard>[0]) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const asker = useAsker(botId, null);
-  const input = { botId, topic, callId };
-  const requestKey = orpc.scans.request.queryKey({ input });
-  const request = useQuery({
-    ...orpc.scans.request.queryOptions({ input }),
-    refetchInterval: (query) => {
-      const data = query.state.data;
-      if (data?.state === "missing")
-        return query.state.dataUpdateCount < LOOKS ? LOOK_EVERY_MS : false;
-      return data?.state === "open" && data.following ? LOOK_EVERY_MS : false;
-    },
-    meta: { ownErrorState: true },
-  });
-  const open = request.data?.state === "open" ? request.data : null;
-  const target = useAsker(open?.botId ?? null, null);
+  const request = useScanRequest({ botId, topic, callId }, (error, doing) =>
+    t(
+      channelIssue(error) ??
+        (doing === "start" ? "asks.scan.failed" : "messaging.setupUnavailable"),
+    ),
+  );
+  const target = useAsker(request.linkedId, null);
   const machine = useBotMachines().get(target.id);
   const linked = machine ? { ...target, name: machine.botName } : target;
-  const setupsInput = { botId: open?.botId ?? botId, watching: true };
-  // An owner's screen reads the code as the messaging pages do; reading it keeps a WhatsApp code
-  // alive. A link that ended needs no reading until the person starts another.
-  const reading = open !== null && open.allowed && (open.following || open.ended === null);
-  const setups = useQuery({
-    ...orpc.messaging.setups.queryOptions({ input: setupsInput }),
-    enabled: reading,
-    refetchInterval: (query) =>
-      open?.following ||
-      whatsAppActive(query.state.data?.whatsapp) ||
-      telegramActive(query.state.data?.telegram)
-        ? FOLLOW_EVERY_MS
-        : false,
-    meta: { ownErrorState: true },
-  });
-  const [started, setStarted] = useState<ScanStart["outcome"] | null>(null);
-  const start = useMutation({
-    mutationFn: (revision: string) => client.scans.start({ ...input, revision }),
-    retry: false,
-    onSuccess: (result) => setStarted(result.outcome),
-    onError: (error) => {
-      toast.error(t(channelIssue(error) ?? "asks.scan.failed"));
-    },
-    onSettled: async () => {
-      // Even if the reply was lost, a new link may have replaced the old code.
-      queryClient.removeQueries({
-        queryKey: orpc.messaging.setups.queryKey({ input: setupsInput }),
-      });
-      await queryClient.refetchQueries({ queryKey: requestKey });
-    },
-  });
-  const ticking =
-    open?.following === true ||
-    whatsAppActive(setups.data?.whatsapp) ||
-    telegramActive(setups.data?.telegram);
-  const now = useNow(ticking);
-  if (request.isError || (reading && setups.isError)) {
-    const unread = request.isError ? request : setups;
+  const now = useNow(request.ticking);
+  if (request.problem)
     return (
       <LoadError
         botId={linked.id || botId}
-        message={t(channelIssue(unread.error) ?? "messaging.setupUnavailable")}
-        onRetry={() => void unread.refetch()}
+        message={request.problem.message}
+        onRetry={request.problem.retry}
       />
     );
-  }
-  const view = scanCardView(request.data, setups.data, started, now);
+  const view = request.viewAt(now);
   if (view.kind === "hidden") return null;
 
   if (view.kind === "done") {
@@ -195,8 +136,8 @@ function ScanRequestCard({ botId, topic, callId }: Parameters<typeof ScanCard>[0
           now={now}
           bot={linked}
           asker={asker.name}
-          busy={start.isPending}
-          onStart={() => open && start.mutate(open.revision)}
+          busy={request.busy}
+          onStart={request.start}
         />
       </RequestFrame>
     </div>

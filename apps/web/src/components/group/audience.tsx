@@ -1,45 +1,24 @@
 import type { Audience } from "@novogent/api/schemas/shared";
 import { personId } from "@novogent/api/schemas/person";
-import { dateFormat, shownNames } from "@novogent/core";
+import { useAddPeople, useJoinedWords, useLeaving, useReadBy } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, LogOut, UserPlus } from "lucide-react";
-import { useId, useMemo, useState } from "react";
-import { toast } from "sonner";
+import { useId, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { usePeoplePictures } from "@/components/chat/speaker";
 import { PersonMark } from "@/components/person-mark";
 import { ListGroup } from "@/components/settings/list";
 import { authClient } from "@/lib/auth-client";
-import { client, orpc } from "@/utils/orpc";
 
 import { PeoplePicker } from "./people-picker";
-import { toggled } from "./readers-choice";
-
-/** The names of who reads a conversation, the reader last as "you". */
-function useReaders(audience: Audience): string {
-  const { t, i18n } = useTranslation();
-  const me = authClient.useSession().data?.user.id;
-  return useMemo(() => {
-    const others = audience.people.flatMap(({ id, name }) => (id === me ? [] : [name]));
-    const { names, more } = shownNames(others);
-    return new Intl.ListFormat(i18n.language, { style: "long", type: "conjunction" }).format([
-      ...names,
-      ...(more > 0 ? [t("groups.people.more", { count: more })] : []),
-      t("groups.people.me"),
-    ]);
-  }, [audience, me, i18n.language, t]);
-}
 
 /** Over the composer of a conversation several people read: who gets the next message. */
 export function AudienceLine({ audience, onOpen }: { audience: Audience; onOpen: () => void }) {
-  const { t } = useTranslation();
-  const readers = useReaders(audience);
+  const readBy = useReadBy(audience, authClient.useSession().data?.user.id);
   const pictures = usePeoplePictures(true);
   return (
     <button
@@ -58,17 +37,11 @@ export function AudienceLine({ audience, onOpen }: { audience: Audience; onOpen:
           />
         ))}
       </span>
-      <span className="truncate">
-        {t(audience.everyone ? "groups.people.readByEveryone" : "groups.people.readBy", {
-          names: readers,
-        })}
-      </span>
+      <span className="truncate">{readBy}</span>
       <ChevronRight aria-hidden className="size-3.5 flex-none" />
     </button>
   );
 }
-
-type Leaving = { id: string; name: string; me: boolean };
 
 /**
  * Everyone who reads the conversation, and how somebody who came later got in. Its host adds
@@ -87,34 +60,20 @@ export function AudienceList({
   audience: Audience;
   onChanged: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const titleId = useId();
   const me = authClient.useSession().data?.user.id;
   const pictures = usePeoplePictures(true);
-  const [asked, setAsked] = useState<Leaving | null>(null);
-  const [busy, setBusy] = useState(false);
+  const joinedWords = useJoinedWords(audience);
+  const { asked, setAsked, busy, end } = useLeaving({
+    id,
+    onLeft: () => void navigate({ to: "/", replace: true }),
+    onChanged,
+  });
   const [adding, setAdding] = useState(false);
   const alone = audience.people.length < 2;
   const hosts = me !== undefined && audience.host === me;
-  const day = dateFormat(i18n.language, { dateStyle: "medium" });
-
-  const end = async ({ id: userId, name, me: mine }: Leaving) => {
-    setBusy(true);
-    try {
-      await client.shared.remove({ id, userId });
-      setAsked(null);
-      toast(mine ? t("groups.people.left") : t("groups.people.removed", { name }));
-      if (mine) void navigate({ to: "/", replace: true });
-      else onChanged();
-      void queryClient.invalidateQueries();
-    } catch {
-      toast.error(t("groups.people.failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div className="flex flex-col gap-3">
@@ -122,8 +81,10 @@ export function AudienceList({
         title={t("groups.people.title")}
         footer={t(audience.everyone ? "groups.people.footerEveryone" : "groups.people.footer")}
       >
-        {audience.people.map(({ id: userId, name, joined }, index) => {
+        {audience.people.map((person, index) => {
+          const { id: userId, name, joined } = person;
           const mine = userId === me;
+          const came = joinedWords(person);
           return (
             <li
               key={userId}
@@ -145,18 +106,12 @@ export function AudienceList({
                   <span className="block truncate text-body">
                     {mine ? t("groups.people.you", { name }) : name}
                   </span>
-                  {userId === audience.host ? (
-                    <span className="block text-footnote text-ink-2">
-                      {t("groups.people.host")}
-                    </span>
-                  ) : joined ? (
-                    <span data-joined className="block text-footnote text-ink-2">
-                      {joined.by === null
-                        ? t("groups.people.joined", { date: day.format(joined.at) })
-                        : t("groups.people.addedBy", {
-                            name: joined.by,
-                            date: day.format(joined.at),
-                          })}
+                  {came ? (
+                    <span
+                      data-joined={joined ? "" : undefined}
+                      className="block text-footnote text-ink-2"
+                    >
+                      {came}
                     </span>
                   ) : null}
                 </span>
@@ -253,34 +208,10 @@ function AddPeople({
   onChanged: () => void;
 }) {
   const { t } = useTranslation();
-  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set());
-  const [busy, setBusy] = useState(false);
-  const addable = useQuery({
-    ...orpc.shared.addable.queryOptions({ input: { id } }),
-    meta: { ownErrorState: true },
+  const { addable, picked, toggle, count, busy, add } = useAddPeople(id, () => {
+    onChanged();
+    onClose();
   });
-  const joining = (addable.data ?? []).filter((person) => picked.has(person.id));
-
-  const add = async () => {
-    setBusy(true);
-    try {
-      await client.shared.add({ id, people: joining.map((person) => person.id) });
-      toast(t("groups.people.added", { count: joining.length }));
-      onChanged();
-      onClose();
-    } catch (error) {
-      void addable.refetch();
-      toast.error(
-        t(
-          error instanceof ORPCError && error.code === "PERSON_NOT_ALLOWED"
-            ? "groups.people.notAllowed"
-            : "groups.people.failed",
-        ),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <section aria-label={t("groups.people.add")} data-add-people className="flex flex-col gap-4">
@@ -289,7 +220,7 @@ function AddPeople({
         failed={addable.isError}
         onRetry={() => void addable.refetch()}
         picked={picked}
-        onToggle={(person) => setPicked((prior) => toggled(prior, person))}
+        onToggle={toggle}
         disabled={busy}
         none={t("groups.people.noneToAdd")}
         hint={t("groups.people.addHint")}
@@ -301,7 +232,7 @@ function AddPeople({
         <Button
           variant="primary"
           data-confirm-add
-          disabled={joining.length === 0}
+          disabled={count === 0}
           busy={busy}
           onClick={() => void add()}
         >

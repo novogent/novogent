@@ -6,16 +6,13 @@ import {
   type CardStatus,
 } from "@novogent/api/schemas/board";
 import { cardMoves } from "@novogent/core";
+import { columnTakes } from "@novogent/core/queries";
 import type { ReactNode } from "react";
 
 import { DragArea, useDragItem, useDropPlace, type Dragging } from "@/lib/drag";
 
 // The board's cards dragged onto its columns. A card's menu is the keyboard's and a single tap's
 // way to move it; the move's toast says what happened.
-
-/** Whether a card standing in `status` may be dropped on `column`, by Hermes's rules. */
-const takes = (status: CardStatus, column: BoardColumn) =>
-  cardMoves(status).some((move) => move === column);
 
 const statusOf = (item: Pick<Dragging, "data"> | null): CardStatus | null => {
   const parsed = cardStatusSchema.safeParse(item?.data.status);
@@ -41,8 +38,7 @@ export function BoardDrag({
       onDrop={(drop) => {
         const status = statusOf(drop);
         const to = boardColumnSchema.safeParse(drop.target?.id);
-        if (status && to.success && to.data !== status && takes(status, to.data))
-          onMove(drop.id, to.data);
+        if (status && to.success && columnTakes(status, to.data)) onMove(drop.id, to.data);
       }}
     >
       {children}
@@ -72,7 +68,7 @@ export function useColumnDrop(column: BoardColumn) {
     accept: (item) => item.type === "card",
   });
   const status = statusOf(drop.dragging);
-  const allowed = status !== null && status !== column && takes(status, column);
+  const allowed = status !== null && columnTakes(status, column);
   return {
     ref: drop.ref,
     dragging: drop.dragging !== null,

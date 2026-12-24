@@ -1,3 +1,4 @@
+import { useServerHealth as useHealth } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -93,22 +94,12 @@ function NavRow({ section, current }: { section: SettingsSection; current: boole
   );
 }
 
-/**
- * How the server is doing, in words and the dot's colour: green while it runs well, amber when
- * something needs a look, red while Hermes is out of reach; null until it answers.
- */
+const DOT = { success: "bg-success", warning: "bg-warning", danger: "bg-danger" } as const;
+
+/** How the server is doing, in words and the dot's colour; null until it answers. */
 export function useServerHealth(): { tone: string; words: string } | null {
-  const { t } = useTranslation();
-  const server = useQuery({
-    ...orpc.settings.server.queryOptions(),
-    retry: 1,
-    meta: { ownErrorState: true },
-  });
-  if (server.isError) return { tone: "bg-danger", words: t("settings.index.serverUnreachable") };
-  if (!server.data) return null;
-  return server.data.healthy
-    ? { tone: "bg-success", words: t("settings.index.serverHealthy") }
-    : { tone: "bg-warning", words: t("settings.index.serverDegraded") };
+  const health = useHealth();
+  return health && { tone: DOT[health.tone], words: health.words };
 }
 
 /** A 7 px status dot in a tone from `useServerHealth`. */

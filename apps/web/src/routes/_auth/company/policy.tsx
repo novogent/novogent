@@ -1,33 +1,23 @@
-import {
-  PLAN_RESERVES,
-  POLICY_FIELDS,
-  POLICY_MAX_CHARS,
-  type Advice,
-  type ApprovalMode,
-  type OperatingPolicy,
-  type PolicyApplied,
-  type PolicyView,
-} from "@novogent/api/schemas/company";
+import { POLICY_MAX_CHARS, type PolicyView } from "@novogent/api/schemas/company";
 import { workPlaceValueSchema } from "@novogent/api/schemas/work-place";
+import { addTopic, isBuiltInTopic, removeTopic, setLevel, switchTopic } from "@novogent/core";
 import {
-  addTopic,
-  centsFrom,
-  dollarsText,
-  isBuiltInTopic,
-  normalized,
-  policyChanged,
-  removeTopic,
-  setLevel,
-  switchTopic,
-} from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+  LEVEL_MAX,
+  POLICY_PAGE_CHANGES,
+  TOPIC_MAX,
+  usePolicy,
+  usePolicyChoices,
+  usePolicyForm,
+  type PolicyChoice,
+  type PolicyLevel as Level,
+  type PolicySaved,
+} from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, iconButtonVariants } from "@novogent/ui/components/button";
 import { Input, Textarea } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import {
   ChevronRight,
@@ -44,11 +34,9 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useId, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { toast } from "sonner";
-import { z } from "zod";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { RecentChanges, useRecentChanges, useUndoChange } from "@/components/company/changes";
+import { RecentChanges, useUndoChange } from "@/components/company/changes";
 import { SpendInput } from "@/components/company/spend-input";
 import { useOwnComputerRule } from "@/components/company/work-place";
 import { IconDisc } from "@/components/icon-disc";
@@ -56,26 +44,16 @@ import { Page } from "@/components/page";
 import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { useNumbers } from "@/lib/use-numbers";
-import { client, orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/policy")({
   component: PolicyScreen,
 });
 
-const MODES: readonly ApprovalMode[] = ["off", "smart", "manual"];
-const ADVICE: readonly Advice[] = ["asked", "matters", "always"];
 /** The parts of the policy the wide page shows one at a time, in this order. */
 const GROUPS = ["levels", "closed", "work", "safety"] as const;
 type Group = (typeof GROUPS)[number];
-type Level = keyof OperatingPolicy["levels"];
-/** A save made on this page: the version it wrote and the words that say how it reached the Bots. */
-type Saved = { at: number | null; words: string };
 
 const heading = "font-heading text-body compact:text-title";
-const POLICY_ONLY = ["policy"] as const;
-/** The page's history also shows the rule on where Bots work, which its own choice saves. */
-const PAGE_CHANGES = ["policy", "workPlace"] as const;
 const note = "text-footnote text-pretty text-ink-2 compact:text-subhead";
 
 /**
@@ -85,10 +63,7 @@ const note = "text-footnote text-pretty text-ink-2 compact:text-subhead";
  */
 function PolicyScreen() {
   const { t } = useTranslation();
-  const view = useQuery({ ...orpc.company.policy.queryOptions(), meta: { ownErrorState: true } });
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  // Lives above the form, which starts again from every saved version.
-  const [saved, setSaved] = useState<Saved | null>(null);
+  const { view, canEdit, saved, onSaved } = usePolicy();
 
   if (view.isPending || view.isError)
     return (
@@ -113,35 +88,11 @@ function PolicyScreen() {
     <PolicyForm
       key={view.data.updatedAt ?? "defaults"}
       view={view.data}
-      canEdit={access.data?.superadmin === true}
-      saved={saved !== null && saved.at === view.data.updatedAt ? saved.words : null}
-      onSaved={setSaved}
+      canEdit={canEdit}
+      saved={saved}
+      onSaved={onSaved}
     />
   );
-}
-
-const tooLongSchema = z.object({ chars: z.number(), max: z.number() });
-
-/** How many things the draft changes: each field, each decision level and each topic counts once. */
-function changeCount(saved: OperatingPolicy, draft: OperatingPolicy): number {
-  const before = normalized(saved);
-  const after = normalized(draft);
-  const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const fields = POLICY_FIELDS.filter(
-    (field) => field !== "levels" && field !== "closedList" && !same(before[field], after[field]),
-  ).length;
-  const levels = (["act", "record"] as const).filter(
-    (level) => before.levels[level] !== after.levels[level],
-  ).length;
-  const ids = new Set([...before.closedList, ...after.closedList].map((item) => item.id));
-  const topics = [...ids].filter(
-    (id) =>
-      !same(
-        before.closedList.find((item) => item.id === id),
-        after.closedList.find((item) => item.id === id),
-      ),
-  ).length;
-  return fields + levels + topics;
 }
 
 function PolicyForm({
@@ -154,86 +105,30 @@ function PolicyForm({
   canEdit: boolean;
   /** How the save made on this page reached the Bots, while it is the saved version. */
   saved: string | null;
-  onSaved: (saved: Saved | null) => void;
+  onSaved: (saved: PolicySaved | null) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const wide = useWide();
   const words = useRosterWords();
-  const numbers = useNumbers();
-  const queryClient = useQueryClient();
-  const [draft, setDraft] = useState<OperatingPolicy>(view.policy);
-  const [spend, setSpend] = useState(dollarsText(view.policy.spendLimitCents));
   const [topic, setTopic] = useState("");
-  const [tooLong, setTooLong] = useState<{ chars: number; max: number } | null>(null);
   const [group, setGroup] = useState<Group>("levels");
   const [editing, setEditing] = useState<Level | "spend" | null>(null);
-  const cents = centsFrom(spend);
-  const next = cents === null ? draft : { ...draft, spendLimitCents: cents };
-  const changed = policyChanged(view.policy, next);
-  const count = changed ? changeCount(view.policy, next) : 0;
   const topicField = useId();
   const spendField = useId();
   const spendError = useId();
-
-  const savedWords = (applied: PolicyApplied | null): string => {
-    if (applied && (!applied.written || !applied.everyBot)) return t("company.policy.savedOffline");
-    if (applied && applied.failed.length > 0)
-      return t("company.policy.savedPartly", { bots: joinList(applied.failed, i18n.language) });
-    return t("company.policy.saved");
-  };
-
-  const save = useMutation({
-    mutationFn: () =>
-      client.company.setPolicy({ policy: normalized(next), updatedAt: view.updatedAt }),
-    onSuccess: (result) => {
-      onSaved({ at: result.view.updatedAt, words: savedWords(result.applied) });
-      queryClient.setQueryData(orpc.company.policy.queryKey(), result.view);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-    },
-    onError: (error) => {
-      if (error instanceof ORPCError && error.code === "CONFLICT") {
-        void queryClient.invalidateQueries({ queryKey: orpc.company.policy.queryKey() });
-        toast.error(t("company.policy.conflict"));
-        return;
-      }
-      const data = error instanceof ORPCError && error.code === "TOO_LONG" ? error.data : null;
-      const parsed = tooLongSchema.safeParse(data);
-      if (parsed.success) {
-        setTooLong(parsed.data);
-        setGroup("closed");
-      } else toast.error(t("company.policy.saveFailed"));
-    },
-  });
-
-  // The change log keeps every change; Undo puts back the policy's latest, the one saved here.
-  const recent = useRecentChanges(POLICY_ONLY);
   const ownComputer = useOwnComputerRule();
-  const latest = recent.data?.entries[0];
-  const undoChange = useUndoChange();
-  const undo = () => {
-    if (latest?.undoable && !latest.undone)
-      undoChange.mutate(latest.id, { onSuccess: () => onSaved(null) });
-  };
-  const reached = latest?.subject === "policy" ? latest.reach : null;
-  const everyBot = reached !== null && reached.reached >= reached.of;
-  const reach =
-    latest?.subject !== "policy"
-      ? null
-      : reached === null
-        ? t("company.policy.reachNone")
-        : everyBot
-          ? t("company.policy.reachAll", { of: reached.of })
-          : t("company.policy.reachSome", reached);
+  const form = usePolicyForm({
+    view,
+    canEdit,
+    saved,
+    onSaved,
+    undo: useUndoChange(),
+    time: words.time,
+    onTooLong: () => setGroup("closed"),
+  });
+  const { draft, change, spend, amount, changed, tooLong, status, reach, undo } = form;
+  const choices = usePolicyChoices(form);
 
-  const change = (policy: OperatingPolicy) => {
-    setTooLong(null);
-    setDraft(policy);
-  };
-  const discard = () => {
-    setTooLong(null);
-    setDraft(view.policy);
-    setSpend(dollarsText(view.policy.spendLimitCents));
-  };
   const onAdd = () => {
     if (!topic.trim()) return;
     change(addTopic(draft, topic));
@@ -247,23 +142,9 @@ function PolicyForm({
   };
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    if (canEdit && changed && cents !== null && !save.isPending) save.mutate();
+    if (form.ready) form.save();
   };
 
-  const changedLine =
-    view.updatedAt === null
-      ? t("company.policy.neverChanged")
-      : view.updatedBy
-        ? t("company.policy.changedBy", {
-            name: view.updatedBy,
-            when: words.time(view.updatedAt, Date.now()),
-          })
-        : t("company.policy.changedBySomeone", { when: words.time(view.updatedAt, Date.now()) });
-  const status = changed
-    ? t("company.policy.unsaved", { count })
-    : (saved ?? (canEdit ? changedLine : `${changedLine} ${t("settings.readOnly")}`));
-  const amount = `$${dollarsText(cents ?? view.policy.spendLimitCents)}`;
-  const onTopics = draft.closedList.filter((item) => item.on).length;
   const levelText = (level: Level) => draft.levels[level];
 
   const card = (wide ? "card px-6 py-5" : "card p-4") as string;
@@ -341,15 +222,12 @@ function PolicyForm({
           <SpendInput
             id={spendField}
             errorId={spendError}
-            value={spend}
-            invalid={cents === null}
+            value={spend.text}
+            invalid={spend.invalid}
             disabled={!canEdit}
-            onChange={(value) => {
-              setTooLong(null);
-              setSpend(value);
-            }}
+            onChange={spend.set}
           />
-          {cents === null ? (
+          {spend.invalid ? (
             <p id={spendError} className="max-w-33 text-caption text-danger compact:text-footnote">
               {t("company.policy.spend.invalid")}
             </p>
@@ -385,7 +263,7 @@ function PolicyForm({
         {wide ? (
           <span className="text-caption text-ink-3 tabular-nums compact:text-footnote">
             {t("company.policy.closed.count", {
-              on: onTopics,
+              on: form.topicsOn,
               count: draft.closedList.length,
             })}
           </span>
@@ -448,7 +326,7 @@ function PolicyForm({
             id={topicField}
             name="topic"
             value={topic}
-            maxLength={200}
+            maxLength={TOPIC_MAX}
             placeholder={t("company.policy.closed.addPlaceholder")}
             onChange={(event) => setTopic(event.target.value)}
             onKeyDown={onTopicKey}
@@ -476,70 +354,25 @@ function PolicyForm({
     </section>
   );
 
-  const choice = <T extends string>({
-    id,
-    section,
-    title,
-    question,
-    legend,
-    value,
-    options,
-    onChange,
-    footer,
+  const choice = (
+    section: string,
+    { id, title, question, value, options, onChange, footer }: PolicyChoice,
     disabled = false,
-  }: {
-    id: string;
-    section: string;
-    title: string;
-    question: string;
-    legend: string;
-    value: T;
-    options: { value: T; label: string; name: string }[];
-    onChange: (value: T) => void;
-    footer: string;
-    disabled?: boolean;
-  }) => (
+  ) => (
     <section aria-labelledby={id} data-section={section} className={card}>
       <h2 id={id} className={heading}>
         {title}
       </h2>
       <p className="mt-0.5 mb-2.5 text-footnote compact:mb-3 compact:text-subhead">{question}</p>
       <fieldset disabled={!canEdit || disabled} className="min-w-0 disabled:opacity-60">
-        <Segmented legend={legend} value={value} options={options} onChange={onChange} />
+        <Segmented legend={question} value={value} options={options} onChange={onChange} />
       </fieldset>
       <p className={cn("mt-2.5 compact:mt-3", note)}>{footer}</p>
     </section>
   );
-  const advice = choice({
-    id: "policy-advice",
-    section: "advice",
-    title: t("company.policy.advice.title"),
-    question: t("company.policy.advice.question"),
-    legend: t("company.policy.advice.question"),
-    value: draft.advice,
-    options: ADVICE.map((level) => ({
-      value: level,
-      label: t(`company.policy.advice.${level}`),
-      name: t(`company.policy.advice.${level}Name`),
-    })),
-    onChange: (value) => change({ ...draft, advice: value }),
-    footer: t(`company.policy.advice.${draft.advice}Footer`),
-  });
-  const safety = choice({
-    id: "policy-safety",
-    section: "safety",
-    title: t("company.policy.safety.title"),
-    question: t("company.policy.safety.approvals"),
-    legend: t("company.policy.safety.approvals"),
-    value: draft.approvalMode,
-    options: MODES.map((mode) => ({
-      value: mode,
-      label: t(`company.policy.safety.${mode}`),
-      name: t(`company.policy.safety.${mode}Name`),
-    })),
-    onChange: (value) => change({ ...draft, approvalMode: value }),
-    footer: t("company.policy.safety.approvalsFooter", { mode: draft.approvalMode }),
-  });
+  const advice = choice("advice", choices.advice);
+  const safety = choice("safety", choices.safety);
+  const reserve = choice("reserve", choices.reserve);
   const toggles = (
     <>
       <ToggleCard
@@ -562,51 +395,27 @@ function PolicyForm({
         onChange={(holdSends) => change({ ...draft, holdSends })}
         wide={wide}
       />
-      {choice({
-        id: "own-computer",
-        section: "work-place",
-        title: t("company.policy.ownComputer.heading"),
-        question: t("company.policy.ownComputer.question"),
-        legend: t("company.policy.ownComputer.question"),
-        value: ownComputer.value,
-        options: workPlaceValueSchema.options.map((value) => ({
-          value,
-          label: t(`company.policy.ownComputer.choice.${value}`),
-          name: t(`company.policy.ownComputer.choice.${value}Name`),
-        })),
-        onChange: ownComputer.set,
-        footer: `${t(`company.policy.ownComputer.choice.${ownComputer.value}Footer`)} ${t("company.policy.ownComputer.saved")}`,
-        disabled: !ownComputer.known || ownComputer.busy,
-      })}
+      {choice(
+        "work-place",
+        {
+          id: "own-computer",
+          title: t("company.policy.ownComputer.heading"),
+          question: t("company.policy.ownComputer.question"),
+          value: ownComputer.value,
+          options: workPlaceValueSchema.options.map((value) => ({
+            value,
+            label: t(`company.policy.ownComputer.choice.${value}`),
+            name: t(`company.policy.ownComputer.choice.${value}Name`),
+          })),
+          onChange: (value) => ownComputer.set(workPlaceValueSchema.parse(value)),
+          footer: `${t(`company.policy.ownComputer.choice.${ownComputer.value}Footer`)} ${t("company.policy.ownComputer.saved")}`,
+        },
+        !ownComputer.known || ownComputer.busy,
+      )}
       {ownComputer.warning(canEdit)}
       {ownComputer.sheet}
     </>
   );
-
-  const reserve = choice({
-    id: "policy-reserve",
-    section: "reserve",
-    title: t("company.policy.reserve.title"),
-    question: t("company.policy.reserve.question"),
-    legend: t("company.policy.reserve.question"),
-    value: String(draft.planReserve),
-    options: PLAN_RESERVES.map((percent) => ({
-      value: String(percent),
-      label: percent === 0 ? t("company.policy.reserve.none") : numbers.percent(percent),
-      name: percent === 0 ? t("company.policy.reserve.none") : numbers.percent(percent),
-    })),
-    onChange: (value) =>
-      change({
-        ...draft,
-        planReserve: PLAN_RESERVES.find((percent) => String(percent) === value) ?? 0,
-      }),
-    footer: t(
-      draft.planReserve === 0
-        ? "company.policy.reserve.noneFooter"
-        : "company.policy.reserve.footer",
-      { percent: numbers.percent(draft.planReserve) },
-    ),
-  });
 
   const groupTitle = (each: Group) =>
     each === "work"
@@ -618,7 +427,7 @@ function PolicyForm({
           : t("company.policy.safety.title");
   const groupMeta = (each: Group) => {
     if (each === "levels") return t("company.policy.groups.levelsMeta", { limit: amount });
-    if (each === "closed") return t("company.policy.groups.closedMeta", { count: onTopics });
+    if (each === "closed") return t("company.policy.groups.closedMeta", { count: form.topicsOn });
     if (each === "work")
       return t("company.policy.groups.workMeta", {
         advice: t(`company.policy.advice.${draft.advice}`),
@@ -634,17 +443,19 @@ function PolicyForm({
       variant="primary"
       type="submit"
       form="policy"
-      disabled={!changed || cents === null}
-      busy={save.isPending}
+      disabled={!changed || spend.invalid}
+      busy={form.saving}
     >
-      {save.isPending ? t("company.policy.saving") : t("company.policy.save")}
+      {form.saving ? t("company.policy.saving") : t("company.policy.save")}
     </Button>
   );
 
   return (
     <Page
       title={t("company.policy.title")}
-      intro={wide ? t("company.policy.intro") : `${t("company.policy.introShort")} ${changedLine}`}
+      intro={
+        wide ? t("company.policy.intro") : `${t("company.policy.introShort")} ${form.changedLine}`
+      }
       back={{ to: "/company" }}
       width={wide ? "wide" : "column"}
       actions={
@@ -736,7 +547,7 @@ function PolicyForm({
               id="policy-history"
               title={t("company.policy.history")}
               link={t("company.policy.all")}
-              subjects={PAGE_CHANGES}
+              subjects={POLICY_PAGE_CHANGES}
               lead={
                 reach ? (
                   <>
@@ -744,10 +555,10 @@ function PolicyForm({
                       aria-hidden
                       className={cn(
                         "size-1.75 flex-none rounded-full",
-                        everyBot ? "bg-success" : "bg-warning",
+                        reach.everyBot ? "bg-success" : "bg-warning",
                       )}
                     />
-                    <span data-policy-reach>{reach}</span>
+                    <span data-policy-reach>{reach.text}</span>
                   </>
                 ) : null
               }
@@ -769,15 +580,15 @@ function PolicyForm({
                 </span>
                 {changed ? (
                   <>
-                    <Button onClick={discard}>{t("company.policy.discard")}</Button>
+                    <Button onClick={form.discard}>{t("company.policy.discard")}</Button>
                     {saveButton}
                   </>
                 ) : (
                   <Button
                     data-action="undo-policy"
-                    busy={undoChange.isPending}
-                    disabled={!latest?.undoable}
-                    onClick={undo}
+                    busy={undo.busy}
+                    disabled={!undo.possible}
+                    onClick={undo.run}
                   >
                     {t("company.policy.undo")}
                   </Button>
@@ -804,7 +615,7 @@ function PolicyForm({
                       : t("company.policy.levels.act")
                   }
                   rows={4}
-                  maxLength={300}
+                  maxLength={LEVEL_MAX}
                   value={levelText(editing) ?? ""}
                   placeholder={t(`company.policy.levels.${editing}Default`)}
                   onChange={(event) => change(setLevel(draft, editing, event.target.value))}
@@ -826,16 +637,13 @@ function PolicyForm({
               <SpendInput
                 id={spendField}
                 errorId={spendError}
-                value={spend}
-                invalid={cents === null}
+                value={spend.text}
+                invalid={spend.invalid}
                 disabled={!canEdit}
-                onChange={(value) => {
-                  setTooLong(null);
-                  setSpend(value);
-                }}
+                onChange={spend.set}
                 full
               />
-              {cents === null ? (
+              {spend.invalid ? (
                 <p id={spendError} className="mt-1.5 text-footnote text-danger">
                   {t("company.policy.spend.invalid")}
                 </p>
@@ -893,7 +701,7 @@ function LevelField({
         id={id}
         name={`level-${level}`}
         rows={2}
-        maxLength={300}
+        maxLength={LEVEL_MAX}
         value={value}
         disabled={disabled}
         placeholder={t(`company.policy.levels.${level}Default`)}

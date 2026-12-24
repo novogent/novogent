@@ -1,40 +1,12 @@
-import {
-  SKILL_BODY_MAX,
-  SKILL_DESCRIPTION_MAX,
-  SKILL_NEW_NAME_MAX,
-} from "@novogent/api/schemas/abilities";
-import { readableName, skillNameFor } from "@novogent/core";
+import { SKILL_BODY_MAX, SKILL_NEW_NAME_MAX } from "@novogent/api/schemas/abilities";
+import { readableName } from "@novogent/core";
+import { type SavedSkill, useSkillForm } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState, type FormEvent } from "react";
+import { useId } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { client, orpc } from "@/utils/orpc";
-
-import { rereadSkills, useSkillUndo } from "./use-skill-undo";
-
-/** A piece of know-how as it is saved. */
-export interface SavedSkill {
-  name: string;
-  description: string;
-  body: string;
-  version: string;
-  /** Whether it is the company's, so a change reaches every Bot that uses it. */
-  company: boolean;
-}
-
-interface Draft {
-  title: string;
-  description: string;
-  body: string;
-  /** The text the person started from. */
-  version: string;
-}
-
-const codeOf = (error: unknown) => (error instanceof ORPCError ? String(error.code) : null);
 
 /**
  * Writes a new piece of know-how, or changes the saved one. What was typed stays when the sheet
@@ -58,83 +30,16 @@ export function SkillFormSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const formId = useId();
-  const { offer } = useSkillUndo(botId);
-  const start: Draft = {
-    title: "",
-    description: saved?.description ?? "",
-    body: saved?.body ?? "",
-    version: saved?.version ?? "",
-  };
-  const [typed, setTyped] = useState<Draft | null>(null);
-  const draft = typed ?? start;
-  const set = (patch: Partial<Draft>) => setTyped({ ...draft, ...patch });
-  const policy = useQuery({
-    ...orpc.company.policy.queryOptions(),
-    enabled: open && !saved,
-    meta: { ownErrorState: true },
+  const form = useSkillForm({
+    botId,
+    name,
+    saved,
+    taken,
+    open,
+    onSaved: () => onOpenChange(false),
   });
-  const forCompany = saved ? saved.company : policy.data?.policy.reviewBot === botId;
-
-  const skill = saved?.name ?? skillNameFor(draft.title);
-  const description = draft.description.trim();
-  const body = draft.body.trim();
-  const isTaken = !saved && taken.includes(skill);
-  // Hermes keeps a longer description it already had, but takes no new one.
-  const tooLong = description.length > SKILL_DESCRIPTION_MAX && description !== saved?.description;
-  const changed = !saved || description !== saved.description || body !== saved.body.trim();
-  const ready = skill !== "" && description !== "" && body !== "" && !isTaken && !tooLong;
-
-  const save = useMutation({
-    mutationFn: () =>
-      saved
-        ? client.abilities.saveSkill({
-            botId,
-            name: skill,
-            description,
-            body,
-            version: draft.version,
-          })
-        : client.abilities.createSkill({ botId, name: skill, description, body }),
-    onSuccess: ({ undo }) => {
-      setTyped(null);
-      onOpenChange(false);
-      const title = readableName(skill);
-      offer(
-        t(
-          saved
-            ? "abilities.form.saved"
-            : forCompany
-              ? "abilities.form.addedForAll"
-              : "abilities.form.added",
-          { name, title },
-        ),
-        skill,
-        undo,
-      );
-    },
-    onSettled: () => rereadSkills(queryClient),
-  });
-  const code = codeOf(save.error);
-  const overtaken = code === "SKILL_CHANGED";
-  const failure = !save.isError
-    ? null
-    : overtaken
-      ? t("abilities.form.overtaken")
-      : code === "SKILL_TAKEN"
-        ? t("abilities.form.taken", { title: readableName(skill) })
-        : code === "SKILL_REFUSED" && save.error.message
-          ? t("abilities.form.refused", { reason: save.error.message })
-          : t("abilities.form.failed");
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    if (!ready || !changed || save.isPending) return;
-    // A second press puts the person's text in place of the newer one they were told about.
-    if (overtaken && saved) setTyped({ ...draft, version: saved.version });
-    save.mutate();
-  };
+  const { draft, set, skill, failure } = form;
 
   return (
     <Sheet
@@ -146,7 +51,9 @@ export function SkillFormSheet({
           ? t("abilities.form.edit", { title: readableName(saved.name) })
           : t("abilities.form.new")
       }
-      description={forCompany ? t("abilities.form.forAll") : t("abilities.form.forOne", { name })}
+      description={
+        form.forCompany ? t("abilities.form.forAll") : t("abilities.form.forOne", { name })
+      }
       footer={
         <>
           {failure ? (
@@ -155,16 +62,8 @@ export function SkillFormSheet({
             </p>
           ) : null}
           <div className="flex gap-2">
-            {saved && typed && changed ? (
-              <Button
-                size="lg"
-                onClick={() => {
-                  setTyped(null);
-                  save.reset();
-                }}
-                data-discard-skill
-                className="flex-1"
-              >
+            {form.discardable ? (
+              <Button size="lg" onClick={form.discard} data-discard-skill className="flex-1">
                 {t("abilities.form.discard")}
               </Button>
             ) : null}
@@ -174,8 +73,8 @@ export function SkillFormSheet({
               type="submit"
               form={formId}
               name="save-skill"
-              busy={save.isPending}
-              disabled={!ready || !changed}
+              busy={form.saving}
+              disabled={!form.ready}
               className="flex-1"
             >
               {saved ? t("abilities.form.save") : t("abilities.form.add")}
@@ -184,14 +83,22 @@ export function SkillFormSheet({
         </>
       }
     >
-      <form id={formId} onSubmit={submit} className="space-y-5" noValidate>
+      <form
+        id={formId}
+        onSubmit={(event) => {
+          event.preventDefault();
+          form.save();
+        }}
+        className="space-y-5"
+        noValidate
+      >
         {saved ? null : (
           <Field
             label={t("abilities.form.name")}
             hint={
               skill ? t("abilities.form.savedAs", { value: skill }) : t("abilities.form.nameHint")
             }
-            error={isTaken ? t("abilities.form.taken", { title: readableName(skill) }) : null}
+            error={form.taken}
           >
             {({ id, describedBy, invalid }) => (
               <Input
@@ -211,17 +118,10 @@ export function SkillFormSheet({
         <Field
           label={t("abilities.form.when")}
           hint={t("abilities.form.whenHint", { name })}
-          error={
-            tooLong
-              ? t("abilities.form.whenLong", {
-                  used: description.length,
-                  max: SKILL_DESCRIPTION_MAX,
-                })
-              : null
-          }
+          error={form.tooLong}
           aside={
             <span aria-hidden className="text-footnote text-ink-2 tabular-nums">
-              {`${description.length}/${SKILL_DESCRIPTION_MAX}`}
+              {form.length}
             </span>
           }
         >

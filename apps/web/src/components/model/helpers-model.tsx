@@ -1,26 +1,21 @@
-import type { ModelPick } from "@novogent/api/schemas/models";
-import { pinKey, prettyModel, samePick } from "@novogent/core";
+import { prettyModel } from "@novogent/core";
+import {
+  LEAD_CHOICE,
+  useHelpersChoice,
+  useHelpersModel,
+  usePickerOptions,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ModelList } from "@/components/model/model-list";
-import { usePickerOptions } from "@/components/model/use-picker-options";
 import { ButtonRow, ListGroup } from "@/components/settings/list";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 interface HelpersBot {
   id: string;
   name: string;
 }
-
-const useHelpersModel = (botId: string) =>
-  useQuery({
-    ...orpc.models.helpers.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
 
 /** The row in the model sheet that names the helpers' model and opens its choice; for an owner. */
 export function HelpersRow({ bot, onOpen }: { bot: HelpersBot; onOpen: () => void }) {
@@ -70,24 +65,10 @@ export function HelpersSheet({
 
 function HelpersPicker({ bot, onDone }: { bot: HelpersBot; onDone: () => void }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const options = usePickerOptions(bot.id);
   const helpers = useHelpersModel(bot.id);
-  const save = useMutation(
-    orpc.models.setHelpers.mutationOptions({
-      onSuccess: ({ pick }) => {
-        const queryKey = orpc.models.helpers.queryKey({ input: { botId: bot.id } });
-        queryClient.setQueryData(queryKey, { pick });
-        toast(
-          pick
-            ? t("models.helpers.saved", { model: prettyModel(pick.model) })
-            : t("models.helpers.savedOwn"),
-        );
-        onDone();
-      },
-      onError: () => toast.error(t("models.saveFailed")),
-    }),
-  );
+  const current = helpers.data?.pick ?? null;
+  const { choose, saving } = useHelpersChoice(bot.id, current, onDone);
 
   if (options.isPending || helpers.isPending)
     return <ListSkeleton label={t("models.loading")} rows={4} />;
@@ -103,24 +84,18 @@ function HelpersPicker({ bot, onDone }: { bot: HelpersBot; onDone: () => void })
       />
     );
 
-  const current = helpers.data.pick;
-  const choose = (pick: ModelPick | null) => {
-    if (pick ? samePick(current, pick) : current === null) onDone();
-    else save.mutate({ botId: bot.id, pick });
-  };
-  const saving = save.isPending ? save.variables.pick : undefined;
   return (
     <div className="space-y-6 pt-1">
       <ModelList
         botId={bot.id}
         options={options.data}
         current={current}
-        saving={saving === undefined ? null : saving ? pinKey(saving) : "lead"}
+        saving={saving}
         onPick={choose}
         lead={{
           label: t("models.botsOwn", { name: bot.name }),
           selected: current === null,
-          busy: saving === null,
+          busy: saving === LEAD_CHOICE,
           onPick: () => choose(null),
         }}
       />

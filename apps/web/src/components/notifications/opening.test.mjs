@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { runInNewContext } from "node:vm";
 
-import { chatOnScreen, conversationOnScreen, forgetOpenings, takeOpening } from "./opening.ts";
+import { forgetOpenings, takeOpening } from "./opening.ts";
 
 const source = readFileSync(new URL("../../../public/push-worker.js", import.meta.url), "utf8");
 const device = "00000000-0000-4000-8000-000000000001";
@@ -166,55 +166,11 @@ test("activation and sign-out discard unbound or pending taps", async (t) => {
   assert.equal(await takeOpening(async () => true), null);
 });
 
-test("only the main chat reports presence, and a topic never falls back to a different chat", async () => {
-  const path = `/bots/${bot}`;
-  assert.equal(chatOnScreen(path, "?row=27"), bot);
-  assert.equal(chatOnScreen(path, "?topic=design"), null);
-  assert.equal(chatOnScreen(path + "/about", ""), null);
-  assert.equal(chatOnScreen("/bots/ada", ""), null);
-  assert.equal(conversationOnScreen(path, "?topic=design"), `${bot}/design`);
-  assert.equal(conversationOnScreen(path, "?topic=../"), null);
-  assert.equal(conversationOnScreen("/groups/g-1", ""), "group/g-1");
-  assert.equal(conversationOnScreen("/groups/new", ""), null);
-  const tap = (target, at = Date.now()) =>
-    takeOpening(async (id) => id === device, {
-      id: "tap",
-      href: target,
-      at,
-      device,
-    });
-  for (const target of [
-    path,
-    path + "?topic=design&row=27",
-    path + "/routines/job-1",
-    "/company",
-    "/company/budget",
-    "/groups/g-1",
-    "/settings/notifications",
-  ])
-    assert.equal(await tap(target), target);
-  for (const target of [
-    "/groups/../login",
-    "/settings/security",
-    "//other.example",
-    "/\\other.example",
-    "/bots/ada",
-    "/bots/ada/..//other.example",
-    path + "/routines/..",
-    path + "?topic=../",
-    path + "?topic=a&topic=b",
-    path + "?text=send",
-    path + "?row=oops",
-    "/login?redirect=/company",
-  ])
-    assert.equal(await tap(target), null);
-  assert.equal(await tap(path, Date.now() - 121_000), null);
-});
-
-test("the pages of a waiting decision and of working rules open; another company page does not", async (t) => {
+test("a tap opens only for the device it was sent to", async (t) => {
   browser(t);
-  const open = (to) => takeOpening(async () => true, { ...note, href: to, at: Date.now() });
-  assert.equal(await open("/company/decisions"), "/company/decisions");
-  assert.equal(await open("/company/rules"), "/company/rules");
-  assert.equal(await open("/company/plan"), null);
+  const open = (request) =>
+    takeOpening(async (id) => id === device, { ...note, at: Date.now(), ...request });
+  assert.equal(await open({}), href);
+  assert.equal(await open({ device: undefined }), null);
+  assert.equal(await open({ device: "00000000-0000-4000-8000-000000000002" }), null);
 });

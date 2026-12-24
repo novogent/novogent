@@ -1,16 +1,13 @@
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { useQueryClient } from "@tanstack/react-query";
+import { errorCodeOf, errorKey, useRefreshAuth } from "@novogent/core/queries";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
 import { noteLanguageOf, syncDevice } from "@/components/notifications/device";
 import { authClient } from "@/lib/auth-client";
-import { errorCodeOf, errorKey } from "@novogent/core/queries";
 import { passkeysWorkHere } from "@/lib/passkeys";
-
-import { AUTH_KEY } from "./queries";
 
 /**
  * Asks the person to sign in again, in place, before they manage passkeys, the password and
@@ -27,7 +24,7 @@ export function ConfirmIdentity({
   onConfirmed?: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
+  const refresh = useRefreshAuth();
   const [passkeys] = useState(passkeysWorkHere);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -38,7 +35,7 @@ export function ConfirmIdentity({
     // closing it, or closing it would forget this browser.
     await syncDevice(noteLanguageOf(i18n.language), t("notifications.settings.unknownDevice"));
     if (oldToken) await authClient.revokeSession({ token: oldToken }).catch(() => undefined);
-    await queryClient.invalidateQueries({ queryKey: AUTH_KEY });
+    await refresh();
     onConfirmed?.();
   };
 

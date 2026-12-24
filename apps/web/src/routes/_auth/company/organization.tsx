@@ -1,8 +1,8 @@
 import type { OrgMember } from "@novogent/api/schemas/organization";
+import { CHART_SUBJECTS, useCrew, useOrganization } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { AccessList, AccessSheet, useAccessState } from "@/components/company/bot-access";
@@ -14,31 +14,17 @@ import {
   MemberSheet,
   PhoneChart,
   StateCounts,
-  useCrew,
   WideChart,
-  type ChartView,
 } from "@/components/company/organization";
 import { Page } from "@/components/page";
 import { useTwoPanes, useWide } from "@/components/shell/browser";
 import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { authClient } from "@/lib/auth-client";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/organization")({
   component: OrganizationScreen,
 });
-
-/** The changes the page shows: the chart's lines, hand-overs, owners and who works with which Bot. */
-const CHART_SUBJECTS = [
-  "member",
-  "handover",
-  "owner",
-  "botAccess",
-  "botLink",
-  "botReach",
-  "restoredAccess",
-] as const;
 
 /**
  * The organization (ADR-024): every person and Bot in one chart, each under the one it reports
@@ -54,33 +40,18 @@ function OrganizationScreen() {
   const crew = useCrew();
   const { roster } = useShell();
   const session = authClient.useSession();
-  const chart = useQuery({
-    ...orpc.organization.chart.queryOptions(),
-    meta: { ownErrorState: true },
+  const { chart, view, budget } = useOrganization({
+    rows: roster.rows,
+    now: roster.now,
+    personId: session.data?.user.id,
   });
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
   const [picked, setPicked] = useState<string | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<OrgMember | null>(null);
   const [handing, setHanding] = useState<OrgMember | null>(null);
   const [granting, setGranting] = useState<OrgMember | null>(null);
   const access = useAccessState(chart.data?.canEdit === true);
-  const userId = session.data?.user.id;
 
-  const view = useMemo<ChartView | null>(
-    () =>
-      chart.data
-        ? {
-            chart: chart.data,
-            bots: new Map((bots.data ?? []).map((bot) => [bot.id, bot])),
-            rows: new Map(roster.rows.map((row) => [row.id, row])),
-            self: userId ? `person:${userId}` : null,
-            now: roster.now,
-          }
-        : null,
-    [chart.data, bots.data, roster.rows, roster.now, userId],
-  );
   // The member floats over the chart where both fit; narrower, a press opens a sheet.
   const floating = twoPanes;
   const current = view?.chart.members.find((member) => member.key === picked);
@@ -107,7 +78,7 @@ function OrganizationScreen() {
       <MemberDetail
         view={view}
         member={member}
-        budget={budget.data}
+        budget={budget}
         inSheet={inSheet}
         onChange={change}
         onHandOver={handOver}

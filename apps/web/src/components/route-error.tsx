@@ -1,9 +1,31 @@
 import { useTranslation } from "@novogent/i18n";
-import type { ErrorComponentProps } from "@tanstack/react-router";
+import { buttonVariants } from "@novogent/ui/components/button";
+import { Link, type ErrorComponentProps } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 
-import { LoadError } from "@/components/states";
+import { EmptyState, LoadError } from "@/components/states";
 import { isStaleCode, loadNewCode } from "@/lib/app-update";
+
+/** An address no page has: say so and lead back in. */
+export function NoPage() {
+  const { t } = useTranslation();
+  return (
+    <main className="flex min-h-[80dvh] flex-col justify-center">
+      <h1 className="sr-only">{t("errors.noPage")}</h1>
+      <EmptyState
+        quiet
+        title={t("errors.noPage")}
+        action={
+          <Link to="/" className={buttonVariants()}>
+            {t("errors.noPageAction")}
+          </Link>
+        }
+      >
+        {t("errors.noPageBody")}
+      </EmptyState>
+    </main>
+  );
+}
 
 /**
  * A page that failed to open, in the page's place. A page still running the version before an

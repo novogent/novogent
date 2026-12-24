@@ -1,10 +1,8 @@
 import { THINKING_LEVELS, type Thinking } from "@novogent/api/schemas/models";
+import { useChatThinking } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQueryClient } from "@tanstack/react-query";
 import { Check, Sparkles } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import {
   MenuItem,
@@ -13,7 +11,6 @@ import {
   MenuSubContent,
   MenuSubTrigger,
 } from "@/components/shell/menu";
-import { client, orpc } from "@/utils/orpc";
 
 /**
  * How hard the Bot thinks, a submenu of the chat menu that names the current level, with the way
@@ -32,25 +29,7 @@ export function ThinkingSub({
   onChangeModel: () => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  // Shown at once; the chat's info confirms it when Hermes reports the new effort.
-  const [chosen, setChosen] = useState<Thinking | null>(null);
-  const level = chosen ?? thinking ?? "auto";
-  const choose = (thinking: Thinking) => {
-    setChosen(thinking);
-    client.models.setThinking({ botId, thinking }).then(
-      () => {
-        setChosen(null);
-        void queryClient.invalidateQueries({
-          queryKey: orpc.models.options.key({ input: { botId } }),
-        });
-      },
-      () => {
-        setChosen(null);
-        toast.error(t("models.thinkingFailed", { name }));
-      },
-    );
-  };
+  const { level, choose } = useChatThinking(botId, name, thinking);
   return (
     <MenuSub>
       <MenuSubTrigger data-tool="thinking">

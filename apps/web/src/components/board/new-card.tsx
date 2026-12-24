@@ -1,35 +1,32 @@
 import type { Bot } from "@novogent/api/schemas/bots";
 import type { CardPriority } from "@novogent/api/schemas/board";
+import {
+  instantOf,
+  tomorrowMorning,
+  useCreateCard,
+  useTakeFiles,
+  waitableCards,
+  type Moment,
+  type Waitable,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input, Textarea } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Paperclip, X } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
-import { toast } from "sonner";
 
 import { useBotOptions } from "@/components/bot-options";
 import { Sheet } from "@/components/bot-page/sheet";
 import { PickedFiles, usePickedFiles } from "@/components/files/picked-files";
 import { useWide } from "@/components/shell/browser";
-import { client, orpc } from "@/utils/orpc";
+import { orpc } from "@/utils/orpc";
 
-import { errorCode } from "./moves";
-import {
-  AddWait,
-  instantOf,
-  MomentFields,
-  PriorityChoice,
-  tomorrowMorning,
-  useTakeFiles,
-  waitableCards,
-  type Moment,
-  type Waitable,
-} from "./plan-fields";
+import { AddWait, MomentFields, PriorityChoice } from "./plan-fields";
 
 /**
  * A new task: what it is, what to do, its files, which Bot does it, how soon, after which tasks and
@@ -48,7 +45,6 @@ export function NewCardSheet({
 }) {
   const { t } = useTranslation();
   const formId = useId();
-  const queryClient = useQueryClient();
   const navigate = useNavigate();
   const wide = useWide();
   const [title, setTitle] = useState("");
@@ -66,56 +62,35 @@ export function NewCardSheet({
   const picked = usePickedFiles();
   const takeFiles = useTakeFiles();
   const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  const create = useMutation({
-    mutationFn: async (until: number | undefined) => {
-      const files = picked.files.map(({ file }) => file);
-      const card = await client.board.create({
-        title: title.trim(),
-        body: body.trim(),
-        botId: botId || null,
-        goalMode,
-        ...(priority === "normal" ? {} : { priority }),
-        ...(until ? { until } : {}),
-        ...(waits.length ? { waitsOn: waits.map(({ id }) => id) } : {}),
-        ...(files.length ? { filesFollow: true } : {}),
-      });
-      const failed: string[] = [];
-      for (const file of files)
-        await client.board.attach({ id: card.id, file }).catch(() => failed.push(file.name));
-      // A task put off comes back by itself; any other waited only for its files.
-      if (files.length && !failed.length && !until)
-        await client.board.move({ id: card.id, to: "ready" }).catch(() => undefined);
-      return { card, failed };
-    },
-    onSuccess: ({ card, failed }) => {
-      void queryClient.invalidateQueries({ queryKey: orpc.board.key() });
-      for (const name of failed) toast.error(t("board.files.addedPart", { name }));
-      if (!failed.length) toast.success(t("board.newCard.added"));
-      onOpenChange(false);
-      void (wide
-        ? navigate({ to: "/board", search: (prev) => ({ ...prev, card: card.id }) })
-        : navigate({ to: "/board/$cardId", params: { cardId: card.id } }));
-    },
-    onError: (error) =>
-      toast.error(
-        errorCode(error) === "LINK_ELSEWHERE"
-          ? t("board.waits.elsewhere")
-          : t("board.newCard.failed"),
-      ),
+  const { pending, create } = useCreateCard((id) => {
+    onOpenChange(false);
+    void (wide
+      ? navigate({ to: "/board", search: (prev) => ({ ...prev, card: id }) })
+      : navigate({ to: "/board/$cardId", params: { cardId: id } }));
   });
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (create.isPending) return;
+    if (pending) return;
     const until = moment ? instantOf(moment) : undefined;
     const past = until !== undefined && !(until > Date.now());
     setMissing(!title.trim());
     setLate(past);
-    if (title.trim() && !past) create.mutate(until);
+    if (title.trim() && !past)
+      create({
+        title,
+        body,
+        botId,
+        goalMode,
+        priority,
+        waits,
+        files: picked.files.map(({ file }) => file),
+        until,
+      });
   };
   const add = (files: File[]) => {
     const taken = takeFiles(files, picked.files.length);
-    if (taken.length && !create.isPending) picked.add(taken);
+    if (taken.length && !pending) picked.add(taken);
   };
   const except = new Set(waits.map(({ id }) => id));
 
@@ -125,7 +100,7 @@ export function NewCardSheet({
       onOpenChange={onOpenChange}
       title={t("board.newCard.title")}
       footer={
-        <Button variant="primary" size="lg" type="submit" form={formId} busy={create.isPending}>
+        <Button variant="primary" size="lg" type="submit" form={formId} busy={pending}>
           {t("board.newCard.create")}
         </Button>
       }
@@ -186,7 +161,7 @@ export function NewCardSheet({
           <Button
             variant="quiet"
             data-action="add-files"
-            disabled={create.isPending}
+            disabled={pending}
             onClick={() => picker.current?.click()}
             icon={<Paperclip aria-hidden strokeWidth={1.8} />}
             className="mt-1.5"

@@ -50,6 +50,8 @@ export function createUploads(
   let items: UploadItem[] = [];
   const blobs = new Map<string, Blob>();
   const controllers = new Map<string, AbortController>();
+  /** The upload each file was last asked to land as, so a retry finds the one that did. */
+  const finishing = new Map<string, string>();
   const listeners = new Set<() => void>();
   let running = false;
   let made = 0;
@@ -78,10 +80,13 @@ export function createUploads(
             name: item.name,
             chunkBytes,
             signal: controller.signal,
+            unanswered: finishing.get(item.key),
+            onFinishing: (id) => finishing.set(item.key, id),
             onProgress: (sent) => set(item.key, { sent }),
             onWaiting: (waiting) => set(item.key, { state: waiting ? "waiting" : "sending" }),
           });
           blobs.delete(item.key);
+          finishing.delete(item.key);
           set(item.key, { state: "done", sent: item.size, entry });
           finished?.(entry, item.parent);
         } catch (error) {
@@ -122,7 +127,10 @@ export function createUploads(
     clear() {
       items = items.filter((item) => {
         const over = item.state === "done" || item.state === "failed" || item.state === "cancelled";
-        if (over) blobs.delete(item.key);
+        if (over) {
+          blobs.delete(item.key);
+          finishing.delete(item.key);
+        }
         return !over;
       });
       for (const listener of listeners) listener();

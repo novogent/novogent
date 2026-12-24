@@ -1,15 +1,11 @@
 import type { DecisionView } from "@novogent/api/schemas/company";
+import { useBrowse, useDecisionGroups } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { createFileRoute, Navigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 
-import {
-  DecisionFilters,
-  DecisionRow,
-  DecisionSearch,
-  useBrowse,
-} from "@/components/company/decisions";
+import { DecisionFilters, DecisionRow, DecisionSearch } from "@/components/company/decisions";
 import { Page, Section } from "@/components/page";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
@@ -92,6 +88,7 @@ function PhoneDecisions() {
 function PhoneList() {
   const { t } = useTranslation();
   const browse = useBrowse();
+  const groups = useDecisionGroups(browse);
   if (browse.status === "loading") return <ListSkeleton label={t("common.loading")} rows={4} />;
   if (browse.status === "error")
     return (
@@ -103,31 +100,9 @@ function PhoneList() {
     );
   return (
     <div className="flex flex-col gap-4.5" aria-live={browse.searching ? "polite" : undefined}>
-      {browse.searching ? (
-        <Group
-          title={t("company.decisions.found")}
-          empty={t("company.decisions.foundEmpty")}
-          rows={[...browse.waiting, ...browse.decided]}
-        />
-      ) : (
-        <>
-          {browse.filter === "decided" ? null : (
-            <Group
-              title={t("company.decisions.waiting")}
-              aside={browse.counts.waiting}
-              empty={t("company.decisions.waitingEmpty")}
-              rows={browse.waiting}
-            />
-          )}
-          {browse.filter === "waiting" ? null : (
-            <Group
-              title={t("company.decisions.history")}
-              empty={t("company.decisions.historyEmpty")}
-              rows={browse.decided}
-            />
-          )}
-        </>
-      )}
+      {groups.map(({ key, title, count, empty, rows }) => (
+        <Group key={key} title={title} aside={count} empty={empty} rows={rows} />
+      ))}
       {browse.older.shown ? (
         <div className="flex justify-center">
           <Button name="older-decisions" busy={browse.older.busy} onClick={browse.older.load}>

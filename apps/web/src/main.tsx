@@ -17,7 +17,7 @@ import ReactDOM from "react-dom/client";
 
 import Loader from "./components/loader";
 import { tell } from "./components/query-errors";
-import { RouteError } from "./components/route-error";
+import { NoPage, RouteError } from "./components/route-error";
 import { browserStorage } from "./components/shell/browser";
 import { showLanguage, storedLanguage } from "./components/settings/preferences";
 import { startAppUpdates } from "./lib/app-update";
@@ -34,6 +34,7 @@ const router = createRouter({
   scrollRestoration: true,
   defaultPendingComponent: () => <Loader />,
   defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NoPage,
   context: { orpc, queryClient },
   Wrap: function WrapComponent({ children }: { children: React.ReactNode }) {
     return (

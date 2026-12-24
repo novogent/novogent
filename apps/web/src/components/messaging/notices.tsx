@@ -1,12 +1,11 @@
 import type { MessagingOverview } from "@novogent/api/schemas/messaging";
+import { useMessagingGateway } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
 import { Power, RotateCw } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { InlineConfirm } from "./confirm";
 
@@ -24,7 +23,7 @@ export function GatewayNotice({
   overview: MessagingOverview;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const { start } = useMessagingGateway(botId);
   if (overview.gateway === "running") return null;
   return (
     <TitledNotice
@@ -56,11 +55,7 @@ export function GatewayNotice({
             confirm={t("messaging.gateway.turnOn")}
             working={t("messaging.gateway.working")}
             failed={t("messaging.gateway.failed")}
-            onConfirm={async () => {
-              const { running } = await client.messaging.startGateway({ botId });
-              await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-              if (!running) throw new Error("messaging did not start");
-            }}
+            onConfirm={start}
           />
         </div>
       ) : null}
@@ -71,7 +66,7 @@ export function GatewayNotice({
 /** A channel was saved, but the running messaging has not picked it up; a restart finishes it. */
 export function RestartNotice({ botId, overview }: { botId: string; overview: MessagingOverview }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const { reread } = useMessagingGateway(botId);
   if (!overview.restartNeeded || !overview.canManage) return null;
   return (
     <TitledNotice
@@ -80,12 +75,7 @@ export function RestartNotice({ botId, overview }: { botId: string; overview: Me
     >
       <p>{t("messaging.restart.body")}</p>
       <div className="mt-3">
-        <RestartMessaging
-          botId={botId}
-          onRestarted={() =>
-            queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() })
-          }
-        />
+        <RestartMessaging botId={botId} onRestarted={reread} />
       </div>
     </TitledNotice>
   );
@@ -103,6 +93,7 @@ export function RestartMessaging({
   onRestarted: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
+  const { restart } = useMessagingGateway(botId);
   return (
     <InlineConfirm
       trigger={(open, ref) => (
@@ -116,7 +107,7 @@ export function RestartMessaging({
       working={t("messaging.restart.working")}
       failed={t("messaging.restart.failed")}
       onConfirm={async () => {
-        await client.messaging.restartGateway({ botId });
+        await restart();
         await onRestarted();
       }}
     />

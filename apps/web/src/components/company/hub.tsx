@@ -1,14 +1,23 @@
-import type { useHubBoard } from "@novogent/core/queries";
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { DecisionView } from "@novogent/api/schemas/company";
-import type { BlockedCard, WorkingCard } from "@novogent/api/schemas/hub";
-import type { ReportSummary } from "@novogent/api/schemas/reports";
+import type { BlockedCard } from "@novogent/api/schemas/hub";
 import { goalTrend, type RosterRow } from "@novogent/core";
+import {
+  atWork,
+  botsAtWork,
+  goalShare,
+  useGoalNumber,
+  useGoalsState,
+  useHappened,
+  useHubTally,
+  useHubWaiting,
+  workingCards,
+  type HubTally as Tally,
+  type useHubBoard,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight, ChevronRight, KanbanSquare, Plus, Scale } from "lucide-react";
 import type { ReactNode } from "react";
@@ -18,7 +27,7 @@ import { BotFace } from "@/components/bot-face";
 import { CardAnswer, useBlockedLine } from "@/components/company/blocked-card";
 import { EscalationCard, useDecisionWords } from "@/components/company/decisions";
 import { ReviewCard } from "@/components/company/review-card";
-import { GoalNumbers, useGoalNumber } from "@/components/company/goals";
+import { GoalNumbers } from "@/components/company/goals";
 import { TakeoverCard } from "@/components/company/takeover-card";
 import { Section } from "@/components/page";
 import { useWaitingEntries, WaitingBotLink } from "@/components/roster/waiting";
@@ -27,7 +36,6 @@ import { Tile } from "@/components/settings/list";
 import { useShell } from "@/components/shell/shell-context";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { useBotNames } from "@/lib/use-bot-names";
-import { orpc } from "@/utils/orpc";
 
 function Quiet({ id, action, children }: { id: string; action?: ReactNode; children: ReactNode }) {
   return (
@@ -62,21 +70,16 @@ export function HubWaiting({
   const { t } = useTranslation();
   const { roster, access } = useShell();
   const asks = useWaitingEntries(roster.waiting);
-  const decisions = usePendingDecisions();
+  const waiting = useHubWaiting({
+    board,
+    asks: asks.entries.length,
+    access,
+    loading: roster.status === "loading",
+  });
+  const { decisions, pending, blocked, busy, quiet, requestsUnread } = waiting;
   const botOf = (id: string | null) =>
     id ? roster.rows.find((row) => row.id === id)?.bot : undefined;
-  const pending = decisions.data?.decisions ?? [];
-  const blocked = board.data?.blocked ?? [];
-  const busy = decisions.isPending || board.isPending || roster.status === "loading";
-  const quiet =
-    pending.length === 0 &&
-    asks.entries.length === 0 &&
-    blocked.length === 0 &&
-    access.requests.length === 0;
-  const boardUnread = board.data !== undefined && !board.data.boardRead;
-  const requestsUnread = access.status === "unreachable" || access.offline.length > 0;
-  if (hideWhenQuiet && quiet && !busy && !decisions.isError && !boardUnread && !requestsUnread)
-    return null;
+  if (hideWhenQuiet && waiting.settled) return null;
 
   return (
     <Section id="hub-waiting" title={t("company.hub.waiting")} aria-busy={busy}>
@@ -87,16 +90,8 @@ export function HubWaiting({
           onRetry={() => void decisions.refetch()}
         />
       ) : null}
-      {board.data && !board.data.boardRead ? (
-        <Status id="hub-board-unread">{t("company.hub.boardUnread")}</Status>
-      ) : null}
-      {requestsUnread ? (
-        <Status id="hub-requests-unread">
-          {access.offline.length
-            ? t("messaging.request.partial", { count: access.offline.length })
-            : t("messaging.request.unavailable")}
-        </Status>
-      ) : null}
+      {waiting.boardUnread ? <Status id="hub-board-unread">{waiting.boardUnread}</Status> : null}
+      {requestsUnread ? <Status id="hub-requests-unread">{requestsUnread}</Status> : null}
       {busy && quiet ? (
         <ListSkeleton label={t("common.loading")} rows={2} />
       ) : quiet ? (
@@ -165,24 +160,10 @@ function BlockedCardItem({ card, bot }: { card: BlockedCard; bot: Bot | undefine
   );
 }
 
-const AT_WORK: ReadonlySet<RosterRow["face"]> = new Set(["thinking", "working"]);
-
-/** The board's cards each Bot works on now, by Bot. */
-function workingCards(board: ReturnType<typeof useHubBoard>): Map<string, WorkingCard[]> {
-  const cards = new Map<string, WorkingCard[]>();
-  for (const card of board.data?.working ?? [])
-    if (card.botId) cards.set(card.botId, [...(cards.get(card.botId) ?? []), card]);
-  return cards;
-}
-
 /** The Bots at work now: those thinking or working in a chat, and those with a board card in hand. */
 export function useAtWork(board: ReturnType<typeof useHubBoard>): RosterRow[] {
-  const { roster } = useShell();
-  const cards = workingCards(board);
-  return roster.rows.filter((row) => AT_WORK.has(row.face) || cards.has(row.id));
+  return botsAtWork(board, useShell().roster.rows);
 }
-
-type Tally = "working" | "waiting" | "idle" | "offline";
 
 const TALLY_DOT: Record<Tally, string> = {
   working: "bg-success",
@@ -190,34 +171,6 @@ const TALLY_DOT: Record<Tally, string> = {
   idle: "border-[1.5px] border-ink-2",
   offline: "bg-ink-3",
 };
-
-/**
- * Where each Bot stands: at work, waiting for a person (its ask, a decision it brought or a card it
- * blocked), unreachable, or idle; each Bot counts once, in that order.
- */
-function useTally(board: ReturnType<typeof useHubBoard>): { kind: Tally; count: number }[] {
-  const { roster } = useShell();
-  const pending = usePendingDecisions();
-  const working = new Set(useAtWork(board).map((row) => row.id));
-  const waits = new Set([
-    ...(pending.data?.decisions ?? []).flatMap((view) => (view.bot ? [view.bot] : [])),
-    ...(board.data?.blocked ?? []).flatMap((card) => (card.botId ? [card.botId] : [])),
-  ]);
-  const count = { working: 0, waiting: 0, idle: 0, offline: 0 } satisfies Record<Tally, number>;
-  for (const row of roster.rows) {
-    if (working.has(row.id)) count.working += 1;
-    else if (row.face === "waiting" || waits.has(row.id)) count.waiting += 1;
-    else if (row.face === "offline") count.offline += 1;
-    else count.idle += 1;
-  }
-  const kinds: Tally[] = [
-    "working",
-    "waiting",
-    "idle",
-    ...(count.offline > 0 ? ["offline" as const] : []),
-  ];
-  return kinds.map((kind) => ({ kind, count: count[kind] }));
-}
 
 /**
  * Now: each Bot at work, with what it does and the board's cards it works on; each opens its chat.
@@ -236,7 +189,7 @@ export function HubNow({
   const words = useRosterWords();
   const cards = workingCards(board);
   const rows = useAtWork(board);
-  const tally = useTally(board);
+  const tally = useHubTally(board, roster.rows);
 
   if (variant === "aside")
     return (
@@ -298,7 +251,7 @@ export function HubNow({
           <ul>
             {rows.map((row) => {
               const card = cards.get(row.id)?.[0];
-              const doing = AT_WORK.has(row.face)
+              const doing = atWork(row)
                 ? words.subtitle(row.subtitle)
                 : card
                   ? t("company.hub.card.onBoard", { title: card.title })
@@ -315,7 +268,7 @@ export function HubNow({
                         botId={row.id}
                         hue={hueForBot(row.bot)}
                         size={36}
-                        state={AT_WORK.has(row.face) ? row.face : "working"}
+                        state={atWork(row) ? row.face : "working"}
                       />
                       <span
                         aria-hidden
@@ -365,7 +318,7 @@ export function HubNow({
                     botId={row.id}
                     hue={hueForBot(row.bot)}
                     size={36}
-                    state={AT_WORK.has(row.face) ? row.face : "working"}
+                    state={atWork(row) ? row.face : "working"}
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-body font-medium">{row.bot.name}</span>
@@ -549,7 +502,7 @@ export function HubGoals() {
         <ul className="flex flex-col gap-2.5">
           {list.map((goal) => {
             const value = goal.thisWeek?.value ?? null;
-            const share = value !== null && goal.target > 0 ? value / goal.target : null;
+            const share = goalShare(goal);
             return (
               <li key={goal.id}>
                 <Link
@@ -591,36 +544,6 @@ export function HubGoals() {
   );
 }
 
-function usePendingDecisions() {
-  return useQuery({ ...orpc.company.waiting.queryOptions(), meta: { ownErrorState: true } });
-}
-
-/** The decisions settled last, latest first: as many as the side card shows. */
-function useSettledDecisions() {
-  return useQuery({
-    ...orpc.company.decisions.queryOptions({ input: { status: "settled", limit: RECENT_SHOWN } }),
-    meta: { ownErrorState: true },
-  });
-}
-
-function useGoalsState() {
-  return useQuery({ ...orpc.goals.state.queryOptions(), meta: { ownErrorState: true } });
-}
-
-function useLatestReports() {
-  return useQuery({
-    ...orpc.reports.state.queryOptions({ input: { limit: RECENT_SHOWN } }),
-    meta: { ownErrorState: true },
-  });
-}
-
-/** One line of what happened: a settled decision or a published report, newest first. */
-type Happened =
-  | { kind: "decision"; at: number; view: DecisionView }
-  | { kind: "report"; at: number; report: ReportSummary };
-
-const RECENT_SHOWN = 4;
-
 /**
  * The side card of the wide Company page: where the Bots stand and which of them work now, then the
  * latest decisions made and reports published, each opening its page.
@@ -628,26 +551,7 @@ const RECENT_SHOWN = 4;
 export function HubAside({ board }: { board: ReturnType<typeof useHubBoard> }) {
   const { t } = useTranslation();
   const words = useDecisionWords();
-  const time = useRosterWords().time;
-  const botName = useBotNames();
-  const settled = useSettledDecisions();
-  const reports = useLatestReports();
-  const now = Date.now();
-  const lines: Happened[] = [
-    ...(settled.data?.decisions ?? []).map((view) => ({
-      kind: "decision" as const,
-      at: view.settledAt ?? view.createdAt,
-      view,
-    })),
-    ...(reports.data?.reports ?? []).map((report) => ({
-      kind: "report" as const,
-      at: report.at,
-      report,
-    })),
-  ]
-    .sort((a, b) => b.at - a.at)
-    .slice(0, RECENT_SHOWN);
-  const busy = settled.isPending || reports.isPending;
+  const { busy, lines } = useHappened(useBotNames(), useRosterWords().time);
 
   return (
     <aside aria-label={t("company.hub.happening")} className={cn(CARD, "flex-1")}>
@@ -664,31 +568,15 @@ export function HubAside({ board }: { board: ReturnType<typeof useHubBoard> }) {
         ) : (
           <ol>
             {lines.map((line) => {
-              const bot = line.kind === "decision" ? line.view.bot : line.report.botId;
-              const who =
-                line.kind === "report"
-                  ? botName(line.report.botId)
-                  : line.view.bot
-                    ? botName(line.view.bot)
-                    : (line.view.settledBy?.name ?? line.view.actor.name);
-              const when = time(line.at, now);
-              // The server's own records carry no name, so they show only when.
-              const meta = !who
-                ? when
-                : line.kind === "decision" &&
-                    line.view.kind === "decision" &&
-                    line.view.actor.kind === "bot"
-                  ? t("company.hub.decided", { name: who, when })
-                  : t("company.hub.by", { name: who, when });
               const body = (
                 <>
-                  <RowFace botId={bot} />
+                  <RowFace botId={line.botId} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-footnote compact:text-subhead">
                       {line.kind === "decision" ? words.title(line.view) : line.report.title}
                     </span>
                     <span className="truncate text-caption text-ink-3 tabular-nums compact:text-footnote">
-                      {meta}
+                      {line.meta}
                     </span>
                   </span>
                 </>
@@ -696,9 +584,7 @@ export function HubAside({ board }: { board: ReturnType<typeof useHubBoard> }) {
               const row =
                 "pressable flex min-h-12.5 items-center gap-3 rounded-2xl px-2.5 hover:bg-fill-1";
               return (
-                <li
-                  key={`${line.kind}:${line.kind === "decision" ? line.view.id : line.report.id}`}
-                >
+                <li key={line.key}>
                   {line.kind === "decision" ? (
                     <Link
                       to="/company/decisions/$decisionId"

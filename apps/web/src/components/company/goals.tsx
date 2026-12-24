@@ -1,18 +1,27 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type {
-  GoalsState,
-  GoalView,
-  Measurement,
-  ProjectView,
-  WorkItem,
-} from "@novogent/api/schemas/goals";
-import { dateFormat, goalTrend, numberFrom, numberText, type GoalTrend } from "@novogent/core";
+import type { GoalsState, GoalView, ProjectView, WorkItem } from "@novogent/api/schemas/goals";
+import { goalTrend, type GoalTrend } from "@novogent/core";
+import {
+  goalOwners,
+  goalShare,
+  goalWork,
+  useGoalForm,
+  useGoalNumber,
+  usePercent,
+  useProjectForm,
+  useReadings,
+  useReadLine,
+  useRemoveProject,
+  useWorkLine,
+  workStatus,
+  workTally,
+  type WorkStatus,
+} from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button, iconButtonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   ArrowDownRight,
@@ -27,69 +36,17 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { useId, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { toast } from "sonner";
+import { useId, type FormEvent, type ReactNode } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { FaceRow } from "@/components/group/faces";
 import { IconDisc } from "@/components/icon-disc";
-import { useRosterWords } from "@/components/roster/words";
 import { useWide } from "@/components/shell/browser";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/shell/menu";
-import { client, orpc } from "@/utils/orpc";
-
-/** A goal's number in the person's language, with up to two decimals. */
-export function useGoalNumber(): (value: number) => string {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const format = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
-    return (value: number) => format.format(value);
-  }, [language]);
-}
-
-/** A share of a target as the person's language writes a percent. */
-function usePercent(): (share: number) => string {
-  const { i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  return useMemo(() => {
-    const format = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 0 });
-    return (share: number) => format.format(share);
-  }, [language]);
-}
-
-const STATUSES = [
-  "triage",
-  "todo",
-  "ready",
-  "running",
-  "blocked",
-  "scheduled",
-  "done",
-  "archived",
-] as const;
-type Status = (typeof STATUSES)[number] | "unknown";
-const statusOf = (item: WorkItem): Status =>
-  item.status !== null && (STATUSES as readonly string[]).includes(item.status)
-    ? (item.status as Status)
-    : "unknown";
-
-/** The order a goal's tally names its work in: what needs a hand first, what is over last. */
-const TALLY: readonly Status[] = [
-  "blocked",
-  "running",
-  "ready",
-  "todo",
-  "triage",
-  "scheduled",
-  "done",
-  "archived",
-  "unknown",
-];
 
 /** The dot before a card's status: green at work, amber when stuck, grey once over, a ring before. */
-const STATUS_DOT: Record<Status, string> = {
+const STATUS_DOT: Record<WorkStatus, string> = {
   triage: "border-[1.5px] border-ink-3",
   todo: "border-[1.5px] border-ink-3",
   ready: "border-[1.5px] border-ink-3",
@@ -142,26 +99,6 @@ export function GoalNumbers({ goal }: { goal: GoalView }) {
 const botOf = (bots: Bot[], id: string | null) =>
   id === null ? undefined : bots.find((bot) => bot.id === id);
 
-/** Every card of a goal: its projects' and its own. */
-const workOf = (goal: GoalView): WorkItem[] => [
-  ...goal.projects.flatMap((project) => project.work),
-  ...goal.work,
-];
-
-/** This week's value as a share of the target, or null before a value is read. */
-const shareOf = (goal: GoalView): number | null =>
-  goal.thisWeek && goal.target > 0 ? goal.thisWeek.value / goal.target : null;
-
-/** The Bots on a goal: the one that read its value, then whoever handed or took its work. */
-const ownersOf = (goal: GoalView): string[] => [
-  ...new Set(
-    [
-      goal.thisWeek?.by.kind === "bot" ? goal.thisWeek.by.id : null,
-      ...workOf(goal).flatMap((item) => [item.assignee, item.assignedBy]),
-    ].filter((id) => id !== null),
-  ),
-];
-
 /** Up to four of a goal's Bots side by side, named for a screen reader. */
 function Owners({ ids, bots }: { ids: string[]; bots: Bot[] }) {
   const { t, i18n } = useTranslation();
@@ -181,24 +118,6 @@ function Owners({ ids, bots }: { ids: string[]; bots: Bot[] }) {
       />
     </span>
   );
-}
-
-/** Who read the goal's value, when, and from which file; or that nobody has read it yet. */
-export function useReadLine(): (goal: GoalView, bots: Bot[]) => string {
-  const { t } = useTranslation();
-  const words = useRosterWords();
-  return (goal, bots) => {
-    const read = goal.thisWeek;
-    const line = read
-      ? read.by.kind === "bot" && read.by.id
-        ? t("company.goals.readBy", {
-            bot: botOf(bots, read.by.id)?.name ?? read.by.id,
-            time: words.time(read.at, Date.now()),
-          })
-        : words.time(read.at, Date.now())
-      : t("company.goals.notRead");
-    return [line, goal.sourceFile].filter(Boolean).join(" · ");
-  };
 }
 
 /** The lime bar of how far a goal has come; `label` names it for a screen reader. */
@@ -231,7 +150,7 @@ function Meter({
 }
 
 /** A card's status as a grey pill with its dot; with `count`, how many of the goal's cards stand there. */
-function StatusPill({ status, count }: { status: Status; count?: number }) {
+function StatusPill({ status, count }: { status: WorkStatus; count?: number }) {
   const { t } = useTranslation();
   return (
     <span className="inline-flex h-6 shrink-0 items-center gap-1.25 rounded-full bg-fill-1 px-2.25 text-caption font-medium compact:h-5.5 compact:px-2 compact:text-footnote">
@@ -240,23 +159,6 @@ function StatusPill({ status, count }: { status: Status; count?: number }) {
       {count === undefined ? null : <span className="text-ink-3 tabular-nums">{count}</span>}
     </span>
   );
-}
-
-/** A project's count of cards, with how many are done and stuck. */
-function useWorkLine(): (work: WorkItem[]) => string {
-  const { t } = useTranslation();
-  return (work) => {
-    if (work.length === 0) return t("company.goals.noWork");
-    const finished = work.filter((item) => item.status === "done").length;
-    const stuck = work.filter((item) => item.status === "blocked").length;
-    return [
-      t("company.goals.tasks", { count: work.length }),
-      finished > 0 ? t("company.goals.doneCount", { count: finished }) : null,
-      stuck > 0 ? t("company.goals.blockedCount", { count: stuck }) : null,
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  };
 }
 
 /**
@@ -286,10 +188,10 @@ function GoalRow({ goal, current, wide }: { goal: GoalView; current: boolean; wi
   const { t } = useTranslation();
   const number = useGoalNumber();
   const percent = usePercent();
-  const share = shareOf(goal);
+  const share = goalShare(goal);
   const trend = goalTrend(goal);
   const TrendIcon = trend ? TREND_ICON[trend] : null;
-  const stuck = workOf(goal).filter((item) => item.status === "blocked").length;
+  const stuck = goalWork(goal).filter((item) => item.status === "blocked").length;
   const value = goal.thisWeek?.value ?? null;
   const target = `${number(goal.target)} ${goal.unit}`;
   return (
@@ -357,19 +259,9 @@ interface GoalDetailProps {
  * a phone the page's title names the goal and Edit sits in its bar. Every person edits goals.
  */
 export function GoalDetail({ goal, state, bots, onEdit, onProject }: GoalDetailProps) {
-  const { t } = useTranslation();
   const wide = useWide();
-  const queryClient = useQueryClient();
   const titleId = useId();
-  const remove = useMutation({
-    mutationFn: (id: string) => client.goals.archiveProject({ id }),
-    onSuccess: (next) => {
-      queryClient.setQueryData(orpc.goals.state.queryKey(), next);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      toast(t("company.goals.removed"));
-    },
-    onError: () => toast.error(t("company.goals.removeFailed")),
-  });
+  const { pending, remove } = useRemoveProject();
   return (
     <section
       id={`goal-${goal.id}`}
@@ -383,8 +275,8 @@ export function GoalDetail({ goal, state, bots, onEdit, onProject }: GoalDetailP
         bots={bots}
         wide={wide}
         onProject={onProject}
-        removing={remove.isPending}
-        onRemove={(id) => remove.mutate(id)}
+        removing={pending}
+        onRemove={remove}
       />
     </section>
   );
@@ -408,7 +300,7 @@ function Figures({
   const number = useGoalNumber();
   const percent = usePercent();
   const readLine = useReadLine();
-  const share = shareOf(goal);
+  const share = goalShare(goal);
   const value = goal.thisWeek?.value ?? null;
   const label = "text-caption text-ink-3 compact:text-footnote";
   return (
@@ -419,7 +311,7 @@ function Figures({
             <h2 id={titleId} className="min-w-0 flex-1 truncate font-heading text-headline">
               {goal.title}
             </h2>
-            <Owners ids={ownersOf(goal)} bots={bots} />
+            <Owners ids={goalOwners(goal)} bots={bots} />
             <Button
               size="sm"
               data-action="edit-goal"
@@ -521,46 +413,12 @@ function Change({ goal }: { goal: GoalView }) {
   );
 }
 
-/**
- * Where a goal's readings fall on a 100 by 100 field, oldest first, spaced by when they were read:
- * the value axis runs from a little under the lowest reading to the target or the highest reading,
- * so the climb shows and the target's line stays inside, with room above it for its label.
- */
-function readingsShape(points: Measurement[], target: number) {
-  const values = points.map((point) => point.value);
-  const top = Math.max(target, ...values);
-  const low = Math.min(...values);
-  const under = low - (top - low) * 0.15;
-  const floor = low >= 0 ? Math.max(0, under) : under;
-  const span = top - floor || 1;
-  const first = points[0]?.at ?? 0;
-  const time = (points[points.length - 1]?.at ?? first) - first;
-  const y = (value: number) => 16 + (1 - (value - floor) / span) * 82;
-  const spots = points.map((point, index) => ({
-    x: time > 0 ? ((point.at - first) / time) * 100 : (index / (points.length - 1)) * 100,
-    y: y(point.value),
-  }));
-  const line = spots.map((spot) => `${spot.x.toFixed(2)},${spot.y.toFixed(2)}`).join(" L");
-  const last = spots[spots.length - 1] ?? { x: 100, y: 100 };
-  return {
-    line: `M${line}`,
-    area: `M${line} L${last.x.toFixed(2)},100 L0,100 Z`,
-    target: y(target),
-    last,
-  };
-}
-
 /** The goal's recent readings as a line under the target's dashed line, when there are two or more. */
 function Readings({ goal }: { goal: GoalView }) {
-  const { t, i18n } = useTranslation();
-  const number = useGoalNumber();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  const points = useMemo(() => [...goal.recent].reverse(), [goal.recent]);
-  const shape = useMemo(() => readingsShape(points, goal.target), [points, goal.target]);
-  const first = points[0];
-  const last = points[points.length - 1];
-  if (!first || !last || points.length < 2) return null;
-  const day = dateFormat(language, { day: "numeric", month: "short" });
+  const { t } = useTranslation();
+  const readings = useReadings(goal);
+  if (!readings) return null;
+  const { shape } = readings;
   const label = "text-caption text-ink-3 compact:text-footnote";
   return (
     <figure className="flex min-w-0 flex-col border-t border-line pt-4 @xl:border-t-0 @xl:border-s @xl:pt-0 @xl:ps-6">
@@ -568,20 +426,9 @@ function Readings({ goal }: { goal: GoalView }) {
         <span className="flex-1 text-caption font-medium text-ink-2 compact:text-footnote">
           {t("company.goals.readings")}
         </span>
-        <span className={label}>{t("company.goals.readingCount", { count: points.length })}</span>
+        <span className={label}>{t("company.goals.readingCount", { count: readings.count })}</span>
       </figcaption>
-      <div
-        role="img"
-        aria-label={t("company.goals.chart", {
-          count: points.length,
-          from: day.format(first.at),
-          to: day.format(last.at),
-          first: number(first.value),
-          last: number(last.value),
-          unit: goal.unit,
-        })}
-        className="relative mt-2.5 h-24"
-      >
+      <div role="img" aria-label={readings.label} className="relative mt-2.5 h-24">
         <svg
           aria-hidden
           viewBox="0 0 100 100"
@@ -622,8 +469,8 @@ function Readings({ goal }: { goal: GoalView }) {
         />
       </div>
       <p aria-hidden dir="ltr" className={cn("mt-1.5 flex justify-between gap-3", label)}>
-        <span>{day.format(first.at)}</span>
-        <span>{day.format(last.at)}</span>
+        <span>{readings.from}</span>
+        <span>{readings.to}</span>
       </p>
     </figure>
   );
@@ -695,13 +542,8 @@ function Plan({
 }) {
   const { t } = useTranslation();
   const headingId = useId();
-  const work = workOf(goal);
-  const tally = state.boardRead
-    ? TALLY.map((status) => ({
-        status,
-        count: work.filter((item) => statusOf(item) === status).length,
-      })).filter((each) => each.count > 0)
-    : [];
+  const work = goalWork(goal);
+  const tally = state.boardRead ? workTally(work) : [];
   const Heading = wide ? "h3" : "h2";
   const level = wide ? "h4" : "h3";
   return (
@@ -860,7 +702,7 @@ function WorkRow({ item, bots, boardRead }: { item: WorkItem; bots: Bot[]; board
       </span>
       {boardRead ? (
         <span className="flex shrink-0 @lg:w-26 @lg:justify-end">
-          <StatusPill status={statusOf(item)} />
+          <StatusPill status={workStatus(item)} />
         </span>
       ) : null}
     </li>
@@ -883,55 +725,13 @@ export function GoalSheet({
   /** Called with the saved goal's id, so a new goal can open. */
   onSaved?: (id: string) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const formId = useId();
-  const [title, setTitle] = useState(goal?.title ?? "");
-  const [target, setTarget] = useState(goal ? numberText(goal.target, language) : "");
-  const [unit, setUnit] = useState(goal?.unit ?? "");
-  const [source, setSource] = useState(goal?.sourceFile ?? "");
-  const value = numberFrom(target, language);
-  const path = source.trim();
-  const sourceOk =
-    path === "" ||
-    (path.length <= 300 &&
-      !path.startsWith("/") &&
-      !path.includes("\\") &&
-      path.split("/").every((part) => part !== "" && part !== "." && part !== ".."));
-  const ready = title.trim() !== "" && value !== null && unit.trim() !== "" && sourceOk;
-
-  const done = (next: GoalsState, message: string) => {
-    queryClient.setQueryData(orpc.goals.state.queryKey(), next);
-    void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-    toast(message);
-    onOpenChange(false);
-  };
-  const save = useMutation({
-    mutationFn: () =>
-      client.goals.save({
-        ...(goal ? { id: goal.id } : {}),
-        title: title.trim(),
-        target: value ?? 0,
-        unit: unit.trim(),
-        sourceFile: path === "" ? null : path,
-      }),
-    onSuccess: (result) => {
-      done(result.state, t("company.goals.sheet.saved"));
-      onSaved?.(result.id);
-    },
-    onError: () => toast.error(t("company.goals.sheet.saveFailed")),
-  });
-  const archive = useMutation({
-    mutationFn: (id: string) => client.goals.archive({ id }),
-    onSuccess: (next) => done(next, t("company.goals.sheet.archived")),
-    onError: () => toast.error(t("company.goals.sheet.archiveFailed")),
-  });
-  const busy = save.isPending || archive.isPending;
+  const form = useGoalForm({ goal, onDone: () => onOpenChange(false), onSaved });
 
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    if (ready && !busy) save.mutate();
+    form.save();
   };
 
   return (
@@ -947,18 +747,18 @@ export function GoalSheet({
             size="lg"
             type="submit"
             form={formId}
-            disabled={!ready || archive.isPending}
-            busy={save.isPending}
+            disabled={!form.ready || form.archiving}
+            busy={form.saving}
           >
-            {save.isPending ? t("company.goals.sheet.saving") : t("company.goals.sheet.save")}
+            {form.saving ? t("company.goals.sheet.saving") : t("company.goals.sheet.save")}
           </Button>
           {goal ? (
             <Button
               variant="quietDanger"
               size="lg"
-              disabled={save.isPending}
-              busy={archive.isPending}
-              onClick={() => archive.mutate(goal.id)}
+              disabled={form.saving}
+              busy={form.archiving}
+              onClick={form.archive}
             >
               {t("company.goals.sheet.archive")}
             </Button>
@@ -974,16 +774,16 @@ export function GoalSheet({
               name="title"
               autoComplete="off"
               maxLength={200}
-              value={title}
+              value={form.title}
               aria-describedby={describedBy}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => form.setTitle(event.target.value)}
             />
           )}
         </Field>
         <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-3">
           <Field
             label={t("company.goals.sheet.target")}
-            error={target.trim() && value === null ? t("company.goals.sheet.targetInvalid") : null}
+            error={form.targetBad ? t("company.goals.sheet.targetInvalid") : null}
           >
             {({ id, describedBy, invalid }) => (
               <Input
@@ -991,10 +791,10 @@ export function GoalSheet({
                 name="target"
                 inputMode="decimal"
                 autoComplete="off"
-                value={target}
+                value={form.target}
                 aria-describedby={describedBy}
                 aria-invalid={invalid || undefined}
-                onChange={(event) => setTarget(event.target.value)}
+                onChange={(event) => form.setTarget(event.target.value)}
                 className="tabular-nums"
               />
             )}
@@ -1006,9 +806,9 @@ export function GoalSheet({
                 name="unit"
                 autoComplete="off"
                 maxLength={40}
-                value={unit}
+                value={form.unit}
                 aria-describedby={describedBy}
-                onChange={(event) => setUnit(event.target.value)}
+                onChange={(event) => form.setUnit(event.target.value)}
               />
             )}
           </Field>
@@ -1016,7 +816,7 @@ export function GoalSheet({
         <Field
           label={t("company.goals.sheet.source")}
           hint={t("company.goals.sheet.sourceHint")}
-          error={sourceOk ? null : t("company.goals.sheet.sourceInvalid")}
+          error={form.sourceBad ? t("company.goals.sheet.sourceInvalid") : null}
         >
           {({ id, describedBy, invalid }) => (
             <Input
@@ -1025,10 +825,10 @@ export function GoalSheet({
               autoComplete="off"
               autoCapitalize="off"
               spellCheck={false}
-              value={source}
+              value={form.source}
               aria-describedby={describedBy}
               aria-invalid={invalid || undefined}
-              onChange={(event) => setSource(event.target.value)}
+              onChange={(event) => form.setSource(event.target.value)}
               className="font-mono"
             />
           )}
@@ -1051,28 +851,11 @@ export function ProjectSheet({
   project: { id: string; title: string } | null;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const formId = useId();
-  const [title, setTitle] = useState(project?.title ?? "");
-  const save = useMutation({
-    mutationFn: () =>
-      client.goals.saveProject({
-        ...(project ? { id: project.id } : {}),
-        goalId: goal.id,
-        title: title.trim(),
-      }),
-    onSuccess: (result) => {
-      queryClient.setQueryData(orpc.goals.state.queryKey(), result.state);
-      void queryClient.invalidateQueries({ queryKey: orpc.company.audit.key() });
-      toast(t("company.goals.projectSheet.saved"));
-      onOpenChange(false);
-    },
-    onError: () => toast.error(t("company.goals.projectSheet.saveFailed")),
-  });
-  const ready = title.trim() !== "";
+  const form = useProjectForm({ goalId: goal.id, project, onDone: () => onOpenChange(false) });
   const onSave = (event: FormEvent) => {
     event.preventDefault();
-    if (ready && !save.isPending) save.mutate();
+    form.save();
   };
   return (
     <Sheet
@@ -1090,8 +873,8 @@ export function ProjectSheet({
           size="lg"
           type="submit"
           form={formId}
-          disabled={!ready}
-          busy={save.isPending}
+          disabled={!form.ready}
+          busy={form.saving}
         >
           {t("company.goals.projectSheet.save")}
         </Button>
@@ -1105,9 +888,9 @@ export function ProjectSheet({
               name="project"
               autoComplete="off"
               maxLength={200}
-              value={title}
+              value={form.title}
               aria-describedby={describedBy}
-              onChange={(event) => setTitle(event.target.value)}
+              onChange={(event) => form.setTitle(event.target.value)}
             />
           )}
         </Field>

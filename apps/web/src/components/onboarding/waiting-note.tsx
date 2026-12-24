@@ -1,5 +1,5 @@
 import type { SetupState } from "@novogent/api/schemas/setup";
-import { isFresh } from "@novogent/core";
+import { useWaitingFor } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
@@ -23,10 +23,7 @@ export function WaitingNote({
   const { t } = useTranslation();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
-  const todo = [
-    { key: "model", done: state.model !== "missing", text: t("onboarding.waiting.model") },
-    { key: "bot", done: !isFresh(state), text: t("onboarding.waiting.bot") },
-  ].filter((item) => !item.done);
+  const todo = useWaitingFor(state);
 
   return (
     <main className="flex min-h-pane flex-col items-center px-5 pb-[max(env(safe-area-inset-bottom),24px)] text-center md:justify-center">

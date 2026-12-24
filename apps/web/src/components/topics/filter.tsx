@@ -1,32 +1,6 @@
-import type { Topic } from "@novogent/api/schemas/topics";
-import { findIn } from "@novogent/core";
+import type { useTopicFilter } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { SearchField } from "@novogent/ui/components/search-field";
-import { useState } from "react";
-
-import { useTopicName } from "./use-topics";
-
-/** A list of more topics than this has a field that narrows it. */
-const FILTER_FROM = 8;
-
-/**
- * Narrows a Bot's topics by name as the person types. `shown` is what is left, `keeps` narrows
- * another list, the archived ones, by the same words, and `offered` says whether to draw the field.
- */
-export function useTopicFilter(topics: readonly Topic[]) {
-  const name = useTopicName();
-  const [query, setQuery] = useState("");
-  const words = query.trim();
-  const keeps = (topic: Topic) => !words || findIn(name(topic), words).length > 0;
-  return {
-    query,
-    setQuery,
-    words,
-    keeps,
-    shown: topics.filter(keeps),
-    offered: topics.length > FILTER_FROM || query !== "",
-  };
-}
 
 /** The field over a long list of topics, and a line when no topic has the words. */
 export function TopicFilter({

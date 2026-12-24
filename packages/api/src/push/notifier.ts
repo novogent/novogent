@@ -1066,6 +1066,8 @@ export class Notifier {
           .digest("base64url"),
         device: device.id,
         at,
+        // A phone keeps the notes of one Bot together, also those that open a page of the company.
+        ...(fact.botId ? { bot: fact.botId } : {}),
         ...(ask ? { ask: true } : {}),
         ...(silent ? { silent: true } : {}),
         // The service worker answers from a button without opening the app.

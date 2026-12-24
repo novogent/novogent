@@ -1,4 +1,5 @@
 import { readFileRef } from "@novogent/api/schemas/file-ref";
+import { chatImageKey } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
@@ -9,7 +10,7 @@ import { Lightbox, LightboxDownload } from "@/components/lightbox";
 import { pictureOnComputer } from "@/lib/desktop";
 import { useBlobUrl } from "@/lib/use-blob-url";
 
-import { chatImageKey, readChatFile, useChatFileDownload } from "./chat-file";
+import { readChatFile, useChatFileDownload } from "./chat-file";
 
 const nameOf = (path: string) => path.split(/[\\/]/).pop() || path;
 

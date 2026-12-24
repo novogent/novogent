@@ -1,12 +1,10 @@
 import type { AllowedPerson, ChannelId, MessagingOverview } from "@novogent/api/schemas/messaging";
-import { telegramBotLink, whatsAppChatLink, type AccessRequestsState } from "@novogent/core";
+import { channelChat, type AccessRequestsState } from "@novogent/core";
+import { useTurnOffChannel } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
 
 import { Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 import { ChannelOwner } from "./channel-owner";
 import { ChannelRules } from "./channel-rules";
@@ -35,18 +33,11 @@ export function Connected({
   onTurnedOff: () => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
+  const turnOff = useTurnOffChannel({ botId, name, channel: channelId, onTurnedOff });
   const channel = overview.channels[channelId];
   const channelName = CHANNEL_NAMES[channelId];
   const ownNumber = channelId === "whatsapp" && channel.mode === "self";
-  const open =
-    channelId === "telegram"
-      ? channel.username
-        ? { href: telegramBotLink(channel.username), label: t("messaging.telegram.openBot") }
-        : null
-      : channel.account?.phone
-        ? { href: whatsAppChatLink(channel.account.phone), label: t("messaging.whatsapp.openChat") }
-        : null;
+  const open = channelChat(channelId, channel);
   const note =
     channelId === "telegram"
       ? t("messaging.telegram.note", { name })
@@ -70,7 +61,7 @@ export function Connected({
         <Notice className="mt-6">{t("messaging.shared", { channel: channelName })}</Notice>
       ) : null}
       <div className="mt-8 w-full">
-        {open ? <OpenLink href={open.href}>{open.label}</OpenLink> : null}
+        {open ? <OpenLink href={open.href}>{t(open.label)}</OpenLink> : null}
         <p className="mt-3 px-4 text-footnote text-balance text-ink-2 first:mt-0">{note}</p>
       </div>
       <CheckChannel botId={botId} channel={channelId} name={name} />
@@ -119,12 +110,7 @@ export function Connected({
             confirm={t("messaging.turnOff.confirm")}
             working={t("messaging.turnOff.working")}
             failed={t("messaging.turnOff.failed", { channel: channelName })}
-            onConfirm={async () => {
-              await client.messaging.turnOff({ botId, channel: channelId });
-              toast(t("messaging.turnOff.done", { name, channel: channelName }));
-              await queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-              onTurnedOff();
-            }}
+            onConfirm={turnOff}
           />
         </div>
       ) : null}

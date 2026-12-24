@@ -1,20 +1,12 @@
-import { CARD_PRIORITIES, type Board, type CardPriority } from "@novogent/api/schemas/board";
-import {
-  addDays,
-  checkAttachments,
-  dayKey,
-  fileSize,
-  MAX_ATTACHMENT_BYTES,
-  MAX_ATTACHMENTS,
-  onceInstant,
-} from "@novogent/core";
+import { CARD_PRIORITIES, type CardPriority } from "@novogent/api/schemas/board";
+import { dayKey } from "@novogent/core";
+import type { Moment, Waitable } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import { Plus } from "lucide-react";
 import { useId } from "react";
-import { toast } from "sonner";
 
 import { DateField } from "@/components/date-field";
 import { TimeField } from "@/components/time-field";
@@ -50,20 +42,6 @@ export function PriorityChoice({
     />
   );
 }
-
-/** A moment as it is typed: a day on the reader's clock and minutes from its midnight. */
-export interface Moment {
-  day: string;
-  minutes: number;
-}
-
-export const tomorrowMorning = (): Moment => ({
-  day: addDays(dayKey(Date.now()), 1),
-  minutes: 9 * 60,
-});
-
-export const instantOf = ({ day, minutes }: Moment): number =>
-  onceInstant(day, Math.floor(minutes / 60), minutes % 60);
 
 /** The day and time a task is put off until. */
 export function MomentFields({
@@ -101,19 +79,6 @@ export function MomentFields({
     </div>
   );
 }
-
-/** A task another one can wait for. */
-export interface Waitable {
-  id: string;
-  title: string;
-}
-
-/** The tasks a task can be made to wait for: those not done yet, without the ones in `except`. */
-export const waitableCards = (board: Board | undefined, except: ReadonlySet<string>): Waitable[] =>
-  (board?.columns ?? [])
-    .filter(({ status }) => status !== "done")
-    .flatMap(({ cards }) => cards)
-    .filter((card) => !card.transferTo && !except.has(card.id));
 
 /** Picks one more task to wait for, from a list that opens with a search field once it is long. */
 export function AddWait({
@@ -153,22 +118,4 @@ export function AddWait({
       )}
     />
   );
-}
-
-/** Takes the picked files a task can hold and says why each other one was left out. */
-export function useTakeFiles() {
-  const { t, i18n } = useTranslation();
-  return (files: File[], held = 0): File[] => {
-    const { accepted, refused } = checkAttachments(files, held);
-    for (const { file, problem } of refused)
-      toast.error(
-        t(`board.files.${problem}`, {
-          name: file.name,
-          count: MAX_ATTACHMENTS,
-          size: fileSize(MAX_ATTACHMENT_BYTES, i18n.language),
-        }),
-        { id: problem === "tooMany" ? "board-files-many" : undefined },
-      );
-    return accepted;
-  };
 }

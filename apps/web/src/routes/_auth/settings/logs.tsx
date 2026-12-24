@@ -1,13 +1,13 @@
-import type { LogLevelChoice, LogSource } from "@novogent/api/schemas/health";
+import { isErrorLine, useServerLog } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
-import { skipToken, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { RefreshCw } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { useBotOptions } from "@/components/bot-options";
 import { HomeChoice } from "@/components/roster/home-choice";
@@ -23,11 +23,6 @@ export const Route = createFileRoute("/_auth/settings/logs")({
   component: LogsScreen,
 });
 
-const SOURCES: readonly LogSource[] = ["errors", "agent", "gateway", "mcp", "update", "server"];
-const LEVELS: readonly LogLevelChoice[] = ["all", "info", "warning", "error"];
-/** How long typing rests before the search is read. */
-const SEARCH_REST_MS = 300;
-
 /**
  * The owner reads the newest lines of Hermes's logs, each Bot's, and of Novogent's own server where
  * its installation keeps one: the log, the Bot, the lowest level and words to look for narrow them.
@@ -41,36 +36,11 @@ function MachineLogs({ home }: { home: string }) {
   const { t } = useTranslation();
   const navigate = Route.useNavigate();
   const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const { choice, primary, bots, defaultBot } = useServerHome(home);
-  const available = primary || choice.available;
+  const selection = useServerHome(home);
+  const { choice, bots } = selection;
   const botOptions = useBotOptions(bots);
-  const sources = SOURCES.filter((source) => primary || source !== "server");
-  const [source, setSource] = useState<LogSource>("errors");
-  const [chosenBot, setChosenBot] = useState<string | null>(null);
-  const [level, setLevel] = useState<LogLevelChoice>("all");
-  const [typed, setTyped] = useState("");
-  const [search, setSearch] = useState("");
-  useEffect(() => {
-    const rest = setTimeout(() => setSearch(typed.trim()), SEARCH_REST_MS);
-    return () => clearTimeout(rest);
-  }, [typed]);
-  const wanted = chosenBot ?? defaultBot?.id;
-  const botId = choice.available ? (bots.find((bot) => bot.id === wanted)?.id ?? null) : null;
-  const ofHermes = source !== "server";
-  const log = useQuery({
-    ...orpc.settings.serverLog.queryOptions({
-      input:
-        !owner || !available || (source === "server" && !primary)
-          ? skipToken
-          : source === "server"
-            ? { source, search }
-            : botId
-              ? { source, botId, level, search }
-              : skipToken,
-    }),
-    meta: { ownErrorState: true },
-  });
+  const page = useServerLog(selection);
+  const { log, available, ofHermes } = page;
 
   return (
     <SettingsPage
@@ -78,13 +48,13 @@ function MachineLogs({ home }: { home: string }) {
       intro={t("settings.logs.intro")}
       backSearch={homeSearch(home)}
       actions={
-        owner && available ? (
+        access.data?.superadmin && available ? (
           <IconButton
             variant="raised"
             label={t("settings.logs.refresh")}
             disabled={log.isFetching}
             aria-busy={log.isFetching || undefined}
-            onClick={() => (ofHermes && !botId ? choice.retry() : void log.refetch())}
+            onClick={page.refresh}
           >
             <RefreshCw />
           </IconButton>
@@ -109,12 +79,9 @@ function MachineLogs({ home }: { home: string }) {
                         <Select
                           id={id}
                           name="source"
-                          value={source}
-                          options={sources.map((each) => ({
-                            value: each,
-                            label: t(`settings.logs.sources.${each}`),
-                          }))}
-                          onValueChange={setSource}
+                          value={page.source}
+                          options={page.sources}
+                          onValueChange={page.setSource}
                         />
                       )}
                     </Field>
@@ -124,9 +91,9 @@ function MachineLogs({ home }: { home: string }) {
                           <Select
                             id={id}
                             name="bot"
-                            value={botId}
+                            value={page.botId}
                             options={botOptions}
-                            onValueChange={setChosenBot}
+                            onValueChange={page.setBot}
                           />
                         )}
                       </Field>
@@ -135,13 +102,9 @@ function MachineLogs({ home }: { home: string }) {
                   {ofHermes ? (
                     <Segmented
                       legend={t("settings.logs.level")}
-                      value={level}
-                      onChange={setLevel}
-                      options={LEVELS.map((each) => ({
-                        value: each,
-                        label: t(`settings.logs.levels.${each}`),
-                        name: t(`settings.logs.levels.${each}`),
-                      }))}
+                      value={page.level}
+                      onChange={page.setLevel}
+                      options={page.levels.map((each) => ({ ...each, name: each.label }))}
                     />
                   ) : null}
                   <Field label={t("settings.logs.search")} hint={t("settings.logs.searchHint")}>
@@ -150,17 +113,15 @@ function MachineLogs({ home }: { home: string }) {
                         id={id}
                         type="search"
                         name="search"
-                        value={typed}
+                        value={page.typed}
                         maxLength={200}
                         aria-describedby={describedBy}
-                        onChange={(event) => setTyped(event.target.value)}
+                        onChange={(event) => page.setTyped(event.target.value)}
                       />
                     )}
                   </Field>
                 </div>
-                {log.isError ||
-                log.isPaused ||
-                (ofHermes && !botId && choice.status !== "loading") ? (
+                {page.failed ? (
                   <EmptyState role="alert">{t("settings.logs.failed")}</EmptyState>
                 ) : log.data?.lines === null ? (
                   <EmptyState>{t("settings.logs.noServerLog")}</EmptyState>
@@ -199,7 +160,7 @@ function LogLines({ lines, busy }: { lines: string[]; busy: boolean }) {
           <span
             // Lines repeat word for word, so their place is part of their key.
             key={`${index}:${line}`}
-            className={/ (ERROR|CRITICAL) /.test(line) ? "block text-danger" : "block text-ink"}
+            className={isErrorLine(line) ? "block text-danger" : "block text-ink"}
           >
             {line}
           </span>

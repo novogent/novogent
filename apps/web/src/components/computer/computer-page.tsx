@@ -1,25 +1,24 @@
 import type { AvailableComputer, ComputerAsk } from "@novogent/api/schemas/computer";
-import { computerView, dateFormat, isYours } from "@novogent/core";
-import { joinList, useTranslation } from "@novogent/i18n";
+import { computerStateKey, computerView, dateFormat, isYours } from "@novogent/core";
+import { useBrowserOnScreen, useComputerDetails, useComputerStill } from "@novogent/core/queries";
+import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Check, Laptop } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { useBotRights } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { changeCached } from "@novogent/core/queries";
 import { orpc } from "@/utils/orpc";
 
 import { CommandPlaces } from "./command-places";
 import { LiveViewer } from "./live-viewer";
 import { ComputerPreview } from "./preview";
 import { ComputerSetup, SetupPasswordSheet } from "./setup";
-import { useComputer, useComputerStill } from "./use-computer";
+import { useComputer } from "./use-computer";
 
 /**
  * A Bot's computer (`/bots/$botId/computer`): its screen and who has it, the one thing to do now
@@ -179,24 +178,6 @@ function PersonsComputer({ botId, name }: { botId: string; name: string }) {
 
 type Computer = ReturnType<typeof useComputer>;
 
-function stateWords(
-  t: ReturnType<typeof useTranslation>["t"],
-  status: AvailableComputer,
-  name: string,
-) {
-  if (!status.running) return t("computer.state.off");
-  switch (status.control) {
-    case "bot":
-      return t("computer.state.bot", { name });
-    case "you":
-      return t("computer.state.you");
-    case "you-elsewhere":
-      return t("computer.state.youElsewhere");
-    case "someone":
-      return t("computer.state.someone");
-  }
-}
-
 function Hero({
   botId,
   name,
@@ -211,7 +192,7 @@ function Hero({
   onWatch: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const words = stateWords(t, status, name);
+  const words = t(computerStateKey(status), { name });
   const since =
     status.running && status.control !== "bot" && status.since
       ? t("computer.since", {
@@ -387,7 +368,7 @@ function ViewerFor({
       name={name}
       hue={hue}
       status={status}
-      still={still.data?.picture ?? null}
+      still={still}
       busy={computer.busy}
       onTakeOver={() => computer.takeOver.mutate()}
       onGiveBack={() => computer.giveBack.mutate(false, { onSuccess: onClose })}
@@ -407,21 +388,8 @@ function BrowserSetting({
   canChange: boolean;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const options = orpc.computer.settings.queryOptions({ input: { botId } });
-  const settings = useQuery({ ...options, meta: { ownErrorState: true } });
-  const change = useMutation(
-    orpc.computer.setBrowserOnScreen.mutationOptions({
-      onMutate: async ({ on }) => ({
-        before: await changeCached(queryClient, options.queryKey, () => ({ browserOnScreen: on })),
-      }),
-      onError: (_error, _input, context) => {
-        if (context?.before) queryClient.setQueryData(options.queryKey, context.before);
-        toast.error(t("computer.toast.changeFailed"));
-      },
-    }),
-  );
-  if (!settings.data) return null;
+  const { settings, change } = useBrowserOnScreen(botId);
+  if (!settings) return null;
   return (
     <ListGroup
       title={t("computer.settings.title")}
@@ -435,7 +403,7 @@ function BrowserSetting({
         }
         trailing={
           <Switch
-            checked={settings.data.browserOnScreen}
+            checked={settings.browserOnScreen}
             label={t("computer.settings.browserOnScreen", { name })}
             describedBy="computer-browser-hint"
             disabled={!canChange}
@@ -450,28 +418,8 @@ function BrowserSetting({
 
 /** The technical side, folded: screen size, where it runs, free memory, what is missing. */
 function Details({ status }: { status: AvailableComputer }) {
-  const { t, i18n } = useTranslation();
-  const backend = status.placement.startsWith("terminal:") ? status.placement.slice(9) : null;
-  const rows: [string, string][] = [
-    [t("computer.details.size"), t("computer.details.sizeValue", status.size)],
-    [
-      t("computer.details.placement"),
-      backend
-        ? t("computer.details.placementSandbox", { backend })
-        : t("computer.details.placementGateway"),
-    ],
-  ];
-  if (status.memoryAvailableMb !== null) {
-    rows.push([
-      t("computer.details.memory"),
-      t("computer.details.memoryValue", {
-        value: new Intl.NumberFormat(i18n.language).format(status.memoryAvailableMb),
-      }),
-    ]);
-  }
-  if (status.missing.length)
-    rows.push([t("computer.details.missing"), joinList(status.missing, i18n.language)]);
-  if (status.blocker) rows.push([t("computer.details.blocker"), status.blocker]);
+  const { t } = useTranslation();
+  const rows = useComputerDetails(status);
   return (
     <details className="card px-4 py-1">
       <summary className="cursor-pointer py-3 text-subhead font-medium">

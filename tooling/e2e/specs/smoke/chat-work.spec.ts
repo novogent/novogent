@@ -235,7 +235,7 @@ test("the plan card ticks off in place while the Bot works, and stays with the r
   });
 });
 
-test("helpers show what each one does, and one can be stopped while the others go on", async ({
+test("helpers show what each one does, can be stopped, and leave what they brought in the chat", async ({
   page,
   capture,
 }) => {
@@ -251,18 +251,20 @@ test("helpers show what each one does, and one can be stopped while the others g
   });
 
   // Stopping one helper leaves the other one out; stopping that one too brings them both back.
-  await helpers.first().locator("button").click();
-  await expect(page.locator("[data-helper] button")).toHaveCount(1, { timeout: 30_000 });
-  await page.locator("[data-helper] button").click();
-  await expect(page.locator("[data-helper] button")).toHaveCount(0, { timeout: 30_000 });
-  // Hermes reports stopped helpers back in a turn of its own; the next test starts after it.
-  await log(page)
-    .locator("p")
-    .filter({ has: page.locator("svg.lucide-users") })
-    .last()
-    .waitFor({ timeout: 30_000 })
-    .catch(() => undefined);
+  const stops = helpers.locator("button:not([aria-expanded])");
+  await stops.first().click();
+  await expect(stops).toHaveCount(1, { timeout: 30_000 });
+  await stops.click();
+  // Hermes reports them back in a turn of its own, whose first line keeps what each one brought.
+  const back = log(page)
+    .locator("button[aria-expanded]")
+    .filter({ has: page.locator('[data-wake="helpers"]') })
+    .last();
+  await expect(back).toBeVisible({ timeout: 60_000 });
   await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+  await page.reload();
+  await back.click();
+  await expect(page.locator('[data-helper][data-status="stopped"]')).toHaveCount(2);
 });
 
 test("thinking streams before the reply and folds into one line", async ({ page }) => {

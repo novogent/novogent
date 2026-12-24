@@ -1,19 +1,11 @@
 import type { RoleView } from "@novogent/api/schemas/plans";
 import { describeWhen, readableName } from "@novogent/core";
+import { type KeptParts, useRoutineWords } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Switch } from "@novogent/ui/components/switch";
 import { AlarmClock, BookOpen, ClipboardList, KeyRound, LayoutTemplate } from "lucide-react";
 
-import { useRoutineWords } from "@/components/routines/use-words";
 import { ListGroup, Row, Tile } from "@/components/settings/list";
-
-/** What of a ready-made Bot the person keeps: the routines turned off, and its first task. */
-export interface KeptParts {
-  off: ReadonlySet<string>;
-  firstTask: boolean;
-}
-
-export const EVERY_PART: KeptParts = { off: new Set(), firstTask: true };
 
 /**
  * What a ready-made Bot brings besides its look and instructions: its routines and first task, each

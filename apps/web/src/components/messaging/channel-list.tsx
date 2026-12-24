@@ -4,7 +4,8 @@ import type {
   MessagingOverview,
   Platform,
 } from "@novogent/api/schemas/messaging";
-import { channelStatus, telegramActive, whatsAppActive } from "@novogent/core";
+import { channelStatus, orderPlatforms } from "@novogent/core";
+import { useChannelLine } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight } from "lucide-react";
@@ -28,14 +29,7 @@ export function ChannelList({
   setups: ChannelSetups | null;
 }) {
   const { t } = useTranslation();
-  const words = useMessagingWords();
-  const line = (id: ChannelId) => {
-    if (id === "telegram" && telegramActive(setups?.telegram)) return t("messaging.tile.waiting");
-    if (id === "whatsapp" && whatsAppActive(setups?.whatsapp)) return t("messaging.tile.linking");
-    const phase = id === "telegram" ? setups?.telegram?.phase : setups?.whatsapp?.phase;
-    if (phase === "failed" || phase === "expired") return t("messaging.tile.unfinished");
-    return words.channel(overview.channels[id]);
-  };
+  const line = useChannelLine(overview, setups);
   return (
     // ListGroup with hand-made rows: each row's link carries a search param and `data-channel`.
     <ListGroup title={t("messaging.channels", { name })}>
@@ -59,11 +53,9 @@ export function PlatformList({ botId, platforms }: { botId: string; platforms: P
   const { t } = useTranslation();
   const words = useMessagingWords();
   if (platforms.length === 0) return null;
-  const inUse = (platform: Platform) => platform.state !== "off" || platform.configured;
-  const ordered = [...platforms.filter(inUse), ...platforms.filter((one) => !inUse(one))];
   return (
     <ListGroup title={t("messaging.more")}>
-      {ordered.map((platform) => (
+      {orderPlatforms(platforms).map((platform) => (
         <PlatformRow
           key={platform.id}
           botId={botId}

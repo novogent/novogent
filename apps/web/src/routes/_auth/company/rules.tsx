@@ -1,4 +1,5 @@
 import type { Rules, RuleView } from "@novogent/api/schemas/rules";
+import { useRuleGroups } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
@@ -88,30 +89,8 @@ function RulesScreen() {
 }
 
 function RuleGroups({ data, onOpen }: { data: Rules; onOpen: (rule: RuleView) => void }) {
-  const { t } = useTranslation();
-  const placeOf = useRulePlace();
-  // The order in which they hold when two conflict, which the last group's footer explains.
-  const groups = (["person", "bot", "team", "company"] as const).flatMap((scope) => {
-    const rules = data.rules.filter((rule) => rule.scope === scope);
-    return [...new Set(rules.map(placeOf))].map((title) => ({
-      key: `${scope}:${title}`,
-      scope,
-      title: scope === "person" || scope === "company" ? t(`rules.groups.${scope}`) : title,
-      rules: rules.filter((rule) => placeOf(rule) === title),
-    }));
-  });
-  return groups.map(({ key, scope, title, rules }, index) => (
-    <ListGroup
-      key={key}
-      title={title}
-      footer={
-        groups.length > 1 && index === groups.length - 1
-          ? t("rules.groups.order")
-          : scope === "person"
-            ? t("rules.groups.personFooter")
-            : undefined
-      }
-    >
+  return useRuleGroups(data, useRulePlace()).map(({ key, title, footer, rules }) => (
+    <ListGroup key={key} title={title} footer={footer}>
       {rules.map((rule) => (
         <RuleRow key={rule.id} rule={rule} onOpen={onOpen} />
       ))}

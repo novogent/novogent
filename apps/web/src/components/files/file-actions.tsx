@@ -1,4 +1,4 @@
-import { viewerOf } from "@novogent/core";
+import { filePageAddress, nameOf, viewerOf } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import {
   Button,
@@ -26,7 +26,7 @@ import { MenuItem } from "@/components/shell/menu";
 import { openOnComputer, type OpenFileRequest } from "@/lib/desktop";
 import { client } from "@/utils/orpc";
 
-import { fileUrl, nameOf, useDownload } from "./shared";
+import { fileUrl, useDownload } from "./shared";
 
 /** A file as the folder listed it: what opening it on this computer checks the copy against. */
 export interface ListedFile {
@@ -261,9 +261,7 @@ export function CopyLinkButton({ path, compact }: { path: string; compact?: bool
       icon={copied ? Check : Link2}
       label={label}
       compact={compact}
-      onClick={() =>
-        void copy(`${window.location.origin}/files/view?path=${encodeURIComponent(path)}`)
-      }
+      onClick={() => void copy(filePageAddress(window.location.origin, path))}
     />
   );
 }

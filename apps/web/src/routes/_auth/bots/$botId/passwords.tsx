@@ -1,11 +1,8 @@
-import type { NewPassword, PasswordFailure } from "@novogent/api/schemas/passwords";
+import { useBotPasswords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Plus, ShieldCheck } from "lucide-react";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import { BotGate } from "@/components/bot-page/rights";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
@@ -15,7 +12,6 @@ import { BotKeys } from "@/components/passwords/keys";
 import { PasswordList } from "@/components/passwords/password-list";
 import { PasswordSources } from "@/components/passwords/sources";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 type Search = { add?: true };
 
@@ -40,78 +36,17 @@ function PasswordsScreen() {
   const { botId } = Route.useParams();
   const { add } = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
-  const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
+  const { t } = useTranslation();
   const { name, others } = useBotOf(botId);
   const { roster } = useShell();
   const managed = new Set(roster.rows.filter((row) => row.can.manage).map((row) => row.id));
-  const overview = useQuery({
-    ...orpc.passwords.overview.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
+  const passwords = useBotPasswords({
+    botId,
+    name,
+    others,
+    onSaved: () => void navigate({ search: {} }),
   });
-  const refresh = () =>
-    Promise.all([
-      queryClient.invalidateQueries({ queryKey: orpc.passwords.overview.key() }),
-      queryClient.invalidateQueries({ queryKey: orpc.passwords.summary.key() }),
-    ]);
-  const [failure, setFailure] = useState<PasswordFailure | null>(null);
-  const [busySource, setBusySource] = useState<string | null>(null);
-  const nameOf = (id: string) =>
-    id === botId ? name : (others.find((bot) => bot.id === id)?.name ?? id);
-  const list = (ids: string[]) =>
-    new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(ids.map(nameOf));
-
-  const save = useMutation(
-    orpc.passwords.add.mutationOptions({
-      onMutate: () => setFailure(null),
-      onSuccess: (result) => {
-        void refresh();
-        if (result.saved.length === 0) {
-          setFailure(result.failed[0]?.reason ?? "failed");
-          return;
-        }
-        void navigate({ search: {} });
-        toast(
-          result.failed.length === 0
-            ? t("passwords.form.saved", { names: list(result.saved) })
-            : t("passwords.form.partlySaved", {
-                saved: list(result.saved),
-                failed: list(result.failed.map((entry) => entry.botId)),
-              }),
-        );
-      },
-      onError: () => setFailure("failed"),
-    }),
-  );
-  const remove = useMutation(
-    orpc.passwords.remove.mutationOptions({
-      onSuccess: (result, input) => {
-        void refresh();
-        const label =
-          (overview.data?.available ? overview.data.items : []).find((item) => item.id === input.id)
-            ?.label ?? "";
-        if (result.ok || result.reason === "not_found") {
-          toast(t("passwords.removed", { label }));
-        } else {
-          toast.error(t("passwords.removeFailed"));
-        }
-      },
-      onError: () => toast.error(t("passwords.removeFailed")),
-    }),
-  );
-
-  const sourceChange = async (source: string, run: () => Promise<{ ok: boolean }>) => {
-    setBusySource(source);
-    try {
-      const result = await run();
-      if (!result.ok) toast.error(t("passwords.failure.failed"));
-    } catch {
-      toast.error(t("passwords.failure.failed"));
-    } finally {
-      setBusySource(null);
-      void refresh();
-    }
-  };
+  const { overview, failure } = passwords;
 
   const body = () => {
     if (overview.isPending) return <ListSkeleton rows={3} />;
@@ -132,16 +67,16 @@ function PasswordsScreen() {
         <>
           {failure ? (
             <div className="mb-4">
-              <Notice tone="danger">{t(`passwords.failure.${failure}`)}</Notice>
+              <Notice tone="danger">{failure}</Notice>
             </div>
           ) : null}
           <AddPasswordForm
             name={name}
             others={others.filter((bot) => managed.has(bot.id))}
-            saving={save.isPending}
-            onSave={(item: NewPassword, alsoFor: string[]) => save.mutate({ botId, alsoFor, item })}
+            saving={passwords.saving}
+            onSave={passwords.save}
             onCancel={() => {
-              setFailure(null);
+              passwords.clearFailure();
               void navigate({ search: {} });
             }}
           />
@@ -166,32 +101,17 @@ function PasswordsScreen() {
           <PasswordList
             items={items}
             sourceNames={Object.fromEntries(sources.map((s) => [s.name, s.displayName]))}
-            removing={remove.isPending ? (remove.variables?.id ?? null) : null}
-            onRemove={(item) => remove.mutate({ botId, id: item.id })}
+            removing={passwords.removing}
+            onRemove={passwords.remove}
           />
         )}
         <PasswordSources
           name={name}
           sources={roster.canMake ? sources : []}
-          busy={busySource}
-          onEnable={(source, enabled) =>
-            void sourceChange(source, () => client.passwords.setSource({ botId, source, enabled }))
-          }
-          onLock={(source) =>
-            void sourceChange(source, () => client.passwords.lock({ botId, source }))
-          }
-          onUnlock={async (source, password) => {
-            setBusySource(source);
-            try {
-              const result = await client.passwords.unlock({ botId, source, password });
-              return result.ok ? null : result.reason;
-            } catch {
-              return "failed";
-            } finally {
-              setBusySource(null);
-              void refresh();
-            }
-          }}
+          busy={passwords.busySource}
+          onEnable={passwords.enableSource}
+          onLock={passwords.lockSource}
+          onUnlock={passwords.unlockSource}
         />
       </>
     );

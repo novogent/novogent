@@ -1,22 +1,13 @@
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import type { ConnectionOperation, ConnectionTarget } from "@novogent/api/schemas/connections";
-import {
-  isConnecting,
-  isOperationDone,
-  isSecureReturn,
-  newerOperation,
-  operationCounts,
-  rowNeed,
-  type ConnectionRowNeed,
-} from "@novogent/core";
+import { isSecureReturn, rowNeed, type ConnectionRowNeed } from "@novogent/core";
+import { useConnectionCard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
-import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
-import { orpc } from "@/utils/orpc";
 
 import { ConnectionMark } from "./connection-mark";
 import { SecretField, TextField } from "./fields";
@@ -41,42 +32,17 @@ export interface ConnectCardProps {
  */
 export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardProps) {
   const { t } = useTranslation();
-  const live = useQuery({
-    ...orpc.connections.operation.queryOptions({ input: { botId, operationId: frame.id } }),
-    enabled: false,
-    meta: { ownErrorState: true },
-  });
-  const operation = live.data ? newerOperation(frame, live.data) : frame;
-  const closed = live.isSuccess && live.data === null;
-  const respond = useMutation(
-    orpc.connections.respond.mutationOptions({ onSettled: () => void live.refetch() }),
-  );
+  const card = useConnectionCard(botId, name, frame);
+  const { operation, title } = card;
   const local = isLocalPage();
-  const done = closed || isOperationDone(operation);
-  // Finishing while an answered row connects would end it unconnected; the card waits a moment.
-  const connecting = isConnecting(operation);
-  const holding = respond.isPending || live.isFetching || connecting;
-  const counts = operationCounts(operation);
 
-  const answer = (
-    targets: { name: string; approved: boolean; values?: Record<string, string> }[],
-    finish: boolean,
-  ) => respond.mutate({ botId, operationId: operation.id, answer: { targets, finish } });
-
-  if (done) {
+  if (card.receipt !== null) {
     return (
       <p className="animate-fade card px-4 py-3 text-subhead text-ink-2" role="status">
-        {closed && counts.connected === 0
-          ? t("connections.card.closed")
-          : t("connections.card.receipt", counts)}
+        {card.receipt}
       </p>
     );
   }
-
-  const title =
-    operation.targets.length === 0
-      ? t("connections.card.suggest", { name })
-      : t("connections.card.title", { name, count: operation.targets.length });
 
   return (
     <section aria-label={title} className="card animate-rise p-4">
@@ -93,10 +59,8 @@ export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardP
             name={name}
             target={target}
             need={rowNeed(target, local)}
-            sending={respond.isPending}
-            onAnswer={(approved, values) =>
-              answer([{ name: target.name, approved, ...(values ? { values } : {}) }], false)
-            }
+            sending={card.sending}
+            onAnswer={(approved, values) => card.answer(target.name, approved, values)}
           />
         ))}
         {operation.suggested.map((connection) => (
@@ -121,30 +85,20 @@ export function ConnectCard({ botId, name, hue, operation: frame }: ConnectCardP
       {operation.targets.some((target) => target.kind === "partner") ? (
         <p className="mt-3 text-footnote text-ink-2">{t("connections.card.partner")}</p>
       ) : null}
-      {respond.isError ? (
+      {card.failed ? (
         <p role="alert" className="mt-3 text-footnote text-danger">
           {t("connections.card.sendFailed")}
         </p>
       ) : null}
 
       <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Button
-          disabled={holding}
-          onClick={() =>
-            answer(
-              operation.targets
-                .filter((target) => !target.resolved && target.state === "waiting")
-                .map((target) => ({ name: target.name, approved: false })),
-              true,
-            )
-          }
-        >
+        <Button disabled={card.holding} onClick={card.notNow}>
           {t("connections.card.notNow")}
         </Button>
-        <Button variant="primary" disabled={holding} onClick={() => answer([], true)}>
-          {respond.isPending
+        <Button variant="primary" disabled={card.holding} onClick={card.finish}>
+          {card.sending
             ? t("connections.card.sending")
-            : connecting
+            : card.connecting
               ? t("connections.card.connecting")
               : t("connections.card.finish")}
         </Button>

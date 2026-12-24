@@ -1,58 +1,10 @@
-import { sentencesOf } from "@novogent/core";
+import { readAloud, sentencesOf, stopReading, useIsReading } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants, MainAction } from "@novogent/ui/components/button";
 import { Square, Volume2 } from "lucide-react";
-import { useSyncExternalStore } from "react";
 import { toast } from "sonner";
 
-import { pauseVoiceNotes } from "./voice-note";
-import { VoicePlayer } from "./voice-player";
-import { VoiceWire } from "./voice-wire";
-
-// One reply reads at a time, on the whole page: starting another, or a call, stops the one before.
-let reading: { id: string; player: VoicePlayer; wire: VoiceWire } | null = null;
-const listeners = new Set<() => void>();
-const changed = () => {
-  for (const listener of listeners) listener();
-};
-
-/** Stops whatever reply is being read aloud. */
-export function stopReading(): void {
-  if (!reading) return;
-  reading.player.close();
-  reading.wire.close();
-  reading = null;
-  changed();
-}
-
-function read(
-  botId: string,
-  id: string,
-  sentences: string[],
-  onProblem: (problem: string) => void,
-): void {
-  stopReading();
-  pauseVoiceNotes();
-  const wire = new VoiceWire(botId);
-  // Inside the tap: phones only play audio a tap started.
-  const player = new VoicePlayer(wire, { playback: true });
-  player.onIdle = () => {
-    if (reading?.player === player) stopReading();
-  };
-  player.onProblem = (problem) => {
-    if (reading?.player !== player) return;
-    stopReading();
-    onProblem(problem);
-  };
-  reading = { id, player, wire };
-  changed();
-  for (const sentence of sentences) player.say(sentence);
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
-};
+import { webVoice } from "./platform";
 
 /**
  * Reads a finished reply or a report out loud in the Bot's voice, sentence by sentence; again stops
@@ -74,11 +26,7 @@ export function ReadAloudButton({
   look?: "icon" | "disc" | "pill" | "main";
 }) {
   const { t } = useTranslation();
-  const on = useSyncExternalStore(
-    subscribe,
-    () => reading?.id === id,
-    () => false,
-  );
+  const on = useIsReading(id);
   const label = on ? t("voice.stopReading") : t("voice.readAloud");
   const words = on
     ? t("voice.stopReading")
@@ -93,7 +41,7 @@ export function ReadAloudButton({
     }
     const sentences = sentencesOf(text, t("voice.linkWord"));
     if (sentences.length === 0) return;
-    read(botId, id, sentences, (problem) =>
+    readAloud(webVoice, botId, id, sentences, (problem) =>
       toast.error(
         problem === "notSetUp"
           ? t("voice.problems.cantSpeak", { name })

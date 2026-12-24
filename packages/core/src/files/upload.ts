@@ -50,6 +50,10 @@ export interface UploadOptions {
   /** The connection dropped and the upload waits to go on (`true`), or goes on again (`false`). */
   onWaiting?: (waiting: boolean) => void;
   retryMs?: readonly number[];
+  /** Hears the upload's id once every byte is there, before it is asked to land. */
+  onFinishing?: (id: string) => void;
+  /** An earlier try that was asked to land and never answered: the file may be there already. */
+  unanswered?: string;
 }
 
 /**
@@ -60,12 +64,6 @@ export interface UploadOptions {
 export async function uploadFile(options: UploadOptions): Promise<FolderEntry> {
   const { client, file, signal } = options;
   const retryMs = options.retryMs ?? RETRY_MS;
-  const started = await client.files.upload.start(
-    { parent: options.parent, name: options.name, size: file.size },
-    { signal },
-  );
-  const id = started.id;
-  let offset = started.offset;
   let failures = 0;
 
   /** Runs `step` until it answers, waiting out dropped connections; refusals end the upload. */
@@ -87,17 +85,34 @@ export async function uploadFile(options: UploadOptions): Promise<FolderEntry> {
     }
   };
 
+  const { unanswered } = options;
+  if (unanswered) {
+    const landed = await steadily(() =>
+      client.files.upload.finish({ id: unanswered }, { signal }),
+    ).catch((error: unknown) => {
+      if (refusedOnPurpose(error)) return null;
+      throw error;
+    });
+    if (landed) return landed;
+  }
+  const started = await client.files.upload.start(
+    { parent: options.parent, name: options.name, size: file.size },
+    { signal },
+  );
+  const id = started.id;
+  let offset = started.offset;
+
   try {
     while (offset < file.size) {
       signal.throwIfAborted();
       const at = offset;
       const end = Math.min(file.size, at + options.chunkBytes);
+      const part = file.slice(at, end);
+      // A slice that is a file already goes as it is: the phone's is one it reads from storage.
+      const bytes = part instanceof File ? part : new File([part], "chunk");
       const progress = await steadily(async () => {
         try {
-          return await client.files.upload.chunk(
-            { id, offset: at, bytes: new File([file.slice(at, end)], "chunk") },
-            { signal },
-          );
+          return await client.files.upload.chunk({ id, offset: at, bytes }, { signal });
         } catch (error) {
           // A chunk cut off part way, or sent twice: the server says where to go on from.
           const standing = standingOffset(error);
@@ -109,6 +124,7 @@ export async function uploadFile(options: UploadOptions): Promise<FolderEntry> {
       options.onProgress?.(offset);
     }
     signal.throwIfAborted();
+    options.onFinishing?.(id);
     return await steadily(() => client.files.upload.finish({ id }, { signal }));
   } catch (error) {
     // A cancel, or an upload that cannot go on, leaves nothing behind on the server.

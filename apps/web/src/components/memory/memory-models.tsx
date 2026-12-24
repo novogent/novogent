@@ -1,9 +1,7 @@
-import type { ModelChoice } from "@novogent/api/schemas/accounts";
 import type { MemoryModel } from "@novogent/api/schemas/memory";
-import { prettyModel } from "@novogent/core";
+import { useMemoryModel, useMemoryModelNames } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, KeyRound, Link2, Search, Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -11,16 +9,14 @@ import { toast } from "sonner";
 import { Sheet } from "@/components/bot-page/sheet";
 import { useCopy } from "@/components/chat/use-copy";
 import { EmbeddingPicker } from "@/components/memory/embedding-picker";
-import { usePickerOptions } from "@/components/model/use-picker-options";
 import { MainBotModels, ModelPicker } from "@/components/settings/model-picker";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { Loaded } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /** The models the memory service works with (ADR-026), picked by the superadmin. */
 export function MemoryModels() {
   const { t } = useTranslation();
-  const model = useQuery({ ...orpc.memory.model.queryOptions(), meta: { ownErrorState: true } });
+  const model = useMemoryModel();
   return (
     <section aria-labelledby="memory-models" className="space-y-2">
       <h2 id="memory-models" className="px-4 text-footnote font-semibold text-ink-2">
@@ -39,26 +35,9 @@ export function MemoryModels() {
 
 function Models({ botId, data }: { botId: string; data: MemoryModel }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const [picking, setPicking] = useState<"chat" | "embedding" | null>(null);
-  const options = usePickerOptions(botId);
-  const serviceName = (service: string) =>
-    options.data?.groups.find((group) => group.service === service)?.name ?? service;
-  const named = (choice: ModelChoice | null) =>
-    choice
-      ? `${prettyModel(choice.model)} · ${serviceName(choice.service)}`
-      : t("memory.models.none");
-
-  const saveChat = useMutation(
-    orpc.memory.setModel.mutationOptions({
-      onSuccess: async (next) => {
-        queryClient.setQueryData(orpc.memory.model.queryKey(), next);
-        toast.success(t("memory.models.saved", { model: prettyModel(next.chat?.model ?? "") }));
-        setPicking(null);
-      },
-      onError: () => toast.error(t("memory.models.saveFailed")),
-    }),
-  );
+  const chat = useMemoryModelNames(botId, () => setPicking(null));
+  const { named } = chat;
 
   return (
     <div className="space-y-6">
@@ -97,8 +76,8 @@ function Models({ botId, data }: { botId: string; data: MemoryModel }) {
         onOpenChange={(open) => setPicking(open ? "chat" : null)}
         current={data.chat}
         title={t("memory.models.chatPick")}
-        onPick={(choice) => saveChat.mutate({ chat: choice })}
-        picking={saveChat.isPending}
+        onPick={chat.pick}
+        picking={chat.picking}
       />
       <Sheet
         open={picking === "embedding"}
@@ -119,7 +98,7 @@ function Models({ botId, data }: { botId: string; data: MemoryModel }) {
  */
 export function ModelConnection() {
   const { t } = useTranslation();
-  const model = useQuery({ ...orpc.memory.model.queryOptions(), meta: { ownErrorState: true } });
+  const model = useMemoryModel();
   return (
     <Loaded query={model} failed={t("memory.models.loadFailed")} rows={2}>
       {(data) => (

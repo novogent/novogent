@@ -729,6 +729,7 @@ test("a note opens its own place: a reply at its stored row, a takeover at its r
   const [reply, takeover] = s.sent;
   assert.equal(reply?.payload.href, `/bots/${ada}?row=42`);
   assert.equal(takeover?.payload.href, "/company/decisions/d1");
+  assert.equal(takeover?.payload.bot, ada, "its address names no Bot, so the note does");
 });
 
 test("an open Bot Chat hides only its own reply, even after a namesake replays the same row", async () => {

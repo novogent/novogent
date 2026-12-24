@@ -1,5 +1,6 @@
 import { personId } from "@novogent/api/schemas/person";
 import { timeHeader, type PausedRound, type RoomEntry } from "@novogent/core";
+import { useRoomNoteWords, type MemberView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Spinner } from "@novogent/ui/components/spinner";
@@ -18,8 +19,6 @@ import {
 } from "@/components/chat/speaker";
 import { finishedReply, TurnView, type TurnContext } from "@/components/chat/turn";
 
-import type { MemberView } from "./members";
-import { useJoinNames } from "./members";
 import { MessageFiles, PendingFiles } from "./message-files";
 
 type Section = Extract<RoomEntry, { kind: "section" }>;
@@ -88,50 +87,27 @@ function NoteLine({
   continuing: boolean;
 }) {
   const { t } = useTranslation();
-  const joinNames = useJoinNames();
-  const nameOf = (id: string | undefined) =>
-    members.find((member) => member.id === id)?.name ?? t("groups.notes.someone");
+  const words = useRoomNoteWords(members);
   const { note } = entry;
+  const text = words(note, entry.count ?? 0);
+  if (text === null) return null;
   switch (note.note) {
-    case "stopped":
-      return <QuietNote>{t("groups.notes.stopped")}</QuietNote>;
-    case "renamed":
-      return <QuietNote>{t("groups.notes.renamed", { name: note.name ?? "" })}</QuietNote>;
-    case "members": {
-      const joined = joinNames((note.botIds ?? []).map(nameOf));
-      const left = joinNames((note.leftIds ?? []).map(nameOf));
-      if (!joined && !left) return null;
+    case "members":
       return (
         <div data-note="members">
-          <QuietNote>
-            {joined && left
-              ? t("groups.notes.swapped", { joined, left })
-              : joined
-                ? t("groups.notes.joined", { names: joined })
-                : t("groups.notes.left", { names: left })}
-          </QuietNote>
+          <QuietNote>{text}</QuietNote>
         </div>
       );
-    }
     case "assigned":
       return (
         <div data-note="assigned" data-bots={(note.botIds ?? []).join(" ")}>
-          <QuietNote>
-            {note.botId
-              ? t("groups.notes.assignedBy", {
-                  lead: nameOf(note.botId),
-                  names: joinNames((note.botIds ?? []).map(nameOf)),
-                })
-              : t("groups.notes.assigned", { names: joinNames((note.botIds ?? []).map(nameOf)) })}
-          </QuietNote>
+          <QuietNote>{text}</QuietNote>
         </div>
       );
-    case "unavailable":
-      return <QuietNote>{t("groups.notes.unavailable", { name: nameOf(note.botId) })}</QuietNote>;
     case "failed":
       return (
         <ErrorNote
-          text={t("groups.notes.failed", { name: nameOf(note.botId) })}
+          text={text}
           {...(note.detail
             ? { detail: t("groups.notes.failedDetail", { message: note.detail }) }
             : {})}
@@ -141,9 +117,7 @@ function NoteLine({
       const open = paused?.id === note.id;
       return (
         <div data-note="paused" className="flex flex-col items-center gap-2 text-center">
-          <p className="text-footnote text-ink-2">
-            {t("groups.notes.paused", { count: entry.count ?? 0 })}
-          </p>
+          <p className="text-footnote text-ink-2">{text}</p>
           {open ? (
             <>
               <p className="max-w-96 text-caption text-ink-2">{t("groups.notes.pausedHint")}</p>
@@ -162,8 +136,8 @@ function NoteLine({
         </div>
       );
     }
-    case "continued":
-      return null;
+    default:
+      return <QuietNote>{text}</QuietNote>;
   }
 }
 

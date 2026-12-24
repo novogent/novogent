@@ -1,8 +1,7 @@
-import type { Onboarding, OnboardingStep } from "@novogent/api/schemas/setup";
-import { nextOnboardingStep } from "@novogent/core";
+import type { OnboardingStep } from "@novogent/api/schemas/setup";
+import { useOnboardingProgress } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
   Brain,
@@ -14,10 +13,8 @@ import {
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { toast } from "sonner";
 
 import { ButtonRow, LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
-import { client, orpc } from "@/utils/orpc";
 
 const ICONS: Record<OnboardingStep, ReactNode> = {
   preferences: <SlidersHorizontal />,
@@ -34,36 +31,15 @@ const ICONS: Record<OnboardingStep, ReactNode> = {
 export function OnboardingProgress({ main }: { main: { id: string; name: string } }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
-  const queryKey = orpc.setup.onboarding.queryKey();
-  const setup = useQuery({
-    ...orpc.setup.onboarding.queryOptions(),
-    meta: { ownErrorState: true },
+  const setup = useOnboardingProgress(() => {
+    void navigate({
+      to: "/bots/$botId",
+      params: { botId: main.id },
+      search: { text: t("readiness.onboarding.draft") },
+    });
   });
-  const keep = (next: Onboarding | null) => queryClient.setQueryData(queryKey, next);
-  const onError = () => void toast.error(t("readiness.onboarding.failed"));
-  const start = useMutation({
-    mutationFn: () => client.setup.startOnboarding({}),
-    onSuccess: (next) => {
-      keep(next);
-      void navigate({
-        to: "/bots/$botId",
-        params: { botId: main.id },
-        search: { text: t("readiness.onboarding.draft") },
-      });
-    },
-    onError,
-  });
-  const close = useMutation({
-    mutationFn: () => client.setup.closeOnboarding(),
-    onSuccess: keep,
-    onError,
-  });
-  if (setup.data === undefined) return null;
-  const onboarding = setup.data;
-  const running = onboarding?.status === "running";
-  const next = onboarding ? nextOnboardingStep(onboarding) : null;
-  const finished = onboarding?.steps.every(({ state }) => state === "done") === true;
+  if (!setup.ready) return null;
+  const { onboarding, running, finished, start, close } = setup;
   return (
     <div id="onboarding-progress" data-status={onboarding?.status ?? "none"}>
       <ListGroup
@@ -83,20 +59,14 @@ export function OnboardingProgress({ main }: { main: { id: string; name: string 
         }
         footer={running ? t("readiness.onboarding.footer", { main: main.name }) : undefined}
       >
-        {onboarding?.steps.map(({ id, state }) => (
+        {onboarding?.steps.map((step) => (
           <Row
-            key={id}
-            id={`onboarding-${id}`}
-            icon={<Tile>{ICONS[id]}</Tile>}
-            title={t(`readiness.onboarding.steps.${id}`)}
+            key={step.id}
+            id={`onboarding-${step.id}`}
+            icon={<Tile>{ICONS[step.id]}</Tile>}
+            title={t(`readiness.onboarding.steps.${step.id}`)}
             wrap
-            detail={
-              state === "open"
-                ? running && id === next
-                  ? t("readiness.onboarding.next")
-                  : null
-                : t(`readiness.onboarding.${state}`)
-            }
+            detail={setup.detail(step)}
           />
         ))}
         {running ? (

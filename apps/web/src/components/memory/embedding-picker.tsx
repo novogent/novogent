@@ -1,31 +1,21 @@
 import type { ModelChoice } from "@novogent/api/schemas/accounts";
 import type { EmbeddingModel, EmbeddingModels } from "@novogent/api/schemas/memory";
-import { prettyModel } from "@novogent/core";
+import { searchEmbeddings, useEmbeddingFacts, useEmbeddingPick } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { toast } from "sonner";
 
-import { ModelSearch, moveBetweenModels, useMoney } from "@/components/model/model-list";
-import { usePickerOptions } from "@/components/model/use-picker-options";
+import { ModelSearch, moveBetweenModels } from "@/components/model/model-list";
 import { ListSkeleton } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /** A list longer than this gets a search field. */
 const SEARCH_FROM = 8;
-/** A service's model list changes rarely; reopening the sheet reuses it for a while. */
-const CATALOG_STALE_MS = 10 * 60_000;
-
-type Problem = { kind: "refused" | "wrongSize"; model: string };
-
 /**
  * Memory's search model: a connected service, then one of the embedding models it offers with its
  * price, the one Novogent suggests first, or a model typed by name. Picking one tries it at the
@@ -41,49 +31,11 @@ export function EmbeddingPicker({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const options = usePickerOptions(botId);
-  // A service whose sign-in expired lists no catalog until someone signs in again.
-  const groups = (options.data?.groups ?? []).filter((group) => !group.signInExpired);
-  const [service, setService] = useState<string | null>(null);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const picked =
-    service ?? current?.service ?? (groups.length === 1 ? (groups[0]?.service ?? null) : null);
-
-  const catalog = useQuery({
-    ...orpc.memory.embeddingModels.queryOptions({ input: { service: picked ?? "" } }),
-    enabled: picked !== null,
-    staleTime: CATALOG_STALE_MS,
-    retry: false,
-    meta: { ownErrorState: true },
-  });
-
-  const save = useMutation(
-    orpc.memory.setModel.mutationOptions({
-      onSuccess: (next) => {
-        queryClient.setQueryData(orpc.memory.model.queryKey(), next);
-        toast.success(
-          t("memory.models.saved", { model: prettyModel(next.embedding?.model ?? "") }),
-        );
-        onDone();
-      },
-      onError: (error, input) => {
-        const model = input.embedding?.model ?? "";
-        if (error instanceof ORPCError && error.code === "MEMORY_EMBEDDING_REFUSED")
-          setProblem({ kind: "refused", model });
-        else if (error instanceof ORPCError && error.code === "MEMORY_EMBEDDING_SIZE")
-          setProblem({ kind: "wrongSize", model });
-        else toast.error(t("memory.models.saveFailed"));
-      },
-    }),
+  const { services, loading, service, setService, problem, catalog, ...picks } = useEmbeddingPick(
+    botId,
+    current,
+    onDone,
   );
-  const pick = (model: string) => {
-    if (!picked || save.isPending) return;
-    setProblem(null);
-    save.mutate({ embedding: { service: picked, model } });
-  };
-  const saving = save.isPending ? (save.variables?.embedding?.model ?? null) : null;
-  const currentModel = current && current.service === picked ? current.model : null;
 
   return (
     <div className="space-y-5 pt-1">
@@ -105,39 +57,31 @@ export function EmbeddingPicker({
           <Select
             id={id}
             aria-describedby={describedBy}
-            options={groups.map((group) => ({ value: group.service, label: group.name }))}
-            value={picked}
-            placeholder={options.isPending ? t("common.loading") : t("memory.models.pickService")}
-            disabled={options.isPending || save.isPending}
-            onValueChange={(next) => {
-              setService(next);
-              setProblem(null);
-            }}
+            options={services}
+            value={service}
+            placeholder={loading ? t("common.loading") : t("memory.models.pickService")}
+            disabled={loading || picks.busy}
+            onValueChange={setService}
           />
         )}
       </Field>
 
       {problem ? (
         <p role="alert" className="px-4 text-footnote text-pretty text-danger">
-          {t(
-            problem.kind === "refused"
-              ? "memory.models.embeddingRefused"
-              : "memory.models.embeddingSize",
-            { model: prettyModel(problem.model) },
-          )}
+          {problem}
         </p>
       ) : null}
 
-      {picked === null ? null : catalog.isPending ? (
+      {service === null ? null : catalog.isPending ? (
         <ListSkeleton label={t("memory.models.listLoading")} rows={4} />
       ) : (
         <Choices
-          key={picked}
+          key={service}
           catalog={catalog.data ?? null}
-          current={currentModel}
-          saving={saving}
-          busy={save.isPending}
-          onPick={pick}
+          current={picks.current}
+          saving={picks.saving}
+          busy={picks.busy}
+          onPick={picks.pick}
         />
       )}
 
@@ -169,21 +113,7 @@ function Choices({
   const recommended = models.find((model) => model.id === catalog?.recommended) ?? null;
   const typedFirst = current !== null && !models.some((model) => model.id === current);
 
-  const shown = useMemo(() => {
-    const words = query.trim().toLocaleLowerCase();
-    return models
-      .filter(
-        (model) =>
-          words === "" ||
-          model.name.toLocaleLowerCase().includes(words) ||
-          model.id.toLocaleLowerCase().includes(words),
-      )
-      .toSorted(
-        (a, b) =>
-          (a.price ?? Number.POSITIVE_INFINITY) - (b.price ?? Number.POSITIVE_INFINITY) ||
-          a.name.localeCompare(b.name),
-      );
-  }, [models, query]);
+  const shown = useMemo(() => searchEmbeddings(catalog, query), [catalog, query]);
 
   if (catalog && !catalog.embeds)
     return (
@@ -283,25 +213,14 @@ function Choice({
   busy: boolean;
   onPick: () => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const money = useMoney();
   const factsId = useId();
-  const facts = [
-    model.price === null
-      ? null
-      : model.price === 0
-        ? t("models.free")
-        : t("memory.models.perMillion", { price: money.format(model.price) }),
-    model.context === null
-      ? null
-      : t("memory.models.reads", { tokens: model.context.toLocaleString(i18n.language) }),
-  ].filter((fact): fact is string => fact !== null);
+  const facts = useEmbeddingFacts()(model);
   return (
     <button
       type="button"
       role="radio"
       aria-checked={selected}
-      aria-describedby={facts.length > 0 ? factsId : undefined}
+      aria-describedby={facts ? factsId : undefined}
       data-model-option
       disabled={busy}
       onClick={onPick}
@@ -311,9 +230,9 @@ function Choice({
         <span className={cn("min-w-0 truncate text-body", selected && "font-medium")}>
           {model.name}
         </span>
-        {facts.length > 0 ? (
+        {facts ? (
           <span id={factsId} className="truncate text-footnote text-ink-2 tabular-nums">
-            {facts.join(" · ")}
+            {facts}
           </span>
         ) : null}
       </span>

@@ -1,12 +1,10 @@
-import { rememberRequest } from "@novogent/core";
+import { useRemember } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { ArrowUp, Check, CircleAlert } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
 
 import { useSentFrom } from "@/lib/sent-from";
-import { client } from "@/utils/orpc";
 
 /**
  * "Tell {name} something to remember": the words go to the Bot Chat as a request, and the Bot
@@ -22,36 +20,14 @@ export function RememberField({
   onSent: () => void;
 }) {
   const { t } = useTranslation();
-  const sentFrom = useSentFrom();
-  const [text, setText] = useState("");
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "failed">("idle");
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const ready = text.trim().length > 0 && state !== "sending";
-
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const submit = async () => {
-    if (!ready) return;
-    setState("sending");
-    try {
-      const from = await sentFrom({ botId, topic: null });
-      await client.bots.send({ botId, text: rememberRequest(text), ...from });
-      setText("");
-      setState("sent");
-      onSent();
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setState("idle"), 4000);
-    } catch {
-      setState("failed");
-    }
-  };
+  const { text, setText, state, ready, send } = useRemember(botId, onSent, useSentFrom());
 
   const placeholder = t("memory.remember.placeholder", { name });
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        void submit();
+        send();
       }}
     >
       <div className="relative">
@@ -61,10 +37,7 @@ export function RememberField({
         <Input
           id="remember"
           value={text}
-          onChange={(event) => {
-            setText(event.target.value);
-            if (state === "sent" || state === "failed") setState("idle");
-          }}
+          onChange={(event) => setText(event.target.value)}
           maxLength={2000}
           enterKeyHint="send"
           autoComplete="off"

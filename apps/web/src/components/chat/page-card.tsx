@@ -1,4 +1,4 @@
-import type { AppPage, AppPageKind } from "@novogent/core";
+import { type AppPage, type AppPageKind, PAGE_TITLES } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -59,72 +59,72 @@ import { orpc } from "@/utils/orpc";
 
 import { openBeside, panelApp, usePanelFile } from "./panel-file";
 
-const PAGES = {
-  home: { title: "chat.pages.home", Icon: House },
-  waiting: { title: "shell.forYou.title", Icon: Inbox },
-  bots: { title: "bots.title", Icon: Bot },
-  "bots-new": { title: "botEditor.newTitle", Icon: Plus },
-  "bots-from-link": { title: "botEditor.fromLink.title", Icon: Link2 },
-  settings: { title: "settings.title", Icon: Settings },
-  "settings-setup": { title: "settings.sections.setup", Icon: ListChecks },
-  "settings-company": { title: "settings.company.title", Icon: Building2 },
-  "settings-notifications": { title: "notifications.settings.title", Icon: Bell },
-  "settings-notifications-device": { title: "chat.pages.device", Icon: Bell },
-  "settings-remote-access": { title: "settings.remoteAccess.title", Icon: Globe },
-  "settings-backups": { title: "settings.backups.title", Icon: Archive },
-  "settings-logs": { title: "settings.logs.title", Icon: ScrollText },
-  "settings-profile": { title: "settings.account.title", Icon: UserRound },
-  "settings-models": { title: "models.title", Icon: Cpu },
-  "settings-local-models": { title: "localModels.title", Icon: HardDrive },
-  "settings-memory": { title: "memory.setup.title", Icon: Brain },
-  "settings-notifications-bots": { title: "notifications.settings.botsTitle", Icon: Bell },
-  "settings-security": { title: "security.title", Icon: Shield },
-  "settings-server": { title: "settings.server.title", Icon: Server },
-  "settings-transfer": { title: "transfer.title", Icon: ArrowLeftRight },
-  "settings-about": { title: "settings.about.title", Icon: Info },
-  "settings-changes": { title: "company.changes.title", Icon: History },
-  company: { title: "company.title", Icon: Building2 },
-  "company-budget": { title: "company.budget.title", Icon: Wallet },
-  "company-usage": { title: "company.usage.title", Icon: BarChart3 },
-  "company-policy": { title: "company.policy.title", Icon: ScrollText },
-  "company-rules": { title: "rules.title", Icon: NotebookPen },
-  "company-goals": { title: "company.goals.title", Icon: Target },
-  "company-organization": { title: "company.organization.title", Icon: Network },
-  "company-decisions": { title: "company.decisions.title", Icon: Scale },
-  "company-decision": { title: "chat.pages.decision", Icon: Scale },
-  "company-reports": { title: "company.reports.title", Icon: FileText },
-  "company-report": { title: "company.reports.kind.report", Icon: FileText },
-  "company-scorecard": { title: "company.reports.scorecard.title", Icon: BarChart3 },
-  "company-memory": { title: "memory.company.title", Icon: Brain },
-  "company-memory-team": { title: "memory.team.plain", Icon: Brain },
-  "company-views": { title: "views.title", Icon: LayoutTemplate },
-  "company-apps": { title: "apps.title", Icon: Blocks },
-  app: { title: "chat.pages.app", Icon: Blocks },
-  "company-plan": { title: "plan.title", Icon: ClipboardList },
-  "company-templates": { title: "plan.templates.title", Icon: Store },
-  board: { title: "board.title", Icon: SquareKanban },
-  "board-card": { title: "chat.pages.task", Icon: SquareKanban },
-  files: { title: "files.title", Icon: Folder },
-  file: { title: "chat.pages.file", Icon: FileText },
-  "files-handed-over": { title: "files.handedOver.title", Icon: Inbox },
-  routines: { title: "routines.title", Icon: AlarmClock },
-  invitations: { title: "invitations.title", Icon: UserPlus },
-  "groups-new": { title: "groups.newTitle", Icon: Plus },
-  group: { title: "chat.pages.group", Icon: MessagesSquare },
-  bot: { title: "chat.pages.bot", Icon: MessageCircle },
-  "bot-about": { title: "chat.pages.botAbout", Icon: UserRound },
-  "bot-abilities": { title: "abilities.title", Icon: Wrench },
-  "bot-actions": { title: "actions.title", Icon: History },
-  "bot-computer": { title: "computer.title", Icon: Monitor },
-  "bot-connections": { title: "connections.title", Icon: LayoutGrid },
-  "bot-memory": { title: "memory.title", Icon: Brain },
-  "bot-messaging": { title: "messaging.title", Icon: Send },
-  "bot-passwords": { title: "passwords.title", Icon: KeyRound },
-  "bot-routines": { title: "routines.title", Icon: AlarmClock },
-  "bot-routine": { title: "chat.pages.routine", Icon: AlarmClock },
-  "bot-rules": { title: "rules.title", Icon: NotebookPen },
-  "bot-settings": { title: "settings.title", Icon: Settings },
-} as const satisfies Record<AppPageKind, { title: string; Icon: LucideIcon }>;
+const ICONS: Record<AppPageKind, LucideIcon> = {
+  home: House,
+  waiting: Inbox,
+  bots: Bot,
+  "bots-new": Plus,
+  "bots-from-link": Link2,
+  settings: Settings,
+  "settings-setup": ListChecks,
+  "settings-company": Building2,
+  "settings-notifications": Bell,
+  "settings-notifications-device": Bell,
+  "settings-remote-access": Globe,
+  "settings-backups": Archive,
+  "settings-logs": ScrollText,
+  "settings-profile": UserRound,
+  "settings-models": Cpu,
+  "settings-local-models": HardDrive,
+  "settings-memory": Brain,
+  "settings-notifications-bots": Bell,
+  "settings-security": Shield,
+  "settings-server": Server,
+  "settings-transfer": ArrowLeftRight,
+  "settings-about": Info,
+  "settings-changes": History,
+  company: Building2,
+  "company-budget": Wallet,
+  "company-usage": BarChart3,
+  "company-policy": ScrollText,
+  "company-rules": NotebookPen,
+  "company-goals": Target,
+  "company-organization": Network,
+  "company-decisions": Scale,
+  "company-decision": Scale,
+  "company-reports": FileText,
+  "company-report": FileText,
+  "company-scorecard": BarChart3,
+  "company-memory": Brain,
+  "company-memory-team": Brain,
+  "company-views": LayoutTemplate,
+  "company-apps": Blocks,
+  app: Blocks,
+  "company-plan": ClipboardList,
+  "company-templates": Store,
+  board: SquareKanban,
+  "board-card": SquareKanban,
+  files: Folder,
+  file: FileText,
+  "files-handed-over": Inbox,
+  routines: AlarmClock,
+  invitations: UserPlus,
+  "groups-new": Plus,
+  group: MessagesSquare,
+  bot: MessageCircle,
+  "bot-about": UserRound,
+  "bot-abilities": Wrench,
+  "bot-actions": History,
+  "bot-computer": Monitor,
+  "bot-connections": LayoutGrid,
+  "bot-memory": Brain,
+  "bot-messaging": Send,
+  "bot-passwords": KeyRound,
+  "bot-routines": AlarmClock,
+  "bot-routine": AlarmClock,
+  "bot-rules": NotebookPen,
+  "bot-settings": Settings,
+};
 
 /**
  * Opens the page inside Novogent, a company app in the chat's panel where there is one; a modified
@@ -202,11 +202,11 @@ export function PageCard({
   const { t } = useTranslation();
   const botName = useBotNames();
   const open = useOpen(page);
-  const { title, Icon } = PAGES[page.kind];
+  const Icon = ICONS[page.kind];
   const app = useLinkedApp(page);
   const bot = page.botId ? botName(page.botId) : null;
   // A Bot page's own title names the Bot ("What Ada remembers"); the others get it in front.
-  const named = app?.title ?? t(title, { name: bot ?? "" });
+  const named = app?.title ?? t(PAGE_TITLES[page.kind], { name: bot ?? "" });
   const name = bot && !named.includes(bot) ? `${bot} · ${named}` : named;
   return (
     <a

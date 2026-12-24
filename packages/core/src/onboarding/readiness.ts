@@ -49,3 +49,63 @@ export function readinessGroups(
  */
 export const firstInput = (item: Pick<ReadinessItem, "state" | "fixes">): FixInput | null =>
   item.state === "missing" || item.state === "attention" ? (item.fixes[0]?.input ?? null) : null;
+
+type BotPage =
+  | "/bots/$botId/about"
+  | "/bots/$botId/abilities"
+  | "/bots/$botId/messaging"
+  | "/bots/$botId/computer";
+
+/** A page of the app, by its address and, for a Bot's page, the Bot. */
+export type ReadinessPlace =
+  | {
+      to:
+        | "/settings/models"
+        | "/settings/memory"
+        | "/settings/remote-access"
+        | "/settings/backups"
+        | "/settings/notifications"
+        | "/settings/server"
+        | "/company";
+    }
+  | { to: BotPage; params: { botId: string } };
+
+/** Pages only an owner opens; a member reads these items without a way in. */
+const OWNERS_PAGES = new Set<ReadinessItem["id"]>(["remoteAccess", "backups"]);
+
+/** The page where an item is set up by hand: the first Bot it names, or the main Bot's. */
+export function readinessPlace(
+  item: ReadinessItem,
+  main: string | null,
+  owner: boolean,
+): ReadinessPlace | null {
+  if (!owner && OWNERS_PAGES.has(item.id)) return null;
+  const bot = item.bots[0]?.id ?? main;
+  const onBot = (to: BotPage): ReadinessPlace | null =>
+    bot ? { to, params: { botId: bot } } : null;
+  switch (item.id) {
+    case "mainModel":
+    case "voice":
+      return { to: "/settings/models" };
+    case "botModels":
+      return item.bots[0] ? onBot("/bots/$botId/about") : { to: "/settings/models" };
+    case "tools":
+      return onBot("/bots/$botId/abilities");
+    case "memory":
+      return { to: "/settings/memory" };
+    case "remoteAccess":
+      return { to: "/settings/remote-access" };
+    case "backups":
+      return { to: "/settings/backups" };
+    case "phone":
+      return { to: "/settings/notifications" };
+    case "company":
+      return { to: "/company" };
+    case "hermes":
+      return { to: "/settings/server" };
+    case "messaging":
+      return onBot("/bots/$botId/messaging");
+    case "computer":
+      return item.state === "unsupported" ? null : onBot("/bots/$botId/computer");
+  }
+}

@@ -1,17 +1,15 @@
 import { entryNameSchema, type FolderEntry } from "@novogent/api/schemas/files";
+import { nameOf, parentOf } from "@novogent/core";
+import { useMoveFolders } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, fieldClass } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, CornerLeftUp, Folder } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton } from "@/components/states";
-import { orpc } from "@/utils/orpc";
-
-import { nameOf, parentOf } from "./shared";
 
 /** Asks for one name: a new folder's, or an entry's new one. `error` is the server's refusal. */
 export function NameSheet({
@@ -107,17 +105,7 @@ export function MoveSheet({
   onMove: (parent: string) => void;
 }) {
   const { t } = useTranslation();
-  const [at, setAt] = useState(parentOf(entries[0]?.path ?? ""));
-  const listing = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path: at } }),
-    meta: { ownErrorState: true },
-  });
-  const moved = entries.filter((entry) => entry.folder).map((entry) => entry.path);
-  const folders = (listing.data?.entries ?? []).filter(
-    (entry) =>
-      entry.folder &&
-      !moved.some((path) => entry.path === path || entry.path.startsWith(`${path}/`)),
-  );
+  const { at, setAt, listing, folders, already } = useMoveFolders(entries);
   const here = at ? nameOf(at) : t("files.home");
   const [only] = entries;
   return (
@@ -134,7 +122,7 @@ export function MoveSheet({
           <Button
             variant="primary"
             size="lg"
-            disabled={entries.every((entry) => parentOf(entry.path) === at)}
+            disabled={already}
             busy={pending}
             onClick={() => onMove(at)}
           >

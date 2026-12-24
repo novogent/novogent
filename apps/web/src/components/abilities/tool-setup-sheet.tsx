@@ -1,18 +1,16 @@
 import type { ToolService, ToolServiceField, ToolSetup } from "@novogent/api/schemas/abilities";
-import { errorCode, serviceChoices, type PickableService } from "@novogent/core";
+import type { PickableService } from "@novogent/core";
+import { useToolSetup, useToolSetupForm } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
-import { toast } from "sonner";
+import { useId } from "react";
 
 import { SecretField, TextField } from "@/components/connections/fields";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /** From this many services the choice is a list; fewer sit side by side on a round track. */
 const LIST_FROM = 6;
@@ -73,10 +71,7 @@ function SetupBody({
   onDone: () => void;
 }) {
   const { t } = useTranslation();
-  const setup = useQuery({
-    ...orpc.abilities.toolSetup.queryOptions({ input: { botId, name: family } }),
-    meta: { ownErrorState: true },
-  });
+  const setup = useToolSetup(botId, family);
   if (setup.isPending) return <ListSkeleton label={t("common.loading")} rows={3} />;
   if (setup.isError)
     return (
@@ -115,42 +110,12 @@ function SetupForm({
   onDone: () => void;
 }) {
   const { t, i18n } = useTranslation();
-  const queryClient = useQueryClient();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const { choices, elsewhere, first } = serviceChoices(setup);
-  const [picked, setPicked] = useState(first);
-  const [values, setValues] = useState<Record<string, string>>({});
-  const [turnOn, setTurnOn] = useState(!setup.on);
-  const [waiting, setWaiting] = useState<string | null>(null);
-  const service = choices.find((each) => each.name === picked);
+  const form = useToolSetupForm({ botId, name, family, tool, setup, onDone });
+  const { choices, elsewhere, picked, service, owner, waiting, problem } = form;
   const list = (services: readonly ToolService[]) =>
     new Intl.ListFormat(i18n.language, { type: "conjunction" }).format(
       services.map((each) => each.name),
     );
-
-  const save = useMutation(
-    orpc.abilities.setUpTool.mutationOptions({
-      onSuccess: (result, input) => {
-        void queryClient.invalidateQueries({
-          queryKey: orpc.abilities.tools.queryKey({ input: { botId } }),
-        });
-        void queryClient.invalidateQueries({
-          queryKey: orpc.abilities.toolSetup.queryKey({ input: { botId, name: family } }),
-        });
-        setValues({});
-        if (result.settingUp) {
-          toast(t("abilities.tools.settingUp", { name, tool }));
-          onDone();
-        } else if (result.ready) {
-          toast(t("abilities.setup.ready", { tool, name }));
-          onDone();
-        } else {
-          setWaiting(input.service);
-        }
-      },
-    }),
-  );
 
   if (choices.length === 0)
     return (
@@ -161,43 +126,16 @@ function SetupForm({
       </p>
     );
 
-  const typed = Object.fromEntries(
-    Object.entries(values)
-      .map(([key, value]) => [key, value.trim()] as const)
-      .filter(([key, value]) => value !== "" && service?.fields.some((field) => field.key === key)),
-  );
-  const changes = Object.keys(typed).length > 0 || !service?.chosen || (turnOn && !setup.on);
-  const enough =
-    service !== undefined &&
-    (service.state !== "values" ||
-      Object.keys(typed).length > 0 ||
-      service.fields.some((field) => field.set));
-  const problem = save.isError
-    ? errorCode(save.error) === "BAD_REQUEST"
-      ? t("abilities.setup.refused")
-      : t("abilities.setup.failed")
-    : null;
-
   return (
     <form
       className="space-y-5 pb-1"
       onSubmit={(event) => {
         event.preventDefault();
-        if (!service || !owner || !enough || !changes) return;
-        setWaiting(null);
-        save.mutate({ botId, name: family, service: service.name, values: typed, turnOn });
+        form.save();
       }}
     >
       <div className="space-y-2">
-        <ServiceChoice
-          choices={choices}
-          picked={picked}
-          onPick={(next) => {
-            setPicked(next);
-            setWaiting(null);
-            save.reset();
-          }}
-        />
+        <ServiceChoice choices={choices} picked={picked} onPick={form.pick} />
         {service ? (
           <div className="space-y-0.5 px-4 text-footnote text-pretty text-ink-2">
             {/* The round track cuts a long name short; here it is whole, with Hermes's line on it. */}
@@ -218,8 +156,8 @@ function SetupForm({
             <ServiceValue
               key={`${service.name}-${field.key}`}
               field={field}
-              value={values[field.key] ?? ""}
-              onChange={(value) => setValues((all) => ({ ...all, [field.key]: value }))}
+              value={form.valueOf(field.key)}
+              onChange={(value) => form.setValue(field.key, value)}
             />
           ))}
           {service.fields.some((field) => field.secret) ? (
@@ -242,10 +180,10 @@ function SetupForm({
             {t("abilities.setup.turnOn", { tool, name })}
           </span>
           <Switch
-            checked={turnOn}
+            checked={form.turnOn}
             label={t("abilities.setup.turnOn", { tool, name })}
             disabled={!owner}
-            onCheckedChange={setTurnOn}
+            onCheckedChange={form.setTurnOn}
           />
         </div>
       )}
@@ -257,19 +195,13 @@ function SetupForm({
           </Notice>
         ) : null}
         {problem ? <Notice tone="danger">{problem}</Notice> : null}
-        {!owner && access.isSuccess ? (
+        {form.ownerOnly ? (
           <p className="px-4 text-center text-footnote text-pretty text-ink-2">
             {t("abilities.setup.ownerOnly")}
           </p>
         ) : null}
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          busy={save.isPending}
-          disabled={!owner || !enough || !changes}
-        >
-          {save.isPending ? t("abilities.setup.saving") : t("abilities.setup.save")}
+        <Button type="submit" variant="primary" size="lg" busy={form.saving} disabled={!form.ready}>
+          {form.saving ? t("abilities.setup.saving") : t("abilities.setup.save")}
         </Button>
       </div>
     </form>

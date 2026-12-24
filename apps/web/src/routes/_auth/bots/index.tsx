@@ -1,28 +1,21 @@
-import { budgetStanding, COMPANY_SCOPE, findIn, type RosterRow } from "@novogent/core";
+import { useAllBots } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { SearchField } from "@novogent/ui/components/search-field";
 import { SkeletonGroup } from "@novogent/ui/components/skeleton";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { useMoney } from "@/components/company/budget";
 import { Page } from "@/components/page";
 import { BotCard, CARD_GRID, CardSkeletons, NewBotCard } from "@/components/roster/all-bots/card";
-import {
-  BotFilters,
-  keeps,
-  sectionFilter,
-  type BotsFilter,
-} from "@/components/roster/all-bots/filters";
+import { BotFilters } from "@/components/roster/all-bots/filters";
 import { BotSummary } from "@/components/roster/all-bots/summary";
 import { useBotMachines } from "@/components/roster/machines";
 import { RosterEmpty, RosterProblem } from "@/components/roster/states";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/bots/")({
   component: AllBotsScreen,
@@ -39,46 +32,22 @@ function AllBotsScreen() {
   const { t } = useTranslation();
   const { roster, layout, wide } = useShell();
   const money = useMoney();
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<BotsFilter>("all");
   const [chosenId, setChosenId] = useState<string | null>(null);
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-
   const machines = useBotMachines();
-  const sectionNames = useMemo(
-    () => new Map(roster.sections.map((section) => [section.id, section.name])),
-    [roster.sections],
-  );
-  const searched = query.trim();
-  const matched = useMemo(
-    () =>
-      searched
-        ? roster.rows.filter(
-            (row) =>
-              findIn(searchable(row, sectionNames, machines.get(row.id)?.label), searched).length >
-              0,
-          )
-        : roster.rows,
-    [roster.rows, sectionNames, machines, searched],
-  );
-  const shelves = layout.sections.filter((section) =>
-    roster.rows.some((row) => row.sectionId === section.id),
-  );
-  // A section deleted while its pill was chosen leaves every Bot shown; the phone has no pills.
-  const active: BotsFilter =
-    wide && (!filter.startsWith("section:") || shelves.some((s) => sectionFilter(s.id) === filter))
-      ? filter
-      : "all";
-  const shown = matched.filter((row) => keeps(active, row));
-  const whole = !searched && active === "all";
-
-  const company = budget.data ? budgetStanding(budget.data, COMPANY_SCOPE) : null;
-  const spendOf = (row: RosterRow) =>
-    budget.data
-      ? budgetStanding(budget.data, { botId: row.id, team: null })
-      : budget.isError
-        ? null
-        : undefined;
+  const {
+    query,
+    setQuery,
+    matched,
+    shelves,
+    active,
+    setFilter,
+    shown,
+    whole,
+    none,
+    sectionOf,
+    company,
+    spendOf,
+  } = useAllBots({ roster, layout, machines, pills: wide });
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   // The summary belongs to its card: it steps aside while a search or pill hides the card.
@@ -153,13 +122,7 @@ function AllBotsScreen() {
               ) : null}
               {shown.length === 0 ? (
                 <p role="status" className="px-4 py-8 text-center text-footnote text-ink-2">
-                  {searched
-                    ? t("bots.noMatch", { query: searched })
-                    : active === "working"
-                      ? t("roster.filter.noneWorking")
-                      : active === "waiting"
-                        ? t("roster.filter.noneWaiting")
-                        : t("bots.noneIdle")}
+                  {none}
                 </p>
               ) : (
                 <ul className={CARD_GRID}>
@@ -190,7 +153,7 @@ function AllBotsScreen() {
           key={chosen.id}
           row={chosen}
           machine={machines.get(chosen.id)}
-          section={chosen.sectionId ? (sectionNames.get(chosen.sectionId) ?? null) : null}
+          section={sectionOf(chosen)}
           now={roster.now}
           spend={spendOf(chosen)}
           companyCents={company?.spentCents ?? null}
@@ -199,14 +162,4 @@ function AllBotsScreen() {
       ) : null}
     </div>
   );
-}
-
-/** A search includes the machine label shown on the card. */
-function searchable(
-  row: RosterRow,
-  sectionNames: ReadonlyMap<string, string>,
-  machine: string | undefined,
-): string {
-  const section = row.sectionId ? sectionNames.get(row.sectionId) : undefined;
-  return [row.bot.name, row.bot.description, section, machine].filter(Boolean).join("\n");
 }

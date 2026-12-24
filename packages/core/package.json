@@ -10,6 +10,7 @@
     "./cookies": "./src/security/cookies.ts",
     "./desktop": "./src/desktop.ts",
     "./markdown": "./src/chat/markdown.ts",
+    "./note-opening": "./src/notifications/opening.ts",
     "./notifications": "./src/notifications/index.ts",
     "./pairing-link": "./src/security/pairing-link.ts",
     "./queries": "./src/queries/index.ts",

@@ -1,12 +1,10 @@
 import { platformIdSchema, type ChannelId } from "@novogent/api/schemas/messaging";
-import { overviewPollMs, useChannelSetups } from "@novogent/core";
+import { useBotMessaging } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useId } from "react";
 
 import { RequestCard } from "@/components/access/request-card";
-import { useWaitingRequests } from "@novogent/core/queries";
 import { BotSubpage, useBotOf } from "@/components/connections/bot-subpage";
 import { ChannelList, PlatformList } from "@/components/messaging/channel-list";
 import { Connected } from "@/components/messaging/connected";
@@ -18,7 +16,6 @@ import { TelegramScreen } from "@/components/messaging/telegram";
 import { WhatsAppScreen } from "@/components/messaging/whatsapp";
 import { useBotMachines } from "@/components/roster/machines";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { client, orpc } from "@/utils/orpc";
 
 /** `channel`: Telegram's or WhatsApp's guided setup; `platform`: another platform's settings. */
 type Search = { channel?: ChannelId; platform?: string };
@@ -42,40 +39,12 @@ function MessagingRoute() {
 function MessagingScreen({ botId }: { botId: string }) {
   const { channel, platform: platformId } = Route.useSearch();
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
   const { name, hue } = useBotOf(botId);
   const targetName = useBotMachines().get(botId)?.botName ?? name;
   const waitingTitle = useId();
 
-  const overview = useQuery({
-    ...orpc.messaging.overview.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-    refetchInterval: (query) => overviewPollMs(query.state.data),
-  });
-  const canManage = overview.data?.canManage === true;
-  const reread = () => {
-    void queryClient.invalidateQueries({ queryKey: orpc.messaging.overview.key() });
-    void queryClient.invalidateQueries({
-      queryKey: orpc.messaging.setups.key({ input: { botId } }),
-    });
-  };
-  const setups = useChannelSetups({ client, botId, enabled: canManage, onDone: reread });
-  const waiting = useWaitingRequests(botId);
-  const people = useQuery({
-    ...orpc.messaging.people.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-    enabled: canManage,
-  });
-  const allowed = people.isError ? [] : (people.data?.allowed ?? []);
-  // Someone let in joins the list of who can write.
-  const access = {
-    ...waiting,
-    allow: async (request: Parameters<typeof waiting.allow>[0]) => {
-      const result = await waiting.allow(request);
-      void people.refetch();
-      return result;
-    },
-  };
+  const page = useBotMessaging(botId);
+  const { overview, canManage, setups, access, allowed } = page;
 
   const body = () => {
     if (overview.isPending) return <ListSkeleton rows={2} />;
@@ -94,7 +63,7 @@ function MessagingScreen({ botId }: { botId: string }) {
       <>
         <GatewayNotice botId={botId} name={name} overview={data} />
         <RestartNotice botId={botId} overview={data} />
-        {canManage && people.isError ? (
+        {page.peopleFailed ? (
           <Notice role="status">{t("messaging.people.loadError", { name: targetName })}</Notice>
         ) : null}
       </>
@@ -118,7 +87,7 @@ function MessagingScreen({ botId }: { botId: string }) {
           overview={data}
           access={access}
           allowed={allowed}
-          onTurnedOff={() => void people.refetch()}
+          onTurnedOff={page.rereadPeople}
         />
       );
       const props = { bot: { id: botId, name, hue }, overview: data, setups, connected };

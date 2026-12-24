@@ -1,12 +1,11 @@
+import { useConnectWays, useServiceConnected } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, ChevronRight, Cpu, KeyRound, Server, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { KeyPanel } from "./key-panel";
 import { Tile } from "./list";
@@ -25,23 +24,11 @@ export function AddService({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
-  const { home, toast } = useModelHome();
+  const scope = useModelHome();
+  const { home } = scope;
   const [opened, setOpened] = useState<Way | null>("account");
-  const ways = useQuery({
-    ...orpc.accounts.ways.queryOptions({ input: { home } }),
-    enabled: open,
-    meta: { ownErrorState: true },
-  });
-
-  const connected = (name: string, unverified = false) => {
-    void queryClient.invalidateQueries({ queryKey: orpc.accounts.key({ input: { home } }) });
-    void queryClient.invalidateQueries({ queryKey: orpc.bots.key() });
-    onOpenChange(false);
-    toast.success(name ? t("accounts.connectedName", { name }) : t("accounts.connected"), {
-      description: unverified ? t("accounts.key.unverified") : undefined,
-    });
-  };
+  const ways = useConnectWays(home, open);
+  const connected = useServiceConnected(scope, () => onOpenChange(false));
 
   return (
     <Sheet
