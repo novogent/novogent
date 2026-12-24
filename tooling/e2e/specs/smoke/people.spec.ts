@@ -116,14 +116,15 @@ test("an owner makes a person an owner, and a member again", async ({ page, owne
     await refusal(rpc(stack, "transfer/setOwner", { userId, owner: true }, member)),
     "a member cannot make themselves an owner",
   ).toBe("FORBIDDEN");
-  const role = (value: string) => sheet(page).locator(`[data-role] input[value="${value}"]`);
+  const role = (value: string) =>
+    sheet(page).locator(`[data-role] label:has(input[value="${value}"])`);
   try {
     await openPerson(page);
-    await role("owner").check({ force: true });
+    await role("owner").click();
     await expect(sheet(page).locator("[data-permissions]")).toHaveCount(0, { timeout: 30_000 });
     expect((await statusOf(stack, member)).superadmin, "the person picked is an owner").toBe(true);
     expect((await statusOf(stack, cookies)).superadmin, "and so is the one who picked").toBe(true);
-    await role("member").check({ force: true });
+    await role("member").click();
     await expect(sheet(page).locator("[data-permissions]")).toBeVisible({ timeout: 30_000 });
   } finally {
     if ((await statusOf(stack, member)).superadmin)
@@ -146,14 +147,18 @@ test("a closed account is signed out and cannot sign in until it is opened again
     await expect(sheet(page).locator('[data-account="reopen"]')).toBeVisible({ timeout: 30_000 });
     expect(await refusal(rpc(stack, "bots/list", undefined, member))).toBe("UNAUTHORIZED");
 
-    const context = await browser.newContext({ baseURL: stack.web, serviceWorkers: "block" });
+    // A new context takes the owner's sign-in over unless it is told to start without one.
+    const context = await browser.newContext({
+      baseURL: stack.web,
+      serviceWorkers: "block",
+      storageState: { cookies: [], origins: [] },
+    });
     try {
       const view = await context.newPage();
       await view.goto("/login");
       await view.locator("#email").fill(credentials.email);
-      await view.locator('main button[name="method"]').click();
       await view.locator("#password").fill(credentials.password);
-      await view.locator('form button[type="submit"]').click();
+      await view.locator("#password").press("Enter");
       await expect(view.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
       await expect(view).toHaveURL(/\/login/);
     } finally {

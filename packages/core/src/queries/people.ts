@@ -136,14 +136,17 @@ export function useAccountOpen(person: CompanyPerson) {
 /** Makes a person an owner, or takes that away; the last owner stays one. */
 export function useOwnerSwitch(person: CompanyPerson) {
   const { t } = useTranslation();
-  const { client, tell } = useApi();
+  const { client, orpc, tell } = useApi();
   const queryClient = useQueryClient();
   const set = useMutation({
     mutationFn: (next: boolean) => client.transfer.setOwner({ userId: person.id, owner: next }),
-    onSuccess: (_, next) => {
+    onSuccess: async (_, next) => {
       tell({ text: t(next ? "people.role.made" : "people.role.removed", { name: person.name }) });
       // Whoever stepped down is a member from now on; every screen rereads what it may do.
       void queryClient.invalidateQueries();
+      // Pending until the list is read, so the switch does not jump back to the role before.
+      const key = orpc.people.list.key();
+      await queryClient.invalidateQueries({ queryKey: key }, { cancelRefetch: false });
     },
     onError: (error) =>
       tell({
