@@ -95,27 +95,30 @@ function Message({ shown: { toast, clear }, below }: { shown: Shown; below: numb
       style={{ top: insets.top + below }}
       className="absolute inset-x-4 items-center"
     >
-      <Animated.View
-        key={toast.id}
-        entering={FadeInUp.duration(280)}
-        exiting={FadeOutUp.duration(220)}
-        className="max-w-md flex-row items-center gap-3 rounded-2xl bg-elevated px-4 py-2 shadow-float"
-      >
-        <Text size="subhead" className="shrink py-1.5">
-          {toast.text}
-        </Text>
-        {toast.action ? (
-          <Button
-            size="sm"
-            onPress={() => {
-              toast.action?.onPress();
-              clear();
-            }}
-          >
-            {toast.action.label}
-          </Button>
-        ) : null}
-      </Animated.View>
+      {/* The limit stands on a box of the screen's width: on the message it would replace that width. */}
+      <View pointerEvents="box-none" className="w-full max-w-md items-center">
+        <Animated.View
+          key={toast.id}
+          entering={FadeInUp.duration(280)}
+          exiting={FadeOutUp.duration(220)}
+          className="max-w-full flex-row items-center gap-3 rounded-2xl bg-elevated px-4 py-2 shadow-float"
+        >
+          <Text size="subhead" className="shrink py-1.5">
+            {toast.text}
+          </Text>
+          {toast.action ? (
+            <Button
+              size="sm"
+              onPress={() => {
+                toast.action?.onPress();
+                clear();
+              }}
+            >
+              {toast.action.label}
+            </Button>
+          ) : null}
+        </Animated.View>
+      </View>
     </View>
   );
 }

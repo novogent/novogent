@@ -34,7 +34,7 @@ export function PairPhoneSection({ devices }: { devices: readonly { token: strin
         {link ? (
           <View className="items-center gap-3 px-4 pt-2 pb-4">
             <CodeFrame qr={link} size={SIZE} expired={expired} face={null} onNewCode={make} />
-            <Text size="footnote" tone="ink-2" className="max-w-sm text-center">
+            <Text size="footnote" tone="ink-2" className="w-full max-w-sm text-center">
               {t("security.pairing.scan")}
             </Text>
           </View>

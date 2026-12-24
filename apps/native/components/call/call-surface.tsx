@@ -186,7 +186,7 @@ export function CallSurface({
                 tone="ink-2"
                 numberOfLines={3}
                 accessibilityLabel={`${t("call.you")}: ${state.you}`}
-                className="max-w-lg text-center"
+                className="w-full max-w-lg text-center"
               >
                 {state.you}
               </Text>
@@ -298,7 +298,7 @@ function SpokenSentence({ text, player }: { text: string; player: BotCall["playe
 
 function Trouble({ text, children }: { text: string; children?: ReactNode }) {
   return (
-    <View className="max-w-sm items-center gap-3">
+    <View className="w-full max-w-sm items-center gap-3">
       <Text
         size="subhead"
         tone="ink-2"
