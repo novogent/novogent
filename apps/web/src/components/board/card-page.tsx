@@ -356,7 +356,7 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
   };
 
   return (
-    <div className="mt-3.5 flex flex-wrap items-center gap-2">
+    <div className="mt-3.5 flex items-center gap-2">
       <Select
         bare
         data-action="assign-card"
@@ -380,48 +380,49 @@ function Actions({ card, bots, place }: { card: CardView; bots: Bot[]; place: Pl
         onValueChange={giveTo}
         className={cn(PICK, "ps-1.5 pe-3")}
       />
-      <span className="flex-1" />
-      {cardMoves(card.status).length > 0 ? (
-        <Menu>
-          <MenuTrigger
-            data-action="move-card"
-            disabled={busy}
-            className={cn(PICK, "ps-3.5 pe-2.5")}
-          >
-            {t("board.card.moveTo")}
-            <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-2" strokeWidth={2} />
-          </MenuTrigger>
-          <MenuContent align="end">
-            <MoveItems
-              status={card.status}
-              archive={false}
-              onPick={(to) => (to === "blocked" ? setBlocking(true) : move(card, to))}
-            />
-          </MenuContent>
-        </Menu>
-      ) : null}
-      <IconButton
-        variant={disc}
-        data-action="edit-card"
-        disabled={busy}
-        onClick={() => setEditing(true)}
-        label={t("board.card.edit")}
-        className="compact:size-10 [&_svg]:size-4.5"
-      >
-        <PencilLine aria-hidden strokeWidth={1.8} />
-      </IconButton>
-      {card.status !== "archived" ? (
+      <div className="ms-auto flex flex-none items-center gap-1.5 sm:gap-2">
+        {cardMoves(card.status).length > 0 ? (
+          <Menu>
+            <MenuTrigger
+              data-action="move-card"
+              disabled={busy}
+              className={cn(PICK, "ps-3.5 pe-2.5")}
+            >
+              {t("board.card.moveTo")}
+              <ChevronDown aria-hidden className="size-4 shrink-0 text-ink-2" strokeWidth={2} />
+            </MenuTrigger>
+            <MenuContent align="end">
+              <MoveItems
+                status={card.status}
+                archive={false}
+                onPick={(to) => (to === "blocked" ? setBlocking(true) : move(card, to))}
+              />
+            </MenuContent>
+          </Menu>
+        ) : null}
         <IconButton
           variant={disc}
-          data-action="archive-card"
+          data-action="edit-card"
           disabled={busy}
-          onClick={() => move(card, "archived")}
-          label={t("board.card.archive")}
+          onClick={() => setEditing(true)}
+          label={t("board.card.edit")}
           className="compact:size-10 [&_svg]:size-4.5"
         >
-          <Archive aria-hidden strokeWidth={1.8} />
+          <PencilLine aria-hidden strokeWidth={1.8} />
         </IconButton>
-      ) : null}
+        {card.status !== "archived" ? (
+          <IconButton
+            variant={disc}
+            data-action="archive-card"
+            disabled={busy}
+            onClick={() => move(card, "archived")}
+            label={t("board.card.archive")}
+            className="compact:size-10 [&_svg]:size-4.5"
+          >
+            <Archive aria-hidden strokeWidth={1.8} />
+          </IconButton>
+        ) : null}
+      </div>
       {editing ? <EditSheet card={card} onOpenChange={(open) => setEditing(open)} /> : null}
       {blocking ? (
         <BlockSheet
