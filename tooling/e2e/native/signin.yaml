@@ -39,10 +39,20 @@ appId: com.novogent.bot
 - eraseText: 40
 - inputText: ${MAESTRO_PASSWORD}
 - pressKey: Enter
-# iOS offers to keep the password, over the app.
-- tapOn:
-    text: "Not Now|Şimdi Değil"
-    optional: true
+# iOS offers to keep the password, over the app and some seconds later.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "Not Now|Şimdi Değil"
+          timeout: 15000
+          optional: true
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now|Şimdi Değil"
+          optional: true
 - extendedWaitUntil:
     visible:
       id: "roster"

@@ -7,7 +7,7 @@ import {
   type RosterLine,
   type RosterRow,
 } from "@novogent/core";
-import { useRowTopicList, useSectionChanges } from "@novogent/core/queries";
+import { useRowTopicList, useSectionChanges, useStartingTopic } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
@@ -134,6 +134,7 @@ function BotLine({ row }: { row: RosterRow }) {
   const [room, setRoom] = useState(SHOWN);
   const [topicMenu, setTopicMenu] = useState<Topic | null>(null);
   const start = useStartTopic(row.id);
+  const starting = useStartingTopic(row.id);
   const here = wide && row.id === selectedId;
   const topics = useRowTopicList(row, { seen: true, opens: here });
   const running = topics.list.filter((topic) => topic.running).length;
@@ -185,7 +186,7 @@ function BotLine({ row }: { row: RosterRow }) {
           ))}
           <View className="flex-row justify-between">
             {row.can.message ? (
-              <Button variant="quiet" size="sm" icon={Plus} onPress={start}>
+              <Button variant="quiet" size="sm" icon={Plus} busy={starting} onPress={start}>
                 {t("topics.new")}
               </Button>
             ) : (

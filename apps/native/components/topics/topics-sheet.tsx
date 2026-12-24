@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { topicsWaiting } from "@novogent/core";
 import { usePinOrder, useTopicFilter, useTopicName, useTopics } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
@@ -119,6 +120,7 @@ function Topics({
   const { pins } = usePinOrder(botId);
   const actions = useTopicActions(botId);
   const row = roster.rows.find((each) => each.id === botId);
+  const waits = topicsWaiting(roster.rows, botId);
   const filter = useTopicFilter(topics.data ?? []);
   const put = archived.data?.filter(filter.keeps);
   const list = filter.shown;
@@ -155,7 +157,7 @@ function Topics({
             name={name(topic)}
             topic={topic}
             line={topic.failed ? t("roster.line.failed") : topic.lastReply}
-            time={topic.running ? "running" : topic.at}
+            time={waits.has(topic.id) ? "waiting" : topic.running ? "running" : topic.at}
             current={topic.id === openId}
             onPress={() => onGo(topic.id)}
             onMenu={
@@ -261,7 +263,7 @@ function Stop({
   name: string;
   topic?: Topic;
   line: string | null;
-  time: number | "running" | null;
+  time: number | "running" | "waiting" | null;
   current: boolean;
   onPress: () => void;
   onMenu?: (() => void) | undefined;
@@ -271,7 +273,13 @@ function Stop({
   const words = useRosterWords();
   const { roster } = useShell();
   const when =
-    time === null ? null : time === "running" ? t("topics.working") : words.time(time, roster.now);
+    time === null
+      ? null
+      : time === "waiting"
+        ? t("roster.filter.waitingForYou")
+        : time === "running"
+          ? t("topics.working")
+          : words.time(time, roster.now);
   const shared = topic?.audience
     ? t("topics.shared", { count: topic.audience.people.length })
     : null;

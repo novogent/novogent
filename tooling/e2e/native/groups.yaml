@@ -46,8 +46,15 @@ appId: com.novogent.bot
 - takeScreenshot: groups-menu
 - tapOn:
     id: "sheet-close"
-- tapOn:
-    id: "back"
+- waitForAnimationToEnd
+# On an iPad the list stays beside the room.
+- runFlow:
+    when:
+      visible:
+        id: "back"
+    commands:
+      - tapOn:
+          id: "back"
 
 # Every Bot as a card, from a link.
 - openLink: novogent://bots
@@ -59,8 +66,13 @@ appId: com.novogent.bot
       id: "bot-card-.*"
     timeout: 20000
 - takeScreenshot: groups-bots
-- tapOn:
-    id: "back"
+- runFlow:
+    when:
+      visible:
+        id: "back"
+    commands:
+      - tapOn:
+          id: "back"
 
 # The search opens a Bot by its name.
 - runFlow:

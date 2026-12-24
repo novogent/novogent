@@ -85,6 +85,9 @@ import { BotGone, CantOpen, ChatSkeleton, EmptyChat } from "./states";
 import { Thread, type ThreadHandle, type TurnContext } from "./thread";
 import { useFind, useSeek } from "./use-find";
 
+/** More than a bar of keys for a real keyboard takes, and less than any keyboard on the screen. */
+const SCREEN_KEYBOARD = 120;
+
 /**
  * A Bot's chat, its Bot Chat or one of its topics: the conversation, its live work, what it waits
  * on, and the message box, under the header that names the Bot and holds its tools.
@@ -114,7 +117,9 @@ export function ChatScreen({
   const { person } = useSession();
   const online = useOnline();
   const insets = useSafeAreaInsets();
-  const typing = useKeyboardState((state) => state.isVisible);
+  // A real keyboard reports one on the screen too. The bar would go, and come back under the finger
+  // that presses Send.
+  const typing = useKeyboardState((state) => state.isVisible && state.height > SCREEN_KEYBOARD);
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
   useWarmPickerOptions(botId);
   const { roster, appearance, wide } = useShell();

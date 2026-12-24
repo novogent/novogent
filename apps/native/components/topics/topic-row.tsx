@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { topicsWaiting } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Text } from "@novogent/ui-native/components/text";
@@ -60,11 +61,13 @@ export function TopicRow({
   const show = useGoToTopic(botId);
   const open = selectedId === botId && at === topic.id;
   const name = useTopicName()(topic);
-  const time = topic.running
-    ? t("topics.working")
-    : topic.at
-      ? words.time(topic.at, roster.now)
-      : null;
+  const time = topicsWaiting(roster.rows, botId).has(topic.id)
+    ? t("roster.filter.waitingForYou")
+    : topic.running
+      ? t("topics.working")
+      : topic.at
+        ? words.time(topic.at, roster.now)
+        : null;
   const shared = topic.audience
     ? t("topics.shared", { count: topic.audience.people.length })
     : null;

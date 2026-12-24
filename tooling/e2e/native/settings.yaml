@@ -59,7 +59,6 @@ appId: com.novogent.bot
       id: "invitation-create"
 - tapOn:
     id: "invitation-create"
-- extendedWaitUntil:
-    visible:
+- scrollUntilVisible:
+    element:
       id: "invitation-link"
-    timeout: 20000
