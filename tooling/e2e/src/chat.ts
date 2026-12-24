@@ -66,6 +66,7 @@ export async function settleChat(page: Page, bot: string): Promise<void> {
     () => false,
   );
   if (!running) return;
-  await stop.click();
+  // The turn may end on its own as the button is pressed, which takes the button away.
+  await stop.click({ timeout: 10_000 }).catch(() => undefined);
   await expect(stop).toBeHidden({ timeout: 30_000 });
 }

@@ -42,7 +42,7 @@ import { choose, selectNamed } from "../../src/controls.ts";
 import { countLiveCalls } from "../../src/live-socket.ts";
 import { checkModelHomes, checkBotPlacement } from "../../src/model-homes.ts";
 import { openNamesakes } from "../../src/roster.ts";
-import { desktopMicrophone, receivedVoiceBytes } from "../../src/fake-mic.ts";
+import { pageMicrophone, receivedVoiceBytes } from "../../src/fake-mic.ts";
 import { sha256Of, uploadThroughDrops, workingFolder, writeRandomFile } from "../../src/files.ts";
 import { giveFakeVoice } from "../../src/fake-voice.ts";
 import {
@@ -1654,7 +1654,7 @@ test("a call in the window goes on while the window is hidden, and voice notes g
   try {
     shell = await launch(shellData, "en");
     const page = await shell.firstWindow();
-    await desktopMicrophone(page);
+    await pageMicrophone(page);
     await expect(
       page.locator(`a[data-roster-link="${id}"]`).filter({ visible: true }).first(),
     ).toBeVisible({ timeout: 60_000 });

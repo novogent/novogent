@@ -321,7 +321,10 @@ test("running the reviews publishes the nightly review after a skill is written,
   const { brief } = await reviewsOn(stack, cookies, testBotId);
   if (!brief) throw new Error("The morning brief is not on the Bot.");
   await page.goto("/company");
-  await expect(page.locator("#hub-cards")).toBeVisible({ timeout: 60_000 });
+  // The Hub leaves the cards out while there is none, so the page itself says when it is open.
+  await expect(page.locator('main a[href="/company/decisions"]').first()).toBeVisible({
+    timeout: 60_000,
+  });
   await rpc(stack, "routines/runNow", { botId: testBotId, routineId: brief.id }, cookies, 60_000);
   const cards = page.locator("#hub-cards li[data-card]");
   await expect(cards.first(), "the brief first, live on the open Hub").toHaveAttribute(

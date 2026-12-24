@@ -89,7 +89,8 @@ test("Ctrl+K opens the palette over a chat without taking its text, and arrows, 
   expect(await activeOption(page)).toBe("page:settings");
   expect(wrapped).not.toBeNull();
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/settings$/);
+  // A wide window goes on from Settings to its first section.
+  await expect(page).toHaveURL(/\/settings(\/models)?$/);
   await expect(dialog(page)).toHaveCount(0);
 
   // Opened again with nothing typed, the settings just opened are among the recent entries.

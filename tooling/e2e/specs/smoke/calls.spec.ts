@@ -11,7 +11,7 @@ import {
   signUp,
 } from "../../src/account.ts";
 import { callRequests } from "../../src/calls.ts";
-import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
+import { fakeMicLaunch, fakeMicRecording, pageMicrophone, wav } from "../../src/fake-mic.ts";
 import { expect, test } from "../../src/test.ts";
 
 // A Bot calls a person inside the app, as a new member each run: ten minutes lie between two rings
@@ -19,6 +19,9 @@ import { expect, test } from "../../src/test.ts";
 // run_novogent_action on the development Hermes; the voice behind an answer is played in the page.
 
 test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
+test.beforeEach(async ({ page }) => {
+  await pageMicrophone(page);
+});
 test.describe.configure({ timeout: 600_000 });
 
 const tag = randomBytes(3).toString("hex");
@@ -66,6 +69,7 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
   const askForCall = callRequests(stack, botId, member);
   try {
     const page = await context.newPage();
+    await pageMicrophone(page);
     const said: string[] = [];
     await page.route(/\/rpc\/voice\/status/, (route) =>
       route.fulfill({
@@ -177,6 +181,7 @@ test("a Bot rings for what the person allows: declined, taken off its own calls,
     });
     await askForCall({ because: "asked", matter: "stock", reason: "The stock is counted." });
     const reader = await context.newPage();
+    await pageMicrophone(reader);
     await reader.goto(`/bots/${botId}`);
     await expect(reader.getByRole("log")).toContainText("does not let Bots call them", {
       timeout: 120_000,

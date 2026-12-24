@@ -3,7 +3,7 @@ import type { Page, Route, WebSocketRoute } from "@playwright/test";
 import { expectWritten } from "../../src/chat.ts";
 import { signIn } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { fakeMicLaunch, fakeMicRecording, wav } from "../../src/fake-mic.ts";
+import { fakeMicLaunch, fakeMicRecording, pageMicrophone, wav } from "../../src/fake-mic.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -20,6 +20,9 @@ const fixtures = useDevelopmentBots();
 const SPOKEN = wav(25, () => 0);
 
 test.use({ launchOptions: fakeMicLaunch(fakeMicRecording()) });
+test.beforeEach(async ({ page }) => {
+  await pageMicrophone(page);
+});
 
 // In an evidence run each capture takes twelve screenshots, and a call capture sends a spoken turn on each page.
 test.describe.configure({ timeout: 900_000 });

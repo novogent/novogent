@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { developmentBots, rpc } from "../../src/account.ts";
 import { settleChat } from "../../src/chat.ts";
-import { fakeMicLaunch, fakeMicRecording } from "../../src/fake-mic.ts";
+import { fakeMicLaunch, fakeMicRecording, pageMicrophone } from "../../src/fake-mic.ts";
 import { workingFolder } from "../../src/files.ts";
 import { expect, test } from "../../src/test.ts";
 
@@ -18,6 +18,9 @@ import { expect, test } from "../../src/test.ts";
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 test.use({ launchOptions: fakeMicLaunch(fakeMicRecording(5)) });
+test.beforeEach(async ({ page }) => {
+  await pageMicrophone(page);
+});
 
 const NAME = `smoke-notes-${randomBytes(3).toString("hex")}`;
 const FOLDER = `apps/${NAME}`;

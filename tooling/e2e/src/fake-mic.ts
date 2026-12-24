@@ -60,15 +60,33 @@ const voiceLike = (t: number) => {
 const sentence = (seconds: number) => wav(seconds, (t) => (t > 0.5 && t < 2.3 ? voiceLike(t) : 0));
 
 /**
- * Electron can expose a silent fake device, so the samples go through a real MediaStream. Each
- * opening of the microphone says the sentence once: a repeat would be a second turn of a slow call.
+ * Electron, and Chromium on some machines, expose a silent fake device or none, so the samples go
+ * through a real MediaStream. Each opening of the microphone says the sentence once: a repeat would
+ * be a second turn of a slow call. A camera asked for alone shows a colour that keeps changing.
  */
-export async function desktopMicrophone(page: Page) {
+export async function pageMicrophone(page: Page) {
   await page.addInitScript((encoded) => {
     if (window.top !== window) return;
+    const camera = () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 640;
+      canvas.height = 480;
+      const pen = canvas.getContext("2d");
+      let hue = 0;
+      const draw = () => {
+        if (!pen) return;
+        hue = (hue + 7) % 360;
+        pen.fillStyle = `hsl(${hue} 80% 50%)`;
+        pen.fillRect(0, 0, canvas.width, canvas.height);
+      };
+      draw();
+      setInterval(draw, 60);
+      return canvas.captureStream(15);
+    };
     navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if (constraints?.video && !constraints.audio) return camera();
       if (!constraints?.audio || constraints.video)
-        throw new DOMException("Audio only", "NotAllowedError");
+        throw new DOMException("Audio or video alone", "NotAllowedError");
       const context = new AudioContext();
       const source = context.createBufferSource();
       source.buffer = await context.decodeAudioData(
