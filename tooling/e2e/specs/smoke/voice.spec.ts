@@ -298,6 +298,27 @@ test("the person teaches a name that is misheard, and the account keeps it", asy
   await expect(words).toHaveCount(0);
 });
 
+test("while the browser asks for the microphone, a call and dictation say so, and hanging up returns the focus", async ({
+  page,
+}) => {
+  // The browser's own question stands open: nobody answered it yet.
+  await page.addInitScript(() => {
+    navigator.permissions.query = () =>
+      Promise.resolve(Object.assign(new EventTarget(), { state: "prompt" }) as PermissionStatus);
+    navigator.mediaDevices.getUserMedia = () => new Promise<MediaStream>(() => undefined);
+  });
+  await page.route(STATUS, (route) => answer(route, READY));
+  await page.routeWebSocket(VOICE_SOCKET, speech);
+  await openChat(page);
+  const asks = /Allow the microphone|mikrofona izin ver/;
+  await page.locator("#chat-call").click();
+  await expect(callSurface(page)).toContainText(asks, { timeout: 30_000 });
+  await callSurface(page).locator('[data-call-control="end"]').click();
+  await expect(page.locator("#chat-call")).toBeFocused();
+  await dictate(page).click();
+  await expect(page.getByRole("status").filter({ hasText: asks })).toBeVisible();
+});
+
 test("dictation shows the words while they are said and needs no second transcription", async ({
   page,
 }) => {

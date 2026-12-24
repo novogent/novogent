@@ -267,6 +267,27 @@ test("helpers show what each one does, can be stopped, and leave what they broug
   await expect(page.locator('[data-helper][data-status="stopped"]')).toHaveCount(2);
 });
 
+test("a helper that fails says so beside the ones that came back", async ({ page }) => {
+  await settleChat(page, fixtures.bora);
+  const tag = randomBytes(3).toString("hex");
+  await say(page, `Get the launch ready ${tag} [[scenario: helpers-mixed]]`);
+  // Hermes tells of the failure at once and of all three when the last one is back.
+  const lines = log(page)
+    .locator('[data-role="user"]', { hasText: tag })
+    .locator('xpath=following-sibling::*//button[@aria-expanded][.//*[@data-wake="helpers"]]');
+  await expect(lines).toHaveCount(2, { timeout: 90_000 });
+  const back = lines.last();
+  await expect(log(page).locator('article[aria-busy="true"]')).toHaveCount(0, { timeout: 60_000 });
+  await page.reload();
+  await back.click();
+  const failed = page.locator('[data-helper][data-status="failed"]');
+  await expect(failed).toHaveCount(1);
+  await expect(failed).toContainText("Read the supplier's bill");
+  const done = page.locator('[data-helper][data-status="done"]').first();
+  await done.locator("button[aria-expanded]").click();
+  await expect(done.locator("xpath=..")).toContainText("Found what was asked for");
+});
+
 test("thinking streams before the reply and folds into one line", async ({ page }) => {
   await settleChat(page, fixtures.bora);
   const tag = randomBytes(3).toString("hex");

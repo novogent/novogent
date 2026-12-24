@@ -925,8 +925,10 @@ test("the owner keeps the computer awake while Bots work, always or never, and a
     page.locator('#keep-awake input[value="working"]'),
     "a new installation keeps the computer awake while Bots work",
   ).toBeChecked({ timeout: 60_000 });
+  // A Bot may still finish what an earlier spec gave it, which keeps the computer awake until then.
   await expect(page.locator("#keep-awake")).toContainText(
     /Not kept awake now|Şu an uyanık tutulmuyor/,
+    { timeout: 120_000 },
   );
   await capture("keep-awake", async (each) => {
     await each.goto("/settings/server");
@@ -1156,7 +1158,7 @@ test("a Hermes this Novogent was not tested with is no ordinary update, and one 
       () => ({
         ...newerHermes,
         current: "1.0.9",
-        target: "1.1.0",
+        target: "1.2.0",
         tested: false,
         untested: { checked: true, affected: [{ part: "groups", calls: ["groups.send"] }] },
       }),
@@ -1167,7 +1169,7 @@ test("a Hermes this Novogent was not tested with is no ordinary update, and one 
     await expect(each.locator('[data-hermes-ahead="affected"]')).toBeVisible();
   };
   await open(page);
-  await expect(page.getByText("1.1.0")).toBeVisible();
+  await expect(page.getByText("1.2.0")).toBeVisible();
   await page.locator("#hermes-update-start").click();
   await expect.poll(() => asked.length, { timeout: 30_000 }).toBeGreaterThan(0);
   expect(asked[0], "the press accepts the untested version").toMatchObject({

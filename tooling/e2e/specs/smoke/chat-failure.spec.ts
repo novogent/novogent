@@ -1,12 +1,13 @@
 import type { Page } from "@playwright/test";
 
+import { settleChat } from "../../src/chat.ts";
 import { scriptLiveStream } from "../../src/live-socket.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
 
-// A failed reply offers what fits its cause. The fake model always answers, so the chat's live
-// events are answered at the network level with the cause Hermes would name.
+// A failed reply offers what fits its cause. The causes a model service names are answered at the
+// network level, as Hermes would name them; a request the fake model refuses is a real failure.
 
 const failed = (failure: object | undefined) => [
   { type: "sync", running: false },
@@ -26,6 +27,21 @@ async function open(page: Page, failure: object | undefined) {
 }
 
 const card = (page: Page, cause: string) => page.locator(`[data-failure="${cause}"]`);
+
+test("a reply that failed is still a failed one after the page loads again", async ({ page }) => {
+  await settleChat(page, fixtures.bora);
+  const text = `Try this ${Date.now()} [[scenario: fail]]`;
+  await page.locator("#composer").fill(text);
+  await page.locator("#composer").press("Enter");
+  const cards = page.locator("[data-failure]");
+  await expect(cards.last()).toBeVisible({ timeout: 60_000 });
+  await page.reload();
+  const asked = page.getByRole("log").getByText(text, { exact: true });
+  await expect(asked).toBeVisible({ timeout: 60_000 });
+  await expect(cards.last()).toBeVisible();
+  // Hermes's own closing line for the turn is not a reply of the Bot.
+  await expect(page.getByRole("log")).not.toContainText("Your request was not processed");
+});
 
 test("a chat too long for the model is summarized from its failed reply", async ({
   page,

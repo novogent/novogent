@@ -105,6 +105,14 @@ test("a Bot's page is selected in the sidebar, named in the title, and Alt+arrow
   await walk(first === 1 ? -1 : 1);
 });
 
+test("an address Novogent does not have says so and leads home", async ({ page }) => {
+  await page.setViewportSize(WIDE);
+  await page.goto("/no-such-page");
+  await expect(page.locator("main h1")).toHaveCount(1, { timeout: 60_000 });
+  await page.locator('main a[href="/"]').click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("the first Bot opened from the home keeps the list on screen while its chat loads", async ({
   page,
 }) => {
