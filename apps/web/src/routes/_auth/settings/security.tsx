@@ -2,6 +2,7 @@ import { needsNewSignIn } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { createFileRoute } from "@tanstack/react-router";
 
+import { AuthenticatorSection } from "@/components/security/authenticator";
 import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { DevicesSection } from "@/components/security/devices";
 import { PairPhoneSection } from "@/components/security/pair-phone";
@@ -44,6 +45,7 @@ function SecurityScreen() {
         <>
           <PasskeysSection />
           <PasswordSection email={email} />
+          <AuthenticatorSection email={email} />
           <PairPhoneSection devices={devices.data} />
           <DevicesSection devices={devices.data} current={current} />
         </>

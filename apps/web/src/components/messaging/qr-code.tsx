@@ -15,10 +15,13 @@ export function QrCode({
   value,
   size,
   dimmed = false,
+  label,
 }: {
   value: string;
   size: number;
   dimmed?: boolean;
+  /** What it is, where it is not for a messaging app. */
+  label?: string;
 }) {
   const { t } = useTranslation();
   const code = useMemo(() => qrCode(value), [value]);
@@ -30,7 +33,7 @@ export function QrCode({
       width={size}
       height={size}
       role="img"
-      aria-label={t("messaging.code.qr")}
+      aria-label={label ?? t("messaging.code.qr")}
       shapeRendering="crispEdges"
       className={`block animate-fade rounded-xl bg-elevated transition-[opacity,filter] duration-300 dark:bg-ink ${dimmed ? "opacity-30 blur-[3px]" : ""}`}
     >

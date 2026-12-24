@@ -28,5 +28,18 @@ export const auth = {
   createAccountWithPassword: "Create account with a password",
   usePasswordInstead: "Use a password instead",
   usePasskeyInstead: "Use a passkey instead",
+  code: {
+    title: "Enter your code",
+    body: "Open your authenticator app and enter the six digits it shows for this workspace.",
+    label: "Six-digit code",
+    backupTitle: "Enter a backup code",
+    backupBody: "Use one of the codes you saved when you turned on the app. Each works once.",
+    backupLabel: "Backup code",
+    useBackup: "Use a backup code",
+    useApp: "Use the authenticator app",
+    trust: "Don’t ask for a code on this device for 30 days",
+    submit: "Continue",
+    checking: "Checking…",
+  },
   passkeyNotHere: "Passkeys don’t work at this address, so this account uses a password.",
 } as const;

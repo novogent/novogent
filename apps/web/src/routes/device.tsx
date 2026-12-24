@@ -10,6 +10,7 @@ import { AuthForm } from "@/components/auth-form";
 import { formatUserCode } from "@/components/desktop-sign-in";
 import Loader from "@/components/loader";
 import { ConfirmIdentity } from "@/components/security/confirm-identity";
+import { SignInFrame } from "@/components/sign-in-frame";
 import { authClient } from "@/lib/auth-client";
 import { errorCodeOf } from "@novogent/core/queries";
 
@@ -71,7 +72,11 @@ function DeviceScreen() {
   const session = authClient.useSession();
   const { user_code: userCode } = Route.useSearch();
 
-  if (session.isPending) return <Loader />;
+  // Asked again without a session it counts as pending once more, which would drop a half-done
+  // sign-in, so only the first answer is waited for.
+  const [answered, setAnswered] = useState(false);
+  if (!session.isPending && !answered) setAnswered(true);
+  if (!answered && session.isPending) return <Loader />;
   if (!session.data) {
     return (
       <AuthForm
@@ -94,14 +99,12 @@ function DeviceScreen() {
   );
 }
 
-function Page({ children }: { children: ReactNode }) {
+function Page({ intro, children }: { intro?: string; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <main className="mx-auto flex min-h-pane w-full max-w-sm flex-col justify-center px-5 py-12">
-      <p className="text-footnote font-semibold text-ink-2">{t("app.name")}</p>
-      <h1 className="mt-1 text-large">{t("desktopSignIn.approval.title")}</h1>
-      <div className="mt-6 space-y-4">{children}</div>
-    </main>
+    <SignInFrame title={t("desktopSignIn.approval.title")} intro={intro}>
+      <div className="space-y-4">{children}</div>
+    </SignInFrame>
   );
 }
 
@@ -172,7 +175,7 @@ function Approval({
   if (answer.error instanceof DeviceRefusal && answer.error.code === "SESSION_NOT_FRESH")
     return (
       <Page>
-        <ConfirmIdentity email={email} oldToken={token} onConfirmed={() => answer.reset()} />
+        <ConfirmIdentity bare email={email} oldToken={token} onConfirmed={() => answer.reset()} />
       </Page>
     );
   if (check.isError || answer.isError) {
@@ -195,10 +198,7 @@ function Approval({
   }
 
   return (
-    <Page>
-      <p className="text-subhead text-pretty text-ink-2">
-        {t("desktopSignIn.approval.body", { name })}
-      </p>
+    <Page intro={t("desktopSignIn.approval.body", { name })}>
       <p className="py-2 text-center">
         <span className="sr-only">{t("desktopSignIn.code")} </span>
         <output id="device-code" className="font-mono text-title tracking-code tabular-nums">

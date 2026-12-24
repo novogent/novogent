@@ -3,12 +3,11 @@ import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
 import { ListGroup, Row } from "@novogent/ui-native/components/list";
-import { Text } from "@novogent/ui-native/components/text";
 import { useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { ScanQrCode } from "lucide-react-native";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { AppState, View } from "react-native";
+import { AppState } from "react-native";
 
 import { Scanner } from "@/components/scanner";
 import { SignIn } from "@/components/sign-in";
@@ -34,23 +33,20 @@ import {
  * and who the person is.
  */
 export function Gate({ children }: { children: ReactNode }) {
-  const { open, all, visit } = useWorkspaces();
+  const { open, visit } = useWorkspaces();
   if (open)
     return (
       <Opened key={`${open.id}:${visit}`} workspace={open}>
         {children}
       </Opened>
     );
-  return (
-    <StartPage>
-      {all.length > 0 ? <Known all={all} /> : null}
-      <AddressForm />
-    </StartPage>
-  );
+  return <Choose />;
 }
 
-function AddressForm() {
+/** The workspaces this phone knows, and the address of another. */
+function Choose() {
   const { t } = useTranslation();
+  const { all, before } = useWorkspaces();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -83,13 +79,12 @@ function AddressForm() {
   };
 
   return (
-    <>
-      <View className="gap-2">
-        <Text accessibilityRole="header" size="large">
-          {t("desktop.setup.title")}
-        </Text>
-        <Text tone="ink-2">{t("desktop.setup.intro")}</Text>
-      </View>
+    <StartPage
+      title={t("desktop.setup.title")}
+      intro={t("desktop.setup.intro")}
+      onBack={before ? () => chooseWorkspace(before.id) : undefined}
+      lead={all.length > 0 ? <Known all={all} /> : null}
+    >
       <Field
         testID="address"
         label={t("desktop.setup.label")}
@@ -125,7 +120,7 @@ function AddressForm() {
           router.push({ pathname: "/pair", params: { at: [...addresses], code } });
         }}
       />
-    </>
+    </StartPage>
   );
 }
 
@@ -198,47 +193,34 @@ function Opened({ workspace, children }: { workspace: Workspace; children: React
         {children}
       </SessionProvider>
     );
-  if (!read)
-    return (
-      <StartPage>
-        <Text accessibilityLiveRegion="polite" tone="ink-2">
-          {t("desktop.setup.connecting")}
-        </Text>
-      </StartPage>
-    );
+  if (!read) return <StartPage intro={t("desktop.setup.connecting")} onBack={closeWorkspace} />;
   const retry = () => {
     setRead(undefined);
     again();
   };
+  if (read.fit !== "fits")
+    return <Unfit read={read} host={hostOf(workspace.origin)} onRetry={retry} />;
   return (
-    <StartPage>
-      {read.fit === "fits" ? (
-        <>
-          <SignIn
-            workspace={workspace}
-            invitation={invitationOf(id)}
-            onSignedIn={() => {
-              keepInvitation(id, undefined);
-              setCookie(undefined);
-              retry();
-            }}
-          />
-          <View className="gap-3">
-            <Another />
-            <Button
-              testID="remove"
-              size="lg"
-              variant="quietDanger"
-              onPress={() => void removeWorkspace(id)}
-            >
-              {t("phone.start.remove")}
-            </Button>
-          </View>
-        </>
-      ) : (
-        <Unfit read={read} host={hostOf(workspace.origin)} onRetry={retry} />
-      )}
-    </StartPage>
+    <SignIn
+      workspace={workspace}
+      invitation={invitationOf(id)}
+      onSignedIn={() => {
+        keepInvitation(id, undefined);
+        setCookie(undefined);
+        retry();
+      }}
+      onBack={closeWorkspace}
+      foot={
+        <Button
+          testID="remove"
+          size="lg"
+          variant="quietDanger"
+          onPress={() => void removeWorkspace(id)}
+        >
+          {t("phone.start.remove")}
+        </Button>
+      }
+    />
   );
 }
 
@@ -262,33 +244,22 @@ function Unfit({ read, host, onRetry }: { read: Read; host: string; onRetry: () 
     },
   }[fit];
   return (
-    <>
-      <View className="gap-2">
-        <Text testID={fit} accessibilityRole="header" size="large">
-          {said.title}
-        </Text>
-        <Text testID={fit === "appTooOld" ? way : undefined} tone="ink-2">
-          {said.body}
-        </Text>
-      </View>
-      <View className="gap-3">
-        <Button testID="retry" variant="primary" size="lg" onPress={onRetry}>
-          {t("desktop.setup.retry")}
-        </Button>
-        <Another />
-      </View>
-    </>
+    <StartPage
+      title={said.title}
+      titleId={fit}
+      intro={said.body}
+      introId={fit === "appTooOld" ? way : undefined}
+      onBack={closeWorkspace}
+    >
+      <Button testID="retry" variant="primary" size="lg" onPress={onRetry}>
+        {t("desktop.setup.retry")}
+      </Button>
+      <Button testID="another" size="lg" onPress={closeWorkspace}>
+        {t("desktop.setup.another")}
+      </Button>
+    </StartPage>
   );
 }
-
-const Another = () => {
-  const { t } = useTranslation();
-  return (
-    <Button testID="another" size="lg" onPress={closeWorkspace}>
-      {t("desktop.setup.another")}
-    </Button>
-  );
-};
 
 /** The workspaces this phone knows, each opened with a press. */
 function Known({ all }: { all: readonly Workspace[] }) {

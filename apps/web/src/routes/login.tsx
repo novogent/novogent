@@ -3,14 +3,29 @@ import { Button, buttonVariants } from "@novogent/ui/components/button";
 import { isDefinedError } from "@orpc/client";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useState } from "react";
 
 import { AuthForm } from "@/components/auth-form";
 import Loader from "@/components/loader";
+import { SignInFrame } from "@/components/sign-in-frame";
 import { DesktopSignedOut } from "@/lib/desktop";
 import { errorKey } from "@novogent/core/queries";
 import { returnTo, sessionQuery } from "@/lib/session";
 import { orpc } from "@/utils/orpc";
+
+const Workspaces = lazy(() =>
+  import("@/components/sign-in-workspaces").then((module) => ({
+    default: module.SignInWorkspaces,
+  })),
+);
+
+/** The desktop app's other workspaces, which a browser neither has nor downloads the list for. */
+const otherWorkspaces = () =>
+  "novogentDesktop" in window ? (
+    <Suspense fallback={null}>
+      <Workspaces />
+    </Suspense>
+  ) : null;
 
 export const Route = createFileRoute("/login")({
   // `invite` carries an invitation link's token and `redirect` the page a signed-in visit asked
@@ -80,6 +95,7 @@ function LoginScreen() {
       key={mode}
       mode={mode}
       next={redirect}
+      foot={otherWorkspaces()}
       ownerCodeNeeded={status.data.ownerCode}
       {...(ownerCode ? { ownerCodeFromLink: ownerCode } : {})}
     />
@@ -89,6 +105,7 @@ function LoginScreen() {
 /** The sign-up an invitation link opens, after the server confirms the link still works. */
 function InvitedSignUp({ token, next }: { token: string; next: string | undefined }) {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const check = useQuery({
     ...orpc.invitations.check.queryOptions({ input: { token } }),
     retry: false,
@@ -106,7 +123,15 @@ function InvitedSignUp({ token, next }: { token: string; next: string | undefine
       </Notice>
     );
   }
-  return <AuthForm mode="invited" invitation={token} next={next} />;
+  return (
+    <AuthForm
+      mode="invited"
+      invitation={token}
+      next={next}
+      // Someone who has an account here already signs in instead.
+      onBack={() => void navigate({ to: "/login", search: next ? { redirect: next } : {} })}
+    />
+  );
 }
 
 function Unreachable({ onRetry }: { onRetry: () => void }) {
@@ -119,14 +144,9 @@ function Unreachable({ onRetry }: { onRetry: () => void }) {
 }
 
 function Notice({ message, children }: { message: string; children: ReactNode }) {
-  const { t } = useTranslation();
   return (
-    <main className="mx-auto flex min-h-pane w-full max-w-sm flex-col justify-center px-5 py-12">
-      <h1 className="text-footnote font-semibold text-ink-2">{t("app.name")}</h1>
-      <p role="alert" className="mt-2 text-title">
-        {message}
-      </p>
-      <div className="mt-6">{children}</div>
-    </main>
+    <SignInFrame title={message} alert bare foot={otherWorkspaces()}>
+      {children}
+    </SignInFrame>
   );
 }

@@ -54,6 +54,8 @@ function read(): List {
 let list: List | undefined;
 /** Counts the openings, so that opening a workspace again, as after a pairing, asks it anew. */
 let visit = 0;
+/** The workspace the person came from to the list of them, for the way back. */
+let left: string | null = null;
 const listeners = new Set<() => void>();
 const now = () => (list ??= read());
 
@@ -68,12 +70,19 @@ export function useWorkspaces(): {
   open: Workspace | null;
   all: readonly Workspace[];
   visit: number;
+  /** The open workspace before the list, while somebody is signed in to it. */
+  before: Workspace | null;
 } {
   const { open, all } = useSyncExternalStore((listener) => {
     listeners.add(listener);
     return () => void listeners.delete(listener);
   }, now);
-  return { open: all.find(({ id }) => id === open) ?? null, all, visit };
+  return {
+    open: all.find(({ id }) => id === open) ?? null,
+    all,
+    visit,
+    before: all.find(({ id, person }) => id === left && person) ?? null,
+  };
 }
 
 /** Opens the workspace at `origin`, and adds it when this phone does not know any of its addresses. */
@@ -95,7 +104,10 @@ export function openWorkspace(origin: string, addresses: readonly string[] = [or
 }
 
 /** Shows the list again, or the address form when nothing is in it. */
-export const closeWorkspace = () => keep({ ...now(), open: null });
+export function closeWorkspace(): void {
+  left = now().open;
+  keep({ ...now(), open: null });
+}
 
 export const chooseWorkspace = (id: string) => keep({ ...now(), open: id });
 

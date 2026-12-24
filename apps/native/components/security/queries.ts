@@ -1,11 +1,11 @@
 import { sessionTokenOf } from "@novogent/core/cookies";
-import { type AuthCalls, AuthRefusal, useAuthDevices } from "@novogent/core/queries";
+import { type AuthCalls, useAuthDevices } from "@novogent/core/queries";
 import { useMemo } from "react";
 import { z } from "zod";
 
 import { doorOf } from "@/lib/address";
 import { useSession } from "@/lib/session";
-import { ask, readPerson } from "@/lib/sign-in";
+import { ask, readPerson, refusalOf } from "@/lib/sign-in";
 import { openWorkspace, sessionOf, startSession, type Workspace } from "@/lib/workspaces";
 
 const devicesSchema = z.array(
@@ -24,16 +24,18 @@ const pairingSchema = z.object({
   code: z.string().nullable(),
   expiresAt: z.coerce.date().nullable(),
 });
+const authenticatorSchema = z.object({
+  user: z.object({ twoFactorEnabled: z.boolean().nullish() }),
+});
+const setupSchema = z.object({ totpURI: z.string(), backupCodes: z.array(z.string()) });
+const backupCodesSchema = z.object({ backupCodes: z.array(z.string()) });
 
 /** Asks the auth server as the signed-in person; a refusal throws its code. */
 export async function askAs(workspace: Workspace, path: string, body?: object) {
   // The sign-in goes nowhere before the address proved itself.
   const origin = await doorOf(workspace).wait();
   const answer = await ask(origin, path, (await sessionOf(workspace.id)) ?? "", body);
-  if (!answer.ok) {
-    const code = answer.body?.code;
-    throw new AuthRefusal(typeof code === "string" ? code : undefined);
-  }
+  if (!answer.ok) throw refusalOf(answer);
   return answer;
 }
 
@@ -62,6 +64,26 @@ export function useAuthCalls(): AuthCalls {
       setPassword: (newPassword) => askAs(workspace, "/password/set", { newPassword }),
       pairingCode: async () =>
         pairingSchema.parse((await askAs(workspace, "/phone/pairing-code", {})).raw),
+      authenticator: async () =>
+        authenticatorSchema.parse((await askAs(workspace, "/get-session")).raw).user
+          .twoFactorEnabled === true,
+      startAuthenticator: async (given) => {
+        const { raw } = await askAs(workspace, "/two-factor/enable", given);
+        const { totpURI, backupCodes } = setupSchema.parse(raw);
+        return { uri: totpURI, backupCodes };
+      },
+      finishAuthenticator: async (code) => {
+        const { cookie } = await askAs(workspace, "/two-factor/verify-totp", { code });
+        await startSession(workspace.id, cookie);
+      },
+      stopAuthenticator: async (password) => {
+        const { cookie } = await askAs(workspace, "/two-factor/disable", { password });
+        await startSession(workspace.id, cookie);
+      },
+      newBackupCodes: async (password) => {
+        const { raw } = await askAs(workspace, "/two-factor/generate-backup-codes", { password });
+        return backupCodesSchema.parse(raw).backupCodes;
+      },
     }),
     [workspace],
   );

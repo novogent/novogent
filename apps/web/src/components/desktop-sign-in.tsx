@@ -102,7 +102,7 @@ export function BrowserSignIn({
 
   if (step.kind === "waiting") {
     return (
-      <section aria-labelledby="browser-waiting" className="space-y-4 card p-5">
+      <section aria-labelledby="browser-waiting" className="space-y-4">
         <div className="space-y-1">
           <h2 id="browser-waiting" className="text-body font-semibold">
             {t("desktopSignIn.waitingTitle")}

@@ -165,6 +165,33 @@ test("the workspaces keep the person's order under their button, and an arrow or
   });
 });
 
+test("the app's sign-in offers its other workspaces and another one", async ({
+  browser,
+  stack,
+}) => {
+  const context = await browser.newContext({
+    baseURL: stack.web,
+    serviceWorkers: "block",
+    // Else it takes over the run's signed-in session.
+    storageState: { cookies: [], origins: [] },
+  });
+  const page = await context.newPage();
+  try {
+    await asDesktop(page, workspaces(3, 1));
+    await page.goto("/login");
+    await expect(page.locator('main [aria-current="true"]')).toHaveText("Kuzey Ajans", {
+      timeout: 30_000,
+    });
+    const found = await scanAccessibility(page);
+    expect(found, describeViolations(found)).toEqual([]);
+    await page.locator("#workspace-w2").click();
+    await page.locator("#add-workspace").click();
+    expect(await asked(page)).toEqual(["switch w2", "add"]);
+  } finally {
+    await context.close();
+  }
+});
+
 test("a long list opens at the current workspace and narrows by name or by what waits", async ({
   page,
   capture,

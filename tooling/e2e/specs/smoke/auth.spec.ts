@@ -21,8 +21,8 @@ import { expect, test } from "../../src/test.ts";
 
 const submit = (page: Page) => page.locator('form button[type="submit"]');
 const methodSwitch = (page: Page) => page.locator('main button[name="method"]');
-const fieldErrors = (page: Page) => page.locator('form p[id$="-error"]');
-const formAlert = (page: Page) => page.locator('form [role="alert"]');
+const fieldErrors = (page: Page) => page.locator('form [role="alert"]:not([data-error])');
+const formAlert = (page: Page) => page.locator("form [data-error]");
 const rosterLink = (page: Page, bot: string) => page.locator(`a[href="/bots/${bot}"]`);
 
 /** Whether `url` is the sign-in holding `back`, the page it returns to. */

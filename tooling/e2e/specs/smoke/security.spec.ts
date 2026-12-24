@@ -181,7 +181,7 @@ test("a passkey-only member keeps their only passkey, sets a fallback password a
   await page.locator("#password-open").click();
   await page.locator('input[name="new-password"]').fill(member.password);
   await page.locator('input[name="new-password"]').press("Enter");
-  await expect(page.locator('main [role="status"]')).toBeVisible();
+  await expect(page.locator('main [role="status"]').filter({ hasText: /\S/ })).toBeVisible();
   await expect(removePasskey(page), "a password is another way in").toBeEnabled();
 
   await page.context().clearCookies();

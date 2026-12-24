@@ -5,7 +5,6 @@ import { Button } from "@novogent/ui-native/components/button";
 import { Text } from "@novogent/ui-native/components/text";
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { View } from "react-native";
 
 import { StartPage } from "@/components/start-page";
 import { type PairingProblem, pair } from "@/lib/sign-in";
@@ -19,7 +18,7 @@ export default function Pair() {
   const pairing = readPairingLink(
     pairingLink({ addresses: [given.at ?? []].flat(), code: given.code ?? "" }),
   );
-  return <StartPage>{pairing ? <Ask pairing={pairing} /> : <Invalid />}</StartPage>;
+  return pairing ? <Ask pairing={pairing} /> : <Invalid />;
 }
 
 const home = () => router.replace("/");
@@ -27,14 +26,11 @@ const home = () => router.replace("/");
 function Invalid() {
   const { t } = useTranslation();
   return (
-    <>
-      <Text testID="pair-invalid" accessibilityRole="header" size="large">
-        {t("phone.pair.used")}
-      </Text>
+    <StartPage title={t("phone.pair.used")} titleId="pair-invalid" onBack={home}>
       <Button size="lg" onPress={home}>
         {t("phone.notFound.home")}
       </Button>
-    </>
+    </StartPage>
   );
 }
 
@@ -52,26 +48,21 @@ function Ask({ pairing }: { pairing: Pairing }) {
     else home();
   };
   return (
-    <>
-      <View className="gap-2">
-        <Text testID="pair" accessibilityRole="header" size="large">
-          {t("phone.signIn.title", { host })}
-        </Text>
-        <Text tone="ink-2">{t("phone.pair.body")}</Text>
-      </View>
+    <StartPage
+      title={t("phone.signIn.title", { host })}
+      titleId="pair"
+      intro={t("phone.pair.body")}
+      onBack={busy ? undefined : home}
+      backId="pair-cancel"
+    >
       {problem ? (
         <Text testID="pair-problem" tone="danger" accessibilityRole="alert">
           {t(`phone.pair.${problem}`, { host })}
         </Text>
       ) : null}
-      <View className="gap-3">
-        <Button testID="pair-go" variant="primary" size="lg" busy={busy} onPress={() => void go()}>
-          {t("auth.signIn")}
-        </Button>
-        <Button testID="pair-cancel" size="lg" disabled={busy} onPress={home}>
-          {t("desktopSignIn.cancel")}
-        </Button>
-      </View>
-    </>
+      <Button testID="pair-go" variant="primary" size="lg" busy={busy} onPress={() => void go()}>
+        {t("auth.signIn")}
+      </Button>
+    </StartPage>
   );
 }

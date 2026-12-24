@@ -1,17 +1,20 @@
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { Input } from "@novogent/ui/components/field";
+import { Field, Input } from "@novogent/ui/components/field";
 import { useForm } from "@tanstack/react-form";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { KeyRound } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import z from "zod";
 
+import { CodeForm } from "@/components/code-form";
 import { BrowserSignIn } from "@/components/desktop-sign-in";
-import { authClient, replacePasskeyChallenges } from "@/lib/auth-client";
+import { SignInFrame } from "@/components/sign-in-frame";
+import { asksForCode, authClient, replacePasskeyChallenges } from "@/lib/auth-client";
 import type { DesktopBridge } from "@/lib/desktop";
-import { errorCodeOf, errorKey } from "@novogent/core/queries";
+import { verifySignInCode } from "@/components/security/queries";
+import { errorCodeOf, errorKey, useCodeStep } from "@novogent/core/queries";
 import {
   PASSKEY_CANCELLED,
   passkeyAutofillWorks,
@@ -47,36 +50,22 @@ function AuthField({
   hint?: string;
 }) {
   const error = field.state.meta.errors.find((each) => each?.message)?.message;
-  const errorId = `${field.name}-error`;
-  const hintId = `${field.name}-hint`;
-  const described = [hint ? hintId : null, error ? errorId : null].filter(Boolean).join(" ");
   return (
-    <div className="space-y-2">
-      <label htmlFor={field.name} className="block px-4 text-footnote font-semibold text-ink-2">
-        {label}
-      </label>
-      <Input
-        id={field.name}
-        name={field.name}
-        type={type}
-        autoComplete={autoComplete}
-        value={field.state.value}
-        onBlur={field.handleBlur}
-        onChange={(event) => field.handleChange(event.target.value)}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={described || undefined}
-      />
-      {hint ? (
-        <p id={hintId} className="px-4 text-footnote text-ink-2">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} className="px-4 text-footnote text-danger">
-          {error}
-        </p>
-      ) : null}
-    </div>
+    <Field id={field.name} label={label} hint={hint} error={error ?? null}>
+      {({ id, describedBy, invalid }) => (
+        <Input
+          id={id}
+          name={field.name}
+          type={type}
+          autoComplete={autoComplete}
+          value={field.state.value}
+          onBlur={field.handleBlur}
+          onChange={(event) => field.handleChange(event.target.value)}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+        />
+      )}
+    </Field>
   );
 }
 
@@ -110,7 +99,8 @@ function FailureNote({ failure }: { failure: Failure }) {
  * Sign-in, the first account's sign-up, or a sign-up through an invitation. A passkey is the
  * main way in wherever the page can use one, and in the desktop app a sign-in through the
  * person's browser; a password is the fallback. `onSignedIn` keeps the person on the page,
- * `next` is the in-app address a sign-in opens instead of the home, and `intro` says why it asks.
+ * `next` is the in-app address a sign-in opens instead of the home, `intro` says why it asks, and
+ * `foot` stands under the form. An account with an authenticator app is asked for its code next.
  */
 export function AuthForm({
   mode,
@@ -119,6 +109,8 @@ export function AuthForm({
   ownerCodeFromLink,
   intro,
   next,
+  foot,
+  onBack,
   onSignedIn,
 }: {
   mode: AuthMode;
@@ -129,6 +121,8 @@ export function AuthForm({
   ownerCodeFromLink?: string;
   intro?: string;
   next?: string;
+  foot?: ReactNode;
+  onBack?: () => void;
   onSignedIn?: () => void;
 }) {
   const { t } = useTranslation();
@@ -143,6 +137,7 @@ export function AuthForm({
   // Where passkeys work, a sign-up asks for a password only when the person chooses one.
   const [usePassword, setUsePassword] = useState(!passkeys);
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [askCode, setAskCode] = useState(false);
   const signUp = mode !== "sign-in";
   const browserWay = !signUp && desktop !== undefined;
   // A way in above the form makes the password the second choice.
@@ -224,7 +219,7 @@ export function AuthForm({
         else await finish();
         return;
       }
-      const { error } = signUp
+      const { data, error } = signUp
         ? await authClient.signUp.email({
             name: value.name,
             email: value.email,
@@ -233,6 +228,7 @@ export function AuthForm({
           })
         : await authClient.signIn.email({ email: value.email, password: value.password });
       if (error) fail(errorCodeOf(error));
+      else if (asksForCode(data)) setAskCode(true);
       else await finish();
     },
     // The first field to correct takes the focus, once its message is drawn.
@@ -265,16 +261,41 @@ export function AuthForm({
     </form.Field>
   );
 
-  return (
-    <main className="mx-auto flex min-h-pane w-full max-w-sm flex-col justify-center px-5 py-12">
-      <p className="text-footnote font-semibold text-ink-2">{t("app.name")}</p>
-      <h1 className="mt-1 text-large">{t(text.title)}</h1>
-      {intro || text.intro ? (
-        <p className="mt-2 text-subhead text-ink-2">{intro ?? (text.intro && t(text.intro))}</p>
-      ) : null}
+  if (askCode)
+    return (
+      <CodeScreen
+        onDone={finish}
+        onBack={(problem) => {
+          form.setFieldValue("password", "");
+          setFailure(problem ? { key: problem, at: "form" } : null);
+          setAskCode(false);
+        }}
+      />
+    );
 
+  return (
+    <SignInFrame
+      title={t(text.title)}
+      intro={intro ?? (text.intro && t(text.intro))}
+      onBack={onBack}
+      foot={
+        <>
+          {signUp && !passkeys ? (
+            <p className="text-center text-footnote text-pretty text-ink-2">
+              {t("auth.passkeyNotHere")}
+            </p>
+          ) : null}
+          {!signUp ? (
+            <p className="text-center text-footnote text-pretty text-ink-2">
+              {t("auth.signInHint")}
+            </p>
+          ) : null}
+          {foot}
+        </>
+      }
+    >
       {!signUp && passkeys ? (
-        <div className="mt-8">
+        <div className="space-y-4">
           <Button
             variant="primary"
             size="lg"
@@ -285,19 +306,16 @@ export function AuthForm({
           >
             {passkeyBusy ? t("auth.passkeyWaiting") : t("auth.signInWithPasskey")}
           </Button>
-          {failure?.at === "passkey" ? (
-            <div className="mt-4">
-              <FailureNote failure={failure} />
-            </div>
-          ) : null}
-          <p className="mt-6 text-center text-footnote text-ink-2">{t("auth.orPassword")}</p>
+          {failure?.at === "passkey" ? <FailureNote failure={failure} /> : null}
         </div>
       ) : null}
-      {browserWay ? (
-        <div className="mt-8">
-          <BrowserSignIn bridge={desktop} onSignedIn={finish} />
-          <p className="mt-6 text-center text-footnote text-ink-2">{t("auth.orPassword")}</p>
-        </div>
+      {browserWay ? <BrowserSignIn bridge={desktop} onSignedIn={finish} /> : null}
+      {passwordSecond ? (
+        <p className="my-5 flex items-center gap-3 text-footnote text-ink-2">
+          <span aria-hidden className="h-px flex-1 bg-line" />
+          {t("auth.orPassword")}
+          <span aria-hidden className="h-px flex-1 bg-line" />
+        </p>
       ) : null}
 
       <form
@@ -307,7 +325,7 @@ export function AuthForm({
           event.stopPropagation();
           void form.handleSubmit();
         }}
-        className={passwordSecond ? "mt-4 space-y-4" : "mt-8 space-y-4"}
+        className="space-y-4"
       >
         {askOwnerCode ? (
           <form.Field name="ownerCode">
@@ -369,18 +387,34 @@ export function AuthForm({
             setFailure(null);
             setUsePassword((current) => !current);
           }}
-          className="mx-auto mt-4"
+          className="mx-auto mt-4 flex"
         >
           {t(usePassword ? "auth.usePasskeyInstead" : "auth.usePasswordInstead")}
         </Button>
       ) : null}
-      {signUp && !passkeys ? (
-        <p className="mt-4 text-center text-footnote text-ink-2">{t("auth.passkeyNotHere")}</p>
-      ) : null}
-      {!signUp ? (
-        <p className="mt-6 text-center text-footnote text-ink-2">{t("auth.signInHint")}</p>
-      ) : null}
-    </main>
+    </SignInFrame>
+  );
+}
+
+/** The step after the password of an account with an authenticator app. */
+function CodeScreen({
+  onDone,
+  onBack,
+}: {
+  onDone: () => Promise<void>;
+  /** With a problem when the server wants the password again. */
+  onBack: (problem?: ReturnType<typeof errorKey>) => void;
+}) {
+  const { t } = useTranslation();
+  const step = useCodeStep({ verify: verifySignInCode, onDone, onEnded: onBack });
+  return (
+    <SignInFrame
+      title={t(step.backup ? "auth.code.backupTitle" : "auth.code.title")}
+      intro={t(step.backup ? "auth.code.backupBody" : "auth.code.body")}
+      onBack={() => onBack()}
+    >
+      <CodeForm step={step} signIn />
+    </SignInFrame>
   );
 }
 

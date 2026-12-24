@@ -31,5 +31,18 @@ export const auth: Catalog["auth"] = {
   createAccountWithPassword: "Parolayla hesap oluştur",
   usePasswordInstead: "Bunun yerine parola kullan",
   usePasskeyInstead: "Bunun yerine geçiş anahtarı kullan",
+  code: {
+    title: "Kodunu gir",
+    body: "Doğrulama uygulamanı aç ve bu çalışma alanı için gösterdiği altı rakamı gir.",
+    label: "Altı haneli kod",
+    backupTitle: "Yedek kod gir",
+    backupBody: "Uygulamayı açarken kaydettiğin kodlardan birini kullan. Her kod bir kez çalışır.",
+    backupLabel: "Yedek kod",
+    useBackup: "Yedek kod kullan",
+    useApp: "Doğrulama uygulamasını kullan",
+    trust: "Bu cihazda 30 gün kod sorma",
+    submit: "Devam et",
+    checking: "Kontrol ediliyor…",
+  },
   passkeyNotHere: "Geçiş anahtarı bu adreste çalışmıyor, bu yüzden bu hesap parola kullanır.",
 };

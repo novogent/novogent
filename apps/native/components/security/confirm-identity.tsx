@@ -1,3 +1,4 @@
+import { AuthRefusal, type GivenCode, useCodeStep } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
@@ -8,7 +9,15 @@ import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 
 import { useSession } from "@/lib/session";
-import { type SignInProblem, signInWithBrowser, signInWithPassword } from "@/lib/sign-in";
+import { CodeForm } from "@/components/code-form";
+import {
+  finishSignIn,
+  type HalfSignIn,
+  isHalf,
+  type SignInProblem,
+  signInWithBrowser,
+  signInWithPassword,
+} from "@/lib/sign-in";
 
 import { signInAgain, useNewSignIn } from "./queries";
 
@@ -30,8 +39,31 @@ export function ConfirmIdentity({
   const [busy, setBusy] = useState<"browser" | "password">();
   const [code, setCode] = useState<string>();
   const [problem, setProblem] = useState<SignInProblem | "other">();
+  const [half, setHalf] = useState<HalfSignIn>();
+  const [ended, setEnded] = useState<string>();
   const wait = useRef<AbortController>(null);
   useEffect(() => () => wait.current?.abort(), []);
+
+  const confirmed = () => {
+    setPassword("");
+    onConfirmed?.();
+    reopen();
+  };
+  const step = useCodeStep({
+    verify: async (given: GivenCode) => {
+      if (!half) return;
+      const failed = await signInAgain(workspace, person.id, async () => {
+        await finishSignIn(workspace, half, given);
+        return null;
+      });
+      if (failed) throw new AuthRefusal(undefined);
+    },
+    onDone: confirmed,
+    onEnded: (reason) => {
+      setHalf(undefined);
+      setEnded(t(reason));
+    },
+  });
 
   const run = async (way: "browser" | "password") => {
     if (busy) return;
@@ -39,6 +71,7 @@ export function ConfirmIdentity({
     wait.current = left;
     setBusy(way);
     setProblem(undefined);
+    setEnded(undefined);
     const failed = await signInAgain(workspace, person.id, () =>
       way === "browser"
         ? signInWithBrowser(workspace, setCode, left.signal)
@@ -47,20 +80,20 @@ export function ConfirmIdentity({
     if (left.signal.aborted) return;
     setBusy(undefined);
     setCode(undefined);
-    if (failed) {
-      setProblem(failed);
-      return;
-    }
-    setPassword("");
-    onConfirmed?.();
-    reopen();
+    if (isHalf(failed)) {
+      setPassword("");
+      setHalf(failed);
+    } else if (failed) setProblem(failed);
+    else confirmed();
   };
   const failure =
     problem === "other"
       ? t("phone.settings.otherPerson")
       : problem === "wrongPassword"
         ? t("errors.wrongPassword")
-        : problem && t(`phone.signIn.${problem}`);
+        : problem
+          ? t(`phone.signIn.${problem}`)
+          : ended;
 
   return (
     <Card className="gap-4 p-5">
@@ -69,10 +102,20 @@ export function ConfirmIdentity({
           {t("security.confirm.title")}
         </Text>
         <Text size="subhead" tone="ink-2">
-          {code === undefined ? t("security.confirm.body") : t("phone.signIn.waiting")}
+          {t(
+            half
+              ? step.backup
+                ? "auth.code.backupBody"
+                : "auth.code.body"
+              : code === undefined
+                ? "security.confirm.body"
+                : "phone.signIn.waiting",
+          )}
         </Text>
       </View>
-      {code === undefined ? (
+      {half ? (
+        <CodeForm step={step} signIn />
+      ) : code === undefined ? (
         <>
           <Button
             testID="confirm-browser"

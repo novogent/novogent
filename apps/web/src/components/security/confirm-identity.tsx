@@ -1,13 +1,15 @@
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
-import { errorCodeOf, errorKey, useRefreshAuth } from "@novogent/core/queries";
+import { errorCodeOf, errorKey, useCodeStep, useRefreshAuth } from "@novogent/core/queries";
 import { KeyRound } from "lucide-react";
 import { useState } from "react";
 
-import { noteLanguageOf, syncDevice } from "@/components/notifications/device";
-import { authClient } from "@/lib/auth-client";
+import { CodeForm } from "@/components/code-form";
+import { asksForCode, authClient } from "@/lib/auth-client";
 import { passkeysWorkHere } from "@/lib/passkeys";
+
+import { useNewSignIn, verifySignInCode } from "./queries";
 
 /**
  * Asks the person to sign in again, in place, before they manage passkeys, the password and
@@ -17,35 +19,54 @@ import { passkeysWorkHere } from "@/lib/passkeys";
 export function ConfirmIdentity({
   email,
   oldToken,
+  bare = false,
   onConfirmed,
 }: {
   email: string;
   oldToken: string | null;
+  /** Without a card of its own, on a page that is one. */
+  bare?: boolean;
   onConfirmed?: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const newSignIn = useNewSignIn();
   const refresh = useRefreshAuth();
   const [passkeys] = useState(passkeysWorkHere);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ReturnType<typeof errorKey> | null>(null);
+  const [askCode, setAskCode] = useState(false);
 
   const confirmed = async () => {
     // This browser's notifications belong to the old sign-in: move them to the new one before
     // closing it, or closing it would forget this browser.
-    await syncDevice(noteLanguageOf(i18n.language), t("notifications.settings.unknownDevice"));
+    await newSignIn();
     if (oldToken) await authClient.revokeSession({ token: oldToken }).catch(() => undefined);
     await refresh();
     onConfirmed?.();
   };
 
-  const run = async (signIn: () => Promise<{ error: object | null }>) => {
+  const step = useCodeStep({
+    verify: verifySignInCode,
+    onDone: confirmed,
+    onEnded: (problem) => {
+      setFailure(problem);
+      setAskCode(false);
+    },
+  });
+
+  const run = async (signIn: () => Promise<{ data?: object | null; error: object | null }>) => {
     setFailure(null);
     setBusy(true);
-    const { error } = await signIn();
+    const { data, error } = await signIn();
     setBusy(false);
     if (!error) {
       setPassword("");
+      if (asksForCode(data ?? null)) {
+        setAskCode(true);
+        return;
+      }
+      authClient.$store.notify("$sessionSignal");
       await confirmed();
       return;
     }
@@ -55,14 +76,26 @@ export function ConfirmIdentity({
   };
 
   return (
-    <section aria-labelledby="confirm-identity" className="space-y-4 card p-5">
+    <section
+      aria-labelledby="confirm-identity"
+      className={bare ? "space-y-4" : "space-y-4 card p-5"}
+    >
       <div className="space-y-1">
         <h2 id="confirm-identity" className="text-body font-semibold">
           {t("security.confirm.title")}
         </h2>
-        <p className="text-subhead text-pretty text-ink-2">{t("security.confirm.body")}</p>
+        <p className="text-subhead text-pretty text-ink-2">
+          {t(
+            !askCode
+              ? "security.confirm.body"
+              : step.backup
+                ? "auth.code.backupBody"
+                : "auth.code.body",
+          )}
+        </p>
       </div>
-      {passkeys ? (
+      {askCode ? <CodeForm step={step} signIn /> : null}
+      {passkeys && !askCode ? (
         <Button
           variant="primary"
           size="lg"
@@ -74,10 +107,16 @@ export function ConfirmIdentity({
         </Button>
       ) : null}
       <form
+        hidden={askCode}
         className="space-y-3"
         onSubmit={(event) => {
           event.preventDefault();
-          if (password) void run(() => authClient.signIn.email({ email, password }));
+          if (!password) return;
+          // While the code is asked for this browser has no session, which the pages around this one
+          // would take for a sign-out: they learn of the new session once there is one.
+          void run(() =>
+            authClient.signIn.email({ email, password, fetchOptions: { disableSignal: true } }),
+          );
         }}
       >
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />

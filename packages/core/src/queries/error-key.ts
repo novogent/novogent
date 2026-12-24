@@ -28,6 +28,12 @@ const OTHER_KEYS = {
   ERROR_PASSTHROUGH_SEE_CAUSE_PROPERTY: "errors.passkeyCancelled",
   SIGN_UP_TICKET_INVALID: "errors.signUpExpired",
   SESSION_NOT_FRESH: "errors.sessionNotFresh",
+  INVALID_CODE: "errors.wrongCode",
+  INVALID_BACKUP_CODE: "errors.wrongBackupCode",
+  INVALID_TWO_FACTOR_COOKIE: "errors.codeExpired",
+  TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE: "errors.codeTries",
+  ACCOUNT_TEMPORARILY_LOCKED: "errors.codeLocked",
+  TOO_MANY_REQUESTS: "errors.tooMany",
   PASSKEY_NOT_FOUND: "errors.passkeyNotRecognized",
   AUTHENTICATION_FAILED: "errors.passkeyNotRecognized",
   ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED: "errors.passkeyExists",
@@ -53,5 +59,7 @@ export function errorKey(code: unknown): (typeof KEYS)[keyof typeof KEYS] | "err
 export function errorCodeOf(error: unknown): string | undefined {
   if (typeof error !== "object" || !error) return undefined;
   const code: unknown = Reflect.get(error, "code");
-  return typeof code === "string" ? code : undefined;
+  if (typeof code === "string") return code;
+  // better-auth's own limit answers with a status alone.
+  return Reflect.get(error, "status") === 429 ? "TOO_MANY_REQUESTS" : undefined;
 }

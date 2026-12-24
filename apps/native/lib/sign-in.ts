@@ -3,6 +3,7 @@ import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { cookieAfter, cookieHeader } from "@novogent/core/cookies";
 import type { Pairing } from "@novogent/core/pairing-link";
+import { AuthRefusal, errorCodeOf, type GivenCode } from "@novogent/core/queries";
 import { fetch } from "expo/fetch";
 import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
@@ -107,6 +108,19 @@ export async function readAddresses({ id, origin }: Workspace): Promise<void> {
   if (told.success) keepServer(id, told.data);
 }
 
+/** The refusal an answer carries, with its code. */
+export const refusalOf = ({ status, body }: Answer) =>
+  new AuthRefusal(errorCodeOf({ ...body, status }));
+
+/** A right password whose account also asks for its authenticator app's code. */
+export interface HalfSignIn {
+  /** The cookies by which the server knows it again, kept nowhere but here. */
+  half: string;
+}
+
+export const isHalf = (outcome: string | HalfSignIn | null): outcome is HalfSignIn =>
+  typeof outcome === "object" && outcome !== null;
+
 export type SignInProblem = "wrongPassword" | "tooMany" | "denied" | "expired" | "failed";
 /** Null for a sign-in that worked. */
 type Outcome = Promise<SignInProblem | null>;
@@ -114,16 +128,33 @@ type Outcome = Promise<SignInProblem | null>;
 export async function signInWithPassword(
   { id, origin }: Workspace,
   given: { email: string; password: string },
-): Outcome {
+): Promise<SignInProblem | HalfSignIn | null> {
   try {
     const { ok, status, body, cookie } = await ask(origin, "/sign-in/email", "", given);
     if (status === 429) return "tooMany";
     if (!ok) return body?.code === "INVALID_EMAIL_OR_PASSWORD" ? "wrongPassword" : "failed";
+    if (body?.twoFactorRedirect === true) return { half: cookie };
     await startSession(id, cookie);
     return null;
   } catch {
     return "failed";
   }
+}
+
+/** Finishes a half sign-in with the app's code or a backup code; a refusal throws. */
+export async function finishSignIn(
+  { id, origin }: Workspace,
+  { half }: HalfSignIn,
+  { backup, code }: GivenCode,
+): Promise<void> {
+  const answer = await ask(
+    origin,
+    backup ? "/two-factor/verify-backup-code" : "/two-factor/verify-totp",
+    half,
+    { code },
+  );
+  if (!answer.ok) throw refusalOf(answer);
+  await startSession(id, answer.cookie);
 }
 
 const codeSchema = z.object({

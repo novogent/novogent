@@ -4,6 +4,7 @@ import { ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { useQuery } from "@tanstack/react-query";
 
 import { LockSwitch } from "@/components/lock-switch";
+import { AuthenticatorSection } from "@/components/security/authenticator";
 import { ConfirmIdentity } from "@/components/security/confirm-identity";
 import { DevicesSection } from "@/components/security/devices";
 import { PairPhoneSection } from "@/components/security/pair-phone";
@@ -39,6 +40,7 @@ export default function Security() {
         <>
           <PasskeysSection />
           <PasswordSection email={person.email} />
+          <AuthenticatorSection email={person.email} />
           <PairPhoneSection devices={devices.data} />
           <DevicesSection devices={devices.data} current={current.data ?? null} />
         </>

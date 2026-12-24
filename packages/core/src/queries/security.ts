@@ -38,6 +38,12 @@ export interface PairingCode {
   expiresAt: Date | null;
 }
 
+/** The `otpauth:` address an authenticator app reads, and the codes for when the app is lost. */
+export interface AuthenticatorSetup {
+  uri: string;
+  backupCodes: string[];
+}
+
 /**
  * The auth server's calls about the person's own sign-in, which each app makes with its own client.
  * A refusal throws `AuthRefusal`.
@@ -53,6 +59,16 @@ export interface AuthCalls {
   /** Sets the fallback password of an account that has none. */
   setPassword: (next: string) => Promise<unknown>;
   pairingCode: () => Promise<PairingCode>;
+  /** Whether a password sign-in also asks for an authenticator app's code. */
+  authenticator: () => Promise<boolean>;
+  /** Prepares an app under `issuer`. Nothing asks for its codes before `finishAuthenticator`. */
+  startAuthenticator: (given: { password: string; issuer: string }) => Promise<AuthenticatorSetup>;
+  /** Turns it on with the app's first code. The server replaces this device's sign-in. */
+  finishAuthenticator: (code: string) => Promise<unknown>;
+  /** Turns it off. The server replaces this device's sign-in. */
+  stopAuthenticator: (password: string) => Promise<unknown>;
+  /** New backup codes in place of the old ones. */
+  newBackupCodes: (password: string) => Promise<string[]>;
 }
 
 /** Every auth query sits under this key, so a new sign-in refreshes them together. */
@@ -79,7 +95,7 @@ function useAuthPasskeys(calls: AuthCalls) {
 }
 
 /** Whether the account has a password, the fallback to its passkeys. */
-function useAuthHasPassword(calls: AuthCalls) {
+export function useAuthHasPassword(calls: AuthCalls) {
   return useQuery({
     queryKey: [...AUTH_KEY, "accounts"],
     queryFn: async () =>

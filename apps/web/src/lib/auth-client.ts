@@ -1,5 +1,5 @@
 import { passkeyClient } from "@better-auth/passkey/client";
-import { deviceAuthorizationClient } from "better-auth/client/plugins";
+import { deviceAuthorizationClient, twoFactorClient } from "better-auth/client/plugins";
 import { createAuthClient } from "better-auth/react";
 
 import { SERVER_URL } from "./server-url";
@@ -39,5 +39,9 @@ export async function replacePasskeyChallenges(): Promise<void> {
 export const authClient = createAuthClient({
   baseURL: SERVER_URL,
   fetchOptions: { customFetchImpl: trackedFetch },
-  plugins: [passkeyClient(), deviceAuthorizationClient()],
+  plugins: [passkeyClient(), deviceAuthorizationClient(), twoFactorClient()],
 });
+
+/** Whether the password was right and the account's authenticator app is asked for its code next. */
+export const asksForCode = (answer: object | null): boolean =>
+  answer !== null && Reflect.get(answer, "twoFactorRedirect") === true;

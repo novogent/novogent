@@ -1,10 +1,8 @@
 import { hostOf, isAllowedOrigin } from "@novogent/core/server-address";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
-import { Text } from "@novogent/ui-native/components/text";
 import { type Href, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import { View } from "react-native";
 
 import { StartPage } from "@/components/start-page";
 import type { Path } from "@/lib/go";
@@ -28,39 +26,27 @@ export default function Link() {
     if (workspaceAt(server).open !== known) chooseWorkspace(known);
     leave(linkedPage(to) ?? "/");
   }, [known, server, to]);
-  if (known)
-    return (
-      <StartPage>
-        <Text accessibilityLiveRegion="polite" tone="ink-2">
-          {t("desktop.setup.connecting")}
-        </Text>
-      </StartPage>
-    );
+  if (known) return <StartPage intro={t("desktop.setup.connecting")} />;
   const host = isAllowedOrigin(server) ? hostOf(server) : "";
   return (
-    <StartPage>
-      <View className="gap-2">
-        <Text testID="link-unknown" accessibilityRole="header" size="large">
-          {t("phone.groups.link.title")}
-        </Text>
-        <Text tone="ink-2">{t("phone.groups.link.body", { host })}</Text>
-      </View>
-      <View className="gap-3">
-        <Button
-          testID="link-add"
-          variant="primary"
-          size="lg"
-          onPress={() => {
-            closeWorkspace();
-            leave("/");
-          }}
-        >
-          {t("shell.companies.add")}
-        </Button>
-        <Button testID="link-home" size="lg" onPress={() => leave("/")}>
-          {t("phone.notFound.home")}
-        </Button>
-      </View>
+    <StartPage
+      title={t("phone.groups.link.title")}
+      titleId="link-unknown"
+      intro={t("phone.groups.link.body", { host })}
+      onBack={() => leave("/")}
+      backId="link-home"
+    >
+      <Button
+        testID="link-add"
+        variant="primary"
+        size="lg"
+        onPress={() => {
+          closeWorkspace();
+          leave("/");
+        }}
+      >
+        {t("shell.companies.add")}
+      </Button>
     </StartPage>
   );
 }

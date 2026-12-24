@@ -87,6 +87,7 @@ export * from "./routines-forms.ts";
 export * from "./rules.ts";
 export * from "./section-actions.ts";
 export * from "./security.ts";
+export * from "./two-factor.ts";
 export * from "./server.ts";
 export * from "./server-hermes.ts";
 export * from "./server-machines.ts";
