@@ -216,12 +216,12 @@ export function stagedPath(
 }
 
 /**
- * Refuses words that would have Hermes read the working folder into a message: only an owner
- * browses it, and a name typed there can be a file from anybody's conversation.
+ * Refuses words that would have Hermes read the working folder into a message: only whoever
+ * may use it does, and a name typed there can be a file from anybody's conversation.
  */
 export function refuseTypedFiles(access: Access, text: string): void {
-  if (!access.owner && BotConnection.words.namesFolderFiles(text))
+  if (!access.allows("files") && BotConnection.words.namesFolderFiles(text))
     throw new ORPCError("FORBIDDEN", {
-      message: "Only an owner names files of the working folder in a message. Attach the file.",
+      message: "You may not use the working folder, so attach the file instead of naming it.",
     });
 }

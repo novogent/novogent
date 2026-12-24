@@ -8,6 +8,7 @@ const ACCESS_KEYS = {
   INVITATION_USED: "errors.invitationUsed",
   INVITATION_REVOKED: "errors.invitationRevoked",
   OWNER_CODE_INVALID: "errors.ownerCodeInvalid",
+  ACCOUNT_CLOSED: "errors.accountClosed",
 } as const satisfies Record<AccessErrorCode, string>;
 
 /** better-auth's own codes the sign-in and sign-up forms meet, and the API's other refusals. */

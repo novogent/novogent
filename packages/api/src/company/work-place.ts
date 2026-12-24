@@ -31,7 +31,7 @@ export const WORK_PLACE = "workPlace";
 
 const isOwn = (value: WorkPlaceValue) => value === "one";
 /** The places for commands on the workspace's own computer; Hermes's plugin checks a container's. */
-const OWN_PLACES: ReadonlySet<string> = new Set(["local", "docker"]);
+export const OWN_PLACES: ReadonlySet<string> = new Set(["local", "docker"]);
 
 /** The workspace's own rule; `standingWorkPlace` adds what its Hermes holds. */
 export async function readWorkPlace(db: Reader): Promise<Omit<WorkPlace, "others" | "onHermes">> {

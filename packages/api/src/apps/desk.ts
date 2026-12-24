@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { extname } from "node:path";
 
 import type { Database } from "@novogent/db";
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import {
   appFile,
@@ -551,6 +552,7 @@ export class AppDesk extends CompanyDesk {
     const all = await this.db
       .select({ id: user.id, name: user.name })
       .from(user)
+      .where(openAccount)
       .orderBy(asc(user.name), asc(user.id));
     return {
       person: all.find((one) => one.id === audience.person) ?? null,

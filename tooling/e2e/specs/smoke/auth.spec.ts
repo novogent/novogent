@@ -126,8 +126,8 @@ test.describe("signed out", () => {
         .first()
         .click();
       await expect(
-        page.locator('a[href="/invitations"]').filter({ visible: true }),
-        "the superadmin finds the invitations in Settings",
+        page.locator('a[href="/people"]').filter({ visible: true }),
+        "the superadmin finds People in Settings",
       ).toBeVisible();
       expect(await takesOwnerSignUp(stack)).toBe(false);
 

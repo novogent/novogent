@@ -123,7 +123,8 @@ export function rosterFor(
     sections: access.owner ? roster.sections : roster.sections.filter(({ id }) => filed.has(id)),
     canSort: access.owner && roster.canSort,
     primaryId,
-    canMake: access.owner,
+    canMake: access.allows("makeBots"),
+    owner: access.owner,
   };
 }
 
@@ -257,6 +258,16 @@ export const seesRaised = (
   viewer: string | null,
 ): boolean => seesDecision(access, { bot: botId, cardId: taskId, forUser }, viewer);
 
+/** What a Bot tells the people who use it, beside the person a note names. */
+const OF_USE: ReadonlySet<NoteFact["kind"]> = new Set([
+  "takeover",
+  "routine",
+  "routineFailed",
+  "decision",
+  "review",
+  "card",
+]);
+
 /**
  * Whether a note may tell the person `fact`, by the right that opens what it is about. What a Bot
  * writes or asks in a conversation is for whoever reads that conversation: `own` is what the person
@@ -272,6 +283,7 @@ export function hearsOf(
   if (fact.kind === "rule" || fact.kind === "rulesWaiting")
     return fact.forOwner ? access.owner : fact.forUser === access.person?.id;
   if ("forUser" in fact && fact.forUser !== access.person?.id) return false;
+  if (OF_USE.has(fact.kind) && !access.uses(fact.botId)) return false;
   if ("onCard" in fact && !access.may(fact.botId, "assign")) return false;
   switch (fact.kind) {
     case "ruleSettled":
@@ -350,19 +362,27 @@ function monthFor(access: Access, month: BudgetMonth): BudgetMonth {
   };
 }
 
-/** The budget as the caller may read it: all of it for an owner, else the Bots they see. */
+/**
+ * The budget as the caller may read it: all of it for an owner, else the Bots they see, with the
+ * company's own total for whoever may change the budgets.
+ */
 export function budgetFor(access: Access, state: BudgetState): BudgetState {
   if (access.owner) return state;
+  const whole = (month: BudgetMonth) =>
+    access.allows("budget")
+      ? { spent: month.spent, memorySpent: month.memorySpent, appsSpent: month.appsSpent }
+      : {};
   return {
     ...state,
     ...monthFor(access, state),
+    ...whole(state),
     rules: state.rules.filter(
       ({ botId, team }) =>
         (botId === null || access.sees(botId)) && (team === null || access.seesMember(team)),
     ),
     missing: state.missing.filter((botId) => access.sees(botId)),
     delivery: state.delivery.filter(({ botId }) => access.sees(botId)),
-    previous: state.previous && monthFor(access, state.previous),
+    previous: state.previous && { ...monthFor(access, state.previous), ...whole(state.previous) },
   };
 }
 

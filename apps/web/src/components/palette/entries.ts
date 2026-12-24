@@ -44,7 +44,7 @@ const PAGE_ICONS: Record<PalettePage, LucideIcon> = {
   localModels: HardDrive,
   server: Server,
   about: Info,
-  invitations: Users,
+  people: Users,
   company: Building2,
   policy: ScrollText,
   rules: NotebookPen,

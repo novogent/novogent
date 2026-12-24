@@ -471,7 +471,11 @@ export async function discoverActions(
   return findActions(args, ({ name, access: asks }) => {
     const policy = policyNamed(name);
     if (!access || !policy) return NO_RIGHT;
-    if ((asks === "owner" || policy.rule === "owner") && !access.owner) {
+    const lacks =
+      policy.rule === "permitted"
+        ? !access.allows(policy.permission)
+        : (asks === "owner" || policy.rule === "owner") && !access.owner;
+    if (lacks) {
       if (allowed.has(name)) return null;
       return access.away ? FROM_AWAY : OWNERS_ONLY;
     }

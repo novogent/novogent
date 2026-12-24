@@ -62,8 +62,6 @@ export const phone: Catalog["phone"] = {
     shareNamed: "{{name}}: kaydet ya da paylaş",
     openElsewhere: "Başka uygulamada aç",
     noApp: "Bu telefonda {{name}} dosyasını açan bir uygulama yok.",
-    ownerOnly:
-      "Dosyalar sayfasını yalnızca çalışma alanının sahibi açar. Bir Bot’un senin için hazırladıkları onunla olan sohbetinde durur.",
     refused: "Bu dosyayı açma iznin yok.",
     options: "Filtrele ve sırala",
     seek: "{{name}} içindeki yer",

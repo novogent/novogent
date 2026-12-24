@@ -34,13 +34,13 @@ export async function forgetHookSecret(
 
 /**
  * The routines somebody who is no owner can still start from outside, because they know the
- * webhook's secret, however they stopped being an owner.
+ * webhook's secret, however they stopped being an owner, a closed account included.
  */
 export function hookSecretsLeft(db: Database): Promise<RoutineRef[]> {
   return db
     .select({ botId: routineHookSecret.botId, routineId: routineHookSecret.routineId })
     .from(routineHookSecret)
     .innerJoin(user, eq(user.id, routineHookSecret.knownBy))
-    .where(sql`${user.superadmin} is not true`)
+    .where(sql`${user.superadmin} is not true or ${user.closedAt} is not null`)
     .orderBy(asc(routineHookSecret.botId), asc(routineHookSecret.routineId));
 }

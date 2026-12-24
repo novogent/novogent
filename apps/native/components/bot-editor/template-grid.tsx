@@ -32,6 +32,7 @@ export function TemplateGrid({
   onScratch,
   onImport,
   importing,
+  owner = true,
 }: {
   /** The ready-made Bots; undefined while they load. */
   roles: readonly RoleSummary[] | undefined;
@@ -45,6 +46,8 @@ export function TemplateGrid({
   onScratch: () => void;
   onImport: () => void;
   importing: boolean;
+  /** Only an owner starts from a ready-made Bot, a file or a link; anyone else by chat or blank. */
+  owner?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -70,7 +73,7 @@ export function TemplateGrid({
         </Pressable>
       ) : null}
 
-      {failed ? (
+      {!owner ? null : failed ? (
         <LoadError message={t("botEditor.readyFailed")} onRetry={onRetry} />
       ) : roles === undefined ? (
         <View
@@ -125,21 +128,25 @@ export function TemplateGrid({
           opens
           onPress={onScratch}
         />
-        <Row
-          testID="import-bot"
-          leading={<Tile icon={Import} />}
-          title={t("botEditor.import")}
-          subtitle={t("botEditor.importHint")}
-          disabled={importing}
-          onPress={onImport}
-        />
-        <Row
-          testID="from-link"
-          leading={<Tile icon={Link2} />}
-          title={t("botEditor.fromLink.entry")}
-          opens
-          onPress={() => go("/bots/from-link")}
-        />
+        {owner ? (
+          <>
+            <Row
+              testID="import-bot"
+              leading={<Tile icon={Import} />}
+              title={t("botEditor.import")}
+              subtitle={t("botEditor.importHint")}
+              disabled={importing}
+              onPress={onImport}
+            />
+            <Row
+              testID="from-link"
+              leading={<Tile icon={Link2} />}
+              title={t("botEditor.fromLink.entry")}
+              opens
+              onPress={() => go("/bots/from-link")}
+            />
+          </>
+        ) : null}
       </ListGroup>
     </View>
   );

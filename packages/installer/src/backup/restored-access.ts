@@ -6,6 +6,15 @@ import type { ClosedSenders } from "./restored-senders";
 
 const RIGHTS = ["message", "share", "assign", "manage"] as const;
 const PARTS = ["computer", "accounts", "files"] as const;
+/** What a person may do in the company beside their Bots, by its column. */
+const PERMISSIONS = {
+  makeBots: "can_make_bots",
+  files: "can_use_files",
+  budget: "can_set_budget",
+  invite: "can_invite",
+} as const;
+type Permission = keyof typeof PERMISSIONS;
+const PERMISSION_NAMES = Object.keys(PERMISSIONS) as Permission[];
 type Row = Record<string, unknown>;
 type Rights = Record<(typeof RIGHTS)[number], boolean>;
 
@@ -13,8 +22,8 @@ const flags = <Name extends string>(names: readonly Name[], of: (name: Name) => 
   Object.fromEntries(names.map((name) => [name, of(name)])) as Record<Name, boolean>;
 
 /**
- * Closes, in the isolated copy a restore puts in place, access to Bots that ended after the backup
- * was made. What the company being replaced still gives stays, and each closed right or link is an
+ * Closes, in the isolated copy a restore puts in place, access to Bots and permissions that ended
+ * after the backup was made. What the company being replaced still gives stays, and each closed right or link is an
  * audit entry of its own. On a computer that does not hold that company nobody can tell what ended,
  * so only the owners keep their Bots, and one entry gives everything back at once. Returns whether
  * the replaced company could say what ended.
@@ -97,6 +106,12 @@ const grantsOf = (db: DatabaseSync) =>
     botId: String(row.bot_id),
     rights: flags(RIGHTS, (right) => row[`can_${right}`] === 1),
   }));
+const permissionsOf = (row: Row | undefined) =>
+  flags(PERMISSION_NAMES, (name) => row?.[PERMISSIONS[name]] === 1);
+const permitted = (db: DatabaseSync) =>
+  (db.prepare("SELECT * FROM main.person_permission").all() as Row[])
+    .map((row) => ({ userId: String(row.user_id), permissions: permissionsOf(row) }))
+    .filter(({ permissions }) => PERMISSION_NAMES.some((name) => permissions[name]));
 const linksOf = (db: DatabaseSync) =>
   (db.prepare("SELECT from_bot, to_bot FROM main.bot_link").all() as Row[]).map((row) => ({
     from: String(row.from_bot),
@@ -134,8 +149,13 @@ function writer(db: DatabaseSync) {
   const reader = db.prepare("INSERT INTO main.app_reader (app, user_id) VALUES (?, ?)");
   const end = db.prepare(`UPDATE main.shared_conversation_person SET ended_at = ?, ended_by = ?
     WHERE conversation = ? AND user_id = ?`);
+  const permit = db.prepare(`UPDATE main.person_permission SET can_make_bots = ?, can_use_files = ?,
+    can_set_budget = ?, can_invite = ?, updated_at = ? WHERE user_id = ?`);
   const now = Date.now();
   return {
+    permit(userId: string, { makeBots, files, budget, invite }: Record<Permission, boolean>) {
+      permit.run(...[makeBots, files, budget, invite].map(Number), now, userId);
+    },
     grant(userId: string, botId: string, rights: Rights) {
       if (RIGHTS.some((right) => rights[right]))
         set.run(...RIGHTS.map((right) => Number(rights[right])), now, userId, botId);
@@ -164,6 +184,14 @@ function closeEndedSince(db: DatabaseSync): void {
     if (RIGHTS.every((right) => before[right] === after[right])) continue;
     write.grant(userId, botId, after);
     record("botAccess", `${botId}:${userId}`, before, after);
+  }
+  const permittedNow = db.prepare("SELECT * FROM live.person_permission WHERE user_id = ?");
+  for (const { userId, permissions: before } of permitted(db)) {
+    const live = permissionsOf(permittedNow.get(userId) as Row | undefined);
+    const after = flags(PERMISSION_NAMES, (name) => before[name] && live[name]);
+    if (PERMISSION_NAMES.every((name) => before[name] === after[name])) continue;
+    write.permit(userId, after);
+    record("permissions", userId, before, after);
   }
   const linkNow = db.prepare("SELECT 1 FROM live.bot_link WHERE from_bot = ? AND to_bot = ?");
   for (const { from, to } of linksOf(db)) {
@@ -228,6 +256,7 @@ function closeUnconfirmed(db: DatabaseSync): void {
   const primaries = (db.prepare("SELECT user_id, bot_id FROM main.primary_bot").all() as Row[])
     .map((row) => ({ userId: String(row.user_id), botId: String(row.bot_id) }))
     .filter(({ userId }) => !owners.has(userId));
+  const permissions = permitted(db).filter(({ userId }) => !owners.has(userId));
   const links = linksOf(db);
   const all = partsOf(db);
   const open = new Set(
@@ -238,10 +267,15 @@ function closeUnconfirmed(db: DatabaseSync): void {
   const apps = audiencesOf(db, "main").flatMap(({ app, everyone, people }) =>
     everyone || people.some((id) => !owners.has(id)) ? [{ app, everyone, people }] : [],
   );
-  if (grants.length + links.length + parts.length + apps.length === 0) return;
+  if (grants.length + permissions.length + links.length + parts.length + apps.length === 0) return;
   const write = writer(db);
   const none = flags(RIGHTS, () => false);
   for (const { userId, botId } of grants) write.grant(userId, botId, none);
+  for (const { userId } of permissions)
+    write.permit(
+      userId,
+      flags(PERMISSION_NAMES, () => false),
+    );
   for (const { from, to } of links) write.unlink(from, to);
   for (const { conversation, userId } of parts) write.endPart(conversation, userId, null);
   for (const { app, people: named } of apps)
@@ -250,7 +284,12 @@ function closeUnconfirmed(db: DatabaseSync): void {
       false,
       named.filter((id) => owners.has(id)),
     );
-  recorder(db)("restoredAccess", "company", { grants, primaries, links, parts, apps }, null);
+  recorder(db)(
+    "restoredAccess",
+    "company",
+    { grants, permissions, primaries, links, parts, apps },
+    null,
+  );
 }
 
 /** No row means nobody turned a part off, so a part turned off since is read from the live one. */

@@ -121,7 +121,13 @@ export interface HalfSignIn {
 export const isHalf = (outcome: string | HalfSignIn | null): outcome is HalfSignIn =>
   typeof outcome === "object" && outcome !== null;
 
-export type SignInProblem = "wrongPassword" | "tooMany" | "denied" | "expired" | "failed";
+export type SignInProblem =
+  | "wrongPassword"
+  | "accountClosed"
+  | "tooMany"
+  | "denied"
+  | "expired"
+  | "failed";
 /** Null for a sign-in that worked. */
 type Outcome = Promise<SignInProblem | null>;
 
@@ -132,6 +138,7 @@ export async function signInWithPassword(
   try {
     const { ok, status, body, cookie } = await ask(origin, "/sign-in/email", "", given);
     if (status === 429) return "tooMany";
+    if (body?.code === "ACCOUNT_CLOSED") return "accountClosed";
     if (!ok) return body?.code === "INVALID_EMAIL_OR_PASSWORD" ? "wrongPassword" : "failed";
     if (body?.twoFactorRedirect === true) return { half: cookie };
     await startSession(id, cookie);

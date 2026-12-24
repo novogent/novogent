@@ -45,11 +45,11 @@ function checkSnapshot(db: DatabaseSync) {
   if (db.prepare(UNBOUND_BOT).get()) throw new Error("The backup contains unbound Bot references");
   // Resolve the columns needed to invalidate grants before any restore can start.
   db.prepare(`
-    SELECT user.superadmin, account.user_id, passkey.user_id, session.user_id,
+    SELECT user.superadmin, user.closed_at, person_permission.can_make_bots, account.user_id, passkey.user_id, session.user_id,
            device_code.id, verification.id, invitation.used_at, invitation.revoked_at,
            template_share.stopped_at, hermes_peer.credential_digest, hermes_peer.paused,
            hermes_directory.installation_id
-    FROM user, account, passkey, session, device_code, verification, invitation,
+    FROM user, person_permission, account, passkey, session, device_code, verification, invitation,
          template_share, hermes_peer, hermes_directory LIMIT 0
   `);
   // The shipped database has no triggers. A snapshot cannot supply code for the reset.
@@ -137,7 +137,11 @@ export function recoveryLedger(databaseFile: string): RecoveryHome[] {
 // Compare the binding interval, since restoring a verified primary changes its directory proofs.
 // A missing skill choice can grant access again when the default for new Bots is on.
 const trustColumns = [
-  ["id, email, email_verified, coalesce(superadmin, 0), coalesce(two_factor_enabled, 0)", "user"],
+  [
+    `id, email, email_verified, coalesce(superadmin, 0), coalesce(two_factor_enabled, 0),
+      closed_at IS NULL`,
+    "user",
+  ],
   ["id, user_id, account_id, provider_id, password", "account"],
   ["id, user_id, public_key, credential_id, counter", "passkey"],
   ["id, user_id, secret, backup_codes", "two_factor WHERE verified = 1"],

@@ -17,6 +17,8 @@ import { bindingOf, botIdOf } from "./identity";
 import { bindTestProfiles } from "./identity.fixtures";
 import { askTeammate } from "./teammates";
 import { writeLinkIn } from "@novogent/auth/bot-access";
+import { user } from "@novogent/db/schema/auth";
+import { eq } from "drizzle-orm";
 import { testGrant, testPerson } from "../access/access.fixtures";
 import { executePlugin } from "./channel";
 import { standingPassedOn, turnCaller } from "./origin";
@@ -275,6 +277,7 @@ test("an asked Bot works for the person behind the question until it has answere
     await begin("cem", submission);
     assert.equal((await caller("cem")).work, undefined);
     // Somebody who may not give Bora work gives it none this way.
+    await db.update(user).set({ superadmin: null }).where(eq(user.id, "olga"));
     await testGrant(db, "olga", idOf("bora"), "message");
     assert.deepEqual(await caller("bora"), own);
     assert.match(errorOf(await act("bora", "publish_report", REPORT)), /Nobody's request/);

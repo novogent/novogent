@@ -1,5 +1,6 @@
 import type { Database } from "@novogent/db";
 import { userAppearance } from "@novogent/db/schema/appearance";
+import { openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { languages, loadFixedT, type Language } from "@novogent/i18n/catalog";
 import { eq } from "drizzle-orm";
@@ -34,7 +35,7 @@ async function owners(db: Database, fallback: Language) {
     .select({ id: user.id, language: userAppearance.language })
     .from(user)
     .leftJoin(userAppearance, eq(userAppearance.userId, user.id))
-    .where(eq(user.superadmin, true));
+    .where(openOwner);
   return Promise.all(
     rows.map(async ({ id, language }) => ({
       id,

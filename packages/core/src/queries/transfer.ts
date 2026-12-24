@@ -1,5 +1,4 @@
 import type { AppRouterClient } from "@novogent/api/routers/index";
-import type { OrgMember } from "@novogent/api/schemas/organization";
 import {
   type SettingsChoices,
   settingsChoicesSchema,
@@ -171,45 +170,6 @@ export function useBotExport(name: string, give: GiveFile) {
     mutationFn: give,
     onError: () => tell({ tone: "error", text: t("transfer.bots.exportFailed", { name }) }),
   });
-}
-
-/** The people of the company and which of them own it. */
-export function useOwners() {
-  const { orpc } = useApi();
-  const chart = useQuery({ ...orpc.organization.chart.queryOptions(), ...quietly });
-  const people = chart.data?.members.filter((member) => member.kind === "person") ?? [];
-  return { failed: chart.isError, people, owners: people.filter((person) => person.superadmin) };
-}
-
-/** Makes a person an owner, or takes that away; the last owner stays one. */
-export function useOwnerSwitch(person: OrgMember) {
-  const { t } = useTranslation();
-  const { client, tell } = useApi();
-  const queryClient = useQueryClient();
-  const set = useMutation({
-    mutationFn: (next: boolean) => client.transfer.setOwner({ userId: person.ref, owner: next }),
-    onSuccess: (_, next) => {
-      tell({
-        text: t(next ? "transfer.owner.made" : "transfer.owner.removed", { name: person.name }),
-      });
-      // Whoever stepped down is a member from now on; every screen rereads what it may do.
-      void queryClient.invalidateQueries();
-    },
-    onError: (error) =>
-      tell({
-        tone: "error",
-        text: t(
-          error instanceof ORPCError && error.code === "LAST_OWNER"
-            ? "transfer.owner.last"
-            : "transfer.owner.failed",
-        ),
-      }),
-  });
-  return {
-    checked: set.isPending ? set.variables : person.superadmin,
-    busy: set.isPending,
-    set: (next: boolean) => set.mutate(next),
-  };
 }
 
 /**

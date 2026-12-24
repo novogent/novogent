@@ -54,7 +54,7 @@ const write = { kind: "memory", id: "01234567", apply: true };
 
 /** Each action with an input that is valid, and the page its refusal names. */
 const refusals = (): [action: string, input: Record<string, unknown>, page: string][] => [
-  ["invitations.create", {}, "/invitations"],
+  ["invitations.create", {}, "/people"],
   ["remoteAccess.change", { kind: "lan" }, "/settings/remote-access"],
   ["accounts.saveServer", modelServer, "/settings/models"],
   ["connections.addByAddress", { botId, ...address }, `/bots/${botId}/connections`],

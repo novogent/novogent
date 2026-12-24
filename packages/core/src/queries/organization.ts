@@ -29,6 +29,8 @@ export const CHART_SUBJECTS = [
   "member",
   "handover",
   "owner",
+  "permissions",
+  "account",
   "botAccess",
   "botLink",
   "botReach",

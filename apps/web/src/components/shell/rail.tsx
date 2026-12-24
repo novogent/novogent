@@ -116,7 +116,7 @@ export function Rail({
     path === "/company/views" &&
     menu.entries.some((entry) => entry.kind === "view" && entry.view.name === view);
   const here = app ? railAppPath(app) : selectedView && view ? viewPath(view) : railPageAt(path);
-  const settings = /^\/settings(\/|$)/.test(path) || path === "/invitations";
+  const settings = /^\/settings(\/|$)/.test(path) || path === "/people";
   const pages = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [listOpen, setListOpen] = useState(false);

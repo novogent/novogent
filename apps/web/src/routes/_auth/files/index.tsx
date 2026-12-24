@@ -11,13 +11,13 @@ export const Route = createFileRoute("/_auth/files/")({
   component: FilesRoute,
 });
 
-/** The working folder, an owner's; anyone else gets the files their Bots handed over to them. */
+/** The working folder, for whoever may use it; anyone else gets the files their Bots handed over. */
 function FilesRoute() {
   const search = Route.useSearch();
-  const { owner, data } = useAccessStatus();
+  const { may, data } = useAccessStatus();
   return (
     <WorkSection>
-      {data && !owner ? <HandedOver section /> : <FilesScreen search={search} />}
+      {data && !may("files") ? <HandedOver section /> : <FilesScreen search={search} />}
     </WorkSection>
   );
 }

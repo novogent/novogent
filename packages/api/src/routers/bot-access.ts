@@ -2,6 +2,7 @@ import {
   accessChanged,
   AccessConflict,
   AccessTargetNotFound,
+  isOwner,
   readGrants,
   readLinks,
   writeAccessIn,
@@ -55,9 +56,11 @@ export const botAccessRouter = {
     .output(accessStateSchema)
     .errors(ERRORS)
     .handler(async ({ context, input: { userId, botId, rights, expected }, errors }) => {
-      const next = await change(context.db, errors, (tx) =>
-        writeAccessIn(tx, context.actor, { userId, botId }, rights, { expected }),
-      );
+      const next = await change(context.db, errors, async (tx) => {
+        // An owner has every right on every Bot, so a list that still offered these is out of date.
+        if (await isOwner(tx, userId)) throw new AccessConflict();
+        return writeAccessIn(tx, context.actor, { userId, botId }, rights, { expected });
+      });
       // Ahead of the second person's first message, which waits for it and is refused without it.
       void requireApart(context, botId).catch(() => undefined);
       return next;

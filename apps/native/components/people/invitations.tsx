@@ -12,9 +12,9 @@ import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
 import { Card, ListGroup, Row } from "@novogent/ui-native/components/list";
-import { Page } from "@novogent/ui-native/components/page";
 import { Select } from "@novogent/ui-native/components/select";
-import { EmptyState, ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
+import { Sheet } from "@novogent/ui-native/components/sheet";
+import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { Copy, Share2, TriangleAlert } from "lucide-react-native";
 import { Share, View } from "react-native";
@@ -23,59 +23,104 @@ import { BotFace } from "@/components/bot-face";
 import { useCopy } from "@/components/chat/use-copy";
 import { NO_ACCESS, RightsCard } from "@/components/company/bot-access";
 import { useShell } from "@/components/shell/shell-context";
-import { back } from "@/lib/go";
 import { useSession } from "@/lib/session";
 
-/** Asking somebody into the workspace with a link, and the links made before. */
-export default function InvitationsScreen() {
+/** The links made so far: every one for an owner, their own for anyone else who may invite. */
+export function InvitationList() {
   const { t } = useTranslation();
-  const { list, forbidden, created, failure, creating, create, revoking, revoke } =
-    useInvitations();
+  const { list, failure, revoking, revoke } = useInvitations();
+  if (list.isPending) return <ListSkeleton rows={2} />;
+  if (list.isError)
+    return <LoadError message={t("invitations.loadError")} onRetry={() => void list.refetch()} />;
   return (
-    <Page title={t("invitations.title")} intro={t("invitations.intro")} onBack={() => back("/")}>
-      {forbidden ? (
-        <EmptyState title={t("invitations.forbidden")} />
-      ) : (
-        <>
-          <CreateForm
-            // A new link starts the next invitation from nothing.
-            key={created?.token}
-            creating={creating}
-            onCreate={create}
-          />
-          {created ? (
-            <CreatedLink key={created.token} token={created.token} expiresAt={created.expiresAt} />
-          ) : null}
-          {failure ? (
-            <Notice tone="danger" icon={TriangleAlert}>
-              {t(failure)}
-            </Notice>
-          ) : null}
-          {list.isPending ? (
-            <ListSkeleton rows={2} />
-          ) : list.isError ? (
-            <LoadError message={t("invitations.loadError")} onRetry={() => void list.refetch()} />
-          ) : list.data.length === 0 ? (
-            <EmptyState title={t("invitations.empty")} />
-          ) : (
-            <ListGroup title={t("invitations.listTitle")}>
-              {list.data.map((invitation) => (
-                <InvitationRow
-                  key={invitation.id}
-                  invitation={invitation}
-                  revoking={revoking(invitation.id)}
-                  onRevoke={() => revoke(invitation.id)}
-                />
-              ))}
-            </ListGroup>
-          )}
-        </>
-      )}
-    </Page>
+    <View className="gap-3">
+      {failure ? (
+        <Notice tone="danger" icon={TriangleAlert}>
+          {t(failure)}
+        </Notice>
+      ) : null}
+      <ListGroup title={t("invitations.listTitle")}>
+        {list.data.length === 0 ? (
+          <Row title={t("invitations.empty")} />
+        ) : (
+          list.data.map((invitation) => (
+            <InvitationRow
+              key={invitation.id}
+              invitation={invitation}
+              revoking={revoking(invitation.id)}
+              onRevoke={() => revoke(invitation.id)}
+            />
+          ))
+        )}
+      </ListGroup>
+    </View>
   );
 }
 
-function CreateForm({
+function InvitationRow({
+  invitation,
+  revoking,
+  onRevoke,
+}: {
+  invitation: Invitation;
+  revoking: boolean;
+  onRevoke: () => void;
+}) {
+  const { t } = useTranslation();
+  const words = useInvitationWords(useShell().roster.rows)(invitation);
+  return (
+    <Row
+      title={words.title}
+      subtitle={[words.status, words.gives, words.created].filter(Boolean).join("\n")}
+      trailing={
+        invitation.status === "pending" ? (
+          <Button
+            variant="quietDanger"
+            size="sm"
+            busy={revoking}
+            accessibilityLabel={`${t("invitations.revoke")} ${words.title}`}
+            onPress={onRevoke}
+          >
+            {t("invitations.revoke")}
+          </Button>
+        ) : undefined
+      }
+    />
+  );
+}
+
+/** Making a link: whom it is for and the Bots it opens, then the link itself in its place. */
+export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("invitations.open")}>
+      <View className="gap-4 px-4 pb-2">
+        <Text size="subhead" tone="ink-2" className="px-1">
+          {t("invitations.intro")}
+        </Text>
+        <Invite />
+      </View>
+    </Sheet>
+  );
+}
+
+function Invite() {
+  const { t } = useTranslation();
+  const { created, failure, creating, create } = useInvitations();
+  if (created) return <CreatedLink token={created.token} expiresAt={created.expiresAt} />;
+  return (
+    <>
+      <InviteForm creating={creating} onCreate={create} />
+      {failure ? (
+        <Notice tone="danger" icon={TriangleAlert}>
+          {t(failure)}
+        </Notice>
+      ) : null}
+    </>
+  );
+}
+
+function InviteForm({
   creating,
   onCreate,
 }: {
@@ -83,8 +128,7 @@ function CreateForm({
   onCreate: (input: InvitationInput) => void;
 }) {
   const { t } = useTranslation();
-  const { roster } = useShell();
-  const form = useInvitationForm(roster.rows);
+  const form = useInvitationForm(useShell().roster.rows);
   return (
     <View className="gap-4">
       <Card>
@@ -100,15 +144,16 @@ function CreateForm({
           />
         </View>
       </Card>
-      {roster.rows.length > 0 ? (
+      {form.rows.length > 0 ? (
         <ListGroup title={t("invitations.bots")} footer={t("invitations.botsHint")}>
-          {roster.rows.map(({ id, bot }) => (
+          {form.rows.map(({ id, bot, can }) => (
             <RightsCard
               key={id}
               id={`bot:${id}`}
               title={bot.name}
               mark={<BotFace botId={id} hue={hueForBot(bot)} size={28} />}
               rights={form.given[id] ?? NO_ACCESS}
+              offered={can}
               switchLabel={(right) =>
                 t(`company.access.switch.${right}`, { person: form.person, bot: bot.name })
               }
@@ -187,37 +232,5 @@ function CreatedLink({ token, expiresAt }: { token: string; expiresAt: Date }) {
         </Button>
       </View>
     </Card>
-  );
-}
-
-function InvitationRow({
-  invitation,
-  revoking,
-  onRevoke,
-}: {
-  invitation: Invitation;
-  revoking: boolean;
-  onRevoke: () => void;
-}) {
-  const { t } = useTranslation();
-  const words = useInvitationWords(useShell().roster.rows)(invitation);
-  return (
-    <Row
-      title={words.title}
-      subtitle={[words.status, words.gives, words.created].filter(Boolean).join("\n")}
-      trailing={
-        invitation.status === "pending" ? (
-          <Button
-            variant="quietDanger"
-            size="sm"
-            busy={revoking}
-            accessibilityLabel={`${t("invitations.revoke")} ${words.title}`}
-            onPress={onRevoke}
-          >
-            {t("invitations.revoke")}
-          </Button>
-        ) : undefined
-      }
-    />
   );
 }

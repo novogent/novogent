@@ -12,6 +12,7 @@ import { capabilitiesRouter } from "./capabilities";
 import { checkpointsRouter } from "./checkpoints";
 import { connectionsRouter } from "./connections";
 import { invitationsRouter } from "./invitations";
+import { peopleRouter } from "./people";
 import { memoryRouter } from "./memory";
 import { passwordsRouter } from "./passwords";
 import { devicesRouter } from "./devices";
@@ -70,6 +71,7 @@ const company = {
   checkpoints: checkpointsRouter,
   connections: connectionsRouter,
   invitations: invitationsRouter,
+  people: peopleRouter,
   memory: memoryRouter,
   passwords: passwordsRouter,
   pins: pinsRouter,

@@ -249,7 +249,7 @@ export function FilesScreen({ search }: { search: FilesSearch }) {
             : code === "SERVICE_UNAVAILABLE"
               ? t("files.noFolder")
               : code === "FORBIDDEN"
-                ? t("phone.files.ownerOnly")
+                ? t("files.notGiven")
                 : t("files.loadError")
         }
         retry={code === "NOT_FOUND" ? t("files.home") : undefined}

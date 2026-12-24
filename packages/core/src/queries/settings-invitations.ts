@@ -5,7 +5,7 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { dateFormat } from "../index.ts";
+import { dateFormat, type RosterRow } from "../index.ts";
 import { useApi } from "./api.ts";
 import { errorKey } from "./error-key.ts";
 
@@ -70,8 +70,12 @@ export interface InvitationInput {
 /** The choice "the person picks": no Bot has an empty ID. */
 const THEY_CHOOSE = "";
 
-/** An invitation being filled in: whom it is for, what it gives and the Bot they meet first. */
-export function useInvitationForm(rows: readonly { id: string; bot: { name: string } }[]) {
+/**
+ * An invitation being filled in: whom it is for, what it gives and the Bot they meet first. Nobody
+ * gives more than they have, so only the Bots and rights of the person who fills it in are offered.
+ */
+export function useInvitationForm(all: readonly RosterRow[]) {
+  const rows = all.filter(({ can }) => Object.values(can).some(Boolean));
   const { t } = useTranslation();
   const [label, setLabel] = useState("");
   const [given, setGiven] = useState<Record<string, BotRights>>({});
@@ -79,6 +83,7 @@ export function useInvitationForm(rows: readonly { id: string; bot: { name: stri
   const open = rows.filter(({ id }) => given[id]?.message);
   const primary = open.some(({ id }) => id === first) ? first : THEY_CHOOSE;
   return {
+    rows,
     label,
     setLabel,
     /** Whom the switches name while the invitation has no name yet. */

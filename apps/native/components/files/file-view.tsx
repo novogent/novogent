@@ -128,7 +128,7 @@ function WithEntry({
   if (code === "FORBIDDEN")
     return (
       <EmptyState
-        title={t("common.ownerOnly")}
+        title={t("files.notGiven")}
         action={<Button onPress={() => backTo("/files")}>{t("files.title")}</Button>}
       />
     );

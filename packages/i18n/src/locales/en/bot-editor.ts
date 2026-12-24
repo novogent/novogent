@@ -97,6 +97,8 @@ export const botEditor = {
     needsNote: "It asks in its chat when it needs one. Never write a password in a message.",
   },
   missed: "{{name}} is ready, but this did not arrive: {{parts}}. Ask {{name}} to set it up.",
+  noContainer:
+    "Your Bots work in a container, and the server has none ready. Ask an owner to set one up or to make the Bot.",
   createFailed: "Couldn’t create {{name}}. Check that Hermes is running, then try again.",
   createTaken: "Hermes already has a Bot by that name. Try another name.",
   lookUnavailable: "{{name}} is ready, but this Hermes couldn’t keep its name, colour and look.",
@@ -188,8 +190,8 @@ export const botEditor = {
     loadError: "Can’t load what {{name}} can share.",
   },
   ownerOnly: {
-    title: "Only an owner adds Bots",
-    body: "Ask an owner to add one, or to open one of theirs to you.",
+    title: "You can’t add Bots yet",
+    body: "Ask an owner to add one, to give you one of theirs or to let you make Bots.",
   },
   fromLink: {
     entry: "From a template link",

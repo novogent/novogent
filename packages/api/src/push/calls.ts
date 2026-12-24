@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { readConversationsWith } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
+import { openAccount, openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { decision } from "@novogent/db/schema/company";
 import {
@@ -155,12 +156,7 @@ export class Calls {
       .select({ id: user.id, minutes: notificationSetting.callWaitMinutes })
       .from(notificationSetting)
       .innerJoin(user, eq(user.id, notificationSetting.userId))
-      .where(
-        and(
-          eq(notificationSetting.calls, true),
-          ownersOnly(fact) ? eq(user.superadmin, true) : undefined,
-        ),
-      );
+      .where(and(eq(notificationSetting.calls, true), ownersOnly(fact) ? openOwner : openAccount));
     for (const { id: userId, minutes } of people) {
       if (this.repeated(userId, key, MATTER_MS)) continue;
       this.remember(userId, key);

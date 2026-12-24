@@ -206,7 +206,7 @@ function WithEntry({
           </Link>
         }
       >
-        {t("common.ownerOnly")}
+        {t("files.notGiven")}
       </EmptyState>
     );
   if (listing.isError && code !== "NOT_FOUND")

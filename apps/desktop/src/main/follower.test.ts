@@ -85,6 +85,7 @@ test("a first read that fails is read again, so the company's page can still clo
       canSort: false,
       primaryId: null,
       canMake: true,
+      owner: true,
     },
   };
   let reads = 0;

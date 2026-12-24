@@ -334,6 +334,8 @@ export const companyRouter = {
             "project",
             "member",
             "owner",
+            "permissions",
+            "account",
             "botAccess",
             "botLink",
             "restoredAccess",
@@ -494,8 +496,12 @@ export const companyRouter = {
         organizationDesk(context).changedElsewhere();
         return { subject: "member" as const };
       }
+      // A closed account leaves the chart, and an opened one comes back to it.
+      if (undone.subject === "account") organizationDesk(context).changedElsewhere();
       if (
         undone.subject === "owner" ||
+        undone.subject === "permissions" ||
+        undone.subject === "account" ||
         undone.subject === "botAccess" ||
         undone.subject === "botLink" ||
         undone.subject === "restoredAccess"

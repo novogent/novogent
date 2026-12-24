@@ -2,11 +2,13 @@ import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { and, eq } from "drizzle-orm";
 
 import { grantSoleOwner } from "./bot-access";
 import type { AccessErrorCode } from "./codes";
 import { checkInvitation, claimInvitation, invitationIdOf, recordInvitee } from "./invitations";
 import { ownerCodeMatches } from "./owner-code";
+import { openAccount } from "./people";
 
 /** Whether the installation has any account yet; before the first, sign-up creates the owner. */
 export async function hasAccount(database: Database): Promise<boolean> {
@@ -162,6 +164,23 @@ export function accessRules(
       }),
     },
     databaseHooks: {
+      // Every way to sign in ends in a new session, so a closed account is refused here once.
+      session: {
+        create: {
+          before: async ({ userId }) => {
+            const [open] = await database
+              .select({ id: user.id })
+              .from(user)
+              .where(and(eq(user.id, userId), openAccount))
+              .limit(1);
+            if (!open)
+              throw APIError.from("FORBIDDEN", {
+                code: "ACCOUNT_CLOSED" satisfies AccessErrorCode,
+                message: "An owner closed this account",
+              });
+          },
+        },
+      },
       user: {
         create: {
           before: async (account, ctx) => {

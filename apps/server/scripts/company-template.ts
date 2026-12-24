@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
+import { accessFor } from "@novogent/api/access/access";
 import { bindPrimary, botIdOf, discoverBots } from "@novogent/api/company/identity";
 import type { Context } from "@novogent/api/context";
 import { startNotifications } from "@novogent/api/push/notifier";
@@ -131,7 +132,7 @@ try {
   const whole = draft.plan;
   const plan = startingPlan(whole);
   const { problems } = await applyInstall(
-    { context: { ...context, actor }, catalog },
+    { context: { ...context, actor, access: await accessFor(context, owner.id) }, catalog },
     install,
     {
       whole,

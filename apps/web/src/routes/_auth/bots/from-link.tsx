@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_auth/bots/from-link")({
 function FromLinkRoute() {
   const { t } = useTranslation();
   return (
-    <MakerGate title={t("botEditor.fromLink.title")}>
+    <MakerGate owner title={t("botEditor.fromLink.title")}>
       <FromLinkScreen />
     </MakerGate>
   );

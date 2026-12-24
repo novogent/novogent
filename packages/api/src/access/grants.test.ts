@@ -14,6 +14,7 @@ import {
   writeAccessIn,
   type BotRights,
 } from "@novogent/auth/bot-access";
+import { NO_PERMISSIONS, permissionsOf } from "@novogent/auth/people";
 import { aloneUntil, BOT_CHAT, holderOf } from "@novogent/auth/conversations";
 import { user } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -146,6 +147,7 @@ test("one undo gives back what a restore closed, except what an owner decided si
     subjectId: "company",
     before: {
       grants: ["mert", "ece"].map((userId) => ({ userId, botId: ada, rights: ALL_RIGHTS })),
+      permissions: [{ userId: "mert", permissions: { ...NO_PERMISSIONS, files: true } }],
       primaries: [{ userId: "mert", botId: ada }],
       links: [{ from: ada, to: bora }],
       parts: people.map((userId) => ({ conversation: "topic", userId })),
@@ -160,6 +162,7 @@ test("one undo gives back what a restore closed, except what an owner decided si
   assert.deepEqual(await undo("closed"), { subject: "restoredAccess" });
   assert.deepEqual(await rightsOf("mert", ada), ALL_RIGHTS);
   assert.deepEqual(await rightsOf("ece", ada), talk);
+  assert.equal((await permissionsOf(store.db, "mert")).files, true);
   assert.deepEqual(await readLinks(store.db), [{ from: ada, to: bora }]);
   assert.deepEqual(await store.db.select().from(appReader), [{ app: "leads", userId: "mert" }]);
   const readers = (await readSharedOne(store.db, "topic"))?.people.map(({ id }) => id);

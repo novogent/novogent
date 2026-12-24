@@ -1,6 +1,5 @@
 export const invitations = {
   open: "Invite people",
-  title: "Invitations",
   intro: "An invitation link lets one person create an account. Each link works once.",
   label: "Who is it for?",
   labelHint: "Optional. Only you see it.",
@@ -30,5 +29,4 @@ export const invitations = {
   expired: "Expired",
   revoked: "Cancelled",
   revoke: "Cancel",
-  forbidden: "Only the person who set up Novogent can invite people.",
 } as const;

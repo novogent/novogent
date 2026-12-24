@@ -1,7 +1,8 @@
+import { openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { invitation } from "@novogent/db/schema/invitations";
 import { templateShare } from "@novogent/db/schema/templates";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 
 import type { OwnerValues } from "../schemas/company";
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
@@ -22,6 +23,24 @@ export class OwnerUnchanged extends Error {
 /** The change would leave the installation with no owner. */
 export class LastOwner extends Error {
   override name = "LastOwner";
+}
+
+/** Ends the links the person gave out: open invitations and shared Bots. */
+export async function endGivenOutIn(tx: Tx, userId: string, at: Date): Promise<void> {
+  await tx
+    .update(invitation)
+    .set({ revokedAt: at })
+    .where(
+      and(
+        eq(invitation.createdBy, userId),
+        isNull(invitation.usedAt),
+        isNull(invitation.revokedAt),
+      ),
+    );
+  await tx
+    .update(templateShare)
+    .set({ stoppedAt: at })
+    .where(and(eq(templateShare.sharedBy, userId), isNull(templateShare.stoppedAt)));
 }
 
 /**
@@ -45,30 +64,18 @@ export async function writeOwnerIn(
   const was = person.superadmin === true;
   if (was === owner) throw new OwnerUnchanged(userId);
   if (!owner) {
-    const owners = await tx.select({ id: user.id }).from(user).where(eq(user.superadmin, true));
-    if (owners.length <= 1) throw new LastOwner(userId);
+    const [other] = await tx
+      .select({ id: user.id })
+      .from(user)
+      .where(and(openOwner, ne(user.id, userId)))
+      .limit(1);
+    if (!other) throw new LastOwner(userId);
   }
   await tx
     .update(user)
     .set({ superadmin: owner ? true : null })
     .where(eq(user.id, userId));
-  if (!owner) {
-    const at = new Date(now);
-    await tx
-      .update(invitation)
-      .set({ revokedAt: at })
-      .where(
-        and(
-          eq(invitation.createdBy, userId),
-          isNull(invitation.usedAt),
-          isNull(invitation.revokedAt),
-        ),
-      );
-    await tx
-      .update(templateShare)
-      .set({ stoppedAt: at })
-      .where(and(eq(templateShare.sharedBy, userId), isNull(templateShare.stoppedAt)));
-  }
+  if (!owner) await endGivenOutIn(tx, userId, new Date(now));
   return recordChange(tx, {
     actor,
     at: await entryMoment(tx, now),

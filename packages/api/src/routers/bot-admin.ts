@@ -18,7 +18,7 @@ import {
   reviewArrival,
 } from "../company/provision";
 import { installationChoiceSchema } from "../schemas/enrollment";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import {
   answerStyleSchema,
   BOT_FILE_MAX_BYTES,
@@ -72,7 +72,7 @@ export const botAdminRouter = {
    * Makes a Bot ({@link makeBot}) step by step; it is made to the end when the person leaves. One
    * from a ready-made template comes from `templates.addBot`, which brings what its job needs.
    */
-  create: superadminProcedure
+  create: personProcedure
     .input(botDraftSchema.omit({ template: true }).extend(destination))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {
@@ -88,7 +88,7 @@ export const botAdminRouter = {
    * proposes a name, title, instructions and routines, and sets them up once the person agrees.
    * `name` and `hue` are what it shows until then.
    */
-  createByChat: superadminProcedure
+  createByChat: personProcedure
     .input(botDraftSchema.pick({ name: true, hue: true }).extend(destination))
     .output(eventIterator(botMakeEventSchema))
     .handler(async function* ({ context, input, signal }) {

@@ -151,6 +151,8 @@ export const callerRosterSchema = rosterSchema.extend({
   primaryId: botIdSchema.nullable(),
   /** Whether this person may make Bots. */
   canMake: z.boolean(),
+  /** Whether this person is an owner, who copies, removes and signs in every Bot. */
+  owner: z.boolean(),
 });
 export type CallerRoster = z.infer<typeof callerRosterSchema>;
 export type CallerRosterBot = CallerRoster["bots"][number];

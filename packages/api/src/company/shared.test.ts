@@ -7,6 +7,7 @@ import { botBinding, hermesInstallation } from "@novogent/db/schema/installation
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { groups, HermesHub, type Topic } from "@novogent/hermes";
 import { call, ORPCError } from "@orpc/server";
+import { user } from "@novogent/db/schema/auth";
 import { eq } from "drizzle-orm";
 
 import { testGrant, testPerson } from "../access/access.fixtures";
@@ -385,6 +386,8 @@ test("a group's Bots change for its people, when each of them may share the new 
 
   await testGrant(store.db, "selin", bora, "share");
   await assert.rejects(setBots(selin, [ada, bora, main]), code("NOT_FOUND"), "not in the group");
+  // An owner may share every Bot, so the person who lacks the right is a member.
+  await store.db.update(user).set({ superadmin: null }).where(eq(user.id, "deniz"));
   await testGrant(store.db, "deniz", main);
   await testGrant(store.db, "mert", main, "share");
   await assert.rejects(setBots(mert, [ada, main]), code("PERSON_NOT_ALLOWED"));

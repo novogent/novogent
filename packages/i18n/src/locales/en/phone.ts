@@ -61,8 +61,6 @@ export const phone = {
     shareNamed: "Save or share {{name}}",
     openElsewhere: "Open in another app",
     noApp: "No app on this phone opens {{name}}.",
-    ownerOnly:
-      "Only the workspace’s owner opens Files. What a Bot makes for you is in your chat with it.",
     refused: "You may not open this file.",
     options: "Filter and sort",
     seek: "Position in {{name}}",

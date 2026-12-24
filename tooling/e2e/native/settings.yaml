@@ -46,10 +46,26 @@ appId: com.novogent.bot
     timeout: 20000
 - takeScreenshot: settings-notifications
 
-- openLink: novogent://invitations
+- openLink: novogent://people
 - tapOn:
     text: "Open|Aç"
     optional: true
+- extendedWaitUntil:
+    visible:
+      id: "person-.*"
+    timeout: 20000
+- takeScreenshot: people
+- tapOn:
+    id: "person-.*"
+- extendedWaitUntil:
+    visible:
+      id: "person-sheet-.*"
+    timeout: 20000
+- takeScreenshot: person
+- tapOn:
+    id: "sheet-close"
+- tapOn:
+    id: "invite"
 - extendedWaitUntil:
     visible:
       id: "invitation-label"

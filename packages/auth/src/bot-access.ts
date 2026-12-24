@@ -26,6 +26,14 @@ export const hasAnyRight = (rights: BotRights): boolean =>
 export const sameRights = (a: BotRights, b: BotRights): boolean =>
   BOT_RIGHTS.every((right) => a[right] === b[right]);
 
+/** The rights both hold. */
+export const commonRights = (a: BotRights, b: BotRights): BotRights => ({
+  message: a.message && b.message,
+  share: a.share && b.share,
+  assign: a.assign && b.assign,
+  manage: a.manage && b.manage,
+});
+
 /** The audit subject of a change to one person's access to one Bot. */
 export const BOT_ACCESS = "botAccess";
 
@@ -119,6 +127,26 @@ export async function readAccess(
   );
 }
 
+/**
+ * What `userId` may do with every active Bot: an owner everything, anyone else what they were given
+ * by name. `readAccess` tells the two apart, because an owner's own rights are written down only
+ * once they use a Bot (`claimAsOwnerIn`).
+ */
+export async function readRights(db: Reader, userId: string): Promise<Map<string, BotRights>> {
+  const [named, owner] = await Promise.all([readAccess(db, userId), isOwner(db, userId)]);
+  return owner ? new Map([...named.keys()].map((botId) => [botId, ALL_RIGHTS])) : named;
+}
+
+/** Whether the account is an owner's and open. */
+export async function isOwner(db: Reader, userId: string): Promise<boolean> {
+  const [found] = await db
+    .select({ superadmin: user.superadmin })
+    .from(user)
+    .where(and(eq(user.id, userId), isNull(user.closedAt)))
+    .limit(1);
+  return found?.superadmin === true;
+}
+
 /** Whether more than one person has an account here. */
 export async function severalPeople(db: Reader): Promise<boolean> {
   return (await db.select({ id: user.id }).from(user).limit(2)).length > 1;
@@ -201,7 +229,7 @@ export async function readPrimary(db: Reader, userId: string): Promise<string | 
     .where(eq(primaryBot.userId, userId))
     .limit(1);
   if (!chosen) return null;
-  return (await readAccess(db, userId)).get(chosen.botId)?.message ? chosen.botId : null;
+  return (await readRights(db, userId)).get(chosen.botId)?.message ? chosen.botId : null;
 }
 
 async function writePrimaryIn(tx: Tx, userId: string, botId: string | null): Promise<void> {
@@ -209,7 +237,7 @@ async function writePrimaryIn(tx: Tx, userId: string, botId: string | null): Pro
     await tx.delete(primaryBot).where(eq(primaryBot.userId, userId));
     return;
   }
-  if (!(await readAccess(tx, userId)).get(botId)?.message) throw new AccessTargetNotFound();
+  if (!(await readRights(tx, userId)).get(botId)?.message) throw new AccessTargetNotFound();
   await tx
     .insert(primaryBot)
     .values({ userId, botId })
@@ -229,8 +257,8 @@ export async function choosePrimary(
 /**
  * Gives an account what its invitation held, once: `claim` marks the invitation in the same
  * transaction and answers null when it was marked before. What changed since the invitation was made
- * counts as it is now, so an inviter who is no owner any more gives nothing and a Bot that is gone
- * is left out.
+ * counts as it is now: nobody gives a right they do not have themselves, and a Bot that is gone is
+ * left out.
  */
 export async function grantInvited(
   db: Database,
@@ -245,16 +273,14 @@ export async function grantInvited(
     async (tx) => {
       const invited = await claim(tx);
       if (!invited || invited.bots.length === 0) return false;
-      const [inviter] = await tx
-        .select({ superadmin: user.superadmin })
-        .from(user)
-        .where(eq(user.id, invited.invitedBy))
-        .limit(1);
-      if (inviter?.superadmin !== true) return false;
-      const known = await readAccess(tx, null);
+      const own = await readRights(tx, invited.invitedBy);
       const actor: Actor = { kind: "person", id: invited.invitedBy };
-      for (const { botId, rights } of invited.bots)
-        if (known.has(botId)) await writeAccessIn(tx, actor, { userId, botId }, rights);
+      for (const { botId, rights } of invited.bots) {
+        const given = own.has(botId)
+          ? commonRights(rights, own.get(botId) ?? NO_RIGHTS)
+          : NO_RIGHTS;
+        if (hasAnyRight(given)) await writeAccessIn(tx, actor, { userId, botId }, given);
+      }
       const first = invited.primaryBot;
       if (first && (await readAccess(tx, userId)).get(first)?.message)
         await writePrimaryIn(tx, userId, first);
@@ -379,6 +405,39 @@ export async function writeAccessIn(
     after: next,
     undoes,
   });
+}
+
+/**
+ * Writes down every right an owner has on the Bots they are about to put words in front of, and
+ * answers whether anything was written. Until then the Bot counts only the people who use it, so an
+ * owner who never does leaves its notes and its search of past chats to them
+ * (`workedWithBySeveral`). Does nothing for anyone who is no owner.
+ */
+export async function claimAsOwnerIn(
+  tx: Tx,
+  userId: string,
+  botIds: readonly string[],
+): Promise<boolean> {
+  if (!(await isOwner(tx, userId))) return false;
+  const named = await readAccess(tx, userId);
+  let wrote = false;
+  for (const botId of new Set(botIds)) {
+    const rights = named.get(botId);
+    if (!rights || sameRights(rights, ALL_RIGHTS)) continue;
+    await writeAccessIn(tx, { kind: "person", id: userId }, { userId, botId }, ALL_RIGHTS);
+    wrote = true;
+  }
+  return wrote;
+}
+
+/** {@link claimAsOwnerIn} for one Bot, ahead of a turn; the write lock is taken only when needed. */
+export async function claimAsOwner(db: Database, userId: string, botId: string): Promise<void> {
+  const rights = (await readAccess(db, userId)).get(botId);
+  if (!rights || sameRights(rights, ALL_RIGHTS) || !(await isOwner(db, userId))) return;
+  const wrote = await db.transaction((tx) => claimAsOwnerIn(tx, userId, [botId]), {
+    behavior: "immediate",
+  });
+  if (wrote) accessChanged(db);
 }
 
 /**

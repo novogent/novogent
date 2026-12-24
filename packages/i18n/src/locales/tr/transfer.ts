@@ -1,8 +1,8 @@
 import type { Catalog } from "../en";
 
 export const transfer: Catalog["transfer"] = {
-  title: "Taşıma ve devir",
-  intro: "Bu çalışma alanını başka bir Novogent kurulumuna taşı ya da birine devret.",
+  title: "Çalışma alanını taşı",
+  intro: "Ayarları ve Bot’ları başka bir Novogent’e götür ya da oradan getir.",
   settings: {
     title: "Çalışma alanı ayarları",
     explain:
@@ -47,19 +47,6 @@ export const transfer: Catalog["transfer"] = {
     export: "Dışa aktar",
     exportFailed: "{{name}} adlı Bot dışa aktarılamadı. Tekrar dene.",
     import: "Bot dosyası al",
-  },
-  owner: {
-    title: "Sahipler",
-    you: "Bu kurulumun sahiplerinden birisin: insanları davet eder, yetki sınırlarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplarsın.",
-    member:
-      "Sahipler insanları davet eder, yetki sınırlarını ve bütçeleri değiştirir, Bot’ların sahiplere sorduklarını cevaplar.",
-    unknown: "Sahipler şu an okunamıyor.",
-    nobody: "Önce birini davet et: yalnızca hesabı olan biri sahip olabilir.",
-    switch: "{{name}} sahip",
-    last: "Kurulumun bir sahibi olmalı.",
-    made: "{{name}} artık sahip.",
-    removed: "{{name}} artık üye.",
-    failed: "Değiştirilemedi. Tekrar dene.",
   },
   webhooks: {
     title: "Yenilenecek webhook’lar",

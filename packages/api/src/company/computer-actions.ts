@@ -71,7 +71,7 @@ export const computerResult = z.discriminatedUnion("op", [
 export type ComputerResult = z.infer<typeof computerResult>;
 
 /** Hermes's own places that hold a Bot's commands apart from this machine and every other one. */
-const CONTAINED = new Set(["docker", "modal", "daytona"]);
+export const CONTAINED: ReadonlySet<string> = new Set(["docker", "modal", "daytona"]);
 
 /**
  * Whether a Bot may move commands from `active` to `target`: only from this machine into a

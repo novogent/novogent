@@ -39,6 +39,10 @@ function check(policy: AccessPolicy, access: Access, input: unknown): void {
       if (!access.owner)
         throw new ORPCError("FORBIDDEN", access.away ? { message: FROM_AWAY } : undefined);
       return;
+    case "permitted":
+      if (!access.allows(policy.permission))
+        throw new ORPCError("FORBIDDEN", access.away ? { message: FROM_AWAY } : undefined);
+      return;
     default:
       // A filtered handler reads `context.access` itself.
       return;

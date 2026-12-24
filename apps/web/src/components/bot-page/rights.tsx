@@ -21,15 +21,23 @@ export function useBotRights(botId: string) {
   const row = roster.rows.find((each) => each.id === botId);
   return {
     row,
-    may: (need: BotNeed): boolean => (need === "owner" ? roster.canMake : row?.can[need] === true),
+    may: (need: BotNeed): boolean => (need === "owner" ? roster.owner : row?.can[need] === true),
   };
 }
 
-/** The screens that make a Bot, for whoever may; anyone else reads whom to ask. */
-export function MakerGate({ title, children }: { title: string; children: ReactNode }) {
+/** The screens that make a Bot, or with `owner` bring one in; anyone else reads whom to ask. */
+export function MakerGate({
+  title,
+  owner = false,
+  children,
+}: {
+  title: string;
+  owner?: boolean;
+  children: ReactNode;
+}) {
   const { t } = useTranslation();
   const { roster } = useShell();
-  if (roster.status !== "ready" || roster.canMake) return children;
+  if (roster.status !== "ready" || (owner ? roster.owner : roster.canMake)) return children;
   return (
     <div data-not-given="make" className="flex min-h-pane flex-col justify-center px-5">
       <h1 className="sr-only">{title}</h1>

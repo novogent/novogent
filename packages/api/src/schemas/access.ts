@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { botIdSchema } from "./bots";
 import { botRightsSchema } from "./company";
+import { permissionsSchema } from "./people";
 
 // A constants-only module: it imports nothing, so clients may load it with the schemas.
 export {
@@ -16,13 +17,15 @@ export {
 /**
  * What this installation lets a visitor do now: create the first account (which becomes the
  * superadmin) or only accept an invitation; whether that first account needs the owner code the
- * installer printed; and whether the signed-in caller is the superadmin. The versions let a phone
+ * installer printed; and whether the signed-in caller is a superadmin, with what they may do in the company beside their
+ * Bots. The versions let a phone
  * app, which updates on its own schedule, tell whether it and this server fit (`appFit` in core).
  */
 export const accessStatusSchema = z.object({
   signUp: z.enum(["owner", "invitation"]),
   ownerCode: z.boolean(),
   superadmin: z.boolean(),
+  permissions: permissionsSchema,
   version: z.string(),
   oldestApp: z.string(),
 });

@@ -1,6 +1,7 @@
 import type { AnyProcedure } from "@orpc/server";
 
 import type { appRouter } from "../routers";
+import type { Permission } from "@novogent/auth/people";
 import type { BotNeed } from "./access";
 
 /**
@@ -8,6 +9,7 @@ import type { BotNeed } from "./access";
  * - `public`: anyone, signed in or not.
  * - `account`: any account; it neither names nor reveals a Bot.
  * - `owner`: an owner of the company.
+ * - `permitted`: an owner, or a person an owner gave `permission`.
  * - `bot`: whoever holds `need` on every Bot the input names at `at`.
  * - `chat`: whoever may use the conversation the input names by `botId` and `topic`.
  * - `group`: whoever takes part in the group the input names by `groupId`.
@@ -16,6 +18,7 @@ import type { BotNeed } from "./access";
  */
 export type AccessPolicy =
   | { readonly rule: "public" | "account" | "owner" | "chat" | "group" | "screen" }
+  | { readonly rule: "permitted"; readonly permission: Permission }
   | { readonly rule: "bot"; readonly need: BotNeed; readonly at: readonly string[] }
   | { readonly rule: "filtered"; readonly by: string };
 
@@ -35,6 +38,11 @@ const bot = (need: BotNeed, ...at: string[]): AccessPolicy => ({
   need,
   at: at.length > 0 ? at : ["botId"],
 });
+const permitted = (permission: Permission): AccessPolicy => ({ rule: "permitted", permission });
+const invites = permitted("invite");
+const files = permitted("files");
+const makes = permitted("makeBots");
+const budgets = permitted("budget");
 const filtered = (by: string): AccessPolicy => ({ rule: "filtered", by });
 
 const manage = bot("manage");
@@ -50,7 +58,9 @@ const OWN_RECORD = "the person's own records only";
 const BY_BOT = "the Bot of each record";
 const NAMED_IN = "the conversation that named the file";
 const WORK = "the Bot a card is assigned to";
-const GIVEN = filtered("an owner, or whoever gives a Bot work for the files that go with it");
+const GIVEN = filtered(
+  "whoever browses the working folder, or gives a Bot work for the files that go with it",
+);
 /** The handler asks `Access.ownersWork`. */
 const OWNERS_WORK = filtered("an owner, or work an owner set");
 const MEMORY = "the member or team whose memory it is";
@@ -196,7 +206,9 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     operation: owner,
     respond: owner,
   },
-  invitations: { list: owner, create: owner, revoke: owner, check: anyone },
+  // Somebody who is no owner sees and revokes only the links they made themselves.
+  invitations: { list: invites, create: invites, revoke: invites, check: anyone },
+  people: { list: owner, setPermissions: owner, setOpen: owner },
   memory: {
     service: account,
     summary: filtered(MEMORY),
@@ -313,20 +325,20 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     webhooksLeft: owner,
   },
   // The working folder is one folder every Bot on the server writes to, and nothing in it says whose
-  // conversation a file came from, so only an owner browses it.
+  // conversation a file came from, so whoever browses it reads all of it.
   files: {
-    list: owner,
-    makeFolder: owner,
-    move: owner,
-    remove: owner,
-    restore: owner,
-    search: owner,
-    find: owner,
-    locate: owner,
-    readText: owner,
-    page: owner,
-    writeText: owner,
-    history: owner,
+    list: files,
+    makeFolder: files,
+    move: files,
+    remove: files,
+    restore: files,
+    search: files,
+    find: files,
+    locate: files,
+    readText: files,
+    page: files,
+    writeText: files,
+    history: files,
     handedOver: filtered(BY_BOT),
     upload: { start: GIVEN, progress: GIVEN, chunk: GIVEN, finish: GIVEN, cancel: GIVEN },
     image: filtered(NAMED_IN),
@@ -336,11 +348,12 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     preview: filtered(NAMED_IN),
   },
   // A new Bot reaches the machine it runs on, and a copy or an export carries another Bot's
-  // instructions with it, so only an owner makes, copies or removes one.
+  // instructions with it, so only an owner copies, brings in or removes one. Anyone else who may
+  // make a Bot gets one whose commands run in a container (`company/provision.ts`).
   botAdmin: {
     get: manage,
-    create: owner,
-    createByChat: owner,
+    create: makes,
+    createByChat: makes,
     reviewCopy: owner,
     reviewFile: owner,
     duplicate: owner,
@@ -477,10 +490,10 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
   budget: {
     state: filtered(BY_BOT),
     usage: filtered(BY_BOT),
-    set: owner,
+    set: budgets,
     pauseAll: owner,
     resumeAll: owner,
-    resume: owner,
+    resume: budgets,
   },
   goals: {
     state: filtered(WORK),

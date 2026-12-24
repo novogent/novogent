@@ -1,3 +1,4 @@
+import type { Permission } from "@novogent/api/schemas/people";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -43,7 +44,7 @@ export function useFormat() {
   }, [locale]);
 }
 
-/** Whether the person owns the installation, and whether that is known yet. */
+/** What the person may do in the installation, and whether that is known yet. */
 export function useAccessStatus() {
   const { orpc } = useApi();
   const access = useQuery({ ...orpc.access.status.queryOptions(), ...quietly });
@@ -51,6 +52,8 @@ export function useAccessStatus() {
     isPending: access.isPending,
     data: access.data,
     owner: access.data?.superadmin === true,
+    /** Whether the person may do this in the workspace; an owner may do all of it. */
+    may: (permission: Permission) => access.data?.permissions[permission] === true,
   };
 }
 

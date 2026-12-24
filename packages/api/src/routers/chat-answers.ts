@@ -53,7 +53,7 @@ export const chatAnswersRouter = {
             access.require(botId, "share");
           // Telling the Bot starts a turn, which a pause, a spent budget and its own rules hold.
           if (!(await budgetDesk(context).canStart(botId))) throw new AnswerNotUndoable(input.id);
-          await requireApart(context, botId);
+          await requireApart(context, botId, { asker: id });
         });
       } catch (error) {
         if (error instanceof AnswerNotUndoable || error instanceof NotKeptApart)

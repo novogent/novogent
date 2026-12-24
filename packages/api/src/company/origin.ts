@@ -162,6 +162,13 @@ export async function turnCaller(
   return { profile: botId, person: null, ...(work ? { work } : {}) };
 }
 
+/** The account a routine or a card runs for; null when nobody is on record. */
+export const runPerson = async (
+  source: ServerContext,
+  botId: string,
+  run: Run,
+): Promise<string | null> => askerId(await runAsker(source, botId, run).catch(() => null));
+
 /**
  * Whether the routine or card may go on: false once the person it runs for may no longer give this
  * Bot work. One with nobody on record goes on and only reads.
@@ -462,7 +469,7 @@ export async function noteMessage(
     const target = await neighbour(source.db, caller.profile, profile);
     if (!target || !reach.has(target)) throw noReach(profile);
     requireOpenLine(line, target, profile);
-    await requireApart(source, target).catch(() => {
+    await requireApart(source, target, { asker }).catch(() => {
       throw new ToolRefusal(`${profile} can't take a message right now. Carry on without it.`);
     });
     // Hermes's own tool writes into the Bot Chat, which is one person's.

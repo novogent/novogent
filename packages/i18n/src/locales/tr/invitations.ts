@@ -2,7 +2,6 @@ import type { Catalog } from "../en";
 
 export const invitations: Catalog["invitations"] = {
   open: "Kişi davet et",
-  title: "Davetler",
   intro: "Bir davet bağlantısı bir kişinin hesap açmasını sağlar. Her bağlantı bir kez çalışır.",
   label: "Kimin için?",
   labelHint: "İsteğe bağlı. Yalnız sen görürsün.",
@@ -32,5 +31,4 @@ export const invitations: Catalog["invitations"] = {
   expired: "Süresi doldu",
   revoked: "İptal edildi",
   revoke: "İptal et",
-  forbidden: "Kişileri yalnız Novogent’i kuran kişi davet edebilir.",
 };

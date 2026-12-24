@@ -1016,8 +1016,6 @@ test("an owner's action is shown whole, allowed by an owner in the app only, and
     refused,
     "a Bot in an owner's turn allows nothing",
   );
-  await assert.rejects(theDesk.answer(boss, allow, true), refused, "the Bot must be theirs to use");
-  await testGrant(store.db, "boss", ada, "message");
   await assert.rejects(
     theDesk.answer(boss, allow, true, { device: "phone", sessionId: "s" }),
     refused,

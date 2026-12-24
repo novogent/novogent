@@ -11,7 +11,7 @@ import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { pageStyles, pageVersion } from "../company/page-styles";
-import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
+import { personProcedure, protectedProcedure } from "../index";
 import { categoryExtensions } from "../schemas/file-kinds";
 import {
   ATTACHMENTS_FOLDER,
@@ -61,9 +61,9 @@ export async function inFolder<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/** An owner uploads anywhere; whoever gives a Bot work uploads the files that go with it. */
+/** Whoever browses the folder uploads anywhere; whoever gives a Bot work, the files of that work. */
 export function requireUploader(access: Access): void {
-  if (!access.owner && access.bots("assign").size === 0)
+  if (!access.allows("files") && access.bots("assign").size === 0)
     throw new ORPCError("FORBIDDEN", { message: "You give no Bot work." });
 }
 
@@ -110,7 +110,7 @@ async function handedOver(
                   files.push({
                     ...signed(file),
                     botId,
-                    ...(primary && access.owner && folderPath ? { folderPath } : {}),
+                    ...(primary && access.allows("files") && folderPath ? { folderPath } : {}),
                   });
               }
             } catch {
@@ -144,7 +144,8 @@ async function download(
     const file = await readOffered(hub, companyBot(hub, botId), door, path, limits);
     if (file.kind !== "file") return file;
     const { folderPath, ...local } = file.file;
-    const browses = context.access.owner && folderPath && hub === (await context.hermes());
+    const browses =
+      context.access.allows("files") && folderPath && hub === (await context.hermes());
     return {
       kind: "file",
       file: { ...local, path: address, ...(browses ? { folderPath } : {}) },
@@ -168,7 +169,7 @@ function fileProcedure(door: Exclude<FileDoor, "preview">) {
 
 export const filesRouter = {
   /** What a folder of the working folder holds, folders first, each folder with its item count. */
-  list: superadminProcedure
+  list: personProcedure
     .input(z.object({ path: folderPathSchema.default("") }))
     .output(folderListingSchema)
     .handler(async ({ context, input }) => {
@@ -178,7 +179,7 @@ export const filesRouter = {
     }),
 
   /** Makes a folder named `name` inside `parent`. */
-  makeFolder: superadminProcedure
+  makeFolder: personProcedure
     .input(z.object({ parent: folderPathSchema, name: entryNameSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -191,7 +192,7 @@ export const filesRouter = {
     }),
 
   /** Moves or renames an entry: `to` is its whole new path. */
-  move: superadminProcedure
+  move: personProcedure
     .input(z.object({ from: folderPathSchema.min(1), to: folderPathSchema.min(1) }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -200,7 +201,7 @@ export const filesRouter = {
     }),
 
   /** Deletes an entry without asking; `undo` brings it back for 30 days. */
-  remove: superadminProcedure
+  remove: personProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(z.object({ undo: uploadIdSchema }))
     .handler(async ({ context, input }) => {
@@ -209,7 +210,7 @@ export const filesRouter = {
     }),
 
   /** Brings a deleted entry back where it was, under a free name when that place is taken. */
-  restore: superadminProcedure
+  restore: personProcedure
     .input(z.object({ undo: uploadIdSchema }))
     .output(folderEntrySchema)
     .handler(async ({ context, input }) => {
@@ -221,7 +222,7 @@ export const filesRouter = {
    * Entries anywhere under the folder `under` (the whole working folder by default) whose name
    * holds every word, or with `inside`, text files with a line that holds every word.
    */
-  search: superadminProcedure
+  search: personProcedure
     .input(
       z.object({
         query: z.string().trim().min(1).max(200),
@@ -239,7 +240,7 @@ export const filesRouter = {
    * Every file at any depth under a folder, folders left out, of one group, changed since a time
    * or holding every word in its name, newest, by name or largest first.
    */
-  find: superadminProcedure
+  find: personProcedure
     .input(findInputSchema)
     .output(foundFilesSchema)
     .handler(async ({ context, input }) => {
@@ -262,7 +263,7 @@ export const filesRouter = {
    * Where a file is on the server's own disk. The desktop app opens the file there when it runs
    * on the same computer, and reads a copy through `/files/raw` otherwise.
    */
-  locate: superadminProcedure
+  locate: personProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(z.object({ absolute: z.string() }))
     .handler(async ({ context, input }) => {
@@ -271,7 +272,7 @@ export const filesRouter = {
     }),
 
   /** A text file whole, to edit in place. */
-  readText: superadminProcedure
+  readText: personProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(textFileSchema)
     .handler(async ({ context, input }) => {
@@ -283,7 +284,7 @@ export const filesRouter = {
    * A web page of the working folder as the Files page draws it, with the pictures it names from
    * the folder put in: the frame it is drawn in has no address on the server to load them from.
    */
-  page: superadminProcedure
+  page: personProcedure
     .input(z.object({ path: folderPathSchema.min(1) }))
     .output(pageFileSchema)
     .handler(async ({ context, input }) => {
@@ -296,7 +297,7 @@ export const filesRouter = {
    * Saves a text file's new content without asking; the client keeps the old text for its undo.
    * `version` is what `readText` gave, and a file changed since then is refused with CONFLICT.
    */
-  writeText: superadminProcedure
+  writeText: personProcedure
     .input(
       z.object({
         path: folderPathSchema.min(1),
@@ -320,7 +321,7 @@ export const filesRouter = {
     }),
 
   /** The commits that changed an entry, when the working folder is in a git repository. */
-  history: superadminProcedure
+  history: personProcedure
     .input(z.object({ path: folderPathSchema }))
     .output(folderHistorySchema)
     .handler(async ({ context, input }) => {
@@ -329,8 +330,8 @@ export const filesRouter = {
     }),
 
   /**
-   * The files Bots handed over in the chats the caller may open, newest first; only an owner gets
-   * the place in the working folder, which only an owner browses.
+   * The files Bots handed over in the chats the caller may open, newest first; the place in
+   * the working folder only for whoever browses it.
    */
   handedOver: protectedProcedure.output(handedOverSchema).handler(async ({ context, signal }) => {
     const { access } = context;
@@ -339,7 +340,7 @@ export const filesRouter = {
       files: files
         .filter(({ botId }) => access.may(botId, "message"))
         .map(({ folderPath, ...file }) =>
-          folderPath && access.owner ? { ...file, folderPath } : file,
+          folderPath && access.allows("files") ? { ...file, folderPath } : file,
         ),
       partial,
     };
@@ -349,8 +350,8 @@ export const filesRouter = {
    * A resumable upload: `start` names where the file lands and its size, `chunk` sends the bytes in
    * order (a refusal's `offset` says where the server stands after a dropped connection),
    * `progress` asks the same, `finish` puts the file in its folder and `cancel` drops it. A
-   * file given with a task lands in `ATTACHMENTS_FOLDER`, the only place open to a person who is no
-   * owner. Only whoever started an upload knows its id.
+   * file given with a task lands in `ATTACHMENTS_FOLDER`, the only place open to a person who does
+   * not browse the folder. Only whoever started an upload knows its id.
    */
   upload: {
     start: personProcedure
@@ -365,8 +366,10 @@ export const filesRouter = {
       .handler(async ({ context, input }) => {
         requireUploader(context.access);
         const given = input.parent === ATTACHMENTS_FOLDER;
-        if (!given && !context.access.owner)
-          throw new ORPCError("FORBIDDEN", { message: "Only an owner uploads there." });
+        if (!given && !context.access.allows("files"))
+          throw new ORPCError("FORBIDDEN", {
+            message: "Only whoever may use the working folder uploads there.",
+          });
         const hub = await context.hermes();
         return inFolder(async () => {
           if (given) await folder.makeFolder(hub.api, ATTACHMENTS_FOLDER);

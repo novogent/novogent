@@ -82,7 +82,9 @@ test("two people on one Bot each hear their own message once, and only what they
   for (const payload of [mert, ece]) assert.match(payload ?? "", /Launch plan/);
   assert.match(ece ?? "", /Salary talk.*Pay the bill/);
   assert.doesNotMatch(mert ?? "", /chat-ece|topic-|Salary|Pay the bill|Bot Chat/);
-  assert.doesNotMatch(owner ?? "", /Reply in|topic-|Launch|Salary|Pay the bill/);
+  // An owner reads the work of every Bot, and nothing of what people say to it.
+  assert.match(owner ?? "", /Pay the bill/);
+  assert.doesNotMatch(owner ?? "", /Reply in|topic-|Launch|Salary/);
 });
 
 test("a live stream carries only its person's groups, and follows a right given and taken", async () => {

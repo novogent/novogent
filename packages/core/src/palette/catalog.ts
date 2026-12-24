@@ -20,7 +20,7 @@ export const PALETTE_SECTIONS = [
 ] as const;
 export type PaletteSection = (typeof PALETTE_SECTIONS)[number];
 
-/** Pages of the app as a whole. `invitations` and `changes` are offered to the superadmin only. */
+/** Pages of the app as a whole. `changes` is an owner's, `people` also whoever may invite. */
 export const PALETTE_PAGES = [
   "home",
   "bots",
@@ -30,7 +30,7 @@ export const PALETTE_PAGES = [
   "localModels",
   "server",
   "about",
-  "invitations",
+  "people",
   "company",
   "policy",
   "rules",
@@ -114,6 +114,9 @@ export interface PaletteCatalogInput {
   /** The Bot whose chat or page is open; its commands rank first. */
   currentBotId: string | null;
   superadmin: boolean;
+  /** What the person may do in the company; an owner may do both. */
+  canMake: boolean;
+  canInvite: boolean;
   /** A device with a keyboard and a fine pointer: keyboard shortcut help is offered. */
   keyboard: boolean;
   /** Whether the wide frame's columns are hidden; missing where there are none. */
@@ -148,8 +151,7 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
     target: { kind: "giveTask" },
     suggested: next(),
   });
-  // Only an owner makes Bots.
-  if (input.superadmin)
+  if (input.canMake)
     items.push({
       id: "new-bot",
       section: "commands",
@@ -164,7 +166,8 @@ export function paletteCatalog(input: PaletteCatalogInput): PaletteCommand[] {
       target: { kind: "columns", hidden: !input.columnsHidden },
     });
   for (const page of PALETTE_PAGES) {
-    if ((page === "invitations" || page === "changes") && !input.superadmin) continue;
+    if (page === "changes" && !input.superadmin) continue;
+    if (page === "people" && !input.canInvite) continue;
     items.push({
       id: `page:${page}`,
       section: "pages",

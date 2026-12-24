@@ -2,6 +2,7 @@ import { PANEL_WIDTH } from "@novogent/api/schemas/appearance";
 import type { AskFirstState, ChatInfo } from "@novogent/api/schemas/chat";
 import type { ChatPin } from "@novogent/api/schemas/pins";
 import type { OlderMessages, TimelineEntry } from "@novogent/core";
+import { useAccessStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -337,9 +338,10 @@ function PanelTabs({
 }: PanelProps & { reader: Reader; drag?: DragDown }) {
   const { t } = useTranslation();
   const { may } = useBotRights(botId);
+  const company = useAccessStatus();
   // A tab the person's rights leave shut is not offered; one kept open from another Bot is Info.
   const shownTabs = PANEL_TABS.filter(
-    (each) => (each !== "files" || may("owner")) && (each !== "routines" || may("assign")),
+    (each) => (each !== "files" || company.may("files")) && (each !== "routines" || may("assign")),
   );
   const tab = shownTabs.includes(asked) ? asked : "info";
   const navigate = useNavigate();

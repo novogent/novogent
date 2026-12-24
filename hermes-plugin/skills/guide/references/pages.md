@@ -54,9 +54,9 @@ Send the person to a page with a Markdown link to its path, such as [Model setti
 - `/settings/remote-access`: how people reach Novogent from outside.
 - `/settings/backups`: backups and restoring one.
 - `/settings/server`: how the server does, Novogent's own updates and Hermes updates. `/settings/logs`: the logs.
-- `/settings/transfer`: the company's settings as a file, and the owners.
+- `/settings/transfer`: the company's settings as a file.
 - `/settings/changes`: the change log, where people undo a change.
 - `/settings/about`: versions.
-- `/invitations`: invite people.
+- `/people`: everyone with an account, their role, permissions and Bots, closing an account, and invitations.
 
-Only an owner can change what is under `/invitations`, backups, remote access, the change log and the logs; everyone else sees whose page it is.
+Only an owner can change what is under `/people`, where somebody an owner lets invite sees their own invitations, backups, remote access, the change log and the logs; everyone else sees whose page it is.

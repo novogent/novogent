@@ -75,6 +75,13 @@ export function createAuth(
           required: false,
           input: false,
         },
+        // Set while an owner keeps the account closed (`people.close`): it signs in nowhere, and
+        // nothing runs for it. Its access stays on record for the day it is opened again.
+        closedAt: {
+          type: "date",
+          required: false,
+          input: false,
+        },
       },
     },
     ...accessRules(database, admitted, env.NOVOGENT_OWNER_CODE),

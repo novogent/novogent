@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 
 import { readConversationsWith } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
+import { openOwner } from "@novogent/auth/people";
 import { session, user } from "@novogent/db/schema/auth";
 import {
   notificationBot,
@@ -903,6 +904,8 @@ export class Notifier {
       accessFor({ db }, userId),
       readConversationsWith(db, userId, fact.botId),
     ]);
+    // Some facts ask for no right, and a closed account hears none of them.
+    if (!access.person) return false;
     const rooms = await openRooms(db, access, fact.kind === "groupReply" ? [fact.room] : []);
     return hearsOf(access, fact, own, rooms);
   }
@@ -1130,7 +1133,7 @@ export class Notifier {
     const routineId = fact.kind === "routine" || fact.kind === "reply" ? fact.routineId : undefined;
     const [owners, devices, defaults, levels, deviceLevels, routineMuted] = await Promise.all([
       ownersOnly(fact)
-        ? db.select({ id: user.id }).from(user).where(eq(user.superadmin, true))
+        ? db.select({ id: user.id }).from(user).where(openOwner)
         : Promise.resolve(null),
       db
         .select({

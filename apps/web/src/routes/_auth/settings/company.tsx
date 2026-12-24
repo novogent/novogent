@@ -19,7 +19,7 @@ export const Route = createFileRoute("/_auth/settings/company")({
  */
 function CompanySettingsScreen() {
   const { t } = useTranslation();
-  const { owner } = useAccessStatus();
+  const { owner, may } = useAccessStatus();
   return (
     <SettingsPage title={t("settings.company.title")} intro={t("settings.company.intro")}>
       {owner ? (
@@ -30,7 +30,7 @@ function CompanySettingsScreen() {
           <CompanyTimeZone />
         </>
       ) : null}
-      <Contents owner={owner} />
+      <Contents invites={may("invite")} />
       <Budget />
       <ListGroup>
         <LinkRow
@@ -54,7 +54,7 @@ const said = ({ count, names }: { count: number | undefined; names?: string | un
 });
 
 /** The Bots, the people and the teams, each counted and opening its page. */
-function Contents({ owner }: { owner: boolean }) {
+function Contents({ invites }: { invites: boolean }) {
   const { t } = useTranslation();
   const { bots, people, teams } = useCompanyContents();
   return (
@@ -69,9 +69,9 @@ function Contents({ owner }: { owner: boolean }) {
         title={t("settings.rows.bots")}
         {...said(bots)}
       />
-      {owner ? (
+      {invites ? (
         <LinkRow
-          to="/invitations"
+          to="/people"
           icon={
             <Tile>
               <Users />

@@ -1,5 +1,5 @@
 import { entryMoment, recordChange, type Actor, type Tx } from "@novogent/db/audit";
-import { botAccess, botLink, primaryBot } from "@novogent/db/schema/access";
+import { botAccess, botLink, personPermission, primaryBot } from "@novogent/db/schema/access";
 import { user } from "@novogent/db/schema/auth";
 import { appAccess, appReader } from "@novogent/db/schema/apps";
 import { auditEntry } from "@novogent/db/schema/company";
@@ -15,6 +15,7 @@ import {
   linkRecord,
   type BotRights,
 } from "./bot-access";
+import { PERSON_PERMISSIONS, type Permissions } from "./people";
 
 /**
  * The audit subject of the access a restore closed on a computer that never held the company
@@ -28,8 +29,15 @@ const rights = z.object({
   assign: z.boolean(),
   manage: z.boolean(),
 }) satisfies z.ZodType<BotRights>;
+const permissions = z.object({
+  makeBots: z.boolean(),
+  files: z.boolean(),
+  budget: z.boolean(),
+  invite: z.boolean(),
+}) satisfies z.ZodType<Permissions>;
 const closedSchema = z.object({
   grants: z.array(z.object({ userId: z.string(), botId: z.string(), rights })),
+  permissions: z.array(z.object({ userId: z.string(), permissions })),
   primaries: z.array(z.object({ userId: z.string(), botId: z.string() })),
   links: z.array(z.object({ from: z.string(), to: z.string() })),
   parts: z.array(z.object({ conversation: z.string(), userId: z.string() })),
@@ -71,6 +79,13 @@ export async function reopenRestoredIn(
         target: [botAccess.userId, botAccess.botId],
         set: { ...given, updatedAt: at },
       });
+  }
+  for (const { userId, permissions: given } of closed.permissions) {
+    if (!people.has(userId) || decided.has(`${PERSON_PERMISSIONS} ${userId}`)) continue;
+    await tx
+      .insert(personPermission)
+      .values({ userId, ...given, updatedAt: at })
+      .onConflictDoUpdate({ target: personPermission.userId, set: { ...given, updatedAt: at } });
   }
   const granted = await tx.select().from(botAccess);
   const may = (right: "message" | "share", userId: string, botId: string) =>

@@ -1,5 +1,6 @@
 import { severalPeople } from "@novogent/auth/bot-access";
 import type { Database } from "@novogent/db";
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { memoryService, memorySpace } from "@novogent/db/schema/memory";
 import { company, type HermesHub } from "@novogent/hermes";
@@ -144,7 +145,7 @@ function placesFrom(source: CompanySource): PlaceSource {
   return async (botId) => {
     const [lines, people, bots] = await Promise.all([
       reportingLines(db),
-      db.select({ id: user.id, name: user.name }).from(user),
+      db.select({ id: user.id, name: user.name }).from(user).where(openAccount),
       companyDirectory(source).then(({ bots }) => bots),
     ]);
     const names = new Map(people.map((person) => [`person:${person.id}`, person.name]));

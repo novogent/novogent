@@ -7,26 +7,33 @@ import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
 
-// The superadmin's /invitations screen and the sign-up an invitation link opens. Elements are
+// The invitations on /people and the sign-up an invitation link opens. Elements are
 // found by id, role and control type, not by text, so the specs hold in both languages.
 
 const MESSAGE = { message: true, share: false, assign: false, manage: false };
 const NONE = { message: false, share: false, assign: false, manage: false };
 
 const LIST = /\/rpc\/invitations\/list/;
-const rows = (page: Page) => page.locator("main ul li");
-const readyLink = (page: Page) => page.locator("main section input[readonly]");
+const rows = (page: Page) => page.locator("[data-invitation]");
+const readyLink = (page: Page) => page.locator("[data-invitation-link] input[readonly]");
 const submit = (page: Page) => page.locator('form button[type="submit"]');
 
 async function openInvitations(page: Page): Promise<void> {
-  await page.goto("/invitations");
-  await expect(page.locator("#invitation-label")).toBeVisible();
+  await page.goto("/people");
+  await expect(page.locator("[data-invitations]")).toBeVisible();
   await expect(busy(page)).toHaveCount(0, { timeout: 30_000 });
+}
+
+async function openInvite(page: Page): Promise<void> {
+  await openInvitations(page);
+  await page.locator("[data-invite]").click();
+  await expect(page.locator("#invitation-label")).toBeVisible();
 }
 
 const homeOf = (page: Page) => page.locator("main [data-home-bot]");
 
 async function createLink(page: Page, label: string): Promise<string> {
+  await openInvite(page);
   await page.locator("#invitation-label").fill(label);
   // Keyboard only: Enter in the label field submits the form.
   await page.locator("#invitation-label").press("Enter");
@@ -42,8 +49,8 @@ test("the superadmin opens the invitations from Settings, creates and copies a l
   await page.goto("/");
   await page.locator('[data-rail] a[href="/settings"]').click();
   await page.locator('main a[href="/settings/company"]').click();
-  await page.locator('main a[href="/invitations"]').click();
-  await expect(page).toHaveURL(/\/invitations$/);
+  await page.locator('main a[href="/people"]').click();
+  await expect(page).toHaveURL(/\/people$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
 
   // A used invitation stays listed, so the empty list exists only before any test of the run invites.
@@ -61,7 +68,7 @@ test("the superadmin opens the invitations from Settings, creates and copies a l
   const link = await createLink(page, "Smoke copy");
   expect(new URL(link).pathname).toBe("/login");
   expect(new URL(link).searchParams.get("invite")).toMatch(/^[\w-]{22}\.[\w-]{43}$/);
-  await page.locator("main section button").click();
+  await page.locator("[data-invitation-link] button").click();
   expect(
     await page.evaluate(() => navigator.clipboard.readText()),
     "Copy puts the link on the clipboard",
@@ -69,11 +76,11 @@ test("the superadmin opens the invitations from Settings, creates and copies a l
   await expect(rows(page).filter({ hasText: "Smoke copy" })).toHaveCount(1);
 
   await capture("invitation-created", async (each) => {
-    await openInvitations(each);
     await createLink(each, "Smoke capture");
   });
 
   await createLink(page, "Smoke cancel");
+  await page.keyboard.press("Escape");
   const cancelRow = rows(page).filter({ hasText: "Smoke cancel" });
   await cancelRow.getByRole("button").click();
   await expect(
@@ -100,7 +107,7 @@ test("an invited person gets the Bots the owner picked, chooses the one their ho
   capture,
 }) => {
   const { cookies } = await owner.session();
-  await openInvitations(page);
+  await openInvite(page);
   const pair = (botId: string) => page.locator(`[data-access-pair="bot:${botId}"]`);
   await page.locator("#invitation-label").fill("Smoke picked");
   for (const botId of [fixtures.ada, fixtures.bora]) {
@@ -110,7 +117,7 @@ test("an invited person gets the Bots the owner picked, chooses the one their ho
   // Two Bots to talk to: the owner may name the first, and leaves the choice to the person here.
   await expect(page.locator('[data-name="primary-bot"]')).toBeVisible();
   await capture("invitation-bots", async (each) => {
-    await openInvitations(each);
+    await openInvite(each);
     for (const botId of [fixtures.ada, fixtures.bora]) {
       const card = each.locator(`[data-access-pair="bot:${botId}"]`);
       await card.locator("button[aria-expanded]").click();
@@ -118,7 +125,7 @@ test("an invited person gets the Bots the owner picked, chooses the one their ho
     }
     await expect(each.locator('[data-name="primary-bot"]')).toBeVisible();
   });
-  await page.locator('main form button[type="submit"]').click();
+  await submit(page).click();
   await expect(readyLink(page)).toBeVisible();
   const token = new URL(await readyLink(page).inputValue()).searchParams.get("invite") ?? "";
   await expect(rows(page).filter({ hasText: "Smoke picked" }).locator("[data-invited]")).toHaveText(
@@ -197,15 +204,15 @@ test("the invitations show a skeleton while loading and an error whose retry rec
     async (each) => {
       // The list request is held unanswered, as on a slow connection.
       await each.route(LIST, () => undefined);
-      await each.goto("/invitations");
-      await expect(busy(each)).toBeVisible();
+      await each.goto("/people");
+      await expect(each.locator("[data-invitations]").locator('[aria-busy="true"]')).toBeVisible();
     },
     { ignore: LIST },
   );
 
   const failList = async (each: Page) => {
     await each.route(LIST, (route) => route.abort("connectionrefused"));
-    await each.goto("/invitations");
+    await each.goto("/people");
     // The query retries a failed connection three times with backoff before it reports it.
     await expect(each.locator('main [role="alert"]')).toBeVisible({ timeout: 30_000 });
   };
@@ -215,7 +222,7 @@ test("the invitations show a skeleton while loading and an error whose retry rec
   await page.unroute(LIST);
   await page.locator('main [role="alert"]').getByRole("button").click();
   await expect(page.locator('main [role="alert"]')).toHaveCount(0, { timeout: 30_000 });
-  await expect(page.locator("#invitation-label")).toBeVisible();
+  await expect(page.locator("[data-invitations]")).toBeVisible();
 });
 
 test.describe("signed out", () => {
@@ -251,16 +258,15 @@ test.describe("signed out", () => {
     await expect(page).toHaveURL(/\/$/);
     await expect(page.locator(`a[href="/bots/${fixtures.ada}"]`)).toBeVisible({ timeout: 60_000 });
     await access;
+    await expect(page.locator('a[href="/people"]'), "a member is not offered People").toHaveCount(
+      0,
+    );
+    await page.goto("/people");
     await expect(
-      page.locator('a[href="/invitations"]'),
-      "a member is not offered invitations",
-    ).toHaveCount(0);
-    await page.goto("/invitations");
-    await expect(
-      page.locator('main [role="alert"]'),
-      "a member is refused the invitations",
+      page.locator("#people-forbidden"),
+      "a member who may not invite reads whom to ask",
     ).toBeVisible();
-    await expect(page.locator("#invitation-label")).toHaveCount(0);
+    await expect(page.locator("[data-invite]")).toHaveCount(0);
     unreached(
       info,
       "invitations-forbidden",

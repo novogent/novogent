@@ -47,6 +47,7 @@ async function twoComputers(page: Page, ids: { main: string; bora: string }) {
         sections: [],
         canSort: true,
         canMake: true,
+        owner: true,
         primaryId: ids.main,
         bots: [ids.main, ids.bora].map((id, index) => {
           const primary = index === 0;

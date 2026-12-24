@@ -8,7 +8,7 @@ import { AccessTargetNotFound } from "@novogent/auth/bot-access";
 import { z } from "zod";
 
 import { onOwnDevice } from "../access/own-device";
-import { publicProcedure, superadminProcedure } from "../index";
+import { personProcedure, publicProcedure, type Caller } from "../index";
 import {
   createdInvitationSchema,
   createInvitationInputSchema,
@@ -20,18 +20,28 @@ import {
 /** The newest invitations a list returns; an installation invites a few people, not thousands. */
 const LIST_LIMIT = 100;
 
+/** Whose invitations the caller reads and revokes: everyone's for an owner, else their own. */
+const madeBy = ({ access }: Pick<Caller, "access">) =>
+  access.owner ? undefined : access.requirePerson().id;
+
 export const invitationsRouter = {
-  /** The invitations of this installation, newest first; tokens are never listed. */
-  list: superadminProcedure
+  /**
+   * The invitations of this installation for an owner, and anyone else's own, newest first; tokens
+   * are never listed.
+   */
+  list: personProcedure
     .output(z.array(invitationSchema))
-    .handler(({ context }) => listInvitations(context.db, { limit: LIST_LIMIT })),
+    .handler(({ context }) =>
+      listInvitations(context.db, { limit: LIST_LIMIT, createdBy: madeBy(context) }),
+    ),
 
   /**
    * A new invitation link for one person; its token is returned here and nowhere else. Whoever
-   * holds the token opens an account, so an owner makes it on their own device and no Bot reads it.
+   * holds the token opens an account, so a person makes it on their own device and no Bot reads it.
+   * It gives no right its maker does not have.
    */
-  create: superadminProcedure
-    .use(onOwnDevice("/invitations"))
+  create: personProcedure
+    .use(onOwnDevice("/people"))
     .input(createInvitationInputSchema)
     .output(createdInvitationSchema)
     .errors({ NOT_FOUND: {} })
@@ -45,12 +55,14 @@ export const invitationsRouter = {
     }),
 
   /** Stops a pending invitation from working. */
-  revoke: superadminProcedure
+  revoke: personProcedure
     .input(z.object({ id: invitationIdSchema }))
     .output(invitationSchema)
     .errors({ NOT_FOUND: {}, INVITATION_NOT_PENDING: { status: 409 } })
     .handler(async ({ context, input, errors }) => {
-      const result = await revokeInvitation(context.db, input.id);
+      const result = await revokeInvitation(context.db, input.id, {
+        createdBy: madeBy(context),
+      });
       if (result.ok) return result.invitation;
       throw result.reason === "not-found" ? errors.NOT_FOUND() : errors.INVITATION_NOT_PENDING();
     }),

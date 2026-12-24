@@ -20,11 +20,11 @@ export function useAccessState(owner: boolean) {
   });
 }
 
-/** The rights in words, "No access" for none; an owner manages every Bot without being given it. */
+/** The rights in words, "No access" for none; an owner has every one without being given it. */
 export function useRightsLine() {
   const { t } = useTranslation();
   return (rights: BotRights, owner: boolean) =>
-    BOT_RIGHTS.filter((right) => rights[right] || (owner && right === "manage"))
+    BOT_RIGHTS.filter((right) => owner || rights[right])
       .map((right) => t(`company.access.rights.${right}`))
       .join(" · ") || t("company.access.none");
 }
@@ -124,6 +124,7 @@ export function useAccessLine(members: readonly OrgMember[]) {
   const named = (refs: string[], of: OrgMember["kind"]) =>
     members.filter((each) => each.kind === of && refs.includes(each.ref)).map(({ name }) => name);
   return (state: AccessState, member: OrgMember): string => {
+    if (member.superadmin) return t("people.everything");
     if (member.kind === "person")
       return (
         joinList(

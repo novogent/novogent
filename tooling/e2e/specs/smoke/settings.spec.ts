@@ -777,7 +777,7 @@ test("the server and about screens read Hermes's status, and members see models 
     const view = await context.newPage();
     await openCompany(view);
     await expect(
-      view.locator('main a[href="/invitations"]'),
+      view.locator('main a[href="/people"]'),
       "a member is not offered People",
     ).toHaveCount(0);
     await view.goto("/settings/server");

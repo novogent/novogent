@@ -34,6 +34,7 @@ export function RightsCard({
   mark,
   rights,
   owner = false,
+  offered,
   busy = false,
   switchLabel,
   onChange,
@@ -43,8 +44,10 @@ export function RightsCard({
   title: string;
   mark: ReactNode;
   rights: BotRights;
-  /** An owner manages every Bot, so that switch is on and fixed. */
+  /** An owner has every right on every Bot, so the switches are on and fixed. */
   owner?: boolean;
+  /** The rights the reader may give; missing where they may give all of them. */
+  offered?: BotRights;
   busy?: boolean;
   switchLabel: (right: (typeof BOT_RIGHTS)[number]) => string;
   onChange: (rights: BotRights) => void;
@@ -73,20 +76,19 @@ export function RightsCard({
       </Pressable>
       {open ? (
         <View className="ps-13 pe-4 pb-2">
-          {BOT_RIGHTS.map((right) => {
-            const always = right === "manage" && owner;
+          {BOT_RIGHTS.filter((right) => offered?.[right] !== false).map((right) => {
             return (
               <View key={right} className="min-h-12 flex-row items-center gap-3 py-1">
                 <View className="flex-1">
                   <Text size="subhead">{t(`company.access.rights.${right}`)}</Text>
                   <Text size="footnote" tone="ink-2">
-                    {t(always ? "company.access.ownerManages" : `company.access.hints.${right}`)}
+                    {t(owner ? "company.access.ownerManages" : `company.access.hints.${right}`)}
                   </Text>
                 </View>
                 <Switch
                   testID={`access-${id}-${right}`}
-                  checked={rights[right] || always}
-                  disabled={always}
+                  checked={owner || rights[right]}
+                  disabled={owner}
                   busy={busy}
                   label={switchLabel(right)}
                   onCheckedChange={(on) => onChange({ ...rights, [right]: on })}
@@ -101,7 +103,7 @@ export function RightsCard({
 }
 
 /** One person and one Bot of the company: each switch saves at once. */
-function PairCard({
+export function PairCard({
   state,
   person,
   bot,

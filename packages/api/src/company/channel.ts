@@ -20,6 +20,7 @@ import {
   requireCard,
   requireHandover,
   requireKeeper,
+  runPerson,
   runStands,
   standingPassedOn,
   teachArgs,
@@ -602,7 +603,8 @@ async function runTool(
         : !chat || (await chatStands(options, profile, chat));
       if (!stands) return { allowed: false, withdrawn: true };
       // A routine or a card starts in Hermes, past the check a message gets before it is sent.
-      if (run) await requireApart(options, profile);
+      if (run)
+        await requireApart(options, profile, { asker: await runPerson(options, profile, run) });
       // A turn that could not be tied yet stays untied, and then acts for nobody.
       if (call.args.acts && chat && turn)
         await tieTurn(options.db, { botId: profile, session: chat, turn }, proof).catch(() => {});

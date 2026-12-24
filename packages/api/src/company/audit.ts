@@ -10,6 +10,7 @@ import {
   type BotRights,
 } from "@novogent/auth/bot-access";
 import { BOT_REACH, FULL_REACH, writeReachIn } from "@novogent/auth/bot-reach";
+import { NO_PERMISSIONS, PERSON_PERMISSIONS, writePermissionsIn } from "@novogent/auth/people";
 import { closedAccessOf, reopenRestoredIn, RESTORED_ACCESS } from "@novogent/auth/restored-access";
 import type { Database } from "@novogent/db";
 import { user } from "@novogent/db/schema/auth";
@@ -44,6 +45,8 @@ import {
   type AuditPage,
   type AuditSubject,
 } from "../schemas/company";
+import { accountValuesSchema, permissionsSchema } from "../schemas/people";
+import { ACCOUNT, AccountUnchanged, writeAccountOpenIn } from "./account";
 import { SHARED_CONVERSATION } from "@novogent/auth/shared-conversations";
 import { settingRecordSchema } from "../schemas/hermes-settings";
 import { ANSWER_SUBJECT } from "./answers";
@@ -111,6 +114,9 @@ const handOverValues = z.object({ from: z.string(), to: z.string() });
 const accessValues = (value: unknown): BotRights =>
   botRightsSchema.catch({ ...NO_RIGHTS }).parse(value);
 const ruleValues = (value: unknown) => ruleValuesSchema.nullable().catch(null).parse(value);
+const permissionValues = (value: unknown) =>
+  permissionsSchema.catch({ ...NO_PERMISSIONS }).parse(value);
+const accountOpen = (value: unknown) => accountValuesSchema.catch({ open: true }).parse(value).open;
 const linkValues = z.object({ allowed: z.boolean() });
 const settingValue = (value: unknown) => settingRecordSchema.safeParse(value).data?.value ?? null;
 const workPlaceOf = (value: unknown): WorkPlaceValue =>
@@ -181,7 +187,7 @@ async function personNames(
 ): Promise<Map<string, string>> {
   const ids = new Set<string>();
   for (const entry of entries) {
-    if (entry.subject === "owner") {
+    if ([PERSON_PERMISSIONS, ACCOUNT, "owner"].includes(entry.subject)) {
       ids.add(entry.subjectId);
       continue;
     }
@@ -353,6 +359,23 @@ export async function listAudit(
           person: people.get(`person:${entry.subjectId}`) ?? null,
           before: ownerValues(entry.before),
           after: ownerValues(entry.after),
+        };
+      case PERSON_PERMISSIONS:
+        return {
+          ...base,
+          subject: "permissions",
+          userId: entry.subjectId,
+          person: people.get(`person:${entry.subjectId}`) ?? null,
+          before: permissionValues(entry.before),
+          after: permissionValues(entry.after),
+        };
+      case ACCOUNT:
+        return {
+          ...base,
+          subject: "account",
+          userId: entry.subjectId,
+          person: people.get(`person:${entry.subjectId}`) ?? null,
+          open: accountOpen(entry.after),
         };
       case BOT_ACCESS: {
         const { botId, userId } = accessOfRecord(entry.subjectId);
@@ -630,6 +653,8 @@ export type UndoneChange =
   | { subject: "project" }
   | { subject: "member" }
   | { subject: "owner" }
+  | { subject: "permissions" }
+  | { subject: "account" }
   | { subject: "botAccess" }
   | { subject: "botLink" }
   | { subject: "restoredAccess" }
@@ -657,6 +682,8 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
         actor.kind === "bot" &&
         [
           "owner",
+          PERSON_PERMISSIONS,
+          ACCOUNT,
           BOT_ACCESS,
           BOT_LINK,
           RESTORED_ACCESS,
@@ -727,6 +754,33 @@ export async function undoChange(db: Database, actor: Actor, id: string): Promis
           },
         );
         return { subject: "owner" };
+      }
+      if (entry.subject === PERSON_PERMISSIONS) {
+        const back = permissionValues(entry.before);
+        await writePermissionsIn(tx, actor, entry.subjectId, back, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            if (error instanceof AccessTargetNotFound) throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "permissions" };
+      }
+      if (entry.subject === ACCOUNT) {
+        // Whoever undoes an opening would close their own account when it is theirs.
+        const open = accountOpen(entry.before);
+        if (!open && actor.id === entry.subjectId) throw new NotUndoable(id);
+        await writeAccountOpenIn(tx, actor, entry.subjectId, open, { undoes: entry.id }).catch(
+          (error: unknown) => {
+            if (
+              error instanceof OwnerNotFound ||
+              error instanceof AccountUnchanged ||
+              error instanceof LastOwner
+            )
+              throw new NotUndoable(id);
+            throw error;
+          },
+        );
+        return { subject: "account" };
       }
       if (entry.subject === BOT_ACCESS) {
         await writeAccessIn(

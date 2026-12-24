@@ -9,6 +9,7 @@ import { call } from "@orpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
 import { accessFor } from "../access/access";
+import type { Access } from "../access/access";
 import { askerOf, recordAuthority, standingOf } from "../access/authority";
 import type { MakeStepper } from "../bot-making";
 import { primaryProfile } from "../bot-record";
@@ -71,7 +72,7 @@ export interface ApplyProblem {
   message: string;
 }
 
-export type ApplyContext = Context & { actor: Actor };
+export type ApplyContext = Context & { actor: Actor; access: Access };
 
 const plain = (text: string) => text.trim().toLowerCase();
 const said = (error: unknown) =>

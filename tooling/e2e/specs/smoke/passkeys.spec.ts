@@ -70,8 +70,8 @@ test.describe("signed out", () => {
     await page.unrouteAll();
     await expect(rosterLink(page)).toBeVisible({ timeout: 60_000 });
     await expect(
-      page.locator('a[href="/invitations"]'),
-      "the session is the member's, who is not offered invitations",
+      page.locator('a[href="/people"]'),
+      "the session is the member's, who is not offered People",
     ).toHaveCount(0);
 
     unreached(

@@ -557,7 +557,7 @@ test("a Bot in an owner's turn makes the approval mode stricter, never looser, b
   assert.equal(view.view.policy.approvalMode, "off");
 });
 
-test("an owner chooses a Bot for the reviews only with their own rights to give it work and manage it", async () => {
+test("the reviews run with the owner who chose their Bot", async () => {
   const { owner } = await people();
   const { hub } = await fakeHermes();
   const reviewBot = botIdOf(hub, "ada");
@@ -565,10 +565,6 @@ test("an owner chooses a Bot for the reviews only with their own rights to give 
     call(companyRouter.setPolicy, await revisionFor(withPolicy({ reviewBot })), {
       context: context(owner, hub),
     });
-  await testGrant(store.db, owner.user.id, reviewBot, "message", "manage");
-  await assert.rejects(choose(), refusedWith("REVIEWS_NEED_RIGHTS"));
-  assert.equal((await readPolicy(store.db)).policy.reviewBot, null);
-  await testGrant(store.db, owner.user.id, reviewBot, "assign", "manage");
   assert.equal((await choose()).view.policy.reviewBot, reviewBot);
   assert.equal(await authorityOf(store.db, { kind: "reviews", botId: reviewBot }), owner.user.id);
 });

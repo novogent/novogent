@@ -91,7 +91,7 @@ export function PasswordsScreen({ botId, add }: { botId: string; add: boolean })
         )}
         <PasswordSources
           name={name}
-          sources={roster.canMake ? sources : []}
+          sources={roster.owner ? sources : []}
           busy={passwords.busySource}
           onEnable={passwords.enableSource}
           onLock={passwords.lockSource}

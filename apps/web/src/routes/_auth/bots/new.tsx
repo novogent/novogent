@@ -87,7 +87,7 @@ function NewBotScreen() {
           {t("botEditor.newTitle")}
         </h1>
 
-        {!making.making ? (
+        {!making.making && (roster.owner || !choice.available) ? (
           <HomeChoice
             id="bot-home"
             choice={choice}
@@ -146,6 +146,7 @@ function NewBotScreen() {
               onScratch={() => void navigate({ to: "/bots/new", search: { start: "scratch" } })}
               onImport={importer.pick}
               importing={importer.busy}
+              owner={roster.owner}
             />
             {importer.input}
           </>

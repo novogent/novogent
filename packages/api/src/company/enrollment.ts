@@ -4,6 +4,7 @@ import type { Session } from "@novogent/auth";
 import { grantSoleOwner } from "@novogent/auth/bot-access";
 import { deleteShared } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
+import { openOwner } from "@novogent/auth/people";
 import { session, user } from "@novogent/db/schema/auth";
 import { decision, operatingPolicy } from "@novogent/db/schema/company";
 import { workLink } from "@novogent/db/schema/goals";
@@ -60,7 +61,7 @@ async function requireOwner(db: Database | Tx, actor: Actor) {
     .where(
       and(
         eq(user.id, actor.person),
-        eq(user.superadmin, true),
+        openOwner,
         eq(session.id, actor.session),
         gt(session.expiresAt, new Date()),
       ),

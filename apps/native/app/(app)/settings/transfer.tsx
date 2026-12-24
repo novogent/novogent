@@ -1,15 +1,11 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import type { OrgMember } from "@novogent/api/schemas/organization";
 import type { SettingsChoices } from "@novogent/api/schemas/transfer";
 import {
   useAccessStatus,
   useBotExport,
   useBotList,
   useBotMapping,
-  useOwners,
-  useOwnerSwitch,
   useSettingsFile,
-  useWebhooksLeft,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
@@ -17,7 +13,6 @@ import { Button } from "@novogent/ui-native/components/button";
 import { ListGroup, Row, Tile } from "@novogent/ui-native/components/list";
 import { Select } from "@novogent/ui-native/components/select";
 import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
-import { Switch } from "@novogent/ui-native/components/switch";
 import { Text } from "@novogent/ui-native/components/text";
 import { Download, FileUp, Info, Upload } from "lucide-react-native";
 import { useState } from "react";
@@ -29,17 +24,16 @@ import { useBotOption } from "@/components/bot-options";
 import { useBotNames } from "@/components/company/rule-change";
 import { HomeChoice, useHomeChoice } from "@/components/roster/home-choice";
 import { HermesOffline } from "@/components/settings/hermes-offline";
-import { Block, NoteRow } from "@/components/settings/server-parts";
+import { Block } from "@/components/settings/server-parts";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { useShareAnswer } from "@/components/settings/share-file";
 import { useShell } from "@/components/shell/shell-context";
-import { go } from "@/lib/go";
 import { removeTemporary } from "@/lib/temporary-files";
 import { type LocalFile, useFileSources, useUploadClient } from "@/lib/upload";
 
 /**
- * Move and hand over: the company's settings as a file another Novogent brings in, each Bot's own
- * file, and the installation's owners. All of it is an owner's; anyone else reads who the owners are.
+ * Moving the workspace: its settings as a file another Novogent brings in, and each Bot's own file.
+ * Only an owner takes them out or brings them in.
  */
 export default function TransferScreen() {
   const { t } = useTranslation();
@@ -54,8 +48,6 @@ export default function TransferScreen() {
       ) : isPending ? null : (
         <Notice icon={Info}>{t("transfer.settings.ownerOnly")}</Notice>
       )}
-      <Owners owner={owner} />
-      {owner ? <WebhooksLeft /> : null}
     </SettingsPage>
   );
 }
@@ -232,85 +224,5 @@ function BotFileRow({ bot, name }: { bot: Bot; name: string }) {
         </Button>
       }
     />
-  );
-}
-
-function Owners({ owner }: { owner: boolean }) {
-  const { t } = useTranslation();
-  const { failed, people, owners } = useOwners();
-  return (
-    <ListGroup title={t("transfer.owner.title")}>
-      <NoteRow title={t(owner ? "transfer.owner.you" : "transfer.owner.member")}>
-        {failed
-          ? t("transfer.owner.unknown")
-          : owner && people.length === 1
-            ? t("transfer.owner.nobody")
-            : null}
-      </NoteRow>
-      {(owner ? people : owners).map((person) => (
-        <OwnerRow
-          key={person.ref}
-          person={person}
-          canChange={owner}
-          last={person.superadmin && owners.length === 1}
-        />
-      ))}
-    </ListGroup>
-  );
-}
-
-/** One person: an owner or not, and for an owner the switch that changes it. */
-function OwnerRow({
-  person,
-  canChange,
-  last,
-}: {
-  person: OrgMember;
-  canChange: boolean;
-  last: boolean;
-}) {
-  const { t } = useTranslation();
-  const { checked, busy, set } = useOwnerSwitch(person);
-  return (
-    <Row
-      title={person.name}
-      subtitle={last ? t("transfer.owner.last") : (person.title ?? undefined)}
-      detail={canChange ? undefined : t("company.organization.owner")}
-      trailing={
-        canChange ? (
-          <Switch
-            testID={`owner-${person.ref}`}
-            checked={checked}
-            onCheckedChange={set}
-            label={t("transfer.owner.switch", { name: person.name })}
-            disabled={last}
-            busy={busy}
-          />
-        ) : undefined
-      }
-    />
-  );
-}
-
-/** The routines a former owner can still start; each row opens its routine, where a new secret ends it. */
-function WebhooksLeft() {
-  const { t } = useTranslation();
-  const botName = useBotNames();
-  const { failed, retry, rows } = useWebhooksLeft();
-  if (failed) return <LoadError message={t("transfer.webhooks.unknown")} onRetry={retry} />;
-  if (rows.length === 0) return null;
-  return (
-    <ListGroup title={t("transfer.webhooks.title")} footer={t("transfer.webhooks.explain")}>
-      {rows.map(({ botId, routineId, name }) => (
-        <Row
-          key={`${botId}/${routineId}`}
-          testID={`webhook-left-${routineId}`}
-          title={name}
-          subtitle={botName(botId)}
-          opens
-          onPress={() => go(`/bots/${botId}/routines/${routineId}`)}
-        />
-      ))}
-    </ListGroup>
   );
 }

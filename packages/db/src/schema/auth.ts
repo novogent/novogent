@@ -16,6 +16,7 @@ export const user = sqliteTable("user", {
     .notNull(),
   twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }).default(false),
   superadmin: integer("superadmin", { mode: "boolean" }),
+  closedAt: integer("closed_at", { mode: "timestamp_ms" }),
 });
 
 export const session = sqliteTable(

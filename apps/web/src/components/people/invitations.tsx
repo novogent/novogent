@@ -1,95 +1,131 @@
 import type { Invitation } from "@novogent/api/schemas/access";
 import {
   invitationLink,
+  type InvitationInput,
   useInvitationForm,
   useInvitations,
   useInvitationTime,
   useInvitationWords,
-  type InvitationInput,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { Button } from "@novogent/ui/components/button";
 import { hueForBot } from "@novogent/tokens";
+import { Button } from "@novogent/ui/components/button";
 import { Field, Input } from "@novogent/ui/components/field";
 import { Select } from "@novogent/ui/components/select";
-import { createFileRoute } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 
 import { BotFace } from "@/components/bot-face";
+import { Sheet } from "@/components/bot-page/sheet";
 import { NO_ACCESS, RightsCard } from "@/components/company/bot-access";
-import { Page } from "@/components/page";
+import { ListGroup } from "@/components/settings/list";
 import { useShell } from "@/components/shell/shell-context";
-import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
+import { ListSkeleton, LoadError, Notice } from "@/components/states";
 
-export const Route = createFileRoute("/_auth/invitations")({
-  component: InvitationsScreen,
-});
-
-function InvitationsScreen() {
+/** The links made so far: every one for an owner, their own for anyone else who may invite. */
+export function InvitationList() {
   const { t } = useTranslation();
-  const { roster } = useShell();
-  const { list, forbidden, created, failure, creating, create, revoking, revoke } =
-    useInvitations();
-
+  const { list, failure, revoking, revoke } = useInvitations();
   return (
-    <Page title={t("invitations.title")} intro={t("invitations.intro")} back={{ to: "/" }} together>
-      {forbidden ? (
-        <p role="alert" className="py-16 text-center text-subhead text-ink-2">
-          {t("invitations.forbidden")}
-        </p>
-      ) : roster.status === "loading" ? (
-        <ListSkeleton rows={5} />
+    <div data-invitations className="space-y-3">
+      {failure ? <Notice tone="danger">{t(failure)}</Notice> : null}
+      {list.isPending ? (
+        <ListSkeleton rows={2} />
+      ) : list.isError ? (
+        <LoadError message={t("invitations.loadError")} onRetry={() => void list.refetch()} />
       ) : (
-        <>
-          <div className="space-y-4">
-            <CreateForm
-              // A new link starts the next invitation from nothing.
-              key={created?.token}
-              creating={creating}
-              onCreate={create}
-            />
-            {created ? (
-              <CreatedLink
-                key={created.token}
-                token={created.token}
-                expiresAt={created.expiresAt}
+        <ListGroup title={t("invitations.listTitle")}>
+          {list.data.length === 0 ? (
+            <li className="px-4 py-3 text-subhead text-ink-2">{t("invitations.empty")}</li>
+          ) : (
+            list.data.map((invitation) => (
+              <InvitationRow
+                key={invitation.id}
+                invitation={invitation}
+                revoking={revoking(invitation.id)}
+                onRevoke={() => revoke(invitation.id)}
               />
-            ) : null}
-            {failure ? <Notice tone="danger">{t(failure)}</Notice> : null}
-          </div>
-
-          {/* Not a ListGroup: its section would put the Revoke buttons beside Copy in the one
-              section the smoke spec presses a button in. */}
-          <div className="space-y-2">
-            <h2 className="px-1 text-footnote font-medium text-ink-2">
-              {t("invitations.listTitle")}
-            </h2>
-            {list.isPending ? (
-              <ListSkeleton rows={2} />
-            ) : list.isError ? (
-              <LoadError message={t("invitations.loadError")} onRetry={() => void list.refetch()} />
-            ) : list.data.length === 0 ? (
-              <EmptyState>{t("invitations.empty")}</EmptyState>
-            ) : (
-              <ul className="card overflow-hidden">
-                {list.data.map((invitation) => (
-                  <InvitationRow
-                    key={invitation.id}
-                    invitation={invitation}
-                    revoking={revoking(invitation.id)}
-                    onRevoke={() => revoke(invitation.id)}
-                  />
-                ))}
-              </ul>
-            )}
-          </div>
-        </>
+            ))
+          )}
+        </ListGroup>
       )}
-    </Page>
+    </div>
   );
 }
 
-function CreateForm({
+function InvitationRow({
+  invitation,
+  revoking,
+  onRevoke,
+}: {
+  invitation: Invitation;
+  revoking: boolean;
+  onRevoke: () => void;
+}) {
+  const { t } = useTranslation();
+  const words = useInvitationWords(useShell().roster.rows)(invitation);
+  return (
+    <li
+      data-invitation={invitation.status}
+      className="flex min-h-13 items-center gap-3 px-4 py-3 not-first:separator-t"
+    >
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-body font-medium">{words.title}</p>
+        <p
+          className={`text-footnote ${invitation.status === "pending" ? "text-ink" : "text-ink-2"}`}
+        >
+          {words.status}
+        </p>
+        {words.gives ? (
+          <p data-invited className="text-footnote text-pretty text-ink-2">
+            {words.gives}
+          </p>
+        ) : null}
+        <p className="text-caption text-ink-2">{words.created}</p>
+      </div>
+      {invitation.status === "pending" ? (
+        <Button variant="quietDanger" size="sm" onClick={onRevoke} busy={revoking}>
+          {t("invitations.revoke")}
+        </Button>
+      ) : null}
+    </li>
+  );
+}
+
+/** Making a link: whom it is for and the Bots it opens, then the link itself in its place. */
+export function InviteSheet({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      width="wide"
+      title={t("invitations.open")}
+      description={t("invitations.intro")}
+    >
+      <Invite />
+    </Sheet>
+  );
+}
+
+function Invite() {
+  const { t } = useTranslation();
+  const { created, failure, creating, create } = useInvitations();
+  if (created) return <CreatedLink token={created.token} expiresAt={created.expiresAt} />;
+  return (
+    <div className="space-y-3">
+      <InviteForm creating={creating} onCreate={create} />
+      {failure ? <Notice tone="danger">{t(failure)}</Notice> : null}
+    </div>
+  );
+}
+
+function InviteForm({
   creating,
   onCreate,
 }: {
@@ -97,12 +133,11 @@ function CreateForm({
   onCreate: (input: InvitationInput) => void;
 }) {
   const { t } = useTranslation();
-  const { roster } = useShell();
   const firstId = useId();
-  const form = useInvitationForm(roster.rows);
+  const form = useInvitationForm(useShell().roster.rows);
   return (
     <form
-      className="space-y-3"
+      className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
         onCreate(form.input());
@@ -120,14 +155,14 @@ function CreateForm({
           />
         )}
       </Field>
-      {roster.rows.length > 0 ? (
+      {form.rows.length > 0 ? (
         <fieldset data-invited-bots className="min-w-0 space-y-2">
           <legend className="px-1 text-footnote font-medium text-ink-2">
             {t("invitations.bots")}
           </legend>
           <p className="px-1 text-footnote text-pretty text-ink-2">{t("invitations.botsHint")}</p>
           <ul className="card overflow-hidden">
-            {roster.rows.map(({ id, bot }) => (
+            {form.rows.map(({ id, bot, can }) => (
               <RightsCard
                 key={id}
                 id={`bot:${id}`}
@@ -138,11 +173,9 @@ function CreateForm({
                   </span>
                 }
                 rights={form.given[id] ?? NO_ACCESS}
+                offered={can}
                 switchLabel={(right) =>
-                  t(`company.access.switch.${right}`, {
-                    person: form.person,
-                    bot: bot.name,
-                  })
+                  t(`company.access.switch.${right}`, { person: form.person, bot: bot.name })
                 }
                 onChange={(rights) => form.give(id, rights)}
               />
@@ -188,12 +221,13 @@ function CreatedLink({ token, expiresAt }: { token: string; expiresAt: Date }) {
 
   return (
     <section
+      data-invitation-link
       aria-labelledby="invitation-ready"
       className="animate-rise rounded-xl bg-accent-soft p-4"
     >
-      <h2 id="invitation-ready" className="text-body font-semibold">
+      <h3 id="invitation-ready" className="text-body font-semibold">
         {t("invitations.readyTitle")}
-      </h2>
+      </h3>
       <p className="mt-1 text-subhead text-ink-2">{t("invitations.readyNote")}</p>
       <Input
         ref={input}
@@ -212,42 +246,5 @@ function CreatedLink({ token, expiresAt }: { token: string; expiresAt: Date }) {
         </Button>
       </div>
     </section>
-  );
-}
-
-function InvitationRow({
-  invitation,
-  revoking,
-  onRevoke,
-}: {
-  invitation: Invitation;
-  revoking: boolean;
-  onRevoke: () => void;
-}) {
-  const { t } = useTranslation();
-  const words = useInvitationWords(useShell().roster.rows)(invitation);
-
-  return (
-    <li className="flex min-h-13 items-center gap-3 px-4 py-3 not-first:separator-t">
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-body font-medium">{words.title}</p>
-        <p
-          className={`text-footnote ${invitation.status === "pending" ? "text-ink" : "text-ink-2"}`}
-        >
-          {words.status}
-        </p>
-        {words.gives ? (
-          <p data-invited className="text-footnote text-pretty text-ink-2">
-            {words.gives}
-          </p>
-        ) : null}
-        <p className="text-caption text-ink-2">{words.created}</p>
-      </div>
-      {invitation.status === "pending" ? (
-        <Button variant="quietDanger" size="sm" onClick={onRevoke} busy={revoking}>
-          {t("invitations.revoke")}
-        </Button>
-      ) : null}
-    </li>
   );
 }

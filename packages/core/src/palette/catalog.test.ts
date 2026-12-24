@@ -23,6 +23,8 @@ const input = (over: Partial<PaletteCatalogInput> = {}): PaletteCatalogInput => 
   ],
   currentBotId: null,
   superadmin: false,
+  canMake: false,
+  canInvite: false,
   keyboard: true,
   theme: "system",
   textSize: "default",
@@ -37,11 +39,13 @@ test("the catalog offers a stop only for a Bot whose chat is busy, and an owner'
   const items = paletteCatalog(input());
   assert.ok(ids(items).includes("stop:ada"));
   assert.ok(!ids(items).includes("stop:bora"));
-  const owners = ids(paletteCatalog(input({ superadmin: true })));
-  for (const page of ["page:invitations", "page:changes"]) {
+  const owners = ids(paletteCatalog(input({ superadmin: true, canMake: true, canInvite: true })));
+  for (const page of ["page:people", "page:changes", "new-bot"]) {
     assert.ok(!ids(items).includes(page));
     assert.ok(owners.includes(page));
   }
+  const inviter = ids(paletteCatalog(input({ canInvite: true })));
+  assert.ok(inviter.includes("page:people") && !inviter.includes("page:changes"));
 });
 
 test("a Bot's screens follow what the person may do with it", () => {
@@ -70,8 +74,8 @@ test("the current theme, text size and language are marked as the choice in use"
 });
 
 test("the Bot on screen leads the suggestions, stop first while its chat is busy", () => {
-  const items = paletteCatalog(input({ currentBotId: "ada", superadmin: true }));
-  assert.ok(!ids(paletteCatalog(input())).includes("new-bot"), "only an owner makes a Bot");
+  const items = paletteCatalog(input({ currentBotId: "ada", canMake: true }));
+  assert.ok(!ids(paletteCatalog(input())).includes("new-bot"), "not everyone makes a Bot");
   const suggested = items
     .filter((item) => item.suggested !== undefined)
     .sort((a, b) => (a.suggested ?? 0) - (b.suggested ?? 0))

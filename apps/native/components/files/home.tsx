@@ -189,7 +189,7 @@ export function FilesOverview({
       <LoadError
         message={
           code === "FORBIDDEN"
-            ? t("phone.files.ownerOnly")
+            ? t("files.notGiven")
             : code === "SERVICE_UNAVAILABLE"
               ? t("files.noFolder")
               : t("files.loadError")

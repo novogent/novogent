@@ -177,11 +177,11 @@ const web: SurfaceBudget = {
       routeJs: measured(250, "a Bot's chat over the shell (measured 242.0 KB)"),
     },
     {
-      id: "invitations",
-      description: "The superadmin's invitation links",
-      routes: ["/invitations"],
+      id: "people",
+      description: "The accounts, what each may do and the invitation links",
+      routes: ["/people"],
       session: "signed-in",
-      samples: ["/invitations"],
+      samples: ["/people"],
       coldLcp: firstVisit(7000, 6964),
     },
     {

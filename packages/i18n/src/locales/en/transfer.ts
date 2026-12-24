@@ -1,6 +1,6 @@
 export const transfer = {
-  title: "Move and hand over",
-  intro: "Move this workspace to another Novogent installation or hand it over to someone else.",
+  title: "Move the workspace",
+  intro: "Take the settings and the Bots to another Novogent, or bring them in from one.",
   settings: {
     title: "Workspace settings",
     explain:
@@ -44,19 +44,6 @@ export const transfer = {
     export: "Export",
     exportFailed: "Couldn’t export {{name}}. Try again.",
     import: "Bring in a Bot file",
-  },
-  owner: {
-    title: "Owners",
-    you: "You are an owner of this installation: you invite people, change the policy and budgets, and answer what Bots ask the owners.",
-    member:
-      "Owners invite people, change the policy and budgets, and answer what Bots ask the owners.",
-    unknown: "The owners can’t be read right now.",
-    nobody: "Invite someone first: only a person with an account can become an owner.",
-    switch: "{{name}} is an owner",
-    last: "The installation needs one owner.",
-    made: "{{name}} is an owner now.",
-    removed: "{{name}} is a member now.",
-    failed: "Couldn’t change that. Try again.",
   },
   webhooks: {
     title: "Webhooks to renew",

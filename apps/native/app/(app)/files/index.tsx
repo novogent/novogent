@@ -12,7 +12,7 @@ import { FilesScreen } from "@/components/files/files-screen";
 export default function Files() {
   const params = useLocalSearchParams();
   const search = filesSearch({ ...params, all: params.all === "true" });
-  const { owner, data } = useAccessStatus();
-  if (data && !owner) return <HandedOver section />;
+  const { may, data } = useAccessStatus();
+  if (data && !may("files")) return <HandedOver section />;
   return <FilesScreen key={search.path ?? ""} search={search} />;
 }

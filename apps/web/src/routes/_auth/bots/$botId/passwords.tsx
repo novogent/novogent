@@ -98,7 +98,7 @@ function PasswordsScreen() {
         )}
         <PasswordSources
           name={name}
-          sources={roster.canMake ? sources : []}
+          sources={roster.owner ? sources : []}
           busy={passwords.busySource}
           onEnable={passwords.enableSource}
           onLock={passwords.lockSource}

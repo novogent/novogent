@@ -83,15 +83,17 @@ function NewBotScreen() {
         <MakingBot making={making.making} />
       ) : (
         <>
-          <HomeChoice
-            id="bot-home"
-            choice={choice}
-            disabled={importer.busy}
-            onChange={(next) => {
-              making.clearFailure();
-              setHome(next);
-            }}
-          />
+          {roster.owner || !choice.available ? (
+            <HomeChoice
+              id="bot-home"
+              choice={choice}
+              disabled={importer.busy}
+              onChange={(next) => {
+                making.clearFailure();
+                setHome(next);
+              }}
+            />
+          ) : null}
           {!choice.available ? null : editing && !filled ? (
             making.openFailed ? (
               <LoadError message={t("botEditor.openFailed")} onRetry={making.openAgain} />
@@ -123,6 +125,7 @@ function NewBotScreen() {
                 onScratch={() => edit(FROM_SCRATCH)}
                 onImport={importer.pick}
                 importing={importer.busy}
+                owner={roster.owner}
               />
             </>
           )}

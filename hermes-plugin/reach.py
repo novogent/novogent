@@ -112,6 +112,7 @@ FREE_ACTIONS = frozenset(f"{area}.{name}" for area, names in {
     "models": "options set setThinking helpers setHelpers pin",
     "notifications": "overview remove setDevice update setBot setBotDefault setRoutine",
     "organization": "chart set handOver",
+    "people": "list setPermissions setOpen",
     "pins": "list add remove",
     "remoteAccess": "status",
     "reports": "state report scorecard",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
 
-import { BOT_RIGHTS, type BotRight } from "@novogent/auth/bot-access";
+import { BOT_RIGHTS, claimAsOwner, readAccess, type BotRight } from "@novogent/auth/bot-access";
 import { user } from "@novogent/db/schema/auth";
 import { goal, goalMeasurement, workLink } from "@novogent/db/schema/goals";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
@@ -221,14 +221,17 @@ test("rights are read for every call, so an old session keeps none that were tak
   assert.equal(await audit(), "UNAUTHORIZED");
 });
 
-test("an owner manages every Bot, and reads no chat they were not given", async () => {
+test("an owner has every right on every Bot, and hears only from those they use", async () => {
   await testPerson(store.db, "owner", { owner: true });
   await testPerson(store.db, "mert");
-  const access = await accessFor({ db: store.db }, "owner");
-  assert.deepEqual(
-    BOT_RIGHTS.filter((right) => access.may(ada, right)),
-    ["manage"],
-  );
+  const read = () => accessFor({ db: store.db }, "owner");
+  const access = await read();
+  assert.ok(BOT_RIGHTS.every((right) => access.may(ada, right)));
+  assert.equal(access.uses(ada), false);
+  await claimAsOwner(store.db, "owner", ada);
+  assert.equal((await read()).uses(ada), true);
+  // The right that counts a second person at the Bot is written by their first words, not before.
+  assert.equal((await readAccess(store.db, "owner")).get(bora)?.message, false);
 });
 
 test("a Bot acts with the rights of the person who asked", async () => {

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 
 import { createAuth, type Session } from "@novogent/auth";
 import { createInvitation } from "@novogent/auth/invitations";
+import { ALL_PERMISSIONS, NO_PERMISSIONS } from "@novogent/auth/people";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import { call, ORPCError } from "@orpc/server";
 
@@ -67,7 +68,11 @@ const refusedWith = (code: string) => (error: unknown) =>
   error instanceof ORPCError && error.code === code;
 
 test("access.status offers the owner sign-up only until the first account exists", async () => {
-  const versions = { version: NOVOGENT_VERSION, oldestApp: OLDEST_APP };
+  const versions = {
+    version: NOVOGENT_VERSION,
+    oldestApp: OLDEST_APP,
+    permissions: NO_PERMISSIONS,
+  };
   const withCode = { ...context(null), ownerCodeRequired: true };
   assert.deepEqual(await call(appRouter.access.status, undefined, { context: context(null) }), {
     signUp: "owner",
@@ -93,6 +98,7 @@ test("access.status offers the owner sign-up only until the first account exists
     ownerCode: false,
     superadmin: true,
     ...versions,
+    permissions: ALL_PERMISSIONS,
   });
 });
 

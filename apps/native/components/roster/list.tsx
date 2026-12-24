@@ -207,7 +207,7 @@ function BotMenu({ row, open, onClose }: { row: RosterRow; open: boolean; onClos
             onPress: () => sections.startNew([row.id]),
           },
     );
-  if (row.bot.profileName !== "default" && roster.canMake)
+  if (row.bot.profileName !== "default" && roster.owner)
     actions.push({ label: t("roster.menu.delete"), icon: Trash2, danger: true, onPress: about });
   return (
     <>

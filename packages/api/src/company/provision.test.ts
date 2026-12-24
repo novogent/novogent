@@ -10,6 +10,7 @@ import { HermesApiError, HermesHub } from "@novogent/hermes";
 import { call } from "@orpc/server";
 import { z } from "zod";
 
+import { testAccess } from "../access/access.fixtures";
 import { botAdminRouter } from "../routers/bot-admin";
 import { enrollmentFixture } from "./enrollment.fixtures";
 import { beginProfile } from "./profile-actions";
@@ -119,7 +120,13 @@ test("a contained Bot's new Bot and a contained Bot's copy keep the place; a per
     asked.push("place" in fields ? String(fields.place) : undefined);
     throw new Error("Stop here");
   };
-  const person: Maker = { db, installations, hermes: installations.resolve, session: owner };
+  const person: Maker = {
+    db,
+    installations,
+    hermes: installations.resolve,
+    session: owner,
+    access: testAccess([], true),
+  };
   const bot: Maker = {
     ...person,
     session: null,

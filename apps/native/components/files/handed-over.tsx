@@ -111,7 +111,7 @@ export function HandedOver({ section = false }: { section?: boolean }) {
         <LoadError
           message={
             errorCode(handed.error) === "FORBIDDEN"
-              ? t("phone.files.ownerOnly")
+              ? t("files.notGiven")
               : t("files.handedOver.loadError")
           }
           onRetry={() => void handed.refetch()}

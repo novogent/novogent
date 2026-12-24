@@ -100,6 +100,8 @@ export const botEditor: Catalog["botEditor"] = {
     needsNote: "Gerektiğinde sohbetinde ister. Parolanı hiçbir zaman mesaja yazma.",
   },
   missed: "{{name}} hazır, ama şunlar kurulamadı: {{parts}}. {{name}} ile konuşup kurmasını iste.",
+  noContainer:
+    "Bot’ların bir konteynerde çalışır ve sunucuda hazır konteyner yok. Bir sahipten kurmasını ya da Bot’u oluşturmasını iste.",
   createFailed: "{{name}} oluşturulamadı. Hermes’in çalıştığından emin ol, sonra tekrar dene.",
   createTaken: "Hermes’te bu adda bir Bot zaten var. Başka bir ad dene.",
   lookUnavailable: "{{name}} hazır, ama bu Hermes adını, rengini ve görünümünü saklayamadı.",
@@ -191,8 +193,8 @@ export const botEditor: Catalog["botEditor"] = {
     loadError: "{{name}} adlı Bot’un paylaşabilecekleri yüklenemiyor.",
   },
   ownerOnly: {
-    title: "Yeni Bot’u yalnızca bir sahip ekler",
-    body: "Bir sahipten yeni bir Bot eklemesini ya da var olan bir Bot’u sana açmasını iste.",
+    title: "Henüz Bot ekleyemezsin",
+    body: "Bir sahipten Bot eklemesini, kendi Bot’larından birini sana açmasını ya da Bot oluşturma izni vermesini iste.",
   },
   fromLink: {
     entry: "Şablon bağlantısından",

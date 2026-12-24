@@ -73,6 +73,8 @@ export function useNewBot({
 
   const catalog = useQuery({
     ...orpc.templates.catalog.queryOptions({ input: { language } }),
+    // A ready-made Bot brings routines and files with it, so only an owner starts from one.
+    enabled: roster.owner,
     staleTime: Number.POSITIVE_INFINITY,
     meta: { ownErrorState: true },
   });
@@ -88,13 +90,13 @@ export function useNewBot({
     meta: { ownErrorState: true },
   });
   const role = offered ? opened.data : undefined;
-  const editing = scratch || (picked !== undefined && (offered || !roles));
+  const editing = scratch || (roster.owner && picked !== undefined && (offered || !roles));
   // A colour no Bot here wears yet, for a Bot started from scratch.
   const hue = useMemo(() => freeHue(roster.rows.map(({ bot }) => bot)), [roster.rows]);
 
   const [draft, setDraft] = useState<BotDraft>(() => blankBotDraft(hue));
   const [kept, setKept] = useState<KeptParts>(EVERY_PART);
-  const [failure, setFailure] = useState<"taken" | "failed" | null>(null);
+  const [failure, setFailure] = useState<"taken" | "container" | "failed" | null>(null);
   const { making, make } = useMaking<MakingFace, BotMakeStep, BotSaved>();
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -140,7 +142,11 @@ export function useNewBot({
     } catch (error) {
       pending.failed(error);
       void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
-      tell({ tone: "error", text: t("botEditor.byChatFailed") });
+      const contained = error instanceof ORPCError && error.code === "NO_CONTAINER";
+      tell({
+        tone: "error",
+        text: t(contained ? "botEditor.noContainer" : "botEditor.byChatFailed"),
+      });
     }
   };
 
@@ -182,7 +188,8 @@ export function useNewBot({
     } catch (error) {
       void queryClient.invalidateQueries({ queryKey: orpc.bots.list.key() });
       pending.failed(error);
-      setFailure(error instanceof ORPCError && error.code === "CONFLICT" ? "taken" : "failed");
+      const code = error instanceof ORPCError ? error.code : undefined;
+      setFailure(code === "CONFLICT" ? "taken" : code === "NO_CONTAINER" ? "container" : "failed");
     }
   };
 
@@ -209,9 +216,11 @@ export function useNewBot({
     failure:
       failure === "taken"
         ? t("botEditor.createTaken")
-        : failure
-          ? t("botEditor.createFailed", { name: name || t("botEditor.newTitle") })
-          : null,
+        : failure === "container"
+          ? t("botEditor.noContainer")
+          : failure
+            ? t("botEditor.createFailed", { name: name || t("botEditor.newTitle") })
+            : null,
     clearFailure: () => setFailure(null),
     making,
     create,

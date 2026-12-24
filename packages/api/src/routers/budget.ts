@@ -8,7 +8,8 @@ import { budgetDesk } from "../company/budget";
 import { parseMember } from "../company/organization";
 import { companyUsage } from "../company/usage";
 import { memoryUsageOver } from "../memory/model";
-import { protectedProcedure, superadminProcedure } from "../index";
+import { noSuchBot, type Access } from "../access/access";
+import { personProcedure, protectedProcedure, superadminProcedure } from "../index";
 import { botIdSchema } from "../schemas/bots";
 import {
   budgetStateSchema,
@@ -23,14 +24,22 @@ async function requireMember(context: CompanySource, id: string) {
     throw new BindingError(complete ? "unknown" : "unreachable");
 }
 
+/** Whoever sets budgets sets them for the Bots they see; one whose Bot is gone stays an owner's. */
+function requireSeen(access: Access, botId: string | null) {
+  if (botId !== null && !access.owner && !access.sees(botId)) throw noSuchBot();
+}
+
 export const budgetRouter = {
   /**
    * This month's spend per Bot and per model from Hermes's accounting, the budgets and the stops
-   * in force. A member reads it for the Bots they see; only the superadmin changes it.
+   * in force. A member reads it for the Bots they see; whoever may set budgets changes it.
    */
   state: protectedProcedure.output(budgetStateSchema).handler(async ({ context }) => {
     const desk = budgetDesk(context);
-    return budgetFor(context.access, { ...(await desk.state()), canEdit: context.access.owner });
+    return budgetFor(context.access, {
+      ...(await desk.state()),
+      canEdit: context.access.allows("budget"),
+    });
   }),
 
   /**
@@ -57,12 +66,13 @@ export const budgetRouter = {
    * change is an audit entry with its undo, and the budget applies at once: a limit below this
    * month's spend stops its Bots, a limit above it lets them run again.
    */
-  set: superadminProcedure
+  set: personProcedure
     .input(setBudgetInputSchema)
     .output(budgetStateSchema)
     .handler(async ({ context, input }) => {
       const lead = input.team ? parseMember(input.team) : null;
       const botId = input.botId ?? (lead?.kind === "bot" ? lead.ref : null);
+      requireSeen(context.access, botId);
       if (botId && input.limitCents !== null) await requireMember(context, botId);
       const desk = budgetDesk(context);
       await desk.setRule(
@@ -72,7 +82,7 @@ export const budgetRouter = {
           ? null
           : { limitCents: input.limitCents, warnPercent: input.warnPercent },
       );
-      return { ...(await desk.state()), canEdit: true };
+      return budgetFor(context.access, { ...(await desk.state()), canEdit: true });
     }),
 
   /** Record the pause immediately. The state reports which machines have confirmed it. */
@@ -92,10 +102,11 @@ export const budgetRouter = {
     })),
 
   /** Lets a Bot a budget stopped run for the rest of the month. */
-  resume: superadminProcedure
+  resume: personProcedure
     .input(z.object({ botId: botIdSchema }))
     .output(z.object({ resumed: z.boolean() }))
     .handler(async ({ context, input }) => {
+      requireSeen(context.access, input.botId);
       await requireMember(context, input.botId);
       return {
         resumed: await budgetDesk(context).resume(context.actor, input.botId),

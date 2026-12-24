@@ -23,7 +23,7 @@ import { go, type Path } from "@/lib/go";
  */
 export default function CompanySettingsScreen() {
   const { t } = useTranslation();
-  const { owner } = useAccessStatus();
+  const { owner, may } = useAccessStatus();
   return (
     <SettingsPage title={t("settings.company.title")} intro={t("settings.company.intro")}>
       {owner ? (
@@ -34,7 +34,7 @@ export default function CompanySettingsScreen() {
           <CompanyTimeZone />
         </>
       ) : null}
-      <Contents owner={owner} />
+      <Contents invites={may("invite")} />
       <Budget />
       <ListGroup>
         <PageRow
@@ -79,19 +79,14 @@ const said = ({ count, names }: { count: number | undefined; names?: string | un
 });
 
 /** The Bots, the people and the teams, each counted and opening its page. */
-function Contents({ owner }: { owner: boolean }) {
+function Contents({ invites }: { invites: boolean }) {
   const { t } = useTranslation();
   const { bots, people, teams } = useCompanyContents();
   return (
     <ListGroup title={t("settings.company.contents")}>
       <PageRow to="/bots" icon={BotIcon} title={t("settings.rows.bots")} {...said(bots)} />
-      {owner ? (
-        <PageRow
-          to="/invitations"
-          icon={Users}
-          title={t("settings.rows.people")}
-          {...said(people)}
-        />
+      {invites ? (
+        <PageRow to="/people" icon={Users} title={t("settings.rows.people")} {...said(people)} />
       ) : null}
       <PageRow
         to="/company/organization"

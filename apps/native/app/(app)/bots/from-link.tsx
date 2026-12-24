@@ -28,7 +28,7 @@ import { back, go } from "@/lib/go";
  */
 export default function FromLinkRoute() {
   return (
-    <MakerGate>
+    <MakerGate owner>
       <FromLinkScreen />
     </MakerGate>
   );

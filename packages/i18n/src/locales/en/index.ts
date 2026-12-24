@@ -45,6 +45,7 @@ import { board } from "./board";
 import { files } from "./files";
 import { topics } from "./topics";
 import { transfer } from "./transfer";
+import { people } from "./people";
 import { installer } from "./installer";
 import { actions } from "./actions";
 import { readiness } from "./readiness";
@@ -62,6 +63,7 @@ export const en = {
   chat,
   auth,
   invitations,
+  people,
   errors,
   connections,
   apps,

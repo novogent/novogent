@@ -1,9 +1,9 @@
+import { openOwner } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { setup, type HermesHub } from "@novogent/hermes";
 import { readAccess } from "@novogent/installer/access";
 import { canBackUp, readBackupSettings } from "@novogent/installer/backup";
 import { call } from "@orpc/server";
-import { eq } from "drizzle-orm";
 
 import { freshBots } from "../bot-record";
 import type { Access } from "../access/access";
@@ -337,7 +337,7 @@ async function backups(reads: Reads): Promise<Shape> {
 
 async function phone(reads: Reads): Promise<Shape> {
   const { db } = reads.context;
-  const owners = await db.select({ id: user.id }).from(user).where(eq(user.superadmin, true));
+  const owners = await db.select({ id: user.id }).from(user).where(openOwner);
   const notifier = notifierFor(db);
   const overviews = await Promise.all(owners.map((owner) => notifier.overview(owner.id)));
   const devices = overviews.flatMap((overview) => overview.devices.filter((each) => each.enabled));

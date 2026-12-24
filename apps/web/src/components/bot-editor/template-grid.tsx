@@ -28,6 +28,7 @@ export function TemplateGrid({
   onScratch,
   onImport,
   importing,
+  owner = true,
 }: {
   /** The ready-made Bots; undefined while they load. */
   roles: readonly RoleSummary[] | undefined;
@@ -41,6 +42,8 @@ export function TemplateGrid({
   onScratch: () => void;
   onImport: () => void;
   importing: boolean;
+  /** Only an owner starts from a ready-made Bot, a file or a link; anyone else by chat or blank. */
+  owner?: boolean;
 }) {
   const { t } = useTranslation();
   return (
@@ -67,8 +70,8 @@ export function TemplateGrid({
         </button>
       ) : null}
 
-      <h2 className="sr-only">{t("botEditor.ready")}</h2>
-      {failed ? (
+      {owner ? <h2 className="sr-only">{t("botEditor.ready")}</h2> : null}
+      {!owner ? null : failed ? (
         <LoadError message={t("botEditor.readyFailed")} onRetry={onRetry} />
       ) : roles === undefined ? (
         <SkeletonGroup
@@ -128,21 +131,27 @@ export function TemplateGrid({
         </span>
       </button>
 
-      <div className="flex animate-fade flex-wrap justify-center gap-x-1 pt-6 [animation-delay:420ms]">
-        <Button
-          variant="quiet"
-          onClick={onImport}
-          disabled={importing}
-          title={t("botEditor.importHint")}
-          icon={<Import strokeWidth={2} aria-hidden />}
-        >
-          {t("botEditor.import")}
-        </Button>
-        <Link to="/bots/from-link" data-from-link className={buttonVariants({ variant: "quiet" })}>
-          <Link2 strokeWidth={2} aria-hidden />
-          {t("botEditor.fromLink.entry")}
-        </Link>
-      </div>
+      {owner ? (
+        <div className="flex animate-fade flex-wrap justify-center gap-x-1 pt-6 [animation-delay:420ms]">
+          <Button
+            variant="quiet"
+            onClick={onImport}
+            disabled={importing}
+            title={t("botEditor.importHint")}
+            icon={<Import strokeWidth={2} aria-hidden />}
+          >
+            {t("botEditor.import")}
+          </Button>
+          <Link
+            to="/bots/from-link"
+            data-from-link
+            className={buttonVariants({ variant: "quiet" })}
+          >
+            <Link2 strokeWidth={2} aria-hidden />
+            {t("botEditor.fromLink.entry")}
+          </Link>
+        </div>
+      ) : null}
     </div>
   );
 }

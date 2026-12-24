@@ -41,7 +41,7 @@ export function SignIn({
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<"browser" | "password">();
   const [code, setCode] = useState<string>();
-  const [problem, setProblem] = useState<SignInProblem>();
+  const [problem, setProblem] = useState<Exclude<SignInProblem, "accountClosed">>();
   const [half, setHalf] = useState<HalfSignIn>();
   /** Why the server wants the password again. */
   const [ended, setEnded] = useState<ReturnType<typeof errorKey>>();
@@ -55,7 +55,8 @@ export function SignIn({
     if (isHalf(failed)) {
       setPassword("");
       setHalf(failed);
-    } else if (failed) setProblem(failed);
+    } else if (failed === "accountClosed") setEnded("errors.accountClosed");
+    else if (failed) setProblem(failed);
     else onSignedIn();
   };
   const withBrowser = async () => {

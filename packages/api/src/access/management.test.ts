@@ -13,7 +13,7 @@ import { bindTestProfiles } from "../company/identity.fixtures";
 import { recordInstructions } from "../company/instructions";
 import type { Context } from "../context";
 import { appRouter } from "../routers/index";
-import { testGrant, testPerson } from "./access.fixtures";
+import { testConversation, testGrant, testPerson } from "./access.fixtures";
 
 // Managing a Bot is apart from talking with it (ADR-029): a manager changes its settings and opens
 // no conversation, whoever writes to it changes no setting, and neither widens anyone's rights.
@@ -91,11 +91,10 @@ test("a manager opens no conversation, stops no turn, reaches no server password
     await Promise.all(refused.map(code)),
     refused.map(() => "FORBIDDEN"),
   );
-  // An owner manages every Bot, and that opens no conversation either.
-  assert.equal(
-    await code(call(appRouter.bots.history, { ...at, limit: 10 }, as(owner))),
-    "FORBIDDEN",
-  );
+  // An owner has every right on the Bot, and none of them opens somebody else's conversation.
+  await testConversation(store.db, "member", ada, "member-topic");
+  const topic = { ...at, topic: "member-topic", limit: 10 };
+  assert.equal(await code(call(appRouter.bots.history, topic, as(owner))), "NOT_FOUND");
   assert.deepEqual(reached, []);
 });
 
@@ -143,10 +142,9 @@ test("a changed owner role holds from the next call and opens no conversation", 
   await store.db.update(user).set({ superadmin: null }).where(eq(user.id, "owner"));
   assert.notEqual(await passwords(manager), "FORBIDDEN");
   assert.notEqual(await passwords(owner), "allowed");
-  assert.equal(
-    await code(call(appRouter.bots.history, { ...at, limit: 10 }, as(manager))),
-    "FORBIDDEN",
-  );
+  await testConversation(store.db, "member", ada, "member-topic");
+  const topic = { ...at, topic: "member-topic", limit: 10 };
+  assert.equal(await code(call(appRouter.bots.history, topic, as(manager))), "NOT_FOUND");
 });
 
 test("whoever writes to the Bot runs its skills and no command that changes it", async () => {

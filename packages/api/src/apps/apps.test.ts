@@ -545,8 +545,6 @@ test("a page an owner's routine or another computer published has no owner's rig
     .set({ installationId: second })
     .where(eq(botBinding.botId, bora));
   await store.db.update(appVersion).set({ sourceInstallationId: second });
-  assert.deepEqual(await seen(), []);
-  await testGrant(store.db, "boss", bora, "assign");
   assert.deepEqual(await seen(), [bora]);
 });
 

@@ -6,6 +6,7 @@ import {
   type AuditSubject,
   type PolicyField,
 } from "@novogent/api/schemas/company";
+import { PERMISSIONS } from "@novogent/api/schemas/people";
 import { writtenOut } from "@novogent/api/schemas/written-out";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
@@ -90,6 +91,19 @@ export function useChangeText({ botName, money, number, setting: known }: Change
       return entry.after?.owner
         ? t("company.changes.owner", { name, owner })
         : t("company.changes.ownerRemoved", { name, owner });
+    }
+    if (entry.subject === "permissions") {
+      const names = { name, person: entry.person ?? t("company.changes.someone") };
+      return t(
+        entry.undoes ? "company.changes.permissionsUndo" : "company.changes.permissions",
+        names,
+      );
+    }
+    if (entry.subject === "account") {
+      const names = { name, person: entry.person ?? t("company.changes.someone") };
+      return entry.open
+        ? t("company.changes.accountOpened", names)
+        : t("company.changes.accountClosed", names);
     }
     if (entry.subject === "botAccess") {
       const names = {
@@ -294,6 +308,7 @@ export function useChangeText({ botName, money, number, setting: known }: Change
     if (
       entry.subject === "project" ||
       entry.subject === "owner" ||
+      entry.subject === "account" ||
       entry.subject === "channelOwner" ||
       entry.subject === "workPlace" ||
       entry.subject === "personComputer" ||
@@ -313,6 +328,12 @@ export function useChangeText({ botName, money, number, setting: known }: Change
         : entry.bot
           ? t("rules.scope.onlyBot", { name: botName(entry.bot) })
           : t("rules.scope.company");
+    if (entry.subject === "permissions")
+      return (
+        PERMISSIONS.filter((each) => entry.after[each])
+          .map((each) => t(`people.permissions.${each}`))
+          .join(" · ") || t("company.access.none")
+      );
     if (entry.subject === "restoredAccess")
       return entry.undoes ? "" : t("company.changes.restoredDetail");
     if (entry.subject === "restoredSenders")
@@ -464,6 +485,9 @@ export function useUndoLogged(handedOver: (queryClient: QueryClient, left: numbe
       } else if (result.subject === "botReach") {
         void queryClient.invalidateQueries();
         tell({ text: t("company.changes.undoneReachToast") });
+      } else if (result.subject === "permissions" || result.subject === "account") {
+        void queryClient.invalidateQueries();
+        tell({ text: t("company.changes.undonePersonToast") });
       } else if (result.subject === "owner") {
         // Whoever the undo made a member again may be the person looking; every screen rereads.
         void queryClient.invalidateQueries();

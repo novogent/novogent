@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import { firstWithBot } from "@novogent/auth/bot-access";
+import { claimAsOwner, firstWithBot } from "@novogent/auth/bot-access";
 import { readSetReach } from "@novogent/auth/bot-reach";
 import { BOT_CHAT, holderOf } from "@novogent/auth/conversations";
 
@@ -69,14 +69,16 @@ async function confirm(
  * Whoever writes from a messaging app counts as another person. `outsiders` says so for one about to
  * be let in on an app Novogent keeps no record of, such as Slack or Discord. Throws
  * {@link NotKeptApart} when Hermes does not confirm. A Bot on another computer starts no turn at all
- * while the workspace keeps Bots on their own.
+ * while the workspace keeps Bots on their own. `asker` is the account whose words the turn brings: an
+ * owner who uses the Bot for the first time counts as one of its people from here on.
  */
 export async function requireApart(
   source: CompanySource,
   botId: string,
-  { outsiders = false }: { outsiders?: boolean } = {},
+  { outsiders = false, asker = null }: { outsiders?: boolean; asker?: string | null } = {},
 ): Promise<void> {
   await requireOwnComputer(source.db, botId);
+  if (asker) await claimAsOwner(source.db, asker, botId);
   const [reached, reach] = await Promise.all([
     severalReach(source.db, botId),
     readSetReach(source.db, botId),

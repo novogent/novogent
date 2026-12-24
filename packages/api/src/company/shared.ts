@@ -1,4 +1,4 @@
-import { accessChanged, readAccess } from "@novogent/auth/bot-access";
+import { accessChanged, claimAsOwnerIn, readRights } from "@novogent/auth/bot-access";
 import { BOT_CHAT, readConversationsWith } from "@novogent/auth/conversations";
 import {
   audienceOf,
@@ -12,6 +12,7 @@ import {
 } from "@novogent/auth/shared-conversations";
 import type { Database } from "@novogent/db";
 import type { Actor } from "@novogent/db/audit";
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 
 import type { Access } from "../access/access";
@@ -59,11 +60,15 @@ export async function peopleFor(
   botIds: readonly string[],
   except: string,
 ): Promise<{ id: string; name: string }[]> {
-  const all = await db.select({ id: user.id, name: user.name }).from(user).orderBy(user.name);
+  const all = await db
+    .select({ id: user.id, name: user.name })
+    .from(user)
+    .where(openAccount)
+    .orderBy(user.name);
   const may = await Promise.all(
     all.map(async ({ id }) => {
       if (id === except) return false;
-      const rights = await readAccess(db, id);
+      const rights = await readRights(db, id);
       return botIds.every((botId) => rights.get(botId)?.share === true);
     }),
   );
@@ -100,8 +105,9 @@ export async function openShared(
       const people = given.people === "everyone" ? [...allowed] : given.people;
       if (people.some((id) => id !== given.createdBy && !allowed.has(id)))
         throw new PersonNotAllowed();
-      const own = await readAccess(tx, given.createdBy);
+      const own = await readRights(tx, given.createdBy);
       if (!given.botIds.every((botId) => own.get(botId)?.share)) throw new PersonNotAllowed();
+      for (const id of [given.createdBy, ...people]) await claimAsOwnerIn(tx, id, given.botIds);
       await openSharedIn(tx, actor, { ...given, people, everyone });
     },
     { behavior: "immediate" },
@@ -137,6 +143,7 @@ export async function changeSharedBots(
       const joining = botIds.filter((botId) => !(recorded?.botIds ?? from).includes(botId));
       const allowed = new Set((await peopleFor(tx, joining, "")).map((person) => person.id));
       if (readers.some((reader) => !allowed.has(reader))) throw new PersonNotAllowed();
+      for (const reader of readers) await claimAsOwnerIn(tx, reader, joining);
       if (!recorded)
         await openSharedIn(tx, actor, {
           id,

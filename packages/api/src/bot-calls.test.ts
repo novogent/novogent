@@ -165,6 +165,7 @@ test("a machine grant requires the signed-in owner even during the owner's Bot t
   assert.deepEqual(Object.keys(access).sort(), [
     "oldestApp",
     "ownerCode",
+    "permissions",
     "signUp",
     "superadmin",
     "version",

@@ -39,6 +39,25 @@ export const botAccess = sqliteTable(
 );
 
 /**
+ * What one person may do in the company beside their Bots. No row means none of it, and an owner
+ * needs none. Every change is an audit entry with its undo.
+ */
+export const personPermission = sqliteTable("person_permission", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** Make Bots, whose commands run in a container and never on the server itself. */
+  makeBots: integer("can_make_bots", { mode: "boolean" }).notNull().default(false),
+  /** Browse and change the working folder, which every Bot writes to. */
+  files: integer("can_use_files", { mode: "boolean" }).notNull().default(false),
+  /** Read the company's total cost, and set its budget and those of the Bots they see. */
+  budget: integer("can_set_budget", { mode: "boolean" }).notNull().default(false),
+  /** Invite people, giving no more than they have themselves. */
+  invite: integer("can_invite", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).default(now).notNull(),
+});
+
+/**
  * What a Bot may use in the conversations people have with it. No row means nobody ever turned a
  * part off. Every change is an audit entry with its undo.
  */

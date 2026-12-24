@@ -16,6 +16,7 @@ import { bindTestProfiles } from "../company/identity.fixtures";
 import { organizationDesk } from "../company/organization";
 import { readPolicy } from "../company/policy";
 import { viewDesk } from "../company/views";
+import { testAccess } from "../access/access.fixtures";
 import { applyPlan, leadsFirst, madeKey, planBindings, type ApplyContext } from "./apply";
 import { templateCatalog } from "./catalog";
 import { startingPlan } from "./plan";
@@ -51,6 +52,7 @@ beforeEach(async () => {
     trustedOrigins: [],
     hermes: () => Promise.resolve(hub),
     actor: { kind: "person", id: "u1" },
+    access: testAccess([], true),
   };
 });
 afterEach(async () => {

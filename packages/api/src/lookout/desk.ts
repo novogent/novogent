@@ -5,6 +5,7 @@ import { randomBytes } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { userAppearance } from "@novogent/db/schema/appearance";
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { LOOKOUT_STATES, lookoutNote } from "@novogent/db/schema/lookout";
 
@@ -366,7 +367,7 @@ export class LookoutDesk {
       })
       .from(user)
       .leftJoin(userAppearance, eq(userAppearance.userId, user.id))
-      .where(eq(user.id, userId));
+      .where(and(eq(user.id, userId), openAccount));
     return row ? { on: row.on === true, name: row.name, language: row.language } : null;
   }
 

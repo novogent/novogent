@@ -98,10 +98,14 @@ const filledAt = (input: unknown, path: string): boolean => {
   );
 };
 
-/** Whether only an owner may ask for the action, by its builder or by its access policy. */
+/**
+ * Whether an owner decides who may ask for the action, by its builder or by its access policy, so
+ * that a Bot may bring it to them. One an owner may give a person counts too.
+ */
 export async function isOwnersOnly({ name, access }: { name: string; access: string }) {
   const { policyNamed } = await import("../access/registry");
-  return access === "owner" || policyNamed(name)?.rule === "owner";
+  const rule = policyNamed(name)?.rule;
+  return access === "owner" || rule === "owner" || rule === "permitted";
 }
 
 /**

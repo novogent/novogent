@@ -1,12 +1,20 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 
 import type { Database } from "@novogent/db";
+import { personPermission } from "@novogent/db/schema/access";
 import { user } from "@novogent/db/schema/auth";
 import { invitation, type InvitedBot } from "@novogent/db/schema/invitations";
-import { and, eq, gt, inArray, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, gt, inArray, isNotNull, isNull, or } from "drizzle-orm";
 
-import { AccessTargetNotFound, grantInvited, readAccess } from "./bot-access";
+import {
+  AccessTargetNotFound,
+  commonRights,
+  grantInvited,
+  readRights,
+  sameRights,
+} from "./bot-access";
 import type { AccessErrorCode } from "./codes";
+import { openAccount } from "./people";
 
 /**
  * How long an invitation link works. better-auth's organization invitations default to 48 hours
@@ -59,7 +67,8 @@ function statusOf(
 
 /**
  * Creates a pending invitation. The returned token is the only copy of the secret. A Bot that is
- * not an active one of this company is refused with `AccessTargetNotFound`.
+ * not an active one of this company, or a right its maker does not have on it, is refused with
+ * `AccessTargetNotFound`.
  */
 export async function createInvitation(
   database: Database,
@@ -78,8 +87,12 @@ export async function createInvitation(
   const label = input.label?.trim() || null;
   const { bots = [], primaryBot = null } = input;
   if (bots.length > 0) {
-    const known = await readAccess(database, null);
-    if (bots.some(({ botId }) => !known.has(botId))) throw new AccessTargetNotFound();
+    const own = await readRights(database, input.createdBy);
+    const gives = ({ botId, rights }: InvitedBot) => {
+      const mine = own.get(botId);
+      return mine !== undefined && sameRights(commonRights(rights, mine), rights);
+    };
+    if (!bots.every(gives)) throw new AccessTargetNotFound();
   }
   await database.insert(invitation).values({
     id,
@@ -109,12 +122,13 @@ export async function createInvitation(
 }
 
 /**
- * The newest invitations first, with the account each used one created. One whose maker is no owner
- * any more lets nobody in, so it reads as revoked.
+ * The newest invitations first, with the account each used one created: all of them, or those
+ * `createdBy` made. One whose maker may invite nobody any more lets nobody in, so it reads as
+ * revoked.
  */
 export async function listInvitations(
   database: Database,
-  input: { limit: number; now?: Date },
+  input: { limit: number; createdBy?: string | undefined; now?: Date },
 ): Promise<InvitationRecord[]> {
   const now = input.now ?? new Date();
   const rows = await database.query.invitation.findMany({
@@ -129,11 +143,12 @@ export async function listInvitations(
       usedAt: true,
       revokedAt: true,
     },
+    ...(input.createdBy === undefined ? {} : { where: { createdBy: input.createdBy } }),
     with: { invitee: { columns: { name: true, email: true } } },
     orderBy: { createdAt: "desc" },
     limit: input.limit,
   });
-  const inviting = new Set((await owners(database)).map(({ id }) => id));
+  const inviting = new Set((await inviters(database)).map(({ id }) => id));
   const standing = (row: (typeof rows)[number]): InvitationStatus => {
     const status = statusOf(row, now);
     return status === "pending" && !inviting.has(row.createdBy) ? "revoked" : status;
@@ -175,12 +190,16 @@ async function invitationOf(database: Database, token: string) {
     : null;
 }
 
-/** Whoever invites people must still be an owner when the link is used, not only when it was made. */
-const owners = (database: Database) =>
-  database.select({ id: user.id }).from(user).where(eq(user.superadmin, true));
+/** Who may invite people, asked again when a link is used, not only when it was made. */
+const inviters = (database: Database) =>
+  database
+    .select({ id: user.id })
+    .from(user)
+    .leftJoin(personPermission, eq(personPermission.userId, user.id))
+    .where(and(openAccount, or(eq(user.superadmin, true), eq(personPermission.invite, true))));
 
-async function madeByOwner(database: Database, { createdBy }: { createdBy: string }) {
-  return (await owners(database)).some(({ id }) => id === createdBy);
+async function makerInvites(database: Database, { createdBy }: { createdBy: string }) {
+  return (await inviters(database)).some(({ id }) => id === createdBy);
 }
 
 /**
@@ -196,7 +215,7 @@ export async function checkInvitation(
   if (!row) return { ok: false, code: "INVITATION_INVALID" };
   const status = statusOf(row, now);
   if (status !== "pending") return { ok: false, code: codeFor[status] };
-  if (!(await madeByOwner(database, row))) return { ok: false, code: codeFor.revoked };
+  if (!(await makerInvites(database, row))) return { ok: false, code: codeFor.revoked };
   return { ok: true, id: row.id, expiresAt: row.expiresAt };
 }
 
@@ -223,7 +242,7 @@ export async function claimInvitation(
         isNull(invitation.usedAt),
         isNull(invitation.revokedAt),
         gt(invitation.expiresAt, now),
-        inArray(invitation.createdBy, owners(database)),
+        inArray(invitation.createdBy, inviters(database)),
       ),
     )
     .returning({ id: invitation.id });
@@ -235,7 +254,7 @@ export async function claimInvitation(
   if (!row) return { ok: false, code: "INVITATION_INVALID" };
   const status = statusOf(row, now);
   if (status !== "pending") return { ok: false, code: codeFor[status] };
-  return { ok: false, code: (await madeByOwner(database, row)) ? codeFor.used : codeFor.revoked };
+  return { ok: false, code: (await makerInvites(database, row)) ? codeFor.used : codeFor.revoked };
 }
 
 /**
@@ -257,11 +276,14 @@ export async function recordInvitee(database: Database, id: string, userId: stri
   });
 }
 
-/** Revokes a pending invitation; an unknown id is `not-found`, any other state `not-pending`. */
+/**
+ * Revokes a pending invitation; an unknown id is `not-found`, any other state `not-pending`. With
+ * `createdBy`, somebody else's invitation is unknown.
+ */
 export async function revokeInvitation(
   database: Database,
   id: string,
-  now: Date = new Date(),
+  { createdBy, now = new Date() }: { createdBy?: string | undefined; now?: Date } = {},
 ): Promise<
   | { readonly ok: true; readonly invitation: InvitationRecord }
   | { readonly ok: false; readonly reason: "not-found" | "not-pending" }
@@ -272,6 +294,7 @@ export async function revokeInvitation(
     .where(
       and(
         eq(invitation.id, id),
+        createdBy === undefined ? undefined : eq(invitation.createdBy, createdBy),
         isNull(invitation.usedAt),
         isNull(invitation.revokedAt),
         gt(invitation.expiresAt, now),
@@ -293,7 +316,7 @@ export async function revokeInvitation(
     };
   const exists = await database.query.invitation.findFirst({
     columns: { id: true },
-    where: { id },
+    where: createdBy === undefined ? { id } : { id, createdBy },
   });
   return { ok: false, reason: exists ? "not-pending" : "not-found" };
 }

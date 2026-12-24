@@ -102,7 +102,7 @@ async function refuseStopped(
   if (await desk.isPaused(botId)) throw errors.PAUSED();
   const by = await desk.stoppedBy(botId);
   if (by) throw errors.BUDGET_STOPPED({ data: { by } });
-  await requireApart(context, botId).catch((error: unknown) => {
+  await requireApart(context, botId, { asker: context.session.user.id }).catch((error: unknown) => {
     throw error instanceof NotKeptApart ? errors.NOT_KEPT_APART() : error;
   });
   if (!(await sameAudience(context.db, topic, audience, context.session.user.id)))

@@ -173,6 +173,8 @@ export async function readShared(
         and(
           inArray(sharedConversationPerson.conversation, wanted),
           isNull(sharedConversationPerson.endedAt),
+          // A closed account keeps its part for the day it is opened again, and reads nothing now.
+          isNull(user.closedAt),
         ),
       )
       .orderBy(user.id),

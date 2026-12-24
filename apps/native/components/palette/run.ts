@@ -53,7 +53,7 @@ const PAGES: Record<PalettePage, { to: Path; icon: LucideIcon }> = {
   localModels: { to: "/settings/local-models", icon: HardDrive },
   server: { to: "/settings/server", icon: Server },
   about: { to: "/settings/about", icon: Info },
-  invitations: { to: "/invitations", icon: Users },
+  people: { to: "/people", icon: Users },
   company: { to: "/company", icon: Building2 },
   policy: { to: "/company/policy", icon: ScrollText },
   rules: { to: "/company/rules", icon: NotebookPen },

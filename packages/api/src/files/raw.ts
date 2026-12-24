@@ -51,7 +51,7 @@ const plain = (status: number, text: string) =>
   new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
 
 /**
- * Serves a file of the working folder to an owner, as `files.*` does: `?path=` inside the folder,
+ * Serves a file of the working folder to whoever browses it, as `files.*` does: `?path=` inside the folder,
  * Range passed on to Hermes (so a player seeks and a large file streams).
  */
 export async function serveFolderFile(
@@ -59,7 +59,7 @@ export async function serveFolderFile(
   deps: { access: Access | null; hermes: () => Promise<HermesHub> },
 ): Promise<Response> {
   if (!deps.access?.person) return plain(401, "Sign in first.");
-  if (!deps.access.owner) return plain(404, "Not found.");
+  if (!deps.access.allows("files")) return plain(404, "Not found.");
   const url = new URL(request.url);
   const path = folderPathSchema.min(1).safeParse(url.searchParams.get("path"));
   if (!path.success) return plain(400, "Not a file of the working folder.");

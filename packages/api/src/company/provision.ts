@@ -4,6 +4,7 @@ import { profiles, type provision } from "@novogent/hermes";
 import { ORPCError } from "@orpc/server";
 import type { z } from "zod";
 
+import type { Access } from "../access/access";
 import { unseen, type MakeStepper } from "../bot-making";
 import type { Context } from "../context";
 import { SETUP_SOUL } from "../bot-setup";
@@ -18,7 +19,7 @@ import {
 } from "../schemas/bots";
 import { BindingError, type BoundProfile } from "./bindings";
 import { joinCompany } from "./bots";
-import { callerPlaceAway, placeAway } from "./command-place";
+import { callerPlaceAway, containedPlace, placeAway } from "./command-place";
 import { discoverBots, installationOf } from "./identity";
 import { selectedHome, type CompanySource } from "./installations";
 import { beginProfile, type editDraft } from "./profile-actions";
@@ -27,7 +28,7 @@ import { limitSendersOf } from "./sender-limits";
 import { requireNoOtherComputer, requireOwnPlace } from "./work-place";
 
 /** The company and the call that makes the Bot, whose person receives every right on it. */
-export type Maker = CompanySource & Pick<Context, "session" | "bot">;
+export type Maker = CompanySource & Pick<Context, "session" | "bot"> & { access: Access };
 type Destination = { home: string; profileName: string };
 type Progress = { resumeId: string | undefined; created: (id: string) => Promise<void> };
 type Creation =
@@ -148,10 +149,12 @@ async function create(
   const target = await selectedHome(source, home);
   const installation =
     target.kind === "remote" ? target.bot.installationId : installationOf(target.hub);
-  // A Bot made by a contained Bot, or copied from one, runs its commands no nearer than that one.
+  // A Bot made by a contained Bot, or copied from one, runs its commands no nearer than that one,
+  // and one made by a person who is no owner never runs them on the server itself.
   const place =
     (await callerPlaceAway(source)) ??
-    (creation.mode === "duplicate" ? await placeAway(source, creation.draft.botId) : null);
+    (creation.mode === "duplicate" ? await placeAway(source, creation.draft.botId) : null) ??
+    (source.access.owner ? null : await containedPlace(source, target));
   if (target.kind === "remote") await requireNoOtherComputer(source.db);
   if (place) await requireOwnPlace(source.db, place);
   const key = digest(

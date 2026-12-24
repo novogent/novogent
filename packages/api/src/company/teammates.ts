@@ -16,7 +16,7 @@ import { ToolRefusal } from "./desk";
 import { shownName } from "./organization";
 import { noReach, requireOpenLine } from "./origin";
 import { dropQuestion, keepQuestion } from "./turn";
-import type { Asker } from "../access/authority";
+import { askerId, type Asker } from "../access/authority";
 
 /** `ask_teammate`: a question from a topic or across installations. */
 export const teammateArgs = z.object({
@@ -160,7 +160,7 @@ export async function askTeammate(
       await Promise.all([from.verify(), to.verify()]);
       if (!(await budget.canStart(botId)) || !(await budget.canStart(target.id)))
         throw new ToolRefusal("This conversation is on hold.");
-      await requireApart(source, target.id).catch(() => {
+      await requireApart(source, target.id, { asker: askerId(await standing()) }).catch(() => {
         throw new ToolRefusal(
           `${shownName(target.name)} can't take a message right now. Carry on without it.`,
         );

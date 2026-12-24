@@ -146,6 +146,8 @@ export function usePaletteEntries({
       })),
       currentBotId: selectedId,
       superadmin: access.data?.superadmin === true,
+      canMake: access.data?.permissions.makeBots === true,
+      canInvite: access.data?.permissions.invite === true,
       keyboard,
       ...(columnsHidden === undefined ? {} : { columnsHidden }),
       theme,
@@ -250,7 +252,7 @@ export function usePaletteEntries({
           };
       }
     }
-  }, [rows, byId, selectedId, access.data?.superadmin, keyboard, theme, textSize, language, t]);
+  }, [rows, byId, selectedId, access.data, keyboard, theme, textSize, language, t]);
 
   const botEntries = useMemo(
     (): PaletteRow[] =>

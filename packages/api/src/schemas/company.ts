@@ -1,4 +1,5 @@
 import { botIdSchema } from "@novogent/api/schemas/bots";
+import { permissionsSchema } from "@novogent/api/schemas/people";
 import { pictureSchema } from "@novogent/api/schemas/picture";
 import { timezoneSchema } from "@novogent/api/schemas/time-zone";
 import { NOVOGENT_UPDATE, updateChangeSchema } from "@novogent/api/schemas/updates";
@@ -451,6 +452,23 @@ export const auditEntrySchema = z.discriminatedUnion("subject", [
     person: z.string().nullable(),
     before: ownerValuesSchema.nullable(),
     after: ownerValuesSchema.nullable(),
+  }),
+  /** What a person may do in the company beside their Bots. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("permissions"),
+    userId: z.string(),
+    person: z.string().nullable(),
+    before: permissionsSchema,
+    after: permissionsSchema,
+  }),
+  /** A person's account closed, or opened again. */
+  z.object({
+    ...auditEntryBase,
+    subject: z.literal("account"),
+    userId: z.string(),
+    person: z.string().nullable(),
+    open: z.boolean(),
   }),
   /** What a person may do with a Bot, changed by an owner or given to a company's only account. */
   z.object({

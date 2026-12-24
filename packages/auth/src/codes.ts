@@ -10,6 +10,7 @@ export const ACCESS_ERROR_CODES = [
   "INVITATION_USED",
   "INVITATION_REVOKED",
   "OWNER_CODE_INVALID",
+  "ACCOUNT_CLOSED",
 ] as const;
 
 export type AccessErrorCode = (typeof ACCESS_ERROR_CODES)[number];

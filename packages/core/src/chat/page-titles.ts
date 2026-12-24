@@ -50,7 +50,7 @@ export const PAGE_TITLES = {
   file: "chat.pages.file",
   "files-handed-over": "files.handedOver.title",
   routines: "routines.title",
-  invitations: "invitations.title",
+  people: "people.title",
   "groups-new": "groups.newTitle",
   group: "chat.pages.group",
   bot: "chat.pages.bot",

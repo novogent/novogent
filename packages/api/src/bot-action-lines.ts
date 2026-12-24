@@ -214,9 +214,19 @@ export const ACTION_LINES: {
     actions: {
       list: "List the invitations.",
       create:
-        "Invite a person to Novogent: make an invitation link for a new account. An owner does it on their own device, never a Bot.",
+        "Invite a person to Novogent: make an invitation link for a new account. A person does it on their own device, never a Bot.",
       revoke: "Revoke an invitation that was not used yet.",
       check: "Read whether an invitation link still works.",
+    },
+  },
+  people: {
+    about: "The people with an account: what each may do in the company, and closing an account.",
+    actions: {
+      list: "List the people with an account, their role and what they may do in the company.",
+      setPermissions:
+        "Let a person make Bots, use the working folder, set budgets or invite people, or stop it. An owner does it on their own device, never a Bot.",
+      setOpen:
+        "Close a person's account or open it again. An owner does it on their own device, never a Bot.",
     },
   },
   memory: {

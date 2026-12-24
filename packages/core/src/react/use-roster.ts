@@ -51,6 +51,8 @@ export interface RosterState {
   primaryId: string | null;
   /** Whether the person may make Bots. */
   canMake: boolean;
+  /** Whether the person is an owner, who alone removes Bots and opens what all of them share. */
+  owner: boolean;
   waiting: WaitingCard[];
   /** What the person has read of each Bot Chat on this device. */
   seen: SeenMarks;
@@ -346,6 +348,7 @@ export function useRoster({
     canSort: roster?.canSort ?? false,
     primaryId: roster?.primaryId ?? null,
     canMake: roster?.canMake ?? false,
+    owner: roster?.owner ?? false,
     waiting: waitingCards(view),
     seen,
     unreadCount: view.filter((row) => row.unread).length,

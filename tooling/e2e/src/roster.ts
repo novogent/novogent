@@ -55,6 +55,7 @@ export async function openNamesakes(
         sections: [],
         canSort: true,
         canMake: true,
+        owner: true,
         primaryId: null,
         bots: bots.map(({ bot, machine }) => {
           const reachable = machine.primary || !disconnected;

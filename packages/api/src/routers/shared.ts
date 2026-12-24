@@ -1,4 +1,4 @@
-import { accessChanged } from "@novogent/auth/bot-access";
+import { accessChanged, claimAsOwnerIn } from "@novogent/auth/bot-access";
 import { addPeopleIn, endPartIn, readSharedOne } from "@novogent/auth/shared-conversations";
 import type { Tx } from "@novogent/db/audit";
 import { ORPCError } from "@orpc/server";
@@ -73,6 +73,7 @@ export const sharedRouter = {
             [...found.people, ...(await peopleToAdd(tx, found))].map((person) => person.id),
           );
           if (people.some((userId) => !allowed.has(userId))) throw errors.PERSON_NOT_ALLOWED();
+          for (const userId of people) await claimAsOwnerIn(tx, userId, found.botIds);
           await addPeopleIn(tx, context.actor, { id, people, by: context.session.user.id });
           return found.kind;
         },

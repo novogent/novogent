@@ -27,6 +27,7 @@ const people = `
 const before = `${people}
   INSERT INTO bot_access (user_id, bot_id, can_message, can_share, can_assign, can_manage) VALUES
     ('ece', 'b~1', 1, 1, 1, 1), ('mert', 'b~1', 1, 1, 0, 0), ('mert', 'b~2', 1, 0, 1, 0);
+  INSERT INTO person_permission (user_id, can_use_files, can_invite) VALUES ('mert', 1, 1);
   INSERT INTO primary_bot (user_id, bot_id) VALUES ('mert', 'b~1');
   INSERT INTO bot_link (from_bot, to_bot) VALUES ('b~1', 'b~2'), ('b~2', 'b~1');
   INSERT INTO shared_conversation (id, kind, created_by) VALUES ('topic', 'topic', 'ece');
@@ -39,6 +40,12 @@ const grants = (db: DatabaseSync) =>
   db
     .prepare(`SELECT user_id || ' ' || bot_id || ' ' || can_message || can_share || can_assign
       || can_manage AS line FROM bot_access ORDER BY line`)
+    .all()
+    .map(({ line }) => line);
+const permitted = (db: DatabaseSync) =>
+  db
+    .prepare(`SELECT user_id || ' ' || can_make_bots || can_use_files || can_set_budget
+      || can_invite AS line FROM person_permission`)
     .all()
     .map(({ line }) => line);
 const apps = (db: DatabaseSync) =>
@@ -60,6 +67,7 @@ test("a restore gives back no access that ended after its backup, and records wh
     `${before}
     DELETE FROM bot_access WHERE user_id = 'mert' AND bot_id = 'b~1';
     UPDATE bot_access SET can_assign = 0, can_manage = 1 WHERE user_id = 'mert';
+    UPDATE person_permission SET can_invite = 0, can_make_bots = 1;
     DELETE FROM bot_link WHERE from_bot = 'b~2';
     UPDATE shared_conversation_person SET ended_at = 5, ended_by = 'ece' WHERE user_id = 'mert';
     UPDATE app_access SET everyone = 0;
@@ -69,6 +77,7 @@ test("a restore gives back no access that ended after its backup, and records wh
   );
   closeEndedAccess(saved.file, live.file);
   assert.deepEqual(grants(saved.db), ["ece b~1 1111", "mert b~2 1000"]);
+  assert.deepEqual(permitted(saved.db), ["mert 0100"]);
   assert.deepEqual(apps(saved.db), ["leads0", "orders0mert"]);
   // Taken out by its host: the right to the Bot alone never brings them back in.
   assert.equal(
@@ -93,12 +102,13 @@ test("a restore gives back no access that ended after its backup, and records wh
   assert.deepEqual(entries, [
     "botAccess b~1:mert system",
     "botAccess b~2:mert system",
+    "permissions mert system",
     "botLink b~2:b~1 system",
     "appAudience orders system",
     "appAudience leads system",
   ]);
   closeEndedAccess(saved.file, live.file);
-  assert.equal(saved.db.prepare("SELECT count(*) AS n FROM audit_entry").get()?.n, 5);
+  assert.equal(saved.db.prepare("SELECT count(*) AS n FROM audit_entry").get()?.n, 6);
 });
 
 test("a restore keeps ended what a Bot was allowed from now on and lost since the backup", (t) => {
@@ -148,6 +158,7 @@ test("on a new computer only the owners keep their Bots, and one entry holds wha
   closeEndedAccess(saved.file, company(t, opened).file);
   const closed = (db: DatabaseSync) => {
     assert.deepEqual(grants(db), ["ece b~1 1111"]);
+    assert.deepEqual(permitted(db), ["mert 0000"]);
     assert.deepEqual(apps(db), ["leads0", "orders0"]);
     assert.deepEqual(parts(db), [], "nobody writes there until everyone is back");
     assert.equal(db.prepare("SELECT 1 FROM bot_link").get(), undefined);
@@ -159,7 +170,7 @@ test("on a new computer only the owners keep their Bots, and one entry holds wha
     const held = JSON.parse(String(entries[0]?.before));
     assert.deepEqual(
       Object.values(held).map((rows) => (rows as unknown[]).length),
-      [2, 1, 2, 2, 2],
+      [2, 1, 1, 2, 2, 2],
     );
   };
   closed(saved.db);

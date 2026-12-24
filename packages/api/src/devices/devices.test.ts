@@ -9,7 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Session } from "@novogent/auth";
 import { accessChanged } from "@novogent/auth/bot-access";
 import { audienceOf, openSharedIn } from "@novogent/auth/shared-conversations";
-import { session as sessions } from "@novogent/db/schema/auth";
+import { session as sessions, user } from "@novogent/db/schema/auth";
 import { botConversation } from "@novogent/db/schema/conversations";
 import { auditEntry, workPlace } from "@novogent/db/schema/company";
 import { channelOwner } from "@novogent/db/schema/routines";
@@ -668,7 +668,7 @@ test("a right lost while messages wait brings no computer to their turns", async
   await send(deniz.desk.person, deniz.desk.from());
   await send(deniz.laptop.person, deniz.laptop.from(), { how: "queue" });
   await send(deniz.desk.person, deniz.desk.from(), { how: "queue" });
-  await testGrant(store.db, "deniz", ada, "share", "assign", "manage");
+  await takeMessage();
   hermes.finish("bot-chat");
   await sleep(50);
   assert.equal(hermes.opened.length, 2);
@@ -784,11 +784,7 @@ const changes: [string, () => Promise<unknown>, RegExp][] = [
     () => store.db.delete(sessions).where(eq(sessions.id, deniz.desk.person.session.id)),
     /no longer signed in/,
   ],
-  [
-    "a right that was taken",
-    () => testGrant(store.db, "deniz", ada, "share", "assign", "manage"),
-    /no longer write/,
-  ],
+  ["a right that was taken", () => takeMessage(), /no longer write/],
   ["a second reader", () => shareTopic(), /Other people read/],
   [
     "another holder",
@@ -853,6 +849,12 @@ for (const [what, change, words] of changes)
     assert.equal(deniz.desk.confirmed.length, 1);
   });
 
+/** An owner may write to every Bot, so the right goes with the role. */
+async function takeMessage() {
+  await store.db.update(user).set({ superadmin: null }).where(eq(user.id, "deniz"));
+  await testGrant(store.db, "deniz", ada, "share", "assign", "manage");
+}
+
 const shareTopic = () =>
   store.db.transaction((tx) =>
     openSharedIn(
@@ -881,7 +883,7 @@ const endings: [string, () => unknown, RegExp][] = [
   [
     "losing the right",
     async () => {
-      await testGrant(store.db, "deniz", ada, "share", "assign", "manage");
+      await takeMessage();
       accessChanged(store.db);
     },
     /no longer write/,

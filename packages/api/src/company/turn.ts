@@ -1,4 +1,4 @@
-import { user } from "@novogent/db/schema/auth";
+import { currentPerson } from "../access/access";
 import {
   submissionAuthor,
   teammates,
@@ -6,7 +6,6 @@ import {
   type TranscriptPage,
   type TranscriptRow,
 } from "@novogent/hermes";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { Asker } from "../access/authority";
@@ -366,6 +365,5 @@ export async function turnPerson(
   const confirmed = await proof().catch(() => null);
   const id = submissionAuthor(confirmed)?.slice("person:".length);
   if (!id) return null;
-  const [found] = await db.select().from(user).where(eq(user.id, id));
-  return found ?? null;
+  return currentPerson({ db }, id);
 }

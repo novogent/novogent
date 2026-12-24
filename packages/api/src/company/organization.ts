@@ -1,8 +1,9 @@
 import type { Database } from "@novogent/db";
+import { openAccount } from "@novogent/auth/people";
 import { user } from "@novogent/db/schema/auth";
 import { orgMember } from "@novogent/db/schema/organization";
 import { BotConnection } from "@novogent/hermes";
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { companyDirectory, type CompanySource } from "./installations";
@@ -365,6 +366,7 @@ export class OrganizationDesk extends CompanyDesk {
     const people = await this.db
       .select({ id: user.id, name: user.name, superadmin: user.superadmin, image: user.image })
       .from(user)
+      .where(openAccount)
       .orderBy(asc(user.createdAt));
     const rows = new Map((await this.db.select().from(orgMember)).map((row) => [row.id, row]));
     const { bots, current, complete } = await this.bots(candidate);
@@ -420,7 +422,7 @@ export class OrganizationDesk extends CompanyDesk {
       const [person] = await this.db
         .select({ id: user.id })
         .from(user)
-        .where(eq(user.id, ref))
+        .where(and(eq(user.id, ref), openAccount))
         .limit(1);
       return person !== undefined;
     }

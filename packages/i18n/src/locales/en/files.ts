@@ -27,6 +27,8 @@ export const files = {
   rootEmpty: "Nothing in the working folder yet. Upload a file, or ask a Bot to write one.",
   loadError: "Couldn't read this folder.",
   missing: "This folder isn't there any more.",
+  notGiven:
+    "Only an owner, or someone an owner lets use it, opens the working folder. What a Bot makes for you is in your chat with it.",
   noFolder: "This installation has no working folder, so there are no files to show.",
   folder: "Folder",
   changed: "Changed {{when}}",
@@ -248,7 +250,7 @@ export const files = {
     title: "Handed over",
     intro: "Files Bots handed over in their chats, newest first.",
     sectionIntro:
-      "The files your Bots handed over to you, newest first. The whole working folder is open to owners.",
+      "The files your Bots handed over to you, newest first. The whole working folder is open to owners and the people they let use it.",
     open: "Handed over by Bots",
     empty: "No Bot has handed over a file yet.",
     partial: "Some Bots' chats couldn't be read, so this list may miss files.",

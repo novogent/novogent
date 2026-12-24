@@ -1,7 +1,7 @@
 import type { AskFirstState, ChatInfo } from "@novogent/api/schemas/chat";
 import type { ChatPin } from "@novogent/api/schemas/pins";
 import type { OlderMessages, TimelineEntry } from "@novogent/core";
-import type { PanelTab } from "@novogent/core/queries";
+import { type PanelTab, useAccessStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Pressable } from "@novogent/ui-native/components/pressable";
@@ -137,9 +137,10 @@ function PanelTabs({
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { may } = useBotRights(botId);
+  const company = useAccessStatus();
   // A tab the person's rights leave shut is not offered.
   const shown = TABS.filter(
-    (each) => (each !== "files" || may("owner")) && (each !== "routines" || may("assign")),
+    (each) => (each !== "files" || company.may("files")) && (each !== "routines" || may("assign")),
   );
   const tab = shown.find((each) => each === asked) ?? "info";
   // The folder the Files tab shows, relative to the Bot's own.

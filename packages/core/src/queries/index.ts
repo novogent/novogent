@@ -74,6 +74,7 @@ export * from "./notifications.ts";
 export * from "./organization.ts";
 export * from "./palette.ts";
 export * from "./passwords.ts";
+export * from "./people.ts";
 export * from "./plan.ts";
 export * from "./policy.ts";
 export * from "./page-proofs.ts";

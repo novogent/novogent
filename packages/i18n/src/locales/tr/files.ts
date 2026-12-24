@@ -28,6 +28,8 @@ export const files = {
     "Çalışma klasöründe henüz bir şey yok. Bir dosya yükle ya da bir Bot’tan yazmasını iste.",
   loadError: "Bu klasör okunamadı.",
   missing: "Bu klasör artık yok.",
+  notGiven:
+    "Çalışma klasörünü bir sahip ya da sahibin izin verdiği biri açar. Bir Bot’un senin için hazırladıkları onunla olan sohbetinde durur.",
   noFolder: "Bu kurulumun çalışma klasörü yok, bu yüzden gösterilecek dosya yok.",
   folder: "Klasör",
   changed: "{{when}} değişti",
@@ -250,7 +252,7 @@ export const files = {
     title: "Teslim edilenler",
     intro: "Botların sohbetlerinde teslim ettiği dosyalar, en yenisi önce.",
     sectionIntro:
-      "Bot’larının sana teslim ettiği dosyalar, en yenisi önce. Çalışma klasörünün tamamını sahipler açar.",
+      "Bot’larının sana teslim ettiği dosyalar, en yenisi önce. Çalışma klasörünün tamamını sahipler açar, bir de izin verdikleri kişiler.",
     open: "Botların teslim ettikleri",
     empty: "Henüz hiçbir Bot dosya teslim etmedi.",
     partial: "Bazı Botların sohbetleri okunamadı; bu liste bazı dosyaları kaçırmış olabilir.",
