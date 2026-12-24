@@ -14,7 +14,12 @@ const manifest = z
     version: z.string(),
     build: z.object({
       linux: z.object({ icon: z.string().optional() }),
-      mac: z.object({ icon: z.string().optional() }),
+      mac: z.object({
+        icon: z.string().optional(),
+        entitlements: z.string(),
+        entitlementsInherit: z.string(),
+        extendInfo: z.record(z.string(), z.string()),
+      }),
       publish: z.object({ provider: z.string(), owner: z.string(), repo: z.string() }),
       extraMetadata: z.object({ name: z.string() }),
     }),
@@ -32,6 +37,21 @@ test("the Linux package takes its icons at sizes the icon theme resolves", () =>
 test("the macOS package takes the icon drawn on Apple's grid", () => {
   // Without mac.icon, electron-builder makes the .icns from icon.png, whose tile fills the square.
   assert.equal(manifest.build.mac.icon, MAC_ICON);
+});
+
+test("a signed macOS app may ask for each device it gives macOS a reason for", () => {
+  const { entitlements, entitlementsInherit, extendInfo } = manifest.build.mac;
+  const devices: Record<string, string> = {
+    NSMicrophoneUsageDescription: "com.apple.security.device.audio-input",
+    NSCameraUsageDescription: "com.apple.security.device.camera",
+  };
+  for (const file of [entitlements, entitlementsInherit]) {
+    const granted = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    for (const reason of Object.keys(extendInfo)) {
+      const device = devices[reason];
+      assert.ok(device && granted.includes(`<key>${device}</key>`), `${file}: ${reason}`);
+    }
+  }
 });
 
 test("the app carries Novogent's version, which its updates compare against the channel's", () => {
