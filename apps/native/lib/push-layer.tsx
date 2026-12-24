@@ -19,6 +19,7 @@ import * as Notifications from "expo-notifications";
 import { useGlobalSearchParams, usePathname } from "expo-router";
 import { useCallback, useEffect } from "react";
 import { AppState, Platform, View } from "react-native";
+import { useKeyboardState } from "react-native-keyboard-controller";
 import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -94,7 +95,9 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   useAppBadge(ready ? roster.unreadCount + roster.waiting.length : null);
 
   const offer = useNotificationOffer(roster.rows, () => offersPush(id), inFront);
-  if (!offer.bot) return null;
+  // Beside the keyboard it would cover most of what is left, the field being written in too.
+  const typing = useKeyboardState((state) => state.isVisible);
+  if (!offer.bot || typing) return null;
   return <NotificationOffer bot={offer.bot} push={push} onDone={offer.close} />;
 }
 
