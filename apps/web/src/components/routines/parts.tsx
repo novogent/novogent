@@ -16,6 +16,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import { BackButton } from "@/components/back-button";
+import { BotFace } from "@/components/bot-face";
 import { PausedNotice } from "@/components/company/pause";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
@@ -129,6 +131,19 @@ export function FailingNote({
         {failing.reason ? <p>{t("routines.failing.reason", { reason: failing.reason })}</p> : null}
         <p className="mt-1 text-ink-2">{t("routines.failing.help", { name: botName })}</p>
       </div>
+    </div>
+  );
+}
+
+/** The routines of a Bot that is gone, or not open to the person: that, and the way back. */
+export function RoutinesBotGone({ botId }: { botId: string }) {
+  const { t } = useTranslation();
+  return (
+    <div className="flex min-h-pane flex-col items-center justify-center gap-4 px-5 text-center">
+      <h1 className="sr-only">{t("routines.title")}</h1>
+      <BotFace botId={botId} size={64} state="offline" />
+      <p className="text-title">{t("routines.botGone")}</p>
+      <BackButton fallback={{ to: "/" }} />
     </div>
   );
 }

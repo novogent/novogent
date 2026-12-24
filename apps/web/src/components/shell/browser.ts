@@ -47,6 +47,7 @@ export function usePageVisible(): boolean {
 
 const WIDE = "(min-width: 900px)";
 const TWO_PANES = "(min-width: 1280px)";
+const TWO_PANES_BESIDE_ROSTER = "(min-width: 1536px)";
 
 function useMedia(query: string): boolean {
   return useSyncExternalStore(
@@ -70,6 +71,11 @@ export function useWide(): boolean {
 /** Whether the pane beside the sidebar has room for two chats side by side. */
 export function useTwoPanes(): boolean {
   return useMedia(TWO_PANES);
+}
+
+/** Whether a Bot's page, which has the roster beside it, has room for a list and what it opens. */
+export function useTwoPanesBesideRoster(): boolean {
+  return useMedia(TWO_PANES_BESIDE_ROSTER);
 }
 
 // Taller than any browser bar that slides away on scroll, shorter than a phone's keyboard.

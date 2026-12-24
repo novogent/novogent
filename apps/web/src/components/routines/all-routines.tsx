@@ -175,7 +175,11 @@ export function AllRoutines({
             <section className="pt-6 text-center">
               <h2 className="text-title">{t("routines.allEmptyTitle")}</h2>
               <p className="mx-auto mt-1 max-w-90 text-subhead text-ink-2">
-                {t(available.length ? "routines.allEmptyBody" : "routines.allEmptyNone")}
+                {t(
+                  available.length || roster.canMake
+                    ? "routines.allEmptyBody"
+                    : "routines.allEmptyNone",
+                )}
               </p>
               {available.length ? (
                 <div className="mx-auto mt-6 max-w-120 text-start">

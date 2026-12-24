@@ -6,15 +6,14 @@ import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 
 import { useBotOf } from "@/components/connections/bot-subpage";
-import { BackButton } from "@/components/back-button";
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
-import { useTwoPanes, useWide } from "@/components/shell/browser";
+import { useTwoPanesBesideRoster, useWide } from "@/components/shell/browser";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 
 import { useRoutineToggle } from "./actions";
 import { NewRoutineSheet } from "./new-routine-sheet";
-import { RoutinesHeld } from "./parts";
+import { RoutinesBotGone, RoutinesHeld } from "./parts";
 import { RoutineList } from "./routine-list";
 import { RoutinePane } from "./routine-pane";
 
@@ -35,7 +34,7 @@ export function BotRoutines({
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const wide = useWide();
-  const split = useTwoPanes();
+  const split = useTwoPanesBesideRoster();
   const { now } = useRoutineWords();
   const bot = useBotOf(botId);
   const list = useBotRoutines(botId);
@@ -48,16 +47,7 @@ export function BotRoutines({
       replace: true,
     });
 
-  if (bot.missing) {
-    return (
-      <div className="flex min-h-pane flex-col items-center justify-center gap-4 px-5 text-center">
-        <h1 className="sr-only">{t("routines.title")}</h1>
-        <BotFace botId={botId} size={64} state="offline" />
-        <p className="text-title">{t("routines.botGone")}</p>
-        <BackButton fallback={{ to: "/" }} />
-      </div>
-    );
-  }
+  if (bot.missing) return <RoutinesBotGone botId={botId} />;
 
   const routines = list.data?.routines ?? [];
   const offline = list.data?.offline.includes(botId);

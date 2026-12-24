@@ -1,5 +1,5 @@
 import { routineKey } from "@novogent/core";
-import { useRoutineWords, useBotRoutines } from "@novogent/core/queries";
+import { useBotOf, useBotRoutines, useRoutineWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { buttonVariants } from "@novogent/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
@@ -7,7 +7,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { Page } from "@/components/page";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
 
-import { RoutinesHeld } from "./parts";
+import { RoutinesBotGone, RoutinesHeld } from "./parts";
 import { RoutinePane } from "./routine-pane";
 
 /**
@@ -20,8 +20,10 @@ export function RoutineDetail({ botId, routineId }: { botId: string; routineId: 
   const words = useRoutineWords();
   const list = useBotRoutines(botId);
   const routine = list.data?.routines.find((r) => r.botId === botId && r.id === routineId);
+  const bot = useBotOf(botId);
   const back = { to: "/bots/$botId/routines", params: { botId } } as const;
 
+  if (bot.missing) return <RoutinesBotGone botId={botId} />;
   if (list.isPending || list.isError || !routine || list.data.offline.includes(botId)) {
     return (
       <Page title={t("routines.title")} back={back}>
