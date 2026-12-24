@@ -1,6 +1,8 @@
 import type { ComponentRef, Ref } from "react";
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 
+import { MOST_GROWTH } from "../large-text";
+
 const ROLE = {
   tab: "font-strong text-tab",
   caption: "font-regular text-caption",
@@ -13,10 +15,8 @@ const ROLE = {
   figure: "font-regular text-figure",
 } as const;
 
-/** How far a heading grows. It is large to begin with, and past this its longer words break. */
+/** How far the largest roles grow: past this their longer words break. */
 const MOST: Partial<Record<keyof typeof ROLE, number>> = {
-  title: 2,
-  headline: 2,
   large: 1.7,
   figure: 1.7,
 };
@@ -51,7 +51,7 @@ export interface TextProps extends NativeTextProps {
 export function Text({ size = "body", tone = "ink", strong, className, ...props }: TextProps) {
   return (
     <NativeText
-      maxFontSizeMultiplier={MOST[size]}
+      maxFontSizeMultiplier={MOST[size] ?? MOST_GROWTH}
       className={`${ROLE[size]} ${TONE[tone]} ${strong ? "font-strong" : ""} ${className ?? ""}`}
       {...props}
     />

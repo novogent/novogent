@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import {
   AMOUNT_STEP_CENTS,
@@ -332,6 +333,7 @@ function Stepper({
             {sign.first ? sign.sign : ""}
           </Text>
           <TextInput
+            maxFontSizeMultiplier={MOST_GROWTH}
             testID={testID}
             accessibilityLabel={label}
             accessibilityHint={error ?? undefined}

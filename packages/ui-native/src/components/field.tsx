@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "../large-text";
 import { type ComponentRef, type Ref, useState } from "react";
 import { TextInput, type TextInputProps, View } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -31,6 +32,7 @@ export function Field({
         {label}
       </Text>
       <TextInput
+        maxFontSizeMultiplier={MOST_GROWTH}
         ref={ref}
         accessibilityLabel={label}
         accessibilityHint={error ?? hint}

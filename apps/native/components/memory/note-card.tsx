@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { Card } from "@novogent/ui-native/components/list";
@@ -92,6 +93,7 @@ export function NoteEditor({
   return (
     <View className="gap-3 rounded-3xl border-2 border-focus-ring bg-elevated p-4 shadow-card">
       <TextInput
+        maxFontSizeMultiplier={MOST_GROWTH}
         testID={id}
         autoFocus
         multiline
@@ -157,6 +159,7 @@ export function TellField({
   return (
     <View className="flex-row items-center gap-2 rounded-3xl bg-elevated py-1 ps-4 pe-1 shadow-card">
       <TextInput
+        maxFontSizeMultiplier={MOST_GROWTH}
         testID={id}
         multiline
         submitBehavior="submit"

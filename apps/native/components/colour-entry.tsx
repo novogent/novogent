@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import { useTranslation } from "@novogent/i18n";
 import { readColor } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
@@ -155,6 +156,7 @@ export function ColourEntry({
           <ColourWheel colours={chosen ? [colour] : HUES} size={32} />
         </Pressable>
         <TextInput
+          maxFontSizeMultiplier={MOST_GROWTH}
           testID="colour-text"
           value={text}
           onChangeText={(next) => {

@@ -1,3 +1,4 @@
+import { useTextScale } from "@novogent/ui-native/large-text";
 import { PREVIEW_PROMPT_MAX } from "@novogent/api/schemas/chat";
 import type { DrawnPage, PageFindings } from "@novogent/api/schemas/pages";
 import {
@@ -33,7 +34,6 @@ import {
   Alert,
   Platform,
   type StyleProp,
-  useWindowDimensions,
   View,
   type ViewStyle,
 } from "react-native";
@@ -116,7 +116,7 @@ export function IsolatedFrame({
 }) {
   const { t } = useTranslation();
   const { workspace } = useSession();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   // The library's default type argument leaves the component without props.
   const view = useRef<WebView<object>>(null);
   const press = useRef(0);
@@ -244,7 +244,7 @@ export function IsolatedFrame({
 
 /** The style that sizes a page's text by the phone's setting; Android's web view does it itself. */
 export function useTextSizeCss(): string {
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   return Platform.OS === "ios"
     ? `html{-webkit-text-size-adjust:${Math.round(fontScale * 100)}%}`
     : "";

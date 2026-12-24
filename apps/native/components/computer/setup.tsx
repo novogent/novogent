@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import type { ComputerView } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
@@ -208,6 +209,7 @@ export function SetupPasswordSheet({
 function Code({ children, numberOfLines }: { children: string; numberOfLines?: number }) {
   return (
     <NativeText
+      maxFontSizeMultiplier={MOST_GROWTH}
       selectable
       numberOfLines={numberOfLines}
       style={MONO}
@@ -224,7 +226,12 @@ function CopyLine({ text }: { text: string }) {
   const { copied, copy } = useCopy();
   return (
     <View className="flex-row items-center gap-1 rounded-lg bg-sunken py-1 ps-3 pe-1">
-      <NativeText selectable style={MONO} className="flex-1 py-2 text-footnote text-ink">
+      <NativeText
+        maxFontSizeMultiplier={MOST_GROWTH}
+        selectable
+        style={MONO}
+        className="flex-1 py-2 text-footnote text-ink"
+      >
         {text}
       </NativeText>
       <IconButton

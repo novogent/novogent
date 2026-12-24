@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "../large-text";
 import { Search } from "lucide-react-native";
 import type { ComponentRef, ReactNode, Ref } from "react";
 import { TextInput, View } from "react-native";
@@ -44,6 +45,7 @@ export function SearchField({
     >
       <Icon icon={Search} tone="ink-3" />
       <TextInput
+        maxFontSizeMultiplier={MOST_GROWTH}
         ref={ref}
         testID={testID}
         accessibilityLabel={label}

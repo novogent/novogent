@@ -1,7 +1,8 @@
+import { useTextScale } from "@novogent/ui-native/large-text";
 import { Text } from "@novogent/ui-native/components/text";
 import { loadMath } from "@novogent/ui-native/frame-code";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useCSSVariable } from "uniwind";
 
 import { useGround } from "./ground";
@@ -80,7 +81,7 @@ export const MathView = memo(function MathView({
   display: boolean;
 }) {
   const ground = useGround();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const color = String(
     useCSSVariable(ground.icon === "accent-ink" ? "--color-accent-ink" : "--color-ink"),
   );

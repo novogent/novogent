@@ -1,3 +1,4 @@
+import { useTextScale } from "@novogent/ui-native/large-text";
 import { cardStatusSchema } from "@novogent/api/schemas/board";
 import type { BoardEvent } from "@novogent/api/schemas/chat";
 import { messageClock, type TimelineEntry } from "@novogent/core";
@@ -8,7 +9,7 @@ import { Pressable } from "@novogent/ui-native/components/pressable";
 import { Text } from "@novogent/ui-native/components/text";
 import { ListTodo } from "lucide-react-native";
 import { memo, useState } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { useAsker } from "@/components/for-you/ask-card";
@@ -28,7 +29,7 @@ const FOLDED = 208;
  */
 function TeammateWords({ entry }: { entry: Teammate }) {
   const { t } = useTranslation();
-  const most = FOLDED * useWindowDimensions().fontScale;
+  const most = FOLDED * useTextScale();
   const [height, setHeight] = useState(0);
   const [open, setOpen] = useState(false);
   const long = height > most;

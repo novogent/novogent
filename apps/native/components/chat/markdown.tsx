@@ -1,3 +1,4 @@
+import { useTextScale } from "@novogent/ui-native/large-text";
 import {
   type Block,
   type CalloutKind,
@@ -28,15 +29,7 @@ import {
   TriangleAlert,
 } from "lucide-react-native";
 import { createContext, memo, type ReactNode, useContext, useMemo, useState } from "react";
-import {
-  I18nManager,
-  Platform,
-  Pressable,
-  ScrollView,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { I18nManager, Platform, Pressable, ScrollView, Text, View } from "react-native";
 
 import { openLink } from "@/lib/browser";
 import { useSession } from "@/lib/session";
@@ -417,7 +410,7 @@ const BROAD = 240;
 /** A table that scrolls sideways, with ways to copy it as Markdown or as CSV for a spreadsheet. */
 function TableBlock({ table }: { table: Extract<Block, { t: "table" }> }) {
   const { t } = useTranslation();
-  const { fontScale } = useWindowDimensions();
+  const fontScale = useTextScale();
   const ground = useGround();
   const widths = table.head.map((head, column) => {
     const longest = Math.max(

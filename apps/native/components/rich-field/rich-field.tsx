@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import { type ComponentRef, type Ref, useImperativeHandle, useRef } from "react";
 import { Text, TextInput } from "react-native";
 import { useCSSVariable } from "uniwind";
@@ -80,6 +81,7 @@ export function RichField({
   const last = marks.at(-1)?.end ?? 0;
   return (
     <TextInput
+      maxFontSizeMultiplier={MOST_GROWTH}
       ref={input}
       testID={id}
       accessibilityLabel={label}

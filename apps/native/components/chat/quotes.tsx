@@ -1,3 +1,4 @@
+import { MOST_GROWTH } from "@novogent/ui-native/large-text";
 import { cutQuote, type DraftQuote, MAX_QUOTES, nthOf, QUOTE_NOTE_CHARS } from "@novogent/core";
 import { useApi } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
@@ -303,6 +304,7 @@ export function SelectWords({
             {t("phone.chat.selectHint")}
           </Text>
           <TextInput
+            maxFontSizeMultiplier={MOST_GROWTH}
             testID="reply-words"
             accessibilityLabel={t("phone.chat.select")}
             multiline
