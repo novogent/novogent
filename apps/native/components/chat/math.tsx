@@ -2,8 +2,10 @@ import { useTextScale } from "@novogent/ui-native/large-text";
 import { Text } from "@novogent/ui-native/components/text";
 import { loadMath } from "@novogent/ui-native/frame-code";
 import { memo, useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
 import { useCSSVariable } from "uniwind";
+
+import { Sideways } from "@/components/sideways";
 
 import { useGround } from "./ground";
 import { IsolatedFrame, OFFLINE, useTextSizeCss } from "./live-frame";
@@ -148,16 +150,14 @@ export const MathView = memo(function MathView({
     />
   );
   return display ? (
-    <ScrollView
-      horizontal
-      nestedScrollEnabled
+    <Sideways
       accessible
       accessibilityLabel={tex}
-      contentContainerStyle={{ flexGrow: 1, justifyContent: "center", paddingVertical: 4 }}
+      contentContainerStyle={{ justifyContent: "center", paddingVertical: 4 }}
       style={{ alignSelf: "stretch" }}
     >
       {frame}
-    </ScrollView>
+    </Sideways>
   ) : (
     <View
       accessible

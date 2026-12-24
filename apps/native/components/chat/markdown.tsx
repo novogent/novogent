@@ -30,8 +30,9 @@ import {
   TriangleAlert,
 } from "lucide-react-native";
 import { createContext, memo, type ReactNode, useContext, useMemo, useState } from "react";
-import { I18nManager, Platform, Pressable, ScrollView, View } from "react-native";
+import { I18nManager, Platform, Pressable, View } from "react-native";
 
+import { Sideways } from "@/components/sideways";
 import { openLink } from "@/lib/browser";
 import { useSession } from "@/lib/session";
 
@@ -433,12 +434,7 @@ function TableBlock({ table }: { table: Extract<Block, { t: "table" }> }) {
     ));
   return (
     <View className="gap-1">
-      <ScrollView
-        horizontal
-        nestedScrollEnabled
-        contentContainerStyle={{ minWidth: "100%" }}
-        className={`rounded-xl border ${ground.line}`}
-      >
+      <Sideways className={`rounded-xl border ${ground.line}`}>
         <View className="grow">
           <View className={`flex-row ${ground.fill}`}>
             {cells(table.head, `font-strong text-footnote ${ground.quiet}`)}
@@ -449,7 +445,7 @@ function TableBlock({ table }: { table: Extract<Block, { t: "table" }> }) {
             </View>
           ))}
         </View>
-      </ScrollView>
+      </Sideways>
       <View className="flex-row flex-wrap justify-end gap-1">
         <CopyButton text={() => tableMarkdown(table)} label={t("chat.table.copyMarkdown")} />
         <CopyButton text={() => tableCsv(table)} label={t("chat.table.copyCsv")} />

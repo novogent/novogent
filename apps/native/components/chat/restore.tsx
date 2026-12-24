@@ -15,7 +15,9 @@ import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/
 import { Text } from "@novogent/ui-native/components/text";
 import { CircleAlert, History, Info, RotateCcw } from "lucide-react-native";
 import { useContext, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { View } from "react-native";
+
+import { Sideways } from "@/components/sideways";
 
 import { MONO } from "./markdown";
 import { SpokenOnly } from "./spoken";
@@ -225,7 +227,7 @@ function FileDifference({
         )}
       </View>
       {file.lines.length > 0 ? (
-        <ScrollView horizontal nestedScrollEnabled contentContainerStyle={{ minWidth: "100%" }}>
+        <Sideways>
           <View className="grow py-1">
             {file.lines.map((line, index) => (
               <View key={index} className={`flex-row px-3 ${LINE_STYLE[line.kind]}`}>
@@ -243,7 +245,7 @@ function FileDifference({
               </View>
             ))}
           </View>
-        </ScrollView>
+        </Sideways>
       ) : null}
     </View>
   );
