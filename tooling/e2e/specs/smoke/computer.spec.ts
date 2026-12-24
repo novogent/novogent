@@ -80,7 +80,8 @@ async function openWith(page: Page, status: unknown, bot = fixtures.ada): Promis
 async function openReal(page: Page, query = "", botId = fixtures.ada): Promise<void> {
   await guardSetup(page);
   await page.goto(`/bots/${botId}/computer${query}`);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+  // `?watch=true` opens the live view over the page, which hides the page's own heading from roles.
+  await expect(page.locator("main h1")).toHaveCount(1);
 }
 
 let screen: Awaited<ReturnType<typeof testComputer>> | undefined;
