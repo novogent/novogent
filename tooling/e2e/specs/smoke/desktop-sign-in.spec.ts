@@ -39,6 +39,7 @@ async function asDesktop(page: Page): Promise<void> {
         notify() {},
         setLanguage() {},
         setTheme() {},
+        setCompanyLook() {},
         openInBrowser(path: string) {
           opened.push(path);
         },

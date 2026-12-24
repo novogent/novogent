@@ -186,6 +186,7 @@ test("bora's memory lists both kinds; an entry is changed in place and forgotten
   expect(readFileSync(join(memories, "USER.md"), "utf8")).toContain(PEOPLE[0]);
 
   // Forget again and let the toast close: then it is gone in Hermes too.
+  await expect(page.locator("[data-sonner-toast]")).toHaveCount(0);
   await people.first().locator("[data-forget]").click();
   await expect(page.locator("[data-sonner-toast]")).toBeVisible();
   await expect(page.locator("[data-sonner-toast]")).toHaveCount(0, { timeout: 20_000 });
