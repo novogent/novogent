@@ -371,7 +371,7 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
         <span className="hidden text-end text-footnote text-ink-2 tabular-nums compact:text-subhead @min-[34rem]:block">
           {size}
         </span>
-        <span className="hidden text-end text-footnote whitespace-nowrap text-ink-2 tabular-nums compact:text-subhead pointer-fine:group-focus-within/row:opacity-0 pointer-fine:group-hover/row:opacity-0 @min-[34rem]:block">
+        <span className="hidden text-end text-footnote whitespace-nowrap text-ink-2 tabular-nums compact:text-subhead pointer-fine:group-focus-within/row:opacity-0 pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-data-popup-open/row:opacity-0 @min-[34rem]:block">
           {at}
         </span>
       </Link>

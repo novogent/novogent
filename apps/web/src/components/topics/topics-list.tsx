@@ -224,7 +224,7 @@ function TopicRow({
             className={cn(
               "flex-none text-caption font-normal text-ink-2 tabular-nums",
               keeps &&
-                "pointer-fine:group-focus-within/topic:opacity-0 pointer-fine:group-hover/topic:opacity-0",
+                "pointer-fine:group-focus-within/topic:opacity-0 pointer-fine:group-hover/topic:opacity-0 pointer-fine:group-has-data-popup-open/topic:opacity-0",
               keeps && menu && "pointer-fine:opacity-0",
             )}
           >

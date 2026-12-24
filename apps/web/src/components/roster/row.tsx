@@ -123,7 +123,7 @@ export function RosterRowView({
   const line = need ? (need.detail ?? words.need(need)) : words.subtitle(row.subtitle);
   const unavailable = machine?.status && row.subtitle.kind === "unreachable";
   const yields =
-    "transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[[data-row-menu]:focus-visible]/row:opacity-0";
+    "transition-opacity duration-150 pointer-fine:group-hover/row:opacity-0 pointer-fine:group-has-[[data-row-menu]:focus-visible]/row:opacity-0 pointer-fine:group-has-[[data-row-menu][data-popup-open]]/row:opacity-0";
 
   return (
     <div
