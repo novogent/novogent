@@ -199,9 +199,9 @@ export const proposeRuleInputSchema = z
 export type ProposeRuleInput = z.infer<typeof proposeRuleInputSchema>;
 
 export const ruleProposedSchema = z.object({
-  /** The decision a person answers. */
-  decision: z.string(),
-  asked: z.enum(["owner", "lead", "manager", "person"]),
+  /** The decision a person answers; null when it holds already, as a lesson for the Bot's own work. */
+  decision: z.string().nullable(),
+  asked: z.enum(["owner", "lead", "manager", "person"]).nullable(),
 });
 export type RuleProposed = z.infer<typeof ruleProposedSchema>;
 

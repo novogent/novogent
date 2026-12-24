@@ -292,15 +292,44 @@ test("a routine follows its person's rules and proposes one, which holds once ac
   assert.equal(asked, "owner");
   assert.doesNotMatch(await note("mert"), /Check totals/);
   await assert.rejects(propose({ ...lesson, scope: "company" }), /waits/);
-  await context().answer(person("olga"), { id, choice: "accept" }, true);
+  await context().answer(person("olga"), { id: id ?? "", choice: "accept" }, true);
   assert.match(await note("mert"), /Check totals: Add them twice/);
 
   // One for the person's own work is asked of them and hidden from an owner; a no is kept.
   const own = await propose({ ...lesson, scope: "person" });
   assert.equal(own.asked, "person");
   await assert.rejects(run("olga", "company.decision", { id: own.decision }));
-  await context().answer(person("mert"), { id: own.decision, choice: "decline" });
+  await context().answer(person("mert"), { id: own.decision ?? "", choice: "decline" });
   await assert.rejects(propose({ ...lesson, scope: "person" }), /declined/);
+});
+
+test("a Bot's lesson for its own work holds at once, until a person takes it back", async () => {
+  const lesson = { title: "Check totals", text: "Add them twice.", reason: "One was wrong." };
+  const from = (routine: Awaited<ReturnType<typeof routineOf>>) => (input: object) =>
+    run<RuleProposed>(null, "rules.propose", input, routine);
+
+  // Somebody who may only write to the Bot does not change how it works.
+  await testGrant(store.db, "mert", ada, "message", "assign");
+  const guest = await from(await routineOf("mert"))(lesson);
+  assert.equal(guest.asked, "owner");
+  await context().answer(person("olga"), { id: guest.decision ?? "", choice: "decline" }, true);
+
+  const routine = await routineOf("olga");
+  const own = from(routine);
+  const next = { ...lesson, title: "Name the source" };
+  assert.deepEqual(await own(next), { decision: null, asked: null });
+  assert.match(await note(null, routine), /Name the source: Add them twice/);
+
+  // It changes its own lesson, and takes one a person took back no second time.
+  const read = async () =>
+    (await run<Rules>("olga", "rules.list", {})).rules.find(({ title }) => title === next.title);
+  const first = await read();
+  assert.ok(first);
+  await own({ ...next, id: first.id, updatedAt: first.updatedAt, text: "Give the page." });
+  const second = await read();
+  assert.equal(second?.text, "Give the page.");
+  await run("olga", "rules.remove", { id: first.id, updatedAt: second?.updatedAt });
+  await assert.rejects(own(next), /declined/);
 });
 
 test("a rule nobody answers for is brought up again, once a day and then every three", async () => {

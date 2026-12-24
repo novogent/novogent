@@ -7,7 +7,7 @@ import { user } from "@novogent/db/schema/auth";
 import { auditEntry, decision, type DecisionOption } from "@novogent/db/schema/company";
 import { hermesInstallation } from "@novogent/db/schema/installations";
 import { workRule, type RuleText } from "@novogent/db/schema/rules";
-import { and, asc, desc, eq, inArray, isNull, ne, not, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, ne, not, sql, type SQL } from "drizzle-orm";
 
 import { currentPerson, type Access } from "../access/access";
 import { toBot } from "../bot-record";
@@ -193,6 +193,28 @@ const inScope = ({ scope, team, botId, userId }: Place) =>
     botId === null ? isNull(workRule.botId) : eq(workRule.botId, botId),
     userId === null ? isNull(workRule.userId) : eq(workRule.userId, userId),
   );
+
+/** Whether the Bot wrote the rule from its own work, with no person's text in it. */
+const isLesson = (row: Row, botId: string): boolean =>
+  row.updatedBy === null && row.viaBot === botId && !binds(row);
+
+/** Whether a rule of that title was taken away from the Bot since then, by whichever hand. */
+async function takenBack(tx: Tx, botId: string, title: string, since: number): Promise<boolean> {
+  const rows = await tx
+    .select({ before: auditEntry.before })
+    .from(auditEntry)
+    .where(
+      and(
+        eq(auditEntry.subject, RULE_SUBJECT),
+        gt(auditEntry.at, new Date(since)),
+        sql`json_extract(${auditEntry.before}, '$.bot') = ${botId}`,
+        sql`coalesce(json_type(${auditEntry.after}), 'null') = 'null'`,
+      ),
+    );
+  return rows.some(
+    ({ before }) => ruleValuesSchema.safeParse(before).data?.title.toLocaleLowerCase() === title,
+  );
+}
 
 /** How many characters a rule takes in the note that tells it. */
 const told = ({ title, text }: RuleText) => title.length + text.length;
@@ -1029,13 +1051,24 @@ export class RuleDesk extends CompanyDesk {
 
   /**
    * Keeps what a Bot at work alone proposes, for whoever answers for that scope to accept or not;
-   * it holds for nobody until then.
+   * it holds for nobody until then. A lesson for its own work holds at once when the person it works
+   * for manages it: it changes nobody else's work, and the change log takes it back.
    */
   async propose(
-    caller: { botId: string; userId: string; shared: boolean; manages: (botId: string) => boolean },
+    caller: {
+      botId: string;
+      userId: string;
+      shared: boolean;
+      /** Somebody outside may have written the words the Bot works from. */
+      outside: boolean;
+      manages: (botId: string) => boolean;
+    },
     input: ProposeRuleInput,
-  ): Promise<{ decision: string; asked: "owner" | "lead" | "manager" | "person" }> {
-    const { botId, userId, shared, manages } = caller;
+  ): Promise<
+    | { decision: string; asked: "owner" | "lead" | "manager" | "person" }
+    | { decision: null; asked: null; written: RuleWrite }
+  > {
+    const { botId, userId, shared, outside, manages } = caller;
     const actor = { kind: "bot" as const, id: botId };
     const made = await this.db.transaction(
       async (tx) => {
@@ -1066,7 +1099,21 @@ export class RuleDesk extends CompanyDesk {
         const before = row?.current ?? null;
         if (same(before, after)) throw new ProposalRefused("same");
         if (after) await checkRoom(tx, place, place.id, after);
-        await this.checkRepeat(tx, botId, place, row, after);
+        const own =
+          place.scope === "bot" &&
+          place.botId === botId &&
+          !shared &&
+          !outside &&
+          manages(botId) &&
+          (row === null || isLesson(row, botId));
+        await this.checkRepeat(tx, botId, place, row, after, own);
+        if (own) {
+          const written = await writeIn(tx, actor, { userId: null, owner: true }, place, after, {
+            now: this.now(),
+            reason: input.reason,
+          });
+          return { decision: null, asked: null, written } as const;
+        }
         const waitsFor =
           place.scope === "person"
             ? userId
@@ -1108,13 +1155,17 @@ export class RuleDesk extends CompanyDesk {
     return made;
   }
 
-  /** Refuses a proposal that waits already, that a person declined lately, or one too many. */
+  /**
+   * Refuses a proposal that waits already, that a person declined or took back lately, or one too
+   * many. A lesson that holds at once waits for nobody, so it is never one too many.
+   */
   private async checkRepeat(
     tx: Tx,
     botId: string,
     place: Place & Pick<Row, "id">,
     row: Row | null,
     after: RuleText | null,
+    own: boolean,
   ): Promise<void> {
     const rows = await tx
       .select()
@@ -1141,6 +1192,11 @@ export class RuleDesk extends CompanyDesk {
       )
     )
       throw new ProposalRefused("declined");
+    if (own) {
+      if (title && (await takenBack(tx, botId, title, since)))
+        throw new ProposalRefused("declined");
+      return;
+    }
     const open = rows.filter((each) => each.status === "pending" && each.actorId === botId);
     if (open.length >= RULE_PROPOSALS_MAX) throw new ProposalRefused("many");
   }

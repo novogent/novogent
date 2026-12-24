@@ -20,6 +20,7 @@ export const rules: Catalog["rules"] = {
   readWhen: "Okunduğu iş: {{when}}",
   writtenBy: "{{name}}, {{when}}",
   writtenVia: "{{name}}, {{bot}} aracılığıyla, {{when}}",
+  learnedBy: "{{bot}} bunu kendi işinden öğrendi, {{when}}",
   someone: "Biri",
   scope: {
     label: "Kimin için",

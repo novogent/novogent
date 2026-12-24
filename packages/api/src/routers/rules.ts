@@ -140,7 +140,8 @@ export const rulesRouter = {
 
   /**
    * Proposes a new rule, a new text for one or its removal, from work a Bot does alone: a routine or
-   * a card. It holds for nobody until a person accepts it. In a conversation the Bot asks there.
+   * a card. It holds for nobody until a person accepts it, except a lesson for the Bot's own work
+   * under a person who manages it, which holds at once. In a conversation the Bot asks there.
    */
   propose: protectedProcedure
     .input(proposeRuleInputSchema)
@@ -159,11 +160,16 @@ export const rulesRouter = {
             botId: bot.profile,
             userId: bot.work.userId,
             shared: bot.work.shared === true,
+            outside: bot.work.outside === true,
             manages: (id) => access.may(id, "manage"),
           },
           input,
         )
         .catch((error: unknown) => refusal(error, errors));
+      if (proposed.decision === null) {
+        decisionDesk(context).ruleChanged(proposed.written);
+        return { decision: null, asked: null };
+      }
       decisionDesk(context).ruleProposed(proposed.decision);
       return proposed;
     }),

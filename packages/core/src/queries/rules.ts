@@ -86,11 +86,13 @@ export function useRuleLine() {
   };
 }
 
-/** Who wrote a rule last, and through which Bot. */
+/** Who wrote a rule last, and through which Bot; a Bot's own lesson has no person behind it. */
 export function useRuleAuthor(botName: NameOfBot, time: (at: number, now: number) => string) {
   const { t } = useTranslation();
   return ({ updatedBy, updatedAt, viaBot }: RuleView): string => {
     const words = { name: updatedBy ?? t("rules.someone"), when: time(updatedAt, Date.now()) };
+    if (viaBot && updatedBy === null)
+      return t("rules.learnedBy", { when: words.when, bot: botName(viaBot) });
     return viaBot
       ? t("rules.writtenVia", { ...words, bot: botName(viaBot) })
       : t("rules.writtenBy", words);

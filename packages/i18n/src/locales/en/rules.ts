@@ -18,6 +18,7 @@ export const rules = {
   readWhen: "Read for: {{when}}",
   writtenBy: "{{name}}, {{when}}",
   writtenVia: "{{name}} through {{bot}}, {{when}}",
+  learnedBy: "{{bot}} learned this from its work, {{when}}",
   someone: "Someone",
   scope: {
     label: "Who it is for",

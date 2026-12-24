@@ -91,6 +91,12 @@ test("a Bot's own rule reaches its routine, which proposes one the owner accepts
       .toBe(true);
     return output ?? "";
   };
+  const lesson = {
+    title: `Dates ${tag}`,
+    text: `Dates ${tag} are written in full`,
+    reason: "A customer misread one",
+    scope: "person",
+  };
   try {
     await page.goto(`/bots/${bot}/about`);
     await page.locator("#bot-rules").click();
@@ -108,16 +114,22 @@ test("a Bot's own rule reaches its routine, which proposes one the owner accepts
       "are added twice",
     );
 
-    const lesson = {
-      title: `Dates ${tag}`,
-      text: `Dates ${tag} are written in full`,
-      reason: "A customer misread one",
-      scope: "bot",
+    const propose = (name: string, input: object) =>
+      runOnce(
+        name,
+        `Go [[scenario: call run_novogent_action|${JSON.stringify({ action: "rules.propose", input })}]]`,
+      );
+    // A lesson for its own work holds at once; one for the person waits for them.
+    const own = {
+      title: `Sources ${tag}`,
+      text: `Sources ${tag} are named`,
+      reason: "A figure had none",
     };
-    await runOnce(
-      "Learn",
-      `Go [[scenario: call run_novogent_action|${JSON.stringify({ action: "rules.propose", input: lesson })}]]`,
-    );
+    await propose("Learn", own);
+    await page.goto(`/bots/${bot}/rules`);
+    await expect(row(page, own.title)).toBeVisible({ timeout: 60_000 });
+
+    await propose("Suggest", lesson);
     await page.goto("/company/decisions");
     await page
       .locator("main a", { hasText: `Dates ${tag}` })
@@ -134,10 +146,14 @@ test("a Bot's own rule reaches its routine, which proposes one the owner accepts
     });
     await page.locator("main #option-accept").click();
     await expect(page.locator("main #decision-outcome")).toBeVisible({ timeout: 30_000 });
-    await page.goto(`/bots/${bot}/rules`);
-    await expect(row(page, lesson.title)).toBeVisible({ timeout: 60_000 });
     await recall(page, bot, `dates ${tag}`, new RegExp(lesson.text));
   } finally {
+    const { rules } = (await rpc(stack, "rules/list", {}, cookies)) as {
+      rules: { id: string; title: string; updatedAt: number }[];
+    };
+    for (const { id, title, updatedAt } of rules)
+      if (title === lesson.title)
+        await rpc(stack, "rules/remove", { id, updatedAt }, cookies).catch(() => undefined);
     await rpc(stack, "botAdmin/delete", { botId: bot }, cookies, 300_000).catch(() => undefined);
   }
 });

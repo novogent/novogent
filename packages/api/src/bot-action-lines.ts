@@ -860,7 +860,7 @@ export const ACTION_LINES: {
       get: "Read one working rule or guide with its whole text.",
       save: "Save a working rule or guide, or change one: how the person, their team or everyone wants work done, or how one Bot works.",
       propose:
-        "Propose a working rule, a change of one or its removal from a routine or a card, for a person to accept.",
+        "Propose a working rule, a change of one or its removal from a routine or a card, for a person to accept. A lesson for your own work holds at once when the person you work for manages you.",
       remove: "Remove a working rule.",
     },
   },
