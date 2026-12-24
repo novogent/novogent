@@ -87,8 +87,11 @@ export function RunStrip({
               );
             })}
           </span>
-          {words ? (
-            <span className="truncate text-caption text-ink-2 compact:text-footnote">{words}</span>
+          {/* The line keeps its place while the runs load, so the page under it does not move. */}
+          {words || (runs.isPending && routine.lastRun) ? (
+            <span className="truncate text-caption text-ink-2 compact:text-footnote">
+              {words || "\u00a0"}
+            </span>
           ) : null}
         </>
       )}
