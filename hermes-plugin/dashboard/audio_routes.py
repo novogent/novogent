@@ -43,6 +43,9 @@ PROMPT_CHARS = 8000
 
 
 class Recording(BaseModel):
+    # The Bot that hears, in the body: a `?profile=` would send the request to that profile's own
+    # plugin host instead of scoping it here.
+    profile: Optional[str] = None
     data_url: str = Field(min_length=1)
     mime_type: Optional[str] = Field(default=None, max_length=100)
     # A two- or three-letter code; none leaves it to the provider.
@@ -68,7 +71,7 @@ def transcribe_file(path: str, language: Optional[str], prompt: Optional[str] = 
 
 
 @router.post("/transcribe")
-async def transcribe(recording: Recording, profile: Optional[str] = None) -> dict:
+async def transcribe(recording: Recording) -> dict:
     from hermes_cli.web_routers._common import client_error
     from hermes_cli.web_routers.audio import (
         _MAX_TRANSCRIPTION_UPLOAD_BYTES,
@@ -97,7 +100,9 @@ async def transcribe(recording: Recording, profile: Optional[str] = None) -> dic
         file.write(audio)
         path = file.name
     try:
-        result = await _run_config_scoped(profile, lambda: transcribe_file(path, recording.language, recording.prompt))
+        result = await _run_config_scoped(
+            recording.profile, lambda: transcribe_file(path, recording.language, recording.prompt)
+        )
     finally:
         try:
             os.unlink(path)

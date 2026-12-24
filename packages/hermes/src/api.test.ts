@@ -28,3 +28,13 @@ test("closing the API host waits until it ends, and kills one that ignores SIGTE
   assert.throws(() => process.kill(pid, 0), "the host has ended when close resolves");
   assert.equal(existsSync(join(records, record)), false, "an ended host is forgotten");
 });
+
+test("Novogent's plugin is never asked with a profile, which Hermes serves from another process", async () => {
+  const api = new HermesApi({
+    install: { bin: "/nowhere", agentDir: "/nowhere", home: "/nowhere" },
+  });
+  await assert.rejects(
+    api.fetch("POST", "/api/plugins/novogent/audio/transcribe", { profile: "ada" }),
+    /in the body/,
+  );
+});

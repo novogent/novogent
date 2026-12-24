@@ -55,8 +55,8 @@ export async function transcribe(
   const type = mime.split(";")[0]?.trim().toLowerCase() || "audio/webm";
   try {
     const result = await hub.api.request("POST", `/api/plugins/${PLUGIN}/audio/transcribe`, {
-      profile,
       body: {
+        profile,
         data_url: `data:${type};base64,${Buffer.from(audio).toString("base64")}`,
         mime_type: type,
         language,
