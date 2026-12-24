@@ -204,6 +204,23 @@ test("older pages go in front without repeating rows", () => {
   assert.equal(s.cursor, null);
 });
 
+test("reading the newest page again keeps the older pages it meets, and drops those it does not", () => {
+  const loaded: ChatAction[] = [
+    { type: "history", items: [userRow("b", 2), userRow("c", 3)], cursor: "next" },
+    { type: "older", items: [userRow("a", 1)], cursor: "further" },
+  ];
+  const ids = (s: ChatState) => s.items.map((item) => item.id);
+  const met = run([
+    ...loaded,
+    { type: "history", items: [userRow("c", 3), userRow("d", 4)], cursor: "newer" },
+  ]);
+  assert.deepEqual(ids(met), ["u-1", "u-2", "u-3", "u-4"]);
+  assert.equal(met.cursor, "further");
+  const apart = run([...loaded, { type: "history", items: [userRow("f", 6)], cursor: "newer" }]);
+  assert.deepEqual(ids(apart), ["u-6"]);
+  assert.equal(apart.cursor, "newer");
+});
+
 test("an answer given here leaves a receipt where the ask was, and a failed answer brings it back", () => {
   const ask = {
     kind: "approval" as const,

@@ -493,13 +493,26 @@ export function rowReactions(state: ChatState, rowId: number): Reaction[] {
   return (item?.kind === "message" && item.reactions) || [];
 }
 
-/** Reactions heard live that a history read begun at `readAt` may not hold yet. */
+/**
+ * The loaded rows older than the newest page, which a read of that page leaves in place: someone
+ * may be reading them. None when the two do not meet, since rows between them would be missing.
+ */
+function olderThan(page: HistoryItem[], loaded: HistoryItem[]): HistoryItem[] {
+  const first = page[0]?.id;
+  const from = loaded.findIndex((item) => item.id === first);
+  return from > 0 ? loaded.slice(0, from) : [];
+}
+
+/** Reactions heard live that a history read begun at `readAt` may not hold yet, or on `older` rows. */
 function heardSince(
   reactions: Record<number, HeardReactions>,
   readAt: number | undefined,
+  older: HistoryItem[],
 ): Record<number, HeardReactions> {
-  if (readAt === undefined) return {};
-  const kept = Object.entries(reactions).filter(([, heard]) => heard.at >= readAt);
+  const unread = new Set(older.map((item) => (item.kind === "message" ? item.rowId : null)));
+  const kept = Object.entries(reactions).filter(
+    ([row, heard]) => (readAt !== undefined && heard.at >= readAt) || unread.has(Number(row)),
+  );
   return kept.length === Object.keys(reactions).length ? reactions : Object.fromEntries(kept);
 }
 
@@ -588,15 +601,16 @@ export const notTakenSend = (error: unknown): boolean =>
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
     case "history": {
+      const older = action.cursor ? olderThan(action.items, state.items) : [];
       return withState(
         {
           ...state,
-          items: action.items,
-          cursor: action.cursor,
+          items: older.length > 0 ? [...older, ...action.items] : action.items,
+          cursor: older.length > 0 ? state.cursor : action.cursor,
           loaded: true,
           ...handOver(state, action.items),
           pending: settlePending(state.pending, action.items),
-          reactions: heardSince(state.reactions, action.readAt),
+          reactions: heardSince(state.reactions, action.readAt, older),
         },
         state.state,
       );
