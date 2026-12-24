@@ -1,7 +1,7 @@
 import type { Catalog } from "../en";
 
 export const shell: Catalog["shell"] = {
-  sidebar: "Bot'lar",
+  sidebar: "Bot’lar",
   settings: "Ayarlar",
   company: "Çalışma alanı",
   workspaceTab: "Alanım",
@@ -105,7 +105,7 @@ export const shell: Catalog["shell"] = {
     sections: {
       daily: "Günlük iş",
       manage: "Yönetim",
-      guide: "Bot'ları yönlendir",
+      guide: "Bot’ları yönlendir",
       build: "Çalışma alanını kur",
     },
     apps: "Uygulamalar",

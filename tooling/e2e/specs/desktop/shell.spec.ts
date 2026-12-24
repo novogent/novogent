@@ -3080,7 +3080,7 @@ test("adding a workspace offers a new one on this computer once the app has its 
     shell = await launch(userDataDir({ companies: [other], language: "tr" }), "tr", [], home);
     await shell.firstWindow();
     let add = await addPage(shell);
-    await expect(add.locator("#here-button")).toHaveText("Bu bilgisayardaki Novogent'i aç");
+    await expect(add.locator("#here-button")).toHaveText("Bu bilgisayardaki Novogent’i aç");
     await shell.close();
 
     const local = { id: randomUUID(), server, local: true };

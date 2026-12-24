@@ -1,7 +1,7 @@
 import type { Catalog } from "../en";
 
 export const roster: Catalog["roster"] = {
-  allBots: "Tüm Bot'lar",
+  allBots: "Tüm Bot’lar",
   machine: {
     label: "Bilgisayar",
     missing: "#{{id}} numaralı bilgisayar artık listede yok. Başka bir bilgisayar seç.",
@@ -17,7 +17,7 @@ export const roster: Catalog["roster"] = {
     progress: "{{total}} işten {{done}} tanesi bitti",
     allDone: "Bugünlük hepsi bitti",
   },
-  loading: "Bot'lar yükleniyor…",
+  loading: "Bot’lar yükleniyor…",
   unread: "yeni mesaj",
   more: "{{name}} için seçenekler",
   detail: "{{need}} · {{detail}}",
@@ -28,11 +28,11 @@ export const roster: Catalog["roster"] = {
     helpers_one: "Bir yardımcı çalışıyor…",
     helpers_other: "{{count}} yardımcı çalışıyor…",
     empty: "Henüz mesaj yok",
-    unreachable: "Bu Bot'a ulaşılamıyor",
+    unreachable: "Bu Bot’a ulaşılamıyor",
     failed: "Son cevap tamamlanamadı",
   },
   doing: {
-    web: "Web'de arıyor…",
+    web: "Web’de arıyor…",
     browser: "Tarayıcıda geziniyor…",
     commands: "Komut çalıştırıyor…",
     files: "Dosyalarla çalışıyor…",
@@ -120,7 +120,7 @@ export const roster: Catalog["roster"] = {
   suggestion: {
     anotherTitle: "Bir Bot daha oluştur",
     anotherText: "Bir araştırmacı, bir yazar, bir planlamacı. Her biri kendi işinde iyi.",
-    sortTitle: "Bot'larını düzenle",
+    sortTitle: "Bot’larını düzenle",
     sortText: "Onları Müşteriler ya da Ev gibi bölümlere ayır, bekleyebilecekleri katla.",
     dismiss: "Şimdi değil",
   },
@@ -133,11 +133,11 @@ export const roster: Catalog["roster"] = {
     writeHere: "Soldan başka bir Bot seç ya da {{name}} için buraya yaz.",
     placeholder: "{{name}} için bir iş yaz ya da sor…",
     waiting: "Seni bekleyenler",
-    openForYou: "Sende'de aç",
+    openForYou: "Sende’de aç",
     reply: "Yanıtla",
   },
   state: {
-    unreachableTitle: "Hermes'e ulaşılamıyor",
+    unreachableTitle: "Hermes’e ulaşılamıyor",
     unreachableText: "Çalıştığından emin ol, sonra tekrar dene.",
     offlineTitle: "Çevrimdışısın",
     offlineText: "Bağlantın gelince Novogent de gelecek.",
@@ -145,6 +145,6 @@ export const roster: Catalog["roster"] = {
     noneText: "Bir sahipten sana Bot vermesini iste. Verince hemen burada görünür.",
     noneAction: "Sahipler kim, gör",
     emptyTitle: "Henüz Bot yok",
-    emptyText: "Sık yaptığın bir iş için ilk Bot'unu oluştur.",
+    emptyText: "Sık yaptığın bir iş için ilk Bot’unu oluştur.",
   },
 };

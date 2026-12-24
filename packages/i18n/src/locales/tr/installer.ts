@@ -10,7 +10,7 @@ export const installer: Catalog["installer"] = {
       '"{{question}}" sorusunun cevabı yok. Komutu bir terminalde çalıştır ya da cevabı seçenek olarak ver (novogent help).',
   },
   companion: {
-    title: "Hermes'i mevcut bir çalışma alanına bağla",
+    title: "Hermes’i mevcut bir çalışma alanına bağla",
     origin:
       "Çalışma alanının HTTPS adresini gir. Sunucu bu bilgisayardaysa http://127.0.0.1 ve sunucu bağlantı noktasını kullanabilirsin.",
     name: "Bu bilgisayarda Hermes kurulumu için bir ad gir. Aynı adı tekrar kullandığında aynı kurulum bağlanır.",
@@ -37,15 +37,15 @@ export const installer: Catalog["installer"] = {
       "Bu kurulum eşleştirme bekliyor. Kurulum ekranında aynı adı ve çalışma alanı adresini kullan. Ayarlar > Sunucu ekranında bu kurulumun kodunu yenile.",
     foreign: "Bu ad başka bir çalışma alanına ait. Yeni bir ad seç.",
     busy: "Bu Hermes kurulumunda eşleştirme veya bakım sürüyor. İşlemin bitmesini bekle.",
-    protected: "Bu klasörde ayrı Hermes kurulumları var. Novogent'i verilerini silmeden kaldır.",
+    protected: "Bu klasörde ayrı Hermes kurulumları var. Novogent’i verilerini silmeden kaldır.",
     options:
-      "Bu bağlantının bakımı için Hermes'i güncellemek veya verilerini silmek gerekmez. --hermes ve --purge seçeneklerini kaldır.",
+      "Bu bağlantının bakımı için Hermes’i güncellemek veya verilerini silmek gerekmez. --hermes ve --purge seçeneklerini kaldır.",
     missing:
-      "Bu adla eşleşmiş bir kurulum bulunamadı. Adı kontrol et veya Hermes'i tekrar eşleştir.",
+      "Bu adla eşleşmiş bir kurulum bulunamadı. Adı kontrol et veya Hermes’i tekrar eşleştir.",
     incompatible:
       "Bu kurulum için en az Hermes {{min}} ve ağ geçidi istemcisi gerekiyor. Bilgisayarda kurulu sürümü kontrol et.",
     working:
-      "Botların boşta olduğu doğrulanamadı. Hermes'i kontrol et ve devam eden işlerin bitmesini bekle.",
+      "Botların boşta olduğu doğrulanamadı. Hermes’i kontrol et ve devam eden işlerin bitmesini bekle.",
     older: "Bu paket kurulu sürümden eski. Aynı kurulum adıyla önceki sürüme dön.",
     affected: "{{name}} kurulumunda değişiklikten etkilenen Botlar ({{bots}}).",
     maintained: "{{name}}, Novogent {{version}} ile çalışma alanına yeniden bağlandı.",
@@ -56,7 +56,7 @@ export const installer: Catalog["installer"] = {
     recovered:
       "Önceki sürüm geri yüklendi. Değişikliği tekrar denemek için komutu yeniden çalıştır.",
     recoveryFailed:
-      "Kurtarma tamamlanamadı. Hermes'i ve çalışma alanı bağlantısını kontrol edip aynı kurulum adıyla onarımı çalıştır.",
+      "Kurtarma tamamlanamadı. Hermes’i ve çalışma alanı bağlantısını kontrol edip aynı kurulum adıyla onarımı çalıştır.",
     unavailable: "Bu bilgisayarda arka plan hizmeti kurulamıyor.",
     pairing: "Çalışma alanı ve Hermes kimlikleri doğrulanıyor",
     failed:
@@ -66,19 +66,19 @@ export const installer: Catalog["installer"] = {
   help: {
     companion: "Ayrı bir Hermes kurulumunu mevcut bir çalışma alanına bağlar",
     usage: "Kullanım: novogent <komut> [seçenekler]",
-    onboard: "Novogent'i bu makineye kurar ya da kurulumu yeniden çalıştırır",
-    doctor: "Bu makineyi, Hermes'i ve kurulumu hiçbir şeyi değiştirmeden denetler",
-    repair: "Hermes'i yeniden bulur ve Novogent'in ona ulaşmasını engelleyeni onarır",
+    onboard: "Novogent’i bu makineye kurar ya da kurulumu yeniden çalıştırır",
+    doctor: "Bu makineyi, Hermes’i ve kurulumu hiçbir şeyi değiştirmeden denetler",
+    repair: "Hermes’i yeniden bulur ve Novogent’in ona ulaşmasını engelleyeni onarır",
     status: "Kurulumu ve cevap verip vermediğini gösterir",
     control: "Sunucuyu (ve tünelini) başlatır, durdurur ya da yeniden başlatır",
     logs: "Sunucunun çıktısını gösterir; -f izlemeye devam eder, --tunnel tünelinkini gösterir",
     update:
-      "Bu sürümü kurar ve yeniden başlatır; bu sürüm istiyorsa ya da --hermes ile önce Hermes'i günceller",
+      "Bu sürümü kurar ve yeniden başlatır; bu sürüm istiyorsa ya da --hermes ile önce Hermes’i günceller",
     updateCheck:
       "Güncellemeyi verilerin bir kopyasında dener ve ne yapacağını söyler; çalışan sürüm olduğu gibi kalır",
     rollback: "Bundan önce kurulan sürüme geri döner",
-    connect: "İnsanların Novogent'e nasıl ulaşacağını değiştirir",
-    quick: "Cloudflare hesabı olmadan, Ctrl+C'ye kadar geçici bir genel adres açar",
+    connect: "İnsanların Novogent’e nasıl ulaşacağını değiştirir",
+    quick: "Cloudflare hesabı olmadan, Ctrl+C’ye kadar geçici bir genel adres açar",
     serve: "Sunucuyu bu terminalde çalıştırır (servis bunu çalıştırır)",
     backup: "Kurulumun tamamını zamanlanmış yedek gibi şimdi yedekler",
     restore: "Bir yedeği bu kurulumun verilerinin yerine koyar; kurtarma anahtarını sorar",
@@ -87,44 +87,44 @@ export const installer: Catalog["installer"] = {
     home: "Kurulumun klasörü (varsayılan ~/.novogent)",
     lang: "Bu mesajların dili",
     yes: "Hiçbir şey sormaz, her sorunun varsayılanını alır",
-    access: "İnsanların Novogent'e nasıl ulaşacağı, sormadan",
-    memory: "Belleğin Honcho'sunu Docker'da hazırla ya da hazırlama, sormadan",
+    access: "İnsanların Novogent’e nasıl ulaşacağı, sormadan",
+    memory: "Belleğin Honcho’sunu Docker’da hazırla ya da hazırlama, sormadan",
   },
   system: {
     title: "Bu makine",
     checking: "Bu makine denetleniyor",
     checked: "Makine denetlendi",
-    lowMemory: "Bu makinenin belleği 2 GB'tan az. Botlar yavaş çalışabilir ya da durabilir.",
-    lowDisk: "Diskte 5 GB'tan az boş yer var.",
+    lowMemory: "Bu makinenin belleği 2 GB’tan az. Botlar yavaş çalışabilir ya da durabilir.",
+    lowDisk: "Diskte 5 GB’tan az boş yer var.",
     inContainer:
       "Burası bir konteyner gibi görünüyor. Konteynerde Novogent imajı (deploy/docker) daha kolay yoldur.",
   },
   node: {
     looking: "Novogent sunucusunu çalıştıracak Node aranıyor",
-    hermes: "Hermes'in Node'u {{version}}",
+    hermes: "Hermes’in Node’u {{version}}",
     system: "Bu bilgisayardaki Node {{version}} ({{path}})",
-    installing: "Hermes'ten kendi Node'unu kurması isteniyor",
-    installFailed: "Hermes Node'unu kuramadı (çıkış kodu {{code}}).",
+    installing: "Hermes’ten kendi Node’unu kurması isteniyor",
+    installFailed: "Hermes Node’unu kuramadı (çıkış kodu {{code}}).",
     missing:
-      "Ne Hermes'te ne bu bilgisayarda Node {{min}} ya da daha yenisi var; Hermes de kuramadı.",
+      "Ne Hermes’te ne bu bilgisayarda Node {{min}} ya da daha yenisi var; Hermes de kuramadı.",
   },
   report: {
     os: "{{name}} ({{arch}})",
-    memory: "Bellek: {{total}} GB'ın {{free}} GB'ı boş",
+    memory: "Bellek: {{total}} GB’ın {{free}} GB’ı boş",
     disk: "Disk: {{free}} GB boş",
     service: "Arka plan servisleri: {{manager}}",
     serviceNone: "Arka plan servis yöneticisi yok; Novogent yalnızca açık bir terminalde çalışır",
     linger:
-      "{{user}} kullanıcısının servisleri oturum kapanınca durur. Novogent'in çalışmaya devam etmesi için bir kez çalıştır: sudo loginctl enable-linger {{user}}",
+      "{{user}} kullanıcısının servisleri oturum kapanınca durur. Novogent’in çalışmaya devam etmesi için bir kez çalıştır: sudo loginctl enable-linger {{user}}",
     container: "Bir konteynerin içinde çalışıyor",
     root: "root olarak çalışıyor. Botlar için normal bir kullanıcı hesabı daha güvenlidir.",
     tools: "Bulunanlar: {{tools}}",
     hermesNone: "Bu makinede Hermes yok",
     hermesBroken: "çalışmıyor: {{error}}",
     hermesMethod: "{{method}} ile {{dir}} klasörüne kurulmuş",
-    hermesOld: "Novogent'in çalıştığı en eski Hermes olan {{min}} sürümünden eski",
-    hermesNoClient: "bu Hermes'te Node için gateway istemcisi yok; onu güncelle",
-    hermesDesktop: "Hermes'in masaüstü uygulaması kurulu: {{path}}",
+    hermesOld: "Novogent’in çalıştığı en eski Hermes olan {{min}} sürümünden eski",
+    hermesNoClient: "bu Hermes’te Node için gateway istemcisi yok; onu güncelle",
+    hermesDesktop: "Hermes’in masaüstü uygulaması kurulu: {{path}}",
     hermesContainer: "Bir Hermes konteyneri çalışıyor: {{name}}",
     homeMissing: "{{path}} henüz yok",
     home: "{{path}}",
@@ -136,55 +136,55 @@ export const installer: Catalog["installer"] = {
     homeGatewayDown: "Gateway çalışmıyor",
     homePluginOn: "Novogent eklentisi açık ({{target}})",
     homePluginOff: "Novogent eklentisi bağlı ama kapalı ({{target}})",
-    homeBotMode: "Novogent'in Botlarını zaten barındırıyor",
+    homeBotMode: "Novogent’in Botlarını zaten barındırıyor",
   },
   hermes: {
     title: "Hermes",
     looking: "Hermes aranıyor",
     shared:
-      "Hermes değişikliği şu kurulumlarda işleri kesintiye uğratabileceği için işlem durduruldu ({{names}}). Güncelleme veya onarımdan önce hangi kurulumların aynı Hermes'i kullandığını kontrol et.",
+      "Hermes değişikliği şu kurulumlarda işleri kesintiye uğratabileceği için işlem durduruldu ({{names}}). Güncelleme veya onarımdan önce hangi kurulumların aynı Hermes’i kullandığını kontrol et.",
     unknown: "tanımlanamayan bir yerel kurulum",
     found_one: "{{count}} Hermes bulundu",
     found_other: "{{count}} Hermes kurulumu bulundu",
     oldQuestion: "Hermes {{version}}, {{min}} sürümünden eski. Ne yapılsın?",
-    update: "Bu Hermes'i güncelle",
+    update: "Bu Hermes’i güncelle",
     install: "Resmi kurucusuyla yeni bir Hermes kur",
     stop: "Burada dur",
-    stopHint: "Hermes'i kendin kurup bunu yeniden çalıştır",
-    missingQuestion: "Bu makinede Novogent'in kullanabileceği bir Hermes yok. Şimdi kurulsun mu?",
+    stopHint: "Hermes’i kendin kurup bunu yeniden çalıştır",
+    missingQuestion: "Bu makinede Novogent’in kullanabileceği bir Hermes yok. Şimdi kurulsun mu?",
     namedBroken:
-      "Novogent için seçilen Hermes çalışmıyor ({{bin}}: {{problem}}). Hiçbir şey değiştirilmedi. O Hermes'i onar ya da başkasını seç, sonra bunu yeniden çalıştır.",
+      "Novogent için seçilen Hermes çalışmıyor ({{bin}}: {{problem}}). Hiçbir şey değiştirilmedi. O Hermes’i onar ya da başkasını seç, sonra bunu yeniden çalıştır.",
     namedNoClient:
-      "Novogent için seçilen Hermes'te ({{bin}}) Novogent'in kullandığı ağ geçidi istemcisi yok. Hiçbir şey değiştirilmedi. O Hermes'i güncelle ya da başkasını seç, sonra bunu yeniden çalıştır.",
+      "Novogent için seçilen Hermes’te ({{bin}}) Novogent’in kullandığı ağ geçidi istemcisi yok. Hiçbir şey değiştirilmedi. O Hermes’i güncelle ya da başkasını seç, sonra bunu yeniden çalıştır.",
     stopped:
-      "Durduruldu. Hermes'i kur ({{url}}), sonra novogent onboard komutunu yeniden çalıştır.",
-    stopped_app: "Durduruldu. Hermes'i kur ({{url}}), sonra Novogent'i bu bilgisayara yeniden kur.",
+      "Durduruldu. Hermes’i kur ({{url}}), sonra novogent onboard komutunu yeniden çalıştır.",
+    stopped_app: "Durduruldu. Hermes’i kur ({{url}}), sonra Novogent’i bu bilgisayara yeniden kur.",
     updating: "Hermes kendi güncelleyicisiyle güncelleniyor",
     updateFailed: "Hermes güncellemesi {{code}} koduyla bitti.",
     installing: "Hermes kurucusu çalışıyor ({{url}})",
     installFailed: "Hermes kurucusu {{code}} koduyla bitti.",
     installed: "Hermes kuruldu",
     notSettled:
-      "Kurulum ve güncellemeden sonra da Novogent'in kullanabileceği bir Hermes yok. novogent doctor ile bak.",
+      "Kurulum ve güncellemeden sonra da Novogent’in kullanabileceği bir Hermes yok. novogent doctor ile bak.",
     notSettled_app:
-      "Kurulum ve güncellemeden sonra da Novogent'in kullanabileceği bir Hermes yok. Menüde Bu bilgisayardaki Novogent altından Bu bilgisayarı denetle'ye bak.",
-    preparing: "Çalışma alanının Hermes'i hazırlanıyor",
+      "Kurulum ve güncellemeden sonra da Novogent’in kullanabileceği bir Hermes yok. Menüde Bu bilgisayardaki Novogent altından Bu bilgisayarı denetle’ye bak.",
+    preparing: "Çalışma alanının Hermes’i hazırlanıyor",
     prepared: "Hermes hazır",
   },
   home: {
     title: "Hermes klasörleri",
     question: "Botların nerede yaşasın?",
     separate: "Kendilerine ait bir Hermes klasöründe (önerilen)",
-    separateHint: "{{path}}; senin Hermes'in olduğu gibi kalır",
-    existing: "Senin Hermes'inde",
+    separateHint: "{{path}}; senin Hermes’in olduğu gibi kalır",
+    existing: "Senin Hermes’inde",
     existingHint_one: "{{path}}; içindeki {{count}} ajan Bot olur",
     existingHint_other: "{{path}}; içindeki {{count}} ajan Bot olur",
     existingNew: "{{path}}, şimdi oluşturulur",
-    sharedGateway: "Senin Hermes'inin gateway'i çalışıyor; Novogent de onu kullanır.",
+    sharedGateway: "Senin Hermes’inin gateway’i çalışıyor; Novogent de onu kullanır.",
   },
   workspace: {
     question: "Çalışma klasörü (Botların dosyaları ve projeleri)",
-    absolute: "Tam bir yol ver: / ile, Windows'ta bir sürücü harfiyle başlayan.",
+    absolute: "Tam bir yol ver: / ile, Windows’ta bir sürücü harfiyle başlayan.",
     inRepository: "{{repository}} bir git deposu. İçinde çalışan Botlar onu kendi projeleri sanar.",
   },
   port: {
@@ -193,7 +193,7 @@ export const installer: Catalog["installer"] = {
     busy: "{{port}} portunu başka bir program kullanıyor.",
   },
   access: {
-    question: "İnsanlar Novogent'e nasıl ulaşacak?",
+    question: "İnsanlar Novogent’e nasıl ulaşacak?",
     addressUsed: "Bu adresi başka bir çalışma alanı kullanıyor. Farklı bir sunucu adı seç.",
     invalidHostname: "novogent.ornek.com gibi bir alan adı ver, https:// olmadan.",
     local: {
@@ -207,7 +207,7 @@ export const installer: Catalog["installer"] = {
       hint: "Aynı ağdaki telefonlar {{address}} adresini açar",
       none: "Bu makinenin yerel ağ adresi yok.",
       passkeys:
-        "Tarayıcılar geçiş anahtarlarına ve bildirimlere yalnızca HTTPS'te ya da localhost'ta izin verir. Yerel ağ adresinde parolayla giriş yap.",
+        "Tarayıcılar geçiş anahtarlarına ve bildirimlere yalnızca HTTPS’te ya da localhost’ta izin verir. Yerel ağ adresinde parolayla giriş yap.",
     },
     cloudflare: {
       label: "Cloudflare Tunnel (başka yerden ulaşmak için önerilen)",
@@ -218,7 +218,7 @@ export const installer: Catalog["installer"] = {
       needsLogin:
         "Cloudflare girişi bir tarayıcı ister. novogent connect komutunu bir terminalde çalıştır ya da token yolunu (cloudflare-token) seç.",
       loginNote:
-        "Tarayıcıda bir Cloudflare sayfası açılır: giriş yap, alan adını seç ve onayla. Tarayıcı açılmazsa cloudflared'ın yazdığı bağlantıyı aç.",
+        "Tarayıcıda bir Cloudflare sayfası açılır: giriş yap, alan adını seç ve onayla. Tarayıcı açılmazsa cloudflared’ın yazdığı bağlantıyı aç.",
       loginFailed: "Cloudflare girişi tamamlanmadı.",
       downloadFailed: "cloudflared indirilemedi.",
       creating: "Tünel kuruluyor",
@@ -229,20 +229,20 @@ export const installer: Catalog["installer"] = {
     },
     cloudflareToken: {
       label: "Token ile Cloudflare Tunnel",
-      hint: "Tüneli Cloudflare panelinde oluşturup token'ını yapıştır; burada tarayıcı gerekmez",
+      hint: "Tüneli Cloudflare panelinde oluşturup token’ını yapıştır; burada tarayıcı gerekmez",
       steps:
-        "1. Cloudflare panelinde: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Bir public hostname ekle ve servis olarak şunu gir: {{service}}\n3. Orada gösterilen kurulum komutundaki token'ı kopyala (--token sonrasındaki uzun metin).",
-      token: "Tünel token'ı",
-      invalid: "Bu bir tünel token'ına benzemiyor.",
+        "1. Cloudflare panelinde: Zero Trust > Networks > Tunnels > Create a tunnel (Cloudflared).\n2. Bir public hostname ekle ve servis olarak şunu gir: {{service}}\n3. Orada gösterilen kurulum komutundaki token’ı kopyala (--token sonrasındaki uzun metin).",
+      token: "Tünel token’ı",
+      invalid: "Bu bir tünel token’ına benzemiyor.",
     },
     tailscale: {
       label: "Tailscale (özel ağ)",
-      ready: "Tailnet'teki cihazların https://{{name}} adresini açar",
+      ready: "Tailnet’teki cihazların https://{{name}} adresini açar",
       stopped: "Tailscale kurulu ama bağlı değil. Önce tailscale up çalıştır.",
       missing: "Tailscale kurulu değil (tailscale.com/download).",
       serving: "Tailnet adresi açılıyor",
       serveFailed:
-        "tailscale serve başarısız oldu. Tailnet için HTTPS'in Tailscale yönetim panelinde açılması gerekebilir; sudo olmadan çalışması için Tailscale bir kez şunu ister: sudo tailscale set --operator=$USER",
+        "tailscale serve başarısız oldu. Tailnet için HTTPS’in Tailscale yönetim panelinde açılması gerekebilir; sudo olmadan çalışması için Tailscale bir kez şunu ister: sudo tailscale set --operator=$USER",
     },
     proxy: {
       address:
@@ -262,48 +262,48 @@ export const installer: Catalog["installer"] = {
     installed: "Novogent {{folder}} kuruldu",
   },
   plugin: {
-    enabling: "Novogent'in Hermes eklentisi açılıyor",
+    enabling: "Novogent’in Hermes eklentisi açılıyor",
     enabled: "Eklenti açık",
     keptFolder: "Eklenti klasörü olduğu gibi bırakıldı",
     keptFolderNote:
-      "Hermes'te zaten kendine ait bir plugins/novogent klasörü var, olduğu gibi bırakıldı. Bu sürümün eklentisini kullanmak için onu kaldırıp bunu yeniden çalıştır.",
-    reloading: "Yeni eklenti Hermes'e yükleniyor",
+      "Hermes’te zaten kendine ait bir plugins/novogent klasörü var, olduğu gibi bırakıldı. Bu sürümün eklentisini kullanmak için onu kaldırıp bunu yeniden çalıştır.",
+    reloading: "Yeni eklenti Hermes’e yükleniyor",
     reloaded_one: "Hermes yeni eklentiyi {{count}} Bot için çalıştırıyor",
     reloaded_other: "Hermes yeni eklentiyi {{count}} Bot için çalıştırıyor",
-    noGateway: "Hermes'in gateway'i çalışmıyor; başladığında yeni eklentiyi yükler",
+    noGateway: "Hermes’in gateway’i çalışmıyor; başladığında yeni eklentiyi yükler",
     notReloaded: "Hermes önceki eklentide kaldı",
     reloadFailed:
-      "Hermes, gateway'i yeniden başlayana kadar {{bots}} için önceki eklentiyi kullanır (hermes gateway restart).",
+      "Hermes, gateway’i yeniden başlayana kadar {{bots}} için önceki eklentiyi kullanır (hermes gateway restart).",
     reloadFailed_app:
-      "Hermes, gateway'i yeniden başlayana kadar {{bots}} için önceki eklentiyi kullanır; örneğin bu bilgisayar yeniden başladığında.",
+      "Hermes, gateway’i yeniden başlayana kadar {{bots}} için önceki eklentiyi kullanır; örneğin bu bilgisayar yeniden başladığında.",
   },
   gateway: {
-    installing: "Hermes'in gateway'i servis olarak kuruluyor",
+    installing: "Hermes’in gateway’i servis olarak kuruluyor",
     installed: "Hermes gateway servisi hazır",
     failed:
-      "Hermes gateway servisi kurulamadı; Novogent sunucusu gateway'i gerektiğinde kendisi başlatır",
-    stopping: "Novogent Bot'larının Hermes gateway'i durduruluyor",
+      "Hermes gateway servisi kurulamadı; Novogent sunucusu gateway’i gerektiğinde kendisi başlatır",
+    stopping: "Novogent Bot’larının Hermes gateway’i durduruluyor",
     stopped: "Hermes gateway durdu",
-    notStopped: "Hermes gateway durmadı; Bot'ları o kapanana kadar çalışmaya devam eder",
-    checking: "Novogent'in Hermes'e ulaştığı denetleniyor",
-    reachable: "Novogent Hermes'e ulaşıyor",
-    unreachable: "Novogent Hermes'e ulaşamıyor",
-    reasonTitle: "Hermes'in söylediği",
+    notStopped: "Hermes gateway durmadı; Bot’ları o kapanana kadar çalışmaya devam eder",
+    checking: "Novogent’in Hermes’e ulaştığı denetleniyor",
+    reachable: "Novogent Hermes’e ulaşıyor",
+    unreachable: "Novogent Hermes’e ulaşamıyor",
+    reasonTitle: "Hermes’in söylediği",
     repairLater:
-      "Novogent Hermes'e ulaşana kadar Bot'lar yanıt veremez. Yukarıdaki neden çözülünce novogent repair bağlantıyı denetleyip onarır.",
+      "Novogent Hermes’e ulaşana kadar Bot’lar yanıt veremez. Yukarıdaki neden çözülünce novogent repair bağlantıyı denetleyip onarır.",
     repairLater_app:
-      "Novogent Hermes'e ulaşana kadar Bot'lar yanıt veremez. Yukarıdaki neden çözülünce menüde Bu bilgisayardaki Novogent altındaki Hermes bağlantısını onar bunu denetleyip onarır.",
+      "Novogent Hermes’e ulaşana kadar Bot’lar yanıt veremez. Yukarıdaki neden çözülünce menüde Bu bilgisayardaki Novogent altındaki Hermes bağlantısını onar bunu denetleyip onarır.",
   },
   service: {
     installing: "Arka plan servisi kuruluyor",
     installed: "Servis hazır ({{manager}})",
     starting: "Novogent başlatılıyor",
     started: "Novogent başladı",
-    unavailable: "Bu makinede arka plan servis yöneticisi yok; Novogent'i kendin başlat.",
+    unavailable: "Bu makinede arka plan servis yöneticisi yok; Novogent’i kendin başlat.",
     linger:
-      "{{user}} kullanıcısının servisleri oturum kapanınca durur. Novogent'in çalışmaya devam etmesi için bir kez çalıştır: sudo loginctl enable-linger {{user}}",
+      "{{user}} kullanıcısının servisleri oturum kapanınca durur. Novogent’in çalışmaya devam etmesi için bir kez çalıştır: sudo loginctl enable-linger {{user}}",
     lingerOn: "Novogent oturum kapandıktan sonra da çalışır",
-    runYourself: "Novogent'i şununla başlat",
+    runYourself: "Novogent’i şununla başlat",
   },
   health: {
     waiting: "Sunucunun cevap vermesi bekleniyor",
@@ -371,41 +371,41 @@ export const installer: Catalog["installer"] = {
     stopped: "Durduruldu",
     restarted: "Yeniden başlatıldı",
     restartYourself: "Yeni sürümü kullanmak için çalışan novogent serve komutunu yeniden başlat.",
-    restartYourself_app: "Yeni sürümü kullanmak için Novogent'i çalıştığı yerde yeniden başlat.",
+    restartYourself_app: "Yeni sürümü kullanmak için Novogent’i çalıştığı yerde yeniden başlat.",
   },
   memory: {
-    ask: "Bellek bu bilgisayara kurulsun mu? Novogent bellek servisi Honcho'yu şimdi Docker'a indirir, uygulamada belleğin modellerini seçince başlatır.",
-    preparing: "Belleğin Honcho'su indiriliyor (ilk sefer birkaç dakika sürer)",
-    prepared: "Belleğin Honcho'su indirildi",
+    ask: "Bellek bu bilgisayara kurulsun mu? Novogent bellek servisi Honcho’yu şimdi Docker’a indirir, uygulamada belleğin modellerini seçince başlatır.",
+    preparing: "Belleğin Honcho’su indiriliyor (ilk sefer birkaç dakika sürer)",
+    prepared: "Belleğin Honcho’su indirildi",
     turnOn:
-      "Belleği açmak için uygulamada Ayarlar, Bellek'te belleğin modellerini seç, sonra Belleği kur'a bas.",
+      "Belleği açmak için uygulamada Ayarlar, Bellek’te belleğin modellerini seç, sonra Belleği kur’a bas.",
     elsewhere:
-      "Bellek Honcho üzerinde çalışır. Novogent onu yalnızca Linux ve macOS'ta kendisi kurar; burada uygulamada Ayarlar, Bellek'ten çalıştırdığın bir Honcho'yu bağla.",
+      "Bellek Honcho üzerinde çalışır. Novogent onu yalnızca Linux ve macOS’ta kendisi kurar; burada uygulamada Ayarlar, Bellek’ten çalıştırdığın bir Honcho’yu bağla.",
     docker: {
       missing:
-        "Bellek Docker'daki Honcho üzerinde çalışır ve bu bilgisayarda Docker yok. Docker'ı Compose ile kur, sonra belleği uygulamada Ayarlar, Bellek'ten kur.",
+        "Bellek Docker’daki Honcho üzerinde çalışır ve bu bilgisayarda Docker yok. Docker’ı Compose ile kur, sonra belleği uygulamada Ayarlar, Bellek’ten kur.",
       stopped:
-        "Bellek Docker'daki Honcho üzerinde çalışır ve Docker çalışmıyor. Docker'ı başlat, sonra belleği uygulamada Ayarlar, Bellek'ten kur.",
+        "Bellek Docker’daki Honcho üzerinde çalışır ve Docker çalışmıyor. Docker’ı başlat, sonra belleği uygulamada Ayarlar, Bellek’ten kur.",
       denied:
-        "Bellek Docker'daki Honcho üzerinde çalışır ve Docker bu kullanıcıyı reddediyor. Kullanıcıyı docker grubuna ekle, sonra belleği uygulamada Ayarlar, Bellek'ten kur.",
+        "Bellek Docker’daki Honcho üzerinde çalışır ve Docker bu kullanıcıyı reddediyor. Kullanıcıyı docker grubuna ekle, sonra belleği uygulamada Ayarlar, Bellek’ten kur.",
     },
     problems: {
-      unsupported: "Novogent belleğin Honcho'sunu yalnızca Linux ve macOS'ta kendisi kurar.",
-      noDocker: "Compose'lu Docker yok.",
+      unsupported: "Novogent belleğin Honcho’sunu yalnızca Linux ve macOS’ta kendisi kurar.",
+      noDocker: "Compose’lu Docker yok.",
       dockerStopped: "Docker çalışmıyor.",
       dockerDenied: "Docker bu kullanıcıyı reddediyor.",
-      portsBusy: "Belleğin Honcho'sunun kullandığı portları başka bir program tutuyor.",
-      download: "Belleğin Honcho'su indirilemedi; uygulamada Ayarlar, Bellek yeniden dener.",
-      start: "Belleğin Honcho'su başlamadı.",
-      timeout: "Belleğin Honcho'su zamanında cevap vermedi.",
+      portsBusy: "Belleğin Honcho’sunun kullandığı portları başka bir program tutuyor.",
+      download: "Belleğin Honcho’su indirilemedi; uygulamada Ayarlar, Bellek yeniden dener.",
+      start: "Belleğin Honcho’su başlamadı.",
+      timeout: "Belleğin Honcho’su zamanında cevap vermedi.",
       database: "Belleğin veritabanı okunamadı ya da yazılamadı.",
     },
-    failed: "Belleğin Honcho'su hazırlanamadı; uygulamada Ayarlar, Bellek yeniden dener.",
-    updating: "Belleğin Honcho'su güncelleniyor",
-    updated: "Belleğin Honcho'su güncel",
-    updateFailed: "Belleğin Honcho'su güncellenmedi",
+    failed: "Belleğin Honcho’su hazırlanamadı; uygulamada Ayarlar, Bellek yeniden dener.",
+    updating: "Belleğin Honcho’su güncelleniyor",
+    updated: "Belleğin Honcho’su güncel",
+    updateFailed: "Belleğin Honcho’su güncellenmedi",
     updateFailedNote:
-      "Belleğin Honcho'su önceki sürümünde çalışmaya devam ediyor. Docker'ın çalıştığına bak, sonra yeniden güncelle.",
+      "Belleğin Honcho’su önceki sürümünde çalışmaya devam ediyor. Docker’ın çalıştığına bak, sonra yeniden güncelle.",
   },
   update: {
     title: "Novogent güncelleniyor",
@@ -420,8 +420,8 @@ export const installer: Catalog["installer"] = {
     checkInstalled: "Yeni sürümün paketleri kuruluyor",
     checkBefore: "Güncellemeden önce",
     checkOneWay:
-      "Bu güncelleme Bot'lara yeni kimlikler veriyor ve başarıyla bitince novogent rollback onu geri alamıyor. Önce bu bilgisayarın diskinin bir kopyasını al.",
-    checkHermes: "Güncelleme Hermes'i de en yeni sürümüne getiriyor ve bu geri alınamıyor.",
+      "Bu güncelleme Bot’lara yeni kimlikler veriyor ve başarıyla bitince novogent rollback onu geri alamıyor. Önce bu bilgisayarın diskinin bir kopyasını al.",
+    checkHermes: "Güncelleme Hermes’i de en yeni sürümüne getiriyor ve bu geri alınamıyor.",
     checkUntried:
       "Deneme, yeni sürümün açılışını sınayamıyor. Yeni sürüm açılmazsa güncelleme bu sürümü geri koyar.",
     checkDone:
@@ -434,9 +434,9 @@ export const installer: Catalog["installer"] = {
     hermesNeeded:
       "Bu sürüm Hermes {{min}} ya da daha yenisini istiyor, kurulu olan {{version}}. Yeni sürüm verilerinin bir kopyasında denendikten sonra Hermes güncellenecek.",
     hermesOld:
-      "Hermes hâlâ {{version}} sürümünde, Novogent'in bu sürümü ise {{min}} ya da daha yenisini istiyor. Novogent değiştirilmedi. Hermes'i güncelle, sonra Novogent'i yeniden güncelle.",
+      "Hermes hâlâ {{version}} sürümünde, Novogent’in bu sürümü ise {{min}} ya da daha yenisini istiyor. Novogent değiştirilmedi. Hermes’i güncelle, sonra Novogent’i yeniden güncelle.",
     hermesUntested:
-      "Novogent'in bu sürümü Hermes {{version}} ile henüz denenmedi; denenen en yeni sürüm {{tested}}. Novogent'in bir bölümü etkileniyorsa Ayarlar, Sunucu gösterir.",
+      "Novogent’in bu sürümü Hermes {{version}} ile henüz denenmedi; denenen en yeni sürüm {{tested}}. Novogent’in bir bölümü etkileniyorsa Ayarlar, Sunucu gösterir.",
     stopping: "Sunucu durduruluyor",
     stopped: "Sunucu durdu",
     saving: "Veritabanı olduğu gibi kaydediliyor",
@@ -462,20 +462,20 @@ export const installer: Catalog["installer"] = {
     unverified: {
       home: "{{subject}} bu kurulumun ilk hâlindeki gibi değil. Özgün Hermes klasörünü, eklenti bağlantısını ve çalışma klasörünü yerine koy, sonra yeniden güncelle.",
       renamed:
-        "{{subject}} adlı Bot'un eskiden başka bir adı vardı, bu yüzden eski kayıtları başka bir Bot'unkilerden ayırt edilemiyor.",
+        "{{subject}} adlı Bot’un eskiden başka bir adı vardı, bu yüzden eski kayıtları başka bir Bot’unkilerden ayırt edilemiyor.",
       older:
-        "{{subject}} bu addaki Bot'tan daha eski, bu yüzden aynı adlı önceki bir Bot'a ait olabilir. Kopyalanmış ya da geri yüklenmiş bir Hermes klasörü de kayıtlarından yeni görünür.",
+        "{{subject}} bu addaki Bot’tan daha eski, bu yüzden aynı adlı önceki bir Bot’a ait olabilir. Kopyalanmış ya da geri yüklenmiş bir Hermes klasörü de kayıtlarından yeni görünür.",
       history:
-        "{{subject}} adlı Bot için kaydedilen işlemler başka bir Bot'un geçmişinde duruyor, bu yüzden ona ait olabilir.",
+        "{{subject}} adlı Bot için kaydedilen işlemler başka bir Bot’un geçmişinde duruyor, bu yüzden ona ait olabilir.",
       folder: "{{subject}} bir bağlantı. Yerine klasörün kendisini koy, sonra yeniden güncelle.",
       database: "Veritabanını yayımlanmış bir sürüm yazmamış ({{subject}}).",
       record: "Bu kayıt okunamadı: {{subject}}.",
       changed: "{{subject}} güncelleme sürerken değişti. Yeniden güncelle.",
     },
     deletedBots:
-      "Silinmiş Bot'ların kayıtları ve dosyaları kendi kimlikleriyle saklandı: {{names}}.",
+      "Silinmiş Bot’ların kayıtları ve dosyaları kendi kimlikleriyle saklandı: {{names}}.",
     severalPeople:
-      "Artık herkesin sohbetleri kendine ait. Şimdiye kadarki sohbetler ilk sahipte kalıyor, öteki hesaplar her Bot'la konuşabiliyor ve ona iş verebiliyor. Bunu Ayarlar, Kişiler bölümünden değiştir.",
+      "Artık herkesin sohbetleri kendine ait. Şimdiye kadarki sohbetler ilk sahipte kalıyor, öteki hesaplar her Bot’la konuşabiliyor ve ona iş verebiliyor. Bunu Ayarlar, Kişiler bölümünden değiştir.",
     unclaimed_one:
       "{{count}} rutin ya da kartı kimin kurduğu belli değil, bu yüzden şimdilik yalnızca okuyor. Senin adına çalışması için aç ve kaydet.",
     unclaimed_other:
@@ -486,7 +486,7 @@ export const installer: Catalog["installer"] = {
     stillDown:
       "Hiçbir şey değişmedi, ama Novogent {{version}} yeniden başlayınca yanıt vermedi. Nedenini novogent logs ile gör.",
     stillDown_app:
-      "Hiçbir şey değişmedi, ama Novogent {{version}} yeniden başlayınca yanıt vermedi. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı'nda gör.",
+      "Hiçbir şey değişmedi, ama Novogent {{version}} yeniden başlayınca yanıt vermedi. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı’nda gör.",
     waiting: "Novogent {{version}} sürümünün yanıt vermesi bekleniyor",
     noAnswer: "Novogent {{version}} yanıt vermedi",
     didNotStart: "Novogent {{version}} başlamadı.",
@@ -497,30 +497,30 @@ export const installer: Catalog["installer"] = {
     revertFailed:
       "Novogent {{version}} de başlamadı. Veritabanının güncellemeden önceki hali {{file}} dosyasında. Nedenini novogent logs ile gör.",
     revertFailed_app:
-      "Novogent {{version}} de başlamadı. Veritabanının güncellemeden önceki hali {{file}} dosyasında. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı'nda gör.",
+      "Novogent {{version}} de başlamadı. Veritabanının güncellemeden önceki hali {{file}} dosyasında. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı’nda gör.",
     cannotRevert: "Dönülecek daha eski bir sürüm yok. Nedenini novogent logs ile gör.",
     cannotRevert_app:
-      "Dönülecek daha eski bir sürüm yok. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı'nda gör.",
+      "Dönülecek daha eski bir sürüm yok. Nedenini menüde Bu bilgisayardaki Novogent altından Sunucu çıktısı’nda gör.",
   },
   connect: {
-    title: "İnsanların Novogent'e nasıl ulaşacağı",
+    title: "İnsanların Novogent’e nasıl ulaşacağı",
     address: "Yeni adres",
-    done: "Novogent'e artık {{url}} adresinden ulaşılıyor.",
+    done: "Novogent’e artık {{url}} adresinden ulaşılıyor.",
   },
   quick: {
     starting: "Geçici bir adres açılıyor",
-    ready: "Geçici adres (Ctrl+C'ye kadar)",
+    ready: "Geçici adres (Ctrl+C’ye kadar)",
     temporary:
       "Bu adresi bilen herkes giriş sayfasına ulaşır. Adres her çalıştırmada değişir; sabit bir adres için novogent connect kullan.",
     closed: "Geçici adres kapandı.",
   },
   backup: {
     title: "Novogent yedekleniyor",
-    off: "Yedeklerin henüz kurtarma anahtarı yok. Uygulamada Ayarlar, Yedekler'den aç; anahtarı bir kez gösterir.",
+    off: "Yedeklerin henüz kurtarma anahtarı yok. Uygulamada Ayarlar, Yedekler’den aç; anahtarı bir kez gösterir.",
     steps: {
       hermes:
         "Hermes yedekleniyor: her Bot, konuşmaları, belleği, becerileri, rutinleri ve girişleri",
-      database: "Novogent'in veritabanı ve gizli anahtarları yedekleniyor",
+      database: "Novogent’in veritabanı ve gizli anahtarları yedekleniyor",
       memory: "Belleğin veritabanı yedekleniyor",
       archive: "Yedek kurtarma anahtarıyla şifreleniyor, çalışma klasörü de içinde",
       folder: "Yedek klasörüne kopyalanıyor",
@@ -531,13 +531,13 @@ export const installer: Catalog["installer"] = {
       notInstalled: "Novogent burada kurulu değil.",
       busy: "Başka bir yedekleme ya da geri yükleme çalışıyor.",
       hermes: "Hermes kendini yedekleyemedi.",
-      database: "Novogent'in veritabanı okunamadı.",
+      database: "Novogent’in veritabanı okunamadı.",
       archive: "Yedek dosyası yazılamadı. Boş disk alanını kontrol et.",
     },
     done: "Yedeklendi: {{file}} ({{size}})",
     missingMachines:
       "Bu yedekte en az bir Hermes kurulumunun verileri eksik. Ayarlar > Sunucu ekranında bağlantıları kontrol edip yeniden yedek al.",
-    missingMemory: "Belleğin veritabanı bu yedekte yok: Honcho'su çalışmıyordu.",
+    missingMemory: "Belleğin veritabanı bu yedekte yok: Honcho’su çalışmıyordu.",
     missingHermesFiles:
       "Hermes kendi bölümünden bazı dosyaları dışarıda bıraktı; geri kalanı yedekte.",
     folderFailed: "Yedek klasörüne kopyalanamadı.",
@@ -559,20 +559,20 @@ export const installer: Catalog["installer"] = {
     summaryNoMemory: "Belleğin veritabanı içinde değil.",
     undoPoint: "Geri yükleme geri alınabilsin diye önce bu kurulum yedekleniyor",
     undoPointMade: "Bu kurulumun yedeği: {{file}}",
-    stopping: "Novogent ve Bot'ları durduruluyor",
+    stopping: "Novogent ve Bot’ları durduruluyor",
     steps: {
       hermes: "Hermes geri yükleniyor: her Bot, konuşmaları, belleği ve girişleri",
-      database: "Novogent'in veritabanı ve gizli anahtarı geri yükleniyor",
+      database: "Novogent’in veritabanı ve gizli anahtarı geri yükleniyor",
       workspace: "Çalışma klasörü geri yükleniyor",
-      memory: "Belleğin veritabanı geri yükleniyor ve Honcho'su başlatılıyor",
+      memory: "Belleğin veritabanı geri yükleniyor ve Honcho’su başlatılıyor",
     },
     hermesNote: "Hermes bazı dosyaları dışarıda bıraktı:",
     hermesRefused: "Hermes yedeği reddetti ve hiçbir şeyi geri yüklemedi. Bu kurulum değişmedi.",
     unchanged: "Novogent eskisi gibi yeniden çalışıyor.",
-    startYourself: "Novogent'i yeniden başlat: bu kurulumda onu başlatan bir servis yok.",
+    startYourself: "Novogent’i yeniden başlat: bu kurulumda onu başlatan bir servis yok.",
     workspaceAside: "Burada olan çalışma klasörü artık {{folder}}.",
     memoryFailed:
-      "Belleğin Honcho'su geri yüklenemedi: {{problem}} Honcho yeniden çalışana kadar Bot'lar belleğe ulaşamaz.",
+      "Belleğin Honcho’su geri yüklenemedi: {{problem}} Honcho yeniden çalışana kadar Bot’lar belleğe ulaşamaz.",
     done: "Geri yüklendi. Geri almak için {{file}} yedeğini aynı kurtarma anahtarıyla geri yükle.",
     failed: "Geri yükleme bitmeden durdu.",
     undo: "Yedeğin bir kısmı yerine kondu. Eski hâle dönmek için {{file}} yedeğini aynı kurtarma anahtarıyla geri yükle.",
@@ -584,27 +584,27 @@ export const installer: Catalog["installer"] = {
     done: "{{folder}} sürümüne dönüldü.",
   },
   repair: {
-    title: "Novogent'in Hermes bağlantısı onarılıyor",
+    title: "Novogent’in Hermes bağlantısı onarılıyor",
     noVersion:
       "Bu kurulumda onarılacak yerinde bir sürüm yok; yeniden kurmak için novogent onboard çalıştır.",
     noVersion_app:
       "Bu kurulumda onarılacak yerinde bir sürüm yok; menüde Bu bilgisayardaki Novogent altındaki Kurulumu yeniden çalıştır ile yeniden kur.",
-    moved: "Novogent artık Hermes'i {{to}} konumundan çalıştırıyor (önceden {{from}})",
-    gateway: "Hermes'in gateway servisi güncelleniyor",
-    gatewayStarted: "Hermes'in gateway servisi güncel ve çalışıyor",
-    gatewayFailed: "Hermes'in gateway servisi başlamadı",
-    noGatewayService: "Bu Hermes evinde gateway servisi yok; gateway'i Novogent sunucusu başlatır",
-    done: "Onarıldı: Novogent Hermes'e ulaşıyor.",
-    notDone: "Novogent hâlâ Hermes'e ulaşamıyor; nedenini yukarıda Hermes'in söylediği belirtiyor.",
+    moved: "Novogent artık Hermes’i {{to}} konumundan çalıştırıyor (önceden {{from}})",
+    gateway: "Hermes’in gateway servisi güncelleniyor",
+    gatewayStarted: "Hermes’in gateway servisi güncel ve çalışıyor",
+    gatewayFailed: "Hermes’in gateway servisi başlamadı",
+    noGatewayService: "Bu Hermes evinde gateway servisi yok; gateway’i Novogent sunucusu başlatır",
+    done: "Onarıldı: Novogent Hermes’e ulaşıyor.",
+    notDone: "Novogent hâlâ Hermes’e ulaşamıyor; nedenini yukarıda Hermes’in söylediği belirtiyor.",
     stopped: "Onarım durdu.",
   },
   uninstall: {
     purgeQuestion:
-      "{{home}} klasörü çalışma alanının veritabanı, gizli anahtarı ve Novogent'in Hermes klasörüyle birlikte silinsin mi? Bu geri alınamaz.",
+      "{{home}} klasörü çalışma alanının veritabanı, gizli anahtarı ve Novogent’in Hermes klasörüyle birlikte silinsin mi? Bu geri alınamaz.",
     keptData:
       "Kaldırıldı. Çalışma alanının verileri {{home}} klasöründe duruyor; novogent onboard onları yeniden bulur.",
     keptData_app:
-      "Kaldırıldı. Çalışma alanının verileri {{home}} klasöründe duruyor; Novogent'i bu bilgisayara yeniden kurmak onları bulur.",
+      "Kaldırıldı. Çalışma alanının verileri {{home}} klasöründe duruyor; Novogent’i bu bilgisayara yeniden kurmak onları bulur.",
     purged: "Tüm verilerle birlikte kaldırıldı.",
   },
 };

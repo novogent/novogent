@@ -50,7 +50,7 @@ export const chat: Catalog["chat"] = {
   otherComputer:
     "Gönderilmedi. {{name}} başka bir bilgisayarda; bu çalışma alanında Bot’lar yalnızca kendi bilgisayarında çalışır.",
   notKeptApart:
-    "Gönderilmedi. {{name}} Bot'unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
+    "Gönderilmedi. {{name}} Bot’unun çalıştığı bilgisayar, sohbetlerini koruyan ayarları doğrulamadı. Bir dakika sonra yeniden dene.",
   notTaken: "{{name}} mesajın ulaşmadan o cevabı bitirdi, bu yüzden mesajın gönderilmedi.",
   budgetStopped: "{{name}} bu ayki bütçesine ulaştı, bu yüzden yeni mesaj almıyor.",
   budgetStoppedCompany:
@@ -175,7 +175,7 @@ export const chat: Catalog["chat"] = {
     waitingBusy: "Model meşgul · {{time}} saatinde yeniden deneyecek",
   },
   withoutComputer:
-    "Uygulama bir tuş ya da tıklama görmediği için mesajın bu bilgisayar olmadan gitti. Onunla göndermek için mesaj kutusunda Enter'a bas.",
+    "Uygulama bir tuş ya da tıklama görmediği için mesajın bu bilgisayar olmadan gitti. Onunla göndermek için mesaj kutusunda Enter’a bas.",
   work: {
     thinking: "Düşünüyor",
     thoughtFor: "{{duration}} düşündü",
@@ -632,7 +632,7 @@ export const chat: Catalog["chat"] = {
   },
   workingOn: {
     screen: "Ekran",
-    screenOff: "{{name}} adlı Bot'un bilgisayarı kapalı. Aç",
+    screenOff: "{{name}} adlı Bot’un bilgisayarı kapalı. Aç",
     noScreen: "{{name}} bu sunucuda kendi bilgisayarına sahip değil",
     page: "Web sayfası",
     noPage: "{{name}} bu sohbette web sayfası açmadı",
@@ -673,11 +673,11 @@ export const chat: Catalog["chat"] = {
       "Boyutlandırmak için sürükle, kapatmak için sonuna kadar sürükle, olağan genişlik için çift tıkla",
   },
   botFiles: {
-    root: "{{name}} adlı Bot'un klasörü",
+    root: "{{name}} adlı Bot’un klasörü",
     up: "{{folder}} klasörüne dön",
     empty: "{{name}} henüz bir dosya kaydetmedi. Senin için yaptıkları kendi klasörüne gider.",
     emptyFolder: "Bu klasör boş.",
-    loadError: "{{name}} adlı Bot'un dosyaları okunamadı.",
+    loadError: "{{name}} adlı Bot’un dosyaları okunamadı.",
     gone: "Bu klasör artık yok.",
     onFilesPage: "Dosyalar sayfasında aç",
   },

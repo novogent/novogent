@@ -34,9 +34,9 @@ export const call: Catalog["call"] = {
     stopOwn: "Bu Bot kendi kararıyla aramasın",
     notAsked: "Bu aramayı ben istemedim",
     notAskedDone:
-      "{{name}} artık “aramamı istedin” diyerek aramaz. Ayarlar'dan yeniden izin verebilirsin.",
+      "{{name}} artık “aramamı istedin” diyerek aramaz. Ayarlar’dan yeniden izin verebilirsin.",
     over: "Bu arama çoktan bitti.",
-    failed: "Bu, Novogent'e ulaşmadı. Tekrar dene.",
+    failed: "Bu, Novogent’e ulaşmadı. Tekrar dene.",
   },
   why: {
     question: "Devam etmek için yanıtını bekliyorum.",

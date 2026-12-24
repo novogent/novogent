@@ -96,7 +96,7 @@ export const settings: Catalog["settings"] = {
     stepsNote: "Kapalıyken yalnız son adım görünür; dokununca hepsi açılır.",
     lookout: "Bot çalışırken yan notlar",
     lookoutNote:
-      "Bir Bot senin için uzun bir iş bitirdiğinde sohbete kısa bir göz atılır ve kaçırırsan üzüleceğin tek bir şey varsa not olarak gösterilir. Bot'un kendi modeliyle çalışır.",
+      "Bir Bot senin için uzun bir iş bitirdiğinde sohbete kısa bir göz atılır ve kaçırırsan üzüleceğin tek bir şey varsa not olarak gösterilir. Bot’un kendi modeliyle çalışır.",
   },
   appearance: {
     title: "Görünüm",
@@ -292,7 +292,7 @@ export const settings: Catalog["settings"] = {
     restore: {
       title: "Geri yükleme",
       footer:
-        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme çalışma alanındaki verileri değiştirir ve herkesin oturumunu kapatır. Yedekten sonra birinden alınan bir Bot ona geri dönmez. Yeni bir bilgisayarda başta yalnızca sahipler Bot'larını korur. Organizasyon sayfasındaki “Şemadaki son değişiklikler” altında geri alırsan herkesinki tek seferde döner.",
+        "İşlemi geri alabilmen için Novogent önce bu sunucuyu yedekler. Geri yükleme çalışma alanındaki verileri değiştirir ve herkesin oturumunu kapatır. Yedekten sonra birinden alınan bir Bot ona geri dönmez. Yeni bir bilgisayarda başta yalnızca sahipler Bot’larını korur. Organizasyon sayfasındaki “Şemadaki son değişiklikler” altında geri alırsan herkesinki tek seferde döner.",
       pairing:
         "Eşleştirilmiş her bilgisayarda Novogent masaüstü uygulamasını aç. Geri yüklenen yedekten o bilgisayara ait arşivi ve çalışma alanından alacağın yeni bir eşleştirme kodunu kullan.",
       start: "Bir yedeği geri yükle",
@@ -627,9 +627,9 @@ export const settings: Catalog["settings"] = {
     invalid: "1 ile 80 karakter arasında bir ad gir.",
     create: "Çalışma alanı oluştur",
     making:
-      "Bu bir dakika kadar sürebilir, sonra kendiliğinden açılır. Bu sayfadan çıkarsan kurulum sürer; çalışma alanını Ayarlar'dan açabilirsin.",
+      "Bu bir dakika kadar sürebilir, sonra kendiliğinden açılır. Bu sayfadan çıkarsan kurulum sürer; çalışma alanını Ayarlar’dan açabilirsin.",
     steps: {
-      hermes: "Hermes'teki kendi yeri",
+      hermes: "Hermes’teki kendi yeri",
       plugin: "Hermes ile Novogent arasındaki bağlantı",
       start: "Veritabanı ve ilk açılış",
     },
@@ -877,13 +877,13 @@ export const settings: Catalog["settings"] = {
     heading: "Novogent {{version}} ile gelenler",
     intro: "Novogent güncellendi. Getirdikleri şunlar.",
     row: "Yenilikler",
-    rowHint: "Novogent'in bu sürümüyle gelenler",
+    rowHint: "Novogent’in bu sürümüyle gelenler",
     done: "Tamam",
     open: "Aç",
     notes: {
       makingBot: {
-        title: "Yeni Bot'un hazırlanışını izle",
-        body: "Hermes yeni bir Bot'u kurarken sayfası her adımı bittikçe gösterir. Sayfadan çıkabilirsin; Bot yine de hazırlanır.",
+        title: "Yeni Bot’un hazırlanışını izle",
+        body: "Hermes yeni bir Bot’u kurarken sayfası her adımı bittikçe gösterir. Sayfadan çıkabilirsin; Bot yine de hazırlanır.",
       },
       languageLook: {
         title: "Baştan kendi dilin ve görünümün",
@@ -939,18 +939,18 @@ export const settings: Catalog["settings"] = {
       },
       liveChat: {
         title: "Yazılırken izlenen cevaplar",
-        body: "Bot'un cevabı, telefonda da, yazıldıkça görünür. Düzenlenen mesaj hemen görünür ve Bot'un adımlarındaki metinler kopyalanabilir.",
+        body: "Bot’un cevabı, telefonda da, yazıldıkça görünür. Düzenlenen mesaj hemen görünür ve Bot’un adımlarındaki metinler kopyalanabilir.",
       },
       pauseAll: {
         title: "Tümünü duraklat",
-        body: "Tek düğme bütün Bot'ları bekletir: rutinler ve yeni turlar biri devam ettirene kadar bekler, sürmekte olan iş biter.",
+        body: "Tek düğme bütün Bot’ları bekletir: rutinler ve yeni turlar biri devam ettirene kadar bekler, sürmekte olan iş biter.",
       },
       forYou: {
         title: "Sende artık bir liste",
         body: "Seni bekleyenler en yenisi üstte tek listede durur; her biri yanında açılır, orada cevaplanır ve geri alınabilir.",
       },
       views: {
-        title: "Bot'un verisi için görünümler",
+        title: "Bot’un verisi için görünümler",
         body: "Bot’lar yanıtlarında sonuçları göstermek için kayıtlı görünümleri kullanabilir. Çalışma alanındaki görünümleri incelemek veya kaldırmak için Görünümler’i aç.",
       },
       calls: {
@@ -967,27 +967,27 @@ export const settings: Catalog["settings"] = {
       },
       usageHistory: {
         title: "Kullanım geçmişi",
-        body: "Bot'ların maliyeti ve kullandıkları token sayısı; hizmete, modele ve Bot'a göre, 7, 30 ya da 90 gün.",
+        body: "Bot’ların maliyeti ve kullandıkları token sayısı; hizmete, modele ve Bot’a göre, 7, 30 ya da 90 gün.",
       },
       pageLinks: {
         title: "Doğru sayfaya bağlantılar",
         body: "Bir Bot seni bir ayara yönlendirdiğinde bağlantısı o sayfayı uygulamada açar; tek başına durduğunda kart olarak görünür.",
       },
       reviews: {
-        title: "Bot'un seçeneklerini tek tek incele",
-        body: "Bot'un incelemeni istediği her seçeneği onayla, bir notla değiştir ya da atla, sonra hepsini birlikte gönder.",
+        title: "Bot’un seçeneklerini tek tek incele",
+        body: "Bot’un incelemeni istediği her seçeneği onayla, bir notla değiştir ya da atla, sonra hepsini birlikte gönder.",
       },
       tasksLine: {
-        title: "Bot'un açık işleri sohbetin üstünde",
-        body: "Mesaj alanının üstündeki satır, Bot'un yapacağı işleri listeler ve her iş oradan açılır.",
+        title: "Bot’un açık işleri sohbetin üstünde",
+        body: "Mesaj alanının üstündeki satır, Bot’un yapacağı işleri listeler ve her iş oradan açılır.",
       },
       learning: {
-        title: "Bot'un nasıl öğreneceğini seç",
-        body: "Bot'un bellek sayfasında kendi kendine öğrenmeyi aç ya da kapat, ya da bir şeyi saklamadan önce sormasını iste.",
+        title: "Bot’un nasıl öğreneceğini seç",
+        body: "Bot’un bellek sayfasında kendi kendine öğrenmeyi aç ya da kapat, ya da bir şeyi saklamadan önce sormasını iste.",
       },
       filePanel: {
         title: "Dosyalar sohbetin yanında açılır",
-        body: "Bot'un verdiği dosya yan panelde açılır, böylece konuşmadan ayrılmadan okursun.",
+        body: "Bot’un verdiği dosya yan panelde açılır, böylece konuşmadan ayrılmadan okursun.",
       },
     },
   },

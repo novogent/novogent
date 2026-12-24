@@ -109,7 +109,7 @@ export const apps: Catalog["apps"] = {
   versions_one: "{{count}} sürüm",
   versions_other: "{{count}} sürüm",
   facts: {
-    bot: "Bot'u",
+    bot: "Bot’u",
     folder: "Klasör",
     collections: "Tuttuğu kayıtlar",
     access: {

@@ -2,8 +2,8 @@ import type { Catalog } from "../en";
 
 export const botPage: Catalog["botPage"] = {
   chat: "Sohbet",
-  mainBot: "Ana Bot'un",
-  yourBot: "Bot'un",
+  mainBot: "Ana Bot’un",
+  yourBot: "Bot’un",
   face: "{{name}}, {{state}}",
   model: "Model: {{model}}. Değiştir",
   chooseModel: "Model seç",
@@ -13,7 +13,7 @@ export const botPage: Catalog["botPage"] = {
     messages_one: "mesaj",
     messages_other: "mesaj",
     thisMonth: "bu ay",
-    estimate: "Hermes'in modellerin ücretlerinden yaptığı tahmin",
+    estimate: "Hermes’in modellerin ücretlerinden yaptığı tahmin",
     chart:
       "Bu hafta her gün {{name}} ile yazıştığın mesaj sayısı. En yoğun gün {{day}}: {{count}}.",
     mostUsed: "En çok kullanılan",
@@ -48,7 +48,7 @@ export const botPage: Catalog["botPage"] = {
     profile: "Hermes profili",
     model: "Model kimliği",
     service: "Model sağlayıcısı",
-    skills: "Skill'ler",
+    skills: "Skill’ler",
     none: "Ayarlanmadı",
   },
   notGiven: {
@@ -60,6 +60,6 @@ export const botPage: Catalog["botPage"] = {
   },
   notFound: "Bu Bot artık burada değil.",
   notFoundBody: "Silinmiş olabilir. Devam etmek için başka bir Bot seç.",
-  allBots: "Tüm Bot'lar",
-  loadError: "Hermes'e ulaşılamıyor. Çalıştığından emin ol, sonra tekrar dene.",
+  allBots: "Tüm Bot’lar",
+  loadError: "Hermes’e ulaşılamıyor. Çalıştığından emin ol, sonra tekrar dene.",
 };

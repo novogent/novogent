@@ -62,7 +62,7 @@ export const localModels: Catalog["localModels"] = {
   refused: {
     unknown: "Hermes bu modeli artık sunmuyor.",
     tooBig: "Bu model bu bilgisayara sığmıyor.",
-    managed: "Bu Hermes'i bir paket yöneticisi yönetiyor; ayarları buradan değiştirilemez.",
+    managed: "Bu Hermes’i bir paket yöneticisi yönetiyor; ayarları buradan değiştirilemez.",
     other: "Hermes bunu başlatmadı. Tekrar dene.",
   },
   engineOn: "Motor çalışabilsin",

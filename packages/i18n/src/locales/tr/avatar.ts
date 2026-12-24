@@ -93,7 +93,7 @@ export const avatar: AvatarWords = {
   },
   skin: {
     plain: "Düz renk",
-    plainNote: "Biri bu Bot'tan söz edince adı da bu renkte görünür.",
+    plainNote: "Biri bu Bot’tan söz edince adı da bu renkte görünür.",
     series: "Kaplamalar",
   },
   series: {
@@ -405,7 +405,7 @@ export const avatar: AvatarWords = {
   expressions: {
     try: "Bir ifadeyi dene",
     moments: "Hangi anda ne yapsın",
-    momentsNote: "Seçtiğin ifade, bu Bot'un hareket ettiği her yerde oynar.",
+    momentsNote: "Seçtiğin ifade, bu Bot’un hareket ettiği her yerde oynar.",
     usual: "Kendi ifadesi",
     resetMoments: "Sıfırla",
   },

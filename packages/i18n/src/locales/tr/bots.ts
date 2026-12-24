@@ -1,10 +1,10 @@
 import type { Catalog } from "../en";
 
 export const bots: Catalog["bots"] = {
-  title: "Bot'lar",
-  mainBot: "Ana Bot'un",
+  title: "Bot’lar",
+  mainBot: "Ana Bot’un",
   notFound: "Bu Bot artık burada değil.",
-  gallery: "Tüm Bot'lar",
+  gallery: "Tüm Bot’lar",
   count_one: "Bir Bot, hazır bekliyor",
   count_other: "{{count}} Bot, her biri kendi işinde",
   spent: "bu ay {{spent}}",
@@ -24,7 +24,7 @@ export const bots: Catalog["bots"] = {
     label: "{{name}} özeti",
     close: "Özeti kapat",
     now: "Şu an",
-    reply: "Sende'de yanıtla",
+    reply: "Sende’de yanıtla",
     board: "Pano · {{title}}",
     boardSteps_one: "Pano · {{title}} · {{done}}/{{count}} adım",
     boardSteps_other: "Pano · {{title}} · {{done}}/{{count}} adım",
