@@ -756,7 +756,7 @@ test("a tool the main Bot uses in chat shows on the page of what it did, opened 
       await page.reload();
       await expect(newest).toContainText(skill, { timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
-    await expect(newest).toContainText("Skill manage");
+    await expect(newest).toContainText(/Wrote down how to do it|Nasıl yapılacağını not aldı/);
     await capture("actions", async (each) => {
       await each.goto(`/bots/${fixtures.main}/actions`);
       await expect(each.locator('main li[id^="action-"]').first()).toBeVisible({

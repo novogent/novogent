@@ -40,6 +40,11 @@ export const steps: Catalog["steps"] = {
     done: "Nasıl yapılacağına baktı",
     failed: "Bakamadı",
   },
+  skill: {
+    running: "Nasıl yapılacağını not alıyor",
+    done: "Nasıl yapılacağını not aldı",
+    failed: "Not alamadı",
+  },
   code: { running: "Kod çalıştırıyor", done: "Kod çalıştırdı", failed: "Kod tamamlanmadı" },
   chats: {
     running: "Eski sohbetlerde arıyor",

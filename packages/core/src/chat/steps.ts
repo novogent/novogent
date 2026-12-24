@@ -26,6 +26,7 @@ export type StepFamily =
   | "ask"
   | "memory"
   | "knowHow"
+  | "skill"
   | "code"
   | "chats"
   | "routine"
@@ -69,6 +70,7 @@ const FAMILIES: [RegExp, StepFamily][] = [
   [/^todo(_list)?$/, "plan"],
   [/^clarify$/, "ask"],
   [/^(memory|keep_notes)$/, "memory"],
+  [/^skill_manage$/, "skill"],
   [/^skill/, "knowHow"],
   [/^execute_code$/, "code"],
   [/^session_search$/, "chats"],
@@ -183,6 +185,7 @@ export function stepDetail(step: {
       case "ask":
         return text(args, "question") ?? step.context;
       case "knowHow":
+      case "skill":
         return text(args, "name", "skill");
       case "chats":
       case "precedent":

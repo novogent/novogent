@@ -43,6 +43,11 @@ export const steps = {
     done: "Looked up how to do it",
     failed: "Couldn’t look it up",
   },
+  skill: {
+    running: "Writing down how to do it",
+    done: "Wrote down how to do it",
+    failed: "Couldn’t write it down",
+  },
   code: { running: "Running code", done: "Ran code", failed: "Code didn’t finish" },
   chats: {
     running: "Searching earlier chats",
