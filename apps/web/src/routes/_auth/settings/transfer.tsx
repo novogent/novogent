@@ -4,6 +4,7 @@ import type { SettingsChoices, SettingsMapping } from "@novogent/api/schemas/tra
 import {
   useAccessStatus,
   useBotExport,
+  useBotList,
   useBotMapping,
   useOwners,
   useOwnerSwitch,
@@ -15,7 +16,6 @@ import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Select } from "@novogent/ui/components/select";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Download, FileUp, Upload } from "lucide-react";
 import { useRef, useState } from "react";
@@ -31,7 +31,7 @@ import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 import { saveFile } from "@/lib/save-file";
 import { useBotNames } from "@/lib/use-bot-names";
-import { client, orpc } from "@/utils/orpc";
+import { client } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/settings/transfer")({
   component: TransferScreen,
@@ -201,7 +201,7 @@ function BotMapping({
 function BotFiles() {
   const { t } = useTranslation();
   const botName = useBotNames();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const bots = useBotList();
   const [home, setHome] = useState("primary");
   const choice = useHomeChoice(home);
   const importer = useImportBot(choice);

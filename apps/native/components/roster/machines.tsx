@@ -15,10 +15,6 @@ export function useBotMachines(): ReadonlyMap<string, MachineText> {
   return useMachineLabels(bots);
 }
 
-export function useRosterMachine(botId: string): MachineText | undefined {
-  return useBotMachines().get(botId);
-}
-
 /** Resolve labels against all Bots so a search or a folded section never hides a collision. */
 export function useMachineLabels(bots: readonly Bot[]) {
   const { t, i18n } = useTranslation();

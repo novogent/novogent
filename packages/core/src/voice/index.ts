@@ -6,6 +6,7 @@ export * from "./halo.ts";
 export * from "./live-call.ts";
 export type { LiveLine } from "./live/line.ts";
 export { resampleLinear } from "./live/live-pcm.ts";
+export { PeerLine } from "./live/peer-line.ts";
 export { LIVE_ENGINES } from "./live/voice-live-engines.ts";
 export { EchoRoute } from "./live/voice-talk-over.ts";
 export * from "./meter.ts";

@@ -13,7 +13,7 @@ import {
 import { useChatPlace } from "@/components/chat/pane";
 import { authClient } from "@/lib/auth-client";
 
-export { useAudience, useTopic, useTopicName } from "@novogent/core/queries";
+export { useTopic, useTopicName } from "@novogent/core/queries";
 
 /** Opens a topic of the Bot in place of the chat it is called from. */
 function useGoToTopic(botId: string): (topic: string) => void {

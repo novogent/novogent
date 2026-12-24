@@ -6,7 +6,7 @@ import { useCallback } from "react";
 import { go, type Path, swap } from "@/lib/go";
 import { useSession } from "@/lib/session";
 
-export { useAudience, usePinOrder, useTopic, useTopicName } from "@novogent/core/queries";
+export { useTopic, useTopicName } from "@novogent/core/queries";
 
 const chatOf = (botId: string, topic: string | null): Path =>
   topic ? `/bots/${botId}?topic=${encodeURIComponent(topic)}` : `/bots/${botId}`;

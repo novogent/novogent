@@ -1,15 +1,14 @@
 import {
   type Block,
   type CalloutKind,
-  type CodeToken,
   type CodeTokenKind,
-  highlightCode,
   type Inline,
   parseMarkdown,
   plainText,
   tableCsv,
   tableMarkdown,
 } from "@novogent/core";
+import { useHighlightedCode } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Icon, type IconTone } from "@novogent/ui-native/components/icon";
@@ -28,15 +27,7 @@ import {
   SquareCheck,
   TriangleAlert,
 } from "lucide-react-native";
-import {
-  createContext,
-  memo,
-  type ReactNode,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import { createContext, memo, type ReactNode, useContext, useMemo, useState } from "react";
 import {
   I18nManager,
   Platform,
@@ -370,26 +361,13 @@ const KIND_CLASS: Record<CodeTokenKind, string> = {
   removed: "text-danger",
 };
 
-/**
- * The block's coloured runs once the highlighter has them. While a reply streams, the runs of the
- * code seen so far stay coloured and the newer tail shows plain until the next pass.
- */
+/** The block's code, coloured once the highlighter has its runs. */
 function useHighlighted(lang: string, code: string): ReactNode {
-  const [done, setDone] = useState<{ code: string; tokens: CodeToken[] } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void highlightCode(lang, code).then(
-      (tokens) => live && setDone(tokens ? { code, tokens } : null),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [lang, code]);
-  if (!done || !code.startsWith(done.code)) return code;
+  const coloured = useHighlightedCode(lang, code);
+  if (!coloured) return code;
   return (
     <>
-      {done.tokens.map((token, index) =>
+      {coloured.tokens.map((token, index) =>
         token.kind === "plain" ? (
           token.text
         ) : (
@@ -398,7 +376,7 @@ function useHighlighted(lang: string, code: string): ReactNode {
           </Text>
         ),
       )}
-      {code.slice(done.code.length)}
+      {coloured.rest}
     </>
   );
 }

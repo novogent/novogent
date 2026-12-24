@@ -17,7 +17,7 @@ import { go } from "@/lib/go";
 
 import { Folded } from "./server-parts";
 
-export { useHermesReach, useRepair, reachAfterRestart } from "@novogent/core/queries";
+export { useRepair } from "@novogent/core/queries";
 
 const TONE: Record<Extract<RepairLine, { type: "line" }>["tone"], TextTone> = {
   step: "ink",

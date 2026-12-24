@@ -1,13 +1,11 @@
 import type { Rules, RuleView } from "@novogent/api/schemas/rules";
-import { useApi, useRuleGroups } from "@novogent/core/queries";
+import { useRuleGroups, useRulesPage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui-native/components/button";
 import { ListGroup } from "@novogent/ui-native/components/list";
 import { Page } from "@novogent/ui-native/components/page";
 import { EmptyState, Loaded } from "@novogent/ui-native/components/states";
-import { useQuery } from "@tanstack/react-query";
 import { Plus } from "lucide-react-native";
-import { useState } from "react";
 
 import { useRulePlace } from "@/components/company/rule-change";
 import { RuleSheet } from "@/components/company/rule-sheet";
@@ -22,17 +20,7 @@ import { back } from "@/lib/go";
 export default function RulesRoute() {
   const { t } = useTranslation();
   const { wide } = useShell();
-  const { orpc } = useApi();
-  const list = useQuery({ ...orpc.rules.list.queryOptions(), meta: { ownErrorState: true } });
-  const [open, setOpen] = useState(false);
-  const [rule, setRule] = useState<RuleView | null>(null);
-  const show = (next: RuleView | null) => {
-    setRule(next);
-    setOpen(true);
-  };
-  const add = () => show(null);
-  const none = list.data?.rules.length === 0;
-  const some = list.data !== undefined && !none;
+  const { list, none, some, rule, open, setOpen, show, add } = useRulesPage();
   return (
     <Page
       title={t("rules.title")}

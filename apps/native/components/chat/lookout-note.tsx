@@ -4,12 +4,12 @@ import type {
   LookoutNote,
   LookoutTag,
 } from "@novogent/api/schemas/lookout";
+import { useLookoutRewrite } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Text } from "@novogent/ui-native/components/text";
 import { Lightbulb, TriangleAlert } from "lucide-react-native";
-import { useState } from "react";
 import { ScrollView, useWindowDimensions, View } from "react-native";
 
 import { Markdown } from "./markdown";
@@ -62,18 +62,7 @@ export function LookoutPanel({
 >) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
-  const [writing, setWriting] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [boxFull, setBoxFull] = useState(false);
-  const write = (depth: LookoutDepth) => {
-    setWriting(true);
-    setFailed(false);
-    setBoxFull(false);
-    void explain(depth).then((done) => {
-      setWriting(false);
-      setFailed(!done);
-    });
-  };
+  const { writing, failed, boxFull, write, askBot } = useLookoutRewrite({ explain, ask });
   return (
     <View
       testID="lookout"
@@ -113,7 +102,7 @@ export function LookoutPanel({
             <Button testID="lookout-understood" size="sm" onPress={() => answer("understood")}>
               {t("chat.lookout.understood")}
             </Button>
-            <Button testID="lookout-ask" size="sm" onPress={() => setBoxFull(!ask())}>
+            <Button testID="lookout-ask" size="sm" onPress={askBot}>
               {t("chat.lookout.ask", { name: botName })}
             </Button>
             <Button size="sm" variant="quiet" disabled={writing} onPress={() => write("simpler")}>

@@ -1,8 +1,6 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import {
   AMOUNT_STEP_CENTS,
-  monthCalendar,
-  projectedCents,
   useBudgetEditor,
   useBudgetExplain,
   useBudgetTitle,
@@ -29,7 +27,7 @@ import { PlanLine } from "@/components/settings/plan-line";
 
 import { usePlanOf } from "./plan-use";
 
-export { monthCalendar, projectedCents, useBudgetTitle, useMoney, useMonthName, type SpendDay };
+export { useBudgetTitle, useMoney, useMonthName, type SpendDay };
 
 const meterValue = (share: number) => Math.min(100, Math.max(0, Math.round(share * 100)));
 

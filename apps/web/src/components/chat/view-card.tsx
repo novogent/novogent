@@ -1,20 +1,11 @@
-import { viewDataProblem } from "@novogent/api/schemas/views";
-import { viewVersionAt, type ViewUse } from "@novogent/core";
+import type { ViewUse } from "@novogent/core";
+import { useReplyView } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useMemo } from "react";
-
-import { orpc } from "@/utils/orpc";
 
 import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { usePreviewChat } from "./preview-card";
 
-/**
- * When the reply around a view was written, so it draws with the version of its time; null for the
- * reply being written, which draws with the newest. The device's own clock never picks a version.
- */
-const ViewMoment = createContext<number | null>(null);
-export const ViewMomentProvider = ViewMoment.Provider;
+export { ViewMomentProvider } from "@novogent/core/queries";
 
 const START_HEIGHT = 240;
 
@@ -25,51 +16,32 @@ const START_HEIGHT = 240;
  */
 export function ViewBlock({ view }: { view: ViewUse }) {
   const { t } = useTranslation();
-  const at = useContext(ViewMoment);
   const chat = usePreviewChat();
-  const readable = view.problem === null;
-  const history = useQuery({
-    ...orpc.views.history.queryOptions({ input: { name: view.name } }),
-    enabled: readable,
-    meta: { ownErrorState: true },
-  });
-  const id = history.data ? viewVersionAt(history.data, at ?? Number.POSITIVE_INFINITY) : null;
-  const version = useQuery({
-    ...orpc.views.drawn.queryOptions({ input: { id: id ?? "" } }),
-    enabled: id !== null,
-    meta: { ownErrorState: true },
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-  const problem = useMemo(
-    () => (version.data ? viewDataProblem(version.data.schema, view.data) : null),
-    [version.data, view.data],
-  );
-
-  if (!readable || (history.data && id === null) || problem !== null)
-    return <EmptyView label={version.data?.title ?? view.name} text={t("chat.view.unreadable")} />;
-  if (history.isError || version.isError)
+  const drawing = useReplyView(view);
+  if (drawing.state === "unreadable")
+    return <EmptyView label={drawing.label} text={t("chat.view.unreadable")} />;
+  if (drawing.state === "unread")
     return <EmptyView label={view.name} text={t("chat.view.unread")} />;
-  if (!version.data)
+  if (drawing.state === "opening")
     return (
       <LiveFramePlaceholder
         label={t("chat.view.opening", { name: view.name })}
         height={START_HEIGHT}
       />
     );
+  const { version } = drawing;
   return (
     <LiveFramePage
       marker={{ "data-view": view.name }}
-      page={version.data.template}
-      css={version.data.css}
-      title={version.data.title}
-      caption={version.data.title}
+      page={version.template}
+      css={version.css}
+      title={version.title}
+      caption={version.title}
       data={view.data}
       start={START_HEIGHT}
       onSend={chat?.onSend ?? null}
       drawn={
-        chat?.reports
-          ? { botId: chat.botId, page: { kind: "view", version: version.data.id } }
-          : null
+        chat?.reports ? { botId: chat.botId, page: { kind: "view", version: version.id } } : null
       }
     />
   );

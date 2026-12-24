@@ -1,6 +1,6 @@
+import { useCompanyApps } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { iconButtonVariants } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, Maximize2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -9,7 +9,6 @@ import { AppFrame } from "@/components/apps/app-frame";
 import { AppPages } from "@/components/apps/app-pages";
 import { AppVersions, EarlierVersion, useShownVersion } from "@/components/apps/versions";
 import { EmptyState, ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import type { PanelApp } from "./panel-file";
 
@@ -31,7 +30,7 @@ export function AppReader({
   const { t } = useTranslation();
   const back = useRef<HTMLButtonElement>(null);
   const [page, setPage] = useState(start);
-  const list = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
+  const list = useCompanyApps();
   const app = list.data?.find((each) => each.name === name && each.access.opens);
   const { earlier, show } = useShownVersion(app);
   const full = t("apps.fullScreen", { app: app?.title ?? name });

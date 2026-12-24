@@ -6,19 +6,16 @@ import {
   type Moment,
   startable,
   tomorrowMorning,
-  useApi,
   useCardFiles,
   useCardPriority,
   useMoveCard,
-  useWaits,
+  useNewWait,
   useWhen,
-  waitableCards,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -146,14 +143,8 @@ function PutOffSheet({
 
 /** Adds one more task to wait for, from the ones the board holds that are not done. */
 export function AddCardWait({ card }: { card: CardView }) {
-  const waits = useWaits(card);
-  const { orpc } = useApi();
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  if (!waits.editable || card.status === "running") return null;
-  const except = new Set([card.id, ...card.links.map((link) => link.id)]);
-  return (
-    <AddWait cards={waitableCards(board.data, except)} onAdd={waits.add} disabled={waits.pending} />
-  );
+  const wait = useNewWait(card);
+  return wait ? <AddWait cards={wait.cards} onAdd={wait.add} disabled={wait.pending} /> : null;
 }
 
 type Keep = NonNullable<NonNullable<Parameters<typeof useCardFiles>[1]>["keep"]>;

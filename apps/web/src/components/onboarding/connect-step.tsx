@@ -1,8 +1,7 @@
 import type { SetupState } from "@novogent/api/schemas/setup";
-import { useConnectCheck, useConnectWays } from "@novogent/core/queries";
+import { useConnectCheck, useConnectWays, useLocalSupport } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Spinner } from "@novogent/ui/components/spinner";
-import { useQuery } from "@tanstack/react-query";
 import { Cpu, KeyRound, Server, UserRound } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -11,7 +10,6 @@ import { KeyPanel } from "@/components/settings/key-panel";
 import { ServerPanel } from "@/components/settings/server-panel";
 import { SignInPanel } from "@/components/settings/sign-in-panel";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { LocalPanel } from "./local-panel";
 import { useWelcomeDevice } from "./setup";
@@ -27,10 +25,7 @@ type Way = "account" | "key" | "server" | "local";
 export function ConnectStep({ state }: { state: SetupState }) {
   const { t } = useTranslation();
   const ways = useConnectWays("primary");
-  const local = useQuery({
-    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
-    meta: { ownErrorState: true },
-  });
+  const local = useLocalSupport();
   const [picked, setPicked] = useState<Way | null | undefined>(undefined);
   const { checking, problem, connected, skip } = useConnectCheck(state, useWelcomeDevice());
   const opened =
@@ -75,7 +70,7 @@ export function ConnectStep({ state }: { state: SetupState }) {
           icon: <Server />,
           panel: <ServerPanel onConnected={done} />,
         },
-        ...(local.data?.supported
+        ...(local
           ? [
               {
                 way: "local" as const,

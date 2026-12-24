@@ -1,6 +1,6 @@
 import type { BudgetStanding, RosterRow } from "@novogent/core";
 import { fallbackToolTitle, routineKey, toolFamilyKey } from "@novogent/core";
-import { useBotNow, useRoutineWords } from "@novogent/core/queries";
+import { useBotNow, useRoutineSummary, useRoutineWords, useToolsOn } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
 import {
@@ -11,7 +11,6 @@ import {
 } from "@novogent/ui/components/button";
 import { Skeleton } from "@novogent/ui/components/skeleton";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AlarmClock, ArrowRight, ArrowUpRight, X } from "lucide-react";
 import { useId, type ReactNode } from "react";
@@ -22,7 +21,6 @@ import { MachineLabel, MachineStatus, type MachineText } from "@/components/rost
 import { NeedTag, STATE_DOT } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
 import { useShell } from "@/components/shell/shell-context";
-import { orpc } from "@/utils/orpc";
 
 import { SpendBar, SUMMARY_ID } from "./card";
 
@@ -231,21 +229,17 @@ function Quiet({ children }: { children: ReactNode }) {
 function Routines({ botId }: { botId: string }) {
   const { t } = useTranslation();
   const say = useRoutineWords();
-  const list = useQuery({
-    ...orpc.routines.list.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  const routines = list.data?.routines;
+  const { pending, routines, offline } = useRoutineSummary(botId);
   return (
     <Part title={t("bots.summary.routines")} aside={routines?.length || undefined}>
-      {list.isPending ? (
+      {pending ? (
         <div className="space-y-3 py-2">
           <Skeleton className="h-3.5 w-40" />
           <Skeleton className="h-3.5 w-32" />
         </div>
       ) : !routines ? (
         <Quiet>{t("bots.summary.loadFailed")}</Quiet>
-      ) : list.data?.offline.includes(botId) ? (
+      ) : offline ? (
         <Quiet>{t("routines.tile.offline")}</Quiet>
       ) : routines.length === 0 ? (
         <Quiet>{t("bots.summary.noRoutines")}</Quiet>
@@ -287,26 +281,22 @@ function Routines({ botId }: { botId: string }) {
 /** The tool families the Bot has on, by their names in the person's language. */
 function Abilities({ botId }: { botId: string }) {
   const { t } = useTranslation();
-  const tools = useQuery({
-    ...orpc.abilities.tools.queryOptions({ input: { botId } }),
-    meta: { ownErrorState: true },
-  });
-  const on = tools.data?.filter((family) => family.on) ?? [];
+  const { pending, families } = useToolsOn(botId);
   return (
     <Part title={t("bots.summary.abilities")}>
-      {tools.isPending ? (
+      {pending ? (
         <div className="flex gap-1.5 pt-1.5">
           <Skeleton className="h-7 w-14" />
           <Skeleton className="h-7 w-20" />
           <Skeleton className="h-7 w-16" />
         </div>
-      ) : !tools.data ? (
+      ) : !families ? (
         <Quiet>{t("bots.summary.loadFailed")}</Quiet>
-      ) : on.length === 0 ? (
+      ) : families.length === 0 ? (
         <Quiet>{t("bots.summary.noAbilities")}</Quiet>
       ) : (
         <ul className="flex flex-wrap gap-1.5 pt-1.5">
-          {on.map((family) => {
+          {families.map((family) => {
             const key = toolFamilyKey(family.name);
             return (
               <li

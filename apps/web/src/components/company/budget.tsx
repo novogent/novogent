@@ -1,8 +1,6 @@
 import type { BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import {
   AMOUNT_STEP_CENTS,
-  monthCalendar,
-  projectedCents,
   useBudgetEditor,
   useBudgetExplain,
   useBudgetTitle,
@@ -32,7 +30,7 @@ import { usePlanOf } from "@/components/company/plan-use";
 import { PlanLine } from "@/components/settings/plan-line";
 import { Notice } from "@/components/states";
 
-export { monthCalendar, projectedCents, useBudgetTitle, useMoney, useMonthName, type SpendDay };
+export { useBudgetTitle, useMoney, useMonthName, type SpendDay };
 
 /**
  * How much of a budget is spent, as a bar with a tick at the warning share: `lg` is the month's

@@ -54,7 +54,7 @@ import { NeedTag, PresenceDot } from "@/components/roster/row";
 import { useRosterWords } from "@/components/roster/words";
 import { go } from "@/lib/go";
 
-export { type ChartView, rereadHandedOver, useCrew } from "@novogent/core/queries";
+export { type ChartView, rereadHandedOver } from "@novogent/core/queries";
 
 /** A person's picture or the first letter of their name on a quiet disc; a Bot shows its face. */
 export function MemberMark({ member, bot }: { member: OrgMember; bot: Bot | undefined }) {

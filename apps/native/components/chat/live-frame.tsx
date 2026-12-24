@@ -1,12 +1,14 @@
 import { PREVIEW_PROMPT_MAX } from "@novogent/api/schemas/chat";
 import type { DrawnPage, PageFindings } from "@novogent/api/schemas/pages";
 import {
+  deliverPrompt,
   frameAck,
   frameFonts,
   pageDocument,
   pageWidth,
   readFrameMessage,
   type FrameAck,
+  type FrameSend,
   type FrameTheme,
   type PageFontFace,
 } from "@novogent/core";
@@ -260,11 +262,6 @@ export const OFFLINE =
 const ONLINE =
   `<!doctype html><meta http-equiv="Content-Security-Policy" content="frame-src 'none'; ` +
   `object-src 'none'; form-action 'none'; base-uri 'none'">`;
-/** Hermes lets a widget send one prompt a second. */
-const SEND_GAP_MS = 1000;
-
-/** Hands a page's prompt to its Bot as a turn with no message of the person shown. */
-export type FrameSend = (prompt: string) => Promise<void>;
 
 const COLOR_NAMES = Object.keys(FRAME_COLORS);
 const COLOR_TOKENS = Object.values(FRAME_COLORS).map((token) => token.replace("--ng-", "--color-"));
@@ -360,20 +357,13 @@ export function LiveFrame({
   );
 
   const reply = (id: number, ack: FrameAck) => frame.current?.post(frameAck(token, id, ack));
-  const deliver = async (id: number, prompt: string) => {
-    if (!onSend || !(await frame.current?.pressed(prompt, t("phone.cards.frameSends"))))
-      return reply(id, { ok: false, error: "undelivered" });
-    if (!prompt) return reply(id, { ok: false, error: "invalid" });
-    if (prompt.length > PREVIEW_PROMPT_MAX)
-      return reply(id, { ok: false, error: "too_long", maxLength: PREVIEW_PROMPT_MAX });
-    const wait = lastSend.current + SEND_GAP_MS - Date.now();
-    if (wait > 0) return reply(id, { ok: false, error: "throttled", retryAfterMs: wait });
-    lastSend.current = Date.now();
-    onSend(prompt).then(
-      () => reply(id, { ok: true }),
-      () => reply(id, { ok: false, error: "undelivered" }),
-    );
-  };
+  const deliver = (id: number, prompt: string) =>
+    deliverPrompt(prompt, {
+      onSend,
+      pressed: async () => frame.current?.pressed(prompt, t("phone.cards.frameSends")),
+      lastSend,
+      reply: (ack) => reply(id, ack),
+    });
   const onMessage = (text: string) => {
     const message = readFrameMessage(text);
     if (!message || message.token !== token) return;

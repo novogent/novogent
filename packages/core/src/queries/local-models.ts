@@ -3,35 +3,15 @@ import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/sc
 import { joinList, useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import {
-  engineJob,
-  intentFor,
-  prettyModel,
-  progressOf,
-  timeLeftOf,
-  useLocalSetup,
-} from "../index.ts";
+import { engineJob, intentFor, prettyModel, progressOf, timeLeftOf } from "../index.ts";
 import { useApi } from "./api.ts";
 import { homeOf } from "./bots-home.ts";
+import { refusedKey, useLocalOverview } from "./local-overview.ts";
 import { useFormat } from "./settings.ts";
 
 // Models that run on a company computer itself, as the page that keeps them shows them.
-
-/** How often the screen rereads Hermes while a job moves; settled, it reads on focus only. */
-const MOVING_MS = 1000;
-
-const moving = (overview: LocalModelsOverview | undefined) =>
-  overview?.jobs.some((job) => job.status === "running") ?? false;
-
-const REFUSED = {
-  MODEL_UNKNOWN: "localModels.refused.unknown",
-  MODEL_TOO_BIG: "localModels.refused.tooBig",
-  HERMES_MANAGED: "localModels.refused.managed",
-} as const;
-
-const isRefused = (code: string): code is keyof typeof REFUSED => Object.hasOwn(REFUSED, code);
 
 /** The computer a page is about, and how it tells of what happens on that one. */
 interface LocalModelsHome {
@@ -49,23 +29,14 @@ export function useLocalModels({ home, toast }: LocalModelsHome, mainName: strin
   const { t } = useTranslation();
   const { client, orpc } = useApi();
   const queryClient = useQueryClient();
-  const overview = useQuery({
-    ...orpc.localModels.overview.queryOptions({ input: { home } }),
-    meta: { ownErrorState: true },
-    refetchInterval: ({ state }) => (moving(state.data) ? MOVING_MS : false),
-  });
+  const { overview, refresh, setup } = useLocalOverview(home);
   const models = useQuery({
     ...orpc.accounts.overview.queryOptions({ input: { home } }),
     retry: false,
     meta: { ownErrorState: true },
   });
-  const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: orpc.localModels.key({ input: { home } }) });
-  }, [queryClient, orpc, home]);
-  const setup = useLocalSetup(client, home, overview.data, refresh);
 
-  const refuse = (code: string | null) =>
-    toast.error(t(code && isRefused(code) ? REFUSED[code] : "localModels.refused.other"));
+  const refuse = (code: string | null) => toast.error(t(refusedKey(code)));
   const refused = (error: unknown) => refuse(error instanceof ORPCError ? error.code : null);
   const sayRefusal = useRef(refuse);
   useEffect(() => {

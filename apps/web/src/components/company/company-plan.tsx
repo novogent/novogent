@@ -2,7 +2,6 @@ import type { PlanChangeView, PlanView } from "@novogent/api/schemas/plans";
 import { PLAN_MAIN, PLAN_OWNER } from "@novogent/api/schemas/template-format";
 import { readableName } from "@novogent/core";
 import {
-  planStage,
   planTeam,
   useGoalNumber,
   usePlan,
@@ -29,7 +28,7 @@ import { useMainBot } from "@/lib/use-main-bot";
 // The company's plan and a ready-made company draw the same parts: who works there, what each
 // looks after, and the goals, rules and know-how that come with them.
 
-export { planStage, usePlan };
+export { usePlan };
 
 const useMainName = () => {
   const { t } = useTranslation();

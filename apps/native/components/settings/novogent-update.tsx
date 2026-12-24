@@ -16,6 +16,16 @@ import { View } from "react-native";
 
 import { Block, NoteRow, Spinner } from "./server-parts";
 
+/** Before the server says how its updates stand: loading, or that it could not be read. */
+export function UpdateUnread({ state }: Pick<ReturnType<typeof useNovogentUpdate>, "state">) {
+  const { t } = useTranslation();
+  return state.isPending && !state.isPaused ? (
+    <ListSkeleton rows={2} />
+  ) : (
+    <LoadError message={t("settings.updates.loadFailed")} onRetry={() => void state.refetch()} />
+  );
+}
+
 /** What the waiting release changes and when it installs. */
 export function WaitingWords({ waiting, way }: { waiting: Waiting; way: NovogentUpdates["way"] }) {
   const { t } = useTranslation();
@@ -124,12 +134,7 @@ export function NovogentUpdatePanel() {
   const { t } = useTranslation();
   const { state, actions, checks, automatic, status, last } = useNovogentUpdate();
   const found = state.data;
-  if (!found)
-    return state.isPending && !state.isPaused ? (
-      <ListSkeleton rows={2} />
-    ) : (
-      <LoadError message={t("settings.updates.loadFailed")} onRetry={() => void state.refetch()} />
-    );
+  if (!found) return <UpdateUnread state={state} />;
   const { waiting, running, way, setUp } = found;
   return (
     <View testID="novogent-update">

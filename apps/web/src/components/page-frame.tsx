@@ -1,11 +1,13 @@
 import { PREVIEW_PROMPT_MAX } from "@novogent/api/schemas/chat";
 import type { PageFindings } from "@novogent/api/schemas/pages";
 import {
+  deliverPrompt,
   frameAck,
   frameFonts,
   pageDocument,
   readFrameMessage,
   type FrameAck,
+  type FrameSend,
   type FrameTheme,
 } from "@novogent/core";
 import { pageFonts } from "@novogent/tokens/page";
@@ -28,11 +30,6 @@ const OFFLINE =
   `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'unsafe-inline' ` +
   `'unsafe-eval' 'wasm-unsafe-eval' data: blob:; connect-src data: blob:; frame-src 'none'; ` +
   `object-src 'none'; form-action 'none'; base-uri 'none'">`;
-/** Hermes lets a widget send one prompt a second. */
-const SEND_GAP_MS = 1000;
-
-/** Hands a page's prompt to its Bot as a turn with no message of the person shown. */
-export type FrameSend = (prompt: string) => Promise<void>;
 
 /** A random name for a frame. `crypto.randomUUID` is missing on a plain-http address. */
 const randomToken = () =>
@@ -92,20 +89,13 @@ export function PageFrame({
     // the company's.
     const post = (message: unknown) => frame.current?.contentWindow?.postMessage(message, "*");
     const reply = (id: number, ack: FrameAck) => post(frameAck(token, id, ack));
-    const deliver = async (id: number, prompt: string) => {
-      if (!onSend || !(await isPressedIn(frame.current)))
-        return reply(id, { ok: false, error: "undelivered" });
-      if (!prompt) return reply(id, { ok: false, error: "invalid" });
-      if (prompt.length > PREVIEW_PROMPT_MAX)
-        return reply(id, { ok: false, error: "too_long", maxLength: PREVIEW_PROMPT_MAX });
-      const wait = lastSend.current + SEND_GAP_MS - Date.now();
-      if (wait > 0) return reply(id, { ok: false, error: "throttled", retryAfterMs: wait });
-      lastSend.current = Date.now();
-      onSend(prompt).then(
-        () => reply(id, { ok: true }),
-        () => reply(id, { ok: false, error: "undelivered" }),
-      );
-    };
+    const deliver = (id: number, prompt: string) =>
+      deliverPrompt(prompt, {
+        onSend,
+        pressed: async () => isPressedIn(frame.current),
+        lastSend,
+        reply: (ack) => reply(id, ack),
+      });
     const onMessage = (event: MessageEvent) => {
       if (!frame.current || event.source !== frame.current.contentWindow) return;
       const message = readFrameMessage(event.data);

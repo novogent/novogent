@@ -1,1 +1,1 @@
-export { stepSeconds, useChatWords } from "@novogent/core/queries";
+export { useChatWords } from "@novogent/core/queries";

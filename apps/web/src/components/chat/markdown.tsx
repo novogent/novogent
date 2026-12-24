@@ -1,15 +1,14 @@
 import {
-  highlightCode,
   parseMarkdown,
   plainText,
   tableCsv,
   tableMarkdown,
   type Block,
   type CalloutKind,
-  type CodeToken,
   type CodeTokenKind,
   type Inline,
 } from "@novogent/core";
+import { useHighlightedCode } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import {
@@ -26,10 +25,8 @@ import {
   createContext,
   memo,
   useContext,
-  useEffect,
   useId,
   useMemo,
-  useState,
   type MouseEvent,
   type ReactNode,
 } from "react";
@@ -345,26 +342,13 @@ function TaskBox({ done }: { done: boolean }) {
   );
 }
 
-/**
- * The block's coloured runs once the highlighter has them. While a reply streams, the runs of the
- * code seen so far stay coloured and the newer tail shows plain until the next pass.
- */
+/** The block's code, coloured once the highlighter has its runs. */
 function useHighlighted(lang: string, code: string): ReactNode {
-  const [done, setDone] = useState<{ code: string; tokens: CodeToken[] } | null>(null);
-  useEffect(() => {
-    let live = true;
-    void highlightCode(lang, code).then(
-      (tokens) => live && setDone(tokens ? { code, tokens } : null),
-      () => undefined,
-    );
-    return () => {
-      live = false;
-    };
-  }, [lang, code]);
-  if (!done || !code.startsWith(done.code)) return code;
+  const coloured = useHighlightedCode(lang, code);
+  if (!coloured) return code;
   return (
     <>
-      {done.tokens.map((token, index) =>
+      {coloured.tokens.map((token, index) =>
         token.kind === "plain" ? (
           token.text
         ) : (
@@ -373,7 +357,7 @@ function useHighlighted(lang: string, code: string): ReactNode {
           </span>
         ),
       )}
-      {code.slice(done.code.length)}
+      {coloured.rest}
     </>
   );
 }

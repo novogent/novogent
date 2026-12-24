@@ -1,7 +1,6 @@
 import type { LearnedFact, MemoryChange } from "@novogent/api/schemas/memory";
 import {
   type LearnedKind,
-  rereadMemories as rereadMemoriesOf,
   useAboutName,
   useAddFact,
   useChangeWords as useChangeWordsWith,
@@ -16,7 +15,7 @@ import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, buttonVariants } from "@novogent/ui/components/button";
 import { Input } from "@novogent/ui/components/field";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery, type QueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ArrowUp, CircleAlert, X } from "lucide-react";
 import { useId, useRef, useState, type KeyboardEvent } from "react";
@@ -145,12 +144,6 @@ export function MemoryOffState() {
 function Problem({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   return <LoadError message={useFactsFailure("learned")(error)} onRetry={onRetry} />;
 }
-
-/**
- * Rereads every view of what memories hold after a change to them: the lists, a search, the
- * history and Settings' summary.
- */
-export const rereadMemories = (queryClient: QueryClient) => rereadMemoriesOf(orpc, queryClient);
 
 /** Who made a recorded memory change, and what it did to its note. */
 export const useChangeWords = () => useChangeWordsWith(useBotNames());

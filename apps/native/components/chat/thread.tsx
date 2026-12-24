@@ -34,7 +34,7 @@ import { go } from "@/lib/go";
 
 import { HelpersBack } from "./helpers";
 import { UserMessage } from "./message";
-import { FailedLine } from "./notes";
+import { FailedLine, StoppedLine } from "./notes";
 import { OfferAnswerLine } from "./offer-card";
 import { RestoreLine } from "./restore";
 import { RoutineResult } from "./routine-result";
@@ -357,6 +357,8 @@ export function Thread({
       }
       case "learned":
         return <LearnedLine botId={ctx.botId} text={entry.text} />;
+      case "stopped":
+        return <StoppedLine />;
       case "failed":
         return <FailedLine name={ctx.botName} failure={entry.failure} />;
       case "restore":

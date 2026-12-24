@@ -1,14 +1,12 @@
-import { failureFix, type TurnFailure } from "@novogent/api/schemas/turn-failure";
-import { dateFormat } from "@novogent/core";
+import type { TurnFailure } from "@novogent/api/schemas/turn-failure";
+import { useReplyFailure } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, buttonVariants } from "@novogent/ui/components/button";
-import { useMutation } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AlertCircle } from "lucide-react";
 
 import { useBotRights } from "@/components/bot-page/rights";
 import { Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 /**
  * A reply that failed: what happened in plain words, the action that fits the cause Hermes named,
@@ -34,37 +32,17 @@ export function FailureCard({
   /** Opens the model picker. */
   onModel: () => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { may } = useBotRights(botId);
-  const summarize = useMutation(orpc.bots.summarize.mutationOptions());
-  const fix = failureFix(failure);
-  const service = failure?.service ?? t("chat.failure.service");
-  const resetsAt = failure?.resetsAt;
-  const why =
-    fix === "limit" && resetsAt !== undefined && resetsAt > Date.now()
-      ? t("chat.failure.why.limitUntil", {
-          service,
-          when: dateFormat(i18n.language, {
-            weekday: "short",
-            hour: "numeric",
-            minute: "2-digit",
-          }).format(new Date(resetsAt)),
-        })
-      : fix
-        ? t(`chat.failure.why.${fix}`, { service })
-        : null;
-  const line = error?.split("\n")[0]?.slice(0, 160);
-  const summarized = summarize.data?.summarized === true;
+  const { fix, why, detail, summarizing, summarized, summarizeFailed, summarize } = useReplyFailure(
+    { botId, topic, error, failure },
+  );
   return (
     <Notice tone="danger" icon={<AlertCircle />} data-failure={fix ?? "unknown"}>
       <p>{t("chat.failed", { name })}</p>
       {why ? <p className="mt-0.5 text-footnote text-pretty text-ink-2">{why}</p> : null}
-      {!fix && line ? (
-        <p className="mt-0.5 text-footnote break-words text-ink-2">
-          {t("chat.failedDetail", { message: line })}
-        </p>
-      ) : null}
-      {summarize.isError || summarize.data?.summarized === false ? (
+      {detail ? <p className="mt-0.5 text-footnote break-words text-ink-2">{detail}</p> : null}
+      {summarizeFailed ? (
         <p role="status" className="mt-0.5 text-footnote text-ink-2">
           {t("chat.info.summarizeFailed")}
         </p>
@@ -89,17 +67,12 @@ export function FailureCard({
           </Button>
         ) : null}
         {fix === "summarize" && may("message") && !summarized ? (
-          <Button
-            size="sm"
-            data-action="summarize"
-            busy={summarize.isPending}
-            onClick={() => summarize.mutate(topic ? { botId, topic } : { botId })}
-          >
-            {t(summarize.isPending ? "chat.info.summarizing" : "chat.info.summarize")}
+          <Button size="sm" data-action="summarize" busy={summarizing} onClick={summarize}>
+            {t(summarizing ? "chat.info.summarizing" : "chat.info.summarize")}
           </Button>
         ) : null}
         {onRetry ? (
-          <Button size="sm" data-action="retry" onClick={onRetry} disabled={summarize.isPending}>
+          <Button size="sm" data-action="retry" onClick={onRetry} disabled={summarizing}>
             {t("chat.tryAgain")}
           </Button>
         ) : null}

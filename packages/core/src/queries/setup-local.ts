@@ -1,26 +1,24 @@
-import type { LocalJob, LocalModel, LocalModelsOverview } from "@novogent/api/schemas/local-models";
+import type { LocalJob, LocalModel } from "@novogent/api/schemas/local-models";
 import { ORPCError } from "@orpc/client";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 
-import { engineJob, fitOf, intentFor, useLocalSetup } from "../index.ts";
+import { engineJob, fitOf, intentFor } from "../index.ts";
 import { useApi } from "./api.ts";
+import { moving, refusedKey, useLocalOverview } from "./local-overview.ts";
 
-/** How often the card rereads Hermes while a download or the engine moves. */
-const MOVING_MS = 1000;
 /** Models the card offers: the ones that fit, recommended first. */
 const OFFERED = 3;
 
-const moving = (overview: LocalModelsOverview | undefined) =>
-  overview?.jobs.some((job) => job.status === "running") ?? false;
-
-const REFUSED = {
-  MODEL_UNKNOWN: "localModels.refused.unknown",
-  MODEL_TOO_BIG: "localModels.refused.tooBig",
-  HERMES_MANAGED: "localModels.refused.managed",
-} as const;
-
-const isRefused = (code: string): code is keyof typeof REFUSED => Object.hasOwn(REFUSED, code);
+/** Whether the server can run a model itself, once it has said so. */
+export function useLocalSupport(): boolean {
+  const { orpc } = useApi();
+  const local = useQuery({
+    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
+    meta: { ownErrorState: true },
+  });
+  return local.data?.supported === true;
+}
 
 /**
  * A model on the server itself, set up in one tap: the engine when it is missing, the download with
@@ -28,19 +26,8 @@ const isRefused = (code: string): code is keyof typeof REFUSED => Object.hasOwn(
  * again finds them still running. `onConnected` runs once the picked model is the one it thinks with.
  */
 export function useLocalStart(onConnected: (name: string) => void) {
-  const { client, orpc } = useApi();
-  const queryClient = useQueryClient();
-  const overview = useQuery({
-    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
-    meta: { ownErrorState: true },
-    refetchInterval: (query) => (moving(query.state.data) ? MOVING_MS : false),
-  });
-  const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({
-      queryKey: orpc.localModels.key({ input: { home: "primary" } }),
-    });
-  }, [queryClient, orpc]);
-  const setup = useLocalSetup(client, "primary", overview.data, refresh);
+  const { client } = useApi();
+  const { overview, refresh, setup } = useLocalOverview("primary");
   const [chosen, setChosen] = useState<string | null>(null);
   const job = useMutation({
     mutationFn: async (
@@ -84,12 +71,7 @@ export function useLocalStart(onConnected: (name: string) => void) {
       job.isPending || (setup.busy && setup.intent?.modelId === model.id),
     /** Something was asked for, and Hermes shows no work on it yet. */
     starting: setup.intent !== null && !moving(data),
-    refusal:
-      refusal === null
-        ? null
-        : isRefused(refusal)
-          ? REFUSED[refusal]
-          : ("localModels.refused.other" as const),
+    refusal: refusal === null ? null : refusedKey(refusal),
     actions: {
       download: (model: LocalModel) => {
         if (!data) return;

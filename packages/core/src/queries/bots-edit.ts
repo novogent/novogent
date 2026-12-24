@@ -1,4 +1,5 @@
 import type { BotDetails } from "@novogent/api/schemas/bots";
+import type { AvatarExpression } from "@novogent/avatar";
 import { useTranslation } from "@novogent/i18n";
 import { type BotFaceState, hueForBot } from "@novogent/tokens";
 import { useQueryClient } from "@tanstack/react-query";
@@ -92,6 +93,37 @@ export function useEditedFace(faceId: string, busy: boolean) {
   }, [faceId, settled, busy]);
   const state: BotFaceState = busy ? "working" : hop ? "done" : "idle";
   return { settled, state, playDone };
+}
+
+/** How long the preview listens or speaks when that is what a person asked to see. */
+const VOICE_MS = 4200;
+
+/**
+ * What the look editor's face plays when a person asks to see it. Listening and speaking need a
+ * voice, which only the Bot's state brings, so they are its `state` for a while.
+ */
+export function useFacePreview() {
+  const [playing, setPlaying] = useState<{ expression: AvatarExpression } | null>(null);
+  const [talking, setTalking] = useState<BotFaceState | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const talk = (state: "listening" | "speaking") => {
+    clearTimeout(timer.current);
+    setTalking(state);
+    timer.current = setTimeout(() => setTalking(null), VOICE_MS);
+  };
+  const state: BotFaceState = talking ?? "idle";
+  return {
+    state,
+    playing,
+    talk,
+    play: (expression: AvatarExpression) => {
+      if (expression === "listening" || expression === "speaking") return talk(expression);
+      clearTimeout(timer.current);
+      setTalking(null);
+      setPlaying({ expression });
+    },
+  };
 }
 
 /** Steps through `items` every `ms` while `active`, which is false where motion is unwanted. */

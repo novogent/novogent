@@ -24,6 +24,30 @@ export function useRuleError() {
   };
 }
 
+/** The rules the person may see, and the sheet that opens one of them or a new one. */
+export function useRulesPage() {
+  const { orpc } = useApi();
+  const list = useQuery({ ...orpc.rules.list.queryOptions(), meta: { ownErrorState: true } });
+  const [open, setOpen] = useState(false);
+  const [rule, setRule] = useState<RuleView | null>(null);
+  const show = (next: RuleView | null) => {
+    setRule(next);
+    setOpen(true);
+  };
+  const none = list.data?.rules.length === 0;
+  return {
+    list,
+    none,
+    some: list.data !== undefined && !none,
+    /** The rule the sheet shows; null for a new one. */
+    rule,
+    open,
+    setOpen,
+    show,
+    add: () => show(null),
+  };
+}
+
 /** The working rules one Bot follows whoever it works for, the strongest first. */
 export function useBotRules(botId: string) {
   const { orpc } = useApi();

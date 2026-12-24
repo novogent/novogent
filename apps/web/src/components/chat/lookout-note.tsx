@@ -4,10 +4,10 @@ import type {
   LookoutNote,
   LookoutTag,
 } from "@novogent/api/schemas/lookout";
+import { useLookoutRewrite } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Lightbulb, TriangleAlert } from "lucide-react";
-import { useState } from "react";
 
 import { Markdown } from "./markdown";
 
@@ -62,18 +62,7 @@ export function LookoutPanel({
   "botName" | "open" | "explain" | "answer" | "ask" | "turnOff"
 >) {
   const { t } = useTranslation();
-  const [writing, setWriting] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [boxFull, setBoxFull] = useState(false);
-  const write = (depth: LookoutDepth) => {
-    setWriting(true);
-    setFailed(false);
-    setBoxFull(false);
-    void explain(depth).then((done) => {
-      setWriting(false);
-      setFailed(!done);
-    });
-  };
+  const { writing, failed, boxFull, write, askBot } = useLookoutRewrite({ explain, ask });
   const explained = note.opened;
   return (
     <section
@@ -112,12 +101,7 @@ export function LookoutPanel({
             <Button size="sm" data-lookout="understood" onClick={() => answer("understood")}>
               {t("chat.lookout.understood")}
             </Button>
-            <Button
-              size="sm"
-              variant="accent"
-              data-lookout="ask"
-              onClick={() => setBoxFull(!ask())}
-            >
+            <Button size="sm" variant="accent" data-lookout="ask" onClick={askBot}>
               {t("chat.lookout.ask", { name: botName })}
             </Button>
             <Button

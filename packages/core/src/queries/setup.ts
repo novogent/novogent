@@ -73,6 +73,22 @@ export function useSetupState(refetchInterval?: number) {
   return useQuery({ ...setupQuery(orpc), ...(refetchInterval ? { refetchInterval } : {}) });
 }
 
+/** When the welcome's gathering of Bots has landed. */
+const LANDED_MS = 1900;
+
+/** The welcome's first moment: `ready` once it landed, a tap settled it or motion is `reduced`. */
+export function useWelcomeMoment(reduced: boolean) {
+  const [settled, setSettled] = useState(false);
+  const [landed, setLanded] = useState(false);
+  const ready = landed || settled || reduced;
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setLanded(true), LANDED_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  return { settled, ready, settle: () => setSettled(true) };
+}
+
 /** What this device remembers of the welcome; a store that keeps nothing remembers nothing. */
 export const readWelcomeMemory = (storage: WelcomeStorage): WelcomeMemory =>
   parseWelcomeMemory(storage.getItem(WELCOME_MEMORY_KEY));

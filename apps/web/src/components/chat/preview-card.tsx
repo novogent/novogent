@@ -1,36 +1,10 @@
-import { fileRefKey } from "@novogent/api/schemas/file-ref";
+import { usePreviewChat, usePreviewPage, type PreviewChat } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
-import { createContext, useContext, useEffect } from "react";
-
-import type { FrameSend } from "@/components/page-frame";
-import { client } from "@/utils/orpc";
 
 import { LiveFramePage, LiveFramePlaceholder } from "./live-frame";
 import { ReplyFiles } from "./reply-files";
 
-/** What a reply's preview or view needs from the chat it sits in. */
-export interface PreviewChat {
-  botId: string;
-  botName: string;
-  /**
-   * Hands a page's prompt to the Bot as a turn with no message of the person shown; null outside
-   * the Bot's chat, where the prompts answer undelivered.
-   */
-  onSend: FrameSend | null;
-  /** Where the page a line names is read, by that name. */
-  paths: ReadonlyMap<string, string>;
-  /** Whether the Bot hears of the faults of the pages it drew here. */
-  reports: boolean;
-  /** Grows when a turn ends, so a preview reads its file again after the Bot may have changed it. */
-  version: number;
-}
-
-const PreviewContext = createContext<PreviewChat | null>(null);
-export const PreviewProvider = PreviewContext.Provider;
-
-/** The Bot's chat a reply sits in, or a routine's run read elsewhere; null in a report or a card. */
-export const usePreviewChat = () => useContext(PreviewContext);
+export { PreviewProvider, usePreviewChat, type PreviewChat } from "@novogent/core/queries";
 
 const START_HEIGHT = 280;
 
@@ -58,21 +32,7 @@ function PreviewCard({
 }) {
   const { t } = useTranslation();
   const name = fileName(file);
-  const path = chat.paths.get(file);
-  const preview = useQuery({
-    // The stored reply gives the same page a newer address, which must not draw it from scratch.
-    queryKey: ["chat-page", chat.botId, file, path === undefined ? null : fileRefKey(path)],
-    queryFn: async ({ signal }) => {
-      if (path === undefined) throw new Error("The reply names no such page.");
-      return client.files.preview({ botId: chat.botId, path }, { signal });
-    },
-    meta: { ownErrorState: true },
-    retry: false,
-  });
-  const { refetch } = preview;
-  useEffect(() => {
-    if (chat.version > 0) void refetch();
-  }, [chat.version, path, refetch]);
+  const preview = usePreviewPage(chat, file);
 
   if (preview.isPending)
     return (

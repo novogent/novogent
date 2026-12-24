@@ -2,13 +2,12 @@ import type { Bot } from "@novogent/api/schemas/bots";
 import type { GroupItem, GroupMember } from "@novogent/api/schemas/groups";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { hueForBot } from "@novogent/tokens";
-import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
 import { stepLabel } from "../chat/steps.ts";
 import { shownNames, type RoomLine } from "../groups/lines.ts";
 import type { MachineText } from "../roster-words.ts";
-import { useApi } from "./api.ts";
+import { useBotList } from "./bots-page.ts";
 
 /** A group member as the screens draw it: its handle, its name now and its colour. */
 export interface MemberView {
@@ -24,17 +23,12 @@ export interface MemberView {
 /** A member named with the computer it runs on, where several could be meant. */
 export type LabelledMember = MemberView & { machine: MachineText | undefined };
 
-function useBotList() {
-  const { orpc } = useApi();
-  return useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } }).data;
-}
-
 /** Bots that spoke or left here and are in the group no more, as their old messages show them. */
 export function useFormerMembers(
   items: readonly GroupItem[],
   members: readonly MemberView[],
 ): MemberView[] {
-  const bots = useBotList();
+  const bots = useBotList().data;
   return useMemo(() => {
     const seen = new Set(
       items.flatMap((item) =>
@@ -56,7 +50,7 @@ export function useFormerMembers(
 
 /** The members of a group with the names and colours their Bots wear now. */
 export function useGroupMembers(members: readonly GroupMember[] | undefined): MemberView[] {
-  const bots = useBotList();
+  const bots = useBotList().data;
   return useMemo(
     () =>
       (members ?? []).map((member) => {

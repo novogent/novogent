@@ -71,6 +71,30 @@ export function useBotRoutines(botId: string): UseQueryResult<RoutineList> {
   });
 }
 
+/** A Bot's routines for a summary, read once; `routines` is null while they are not known. */
+export function useRoutineSummary(botId: string) {
+  const { orpc } = useApi();
+  const list = useQuery({
+    ...orpc.routines.list.queryOptions({ input: { botId } }),
+    meta: { ownErrorState: true },
+  });
+  return {
+    pending: list.isPending,
+    routines: list.data?.routines ?? null,
+    offline: list.data?.offline.includes(botId) === true,
+  };
+}
+
+/** Whether the Bot's results can wait for a review, asked once `open`. */
+export function useReviewOffered(botId: string, open: boolean): boolean {
+  const { orpc } = useApi();
+  const choices = useQuery({
+    ...orpc.routines.choices.queryOptions({ input: { botId } }),
+    enabled: open,
+  });
+  return choices.data?.review === true;
+}
+
 /** Every Bot's routines, read again soon while one of them runs. */
 export function useEveryRoutine(): UseQueryResult<RoutineList> {
   const { orpc } = useApi();

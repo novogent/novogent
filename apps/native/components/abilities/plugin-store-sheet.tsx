@@ -2,7 +2,6 @@ import type { CatalogPlugin } from "@novogent/api/schemas/abilities";
 import { usePluginInstall, usePluginSearch, useStoreWords } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
-import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { ExternalLink, TriangleAlert } from "lucide-react-native";
@@ -14,29 +13,14 @@ import { useSession } from "@/lib/session";
 
 import { PluginKeys } from "./plugin-sheet";
 import { Lines } from "./section";
-import { StoreItem, StoreSearch } from "./store";
+import { StoreItem, StoreSearch, StoreSheet, type StoreSheetProps } from "./store";
 
 /** Finds plugins in Hermes's curated catalog and installs one into this Bot. */
-export function PluginStoreSheet({
-  botId,
-  name,
-  open,
-  onOpenChange,
-}: {
-  botId: string;
-  name: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { t } = useTranslation();
+export function PluginStoreSheet({ botId, name, ...sheet }: StoreSheetProps) {
   return (
-    <Sheet
-      open={open}
-      onClose={() => onOpenChange(false)}
-      title={t("abilities.plugins.store.title")}
-    >
+    <StoreSheet words="abilities.plugins.store" {...sheet}>
       <StoreBody botId={botId} name={name} />
-    </Sheet>
+    </StoreSheet>
   );
 }
 
@@ -47,32 +31,24 @@ function StoreBody({ botId, name }: { botId: string; name: string }) {
   const { tier } = useStoreWords();
   const results = usePluginSearch(botId, term);
 
-  return (
-    <View className="gap-4 px-5 pt-1">
-      {picked ? (
-        <PluginDetail botId={botId} name={name} plugin={picked} onBack={() => setPicked(null)} />
-      ) : (
-        <>
-          <Text size="subhead" tone="ink-2" className="px-1">
-            {t("abilities.plugins.store.subtitle", { name })}
-          </Text>
-          <StoreSearch
-            id="plugin"
-            words="abilities.plugins.store"
-            term={term}
-            onSearch={setTerm}
-            results={results}
-            rowOf={(plugin) => ({
-              key: plugin.name,
-              title: plugin.title,
-              description: plugin.description,
-              note: plugin.installed ? t("abilities.plugins.store.installed") : tier(plugin),
-            })}
-            onPick={setPicked}
-          />
-        </>
-      )}
-    </View>
+  return picked ? (
+    <PluginDetail botId={botId} name={name} plugin={picked} onBack={() => setPicked(null)} />
+  ) : (
+    <StoreSearch
+      id="plugin"
+      words="abilities.plugins.store"
+      name={name}
+      term={term}
+      onSearch={setTerm}
+      results={results}
+      rowOf={(plugin) => ({
+        key: plugin.name,
+        title: plugin.title,
+        description: plugin.description,
+        note: plugin.installed ? t("abilities.plugins.store.installed") : tier(plugin),
+      })}
+      onPick={setPicked}
+    />
   );
 }
 

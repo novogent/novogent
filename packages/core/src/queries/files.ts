@@ -1,8 +1,8 @@
 import type { Bot } from "@novogent/api/schemas/bots";
-import { BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
+import { botFolder, BOTS_FOLDER, type FolderEntry } from "@novogent/api/schemas/files";
 import { useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { fileSize } from "../chat/attachments.ts";
 import { botAbove, botOfFolder, joinPath, nameOf, parentOf, sortEntries } from "../files/folder.ts";
@@ -30,6 +30,27 @@ export function useFileBots(): ReadonlyMap<string, Bot> {
   const { orpc } = useApi();
   const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: ownErrorState });
   return useMemo(() => new Map((bots.data ?? []).map((bot) => [bot.id, bot])), [bots.data]);
+}
+
+/**
+ * A Bot's own folder of the working folder, or the `folder` under it, as its chat lists it. It is
+ * read again each time `version` grows, when the Bot may have saved something. `code` says why it
+ * could not be read.
+ */
+export function useBotFolder(botId: string, folder: string, version: number) {
+  const { orpc } = useApi();
+  const root = botFolder(botId);
+  const path = folder ? `${root}/${folder}` : root;
+  const listing = useQuery({
+    ...orpc.files.list.queryOptions({ input: { path } }),
+    meta: ownErrorState,
+    retry: false,
+  });
+  const { refetch } = listing;
+  useEffect(() => {
+    if (version > 0) void refetch();
+  }, [version, refetch]);
+  return { root, path, listing, code: listing.isError ? errorCode(listing.error) : null };
 }
 
 /** A folder's name for a person: a Bot's own folder by the Bot's name. */

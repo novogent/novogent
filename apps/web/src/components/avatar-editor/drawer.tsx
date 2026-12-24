@@ -1,14 +1,15 @@
 import type { BotAvatar } from "@novogent/api/schemas/bots";
-import { randomLook, sameLook, type AvatarExpression } from "@novogent/avatar";
+import { randomLook, sameLook } from "@novogent/avatar";
+import { useFacePreview } from "@novogent/core/queries";
 import { addAvatarWords, useLanguage, useTranslation } from "@novogent/i18n";
-import { hexHue, type BotFaceState } from "@novogent/tokens";
+import { hexHue } from "@novogent/tokens";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Shuffle, Undo2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
-import { BotFace, type FacePlay } from "@/components/bot-face";
+import { BotFace } from "@/components/bot-face";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 import { lineKey } from "@/lib/arrow-keys";
 import { useAvatarEngine } from "@/lib/avatar-engine";
@@ -23,8 +24,6 @@ import { SkinSection } from "./skin";
 const SECTIONS = ["shape", "skin", "face", "expressions", "behaviour"] as const;
 type SectionId = (typeof SECTIONS)[number];
 
-/** How long the preview listens or speaks when that is what a person asked to see. */
-const VOICE_MS = 4200;
 /** A voice rising and falling, for a preview that has none to follow. */
 const pretendVoice = () => {
   const at = performance.now();
@@ -124,28 +123,10 @@ function Editor({
   const { engine, failed } = useAvatarEngine();
   const [section, setSection] = useState<SectionId>("shape");
   const [opened] = useState({ look, hue });
-  const [playing, setPlaying] = useState<FacePlay | null>(null);
-  const [talking, setTalking] = useState<BotFaceState | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
+  const { state, playing, talk, play } = useFacePreview();
   const scroller = useRef<HTMLDivElement>(null);
   const panelId = useId();
 
-  // Listening and speaking need a voice, which only the Bot's state brings.
-  const talk = (state: BotFaceState) => {
-    clearTimeout(timer.current);
-    setTalking(state);
-    timer.current = setTimeout(() => setTalking(null), VOICE_MS);
-  };
-  const play = (expression: AvatarExpression) => {
-    if (expression === "listening" || expression === "speaking") {
-      talk(expression);
-      return;
-    }
-    clearTimeout(timer.current);
-    setTalking(null);
-    setPlaying({ expression });
-  };
   // A skin brings the hue closest to it, which colours what stands beside the Bot.
   const change = (next: BotAvatar, nextHue?: number) => {
     const skin = next.skin !== look.skin && next.skin ? engine?.skinColor(next.skin) : null;
@@ -189,7 +170,7 @@ function Editor({
             hue={hue}
             size={132}
             look={look}
-            state={talking ?? "idle"}
+            state={state}
             playing={playing}
             level={pretendVoice}
           />

@@ -2,11 +2,10 @@ import { useNovogentUpdate } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Sheet } from "@novogent/ui-native/components/sheet";
-import { ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { View } from "react-native";
 
-import { RunningUpdate, WaitingWords } from "@/components/settings/novogent-update";
+import { RunningUpdate, UpdateUnread, WaitingWords } from "@/components/settings/novogent-update";
 
 /**
  * What installing the server's waiting update does, with "Update now" and "Later". While it runs the
@@ -34,12 +33,7 @@ function Content({ close }: { close: () => void }) {
   const { t } = useTranslation();
   const { state, actions, last } = useNovogentUpdate();
   const found = state.data;
-  if (!found)
-    return state.isPending && !state.isPaused ? (
-      <ListSkeleton rows={2} />
-    ) : (
-      <LoadError message={t("settings.updates.loadFailed")} onRetry={() => void state.refetch()} />
-    );
+  if (!found) return <UpdateUnread state={state} />;
   const { running, waiting, way } = found;
   const installs = !running && waiting?.canInstall === true;
   return (

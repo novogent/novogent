@@ -1,7 +1,8 @@
 import type { BotAvatar } from "@novogent/api/schemas/bots";
-import { AVATAR_SKINS, type AvatarExpression, randomLook, sameLook } from "@novogent/avatar";
+import { AVATAR_SKINS, randomLook, sameLook } from "@novogent/avatar";
+import { useFacePreview } from "@novogent/core/queries";
 import { addAvatarWords, useLanguage, useTranslation } from "@novogent/i18n";
-import { type BotFaceState, hexHue } from "@novogent/tokens";
+import { hexHue } from "@novogent/tokens";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { FilterPills } from "@novogent/ui-native/components/filter-pills";
 import { Sheet } from "@novogent/ui-native/components/sheet";
@@ -9,7 +10,7 @@ import { useSkinFacts } from "@novogent/ui-native/components/skin-facts";
 import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
 import { useQuery } from "@tanstack/react-query";
 import { Info, Shuffle, TriangleAlert, Undo2 } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ScrollView, View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
@@ -22,9 +23,6 @@ import { SkinSection } from "./skin";
 
 const SECTIONS = ["shape", "skin", "face", "expressions", "behaviour"] as const;
 type SectionId = (typeof SECTIONS)[number];
-
-/** How long the preview listens or speaks when that is what a person asked to see. */
-const VOICE_MS = 4200;
 
 export interface AvatarDrawerProps {
   botId: string;
@@ -153,39 +151,13 @@ function Editor({
 }) {
   const { t } = useTranslation();
   const [section, setSection] = useState<SectionId>("shape");
-  const [playing, setPlaying] = useState<{ expression: AvatarExpression } | null>(null);
-  const [talking, setTalking] = useState<BotFaceState | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  // Listening and speaking need a voice, which only the Bot's state brings.
-  const talk = (state: BotFaceState) => {
-    clearTimeout(timer.current);
-    setTalking(state);
-    timer.current = setTimeout(() => setTalking(null), VOICE_MS);
-  };
-  const play = (expression: AvatarExpression) => {
-    if (expression === "listening" || expression === "speaking") {
-      talk(expression);
-      return;
-    }
-    clearTimeout(timer.current);
-    setTalking(null);
-    setPlaying({ expression });
-  };
+  const { state, playing, talk, play } = useFacePreview();
   const shared = { botId, hue, look, onLook };
 
   return (
     <View className="flex-1 bg-bg">
       <View className="items-center py-6">
-        <BotFace
-          botId={botId}
-          hue={hue}
-          size={120}
-          look={look}
-          state={talking ?? "idle"}
-          playing={playing}
-        />
+        <BotFace botId={botId} hue={hue} size={120} look={look} state={state} playing={playing} />
       </View>
       {failed || pictured ? (
         <View className="gap-2 px-4 pb-3">

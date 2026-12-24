@@ -1,1 +1,1 @@
-export { putAnswered, useAnsweredCall, useIsTalking, useTalking } from "@novogent/core";
+export { useIsTalking } from "@novogent/core";

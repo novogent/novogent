@@ -18,17 +18,13 @@ import { Button, buttonVariants, iconButtonVariants } from "@novogent/ui/compone
 import { Input } from "@novogent/ui/components/field";
 import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Check, ChevronDown, Pin, Search } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 
 import { useBackAt } from "@/components/settings/plan-line";
 import { EmptyState } from "@/components/states";
-import { useModelPrice, usePinModel } from "@novogent/core/queries";
-import { orpc } from "@/utils/orpc";
-
-export { usePriceFormat } from "@novogent/core/queries";
+import { useModelPrice, useOwner, usePinModel } from "@novogent/core/queries";
 
 /** A choice above every model, such as Automatic or "Same as Ada". */
 export interface LeadChoice {
@@ -163,9 +159,7 @@ export function ModelList({
   const backAt = useBackAt();
   const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-
-  const owner = access.data?.superadmin === true && settings !== null;
+  const owner = useOwner().owner && settings !== null;
   const count = modelCount(options.groups);
   if (count === 0) {
     return (

@@ -1,5 +1,5 @@
 // Third-party code under the MIT license, changed for Novogent: see THIRD_PARTY_NOTICES.md, "Live voice engines".
-import type { LivePeer, LivePeerEvents } from "@novogent/core";
+import { type LivePeer, PeerLine } from "@novogent/core";
 import {
   mediaDevices,
   type MediaStream,
@@ -45,33 +45,19 @@ function gathered(connection: RTCPeerConnection): Promise<void> {
 }
 
 /** The phone's WebRTC side of a live voice; the system plays it and cancels its echo. */
-export class VoicePeer implements LivePeer {
-  private readonly events: LivePeerEvents;
+export class VoicePeer extends PeerLine<RTCPeerConnection, MediaStream> implements LivePeer {
   private readonly sound = holdSound("call");
-  private connection: RTCPeerConnection | null = null;
-  private channel: ReturnType<RTCPeerConnection["createDataChannel"]> | null = null;
-  private microphone: MediaStream | null = null;
   private voice: MediaStreamTrack | null = null;
   private probe: ReturnType<typeof setInterval> | null = null;
   private levels = { person: 0, voice: 0 };
-  private muted = false;
   private silent = false;
-  private stopped = false;
-
-  constructor(events: LivePeerEvents) {
-    this.events = events;
-  }
-
-  get open(): boolean {
-    return this.channel?.readyState === "open";
-  }
 
   async offer(): Promise<string | null> {
     await allowMicrophone();
     await this.sound.ready;
     if (this.stopped) return null;
     const connection = new RTCPeerConnection();
-    this.connection = connection;
+    this.follow(connection);
     connection.addEventListener("track", ({ track }) => {
       if (this.stopped || !track) return;
       this.voice = track;
@@ -79,45 +65,13 @@ export class VoicePeer implements LivePeer {
       // The library sets the phone up for a call held to the ear.
       assertRoute();
     });
-    connection.addEventListener("connectionstatechange", () => {
-      if (connection.connectionState === "failed" || connection.connectionState === "disconnected")
-        this.events.onLost();
-    });
 
     const microphone = await mediaDevices.getUserMedia({ audio: true });
-    // Stopped while the microphone opened: let go of what arrived late.
-    if (this.stopped) {
-      for (const track of microphone.getTracks()) track.stop();
-      return null;
-    }
-    this.microphone = microphone;
-    this.setMuted(this.muted);
+    if (!this.take(microphone)) return null;
     for (const track of microphone.getAudioTracks()) connection.addTrack(track, microphone);
     this.events.onMicOpen(() => this.levels.person);
     this.listen(connection);
-
-    // The data channel comes before the offer, so its line is negotiated.
-    const channel = connection.createDataChannel("oai-events");
-    this.channel = channel;
-    channel.addEventListener("message", ({ data }) => this.events.onMessage(String(data)));
-    channel.addEventListener("close", () => this.events.onLost());
-
-    await connection.setLocalDescription(await connection.createOffer());
-    await gathered(connection);
-    return connection.localDescription?.sdp ?? null;
-  }
-
-  async answer(sdp: string): Promise<void> {
-    await this.connection?.setRemoteDescription({ sdp, type: "answer" });
-  }
-
-  send(data: string): void {
-    this.channel?.send(data);
-  }
-
-  setMuted(muted: boolean): void {
-    this.muted = muted;
-    for (const track of this.microphone?.getAudioTracks() ?? []) track.enabled = !muted;
+    return this.negotiate(connection, gathered);
   }
 
   silence(silent: boolean): void {

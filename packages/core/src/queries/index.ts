@@ -33,6 +33,7 @@ export * from "./chat-draft.ts";
 export * from "./chat-extras.ts";
 export * from "./chat-model.ts";
 export * from "./chat-panel.ts";
+export * from "./chat-parts.ts";
 export * from "./chat-pins.ts";
 export * from "./chat-restore.ts";
 export * from "./chat-room.ts";

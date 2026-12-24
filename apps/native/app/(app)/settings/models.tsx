@@ -10,11 +10,11 @@ import {
 import { planSummary, prettyModel } from "@novogent/core";
 import {
   useAccountsOverview,
-  useApi,
   useBackupModels,
   useDefaultModel,
   useDisconnect,
   useHelperModels,
+  useMonthSpend,
   usePicturesSwitch,
   useResetText,
   useServiceWords,
@@ -27,7 +27,6 @@ import { Sheet } from "@novogent/ui-native/components/sheet";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
 import { Switch } from "@novogent/ui-native/components/switch";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
   ArrowDown,
@@ -47,7 +46,6 @@ import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { ScopedTheme } from "uniwind";
 
-import { useMoney } from "@/components/company/budget";
 import { AddService, localModelsPath } from "@/components/settings/add-service";
 import { StatusDot } from "@/components/settings/frame";
 import {
@@ -370,15 +368,12 @@ function PlanFigure({ service }: { service: Service }) {
 /** This month's spend, which is what the Bots' models cost, against the company's monthly limit. */
 function SpendFigure() {
   const { t } = useTranslation();
-  const { orpc } = useApi();
-  const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  if (!budget.data) return null;
-  const rule = budget.data.rules.find((each) => each.botId === null);
+  const month = useMonthSpend();
+  if (!month) return null;
   return (
-    <Figure caption={t("accounts.hero.spent")} figure={money(Math.round(budget.data.spent * 100))}>
-      {rule ? (
-        <FigureLine>{t("accounts.hero.limit", { limit: money(rule.limitCents) })}</FigureLine>
+    <Figure caption={t("accounts.hero.spent")} figure={month.spent}>
+      {month.limit ? (
+        <FigureLine>{t("accounts.hero.limit", { limit: month.limit })}</FigureLine>
       ) : null}
     </Figure>
   );

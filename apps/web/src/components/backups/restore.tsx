@@ -156,11 +156,7 @@ export function Restore({ status }: { status: BackupStatus }) {
       >
         <RestoreForm
           stage={restore.asked}
-          onStart={async (source, key) => {
-            const answer = await restore.start(source, key);
-            if (answer === "started") setOpen(false);
-            return answer;
-          }}
+          onStart={(source, key) => restore.start(source, key, () => setOpen(false))}
         />
       </Sheet>
     </>

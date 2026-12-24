@@ -3,16 +3,14 @@ import {
   firstInput,
   READINESS_GROUPS,
   type ReadinessGroup,
-  readinessGroups,
   readinessPlace,
   type ReadinessPlace,
 } from "@novogent/core";
-import { useAccessStatus, useApi } from "@novogent/core/queries";
+import { useReadiness } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { MainAction } from "@novogent/ui-native/components/button";
 import { ListGroup, Row, Tile } from "@novogent/ui-native/components/list";
 import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
-import { useQuery } from "@tanstack/react-query";
 import {
   Archive,
   Bell,
@@ -71,15 +69,7 @@ const pathOf = (place: ReadinessPlace): Path =>
  */
 export function ReadinessScreen() {
   const { t } = useTranslation();
-  const { orpc } = useApi();
-  const { owner } = useAccessStatus();
-  const readiness = useQuery({
-    ...orpc.setup.readiness.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const main = readiness.data?.main ?? null;
-  const mainName = main?.name ?? t("settings.mainBot.fallback");
-  const groups = readiness.data ? readinessGroups(readiness.data.items) : null;
+  const { readiness, owner, main, mainName, groups } = useReadiness();
   return (
     <SettingsPage
       title={t("settings.sections.setup")}

@@ -1,10 +1,9 @@
 import { fileCategory } from "@novogent/api/schemas/file-kinds";
-import { botFolder, type FolderEntry } from "@novogent/api/schemas/files";
-import { errorCode, fileSize, nameOf, parentOf, sortEntries, stepToward } from "@novogent/core";
-import { useCollator } from "@novogent/core/queries";
+import type { FolderEntry } from "@novogent/api/schemas/files";
+import { fileSize, nameOf, parentOf, sortEntries, stepToward } from "@novogent/core";
+import { useBotFolder, useCollator } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton, iconButtonVariants } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Folder, FolderOpen } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -12,7 +11,6 @@ import { useEffect, useRef } from "react";
 import { FILE_ICONS } from "@/components/files/icons";
 import { useRosterWords } from "@/components/roster/words";
 import { ListSkeleton, LoadError } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 import { openBeside, type PanelFile } from "./panel-file";
 
@@ -51,17 +49,7 @@ export function BotFiles({
   const { t, i18n } = useTranslation();
   const words = useRosterWords();
   const collator = useCollator();
-  const root = botFolder(botId);
-  const path = folder ? `${root}/${folder}` : root;
-  const listing = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path } }),
-    meta: { ownErrorState: true },
-    retry: false,
-  });
-  const { refetch } = listing;
-  useEffect(() => {
-    if (version > 0) void refetch();
-  }, [version, refetch]);
+  const { root, path, listing, code } = useBotFolder(botId, folder, version);
 
   // Into a folder focus goes to the way back; back out, to the row of the folder it came from,
   // once the listing shows it.
@@ -82,7 +70,6 @@ export function BotFiles({
     target.focus();
   }, [folder, listing.data]);
 
-  const code = listing.isError ? errorCode(listing.error) : null;
   const rootLabel = t("chat.botFiles.root", { name });
   const parentLabel = parentOf(folder) ? nameOf(parentOf(folder)) : rootLabel;
   const entries = sortEntries(listing.data?.entries ?? [], "recent", collator);
@@ -102,7 +89,7 @@ export function BotFiles({
     body = (
       <LoadError
         message={t("chat.botFiles.loadError", { name })}
-        onRetry={() => void refetch()}
+        onRetry={() => void listing.refetch()}
         botId={botId}
       />
     );

@@ -10,7 +10,7 @@ import type {
   CardView,
 } from "@novogent/api/schemas/board";
 import type { Bot } from "@novogent/api/schemas/bots";
-import { useTranslation } from "@novogent/i18n";
+import { joinList, useTranslation } from "@novogent/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useMemo } from "react";
 
@@ -31,6 +31,7 @@ import {
   relativeTime,
   restoreTarget,
   rosterWords,
+  todaysWork,
   useBoardTicks,
 } from "../index.ts";
 import { useApi } from "./api.ts";
@@ -286,6 +287,32 @@ export function phoneColumns(
         ? "running"
         : (found.find((column) => column.cards.length > 0)?.status ?? chosen ?? "running")),
     noMatch: searched !== "" && found.every((column) => column.cards.length === 0),
+  };
+}
+
+/**
+ * Today's work over the Bots: the open tasks by name, or that all are done, in `line`, and how many
+ * are done. `partial`: a computer is out of reach, so no total is known; `line` is null when nothing
+ * else is. Null when there is nothing to say.
+ */
+export function useTodaysWork(now: number) {
+  const { t, i18n } = useTranslation();
+  const { orpc } = useApi();
+  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
+  const work = useMemo(() => (board.data ? todaysWork(board.data, now) : null), [board.data, now]);
+  const partial = board.data !== undefined && board.data.offline.length > 0;
+  if (!work && !partial) return null;
+  return {
+    partial,
+    line: work?.open.length
+      ? joinList(
+          work.open.slice(0, 3).map((task) => task.title),
+          i18n.language,
+        )
+      : partial
+        ? null
+        : t("roster.today.allDone"),
+    count: work && !partial ? { done: work.done, total: work.total } : null,
   };
 }
 
@@ -572,6 +599,16 @@ export function useWaits(card: CardView) {
       });
     },
   };
+}
+
+/** The tasks this one can still be made to wait for; null where nothing can be added. */
+export function useNewWait(card: CardView) {
+  const { editable, add, pending } = useWaits(card);
+  const { orpc } = useApi();
+  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
+  if (!editable || card.status === "running") return null;
+  const except = new Set([card.id, ...card.links.map((link) => link.id)]);
+  return { cards: waitableCards(board.data, except), add, pending };
 }
 
 /** Takes the picked files a task can hold and says why each other one was left out. */

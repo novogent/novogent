@@ -1,12 +1,12 @@
 import type { DrawnPage, PageFindings } from "@novogent/api/schemas/pages";
-import { pageWidth } from "@novogent/core";
+import { pageWidth, type FrameSend } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Maximize2 } from "lucide-react";
 import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { Lightbox } from "@/components/lightbox";
-import { PageFrame, type FrameSend } from "@/components/page-frame";
+import { PageFrame } from "@/components/page-frame";
 import { useFrameTheme } from "@/lib/page-frame";
 import { client } from "@/utils/orpc";
 

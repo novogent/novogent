@@ -6,6 +6,7 @@ export * from "./drafts.ts";
 export * from "./quotes.ts";
 export * from "./find.ts";
 export * from "./frame.ts";
+export * from "./frame-send.ts";
 export * from "./helpers.ts";
 export * from "./highlight.ts";
 export * from "./info.ts";

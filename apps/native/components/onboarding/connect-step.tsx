@@ -1,9 +1,8 @@
 import type { SetupState } from "@novogent/api/schemas/setup";
-import { useApi, useConnectCheck, useConnectWays } from "@novogent/core/queries";
+import { useConnectCheck, useConnectWays, useLocalSupport } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { ListSkeleton, LoadError, Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import {
   Cpu,
   KeyRound,
@@ -35,13 +34,9 @@ type Way = "account" | "key" | "server" | "local";
  */
 export function ConnectStep({ state }: { state: SetupState }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const ink = String(useCSSVariable("--color-ink-2"));
   const ways = useConnectWays("primary");
-  const local = useQuery({
-    ...orpc.localModels.overview.queryOptions({ input: { home: "primary" } }),
-    meta: { ownErrorState: true },
-  });
+  const local = useLocalSupport();
   const [picked, setPicked] = useState<Way | null | undefined>(undefined);
   const { checking, problem, connected, skip } = useConnectCheck(state, useWelcomeDevice());
   const opened =
@@ -67,7 +62,7 @@ export function ConnectStep({ state }: { state: SetupState }) {
           panel: <KeyPanel ways={ways.data.keys} notHere={ways.data.notHere} onConnected={done} />,
         },
         { way: "server", icon: Server, panel: <ServerPanel onConnected={done} /> },
-        ...(local.data?.supported
+        ...(local
           ? [
               {
                 way: "local" as const,

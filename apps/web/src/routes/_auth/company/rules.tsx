@@ -1,11 +1,9 @@
 import type { Rules, RuleView } from "@novogent/api/schemas/rules";
-import { useRuleGroups } from "@novogent/core/queries";
+import { useRuleGroups, useRulesPage } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton, MainAction } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { NotebookPen, Plus } from "lucide-react";
-import { useState } from "react";
 
 import { useRulePlace } from "@/components/company/rule-change";
 import { RuleSheet } from "@/components/company/rule-sheet";
@@ -15,7 +13,6 @@ import { RuleRow } from "@/components/company/rules-row";
 import { ListGroup } from "@/components/settings/list";
 import { useWide } from "@/components/shell/browser";
 import { EmptyState, Loaded } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 export const Route = createFileRoute("/_auth/company/rules")({ component: RulesScreen });
 
@@ -26,16 +23,7 @@ export const Route = createFileRoute("/_auth/company/rules")({ component: RulesS
 function RulesScreen() {
   const { t } = useTranslation();
   const wide = useWide();
-  const list = useQuery({ ...orpc.rules.list.queryOptions(), meta: { ownErrorState: true } });
-  const [open, setOpen] = useState(false);
-  const [rule, setRule] = useState<RuleView | null>(null);
-  const show = (next: RuleView | null) => {
-    setRule(next);
-    setOpen(true);
-  };
-  const add = () => show(null);
-  const none = list.data?.rules.length === 0;
-  const some = list.data !== undefined && !none;
+  const { list, none, some, rule, open, setOpen, show, add } = useRulesPage();
   return (
     <Page
       title={t("rules.title")}

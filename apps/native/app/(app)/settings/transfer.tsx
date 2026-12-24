@@ -3,8 +3,8 @@ import type { OrgMember } from "@novogent/api/schemas/organization";
 import type { SettingsChoices } from "@novogent/api/schemas/transfer";
 import {
   useAccessStatus,
-  useApi,
   useBotExport,
+  useBotList,
   useBotMapping,
   useOwners,
   useOwnerSwitch,
@@ -19,7 +19,6 @@ import { Select } from "@novogent/ui-native/components/select";
 import { ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { Switch } from "@novogent/ui-native/components/switch";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { Download, FileUp, Upload } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -172,9 +171,8 @@ function BotMapping({
 
 function BotFiles() {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const botName = useBotNames();
-  const bots = useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+  const bots = useBotList();
   const [home, setHome] = useState("primary");
   const choice = useHomeChoice(home);
   const importer = useImportBot(choice);

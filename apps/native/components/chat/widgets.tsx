@@ -1,7 +1,5 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
 import {
-  budgetStanding,
-  COMPANY_SCOPE,
   WIDGET_TONE_SLOTS,
   widgetDeltaMood,
   widgetDeltaText,
@@ -14,7 +12,7 @@ import {
   type WidgetShare,
   type WidgetTone,
 } from "@novogent/core";
-import { useApi } from "@novogent/core/queries";
+import { useApi, useBudgetCard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Pressable } from "@novogent/ui-native/components/pressable";
@@ -26,7 +24,7 @@ import { View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import { ScopedTheme, useCSSVariable } from "uniwind";
 
-import { BudgetMeter, useMoney, useMonthName } from "@/components/company/budget";
+import { BudgetMeter, useMoney } from "@/components/company/budget";
 import { go, type Path as Address } from "@/lib/go";
 
 // What a Bot sends is coloured as its data needs (AGENTS.md "Design comes from the tokens"): a
@@ -713,19 +711,10 @@ function GoalFigures({ goal, tone }: { goal: GoalView; tone: WidgetTone }) {
 /** This month's spend against the company's budget or a Bot's, read live. */
 function BudgetCard({ bot, tone }: { bot: string | null; tone: WidgetTone }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const bots = useQuery({
-    ...orpc.bots.list.queryOptions(),
-    enabled: bot !== null,
-    meta: { ownErrorState: true },
-  });
-  const month = useMonthName(budget.data?.month);
-  const name = bot ? (bots.data?.find((each) => each.id === bot)?.name ?? bot) : null;
-  const label = name ? t("chat.widget.botBudget", { name }) : t("chat.widget.companyBudget");
-  if (budget.isPending) return <Waiting tone={tone} />;
-  if (!budget.data)
+  const { pending, month, label, standing } = useBudgetCard(bot);
+  if (pending) return <Waiting tone={tone} />;
+  if (!standing)
     return (
       <Shell kind="budget" tone={tone} label={label}>
         <Text size="footnote" tone="ink-2">
@@ -734,7 +723,6 @@ function BudgetCard({ bot, tone }: { bot: string | null; tone: WidgetTone }) {
         <OpenLink to="/company/budget">{t("chat.widget.openBudget")}</OpenLink>
       </Shell>
     );
-  const standing = budgetStanding(budget.data, bot ? { botId: bot, team: null } : COMPANY_SCOPE);
   const { rule } = standing;
   return (
     <Shell

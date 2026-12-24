@@ -32,7 +32,7 @@ import { go } from "@/lib/go";
 // The company's plan and a ready-made company draw the same parts: who works there, what each
 // looks after, and the goals, rules and know-how that come with them.
 
-export { planStage, usePlan, usePlanRow } from "@novogent/core/queries";
+export { usePlan } from "@novogent/core/queries";
 
 /** The company's main Bot, none until the roster names it. */
 export function useMainBot() {

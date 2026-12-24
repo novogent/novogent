@@ -26,7 +26,7 @@ import {
 } from "../index.ts";
 import { useBackAt } from "./accounts-plan.ts";
 import { useApi } from "./api.ts";
-import { useSayBot } from "./bot-name.ts";
+import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
 import { homeOf } from "./bots-home.ts";
 import { useServerDaysNote, useServerZone } from "./clock.ts";
 import type { NameOfBot } from "./decisions.ts";
@@ -40,6 +40,40 @@ export function useMoney(): (cents: number) => string {
     const format = new Intl.NumberFormat(language, { style: "currency", currency: "USD" });
     return (cents: number) => format.format(cents / 100);
   }, [language]);
+}
+
+/** This month's spend and the company's monthly limit, null without one; null until they are known. */
+export function useMonthSpend(): { spent: string; limit: string | null } | null {
+  const { orpc } = useApi();
+  const money = useMoney();
+  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
+  if (!budget.data) return null;
+  const rule = budget.data.rules.find((each) => each.botId === null);
+  return {
+    spent: money(Math.round(budget.data.spent * 100)),
+    limit: rule ? money(rule.limitCents) : null,
+  };
+}
+
+/** The spend a card in a reply shows: the company's this month, or that of the Bot it names. */
+export function useBudgetCard(bot: string | null) {
+  const { t } = useTranslation();
+  const { orpc } = useApi();
+  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
+  const bots = useQuery({
+    ...orpc.bots.list.queryOptions(),
+    enabled: bot !== null,
+    meta: { ownErrorState: true },
+  });
+  const name = bot ? (bots.data?.find((each) => each.id === bot)?.name ?? NAMELESS_BOT) : null;
+  return {
+    pending: budget.isPending,
+    month: useMonthName(budget.data?.month),
+    label: name ? t("chat.widget.botBudget", { name }) : t("chat.widget.companyBudget"),
+    standing: budget.data
+      ? budgetStanding(budget.data, bot ? { botId: bot, team: null } : COMPANY_SCOPE)
+      : null,
+  };
 }
 
 /** The month a budget counts, `2026-12`, as its name in the reader's language. */

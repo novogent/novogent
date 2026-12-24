@@ -1,14 +1,8 @@
 import type { ReadinessItem, ReadinessItemId } from "@novogent/api/schemas/setup";
-import {
-  READINESS_GROUPS,
-  firstInput,
-  readinessGroups,
-  readinessPlace,
-  type ReadinessGroup,
-} from "@novogent/core";
+import { READINESS_GROUPS, firstInput, readinessPlace, type ReadinessGroup } from "@novogent/core";
+import { useReadiness } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { mainActionClass, MainActionIcon } from "@novogent/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   Archive,
@@ -32,7 +26,6 @@ import { LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { OnboardingProgress } from "@/components/settings/onboarding-progress";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
-import { orpc } from "@/utils/orpc";
 
 const ICONS: Record<ReadinessItemId, ReactNode> = {
   mainModel: <Sparkles />,
@@ -63,15 +56,7 @@ const TONES: Record<ReadinessItem["state"], string | null> = {
  */
 export function ReadinessScreen() {
   const { t } = useTranslation();
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-  const owner = access.data?.superadmin === true;
-  const readiness = useQuery({
-    ...orpc.setup.readiness.queryOptions(),
-    meta: { ownErrorState: true },
-  });
-  const main = readiness.data?.main ?? null;
-  const mainName = main?.name ?? t("settings.mainBot.fallback");
-  const groups = readiness.data ? readinessGroups(readiness.data.items) : null;
+  const { readiness, owner, main, mainName, groups } = useReadiness();
   const ask =
     owner && main && groups && groups.todo.length > 0 ? (
       <Link

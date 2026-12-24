@@ -4,32 +4,20 @@ import { useHubInstall, useHubSearch, useStoreWords } from "@novogent/core/queri
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
-import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { ScanSearch, ShieldAlert, ShieldCheck, ShieldX, TriangleAlert } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { StoreItem, StoreSearch } from "./store";
+import { StoreItem, StoreSearch, StoreSheet, type StoreSheetProps } from "./store";
 
 /** Finds know-how in Hermes's skills hub and installs it into this Bot after Hermes's scan. */
-export function SkillHubSheet({
-  botId,
-  name,
-  open,
-  onOpenChange,
-}: {
-  botId: string;
-  name: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const { t } = useTranslation();
+export function SkillHubSheet({ botId, name, ...sheet }: StoreSheetProps) {
   return (
-    <Sheet open={open} onClose={() => onOpenChange(false)} title={t("abilities.hub.title")}>
+    <StoreSheet words="abilities.hub" {...sheet}>
       <HubBody botId={botId} name={name} />
-    </Sheet>
+    </StoreSheet>
   );
 }
 
@@ -40,32 +28,24 @@ function HubBody({ botId, name }: { botId: string; name: string }) {
   const { trust } = useStoreWords();
   const results = useHubSearch(botId, term);
 
-  return (
-    <View className="gap-4 px-5 pt-1">
-      {picked ? (
-        <HubDetail botId={botId} name={name} skill={picked} onBack={() => setPicked(null)} />
-      ) : (
-        <>
-          <Text size="subhead" tone="ink-2" className="px-1">
-            {t("abilities.hub.subtitle", { name })}
-          </Text>
-          <StoreSearch
-            id="hub"
-            words="abilities.hub"
-            term={term}
-            onSearch={setTerm}
-            results={results}
-            rowOf={(skill) => ({
-              key: skill.identifier,
-              title: readableName(skill.name),
-              description: skill.description,
-              note: skill.installed ? t("abilities.hub.installed") : trust(skill),
-            })}
-            onPick={setPicked}
-          />
-        </>
-      )}
-    </View>
+  return picked ? (
+    <HubDetail botId={botId} name={name} skill={picked} onBack={() => setPicked(null)} />
+  ) : (
+    <StoreSearch
+      id="hub"
+      words="abilities.hub"
+      name={name}
+      term={term}
+      onSearch={setTerm}
+      results={results}
+      rowOf={(skill) => ({
+        key: skill.identifier,
+        title: readableName(skill.name),
+        description: skill.description,
+        note: skill.installed ? t("abilities.hub.installed") : trust(skill),
+      })}
+      onPick={setPicked}
+    />
   );
 }
 

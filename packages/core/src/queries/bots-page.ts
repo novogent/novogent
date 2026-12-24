@@ -1,6 +1,6 @@
 import type { Bot, BusyInput } from "@novogent/api/schemas/bots";
 import { useTranslation } from "@novogent/i18n";
-import type { BotFaceState } from "@novogent/tokens";
+import { type BotFaceState, hueForBot } from "@novogent/tokens";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
@@ -13,7 +13,28 @@ import {
   useBotChat,
 } from "../index.ts";
 import { useApi } from "./api.ts";
+import { NAMELESS_BOT } from "./bot-name.ts";
 import { useServerZone } from "./clock.ts";
+
+/** Every Bot the person sees, for a screen that says itself when they cannot be read. */
+export function useBotList() {
+  const { orpc } = useApi();
+  return useQuery({ ...orpc.bots.list.queryOptions(), meta: { ownErrorState: true } });
+}
+
+/** The Bot a page belongs to: its name, hue and section, and whether it exists at all. */
+export function useBotOf(botId: string) {
+  const { orpc } = useApi();
+  const bots = useQuery(orpc.bots.list.queryOptions());
+  const bot = bots.data?.find((candidate) => candidate.id === botId);
+  return {
+    name: bot?.name ?? NAMELESS_BOT,
+    hue: hueForBot(bot ?? { id: botId }),
+    section: bot?.section ?? null,
+    missing: bots.isSuccess && !bot,
+    others: (bots.data ?? []).filter((candidate) => candidate.id !== botId),
+  };
+}
 
 /** A Bot with its instructions and settings, for whoever manages it, and every Bot's name. */
 export function useManagedBot(botId: string) {

@@ -54,6 +54,22 @@ export function useAccessStatus() {
   };
 }
 
+/** The setup page: what the installation still needs, in groups, and the main Bot that helps with it. */
+export function useReadiness() {
+  const { t } = useTranslation();
+  const { orpc } = useApi();
+  const { owner } = useAccessStatus();
+  const readiness = useQuery({ ...orpc.setup.readiness.queryOptions(), ...quietly });
+  const main = readiness.data?.main ?? null;
+  return {
+    readiness,
+    owner,
+    main,
+    mainName: main?.name ?? t("settings.mainBot.fallback"),
+    groups: readiness.data ? readinessGroups(readiness.data.items) : null,
+  };
+}
+
 export type HealthTone = "success" | "warning" | "danger";
 
 /**

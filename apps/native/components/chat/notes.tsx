@@ -91,6 +91,12 @@ export function FailedLine({ name, failure }: { name: string; failure: TurnFailu
   return <QuietNote>{useFailedWords(name, failure)}</QuietNote>;
 }
 
+/** Where the person stopped a reply that had said nothing yet. */
+export function StoppedLine() {
+  const { t } = useTranslation();
+  return <QuietNote>{t("chat.stopped")}</QuietNote>;
+}
+
 const ASIDE_ICONS = {
   btw: MessageCircleQuestion,
   command: SquareTerminal,

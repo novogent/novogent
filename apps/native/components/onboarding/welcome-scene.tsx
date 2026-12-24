@@ -1,7 +1,7 @@
+import { useWelcomeMoment } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Text } from "@novogent/ui-native/components/text";
-import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useReducedMotion } from "react-native-reanimated";
 
@@ -27,9 +27,8 @@ const GATHERING = [
 /** How much further out each face starts, as a share of its resting offset. */
 const FROM = 0.9;
 const STAGGER_MS = 70;
-/** When the words start to rise, and when the choreography has landed. */
+/** When the words start to rise. */
 const WORDS_MS = 1100;
-const LANDED_MS = 1900;
 
 /**
  * The first screen of a new installation: Bots gathering around the mark, "Meet Novogent" and Get
@@ -37,20 +36,11 @@ const LANDED_MS = 1900;
  */
 export function WelcomeScene({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
-  const reduced = useReducedMotion();
-  const [settled, setSettled] = useState(false);
-  const [landed, setLanded] = useState(false);
-  const ready = landed || settled || reduced;
-
-  useEffect(() => {
-    if (ready) return;
-    const timer = setTimeout(() => setLanded(true), LANDED_MS);
-    return () => clearTimeout(timer);
-  }, [ready]);
+  const { settled, ready, settle } = useWelcomeMoment(useReducedMotion());
 
   return (
     <Scene
-      onTouch={ready ? undefined : () => setSettled(true)}
+      onTouch={ready ? undefined : settle}
       footer={
         <Moment delay={WORDS_MS + 240} settled={settled}>
           <Button testID="start" variant="primary" size="lg" disabled={!ready} onPress={onStart}>

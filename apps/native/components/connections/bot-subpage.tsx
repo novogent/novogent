@@ -1,28 +1,15 @@
-import { useApi } from "@novogent/core/queries";
+import { useBotOf } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
 import { Page } from "@novogent/ui-native/components/page";
 import { EmptyState } from "@novogent/ui-native/components/states";
-import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { back, type Path } from "@/lib/go";
 
-/** The Bot a subpage belongs to: its name and hue, and whether it exists at all. */
-export function useBotOf(botId: string) {
-  const { orpc } = useApi();
-  const bots = useQuery(orpc.bots.list.queryOptions());
-  const bot = bots.data?.find((candidate) => candidate.id === botId);
-  return {
-    name: bot?.name ?? botId,
-    hue: hueForBot(bot ?? { id: botId }),
-    missing: bots.isSuccess && !bot,
-    others: (bots.data ?? []).filter((candidate) => candidate.id !== botId),
-  };
-}
+export { useBotOf } from "@novogent/core/queries";
 
 /**
  * A page of one Bot, with Back to the Bot's page unless `home` names another, or the Bot's offline

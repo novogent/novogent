@@ -1,8 +1,7 @@
-import { useApi } from "@novogent/core/queries";
+import { useCompanyApps } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui-native/components/button";
 import { EmptyState, ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
-import { useQuery } from "@tanstack/react-query";
 import { Maximize2 } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
@@ -31,9 +30,8 @@ export function AppReader({
   onLeave: (path: `/${string}`) => void;
 }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const [page, setPage] = useState(start);
-  const list = useQuery({ ...orpc.apps.list.queryOptions(), meta: { ownErrorState: true } });
+  const list = useCompanyApps();
   const app = list.data?.find((each) => each.name === name && each.access.opens);
   const { earlier, show } = useShownVersion(app);
   return (

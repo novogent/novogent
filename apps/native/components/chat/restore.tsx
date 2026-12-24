@@ -20,7 +20,7 @@ import { ScrollView, View } from "react-native";
 import { MONO } from "./markdown";
 import { SpokenOnly } from "./spoken";
 
-export { SnapshotsContext, type Snapshots };
+export { SnapshotsContext };
 
 /**
  * Under a reply's change card: the way to read and restore its changes, or why they cannot be

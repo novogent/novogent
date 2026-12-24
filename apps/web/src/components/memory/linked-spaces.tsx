@@ -6,6 +6,7 @@ import { Field, Input } from "@novogent/ui/components/field";
 
 import { ListGroup, Row } from "@/components/settings/list";
 
+import { KeyField } from "./key-field";
 import { useMemoryService } from "./use-memory-service";
 
 /**
@@ -107,25 +108,13 @@ function AddLinkedSpace() {
           />
         )}
       </Field>
-      <Field
+      <KeyField
         label={t("memory.setup.linked.key")}
         hint={t("memory.setup.linked.keyHint")}
         error={form.keyProblem}
-      >
-        {({ id, describedBy, invalid }) => (
-          <Input
-            id={id}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={fields.key}
-            maxLength={4000}
-            onChange={(event) => set("key", event.target.value)}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-          />
-        )}
-      </Field>
+        value={fields.key}
+        onChange={(key) => set("key", key)}
+      />
       {form.failure ? (
         <p role="alert" className="px-4 text-footnote text-danger">
           {form.failure}

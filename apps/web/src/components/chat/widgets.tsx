@@ -1,7 +1,5 @@
 import type { GoalView } from "@novogent/api/schemas/goals";
 import {
-  budgetStanding,
-  COMPANY_SCOPE,
   WIDGET_TONE_SLOTS,
   widgetDeltaMood,
   widgetDeltaText,
@@ -14,6 +12,7 @@ import {
   type WidgetShare,
   type WidgetTone,
 } from "@novogent/core";
+import { useBudgetCard } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { cn } from "@novogent/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -21,7 +20,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { useMemo, type CSSProperties, type ReactNode } from "react";
 
-import { BudgetMeter, useMoney, useMonthName } from "@/components/company/budget";
+import { BudgetMeter, useMoney } from "@/components/company/budget";
 import { orpc } from "@/utils/orpc";
 
 // What a Bot sends is coloured as its data needs (AGENTS.md "Design comes from the tokens"): a
@@ -610,24 +609,15 @@ function GoalFigures({ goal, tone }: { goal: GoalView; tone: WidgetTone }) {
 function BudgetCard({ bot, tone }: { bot: string | null; tone: WidgetTone }) {
   const { t } = useTranslation();
   const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  const bots = useQuery({
-    ...orpc.bots.list.queryOptions(),
-    enabled: bot !== null,
-    meta: { ownErrorState: true },
-  });
-  const month = useMonthName(budget.data?.month);
-  const name = bot ? (bots.data?.find((each) => each.id === bot)?.name ?? bot) : null;
-  const label = name ? t("chat.widget.botBudget", { name }) : t("chat.widget.companyBudget");
-  if (budget.isPending) return <Waiting kind="budget" tone={tone} />;
-  if (!budget.data)
+  const { pending, month, label, standing } = useBudgetCard(bot);
+  if (pending) return <Waiting kind="budget" tone={tone} />;
+  if (!standing)
     return (
       <Shell kind="budget" tone={tone} label={label}>
         <span className="text-footnote text-ink-2">{t("chat.widget.unread")}</span>
         <OpenLink to="/company/budget">{t("chat.widget.openBudget")}</OpenLink>
       </Shell>
     );
-  const standing = budgetStanding(budget.data, bot ? { botId: bot, team: null } : COMPANY_SCOPE);
   const { rule } = standing;
   return (
     <Shell

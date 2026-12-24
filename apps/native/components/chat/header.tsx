@@ -16,8 +16,6 @@ import { Menu } from "@novogent/ui-native/components/select";
 import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Text } from "@novogent/ui-native/components/text";
 import {
-  ArrowLeft,
-  ArrowRight,
   Copy,
   Download,
   Ellipsis,
@@ -37,14 +35,14 @@ import {
   X,
 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
-import { I18nManager, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import { BotFace, type BotFaceProps } from "@/components/bot-face";
 import { ComputerChip } from "@/components/computer/status-chip";
-import { back, go } from "@/lib/go";
+import { go } from "@/lib/go";
 
 import { ThinkingSub } from "./thinking-sub";
+import { TopBar } from "./top-bar";
 
 /** The dot before the Bot's status line: green while it works, amber while it waits for someone. */
 const STATUS_DOT: Record<BotFaceState, string> = {
@@ -123,69 +121,14 @@ export function ChatHeader({
   actions?: ReactNode;
 }) {
   const { t } = useTranslation();
-  const insets = useSafeAreaInsets();
   const openTopic = useTopic(botId, topic);
   const topicName = useTopicName();
   const [open, setOpen] = useState<"menu" | "thinking" | null>(null);
   const close = () => setOpen(null);
   const title = openTopic ? topicName(openTopic) : name;
   const line = openTopic ? [name, status].filter(Boolean).join(" · ") : status;
-  return (
-    <View style={{ paddingTop: insets.top }} className="bg-bg">
-      <View className="min-h-14 w-full max-w-2xl flex-row items-center gap-2 self-center px-4">
-        {showBack ? (
-          <IconButton
-            testID="back"
-            icon={I18nManager.isRTL ? ArrowRight : ArrowLeft}
-            label={t("common.back")}
-            variant="raised"
-            onPress={() => back("/")}
-          />
-        ) : null}
-        <View className="flex-1">
-          <Pressable
-            testID="chat-title"
-            accessibilityLabel={[title, line].filter(Boolean).join(", ")}
-            accessibilityHint={t("chat.openBot")}
-            onPress={() => go(`/bots/${botId}/about`)}
-            className="min-h-control-md flex-row items-center gap-2.5"
-          >
-            <BotFace
-              botId={botId}
-              hue={hue}
-              size={40}
-              state={faceState}
-              playing={playing}
-              featured
-            />
-            <View className="flex-1">
-              <Text testID="chat-name" size="subhead" strong numberOfLines={1}>
-                {title}
-              </Text>
-              <View className="flex-row items-center gap-1.5">
-                <View className={`size-1.75 rounded-full ${STATUS_DOT[faceState]}`} />
-                <Text
-                  size="caption"
-                  tone="ink-2"
-                  numberOfLines={1}
-                  accessibilityLiveRegion="polite"
-                  className="shrink"
-                >
-                  {line}
-                </Text>
-              </View>
-            </View>
-          </Pressable>
-        </View>
-        {actions}
-        <IconButton
-          testID="chat-menu"
-          icon={Ellipsis}
-          label={t("chat.menu.label")}
-          variant="raised"
-          onPress={() => setOpen("menu")}
-        />
-      </View>
+  const chipsAndMenus = (
+    <>
       <View className="w-full max-w-2xl flex-row flex-wrap gap-2 self-center px-4">
         <ComputerChip botId={botId} />
         {goal ? <GoalChip goal={goal} onGoal={(action) => onControl("goal", action)} /> : null}
@@ -249,7 +192,47 @@ export function ChatHeader({
           onChangeModel={onChangeModel}
         />
       ) : null}
-    </View>
+    </>
+  );
+  return (
+    <TopBar showBack={showBack} below={chipsAndMenus}>
+      <View className="flex-1">
+        <Pressable
+          testID="chat-title"
+          accessibilityLabel={[title, line].filter(Boolean).join(", ")}
+          accessibilityHint={t("chat.openBot")}
+          onPress={() => go(`/bots/${botId}/about`)}
+          className="min-h-control-md flex-row items-center gap-2.5"
+        >
+          <BotFace botId={botId} hue={hue} size={40} state={faceState} playing={playing} featured />
+          <View className="flex-1">
+            <Text testID="chat-name" size="subhead" strong numberOfLines={1}>
+              {title}
+            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <View className={`size-1.75 rounded-full ${STATUS_DOT[faceState]}`} />
+              <Text
+                size="caption"
+                tone="ink-2"
+                numberOfLines={1}
+                accessibilityLiveRegion="polite"
+                className="shrink"
+              >
+                {line}
+              </Text>
+            </View>
+          </View>
+        </Pressable>
+      </View>
+      {actions}
+      <IconButton
+        testID="chat-menu"
+        icon={Ellipsis}
+        label={t("chat.menu.label")}
+        variant="raised"
+        onPress={() => setOpen("menu")}
+      />
+    </TopBar>
   );
 }
 

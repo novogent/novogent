@@ -14,11 +14,15 @@ import { useApi } from "./api.ts";
 import { changeCached } from "./change-cached.ts";
 import { useOnlyOwnComputer } from "./work-place.ts";
 
-/** One Bot's computer, read again every `every` milliseconds where the sign has to follow it. */
-export function useComputerStatus(botId: string, viewer: string, every?: number) {
+/**
+ * One Bot's computer, read again every `every` milliseconds where the sign has to follow it, and
+ * not at all while `watched` is false.
+ */
+export function useComputerStatus(botId: string, viewer: string, every?: number, watched = true) {
   const { orpc } = useApi();
   return useQuery({
     ...orpc.computer.status.queryOptions({ input: { botId, viewer } }),
+    enabled: watched,
     meta: { ownErrorState: true },
     ...(every ? { refetchInterval: every } : {}),
   });

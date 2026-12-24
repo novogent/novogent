@@ -1,11 +1,10 @@
 import { type OlderMessages, siteOf, type TimelineEntry, workingOn } from "@novogent/core";
-import { useApi } from "@novogent/core/queries";
+import { useComputerStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Row } from "@novogent/ui-native/components/list";
 import { Text } from "@novogent/ui-native/components/text";
 import { Icon } from "@novogent/ui-native/components/icon";
-import { useQuery } from "@tanstack/react-query";
 import { ExternalLink, FilePen, FileText, Monitor } from "lucide-react-native";
 import { type ReactNode, useMemo } from "react";
 import { View } from "react-native";
@@ -43,16 +42,9 @@ export function WorkPanel({
   onLeave: (path: `/${string}`) => void;
 }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const { workspace } = useSession();
   const working = useMemo(() => workingOn(entries), [entries]);
-  const status = useQuery({
-    ...orpc.computer.status.queryOptions({ input: { botId, viewer: PAGE_VIEWER } }),
-    meta: { ownErrorState: true },
-    refetchInterval: 5000,
-    enabled: !hidden,
-  });
-  const screen = status.data;
+  const screen = useComputerStatus(botId, PAGE_VIEWER, 5000, !hidden).data;
   const { page } = working;
   return (
     <View className="gap-5 pb-4">

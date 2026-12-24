@@ -152,8 +152,11 @@ function useRestoreRun() {
   );
 
   const start = useCallback(
-    (source: RestoreSource, key: string) =>
-      new Promise<RestoreAnswer>((settle) => void run({ source, key }, settle)),
+    (source: RestoreSource, key: string, onStarted?: () => void) =>
+      new Promise<RestoreAnswer>((settle) => void run({ source, key }, settle)).then((answer) => {
+        if (answer === "started") onStarted?.();
+        return answer;
+      }),
     [run],
   );
   const follow = useCallback(() => void run(null, () => {}), [run]);

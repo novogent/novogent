@@ -1,23 +1,22 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 import { checkLine, prettyModel } from "@novogent/core";
 import {
-  useApi,
+  useBotOf,
   useNoteChoices,
   useResultWords,
+  useReviewOffered,
   useRoutineActions,
   useRoutineToggle,
   useRoutineWords,
   useStopRun,
 } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui-native/components/button";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Card, ListGroup, Row } from "@novogent/ui-native/components/list";
 import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Switch } from "@novogent/ui-native/components/switch";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp, Pencil, Play, Square, Trash2 } from "lucide-react-native";
 import { type ReactNode, useState } from "react";
 import { Pressable, View } from "react-native";
@@ -58,22 +57,15 @@ export function RoutinePane({
   onDeleted: () => void;
 }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const words = useRoutineWords();
   const toggle = useRoutineToggle();
   const botId = routine.botId;
-  const bots = useQuery(orpc.bots.list.queryOptions());
-  const found = bots.data?.find((bot) => bot.id === botId);
-  const botName = found?.name ?? botId;
-  const hue = hueForBot(found ?? { id: botId });
+  const { name: botName, hue, section } = useBotOf(botId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const delivery = useQuery({
-    ...orpc.routines.choices.queryOptions({ input: { botId } }),
-    enabled: choosing,
-  });
+  const review = useReviewOffered(botId, choosing);
   const stopping = useStopRun();
   const running = { botId, routineId: routine.id };
   const act = useRoutineActions(routine, botName, {
@@ -114,7 +106,7 @@ export function RoutinePane({
               </Text>
             ) : null}
             <Text size={named ? "footnote" : "title"} tone={named ? "ink-2" : "ink"}>
-              {found?.section ? `${botName} · ${found.section}` : botName}
+              {section ? `${botName} · ${section}` : botName}
             </Text>
             <Text testID="routine-state" size="footnote" tone="ink-2">
               {state}
@@ -238,7 +230,7 @@ export function RoutinePane({
             value={act.result}
             onChange={act.setResult}
             botName={botName}
-            review={delivery.data?.review === true}
+            review={review}
           />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}

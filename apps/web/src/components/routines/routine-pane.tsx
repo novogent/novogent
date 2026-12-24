@@ -1,17 +1,17 @@
 import type { Routine } from "@novogent/api/schemas/routines";
 import { checkLine, prettyModel } from "@novogent/core";
 import {
+  useBotOf,
+  useResultWords,
+  useReviewOffered,
+  useRoutineActions,
   useRoutineWords,
   useStopRun,
-  useRoutineActions,
-  useResultWords,
 } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, Pencil, Play, Square, Trash2 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -20,7 +20,6 @@ import { BotFace } from "@/components/bot-face";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ModelSheet } from "@/components/model/model-sheet";
 import { useNotificationChoices } from "@/components/notifications/use-choices";
-import { orpc } from "@/utils/orpc";
 
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
@@ -54,18 +53,12 @@ export function RoutinePane({
   const words = useRoutineWords();
   const toggle = useRoutineToggle();
   const botId = routine.botId;
-  const bots = useQuery(orpc.bots.list.queryOptions());
-  const found = bots.data?.find((bot) => bot.id === botId);
-  const botName = found?.name ?? botId;
-  const hue = hueForBot(found ?? { id: botId });
+  const { name: botName, hue, section } = useBotOf(botId);
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [picking, setPicking] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const delivery = useQuery({
-    ...orpc.routines.choices.queryOptions({ input: { botId } }),
-    enabled: choosing,
-  });
+  const review = useReviewOffered(botId, choosing);
   const Heading = named ? "h3" : "h2";
   const stopping = useStopRun();
   const running = { botId, routineId: routine.id };
@@ -121,7 +114,7 @@ export function RoutinePane({
               named ? "text-footnote text-ink-2 compact:text-subhead" : "font-heading text-title",
             )}
           >
-            {found?.section ? `${botName} · ${found.section}` : botName}
+            {section ? `${botName} · ${section}` : botName}
           </p>
         </div>
         <span className="shrink-0 text-footnote font-medium compact:text-subhead">{state}</span>
@@ -301,7 +294,7 @@ export function RoutinePane({
             value={act.result}
             onChange={act.setResult}
             botName={botName}
-            review={delivery.data?.review === true}
+            review={review}
           />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}

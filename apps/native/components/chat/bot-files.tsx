@@ -1,15 +1,13 @@
 import { fileCategory } from "@novogent/api/schemas/file-kinds";
-import { botFolder } from "@novogent/api/schemas/files";
-import { errorCode, fileSize, nameOf, parentOf, sortEntries } from "@novogent/core";
-import { useApi, useCollator, useFileTime } from "@novogent/core/queries";
+import { fileSize, nameOf, parentOf, sortEntries } from "@novogent/core";
+import { useBotFolder, useCollator, useFileTime } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { IconButton } from "@novogent/ui-native/components/button";
 import { Row, Tile } from "@novogent/ui-native/components/list";
 import { ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Folder, FolderOpen } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { I18nManager, View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
@@ -42,21 +40,8 @@ export function BotFiles({
   version: number;
 }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const collator = useCollator();
-  const root = botFolder(botId);
-  const path = folder ? `${root}/${folder}` : root;
-  const listing = useQuery({
-    ...orpc.files.list.queryOptions({ input: { path } }),
-    meta: { ownErrorState: true },
-    retry: false,
-  });
-  const { refetch } = listing;
-  useEffect(() => {
-    if (version > 0) void refetch();
-  }, [version, refetch]);
-
-  const code = listing.isError ? errorCode(listing.error) : null;
+  const { root, path, listing, code } = useBotFolder(botId, folder, version);
   const rootLabel = t("chat.botFiles.root", { name });
   const above = parentOf(folder);
   const note =
@@ -111,7 +96,7 @@ export function BotFiles({
       ) : listing.isError ? (
         <LoadError
           message={t("chat.botFiles.loadError", { name })}
-          onRetry={() => void refetch()}
+          onRetry={() => void listing.refetch()}
           art={<BotFace botId={botId} size={48} />}
         />
       ) : (

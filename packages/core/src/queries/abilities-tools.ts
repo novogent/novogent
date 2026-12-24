@@ -32,6 +32,23 @@ import { useApi } from "./api.ts";
 const whileRunning = (query: { state: { data?: { state: string } | undefined } }) =>
   query.state.data?.state === "running" ? 2_000 : false;
 
+/** How the progress of a job in the background is read: from its id on, until it ends. */
+const followed = (job: string | undefined) => ({
+  enabled: job !== undefined,
+  refetchInterval: whileRunning,
+  meta: { ownErrorState: true },
+});
+
+/** What a plugin's install or update changes on its Bot. */
+function usePluginsChanged(botId: string, state: string | undefined, more: QueryKey[] = []): void {
+  const { orpc } = useApi();
+  useRefreshWhenDone(state, [
+    orpc.abilities.plugins.queryKey({ input: { botId } }),
+    orpc.abilities.tools.queryKey({ input: { botId } }),
+    ...more,
+  ]);
+}
+
 /** Refreshes what an install changes once Hermes reports it done. */
 function useRefreshWhenDone(state: string | undefined, keys: QueryKey[]): void {
   const queryClient = useQueryClient();
@@ -55,6 +72,19 @@ export function useToolWords() {
       const key = toolFamilyKey(family.name);
       return key ? t(`abilities.families.${key}.description`) : fallbackToolDescription(family);
     },
+  };
+}
+
+/** The tool families the Bot has on; `families` is null while they are not known. */
+export function useToolsOn(botId: string): { pending: boolean; families: ToolFamily[] | null } {
+  const { orpc } = useApi();
+  const tools = useQuery({
+    ...orpc.abilities.tools.queryOptions({ input: { botId } }),
+    meta: { ownErrorState: true },
+  });
+  return {
+    pending: tools.isPending,
+    families: tools.data?.filter((family) => family.on) ?? null,
   };
 }
 
@@ -202,16 +232,10 @@ export function usePluginUpdate(botId: string) {
   const job = start.data?.job;
   const progress = useQuery({
     ...orpc.abilities.pluginUpdateState.queryOptions({ input: { botId, job: job ?? "-" } }),
-    enabled: job !== undefined,
-    refetchInterval: whileRunning,
-    meta: { ownErrorState: true },
+    ...followed(job),
   });
   const state = progress.data?.state;
-  useRefreshWhenDone(state, [
-    orpc.abilities.plugins.queryKey({ input: { botId } }),
-    orpc.abilities.pluginUpdates.queryKey({ input: { botId } }),
-    orpc.abilities.tools.queryKey({ input: { botId } }),
-  ]);
+  usePluginsChanged(botId, state, [orpc.abilities.pluginUpdates.queryKey({ input: { botId } })]);
   const failed = start.isError || state === "failed" || progress.isError;
   const results: PluginUpdate[] | null = state === "done" ? (progress.data?.results ?? null) : null;
   return {
@@ -401,15 +425,10 @@ export function usePluginInstall(botId: string, plugin: CatalogPlugin) {
   const job = install.data?.job;
   const progress = useQuery({
     ...orpc.abilities.pluginInstallState.queryOptions({ input: { botId, job: job ?? "-" } }),
-    enabled: job !== undefined,
-    refetchInterval: whileRunning,
-    meta: { ownErrorState: true },
+    ...followed(job),
   });
   const state = progress.data?.state;
-  useRefreshWhenDone(state, [
-    orpc.abilities.plugins.queryKey({ input: { botId } }),
-    orpc.abilities.tools.queryKey({ input: { botId } }),
-  ]);
+  usePluginsChanged(botId, state);
   return {
     owner,
     ownerOnly: known && !owner,
@@ -445,9 +464,7 @@ export function useHubInstall(botId: string, skill: HubSkill) {
   const action = install.data?.action;
   const progress = useQuery({
     ...orpc.abilities.hubInstallState.queryOptions({ input: { botId, action: action ?? "-" } }),
-    enabled: action !== undefined,
-    refetchInterval: whileRunning,
-    meta: { ownErrorState: true },
+    ...followed(action),
   });
   const state = progress.data?.state;
   useRefreshWhenDone(state, [orpc.abilities.skills.queryKey({ input: { botId } })]);

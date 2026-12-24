@@ -1,25 +1,13 @@
+import { useBotOf } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { hueForBot } from "@novogent/tokens";
-import { useQuery } from "@tanstack/react-query";
 import type { LinkProps } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { BackButton } from "@/components/back-button";
 import { BotFace } from "@/components/bot-face";
 import { Page } from "@/components/page";
-import { orpc } from "@/utils/orpc";
 
-/** The Bot a subpage belongs to: its name and hue, and whether it exists at all. */
-export function useBotOf(botId: string) {
-  const bots = useQuery(orpc.bots.list.queryOptions());
-  const bot = bots.data?.find((candidate) => candidate.id === botId);
-  return {
-    name: bot?.name ?? botId,
-    hue: hueForBot(bot ?? { id: botId }),
-    missing: bots.isSuccess && !bot,
-    others: (bots.data ?? []).filter((candidate) => candidate.id !== botId),
-  };
-}
+export { useBotOf } from "@novogent/core/queries";
 
 /**
  * A page of one Bot (its connections, its passwords): the shared page frame under the Bot's hue, with Back

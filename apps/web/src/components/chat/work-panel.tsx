@@ -1,6 +1,6 @@
 import { type OlderMessages, workingOn, siteOf, type TimelineEntry } from "@novogent/core";
+import { useComputerStatus } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
-import { useQuery } from "@tanstack/react-query";
 import { Button } from "@novogent/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, FilePen, FileText, Monitor } from "lucide-react";
@@ -8,7 +8,6 @@ import { useMemo } from "react";
 
 import { ComputerPreview } from "@/components/computer/preview";
 import { PAGE_VIEWER } from "@/components/computer/screen-stream";
-import { orpc } from "@/utils/orpc";
 
 import { openBeside, type PanelFile } from "./panel-file";
 
@@ -41,13 +40,7 @@ export function WorkPanel({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const working = useMemo(() => workingOn(entries), [entries]);
-  const status = useQuery({
-    ...orpc.computer.status.queryOptions({ input: { botId, viewer: PAGE_VIEWER } }),
-    meta: { ownErrorState: true },
-    refetchInterval: 5000,
-    enabled: !hidden,
-  });
-  const screen = status.data;
+  const screen = useComputerStatus(botId, PAGE_VIEWER, 5000, !hidden).data;
   const live = screen?.availability === "available" && screen.running;
   return (
     <div className="flex flex-col gap-5 px-3 pt-1">

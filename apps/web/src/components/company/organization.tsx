@@ -39,7 +39,7 @@ import { NeedTag, PresenceDot, showsStateDot, STATE_DOT } from "@/components/ros
 import { useRosterWords } from "@/components/roster/words";
 import { Notice } from "@/components/states";
 
-export { rereadHandedOver, useCrew, type ChartView } from "@novogent/core/queries";
+export { rereadHandedOver, type ChartView } from "@novogent/core/queries";
 
 /** A person's picture or the first letter of their name on a quiet disc; a Bot shows its face. */
 export function MemberMark({ member, bot }: { member: OrgMember; bot: Bot | undefined }) {

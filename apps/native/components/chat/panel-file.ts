@@ -1,5 +1,4 @@
 export {
-  panelApp,
   type PanelApp,
   type PanelFile,
   PanelFileContext,

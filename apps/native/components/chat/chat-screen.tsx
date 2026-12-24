@@ -8,6 +8,7 @@ import {
   readerOf,
   viewerOf,
   withQuotes,
+  tellsStop,
 } from "@novogent/core";
 import {
   type ChatNotice,
@@ -326,9 +327,7 @@ export function ChatScreen({
     <View className="w-full max-w-2xl gap-3 self-center px-4 pt-3 pb-8">
       <HelperCards helpers={helpers.turn} onStop={chat.stopHelper} />
       <HelperCards helpers={helpers.background} onStop={chat.stopHelper} />
-      {chat.ended?.status === "interrupted" && !chat.ended.quiet && !chat.turn ? (
-        <QuietNote>{t("chat.stopped")}</QuietNote>
-      ) : null}
+      {tellsStop(chat, entries) ? <QuietNote>{t("chat.stopped")}</QuietNote> : null}
       {failure ? (
         <FailureCard
           botId={botId}

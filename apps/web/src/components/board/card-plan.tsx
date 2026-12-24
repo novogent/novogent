@@ -8,21 +8,18 @@ import {
   useCardFiles,
   useCardPriority,
   useMoveCard,
-  useWaits,
+  useNewWait,
   useWhen,
-  waitableCards,
   type Moment,
 } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
-import { useQuery } from "@tanstack/react-query";
 import { Paperclip, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
 import { SentFileView } from "@/components/files/sent-file";
-import { orpc } from "@/utils/orpc";
 
 import { AddWait, MomentFields, PriorityChoice } from "./plan-fields";
 
@@ -142,15 +139,13 @@ function PutOffSheet({
 
 /** Adds one more task to wait for, from the ones the board holds that are not done. */
 export function AddCardWait({ card }: { card: CardView }) {
-  const waits = useWaits(card);
-  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
-  if (!waits.editable || card.status === "running") return null;
-  const except = new Set([card.id, ...card.links.map((link) => link.id)]);
+  const wait = useNewWait(card);
+  if (!wait) return null;
   return (
     <AddWait
-      cards={waitableCards(board.data, except)}
-      onAdd={waits.add}
-      disabled={waits.pending}
+      cards={wait.cards}
+      onAdd={wait.add}
+      disabled={wait.pending}
       className="mt-1 text-ink-2 hover:text-ink"
     />
   );

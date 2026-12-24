@@ -14,6 +14,7 @@ import {
   useDefaultModel,
   useDisconnect,
   useHelperModels,
+  useMonthSpend,
   usePicturesSwitch,
   useResetText,
   useServiceWords,
@@ -21,13 +22,11 @@ import {
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
 import { Switch } from "@novogent/ui/components/switch";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Cpu, Image, KeyRound, Plus, Server, Sparkles, UserRound } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 
 import { Sheet } from "@/components/bot-page/sheet";
-import { useMoney } from "@/components/company/budget";
 import { AddService } from "@/components/settings/add-service";
 import { StatusDot } from "@/components/settings/frame";
 import { ButtonRow, LinkRow, ListGroup, Row, Tile } from "@/components/settings/list";
@@ -44,7 +43,6 @@ import { ServiceSheet } from "@/components/settings/service-sheet";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { EmptyState, ListSkeleton, LoadError, Notice } from "@/components/states";
 import { VoiceRow } from "@/components/voice/voice-row";
-import { orpc } from "@/utils/orpc";
 
 /** `service` opens that service's sheet, as a link to sign in to it again does. */
 export const Route = createFileRoute("/_auth/settings/models")({
@@ -413,15 +411,13 @@ function PlanFigure({ service }: { service: Service }) {
 /** This month's spend, which is what the Bots' models cost, against the company's monthly limit. */
 function SpendFigure() {
   const { t } = useTranslation();
-  const money = useMoney();
-  const budget = useQuery({ ...orpc.budget.state.queryOptions(), meta: { ownErrorState: true } });
-  if (!budget.data) return null;
-  const rule = budget.data.rules.find((each) => each.botId === null);
+  const month = useMonthSpend();
+  if (!month) return null;
   return (
-    <Figure caption={t("accounts.hero.spent")} figure={money(Math.round(budget.data.spent * 100))}>
-      {rule ? (
+    <Figure caption={t("accounts.hero.spent")} figure={month.spent}>
+      {month.limit ? (
         <p className="mt-1.5 text-caption text-ink-2 tabular-nums compact:text-footnote">
-          {t("accounts.hero.limit", { limit: money(rule.limitCents) })}
+          {t("accounts.hero.limit", { limit: month.limit })}
         </p>
       ) : null}
     </Figure>

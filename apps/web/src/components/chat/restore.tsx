@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import { Sheet } from "@/components/bot-page/sheet";
 import { ListSkeleton, LoadError, Notice } from "@/components/states";
 
-export { SnapshotsContext, type Snapshots };
+export { SnapshotsContext };
 
 /**
  * Under a reply's change card: the way to read and restore its changes, or why they cannot be

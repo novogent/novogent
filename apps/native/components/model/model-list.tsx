@@ -12,22 +12,19 @@ import {
   prettyModel,
   samePick,
 } from "@novogent/core";
-import { useApi, useBackAt, useModelPrice, usePinModel } from "@novogent/core/queries";
+import { useBackAt, useModelPrice, useOwner, usePinModel } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { ListGroup, Row } from "@novogent/ui-native/components/list";
 import { SearchField } from "@novogent/ui-native/components/search-field";
 import { EmptyState } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
-import { useQuery } from "@tanstack/react-query";
 import { Pin, PinOff } from "lucide-react-native";
 import { useState } from "react";
 import { ActivityIndicator, View } from "react-native";
 
 import { useBotModelSearch } from "@/components/settings/model-home";
 import { go } from "@/lib/go";
-
-export { usePriceFormat } from "@novogent/core/queries";
 
 /** A choice above every model, such as Automatic or "Same as Ada". */
 export interface LeadChoice {
@@ -126,16 +123,13 @@ export function ModelList({
   initialQuery?: string;
 }) {
   const { t } = useTranslation();
-  const { orpc } = useApi();
   const settings = useBotModelSearch(botId);
   const describe = useModelPrice();
   const pin = usePinModel(botId, options.pins);
   const backAt = useBackAt();
   const [query, setQuery] = useState(initialQuery);
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const access = useQuery({ ...orpc.access.status.queryOptions(), meta: { ownErrorState: true } });
-
-  const owner = access.data?.superadmin === true && settings !== null;
+  const owner = useOwner().owner && settings !== null;
   const toSettings = (service?: string) => {
     const search = new URLSearchParams({ ...settings, ...(service ? { service } : {}) }).toString();
     onLeave?.();

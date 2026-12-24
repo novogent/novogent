@@ -1,6 +1,7 @@
+import { useWelcomeMoment } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui/components/button";
-import { useEffect, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 
 import { BotFace } from "@/components/bot-face";
 import { useMedia } from "@/components/bot-editor/hooks";
@@ -25,9 +26,8 @@ const GATHERING = [
 /** How much further out each face starts, as a share of its resting offset. */
 const FROM = 0.9;
 const STAGGER_MS = 70;
-/** When the words start to rise, and when the choreography has landed. */
+/** When the words start to rise. */
 const WORDS_MS = 1100;
-const LANDED_MS = 1900;
 
 const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 
@@ -38,20 +38,12 @@ const delay = (ms: number) => ({ "--delay": `${ms}ms` }) as CSSProperties;
 export function WelcomeScene({ onStart }: { onStart: () => void }) {
   const { t } = useTranslation();
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
-  const [settled, setSettled] = useState(false);
-  const [landed, setLanded] = useState(false);
-  const ready = landed || settled || reduced;
-
-  useEffect(() => {
-    if (ready) return;
-    const timer = setTimeout(() => setLanded(true), LANDED_MS);
-    return () => clearTimeout(timer);
-  }, [ready]);
+  const { settled, ready, settle } = useWelcomeMoment(reduced);
 
   return (
     <main
       data-settled={settled || undefined}
-      onPointerDown={ready ? undefined : () => setSettled(true)}
+      onPointerDown={ready ? undefined : settle}
       className="relative flex min-h-pane flex-col items-center overflow-hidden px-5 pb-[max(env(safe-area-inset-bottom),24px)] text-center md:justify-center"
     >
       <div className="flex w-full flex-1 flex-col items-center justify-center pt-10 md:flex-none md:pt-0">

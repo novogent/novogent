@@ -16,6 +16,7 @@ import { Brain, Link2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ChoiceList } from "@/components/choice-list";
+import { KeyField } from "@/components/memory/key-field";
 import { LearnedFacts } from "@/components/memory/learned-facts";
 import { LinkedSpaces } from "@/components/memory/linked-spaces";
 import { MemoryHost } from "@/components/memory/memory-host";
@@ -316,25 +317,13 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
           />
         )}
       </Field>
-      <Field
+      <KeyField
         label={t("memory.setup.companyKey")}
         hint={form.companyKeyHint}
         error={form.keyProblem}
-      >
-        {({ id, describedBy, invalid }) => (
-          <Input
-            id={id}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={fields.companyKey}
-            maxLength={4000}
-            onChange={(event) => set("companyKey", event.target.value)}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-          />
-        )}
-      </Field>
+        value={fields.companyKey}
+        onChange={(key) => set("companyKey", key)}
+      />
       <Field
         label={t("memory.setup.privateWorkspace")}
         hint={t("memory.setup.privateWorkspaceHint")}
@@ -352,25 +341,13 @@ function TurnOn({ saved }: { saved: MemoryServiceStatus }) {
           />
         )}
       </Field>
-      <Field
+      <KeyField
         label={t("memory.setup.privateKey")}
         hint={form.privateKeyHint}
         error={form.keyProblem}
-      >
-        {({ id, describedBy, invalid }) => (
-          <Input
-            id={id}
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={fields.privateKey}
-            maxLength={4000}
-            onChange={(event) => set("privateKey", event.target.value)}
-            aria-describedby={describedBy}
-            aria-invalid={invalid || undefined}
-          />
-        )}
-      </Field>
+        value={fields.privateKey}
+        onChange={(key) => set("privateKey", key)}
+      />
       {form.failure ? (
         <p role="alert" className="px-4 text-footnote text-danger">
           {form.failure}
