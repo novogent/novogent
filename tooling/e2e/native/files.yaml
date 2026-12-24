@@ -54,6 +54,8 @@ appId: com.novogent.bot
     timeout: 20000
 - tapOn:
     id: "menu-phone-flow"
+# A press on the menu while it still slides up lands beside it.
+- waitForAnimationToEnd
 - tapOn:
     text: "Delete|Sil"
 - extendedWaitUntil:
