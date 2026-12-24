@@ -9,7 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import z from "zod";
 
 import { BrowserSignIn } from "@/components/desktop-sign-in";
-import { authClient, passkeyChallengesSettled } from "@/lib/auth-client";
+import { authClient, replacePasskeyChallenges } from "@/lib/auth-client";
 import type { DesktopBridge } from "@/lib/desktop";
 import { errorCodeOf, errorKey } from "@novogent/core/queries";
 import {
@@ -176,7 +176,7 @@ export function AuthForm({
     setFailure(null);
     setPasskeyBusy(true);
     prompted.current = true;
-    await passkeyChallengesSettled();
+    await replacePasskeyChallenges();
     const { error } = await authClient.signIn.passkey();
     setPasskeyBusy(false);
     if (error) fail(errorCodeOf(error), "passkey");
@@ -192,7 +192,7 @@ export function AuthForm({
       const { error } = await authClient.signIn.passkey({ autoFill: true });
       if (!live) return;
       if (!error) await finishRef.current();
-      else if (!PASSKEY_CANCELLED.has(errorCodeOf(error) ?? ""))
+      else if (!prompted.current && !PASSKEY_CANCELLED.has(errorCodeOf(error) ?? ""))
         setFailure({ key: errorKey(errorCodeOf(error)), at: "passkey" });
     });
     return () => {
