@@ -53,6 +53,14 @@ appId: com.novogent.bot
       - tapOn:
           text: "Not Now|Şimdi Değil"
           optional: true
+      # On an iPad the question belongs to no app the run can read, so its button is found by place.
+      - runFlow:
+          when:
+            notVisible:
+              id: "roster"
+          commands:
+            - tapOn:
+                point: "41%,59%"
 - extendedWaitUntil:
     visible:
       id: "roster"
