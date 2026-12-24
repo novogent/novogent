@@ -142,6 +142,8 @@ async function handBack(face) {
   await settle(face, set);
   for (const p of list(set)) p.release();
 }
+// Numbers each call, so one that waited for ours to stop gives way to a call made meanwhile.
+const newCall = (face) => (face._latestCall = (face._latestCall || 0) + 1);
 for (const method of [
   "play",
   "startWaiting",
@@ -153,6 +155,8 @@ for (const method of [
   const base = proto[method];
   if (typeof base !== "function") continue;
   proto[method] = function (...args) {
+    if (method === "input" && args[0] === false) return base.apply(this, args);
+    const call = newCall(this);
     if (
       method === "play" &&
       OURS.has(
@@ -162,10 +166,10 @@ for (const method of [
       )
     )
       return base.apply(this, args);
-    if (method === "input" && args[0] === false) return base.apply(this, args);
     if (!moving(this)) return base.apply(this, args);
     let result;
     const begun = handBack(this).then(() => {
+      if (call !== this._latestCall) return;
       result = base.apply(this, args);
     });
     this._moreHandoff = begun.catch(() => {});
@@ -175,6 +179,7 @@ for (const method of [
 // reset() is immediate: ours stops at once.
 const baseReset = proto.reset;
 proto.reset = function (...args) {
+  newCall(this);
   const set = players.get(this);
   if (set && moving(this)) {
     this._moreToken = (this._moreToken || 0) + 1;

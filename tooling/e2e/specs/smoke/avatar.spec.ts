@@ -96,6 +96,7 @@ test("every expression plays on the preview, which comes back to rest", async ({
       .locator("ng-avatar")
       .evaluate((face) => {
         const began = new Promise<string>((resolve) => {
+          setTimeout(() => resolve("nothing"), 15_000);
           const on = (event: Event) => {
             const { action, phase } = (event as CustomEvent<{ action: string; phase: string }>)
               .detail;
