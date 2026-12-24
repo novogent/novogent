@@ -231,6 +231,8 @@ function useStayLive({ hangUp, door }: Opened) {
       const now = `${type} ${online}`;
       const live = AppState.currentState === "active" || inCallMode();
       if (last !== undefined && last !== now && online && live) {
+        // At rest first, or the cut streams count as dropped and the list says so for a moment.
+        restLiveStreams();
         hangUp();
         void door.settle({ shut: true }).then(() => wakeLiveStreams(true));
       }
