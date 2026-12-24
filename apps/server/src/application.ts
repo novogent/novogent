@@ -22,6 +22,7 @@ import { forwardHook, HOOK_ROUTE } from "@novogent/api/routines/hook-route";
 import type { TemplateLinkPayload } from "@novogent/api/schemas/templates";
 import { TEMPLATE_ROUTE } from "@novogent/api/templates/link";
 import { sharedFiles } from "@novogent/api/templates/shares";
+import { followOldGateway } from "@novogent/api/hermes-outlived";
 import { followReleases } from "@novogent/api/updates/start";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { trustedOriginsFor } from "@novogent/auth";
@@ -291,6 +292,7 @@ export async function workspaceApplication(
     let stopBackups: (() => void) | undefined;
     let stopLimiting: (() => void) | undefined;
     let stopReleases: (() => void) | undefined;
+    let stopRenewing: (() => void) | undefined;
 
     return {
       env: ENV,
@@ -310,6 +312,7 @@ export async function workspaceApplication(
         if (ENV.NOVOGENT_HOME) {
           stopBackups = scheduleBackups(ENV.NOVOGENT_HOME, log, installations);
           stopReleases = followReleases(serverContext, log);
+          stopRenewing = followOldGateway(hermes, log);
         }
       },
       async close() {
@@ -317,6 +320,7 @@ export async function workspaceApplication(
         deviceDesk(db).close();
         stopBackups?.();
         stopReleases?.();
+        stopRenewing?.();
         stopLimiting?.();
         const notifier = await push;
         notifier?.stop();

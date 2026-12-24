@@ -101,6 +101,7 @@ export const readiness = {
     hermesCurrent: "Up to date.",
     hermesUpdate: "A newer version is out.",
     hermesUpdating: "Updating now.",
+    hermesOutlived: "Updated, but the older version still runs. It restarts once no Bot works.",
     hermesUpdateElsewhere: "A newer version is out; what runs Hermes updates it.",
     hermesUntested: "Up to date for this Novogent. A newer version is out but not tested yet.",
     hermesAffects: "The installed version breaks parts of Novogent.",

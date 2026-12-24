@@ -8,6 +8,7 @@ import { call } from "@orpc/server";
 import { freshBots } from "../bot-record";
 import type { Access } from "../access/access";
 import type { Context, Person } from "../context";
+import { outlivedSince } from "../hermes-outlived";
 import { updateInfo } from "../hermes-update";
 import { memoryHost } from "../memory/host";
 import { notifierFor } from "../push/notifier";
@@ -388,6 +389,14 @@ async function hermes(reads: Reads): Promise<Shape> {
   const version = info.current ? `Hermes ${info.current}` : "Hermes";
   if (info.updating)
     return { state: "attention", reason: "hermesUpdating", detail: `${version} is updating now.` };
+  const outlived = outlivedSince(await reads.hub());
+  if (outlived !== null)
+    return {
+      state: "attention",
+      reason: "hermesOutlived",
+      detail: `${version} is installed, but the process that runs the Bots is still the older one, seen since ${new Date(outlived).toISOString()}, so tasks and routines may fail. Novogent restarts it by itself once no Bot works; messaging.restartGateway does it now and interrupts them.`,
+      fixes: [fix("messaging.restartGateway", "decision")],
+    };
   if (info.untested?.affected.length)
     return {
       state: "attention",

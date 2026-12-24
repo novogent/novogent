@@ -104,6 +104,8 @@ export const readiness: Catalog["readiness"] = {
     hermesCurrent: "Güncel.",
     hermesUpdate: "Daha yeni bir sürüm çıktı.",
     hermesUpdating: "Şu an güncelleniyor.",
+    hermesOutlived:
+      "Güncellendi ama eski sürüm hâlâ çalışıyor. Hiçbir Bot çalışmadığında yeniden başlar.",
     hermesUpdateElsewhere: "Daha yeni bir sürüm çıktı; Hermes’i çalıştıran onu günceller.",
     hermesUntested: "Bu Novogent için güncel. Daha yeni bir sürüm çıktı ama henüz denenmedi.",
     hermesAffects: "Kurulu sürüm Novogent’in bazı bölümlerini bozuyor.",
