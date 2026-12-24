@@ -1,5 +1,5 @@
 import type { SnippetPart } from "@novogent/api/schemas/roster";
-import { languages, useTranslation } from "@novogent/i18n";
+import { useTranslation } from "@novogent/i18n";
 import { type BotFaceState, hueForBot } from "@novogent/tokens";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -21,7 +21,7 @@ import type { RosterRow } from "../roster.ts";
 import { type MachineText, rosterWords } from "../roster-words.ts";
 import { routineKey } from "../routines/groups.ts";
 import { describeSchedule, type Say } from "../routines/words.ts";
-import type { TextSize, Theme } from "../settings/preferences.ts";
+import { interfaceLanguageChoices, type TextSize, type Theme } from "../settings/preferences.ts";
 import { languageName } from "../voice/speech-language.ts";
 import { useApi } from "./api.ts";
 import { NAMELESS_BOT } from "./bot-name.ts";
@@ -151,7 +151,7 @@ export function usePaletteEntries({
       theme,
       ...(textSize ? { textSize } : {}),
       language,
-      languages,
+      languages: interfaceLanguageChoices(language).map((choice) => choice.language),
     });
     return catalog.map((item) => commandEntry(item));
 

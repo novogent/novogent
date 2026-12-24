@@ -12,6 +12,7 @@ import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { fitOf, intentFor, nextStep, offerOf, progressOf, timeLeftOf } from "./local-models.ts";
 import { planMeters, planSummary, resetWhen } from "./plan-usage.ts";
 import {
+  interfaceLanguageChoices,
   parseLanguage,
   parseTextSize,
   parseTheme,
@@ -34,6 +35,14 @@ test("a stored preference that is missing or unknown falls back to the default",
   assert.deepEqual(
     (["small", "default", "large", "larger", "largest"] as const).map(rootFontPercent),
     ["90%", "100%", "110%", "120%", "130%"],
+  );
+});
+
+test("the interface languages stand in the order of their own names", () => {
+  const names = interfaceLanguageChoices("tr").map((choice) => choice.name);
+  assert.deepEqual(
+    ["Türkçe", "Deutsch", "Čeština", "English"].sort((a, b) => names.indexOf(a) - names.indexOf(b)),
+    ["Čeština", "Deutsch", "English", "Türkçe"],
   );
 });
 

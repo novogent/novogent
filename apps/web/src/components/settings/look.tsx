@@ -1,6 +1,6 @@
 import { CHAT_WIDTHS, type ChatWidth } from "@novogent/api/schemas/appearance";
-import { TEXT_SIZES, languageName, type TextSize, type Theme } from "@novogent/core";
-import { isBeta, languages, useTranslation } from "@novogent/i18n";
+import { TEXT_SIZES, interfaceLanguageChoices, type TextSize, type Theme } from "@novogent/core";
+import { isBeta, useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui/components/segmented";
 import { Select } from "@novogent/ui/components/select";
 import { Slider } from "@novogent/ui/components/slider";
@@ -151,10 +151,12 @@ export function LanguageChoice({ id, full = false }: { id?: string; full?: boole
       name="language"
       value={language}
       onValueChange={setLanguage}
-      options={languages.map((value) => {
-        const name = languageName(value, value);
-        return { value, label: isBeta(value) ? t("settings.language.beta", { name }) : name };
-      })}
+      options={interfaceLanguageChoices(language).map((choice) => ({
+        value: choice.language,
+        label: isBeta(choice.language)
+          ? t("settings.language.beta", { name: choice.name })
+          : choice.name,
+      }))}
       className={full ? "w-full rounded-full" : "w-52 shrink-0 rounded-full"}
     />
   );

@@ -1,4 +1,7 @@
 import { TEXT_SIZES, THEMES, type TextSize, type Theme } from "@novogent/api/schemas/appearance";
+import { languages, type Language } from "@novogent/i18n/languages";
+
+import { languageName } from "../voice/speech-language.ts";
 
 // How Novogent looks on a device: the theme, the text size and the language. Each person's choice
 // lives in their account (`useAppearance`); each device also keeps the last value it applied (the
@@ -39,6 +42,16 @@ export function parseTextSize(raw: unknown): TextSize {
 /** A stored language the app ships, or null so the device's own languages decide. */
 export function parseLanguage<L extends string>(raw: unknown, supported: readonly L[]): L | null {
   return isOneOf(supported, raw) ? raw : null;
+}
+
+/**
+ * The interface languages to offer, each named in itself so a person who cannot read this one
+ * finds theirs, in the alphabetical order of those names for a reader of `locale`.
+ */
+export function interfaceLanguageChoices(locale: string): { language: Language; name: string }[] {
+  return languages
+    .map((language) => ({ language, name: languageName(language, language) }))
+    .sort((a, b) => a.name.localeCompare(b.name, locale));
 }
 
 /** The root font size for a text size, as a percentage of the browser's or the system's own. */
