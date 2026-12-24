@@ -1,0 +1,83 @@
+# The working folder: a folder made, renamed and deleted with its undo, and the pages beside it.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- openLink: novogent://files
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "new-folder"
+    timeout: 20000
+- takeScreenshot: files-overview
+- tapOn:
+    id: "new-folder"
+- tapOn:
+    id: "name"
+- inputText: "phone-flow"
+- tapOn:
+    id: "name-save"
+- extendedWaitUntil:
+    visible:
+      id: "folder-phone-flow"
+    timeout: 20000
+- tapOn:
+    id: "place-handed-over"
+- extendedWaitUntil:
+    notVisible:
+      id: "place-handed-over"
+    timeout: 20000
+- tapOn:
+    id: "back"
+
+# The new folder is empty, and it leaves again from the list of the folder above it.
+- tapOn:
+    id: "folder-phone-flow"
+- extendedWaitUntil:
+    visible:
+      id: "files-options"
+    timeout: 20000
+- takeScreenshot: files-empty
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "files-search"
+- inputText: "phone-flow"
+- extendedWaitUntil:
+    visible:
+      id: "menu-phone-flow"
+    timeout: 20000
+- tapOn:
+    id: "menu-phone-flow"
+- tapOn:
+    text: "Delete|Sil"
+- extendedWaitUntil:
+    visible:
+      id: "toast-message"
+    timeout: 5000

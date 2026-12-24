@@ -1,5 +1,5 @@
 import { languageName, parseLanguage, parseTheme, type Theme } from "@novogent/core";
-import { type Language, languages, useTranslation } from "@novogent/i18n";
+import { isBeta, type Language, languages, useTranslation } from "@novogent/i18n";
 import { Segmented } from "@novogent/ui-native/components/segmented";
 import { Select } from "@novogent/ui-native/components/select";
 import { View } from "react-native";
@@ -34,7 +34,10 @@ export function LanguageChoice() {
         label={t("settings.language.title")}
         value={parseLanguage(i18n.language, languages)}
         onChange={(value) => void speak(value)}
-        options={languages.map((value) => ({ value, label: languageName(value, value) }))}
+        options={languages.map((value) => {
+          const name = languageName(value, value);
+          return { value, label: isBeta(value) ? t("settings.language.beta", { name }) : name };
+        })}
       />
     </View>
   );

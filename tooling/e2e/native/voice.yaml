@@ -1,0 +1,113 @@
+# Voice and a Bot's computer: the voice sheet, a recording cancelled, a call folded and ended, and
+# the computer's page. A simulator hears nothing, so no words are expected of it.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      microphone: allow
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- tapOn:
+    id: "bot-.*"
+    index: 0
+
+- extendedWaitUntil:
+    visible:
+      id: "dictate"
+    timeout: 30000
+- tapOn:
+    id: "dictate"
+- extendedWaitUntil:
+    visible:
+      id: "send-note"
+    timeout: 10000
+- takeScreenshot: voice-dictation
+- tapOn:
+    id: "sheet-close"
+- extendedWaitUntil:
+    visible:
+      id: "chat-call"
+    timeout: 10000
+
+- tapOn:
+    id: "chat-call"
+- extendedWaitUntil:
+    visible:
+      id: "call-end"
+    timeout: 20000
+- takeScreenshot: voice-call
+- tapOn:
+    id: "call-fold"
+- extendedWaitUntil:
+    visible:
+      id: "chat-call-live"
+    timeout: 5000
+- tapOn:
+    id: "chat-call-live"
+- tapOn:
+    id: "call-end"
+- extendedWaitUntil:
+    visible:
+      id: "chat-call"
+    timeout: 10000
+
+- openLink: novogent://settings/models
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "settings-voice"
+- tapOn:
+    id: "settings-voice"
+- extendedWaitUntil:
+    visible:
+      id: "voice-option-.*"
+    timeout: 20000
+- takeScreenshot: voice-sheet
+- tapOn:
+    id: "sheet-close"
+
+- openLink: novogent://bots
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- tapOn:
+    id: "chat-menu"
+- tapOn:
+    text: ".*(computer|bilgisayarı)"
+- extendedWaitUntil:
+    visible:
+      id: "command-places"
+    timeout: 20000
+- takeScreenshot: voice-computer

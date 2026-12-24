@@ -1,3 +1,4 @@
+import { useOpenSheet } from "@novogent/ui-native/open-sheets";
 import { type ReactNode, useEffect, useState } from "react";
 import { I18nManager, Modal, Pressable, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
@@ -34,6 +35,7 @@ export function SideSheet({
   const still = useReducedMotion();
   const [shown, setShown] = useState(open);
   if (open && !shown) setShown(true);
+  useOpenSheet(shown, onClose);
   const away = useSharedValue(1);
   /** The way out: to the left, or to the right where the page is read from there. */
   const out = I18nManager.isRTL ? 1 : -1;

@@ -1,0 +1,160 @@
+# What a Bot can do and what it is given: its know-how, connections, messaging, memory and
+# passwords. A piece of know-how and a login are added; no service is signed in to.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "chat-title"
+    timeout: 30000
+- tapOn:
+    id: "chat-title"
+- extendedWaitUntil:
+    visible:
+      id: "tile-abilities"
+    timeout: 20000
+- tapOn:
+    id: "tile-abilities"
+- scrollUntilVisible:
+    element:
+      id: "skill-write"
+    timeout: 60000
+- takeScreenshot: abilities
+- tapOn:
+    id: "skill-write"
+- tapOn:
+    id: "skill-name"
+- inputText: "Harbour log"
+- tapOn:
+    id: "skill-when"
+- inputText: "Use it for the harbour log."
+- tapOn:
+    id: "skill-how"
+- inputText: "Write one line for each ship."
+- tapOn:
+    id: "skill-save"
+- extendedWaitUntil:
+    visible:
+      id: "skill-harbour-log"
+    timeout: 20000
+
+- tapOn:
+    id: "back"
+- extendedWaitUntil:
+    visible:
+      id: "tile-connections"
+    timeout: 20000
+- tapOn:
+    id: "tile-connections"
+- extendedWaitUntil:
+    visible:
+      text: "Connections|Bağlantılar"
+    timeout: 20000
+- takeScreenshot: connections
+
+- tapOn:
+    id: "back"
+- extendedWaitUntil:
+    visible:
+      id: "tile-messaging"
+    timeout: 20000
+- tapOn:
+    id: "tile-messaging"
+- extendedWaitUntil:
+    visible:
+      id: "channel-telegram"
+    timeout: 20000
+- tapOn:
+    id: "channel-telegram"
+- extendedWaitUntil:
+    visible:
+      id: "telegram-start"
+    timeout: 20000
+- takeScreenshot: messaging-telegram
+
+- tapOn:
+    id: "back"
+- tapOn:
+    id: "back"
+- extendedWaitUntil:
+    visible:
+      id: "tile-memory"
+    timeout: 20000
+- tapOn:
+    id: "tile-memory"
+- extendedWaitUntil:
+    visible:
+      id: "remember"
+    timeout: 20000
+- takeScreenshot: memory
+
+- tapOn:
+    id: "back"
+- extendedWaitUntil:
+    visible:
+      id: "tile-passwords"
+    timeout: 20000
+- tapOn:
+    id: "tile-passwords"
+- extendedWaitUntil:
+    visible:
+      id: "password-add"
+    timeout: 20000
+- tapOn:
+    id: "password-add"
+- tapOn:
+    id: "password-site"
+- inputText: "https://harbour.example"
+- pressKey: Enter
+- tapOn:
+    id: "password-identifier"
+- inputText: "log@harbour.example"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "password-password"
+    centerElement: true
+- tapOn:
+    id: "password-password"
+- inputRandomText:
+    length: 16
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "password-save"
+- tapOn:
+    id: "password-save"
+- extendedWaitUntil:
+    visible:
+      id: "password-item"
+    timeout: 20000
+- takeScreenshot: passwords

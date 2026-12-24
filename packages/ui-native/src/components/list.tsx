@@ -4,24 +4,36 @@ import { I18nManager, Pressable, View } from "react-native";
 
 import { useLargeText } from "../large-text";
 import { Icon } from "./icon";
-import { Text } from "./text";
+import { Text, type TextTone } from "./text";
 
 /** A titled group of rows on a white card, with a separator between them and a footnote under it. */
 export function ListGroup({
   title,
+  aside,
   footer,
   children,
 }: {
   title?: string;
+  /** What stands at the title's end: a count, or a small button. */
+  aside?: ReactNode;
   footer?: string;
   children: ReactNode;
 }) {
   return (
     <View className="gap-1.5">
       {title ? (
-        <Text size="footnote" tone="ink-2" strong accessibilityRole="header" className="px-1">
-          {title}
-        </Text>
+        <View className="flex-row items-center justify-between gap-3 px-1">
+          <Text size="footnote" tone="ink-2" strong accessibilityRole="header" className="shrink">
+            {title}
+          </Text>
+          {typeof aside === "string" ? (
+            <Text size="footnote" tone="ink-2" className="shrink">
+              {aside}
+            </Text>
+          ) : (
+            aside
+          )}
+        </View>
       ) : null}
       <Card>
         {Children.toArray(children).map((row, index) => (
@@ -65,6 +77,7 @@ export function Tile({ icon }: { icon: LucideIcon }) {
 export function Row({
   title,
   subtitle,
+  subtitleTone = "ink-2",
   detail,
   leading,
   trailing,
@@ -72,11 +85,14 @@ export function Row({
   danger = false,
   disabled = false,
   opens = false,
+  beside,
   onPress,
   testID,
 }: {
   title: string;
   subtitle?: string;
+  /** `warning` for a line that asks for attention. */
+  subtitleTone?: TextTone;
   /** A short value at the row's end. */
   detail?: string;
   leading?: ReactNode;
@@ -87,6 +103,8 @@ export function Row({
   disabled?: boolean;
   /** The press goes to another page. */
   opens?: boolean;
+  /** A switch or button of its own at the end of a row that is pressed, such as one that opens. */
+  beside?: ReactNode;
   onPress?: () => void;
   testID?: string;
 }) {
@@ -97,7 +115,7 @@ export function Row({
         {title}
       </Text>
       {subtitle ? (
-        <Text size="footnote" tone="ink-2">
+        <Text size="footnote" tone={subtitleTone}>
           {subtitle}
         </Text>
       ) : null}
@@ -146,7 +164,7 @@ export function Row({
         {content}
       </View>
     );
-  return (
+  const pressed = (
     <Pressable
       testID={testID}
       accessibilityRole={chosen === undefined ? "button" : "radio"}
@@ -158,5 +176,13 @@ export function Row({
     >
       {content}
     </Pressable>
+  );
+  if (!beside) return pressed;
+  // A control inside the button would be out of a screen reader's reach.
+  return (
+    <View className="flex-row items-center pe-4">
+      <View className="flex-1">{pressed}</View>
+      {beside}
+    </View>
   );
 }

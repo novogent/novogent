@@ -1,0 +1,100 @@
+# The server's pages: its state, logs, backups, access, memory, local models and moving. Nothing is
+# updated, restored or switched here.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- openLink: novogent://settings/server
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "server-hermes"
+    timeout: 20000
+- takeScreenshot: server
+
+- openLink: novogent://settings/logs
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "log-search"
+    timeout: 20000
+- takeScreenshot: logs
+
+- openLink: novogent://settings/backups
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "backups-start"
+    timeout: 20000
+- takeScreenshot: backups
+
+- openLink: novogent://settings/local-models
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Models on this computer|Bu bilgisayardaki modeller"
+    timeout: 20000
+- takeScreenshot: local-models
+
+- openLink: novogent://settings/memory
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "memory-own-honcho"
+    timeout: 20000
+- takeScreenshot: memory
+
+- openLink: novogent://settings/remote-access
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "Remote access|Uzaktan erişim"
+    timeout: 20000
+- takeScreenshot: remote-access
+
+- openLink: novogent://settings/transfer
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "export-settings"
+    timeout: 20000
+- takeScreenshot: transfer

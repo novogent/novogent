@@ -106,6 +106,7 @@ const config: ExpoConfig = {
     ],
     ["expo-local-authentication", { faceIDPermission: words.faceId }],
     "expo-notifications",
+    "./modules/push/plugin.ts",
     [
       "react-native-audio-api",
       {

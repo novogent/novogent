@@ -1,12 +1,11 @@
 import { useTranslation } from "@novogent/i18n";
-import { ChevronDown, type LucideIcon, Search } from "lucide-react-native";
-import { type ReactNode, useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
-import { useCSSVariable } from "uniwind";
+import { ChevronDown, type LucideIcon } from "lucide-react-native";
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
+import { Pressable, View } from "react-native";
 
-import { ONE_LINE } from "../one-line";
 import { Icon } from "./icon";
 import { Row, Tile } from "./list";
+import { SearchField } from "./search-field";
 import { Sheet } from "./sheet";
 import { Text } from "./text";
 
@@ -23,9 +22,14 @@ export interface Option<T extends string> {
   detail?: string;
   /** A picture before the label, such as a Bot's face. */
   art?: ReactNode;
+  /** Listed but not to pick now; `detail` says why. */
+  disabled?: boolean;
 }
 
-/** One value from a list, which opens as a sheet with a check on the chosen one. */
+/**
+ * One value from a list, which opens as a sheet with a check on the chosen one. `trigger` draws
+ * another control in place of the labelled field, such as a pill.
+ */
 export function Select<T extends string>({
   label,
   value,
@@ -33,6 +37,7 @@ export function Select<T extends string>({
   onChange,
   placeholder,
   disabled = false,
+  trigger,
   testID,
 }: {
   label: string;
@@ -41,10 +46,30 @@ export function Select<T extends string>({
   onChange: (value: T) => void;
   placeholder?: string;
   disabled?: boolean;
+  trigger?: (open: () => void) => ReactNode;
   testID?: string;
 }) {
   const [open, setOpen] = useState(false);
   const chosen = options.find((option) => option.value === value);
+  const list = (
+    <Sheet open={open} onClose={() => setOpen(false)} title={label}>
+      <Choices
+        options={options}
+        value={value}
+        onChange={(next) => {
+          setOpen(false);
+          onChange(next);
+        }}
+      />
+    </Sheet>
+  );
+  if (trigger)
+    return (
+      <>
+        {trigger(() => setOpen(true))}
+        {list}
+      </>
+    );
   return (
     <View className="gap-1.5">
       <Text size="subhead" strong>
@@ -68,16 +93,7 @@ export function Select<T extends string>({
         </Text>
         <Icon icon={ChevronDown} size={16} tone="ink-3" />
       </Pressable>
-      <Sheet open={open} onClose={() => setOpen(false)} title={label}>
-        <Choices
-          options={options}
-          value={value}
-          onChange={(next) => {
-            setOpen(false);
-            onChange(next);
-          }}
-        />
-      </Sheet>
+      {list}
     </View>
   );
 }
@@ -92,7 +108,6 @@ function Choices<T extends string>({
   onChange: (value: T) => void;
 }) {
   const { t } = useTranslation();
-  const placeholder = useCSSVariable("--color-ink-3");
   const [query, setQuery] = useState("");
   const wanted = plain(query.trim());
   const found = options.filter(({ label, detail }) =>
@@ -101,20 +116,8 @@ function Choices<T extends string>({
   return (
     <>
       {options.length >= SEARCH_FROM ? (
-        <View className="mx-5 mb-2 flex-row items-center gap-2 rounded-full bg-fill-1 px-3.5">
-          <Icon icon={Search} tone="ink-3" />
-          <TextInput
-            accessibilityLabel={t("common.search")}
-            placeholder={t("common.search")}
-            placeholderTextColor={String(placeholder)}
-            value={query}
-            onChangeText={setQuery}
-            autoCorrect={false}
-            autoCapitalize="none"
-            returnKeyType="search"
-            style={ONE_LINE}
-            className="min-h-control-md flex-1 font-regular text-body text-ink"
-          />
+        <View className="mx-5 mb-2">
+          <SearchField label={t("common.search")} value={query} onChange={setQuery} />
         </View>
       ) : null}
       <View accessibilityRole="radiogroup" className="px-1">
@@ -126,6 +129,7 @@ function Choices<T extends string>({
             subtitle={option.detail}
             leading={option.art}
             chosen={option.value === value}
+            disabled={option.disabled}
             onPress={() => onChange(option.value)}
           />
         ))}
@@ -147,7 +151,10 @@ export interface MenuAction {
   onPress: () => void;
 }
 
-/** The actions of one thing, opened by its "…" button or a held finger. A press closes it first. */
+/**
+ * The actions of one thing, opened by its "…" button or a held finger. A press closes it, and the
+ * action runs once it has left, so it can open a sheet or a picker of its own.
+ */
 export function Menu({
   open,
   onClose,
@@ -159,8 +166,17 @@ export function Menu({
   title: string;
   actions: readonly MenuAction[];
 }) {
+  const chosen = useRef<(() => void) | null>(null);
+  const run = () => {
+    const action = chosen.current;
+    chosen.current = null;
+    action?.();
+  };
+  const leave = useEffectEvent(run);
+  // A menu taken off the page as it closes still does what was chosen.
+  useEffect(() => () => leave(), []);
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <Sheet open={open} onClose={onClose} onGone={run} title={title}>
       <View accessibilityRole="menu" className="px-1">
         {actions.map(({ label, icon, danger, disabled, onPress }) => (
           <Row
@@ -170,8 +186,8 @@ export function Menu({
             danger={danger}
             disabled={disabled}
             onPress={() => {
+              chosen.current = onPress;
               onClose();
-              onPress();
             }}
           />
         ))}

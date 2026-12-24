@@ -37,9 +37,9 @@ import { Pressable, View } from "react-native";
 
 import { BotFace } from "@/components/bot-face";
 import { useShell } from "@/components/shell/shell-context";
-import { useStartTopic } from "@/components/topics/use-start-topic";
 import { TopicMenu } from "@/components/topics/topic-menu";
 import { TopicRow } from "@/components/topics/topic-row";
+import { useStartTopic } from "@/components/topics/use-topics";
 import { go } from "@/lib/go";
 
 import { GroupRow } from "./group-row";

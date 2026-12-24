@@ -32,6 +32,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { AppIcon } from "@/components/app-icon";
 import { WorkspaceMark } from "@/components/marks";
+import { SecurityUpdateRow } from "@/components/update/security";
 import { backTo, go, type Path } from "@/lib/go";
 import { useSession } from "@/lib/session";
 
@@ -248,6 +249,7 @@ export function MenuList({ folded = false, onLeave }: { folded?: boolean; onLeav
           : null}
       </ScrollView>
       <Line />
+      <SecurityUpdateRow folded={folded} onOpen={() => open("/settings/server")} />
       <Item
         testID="menu-settings"
         icon={Settings}

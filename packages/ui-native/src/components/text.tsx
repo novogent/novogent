@@ -1,3 +1,4 @@
+import type { Ref } from "react";
 import { Text as NativeText, type TextProps as NativeTextProps } from "react-native";
 
 const ROLE = {
@@ -25,6 +26,7 @@ const TONE = {
   "ink-2": "text-ink-2",
   "ink-3": "text-ink-3",
   danger: "text-danger",
+  warning: "text-warning",
   "accent-ink": "text-accent-ink",
   "danger-ink": "text-danger-ink",
   "highlight-ink": "text-highlight-ink",
@@ -38,6 +40,8 @@ export interface TextProps extends NativeTextProps {
   tone?: TextTone;
   /** The medium weight, for a label or a name in a role that is regular. */
   strong?: boolean;
+  /** For moving a screen reader's focus to these words. */
+  ref?: Ref<NativeText>;
 }
 
 /**

@@ -9,10 +9,12 @@ import { StatusBar } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { LockCover } from "@/components/lock-cover";
+import { emptyTemporaryFiles } from "@/lib/temporary-files";
 import { words } from "@/lib/words";
 
 export default function Layout() {
   useEffect(() => SplashScreen.hide(), []);
+  useEffect(() => emptyTemporaryFiles(), []);
   return (
     <I18nextProvider i18n={words()}>
       <StatusBar barStyle="auto" />

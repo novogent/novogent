@@ -16,8 +16,14 @@ export function Pressable({
   children,
   className,
   disabled,
+  fill = false,
   ...props
-}: Omit<PressableProps, "children" | "style"> & { children: ReactNode; className?: string }) {
+}: Omit<PressableProps, "children" | "style"> & {
+  children: ReactNode;
+  className?: string;
+  /** Takes the height its place has, as a card does beside a taller one. */
+  fill?: boolean;
+}) {
   const still = useReducedMotion();
   const pressed = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
@@ -28,6 +34,7 @@ export function Pressable({
     <NativePressable
       accessibilityRole="button"
       disabled={disabled}
+      style={fill ? { flexGrow: 1 } : undefined}
       {...props}
       onPressIn={(event) => {
         pressed.value = withTiming(1, { duration: 90 });
@@ -38,7 +45,7 @@ export function Pressable({
         props.onPressOut?.(event);
       }}
     >
-      <Animated.View style={style} className={className}>
+      <Animated.View style={style} className={fill ? `grow ${className ?? ""}` : className}>
         {children}
       </Animated.View>
     </NativePressable>

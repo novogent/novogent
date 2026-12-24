@@ -1,0 +1,101 @@
+# A Bot's chat: a message and its reply, the same history after a restart, a passage found in it, and
+# the panel the web shows beside it.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "email"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "composer"
+- inputText: "Harbour lights"
+# The keyboard leaves the box and its Send in view.
+- assertVisible:
+    id: "chat-send"
+- takeScreenshot: chat-typing
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "message-user"
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "copy"
+    timeout: 60000
+- takeScreenshot: chat-reply
+
+# The history holds the message after a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: ".*Harbour lights.*"
+    timeout: 30000
+
+- tapOn:
+    id: "chat-menu"
+- waitForAnimationToEnd
+- takeScreenshot: chat-menu
+- tapOn:
+    text: "Find in chat|Sohbette bul"
+- extendedWaitUntil:
+    visible:
+      id: "find"
+    timeout: 5000
+- inputText: "Harbour"
+- assertVisible:
+    id: "find-count"
+- tapOn:
+    id: "find-done"
+
+- tapOn:
+    id: "bar-panel"
+- extendedWaitUntil:
+    visible:
+      id: "panel-info"
+    timeout: 5000
+- tapOn:
+    id: "panel-info"
+- waitForAnimationToEnd
+- takeScreenshot: chat-info
+- tapOn:
+    id: "sheet-close"
+- assertVisible:
+    id: "composer"

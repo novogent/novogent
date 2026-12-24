@@ -3,6 +3,7 @@ import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
 
+import { forgetPush } from "@/lib/push-store";
 import { removeStorage } from "@/lib/storage";
 
 // Each Novogent this phone knows, with a sign-in of its own. Everything lies in the Keychain or the
@@ -96,6 +97,16 @@ export const closeWorkspace = () => keep({ ...now(), open: null });
 
 export const chooseWorkspace = (id: string) => keep({ ...now(), open: id });
 
+/** A workspace of this phone, outside React; undefined once it was taken off. */
+export const knownWorkspace = (id: string): Workspace | undefined =>
+  now().all.find((each) => each.id === id);
+
+/** The workspace that answers at an address, if this phone knows it, and the id of the open one. */
+export function workspaceAt(origin: string): { workspace?: Workspace; open: string | null } {
+  const { open, all } = now();
+  return { workspace: all.find((each) => each.addresses.includes(origin)), open };
+}
+
 /** Changes what is kept of a workspace, and only then says so. */
 function change(id: string, told: Partial<Omit<Workspace, "id">>): void {
   const { open, all } = now();
@@ -140,4 +151,8 @@ export async function startSession(id: string, cookie: string): Promise<void> {
   change(id, { session: undefined });
   await keepSession(id, cookie);
 }
-export const forgetSession = (id: string) => SecureStore.deleteItemAsync(sessionKey(id));
+/** Forgets a sign-in, and with it the notifications it got. */
+export async function forgetSession(id: string): Promise<void> {
+  await SecureStore.deleteItemAsync(sessionKey(id));
+  await forgetPush(id);
+}

@@ -20,12 +20,16 @@ import { View } from "react-native";
 import { ScopedTheme } from "uniwind";
 
 import { BotLooks } from "@/components/bot-face";
+import { IncomingCallLayer } from "@/components/call/incoming";
 import { GiveTaskSheet } from "@/components/give-task/give-task-sheet";
+import { PageProofsLayer } from "@/components/page-proofs/layer";
 import { SearchSheet } from "@/components/palette/search-sheet";
 import { RosterPane } from "@/components/roster/pane";
 import { SideSheet } from "@/components/side-sheet";
 import { useInFront, useOnline, useRoomy, useWide } from "@/lib/device";
 import { useAccountAppearance, useReaderZone } from "@/lib/preferences";
+import { NotificationsLayer } from "@/lib/push-layer";
+import { touched } from "@/lib/push-presence";
 import { useSession } from "@/lib/session";
 
 import { MenuList } from "./menu";
@@ -136,7 +140,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <ShellContext.Provider value={shell}>
       <BotLooks.Provider value={looks}>
-        <View className="flex-1 flex-row bg-bg">
+        <View className="flex-1 flex-row bg-bg" onTouchStart={touched}>
           {wide ? (
             <ScopedTheme theme="dark">
               <View className={`bg-frame ${roomy ? "w-72" : "w-16"}`}>
@@ -160,6 +164,9 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
         <SearchSheet open={searching} onClose={() => setSearching(false)} />
         <GiveTaskSheet open={giving} onClose={() => setGiving(false)} botId={giveTo} />
+        <NotificationsLayer roster={roster} />
+        <IncomingCallLayer />
+        <PageProofsLayer />
       </BotLooks.Provider>
     </ShellContext.Provider>
   );

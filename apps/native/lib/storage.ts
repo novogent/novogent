@@ -7,6 +7,9 @@ const LASTING = [
   "novogent:appearance",
   "novogent:roster:",
   "novogent:groups:seen",
+  "novogent:palette-recent",
+  "novogent.files.view",
+  "novogent:welcome",
 ];
 
 const fileOf = (id: string) => new File(Paths.document, `workspace-${id}.json`);

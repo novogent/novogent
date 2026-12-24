@@ -1,0 +1,96 @@
+# A Bot made from nothing answers its first message and is deleted from its page after the question.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "email"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- openLink: novogent://bots/new
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "from-scratch"
+    timeout: 20000
+- takeScreenshot: bots-new
+- tapOn:
+    id: "from-scratch"
+- scrollUntilVisible:
+    element:
+      id: "bot-name"
+    centerElement: true
+- tapOn:
+    id: "bot-name"
+- inputText: "Harbour"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "bot-instructions"
+    centerElement: true
+- tapOn:
+    id: "bot-instructions"
+- inputText: "You answer in one short sentence."
+- tapOn:
+    id: "bot-create"
+
+# Its chat opens once Hermes made it.
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 120000
+- tapOn:
+    id: "composer"
+- inputText: "Hello"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "copy"
+    timeout: 60000
+- takeScreenshot: bots-answered
+
+# Its page, and the question before it is deleted.
+- tapOn:
+    id: "chat-title"
+- extendedWaitUntil:
+    visible:
+      id: "bot-model"
+    timeout: 20000
+- takeScreenshot: bots-page
+- scrollUntilVisible:
+    element:
+      id: "bot-delete"
+    timeout: 60000
+- tapOn:
+    id: "bot-delete"
+- waitForAnimationToEnd
+- tapOn:
+    id: "confirm-delete"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 60000

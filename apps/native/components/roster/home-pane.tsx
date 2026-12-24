@@ -11,7 +11,8 @@ import { useShell } from "@/components/shell/shell-context";
 import { go } from "@/lib/go";
 import { Pressable } from "@novogent/ui-native/components/pressable";
 
-import { NeedTag, useRosterWords } from "./row";
+import { HomeComposer } from "./home-composer";
+import { WaitingTile } from "./waiting";
 
 /**
  * The page beside the list while no chat is open: the person's Bot with the way to its chat, and the
@@ -20,7 +21,6 @@ import { NeedTag, useRosterWords } from "./row";
 export function HomePane() {
   const { t } = useTranslation();
   const { roster } = useShell();
-  const words = useRosterWords();
   const toast = useToast();
   const main = homeRosterRow(roster.rows, roster.primaryId);
   const open = roster.rows.filter((row) => row.can.message);
@@ -47,7 +47,11 @@ export function HomePane() {
               : t(choosing ? "roster.home.text" : "roster.pane.text")}
           </Text>
         </View>
-        {main ? (
+        {main?.can.message ? (
+          <View className="w-full">
+            <HomeComposer key={main.id} bot={main.bot} />
+          </View>
+        ) : main ? (
           <Button
             testID="home-chat"
             variant="primary"
@@ -80,22 +84,9 @@ export function HomePane() {
         {roster.waiting.length > 0 ? (
           <View className="w-full flex-row flex-wrap justify-center gap-3">
             {roster.waiting.slice(0, 4).map((card) => (
-              <Pressable
-                key={card.ask.id}
-                onPress={() => go(`/bots/${card.bot.id}`)}
-                className="w-64 gap-2.5 rounded-2xl bg-elevated p-3.5 shadow-card"
-              >
-                <View className="flex-row items-center gap-2">
-                  <BotFace botId={card.bot.id} size={28} state="waiting" />
-                  <Text size="subhead" strong numberOfLines={1} className="flex-1">
-                    {card.bot.name}
-                  </Text>
-                  <NeedTag need={card.need} />
-                </View>
-                <Text size="footnote" numberOfLines={2}>
-                  {words.need(card.need)}
-                </Text>
-              </Pressable>
+              <View key={card.ask.id} className="w-64">
+                <WaitingTile card={card} />
+              </View>
             ))}
           </View>
         ) : null}

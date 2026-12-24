@@ -41,3 +41,10 @@ AppRegistry.registerRunnable("main", (...given: Parameters<typeof draw>) => {
       }),
     );
 });
+
+// A notification's press may start the app, and its button runs with no screen at all. Neither may
+// keep the app from opening, so both load on their own.
+AppRegistry.registerHeadlessTask("NovogentAnswer", () => async (press) => {
+  await (await import("@/lib/push-start")).answerPress(press);
+});
+void import("@/lib/push-start");

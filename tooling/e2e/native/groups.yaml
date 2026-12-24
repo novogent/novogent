@@ -1,0 +1,129 @@
+# A new conversation of two Bots, found again by the search, and links from outside the app: one to a
+# page here, and one to a workspace this phone does not know.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "email"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- openLink: novogent://groups/new
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "member-.*"
+    timeout: 20000
+- tapOn:
+    id: "member-.*"
+    index: 0
+- tapOn:
+    id: "member-.*"
+    index: 1
+- scrollUntilVisible:
+    element:
+      id: "group-name"
+    centerElement: true
+- tapOn:
+    id: "group-name"
+- inputText: "Harbour"
+- pressKey: Enter
+- scrollUntilVisible:
+    element:
+      id: "group-create"
+- tapOn:
+    id: "group-create"
+- extendedWaitUntil:
+    visible:
+      id: "group-room"
+    timeout: 20000
+- takeScreenshot: groups-room
+- tapOn:
+    id: "group-menu"
+- waitForAnimationToEnd
+- takeScreenshot: groups-menu
+- tapOn:
+    id: "sheet-close"
+- tapOn:
+    id: "back"
+
+# Every Bot as a card, from a link.
+- openLink: novogent://bots
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "bot-card-.*"
+    timeout: 20000
+- takeScreenshot: groups-bots
+- tapOn:
+    id: "back"
+
+# The search reaches the conversation by its name.
+- runFlow:
+    when:
+      visible:
+        id: "menu"
+    commands:
+      - tapOn:
+          id: "menu"
+- tapOn:
+    id: "menu-search"
+- extendedWaitUntil:
+    visible:
+      id: "search-field"
+    timeout: 5000
+- inputText: "Harbour"
+- extendedWaitUntil:
+    visible:
+      id: "result-.*"
+      text: "Harbour.*"
+    timeout: 10000
+- takeScreenshot: groups-search
+- tapOn:
+    id: "result-.*"
+    text: "Harbour.*"
+- extendedWaitUntil:
+    visible:
+      id: "group-room"
+    timeout: 20000
+
+# A link of a workspace this phone does not know opens nothing and keeps the sign-in.
+- openLink: novogent://bots?server=https%3A%2F%2Fnovogent.invalid
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "link-unknown"
+    timeout: 20000
+- tapOn:
+    id: "link-home"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000

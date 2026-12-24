@@ -1,0 +1,145 @@
+# Work on a phone: a task given to a Bot with its result, a card moved and put back, a refused form
+# that says why, a routine made and paused, and the goals.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "email"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+# A task without words is refused where it is written, then goes to the board with them.
+- openLink: novogent://board
+- extendedWaitUntil:
+    visible:
+      id: "add-card"
+    timeout: 20000
+- runFlow:
+    when:
+      visible:
+        id: "give-task"
+    commands:
+      - tapOn:
+          id: "give-task"
+      - tapOn:
+          id: "give-send"
+      - assertVisible:
+          id: "problem"
+      - tapOn:
+          id: "give-what"
+      - inputText: "List three harbour towns"
+      - hideKeyboard
+      - takeScreenshot: board-give
+      - tapOn:
+          id: "give-send"
+      - extendedWaitUntil:
+          visible:
+            id: "give-sent-card"
+          timeout: 20000
+      - tapOn:
+          id: "give-see"
+      - extendedWaitUntil:
+          visible:
+            id: "status-done"
+          timeout: 120000
+      - takeScreenshot: board-result
+      - tapOn:
+          id: "back"
+
+# A card nobody has yet moves by its menu, and Undo puts it back.
+- tapOn:
+    id: "add-card"
+- tapOn:
+    id: "card-title"
+- inputText: "Paint the boat"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: "card-bot"
+- tapOn:
+    id: "card-bot"
+- tapOn:
+    id: "option-"
+- tapOn:
+    id: "create-card"
+- extendedWaitUntil:
+    visible:
+      id: "move-card"
+    timeout: 20000
+- tapOn:
+    id: "move-card"
+- tapOn:
+    text: "Done|Bitti"
+- extendedWaitUntil:
+    visible:
+      id: "status-done"
+    timeout: 20000
+- tapOn:
+    text: "Undo|Geri al"
+- extendedWaitUntil:
+    notVisible:
+      id: "status-done"
+    timeout: 20000
+- tapOn:
+    id: "back"
+- takeScreenshot: board-columns
+
+# A routine is set up, read at its own time, and paused.
+- openLink: novogent://routines
+- extendedWaitUntil:
+    visible:
+      id: "new-routine"
+    timeout: 20000
+- tapOn:
+    id: "new-routine"
+- tapOn:
+    id: "routine-for-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "preset-own"
+    timeout: 20000
+- tapOn:
+    id: "preset-own"
+- tapOn:
+    id: "routine-what"
+- inputText: "Say good morning"
+- hideKeyboard
+- takeScreenshot: board-routine-form
+- tapOn:
+    id: "add-routine"
+- extendedWaitUntil:
+    visible:
+      id: "routine-switch-.*"
+    timeout: 20000
+- tapOn:
+    id: "routine-switch-.*"
+    index: 0
+- takeScreenshot: board-routines
+
+- openLink: novogent://company/goals
+- extendedWaitUntil:
+    visible:
+      id: "add-goal"
+    timeout: 20000
+- takeScreenshot: board-goals

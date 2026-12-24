@@ -4,6 +4,8 @@ import * as SecureStore from "expo-secure-store";
 import { useSyncExternalStore } from "react";
 import { AppState, Platform } from "react-native";
 
+import { emptyOpenedFiles } from "./temporary-files";
+
 // The app lock. While it is on, the system shows no picture of the app in the app switcher, and an
 // app that was in the background opens only after the phone knows the person by face, fingerprint or
 // its passcode.
@@ -40,7 +42,10 @@ if (on) void hide(true);
 // Android asks for the passcode on a screen of its own, which must not lock the app again.
 let asking = false;
 AppState.addEventListener("change", (state) => {
-  if (state === "background" && lock.on && !asking) change({ locked: true });
+  if (state === "background" && lock.on && !asking) {
+    change({ locked: true });
+    emptyOpenedFiles();
+  }
 });
 
 export function useAppLock(): Lock {

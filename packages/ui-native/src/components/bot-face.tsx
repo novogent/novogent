@@ -21,6 +21,8 @@ import { usePaintedFace } from "./face-painter";
 const LIVE_FROM = 64;
 /** From this size the face can be touched. */
 const NEAR_FROM = 96;
+/** How often a live face hears the voice's level; each time is a message to its page. */
+const LEVEL_MS = 80;
 /** The room around the face for its antenna and its movement, as a share of its size. */
 const ROOM = 0.25;
 
@@ -63,6 +65,8 @@ export interface BotFaceProps {
   still?: boolean;
   /** One expression to play over the state; a new object plays it again. */
   playing?: { expression: AvatarExpression } | null;
+  /** The voice's level now, 0 to 1, which a live face moves with while it listens or speaks. */
+  level?: () => number;
 }
 
 /**
@@ -81,6 +85,7 @@ export function BotFace({
   featured = false,
   still = false,
   playing = null,
+  level,
 }: BotFaceProps) {
   const [broken, setBroken] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
@@ -110,6 +115,7 @@ export function BotFace({
               size={size}
               state={state}
               playing={playing}
+              level={level}
               onShown={setShown}
             />
           ) : null}
@@ -194,6 +200,7 @@ function Live({
   size,
   state,
   playing,
+  level,
   onShown,
 }: {
   look: AvatarLook;
@@ -201,6 +208,7 @@ function Live({
   size: number;
   state: BotFaceState;
   playing: { expression: AvatarExpression } | null;
+  level: (() => number) | undefined;
   onShown: (shown: boolean) => void;
 }) {
   const view = useRef<WebView<object>>(null);
@@ -212,7 +220,7 @@ function Live({
   const asked = JSON.stringify({
     look: {
       ...wornLook(look, hue),
-      voiceLook: null,
+      voiceLook: level ? look.voiceLook : null,
       ...(near ? {} : { habits: { ...look.habits, petting: false, squeeze: false, tug: false } }),
     },
     state,
@@ -229,6 +237,15 @@ function Live({
     if (ready && playing)
       view.current?.injectJavaScript(`face.express(${JSON.stringify(playing.expression)});true;`);
   }, [ready, playing]);
+
+  useEffect(() => {
+    if (!ready || !level || (state !== "listening" && state !== "speaking")) return;
+    const timer = setInterval(
+      () => view.current?.injectJavaScript(`face.setVoiceLevel(${level().toFixed(3)});true;`),
+      LEVEL_MS,
+    );
+    return () => clearInterval(timer);
+  }, [ready, level, state]);
 
   // The system may end the page of a view in the background; the drawing stands in until it is back.
   const again = () => {

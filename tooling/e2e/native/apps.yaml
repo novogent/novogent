@@ -1,0 +1,79 @@
+# The company's apps and views: the empty list, a ready-made view opened, added and removed.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- openLink: novogent://company/apps
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "back"
+    timeout: 20000
+- takeScreenshot: apps-list
+- openLink: novogent://company/views
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "ready-views"
+    timeout: 20000
+- tapOn:
+    id: "ready-row-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "live-view"
+    timeout: 20000
+- takeScreenshot: apps-ready-view
+- scrollUntilVisible:
+    element:
+      id: "add-view"
+- tapOn:
+    id: "add-view"
+- extendedWaitUntil:
+    visible:
+      id: "remove-view"
+    timeout: 20000
+- tapOn:
+    id: "remove-view"
+- extendedWaitUntil:
+    visible:
+      id: "ready-views"
+    timeout: 20000
+
+# An address that names no app says so.
+- openLink: novogent://apps/no-such-app
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      text: "This app is not here|Bu uygulama burada değil.*"
+    timeout: 20000

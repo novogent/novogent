@@ -30,8 +30,10 @@ import {
 import { AppState } from "react-native";
 
 import { type Door, doorOf } from "@/lib/address";
+import { inCallMode } from "@/lib/audio-session";
 import { requestLink } from "@/lib/server";
 import { storageOf } from "@/lib/storage";
+import { emptyTemporaryFiles } from "@/lib/temporary-files";
 import { keepSession, type Person, type Workspace } from "@/lib/workspaces";
 
 /** The server's close of a socket whose person was signed out. */
@@ -170,6 +172,8 @@ export function SessionProvider({
     [opened, origin, person, onSignOut, onLost],
   );
   const tell = useToast();
+  // However the session ends, no file it opened or picked stays on the phone.
+  useEffect(() => emptyTemporaryFiles, [opened]);
   useStayLive(opened);
   const api = useMemo<Api>(
     () => ({ client: opened.client, orpc: opened.orpc, tell }),
@@ -195,11 +199,18 @@ function Failures() {
 /** Follows the app to the back and to another network, where a connection dies without a word. */
 function useStayLive({ hangUp, door }: Opened) {
   useEffect(() => {
+    // A call goes on behind a locked screen, and the Bot's replies in it come over the same stream.
+    let kept = false;
     const front = (state: string) => {
       if (state === "inactive") return;
       const here = state === "active";
       focusManager.setFocused(here);
-      if (here) void door.settle().then(() => wakeLiveStreams(false));
+      if (here) {
+        // The call may have ended back there, and the kept stream with it.
+        const stale = kept;
+        kept = false;
+        void door.settle().then(() => wakeLiveStreams(stale));
+      } else if (inCallMode()) kept = true;
       else {
         restLiveStreams();
         hangUp();
@@ -211,7 +222,8 @@ function useStayLive({ hangUp, door }: Opened) {
       const online = isConnected !== false;
       onlineManager.setOnline(online);
       const now = `${type} ${online}`;
-      if (last !== undefined && last !== now && online && AppState.currentState === "active") {
+      const live = AppState.currentState === "active" || inCallMode();
+      if (last !== undefined && last !== now && online && live) {
         hangUp();
         void door.settle({ shut: true }).then(() => wakeLiveStreams(true));
       }

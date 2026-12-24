@@ -1,113 +1,130 @@
+import { TOPIC_TITLE_MAX } from "@novogent/api/schemas/topic-id";
 import type { Topic } from "@novogent/api/schemas/topics";
-import { useApi, useRefreshTopics } from "@novogent/core/queries";
+import { usePinOrder, useTopicName } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button } from "@novogent/ui-native/components/button";
 import { Field } from "@novogent/ui-native/components/field";
 import { ListGroup, Row, Tile } from "@novogent/ui-native/components/list";
 import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Text } from "@novogent/ui-native/components/text";
-import { ORPCError } from "@orpc/client";
-import { Archive, Pencil, Pin, PinOff, Trash2 } from "lucide-react-native";
+import {
+  Archive,
+  ArrowDown,
+  ArrowUp,
+  Pencil,
+  Pin,
+  PinOff,
+  Shapes,
+  Trash2,
+} from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { useShell } from "@/components/shell/shell-context";
-import { swap } from "@/lib/go";
-import { useSession } from "@/lib/session";
+import { TopicIcons } from "./icon-sheet";
+import { useKeeps, useTopicActions } from "./use-topics";
 
-import { useTopicName } from "./use-start-topic";
+type Part = "menu" | "name" | "icon" | "delete";
 
 /**
- * What whoever keeps a topic can do with it: name it, pin it, archive it with an undo, or delete it
- * after one question, since nothing brings a deleted topic back.
+ * What a topic's menu offers: a pinned one's place among the pinned, which is everyone's own, and
+ * for whoever keeps the topic its name, icon, pin, archive with an undo, and delete after one
+ * question, since nothing brings a deleted topic back.
  */
 export function TopicMenu({
   botId,
   topic,
+  start = "menu",
   onClose,
+  onArchive,
 }: {
   botId: string;
   topic: Topic;
+  /** The part that opens first, for a control that names one thing alone. */
+  start?: Part;
   onClose: () => void;
+  /** Called as the topic is archived, for a sheet that would cover the undo. */
+  onArchive?: () => void;
 }) {
   const { t } = useTranslation();
-  const { client, tell } = useApi();
-  const { person } = useSession();
-  const { selectedId } = useShell();
-  const refresh = useRefreshTopics();
   const name = useTopicName()(topic);
-  const [part, setPart] = useState<"menu" | "name" | "delete">("menu");
+  const actions = useTopicActions(botId);
+  const keeps = useKeeps()(topic);
+  const { pins, place } = usePinOrder(botId);
+  const [part, setPart] = useState<Part>(start);
   const [title, setTitle] = useState(topic.title ?? "");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
-  const keeps = !topic.audience || topic.audience.host === person.id;
 
-  const failed = () => tell({ tone: "error", text: t("topics.failed") });
-  /** The page of a topic that goes makes room for the Bot's main chat. */
-  const leave = () => {
-    if (selectedId === botId) swap(`/bots/${botId}`);
+  const finish = async (work: Promise<string | null>) => {
+    setBusy(true);
+    setProblem(undefined);
+    const failed = await work;
+    if (!failed) return onClose();
+    setBusy(false);
+    setProblem(failed);
   };
-  const pin = () => {
-    onClose();
-    void client.topics
-      .pin({ botId, topic: topic.id, pinned: !topic.pinned })
-      .then(() => void refresh(botId), failed);
-  };
-  const archive = (archived: boolean) =>
-    client.topics.archive({ botId, topic: topic.id, archived }).then(() => {
-      void refresh(botId);
-      if (!archived) return;
-      leave();
-      tell({
-        text: t("topics.archivedToast", { name }),
-        action: { label: t("topics.undo"), onPress: () => void archive(false) },
-      });
-    }, failed);
-  const rename = async () => {
+  const rename = () => {
     const clean = title.trim();
     if (!clean || clean === topic.title) return onClose();
-    setBusy(true);
-    try {
-      await client.topics.rename({ botId, topic: topic.id, title: clean });
-      void refresh(botId);
-      onClose();
-    } catch (error) {
-      setBusy(false);
-      setProblem(
-        error instanceof ORPCError && error.code === "TITLE_TAKEN"
-          ? t("topics.titleTaken", { title: clean })
-          : t("topics.failed"),
-      );
-    }
+    void finish(actions.rename(topic, clean));
   };
-  const remove = async () => {
-    setBusy(true);
-    try {
-      await client.topics.remove({ botId, topic: topic.id });
-      onClose();
-      leave();
-      void refresh(botId);
-      tell({ text: t("topics.delete.done", { name }) });
-    } catch (error) {
-      setBusy(false);
-      setProblem(
-        t(
-          error instanceof ORPCError && error.code === "CHAT_BUSY"
-            ? "topics.delete.busy"
-            : "topics.delete.failed",
-        ),
-      );
-    }
+  const choose = (icon: string | null) => {
+    onClose();
+    if (icon !== (topic.icon?.name ?? null)) void actions.setIcon(topic, icon);
   };
+
+  const at = topic.pinned ? pins.indexOf(topic.id) : -1;
+  const move = (to: string | undefined) => () => {
+    if (to === undefined) return;
+    onClose();
+    place(topic.id, to);
+  };
+  const moves =
+    at >= 0 && pins.length > 1
+      ? [
+          <Row
+            key="up"
+            testID="topic-up"
+            leading={<Tile icon={ArrowUp} />}
+            title={t("topics.moveUp")}
+            disabled={at === 0}
+            onPress={move(pins[at - 1])}
+          />,
+          <Row
+            key="down"
+            testID="topic-down"
+            leading={<Tile icon={ArrowDown} />}
+            title={t("topics.moveDown")}
+            disabled={at === pins.length - 1}
+            onPress={move(pins[at + 1])}
+          />,
+        ]
+      : null;
 
   return (
     <Sheet
       open
-      onClose={onClose}
-      title={part === "delete" ? t("topics.delete.title", { name }) : name}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      title={
+        part === "delete"
+          ? t("topics.delete.title", { name })
+          : part === "icon"
+            ? t("topics.iconFor", { name })
+            : name
+      }
+      fills={part === "icon"}
+      action={
+        part === "icon" && topic.icon ? (
+          <Button variant="quiet" testID="no-topic-icon" onPress={() => choose(null)}>
+            {t("topics.noIcon")}
+          </Button>
+        ) : undefined
+      }
       footer={
         part === "name" ? (
-          <Button variant="primary" size="lg" busy={busy} onPress={() => void rename()}>
+          <Button variant="primary" size="lg" busy={busy} onPress={rename}>
             {t("sections.save")}
           </Button>
         ) : part === "delete" ? (
@@ -117,7 +134,7 @@ export function TopicMenu({
               variant="danger"
               size="lg"
               busy={busy}
-              onPress={() => void remove()}
+              onPress={() => void finish(actions.remove(topic))}
             >
               {t("topics.delete.confirm")}
             </Button>
@@ -128,65 +145,84 @@ export function TopicMenu({
         ) : undefined
       }
     >
-      <View className="px-4">
-        {part === "name" ? (
-          <Field
-            label={t("topics.rename")}
-            value={title}
-            onChangeText={setTitle}
-            onSubmitEditing={() => void rename()}
-            error={problem}
-            autoFocus
-            returnKeyType="done"
-          />
-        ) : part === "delete" ? (
-          <View className="gap-2 px-1">
-            <Text size="subhead" tone="ink-2">
-              {t(topic.audience ? "topics.delete.bodyShared" : "topics.delete.body")}
-            </Text>
-            {problem ? (
-              <Text size="footnote" tone="danger" accessibilityRole="alert">
-                {problem}
+      {part === "icon" ? (
+        <TopicIcons topic={topic} onChoose={choose} />
+      ) : (
+        <View className="px-4">
+          {part === "name" ? (
+            <Field
+              testID="topic-title"
+              label={t("topics.renameLabel", { name })}
+              value={title}
+              onChangeText={setTitle}
+              onSubmitEditing={rename}
+              maxLength={TOPIC_TITLE_MAX}
+              error={problem}
+              autoFocus
+              returnKeyType="done"
+            />
+          ) : part === "delete" ? (
+            <View className="gap-2 px-1">
+              <Text size="subhead" tone="ink-2">
+                {t(topic.audience ? "topics.delete.bodyShared" : "topics.delete.body")}
               </Text>
-            ) : null}
-          </View>
-        ) : keeps ? (
-          <ListGroup>
-            <Row
-              testID="topic-rename"
-              leading={<Tile icon={Pencil} />}
-              title={t("topics.rename")}
-              onPress={() => setPart("name")}
-            />
-            <Row
-              testID="topic-pin"
-              leading={<Tile icon={topic.pinned ? PinOff : Pin} />}
-              title={t(topic.pinned ? "topics.unpin" : "topics.pin")}
-              onPress={pin}
-            />
-            <Row
-              testID="topic-archive"
-              leading={<Tile icon={Archive} />}
-              title={t("topics.archive")}
-              onPress={() => {
-                onClose();
-                void archive(true);
-              }}
-            />
-            <Row
-              testID="topic-delete"
-              leading={<Tile icon={Trash2} />}
-              title={t("topics.delete.action")}
-              danger
-              onPress={() => setPart("delete")}
-            />
-          </ListGroup>
-        ) : (
-          <Text size="subhead" tone="ink-2" className="px-1">
-            {t("topics.shared", { count: topic.audience?.people.length ?? 0 })}
-          </Text>
-        )}
-      </View>
+              {problem ? (
+                <Text size="footnote" tone="danger" accessibilityRole="alert">
+                  {problem}
+                </Text>
+              ) : null}
+            </View>
+          ) : keeps ? (
+            <ListGroup>
+              <Row
+                testID="topic-rename"
+                leading={<Tile icon={Pencil} />}
+                title={t("topics.rename")}
+                onPress={() => setPart("name")}
+              />
+              <Row
+                testID="topic-icon"
+                leading={<Tile icon={Shapes} />}
+                title={t("topics.icon")}
+                onPress={() => setPart("icon")}
+              />
+              <Row
+                testID="topic-pin"
+                leading={<Tile icon={topic.pinned ? PinOff : Pin} />}
+                title={t(topic.pinned ? "topics.unpin" : "topics.pin")}
+                onPress={() => {
+                  onClose();
+                  void actions.pin(topic);
+                }}
+              />
+              {moves}
+              <Row
+                testID="topic-archive"
+                leading={<Tile icon={Archive} />}
+                title={t("topics.archive")}
+                onPress={() => {
+                  onClose();
+                  onArchive?.();
+                  void actions.archive(topic, true);
+                }}
+              />
+              <Row
+                testID="topic-delete"
+                leading={<Tile icon={Trash2} />}
+                title={t("topics.delete.action")}
+                danger
+                onPress={() => setPart("delete")}
+              />
+            </ListGroup>
+          ) : moves ? (
+            <ListGroup>{moves}</ListGroup>
+          ) : (
+            <Text size="subhead" tone="ink-2" className="px-1">
+              {t("topics.shared", { count: topic.audience?.people.length ?? 0 })}
+            </Text>
+          )}
+        </View>
+      )}
     </Sheet>
   );
 }

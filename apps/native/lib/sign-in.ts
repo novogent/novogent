@@ -34,11 +34,18 @@ interface Answer {
   ok: boolean;
   status: number;
   body: z.infer<typeof answerSchema>;
+  /** What came as it came, for an answer that is a list. */
+  raw: unknown;
   cookie: string;
 }
 
 /** Asks the sign-in endpoints; throws when nothing answers. `cookie` is what to send from now on. */
-async function ask(origin: string, path: string, cookie = "", body?: object): Promise<Answer> {
+export async function ask(
+  origin: string,
+  path: string,
+  cookie = "",
+  body?: object,
+): Promise<Answer> {
   const response = await fetch(`${origin}/api/auth${path}`, {
     method: body ? "POST" : "GET",
     headers: {
@@ -54,11 +61,13 @@ async function ask(origin: string, path: string, cookie = "", body?: object): Pr
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const text = await response.text();
-  const parsed = answerSchema.safeParse(text ? JSON.parse(text) : {});
+  const raw: unknown = text ? JSON.parse(text) : {};
+  const parsed = answerSchema.safeParse(raw);
   return {
     ok: response.ok,
     status: response.status,
     body: parsed.success ? parsed.data : {},
+    raw,
     cookie: cookieAfter(cookie, response.headers.get("set-cookie")),
   };
 }

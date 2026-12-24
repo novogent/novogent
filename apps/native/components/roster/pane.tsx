@@ -16,6 +16,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useShell } from "@/components/shell/shell-context";
 import { TAB_ROOM } from "@/components/shell/tab-bar";
+import { UpdateButton } from "@/components/update/button";
+import { SecurityUpdateNotice } from "@/components/update/security";
 import { go } from "@/lib/go";
 
 import { ListFilter, RosterBody, Suggestion, TodayWork, useToday } from "./body";
@@ -120,6 +122,7 @@ export function RosterPane() {
                 onPress={search}
               />
             )}
+            <UpdateButton />
             <NewButton />
           </View>
         </View>
@@ -133,7 +136,8 @@ export function RosterPane() {
             </Text>
           </View>
         )}
-        <View className="px-4">
+        <View className="gap-4 px-4">
+          <SecurityUpdateNotice />
           <TodayWork />
         </View>
         <ListFilter />

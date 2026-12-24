@@ -4,16 +4,28 @@
   "private": true,
   "type": "module",
   "imports": {
-    "#face-engine": "./generated/face-engine.js"
+    "#face-engine": "./generated/face-engine.js",
+    "#file-docx": "./generated/file-docx.js",
+    "#file-pdf": "./generated/file-pdf.js",
+    "#file-xlsx": "./generated/file-xlsx.js",
+    "#frame-diagram": "./generated/frame-diagram.js",
+    "#frame-fonts": "./generated/frame-fonts.js",
+    "#frame-math": "./generated/frame-math.js"
   },
   "exports": {
+    "./file-readers": "./src/file-readers.ts",
     "./fonts": "./src/fonts.ts",
+    "./frame-code": "./src/frame-code.ts",
+    "./large-text": "./src/large-text.ts",
+    "./open-sheets": "./src/open-sheets.ts",
     "./components/*": "./src/components/*.tsx",
     "./package.json": "./package.json"
   },
   "scripts": {
     "check-types": "heavy-lock tsc --noEmit",
-    "face-engine": "node scripts/face-engine.mts"
+    "face-engine": "node scripts/face-engine.mts",
+    "file-readers": "node scripts/file-readers.mts",
+    "frame-code": "node scripts/frame-code.mts"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "catalog:",

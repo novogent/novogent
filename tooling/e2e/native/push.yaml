@@ -1,0 +1,79 @@
+# Notifications: the offer after a Bot's first reply, and the answer to it. An iPhone turns them on.
+# Android says no, because a yes signs the emulator up with Google and the server would send to it.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      notifications: unset
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      text: "Message .*|.* mesaj yaz.*"
+    timeout: 20000
+- tapOn:
+    text: "Message .*|.* mesaj yaz.*"
+- inputText: "Hello"
+- tapOn:
+    text: "Send|Gönder"
+- extendedWaitUntil:
+    visible:
+      id: "push-offer"
+    timeout: 60000
+- takeScreenshot: push-offer
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: "push-allow"
+      # The system's own question.
+      - tapOn:
+          text: "Allow|İzin Ver"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - tapOn:
+          id: "push-later"
+- extendedWaitUntil:
+    notVisible:
+      id: "push-offer"
+    timeout: 20000
+
+# The answer holds: another start does not offer again.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- assertNotVisible:
+    id: "push-offer"

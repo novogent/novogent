@@ -4,9 +4,11 @@ const { getDefaultConfig } = require("expo/metro-config");
 const { withUniwindConfig } = require("uniwind/metro");
 const { wrapWithReanimatedMetroConfig } = require("react-native-reanimated/metro-config");
 
-// The Bot face's engine runs in a web view, so Metro takes it as one string, made again on each start.
+// The Bot face's engine, the drawing of formulas and diagrams and the readers of PDF, Excel and Word
+// files run in a web view, so Metro takes each as one string, made again on each start.
 const uiNative = dirname(require.resolve("@novogent/ui-native/package.json"));
-execFileSync(process.execPath, [join(uiNative, "scripts/face-engine.mts")], { stdio: "inherit" });
+for (const script of ["face-engine.mts", "frame-code.mts", "file-readers.mts"])
+  execFileSync(process.execPath, [join(uiNative, "scripts", script)], { stdio: "inherit" });
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);

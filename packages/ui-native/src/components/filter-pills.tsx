@@ -12,7 +12,8 @@ const DOT = {
 
 /**
  * Filters over a list as a row of pills, one chosen, each with a count and a status dot when it has
- * them. Pressing the chosen pill again chooses the first, which shows everything.
+ * them. Pressing the chosen pill again chooses the first, which shows everything, unless `reset` is
+ * off because no option does.
  */
 export function FilterPills<T extends string>({
   label,
@@ -20,6 +21,7 @@ export function FilterPills<T extends string>({
   options,
   onChange,
   surface = "ground",
+  reset = true,
 }: {
   /** What is filtered, as a screen reader names the group. */
   label: string;
@@ -28,6 +30,7 @@ export function FilterPills<T extends string>({
   onChange: (value: T) => void;
   /** What the pills stand on: the page's grey ground, or a card's white. */
   surface?: "ground" | "card";
+  reset?: boolean;
 }) {
   const first = options[0]?.value;
   return (
@@ -49,7 +52,7 @@ export function FilterPills<T extends string>({
             accessibilityLabel={[option.label, option.count]
               .filter((part) => part !== undefined)
               .join(", ")}
-            onPress={() => onChange(chosen && first !== undefined ? first : option.value)}
+            onPress={() => onChange(chosen && reset && first !== undefined ? first : option.value)}
             className={`min-h-9 flex-row items-center gap-2 rounded-full px-3.5 ${chosen ? "bg-accent" : surface === "card" ? "bg-fill-1" : "bg-elevated"}`}
           >
             {option.dot ? <View className={`size-2 rounded-full ${DOT[option.dot]}`} /> : null}

@@ -1,0 +1,107 @@
+# What waits for the person: a question answered in the chat, a decision a Bot brought answered on
+# For you, and the same decision read again on the Decisions page.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+# A question in the chat: one press answers it and the card closes with Undo.
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "composer"
+- inputText: "Choose the cover [[scenario: question]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "ask-question"
+    timeout: 60000
+- takeScreenshot: cards-question
+- tapOn:
+    id: "ask-choice-1"
+- extendedWaitUntil:
+    visible:
+      text: ".*You picked: Slate.*"
+    timeout: 60000
+
+# A decision the Bot brings: its card in the chat, then For you, where it is answered.
+- tapOn:
+    id: "composer"
+- inputText: "Ask me first [[scenario: escalate Renew the plan?|60]]"
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      id: "escalation-waiting"
+    timeout: 60000
+- takeScreenshot: cards-escalation
+- openLink: novogent://waiting
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "waits-decision"
+    timeout: 20000
+- takeScreenshot: cards-for-you
+- tapOn:
+    id: "waits-decision"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Renew for a year.*"
+- takeScreenshot: cards-decision
+- tapOn:
+    text: "Renew for a year.*"
+- extendedWaitUntil:
+    visible:
+      id: "decision-outcome"
+    timeout: 20000
+
+# The record keeps it, with the way to reverse it.
+- openLink: novogent://company/decisions
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "filter-decided"
+    timeout: 20000
+- tapOn:
+    id: "filter-decided"
+- tapOn:
+    text: "Renew the plan.*"
+    index: 0
+- scrollUntilVisible:
+    element:
+      id: "decision-reverse"
+- takeScreenshot: cards-reverse

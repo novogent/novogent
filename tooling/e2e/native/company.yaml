@@ -1,0 +1,111 @@
+# The company on a phone: the hub, a member of the chart moved and put back, the policy changed and
+# undone, and the budget, reports and templates pages.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- tapOn:
+    id: "address"
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "email"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+
+- openLink: novogent://company
+- extendedWaitUntil:
+    visible: "Workspace|Çalışma alanı"
+    timeout: 20000
+- takeScreenshot: company-hub
+
+# A Bot moves under nobody or somebody by its own list, and Undo puts it back.
+- openLink: novogent://company/organization
+- extendedWaitUntil:
+    visible:
+      id: "organization-chart"
+    timeout: 20000
+- takeScreenshot: company-organization
+- tapOn:
+    id: "member-bot:.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "move-member"
+    timeout: 20000
+- tapOn:
+    id: "move-member"
+- extendedWaitUntil:
+    visible:
+      id: "move-choices"
+    timeout: 20000
+- tapOn:
+    id: "choice-person:.*"
+    index: 0
+- extendedWaitUntil:
+    visible: "Undo|Geri al"
+    timeout: 20000
+- tapOn: "Undo|Geri al"
+- takeScreenshot: company-organization-undone
+
+# The policy saves from its foot and one press puts it back.
+- openLink: novogent://company/policy
+- extendedWaitUntil:
+    visible:
+      id: "edit-spend"
+    timeout: 20000
+- tapOn:
+    id: "edit-spend"
+- tapOn:
+    id: "spend-limit"
+- eraseText: 10
+- inputText: "75"
+- hideKeyboard
+- tapOn:
+    id: "done"
+- tapOn:
+    id: "save-policy"
+- extendedWaitUntil:
+    visible:
+      id: "undo-policy"
+    timeout: 60000
+- takeScreenshot: company-policy
+- tapOn:
+    id: "undo-policy"
+- extendedWaitUntil:
+    notVisible:
+      id: "undo-policy"
+    timeout: 60000
+
+- openLink: novogent://company/budget
+- extendedWaitUntil:
+    visible: "Budget|Bütçe"
+    timeout: 20000
+- takeScreenshot: company-budget
+
+- openLink: novogent://company/reports
+- extendedWaitUntil:
+    visible: "Reports|Raporlar"
+    timeout: 20000
+- takeScreenshot: company-reports
+
+- openLink: novogent://company/templates
+- extendedWaitUntil:
+    visible: "Workspace templates|Çalışma alanı şablonları"
+    timeout: 20000
+- takeScreenshot: company-templates
