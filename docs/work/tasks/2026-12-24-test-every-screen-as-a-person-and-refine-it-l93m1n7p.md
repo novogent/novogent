@@ -127,6 +127,36 @@ history:
     from: in_progress
     to: done
     reason: Every address was opened by role and state, and the open fixes were seen.
+  - at: 2026-12-24T13:01:13.770Z
+    actor: claude-d0adb935
+    action: transition
+    from: done
+    to: ready
+    reason: Two fixes were not seen live, the microphone specs did not run and the full gate was open
+  - at: 2026-12-24T13:01:15.396Z
+    actor: claude-d0adb935
+    action: transition
+    from: ready
+    to: in_progress
+    reason: null
+  - at: 2026-12-24T13:01:15.662Z
+    actor: claude-d0adb935
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-24T13:01:16.634Z
+    actor: claude-d0adb935
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-24T13:01:18.137Z
+    actor: claude-d0adb935
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Test every screen as a person and refine it
@@ -198,11 +228,14 @@ Each area is driven in a browser through its real route against the development 
 
 - Helpers: driven in a browser on the development Bot `bora` with `[[scenario: helpers hold]]`. Two rows showed task, last step and running time; one was stopped while the other went on; after the turn and a reload "Helpers are back" opened both with state, time and result. A helper of a helper was seen with a real model; a failed helper has a smoke spec (`chat-work`), because the running fake model is older than the `helpers-mixed` scenario.
 - Every route was opened at 1440 px and at 390 px with touch. A script measured the page heading and title, sideways overflow, target size, unnamed and hidden controls and the WCAG 2.2 AA rules of axe. No page overflows.
-- 72 addresses, every route among them, were opened by a script in the smoke stack and photographed, and the pictures were looked at: as the owner with ordinary data, loading, empty, failing (500), offline, 120 items in each list and long texts (desktop and phone); as a member who may only write to one Bot, plain and failing; and as a person no Bot is open to. No page threw an error. The runs repeated after the fixes show no overflow and no page that fails to open.
+- 72 addresses, every route among them, were opened by a script in the smoke stack in 23 runs and photographed. The owner had desktop light in Turkish, phone dark in Turkish, desktop dark in English, phone light in English with reduced motion, and a tablet, and also empty, failing and many-item data on a dark phone. A member with every right on their Bots and a person no Bot is open to had plain data on a desktop and a phone, and loading, empty, failing (500), offline, long texts and many items on a phone. Each page was scanned with axe against WCAG 2.2 AA and measured for layout shift, sideways overflow, refused requests and thrown errors. No page threw an error or overflowed, and axe found nothing that the made-up data had not caused. An earlier run opened the same addresses for a member who may only write to one Bot.
 - Offline and back was driven in the browser: the chat says so, an opened page keeps what it shows, and both go on when the network returns.
 - Real models: `bora` ran on OpenCode Go in the browser. Helpers in parallel, a helper with two helpers of its own, a missing file, a plan, a question with options answered by a press, a made file, a board task done by the Bot, a routine set up from the chat, a memory entry, stopping helpers, and helpers that answer in Markdown and in JSON were each seen.
-- Smoke: every spec file ran, over several runs on successive commits. Each spec that failed was rerun after its fix and passed, except those the next line names. `pnpm hermes:contract` passed on the development Hermes.
-- Not proven on this machine: the test browser never answers `getUserMedia`, so the specs of `voice`, `voice-hermes`, `calls` and `company-apps` that need a microphone fail, a bare page included; Docker does not answer, so `computer` and `takeover` fail. The passkey race has a smoke spec only. Staying in the app offline without a service worker was read in the source and not run, because the development server does not wrap its imports as a build does.
+- Smoke: the whole suite ran once on the finished code, 387 passed and 7 failed. Three failures were in the specs or their helpers, one was a fault of dictation and one of the avatar engine. Each was fixed and its spec file passed when run again. `computer` and `takeover` need Docker and stay failed on this machine; they are the only specs that did not pass.
+- The specs with a microphone or a camera run on drawn devices, since the test browser never answers `getUserMedia` here: dictation, voice notes, calls and an app that asks for the camera. A real microphone was not used.
+- Opening a page missed offline was driven on a production build without a service worker.
+- `pnpm hermes:contract` and `pnpm hermes:plugin` passed on Hermes 1.1.0.
+- Not proven on this machine: a Bot's own computer and its takeover, because Docker does not answer. The passkey race has a smoke spec only. The phone app belongs to its own plan.
 
 ## Notes
 
@@ -263,7 +296,7 @@ Each area is driven in a browser through its real route against the development 
 | For you                              | P3       | A question asked in a topic is not listed under For you. It is answered in the topic, and the roster, its filter, the toast and the push lead there.                                                                  | stays                               |
 | Entry                                | P2       | Pressing the passkey button while the email field's offer was on its way failed the sign-in.                                                                                                                          | fixed, `caa4f2f6`, smoke            |
 | Chat                                 | P2       | At 1280 px the routines button vanished as its panel opened, with the focus.                                                                                                                                          | fixed, `1ede5802`, seen             |
-| Shell                                | P3       | A page never opened before, asked for offline where no service worker runs (plain http), leaves the app for the browser's error page. The router reloads by itself, and an installed app has every page in its cache. | fixed, `0d51fcf3`, source only      |
+| Shell                                | P3       | A page never opened before, asked for offline where no service worker runs (plain http), leaves the app for the browser's error page. The router reloads by itself, and an installed app has every page in its cache. | fixed, `0d51fcf3`, `1562f950`, seen |
 | All                                  | P3       | At a text size under 100 % a 44 px target shrinks with it, to 40 px at 90 %. It stays above the 24 px of WCAG 2.2 AA, and the person chose the size.                                                                  | stays                               |
 | All                                  | P2       | A refusal was asked again three times before the page said it, and its toast offered "Try again".                                                                                                                     | fixed, `b58cfabf`, `1cb36737`, test |
 | Files, Bot making                    | P1       | A member was offered the owner's actions (upload, new folder, new Bot, a Bot from a link) and met an error after pressing.                                                                                            | fixed, `491ca976`, seen, smoke      |
@@ -279,7 +312,12 @@ Each area is driven in a browser through its real route against the development 
 | Entry                                | P2       | A person no Bot is open to was greeted with "0 Bots" and the chats of others.                                                                                                                                         | fixed, `1cb36737`, seen             |
 | Settings                             | P3       | Setup and "Memory on this computer" show loading rows for about 10 s where Docker is installed and does not answer. It is the limit of the check, and the rest of the page is ready.                                  | stays                               |
 | Bot page                             | P3       | When the Bot itself cannot be read its pages say "Bot" for its name.                                                                                                                                                  | stays                               |
+| Calls                                | P1       | On Hermes 1.1.0 dictation answered only for the main Bot, because Hermes sends a plugin request with a profile to a process that does not start here.                                                                 | fixed, `680081e5`, seen, smoke      |
+| Calls                                | P2       | A dictation or voice note that did not get through was thrown away.                                                                                                                                                   | fixed, `092c89e4`, smoke            |
+| Bot page, Calls                      | P2       | An avatar expression that had waited its turn ended a newer one, so a face told to listen went blank.                                                                                                                 | fixed, `34875719`, smoke            |
+| Settings, Company, Bot page, Entry   | P2       | The page moved by up to 0.62 as each of its parts arrived.                                                                                                                                                            | fixed, `454bc88f`, seen, smoke      |
+| Groups                               | P3       | A person with fewer than two Bots can open "New group" and only reads that two more are needed. The text says what is missing, and an owner opens Bots to them.                                                       | stays                               |
 
 ### Resume here
 
-Every area is done. What is left needs another machine: the microphone and Docker specs named in Evidence.
+Every area is done. What is left needs a machine where Docker answers: the `computer` and `takeover` specs.
