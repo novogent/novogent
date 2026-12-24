@@ -11,7 +11,7 @@ The installed `developer-guide/programmatic-integration.md` carries a generated 
 | Answered by an older handler | Reachable with an attach ticket, but Hermes has made no owner decision for it (`decision: undecided`); treat `-32601` as "not available here" and name a fallback. |
 | Refused (`-32601`) | Not available on the shared gateway; use the documented replacement (`session.resume` and `session.detach` instead of `session.activate` and `session.close`). |
 
-Methods Novogent calls, with their status in the installed docs at Hermes 1.0.8:
+Methods Novogent calls, with their status in the installed docs at Hermes 1.1.0:
 
 | Method | Status | Caller |
 | --- | --- | --- |

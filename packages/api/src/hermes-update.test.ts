@@ -385,7 +385,7 @@ test("the owner learns who updates Hermes, and a server without an installation 
       update_available: true,
       can_apply: true,
       current_version: "1.0.5",
-      source_version: "1.0.8",
+      source_version: "1.1.0",
       behind: 12,
     },
   });
@@ -393,7 +393,7 @@ test("the owner learns who updates Hermes, and a server without an installation 
     current: "1.0.5",
     available: true,
     behind: 12,
-    target: "1.0.8",
+    target: "1.1.0",
     tested: true,
     untested: null,
     way: "notInstalled",

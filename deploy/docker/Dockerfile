@@ -2,8 +2,8 @@
 # Novogent on Hermes's official image. Hermes keeps its own layout (the code in /opt/hermes, the
 # /opt/data volume as its home, the s6 supervisor that runs the gateway); Novogent's database,
 # secret and the company's working folder live in the same volume, so one volume holds the company.
-# The -desktop tag carries the Bot's own screen; the plain tag (:v1.0.8) is about 1 GB smaller.
-ARG HERMES_IMAGE=nousresearch/hermes-agent:v1.0.8-desktop
+# The -desktop tag carries the Bot's own screen; the plain tag (:v1.1.0) is about 1 GB smaller.
+ARG HERMES_IMAGE=nousresearch/hermes-agent:v1.1.0-desktop
 
 FROM node:24-trixie-slim AS build
 WORKDIR /src

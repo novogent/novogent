@@ -76,7 +76,7 @@ function machine(t: TestContext, { runs }: { runs: boolean }) {
   writeFileSync(join(agent, GATEWAY_CLIENT_PATH), "");
   writeFileSync(join(home, "config.yaml"), "");
   const answer = runs
-    ? `[ "$HERMES_HOME" = "${home}" ] || { echo "no dependency environment for this home" >&2; exit 1; }\necho "Hermes Agent v1.0.8 (2026.9.24) · stable"\necho "Install directory: ${agent}"`
+    ? `[ "$HERMES_HOME" = "${home}" ] || { echo "no dependency environment for this home" >&2; exit 1; }\necho "Hermes Agent v1.1.0 (2026.12.23) · stable"\necho "Install directory: ${agent}"`
     : `echo "the install is broken" >&2; exit 1`;
   writeFileSync(bin, `#!/bin/sh\n${answer}\n`);
   chmodSync(bin, 0o755);
@@ -89,7 +89,7 @@ test("a named Hermes installed for another home is found under that home and use
   const hermes = await settleHermes(ui, { hermesBin: bin, skipBrowser: true });
   assert.equal(hermes.bin, bin);
   assert.equal(hermes.home, home);
-  assert.equal(hermes.version, "1.0.8");
+  assert.equal(hermes.version, "1.1.0");
   assert.deepEqual(attached, []);
 });
 

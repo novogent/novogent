@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-// Why a turn failed, as Hermes 1.0.8 classifies it once beside the error text: `error_surface` of
+// Why a turn failed, as Hermes 1.1.0 classifies it once beside the error text: `error_surface` of
 // `message.complete` (`agent/error_surface.py`). Its `code` is stable; the text is not read.
 
 export const errorSurface = z.object({

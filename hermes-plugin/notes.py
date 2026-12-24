@@ -1,7 +1,7 @@
 """Text a Bot holds in its conversation instead of its system prompt, told once per version.
 
-Hermes gives all plugins 8000 characters of system prompt together and keeps that prompt for as long
-as a session lasts. A `pre_llm_call` context has room of its own (10,000 characters per callback) and
+Hermes gives all plugins one small part of the system prompt together (8000 characters for a small
+model) and keeps that prompt for as long as a session lasts. A `pre_llm_call` context has room of its own (10,000 characters per callback) and
 stays in the conversation, stored with the message it came with. So a note goes in once, fenced by a
 tag that names its version, and again only when its text changed or a summary took the old one out of
 the conversation. Hermes summarizes in the middle of a turn too, and a routine's run or a card's worker

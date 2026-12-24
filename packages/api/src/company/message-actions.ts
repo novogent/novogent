@@ -328,7 +328,7 @@ async function deliver(
 /**
  * Takes the person's own queued message out of Hermes's queue and sends it again `how` says, with
  * `text` in place of its own when given. Hermes's own `prompt.replace_queued` and
- * `prompt.steer_queued` refuse a person's message (`unsupported_control`, Hermes 1.0.8): they serve
+ * `prompt.steer_queued` refuse a person's message (`unsupported_control`, Hermes 1.1.0): they serve
  * only a row of plain text, and this one also carries its author. The take-back comes first, so the
  * message never runs twice.
  */

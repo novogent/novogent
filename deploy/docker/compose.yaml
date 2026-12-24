@@ -10,7 +10,7 @@ services:
       context: ../..
       dockerfile: deploy/docker/Dockerfile
       args:
-        HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.0.8-desktop}
+        HERMES_IMAGE: ${HERMES_IMAGE:-nousresearch/hermes-agent:v1.1.0-desktop}
     image: novogent:local
     restart: unless-stopped
     environment:

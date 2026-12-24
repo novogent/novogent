@@ -71,7 +71,7 @@ async function pairedMachine(t: TestContext) {
     bin,
     `#!/bin/sh
 echo "$HERMES_HOME $HERMES_GATEWAY_LOCK_DIR $*" >> '${calls}'
-echo "Hermes Agent v1.0.8"
+echo "Hermes Agent v1.1.0"
 echo "Install directory: ${home}"
 `,
     { mode: 0o700 },

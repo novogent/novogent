@@ -58,7 +58,7 @@ const mention = (prefix: string, onlyMentions: boolean) => ({
 });
 
 /**
- * What each platform's adapter honours at Hermes 1.0.8 (`plugins/platforms/<id>/adapter.py`).
+ * What each platform's adapter honours at Hermes 1.1.0 (`plugins/platforms/<id>/adapter.py`).
  * Left out on purpose: WhatsApp's groups, which its adapter drops while its group policy is the
  * default; and strangers on Discord, Matrix, Buzz and LINE, whose adapters drop them by themselves.
  */

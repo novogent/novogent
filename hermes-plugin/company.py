@@ -25,8 +25,9 @@ UNPLACED = (
     "your reply here instead."
 )
 
-# Hermes renders the sections of every plugin within 8000 characters in all and leaves out the one that
-# does not fit, so the caps here and in style.py add up to less (tests/test_prompt_budget.py).
+# Every plugin's sections share one limit that grows with the model's window and is never below 8000
+# characters. Hermes puts a note in place of one that does not fit, so the caps here and in style.py
+# add up to less (tests/test_prompt_budget.py).
 POLICY_SECTION = "novogent.operating-policy"
 POLICY_FILE = "operating-policy.md"
 POLICY_MAX_CHARS = 4000

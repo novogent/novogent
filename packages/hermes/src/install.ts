@@ -46,7 +46,7 @@ export const HERMES_MIN_VERSION = "1.0.8";
  * open to `hermesSettings.set` until a rule guards it. Novogent offers no newer Hermes as an ordinary
  * update, and checks one it finds installed.
  */
-export const HERMES_TESTED_VERSION = "1.0.8";
+export const HERMES_TESTED_VERSION = "1.1.0";
 
 /** What `hermes --version` reports about an installation. */
 export interface HermesVersionInfo {

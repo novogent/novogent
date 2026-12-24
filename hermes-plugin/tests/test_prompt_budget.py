@@ -1,16 +1,16 @@
 """Every system prompt section fits beside the others, at its longest.
 
-Hermes takes a section only up to its own cap and leaves out, with a log line nobody reads, the one
-that passes what all plugins share. Hermes's own functions count here, so a change in its framing or
-its limits fails this test instead of dropping a Bot's policy.
+Hermes puts a note that names a file in place of a section over its own cap or over what all plugins
+share. Hermes's own functions count here, so a change in its framing or its limits fails this test
+instead of taking a Bot's policy out of its prompt.
 """
 
 import unittest
 
 from hermes_cli.plugins_dispatch import (
-    MAX_SYSTEM_PROMPT_SECTIONS_TOTAL_CHARS,
     RenderedPluginSystemPromptSection,
     format_system_prompt_sections,
+    system_prompt_sections_limit,
 )
 from registrations import module, registrations
 
@@ -29,7 +29,8 @@ class PromptBudgetTest(unittest.TestCase):
             )
             for name, (_provider, limit) in sections.items()
         ]
-        self.assertLessEqual(len(format_system_prompt_sections(full)), MAX_SYSTEM_PROMPT_SECTIONS_TOTAL_CHARS)
+        # The limit follows the model's window; a window this small gets the least Hermes ever gives.
+        self.assertLessEqual(len(format_system_prompt_sections(full)), system_prompt_sections_limit(1))
 
     def test_the_longest_way_of_answering_fits_its_section(self):
         for length in (None, *style.LENGTHS):
