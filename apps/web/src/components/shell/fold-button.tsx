@@ -51,7 +51,8 @@ export function FoldButton({
     <button
       type="button"
       data-fold={shortcut === "hideColumns" ? "columns" : controls}
-      aria-controls={controls}
+      // Hidden columns are not in the page, so there is nothing to name.
+      aria-controls={shortcut === "hideColumns" && folded ? undefined : controls}
       aria-label={label}
       aria-keyshortcuts={ariaKeys(combo)}
       title={t("shell.withKeys", { label, keys: keyHint(combo, applePlatform) })}
