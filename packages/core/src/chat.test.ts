@@ -4,6 +4,7 @@ import { test } from "node:test";
 import type { ChatEvent, HistoryItem } from "@novogent/api/schemas/chat";
 
 import { chatReducer, initialChatState, textOf, type ChatAction, type ChatState } from "./chat.ts";
+import { timeline } from "./chat/timeline.ts";
 
 const run = (actions: ChatAction[], from: ChatState = initialChatState) =>
   actions.reduce(chatReducer, from);
@@ -701,7 +702,9 @@ test("another person's message shows with their name until the history holds it"
 
 test("the app that sent a message keeps its own copy when the chat echoes it", () => {
   const mine = run([
-    { type: "sent", id: "c1", text: "Ship it", at: 5_000 },
+    // This device's clock runs ahead of the server's.
+    { type: "sent", id: "c1", text: "Ship it", at: 9_000 },
+    event({ type: "turn.start", at: 5_100 }),
     event({
       type: "said",
       id: "s1",
@@ -714,4 +717,8 @@ test("the app that sent a message keeps its own copy when the chat echoes it", (
   ]);
   assert.equal(mine.pending.length, 1);
   assert.equal(mine.pending[0]?.author, undefined);
+  assert.deepEqual(
+    timeline(mine).map((entry) => entry.kind),
+    ["user", "turn"],
+  );
 });

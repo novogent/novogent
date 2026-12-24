@@ -1209,10 +1209,16 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
       };
     }
     case "said": {
-      // The sending app already shows its own message, and a reconnect replays what it showed.
+      // The sending app already shows its own message, and a reconnect replays what it showed. It
+      // takes the server's time, which a turn starts by: this device's clock may run ahead of it.
       const id = `said-${event.id}`;
       if (state.pending.some((message) => message.id === event.clientId || message.id === id))
-        return state;
+        return {
+          ...state,
+          pending: state.pending.map((message) =>
+            message.id === event.clientId ? { ...message, at: event.at } : message,
+          ),
+        };
       const message: PendingMessage = {
         id,
         text: event.text,
