@@ -37,9 +37,18 @@ appId: com.novogent.bot
 - tapOn:
     id: "skill-when"
 - inputText: "Use it for the harbour log."
-# The keyboard covers it on a short screen, where the simulator still calls it visible.
-- scroll
+# The keyboard comes back over the form after the typing. The last field then lies behind it on a
+# short screen, where the simulator still calls it visible. A touch between the fields closes the
+# keyboard, and the whole form is in view.
 - waitForAnimationToEnd
+- repeat:
+    times: 2
+    commands:
+      - swipe:
+          start: "80%,34%"
+          end: "80%,12%"
+- waitForAnimationToEnd
+- takeScreenshot: abilities-write
 - tapOn:
     id: "skill-how"
 - inputText: "Write one line for each ship."
