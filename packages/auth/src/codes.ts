@@ -21,3 +21,7 @@ export const PHONE_CLIENT_ID = "novogent-phone";
 /** What a server signs with a sign-in's token to prove to a phone that `origin` is its own. */
 export const addressProofText = (origin: string, nonce: string): string =>
   `novogent-address\n${origin}\n${nonce}`;
+
+/** What a server signs with a sign-in's end key to prove to a phone that the sign-in is over. */
+export const endProofText = (origin: string, nonce: string): string =>
+  `novogent-ended\n${origin}\n${nonce}`;

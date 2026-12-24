@@ -3,7 +3,7 @@ import { createHmac } from "node:crypto";
 import { afterEach, beforeEach, test } from "node:test";
 
 import { type Auth, createAuth, createSignIn } from "@novogent/auth";
-import { addressProofText, PHONE_CLIENT_ID } from "@novogent/auth/codes";
+import { addressProofText, endProofText, PHONE_CLIENT_ID } from "@novogent/auth/codes";
 import { session, verification } from "@novogent/db/schema/auth";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 import z from "zod";
@@ -109,7 +109,7 @@ test("codes cannot be tried without limit", async () => {
 test("a home address proves itself only to a phone that asks it directly", async () => {
   const home = "http://192.168.1.5:5731";
   const live = createSignIn({ ...env, TRUSTED_ORIGINS: home }, store.db);
-  await ownerBrowser(auth);
+  const owner = await ownerBrowser(auth);
   const [signedIn] = await store.db.select().from(session);
   assert.ok(signedIn);
   const nonce = "a-nonce-of-the-phone";
@@ -134,4 +134,12 @@ test("a home address proves itself only to a phone that asks it directly", async
   });
   assert.equal((await ask("203.0.113.9")).status, 403, "passed on through an open port");
   assert.equal((await ask("192.168.1.40", { "cf-connecting-ip": "203.0.113.9" })).status, 403);
+
+  // The phone keeps the key while it is signed in, and believes the end by it later.
+  const { end } = z.object({ end: z.string() }).parse((await owner.call("/phone/addresses")).json);
+  await store.db.delete(session);
+  assert.deepEqual(await (await ask("192.168.1.40")).json(), {
+    ended: createHmac("sha256", end).update(endProofText(home, nonce)).digest("hex"),
+  });
+  assert.equal((await ask("203.0.113.9")).status, 403);
 });

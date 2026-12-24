@@ -6,7 +6,7 @@ import { APIError, createAuthEndpoint, sessionMiddleware } from "better-auth/api
 import { setSessionCookie } from "better-auth/cookies";
 import z from "zod";
 
-import { addressProofText } from "./codes";
+import { addressProofText, endProofText } from "./codes";
 import { requireRecentSignIn } from "./recent-sign-in";
 
 /** How long a pairing code can be scanned; it is on a screen for as long. */
@@ -26,6 +26,15 @@ const pairingInvalid = () =>
     code: "PAIRING_CODE_INVALID",
     message: "The pairing code has expired or was already used; make a new one.",
   });
+
+const signed = (key: string, text: string) => createHmac("sha256", key).update(text).digest("hex");
+
+/**
+ * What a phone keeps to believe that its sign-in is over. The sign-in's own token is gone by then,
+ * so the server makes this key again from the sign-in's id.
+ */
+const endKey = (secret: string, sessionId: string) =>
+  signed(secret, `novogent-phone-sign-in-end:${sessionId}`);
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -133,13 +142,17 @@ export function phonePairing(
           return ctx.json({ signedIn: true });
         },
       ),
-      /** Every address the phone may use, which the owner can change after it was paired. */
+      /** Every address the phone may use, which the owner can change after it was paired, and its end key. */
       readPhoneAddresses: createAuthEndpoint(
         "/phone/addresses",
         { method: "GET", use: [sessionMiddleware] },
-        async (ctx) => ctx.json({ addresses }),
+        async (ctx) =>
+          ctx.json({ addresses, end: endKey(ctx.context.secret, ctx.context.session.session.id) }),
       ),
-      /** Shows a phone that this server knows its sign-in, before it sends it to a home address. */
+      /**
+       * Shows a phone that this server knows its sign-in, before it sends it to a home address, or
+       * that the sign-in is over.
+       */
       provePhoneAddress: createAuthEndpoint(
         "/phone/prove",
         {
@@ -157,21 +170,20 @@ export function phonePairing(
             // An address the owner did not name is this server's own when the caller reached it there.
             (addresses.includes(origin) || origin === `http://${headers.get(ends.reached)}`) &&
             askedDirectly(headers, headers.get(ends.caller) ?? "", origin);
-          const session = direct
-            ? await ctx.context.adapter.findOne<{ token: string; expiresAt: Date }>({
-                model: "session",
-                where: [{ field: "id", value: id }],
-              })
-            : null;
-          if (!session || session.expiresAt.getTime() <= Date.now())
+          if (!direct)
             throw APIError.from("FORBIDDEN", {
               code: "ADDRESS_NOT_PROVEN",
               message: "This server does not prove itself here.",
             });
-          const proof = createHmac("sha256", session.token)
-            .update(addressProofText(origin, nonce))
-            .digest("hex");
-          return ctx.json({ proof });
+          const session = await ctx.context.adapter.findOne<{ token: string; expiresAt: Date }>({
+            model: "session",
+            where: [{ field: "id", value: id }],
+          });
+          return ctx.json(
+            session && session.expiresAt.getTime() > Date.now()
+              ? { proof: signed(session.token, addressProofText(origin, nonce)) }
+              : { ended: signed(endKey(ctx.context.secret, id), endProofText(origin, nonce)) },
+          );
         },
       ),
     },

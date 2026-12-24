@@ -8,6 +8,7 @@ export {
   ACCESS_ERROR_CODES,
   type AccessErrorCode,
   addressProofText,
+  endProofText,
   DESKTOP_CLIENT_ID,
   PHONE_CLIENT_ID,
 } from "@novogent/auth/codes";

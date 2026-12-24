@@ -73,7 +73,7 @@ export async function ask(
 }
 
 const signedInSchema = z.object({ user: personSchema, session: z.object({ id: z.string() }) });
-const addressesSchema = z.object({ addresses: z.array(z.string()) });
+const addressesSchema = z.object({ addresses: z.array(z.string()), end: z.string() });
 
 /**
  * Who is signed in to the workspace: a person, nobody, or unknown while its server does not answer.
@@ -98,7 +98,7 @@ export async function readPerson({ id, origin }: Workspace): Promise<Person | nu
   }
 }
 
-/** Learns every address the server answers at now, which its owner may have changed. */
+/** Learns every address the server answers at now, which its owner may have changed, and the end key. */
 export async function readAddresses({ id, origin }: Workspace): Promise<void> {
   const cookie = await sessionOf(id);
   if (!cookie) return;
