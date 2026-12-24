@@ -32,6 +32,7 @@ import { installRelease } from "@novogent/installer/release";
 
 import { onboard } from "./commands/onboard";
 import { serve } from "./commands/serve";
+import { withHermesValue } from "./hermes-flag";
 import { packageRoot } from "./terminal";
 import { createUi } from "./ui";
 
@@ -132,7 +133,7 @@ function help(t: Translate): string {
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
-    args: argv,
+    args: withHermesValue(argv),
     options,
     allowPositionals: true,
     strict: true,
@@ -198,7 +199,7 @@ async function main(argv: string[]): Promise<number> {
         source: packageRoot(),
         action: command,
         purge: values.purge ?? false,
-        withHermes: values.hermes !== undefined || positionals.includes("--hermes"),
+        withHermes: values.hermes === "update",
       });
     switch (command) {
       case "onboard":
@@ -244,7 +245,7 @@ async function main(argv: string[]): Promise<number> {
         // The server starts an update from the release channel this way, apart from itself; the
         // update's own record is all it tells.
         if (values.release) return await installRelease(home);
-        const withHermes = values.hermes === "update" || positionals.includes("--hermes");
+        const withHermes = values.hermes === "update";
         if (values.check) return await checkUpdate(ui, home, packageRoot(), withHermes);
         return await update(ui, home, packageRoot(), withHermes, {
           keepHermes: values["keep-hermes"] ?? false,
