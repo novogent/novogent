@@ -53,8 +53,8 @@ export interface BotFaceProps {
   look: AvatarLook;
   state?: BotFaceState;
   hue?: number | null;
-  /** The address of the picture the Bot wears instead of its drawing. */
-  image?: string | null;
+  /** The picture the Bot wears instead of its drawing, with what its request carries. */
+  image?: { uri: string; headers?: Record<string, string> } | null;
   /** Its name, with its state, when nothing beside the face says them; otherwise it is decoration. */
   label?: string;
   /** The one face its screen is about: live whatever its size. */
@@ -85,7 +85,7 @@ export function BotFace({
   const [broken, setBroken] = useState<string | null>(null);
   const [shown, setShown] = useState(false);
   const own = botHue(botId, hue);
-  const pictured = image !== null && image !== broken;
+  const pictured = image !== null && image.uri !== broken;
   const live = !pictured && !still && (featured || size >= LIVE_FROM);
   return (
     <View
@@ -96,8 +96,8 @@ export function BotFace({
     >
       {pictured ? (
         <Image
-          source={{ uri: image }}
-          onError={() => setBroken(image)}
+          source={image}
+          onError={() => setBroken(image.uri)}
           className={`size-full rounded-full bg-fill-2 ${state === "offline" ? "opacity-60" : ""}`}
         />
       ) : (

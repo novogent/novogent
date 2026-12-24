@@ -6,6 +6,19 @@ import "@formatjs/intl-pluralrules/polyfill.js";
 import "@formatjs/intl-listformat/polyfill.js";
 import { fallbackLanguage, type Language } from "@novogent/i18n";
 
+import ownNames from "./language-names.json";
+
+// hermes-engine has no Intl.DisplayNames either. A language is then called what it calls itself,
+// which is how the lists that choose one name it.
+if (!("DisplayNames" in Intl))
+  Object.assign(Intl, {
+    DisplayNames: class {
+      of(code: string) {
+        return (ownNames as Record<string, string>)[code] ?? code;
+      }
+    },
+  });
+
 const data: Record<Language, () => Promise<unknown>[]> = {
   en: () => [
     import("@formatjs/intl-pluralrules/locale-data/en.js"),

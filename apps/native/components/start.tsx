@@ -7,37 +7,42 @@ import { Text } from "@novogent/ui-native/components/text";
 import { useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { ScanQrCode } from "lucide-react-native";
-import { useEffect, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { AppState, View } from "react-native";
 
-import { LockSwitch } from "@/components/lock-switch";
 import { Scanner } from "@/components/scanner";
 import { SignIn } from "@/components/sign-in";
 import { StartPage } from "@/components/start-page";
 import { findServer, type Read, readFit } from "@/lib/server";
-import { type Person, readPerson, signOut } from "@/lib/sign-in";
+import { SessionProvider } from "@/lib/session";
+import { readPerson, signOut } from "@/lib/sign-in";
 import {
   chooseWorkspace,
   closeWorkspace,
+  keepPerson,
   openWorkspace,
   removeWorkspace,
+  sessionOf,
   useWorkspaces,
   type Workspace,
 } from "@/lib/workspaces";
 
-/** The app's first screen: which Novogent this phone opens, and who is signed in there. */
-export default function Start() {
-  const { open, all } = useWorkspaces();
+/**
+ * The app for whoever is signed in, and until then the way there: which Novogent this phone opens,
+ * and who the person is.
+ */
+export function Gate({ children }: { children: ReactNode }) {
+  const { open, all, visit } = useWorkspaces();
+  if (open)
+    return (
+      <Opened key={`${open.id}:${visit}`} workspace={open}>
+        {children}
+      </Opened>
+    );
   return (
     <StartPage>
-      {open ? (
-        <Opened key={open.id} workspace={open} />
-      ) : (
-        <>
-          {all.length > 0 ? <Known all={all} /> : null}
-          <AddressForm />
-        </>
-      )}
+      {all.length > 0 ? <Known all={all} /> : null}
+      <AddressForm />
     </StartPage>
   );
 }
@@ -121,30 +126,118 @@ function AddressForm() {
   );
 }
 
-/** Asks whether the app and the workspace fit before anything else goes to its server. */
-function Opened({ workspace }: { workspace: Workspace }) {
+/**
+ * Whether the app and the workspace fit, and who is signed in. A person this phone knows sees the
+ * app at once, also without a network, while the server is asked behind it; it is asked again when
+ * they come back to the app and when a call says the sign-in is over.
+ */
+function Opened({ workspace, children }: { workspace: Workspace; children: ReactNode }) {
   const { t } = useTranslation();
+  const { id, person } = workspace;
+  /** What the phone signs its calls with; null once it is known to have nothing. */
+  const [cookie, setCookie] = useState<string | null>();
   const [read, setRead] = useState<Read>();
-  const { origin } = workspace;
-  const host = hostOf(origin);
+  const asking = useRef(false);
+  const latest = useRef(workspace);
+  useEffect(() => {
+    latest.current = workspace;
+  });
+
+  const check = useCallback(async () => {
+    if (asking.current) return;
+    asking.current = true;
+    try {
+      const kept = await sessionOf(id);
+      setCookie((before) => before ?? kept);
+      const found = await readFit(latest.current.origin);
+      if (found.fit === "fits") {
+        const who = await readPerson(latest.current);
+        if (who !== "unknown") {
+          keepPerson(id, who);
+          if (!who) setCookie(null);
+        }
+      }
+      setRead(found);
+    } finally {
+      asking.current = false;
+    }
+  }, [id]);
+  const again = useCallback(() => void check(), [check]);
 
   useEffect(() => {
-    if (read !== undefined) return;
-    let left = false;
-    void readFit(origin).then((found) => left || setRead(found));
-    return () => {
-      left = true;
-    };
-  }, [read, origin]);
+    again();
+    const seen = AppState.addEventListener("change", (state) => {
+      if (state === "active") again();
+    });
+    return () => seen.remove();
+  }, [again]);
 
-  if (read === undefined)
+  const leave = useCallback(async () => {
+    await signOut(latest.current);
+    setCookie(null);
+    keepPerson(id, null);
+  }, [id]);
+
+  const misfit = read?.fit === "serverTooOld" || read?.fit === "appTooOld";
+  if (cookie && person && !misfit)
     return (
-      <Text accessibilityLiveRegion="polite" tone="ink-2">
-        {t("desktop.setup.connecting")}
-      </Text>
+      <SessionProvider
+        workspace={workspace}
+        person={person}
+        cookie={cookie}
+        onLost={again}
+        onSignOut={leave}
+      >
+        {children}
+      </SessionProvider>
     );
+  if (!read)
+    return (
+      <StartPage>
+        <Text accessibilityLiveRegion="polite" tone="ink-2">
+          {t("desktop.setup.connecting")}
+        </Text>
+      </StartPage>
+    );
+  const retry = () => {
+    setRead(undefined);
+    again();
+  };
+  return (
+    <StartPage>
+      {read.fit === "fits" ? (
+        <>
+          <SignIn
+            workspace={workspace}
+            onSignedIn={() => {
+              setCookie(undefined);
+              retry();
+            }}
+          />
+          <View className="gap-3">
+            <Another />
+            <Button
+              testID="remove"
+              size="lg"
+              variant="quietDanger"
+              onPress={() => void removeWorkspace(id)}
+            >
+              {t("phone.start.remove")}
+            </Button>
+          </View>
+        </>
+      ) : (
+        <Unfit read={read} host={hostOf(workspace.origin)} onRetry={retry} />
+      )}
+    </StartPage>
+  );
+}
+
+/** Why the workspace does not open here, and what changes that. */
+function Unfit({ read, host, onRetry }: { read: Read; host: string; onRetry: () => void }) {
+  const { t } = useTranslation();
   const { fit, way } = read;
-  if (fit === "fits") return <Account workspace={workspace} onLost={() => setRead(undefined)} />;
+  if (fit === "fits") return null;
   const said = {
     unreachable: {
       title: t("desktop.setup.offlineTitle"),
@@ -170,7 +263,7 @@ function Opened({ workspace }: { workspace: Workspace }) {
         </Text>
       </View>
       <View className="gap-3">
-        <Button testID="retry" variant="primary" size="lg" onPress={() => setRead(undefined)}>
+        <Button testID="retry" variant="primary" size="lg" onPress={onRetry}>
           {t("desktop.setup.retry")}
         </Button>
         <Another />
@@ -187,81 +280,6 @@ const Another = () => {
     </Button>
   );
 };
-
-/** Who is signed in here, or the ways to sign in. */
-function Account({ workspace, onLost }: { workspace: Workspace; onLost: () => void }) {
-  const { t } = useTranslation();
-  const [person, setPerson] = useState<Person | null>();
-  const host = hostOf(workspace.origin);
-
-  useEffect(() => {
-    if (person !== undefined) return;
-    let left = false;
-    const look = async () => {
-      const found = await readPerson(workspace);
-      if (left) return;
-      if (found === "unknown") onLost();
-      else setPerson(found);
-    };
-    void look();
-    return () => {
-      left = true;
-    };
-  }, [person, workspace, onLost]);
-  // Closed on another device meanwhile: seen as soon as the person comes back to the app.
-  useEffect(() => {
-    const seen = AppState.addEventListener("change", (state) => {
-      if (state === "active") setPerson((known) => (known ? undefined : known));
-    });
-    return () => seen.remove();
-  }, []);
-
-  if (person === undefined)
-    return (
-      <Text accessibilityLiveRegion="polite" tone="ink-2">
-        {t("desktop.setup.connecting")}
-      </Text>
-    );
-  if (person === null)
-    return (
-      <>
-        <SignIn workspace={workspace} onSignedIn={() => setPerson(undefined)} />
-        <View className="gap-3">
-          <Another />
-          <Button
-            testID="remove"
-            size="lg"
-            variant="quietDanger"
-            onPress={() => void removeWorkspace(workspace.id)}
-          >
-            {t("phone.start.remove")}
-          </Button>
-        </View>
-      </>
-    );
-  return (
-    <>
-      <View className="gap-2">
-        <Text testID="signed-in" accessibilityRole="header" size="large">
-          {t("phone.start.signedIn", { name: person.name })}
-        </Text>
-        <Text tone="ink-2">{t("phone.start.connected", { host })}</Text>
-      </View>
-      <LockSwitch />
-      <View className="gap-3">
-        <Another />
-        <Button
-          testID="sign-out"
-          size="lg"
-          variant="quietDanger"
-          onPress={() => void signOut(workspace).then(() => setPerson(null))}
-        >
-          {t("auth.signOut")}
-        </Button>
-      </View>
-    </>
-  );
-}
 
 /** The workspaces this phone knows, each opened with a press. */
 function Known({ all }: { all: readonly Workspace[] }) {

@@ -1,4 +1,5 @@
 import { PHONE_CLIENT_ID } from "@novogent/api/schemas/access";
+import { APP_ORIGIN } from "@novogent/api/schemas/live-socket";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { cookieAfter } from "@novogent/core/cookies";
 import type { Pairing } from "@novogent/core/pairing-link";
@@ -12,6 +13,8 @@ import {
   forgetSession,
   keepSession,
   openWorkspace,
+  type Person,
+  personSchema,
   sessionOf,
   type Workspace,
 } from "@/lib/workspaces";
@@ -38,7 +41,7 @@ async function ask(origin: string, path: string, cookie = "", body?: object): Pr
     method: body ? "POST" : "GET",
     headers: {
       // The app has no web origin; the server trusts its scheme instead.
-      "expo-origin": "novogent://",
+      "expo-origin": APP_ORIGIN,
       // The person knows this phone by it in the list of devices.
       "user-agent": `Novogent/${NOVOGENT_VERSION} (${SYSTEM})`,
       ...(cookie ? { cookie } : {}),
@@ -58,8 +61,7 @@ async function ask(origin: string, path: string, cookie = "", body?: object): Pr
   };
 }
 
-const personSchema = z.object({ user: z.object({ name: z.string(), email: z.string() }) });
-export type Person = z.infer<typeof personSchema>["user"];
+const signedInSchema = z.object({ user: personSchema });
 
 /**
  * Who is signed in to the workspace: a person, nobody, or unknown while its server does not answer.
@@ -71,7 +73,7 @@ export async function readPerson({ id, origin }: Workspace): Promise<Person | nu
   try {
     const answer = await ask(origin, "/get-session", cookie);
     if (!answer.ok) return "unknown";
-    const found = personSchema.safeParse(answer.body);
+    const found = signedInSchema.safeParse(answer.body);
     if (!found.success) {
       await forgetSession(id);
       return null;

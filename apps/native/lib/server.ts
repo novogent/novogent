@@ -14,25 +14,31 @@ export type Found =
   | { ok: true; origin: string }
   | { ok: false; problem: "unreachable" | "notNovogent" };
 
-/** A client of the server at `origin`; `onAnswer` hears that something there answered at all. */
-function clientOf(origin: string, onAnswer?: () => void): AppRouterClient {
-  return createORPCClient(
-    new RPCLink({
-      url: `${origin}/rpc`,
-      async fetch(request, init) {
-        const response = await expoFetch(request.url, {
-          ...init,
-          body: await request.blob(),
-          headers: request.headers,
-          method: request.method,
-          signal: request.signal,
-          credentials: "omit",
-        });
-        onAnswer?.();
-        return response;
-      },
-    }),
-  );
+type Answer = Awaited<ReturnType<typeof expoFetch>>;
+
+/** Sends calls to the server at `origin`; `onAnswer` hears every answer, whatever it says. */
+export function requestLink(
+  origin: string,
+  options: { headers?: () => Record<string, string>; onAnswer?: (answer: Answer) => void } = {},
+) {
+  return new RPCLink({
+    url: `${origin}/rpc`,
+    async fetch(request, init) {
+      const headers = new Headers(request.headers);
+      for (const [name, value] of Object.entries(options.headers?.() ?? {}))
+        headers.set(name, value);
+      const response = await expoFetch(request.url, {
+        ...init,
+        body: await request.blob(),
+        headers,
+        method: request.method,
+        signal: request.signal,
+        credentials: "omit",
+      });
+      options.onAnswer?.(response);
+      return response;
+    },
+  });
 }
 
 /** What every Novogent has told a stranger since its first release, the versions apart. */
@@ -44,7 +50,9 @@ async function ask(origin: string) {
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), PROBE_TIMEOUT_MS);
   try {
-    const client = clientOf(origin, () => (answered = true));
+    const client: AppRouterClient = createORPCClient(
+      requestLink(origin, { onAnswer: () => (answered = true) }),
+    );
     const told = novogentSchema.safeParse(
       await client.access.status(undefined, { signal: abort.signal }),
     );

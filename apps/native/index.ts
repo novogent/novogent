@@ -19,7 +19,9 @@ async function load(): Promise<boolean> {
   if (!(await setDirection(deviceLanguage()))) return false;
   const screens: { default?: unknown }[] = [
     await import("@/app/_layout"),
-    await import("@/app/index"),
+    await import("@/app/(app)/_layout"),
+    await import("@/app/(app)/(tabs)/_layout"),
+    await import("@/app/(app)/(tabs)/index"),
   ];
   await Promise.all([loadWords(), loadFonts()]);
   return screens.every((screen) => screen.default !== undefined);
