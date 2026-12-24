@@ -32,7 +32,8 @@ export type RasterShape =
   | { kind: "outline"; outline: Outline; from: number; to: number };
 
 export interface RasterLayer {
-  color: Rgb;
+  /** Null cuts the shapes out of the layers below, for a template image that has no second colour. */
+  color: Rgb | null;
   shapes: RasterShape[];
 }
 
@@ -138,11 +139,14 @@ function inside(shape: RasterShape, x: number, y: number): boolean {
 
 const SAMPLES = 4;
 
-/** Paints the layers back to front into a `size` square with 4x4 supersampling. */
-export function rasterize(size: number, layers: RasterLayer[]): Bitmap {
-  const data = new Uint8Array(size * size * 4);
+/**
+ * Paints the layers back to front with 4x4 supersampling into a `size` square, or into a picture
+ * `width` pixels wide whose unit stays its height.
+ */
+export function rasterize(size: number, layers: RasterLayer[], width = size): Bitmap {
+  const data = new Uint8Array(width * size * 4);
   for (let py = 0; py < size; py++) {
-    for (let px = 0; px < size; px++) {
+    for (let px = 0; px < width; px++) {
       let r = 0;
       let g = 0;
       let b = 0;
@@ -158,18 +162,27 @@ export function rasterize(size: number, layers: RasterLayer[]): Bitmap {
         }
         const coverage = hits / (SAMPLES * SAMPLES);
         if (coverage === 0) continue;
+        if (layer.color === null) {
+          [r, g, b, a] = [r, g, b, a].map((v) => v * (1 - coverage)) as [
+            number,
+            number,
+            number,
+            number,
+          ];
+          continue;
+        }
         // Premultiplied "source over".
         r = layer.color[0] * coverage + r * (1 - coverage);
         g = layer.color[1] * coverage + g * (1 - coverage);
         b = layer.color[2] * coverage + b * (1 - coverage);
         a = 255 * coverage + a * (1 - coverage);
       }
-      const at = (py * size + px) * 4;
+      const at = (py * width + px) * 4;
       data[at] = Math.round(b);
       data[at + 1] = Math.round(g);
       data[at + 2] = Math.round(r);
       data[at + 3] = Math.round(a);
     }
   }
-  return { width: size, height: size, data };
+  return { width, height: size, data };
 }

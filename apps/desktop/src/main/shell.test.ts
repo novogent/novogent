@@ -44,7 +44,7 @@ import {
 } from "./icon.ts";
 import { menuTemplate, type MenuActions, type MenuCompany } from "./menu.ts";
 import { probeServer } from "./probe.ts";
-import { besideBounds, onScreen, settingsStore } from "./state.ts";
+import { besideBounds, onScreen, panelBounds, settingsStore } from "./state.ts";
 import { createStrings, startLanguage } from "./strings.ts";
 import {
   menuPointSchema,
@@ -52,7 +52,16 @@ import {
   TITLE_BAR_HEIGHT,
   titleBarOptions,
 } from "./title-bar.ts";
-import { TRAY_BOTS, trayCount, trayTemplate, trayTooltip, type TrayActions } from "./tray-menu.ts";
+import {
+  macKeys,
+  TRAY_BOTS,
+  trayCount,
+  trayPanelState,
+  trayTemplate,
+  trayTooltip,
+  type TrayActions,
+} from "./tray-menu.ts";
+import { TrayPictures } from "./tray-pictures.ts";
 
 const noop = () => undefined;
 const actions: MenuActions = {
@@ -262,8 +271,88 @@ test("a command of a Bot on this computer can be ended from the tray, also behin
   }
   assert.equal(stopped, 2);
   assert.match(trayTooltip([], t, "Novogent", 1), /^1 command/);
-  assert.notDeepEqual(templateIcon(16, true).data, templateIcon(16).data);
+  assert.notDeepEqual(templateIcon(18, 0, true).data, templateIcon(18).data);
   assert.notDeepEqual(trayIcon(16, 0, true).data, trayIcon(16, 0).data);
+});
+
+test("the menu bar's panel lists the same Bots with their faces, and nobody while locked", async () => {
+  const strings = await createStrings("en");
+  const { avatar: _unknown, ...ada } = attentionSchema.parse({
+    waiting: [{ ...item(ADA, "Ada", "Wants your OK"), hue: 40, avatar: { shape: "from-later" } }],
+    unread: [],
+    quickChat: null,
+  }).waiting[0]!;
+  assert.equal(_unknown, null, "a look this app does not know leaves the Bot in the count");
+  const panel = (locked: boolean) =>
+    trayPanelState({
+      companies: [
+        {
+          id: ACME,
+          label: "Acme (acme.example.com)",
+          name: "Acme",
+          host: "acme.example.com",
+          hue: 95,
+          colour: null,
+          logo: null,
+          attention: {
+            waiting: [ada],
+            unread: [item(BORA, "Bora", "Done")],
+            quickChat: { id: MAIN, name: "Neo" },
+          },
+        },
+      ],
+      front: ACME,
+      strings,
+      quickChatAccelerator: "CommandOrControl+Shift+Space",
+      locked,
+      working: 1,
+      computer: true,
+      picture: () => null,
+    });
+  const open = panel(false);
+  assert.equal(open.strings.title, "2 Bots need you");
+  assert.deepEqual(open.quickChat, { label: "Chat with Neo", keys: "⇧⌘Space" });
+  assert.deepEqual(
+    open.workspaces[0]?.bots.map(({ name, waiting, hue }) => [name, waiting, hue]),
+    [
+      ["Ada", true, 40],
+      ["Bora", false, null],
+    ],
+  );
+  const locked = JSON.stringify(panel(true));
+  for (const name of ["Ada", "Bora", "Acme", "Neo"]) assert.ok(!locked.includes(name), name);
+  assert.match(locked, /1 command/, "what runs here can be ended behind the lock");
+  assert.equal(macKeys("CommandOrControl+Alt+Shift+Space"), "⌥⇧⌘Space");
+});
+
+test("the panel stands under its icon, inside the screen", () => {
+  const area = { x: 0, y: 30, width: 1440, height: 870 };
+  const icon = { x: 700, y: 0, width: 40, height: 30 };
+  assert.deepEqual(panelBounds(icon, 300, area), { x: 550, y: 36, width: 340, height: 300 });
+  const edge = panelBounds({ ...icon, x: 1400 }, 5000, area);
+  assert.equal(edge.x + edge.width, 1434);
+  assert.equal(edge.y + edge.height, 894);
+});
+
+test("a Bot's picture is read once, and only a picture", async () => {
+  const asked: string[] = [];
+  let arrived = 0;
+  const pictures = new TrayPictures(
+    (_workspace, path) => {
+      asked.push(path);
+      const type = path.includes("page") ? "text/html" : "image/png";
+      return Promise.resolve(new Response("x", { headers: { "content-type": type } }));
+    },
+    () => (arrived += 1),
+  );
+  for (const path of ["/bot-images/a?v=1", "/bot-images/page?v=1"]) {
+    assert.equal(pictures.of(ACME, path), null);
+    assert.equal(pictures.of(ACME, path), null);
+  }
+  await new Promise((done) => setImmediate(done));
+  assert.equal(pictures.of(ACME, "/bot-images/a?v=1"), "data:image/png;base64,eA==");
+  assert.equal(pictures.of(ACME, "/bot-images/page?v=1"), null);
+  assert.deepEqual([asked.length, arrived], [2, 1]);
 });
 
 test("the chat windows open chats and nothing else", () => {
@@ -718,6 +807,9 @@ test("the mark's eyes are cut out of its body", () => {
   const template = templateIcon(64);
   assert.equal(pixel(template, 32, 50)[3], 255, "the body is opaque");
   assert.equal(pixel(template, 23, 35)[3], 0, "the eye is clear for the system's tint");
+  const [one, two] = [templateIcon(18, 2), templateIcon(36, 2)];
+  assert.ok(one.width > one.height, "a count stands beside the mark");
+  assert.deepEqual([two.width, two.height], [one.width * 2, 36], "both scales are one size");
 });
 
 test("a wake reaches the page only in one of its two shapes", () => {

@@ -51,40 +51,102 @@ const BLACK: Rgb = [0, 0, 0];
 /** `--ng-danger` in light mode: badges read the same on light and dark bars. */
 const BADGE = oklchToRgb(0.57, 0.2, 27);
 
-/** Seven segments per digit, plus "+": legible at 16 pixels, drawn as capsules. */
-const SEGMENTS: Record<string, [number, number, number, number][]> = (() => {
-  const s = {
-    a: [0, 0, 1, 0],
-    b: [1, 0, 1, 0.5],
-    c: [1, 0.5, 1, 1],
-    d: [0, 1, 1, 1],
-    e: [0, 0.5, 0, 1],
-    f: [0, 0, 0, 0.5],
-    g: [0, 0.5, 1, 0.5],
-  } as const;
-  const digits: Record<string, string> = {
-    "0": "abcdef",
-    "1": "bc",
-    "2": "abged",
-    "3": "abgcd",
-    "4": "fgbc",
-    "5": "afgcd",
-    "6": "afgedc",
-    "7": "abc",
-    "8": "abcdefg",
-    "9": "abcdfg",
-  };
-  const table: Record<string, [number, number, number, number][]> = {
-    "+": [
-      [0, 0.5, 1, 0.5],
-      [0.5, 0.2, 0.5, 0.8],
+type Stroke = readonly (readonly [number, number])[];
+
+/** An arc about (`cx`, `cy`) in steps of 15 degrees, clockwise from the right as y points down. */
+function arc(cx: number, cy: number, r: number, from: number, to: number): Stroke {
+  const steps = Math.ceil(Math.abs(to - from) / 15);
+  return Array.from({ length: steps + 1 }, (_, index) => {
+    const turn = ((from + ((to - from) * index) / steps) * Math.PI) / 180;
+    return [cx + r * Math.cos(turn), cy + r * Math.sin(turn)] as const;
+  });
+}
+
+/** Digits as pen strokes in a box `GLYPH_WIDTH` wide and 1 high, round like the app's own type. */
+const GLYPH_WIDTH = 0.6;
+const GLYPHS: Record<string, readonly Stroke[]> = {
+  "0": [[...arc(0.3, 0.3, 0.3, 180, 360), ...arc(0.3, 0.7, 0.3, 0, 180), [0, 0.3]]],
+  "1": [
+    [
+      [0.1, 0.2],
+      [0.36, 0],
+      [0.36, 1],
     ],
-  };
-  for (const [digit, names] of Object.entries(digits)) {
-    table[digit] = [...names].map((name) => [...s[name as keyof typeof s]]);
-  }
-  return table;
-})();
+  ],
+  "2": [[...arc(0.3, 0.29, 0.29, 190, 395), [0.02, 1], [0.6, 1]]],
+  "3": [arc(0.29, 0.25, 0.25, 205, 450), arc(0.29, 0.73, 0.28, -90, 155)],
+  "4": [
+    [
+      [0.46, 1],
+      [0.46, 0],
+      [0, 0.7],
+      [0.62, 0.7],
+    ],
+  ],
+  "5": [[[0.55, 0], [0.1, 0], [0.05, 0.46], ...arc(0.28, 0.69, 0.31, -130, 145)]],
+  "6": [
+    arc(0.3, 0.7, 0.3, 0, 360),
+    [
+      [0.03, 0.57],
+      [0.4, 0],
+    ],
+  ],
+  "7": [
+    [
+      [0, 0],
+      [0.6, 0],
+      [0.2, 1],
+    ],
+  ],
+  "8": [arc(0.3, 0.24, 0.24, 0, 360), arc(0.3, 0.72, 0.28, 0, 360)],
+  "9": [
+    arc(0.3, 0.3, 0.3, 0, 360),
+    [
+      [0.57, 0.43],
+      [0.2, 1],
+    ],
+  ],
+  "+": [
+    [
+      [0.02, 0.5],
+      [0.58, 0.5],
+    ],
+    [
+      [0.3, 0.22],
+      [0.3, 0.78],
+    ],
+  ],
+};
+const GLYPH_GAP = 0.24;
+
+/** How wide `label` stands at `height`. */
+const labelWidth = (label: string, height: number): number =>
+  height * (label.length * GLYPH_WIDTH + (label.length - 1) * GLYPH_GAP);
+
+/** `label` centred at (cx, cy), `height` high, as capsules of `weight` of that height. */
+function labelShapes(
+  label: string,
+  cx: number,
+  cy: number,
+  height: number,
+  weight: number,
+): RasterShape[] {
+  const left = cx - labelWidth(label, height) / 2;
+  const top = cy - height / 2;
+  return [...label].flatMap((char, index) => {
+    const x = left + index * height * (GLYPH_WIDTH + GLYPH_GAP);
+    return (GLYPHS[char] ?? []).flatMap((stroke) =>
+      stroke.slice(1).map((to, at): RasterShape => ({
+        kind: "capsule",
+        ax: x + stroke[at]![0] * height,
+        ay: top + stroke[at]![1] * height,
+        bx: x + to[0] * height,
+        by: top + to[1] * height,
+        r: (weight * height) / 2,
+      })),
+    );
+  });
+}
 
 /** What the badge says: the count up to 9, then "9+". */
 export function countLabel(count: number): string {
@@ -93,29 +155,9 @@ export function countLabel(count: number): string {
 
 /** A red badge with `label` in white, centred at (cx, cy) with radius r. */
 function badge(label: string, cx: number, cy: number, r: number): RasterLayer[] {
-  const height = r * 0.95;
-  const width = height * 0.55;
-  const gap = height * 0.22;
-  const stroke = height * 0.09;
-  const total = label.length * width + (label.length - 1) * gap;
-  const glyphs: RasterShape[] = [];
-  [...label].forEach((char, index) => {
-    const left = cx - total / 2 + index * (width + gap);
-    const top = cy - height / 2;
-    for (const [ax, ay, bx, by] of SEGMENTS[char] ?? []) {
-      glyphs.push({
-        kind: "capsule",
-        ax: left + ax * width,
-        ay: top + ay * height,
-        bx: left + bx * width,
-        by: top + by * height,
-        r: stroke,
-      });
-    }
-  });
   return [
     { color: BADGE, shapes: [{ kind: "circle", cx, cy, r }] },
-    { color: WHITE, shapes: glyphs },
+    { color: WHITE, shapes: labelShapes(label, cx, cy, r * 0.95, 0.18) },
   ];
 }
 
@@ -145,6 +187,9 @@ export function macIcon(size: number): Bitmap {
   return rasterize(size, onTile(100 / 1024, 924 / 1024, APP_ICON.inset));
 }
 
+/** The menu bar icon's height in points. */
+export const MENU_BAR_SIZE = 18;
+
 /** Where the tray's mark for a Bot at work on this computer stands, and the gap around it. */
 const WORK = { cx: 0.79, cy: 0.79, r: 0.17 };
 const WORK_GAP = 0.07;
@@ -164,14 +209,53 @@ export function trayIcon(size: number, count: number, working = false): Bitmap {
   return rasterize(size, layers);
 }
 
+/** The menu bar's pill beside the mark, in units of the icon's height. */
+const PILL = { top: 0.17, height: 0.72, gap: 0.12 };
+
+/** The rings around the antenna's ball while a Bot is at work on this computer. */
+const SIGNAL = { cx: 0.5, cy: 0.105, r: 0.2, turn: 22, stroke: 0.08 };
+
+const capsules = (stroke: Stroke, width: number): RasterShape[] =>
+  stroke.slice(1).map(([bx, by], at) => {
+    const [ax, ay] = stroke[at]!;
+    return { kind: "capsule", ax, ay, bx, by, r: width / 2 };
+  });
+
 /**
- * The macOS menu bar icon: the mark alone, black, for a template image the system tints. While a
- * Bot runs a command on this computer the mark is smaller and a dot stands beside its foot.
+ * The macOS menu bar icon, all of it one template image the system tints: the mark, a pill beside
+ * it with the count cut out while something waits, and signals from its antenna while a Bot runs
+ * a command on this computer.
  */
-export function templateIcon(size: number, working = false): Bitmap {
-  const { ink, ball } = markShapes(0, working ? 0.72 : 1);
-  const dot: RasterShape[] = working ? [{ kind: "circle", ...WORK }] : [];
-  return rasterize(size, [{ color: BLACK, shapes: [...ink, ...ball, ...dot] }]);
+export function templateIcon(size: number, count = 0, working = false): Bitmap {
+  const { ink, ball } = markShapes(0, 1);
+  const { cx, cy, r, turn, stroke } = SIGNAL;
+  const signals = working
+    ? [arc(cx, cy, r, -turn, turn), arc(cx, cy, r, 180 - turn, 180 + turn)].flatMap((side) =>
+        capsules(side, stroke),
+      )
+    : [];
+  const layers: RasterLayer[] = [{ color: BLACK, shapes: [...ink, ...ball, ...signals] }];
+  if (count <= 0) return rasterize(size, layers);
+  const label = countLabel(count);
+  const digits = PILL.height * 0.6;
+  const width = Math.max(PILL.height, labelWidth(label, digits) + PILL.height * 0.62);
+  const left = 1 + PILL.gap;
+  const [y, half] = [PILL.top + PILL.height / 2, PILL.height / 2];
+  layers.push(
+    {
+      color: BLACK,
+      shapes: [
+        { kind: "capsule", ax: left + half, ay: y, bx: left + width - half, by: y, r: half },
+      ],
+    },
+    { color: null, shapes: labelShapes(label, left + width / 2, y, digits, 0.2) },
+  );
+  // Whole points, so both scales of the image have the same size.
+  return rasterize(
+    size,
+    layers,
+    Math.ceil((left + width) * MENU_BAR_SIZE) * (size / MENU_BAR_SIZE),
+  );
 }
 
 /** The Windows taskbar overlay: the count alone, filling the small square. */

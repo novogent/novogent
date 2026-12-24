@@ -25,6 +25,7 @@ export default defineConfig([
   // Its own build: a sandboxed preload cannot require a shared chunk, so it must be one file.
   { ...node, entry: { preload: "src/preload/index.ts" } },
   { ...node, entry: { computer: "src/preload/computer.ts" } },
+  { ...node, entry: { tray: "src/preload/tray.ts" } },
   {
     ...page,
     entry: { setup: "src/setup/setup.ts" },
@@ -36,5 +37,11 @@ export default defineConfig([
     entry: { computer: "src/computer/computer.ts" },
     outDir: "dist/computer",
     copy: [{ from: "src/computer/index.html", to: "dist/computer" }],
+  },
+  {
+    ...page,
+    entry: { tray: "src/tray/tray.ts" },
+    outDir: "dist/tray",
+    copy: [{ from: "src/tray/index.html", to: "dist/tray" }],
   },
 ]);

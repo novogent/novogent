@@ -26,6 +26,8 @@ export interface Strings {
   setupStrings(): Record<string, string>;
   /** The same for the window about Bots on this computer. */
   computerStrings(): Record<string, string>;
+  /** The same for the menu bar's panel. */
+  trayStrings(): Record<string, string>;
 }
 
 export function isLanguage(value: unknown): value is Language {
@@ -55,6 +57,13 @@ export async function createStrings(language: Language): Promise<Strings> {
       createHereIntro: fixed("settings.workspaces.hint"),
     }),
     computerStrings: () => group("work"),
+    trayStrings: () => ({
+      open: fixed("desktop.tray.open"),
+      computer: fixed("desktop.tray.computer"),
+      stop: fixed("desktop.work.stop"),
+      unlock: fixed("desktop.lock.unlock"),
+      quit: fixed("desktop.menu.quit"),
+    }),
   };
 }
 

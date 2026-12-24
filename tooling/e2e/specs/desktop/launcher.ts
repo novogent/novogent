@@ -57,7 +57,13 @@ export function desktopLauncher(session: DesktopSession, configHome: string) {
       },
       timeout: 60_000,
     });
-    await app.evaluate(({ shell }) => {
+    await app.evaluate(({ shell, Tray }) => {
+      // Playwright cannot reach the menu bar. The app names what waits on its icon at every change.
+      const { setToolTip } = Tray.prototype;
+      Tray.prototype.setToolTip = function (this: Electron.Tray, text: string) {
+        Object.assign(globalThis, { novogentTray: this });
+        setToolTip.call(this, text);
+      };
       const opened: string[] = [];
       Object.assign(globalThis, { novogentOpened: opened });
       shell.openExternal = async (url: string) => {

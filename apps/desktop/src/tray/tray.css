@@ -1,0 +1,5 @@
+/* The menu bar's panel draws from the web app's tokens (packages/tokens). */
+@import "tailwindcss" source(none);
+@import "@novogent/tokens/tokens.css";
+@source "./index.html";
+@source "./tray.ts";

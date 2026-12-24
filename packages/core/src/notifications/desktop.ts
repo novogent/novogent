@@ -3,6 +3,7 @@
  * notes. The page works them out while it is loaded, and the app's main process while the company
  * has no page (apps/desktop/src/main/follower.ts), so both say the same things.
  */
+import type { Bot } from "@novogent/api/schemas/bots";
 import type { BotSpend, BudgetScope, BudgetState } from "@novogent/api/schemas/budget";
 import type { DecisionView } from "@novogent/api/schemas/company";
 import {
@@ -17,7 +18,7 @@ import { homeRosterRow, type RosterRow, type RosterSubtitle } from "../roster.ts
 import type { RosterWords } from "../roster-words.ts";
 import { noteText, type NoteTranslate } from "./notes.ts";
 
-export interface DesktopItem {
+export interface DesktopItem extends Pick<Bot, "hue" | "avatar" | "image"> {
   id: string;
   name: string;
   line: string;
@@ -93,6 +94,9 @@ export function desktopAttention(
     id: row.id,
     name: row.bot.name,
     line: lineOf(row.subtitle, choices, words, t),
+    hue: row.bot.hue,
+    avatar: row.bot.avatar,
+    image: row.bot.image,
   });
   const quick = homeRosterRow(rows, primaryId)?.bot;
   return {

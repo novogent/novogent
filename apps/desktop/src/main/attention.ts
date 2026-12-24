@@ -1,4 +1,4 @@
-import { BOT_NAME_MAX, botIdSchema } from "@novogent/api/schemas/bots";
+import { botAvatarSchema, BOT_NAME_MAX, botIdSchema } from "@novogent/api/schemas/bots";
 import { budgetScopeSchema } from "@novogent/api/schemas/budget";
 import { topicIdSchema } from "@novogent/api/schemas/topics";
 import type { Notification } from "electron";
@@ -23,7 +23,20 @@ const line = (max: number) =>
     });
 
 const botSchema = z.object({ id: botIdSchema, name: line(BOT_NAME_MAX).pipe(z.string().min(1)) });
-const itemSchema = botSchema.extend({ line: line(120), topic: topicIdSchema.nullish() });
+const itemSchema = botSchema.extend({
+  line: line(120),
+  topic: topicIdSchema.nullish(),
+  // Its face in the menu bar's panel. A server of another version may know looks this app does
+  // not; its Bot still counts and wears the drawing its id picks.
+  hue: z.number().int().min(0).max(359).nullish().catch(null),
+  avatar: botAvatarSchema.nullish().catch(null),
+  image: z
+    .string()
+    .max(300)
+    .regex(/^\/bot-images\/[\w~%-]+\?v=[\w.-]+$/)
+    .nullish()
+    .catch(null),
+});
 
 /**
  * What waits for the person, as the company's Novogent reports it from its roster: Bots that wait

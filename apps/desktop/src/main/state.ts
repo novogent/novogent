@@ -1,3 +1,4 @@
+import type { Rectangle } from "electron";
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
@@ -156,4 +157,20 @@ export function onScreen(
       Math.min(area.y + area.height, bounds.y + bounds.height) - Math.max(area.y, bounds.y);
     return width >= 120 && height >= 80;
   });
+}
+
+export const PANEL_WIDTH = 340;
+/** Between the menu bar and its panel, and between the panel and the screen's edges. */
+const PANEL_GAP = 6;
+
+/** Where the menu bar's panel stands: centred under the icon, inside its screen, no higher than fits. */
+export function panelBounds(icon: Rectangle, height: number, area: Rectangle): Rectangle {
+  const y = Math.max(icon.y + icon.height, area.y) + PANEL_GAP;
+  const x = Math.round(icon.x + icon.width / 2 - PANEL_WIDTH / 2);
+  return {
+    x: Math.max(area.x + PANEL_GAP, Math.min(x, area.x + area.width - PANEL_WIDTH - PANEL_GAP)),
+    y,
+    width: PANEL_WIDTH,
+    height: Math.min(height, area.y + area.height - y - PANEL_GAP),
+  };
 }

@@ -5,6 +5,7 @@
 import { directionOf } from "@novogent/i18n/languages";
 
 import type { ComputerRun, ComputerState, ComputerWorkspace } from "../shared/computer.ts";
+import { element, keepingFocus, make } from "../shared/page.ts";
 
 interface ComputerBridge {
   state(): Promise<ComputerState | null>;
@@ -21,23 +22,6 @@ declare global {
 
 /** How often "5 minutes ago" is written anew. */
 const TIMES_MS = 30_000;
-
-function element<T extends HTMLElement>(id: string, type: new () => T): T {
-  const found = document.getElementById(id);
-  if (!(found instanceof type)) throw new Error(`This window has no #${id}`);
-  return found;
-}
-
-function make<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  look: string,
-  ...children: (Node | string)[]
-): HTMLElementTagNameMap[K] {
-  const made = document.createElement(tag);
-  made.className = look;
-  made.append(...children);
-  return made;
-}
 
 /** How long ago, in the person's language and without a clock, so no time zone can be wrong. */
 function ago(at: number, language: string): string {
@@ -159,11 +143,8 @@ async function start(bridge: ComputerBridge): Promise<void> {
     );
   };
 
-  const draw = () => {
-    if (!state) return;
+  const paint = (state: ComputerState) => {
     const { language } = state;
-    const held = document.activeElement;
-    const key = held instanceof HTMLElement ? held.dataset.key : undefined;
     document.documentElement.lang = language;
     document.documentElement.dir = directionOf(language);
     document.title = t("title");
@@ -180,10 +161,10 @@ async function start(bridge: ComputerBridge): Promise<void> {
         : [make("li", "px-4 py-3 text-subhead text-ink-2", t("nothing"))]),
     );
     page.hidden = false;
-    // The rows are new; the keyboard stays on the switch or the command it was on.
-    if (key !== undefined)
-      for (const each of page.querySelectorAll<HTMLElement>("[data-key]"))
-        if (each.dataset.key === key) each.focus();
+  };
+  const draw = () => {
+    const shown = state;
+    if (shown) keepingFocus(page, () => paint(shown));
   };
 
   const refresh = async () => {

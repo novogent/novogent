@@ -123,6 +123,7 @@ import {
   appIcon,
   badgeIcon,
   FRAME_GROUND,
+  MENU_BAR_SIZE,
   templateIcon,
   trayIcon,
   windowBackground,
@@ -165,7 +166,16 @@ import {
 } from "./state.ts";
 import { createStrings, isLanguage, startLanguage, type Strings } from "./strings.ts";
 import { menuPointSchema, titleBarOptions } from "./title-bar.ts";
-import { trayCount, trayTemplate, trayTooltip, type TrayCompany } from "./tray-menu.ts";
+import {
+  trayCount,
+  trayPanelState,
+  trayTemplate,
+  trayTooltip,
+  type TrayActions,
+  type TrayCompany,
+} from "./tray-menu.ts";
+import { TrayPanel } from "./tray-panel.ts";
+import { TrayPictures } from "./tray-pictures.ts";
 import { AppUpdates, updateOffered } from "./updates.ts";
 
 const APP_ID = manifest.build.appId;
@@ -214,6 +224,8 @@ let tray: Tray | null = null;
 /** The count the tray's image shows. Linux's tray logs a GTK warning for every new image. */
 let trayShows = 0;
 let trayWorks = false;
+/** What the menu bar icon opens on a Mac; elsewhere the tray has its menu. */
+let trayPanel: TrayPanel | null = null;
 /** Bots' work on this computer, once the menus stand. */
 let devices: Devices | null = null;
 let quitting = false;
@@ -405,8 +417,8 @@ function image(draw: (size: number) => Bitmap, size: number): NativeImage {
   const two = draw(size * 2);
   const bytes = ({ data }: Bitmap) => Buffer.from(data.buffer, data.byteOffset, data.byteLength);
   const result = nativeImage.createFromBitmap(bytes(one), {
-    width: size,
-    height: size,
+    width: one.width,
+    height: one.height,
     scaleFactor: 1,
   });
   result.addRepresentation({
@@ -662,6 +674,7 @@ const covered = new Set<BrowserWindow>();
 
 /** Takes a window from the screen, out of full screen first: a Mac would leave its space black. */
 function cover(window: BrowserWindow): void {
+  if (trayPanel?.is(window)) return;
   covered.add(window);
   const slot = slotOf(window.webContents);
   const hide = () => {
@@ -729,6 +742,8 @@ const lock = new AppLock({
   after: () => settings.read().lockAfter ?? null,
   verify: verifyPerson,
   hide: () => {
+    trayPanel?.close();
+    trayPictures.clear();
     for (const window of BrowserWindow.getAllWindows())
       if (window.isVisible() || window.isMinimized()) cover(window);
     for (const notes of companyNotes.values()) notes.clear();
@@ -2181,7 +2196,7 @@ function showMenus(): void {
 
 function trayImage(count: number, working: boolean): NativeImage {
   if (isMac) {
-    const template = image((size) => templateIcon(size, working), 16);
+    const template = image((size) => templateIcon(size, count, working), MENU_BAR_SIZE);
     template.setTemplateImage(true);
     return template;
   }
@@ -2196,6 +2211,103 @@ const trayCompanies = (): TrayCompany[] =>
     attention: attentionOf(company.id),
   }));
 
+const trayActions = (): TrayActions => ({
+  openBot: (companyId, botId, topic) => {
+    const server = companyOf(companyId)?.server;
+    if (server) openFromAttention(companyId, server, botChatPath(botId, topic));
+  },
+  open: (companyId) => {
+    if (!companyId) return present(frontSlot());
+    const company = companyOf(companyId);
+    if (company) present(slots.get(companyId) ?? openCompany(company, false));
+  },
+  quickChat,
+  computer: devices?.any ? () => devices?.open() : null,
+  stopWork: () => devices?.stopEverything(),
+  unlock: behindLock(() => present(frontSlot())),
+  quit: () => app.quit(),
+});
+
+function trayMenu(): Menu {
+  const list = trayCompanies();
+  const actions = trayActions();
+  return Menu.buildFromTemplate(
+    trayTemplate({
+      companies: list,
+      front: frontCompany(settings.read())?.id ?? null,
+      t: strings.t,
+      quickChatAccelerator: QUICK_CHAT,
+      locked: lock.locked,
+      working: devices?.working ?? 0,
+      actions: {
+        ...actions,
+        openBot: (companyId, botId, topic) => {
+          const listed = list.find((company) => company.id === companyId);
+          if (listed?.attention === attentionOf(companyId))
+            actions.openBot(companyId, botId, topic);
+        },
+      },
+    }),
+  );
+}
+
+const trayPictures = new TrayPictures(
+  (id, path) => {
+    const server = companyOf(id)?.server;
+    return server ? session.fromPartition(partitionOf(id)).fetch(new URL(path, server).href) : null;
+  },
+  () => trayPanel?.tell(),
+);
+
+const createTrayPanel = (icon: Tray): TrayPanel =>
+  new TrayPanel({
+    directory: __dirname,
+    background: () => windowBackground(nativeTheme.shouldUseDarkColors),
+    icon: () => icon.getBounds(),
+    restAfter: REST_AFTER_MS,
+    state: () =>
+      trayPanelState({
+        companies: companies().map((company) => {
+          const look = looks.get(company.id);
+          const host = hostOf(company.server);
+          const name = pageText(look?.name ?? "").trim() || host;
+          return {
+            id: company.id,
+            label: labelOf(company),
+            attention: attentionOf(company.id),
+            name,
+            // A page picks its name freely, so among several the host always stands beside it.
+            host: name !== host && companies().length > 1 ? host : null,
+            hue: look?.hue ?? null,
+            colour: look?.colour ?? null,
+            logo: look?.logo ?? null,
+          };
+        }),
+        front: frontCompany(settings.read())?.id ?? null,
+        strings,
+        quickChatAccelerator: QUICK_CHAT,
+        locked: lock.locked,
+        working: devices?.working ?? 0,
+        computer: devices?.any === true,
+        picture: (id, image) => trayPictures.of(id, image),
+      }),
+    press: (press) => {
+      const actions = trayActions();
+      if (press.kind === "stop-work") return actions.stopWork();
+      if (press.kind === "quit") return actions.quit();
+      if (press.kind === "unlock") return actions.unlock();
+      if (lock.locked) return;
+      if (press.kind === "open") return actions.open(press.workspace);
+      if (press.kind === "quick-chat") return actions.quickChat();
+      if (press.kind === "computer") return actions.computer?.();
+      if (press.kind !== "bot") return;
+      const { waiting, unread } = attentionOf(press.workspace);
+      const item = [...waiting, ...unread].find(({ id }) => id === press.bot);
+      if (item) actions.openBot(press.workspace, item.id, item.topic);
+      else actions.open(press.workspace);
+    },
+  });
+
 function showAttention(): void {
   const list = trayCompanies();
   const count = trayCount(list);
@@ -2205,42 +2317,10 @@ function showAttention(): void {
       tray.setImage(trayImage(count, working > 0));
     trayShows = count;
     trayWorks = working > 0;
-    if (isMac) tray.setTitle(count > 0 ? String(count) : "");
     tray.setToolTip(trayTooltip(list, strings.t, APP_NAME, working));
-    tray.setContextMenu(
-      Menu.buildFromTemplate(
-        trayTemplate({
-          companies: list,
-          front: frontCompany(settings.read())?.id ?? null,
-          t: strings.t,
-          quickChatAccelerator: QUICK_CHAT,
-          locked: lock.locked,
-          working,
-          actions: {
-            openBot: (companyId, botId, topic) => {
-              const server = companyOf(companyId)?.server;
-              if (
-                !server ||
-                list.find((company) => company.id === companyId)?.attention !==
-                  attentionOf(companyId)
-              )
-                return;
-              openFromAttention(companyId, server, botChatPath(botId, topic));
-            },
-            open: (companyId) => {
-              if (!companyId) return present(frontSlot());
-              const company = companyOf(companyId);
-              if (company) present(slots.get(companyId) ?? openCompany(company, false));
-            },
-            quickChat,
-            computer: devices?.any ? () => devices?.open() : null,
-            stopWork: () => devices?.stopEverything(),
-            unlock: behindLock(() => present(frontSlot())),
-            quit: () => app.quit(),
-          },
-        }),
-      ),
-    );
+    // A menu of its own would open on a Mac's click in place of the panel.
+    if (trayPanel) trayPanel.tell();
+    else tray.setContextMenu(trayMenu());
   }
   tellCompanies();
   if (isWindows) {
@@ -2283,12 +2363,21 @@ function tellCompanies(to?: Slot): void {
 function createTray(): void {
   tray = new Tray(trayImage(0, false));
   trayShows = 0;
-  // A Mac opens the menu on a click; elsewhere a click brings the window in front forward.
-  if (!isMac)
-    tray.on(
-      "click",
-      behindLock(() => present(frontSlot())),
-    );
+  if (isMac) {
+    const icon = tray;
+    trayPanel = createTrayPanel(icon);
+    icon.setIgnoreDoubleClickEvents(true);
+    icon.on("click", () => trayPanel?.toggle());
+    icon.on("right-click", () => {
+      trayPanel?.close();
+      icon.popUpContextMenu(trayMenu());
+    });
+    return;
+  }
+  tray.on(
+    "click",
+    behindLock(() => present(frontSlot())),
+  );
 }
 
 function handleLink(raw: string): void {

@@ -11,7 +11,7 @@ import { Scanner } from "@tailwindcss/oxide";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-for (const page of ["setup", "computer"]) {
+for (const page of ["setup", "computer", "tray"]) {
   const input = resolve(root, `src/${page}/${page}.css`);
   const output = resolve(root, `dist/${page}/${page}.css`);
   const compiler = await compile(readFileSync(input, "utf8"), {

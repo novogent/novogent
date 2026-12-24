@@ -141,6 +141,25 @@ function userDataDir(settings?: object): string {
   return directory;
 }
 
+const trayPanelShown = (app: ElectronApplication) =>
+  app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows().some(
+      (window) =>
+        window.webContents.getURL().startsWith("novogent-shell://tray") && window.isVisible(),
+    ),
+  );
+
+/** Opens the menu bar's panel on a Mac by the event a click on the icon sends (launcher.ts). */
+async function openTrayPanel(app: ElectronApplication): Promise<Page> {
+  await app.evaluate(() => {
+    (globalThis as { novogentTray?: Electron.Tray }).novogentTray?.emit("click");
+  });
+  await expect.poll(() => trayPanelShown(app)).toBe(true);
+  const panel = app.windows().find((page) => page.url().startsWith("novogent-shell://tray"));
+  if (!panel) throw new Error("The panel has no page");
+  return panel;
+}
+
 /** Exercise the shell's close and reopen path. Closing the last window quits Linux. */
 async function hideCompany(app: ElectronApplication, page: Page) {
   const handle = await app.browserWindow(page);
@@ -2742,8 +2761,23 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
         body: JSON.stringify(trayState(), null, 2),
         contentType: "application/json",
       });
+    } else if (process.platform === "darwin") {
+      const panel = await openTrayPanel(app);
+      const row = panel.getByRole("button", { name: "Ada Wants your OK" });
+      await expect(row).toBeVisible();
+      await expect(panel.getByRole("button", { name: /^North Coffee localhost:/ })).toBeVisible();
+      for (const colorScheme of ["light", "dark"] as const) {
+        await panel.emulateMedia({ colorScheme });
+        const found = await scanInPage(panel);
+        expect(found, describeViolations(found)).toEqual([]);
+      }
+      await row.click();
+      await expect(add.locator("body")).toHaveAttribute("data-opened", `/bots/${secondBotId}`);
+      await expect.poll(() => trayPanelShown(app)).toBe(false);
+      // Its page rests hidden for a while; the lists of windows below are the workspaces'.
+      await (await app.browserWindow(panel)).evaluate((window) => window.destroy());
     } else {
-      unreached(info, "tray-two-companies", "the tray is read over D-Bus on Linux only");
+      unreached(info, "tray-two-companies", "nothing reads the Windows tray's menu");
     }
 
     // The Window menu switches companies; the one picked comes in front of the menus.

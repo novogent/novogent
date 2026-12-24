@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Novogent</title>
+    <link rel="stylesheet" href="tray.css" />
+    <script type="module" src="tray.js"></script>
+  </head>
+  <body class="overflow-hidden">
+    <main id="page" class="flex h-dvh flex-col" hidden>
+      <header id="head" class="flex shrink-0 items-center gap-2.5 px-4 pt-4 pb-3">
+        <svg
+          id="mark"
+          viewBox="0 0 64 64"
+          aria-hidden="true"
+          class="size-6 shrink-0 text-ink"
+        ></svg>
+        <h1 id="title" class="min-w-0 flex-1 text-subhead font-medium text-pretty"></h1>
+      </header>
+      <div id="scroll" class="min-h-0 flex-1 overflow-y-auto">
+        <div id="list" class="space-y-2 px-2.5"></div>
+      </div>
+      <footer id="foot" class="shrink-0 space-y-1.5 px-2.5 pt-2.5 pb-2"></footer>
+    </main>
+  </body>
+</html>

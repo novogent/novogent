@@ -1,7 +1,8 @@
 import type { MenuItemConstructorOptions as Item } from "electron";
 
-import { attentionCount, attentionItems, type Attention } from "./attention.ts";
-import type { Translate } from "./strings.ts";
+import { attentionCount, attentionItems, type Attention, type AttentionItem } from "./attention.ts";
+import type { TrayPanelState, TrayWorkspace } from "../shared/tray.ts";
+import type { Strings, Translate } from "./strings.ts";
 
 /** How many Bots the tray lists by name, across companies, before it folds the rest into "N more". */
 export const TRAY_BOTS = 8;
@@ -30,6 +31,19 @@ export interface TrayActions {
 /** The Bots that need the person in every company: the tray icon's and the badge's number. */
 export function trayCount(companies: readonly TrayCompany[]): number {
   return companies.reduce((sum, company) => sum + attentionCount(company.attention), 0);
+}
+
+/** The Bots each company with news lists, `TRAY_BOTS` in all, and how many more wait there. */
+function listedBots<C extends TrayCompany>(
+  companies: readonly C[],
+): { company: C; bots: AttentionItem[]; more: number }[] {
+  let room = TRAY_BOTS;
+  return companies.map((company) => {
+    const items = attentionItems(company.attention);
+    const bots = items.slice(0, room);
+    room -= bots.length;
+    return { company, bots, more: items.length - bots.length };
+  });
 }
 
 /** The tray's hover text: what Bots run here and what waits, or the app's name for neither. */
@@ -93,14 +107,9 @@ export function trayTemplate(options: {
     ];
   const quickBot = companies.find((company) => company.id === front)?.attention.quickChat ?? null;
 
-  let room = TRAY_BOTS;
   const bots: Item[] = [];
-  for (const company of companies) {
-    const items = attentionItems(company.attention);
-    if (items.length === 0) continue;
-    const listed = items.slice(0, room);
-    room -= listed.length;
-    const rest = items.length - listed.length;
+  for (const { company, bots: listed, more: rest } of listedBots(companies)) {
+    if (listed.length + rest === 0) continue;
     if (several) bots.push({ id: `company:${company.id}`, label: company.label, enabled: false });
     for (const item of listed) {
       bots.push({
@@ -146,4 +155,79 @@ export function trayTemplate(options: {
     { type: "separator" },
     quit,
   ];
+}
+
+/** A company as the panel draws it: how its page says it looks, beside what waits there. */
+export interface PanelCompany extends TrayCompany, Omit<TrayWorkspace, "bots" | "more"> {}
+
+/** An accelerator as a Mac writes it: "CommandOrControl+Shift+Space" is "⇧⌘Space". */
+export function macKeys(accelerator: string): string {
+  const parts = accelerator.split("+");
+  const signs = { Control: "⌃", Alt: "⌥", Shift: "⇧", CommandOrControl: "⌘" };
+  const held = Object.entries(signs).flatMap(([name, sign]) => (parts.includes(name) ? sign : []));
+  return [...held, ...parts.filter((part) => !(part in signs))].join("");
+}
+
+/** What the menu bar's panel shows: the tray menu's content, with faces and the companies' tiles. */
+export function trayPanelState(options: {
+  companies: readonly PanelCompany[];
+  front: string | null;
+  strings: Strings;
+  quickChatAccelerator: string;
+  locked: boolean;
+  working: number;
+  computer: boolean;
+  /** A Bot's picture as a data URL, once it is read. */
+  picture: (company: string, image: string | null | undefined) => string | null;
+}): TrayPanelState {
+  const { companies, front, strings, locked, working } = options;
+  const { t } = strings;
+  const count = trayCount(companies);
+  const words: Record<string, string> = {
+    ...strings.trayStrings(),
+    title: count > 0 ? t("tray.count", { count }) : t("tray.nothing"),
+  };
+  const shared = {
+    language: strings.language,
+    strings: words,
+    locked,
+    working: working > 0 ? t("tray.working", { count: working }) : null,
+  };
+  if (locked) return { ...shared, workspaces: [], quickChat: null, computer: false };
+  const quickBot = companies.find((company) => company.id === front)?.attention.quickChat;
+  const workspaces = listedBots(companies).map(({ company, bots, more }): TrayWorkspace => {
+    if (more > 0) words[`more:${company.id}`] = t("tray.more", { count: more });
+    const waiting = new Set(company.attention.waiting.map((item) => item.id));
+    const { id, name, host, hue, colour, logo } = company;
+    return {
+      id,
+      name,
+      host,
+      hue,
+      colour,
+      logo,
+      more,
+      bots: bots.map((item) => ({
+        id: item.id,
+        name: item.name,
+        line: item.line,
+        waiting: waiting.has(item.id),
+        look: item.avatar ?? null,
+        hue: item.hue ?? null,
+        picture: options.picture(company.id, item.image),
+      })),
+    };
+  });
+  return {
+    ...shared,
+    workspaces,
+    quickChat:
+      front === null
+        ? null
+        : {
+            label: quickBot ? t("tray.quickChat", { name: quickBot.name }) : t("menu.quickChat"),
+            keys: macKeys(options.quickChatAccelerator),
+          },
+    computer: options.computer,
+  };
 }

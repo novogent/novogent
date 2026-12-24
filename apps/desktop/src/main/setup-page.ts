@@ -18,8 +18,8 @@ const filesOf = (host: string): Readonly<Record<string, string>> => ({
   [`/${host}.css`]: "text/css; charset=utf-8",
 });
 
-const POLICY =
-  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+const policyOf = (images: string) =>
+  `default-src 'none'; script-src 'self'; style-src 'self'; img-src ${images}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`;
 
 /** The privileges `protocol.registerSchemesAsPrivileged` takes for the scheme, before ready. */
 export const SETUP_PRIVILEGES = { standard: true, secure: true } as const;
@@ -28,9 +28,18 @@ export const SETUP_PRIVILEGES = { standard: true, secure: true } as const;
 export const serveSetupPage = (directory: string, on: Session): void =>
   servePage(directory, "setup", on);
 
-/** Serves one local page in `on`: its HTML, and the script and the styles named after its host. */
-export function servePage(directory: string, host: string, on: Session): void {
+/**
+ * Serves one local page in `on`: its HTML, and the script and the styles named after its host.
+ * `dataImages` lets it show pictures the main process hands it.
+ */
+export function servePage(
+  directory: string,
+  host: string,
+  on: Session,
+  { dataImages = false } = {},
+): void {
   const files = filesOf(host);
+  const policy = policyOf(dataImages ? "'self' data:" : "'self'");
   on.protocol.handle(SETUP_SCHEME, async (request) => {
     const url = new URL(request.url);
     const type = url.host === host ? files[url.pathname] : undefined;
@@ -39,7 +48,7 @@ export function servePage(directory: string, host: string, on: Session): void {
       : null;
     if (!type || !body) return new Response(null, { status: 404 });
     return new Response(new Uint8Array(body), {
-      headers: { "content-type": type, "content-security-policy": POLICY },
+      headers: { "content-type": type, "content-security-policy": policy },
     });
   });
 }
