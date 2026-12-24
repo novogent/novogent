@@ -2,6 +2,7 @@ import type { Loop } from "@novogent/api/schemas/chat";
 import { useTranslation } from "@novogent/i18n";
 import { useCallback } from "react";
 
+import { readableLine } from "../chat/markdown.ts";
 import {
   chatMarkdown,
   durationParts,
@@ -84,9 +85,11 @@ export function helperDoing(helper: Helper, { t, step }: ChatWords): string {
     const { words, detail } = step({ tool: helper.tool }, "running");
     return [words, helper.detail ?? detail].filter(Boolean).join(" · ");
   }
-  if (helper.status === "done") return helper.summary ?? t("chat.helpers.done");
+  // The answer is Markdown; its one line here is its words.
+  const said = helper.summary ? readableLine(helper.summary) : "";
+  if (helper.status === "done") return said || t("chat.helpers.done");
   if (helper.status === "stopped") return t("chat.helpers.stopped");
-  return [t("chat.helpers.failed"), helper.summary].filter(Boolean).join(" · ");
+  return [t("chat.helpers.failed"), said].filter(Boolean).join(" · ");
 }
 
 /** What a helper does now, or how it ended and how long it took. */
