@@ -2,6 +2,7 @@ import type { Topic } from "@novogent/api/schemas/topics";
 import {
   filteredLines,
   groupRosterRow,
+  PINNED_PLACE,
   rosterBlocks,
   type RosterBlock,
   type RosterLine,
@@ -29,6 +30,8 @@ import {
   House,
   Pencil,
   PencilLine,
+  Pin,
+  PinOff,
   Plus,
   Trash2,
 } from "lucide-react-native";
@@ -67,6 +70,7 @@ export function RosterList() {
       sections: layout.sections,
       looseAt: layout.looseAt,
       folded: layout.folded,
+      pinned: layout.pinned,
       selectedId,
       selectedGroup,
     }),
@@ -217,7 +221,7 @@ function BotLine({ row }: { row: RosterRow }) {
 /** What can be done with a Bot from the list; filing it opens the sections as a second list. */
 function BotMenu({ row, open, onClose }: { row: RosterRow; open: boolean; onClose: () => void }) {
   const { t } = useTranslation();
-  const { roster } = useShell();
+  const { roster, layout } = useShell();
   const sections = useSectionActions();
   const start = useStartTopic(row.id);
   const toast = useToast();
@@ -225,6 +229,7 @@ function BotMenu({ row, open, onClose }: { row: RosterRow; open: boolean; onClos
   const onHome = roster.primaryId === row.id;
   const here = roster.sections.find((section) => section.id === row.sectionId);
   const about = () => go(`/bots/${row.id}/about`);
+  const pinned = layout.pinned.includes(row.id);
   const actions: MenuAction[] = [];
   if (row.can.message) {
     actions.push({ label: t("topics.new"), icon: Plus, onPress: start });
@@ -237,6 +242,11 @@ function BotMenu({ row, open, onClose }: { row: RosterRow; open: boolean; onClos
           .catch(() => toast({ text: t("roster.home.failed") })),
     });
   }
+  actions.push({
+    label: t(pinned ? "roster.menu.unpin" : "roster.menu.pin"),
+    icon: pinned ? PinOff : Pin,
+    onPress: () => layout.setPinned(row.id, !pinned),
+  });
   if (row.can.manage) actions.push({ label: t("roster.menu.edit"), icon: Pencil, onPress: about });
   if (roster.canSort)
     actions.push(
@@ -298,7 +308,8 @@ function SectionHead({
   const actions = useSectionActions();
   const [menu, setMenu] = useState(false);
   const { section, folded, members, unread } = block;
-  const name = section?.name ?? t("sections.loose");
+  const pinned = block.id === PINNED_PLACE;
+  const name = section?.name ?? t(pinned ? "sections.pinned" : "sections.loose");
   const list: MenuAction[] = [];
   if (section && roster.canSort)
     list.push({
@@ -306,13 +317,14 @@ function SectionHead({
       icon: PencilLine,
       onPress: () => actions.startRename(section),
     });
-  if (up !== null)
+  // The pinned chats stay first.
+  if (!pinned && up !== null)
     list.push({
       label: t("sections.moveUp"),
       icon: ArrowUp,
       onPress: () => layout.move(block.id, up),
     });
-  if (down !== null)
+  if (!pinned && down !== null)
     list.push({
       label: t("sections.moveDown"),
       icon: ArrowDown,

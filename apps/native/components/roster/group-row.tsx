@@ -4,7 +4,7 @@ import type { BotFaceState } from "@novogent/tokens";
 import { useToast } from "@novogent/ui-native/components/toast";
 import { Menu } from "@novogent/ui-native/components/select";
 import { useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react-native";
+import { Pin, PinOff, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -67,12 +67,13 @@ export function GroupRow({
 }) {
   const { t } = useTranslation();
   const words = useRosterWords();
-  const { roster } = useShell();
+  const { roster, layout } = useShell();
   const { person, client } = useSession();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [asking, setAsking] = useState(false);
   const { group } = row;
+  const pinned = layout.pinned.includes(group.id);
   const members = group.members.map((member) => ({
     id: member.botId,
     handle: member.handle,
@@ -127,6 +128,8 @@ export function GroupRow({
         spoken={[group.name, line, time, row.unread ? t("groups.roster.unread") : null]
           .filter(Boolean)
           .join(", ")}
+        onLongPress={() => setAsking(true)}
+        menuLabel={t("sections.more", { name: group.name })}
         onPress={() => (group.closed ? setAsking(true) : go(`/groups/${group.id}`))}
       />
       <Menu
@@ -135,11 +138,20 @@ export function GroupRow({
         title={group.name}
         actions={[
           {
-            label: t("groups.roster.delete", { name: group.name }),
-            icon: Trash2,
-            danger: true,
-            onPress: () => void remove(),
+            label: t(pinned ? "roster.menu.unpin" : "roster.menu.pin"),
+            icon: pinned ? PinOff : Pin,
+            onPress: () => layout.setPinned(group.id, !pinned),
           },
+          ...(group.closed
+            ? [
+                {
+                  label: t("groups.roster.delete", { name: group.name }),
+                  icon: Trash2,
+                  danger: true,
+                  onPress: () => void remove(),
+                },
+              ]
+            : []),
         ]}
       />
     </>
