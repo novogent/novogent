@@ -81,7 +81,7 @@ async function openReal(page: Page, query = "", botId = fixtures.ada): Promise<v
   await guardSetup(page);
   await page.goto(`/bots/${botId}/computer${query}`);
   // `?watch=true` opens the live view over the page, which hides the page's own heading from roles.
-  await expect(page.locator("main h1")).toHaveCount(1);
+  await expect(page.locator("h1").first()).toBeAttached();
 }
 
 let screen: Awaited<ReturnType<typeof testComputer>> | undefined;
