@@ -14,7 +14,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
 
-import { GUIDE_SKILL, joinCompanySkills, keepGuide, writeCompanyFile } from "./company";
+import {
+  GUIDE_SKILL,
+  joinCompanySkills,
+  keepGuide,
+  noHermesSuggestions,
+  writeCompanyFile,
+} from "./company";
 import { HermesHub } from "./hub";
 import { CHOSEN_BOTS } from "./skill-files";
 
@@ -32,6 +38,32 @@ test("overlapping publications on one root leave the latest complete policy", as
       await readFile(join(home, "novogent", "operating-policy.md"), "utf8"),
       updates.at(-1),
     );
+  } finally {
+    await hub.close();
+  }
+});
+
+test("Hermes's own suggestions go off once, also where only the older one was off", async () => {
+  const hub = new HermesHub({
+    install: { bin: "/usr/bin/false", agentDir: "", home, version: "1.1.0" },
+  });
+  let config: Record<string, unknown> = { display: { prompt_suggestions: false } };
+  let writes = 0;
+  hub.api.request = async (method, _path, { body, schema }) => {
+    if (method === "PUT") {
+      writes += 1;
+      config = (body as { config: Record<string, unknown> }).config;
+    }
+    return schema.parse(method === "PUT" ? { ok: true } : config);
+  };
+  try {
+    await noHermesSuggestions(hub.api, "ada");
+    await noHermesSuggestions(hub.api, "ada");
+    assert.equal(writes, 1);
+    assert.deepEqual(config, {
+      display: { prompt_suggestions: false },
+      cron: { proactive: false },
+    });
   } finally {
     await hub.close();
   }

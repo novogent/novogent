@@ -118,23 +118,26 @@ export function refreshEveryPrompt(hub: HermesHub): Promise<string[]> {
 
 const suggestionsSchema = z.object({
   display: z.object({ prompt_suggestions: z.boolean().nullish() }).nullish(),
+  cron: z.object({ proactive: z.boolean().nullish() }).nullish(),
 });
 
 /**
- * Hermes predicts a person's next message after each of their turns (`display.prompt_suggestions`,
- * on by default since 1.0.7) for a composer to show as ghost text: one more request to the Bot's
- * model. Novogent's composer shows none, so the request is only spent; it stays off.
+ * Turns off what Hermes suggests by itself and Novogent has its own way for. After each turn Hermes
+ * predicts a person's next message (`display.prompt_suggestions`) with one more request to the Bot's
+ * model, for ghost text Novogent's composer does not show. It also tells a Bot to propose scheduled
+ * jobs with its own tool (`cron.proactive`, since 1.1.0), which makes no routine here: Novogent's
+ * guide says when a Bot suggests one.
  */
-export async function noPromptSuggestions(
+export async function noHermesSuggestions(
   api: Pick<HermesApi, "request">,
   profile: string,
 ): Promise<void> {
   assertProfileName(profile);
   const config = await api.request("GET", "/api/config", { profile, schema: suggestionsSchema });
-  if (config.display?.prompt_suggestions === false) return;
+  if (config.display?.prompt_suggestions === false && config.cron?.proactive === false) return;
   await api.request("PUT", "/api/config", {
     profile,
-    body: { config: { display: { prompt_suggestions: false } } },
+    body: { config: { display: { prompt_suggestions: false }, cron: { proactive: false } } },
     schema: z.object({ ok: z.literal(true) }),
   });
 }
@@ -214,9 +217,9 @@ export function keepEveryGuide(hub: HermesHub): Promise<string[]> {
   return forEveryBot(hub, (profile) => keepGuide(hub, profile));
 }
 
-/** Keeps every Bot's prompt suggestions off; returns the Bots it did not reach. */
-export function keepNoPromptSuggestions(hub: HermesHub): Promise<string[]> {
-  return forEveryBot(hub, (profile) => noPromptSuggestions(hub.api, profile));
+/** Keeps Hermes's own suggestions off for every Bot; returns the Bots it did not reach. */
+export function keepNoHermesSuggestions(hub: HermesHub): Promise<string[]> {
+  return forEveryBot(hub, (profile) => noHermesSuggestions(hub.api, profile));
 }
 
 /** Writes one approval mode to every Bot's Hermes setting; returns the Bots it did not reach. */

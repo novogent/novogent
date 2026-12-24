@@ -356,7 +356,7 @@ export async function atProfile(
       await company.setApprovalMode(hub.api, profile, action.approvalMode);
       await checkpoints.setFileSnapshots(hub.api, profile, action.fileSnapshots);
       await company.joinCompanySkills(hub, profile, action.reviewer, original?.name);
-      await company.noPromptSuggestions(hub.api, profile);
+      await company.noHermesSuggestions(hub.api, profile);
       await company.widenSkillIndex(hub, profile);
       await company.keepGuide(hub, profile);
       await profiles.refreshPromptsAfterSave(hub, profile);

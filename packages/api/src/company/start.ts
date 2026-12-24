@@ -190,14 +190,14 @@ export function startCompany(
           },
           (error: unknown) => options.log(`company: other programs' logins (${String(error)})`),
         );
-        // A Bot made outside Novogent, or before this default, would pay for suggestions unseen.
-        await company.keepNoPromptSuggestions(hub).then(
+        // A Bot made outside Novogent, or before this default, would still get Hermes's suggestions.
+        await company.keepNoHermesSuggestions(hub).then(
           (unreached) => {
             if (unreached.length > 0) {
-              options.log(`company: prompt suggestions still on for ${unreached.join(", ")}`);
+              options.log(`company: Hermes's suggestions still on for ${unreached.join(", ")}`);
             }
           },
-          (error: unknown) => options.log(`company: prompt suggestions (${String(error)})`),
+          (error: unknown) => options.log(`company: Hermes's suggestions (${String(error)})`),
         );
         // A Bot made outside Novogent reads 60 characters of each skill's description.
         await company.keepWideSkillIndex(hub).then(
