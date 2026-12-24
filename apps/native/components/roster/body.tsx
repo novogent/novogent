@@ -6,7 +6,7 @@ import {
   type RosterSuggestion,
   suggestionFor,
 } from "@novogent/core";
-import { useTodaysWork } from "@novogent/core/queries";
+import { useApi, useTodaysWork } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui-native/components/button";
 import { FilterPills } from "@novogent/ui-native/components/filter-pills";
@@ -15,6 +15,7 @@ import { Card } from "@novogent/ui-native/components/list";
 import { Pressable } from "@novogent/ui-native/components/pressable";
 import { EmptyState, ListSkeleton, LoadError } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck, Plus, X } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { View } from "react-native";
@@ -122,8 +123,8 @@ export function TodayWork() {
   );
 }
 
-/** How long the rows wait for the first list of groups, which would push them down later. */
-const GROUPS_WAIT_MS = 1000;
+/** How long the rows wait for the groups and today's work, which would push them down later. */
+const REST_WAIT_MS = 1000;
 
 /**
  * The roster in whatever state it is in: loading, what went wrong when nothing can be shown, the
@@ -132,16 +133,18 @@ const GROUPS_WAIT_MS = 1000;
 export function RosterBody() {
   const { t } = useTranslation();
   const { roster, groups } = useShell();
+  const { orpc } = useApi();
+  const board = useQuery({ ...orpc.board.list.queryOptions(), meta: { ownErrorState: true } });
   const [waited, setWaited] = useState(false);
   useEffect(() => {
-    const timer = setTimeout(() => setWaited(true), GROUPS_WAIT_MS);
+    const timer = setTimeout(() => setWaited(true), REST_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
   const problem =
     roster.status === "offline" || roster.status === "unreachable" ? roster.status : null;
   if (
     roster.status === "loading" ||
-    (roster.rows.length > 0 && groups.status === "loading" && !waited)
+    (roster.rows.length > 0 && (groups.status === "loading" || board.isPending) && !waited)
   )
     return <ListSkeleton rows={4} />;
   if (roster.rows.length === 0) {
