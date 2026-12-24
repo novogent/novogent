@@ -182,7 +182,7 @@ function Row({
     </span>
   );
   const linkClass = cn(
-    "flex min-w-0 flex-1 items-center gap-3 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring",
+    "flex min-w-0 flex-1 items-center gap-3 focus-visible:-outline-offset-2",
     split ? "min-h-15 rounded-xl ps-2.5 pe-1" : "py-3",
   );
 

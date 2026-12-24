@@ -244,7 +244,10 @@ export function ModelList({
           aria-label={t(pinned ? "models.unpin" : "models.pin", { model: name })}
           title={t(pinned ? "models.unpinHint" : "models.pinHint")}
           aria-pressed={pinned}
-          className={cn(iconButtonVariants({ size: "md" }), "me-1 text-ink-3")}
+          className={cn(
+            iconButtonVariants({ size: "md" }),
+            "me-1 text-ink-3 focus-visible:-outline-offset-2",
+          )}
         >
           <Pin className={cn("rotate-45", pinned && "fill-current text-accent")} strokeWidth={2} />
         </button>

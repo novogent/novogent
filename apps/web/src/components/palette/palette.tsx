@@ -182,7 +182,7 @@ function PaletteBody() {
             onKeyDown={onKeyDown}
             className={cn(
               fieldClass,
-              "h-10 pe-3 ps-9.5 min-[900px]:h-14 min-[900px]:rounded-none min-[900px]:bg-transparent min-[900px]:ps-9 min-[900px]:focus-visible:ring-0",
+              "h-10 pe-3 ps-9.5 min-[900px]:h-14 min-[900px]:rounded-none min-[900px]:bg-transparent! min-[900px]:ps-9 min-[900px]:shadow-none!",
             )}
           />
         </label>

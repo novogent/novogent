@@ -141,7 +141,7 @@ function WideCard({
         aria-expanded={selected}
         aria-controls={selected ? CARD_PANEL : undefined}
         className={cn(
-          "pressable block rounded-xl bg-elevated px-3 pt-2.75 pb-2.5 transition-shadow duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+          "pressable block rounded-xl bg-elevated px-3 pt-2.75 pb-2.5 transition-shadow duration-150 focus-visible:-outline-offset-2",
           selected ? "ring-2 ring-ink" : "hover:ring-[1.5px] hover:ring-line",
         )}
       >

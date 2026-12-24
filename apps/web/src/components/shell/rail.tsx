@@ -250,7 +250,8 @@ export function Rail({
           "scheme-dark flex flex-none flex-col overflow-x-hidden overflow-y-auto text-ink [scrollbar-width:none]",
           drawer
             ? "h-full w-full px-3 pt-4 pb-6"
-            : "w-(--ng-rail-w) scroll-pt-(--ng-nav-h) pt-(--ng-nav-h) pb-3.5",
+            : // The frame's first row lies over the top; the workspace starts its focus ring's width below.
+              "w-(--ng-rail-w) scroll-pt-(--ng-nav-h) pt-[calc(var(--ng-nav-h)_+_0.25rem)] pb-3.5",
           !drawer && (iconOnly ? "px-1.5" : "px-2.5"),
         )}
       >

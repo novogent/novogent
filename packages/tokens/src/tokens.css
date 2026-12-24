@@ -569,6 +569,16 @@
     outline: 2px solid var(--ng-focus);
     outline-offset: 2px;
   }
+  /* A list that scrolls to what the keyboard reached leaves room for the ring too. Not on
+     `:focus-visible`: the browser scrolls before that style applies. */
+  :where(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin: 6px;
+  }
+  /* A card that clips its rows at its round corners would cut the ring of a row from edge to edge. */
+  .card.overflow-hidden > :is(a, button):focus-visible,
+  .card.overflow-hidden > li > :is(a, button):not([class*="rounded"]):focus-visible {
+    outline-offset: -2px;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--ng-fill-3) transparent;

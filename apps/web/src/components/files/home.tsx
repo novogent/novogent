@@ -24,7 +24,8 @@ const HANDED_SHOWN = 3;
 /** How many Bots' faces the Bots card stacks before a count of the rest. */
 const FACES = 3;
 
-const tile = "flex h-26 w-33 flex-none flex-col justify-between rounded-2xl bg-elevated p-3.5";
+const tile =
+  "flex h-26 w-33 flex-none flex-col justify-between rounded-2xl focus-visible:-outline-offset-2 bg-elevated p-3.5";
 const tileName = "truncate font-heading text-subhead leading-5";
 
 /** The Bots' own folders as one tile: the first faces stacked, then how many folders they keep. */
@@ -137,7 +138,7 @@ export function FilesOverview({
         {root.isPending ? (
           <ListSkeleton rows={1} />
         ) : (
-          <ul className="-mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+          <ul className="-mx-4 -mt-1 flex gap-2.5 overflow-x-auto px-4 py-1 [scrollbar-width:none]">
             {bots.size ? <BotsTile bots={botTiles} /> : null}
             {folders.map((entry) => (
               <FolderTile key={entry.path} entry={entry} />

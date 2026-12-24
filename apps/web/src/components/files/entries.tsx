@@ -304,7 +304,7 @@ export function EntryRow({ entry, showFolder, bots, folderLabel, selected, handl
         aria-current={selected ? "true" : undefined}
         onClick={(event) => previewClick(event, entry, handlers.onPreview)}
         className={cn(
-          "flex min-h-16 items-center gap-3 rounded-xl py-2 pe-14 ps-3.5 outline-none hover:bg-fill-1 focus-visible:bg-fill-1",
+          "flex min-h-16 items-center gap-3 rounded-xl py-2 pe-14 ps-3.5 hover:bg-fill-1 focus-visible:bg-fill-1 focus-visible:-outline-offset-2",
           "@min-[34rem]:grid @min-[34rem]:min-h-13 @min-[34rem]:gap-2.5 @min-[34rem]:py-1.5 @min-[34rem]:pe-3 @min-[34rem]:ps-2 @min-[34rem]:pointer-coarse:pe-14",
           listColumns(Boolean(showFolder)),
           selected && "bg-fill-1 ring-[1.5px] ring-ink ring-inset",

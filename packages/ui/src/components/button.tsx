@@ -82,7 +82,8 @@ export function Button({
  * fits a dense bar and still meets a finger; `md` is 44 or 32 px and `lg` 44 or 36 px.
  */
 export const iconButtonVariants = cva(
-  "pressable relative inline-grid shrink-0 place-items-center rounded-full select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:shrink-0",
+  // Raised under the focus, so a neighbour closer than the ring does not cover it.
+  "pressable relative focus-visible:z-1 inline-grid shrink-0 place-items-center rounded-full select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:shrink-0",
   {
     variants: {
       variant: {

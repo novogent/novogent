@@ -169,7 +169,7 @@ function ConnectedRow({
         to="/bots/$botId/connections"
         params={{ botId }}
         search={{ connection: connection.name }}
-        className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4"
+        className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 focus-visible:-outline-offset-2"
       >
         <ConnectionMark name={connection.name} />
         <span className="min-w-0 flex-1">
@@ -224,7 +224,7 @@ function CatalogSection({
               to="/bots/$botId/connections"
               params={{ botId }}
               search={{ connection: entry.name }}
-              className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4"
+              className="pressable flex min-w-0 flex-1 items-center gap-3 py-3 ps-4 focus-visible:-outline-offset-2"
             >
               <ConnectionMark name={entry.name} />
               <span className="min-w-0 flex-1">

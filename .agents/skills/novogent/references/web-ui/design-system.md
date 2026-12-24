@@ -201,6 +201,7 @@ Crossing 900 px never remounts anything: open sheets and half-typed text survive
 
 - 44 px targets; inputs at least 16 px; text contrast as in 2.1 and 2.2.
 - Visible 2 px focus ring on `:focus-visible`; everything keyboard reachable; Esc closes the top layer before it stops a reply.
+- Nothing cuts or covers the ring. A row from edge to edge of a clipping card, and an item that fills a scrolling strip, draws it inside (`focus-visible:-outline-offset-2`); a scrolling row of pills keeps 4 px of padding for it; `scroll-padding` in `apps/web/src/index.css` stops what the keyboard reaches clear of the sticky bar and the tab bar.
 - The ring follows the keyboard: after a press (`data-input="pointer"` on html, set by `apps/web/src/lib/last-input.ts`) only a text field keeps one, and a key brings every ring back. `apps/web/src/index.css` redefines the `focus-visible` variant for this, so a focus style uses `focus-visible:` or `has-focus-visible:`; an arbitrary `has-[:focus-visible]:` skips the rule.
 - Every screen has an `sr-only` `<h1>`. The thread is `role="log"`; the live work line is `aria-live="polite"`; errors are `role="alert"`; skeletons carry sr-only "Yükleniyor" text.
 - Icon-only buttons have `aria-label` and `title`.

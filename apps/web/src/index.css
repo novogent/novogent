@@ -83,6 +83,21 @@
   }
 }
 /*
+ * What the keyboard moves to stops clear of a page's sticky bar and of the floating tab bar, which
+ * would else cover it and its focus ring. On a phone the window scrolls, in the wide frame the pane.
+ */
+html,
+[data-pane] {
+  scroll-padding-top: calc(
+    var(--ng-page-top) + env(safe-area-inset-top, 0px) + var(--ng-bar-h) + 0.25rem
+  );
+}
+@media (max-width: 899px) {
+  html {
+    scroll-padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+/*
  * The page reaches the screen's edges (`viewport-fit=cover` in index.html), so on a phone on its
  * side a sheet or a full-window layer keeps its content clear of the camera and the round corners.
  * The lightbox and the menu drawer place themselves.

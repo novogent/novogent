@@ -57,7 +57,7 @@ export function TopicRenameField({
         }
       }}
       className={cn(
-        "h-7 w-full min-w-0 rounded-md bg-fill-1 px-1.5 text-footnote text-ink outline-none focus-visible:outline-2 focus-visible:outline-focus-ring",
+        "h-7 w-full min-w-0 rounded-md bg-fill-1 px-1.5 text-footnote text-ink focus-visible:outline-offset-0",
         className,
       )}
     />

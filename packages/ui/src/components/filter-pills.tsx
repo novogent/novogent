@@ -51,7 +51,8 @@ export function FilterPills<T extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none] compact:gap-1.5",
+        // The row scrolls, so its box reaches past the pills by the width of their focus ring.
+        "-m-1 flex min-w-0 gap-2 overflow-x-auto p-1 [scrollbar-width:none] compact:gap-1.5",
         className,
       )}
     >

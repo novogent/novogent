@@ -20,7 +20,7 @@ export function Workspaces() {
     return <LoadError message={t("settings.workspaces.loadFailed")} onRetry={refresh} />;
   }
   return (
-    <section id="workspaces" className="scroll-mt-20 space-y-3">
+    <section id="workspaces" className="space-y-3">
       <ListGroup
         title={t("settings.workspaces.title")}
         aside={

@@ -280,7 +280,7 @@ export function ChatHeader({
           to="/bots/$botId/about"
           params={{ botId }}
           className={cn(
-            "pressable flex min-h-11 min-w-0 items-center gap-2.5 rounded-2xl pe-2 island-top:min-h-0",
+            "pressable flex min-h-11 min-w-0 items-center gap-2.5 rounded-2xl pe-2 focus-visible:-outline-offset-2 island-top:min-h-0",
             // Wide, only the face and the name: the rest of the row moves the desktop app's window.
             !wide && "flex-1",
           )}
