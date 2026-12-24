@@ -22,6 +22,8 @@ export { trustedOriginsFor, type AuthConfig };
 
 /** Where `createSignIn` tells better-auth the caller's address; it replaces what a caller sends. */
 const CLIENT_ADDRESS = "x-novogent-client-address";
+/** The `address:port` of this computer the caller reached; it too replaces what a caller sends. */
+const REACHED_ADDRESS = "x-novogent-reached-address";
 
 /**
  * The cookies a sign-in sets: Secure, for every https address and for localhost, or plain, for an
@@ -94,7 +96,10 @@ export function createAuth(
       ...passkeys(database, admitted, env.NOVOGENT_OWNER_CODE),
       passwordFallback(),
       ...desktopSignIn(env.CORS_ORIGIN),
-      phonePairing(phoneAddressesFor(env), CLIENT_ADDRESS),
+      phonePairing(phoneAddressesFor(env), {
+        caller: CLIENT_ADDRESS,
+        reached: REACHED_ADDRESS,
+      }),
     ],
   });
 }
@@ -104,8 +109,11 @@ export type Session = Auth["$Infer"]["Session"];
 
 /** Sign-in for every address the server answers at, each with the cookies its browsers keep. */
 export interface SignIn {
-  /** Answers a request to `/api/auth/*` from `address`, which its sign-in limits count by. */
-  handler(request: Request, address: string): Promise<Response>;
+  /**
+   * Answers a request to `/api/auth/*` from `address`, which its sign-in limits count by. `reached`
+   * is the `address:port` of this computer it came in at.
+   */
+  handler(request: Request, address: string, reached?: string): Promise<Response>;
   /** The session the request's cookies carry, or null. */
   getSession(headers: Headers): Promise<Session | null>;
 }
@@ -122,8 +130,9 @@ export function createSignIn(env: AuthConfig, database: Database): SignIn {
   const authFor = (headers: Headers) =>
     hosts.has(headers.get("host")?.toLowerCase() ?? "") ? plain : secure;
   return {
-    handler: (request, address) => {
+    handler: (request, address, reached = "") => {
       request.headers.set(CLIENT_ADDRESS, address);
+      request.headers.set(REACHED_ADDRESS, reached);
       return authFor(request.headers).handler(request);
     },
     getSession: (headers) => authFor(headers).api.getSession({ headers }),

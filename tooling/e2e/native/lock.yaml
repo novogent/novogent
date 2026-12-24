@@ -25,6 +25,14 @@ appId: com.novogent.bot
     id: "pair-go"
 - extendedWaitUntil:
     visible:
+      id: "roster"
+    timeout: 20000
+- openLink: novogent://settings/security
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
       id: "lock-switch"
     timeout: 20000
 
@@ -65,7 +73,7 @@ appId: com.novogent.bot
       ACTION: show
 - extendedWaitUntil:
     visible:
-      id: "signed-in"
+      id: "roster"
     timeout: 20000
 
 # So does a return, and the app switcher shows nothing of the app.
@@ -80,7 +88,7 @@ appId: com.novogent.bot
       ACTION: show
 - extendedWaitUntil:
     visible:
-      id: "signed-in"
+      id: "roster"
     timeout: 20000
 # No swipe opens the switcher of a simulated iPhone; the picture iOS keeps for it lies in the app's
 # Library/SplashBoard/Snapshots.

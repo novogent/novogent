@@ -79,8 +79,11 @@ function askedDirectly(headers: Headers, address: string, origin: string): boole
  */
 export function phonePairing(
   addresses: readonly string[],
-  /** The header that holds the caller's address, written by the server itself. */
-  callerHeader: string,
+  /**
+   * The headers that hold both ends of the connection, written by the server itself: the caller's
+   * address, and the `address:port` of this computer it reached.
+   */
+  ends: { caller: string; reached: string },
 ): BetterAuthPlugin {
   return {
     id: "novogent-phone-pairing",
@@ -151,8 +154,9 @@ export function phonePairing(
           const { session: id, nonce, origin } = ctx.body;
           const headers = ctx.headers ?? new Headers();
           const direct =
-            addresses.includes(origin) &&
-            askedDirectly(headers, headers.get(callerHeader) ?? "", origin);
+            // An address the owner did not name is this server's own when the caller reached it there.
+            (addresses.includes(origin) || origin === `http://${headers.get(ends.reached)}`) &&
+            askedDirectly(headers, headers.get(ends.caller) ?? "", origin);
           const session = direct
             ? await ctx.context.adapter.findOne<{ token: string; expiresAt: Date }>({
                 model: "session",

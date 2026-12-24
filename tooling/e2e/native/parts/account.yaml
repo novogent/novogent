@@ -1,0 +1,13 @@
+# Opens the account sheet: from the menu on a phone, beside the page on an iPad.
+appId: com.novogent.bot
+---
+- runFlow:
+    when:
+      visible:
+        id: "menu"
+    commands:
+      - tapOn:
+          id: "menu"
+- tapOn:
+    id: "menu-account"
+- waitForAnimationToEnd

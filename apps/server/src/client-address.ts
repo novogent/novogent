@@ -1,5 +1,7 @@
 import { BlockList, isIP } from "node:net";
 
+import { z } from "zod";
+
 export interface TrustedProxies {
   has(address: string): boolean;
 }
@@ -33,6 +35,20 @@ export function trustedProxies(configured = ""): TrustedProxies {
       return family !== 0 && list.check(address, family === 4 ? "ipv4" : "ipv6");
     },
   };
+}
+
+/** What the node server hands every request, as far as the address it came in at. */
+const incomingSchema = z.object({
+  incoming: z.object({ socket: z.object({ localAddress: z.string(), localPort: z.number() }) }),
+});
+
+/** The `address:port` of this computer a request came in at, as a web address writes it. */
+export function reachedAddress(env: unknown): string {
+  const known = incomingSchema.safeParse(env);
+  if (!known.success) return "";
+  const { localAddress, localPort } = known.data.incoming.socket;
+  const address = plain(localAddress);
+  return `${isIP(address) === 6 ? `[${address}]` : address}:${localPort}`;
 }
 
 /**

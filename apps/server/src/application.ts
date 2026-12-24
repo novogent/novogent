@@ -39,7 +39,7 @@ import { cors } from "hono/cors";
 import { logger } from "hono/logger";
 
 import type { WorkspaceManager } from "@novogent/api/context";
-import { clientAddress, trustedProxies } from "./client-address";
+import { clientAddress, reachedAddress, trustedProxies } from "./client-address";
 import { workspaceContext } from "./context";
 import { liveSocketRoute } from "./live-socket";
 import {
@@ -148,6 +148,7 @@ export async function workspaceApplication(
       signIn.handler(
         c.req.raw,
         clientAddress(c.req.raw.headers, getConnInfo(c).remote.address, proxies),
+        reachedAddress(c.env),
       ),
     );
 
