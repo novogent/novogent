@@ -2,14 +2,16 @@ import { randomUUID } from "node:crypto";
 
 import type { Database } from "@novogent/db";
 import { botAction } from "@novogent/db/schema/actions";
-import { and, desc, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, lt, ne, or } from "drizzle-orm";
 import { z } from "zod";
 
 import {
+  ACTION_REASON_MAX,
   ACTION_SUMMARY_MAX,
   actionOutcomeSchema,
   BOT_ACTION_DAYS,
   type BotAction,
+  type Obstacles,
 } from "../schemas/actions";
 import type { HistoryItem } from "../schemas/chat";
 
@@ -30,6 +32,7 @@ export const actionArgs = z.object({
         tool: z.string().min(1).max(128),
         outcome: actionOutcomeSchema,
         summary: z.string().max(ACTION_SUMMARY_MAX),
+        reason: z.string().max(ACTION_REASON_MAX).nullable().default(null),
         duration_ms: z
           .number()
           .int()
@@ -70,6 +73,7 @@ export async function recordActions(
       tool: action.tool,
       outcome: action.outcome,
       summary: action.summary,
+      reason: action.outcome === "ok" ? null : action.reason || null,
       durationMs: action.duration_ms,
       session: action.session,
       call: action.call,
@@ -104,6 +108,63 @@ export async function markFailedSteps(
   return items.map((item) =>
     item.kind === "step" && failed.has(item.id) ? { ...item, ok: false } : item,
   );
+}
+
+const OBSTACLES_MAX = 40;
+
+/**
+ * What stopped `bots` lately: each refused call, and each failed one that says why, counted once per
+ * reason. A command that only ended with an error code is ordinary work and carries no reason.
+ * `readable` picks the sessions of a Bot whose reasons may be shown, as `listActions` does.
+ */
+export async function listObstacles(
+  db: Database,
+  { bots, days }: { bots: readonly string[]; days: number },
+  readable: (botId: string, sessions: ReadonlySet<string>) => Promise<ReadonlySet<string>>,
+  now = Date.now(),
+): Promise<Obstacles> {
+  const rows = await db
+    .select()
+    .from(botAction)
+    .where(
+      and(
+        inArray(botAction.botId, [...bots]),
+        gte(botAction.at, new Date(now - days * DAY_MS)),
+        or(eq(botAction.outcome, "blocked"), isNotNull(botAction.reason)),
+      ),
+    )
+    .orderBy(desc(botAction.at), desc(botAction.id));
+  const sessions = new Map<string, Set<string>>();
+  for (const { botId, session, unattended } of rows)
+    if (session && !unattended)
+      sessions.set(botId, (sessions.get(botId) ?? new Set()).add(session));
+  const open = new Map<string, ReadonlySet<string>>();
+  for (const [botId, own] of sessions) open.set(botId, await readable(botId, own));
+  const found = new Map<string, Obstacles["obstacles"][number]>();
+  for (const row of rows) {
+    if (row.outcome === "ok") continue;
+    const shown = row.unattended || (row.session && open.get(row.botId)?.has(row.session));
+    const action =
+      row.tool === "run_novogent_action"
+        ? (/^action: ([\w.]+)/.exec(row.summary)?.[1] ?? null)
+        : null;
+    const reason = shown ? row.reason : null;
+    const key = JSON.stringify([row.botId, row.tool, action, row.outcome, reason]);
+    const same = found.get(key);
+    if (same) same.times += 1;
+    else
+      found.set(key, {
+        botId: row.botId,
+        tool: row.tool,
+        action,
+        outcome: row.outcome,
+        reason,
+        times: 1,
+        last: row.at,
+      });
+  }
+  const all = [...found.values()].sort((a, b) => b.times - a.times);
+  return { obstacles: all.slice(0, OBSTACLES_MAX), more: Math.max(0, all.length - OBSTACLES_MAX) };
 }
 
 /** A page's cursor: the last action's time and id, since several can share a millisecond. */

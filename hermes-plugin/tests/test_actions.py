@@ -39,6 +39,14 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(actions.summarize("not a mapping"), "")
 
 
+class ReasonTest(unittest.TestCase):
+    def test_a_refusal_keeps_its_words_and_a_bare_error_code_keeps_none(self):
+        self.assertEqual(actions.reason_of("Only an owner\n changes this."), "Only an owner changes this.")
+        self.assertNotIn("sk-proj", actions.reason_of("refused sk-proj-abcdefghijklmnopqrstuvwxyz0123"))
+        for said in (None, "", "exit 1", "exit -1", "error"):
+            self.assertIsNone(actions.reason_of(said))
+
+
 class RecorderTest(unittest.TestCase):
     def test_queued_actions_go_out_per_profile_and_a_failed_send_is_dropped(self):
         sent = []

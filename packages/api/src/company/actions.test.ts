@@ -4,7 +4,7 @@ import { afterEach, beforeEach, test } from "node:test";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import { BOT_ACTION_DAYS } from "../schemas/actions";
-import { listActions, markFailedSteps } from "./actions";
+import { listActions, listObstacles, markFailedSteps } from "./actions";
 import { handlePluginCall, type ToolChannel } from "./channel";
 
 let store: TestDatabase;
@@ -111,6 +111,36 @@ test("a stored step whose call failed says so, by the call's id on its own Bot",
     (await markFailedSteps(store.db, botId, items)).map((item) => item.kind === "step" && item.ok);
   assert.deepEqual(await okOf(boraId), [false, true, false, true]);
   assert.deepEqual(await okOf("b~22222222222222222222222222222222"), [true, true, true, true]);
+});
+
+test("what stopped a Bot is counted by its reason, and a private conversation's reason stays out", async () => {
+  const at = Date.now() - 1000;
+  const refused = (session: string, unattended: boolean) => ({
+    ...action("run_novogent_action", at, "error"),
+    summary: "action: company.setPolicy; input: {}",
+    reason: "Only an owner changes this.",
+    session,
+    unattended,
+  });
+  const actions = [
+    refused("routine-1", true),
+    refused("routine-2", true),
+    refused("private-chat", false),
+    action("terminal", at, "error"),
+    action("read_file", at),
+  ];
+  assert.equal((await send({ profile: "bora", args: { actions } })).status, 200);
+  const bots = { bots: [boraId], days: 7 };
+  const { obstacles, more } = await listObstacles(store.db, bots, async () => new Set());
+  assert.equal(more, 0);
+  assert.deepEqual(
+    obstacles.map((each) => [each.action, each.reason, each.times]),
+    [
+      ["company.setPolicy", "Only an owner changes this.", 2],
+      ["company.setPolicy", null, 1],
+    ],
+    "a command that only failed is no obstacle",
+  );
 });
 
 test("a batch without the channel's token, or with a call the plugin cannot make, keeps nothing", async () => {

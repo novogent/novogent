@@ -85,7 +85,7 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     followRestore: owner,
     upload: { start: owner, chunk: owner, finish: owner, cancel: owner },
   },
-  actions: { list: manage },
+  actions: { list: manage, obstacles: filtered("the Bots the caller manages") },
   // Tools, plugins and anything installed decide what every later conversation can reach, so an
   // owner turns them on; a manager reads them and writes the Bot's skills.
   abilities: {

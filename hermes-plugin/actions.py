@@ -26,6 +26,10 @@ OUTCOMES = frozenset({"ok", "error", "blocked"})
 UNTOLD = frozenset({"keep_notes"})
 # The same limit as ACTION_SUMMARY_MAX in packages/api/src/schemas/actions.ts.
 SUMMARY_MAX = 200
+# The same limit as ACTION_REASON_MAX there.
+REASON_MAX = 300
+# What Hermes says of a command that only ended with an error code, which is no reason.
+_EXIT_CODE = re.compile(r"^(?:exit|error)?\s*(?:code\s*)?-?\d*$", re.IGNORECASE)
 VALUE_MAX = 60
 BATCH_MAX = 100
 QUEUE_MAX = 1000
@@ -62,6 +66,12 @@ def summarize(args) -> str:
             text = _short(_SECRET_VALUE.sub(HIDDEN, " ".join(raw.split())), VALUE_MAX)
         parts.append(f"{name}: {text}")
     return _short("; ".join(parts), SUMMARY_MAX)
+
+
+def reason_of(message) -> str | None:
+    """Why a call did not run, in the words the Bot read, with secrets hidden; None when it says nothing."""
+    text = " ".join(str(message or "").split())
+    return None if _EXIT_CODE.match(text) else _short(_SECRET_VALUE.sub(HIDDEN, text), REASON_MAX)
 
 
 class Recorder:
@@ -128,7 +138,8 @@ def _send(profile: str, actions: list) -> None:
 _recorder = Recorder(_send)
 
 
-def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="", **_kwargs):
+def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", tool_call_id="",
+           error_message=None, **_kwargs):
     """Hermes calls this after each tool returns; it only queues the record."""
     if not tool_name or tool_name in SKIPPED:
         return
@@ -140,6 +151,7 @@ def record(tool_name="", args=None, status=None, duration_ms=0, session_id="", t
             "tool": str(tool_name)[:128],
             "outcome": status if status in OUTCOMES else "ok",
             "summary": "" if tool_name in UNTOLD else summarize(args),
+            "reason": None if status in (None, "ok") or tool_name in UNTOLD else reason_of(error_message),
             "duration_ms": max(0, int(duration_ms or 0)),
             "at": int(time.time() * 1000),
             "session": session_id or None,

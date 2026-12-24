@@ -71,7 +71,11 @@ export const ACTION_LINES: {
   },
   actions: {
     about: "What each Bot did: its recent tool calls.",
-    actions: { list: "List what a Bot did lately: its tool calls and how each one ended." },
+    actions: {
+      list: "List what a Bot did lately: its tool calls and how each one ended.",
+      obstacles:
+        "Read what stopped the Bots in the last days: every refused or failed call by its reason, and how often it came up.",
+    },
   },
   abilities: {
     about:

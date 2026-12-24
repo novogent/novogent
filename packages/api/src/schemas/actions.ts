@@ -11,6 +11,9 @@ export const actionOutcomeSchema = z.enum(["ok", "error", "blocked"]);
 /** The longest summary of an action's arguments the plugin sends and the server keeps. */
 export const ACTION_SUMMARY_MAX = 200;
 
+/** The longest reason of a refused call the plugin sends and the server keeps. */
+export const ACTION_REASON_MAX = 300;
+
 /** One tool call a Bot made, newest first in a list. */
 export const botActionSchema = z.object({
   id: z.string(),
@@ -36,6 +39,32 @@ export const actionsPageSchema = z.object({
   /** The cursor of the next, older page; null on the last one. */
   next: z.string().nullable(),
 });
+
+export const obstaclesInputSchema = z.object({
+  /** One Bot; every Bot the caller manages when left out. */
+  botId: botIdSchema.optional(),
+  days: z.number().int().min(1).max(BOT_ACTION_DAYS).default(BOT_ACTION_DAYS),
+});
+
+/** What stopped Bots, the same obstacle once, the most frequent first. */
+export const obstaclesSchema = z.object({
+  obstacles: z.array(
+    z.object({
+      botId: z.string(),
+      tool: z.string(),
+      /** The Novogent action it asked for, when the tool was `run_novogent_action`. */
+      action: z.string().nullable(),
+      outcome: actionOutcomeSchema.exclude(["ok"]),
+      /** The words the Bot read; null for a conversation the reader may not open. */
+      reason: z.string().nullable(),
+      times: z.number().int().positive(),
+      last: z.date(),
+    }),
+  ),
+  /** Different obstacles beyond the ones listed. */
+  more: z.number().int().nonnegative(),
+});
+export type Obstacles = z.infer<typeof obstaclesSchema>;
 
 /**
  * Novogent actions (the procedures a Bot runs with `run_novogent_action`) that change something
