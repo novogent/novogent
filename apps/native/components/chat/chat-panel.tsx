@@ -146,7 +146,7 @@ function PanelTabs({
   const reading = file !== null || run !== null;
   return (
     <View className="flex-1 gap-2">
-      <View accessibilityRole="tablist" className="flex-row gap-1 px-4">
+      <View accessibilityRole="tablist" className="flex-row justify-between gap-1 px-4">
         {TABS.map((each) => {
           const open = tab === each;
           return (
@@ -161,7 +161,7 @@ function PanelTabs({
                 onTab(each);
               }}
               className={`min-h-11 min-w-11 flex-row items-center justify-center gap-2 rounded-full ${
-                open ? "bg-fill-2 px-4" : "flex-1"
+                open ? "bg-fill-2 px-4" : ""
               }`}
             >
               <Icon icon={ICONS[each]} tone={open ? "ink" : "ink-2"} />

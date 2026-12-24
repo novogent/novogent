@@ -11,6 +11,9 @@ import Animated, {
 /**
  * A surface that answers a finger at once: it shrinks to 0.97 in 90 ms and springs back, or only
  * fades where the person asked for less motion.
+ *
+ * The classes style the part that shrinks, inside the box that takes the touch. `flex-1` holds for
+ * both: on the inner part alone it leaves a row's text no width.
  */
 export function Pressable({
   children,
@@ -24,6 +27,9 @@ export function Pressable({
   /** Takes the height its place has, as a card does beside a taller one. */
   fill?: boolean;
 }) {
+  const names = className?.split(/\s+/) ?? [];
+  const wide = names.includes("flex-1");
+  const look = names.filter((name) => name !== "flex-1").join(" ");
   const still = useReducedMotion();
   const pressed = useSharedValue(0);
   const style = useAnimatedStyle(() => ({
@@ -34,7 +40,7 @@ export function Pressable({
     <NativePressable
       accessibilityRole="button"
       disabled={disabled}
-      style={fill ? { flexGrow: 1 } : undefined}
+      style={wide ? { flex: 1 } : fill ? { flexGrow: 1 } : undefined}
       {...props}
       onPressIn={(event) => {
         pressed.value = withTiming(1, { duration: 90 });
@@ -45,7 +51,7 @@ export function Pressable({
         props.onPressOut?.(event);
       }}
     >
-      <Animated.View style={style} className={fill ? `grow ${className ?? ""}` : className}>
+      <Animated.View style={style} className={fill || wide ? `grow ${look}` : look}>
         {children}
       </Animated.View>
     </NativePressable>

@@ -19,6 +19,7 @@ appId: com.novogent.bot
     visible:
       id: "organization-chart"
     timeout: 20000
+- waitForAnimationToEnd
 - takeScreenshot: company-organization
 - tapOn:
     id: "member-bot:.*"
