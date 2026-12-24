@@ -24,6 +24,7 @@ export function PairPhoneSection({ devices }: { devices: readonly { token: strin
               <Smartphone />
             </Tile>
           }
+          wrap
           title={done ? t("security.pairing.done") : t("security.pairing.body")}
           trailing={
             link ? null : (

@@ -64,9 +64,9 @@ function AboutScreen() {
 
       <ComputerSettings />
 
-      <ListGroup footer={owner ? t("settings.about.diagnosticsFooter") : undefined}>
-        {owner ? <LinkRow to="/settings/changes" title={t("settings.rows.changes")} /> : null}
-        {owner ? (
+      {owner ? (
+        <ListGroup footer={t("settings.about.diagnosticsFooter")}>
+          <LinkRow to="/settings/changes" title={t("settings.rows.changes")} />
           <ButtonRow
             title={
               preparing ? t("settings.about.diagnosticsPreparing") : t("settings.about.diagnostics")
@@ -74,8 +74,8 @@ function AboutScreen() {
             disabled={preparing || !connected}
             onClick={() => void run()}
           />
-        ) : null}
-      </ListGroup>
+        </ListGroup>
+      ) : null}
 
       <ListGroup>
         <NoteRow title={t("settings.about.chats")}>{t("settings.about.chatsLine")}</NoteRow>

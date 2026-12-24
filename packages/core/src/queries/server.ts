@@ -85,6 +85,8 @@ export function useDiagnosis({ primary, defaultBot, choice: { home } }: ServerHo
       defaultBot?.name ?? t(primary ? "settings.mainBot.fallback" : "accounts.machine.defaultBot"),
     /** Memory or disk: what is free, with a note when Hermes reports pressure. */
     room: (kind: "memory" | "disk", usage: ServerStatus["memory"]) => ({
+      /** Whether there is a reading, so an unknown one is not marked as fine. */
+      known: usage.freeMb !== null && usage.totalMb !== null,
       tone: TONES[usage.pressure],
       words:
         usage.freeMb !== null && usage.totalMb !== null

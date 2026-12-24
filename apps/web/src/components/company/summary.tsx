@@ -11,8 +11,16 @@ import { BudgetMeter, useMoney, useMonthName } from "@/components/company/budget
 import { useShell } from "@/components/shell/shell-context";
 import { useBotNames } from "@/lib/use-bot-names";
 
-/** A grey block where a figure shows once its query answers. */
-function Pending({ className }: { className: string }) {
+/** A grey block where a figure shows once its query answers, or a dash when it could not be read. */
+function Pending({ className, failed }: { className: string; failed: boolean }) {
+  const { t } = useTranslation();
+  if (failed)
+    return (
+      <span className="font-heading text-large text-ink-3">
+        <span aria-hidden>–</span>
+        <span className="sr-only">{t("company.summary.unread")}</span>
+      </span>
+    );
   return (
     <span aria-hidden className={`inline-block animate-pulse rounded-md bg-fill-2 ${className}`} />
   );
@@ -55,7 +63,7 @@ function BudgetFigure({
             {money(standing.spentCents)}
           </span>
         ) : (
-          <Pending className="my-1.5 h-8 w-32" />
+          <Pending className="my-1.5 h-8 w-32" failed={data.failed.budget} />
         )}
         {rule ? (
           <span className="font-heading text-title text-ink-3 tabular-nums">
@@ -91,11 +99,13 @@ function Figure({
   id,
   to,
   value,
+  failed,
   children,
 }: {
   id: string;
   to: "/company/decisions" | "/company/goals";
   value: number | undefined;
+  failed: boolean;
   children: ReactNode;
 }) {
   return (
@@ -105,7 +115,7 @@ function Figure({
       className="flex min-h-16 min-w-0 flex-1 items-center gap-2.5 rounded-xl focus-visible:outline-offset-2"
     >
       {value === undefined ? (
-        <Pending className="h-8 w-8" />
+        <Pending className="h-8 w-8" failed={failed} />
       ) : (
         <span className="font-heading text-large tabular-nums">{value}</span>
       )}
@@ -143,11 +153,21 @@ export function CompanySummary() {
         />
       </Link>
       <div className="mt-3.5 flex hairline-t">
-        <Figure id="company-summary-decisions" to="/company/decisions" value={waiting}>
+        <Figure
+          id="company-summary-decisions"
+          to="/company/decisions"
+          value={waiting}
+          failed={month.failed.decisions}
+        >
           {t("company.summary.decisions", { count: waiting ?? 0 })}
         </Figure>
         <span aria-hidden className="mx-4 my-3.5 w-px bg-line" />
-        <Figure id="company-summary-goals" to="/company/goals" value={open?.length}>
+        <Figure
+          id="company-summary-goals"
+          to="/company/goals"
+          value={open?.length}
+          failed={month.failed.goals}
+        >
           {month.rising > 0
             ? t("company.summary.goalsRising", { count: open?.length ?? 0, rising: month.rising })
             : t("company.summary.goals", { count: open?.length ?? 0 })}

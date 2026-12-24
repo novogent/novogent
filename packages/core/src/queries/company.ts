@@ -172,6 +172,12 @@ export function useCompanySummary() {
     rule: standing?.rule ?? null,
     pending: decisions.data?.decisions,
     open,
+    /** What could not be read, so its figure is said to be unknown rather than on its way. */
+    failed: {
+      budget: budget.isError && !budget.data,
+      decisions: decisions.isError && !decisions.data,
+      goals: goals.isError && !goals.data,
+    },
     rising: open?.filter((goal) => goalTrend(goal) === "up").length ?? 0,
     top: topSpender(budget.data?.bots),
   };

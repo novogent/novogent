@@ -59,7 +59,8 @@ function RootComponent() {
           <TitleStrip />
           <Outlet />
           <PullToRefresh />
-          <Toaster />
+          {/* On a phone a toast stands over the message field and the tab bar, never on them. */}
+          <Toaster mobileOffset={{ bottom: "calc(env(safe-area-inset-bottom) + 7.5rem)" }} />
           <QueryErrors />
         </UiWordsProvider>
       </ThemeProvider>

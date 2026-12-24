@@ -32,7 +32,7 @@ function Dot({ tone }: { tone: "ok" | "warn" | "bad" }) {
 function PressureRow({
   icon,
   title,
-  room: { tone, words, note },
+  room: { known, tone, words, note },
 }: {
   icon: ReactNode;
   title: string;
@@ -46,7 +46,9 @@ function PressureRow({
       subtitle={
         <>
           <span className="flex items-center gap-1.5">
-            <Dot tone={tone === "danger" ? "bad" : tone === "warning" ? "warn" : "ok"} />
+            {known ? (
+              <Dot tone={tone === "danger" ? "bad" : tone === "warning" ? "warn" : "ok"} />
+            ) : null}
             {words}
           </span>
           {note ? <span className="block">{note}</span> : null}
@@ -81,7 +83,7 @@ function ServerScreen() {
         access.isPending ? (
           <ListSkeleton />
         ) : (
-          <EmptyState>{t("settings.readOnly")}</EmptyState>
+          <EmptyState>{t("common.ownerOnly")}</EmptyState>
         )
       ) : primary || choice.available ? (
         <Diagnostics key={home} selection={selection} owner={owner} />
@@ -188,7 +190,7 @@ function Diagnostics({ selection, owner }: { selection: ServerHome; owner: boole
         {status.data.apps ? (
           <Row
             title={t("settings.server.apps")}
-            detail={t("settings.server.appsCount", status.data.apps)}
+            subtitle={t("settings.server.appsCount", status.data.apps)}
           />
         ) : null}
         <Row
