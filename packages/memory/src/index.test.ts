@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
 import { test } from "node:test";
 
-import { checkWorkspaceKey, keyScopeProblem, signedWith } from "./honcho.ts";
+import { checkWorkspaceKey, Honcho, HonchoPulse, keyScopeProblem, signedWith } from "./honcho.ts";
 import { authorPeer, groupOfTitle, parseMemoryKey, peerOf, refOfPeer } from "./names.ts";
 import { formatCards, formatRecall } from "./recall.ts";
 
@@ -97,6 +97,41 @@ test("a fact opens no line of its own and closes no quote in a Bot's prompt", ()
   assert.deepEqual(recalled.split("\n").slice(1), ["The company:", `${line} [c1]`]);
   const cards = formatCards([{ title: "The company", lines: [text, " "] }], 10_000);
   assert.deepEqual(cards.split("\n").slice(1), ["The company:", line]);
+});
+
+test("a call that left nothing behind is tried twice, and one that may have is not", async () => {
+  const pulse = new HonchoPulse();
+  let calls = 0;
+  let fail: () => Response = () => new Response("", { status: 503 });
+  const honcho = new Honcho({ url: "http://honcho", key: "k" }, "w", {
+    pulse,
+    fetch: async () => {
+      calls++;
+      return fail();
+    },
+  });
+  const tries = async (run: () => Promise<unknown>) => {
+    calls = 0;
+    const error = await run().then(
+      () => null,
+      (reason: { unsure: boolean }) => reason,
+    );
+    return [calls, error?.unsure];
+  };
+  const write = () => honcho.addMessages("s", [{ peer_id: "p", content: "x" }]);
+  const refused = (code: string) => () => {
+    throw new TypeError("fetch failed", { cause: Object.assign(new Error(code), { code }) });
+  };
+  assert.deepEqual(await tries(() => honcho.check()), [2, false]);
+  fail = refused("ECONNRESET");
+  assert.deepEqual(await tries(write), [1, true], "Honcho may have kept it");
+  assert.equal(pulse.silentSince, null, "two failures are a slow moment");
+  fail = refused("ECONNREFUSED");
+  assert.deepEqual(await tries(write), [2, false], "it never left");
+  assert.ok(pulse.silentSince);
+  fail = () => Response.json({ items: [], total: 0, page: 1, pages: 1 });
+  await honcho.check();
+  assert.equal(pulse.silentSince, null);
 });
 
 test("a key is a Honcho's own only when that Honcho's secret signed it", () => {

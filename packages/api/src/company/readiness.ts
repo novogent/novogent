@@ -201,6 +201,16 @@ async function memory(reads: Reads): Promise<Shape> {
     call(memoryRouter.service, undefined, { context: reads.context }),
     memoryHost(reads.context),
   ]);
+  if (service.on && service.silentSince !== null)
+    return {
+      state: "attention",
+      reason: "memorySilent",
+      detail: `Company memory is on, but its memory service (Honcho) has not answered since ${new Date(service.silentSince).toISOString()}, so Bots work without what it holds. ${
+        host.installed
+          ? "It runs in Docker on this server: a Bot whose commands run on this computer checks that Docker and the service's containers run and starts them again."
+          : "It runs elsewhere: check that its address answers and that its key still works."
+      } references/memory.md says how.`,
+    };
   if (service.on)
     return { state: "ready", reason: "memoryOn", detail: "Company memory is on for every Bot." };
   if (host.setup.state === "running")

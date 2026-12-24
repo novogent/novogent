@@ -108,6 +108,15 @@ You need their yes for the server, and access they give you: Coolify's page afte
 
 The two workspaces and their keys come from one command inside the `honcho` container, `/app/.venv/bin/python -c "$NOVOGENT_KEYS"`. The person runs it, in Coolify under the resource's Terminal, because it prints the keys. Never run it yourself: the keys would be in this chat.
 
+### When it stops answering
+
+`memorySilent` in `setup.readiness`, or a recall that says a memory did not answer, means the service is down or slow. A search that comes back empty then proves nothing, so say what you could not look up.
+
+- **On this computer.** With a terminal here, see that Docker runs, list the containers whose name holds `honcho` with `docker ps -a`, read the log of one that stopped and start it again. Never remove a container or a volume: the memory is in them.
+- **Elsewhere.** Its address has to answer and its key has to be valid. A new key goes in with `memory.connect`.
+
+What was said while it was down for longer than about ten minutes is not in it. Save what matters with `memory_save` once it is back.
+
 ### Connecting a Honcho that runs elsewhere
 
 `memory.connect` with its address, the two workspaces and a `keeper` as in step 5 above. Ask for both workspaces' keys with one `request_secret`; `find_novogent_action` lists their fields under `secrets`. The person types them even when you did the rest, because everything remembered goes to the address the card shows. Then do step 6.

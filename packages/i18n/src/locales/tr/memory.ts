@@ -140,6 +140,7 @@ export const memory: Catalog["memory"] = {
     row: { on: "Açık", off: "Kapalı" },
     on: "Bellek açık",
     since: "{{date}} tarihinden beri",
+    silent: "{{date}} tarihinden beri yanıt vermiyor. Bot’lar onsuz devam ediyor.",
     off: "Bellek kapalı",
     offBody:
       "Her Bot yalnızca kendi kısa notlarını tutar. Belleği açınca Bot’lar çalışma alanını, grupları ve kişileri hatırlar.",

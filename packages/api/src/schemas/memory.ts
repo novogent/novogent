@@ -128,6 +128,8 @@ export const memoryServiceSchema = z.object({
   recallTokens: z.number().int().positive(),
   teamLearning: teamLearningSchema,
   connectedAt: z.number().nullable(),
+  /** When the service stopped answering; null while it answers. */
+  silentSince: z.number().nullable(),
 });
 export type MemoryServiceStatus = z.infer<typeof memoryServiceSchema>;
 

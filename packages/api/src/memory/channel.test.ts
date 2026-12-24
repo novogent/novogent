@@ -24,7 +24,7 @@ import { executePlugin } from "../company/channel";
 import { submissionAt } from "../company/turn";
 import type { BotCaller, ServerContext } from "../context";
 import { appRouter } from "../routers";
-import { runMemoryTool, type TurnBehind } from "./channel";
+import { runMemoryOp, runMemoryTool, type TurnBehind } from "./channel";
 import { isMemoryReview, REVIEW_PROMPT } from "./review";
 import { MEMORY_ROW, memoryOf } from "./runtime";
 
@@ -190,6 +190,37 @@ test("a person's turn recalls before its message is stored and is kept under the
   rows = [{ role: "user", row_id: 1, display_metadata: { submission_id: "person:olga/1" } }];
   await finished();
   assert.deepEqual(writers(), ["guest", "person"]);
+});
+
+test("a turn Honcho did not keep may come again, and one it may have kept may not", async (t) => {
+  await testPerson(store.db, "olga", { owner: true });
+  await store.db.update(memoryService).set({ memoryBot: null });
+  let answer: () => Response = () => new Response("", { status: 500 });
+  t.mock.method(globalThis, "fetch", async (url: string) =>
+    new URL(url).pathname.endsWith("/messages")
+      ? answer()
+      : Response.json({ id: "p", items: [], total: 0, page: 1, pages: 1 }),
+  );
+  const bring = (event_id: string) =>
+    runMemoryOp(
+      server(),
+      ada,
+      {
+        op: "turn",
+        args: { event_id, session_title: null, author: null, user: "Hi", assistant: "Hello" },
+      },
+      "s1",
+      turn(),
+    );
+  const event = randomUUID();
+  assert.deepEqual(await bring(event), { kept: false });
+  answer = () => Response.json({});
+  assert.deepEqual(await bring(event), {});
+  answer = () => new Response("", { status: 504 });
+  const lost = randomUUID();
+  await assert.rejects(bring(lost), ToolRefusal);
+  answer = () => Response.json({});
+  await assert.rejects(bring(lost), ToolRefusal, "it could be kept twice");
 });
 
 test("a card writes company memory only while somebody stands behind it", async (t) => {

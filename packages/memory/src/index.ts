@@ -2,6 +2,7 @@
 export {
   Honcho,
   HonchoError,
+  HonchoPulse,
   HonchoUnreachable,
   checkWorkspaceKey,
   createWorkspaceKey,

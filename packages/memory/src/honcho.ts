@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { setTimeout as wait } from "node:timers/promises";
 
 import { z } from "zod";
 
@@ -16,15 +17,72 @@ export interface HonchoAddress {
 export class HonchoError extends Error {
   override name = "HonchoError";
   readonly status: number | null;
-  constructor(message: string, status: number | null) {
+  /** Whether Honcho may have kept what the call wrote. */
+  readonly unsure: boolean;
+  constructor(message: string, status: number | null, unsure = false) {
     super(message);
     this.status = status;
+    this.unsure = unsure;
   }
 }
 
 /** Honcho could not be reached, or did not answer in time. */
 export class HonchoUnreachable extends Error {
   override name = "HonchoUnreachable";
+  /** Whether Honcho may have kept what the call wrote: false when the call never reached it. */
+  readonly unsure: boolean;
+  constructor(message: string, options: { cause: unknown; unsure?: boolean }) {
+    super(message, { cause: options.cause });
+    this.unsure = options.unsure ?? true;
+  }
+}
+
+/** Failures of a connection that was never made, so nothing was sent over it. */
+const NEVER_SENT: ReadonlySet<unknown> = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "UND_ERR_CONNECT_TIMEOUT",
+]);
+
+function neverSent(error: unknown): boolean {
+  const cause = error instanceof Error ? error.cause : null;
+  return typeof cause === "object" && cause !== null && "code" in cause
+    ? NEVER_SENT.has(cause.code)
+    : false;
+}
+
+/** Whether a failure is Honcho's: no answer, a refused key, a broken server or a body that does not parse. */
+export const isOutage = (error: unknown): error is HonchoError | HonchoUnreachable =>
+  error instanceof HonchoUnreachable ||
+  (error instanceof HonchoError &&
+    (error.status === null || error.status === 401 || error.status === 403 || error.status >= 500));
+
+/** One call that fails among others is a slow moment; this many in a row is a Honcho that is down. */
+const SILENT_AFTER = 3;
+
+/** What the calls to one Honcho say of it, so an outage shows on a page and not in empty recalls alone. */
+export class HonchoPulse {
+  private failed = 0;
+  private first = 0;
+
+  heard(answered: boolean): void {
+    if (answered) this.failed = 0;
+    else if (this.failed++ === 0) this.first = Date.now();
+  }
+
+  /** When Honcho stopped answering, in milliseconds; null while it answers. */
+  get silentSince(): number | null {
+    return this.failed >= SILENT_AFTER ? this.first : null;
+  }
+}
+
+interface HonchoOptions {
+  timeoutMs?: number;
+  fetch?: typeof fetch;
+  pulse?: HonchoPulse;
 }
 
 export type KeyScopeProblem = "malformed" | "admin" | "narrow" | "wrongWorkspace";
@@ -168,6 +226,8 @@ export interface Page<T> {
 
 /** How long one call may take: recall sits before a Bot's turn, so it must not hang. */
 const DEFAULT_TIMEOUT_MS = 10_000;
+/** A call that may be repeated waits this long before its second try, inside the same time limit. */
+const AGAIN_MS = 250;
 
 type Method = "GET" | "POST" | "PUT" | "DELETE";
 
@@ -175,12 +235,8 @@ export class Honcho {
   private readonly base: string;
   private readonly address: HonchoAddress;
   private readonly workspace: string;
-  private readonly options: { timeoutMs?: number; fetch?: typeof fetch };
-  constructor(
-    address: HonchoAddress,
-    workspace: string,
-    options: { timeoutMs?: number; fetch?: typeof fetch } = {},
-  ) {
+  private readonly options: HonchoOptions;
+  constructor(address: HonchoAddress, workspace: string, options: HonchoOptions = {}) {
     this.address = address;
     this.workspace = workspace;
     this.options = options;
@@ -192,11 +248,43 @@ export class Honcho {
     return new Honcho(this.address, this.workspace, { ...this.options, timeoutMs });
   }
 
+  /**
+   * One call, tried a second time when the first left nothing behind: it never reached Honcho, or
+   * `again` says that repeating it changes nothing.
+   */
   private async call<T>(
     method: Method,
     path: string,
     body: unknown,
     schema: z.ZodType<T> | null,
+    again = method === "GET",
+  ): Promise<T> {
+    const signal = AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
+    const send = () => this.send(method, path, body, schema, again, signal);
+    try {
+      const answer = await send().catch(async (error: unknown) => {
+        const passing =
+          error instanceof HonchoUnreachable ||
+          (again && error instanceof HonchoError && [502, 503, 504].includes(error.status ?? 0));
+        if (!passing || error.unsure || signal.aborted) throw error;
+        await wait(AGAIN_MS);
+        return send();
+      });
+      this.options.pulse?.heard(true);
+      return answer;
+    } catch (error) {
+      this.options.pulse?.heard(!isOutage(error));
+      throw error;
+    }
+  }
+
+  private async send<T>(
+    method: Method,
+    path: string,
+    body: unknown,
+    schema: z.ZodType<T> | null,
+    again: boolean,
+    signal: AbortSignal,
   ): Promise<T> {
     const run = this.options.fetch ?? fetch;
     let response: Response;
@@ -208,22 +296,32 @@ export class Honcho {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
-        signal: AbortSignal.timeout(this.options.timeoutMs ?? DEFAULT_TIMEOUT_MS),
+        signal,
       });
     } catch (error) {
-      throw new HonchoUnreachable("Honcho did not answer", { cause: error });
+      throw new HonchoUnreachable("Honcho did not answer", {
+        cause: error,
+        unsure: !again && !neverSent(error),
+      });
     }
     if (!response.ok) {
       // Honcho's own detail can quote what was sent; only the status leaves this module.
       await response.body?.cancel().catch(() => {});
-      throw new HonchoError(`Honcho answered ${response.status} to ${method}`, response.status);
+      // A proxy that lost Honcho's answer cannot say what became of the call.
+      const lost = response.status === 502 || response.status === 504;
+      throw new HonchoError(
+        `Honcho answered ${response.status} to ${method}`,
+        response.status,
+        !again && lost,
+      );
     }
     if (!schema) {
       await response.body?.cancel().catch(() => {});
       return undefined as T;
     }
     const parsed = schema.safeParse(await response.json().catch(() => undefined));
-    if (!parsed.success) throw new HonchoError(`Honcho's answer to ${method} did not parse`, null);
+    if (!parsed.success)
+      throw new HonchoError(`Honcho's answer to ${method} did not parse`, null, !again);
     return parsed.data;
   }
 
@@ -262,17 +360,19 @@ export class Honcho {
       `/peers/list?page=${page}&size=${size}`,
       {},
       pageOf(z.object({ id: z.string() }).loose()),
+      true,
     );
   }
 
   /** Creates a peer, or finds it; `configuration` applies to a new one. */
   async ensurePeer(id: string, configuration?: { observe_me?: boolean }): Promise<void> {
-    await this.call("POST", "/peers", { id, ...(configuration ? { configuration } : {}) }, null);
+    const body = { id, ...(configuration ? { configuration } : {}) };
+    await this.call("POST", "/peers", body, null, true);
   }
 
   /** Creates a session with these peers, or adds them; a peer already in it keeps its setup. */
   async ensureSession(id: string, peers: Record<string, SessionPeerConfig>): Promise<void> {
-    await this.call("POST", "/sessions", { id, peers }, null);
+    await this.call("POST", "/sessions", { id, peers }, null, true);
   }
 
   /** The ids of the peers in a session. */
@@ -300,6 +400,7 @@ export class Honcho {
       `/sessions/${encodeURIComponent(session)}/peers/${encodeURIComponent(peer)}/config`,
       config,
       null,
+      true,
     );
   }
 
@@ -345,6 +446,7 @@ export class Honcho {
         filters: { observer_id: input.observer, observed_id: input.observed },
       },
       z.array(conclusionSchema),
+      true,
     );
   }
 
@@ -359,6 +461,7 @@ export class Honcho {
       `/conclusions/list?page=${page}&size=${size}&reverse=true`,
       { filters },
       pageOf(conclusionSchema),
+      true,
     );
   }
 
@@ -434,6 +537,7 @@ export class Honcho {
       `/sessions/list?page=${page}&size=${size}&reverse=true`,
       { filters: {} },
       pageOf(sessionSchema),
+      true,
     );
   }
 
@@ -443,6 +547,7 @@ export class Honcho {
       `/sessions/${encodeURIComponent(session)}/messages/list?page=${page}&size=${size}`,
       {},
       pageOf(messageSchema),
+      true,
     );
   }
 

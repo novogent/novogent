@@ -77,6 +77,7 @@ export const readiness: Catalog["readiness"] = {
     toolsWaiting_one: "Açık olan {{count}} araç hâlâ kurulmayı bekliyor.",
     toolsWaiting_other: "Açık olan {{count}} araç hâlâ kurulmayı bekliyor.",
     memoryOn: "Her Bot için açık.",
+    memorySilent: "Açık ama yanıt vermiyor. Bot’lar onsuz devam ediyor.",
     memoryHere: "Kapalı. Bu sunucu onu Docker’da çalıştırabilir.",
     memoryDocker:
       "Kapalı. Burada Docker çalışmıyor, bu yüzden başka yerdeki bir bellek servisine bağlanır.",

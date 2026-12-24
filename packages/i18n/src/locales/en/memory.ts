@@ -142,6 +142,7 @@ export const memory = {
     row: { on: "On", off: "Off" },
     on: "Memory is on",
     since: "Since {{date}}",
+    silent: "Not answering since {{date}}. Bots carry on without it.",
     off: "Memory is off",
     offBody:
       "Each Bot keeps only its own short notes. Turn memory on so Bots can remember this workspace, its groups and its people.",

@@ -78,6 +78,7 @@ export const READINESS_REASONS = [
   "toolsReady",
   "toolsWaiting",
   "memoryOn",
+  "memorySilent",
   "memoryHere",
   "memoryDocker",
   "memoryOutside",

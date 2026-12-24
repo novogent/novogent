@@ -63,6 +63,13 @@ export function formatRecall(sections: RecalledSection[], budgetChars: number): 
   return body.length ? `${header}\n${body.join("\n")}` : "";
 }
 
+/** What a Bot reads when memories did not answer in time, so it does not take silence for "nothing known". */
+export function missedNote(titles: readonly string[], asked: number): string {
+  if (titles.length === 0) return "";
+  const which = titles.length === asked ? "Memory" : `Part of memory (${titles.join("; ")})`;
+  return `${which} did not answer in time for this message, so nothing recalled does not mean nothing is known. Look with memory_search before work that depends on it.`;
+}
+
 /**
  * Card lines under their headings within `budgetChars`, taken a line from each card in turn so a
  * Bot in many teams still reads the company's card; "" when every card is empty.

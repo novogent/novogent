@@ -6,6 +6,7 @@ import { memoryService, memorySpace } from "@novogent/db/schema/memory";
 import { company, type HermesHub } from "@novogent/hermes";
 import {
   Honcho,
+  HonchoPulse,
   MemoryService,
   sessionOf,
   type ActiveSession,
@@ -170,6 +171,38 @@ const services = new WeakMap<
   { signature: string; service: MemoryService }
 >();
 
+const pulses = new WeakMap<Pick<Database, "select">, { url: string; pulse: HonchoPulse }>();
+
+/** What every call to the Honcho at `url` said of it, whichever service made the call. */
+function pulseOf(db: Pick<Database, "select">, url: string): HonchoPulse {
+  const known = pulses.get(db);
+  if (known?.url === url) return known.pulse;
+  const pulse = new HonchoPulse();
+  pulses.set(db, { url, pulse });
+  return pulse;
+}
+
+/** A page waits this long to learn whether a Honcho that was silent answers again. */
+const LOOK_MS = 3_000;
+
+/** When memory stopped answering, or null; one that was silent is asked again first. */
+export async function memorySilentSince(
+  db: Pick<Database, "select">,
+  row: MemoryRow,
+  spaces: MemorySpaceRow[],
+): Promise<number | null> {
+  const own = ownSpaces(spaces);
+  const pulse = pulseOf(db, row.url);
+  if (!row.enabled || !own || pulse.silentSince === null) return null;
+  await new Honcho({ url: row.url, key: own.private.key }, own.private.workspace, {
+    timeoutMs: LOOK_MS,
+    pulse,
+  })
+    .check()
+    .catch(() => {});
+  return pulse.silentSince;
+}
+
 /**
  * The service for a Bot that runs a person's own actions once several people have accounts. Those
  * writes name no session, so they would pass what the memory tools refuse from the same turn.
@@ -223,15 +256,18 @@ export async function memoryOf(
   ]);
   const known = services.get(context.db);
   if (Service === MemoryService && known?.signature === signature) return known.service;
-  const address = (key: string) => ({ url: row.url, key });
+  const pulse = pulseOf(context.db, row.url);
+  const honcho = (space: MemorySpaceRow, heard?: HonchoPulse) =>
+    new Honcho({ url: row.url, key: space.key }, space.workspace, heard ? { pulse: heard } : {});
   const service = new Service(
     {
-      company: new Honcho(address(own.company.key), own.company.workspace),
-      private: new Honcho(address(own.private.key), own.private.workspace),
+      company: honcho(own.company, pulse),
+      private: honcho(own.private, pulse),
+      // Another computer may take its key back, which says nothing of this one's memory.
       linked: linked.map((space) => ({
         id: space.id,
         label: space.label ?? space.workspace,
-        honcho: new Honcho(address(space.key), space.workspace),
+        honcho: honcho(space),
       })),
     },
     {

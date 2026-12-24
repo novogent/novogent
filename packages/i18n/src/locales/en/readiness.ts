@@ -75,6 +75,7 @@ export const readiness = {
     toolsWaiting_one: "{{count}} tool that’s on still needs setting up.",
     toolsWaiting_other: "{{count}} tools that are on still need setting up.",
     memoryOn: "On for every Bot.",
+    memorySilent: "On, but not answering. Bots carry on without it.",
     memoryHere: "Off. This server can run it in Docker.",
     memoryDocker: "Off. Docker isn’t running here, so it connects to a memory service elsewhere.",
     memoryOutside: "Off. This server connects to a memory service running elsewhere.",

@@ -85,11 +85,17 @@ export function useMemorySettings(data: MemoryServiceStatus, keptNote: MemoryTur
   };
 
   return {
-    since: data.connectedAt
-      ? t("memory.setup.since", {
-          date: dateFormat(i18n.language, { dateStyle: "medium" }).format(data.connectedAt),
+    since: data.silentSince
+      ? t("memory.setup.silent", {
+          date: dateFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(
+            data.silentSince,
+          ),
         })
-      : undefined,
+      : data.connectedAt
+        ? t("memory.setup.since", {
+            date: dateFormat(i18n.language, { dateStyle: "medium" }).format(data.connectedAt),
+          })
+        : undefined,
     recall: {
       value: recall ?? recallOf(data.recallTokens),
       options: (Object.keys(RECALL) as Recall[]).map((value) => ({

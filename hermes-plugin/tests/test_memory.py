@@ -230,6 +230,33 @@ class MemoryTest(unittest.TestCase):
         provider._write_all(writes)
         self.assertEqual([call["body"]["args"]["event_id"] for call in server.calls[1:]], ids + ids)
 
+    def test_a_write_nobody_kept_is_sent_again_with_its_uuid_and_an_unsure_one_is_not(self):
+        answers = [
+            {"ok": True, "kept": False},
+            urllib.error.URLError("connection refused"),
+            {"ok": True},
+            {"ok": False, "error": "Memory could not confirm the write."},
+        ]
+        sent = []
+
+        def server(request, timeout):
+            if not request.full_url.endswith("/turn"):
+                return io.BytesIO(b'{"ok": true}')
+            sent.append(json.loads(request.data)["args"]["event_id"])
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return io.BytesIO(json.dumps(answer).encode())
+
+        with mock.patch.object(memory, "RETRY_S", (0.01,) * 4):
+            provider = self.provider(server)
+            provider.sync_turn("Book it.", "Booked.")
+            provider.sync_turn("Thanks.", "Sure.")
+            provider._writes.put(None)
+            provider._writer.join(timeout=5)
+        self.assertEqual(answers, [])
+        self.assertEqual([sent.count(each) for each in dict.fromkeys(sent)], [3, 1])
+
     def test_a_switched_session_is_the_one_later_calls_name(self):
         server = Server()
         provider = self.provider(server, title="Group: r1")

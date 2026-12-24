@@ -28,6 +28,6 @@ Every Bot has `memory_search`, `memory_save`, `memory_update`, `memory_forget` a
 
 ## When the server does not answer
 
-Recall and cards come back empty, turns and mirrored writes are dropped, and a tool answers `{"ok": false, "error": ...}` telling the Bot to carry on without memory. Nothing raises into the turn.
+Recall and cards come back empty, and a tool answers `{"ok": false, "error": ...}` telling the Bot to carry on without memory. When the server answers and its Honcho does not, the recall names the memories that are missing from it. A turn or a mirrored write is sent again with the same `event_id` for about nine minutes while the server is away or answers `{"kept": false}`, which it does only when Honcho kept nothing; after that, or when the session closes, it is dropped with a warning in the log. Nothing raises into the turn.
 
 Tests: `hermes-plugin/tests/test_memory.py`, run by `pnpm hermes:plugin`.

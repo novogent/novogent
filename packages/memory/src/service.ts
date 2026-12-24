@@ -1,4 +1,10 @@
-import { HonchoError, HonchoUnreachable, type Conclusion, type Honcho } from "./honcho.ts";
+import {
+  HonchoError,
+  HonchoUnreachable,
+  isOutage,
+  type Conclusion,
+  type Honcho,
+} from "./honcho.ts";
 import {
   authorPeer,
   groupOfTitle,
@@ -20,6 +26,7 @@ import {
   RECALL_PER_MEMORY,
   formatCards,
   formatRecall,
+  missedNote,
   type RecalledSection,
 } from "./recall.ts";
 
@@ -87,6 +94,12 @@ export class MemoryRefusal extends Error {
 /** Memory is not connected, or Honcho cannot be reached now. */
 export class MemoryUnavailable extends Error {
   override name = "MemoryUnavailable";
+  /** Whether a write may have been kept all the same, so that repeating it could keep it twice. */
+  readonly unsure: boolean;
+  constructor(message: string, options: { cause?: unknown; unsure?: boolean } = {}) {
+    super(message, { cause: options.cause });
+    this.unsure = options.unsure ?? true;
+  }
 }
 
 export interface MemoryFact {
@@ -231,20 +244,24 @@ const MOVE_BATCH = 100;
 const MOVE_PARALLEL = 8;
 /** Sessions remembered as made; past this the set starts again, and Honcho finds the rest. */
 const KNOWN_MAX = 5000;
-/** Recall sits before the Bot's turn: one memory that is slow is left out, not waited for. */
+/** Recall sits before the Bot's turn: one memory that is slow is left out by name, not waited for. */
 const RECALL_TIMEOUT_MS = 3_000;
+/** A Bot that asked for a search waits for it: Honcho embeds the words before it looks. */
+const SEARCH_TIMEOUT_MS = 25_000;
+/** `memory_ask` runs a model on Honcho's side; the provider waits a minute for the answer. */
+const ASK_TIMEOUT_MS = 55_000;
+/** A finished turn is kept in the background, where a slow Honcho costs nobody time. */
+const KEEP_TIMEOUT_MS = 30_000;
 
 async function available<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
-    if (error instanceof HonchoUnreachable)
-      throw new MemoryUnavailable("Honcho cannot be reached", { cause: error });
-    if (
-      error instanceof HonchoError &&
-      (error.status === null || error.status === 401 || error.status === 403 || error.status >= 500)
-    )
-      throw new MemoryUnavailable("Honcho failed", { cause: error });
+    if (isOutage(error))
+      throw new MemoryUnavailable("Honcho cannot be reached", {
+        cause: error,
+        unsure: error.unsure,
+      });
     throw error;
   }
 }
@@ -696,6 +713,7 @@ export class MemoryService {
         });
       }
     }
+    const missed: string[] = [];
     const sections: RecalledSection[] = await Promise.all(
       sources.map(async (source) => ({
         title: source.title,
@@ -708,10 +726,18 @@ export class MemoryService {
             observed: source.observed,
           })
           .then((found) => found.map((each) => ({ id: each.id, text: each.content })))
-          .catch(() => []),
+          .catch(() => {
+            missed.push(source.title);
+            return [];
+          }),
       })),
     );
-    return formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN);
+    return [
+      formatRecall(sections, this.policy.recallTokens * CHARS_PER_TOKEN),
+      missedNote(missed, sources.length),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
   }
 
   /** The linked workspaces a turn may read: an owner linked them, so only an owner's own turns. */
@@ -771,7 +797,7 @@ export class MemoryService {
     // Each member answers in its own copy of the room; the group learns from every copy.
     const group = room ? peerOf({ kind: "group", roomId: room }) : null;
     const learners = await this.learners(input.profile);
-    const honcho = this.spaces.private;
+    const honcho = this.spaces.private.within(KEEP_TIMEOUT_MS);
     await available(async () => {
       const key = `${name}\u0000${writer ?? ""}`;
       const learning = this.observing.get(name);
@@ -818,12 +844,14 @@ export class MemoryService {
       const local = await Promise.all(
         pairs.map(async ({ ref, observed }) => {
           const peer = peerOf(ref);
-          const facts = await this.honchoOf(ref).queryConclusions({
-            query: query.slice(0, 2000),
-            topK: SEARCH_PER_MEMORY,
-            observer: peer,
-            observed,
-          });
+          const facts = await this.honchoOf(ref)
+            .within(SEARCH_TIMEOUT_MS)
+            .queryConclusions({
+              query: query.slice(0, 2000),
+              topK: SEARCH_PER_MEMORY,
+              observer: peer,
+              observed,
+            });
           return facts.map((each) =>
             toFact(each, memoryKey(ref), observed === peer ? null : observed),
           );
@@ -986,7 +1014,11 @@ export class MemoryService {
     const asked = question.slice(0, 4000);
     const open = !this.apart(session) && !unasked(session);
     if (open || ref.kind === "company" || ref.kind === "group")
-      return available(() => this.honchoOf(ref).chat(peerOf(ref), asked, target ? { target } : {}));
+      return available(() =>
+        this.honchoOf(ref)
+          .within(ASK_TIMEOUT_MS)
+          .chat(peerOf(ref), asked, target ? { target } : {}),
+      );
     // To answer, Honcho reads the messages of every session the memory's owner is in, whoever wrote
     // them, unless one session is named.
     if (unasked(session))
@@ -996,7 +1028,9 @@ export class MemoryService {
     if (!target || !session.id)
       throw new MemoryRefusal("That memory holds several people's words; use memory_search on it.");
     return available(() =>
-      this.honchoOf(ref).chat(peerOf(ref), asked, { target, session: sessionOf(session.id!) }),
+      this.honchoOf(ref)
+        .within(ASK_TIMEOUT_MS)
+        .chat(peerOf(ref), asked, { target, session: sessionOf(session.id!) }),
     );
   }
 

@@ -404,7 +404,14 @@ async function once(options: Options, bot: string, event: string, write: () => P
     if (!receipt?.applied) throw new ToolRefusal("Memory has not confirmed this event.");
     return;
   }
-  await write();
+  try {
+    await write();
+  } catch (error) {
+    // Nothing was kept, so the same event may come again.
+    if (error instanceof MemoryUnavailable && !error.unsure)
+      await options.db.delete(memoryReceipt).where(eq(memoryReceipt.digest, digest));
+    throw error;
+  }
   await options.db
     .update(memoryReceipt)
     .set({ applied: true })
@@ -484,8 +491,11 @@ export async function runMemoryOp(
     }
   } catch (error) {
     if (error instanceof MemoryUnavailable || error instanceof MemoryRefusal) {
-      if (call.op === "turn" || call.op === "mirror")
+      if (call.op === "turn" || call.op === "mirror") {
+        // The provider brings an event that was not kept again.
+        if (error instanceof MemoryUnavailable && !error.unsure) return { kept: false };
         throw new ToolRefusal("Memory could not confirm the write.");
+      }
       return { context: "" };
     }
     throw error;

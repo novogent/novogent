@@ -70,6 +70,24 @@ const of = (userId: string, owner = false): Behind => ({ kind: "person", userId,
 const ROOM = "Group: r1";
 const bot = peerOf({ kind: "bot", profile: BOT });
 
+test("a recall names the memory that did not answer, and says nothing when all did", async () => {
+  const slow = new Honcho({ url: "http://honcho", key: "k" }, "w", {
+    fetch: async () => new Response("", { status: 500 }),
+  });
+  const fake = fakeHoncho([[peerOf({ kind: "company" }), peerOf({ kind: "company" }), "Ships."]]);
+  const recall = (local: Honcho) =>
+    new MemoryService(
+      { company: fake.honcho, private: local, linked: [] },
+      { memoryBot: KEEPER, recallTokens: 1200, teamLearning: "nearest", several: true },
+      async () => [],
+      async () => ({ teams: [], below: [] }),
+    ).recall(BOT, chat(of("ece")), "When do we ship?", null);
+  const partly = await recall(slow);
+  assert.match(partly, /"Ships\."/);
+  assert.match(partly, /Part of memory \(.+\) did not answer in time/);
+  assert.doesNotMatch(await recall(fake.honcho), /did not answer/);
+});
+
 test("what a person told a Bot comes back to them and to nobody else", async () => {
   const fake = fakeHoncho([[peerOf(TEAM), peer("ece"), `${SECRET} heard by the team`]]);
   const memory = serviceOn(fake.honcho);

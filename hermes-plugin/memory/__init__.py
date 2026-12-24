@@ -4,7 +4,7 @@ talks to, its groups and the company, kept by the Novogent server.
 The provider holds no memory client and no key. It forwards to the server over the loopback channel
 (`channel.py` in the plugin directory above): the session's cards at start, a recall before each
 turn, each finished turn, each write to Hermes's built-in memory, and the memory tools. A server that
-does not answer costs the turn its recall and nothing else.
+does not answer costs the turn its recall and nothing else; what the turn leaves to keep is sent again.
 """
 
 from __future__ import annotations
@@ -29,6 +29,11 @@ CARDS_TIMEOUT_S = 3
 RECALL_TIMEOUT_S = 4
 # memory_ask runs a model call on the server.
 ASK_TIMEOUT_S = 60
+# The server waits for a slow memory service (25 s for a search, 30 s to keep a turn) and still answers.
+TOOL_TIMEOUT_S = 40
+# A write that was not kept is sent again after each of these waits, long enough for an update of the
+# server or a restart of the memory service.
+RETRY_S = (2, 10, 30, 60, 120, 300)
 # Writes wait here while the server is slow; past this many a new one is dropped, as an outage drops it.
 MAX_PENDING_WRITES = 64
 DRAIN_TIMEOUT_S = 2
@@ -266,7 +271,7 @@ class NovogentMemoryProvider(MemoryProvider):
         self._writes: Optional[queue.Queue] = None
         self._writer: Optional[threading.Thread] = None
         self._writer_lock = threading.Lock()
-        self._closed = False
+        self._closed = threading.Event()
 
     @property
     def name(self) -> str:
@@ -423,7 +428,7 @@ class NovogentMemoryProvider(MemoryProvider):
             args if isinstance(args, dict) else {},
             session=self._session_id,
             session_title=self._session_title,
-            timeout=ASK_TIMEOUT_S if tool_name == "memory_ask" else channel.TIMEOUT_S,
+            timeout=ASK_TIMEOUT_S if tool_name == "memory_ask" else TOOL_TIMEOUT_S,
         )
         if answer == {"ok": False, "error": channel.UNREACHABLE}:
             answer = {"ok": False, "error": UNAVAILABLE}
@@ -431,7 +436,7 @@ class NovogentMemoryProvider(MemoryProvider):
 
     def shutdown(self) -> None:
         with self._writer_lock:
-            self._closed = True
+            self._closed.set()
             writes, writer = self._writes, self._writer
         if writes is None or writer is None:
             return
@@ -475,7 +480,7 @@ class NovogentMemoryProvider(MemoryProvider):
     def _enqueue(self, op: str, args: dict, *, session: str) -> None:
         """Sends a write on the provider's one writer thread, in order and off the turn."""
         with self._writer_lock:
-            if self._closed or self._root is None:
+            if self._closed.is_set() or self._root is None:
                 return
             if self._writes is None:
                 self._writes = queue.Queue(maxsize=MAX_PENDING_WRITES)
@@ -494,10 +499,22 @@ class NovogentMemoryProvider(MemoryProvider):
             item = writes.get()
             if item is None:
                 return
-            op, args, session = item
-            answer = self._call("memory", op, args, session=session, timeout=channel.TIMEOUT_S)
-            if answer.get("ok") is not True:
-                logger.debug("novogent-memory: %s not kept: %s", op, answer.get("error"))
+            self._write(*item)
+
+    def _write(self, op: str, args: dict, session: str) -> None:
+        """Sends one write, and again under the same event id while nobody kept it. A server that
+        cannot say whether it did is not asked again, and a closing session gives each write one try."""
+        for delay in (*RETRY_S, None):
+            answer = self._call("memory", op, args, session=session, timeout=TOOL_TIMEOUT_S)
+            lost = answer.get("kept") is False or answer.get("error") == channel.UNREACHABLE
+            if not lost:
+                if answer.get("ok") is not True:
+                    logger.debug("novogent-memory: %s not kept: %s", op, answer.get("error"))
+                return
+            if delay is None or self._closed.is_set():
+                logger.warning("novogent-memory: %s dropped, memory did not answer", op)
+                return
+            self._closed.wait(delay)
 
 
 def register(ctx) -> None:

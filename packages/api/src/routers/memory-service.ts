@@ -48,6 +48,7 @@ import { followSetup, memoryHost } from "../memory/host";
 import {
   MEMORY_ROW,
   memoryOf,
+  memorySilentSince,
   ownSpaces,
   readMemoryRow,
   readMemorySpaces,
@@ -292,6 +293,7 @@ export const memoryServiceProcedures = {
       recallTokens: row?.recallTokens ?? DEFAULT_RECALL_TOKENS,
       teamLearning: row?.teamLearning ?? DEFAULT_TEAM_LEARNING,
       connectedAt: row?.enabled && own ? row.connectedAt.getTime() : null,
+      silentSince: row ? await memorySilentSince(context.db, row, spaces) : null,
     };
   }),
 
