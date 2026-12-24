@@ -19,7 +19,7 @@ import { Sheet } from "@novogent/ui-native/components/sheet";
 import { Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import { Minus, Plus, TriangleAlert } from "lucide-react-native";
-import { type ReactNode, useState } from "react";
+import { type ComponentRef, type ReactNode, useRef, useState } from "react";
 import { I18nManager, TextInput, View } from "react-native";
 import Svg, { Circle, Line, Rect } from "react-native-svg";
 import { ScopedTheme, useCSSVariable } from "uniwind";
@@ -317,6 +317,8 @@ function Stepper({
   focus?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const [opened] = useState(value);
+  const input = useRef<ComponentRef<typeof TextInput>>(null);
   const selection = String(useCSSVariable("--color-focus-ring"));
   const edge = error ? "border-danger" : focused ? "border-focus-ring" : "border-transparent";
   return (
@@ -333,6 +335,7 @@ function Stepper({
             {sign.first ? sign.sign : ""}
           </Text>
           <TextInput
+            ref={input}
             maxFontSizeMultiplier={MOST_GROWTH}
             testID={testID}
             accessibilityLabel={label}
@@ -342,9 +345,13 @@ function Stepper({
             autoFocus={focus}
             keyboardType={decimal ? "decimal-pad" : "number-pad"}
             autoComplete="off"
-            selectTextOnFocus
             selectionColor={selection}
-            onFocus={() => setFocused(true)}
+            onFocus={() => {
+              setFocused(true);
+              // Typing replaces the number it opened with. `selectTextOnFocus` selects again after the
+              // first digit on Android, and the second digit then takes its place.
+              if (value !== "" && value === opened) input.current?.setSelection(0, value.length);
+            }}
             onBlur={() => setFocused(false)}
             className="flex-1 py-1 text-center font-heading text-headline text-ink"
           />
