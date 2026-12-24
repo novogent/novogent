@@ -7,12 +7,15 @@ import { LockKeyhole } from "lucide-react";
 import { ButtonRow, ListGroup, Row, Tile } from "@/components/settings/list";
 import { ListSkeleton } from "@/components/states";
 
-import { authCalls } from "./queries";
+import { authCalls, useNewSignIn } from "./queries";
 
 /** The password: changed when the account has one, set as the fallback when it has none. */
 export function PasswordSection({ email }: { email: string }) {
   const { t } = useTranslation();
-  const form = usePasswordForm(authCalls);
+  const newSignIn = useNewSignIn();
+  const form = usePasswordForm(authCalls, (kind) => {
+    if (kind === "changed") void newSignIn();
+  });
 
   if (form.pending) return <ListSkeleton label={t("common.loading")} rows={1} />;
 
