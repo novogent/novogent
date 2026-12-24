@@ -44,6 +44,7 @@ export type BotLiveSource = Pick<
   | "queueState"
   | "readControl"
   | "resolveLost"
+  | "runningHelpers"
 >;
 type HelperEvent = Extract<ChatEvent, { type: "helper" }>;
 type SaidEvent = Extract<ChatEvent, { type: "said" }>;
@@ -133,6 +134,7 @@ export class BotLive {
    * so open chats stop showing it as written; the history they then read says how it ended.
    */
   private resync(): void {
+    void this.settleHelpers();
     const turn = this.turn[0];
     void this.bot.queueState(this.topic).then(
       (state) => {
@@ -142,6 +144,23 @@ export class BotLive {
       },
       () => undefined,
     );
+  }
+
+  /**
+   * Ends the helpers Hermes no longer runs: one lost with its gateway never reports back. A helper
+   * waits its turn only behind others, so one still queued is lost when Hermes runs none.
+   */
+  async settleHelpers(): Promise<void> {
+    const asked = this.helpersOut();
+    if (asked.length === 0) return;
+    const running = await this.bot.runningHelpers(this.topic).catch(() => null);
+    if (!running) return;
+    for (const id of asked) {
+      const helper = this.helpers.get(id);
+      if (!helper || helperDone(helper) || running.includes(id)) continue;
+      if (helper.status === "queued" && running.length > 0) continue;
+      this.apply({ ...helper, status: "stopped" });
+    }
   }
 
   private storedChanged(): void {
@@ -155,6 +174,11 @@ export class BotLive {
   /** True while a turn is being written. */
   get running(): boolean {
     return this.turn.length > 0;
+  }
+
+  /** The helpers still at work; they may outlive the turn that sent them. */
+  helpersOut(): string[] {
+    return [...this.helpers.values()].filter((each) => !helperDone(each)).map((each) => each.id);
   }
 
   /**

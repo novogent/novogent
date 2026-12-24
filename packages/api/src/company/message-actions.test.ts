@@ -15,8 +15,13 @@ function chat(t: TestContext, rows: TranscriptRow[], running: string | null = nu
   t.after(() => hub.close());
   const bot = hub.bot("ada");
   const did: string[] = [];
+  const heard = new Set<(event: unknown) => void>();
   Object.assign(bot, {
-    subscribe: () => () => undefined,
+    subscribe: (listener: (event: unknown) => void) => {
+      heard.add(listener);
+      return () => heard.delete(listener);
+    },
+    belongsTo: () => true,
     open: async () => ({ sessionId: "s1", pending: { queued: [], started: [], lost: [] } }),
     openAsks: () => [],
     chatInfo: async () => ({}),
@@ -30,10 +35,12 @@ function chat(t: TestContext, rows: TranscriptRow[], running: string | null = nu
     },
     control: async (what: string, how: string) => did.push(`${what} ${how}`),
     interrupt: async () => did.push("interrupt"),
+    runningHelpers: async () => ["h1"],
+    interruptHelper: async (id: string) => did.push(`interrupt ${id}`),
     runningProcesses: async () => [{ session_id: "job", status: "running" }],
     killProcess: async (id: string) => did.push(`kill ${id}`),
   });
-  return { hub, did };
+  return { hub, did, tell: (event: unknown) => heard.forEach((listener) => listener(event)) };
 }
 
 const said = (rowId: number, by: string): TranscriptRow => ({
@@ -77,4 +84,21 @@ test("a lost conversation of one's own stops whole; a shared one only for its ow
   const shared = chat(t, [], "person:u1/a");
   await withdraw(shared.hub, false);
   assert.deepEqual(shared.did, ["interrupt"]);
+});
+
+test("a stop ends the reply being written, and the helpers still out once no reply is", async (t) => {
+  const { hub, did, tell } = chat(t, []);
+  const stop = () => executeMessage(hub, "ada", { op: "stop", topic: "t1" }, randomUUID());
+  await stop();
+  const helper = { type: "helper", goal: "Read", index: 0, count: 2 };
+  tell({ type: "turn.start" });
+  tell({ ...helper, id: "h1", phase: "start" });
+  tell({ ...helper, id: "h2", phase: "complete", status: "completed" });
+  did.length = 0;
+  await stop();
+  assert.deepEqual(did, ["interrupt"]);
+  tell({ type: "turn.complete", status: "complete", text: "Sent" });
+  did.length = 0;
+  await stop();
+  assert.deepEqual(did, ["interrupt", "interrupt h1"]);
 });

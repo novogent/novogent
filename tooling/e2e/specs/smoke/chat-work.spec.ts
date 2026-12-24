@@ -267,6 +267,42 @@ test("helpers show what each one does, can be stopped, and leave what they broug
   await expect(page.locator('[data-helper][data-status="stopped"]')).toHaveCount(2);
 });
 
+test("a helper's own helpers stand under it while they work; one can be stopped, and Stop ends the rest", async ({
+  page,
+  capture,
+}) => {
+  await settleChat(page, fixtures.bora);
+  await say(page, "Get the launch ready [[scenario: helpers-mixed hold]]");
+  const lead = (each: Page) =>
+    each.getByRole("listitem").filter({
+      has: each.locator(":scope > [data-helper]", { hasText: "Plan the launch week" }),
+    });
+  const own = (each: Page) => lead(each).getByRole("list").locator("[data-helper]");
+  await expect(own(page)).toHaveCount(2, { timeout: 90_000 });
+  await expect(own(page).filter({ hasText: "Book the room" })).toBeVisible();
+  await capture("chat-helpers-tree", async (each) => {
+    await openChat(each);
+    await expect(own(each)).toHaveCount(2, { timeout: 60_000 });
+  });
+  await own(page).locator("button:not([aria-expanded])").first().click();
+  await expect(own(page).and(page.locator('[data-status="stopped"]'))).toHaveCount(1, {
+    timeout: 30_000,
+  });
+  // Stopping a later reply leaves the helpers at work, and the list says so; Stop then ends them.
+  const writing = log(page).locator('article[aria-busy="true"]');
+  await expect(writing).toHaveCount(0, { timeout: 60_000 });
+  await say(page, "Plan the party [[scenario: plan hold]]");
+  await expect(writing).toHaveCount(1, { timeout: 30_000 });
+  await page.locator("#chat-stop").click();
+  await expect(writing).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('[data-helper][data-status="running"]')).not.toHaveCount(0);
+  await expect(
+    page.locator(`aside#chat-list a[data-roster-link="${fixtures.bora}"]`),
+  ).toContainText(/helpers? (is |are )?working|yardımcı çalışıyor/i);
+  await page.locator("#chat-stop").click();
+  await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
+});
+
 test("a helper that fails says so beside the ones that came back", async ({ page }) => {
   await settleChat(page, fixtures.bora);
   const tag = randomBytes(3).toString("hex");

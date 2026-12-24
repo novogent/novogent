@@ -34,6 +34,7 @@ function setup(
     queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
     readControl: async () => ({ goal: null, loop: null }),
     resolveLost: async () => undefined,
+    runningHelpers: async () => [],
   };
   const live = new BotLive(source, null, async () => configured, busyInput, chatCost);
   const told: ChatEvent[] = [];
@@ -228,6 +229,7 @@ test("a turn lost in a gateway restart is resolved once, and open chats read the
     open: () => Promise.reject(new Error("not opened in this test")),
     openAsks: () => [],
     chatInfo: async () => ({}),
+    runningHelpers: async () => [],
     queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
     readControl: async () => ({ goal: null, loop: null }),
     resolveLost: async (lost) => {
@@ -289,6 +291,7 @@ test("after a reconnect, a turn Hermes no longer runs ends; one it still runs go
     },
     readControl: async () => ({ goal: null, loop: null }),
     resolveLost: async () => undefined,
+    runningHelpers: async () => [],
   };
   const live = new BotLive(source, null, async () => null);
   const told: ChatEvent[] = [];
@@ -403,4 +406,34 @@ test("a chat its plan includes says so, and the prompt cache's state comes with 
     [shown()?.costIncluded, shown()?.cacheHitPercent, shown()?.cacheWarmUntil],
     [true, 82, warmUntil * 1000],
   );
+});
+
+test("a helper lost with its gateway stops after a reconnect; one Hermes still runs goes on", async () => {
+  let hermes: ((event: BotEvent) => void) | null = null;
+  let running = ["h1"];
+  const source: BotLiveSource = {
+    subscribe: (listener) => {
+      hermes = listener;
+      return () => undefined;
+    },
+    belongsTo: () => true,
+    open: () => Promise.reject(new Error("not opened in this test")),
+    openAsks: () => [],
+    chatInfo: async () => ({}),
+    queueState: async () => ({ running: false, queued: [], started: [], lost: [] }),
+    readControl: async () => ({ goal: null, loop: null }),
+    resolveLost: async () => undefined,
+    runningHelpers: async () => running,
+  };
+  const live = new BotLive(source, null, async () => null);
+  const helper = { type: "helper", sessionId: "s1", goal: "Read", index: 0, count: 2 } as const;
+  hermes!({ ...helper, id: "h1", phase: "start" });
+  hermes!({ ...helper, id: "h2", phase: "requested" });
+  hermes!({ type: "resync" });
+  await settle();
+  assert.deepEqual(live.helpersOut(), ["h1", "h2"]);
+  running = [];
+  hermes!({ type: "resync" });
+  await settle();
+  assert.deepEqual(live.helpersOut(), []);
 });

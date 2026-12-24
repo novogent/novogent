@@ -1216,7 +1216,10 @@ export function decide(body) {
     const moves = reviewMoves(review, results);
     return moves[Math.min(made.length, moves.length - 1)];
   }
-  const helper = lastUser.match(/\[\[helper(?: (fail|lead))?( hold)?\]\]/);
+  // Hermes's report on finished helpers quotes their tasks, whose markers already played.
+  const helper = lastUser.startsWith("[ASYNC DELEGATION ")
+    ? null
+    : lastUser.match(/\[\[helper(?: (fail|lead))?( hold)?\]\]/);
   // The newest marker plays: a group member's request lists every message since its last turn. A
   // spoken turn quotes the recent conversation as "User: " and "Assistant: " lines, whose markers
   // already played, so only the person's own words count there. Nor does a marker in a recalled fact.

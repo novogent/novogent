@@ -88,7 +88,11 @@ const configs = [
 ].filter((file) => existsSync(file));
 for (const file of configs) {
   const text = readFileSync(file, "utf8");
-  const next = text.replace(/^(\s+api: )http:\/\/127\.0\.0\.1:\d+\/v1$/m, `$1${fakeApi}`);
+  const addressed = text.replace(/^(\s+api: )http:\/\/127\.0\.0\.1:\d+\/v1$/m, `$1${fakeApi}`);
+  // Hermes lets a helper send off its own only from depth 2, which the chat draws as a tree.
+  const next = /^delegation:/m.test(addressed)
+    ? addressed
+    : `${addressed.trimEnd()}\ndelegation:\n  max_spawn_depth: 2\n`;
   if (next !== text) writeFileSync(file, next);
 }
 const authFile = join(home, "auth.json");

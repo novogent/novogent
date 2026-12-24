@@ -338,11 +338,11 @@ for (const mode of ["redirected", "steered"] as const) {
   });
 }
 
-test("helpers outlive the turn that sent them and stop with an interrupted one", () => {
-  const helper = (status: "running" | "done") =>
+test("helpers at work outlive the turn that sent them, a stopped one too", () => {
+  const helper = (status: "queued" | "running" | "done", id = "h") =>
     event({
       type: "helper",
-      id: "h",
+      id,
       goal: "Find",
       index: 0,
       count: 1,
@@ -360,9 +360,11 @@ test("helpers outlive the turn that sent them and stop with an interrupted one",
   const stopped = run([
     event({ type: "turn.start", at: 1 }),
     helper("running"),
+    helper("queued", "next"),
     event({ type: "turn.end", status: "interrupted", text: "" }),
   ]);
-  assert.equal(stopped.helpers.h?.status, "stopped");
+  assert.equal(stopped.helpers.h?.status, "running");
+  assert.equal(stopped.helpers.next?.status, "stopped");
 });
 
 test("a waiting line clears once the turn moves on", () => {

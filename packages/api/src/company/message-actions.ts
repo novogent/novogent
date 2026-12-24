@@ -431,9 +431,13 @@ async function performMessage(
       }
     }
     case "stop": {
+      // Hermes's interrupt ends a turn; helpers that outlived theirs are stopped one by one.
+      const helpers = live.running ? [] : live.helpersOut();
       for (const ask of live.openAsks())
         await bot.respond(ask.id, { kind: "dismiss" }).catch(() => false);
       await bot.interrupt(topic);
+      for (const id of helpers) await bot.interruptHelper(id, topic).catch(() => undefined);
+      if (helpers.length > 0) await live.settleHelpers();
       return { op, stopped: true };
     }
     case "withdraw": {
@@ -460,9 +464,8 @@ async function performMessage(
       }
       // What a turn left at work goes on without it.
       if (input.own) {
-        for (const event of live.snapshot())
-          if (event.type === "helper" && !["done", "failed", "stopped"].includes(event.status))
-            await bot.interruptHelper(event.id, topic).catch(() => undefined);
+        for (const id of live.helpersOut())
+          await bot.interruptHelper(id, topic).catch(() => undefined);
         for (const { session_id } of await bot.runningProcesses(topic))
           await bot.killProcess(session_id, topic);
       }

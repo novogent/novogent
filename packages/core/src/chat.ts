@@ -1061,12 +1061,12 @@ function applyEvent(state: ChatState, event: ChatEvent, at: number): Omit<ChatSt
           })
         : {};
       const interrupted = event.status === "interrupted";
-      // Helpers still out when a turn is stopped stop with it.
+      // A stopped turn takes along the helpers that had not begun; one at work says itself how it ends.
       const helpers = interrupted
         ? Object.fromEntries(
             Object.entries(state.helpers).map(([id, helper]) => [
               id,
-              helperOut(helper) ? { ...helper, status: "stopped" as const } : helper,
+              helper.status === "queued" ? { ...helper, status: "stopped" as const } : helper,
             ]),
           )
         : state.helpers;

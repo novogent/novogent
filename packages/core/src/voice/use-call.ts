@@ -345,6 +345,9 @@ export function useCall(options: UseCallOptions): Call {
       cancel: () => {
         if (mine !== run.current) return;
         following.current = null;
+        // With no turn, a stop would end the helpers an earlier one sent, which nobody asked for.
+        const { turn, state } = opts.current.chat;
+        if (!turn && state === "working") return;
         void opts.current.client.bots
           .stop({ botId: opts.current.botId, topic: opts.current.topic })
           .catch(() => undefined);

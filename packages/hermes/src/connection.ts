@@ -1156,6 +1156,17 @@ export class BotConnection {
     );
   }
 
+  /** The ids of the helpers Hermes runs for this chat now. */
+  async runningHelpers(topic: string | null = null): Promise<string[]> {
+    const chat = await this.open(topic);
+    const { subagents } = await this.request(
+      "subagent.list",
+      { session_id: chat.sessionId },
+      z.object({ subagents: z.array(z.object({ subagent_id: z.string() })) }),
+    );
+    return subagents.map((helper) => helper.subagent_id);
+  }
+
   /**
    * Puts a reaction on a stored message (or on the newest message of a role); null takes it off.
    * Returns the row and every reaction on it now; Hermes tells no other client of the change.

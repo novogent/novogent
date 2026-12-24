@@ -70,7 +70,8 @@ interface LiveState {
   /** When the live view last said anything (ms). */
   heardAt: number;
   steps: Map<string, { tool: string; label?: string; app?: string }>;
-  helpers: Map<string, boolean>;
+  /** The helpers still at work, which may outlive the reply that sent them. */
+  helpers: Set<string>;
   writing: boolean;
   asks: Map<string, Ask>;
   ended: RosterLive["ended"];
@@ -126,7 +127,7 @@ const freshLive = (): LiveState => ({
   running: false,
   heardAt: 0,
   steps: new Map(),
-  helpers: new Map(),
+  helpers: new Set(),
   writing: false,
   asks: new Map(),
   ended: null,
@@ -560,9 +561,7 @@ export class RosterWatch {
       this.entries.get(entry.id) === entry &&
       !atWork(entry.profile?.worker_session, Date.now()) &&
       entry.sessions.every((session) => session.status === "idle") &&
-      lanesOf(entry).every(
-        ({ live }) => !live.running && !live.asks.size && ![...live.helpers.values()].some(Boolean),
-      )
+      lanesOf(entry).every(({ live }) => !live.running && !live.asks.size && !live.helpers.size)
     );
   }
 
@@ -691,7 +690,6 @@ export class RosterWatch {
         live.running = true;
         if (!replay) live.startedAt = Date.now();
         live.steps.clear();
-        live.helpers.clear();
         live.writing = false;
         break;
       // Words and steps count only inside a turn: a late delta after its end must not revive it.
@@ -715,7 +713,8 @@ export class RosterWatch {
         live.steps.delete(event.id);
         break;
       case "helper":
-        live.helpers.set(event.id, event.status === "queued" || event.status === "running");
+        if (event.status === "queued" || event.status === "running") live.helpers.add(event.id);
+        else live.helpers.delete(event.id);
         break;
       case "ask.open":
         live.asks.set(event.ask.id, event.ask);
@@ -726,7 +725,6 @@ export class RosterWatch {
       case "turn.end":
         live.running = false;
         live.steps.clear();
-        live.helpers.clear();
         live.writing = false;
         // A stopped reply takes its questions with it, as the chat shows it.
         if (event.status === "interrupted") live.asks.clear();
@@ -793,18 +791,25 @@ export class RosterWatch {
     if (!lane.liveStarted && entry.sessions.some((s) => isLane(lane, s) && s.status !== "idle")) {
       return { running: true, activity: null, asks: [], ended: live.ended };
     }
+    const helpers = live.helpers.size
+      ? ({ kind: "helpers", count: live.helpers.size } as const)
+      : null;
     if (live.running) {
       const step = [...live.steps.values()].at(-1);
-      const helpers = [...live.helpers.values()].filter(Boolean).length;
       activity = step
         ? { kind: "step", ...step }
-        : helpers > 0
-          ? { kind: "helpers", count: helpers }
+        : helpers
+          ? helpers
           : live.writing
             ? { kind: "writing" }
             : { kind: "thinking" };
     }
-    return { running: live.running, activity, asks: [...live.asks.values()], ended: live.ended };
+    return {
+      running: live.running || helpers !== null,
+      activity: activity ?? helpers,
+      asks: [...live.asks.values()],
+      ended: live.ended,
+    };
   }
 
   private elsewhereOf(entry: Entry): RosterBot["elsewhere"] {
