@@ -255,6 +255,19 @@ export const NOVOGENT_MARK = {
 } as const satisfies Record<string, Oklch>;
 
 /**
+ * The grounds a window shows where no stylesheet reaches: behind the system's own window buttons
+ * and before a page paints. `tokens.css` paints the same ones.
+ */
+export const GROUNDS = {
+  /** The wide frame (`--ng-frame`), one in both themes, and the dark ink (`--ng-ink`) on it. */
+  frame: { l: 0.179, c: 0.006, h: 286 },
+  frameInk: { l: 0.965, c: 0.003, h: 286 },
+  /** A page's own ground (`--ng-bg`) in each theme. */
+  light: { l: 0.951, c: 0.004, h: 301 },
+  dark: { l: 0.155, c: 0.004, h: 286 },
+} as const satisfies Record<string, Oklch>;
+
+/**
  * The app icon: the mark in `tileInk` on a rounded tile of `lime`, as fractions of the tile's side:
  * the corner radius, and the inset of the mark's 64 box from each edge.
  */

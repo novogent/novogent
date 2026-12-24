@@ -77,6 +77,8 @@ const ONE_PIXEL_PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
 /** A company's logo as its page reports it to the shell. */
 const LOGO = `data:image/png;base64,${ONE_PIXEL_PNG}`;
+/** `--ng-frame`, the ground of a workspace's window and of the buttons on it. */
+const FRAME = "#111114";
 const widths = [1280, 768, 390] as const;
 const HEIGHT = 760;
 
@@ -617,7 +619,7 @@ test("the first run asks which Novogent, refuses what is not one, and opens it s
   for (const theme of ["light", "dark"]) {
     await page.evaluate((next) => localStorage.setItem("novogent-theme", next), theme);
     await page.reload();
-    expect(await ground(), `the frame's black under the ${theme} page`).toBe("#000000");
+    expect(await ground(), `the frame's black under the ${theme} page`).toBe(FRAME);
   }
   await page.evaluate(() => localStorage.removeItem("novogent-theme"));
   await page.reload();
@@ -2965,7 +2967,7 @@ desktop?.setCompanyLook({ name: "North Coffee", hue: 40, colour: "#0ea5e9", logo
       .poll(async () => (await grounds()).colours, {
         message: "both company windows keep the frame's black ground",
       })
-      .toEqual(["#000000", "#000000"]);
+      .toEqual([FRAME, FRAME]);
     await expect(page.locator("html")).toHaveClass(
       new RegExp(`(^|\\s)${darkFirst ? "dark" : "light"}(\\s|$)`),
     );

@@ -1,3 +1,4 @@
+import { GROUNDS, oklchHex } from "@novogent/tokens";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import { varlockVitePlugin } from "@varlock/vite-integration";
@@ -361,7 +362,7 @@ export default defineConfig({
         name: fallbackApp.name,
         short_name: fallbackApp.name,
         description: fallbackApp.tagline,
-        theme_color: "#0c0c0c",
+        theme_color: oklchHex(GROUNDS.frame.l, GROUNDS.frame.c, GROUNDS.frame.h),
       },
       pwaAssets: { disabled: false, config: true },
       // dev-dist holds no build output, so the font patterns above would warn on every dev start;

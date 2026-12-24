@@ -1,7 +1,7 @@
 import type { BrowserWindowConstructorOptions } from "electron";
 import { z } from "zod";
 
-import { FRAME_GROUND, oklchToRgb, toHex } from "./icon.ts";
+import { FRAME_GROUND, FRAME_INK } from "./icon.ts";
 
 /**
  * The window's buttons' height, in window pixels at any zoom: the page draws its first
@@ -15,10 +15,10 @@ export const TITLE_BAR_HEIGHT = 52;
  */
 const TRAFFIC_LIGHTS = { x: 18, y: (TITLE_BAR_HEIGHT - 14) / 2 };
 
-/** The frame's black and its ink (`--ng-ink` of the dark palette), where the window's buttons sit. */
+/** The frame and its ink, where the window's buttons sit. */
 export const TITLE_BAR_COLORS = {
   color: FRAME_GROUND,
-  symbolColor: toHex(oklchToRgb(0.93, 0, 0)),
+  symbolColor: FRAME_INK,
 } as const;
 
 /**

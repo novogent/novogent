@@ -108,7 +108,14 @@ function drawMark(id: string): void {
   }
 }
 
+/** Windows and Linux paint the frame behind the window's buttons, so the strip beside them is it too. */
+function joinWindowButtons(): void {
+  if (!navigator.platform.startsWith("Mac"))
+    document.querySelector(".title-bar")?.classList.replace("bg-sunken", "bg-frame");
+}
+
 async function start(bridge: SetupBridge): Promise<void> {
+  joinWindowButtons();
   const state: unknown = await bridge.state();
   if (!isState(state)) return;
   const t = (key: string, values: Record<string, string> = {}) =>

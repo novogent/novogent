@@ -12,7 +12,7 @@ import {
   type RasterShape,
   type Rgb,
 } from "@novogent/avatar";
-import { APP_ICON, NOVOGENT_MARK } from "@novogent/tokens";
+import { APP_ICON, GROUNDS, NOVOGENT_MARK, type Oklch } from "@novogent/tokens";
 
 export type { Bitmap, Rgb };
 
@@ -39,6 +39,8 @@ export function oklchToRgb(l: number, c: number, h: number): Rgb {
 export function toHex([r, g, b]: Rgb): string {
   return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
 }
+
+const hexOf = ({ l, c, h }: Oklch): string => toHex(oklchToRgb(l, c, h));
 
 const TILE = oklchToRgb(NOVOGENT_MARK.lime.l, NOVOGENT_MARK.lime.c, NOVOGENT_MARK.lime.h);
 const TILE_INK = oklchToRgb(
@@ -264,12 +266,14 @@ export function badgeIcon(size: number, count: number): Bitmap {
 }
 
 /**
- * The navigation frame's black (`--ng-frame`), the same in both themes: the main window's ground
+ * The navigation frame (`--ng-frame`), the same in both themes: the main window's ground
  * before its page paints, and the title bar the window's buttons sit on.
  */
-export const FRAME_GROUND = toHex(oklchToRgb(0, 0, 0));
+export const FRAME_GROUND = hexOf(GROUNDS.frame);
+/** What is drawn on it: the window buttons' signs. */
+export const FRAME_INK = hexOf(GROUNDS.frameInk);
 
 /** A page's own ground (`--ng-bg`), under a window that holds a page alone, such as a sign-in. */
 export function windowBackground(dark: boolean): string {
-  return toHex(dark ? oklchToRgb(0.14, 0, 0) : oklchToRgb(1, 0, 0));
+  return hexOf(dark ? GROUNDS.dark : GROUNDS.light);
 }
