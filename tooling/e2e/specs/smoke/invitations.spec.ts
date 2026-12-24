@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 
 import { createInvitationToken, newCredentials, Refused, rpc, signUp } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
+import { busy } from "../../src/controls.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -13,8 +14,6 @@ const MESSAGE = { message: true, share: false, assign: false, manage: false };
 const NONE = { message: false, share: false, assign: false, manage: false };
 
 const LIST = /\/rpc\/invitations\/list/;
-const busy = (page: Page) =>
-  page.locator('main [role="status"][aria-busy="true"]').filter({ visible: true });
 const rows = (page: Page) => page.locator("main ul li");
 const readyLink = (page: Page) => page.locator("main section input[readonly]");
 const submit = (page: Page) => page.locator('form button[type="submit"]');

@@ -1417,7 +1417,20 @@ test.describe("what a person hides, pins and widens", () => {
     expect(describeViolations(await scanAccessibility(page))).toBe("");
     await page.reload();
     await expect(block(page, ":pinned")).toBeVisible({ timeout: 60_000 });
+
+    // Dragged onto the pinned chats another Bot joins them; both leave through their menus.
+    const top = await block(page, ":pinned").boundingBox();
+    if (!top) throw new Error("The pinned chats are not on screen.");
+    const joined = saved(page);
+    await dragTo(page, sideLink(page, fixtures.ada), {
+      x: top.x + top.width / 2,
+      y: top.y + top.height / 2,
+    });
+    await joined;
+    await expect(block(page, ":pinned").locator("a[data-roster-link]")).toHaveCount(2);
     await menuOf("pin");
+    await sideLink(page, fixtures.ada).click({ button: "right" });
+    await action(page, "pin").click();
     await expect(block(page, ":pinned")).toHaveCount(0);
   });
 

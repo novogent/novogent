@@ -39,3 +39,7 @@ export async function chooseTime(
   await choose(page, selectNamed(scope, `${name}-minute`), pad(minute));
   if (twelve) await choose(page, half, hour >= 12 ? "pm" : "am");
 }
+
+/** The page's loading rows on screen; a page keeps those of its parts unseen until it shows them. */
+export const busy = (page: Page) =>
+  page.locator('main [role="status"][aria-busy="true"]').filter({ visible: true });

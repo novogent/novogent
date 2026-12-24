@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { choose } from "../../src/controls.ts";
+import { busy, choose } from "../../src/controls.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -16,7 +16,6 @@ const fixtures = useDevelopmentBots();
 
 const OVERVIEW = /\/rpc\/connections\/overview/;
 const PASSWORDS = /\/rpc\/passwords\/overview/;
-const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const connectNotion = (page: Page) =>
   page.getByRole("button", { name: /^(Connect Notion|Notion bağla)$/ });
 const search = (page: Page) => page.locator('main input[type="search"]');

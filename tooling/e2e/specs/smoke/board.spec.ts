@@ -5,7 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
-import { choose, selectNamed } from "../../src/controls.ts";
+import { busy, choose, selectNamed } from "../../src/controls.ts";
 import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -471,7 +471,7 @@ test("the board shows its loading, error, offline and partial states, and a card
     async (page) => {
       await page.route(LIST, () => undefined);
       await page.goto("/board");
-      await expect(page.locator('main [role="status"][aria-busy="true"]')).toBeVisible();
+      await expect(busy(page)).toBeVisible();
     },
     { ignore: LIST },
   );

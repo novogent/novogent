@@ -10,6 +10,7 @@ import {
 } from "../../src/account.ts";
 import { describeViolations, scanAccessibility } from "../../src/accessibility.ts";
 import { unreached, type Capture } from "../../src/capture.ts";
+import { busy } from "../../src/controls.ts";
 import { steerLiveStream } from "../../src/live-socket.ts";
 import { checkModelHomes } from "../../src/model-homes.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -95,8 +96,6 @@ async function chooseLanguage(page: Page, current: string, value: string): Promi
   await page.locator(`[role="option"][data-value="${value}"]`).click();
   await expect(language).toHaveAttribute("data-value", value);
 }
-const busy = (page: Page) =>
-  page.locator('main [role="status"][aria-busy="true"]').filter({ visible: true });
 
 /** Settings' list on a phone and its sections' list on a wide screen both link to About. */
 const SETTINGS_OPEN = 'main a[href="/settings/about"]';

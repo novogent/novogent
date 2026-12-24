@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
+import { busy } from "../../src/controls.ts";
 import {
   newNotesKey as newKey,
   NOTES_CONNECTION as CONNECTION,
@@ -31,7 +32,6 @@ const composer = (page: Page) => page.locator("#composer");
 const log = (page: Page) => page.getByRole("log");
 const keyField = (page: Page) => log(page).locator(`#connect-${CONNECTION}-${KEY}`);
 const keyRow = (page: Page) => page.locator(`#bot-keys-list li[data-key="${KEY}"]`);
-const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const storedKeyHash = () => storedNotesKeyHash("bora");
 /** The card's receipt for one connection connected, in either language. */
 const CONNECTED = /^(1 of 1 connected|1 bağlantıdan 1 tanesi bağlandı)$/;

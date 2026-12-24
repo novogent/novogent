@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { createInvitationToken, newCredentials, Refused, rpc, signUp } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
+import { busy } from "../../src/controls.ts";
 import { scriptLiveStream } from "../../src/live-socket.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -159,8 +160,6 @@ async function mock(
   if (requests !== undefined)
     await scriptLiveStream(page, "live.watch", () => [{ type: "requests", requests }]);
 }
-
-const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 
 async function open(page: Page, query = ""): Promise<void> {
   await page.goto(`/bots/${fixtures.ada}/messaging${query}`);

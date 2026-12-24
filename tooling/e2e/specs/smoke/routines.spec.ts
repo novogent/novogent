@@ -7,7 +7,7 @@ import type { Page } from "@playwright/test";
 import { resetAppearance, rpc, type StateCookie } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
-import { choose, chooseTime, selectNamed } from "../../src/controls.ts";
+import { busy, choose, chooseTime, selectNamed } from "../../src/controls.ts";
 import { workingFolder } from "../../src/files.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
@@ -25,7 +25,6 @@ const LIST = /\/rpc\/routines\/list/;
 const SET_ON = /\/rpc\/routines\/setOn/;
 
 const sheet = (page: Page) => page.locator("dialog[open]");
-const busy = (page: Page) => page.locator('main [role="status"][aria-busy="true"]');
 const card = (page: Page, id: string) =>
   page
     .locator("main li")

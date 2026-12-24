@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 
 import { createBot, MISSING_BOT_ID, rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
+import { busy } from "../../src/controls.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
@@ -82,7 +83,7 @@ test("the page shows a loading state while the Bot is read", async ({ capture })
     async (page) => {
       await page.route(DETAILS, () => undefined);
       await page.goto(`/bots/${fixtures.ada}/about`);
-      await expect(page.locator('main [role="status"][aria-busy="true"]')).toBeVisible();
+      await expect(busy(page)).toBeVisible();
     },
     { ignore: DETAILS },
   );

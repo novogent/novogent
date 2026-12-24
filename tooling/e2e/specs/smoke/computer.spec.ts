@@ -4,6 +4,7 @@ import type { Page, Route } from "@playwright/test";
 
 import { unreached } from "../../src/capture.ts";
 import { testComputer } from "../../src/computer.ts";
+import { busy } from "../../src/controls.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
 
 const fixtures = useDevelopmentBots();
@@ -295,9 +296,7 @@ test("the computer's other states: someone else has it, low memory, none here, e
       await guardSetup(each);
       await each.route(STATUS, () => new Promise(() => undefined));
       await each.goto(`/bots/${fixtures.ada}/computer`);
-      await expect(
-        each.locator("main [role='status'][aria-busy='true']").filter({ visible: true }),
-      ).toBeVisible();
+      await expect(busy(each)).toBeVisible();
     },
     { ignore: STATUS },
   );

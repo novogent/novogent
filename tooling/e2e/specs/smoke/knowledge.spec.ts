@@ -6,6 +6,7 @@ import type { Page, Route } from "@playwright/test";
 import { rpc } from "../../src/account.ts";
 import { unreached } from "../../src/capture.ts";
 import { settleChat } from "../../src/chat.ts";
+import { busy } from "../../src/controls.ts";
 import { workingFolder } from "../../src/files.ts";
 import { devHermesHome } from "../../src/paths.ts";
 import { useDevelopmentBots, expect, test } from "../../src/test.ts";
@@ -273,7 +274,7 @@ test("the memory page shows loading, an unreachable Hermes and a lost server", a
     async (page) => {
       await page.route(MEMORY_LIST, () => undefined);
       await page.goto(`/bots/${fixtures.bora}/memory`);
-      await expect(page.locator('main [role="status"][aria-busy="true"]')).toBeVisible();
+      await expect(busy(page)).toBeVisible();
     },
     { ignore: MEMORY_LIST },
   );
@@ -627,7 +628,7 @@ test("the abilities page shows loading, a partial answer, an unreachable Hermes 
       await page.route(SKILLS, () => undefined);
       await page.route(TOOLS, () => undefined);
       await page.goto(`/bots/${fixtures.bora}/abilities`);
-      await expect(page.locator('main [role="status"][aria-busy="true"]').first()).toBeVisible();
+      await expect(busy(page)).toBeVisible();
     },
     { ignore: /\/rpc\/abilities\// },
   );

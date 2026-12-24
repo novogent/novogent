@@ -216,6 +216,11 @@ test("with a lead, a message naming nobody goes to the lead, who hands it on", a
   await page.locator("#group-menu").click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toBeVisible();
+  const pinnedGroup = page.locator('#chat-list li[data-block=":pinned"] a[href*="/groups/"]');
+  await sheet.locator("#group-pin").click();
+  await expect(pinnedGroup).toHaveCount(1);
+  await sheet.locator("#group-pin").click();
+  await expect(pinnedGroup).toHaveCount(0);
   await sheet.locator('input[type="radio"][value="lead"]').check({ force: true });
   await choose(page, selectNamed(sheet, "lead"), fixtures.ada);
   const save = sheet.locator('button[type="submit"]').last();
