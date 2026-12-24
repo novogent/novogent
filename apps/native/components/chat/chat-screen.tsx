@@ -227,6 +227,9 @@ export function ChatScreen({
   const onEarlier = useCallback(() => {
     loadOlder().catch(() => tell({ tone: "error", text: t("chat.cantOpen.body") }));
   }, [loadOlder, tell, t]);
+  const onWhole = useCallback(() => {
+    loadAll().catch(() => tell({ tone: "error", text: t("chat.cantOpen.body") }));
+  }, [loadAll, tell, t]);
   const row = useRowTarget(loadTo);
   const { show: showRow } = row;
   useEffect(() => {
@@ -594,6 +597,7 @@ export function ChatScreen({
         onShowPin={showRow}
         onUnpin={(pin) => void pins.unpin(pin)}
         entries={entries}
+        older={chat.cursor === null ? null : { busy: chat.loadingOlder, load: onWhole }}
         file={panelFile}
         onFile={showFile}
         run={panelRun}

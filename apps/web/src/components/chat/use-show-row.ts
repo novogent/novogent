@@ -44,8 +44,8 @@ export function useShowRow({
         );
         if (!row) return;
         row.tabIndex = -1;
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        row.scrollIntoView({ block: "center", behavior: still ? "auto" : "smooth" });
+        // At once: a glide misses the message when the ones it passes measure on the way.
+        row.scrollIntoView({ block: "center", behavior: "instant" });
         row.focus({ preventScroll: true });
         row.removeAttribute("data-shown");
         void row.offsetWidth;

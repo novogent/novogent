@@ -955,6 +955,17 @@ test("find in chat counts matches, steps through them both ways and closes with 
   const before = await count.textContent();
   await field.press("Enter");
   await expect(count).not.toHaveText(before ?? "");
+  // The match stands in view once the chat has read its older messages, not only counted.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const [match] = CSS.highlights.get("chat-find-current") ?? [];
+        if (!(match instanceof Range)) return false;
+        const { top, bottom } = match.getBoundingClientRect();
+        return top > 0 && bottom < window.innerHeight;
+      }),
+    )
+    .toBe(true);
   await capture("chat-find", async (each) => {
     await openChat(each);
     await each.keyboard.press("ControlOrMeta+f");

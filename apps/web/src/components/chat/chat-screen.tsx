@@ -349,6 +349,8 @@ export function ChatScreen({
   const [findIndex, setFindIndex] = useState(-1);
   const [findTotal, setFindTotal] = useState(0);
   const findRanges = useRef<Range[]>([]);
+  /** The match shown and the words it was found by, kept as older messages arrive around it. */
+  const shownHit = useRef<{ query: string; range: Range } | null>(null);
   const openFind = useCallback(() => {
     setFinding(true);
     setEverything(true);
@@ -357,6 +359,7 @@ export function ChatScreen({
   const closeFind = useCallback(() => {
     setFinding(false);
     setFindQuery("");
+    shownHit.current = null;
     clearHighlights();
     composer.current?.focus();
   }, []);
@@ -366,17 +369,41 @@ export function ChatScreen({
     findRanges.current = ranges;
     setFindTotal(ranges.length);
     const reading = readingIndex(scroller.current, ranges);
-    const start = startHit(
+    const held = shownHit.current?.query === findQuery ? shownHit.current.range : null;
+    const kept = held ? ranges.findIndex((range) => sameStart(range, held)) : -1;
+    const first = startHit(
       ranges.map((_range, index) => ({ entryId: String(index), index: 0 })),
       ranges.map((_range, index) => String(index)),
       reading === null ? null : String(reading),
     );
+    const start = kept >= 0 ? kept : first;
+    const hit = ranges[start];
+    shownHit.current = hit ? { query: findQuery, range: hit } : null;
     setFindIndex(start);
     paint(ranges, start);
     // Re-run when the drawn entries change (older pages arriving while find is open).
   }, [finding, findQuery, drawn.length]);
+  // Older messages arrive and pictures measure around the match, so it is held in the middle until
+  // the reader moves the chat.
+  useEffect(() => {
+    const el = scroller.current;
+    const content = el?.firstElementChild;
+    const range = findRanges.current[findIndex];
+    if (!finding || !el || !content || !range) return;
+    const hold = new ResizeObserver(() => bringInto(range));
+    const letGo = () => hold.disconnect();
+    const moves = ["wheel", "touchmove", "pointerdown"] as const;
+    hold.observe(content);
+    for (const move of moves) el.addEventListener(move, letGo, { passive: true });
+    return () => {
+      letGo();
+      for (const move of moves) el.removeEventListener(move, letGo);
+    };
+  }, [finding, findIndex, findQuery, drawn.length]);
   const stepFind = (direction: "previous" | "next") => {
     const next = stepHit(findRanges.current.length, findIndex, direction);
+    const hit = findRanges.current[next];
+    if (hit) shownHit.current = { query: findQuery, range: hit };
     setFindIndex(next);
     paint(findRanges.current, next);
   };
@@ -515,6 +542,13 @@ export function ChatScreen({
     onShowPin: showRow,
     onUnpin: (pin: ChatPin) => void pins.unpin(pin),
     entries: drawn,
+    older:
+      chat.cursor === null
+        ? null
+        : {
+            busy: chat.loadingOlder,
+            load: () => void chat.loadAll().catch(() => toast.error(t("chat.cantOpen.body"))),
+          },
     file: openFile?.file ?? null,
     from: openFile?.from ?? openRun?.from ?? null,
     onFile: showFile,
@@ -908,8 +942,6 @@ function showNotice(event: ChatNotice): void {
   show(event.text, { id, ...(event.ttlMs ? { duration: event.ttlMs } : {}) });
 }
 
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** DOM ranges of every match inside what the thread shows of each message, in reading order. */
 function rangesFor(root: HTMLElement | null, query: string): Range[] {
   if (!root || !query.trim()) return [];
@@ -954,16 +986,20 @@ function readingIndex(root: HTMLElement | null, ranges: Range[]): number | null 
   return found;
 }
 
+/** At once: a glide misses its match when older messages arrive or measure on the way. */
+const bringInto = (range: Range) =>
+  range.startContainer.parentElement?.scrollIntoView({ block: "center", behavior: "instant" });
+
+const sameStart = (a: Range, b: Range) =>
+  a.startContainer === b.startContainer && a.startOffset === b.startOffset;
+
 function paint(ranges: Range[], current: number) {
   if (typeof CSS === "undefined" || !("highlights" in CSS)) return;
   CSS.highlights.set("chat-find", new Highlight(...ranges));
   const now = ranges[current];
   if (now) {
     CSS.highlights.set("chat-find-current", new Highlight(now));
-    now.startContainer.parentElement?.scrollIntoView({
-      block: "center",
-      behavior: reducedMotion() ? "auto" : "smooth",
-    });
+    bringInto(now);
   } else {
     CSS.highlights.delete("chat-find-current");
   }

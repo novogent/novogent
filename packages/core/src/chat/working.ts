@@ -19,6 +19,12 @@ export interface WorkingOn {
 
 const nameOf = (path: string) => path.split("/").filter(Boolean).pop() ?? path;
 
+/** The way to a chat's messages before the loaded ones, which `workingOn` has not seen. */
+export interface OlderMessages {
+  busy: boolean;
+  load: () => void;
+}
+
 /**
  * What a Bot worked on in the chat's loaded turns, newest first: the last web page its browser
  * opened and up to `limit` files it changed or handed over. A changed file's relative path is read

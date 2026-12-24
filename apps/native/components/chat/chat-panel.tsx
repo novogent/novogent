@@ -1,6 +1,6 @@
 import type { AskFirstState, ChatInfo } from "@novogent/api/schemas/chat";
 import type { ChatPin } from "@novogent/api/schemas/pins";
-import type { TimelineEntry } from "@novogent/core";
+import type { OlderMessages, TimelineEntry } from "@novogent/core";
 import type { PanelTab } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
@@ -55,6 +55,8 @@ interface PanelProps {
   onShowPin: (rowId: number) => void;
   onUnpin: (pin: ChatPin) => void;
   entries: TimelineEntry[];
+  /** Reads every message before the loaded ones; null once the chat is read to its start. */
+  older: OlderMessages | null;
   /** The file or app the panel shows over its tab, if one is open. */
   file: PanelItem | null;
   onFile: (file: PanelItem | null) => void;
@@ -122,6 +124,7 @@ function PanelTabs({
   onShowPin,
   onUnpin,
   entries,
+  older,
   file,
   onFile,
   run,
@@ -239,6 +242,7 @@ function PanelTabs({
             botId={botId}
             name={name}
             entries={entries}
+            older={older}
             hidden={reading}
             onFile={onFile}
             onLeave={toPage}

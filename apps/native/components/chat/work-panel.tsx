@@ -1,6 +1,7 @@
-import { siteOf, type TimelineEntry, workingOn } from "@novogent/core";
+import { type OlderMessages, siteOf, type TimelineEntry, workingOn } from "@novogent/core";
 import { useApi } from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui-native/components/button";
 import { Row } from "@novogent/ui-native/components/list";
 import { Text } from "@novogent/ui-native/components/text";
 import { Icon } from "@novogent/ui-native/components/icon";
@@ -25,6 +26,7 @@ export function WorkPanel({
   botId,
   name,
   entries,
+  older,
   hidden,
   onFile,
   onLeave,
@@ -32,6 +34,8 @@ export function WorkPanel({
   botId: string;
   name: string;
   entries: TimelineEntry[];
+  /** Reads every message before the loaded ones; null once the chat is read to its start. */
+  older: OlderMessages | null;
   /** The panel reads a file over this tab, so the screen is not watched meanwhile. */
   hidden: boolean;
   onFile: (file: PanelFile) => void;
@@ -87,12 +91,16 @@ export function WorkPanel({
             onPress={() => void openLink(page, workspace.origin)}
           />
         ) : (
-          <Nothing>{t("chat.workingOn.noPage", { name })}</Nothing>
+          <Nothing>
+            {t(older ? "chat.workingOn.noPageLately" : "chat.workingOn.noPage", { name })}
+          </Nothing>
         )}
       </Part>
       <Part title={t("chat.workingOn.files")}>
         {working.files.length === 0 ? (
-          <Nothing>{t("chat.workingOn.noFiles", { name })}</Nothing>
+          <Nothing>
+            {t(older ? "chat.workingOn.noFilesLately" : "chat.workingOn.noFiles", { name })}
+          </Nothing>
         ) : (
           working.files.map((each) => {
             const { folderPath } = each;
@@ -121,6 +129,13 @@ export function WorkPanel({
           })
         )}
       </Part>
+      {older && (!page || working.files.length === 0) ? (
+        <View className="items-start px-4">
+          <Button testID="work-earlier" busy={older.busy} onPress={older.load}>
+            {t("chat.workingOn.lookEarlier")}
+          </Button>
+        </View>
+      ) : null}
     </View>
   );
 }

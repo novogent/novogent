@@ -1,6 +1,7 @@
-import { workingOn, siteOf, type TimelineEntry } from "@novogent/core";
+import { type OlderMessages, workingOn, siteOf, type TimelineEntry } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
+import { Button } from "@novogent/ui/components/button";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ExternalLink, FilePen, FileText, Monitor } from "lucide-react";
 import { useMemo } from "react";
@@ -24,12 +25,15 @@ export function WorkPanel({
   botId,
   name,
   entries,
+  older,
   hidden,
   onFile,
 }: {
   botId: string;
   name: string;
   entries: TimelineEntry[];
+  /** Reads every message before the loaded ones; null once the chat is read to its start. */
+  older: OlderMessages | null;
   /** The panel reads a file over this tab, so the screen is not watched meanwhile. */
   hidden: boolean;
   onFile: (file: PanelFile) => void;
@@ -92,7 +96,9 @@ export function WorkPanel({
             <span className="min-w-0 flex-1 truncate">{siteOf(working.page) ?? working.page}</span>
           </a>
         ) : (
-          <p className="px-1 text-footnote text-ink-3">{t("chat.workingOn.noPage", { name })}</p>
+          <p className="px-1 text-footnote text-ink-3">
+            {t(older ? "chat.workingOn.noPageLately" : "chat.workingOn.noPage", { name })}
+          </p>
         )}
       </section>
       <section aria-labelledby="work-files">
@@ -100,7 +106,9 @@ export function WorkPanel({
           {t("chat.workingOn.files")}
         </h3>
         {working.files.length === 0 ? (
-          <p className="px-1 text-footnote text-ink-3">{t("chat.workingOn.noFiles", { name })}</p>
+          <p className="px-1 text-footnote text-ink-3">
+            {t(older ? "chat.workingOn.noFilesLately" : "chat.workingOn.noFiles", { name })}
+          </p>
         ) : (
           <ul className="flex flex-col gap-px">
             {working.files.map((each) => {
@@ -160,6 +168,18 @@ export function WorkPanel({
           </ul>
         )}
       </section>
+      {older && (!working.page || working.files.length === 0) ? (
+        <Button
+          variant="quiet"
+          size="sm"
+          data-work="earlier"
+          busy={older.busy}
+          onClick={older.load}
+          className="self-start"
+        >
+          {t("chat.workingOn.lookEarlier")}
+        </Button>
+      ) : null}
     </div>
   );
 }
