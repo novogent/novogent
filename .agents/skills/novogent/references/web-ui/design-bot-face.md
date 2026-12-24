@@ -59,6 +59,8 @@ State is never only motion. With reduced motion the engine holds one pose per ex
 
 **Editing:** the editor's face and its "Edit the look" button open one drawer ([avatar-editor](../../../../../apps/web/src/components/avatar-editor/drawer.tsx)): a sheet from the bottom on a phone, a panel 448 px wide at the end edge from 900 px. The live face stays at the top and shows every change. Under it five tabs, one open at a time: Shape, Skin, Face, Expressions and Behaviour, each a few white cards. Undo goes back to the look the drawer opened with and Shuffle draws another one that keeps the Bot's colour, its depth (3D or flat), expressions and habits. On a Bot that exists the button at the foot saves; on a new one it only closes, because the form makes the Bot. The drawer, its words (a catalogue of their own, `packages/i18n/src/locales/<language>/avatar.ts`) and the engine load when it first opens.
 
+**On the phone:** the engine draws with the DOM, so the phone runs it in a web view: one for each live face, from 64 px or `featured`. A smaller face is the still drawing whatever its state. One hidden web view at the app's root paints each skin once, and every small face of that look shows the picture.
+
 **Accessibility:** `aria-hidden` next to a printed name; `role="img"` with "{name}, {state}" when it is the only name on screen.
 
 **Where state comes from** (shared reducer in `packages/core`):

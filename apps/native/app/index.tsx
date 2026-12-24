@@ -1,10 +1,13 @@
 import { hostOf, parseServerAddress } from "@novogent/core/server-address";
 import { useTranslation } from "@novogent/i18n";
+import { Button } from "@novogent/ui-native/components/button";
+import { Field } from "@novogent/ui-native/components/field";
+import { Text } from "@novogent/ui-native/components/text";
 import { useEffect, useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useCSSVariable, withUniwind } from "uniwind";
+import { withUniwind } from "uniwind";
 
 import { Mark } from "@/components/mark";
 import {
@@ -48,7 +51,6 @@ export default function Start() {
 
 function AddressForm({ onFound }: { onFound: (origin: string) => void }) {
   const { t } = useTranslation();
-  const placeholder = useCSSVariable("--color-ink-3");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -75,53 +77,35 @@ function AddressForm({ onFound }: { onFound: (origin: string) => void }) {
   return (
     <>
       <View className="gap-2">
-        <Text accessibilityRole="header" className="text-large text-ink">
+        <Text accessibilityRole="header" size="large">
           {t("desktop.setup.title")}
         </Text>
-        <Text className="text-body text-ink-2">{t("desktop.setup.intro")}</Text>
+        <Text tone="ink-2">{t("desktop.setup.intro")}</Text>
       </View>
-      <View className="gap-2">
-        <Text className="text-subhead text-ink">{t("desktop.setup.label")}</Text>
-        <TextInput
-          testID="address"
-          accessibilityLabel={t("desktop.setup.label")}
-          className="min-h-control-lg rounded-lg border border-field-line bg-field px-4 text-body text-ink"
-          placeholder={t("desktop.setup.placeholder")}
-          placeholderTextColor={String(placeholder)}
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={() => void connect()}
-          autoCapitalize="none"
-          autoCorrect={false}
-          inputMode="url"
-          returnKeyType="go"
-          submitBehavior="submit"
-        />
-        {problem === undefined ? (
-          <Text className="text-footnote text-ink-3">{t("desktop.setup.hint")}</Text>
-        ) : (
-          <Text
-            testID="problem"
-            accessibilityRole="alert"
-            accessibilityLiveRegion="polite"
-            className="text-footnote text-danger"
-          >
-            {problem}
-          </Text>
-        )}
-      </View>
-      <Pressable
+      <Field
+        testID="address"
+        label={t("desktop.setup.label")}
+        hint={t("desktop.setup.hint")}
+        error={problem}
+        placeholder={t("desktop.setup.placeholder")}
+        value={text}
+        onChangeText={setText}
+        onSubmitEditing={() => void connect()}
+        autoCapitalize="none"
+        autoCorrect={false}
+        inputMode="url"
+        returnKeyType="go"
+        submitBehavior="submit"
+      />
+      <Button
         testID="connect"
-        accessibilityRole="button"
-        accessibilityState={{ busy, disabled: busy }}
-        disabled={busy}
+        variant="primary"
+        size="lg"
+        busy={busy}
         onPress={() => void connect()}
-        className="min-h-control-lg items-center justify-center rounded-full bg-accent px-4 active:opacity-80"
       >
-        <Text className="text-body font-medium text-accent-ink">
-          {t(busy ? "desktop.setup.connecting" : "desktop.setup.connect")}
-        </Text>
-      </Pressable>
+        {t(busy ? "desktop.setup.connecting" : "desktop.setup.connect")}
+      </Button>
     </>
   );
 }
@@ -143,7 +127,7 @@ function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void })
 
   if (read === undefined)
     return (
-      <Text accessibilityLiveRegion="polite" className="text-body text-ink-2">
+      <Text accessibilityLiveRegion="polite" tone="ink-2">
         {t("desktop.setup.connecting")}
       </Text>
     );
@@ -166,36 +150,24 @@ function Workspace({ origin, onLeave }: { origin: string; onLeave: () => void })
   return (
     <>
       <View className="gap-2">
-        <Text testID={fit} accessibilityRole="header" className="text-large text-ink">
+        <Text testID={fit} accessibilityRole="header" size="large">
           {said.title}
         </Text>
         {said.body !== undefined && (
-          <Text testID={fit === "appTooOld" ? way : undefined} className="text-body text-ink-2">
+          <Text testID={fit === "appTooOld" ? way : undefined} tone="ink-2">
             {said.body}
           </Text>
         )}
       </View>
       <View className="gap-3">
         {fit !== "fits" && (
-          <Pressable
-            testID="retry"
-            accessibilityRole="button"
-            onPress={() => setRead(undefined)}
-            className="min-h-control-lg items-center justify-center rounded-full bg-accent px-4 active:opacity-80"
-          >
-            <Text className="text-body font-medium text-accent-ink">
-              {t("desktop.setup.retry")}
-            </Text>
-          </Pressable>
+          <Button testID="retry" variant="primary" size="lg" onPress={() => setRead(undefined)}>
+            {t("desktop.setup.retry")}
+          </Button>
         )}
-        <Pressable
-          testID="another"
-          accessibilityRole="button"
-          onPress={() => void forgetAddress().then(onLeave)}
-          className="min-h-control-lg items-center justify-center rounded-full bg-fill-1 px-4 active:opacity-80"
-        >
-          <Text className="text-body font-medium text-ink">{t("desktop.setup.another")}</Text>
-        </Pressable>
+        <Button testID="another" size="lg" onPress={() => void forgetAddress().then(onLeave)}>
+          {t("desktop.setup.another")}
+        </Button>
       </View>
     </>
   );

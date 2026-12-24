@@ -7,13 +7,23 @@
 - [package.json](../../../../../apps/native/package.json) takes Expo SDK 58, React Native 0.88 and every native module the app plan needs from the workspace catalog. Modules no screen uses yet are there on purpose: they are part of the signed program, and adding one later needs a new build ([ADR-033](../../decisions/033-the-phone-app-takes-its-code-from-the-server.md)). `react-native-webrtc` carries the `gpt-live` calls, which have no other line, and `react-native-audio-api` gives the other engines their audio frames.
 - [app.config.ts](../../../../../apps/native/app.config.ts): the identifier `com.novogent.bot`, the scheme `novogent`, tablet support, light and dark, permissions and plugins. The words the system shows for a permission come from `phonePermissions` in `packages/i18n`, in files that hold nothing else, because they count as a native change. iOS allows plain http only on the local network and under the names `isLocalHost` knows; Android has no such rule, so `parseServerAddress` is what refuses it there.
 - Its icons in `assets/images` are written by [scripts/app-icon.mts](../../../../../apps/native/scripts/app-icon.mts) (`pnpm --filter native icon`) from the mark (`MARK_PATHS` in `packages/avatar`, its colours in `packages/tokens`): the iOS icon (lime square, and a dark variant of the lime mark alone that iOS lays over its own dark ground), the Android adaptive foreground and monochrome layers, and the splash icon. Run it again after the mark or its colours change and commit what it writes.
-- [index.ts](../../../../../apps/native/index.ts) starts the app: under the splash screen it loads the first screen's code and the words in the phone's language, and draws nothing before both are there. An update that crashes is left behind only while nothing was drawn, so keep that order. [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) holds a stack. [app/index.tsx](../../../../../apps/native/app/index.tsx) asks for the workspace's address and remembers it.
+- [index.ts](../../../../../apps/native/index.ts) starts the app: under the splash screen it turns the layout to the side the language is read from, loads the first screen's code, the fonts and the words in the phone's language, and draws nothing before both are there. An update that crashes is left behind only while nothing was drawn, so keep that order. [app/_layout.tsx](../../../../../apps/native/app/_layout.tsx) holds a stack. [app/index.tsx](../../../../../apps/native/app/index.tsx) asks for the workspace's address and remembers it.
 - hermes-engine has no `Intl.Locale`, `Intl.PluralRules` or `Intl.ListFormat`, and shared code asks for all three: without `Locale` every phone reads English. [lib/intl.ts](../../../../../apps/native/lib/intl.ts) adds them, with the data of the phone's language, before the words load. An `Intl` part no screen used before needs a check on a simulator, not only in Node.
 - Styling: [global.css](../../../../../apps/native/global.css) imports Tailwind, Uniwind and [native.css](../../../../../packages/tokens/src/native.css), the tokens worked out for light and dark because React Native has no cascade and no `rem`. [metro.config.js](../../../../../apps/native/metro.config.js) wraps the config with Uniwind and Reanimated.
 
+## Shared controls
+
+[packages/ui-native](../../../../../packages/ui-native) holds the controls and page parts of the phone app, one file each under `src/components`. They take their words from the caller or from `@novogent/i18n`, and the validators of the web's design rules read them too.
+
+- [app/controls.tsx](../../../../../apps/native/app/controls.tsx) shows every control on one page (`novogent://controls`). It exists in the development app and in a build with `EXPO_PUBLIC_NOVOGENT_CONTROLS=1`, which `pnpm smoke:native` makes.
+- Text is Inter and headings are Roundo. React Native picks a weight by the font's name, so use `font-regular`, `font-strong` and `font-heading`, never `font-medium`.
+- [bot-face.tsx](../../../../../packages/ui-native/src/components/bot-face.tsx) draws a face as [the Bot face](../web-ui/design-bot-face.md) says. Its engine is the web's, packed into one string that `metro.config.js` makes when it loads.
+- [lib/direction.ts](../../../../../apps/native/lib/direction.ts) turns the layout. React Native reads the side once, as it starts, so the first start in a language of the other side runs the app's code twice.
+- React's compiler keeps what a component read from a store that changes in place. Replace such a store's value instead, as [face-painter.tsx](../../../../../packages/ui-native/src/components/face-painter.tsx) does.
+
 ## Builds
 
-[scripts/native.mts](../../../../../apps/native/scripts/native.mts) builds on this computer with no Expo account. It writes `ios/` and `android/` with `expo prebuild`, which git ignores, and writes them again when the fingerprint of the native part changes. `pnpm native:ios` and `pnpm native:android` open the development app with Metro on port 5733. `build` makes a release build for a simulator, which `pnpm smoke:native` installs.
+[scripts/native.mts](../../../../../apps/native/scripts/native.mts) builds on this computer with no Expo account. It writes `ios/` and `android/` with `expo prebuild`, which git ignores, and writes them again when the fingerprint of the native part changes. `pnpm native:ios` and `pnpm native:android` open the development app with Metro on port 5733. `build` makes a release build for a simulator, which `pnpm smoke:native` installs. For Android it packs the code again every time, because Gradle looks for changes in the app's folder alone and misses those of other packages.
 
 ## Updates without a build
 
@@ -41,7 +51,7 @@ An installed app takes newer code from the server it follows ([ADR-033](../../de
 
 [The app plan](../../../../../docs/work/plans/2026-12-23-build-the-iphone-ipad-and-android-app-v18o39h1.md) orders this work, and [the store plan](../../../../../docs/work/plans/2026-12-23-publish-the-phone-app-in-the-stores-jqcv8idx.md) holds what needs an Apple or Google account:
 
-- `packages/ui-native` with React Native components on the tokens, and Expo UI for SwiftUI and Compose where needed.
+- Expo UI for SwiftUI and Compose where a shared control is not enough.
 - The roster, Bot chat, Bot page, company sections and settings on native navigation.
 - QR pairing that carries the local and outside addresses, and the app lock with Face ID or a fingerprint.
 - Push with encrypted payloads, action buttons for decisions, and the default "tell me when done or waiting" per Bot with quiet hours ([ADR-018](../../decisions/018-push-through-expo-with-encrypted-payloads.md)).

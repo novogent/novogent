@@ -1,17 +1,17 @@
 import { useTranslation } from "@novogent/i18n";
-import { Link } from "expo-router";
-import { Text, View } from "react-native";
+import { Button } from "@novogent/ui-native/components/button";
+import { Text } from "@novogent/ui-native/components/text";
+import { router } from "expo-router";
+import { View } from "react-native";
 
 export default function NotFound() {
   const { t } = useTranslation();
   return (
     <View className="flex-1 items-center justify-center gap-4 bg-bg p-6">
-      <Text accessibilityRole="header" className="text-large text-ink">
+      <Text size="large" accessibilityRole="header" className="text-center">
         {t("phone.notFound.title")}
       </Text>
-      <Link href="/" className="p-3 text-body text-ink underline">
-        {t("phone.notFound.home")}
-      </Link>
+      <Button onPress={() => router.replace("/")}>{t("phone.notFound.home")}</Button>
     </View>
   );
 }

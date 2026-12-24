@@ -27,6 +27,7 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [packages/installer](../../packages/installer) | `@novogent/installer` | The installer: machine, Hermes and Node checks, `onboard`, the user service, remote access, update, rollback and removal, behind a `Ui` the command and the desktop app implement. |
 | [packages/avatar](../../packages/avatar)       | `@novogent/avatar`    | The Bot avatars: the look a Bot wears, its still drawing and the engine that animates it.                                                                                          |
 | [packages/ui](../../packages/ui)               | `@novogent/ui`        | Web components on the tokens.                                                                                                                                                      |
+| [packages/ui-native](../../packages/ui-native) | `@novogent/ui-native` | React Native components on the tokens, and the phone app's fonts.                                                                                                                  |
 | [packages/config](../../packages/config)       | `@novogent/config`    | Shared TypeScript configuration.                                                                                                                                                   |
 | [hermes-plugin](../../hermes-plugin)           | none (Python)         | Novogent's Hermes plugin: routes under `/api/plugins/novogent/` on the Hermes API host and their tests; `pnpm hermes:plugin`.                                                      |
 | [templates](../../templates)                   | none (JSON, Markdown) | The ready-made companies, Bots and views, read by `packages/api` and packaged with the server ([how to write one](../../templates/README.md)).                                     |
@@ -41,7 +42,3 @@ The pnpm workspace globs are `apps/*`, `packages/*` and `tooling/*` ([pnpm-works
 | [tooling/e2e](../../tooling/e2e)           | `@novogent/e2e`      | Browser smoke specs and performance budgets behind `pnpm smoke` and `pnpm perf`.                       |
 | [scripts/](../../scripts)                  | none                 | The development helpers in `scripts/dev/` and the data of demo companies in `scripts/dev/demo/`.       |
 | [turbo/generators](../../turbo/generators) | none                 | `pnpm gen` templates for new workspace packages.                                                       |
-
-## Planned
-
-These do not exist yet: `packages/ui-native` (native components on the tokens).

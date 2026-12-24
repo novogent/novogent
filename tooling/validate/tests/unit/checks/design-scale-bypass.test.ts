@@ -7,6 +7,10 @@ describe("design-scale-bypass", () => {
   it("reads client TypeScript, not the token owners or the server", () => {
     expect(filterAccepts(designScaleBypass, "apps/web/src/components/page.tsx")).toBe(true);
     expect(filterAccepts(designScaleBypass, "packages/ui/src/components/button.tsx")).toBe(true);
+    expect(filterAccepts(designScaleBypass, "packages/ui-native/src/components/button.tsx")).toBe(
+      true,
+    );
+    expect(filterAccepts(designScaleBypass, "apps/native/app/index.tsx")).toBe(true);
     expect(filterAccepts(designScaleBypass, "packages/tokens/src/index.ts")).toBe(false);
     expect(filterAccepts(designScaleBypass, "apps/server/src/index.ts")).toBe(false);
   });

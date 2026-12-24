@@ -129,7 +129,7 @@ Each role carries its tracking, so a screen never sets letter spacing: −0.003e
 
 ### 4.1 Shared controls and page parts
 
-Every screen draws these from one owner, so a button or a page header looks the same everywhere.
+Every screen draws these from one owner, so a button or a page header looks the same everywhere. The table names the web's owners; the phone app's are in `packages/ui-native/src/components`.
 
 | Part | Owner |
 | --- | --- |

@@ -49,6 +49,7 @@ const isClientCode = (relativePath: string): boolean =>
   (relativePath.startsWith("apps/web/src/") ||
     relativePath.startsWith("apps/native/") ||
     relativePath.startsWith("packages/ui/src/") ||
+    relativePath.startsWith("packages/ui-native/src/") ||
     relativePath.startsWith("packages/core/src/")) &&
   !relativePath.includes("node_modules/") &&
   !isTestPath(relativePath);

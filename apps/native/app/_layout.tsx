@@ -1,5 +1,7 @@
 import "@/global.css";
 import { I18nextProvider } from "@novogent/i18n";
+import { FacePainter } from "@novogent/ui-native/components/face-painter";
+import { ToastProvider } from "@novogent/ui-native/components/toast";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
@@ -14,7 +16,10 @@ export default function Layout() {
     <I18nextProvider i18n={words()}>
       <StatusBar barStyle="auto" />
       <KeyboardProvider>
-        <Stack screenOptions={{ headerShown: false }} />
+        <ToastProvider>
+          <Stack screenOptions={{ headerShown: false }} />
+        </ToastProvider>
+        <FacePainter />
       </KeyboardProvider>
     </I18nextProvider>
   );

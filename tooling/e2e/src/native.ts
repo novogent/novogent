@@ -223,6 +223,8 @@ try {
   const program = await maestro();
   // The build under test takes code signed with a throwaway key.
   process.env.NOVOGENT_PHONE_CERTIFICATE = await testCertificate();
+  // And it has the page of every control, which a released app does not.
+  process.env.EXPO_PUBLIC_NOVOGENT_CONTROLS = "1";
   if (!flags.has("--no-build")) {
     if (wants("--ios") || wants("--ipad")) await build("ios");
     if (wants("--android")) await build("android");

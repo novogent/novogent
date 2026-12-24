@@ -12,11 +12,25 @@ describe("hardcoded-user-text", () => {
     expect(filterAccepts(hardcodedUserText, PAGE)).toBe(true);
     expect(filterAccepts(hardcodedUserText, "apps/native/components/sign-in.tsx")).toBe(true);
     expect(filterAccepts(hardcodedUserText, "packages/ui/src/components/field.tsx")).toBe(true);
+    expect(filterAccepts(hardcodedUserText, "packages/ui-native/src/components/button.tsx")).toBe(
+      true,
+    );
     expect(filterAccepts(hardcodedUserText, "apps/web/src/utils/orpc.ts")).toBe(false);
     expect(filterAccepts(hardcodedUserText, "apps/web/src/components/bot-face.test.tsx")).toBe(
       false,
     );
     expect(filterAccepts(hardcodedUserText, "apps/server/src/index.ts")).toBe(false);
+  });
+
+  it("refuses a literal a native control shows or says, and takes a translated one", () => {
+    const native = (content: string) =>
+      messages(run(content, "packages/ui-native/src/components/button.tsx"));
+    expect(
+      native('export const A = () => <Text accessibilityLabel={label}>{t("common.close")}</Text>;'),
+    ).toEqual([]);
+    expect(
+      native('export const A = () => <Text accessibilityLabel="Close">Close</Text>;'),
+    ).toHaveLength(2);
   });
 
   it("treats only text with a letter as words", () => {

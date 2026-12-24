@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { physicalDirection } from "../../../src/checks/physical-direction";
-import { messages, runCheck } from "../../helpers/run-check";
+import { filterAccepts, messages, runCheck } from "../../helpers/run-check";
 
 const check = (classes: string) =>
   messages(
@@ -12,6 +12,14 @@ const check = (classes: string) =>
   );
 
 describe("physical-direction", () => {
+  it("reads the phone app and its controls too", () => {
+    expect(filterAccepts(physicalDirection, "packages/ui-native/src/components/button.tsx")).toBe(
+      true,
+    );
+    expect(filterAccepts(physicalDirection, "apps/native/app/index.tsx")).toBe(true);
+    expect(filterAccepts(physicalDirection, "apps/server/src/index.ts")).toBe(false);
+  });
+
   it("allows logical sides, centres, device insets and a list that states both directions", () => {
     expect(
       check(

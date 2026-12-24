@@ -1,0 +1,47 @@
+{
+  "name": "@novogent/ui-native",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "imports": {
+    "#face-engine": "./generated/face-engine.js"
+  },
+  "exports": {
+    "./fonts": "./src/fonts.ts",
+    "./components/*": "./src/components/*.tsx",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "check-types": "heavy-lock tsc --noEmit",
+    "face-engine": "node scripts/face-engine.mts"
+  },
+  "dependencies": {
+    "@expo-google-fonts/inter": "catalog:",
+    "@novogent/avatar": "workspace:*",
+    "@novogent/i18n": "workspace:*",
+    "@novogent/tokens": "workspace:*",
+    "lucide-react-native": "catalog:",
+    "react-native-gesture-handler": "catalog:",
+    "react-native-keyboard-controller": "catalog:",
+    "react-native-reanimated": "catalog:",
+    "react-native-safe-area-context": "catalog:",
+    "react-native-svg": "catalog:",
+    "react-native-webview": "catalog:",
+    "react-native-worklets": "catalog:",
+    "uniwind": "catalog:"
+  },
+  "devDependencies": {
+    "@novogent/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "react-native": "catalog:",
+    "rolldown": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-native": "catalog:"
+  }
+}

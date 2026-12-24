@@ -27,7 +27,9 @@ const isClientSource = (relativePath: string): boolean =>
   /\.(ts|tsx)$/.test(relativePath) &&
   (relativePath.startsWith("apps/web/src/") ||
     relativePath.startsWith("packages/core/src/") ||
-    relativePath.startsWith("packages/ui/src/")) &&
+    relativePath.startsWith("packages/ui/src/") ||
+    relativePath.startsWith("packages/ui-native/src/") ||
+    relativePath.startsWith("apps/native/")) &&
   relativePath !== OWNER &&
   !relativePath.includes("node_modules/") &&
   !isTestPath(relativePath) &&

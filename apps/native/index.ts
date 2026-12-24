@@ -2,6 +2,9 @@ import "expo-router/entry";
 import * as SplashScreen from "expo-splash-screen";
 import { AppRegistry } from "react-native";
 
+import { setDirection } from "@/lib/direction";
+import { loadFonts } from "@/lib/fonts";
+import { deviceLanguage } from "@/lib/language";
 import { loadWords } from "@/lib/words";
 
 // `expo-updates` takes the first thing drawn for a start that worked, and leaves only code behind
@@ -13,11 +16,12 @@ if (!draw) throw new Error("expo-router registered no app.");
 
 /** Whether the first screen can be drawn: Metro answers for code that threw without its exports. */
 async function load(): Promise<boolean> {
+  if (!(await setDirection(deviceLanguage()))) return false;
   const screens: { default?: unknown }[] = [
     await import("@/app/_layout"),
     await import("@/app/index"),
   ];
-  await loadWords();
+  await Promise.all([loadWords(), loadFonts()]);
   return screens.every((screen) => screen.default !== undefined);
 }
 

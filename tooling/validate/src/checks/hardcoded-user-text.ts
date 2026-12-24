@@ -76,6 +76,7 @@ const isClientMarkup = (relativePath: string): boolean =>
   relativePath.endsWith(".tsx") &&
   (relativePath.startsWith("apps/web/src/") ||
     relativePath.startsWith("apps/native/") ||
+    relativePath.startsWith("packages/ui-native/src/") ||
     relativePath.startsWith("packages/ui/src/")) &&
   !relativePath.includes("node_modules/") &&
   !isTestPath(relativePath);

@@ -9,6 +9,9 @@ describe("design-token-bypass", () => {
     expect(filterAccepts(designTokenBypass, "apps/web/src/components/bot-face.css")).toBe(true);
     expect(filterAccepts(designTokenBypass, "packages/ui/src/components/button.tsx")).toBe(true);
     expect(filterAccepts(designTokenBypass, "apps/native/components/sign-in.tsx")).toBe(true);
+    expect(filterAccepts(designTokenBypass, "packages/ui-native/src/components/button.tsx")).toBe(
+      true,
+    );
     expect(filterAccepts(designTokenBypass, "packages/tokens/src/index.ts")).toBe(false);
     expect(filterAccepts(designTokenBypass, "packages/tokens/src/tokens.css")).toBe(false);
     expect(filterAccepts(designTokenBypass, "packages/ui/src/styles/globals.css")).toBe(true);
@@ -29,6 +32,22 @@ describe("design-token-bypass", () => {
       `,
     });
     expect(violations).toEqual([]);
+  });
+
+  it("reads the colours of a native control, given as classes or as values", () => {
+    const native = (content: string) =>
+      messages(
+        runCheck(designTokenBypass, {
+          relativePath: "packages/ui-native/src/components/button.tsx",
+          content,
+        }),
+      );
+    expect(
+      native('export const A = () => <Switch className="bg-accent" thumbColor={String(thumb)} />;'),
+    ).toEqual([]);
+    expect(native('export const A = () => <Switch thumbColor="#ffffff" />;')).toEqual([
+      'Raw colour "#ffffff" bypasses the design tokens.',
+    ]);
   });
 
   it("refuses palette utilities and raw colours in TypeScript", () => {

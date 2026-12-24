@@ -1,3 +1,11 @@
 @import "tailwindcss";
 @import "uniwind";
 @import "@novogent/tokens/native.css";
+@source "../../packages/ui-native/src";
+
+/* React Native takes one font file as a family: packages/ui-native src/fonts.ts loads these. */
+@theme {
+  --font-regular: "Inter_400Regular";
+  --font-strong: "Inter_500Medium";
+  --font-heading: "Roundo-Medium";
+}

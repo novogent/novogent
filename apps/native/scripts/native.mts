@@ -91,7 +91,15 @@ export async function build(system: System): Promise<string> {
     run(
       system,
       "./gradlew",
-      [":app:assembleRelease", "-PreactNativeArchitectures=arm64-v8a", "--console=plain", "-q"],
+      [
+        // Gradle looks for changes in this folder alone, and the code comes from other packages too.
+        ":app:createBundleReleaseJsAndAssets",
+        "--rerun",
+        ":app:assembleRelease",
+        "-PreactNativeArchitectures=arm64-v8a",
+        "--console=plain",
+        "-q",
+      ],
       join(app, "android"),
     );
     return join(app, "android/app/build/outputs/apk/release/app-release.apk");

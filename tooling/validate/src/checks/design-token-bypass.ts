@@ -29,6 +29,7 @@ const isClientStyleSource = (relativePath: string): boolean =>
   /\.(ts|tsx|css)$/.test(relativePath) &&
   (relativePath.startsWith("apps/web/src/") ||
     relativePath.startsWith("packages/ui/src/") ||
+    relativePath.startsWith("packages/ui-native/src/") ||
     relativePath.startsWith("apps/native/")) &&
   !TOKEN_OWNERS.some((owner) => relativePath.startsWith(owner)) &&
   !relativePath.includes("node_modules/") &&

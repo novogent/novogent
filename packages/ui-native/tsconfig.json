@@ -1,0 +1,12 @@
+{
+  "extends": "@novogent/config/tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ESNext"],
+    "customConditions": ["react-native"],
+    "types": ["react-native", "uniwind/types"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx"]
+}

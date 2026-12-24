@@ -44,7 +44,10 @@ const DEVICE = /env\(/;
 
 const isClientSource = (relativePath: string): boolean =>
   /\.(ts|tsx)$/.test(relativePath) &&
-  (relativePath.startsWith("apps/web/src/") || relativePath.startsWith("packages/ui/src/")) &&
+  (relativePath.startsWith("apps/web/src/") ||
+    relativePath.startsWith("packages/ui/src/") ||
+    relativePath.startsWith("packages/ui-native/src/") ||
+    relativePath.startsWith("apps/native/")) &&
   !relativePath.includes("node_modules/") &&
   !isTestPath(relativePath) &&
   !isConfigFile(relativePath) &&
