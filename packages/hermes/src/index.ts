@@ -120,6 +120,7 @@ export * as localModels from "./local-models";
 export * as hermesStatus from "./status";
 export * as hermesHealth from "./health";
 export * as hermesUpdater from "./update";
+export { isWorking } from "./work";
 export * as company from "./company";
 export * as budget from "./budget";
 export * as checkpoints from "./checkpoints";

@@ -3,7 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 import { startPeerWake } from "@novogent/api/company/wake-actions";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
-import { HermesHub, hermesStatus } from "@novogent/hermes";
+import { HermesHub, isWorking } from "@novogent/hermes";
 import {
   checkReplacement,
   companionLayout,
@@ -69,8 +69,7 @@ async function serveCompanion() {
       return 0;
     }
     if (!existing) return 1;
-    if (mode === "--idle")
-      return (await hermesStatus.readStatus(hub)).gateway_busy === false ? 0 : 1;
+    if (mode === "--idle") return (await isWorking(hub)) ? 1 : 0;
     if (mode === "--verify") {
       await verifyCompanion(hub, identity, stop.signal);
       return 0;

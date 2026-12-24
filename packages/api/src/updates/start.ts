@@ -1,5 +1,5 @@
 import type { Database } from "@novogent/db";
-import { hermesStatus } from "@novogent/hermes";
+import { isWorking } from "@novogent/hermes";
 
 import { cardDesk } from "../company/cards";
 import type { CompanySource } from "../company/installations";
@@ -17,12 +17,12 @@ const desks = new WeakMap<Database, UpdateDesk>();
 // @allow-console
 const logError = (line: string) => console.error(line);
 
-/** Whether a turn is in flight; a Hermes that does not answer has none an update could disturb. */
+/** Whether a Bot works; a Hermes that does not answer has none an update could disturb. */
 async function working(): Promise<boolean> {
   const busy = await Promise.all(
     [...workspaces].map(async (source) => {
       try {
-        return (await hermesStatus.readStatus(await source.hermes())).gateway_busy === true;
+        return await isWorking(await source.hermes());
       } catch {
         return false;
       }

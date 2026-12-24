@@ -1,14 +1,13 @@
 import type { Database } from "@novogent/db";
 import { serverSetting, type KeepAwakeMode } from "@novogent/db/schema/server";
-import { hermesStatus, type HermesHub } from "@novogent/hermes";
+import { isWorking, type HermesHub } from "@novogent/hermes";
 import { keepAwakeApplies, wakefulness, type Wakefulness } from "@novogent/installer/keep-awake";
 import { eq } from "drizzle-orm";
 
 import type { KeepAwake } from "./schemas/health";
 
 // Hermes offers no sleep prevention of its own for a server (its desktop app holds Electron's), so
-// the Novogent server holds the operating system's: while a Bot works it asks Hermes's status
-// whether a turn is in flight on the gateway, which counts every Bot it serves, routines included.
+// the Novogent server holds the operating system's, and asks the gateway whether a Bot works.
 
 const SERVER = "server";
 export const DEFAULT_KEEP_AWAKE_MODE: KeepAwakeMode = "working";
@@ -105,10 +104,10 @@ export class KeepAwakeDesk {
     this.timer.unref();
   }
 
-  /** Whether a turn is in flight; a Hermes that cannot be asked holds nothing awake. */
+  /** Whether a Bot works; a Hermes that cannot be asked holds nothing awake. */
   private async working(): Promise<boolean> {
     try {
-      return (await hermesStatus.readStatus(await this.hermes())).gateway_busy === true;
+      return await isWorking(await this.hermes());
     } catch {
       return false;
     }

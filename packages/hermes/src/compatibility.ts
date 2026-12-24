@@ -280,6 +280,7 @@ export const HERMES_CALLS = {
     "GET /api/config/raw",
     "GET /api/config/schema",
     "POST /api/hermes/update",
+    "GET /api/hermes/update/active-work",
     "POST /api/hermes/update/cancel",
     "GET /api/hermes/update/check",
     "GET /api/logs",

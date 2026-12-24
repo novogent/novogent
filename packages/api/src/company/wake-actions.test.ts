@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 
 import { HermesHub } from "@novogent/hermes";
-import { HERMES_MIN_VERSION } from "@novogent/hermes/install";
 import type { Wakefulness } from "@novogent/installer/keep-awake";
 
 import { BindingError } from "./bindings";
@@ -16,13 +15,9 @@ async function machine(t: TestContext, busy: () => Promise<boolean>) {
   const hub = new HermesHub({ install: { home, agentDir: home, bin: join(home, "unused") } });
   let reads = 0;
   hub.api.request = async (_method, path, request) => {
-    assert.equal(path, "/api/status");
+    assert.equal(path, "/api/hermes/update/active-work");
     reads++;
-    return request.schema.parse({
-      version: HERMES_MIN_VERSION,
-      gateway_running: true,
-      gateway_busy: await busy(),
-    });
+    return request.schema.parse({ active_work: [], count: (await busy()) ? 1 : 0 });
   };
   const changes: boolean[] = [];
   const hold: Wakefulness = {

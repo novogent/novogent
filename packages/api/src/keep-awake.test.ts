@@ -13,9 +13,8 @@ import {
   writeKeepAwake,
 } from "./keep-awake";
 
-// The server's hold on its computer against a Hermes whose `/api/status` says whether a turn is in
-// flight on the gateway (`gateway_busy`, Hermes 1.0.5), with the operating system's tool replaced
-// by a record of what the desk asked for.
+// The server's hold on its computer against a Hermes that says how much work runs on its
+// gateway, with the operating system's tool replaced by a record of what the desk asked for.
 
 let store: TestDatabase;
 beforeEach(() => {
@@ -40,12 +39,8 @@ function setup() {
       path: string,
       options: { schema: { parse: (v: unknown) => unknown } },
     ) => {
-      assert.equal(path, "/api/status");
-      return options.schema.parse({
-        version: "1.0.5",
-        gateway_running: true,
-        gateway_busy: status.busy,
-      });
+      assert.equal(path, "/api/hermes/update/active-work");
+      return options.schema.parse({ active_work: [], count: status.busy ? 1 : 0 });
     },
   };
   const hermes = () => Promise.resolve({ api } as unknown as HermesHub);

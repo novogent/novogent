@@ -47,6 +47,7 @@ import {
   hermesHealth,
   hermesSettings,
   hermesStatus,
+  isWorking,
   kanban,
   keys,
   learning,
@@ -1557,9 +1558,11 @@ try {
   const since = Date.now() / 1000;
   await jobs.trigger(profile, brief.id);
   let handed: TranscriptRow | undefined;
+  let working = false;
   await waitFor(
     "the routine's result in the Bot Chat",
     async () => {
+      working ||= await isWorking(hub);
       const { rows } = await talk.history({ limit: 20 });
       // Found by the run's own text, not by the name, so a row in a new form is shown below. The
       // fake model repeats what it reads, so its answer to the handed row is left out.
@@ -1579,10 +1582,12 @@ try {
     !handed.text?.startsWith(`[Cronjob "${briefName}" output`)
   )
     fail(`a routine's result reached the Bot Chat in another form: ${JSON.stringify(handed)}`);
+  if (!working) fail("the gateway counted no work while a routine ran");
+  await waitFor("a gateway with no work", async () => !(await isWorking(hub)), 120_000);
 } finally {
   await jobs.remove(profile, brief.id).catch(() => undefined);
 }
-console.log(`routine result: "${briefName}" reached the Bot Chat under its name`);
+console.log(`routine result: "${briefName}" reached the Bot Chat under its name, and work ended`);
 
 // An app's server part: placed as a plugin of the main profile, called as its person, refused
 // with its traceback when a new app.py does not load while the earlier part answers on, reloaded
