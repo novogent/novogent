@@ -54,10 +54,12 @@ const onNewPage = (heard: () => void) =>
 
 /**
  * Loads the page again so it runs the version the server has; false, loading nothing, when it
- * did so within the last minute, so a file that stays missing shows its error instead of a loop.
+ * did so within the last minute, so a file that stays missing shows its error instead of a loop,
+ * or when there is no network, where a load would leave the app for the browser's own error page.
  */
 export function loadNewCode(): boolean {
   if (loadingNewCode) return true;
+  if (!navigator.onLine) return false;
   let last = 0;
   try {
     last = Number(sessionStorage.getItem(STALE_LOAD_KEY)) || 0;
@@ -109,7 +111,8 @@ export function startAppUpdates(router: AnyRouter): void {
   if (started) return;
   started = true;
   window.addEventListener("vite:preloadError", (event) => {
-    if (loadNewCode()) event.preventDefault();
+    // Kept from the router offline too: it answers a missing file with a load of its own.
+    if (loadNewCode() || !navigator.onLine) event.preventDefault();
   });
   if (!("serviceWorker" in navigator)) return;
   let touched = false;
