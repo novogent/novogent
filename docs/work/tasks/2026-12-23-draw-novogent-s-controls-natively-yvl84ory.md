@@ -1,8 +1,8 @@
 ---
 schemaVersion: 1
-status: in_progress
+status: done
 priority: high
-owner: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+owner: null
 dependsOn:
   - elm681le
 plan: v18o39h1
@@ -32,6 +32,18 @@ history:
     from: ready
     to: in_progress
     reason: null
+  - at: 2026-12-24T00:18:42.230Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: edit
+    from: in_progress
+    to: in_progress
+    reason: null
+  - at: 2026-12-24T00:18:42.472Z
+    actor: claude-bf720cc7-9464-4965-9d5c-eb91096db9e6
+    action: transition
+    from: in_progress
+    to: done
+    reason: null
 ---
 
 # Draw Novogent's controls natively
@@ -48,11 +60,11 @@ Navigation, sheets, back gestures, haptics and the keyboard follow iOS on iOS an
 
 ## Acceptance criteria
 
-- [ ] A development-only page shows every control in light and dark on both systems.
-- [ ] The Bot face draws and animates with the same look as on the web, and stands still under reduced motion.
-- [ ] Each control has a role, a name and a state for VoiceOver and TalkBack, and a touch target of at least 44 px.
-- [ ] Text grows with the system's text size without cutting off a label.
-- [ ] The validators refuse a raw colour and a literal text in `apps/native` and `packages/ui-native`.
+- [x] A development-only page shows every control in light and dark on both systems.
+- [x] The Bot face draws and animates with the same look as on the web, and stands still under reduced motion.
+- [x] Each control has a role, a name and a state for VoiceOver and TalkBack, and a touch target of at least 44 px.
+- [x] Text grows with the system's text size without cutting off a label.
+- [x] The validators refuse a raw colour and a literal text in `apps/native` and `packages/ui-native`.
 
 ## Verification
 
@@ -60,7 +72,13 @@ Open the control page through a native spec on both systems, in light and dark, 
 
 ## Evidence
 
-<!-- Actual results go here. -->
+- Page of every control (`apps/native/app/controls.tsx`), opened by `tooling/e2e/native/controls.yaml` on a simulated iPhone and iPad (iOS 27.2) and an emulated Pixel 9 (Android 16). Seen in light on all three and in dark on the iPhone and the Pixel, in Turkish, English and Arabic with the layout turned.
+- Bot face: the web's engine runs in a web view from 64 px, small faces are the still drawing, and skins are painted once. On the iPhone, with reduced motion on, three pictures over about three seconds were identical in the face; with it off they differed.
+- Accessibility tree on Android: every button and choice on the first screen of the page had its role, name and state and was at least 44 px high. Found and fixed there: a busy button without its name, and the web view inside a face as a stop of its own. The iPhone's tree was read for the switch, the select and a row. Nobody listened with VoiceOver or TalkBack.
+- Largest text on the iPhone and double text on Android: no label is cut off; rows and choices stack.
+- Validators read `apps/native` and `packages/ui-native`; `pnpm --filter @novogent/validate test` passed, 96 tests, with a refused and an accepted native case for raw colours and literal text.
+- A swipe that started on a field with a placeholder did not scroll the page on Android at double text; reproduced, fixed and repeated at both sizes.
+- `pnpm smoke:native controls connect` on the committed code: 6 passed, 0 failed.
 
 ## Notes
 
