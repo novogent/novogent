@@ -1,0 +1,138 @@
+# An authenticator app on a phone: turned on in Settings, asked for after the password, turned off.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- openLink: novogent://settings/security
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "authenticator-on"
+    centerElement: true
+- tapOn:
+    id: "authenticator-on"
+- tapOn:
+    id: "authenticator-password"
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "codes-saved"
+    timeout: 20000
+- takeScreenshot: two-factor-codes
+- tapOn:
+    id: "codes-saved"
+- extendedWaitUntil:
+    visible:
+      id: "setup-key"
+    timeout: 5000
+- takeScreenshot: two-factor-app
+- copyTextFrom:
+    id: "setup-key"
+- runScript: totp.js
+- tapOn:
+    id: "authenticator-code"
+# The last digit sends it.
+- inputText: ${output.code}
+- extendedWaitUntil:
+    notVisible:
+      id: "authenticator-code"
+    timeout: 20000
+
+# The phone keeps its sign-in, though the server replaced it.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 20000
+- runFlow: parts/account.yaml
+- scrollUntilVisible:
+    element:
+      id: "sign-out"
+- tapOn:
+    id: "sign-out"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+# iOS offers to keep the password, over the code step and some seconds later.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - extendedWaitUntil:
+          visible:
+            text: "Not Now|Şimdi Değil"
+          timeout: 15000
+          optional: true
+      - waitForAnimationToEnd
+      - tapOn:
+          text: "Not Now|Şimdi Değil"
+          optional: true
+      # Over the code step the question belongs to no app the run can read, so its button is found by
+      # place: an iPhone's, then an iPad's.
+      - runFlow:
+          when:
+            notVisible:
+              id: "code-step"
+          commands:
+            - tapOn:
+                point: "32%,63%"
+            - waitForAnimationToEnd
+      - runFlow:
+          when:
+            notVisible:
+              id: "code-step"
+          commands:
+            - tapOn:
+                point: "41%,59%"
+- extendedWaitUntil:
+    visible:
+      id: "code-step"
+    timeout: 20000
+- takeScreenshot: two-factor-sign-in
+- tapOn:
+    id: "authenticator-code"
+- runScript: totp.js
+- inputText: ${output.code}
+- extendedWaitUntil:
+    visible:
+      id: "roster"
+    timeout: 30000
+
+- openLink: novogent://settings/security
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "authenticator-off"
+    centerElement: true
+- tapOn:
+    id: "authenticator-off"
+- tapOn:
+    id: "authenticator-password"
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible:
+      id: "authenticator-password"
+    timeout: 20000
+- openLink: novogent://settings/security
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- scrollUntilVisible:
+    element:
+      id: "authenticator-on"
