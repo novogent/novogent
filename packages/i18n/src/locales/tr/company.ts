@@ -444,8 +444,7 @@ export const company: Catalog["company"] = {
         },
         legal: {
           title: "Hukuk ve kimlik",
-          detail:
-            "Sözleşmeler, koşullar, imzalar ve bir kişi ya da kuruluş adına ilk kez konuşmak.",
+          detail: "Sözleşmeler, koşullar, imzalar ve bir kişiyi ya da kuruluşu bağlayan beyanlar.",
         },
         "account-health": {
           title: "Hesap sağlığı",
@@ -575,7 +574,7 @@ export const company: Catalog["company"] = {
       heading: "Çalışma alanı dışı",
       title: "Dışarıya mesaj gitmeden önce sor",
       footer:
-        "Dışarıdan birine giden e-posta, davet, gönderi ya da mesaj taslak olarak bekler; sen gönderir ya da iptal edersin. Birini cevaplarken o Bot’un bundan sonra aynı yolla göndermesine izin verebilirsin. Bütün Bot’ların kendi başına göndermesi için bunu kapat. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
+        "Bu kapalıyken Bot’ların e-posta, davet, gönderi ve mesajları kendi başına gönderir, her biri Kararlar’da listelenir. Açarsan her biri taslak olarak bekler; sen gönderir ya da iptal edersin. Birini cevaplarken o Bot’un bundan sonra aynı yolla göndermesine izin verebilirsin. Dışarıdan birinin başlattığı işteki mesaj her zaman bekler. Telegram gibi bağladığın sohbetlerdeki yanıtlar her zaman gider. Bir Bot’un tarayıcıdan ya da kendi betiğiyle gönderdikleri bekletilemez.",
     },
     save: "Kaydet",
     saving: "Kaydediliyor…",

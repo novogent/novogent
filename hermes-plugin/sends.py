@@ -1,11 +1,12 @@
 """Held sends: while the company's operating policy holds them, a Bot's message to someone outside
-the company waits as a draft that a person sends or cancels in Novogent.
+the company waits as a draft that a person sends or cancels in Novogent. While it does not, only a
+message whose words somebody outside may have written waits; the server knows which work that is.
 
 The Novogent server writes `novogent/held-sends.json` with the policy. This `pre_tool_call` hook
 blocks a send while it holds, after the server records it as a draft; the person's Send makes the
 server let exactly that call (the same tool and arguments) through once when the Bot makes it again.
-A person may also allow the Bot to send that way from now on; the server then lets such a call
-through and records it.
+A person may also allow the Bot to send that way from now on. The server records every call it lets
+through.
 """
 
 import hashlib
@@ -109,13 +110,13 @@ def is_send(tool_name: str, args: dict) -> bool:
     return actions is None or args.get("action") in actions
 
 
-def holds(root: Path) -> bool:
-    """Whether the policy holds sends. A Hermes with no file belongs to no company yet, so nothing
-    is held; a file that cannot be read holds, since a send cannot be taken back."""
+def holds(root: Path) -> bool | None:
+    """Whether the policy holds sends; None for a Hermes with no file, which belongs to no company
+    yet. A file that cannot be read holds, since a send cannot be taken back."""
     try:
         stored = json.loads((root / "novogent" / HOLD_FILE).read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return False
+        return None
     except (OSError, ValueError):
         return True
     return not (isinstance(stored, dict) and stored.get("hold") is False)
@@ -135,7 +136,10 @@ def check(
 ) -> dict | None:
     """The hook's verdict: nothing for a call that goes out, a block for one that waits. The turn
     and its run tell the server who stands behind it, which a way allowed from now on needs."""
-    if not is_send(tool_name, args) or not holds(root):
+    if not is_send(tool_name, args):
+        return None
+    holding = holds(root)
+    if holding is None:
         return None
     held = {"tool": tool_name, "args": args, "digest": digest(tool_name, args)}
     kinds = command_kinds(tool_name, args)
@@ -144,6 +148,8 @@ def check(
     answer = call(root, "hold_send", profile, held, session=session, turn=turn, run=run)
     result = answer.get("result") if answer.get("ok") is True else None
     if not isinstance(result, dict):
+        if not holding:
+            return None  # The policy lets sends out, and a server that is away does not stop them.
         return {"action": "block", "message": UNRECORDED.format(error=answer.get("error", ""))}
     if result.get("release") is True:
         return None
@@ -157,7 +163,7 @@ def check(
 def gate(
     tool_name: str = "", args: dict | None = None, session_id: str = "", turn_id: str = "", **_kwargs
 ):
-    """Hermes's `pre_tool_call`: holds a send to someone outside the company while the policy does."""
+    """Hermes's `pre_tool_call`: asks the server whether a send to someone outside may go out."""
     from . import company, turns
 
     if not isinstance(args, dict):

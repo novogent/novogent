@@ -27,14 +27,14 @@ import { syncReviews } from "./reports";
 /** The id of the policy's one row; the audit log names the policy by it. */
 export const POLICY_ID = "company";
 
-/** The policy a company starts with (plan 5.4): Bots decide, and these topics and sends go to a person. */
+/** The policy a company starts with (plan 5.4): Bots decide and send, and these topics go to a person. */
 export const DEFAULT_POLICY: OperatingPolicy = {
   levels: { act: null, record: null },
   spendLimitCents: 5_000,
   closedList: BUILT_IN_TOPICS.map((id) => ({ id, text: null, on: true })),
   approvalMode: "off",
   fileSnapshots: true,
-  holdSends: true,
+  holdSends: false,
   planReserve: 0,
   advice: "matters",
   reviewBot: null,
@@ -119,7 +119,7 @@ const TOPIC_TEXT: Record<BuiltInTopic, string> = {
   spending:
     "Spending above the limit, and any recurring commitment: a subscription, a contract, a retainer.",
   legal:
-    "Legal and identity matters: contracts, terms, signatures, and anything said in the company's or a person's name for the first time.",
+    "Legal and identity matters: contracts, terms, signatures, and a statement that binds the company or a person. Ordinary messages in the company's name are not.",
   "account-health": "Anything that could suspend, lock or damage one of the workspace's accounts.",
   "goal-conflict":
     "A conflict between two of the workspace's goals, or between a goal and what a person asked for.",
@@ -166,7 +166,9 @@ export function renderPolicy(policy: OperatingPolicy): string {
       ? [
           "A message you send to someone outside this workspace waits as a draft until a person sends or cancels it, unless one allowed you that way of sending from now on. When a send is held, carry on with the rest of the work; you are told in your Bot Chat what the person chose. Nothing holds what you send from a browser or a script of your own: escalate with the text first.",
         ]
-      : []),
+      : [
+          "When your task needs a message to someone outside this workspace, send it. Nobody has to approve it first, and each one is recorded. Only a message in work that nobody here asked for, such as one an outsider's words started, waits as a draft; carry on with the rest then.",
+        ]),
     "## Closed list",
     topics.length > 0
       ? ["These always go to a person:", ...topics].join("\n")

@@ -14,7 +14,7 @@ import { goalDesk } from "../company/goals";
 import { botIdOf, discoverBots } from "../company/identity";
 import { bindTestProfiles } from "../company/identity.fixtures";
 import { organizationDesk } from "../company/organization";
-import { readPolicy } from "../company/policy";
+import { changePolicy, readPolicy } from "../company/policy";
 import { viewDesk } from "../company/views";
 import { testAccess } from "../access/access.fixtures";
 import { applyPlan, leadsFirst, madeKey, planBindings, type ApplyContext } from "./apply";
@@ -120,7 +120,14 @@ test("what Hermes refuses is told and the rest comes in; applying again brings o
 });
 
 test("a Bot's plan leaves what people decide to a person and brings the rest of the policy in", async () => {
-  const before = (await readPolicy(store.db)).policy;
+  const stands = await readPolicy(store.db);
+  const before = { ...stands.policy, holdSends: true };
+  await changePolicy(
+    store.db,
+    { kind: "person", id: "u1" },
+    before,
+    stands.updatedAt?.getTime() ?? null,
+  );
   const topic = "Anything about the lease";
   const freer = {
     ...plan,

@@ -4,6 +4,7 @@ import {
   answeredInOwnWords,
   decisionState,
   reversalOptions,
+  sentUnasked,
   sentUnder,
 } from "@novogent/core";
 import {
@@ -782,7 +783,7 @@ function Outcome({ view, bot }: { view: DecisionView; bot: string }) {
         </View>
         <View accessible className="min-w-32 flex-1">
           <Text strong={!own} size={own ? "subhead" : "body"} selectable>
-            {under ? words.state(view) : (words.chosen(view) ?? words.state(view))}
+            {sentUnasked(view) ? words.state(view) : (words.chosen(view) ?? words.state(view))}
           </Text>
           <Text size="footnote" tone="ink-2">
             {words.settledBy(view, bot)}

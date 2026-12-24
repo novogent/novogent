@@ -644,6 +644,22 @@ const held = (digest: string, args: Record<string, unknown> = SEND) => ({
   digest: digest.repeat(64).slice(0, 64),
 });
 
+test("a policy that lets sends out records each one, and tells nobody", async () => {
+  const { hermes, turns } = fakeHermes();
+  const company = desk(hermes, { at: Date.UTC(2026, 11, 1, 8) });
+  const sent = await company.holdSend("ada", held("e"), { open: true });
+  assert.equal(sent.release, true);
+  const [row] = await store.db
+    .select()
+    .from(decision)
+    .where(eq(decision.id, String(sent.id)));
+  assert.equal(row?.status, "settled");
+  assert.equal(row?.settledByKind, "bot");
+  assert.equal(row?.detail, SEND.message);
+  await company.idle();
+  assert.deepEqual(turns, []);
+});
+
 test("a held send waits as one draft; Send lets exactly that call out once, Cancel tells the Bot", async () => {
   const { hermes, turns } = fakeHermes();
   const now = { at: Date.UTC(2026, 11, 1, 9) };

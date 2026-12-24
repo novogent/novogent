@@ -21,13 +21,13 @@ import { devHermesHome, devHermesLocks } from "../../src/paths.ts";
 import type { StackUrls } from "../../src/stack/stack.ts";
 import { expect, test } from "../../src/test.ts";
 
-// Held sends (ADR-024) on the development Hermes with the fake model. A company starts with them on:
-// a spec Bot's message to an outside A2A agent (a stand-in on loopback that keeps what it gets)
-// waits as a draft in the chat and under Decisions. A cancelled draft never reaches the peer, a sent
-// one reaches it exactly once when the Bot makes the call again, and the same call after that waits
-// as a new draft. An invited member reads the switch and cannot change it. The superadmin turns it
-// off, which lets a send go straight out, and undoing that in the change log holds sends again. Elements are found by id,
-// name, value and data attributes, never by translated text.
+// Held sends (ADR-024) on the development Hermes with the fake model. A company starts with them off:
+// a spec Bot's message to an outside A2A agent (a stand-in on loopback that keeps what it gets) goes
+// straight out and is recorded. The superadmin turns them on, and a message waits as a draft in the
+// chat and under Decisions. A cancelled draft never reaches the peer, a sent one reaches it exactly
+// once when the Bot makes the call again, and the same call after that waits as a new draft. An
+// invited member reads the switch and cannot change it. Undoing the change in the change log lets
+// sends out again. Elements are found by id, name, value and data attributes, never by translated text.
 
 test.describe.configure({ mode: "serial", timeout: 300_000 });
 
@@ -221,11 +221,11 @@ test.beforeAll(async ({ stack, owner }) => {
 test.afterAll(async ({ stack, owner }) => {
   const { cookies } = await owner.session();
   const current = await policyNow(stack, cookies).catch(() => null);
-  if (current?.policy.holdSends === false)
+  if (current?.policy.holdSends)
     await rpc(
       stack,
       "company/setPolicy",
-      { policy: { ...current.policy, holdSends: true }, updatedAt: current.updatedAt },
+      { policy: { ...current.policy, holdSends: false }, updatedAt: current.updatedAt },
       cookies,
       120_000,
     );
@@ -235,7 +235,7 @@ test.afterAll(async ({ stack, owner }) => {
   await new Promise<void>((done) => (peer ? peer.close(() => done()) : done()));
 });
 
-test("a company starts with sends held, and an invited member reads the switch but cannot change it", async ({
+test("a company starts with sends going out, each recorded; the owner holds them, and a member cannot", async ({
   page,
   browser,
   owner,
@@ -243,11 +243,29 @@ test("a company starts with sends held, and an invited member reads the switch b
   capture,
 }, info) => {
   const { cookies } = await owner.session();
-  expect((await policyNow(stack, cookies)).policy.holdSends).toBe(true);
+  const { policy: initial } = await policyNow(stack, cookies);
+  expect(initial.holdSends).toBe(false);
   // The file Novogent's plugin reads in every Bot's sessions follows the policy.
-  expect(holdFile()).toEqual({ hold: true });
+  expect(holdFile()).toEqual({ hold: false });
+  const open = `A note that goes straight out ${tag}.`;
+  await openChat(page);
+  await say(page, quote(open));
+  await expect
+    .poll(() => received.at(-1), { timeout: 120_000, message: "the send reaches the peer" })
+    .toBe(open);
+  const recorded = (await draftsOf(stack, cookies)).find((each) => each.detail === open);
+  expect(recorded, "a send that went out is recorded").toMatchObject({ status: "settled" });
+  received.length = 0;
+
   await openPolicy(page);
+  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "false");
+  await holdSwitch(page).focus();
+  await page.keyboard.press("Space");
   await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "true");
+  await page.locator('button[type="submit"][form="policy"]').click();
+  await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
+  expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: true });
+  expect(holdFile()).toEqual({ hold: true });
   await capture("policy-sends", async (each) => {
     await openPolicy(each);
     await expect(holdSwitch(each)).toHaveAttribute("aria-checked", "true");
@@ -376,31 +394,12 @@ test("a held send waits as a draft; a cancelled one never goes out and a sent on
   expect((await draftNow(stack, cookies, again.id)).choice).toBe("cancel");
 });
 
-test("turned off, a send goes straight out; undoing that in the change log holds sends again", async ({
+test("undoing the change in the change log lets sends out again", async ({
   page,
   owner,
   stack,
 }) => {
   const { cookies } = await owner.session();
-  const { policy: initial } = await policyNow(stack, cookies);
-  await openPolicy(page);
-  await holdSwitch(page).focus();
-  await page.keyboard.press("Space");
-  await expect(holdSwitch(page)).toHaveAttribute("aria-checked", "false");
-  await page.locator('button[type="submit"][form="policy"]').click();
-  await expect(page.locator('[data-policy-status="saved"]')).toBeVisible({ timeout: 30_000 });
-  expect((await policyNow(stack, cookies)).policy).toEqual({ ...initial, holdSends: false });
-  expect(holdFile()).toEqual({ hold: false });
-
-  const third = `A note that goes straight out ${tag}.`;
-  const before = (await draftsOf(stack, cookies)).length;
-  await openChat(page);
-  await say(page, quote(third));
-  await expect
-    .poll(() => received.at(-1), { timeout: 120_000, message: "the send reaches the peer" })
-    .toBe(third);
-  await expect(log(page).locator("article").last()).toContainText("Received.");
-  expect((await draftsOf(stack, cookies)).length, "nothing is held").toBe(before);
 
   const audit = await rpc(stack, "company/audit", { limit: 20 }, cookies);
   const entries = isRecord(audit) && Array.isArray(audit.entries) ? audit.entries : [];
@@ -413,13 +412,13 @@ test("turned off, a send goes straight out; undoing that in the change log holds
       each.fields.includes("holdSends"),
   );
   if (!isRecord(change) || typeof change.id !== "string")
-    throw new Error("The change log lacks the change that let sends out.");
+    throw new Error("The change log lacks the change that held sends.");
 
   await page.goto("/settings/changes");
   const row = page.locator(`li#change-${change.id}`);
   await expect(row.locator('[data-action="undo"]')).toBeVisible({ timeout: 60_000 });
   await row.locator('[data-action="undo"]').click();
   await expect(toast(page).last()).toBeVisible({ timeout: 30_000 });
-  expect((await policyNow(stack, cookies)).policy.holdSends).toBe(true);
-  expect(holdFile()).toEqual({ hold: true });
+  expect((await policyNow(stack, cookies)).policy.holdSends).toBe(false);
+  expect(holdFile()).toEqual({ hold: false });
 });

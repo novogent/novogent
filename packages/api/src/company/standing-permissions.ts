@@ -59,9 +59,13 @@ export const waysOf = (row: Pick<Row, "data">): string[] => {
   return Array.isArray(ways) ? ways.filter((way) => typeof way === "string") : [];
 };
 
-/** Whether a send went out as it was called, under a permission, so nobody ever saw it as a draft. */
+/**
+ * Whether a send went out as it was called, under a permission or a policy that lets sends out, so
+ * nobody ever saw it as a draft.
+ */
 export const sentAtOnce = (row: Pick<Row, "data" | "createdAt" | "settledAt">): boolean =>
-  typeof row.data?.under === "string" && row.settledAt?.getTime() === row.createdAt.getTime();
+  (typeof row.data?.under === "string" || row.data?.open === true) &&
+  row.settledAt?.getTime() === row.createdAt.getTime();
 
 /**
  * The permission under which the Bot may send in every one of `ways` without asking, or null. It

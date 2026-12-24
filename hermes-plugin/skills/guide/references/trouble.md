@@ -14,7 +14,7 @@ Find the cause before you try again. The same call with the same input fails the
 | "You run on another computer"                 | Your computer is not the company's own                                | The owner does it, or a Bot on the main computer                                              |
 | `CONFLICT`                                    | It changed since you read it                                          | Read again, put your change on the new state                                                  |
 | `BAD_REQUEST`                                 | The input is wrong                                                    | Read the message and the action's input again. Do not guess at fields                         |
-| "Held as a draft"                             | The policy holds messages to people outside                           | Say that it waits for a person. Do not send it another way                                    |
+| "Held as a draft"                             | The policy holds messages, or somebody outside started this work      | Say that it waits for a person. Do not send it another way                                    |
 | A tool says it is off or not ready            | It was turned off for you, or its service is missing                  | `abilities.tools` and `abilities.toolSetup`                                                   |
 
 An unclear outcome of something that sends, pays or creates: read the state before you try again. A second run can do it twice.

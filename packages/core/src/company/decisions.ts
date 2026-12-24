@@ -37,6 +37,10 @@ export function sentUnder(view: Pick<DecisionView, "kind" | "data">): string | n
   return typeof under === "string" ? under : null;
 }
 
+/** Whether the message went out without anyone asked, by a permission or by the policy. */
+export const sentUnasked = (view: Pick<DecisionView, "kind" | "data">): boolean =>
+  sentUnder(view) !== null || (view.kind === "draft" && view.data?.open === true);
+
 /** The ways of sending a held draft holds: a tool's name, or `terminal:` and a kind of command. */
 export function sendWays(view: Pick<DecisionView, "data">): string[] {
   const ways = view.data?.ways;

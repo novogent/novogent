@@ -22,7 +22,7 @@ A Bot under a lead starts only when its `when` line is already true today. Move 
 - **`company`**: one line with the agency's name, what it sells and to whom. Every Bot reads it in its instructions, so write it well.
 - **Goals**: the owner's numbers, not the template's. The targets here are examples.
 - **Closed list**: the owner's words. Remove `release` without software, `claims` only when no client works in health, finance or law.
-- **`holdSends`**: keep it on until the owner says messages may go out alone.
+- **`holdSends`** is on, because an agency writes to clients in its own name. Turn it off when the owner says messages may go out alone.
 - **Records**: remove the datasets of services they do not sell. With fees only, remove `time`, `rates`, `unbilled` and `billing`, and the `unbilled` routine with them.
 - **Stages** of leads, content and projects: rename them to the owner's words. The Bots and reports use the names in `records.json`, so change both in the same edit.
 

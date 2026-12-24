@@ -444,7 +444,7 @@ export const company = {
         legal: {
           title: "Legal and identity",
           detail:
-            "Contracts, terms, signatures, and speaking on behalf of a person or organization for the first time.",
+            "Contracts, terms, signatures, and statements that bind a person or organization.",
         },
         "account-health": {
           title: "Account health",
@@ -573,7 +573,7 @@ export const company = {
       heading: "Outside the workspace",
       title: "Ask before a message leaves this workspace",
       footer:
-        "An email, an invitation, a post or a message to someone outside waits as a draft, and you send or cancel it. When you answer one, you can let that Bot send the same way from now on. Turn this off to let all your Bots send on their own. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
+        "While this is off, your Bots send emails, invitations, posts and messages on their own, and each one is listed in Decisions. Turn it on and each waits as a draft that you send or cancel; when you answer one, you can let that Bot send the same way from now on. A message in work someone outside started always waits. A Bot’s replies in a chat you connected, such as Telegram, always go out, and what a Bot sends from a browser or its own script can’t be held.",
     },
     save: "Save",
     saving: "Saving…",

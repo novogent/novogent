@@ -42,6 +42,7 @@ import {
   readPolicy,
   renderConduct,
   renderPolicy,
+  changePolicy,
 } from "../company/policy";
 import { reportDesk } from "../company/reports";
 import type { Context } from "../context";
@@ -163,7 +164,7 @@ async function revisionFor(policy: OperatingPolicy) {
 test("a stale policy editor cannot replace a newer decision or record a change", async () => {
   const { owner } = await people();
   const options = { context: context(owner) };
-  const draft = await revisionFor(withPolicy({ holdSends: false }));
+  const draft = await revisionFor(withPolicy({ holdSends: true }));
   const first = await call(companyRouter.setPolicy, draft, options);
   assert.notEqual(first.view.updatedAt, null);
   const revised = { policy: DEFAULT_POLICY, updatedAt: first.view.updatedAt };
@@ -187,7 +188,7 @@ test("everyone reads the default policy, which fits Hermes's prompt section and 
     assert.match(text, new RegExp(words));
   assert.match(text, /\$50\.00/);
   assert.match(text, /record_decision/);
-  assert.match(text, /waits as a draft/);
+  assert.match(text, /Nobody has to approve it first/);
 });
 
 test("the company's colour: a palette hue kept from the first read, or a hex of the owner's own, which only the owner changes", async () => {
@@ -314,7 +315,7 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
   const next = withPolicy({
     spendLimitCents: 12_000,
     approvalMode: "manual",
-    holdSends: false,
+    holdSends: true,
     closedList: [
       ...DEFAULT_POLICY.closedList.map((item) =>
         item.id === "legal" ? { ...item, on: false } : item,
@@ -338,9 +339,9 @@ test("a member's change is refused; the superadmin's is recorded with its actor 
   assert.match(file, /\$120\.00/);
   assert.match(file, /Anything said to the press\./);
   assert.doesNotMatch(file, /Legal and identity/);
-  assert.doesNotMatch(file, /waits as a draft/);
+  assert.match(file, /waits as a draft/);
   const held = readFileSync(join(home, "novogent", "held-sends.json"), "utf8");
-  assert.deepEqual(JSON.parse(held), { hold: false });
+  assert.deepEqual(JSON.parse(held), { hold: true });
 
   const calls = requests();
   const approvals = calls.filter((entry) => entry.key === "PUT /api/config");
@@ -515,7 +516,7 @@ test("a Bot whose Hermes setting cannot be written is named, and the others stil
     failed: [botIdOf(hub, "bora")],
   });
   const written = requests().filter((entry) => entry.key === "PUT /api/config");
-  assert.equal(written.length, 3);
+  assert.deepEqual(written.map((entry) => entry.profile).sort(), ["ada", "default"]);
 });
 
 test("a Bot in an owner's turn makes the approval mode stricter, never looser, by a change or an undo", async () => {
@@ -944,6 +945,34 @@ test("hold_send answers through the channel with the draft's words and mark, and
     ok: z.literal(true),
     result: z.object({ held: z.literal(true), id: z.string(), message: z.string() }),
   });
+  // The default policy lets out a send somebody here asked for, and only that.
+  const { owner } = await people();
+  const run = await cardRun(hub, "t_mail");
+  const open = await toolCall(channel, "hold_send", { profile: "ada", run, args: send }, { hub });
+  assert.match(await open.text(), /"release":true/);
+  await recordAuthority(
+    store.db,
+    { kind: "card", cardId: "t_mail" },
+    { userId: "giver", outside: true },
+  );
+  const mail = { ...send, digest: "b".repeat(64) };
+  const outside = await toolCall(
+    channel,
+    "hold_send",
+    { profile: "ada", run, args: mail },
+    { hub },
+  );
+  heldAnswer.parse(await outside.json());
+  const nobody = { ...send, digest: "c".repeat(64) };
+  const unasked = await toolCall(channel, "hold_send", { profile: "ada", args: nobody });
+  heldAnswer.parse(await unasked.json());
+
+  await changePolicy(
+    store.db,
+    { kind: "person", id: owner.user.id },
+    withPolicy({ holdSends: true }),
+    null,
+  );
   const first = await toolCall(channel, "hold_send", { profile: "ada", args: send });
   assert.equal(first.status, 200);
   const held = heldAnswer.parse(await first.json()).result;

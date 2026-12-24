@@ -1339,10 +1339,16 @@ export class DecisionDesk extends CompanyDesk {
   async holdSend(
     profile: string,
     held: HeldSendArgs,
-    { topic = null, forUser = null, standing = false }: Origin & { standing?: boolean } = {},
+    {
+      topic = null,
+      forUser = null,
+      standing = false,
+      open = false,
+    }: Origin & { standing?: boolean; open?: boolean } = {},
   ): Promise<Record<string, unknown>> {
     const ways = sendWays(held);
     const under = standing ? await standingSend(this.db, profile, ways) : null;
+    const goes = open || under !== null;
     const result = await this.db.transaction(
       async (tx) => {
         const mine = and(
@@ -1388,10 +1394,10 @@ export class DecisionDesk extends CompanyDesk {
           settledBy: profile,
           settledAt: now,
           deliveredAt: now,
-          data: { ...data, released: true, under },
+          data: { ...data, released: true, under, open },
         };
         if (waiting) {
-          if (!under) return { release: false as const, id: waiting.id, fresh: false };
+          if (!goes) return { release: false as const, id: waiting.id, fresh: false };
           // Left waiting, a person's Send would have the Bot send the same message twice.
           await tx.update(decision).set(sentNow).where(eq(decision.id, waiting.id));
           return { release: true as const, id: waiting.id, answered: true };
@@ -1410,9 +1416,9 @@ export class DecisionDesk extends CompanyDesk {
           detail: words,
           options: draftOptions(ways.length > 0),
           createdAt: now,
-          ...(under ? sentNow : { status: "pending", data: { ...data, released: false } }),
+          ...(goes ? sentNow : { status: "pending", data: { ...data, released: false } }),
         });
-        if (under) return { release: true as const, id };
+        if (goes) return { release: true as const, id };
         return { release: false as const, id, fresh: true };
       },
       { behavior: "immediate" },

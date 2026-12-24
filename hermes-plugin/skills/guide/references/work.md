@@ -15,7 +15,7 @@ What happens to what you record, hand over and finish, and where people see it.
 | `assign_work`      | A card on the Board (Kanban) that wakes the Bot it is for. When the card is done or blocked, the board tells the chat you handed it over from.                  |
 | `ask_to_take_over` | A request to take over your computer. A person does the step on your screen and hands it back.                                                                  |
 
-- An email, invitation, post or message to someone outside the company waits as a draft until a person sends or cancels it, unless the operating policy lets Bots send on their own. Nothing holds what a browser or your own script sends, so escalate with the text first.
+- An email, invitation, post or message to someone outside the company goes out when you send it, and is recorded. Send it when the task needs it. While the operating policy holds messages, it waits as a draft until a person sends or cancels it, and nothing holds what a browser or your own script sends, so escalate with that text first. A message in work that somebody outside started waits as a draft under either setting.
 - Files you save in your own folder show on the Files page under your name.
 - Skills in the working folder's `skills/` folder are the company's know-how: every Bot they are turned on for reads the same text, and people see them on the Files page. `references/skills.md` says how to write and share one.
 - Routines are scheduled work. People see them on the Routines page and on your page, and a routine's result arrives in your Bot Chat.

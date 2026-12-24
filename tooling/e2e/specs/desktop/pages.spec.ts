@@ -243,17 +243,17 @@ test("the operating policy in the window: the sidebar opens it, a change that ho
     await topic.click();
     await form.locator('[data-group="safety"]').click();
     const hold = page.locator('#hold-sends [role="switch"]');
-    await expect(hold).toHaveAttribute("aria-checked", "true");
+    await expect(hold).toHaveAttribute("aria-checked", "false");
     await hold.focus();
     await page.keyboard.press("Space");
-    await expect(hold).toHaveAttribute("aria-checked", "false");
+    await expect(hold).toHaveAttribute("aria-checked", "true");
     // The wide page saves from beside its title, outside the form.
     const save = page.locator('button[type="submit"][form="policy"]');
     await save.click();
     await expect(save, "the saved policy is the form's new start").toBeDisabled({
       timeout: 60_000,
     });
-    expect((await policyNow(stack, cookies)).policy).toMatchObject({ holdSends: false });
+    expect((await policyNow(stack, cookies)).policy).toMatchObject({ holdSends: true });
     await form.locator('a[href="/settings/changes"]').first().click();
     const changes = page.locator('main li[id^="change-"]');
     await changes.first().locator("button").click();

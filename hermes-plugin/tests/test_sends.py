@@ -45,12 +45,19 @@ class CheckTest(unittest.TestCase):
             json.dumps({"hold": on}), encoding="utf-8"
         )
 
-    def test_without_the_policy_a_send_goes_out_and_the_server_is_not_asked(self):
+    def test_a_hermes_of_no_company_sends_and_the_server_is_not_asked(self):
         server = Server({"held": True, "message": "Held."})
         self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server))
-        self.hold(False)
-        self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server))
         self.assertEqual(server.calls, [])
+
+    def test_a_policy_that_lets_sends_out_still_holds_what_the_server_holds(self):
+        self.hold(False)
+        for server in (Server({"release": True}), Server(error="Novogent is not running.")):
+            self.assertIsNone(sends.check(self.root, "iris", "a2a_call", CALL, server))
+            self.assertEqual(len(server.calls), 1)
+        held = Server({"held": True, "message": "Held."})
+        verdict = sends.check(self.root, "iris", "a2a_call", CALL, held)
+        self.assertEqual(verdict, {"action": "block", "message": "Held."})
 
     def test_a_held_send_is_blocked_with_the_servers_words_and_its_fingerprint(self):
         self.hold(True)

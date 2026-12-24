@@ -16,7 +16,7 @@ import {
   optionLabel,
   rosterWords,
   sendWays,
-  sentUnder,
+  sentUnasked,
 } from "../index.ts";
 import { useApi } from "./api.ts";
 import { NAMELESS_BOT, useSayBot } from "./bot-name.ts";
@@ -197,7 +197,7 @@ export function useDecisionText({ botName, me }: { botName: NameOfBot; me: strin
         case "waiting":
           return t("company.decisions.state.waiting");
         case "answered": {
-          if (sentUnder(view)) return t("company.decisions.state.sentAllowed");
+          if (sentUnasked(view)) return t("company.decisions.state.sentAllowed");
           const name = person(view);
           if (answeredInOwnWords(view))
             return name

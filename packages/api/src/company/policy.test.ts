@@ -63,9 +63,12 @@ test("an unknown reviewer cannot alter policy or create an audit entry", async (
 
 test("a Bot takes nothing off what a person decides, and may add to it", async () => {
   const bot: Actor = { kind: "bot", id: "ada" };
-  const { policy } = await readPolicy(store.db);
+  const start = (await readPolicy(store.db)).policy;
+  assert.equal(start.holdSends, false, "a company starts with its Bots sending on their own");
+  const policy = { ...start, holdSends: true };
+  const held = await changePolicy(store.db, owner, policy, null);
   const [topic, ...rest] = policy.closedList.filter(({ on }) => on);
-  assert.ok(topic && policy.holdSends);
+  assert.ok(topic);
   const others = policy.closedList.filter(({ id }) => id !== topic.id);
   for (const looser of [
     { holdSends: false },
@@ -75,7 +78,7 @@ test("a Bot takes nothing off what a person decides, and may add to it", async (
     { levels: { act: null, record: "Everything, the closed list included." } },
   ])
     await assert.rejects(
-      changePolicy(store.db, bot, { ...policy, ...looser }, null),
+      changePolicy(store.db, bot, { ...policy, ...looser }, held.updatedAt),
       ApprovalsNeedAPerson,
     );
   assert.ok(rest.length > 0);
@@ -84,7 +87,7 @@ test("a Bot takes nothing off what a person decides, and may add to it", async (
     store.db,
     bot,
     { ...policy, spendLimitCents: 0, closedList: [own, ...policy.closedList.toReversed()] },
-    null,
+    held.updatedAt,
   );
   assert.deepEqual(stricter.fields, ["spendLimitCents", "closedList"]);
   const freed = await changePolicy(

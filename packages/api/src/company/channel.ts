@@ -73,6 +73,7 @@ import { tiePromptFiles } from "./files";
 import { assignArgs, goalDesk, reportArgs } from "./goals";
 import { directoryArgs, organizationDesk } from "./organization";
 import { pageProofs } from "./page-proofs";
+import { readPolicy } from "./policy";
 import {
   checkReply,
   replyArgs,
@@ -680,8 +681,13 @@ async function runTool(
         await tieTurn(options.db, { botId: profile, session: session.id, turn }, proof).catch(
           () => {},
         );
-      const standing = (await standingAccess(options, await caller())) !== null;
-      return desk.holdSend(profile, call.args, { ...(await heldFor()), standing });
+      const asking = await caller();
+      const standing = (await standingAccess(options, asking)) !== null;
+      // Words somebody outside may have written never send a message by themselves, and a turn
+      // nobody is known to stand behind may hold such words.
+      const asked = asking.person !== null || (asking.work && !asking.work.outside);
+      const open = asked === true && !(await readPolicy(options.db)).policy.holdSends;
+      return desk.holdSend(profile, call.args, { ...(await heldFor()), standing, open });
     }
     case "publish_report":
       await requireAsked(options, await caller());
