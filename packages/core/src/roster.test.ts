@@ -202,6 +202,22 @@ test("the home opens on the chosen Bot, the main one or the only one the person 
   );
 });
 
+test("a Bot at work before its last message was read takes its place once it is", () => {
+  const elsewhere = [routineRun];
+  const early = rows([bot("ada", { elsewhere }), bot("bora", { last: { text: "b", at: MIN } })]);
+  const read = rows(
+    [
+      bot("ada", { elsewhere, last: { text: "a", at: 9 * MIN } }),
+      bot("bora", { last: { text: "b", at: MIN } }),
+    ],
+    early.rested,
+  );
+  assert.deepEqual(
+    read.rows.map((row) => row.id),
+    ["ada", "bora"],
+  );
+});
+
 test("the main Bot leads the rows, the rest are newest first, and a Bot at work keeps its place", () => {
   const first = rows([
     bot("ada", { last: { text: "a", at: 10 * MIN } }),
@@ -399,6 +415,13 @@ test("Working keeps the Bots and groups at work, Waiting those waiting for the p
   assert.deepEqual(ids("working").sort(), ["ada", "bora", "g-talk"]);
   assert.deepEqual(ids("waiting").sort(), ["cem", "g-ask"]);
   assert.deepEqual(filterCounts(ordered, groups), { all: 6, working: 3, waiting: 2 });
+});
+
+test("a question in the reader's own topic waits for them, and the row names the topic", () => {
+  const asking = { ...heldChat, topic: "t1", title: "Launch" };
+  const entry = bot("bora", { elsewhere: [heldChat, asking] });
+  assert.equal(faceOf(entry, undefined, 0), "waiting");
+  assert.deepEqual(subtitleOf(entry), { kind: "elsewhere", work: asking });
 });
 
 test("only the Bot Chat's questions make a waiting card; work held elsewhere does not", () => {

@@ -46,6 +46,21 @@ export type RosterSubtitle =
   | { kind: "empty" }
   | { kind: "unreachable" };
 
+/** Work in one of the reader's own topics. */
+export type TopicWork = Extract<RosterWork, { kind: "chat" }> & { topic: string };
+
+/** The reader's topics in which the Bot waits for their answer. */
+export const waitingTopics = (work: readonly RosterWork[]): TopicWork[] =>
+  work.filter(
+    (each): each is TopicWork => each.kind === "chat" && each.topic !== undefined && each.waiting,
+  );
+
+/** The topics of the Bot `botId` that wait for the reader's answer, by id. */
+export const topicsWaiting = (rows: readonly RosterRow[], botId: string): ReadonlySet<string> =>
+  new Set(
+    waitingTopics(rows.find((row) => row.id === botId)?.now.work ?? []).map(({ topic }) => topic),
+  );
+
 /** What a Bot is doing now, item by item, for the panel its face opens. */
 export interface RosterNow {
   /** In its Bot Chat: the first thing it needs from the person, or what its running reply does. */
@@ -126,12 +141,13 @@ export function askNeed(ask: Ask): AskNeed {
 
 /**
  * The face from what the server knows: the Bot Chat's live view first (its asks, then its running
- * reply), then the Bot's other work as Hermes lists it, then a recent finish. Only the Bot Chat's
- * asks wait for the person; work elsewhere held by a question waits for whoever runs it there.
+ * reply), then the Bot's other work as Hermes lists it, then a recent finish. The asks of the Bot
+ * Chat and of the person's own topics wait for them; work elsewhere held by a question waits for
+ * whoever runs it there.
  */
 export function faceOf(entry: RosterBot, doneUntil: number | undefined, now: number): RosterFace {
   if (!entry.reachable) return "offline";
-  if (entry.live.asks.length > 0) return "waiting";
+  if (entry.live.asks.length > 0 || waitingTopics(entry.elsewhere).length > 0) return "waiting";
   if (entry.live.running) return entry.live.activity?.kind === "thinking" ? "thinking" : "working";
   if (entry.elsewhere.length > 0) return "working";
   if (doneUntil !== undefined && doneUntil > now) return "done";
@@ -156,6 +172,8 @@ export function subtitleOf(entry: RosterBot): RosterSubtitle {
   if (!entry.reachable) return { kind: "unreachable" };
   const ask = entry.live.asks[0];
   if (ask) return { kind: "ask", need: askNeed(ask), ask };
+  const asking = waitingTopics(entry.elsewhere).at(0);
+  if (asking) return { kind: "elsewhere", work: asking };
   if (entry.live.running)
     return { kind: "activity", activity: entry.live.activity ?? { kind: "thinking" } };
   const work = entry.elsewhere[0];
@@ -216,7 +234,8 @@ export function rosterRows(input: RosterRowsInput): { rows: RosterRow[]; rested:
     const busy = BUSY_FACES.has(face);
     const at = entry.last?.at ?? null;
     const before = input.rested[entry.bot.id];
-    const place = busy && before !== undefined ? before : (at ?? 0);
+    // 0 is a Bot whose last message was not read yet: no place to keep.
+    const place = busy && before ? before : (at ?? 0);
     rested[entry.bot.id] = place;
     const seen = input.seen[entry.bot.id];
     const unread =

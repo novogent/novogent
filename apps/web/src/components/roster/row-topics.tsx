@@ -1,6 +1,13 @@
 import type { Topic } from "@novogent/api/schemas/topics";
-import { usePinOrder, useTopicFilter, useTopicName } from "@novogent/core/queries";
+import { topicsWaiting } from "@novogent/core";
+import {
+  usePinOrder,
+  useStartingTopic,
+  useTopicFilter,
+  useTopicName,
+} from "@novogent/core/queries";
 import { useTranslation } from "@novogent/i18n";
+import { Spinner } from "@novogent/ui/components/spinner";
 import { cn } from "@novogent/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { ChevronDown, Ellipsis } from "lucide-react";
@@ -53,6 +60,7 @@ export function RowTopics({
   const { t } = useTranslation();
   const open = useOpenTopic();
   const start = useStartTopic(botId);
+  const starting = useStartingTopic(botId);
   const talks = useBotRights(botId).may("message");
   const [room, setRoom] = useState(SHOWN);
   const more = room > SHOWN;
@@ -119,10 +127,12 @@ export function RowTopics({
               type="button"
               data-row-new-topic={botId}
               aria-label={t("topics.newWith", { name: botName })}
+              aria-busy={starting}
               onClick={start}
-              className={FOOT}
+              className={cn(FOOT, "gap-1.5")}
             >
               {t("topics.new")}
+              {starting ? <Spinner className="size-3.5" /> : null}
             </button>
           ) : null}
           {hidden > 0 || (more && topics.length > SHOWN) ? (
@@ -201,11 +211,13 @@ function TopicRow({
         </span>
       </li>
     );
-  const time = topic.running
-    ? t("topics.working")
-    : topic.at
-      ? words.time(topic.at, roster.now)
-      : null;
+  const time = topicsWaiting(roster.rows, botId).has(topic.id)
+    ? t("roster.filter.waitingForYou")
+    : topic.running
+      ? t("topics.working")
+      : topic.at
+        ? words.time(topic.at, roster.now)
+        : null;
   return (
     <li
       ref={sort.ref}

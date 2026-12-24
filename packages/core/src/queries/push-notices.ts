@@ -1,9 +1,9 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 
-import { startedWaiting } from "../notifications/needs.ts";
+import { needsOf, startedWaiting, type PersonNeed } from "../notifications/needs.ts";
 import type { PresenceTracker } from "../notifications/presence.ts";
 import type { RosterState } from "../react/use-roster.ts";
-import type { RosterRow, WaitingCard } from "../roster.ts";
+import type { RosterRow } from "../roster.ts";
 
 /** The offer of notifications waits this long after a reply lands, so the reply is read first. */
 const OFFER_DELAY_MS = 1_200;
@@ -40,16 +40,16 @@ export const isReplying = (rows: readonly RosterRow[], viewing: string | null): 
   rows.some((row) => row.id === viewing && (row.face === "thinking" || row.face === "working"));
 
 /**
- * Calls `announce` for each Bot that starts waiting on the person, other than the one on screen,
- * and `dismiss` for each that no longer does. `roster` is null while it is not the server's own.
+ * Calls `announce` for each conversation in which a Bot starts waiting on the person, other than
+ * the one on screen, and `dismiss` for each in which it no longer does. `roster` is null while it is not the server's own.
  */
 export function useNeedNotices(
   roster: RosterState | null,
   viewing: string | null,
   notices: {
     inFront: () => boolean;
-    announce: (card: WaitingCard) => void;
-    dismiss: (botId: string) => void;
+    announce: (need: PersonNeed) => void;
+    dismiss: (conversation: string) => void;
   },
 ): void {
   const seen = useRef<Set<string> | null>(null);
@@ -64,17 +64,19 @@ export function useNeedNotices(
     [],
   );
   useEffect(() => {
-    const { now, fresh } = startedWaiting(seen.current, roster?.waiting ?? [], viewing);
+    const { now, fresh } = startedWaiting(seen.current, needsOf(roster?.rows ?? []), viewing);
     // A disconnected machine can temporarily hide an ask. Its return is not another ask.
     for (const row of roster?.rows ?? []) {
-      if (row.face === "offline" && seen.current?.has(row.id)) now.add(row.id);
+      if (row.face !== "offline") continue;
+      for (const id of seen.current ?? [])
+        if (id === row.id || id.startsWith(`${row.id}/`)) now.add(id);
     }
     for (const id of seen.current ?? []) {
       if (!now.has(id)) latest.current.dismiss(id);
     }
     seen.current = roster ? now : null;
     if (!latest.current.inFront()) return;
-    for (const card of fresh) latest.current.announce(card);
+    for (const need of fresh) latest.current.announce(need);
   }, [roster, viewing]);
 }
 

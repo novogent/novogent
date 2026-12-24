@@ -1,3 +1,4 @@
+import type { RosterWork } from "@novogent/api/schemas/roster";
 import { useTranslation } from "@novogent/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -6,7 +7,7 @@ import { findIn } from "../chat/find.ts";
 import { type BudgetStanding, budgetStanding, COMPANY_SCOPE } from "../company/budget.ts";
 import type { RosterLayout } from "../react/use-roster-layout.ts";
 import type { RosterState } from "../react/use-roster.ts";
-import { keptBy, type RosterFace, type RosterRow } from "../roster.ts";
+import { keptBy, type RosterFace, type RosterRow, waitingTopics } from "../roster.ts";
 import { type MachineText, rosterWords } from "../roster-words.ts";
 import { useApi } from "./api.ts";
 
@@ -122,7 +123,7 @@ export function useBotNow(
     [t, language],
   );
   const { chat, work } = row.now;
-  const elsewhere = work[0];
+  const elsewhere: RosterWork | undefined = waitingTopics(work).at(0) ?? work[0];
   const card = !chat && elsewhere?.kind === "task" ? elsewhere.card : null;
   const steps = card?.progress && card.progress.total > 0 ? card.progress : null;
   const need = chat?.kind === "ask" ? chat.need : null;
@@ -142,7 +143,7 @@ export function useBotNow(
   const meta =
     chat?.kind === "ask" && chat.more > 0
       ? t("roster.now.more", { count: chat.more })
-      : !chat && elsewhere?.waiting
+      : !chat && elsewhere?.waiting && !(elsewhere.kind === "chat" && elsewhere.topic)
         ? t("roster.work.waitingThere")
         : steps && card
           ? t("bots.summary.boardSteps", {

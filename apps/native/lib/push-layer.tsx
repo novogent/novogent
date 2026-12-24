@@ -69,15 +69,20 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   useNoteOpening(roster, touched);
 
   const ready = roster.status === "ready" && roster.connected;
-  useNeedNotices(ready ? roster : null, viewing, {
+  useNeedNotices(ready ? roster : null, conversation, {
     inFront,
     dismiss: nothing,
-    announce: (card) =>
+    announce: (need) =>
       tell({
-        text: t(needNoticeKey(card), { name: card.bot.name }),
+        text: t(needNoticeKey(need), { name: need.bot.name }),
         action: {
           label: t("notifications.toast.view"),
-          onPress: () => backTo(`/bots/${card.bot.id}`),
+          onPress: () =>
+            backTo(
+              need.topic
+                ? `/bots/${need.bot.id}?topic=${encodeURIComponent(need.topic)}`
+                : `/bots/${need.bot.id}`,
+            ),
         },
       }),
   });

@@ -55,6 +55,10 @@ export const roster = {
     groupNamed: "Writing in the group “{{title}}”…",
     chat: "Chatting in another app…",
     chatOn: "Chatting on {{app}}…",
+    topic: "Working in a topic…",
+    topicNamed: "Working in the topic “{{title}}”…",
+    topicWaits: "Waiting for you in a topic",
+    topicWaitsNamed: "Waiting for you in the topic “{{title}}”",
     waitingThere: "Waiting for an answer there",
   },
   app: {

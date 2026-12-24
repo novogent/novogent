@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { topicsWaiting } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -10,6 +11,7 @@ import { useBotRights } from "@/components/bot-page/rights";
 import { useChatPlace } from "@/components/chat/pane";
 import { deferPopup } from "@/components/deferred-popup";
 import { useRosterWords } from "@/components/roster/words";
+import { useShell } from "@/components/shell/shell-context";
 import { ListSkeleton, LoadError } from "@/components/states";
 
 import { askTopicDelete } from "./delete-target";
@@ -178,6 +180,7 @@ function TopicRow({
   const [renaming, setRenaming] = useState(false);
   const [menu, setMenu] = useState(false);
   const now = Date.now();
+  const { rows } = useShell().roster;
   if (renaming)
     return (
       <span className="flex min-h-10 items-center px-1">
@@ -228,7 +231,11 @@ function TopicRow({
               keeps && menu && "pointer-fine:opacity-0",
             )}
           >
-            {topic.running ? t("topics.working") : words.time(topic.at ?? now, now)}
+            {topicsWaiting(rows, botId).has(topic.id)
+              ? t("roster.filter.waitingForYou")
+              : topic.running
+                ? t("topics.working")
+                : words.time(topic.at ?? now, now)}
           </span>
         ) : null}
       </Link>

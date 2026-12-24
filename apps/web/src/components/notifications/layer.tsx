@@ -102,17 +102,22 @@ export function NotificationsLayer({ roster }: { roster: RosterState }) {
   }, [router, tracker, language, unknownDevice]);
 
   const ready = roster.status === "ready" && roster.connected;
-  useNeedNotices(ready ? roster : null, viewing, {
+  useNeedNotices(ready ? roster : null, conversation, {
     inFront,
-    dismiss: (botId) => void toast.dismiss(`needs-${botId}`),
-    announce: (card) =>
-      void toast(t(needNoticeKey(card), { name: card.bot.name }), {
-        id: `needs-${card.bot.id}`,
+    dismiss: (waited) => void toast.dismiss(`needs-${waited}`),
+    announce: (need) =>
+      void toast(t(needNoticeKey(need), { name: need.bot.name }), {
+        id: `needs-${need.conversation}`,
         duration: TOAST_MS,
-        icon: <BotFace botId={card.bot.id} hue={hueForBot(card.bot)} size={24} state="waiting" />,
+        icon: <BotFace botId={need.bot.id} hue={hueForBot(need.bot)} size={24} state="waiting" />,
         action: {
           label: t("notifications.toast.view"),
-          onClick: () => void navigate({ to: "/bots/$botId", params: { botId: card.bot.id } }),
+          onClick: () =>
+            void navigate({
+              to: "/bots/$botId",
+              params: { botId: need.bot.id },
+              ...(need.topic ? { search: { topic: need.topic } } : {}),
+            }),
         },
       }),
   });

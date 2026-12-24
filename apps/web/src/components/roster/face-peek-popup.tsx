@@ -102,21 +102,28 @@ export function FacePeekPopup({
               key={`${each.kind}-${index}`}
               icon={WORK_ICONS[each.kind]}
               line={words.work(each, groupName(each.groupId))}
-              detail={each.waiting ? t("roster.work.waitingThere") : null}
+              detail={
+                each.waiting && !(each.kind === "chat" && each.topic)
+                  ? t("roster.work.waitingThere")
+                  : null
+              }
+              asking={each.kind === "chat" && each.topic !== undefined && each.waiting}
               link={
-                each.kind === "routine"
-                  ? {
-                      to: "/bots/$botId/routines",
-                      params: { botId: row.id },
-                      label: t("roster.now.seeRoutines"),
-                    }
-                  : each.kind === "group" && each.groupId && groupName(each.groupId)
+                each.kind === "chat" && each.topic
+                  ? { ...toChat, search: { topic: each.topic }, label: t("roster.now.openChat") }
+                  : each.kind === "routine"
                     ? {
-                        to: "/groups/$groupId",
-                        params: { groupId: each.groupId },
-                        label: t("roster.now.openGroup"),
+                        to: "/bots/$botId/routines",
+                        params: { botId: row.id },
+                        label: t("roster.now.seeRoutines"),
                       }
-                    : null
+                    : each.kind === "group" && each.groupId && groupName(each.groupId)
+                      ? {
+                          to: "/groups/$groupId",
+                          params: { groupId: each.groupId },
+                          label: t("roster.now.openGroup"),
+                        }
+                      : null
               }
               onFollow={close}
             />
@@ -144,7 +151,7 @@ export function FacePeekPopup({
   );
 }
 
-type NowLink = Pick<LinkProps, "to" | "params"> & { label: string };
+type NowLink = Pick<LinkProps, "to" | "params" | "search"> & { label: string };
 
 function NowItem({
   icon: Icon,
@@ -182,6 +189,7 @@ function NowItem({
         <Link
           to={link.to}
           params={link.params}
+          search={link.search}
           onClick={onFollow}
           className={cn(shape, "pressable hover:bg-fill-2")}
         >

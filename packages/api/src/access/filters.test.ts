@@ -63,3 +63,39 @@ test("the roster's asks offer a member no lasting yes", () => {
   assert.deepEqual(offered(testAccess(["ada"])), [step]);
   assert.deepEqual(offered(talks()), [{ ...step, choices: ["once", "session", "deny"] }]);
 });
+
+test("a chat at work opens for whoever holds it as a topic, and names nothing to anyone else", () => {
+  const chat = { kind: "chat", title: "Launch", groupId: null, waiting: true };
+  const roster = {
+    status: "ready",
+    sections: [],
+    canSort: false,
+    bots: [
+      {
+        bot: { id: "ada" },
+        live: RESTING,
+        last: null,
+        sectionId: null,
+        reachable: true,
+        people: [],
+        elsewhere: [
+          { ...chat, source: "local", session: "mine" },
+          { ...chat, source: "local", session: "theirs" },
+          { ...chat, source: "telegram", session: "mine" },
+        ],
+      },
+    ],
+  } as unknown as SharedRoster;
+  const held = {
+    alone: false,
+    by: new Map([
+      ["ada", { main: "own", topics: new Map([["mine", {}]]), shared: new Set<string>() }],
+    ]) as never,
+    rooms: new Set<string>(),
+  };
+  assert.deepEqual(rosterFor(talks(), roster, null, held).bots[0]?.elsewhere, [
+    { ...chat, source: "local", topic: "mine" },
+    { ...chat, source: "local", title: null },
+    { ...chat, source: "telegram" },
+  ]);
+});

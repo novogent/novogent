@@ -4,8 +4,7 @@ import { test } from "node:test";
 import type { Bot } from "@novogent/api/schemas/bots";
 import { plainLook } from "@novogent/avatar";
 
-import type { WaitingCard } from "../roster.ts";
-import { deviceLabel, startedWaiting } from "./needs.ts";
+import { deviceLabel, startedWaiting, type PersonNeed } from "./needs.ts";
 
 const bot = (id: string): Bot => ({
   id,
@@ -21,10 +20,11 @@ const bot = (id: string): Bot => ({
   image: null,
 });
 
-const card = (id: string): WaitingCard => ({
+const card = (id: string, topic: string | null = null): PersonNeed => ({
+  conversation: topic ? `${id}/${topic}` : id,
   bot: bot(id),
-  need: { kind: "approval", detail: null },
-  ask: { kind: "approval", id: `${id}-step`, choices: ["once", "deny"], target: "command" },
+  topic,
+  kind: topic ? null : "approval",
 });
 
 test("only a Bot that starts waiting is toasted, never at the first look or on screen", () => {
@@ -43,6 +43,12 @@ test("only a Bot that starts waiting is toasted, never at the first look or on s
     ["ada"],
     "waiting again after it stopped is",
   );
+});
+
+test("a question in a topic is news while another chat of the Bot is on screen", () => {
+  const waiting = [card("ada", "t1")];
+  assert.equal(startedWaiting(new Set(), waiting, "ada").fresh.length, 1);
+  assert.equal(startedWaiting(new Set(), waiting, "ada/t1").fresh.length, 0);
 });
 
 test("a device is named by its browser and system", () => {

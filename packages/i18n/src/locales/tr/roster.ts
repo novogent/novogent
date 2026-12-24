@@ -57,6 +57,10 @@ export const roster: Catalog["roster"] = {
     groupNamed: "“{{title}}” grubunda yazıyor…",
     chat: "Başka bir uygulamada sohbet ediyor…",
     chatOn: "{{app}} üzerinden sohbet ediyor…",
+    topic: "Bir konuda çalışıyor…",
+    topicNamed: "“{{title}}” konusunda çalışıyor…",
+    topicWaits: "Bir konuda cevabını bekliyor",
+    topicWaitsNamed: "“{{title}}” konusunda cevabını bekliyor",
     waitingThere: "Orada bir cevap bekliyor",
   },
   app: {

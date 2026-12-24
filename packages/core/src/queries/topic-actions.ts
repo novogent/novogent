@@ -3,7 +3,7 @@ import type { Audience } from "@novogent/api/schemas/shared";
 import type { Topic } from "@novogent/api/schemas/topics";
 import { useLanguage, useTranslation } from "@novogent/i18n";
 import { ORPCError } from "@orpc/client";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useDeferredValue, useMemo, useState } from "react";
 
 import { findIn } from "../chat/find.ts";
@@ -27,22 +27,39 @@ export function useTopicName(): (
   );
 }
 
-/** Starts a new topic with the Bot and hands its id to `open`. */
+const NEW_TOPIC = "new-topic";
+
+/** Whether a new topic with the Bot is on its way, whichever control asked for it. */
+export const useStartingTopic = (botId: string): boolean =>
+  useIsMutating({ mutationKey: [NEW_TOPIC, botId] }) > 0;
+
+/** Starts a new topic with the Bot, one at a time, and hands its id to `open`. */
 export function useNewTopic(botId: string, open: (topic: string) => void): () => void {
   const { t } = useTranslation();
   const { client, tell } = useApi();
   const refresh = useRefreshTopics();
-  return useCallback(
-    () =>
-      void client.topics.create({ botId }).then(
+  const queryClient = useQueryClient();
+  return useCallback(() => {
+    const mutationKey = [NEW_TOPIC, botId];
+    if (queryClient.isMutating({ mutationKey }) > 0) return;
+    // Built on the cache, not `useMutation`: the control that asked may be a menu that closes.
+    void queryClient
+      .getMutationCache()
+      .build(queryClient, {
+        mutationKey,
+        mutationFn: () => client.topics.create({ botId }),
+        // Offline it fails and says so, rather than wait and open a topic much later.
+        networkMode: "always",
+      })
+      .execute(undefined)
+      .then(
         (created) => {
           void refresh(botId);
           open(created.id);
         },
         () => tell({ tone: "error", text: t("topics.failed") }),
-      ),
-    [botId, client, open, refresh, t, tell],
-  );
+      );
+  }, [botId, client, open, queryClient, refresh, t, tell]);
 }
 
 /**

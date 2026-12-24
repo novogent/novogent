@@ -17,7 +17,7 @@ export type RosterKey =
   | `roster.machine.${NonNullable<Bot["machine"]>["state"]}`
   | `roster.need.${AskNeed["kind"]}`
   | `roster.time.${"hours" | "minutes" | "now" | "yesterday"}`
-  | `roster.work.${"chat" | "chatOn" | "group" | "groupNamed" | "routine" | "routineNamed" | "task" | "taskNamed"}`;
+  | `roster.work.${"chat" | "chatOn" | "group" | "groupNamed" | "routine" | "routineNamed" | "task" | "taskNamed" | "topic" | "topicNamed" | "topicWaits" | "topicWaitsNamed"}`;
 
 /** Looks a roster string up in the person's language, filling its `{{values}}`. */
 export type RosterTranslate = (key: RosterKey, values?: Record<string, string | number>) => string;
@@ -89,6 +89,12 @@ export function rosterWords(t: RosterTranslate, language: string) {
           ? t("roster.work.groupNamed", { title: groupName })
           : t("roster.work.group");
       case "chat":
+        if (doing.topic !== undefined) {
+          const key = doing.waiting ? "topicWaits" : "topic";
+          return doing.title
+            ? t(`roster.work.${key}Named`, { title: doing.title })
+            : t(`roster.work.${key}`);
+        }
         return doing.source === "telegram" || doing.source === "whatsapp"
           ? t("roster.work.chatOn", { app: t(`roster.app.${doing.source}`) })
           : t("roster.work.chat");

@@ -1,4 +1,5 @@
 import type { Topic } from "@novogent/api/schemas/topics";
+import { topicsWaiting } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Button, IconButton } from "@novogent/ui/components/button";
 import { cn } from "@novogent/ui/lib/utils";
@@ -205,6 +206,7 @@ function TopicRow({
   const label = useTopicName()(topic);
   const keeps = useKeeps()(topic);
   const { pins } = usePinOrder(botId);
+  const waits = topicsWaiting(useShell().roster.rows, botId).has(topic.id);
   const offers = keeps || (topic.pinned && pins.length > 1);
   const [renaming, setRenaming] = useState(false);
   return (
@@ -226,7 +228,7 @@ function TopicRow({
             topic={topic}
             current={current}
             line={topic.failed ? t("roster.line.failed") : topic.lastReply}
-            time={topic.running ? "running" : topic.at}
+            time={waits ? "waiting" : topic.running ? "running" : topic.at}
             onGo={onClose}
             className="pe-12"
           />
@@ -271,7 +273,7 @@ function TopicLink({
   topic: Topic | null;
   current: boolean;
   line: string | null;
-  time: number | "running" | null;
+  time: number | "running" | "waiting" | null;
   onGo: () => void;
   className: string;
 }): ReactNode {
@@ -299,7 +301,11 @@ function TopicLink({
       </span>
       {time === null ? null : (
         <span className="flex-none text-caption text-ink-2 tabular-nums">
-          {time === "running" ? t("topics.working") : words.time(time, roster.now)}
+          {time === "waiting"
+            ? t("roster.filter.waitingForYou")
+            : time === "running"
+              ? t("topics.working")
+              : words.time(time, roster.now)}
         </span>
       )}
     </Link>

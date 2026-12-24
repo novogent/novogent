@@ -1,3 +1,4 @@
+import { PERSON_SOURCES } from "@novogent/hermes";
 import { BOT_CHAT, solePerson, type Conversations } from "@novogent/auth/conversations";
 import type { Database } from "@novogent/db";
 
@@ -57,8 +58,8 @@ export function askFor(access: Access, botId: string, ask: Ask, shared: boolean)
 }
 
 /**
- * Work as the caller reads it: a chat or a group that is not theirs is a chat without a title, and
- * a task or a routine has its name for whoever may give the Bot work.
+ * Work as the caller reads it: a chat or a group that is not theirs is a chat without a title, one
+ * of their topics names it, and a task or a routine has its name for whoever may give the Bot work.
  */
 function workOf(
   work: RosterWork,
@@ -72,7 +73,9 @@ function workOf(
   if (work.kind === "routine") return mayGive ? work : { ...work, title: null };
   if (work.kind !== "chat") return work;
   const { session, ...shown } = work;
-  return own(session) ? shown : { ...shown, title: null };
+  if (!own(session)) return { ...shown, title: null };
+  const here = session !== undefined && PERSON_SOURCES.has(work.source ?? "");
+  return here ? { ...shown, topic: session } : shown;
 }
 
 /**

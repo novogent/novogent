@@ -54,7 +54,8 @@ const workFields = {
 
 /**
  * Work a Bot is doing outside its Bot Chat, as Hermes lists it: a routine run, a task, its turn in
- * a group chat, or a chat in another app. None of it is the person's to answer here.
+ * a group chat, a topic, or a chat in another app. Only a topic of the reader's own is theirs to
+ * answer here.
  */
 export const rosterWorkSchema = z.discriminatedUnion("kind", [
   z.object({
@@ -69,6 +70,8 @@ export const rosterWorkSchema = z.discriminatedUnion("kind", [
     ...workFields,
     /** Its session, by which the server decides who reads its title. No client receives it. */
     session: z.string().optional(),
+    /** The reader's own topic it runs in, which opens here; absent for a chat held elsewhere. */
+    topic: z.string().optional(),
   }),
   z.object({
     kind: z.literal("task"),
