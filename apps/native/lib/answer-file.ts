@@ -3,6 +3,8 @@ import { fetch } from "expo/fetch";
 
 import type { Session } from "@/lib/session";
 
+type FetchResponse = Awaited<ReturnType<typeof fetch>>;
+
 const bytes = (text: string) => new TextEncoder().encode(text);
 
 function indexOf(within: Uint8Array, wanted: Uint8Array, from = 0): number {
@@ -22,14 +24,50 @@ function joined(a: Uint8Array, b: Uint8Array): Uint8Array {
 
 const NAMED = bytes("filename=");
 const HEAD_END = bytes("\r\n\r\n");
+const boundaryOf = (type: string | null) =>
+  /^multipart\/form-data;.*boundary="?([^";]+)/i.exec(type ?? "")?.[1];
+
+/**
+ * The API answers a file as a form, and the phone's `fetch` reads only a form of an address's kind.
+ * Gives such an answer a `formData()` that reads its parts, so the typed client can take the file.
+ */
+export function withForm(response: FetchResponse): FetchResponse {
+  const boundary = boundaryOf(response.headers.get("content-type"));
+  if (!boundary) return response;
+  const formData = async () => {
+    // The phone makes a blob of a whole answer only, and cuts others out of it without a copy.
+    const copy = response.clone();
+    const body = new Uint8Array(await response.arrayBuffer());
+    const whole = await copy.blob();
+    const form = new FormData();
+    const line = bytes(`--${boundary}`);
+    let at = indexOf(body, line);
+    for (;;) {
+      const next = at === -1 ? -1 : indexOf(body, line, at + line.length);
+      if (next === -1) return form;
+      const headEnd = indexOf(body, HEAD_END, at);
+      const head = new TextDecoder().decode(body.subarray(at + line.length, headEnd));
+      const name = /[; ]name="([^"]*)"/i.exec(head)?.[1];
+      if (name === undefined || headEnd === -1) throw new TypeError("the answer's form is broken");
+      const from = headEnd + HEAD_END.length;
+      // A line break stands between a part and the next boundary.
+      const to = next - 2;
+      if (/filename\*?=/i.test(head))
+        form.append(name, whole.slice(from, to, /content-type: *([^\r\n]+)/i.exec(head)?.[1]));
+      else form.append(name, new TextDecoder().decode(body.subarray(from, to)));
+      at = next;
+    }
+  };
+  return Object.defineProperty(response, "formData", { value: formData });
+}
+
 /** The parts before the file hold a few lines; more than this is some other answer. */
 const HEAD_MAX = 64 * 1024;
 
 /**
- * Asks one procedure for a file and brings it to this phone, straight to storage. The API answers a
- * file inside an object as a multipart body, which the phone's `fetch` cannot read as a form, so the
- * typed client cannot take it and this call takes the one file out of the body as it arrives. A body
- * that ends before its closing boundary is an error.
+ * Asks one procedure for a file and brings it to this phone, straight to storage: a large one never
+ * stands in memory whole, as it would through the typed client. A body that ends before its closing
+ * boundary is an error.
  */
 export async function saveAnswerFile(
   session: Session,
@@ -42,7 +80,7 @@ export async function saveAnswerFile(
     body: JSON.stringify(call.input === undefined ? {} : { json: call.input }),
     credentials: "omit",
   });
-  const boundary = /boundary="?([^";]+)/i.exec(response.headers.get("content-type") ?? "")?.[1];
+  const boundary = boundaryOf(response.headers.get("content-type"));
   if (!response.ok || !boundary || !response.body)
     throw new Error(`the file's answer was ${response.status}`);
   const end = bytes(`\r\n--${boundary}`);

@@ -6,6 +6,7 @@ import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { fetch as expoFetch } from "expo/fetch";
 
+import { withForm } from "@/lib/answer-file";
 import { followCode, type Way } from "@/lib/updates";
 
 const PROBE_TIMEOUT_MS = 8_000;
@@ -39,7 +40,7 @@ export function requestLink(
         credentials: "omit",
       });
       options.onAnswer?.(response);
-      return response;
+      return withForm(response);
     },
   });
 }
