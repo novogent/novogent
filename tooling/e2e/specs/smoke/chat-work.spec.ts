@@ -298,7 +298,7 @@ test("a helper's own helpers stand under it while they work; one can be stopped,
   await expect(page.locator('[data-helper][data-status="running"]')).not.toHaveCount(0);
   await expect(
     page.locator(`aside#chat-list a[data-roster-link="${fixtures.bora}"]`),
-  ).toContainText(/helpers? (is |are )?working|yardımcı çalışıyor/i);
+  ).toContainText(/helpers? (is|are) at work|yardımcı çalışıyor/i);
   await page.locator("#chat-stop").click();
   await expect(page.locator("#chat-stop")).toBeHidden({ timeout: 30_000 });
 });

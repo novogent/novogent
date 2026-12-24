@@ -54,6 +54,11 @@ test("a task is made with its priority, date, waits and files, and its page chan
   const plain = await startCard(page, `Smoke first ${tag}`);
   await plain.locator('button[type="submit"]').click();
   const first = await opened(page);
+  // A second task to choose from: the control goes once no task is left to wait for.
+  const spare = await startCard(page, `Smoke spare ${tag}`);
+  await spare.locator('button[type="submit"]').click();
+  await expect(page).not.toHaveURL(new RegExp(`${first}$`));
+  const second = await opened(page);
 
   const sheet = await startCard(page, `Smoke fields ${tag}`);
   await sheet.locator("#new-card-files").setInputFiles(NOTE);
@@ -62,7 +67,7 @@ test("a task is made with its priority, date, waits and files, and its page chan
   await sheet.getByRole("switch").first().click();
   await expect(sheet.locator('[role="group"] [role="combobox"]').first()).toBeVisible();
   await sheet.locator('button[type="submit"]').click();
-  await expect(page).not.toHaveURL(new RegExp(`${first}$`));
+  await expect(page).not.toHaveURL(new RegExp(`${second}$`));
   const id = await opened(page);
 
   const until = page.locator("#card-plan [data-until]");

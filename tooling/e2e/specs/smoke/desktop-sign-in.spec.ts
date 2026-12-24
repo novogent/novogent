@@ -45,6 +45,12 @@ async function asDesktop(page: Page): Promise<void> {
         onOpen() {
           return () => {};
         },
+        onCompanies() {
+          return () => {};
+        },
+        onUpdate() {
+          return () => {};
+        },
         onWake() {
           return () => {};
         },
