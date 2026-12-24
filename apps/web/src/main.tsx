@@ -51,14 +51,31 @@ declare module "@tanstack/react-router" {
   }
 }
 
-startLiveWake();
-trackLastInput();
-startAppUpdates(router);
-
 /** The way the interface language is written, for the controls that place or step along a line. */
 function Written({ children }: { children: React.ReactNode }) {
   const { i18n } = useTranslation();
   return <DirectionProvider direction={directionOf(i18n.language)}>{children}</DirectionProvider>;
+}
+
+async function start(rootElement: HTMLElement): Promise<void> {
+  startLiveWake();
+  trackLastInput();
+  startAppUpdates(router);
+
+  const language = storedLanguage() ?? pickLanguage(navigator.languages);
+  const i18n = await createI18n(language);
+  showLanguage(language);
+  // The first frame already reads on the clock this browser last knew the person by.
+  setReaderZone(storedAppearance(browserStorage).timeZone);
+  onReaderZone(() => reword(i18n));
+
+  ReactDOM.createRoot(rootElement).render(
+    <I18nextProvider i18n={i18n}>
+      <Written>
+        <RouterProvider router={router} />
+      </Written>
+    </I18nextProvider>,
+  );
 }
 
 const rootElement = document.getElementById("app");
@@ -67,20 +84,9 @@ if (!rootElement) {
   throw new Error("Root element not found");
 }
 
-const language = storedLanguage() ?? pickLanguage(navigator.languages);
-const i18n = await createI18n(language);
-showLanguage(language);
-// The first frame already reads on the clock this browser last knew the person by.
-setReaderZone(storedAppearance(browserStorage).timeZone);
-onReaderZone(() => reword(i18n));
-
-if (!rootElement.innerHTML) {
-  const root = ReactDOM.createRoot(rootElement);
-  root.render(
-    <I18nextProvider i18n={i18n}>
-      <Written>
-        <RouterProvider router={router} />
-      </Written>
-    </I18nextProvider>,
-  );
+// The development server runs this file again when it changes. The page is claimed before anything
+// is waited for, or a second run during the first one's wait draws the whole app twice.
+if (!rootElement.dataset.started) {
+  rootElement.dataset.started = "true";
+  await start(rootElement);
 }
