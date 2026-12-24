@@ -11,19 +11,12 @@ import {
   memo,
   type ReactElement,
   type Ref,
-  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
 } from "react";
-import {
-  AccessibilityInfo,
-  ActivityIndicator,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  View,
-} from "react-native";
+import { AccessibilityInfo, ActivityIndicator, View } from "react-native";
 
 import { PersonBubble } from "@/components/chat/bubbles";
 import { Markdown } from "@/components/chat/markdown";
@@ -36,6 +29,7 @@ import {
   useReaderMark,
 } from "@/components/chat/speaker";
 import { finishedReply, type TurnContext, TurnView } from "@/components/chat/turn";
+import { useFollowEnd } from "@/components/chat/use-follow-end";
 import { useShell } from "@/components/shell/shell-context";
 
 import { MessageFiles, PendingFiles } from "./message-files";
@@ -46,9 +40,6 @@ type PersonEntry = Extract<RoomEntry, { kind: "person" }>;
 
 const noReceipts = {};
 const nothing = async () => undefined;
-/** How close to the end a reader is still at it, and follows what grows there. */
-const NEAR_END = 80;
-
 /** One speaker's run of replies: the face and the name, then each reply. */
 const SpeakerSection = memo(function SpeakerSection({
   section,
@@ -264,17 +255,14 @@ export function RoomThread({
     entries.some((entry) => entry.kind === "person" && entry.from),
   );
   const list = useRef<FlashListRef<RoomEntry>>(null);
-  const following = useRef(true);
+  const { atEnd, toEnd, keep, scroll } = useFollowEnd(list);
   const latest = entries
     .flatMap((entry) => (entry.kind === "section" ? entry.turns : []))
     .findLast(finishedReply);
   const latestReply = latest?.id;
 
-  const toEnd = useCallback((animated: boolean) => {
-    following.current = true;
-    list.current?.scrollToEnd({ animated });
-  }, []);
   useImperativeHandle(ref, () => ({ toEnd: () => toEnd(true) }), [toEnd]);
+  useEffect(() => onAtEnd(atEnd), [atEnd, onAtEnd]);
 
   // A screen reader hears each reply that arrives while the room is open, not those it opened with.
   const heard = useRef(latestReply);
@@ -289,13 +277,6 @@ export function RoomThread({
     const said = latest.groups.flatMap((group) => (group.kind === "text" ? [group.text] : []));
     AccessibilityInfo.announceForAccessibility([name, ...said].filter(Boolean).join(": "));
   }, [latest, entries, members]);
-
-  const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
-    const end = contentSize.height - contentOffset.y - layoutMeasurement.height < NEAR_END;
-    following.current = end;
-    onAtEnd(end);
-  };
 
   const writerOf = (entry: RoomEntry | undefined) =>
     entry?.kind === "person" ? (entry.from?.id ?? self.id) : null;
@@ -384,16 +365,10 @@ export function RoomThread({
         renderItem={({ item, index }) => (
           <View className="w-full max-w-2xl self-center px-4 pb-6">{draw(item, index)}</View>
         )}
-        maintainVisibleContentPosition={{
-          startRenderingFromBottom: true,
-          autoscrollToBottomThreshold: 0.1,
-          animateAutoScrollToBottom: false,
-        }}
-        onContentSizeChange={() => {
-          if (following.current) toEnd(false);
-        }}
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+        // `useFollowEnd` alone keeps the end, as in the Bot chat's thread.
+        maintainVisibleContentPosition={{ startRenderingFromBottom: true }}
+        {...scroll}
+        onLayout={keep}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         ListHeaderComponent={

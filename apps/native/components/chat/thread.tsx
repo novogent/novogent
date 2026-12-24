@@ -427,11 +427,9 @@ export function Thread({
             </View>
           );
         }}
-        maintainVisibleContentPosition={{
-          startRenderingFromBottom: true,
-          autoscrollToBottomThreshold: 0.1,
-          animateAutoScrollToBottom: false,
-        }}
+        // `useFollowEnd` alone keeps the end: the list's own way there (`autoscrollToBottomThreshold`)
+        // pulls back a reader who starts to scroll up, at each redraw.
+        maintainVisibleContentPosition={{ startRenderingFromBottom: true }}
         {...scroll}
         onStartReached={() => {
           if (hasEarlier && !loadingEarlier && !atEnd) onEarlier();
