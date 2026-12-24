@@ -49,6 +49,7 @@
     "expo-network": "catalog:",
     "expo-notifications": "catalog:",
     "expo-router": "catalog:",
+    "expo-screen-capture": "catalog:",
     "expo-secure-store": "catalog:",
     "expo-sharing": "catalog:",
     "expo-splash-screen": "catalog:",
@@ -71,7 +72,8 @@
     "react-native-webview": "catalog:",
     "react-native-worklets": "catalog:",
     "tailwindcss": "catalog:",
-    "uniwind": "catalog:"
+    "uniwind": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@expo/fingerprint": "catalog:",

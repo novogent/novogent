@@ -1,5 +1,5 @@
 import { execFile, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -10,6 +10,7 @@ const { repository, runPaths } = await import("./paths.ts");
 const { startStack } = await import("./stack/stack.ts");
 const { prepareWorkspace } = await import("./workspaces.ts");
 const { otherVersion } = await import("./native-versions.ts");
+const { ownerElsewhere } = await import("./native-people.ts");
 const { codeOffers, testCertificate } = await import("./native-code.ts");
 
 // `pnpm smoke:native [spec…] [--ios] [--ipad] [--android] [--no-build]`: the phone app's specs
@@ -18,6 +19,8 @@ const { codeOffers, testCertificate } = await import("./native-code.ts");
 // makes its own simulators once, and has one of them on at a time, because three at once slow this
 // Mac until the specs time out. `--no-build` takes the last build, for a run after a change to a
 // spec alone.
+
+type PersonAct = import("./native-people.ts").PersonAct;
 
 const run = promisify(execFile);
 const APP_ID = "com.novogent.bot";
@@ -28,6 +31,8 @@ const specsDir = resolve(repository, "tooling/e2e/native");
 const appDir = resolve(repository, "apps/native");
 
 type System = "ios" | "android";
+/** The passcode of the simulated Android phone, which has no finger to show. */
+const PIN = "2580";
 interface Device {
   readonly name: string;
   readonly system: System;
@@ -37,6 +42,8 @@ interface Device {
   /** Lets the device reach this Mac's port at the Mac's own address, `localhost`. */
   reach(port: string): Promise<void>;
   log(): Promise<string>;
+  /** Gives the phone a person it knows, shows it that person, or takes them away again. */
+  person: Record<PersonAct, () => Promise<unknown>>;
   /** Shuts the device down when this run started it. */
   stop(): Promise<void>;
 }
@@ -44,6 +51,9 @@ interface Device {
 const androidHome = process.env.ANDROID_HOME ?? join(homedir(), "Library/Android/sdk");
 const adb = join(androidHome, "platform-tools/adb");
 const started: Device[] = [];
+
+const ENROLLED = "com.apple.BiometricKit.enrollmentChanged";
+const SENSOR = "com.apple.BiometricKit_Sim";
 
 const simctl = (args: string[], maxBuffer = LOG_BYTES) =>
   run("xcrun", ["simctl", ...args], { maxBuffer });
@@ -72,6 +82,7 @@ async function simulator(name: string, type: string): Promise<Device> {
   const id =
     known?.udid ?? (await simctl(["create", name, model, runtime.identifier])).stdout.trim();
   const mine = known?.state !== "Booted";
+  const biometrics = (...words: string[]) => simctl(["spawn", id, "notifyutil", ...words]);
   const device: Device = {
     name: `${name}, iOS ${runtime.version}`,
     system: "ios",
@@ -87,6 +98,20 @@ async function simulator(name: string, type: string): Promise<Device> {
       const recent = ["log", "show", "--last", "5m", "--style", "compact"];
       const ours = ["--predicate", 'process == "Novogent"'];
       return (await simctl(["spawn", id, ...recent, ...ours])).stdout;
+    },
+    person: {
+      enroll: () => biometrics("-s", ENROLLED, "1", "-p", ENROLLED),
+      // An iPhone looks at a face and this iPad at a finger, and only while the app asks, which a
+      // spec cannot see; so the person stays in front of it for a while.
+      async show() {
+        for (let second = 0; second < 8; second += 1) {
+          await biometrics("-p", `${SENSOR}.pearl.match`, "-p", `${SENSOR}.fingerTouch.match`);
+          await new Promise((wake) => setTimeout(wake, 1_000));
+        }
+      },
+      leave: () => biometrics("-s", ENROLLED, "0", "-p", ENROLLED),
+      // A spec swipes it open.
+      switcher: async () => undefined,
     },
     async stop() {
       if (mine) await simctl(["shutdown", id]).catch(() => undefined);
@@ -134,6 +159,12 @@ async function emulator(): Promise<Device> {
       await phone("reverse", `tcp:${to}`, `tcp:${to}`);
     },
     log: async () => (await phone("logcat", "-d")).stdout,
+    person: {
+      enroll: () => phone("shell", "locksettings", "set-pin", PIN),
+      show: () => phone("shell", `input text ${PIN} && input keyevent KEYCODE_ENTER`),
+      leave: () => phone("shell", "locksettings", "clear", "--old", PIN),
+      switcher: () => phone("shell", "input", "keyevent", "KEYCODE_APP_SWITCH"),
+    },
     async stop() {
       if (mine) await phone("emu", "kill").catch(() => undefined);
     },
@@ -169,6 +200,12 @@ async function build(system: System): Promise<void> {
   const script = [process.execPath, "scripts/native.mts", "build", system];
   if ((await show(lock, script, appDir)) !== 0) throw new Error(`The ${system} build failed.`);
   console.log(`smoke native: built ${system} in ${Math.round((Date.now() - since) / 1000)} s`);
+}
+
+/** Maestro keeps the whole system's log of each spec, up to 90 MB, which a passed one has no use for. */
+function dropDeviceLogs(folder: string): void {
+  for (const name of readdirSync(folder, { recursive: true, encoding: "utf8" }))
+    if (/^device-.*\.log$/.test(basename(name))) rmSync(join(folder, name));
 }
 
 const maestroEnv: NodeJS.ProcessEnv = {
@@ -210,10 +247,12 @@ mkdirSync(paths.results, { recursive: true });
 let stack: Awaited<ReturnType<typeof startStack>> | undefined;
 let others: Awaited<ReturnType<typeof otherVersion>>[] = [];
 let offers: Awaited<ReturnType<typeof codeOffers>> | undefined;
+let people: Awaited<ReturnType<typeof ownerElsewhere>> | undefined;
 let stopping: Promise<unknown> | undefined;
 const stop = () => {
   for (const other of others) other.close();
   offers?.close();
+  people?.close();
   return (stopping ??= Promise.all([...started.map((device) => device.stop()), stack?.stop()]));
 };
 for (const signal of ["SIGINT", "SIGTERM"] as const)
@@ -240,6 +279,9 @@ try {
     buildDir: join(paths.dir, "web-build"),
   });
   const { server } = stack;
+  let current: Device | undefined;
+  if (specs.some((spec) => ["signin.yaml", "lock.yaml"].includes(spec)))
+    people = await ownerElsewhere(stack, async (act) => void (await current?.person[act]()));
   // One from before servers named their version, one that has left this app behind and an older one.
   others = [
     await otherVersion(server, {}),
@@ -254,6 +296,13 @@ try {
     OLDER_SERVER: older,
     // Maestro itself asks this one, from this Mac.
     ...(offers ? { OFFERS: offers.url } : {}),
+    ...(people ? { PEOPLE: people.url } : {}),
+  };
+  const words = {
+    ...addresses,
+    HOST: new URL(server).host,
+    // The same server under another name, which the app takes for another workspace.
+    SECOND: server.replace("localhost", "127.0.0.1"),
   };
   const devices = [
     ...(wants("--ios") ? [() => simulator("Novogent iPhone", "iPhone-18-Pro")] : []),
@@ -263,6 +312,7 @@ try {
   let failed = 0;
   for (const start of devices) {
     const device = await start();
+    current = device;
     await device.install(built[device.system]);
     for (const address of Object.values(addresses)) await device.reach(new URL(address).port);
     for (const spec of specs) {
@@ -274,14 +324,18 @@ try {
       console.log(`smoke native: ${name} on ${device.name}`);
       const report = ["--format", "junit", "--output", join(results, "report.xml")];
       const output = ["--test-output-dir", results, ...report];
-      const given = Object.entries(addresses).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
+      const given = Object.entries(words).flatMap(([key, value]) => ["-e", `${key}=${value}`]);
       const code = await show(
         program,
         ["--device", device.id, "test", ...output, ...given, join(specsDir, spec)],
         repository,
-        maestroEnv,
+        { ...maestroEnv, ...people?.env },
       );
-      if (code === 0) continue;
+      people?.forget(results);
+      if (code === 0) {
+        dropDeviceLogs(results);
+        continue;
+      }
       failed += 1;
       writeFileSync(join(results, "device.log"), await device.log());
       console.error(`smoke native: ${name} failed on ${device.name}; see ${results}`);

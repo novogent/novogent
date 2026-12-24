@@ -2,29 +2,17 @@ import type { AppRouterClient } from "@novogent/api/routers/index";
 import { accessStatusSchema } from "@novogent/api/schemas/access";
 import { NOVOGENT_VERSION } from "@novogent/api/version";
 import { type AppFit, appFit } from "@novogent/core/app-fit";
-import { isAllowedOrigin } from "@novogent/core/server-address";
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { fetch as expoFetch } from "expo/fetch";
-import * as SecureStore from "expo-secure-store";
 
 import { followCode, type Way } from "@/lib/updates";
 
-const ADDRESS_KEY = "novogent.address";
 const PROBE_TIMEOUT_MS = 8_000;
 
 export type Found =
   | { ok: true; origin: string }
   | { ok: false; problem: "unreachable" | "notNovogent" };
-
-/** The address of the workspace this phone opened last. */
-export function storedAddress(): string | null {
-  const origin = SecureStore.getItem(ADDRESS_KEY);
-  return origin !== null && isAllowedOrigin(origin) ? origin : null;
-}
-
-export const storeAddress = (origin: string) => SecureStore.setItemAsync(ADDRESS_KEY, origin);
-export const forgetAddress = () => SecureStore.deleteItemAsync(ADDRESS_KEY);
 
 /** A client of the server at `origin`; `onAnswer` hears that something there answered at all. */
 function clientOf(origin: string, onAnswer?: () => void): AppRouterClient {

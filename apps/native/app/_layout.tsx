@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { StatusBar } from "react-native";
 import { KeyboardProvider } from "react-native-keyboard-controller";
 
+import { LockCover } from "@/components/lock-cover";
 import { words } from "@/lib/words";
 
 export default function Layout() {
@@ -20,6 +21,7 @@ export default function Layout() {
           <Stack screenOptions={{ headerShown: false }} />
         </ToastProvider>
         <FacePainter />
+        <LockCover />
       </KeyboardProvider>
     </I18nextProvider>
   );

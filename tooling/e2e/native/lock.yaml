@@ -1,0 +1,100 @@
+# The app lock: turning it on, a start and a return that ask, and the app switcher.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "lock-switch"
+    timeout: 20000
+
+- runScript:
+    file: people.js
+    env:
+      ACTION: enroll
+- tapOn:
+    id: "lock-switch"
+# An iPhone asks once whether the app may use Face ID.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "OK|Allow|Tamam|İzin Ver"
+          optional: true
+- waitForAnimationToEnd
+- runScript:
+    file: people.js
+    env:
+      ACTION: show
+- extendedWaitUntil:
+    visible:
+      id: "lock-switch"
+      checked: true
+    timeout: 20000
+- takeScreenshot: lock-on
+
+# A start asks.
+- stopApp
+- launchApp
+- waitForAnimationToEnd
+- takeScreenshot: lock-start
+- runScript:
+    file: people.js
+    env:
+      ACTION: show
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+
+# So does a return, and the app switcher shows nothing of the app.
+- pressKey: Home
+- waitForAnimationToEnd
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd
+- runScript:
+    file: people.js
+    env:
+      ACTION: show
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+# No swipe opens the switcher of a simulated iPhone; the picture iOS keeps for it lies in the app's
+# Library/SplashBoard/Snapshots.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runScript:
+          file: people.js
+          env:
+            ACTION: switcher
+      - waitForAnimationToEnd
+      - takeScreenshot: lock-switcher
+- runScript:
+    file: people.js
+    env:
+      ACTION: leave

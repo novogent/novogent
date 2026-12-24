@@ -37,11 +37,12 @@ export interface Owner extends Credentials {
 
 /** Why the stack refused an auth request: the HTTP status and the field-free code. */
 export class Refused extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string | undefined,
-  ) {
+  readonly status: number;
+  readonly code: string | undefined;
+  constructor(status: number, code: string | undefined) {
     super(`The smoke stack refused the request (${status} ${code ?? "no code"}).`);
+    this.status = status;
+    this.code = code;
   }
 }
 

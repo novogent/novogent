@@ -21,14 +21,14 @@ appId: com.novogent.bot
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "fits"
+      id: "sign-in"
     timeout: 20000
 # The phone remembers the address.
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: "fits"
+      id: "sign-in"
     timeout: 20000
 - tapOn:
     id: "another"

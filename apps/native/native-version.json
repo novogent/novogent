@@ -1,7 +1,7 @@
 {
-  "version": 1,
+  "version": 2,
   "fingerprints": {
-    "ios": "8bf492ab6387522e5009facfc341897c1d92bc99",
-    "android": "f4f2be992c4dca5cc1f6addd557090b827809f46"
+    "ios": "6c98f6b81675ea18aeef148c6614405934b93251",
+    "android": "d3ca1bbb63e47ea5a429e6851b99d24ef6440b72"
   }
 }

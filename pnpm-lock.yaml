@@ -258,6 +258,9 @@ catalogs:
     expo-router:
       specifier: ~58.1.2
       version: 58.1.2
+    expo-screen-capture:
+      specifier: ~58.0.6
+      version: 58.0.6
     expo-secure-store:
       specifier: ~58.0.4
       version: 58.0.4
@@ -675,6 +678,9 @@ importers:
       expo-router:
         specifier: 'catalog:'
         version: 58.1.2(661c31c894564a86c48d3fe7efbad150)
+      expo-screen-capture:
+        specifier: 'catalog:'
+        version: 58.0.6(expo@58.1.5)(react@19.3.0)
       expo-secure-store:
         specifier: 'catalog:'
         version: 58.0.4(expo@58.1.5)
@@ -744,6 +750,9 @@ importers:
       uniwind:
         specifier: 'catalog:'
         version: 1.14.1(@expo/metro-config@58.0.29(expo@58.1.5)(supports-color@8.1.1)(typescript@6.0.3))(metro-cache@0.88.2(supports-color@8.1.1))(metro-transform-worker@0.88.2(supports-color@8.1.1))(metro@0.88.2(supports-color@8.1.1))(react-native@0.88.2(@babel/core@7.29.13(supports-color@8.1.1))(@react-native/metro-config@0.88.2(@babel/core@7.29.13(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@19.3.3)(react@19.3.0)(supports-color@8.1.1))(react@19.3.0)(tailwindcss@4.3.5)
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
     devDependencies:
       '@expo/fingerprint':
         specifier: 'catalog:'
@@ -7143,6 +7152,12 @@ packages:
         optional: true
       react-server-dom-webpack:
         optional: true
+
+  expo-screen-capture@58.0.6:
+    resolution: {integrity: sha512-mJLGEyoP0TiQjxL/+x0pmvx9/QXVzGa4vywVLeH2InEPUTGsqWm5AYW6fQghauch5RmafkMr6oyoxy8RZu/zoA==}
+    peerDependencies:
+      expo: '*'
+      react: '*'
 
   expo-secure-store@58.0.4:
     resolution: {integrity: sha512-NOsccElIP6A/uVli0qLKgM4LJfvJgrz7fFgV72F1dAPgKnYDpiG5ppNK88k1MZxwb1DCDSKYKA+qMI4kxPPzMg==}
@@ -16877,6 +16892,11 @@ snapshots:
       - '@types/react'
       - '@types/react-dom'
     optional: true
+
+  expo-screen-capture@58.0.6(expo@58.1.5)(react@19.3.0):
+    dependencies:
+      expo: 58.1.5(9c2c7975c6b1fbb8f5fc85a4d5e25b21)
+      react: 19.3.0
 
   expo-secure-store@58.0.4(expo@58.1.5):
     dependencies:

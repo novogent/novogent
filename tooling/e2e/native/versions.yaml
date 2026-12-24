@@ -46,5 +46,5 @@ appId: com.novogent.bot
 - pressKey: Enter
 - extendedWaitUntil:
     visible:
-      id: "fits"
+      id: "sign-in"
     timeout: 20000

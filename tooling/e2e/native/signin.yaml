@@ -1,0 +1,191 @@
+# The ways into a workspace, two of them side by side, and a sign-in that ends elsewhere.
+appId: com.novogent.bot
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+# A sign-in never goes unencrypted over the internet.
+- tapOn:
+    id: "address"
+- inputText: "http://example.com"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "problem"
+    timeout: 5000
+- tapOn:
+    id: "address"
+- eraseText: 40
+- inputText: ${SERVER}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+
+# A password, wrong and then right.
+- tapOn:
+    id: "email"
+- inputText: ${MAESTRO_EMAIL}
+- pressKey: Enter
+- inputText: "not-the-password"
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "problem"
+    timeout: 20000
+- tapOn:
+    id: "password"
+- eraseText: 40
+- inputText: ${MAESTRO_PASSWORD}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+
+# The phone stays signed in, until another device closes it.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+- runScript:
+    file: people.js
+    env:
+      ACTION: close
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+
+# A pairing link asks first, signs in without typing, and works once.
+- runScript:
+    file: people.js
+    env:
+      ACTION: pair
+- openLink: ${output.link}
+# iOS asks first, in the phone's language.
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- takeScreenshot: signin-pair
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+- openLink: ${output.link}
+- tapOn:
+    text: "Open|Aç"
+    optional: true
+- extendedWaitUntil:
+    visible:
+      id: "pair-go"
+    timeout: 20000
+- tapOn:
+    id: "pair-go"
+- extendedWaitUntil:
+    visible:
+      id: "pair-problem"
+    timeout: 20000
+- tapOn:
+    id: "pair-cancel"
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+
+# The same server at another address is another workspace with a sign-in of its own.
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "address"
+- inputText: ${SECOND}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+- takeScreenshot: signin-ways
+
+# The phone's browser, where the person approves the code the app shows.
+- tapOn:
+    id: "browser"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          text: "Close|Kapat|Done|Bitti"
+          optional: true
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- extendedWaitUntil:
+    visible:
+      id: "code"
+    timeout: 20000
+- copyTextFrom:
+    id: "code"
+- runScript:
+    file: people.js
+    env:
+      ACTION: approve
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 30000
+
+# Signing out of one leaves the other signed in.
+- tapOn:
+    id: "sign-out"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "another"
+- tapOn:
+    id: "another"
+- takeScreenshot: signin-list
+- tapOn:
+    id: "workspace-${HOST}"
+- extendedWaitUntil:
+    visible:
+      id: "signed-in"
+    timeout: 20000
+
+# A workspace the person is signed out of can leave the phone.
+- tapOn:
+    id: "another"
+- tapOn:
+    id: "workspace-127.0.0.1.*"
+- extendedWaitUntil:
+    visible:
+      id: "sign-in"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "remove"
+- tapOn:
+    id: "remove"
+- extendedWaitUntil:
+    visible:
+      id: "address"
+    timeout: 20000
+- assertNotVisible:
+    id: "workspace-127.0.0.1.*"
+- assertVisible:
+    id: "workspace-${HOST}"
