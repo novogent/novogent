@@ -1,4 +1,5 @@
 import type { FileChanges } from "@novogent/api/schemas/chat";
+import { changedFileName } from "@novogent/core";
 import { useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
 import { Text } from "@novogent/ui-native/components/text";
@@ -46,17 +47,17 @@ export const ChangeCard = memo(function ChangeCard({
         <Lines added={added} removed={removed} />
       </View>
       {changes.files.map((file) => {
-        const cut = file.path.lastIndexOf("/");
+        const { name, folder } = changedFileName(file.path);
         return (
           <View key={file.path} accessible className="flex-row items-start gap-2.5">
             <View className="pt-0.5">
               <Icon icon={FileDiff} size={16} tone="ink-2" />
             </View>
             <View className="flex-1">
-              <Text size="subhead">{file.path.slice(cut + 1)}</Text>
-              {cut > 0 ? (
+              <Text size="subhead">{name}</Text>
+              {folder ? (
                 <Text size="footnote" tone="ink-2">
-                  {file.path.slice(0, cut)}
+                  {folder}
                 </Text>
               ) : null}
             </View>

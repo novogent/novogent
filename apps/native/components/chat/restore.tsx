@@ -1,5 +1,5 @@
 import type { Checkpoint, CheckpointDiff, FileRestore } from "@novogent/api/schemas/checkpoints";
-import { messageClock } from "@novogent/core";
+import { changedFileName, messageClock } from "@novogent/core";
 import {
   type RestoreRefusal,
   type Snapshots,
@@ -188,18 +188,18 @@ function FileDifference({
   onRestore: () => void;
 }) {
   const { t } = useTranslation();
-  const cut = file.path.lastIndexOf("/");
+  const { name, folder } = changedFileName(file.path);
   const counts = { added: file.added, removed: file.removed };
   return (
     <View className="overflow-hidden rounded-xl border border-line-strong">
       <View className="flex-row items-center gap-2 bg-fill-1 py-1.5 ps-3 pe-1.5">
         <View className="flex-1">
           <Text size="subhead" numberOfLines={2}>
-            {file.path.slice(cut + 1)}
+            {name}
           </Text>
-          {cut > 0 ? (
+          {folder ? (
             <Text size="caption" tone="ink-2" numberOfLines={1} ellipsizeMode="head">
-              {file.path.slice(0, cut)}
+              {folder}
             </Text>
           ) : null}
         </View>
