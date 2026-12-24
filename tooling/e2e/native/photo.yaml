@@ -1,0 +1,100 @@
+# A photo from the phone's library reaches the Bot, seen from another device. On Android the network
+# is cut while it goes: the phone says so, sends it again on a press, and only one copy arrives.
+appId: com.novogent.bot
+---
+- addMedia:
+    - media/harbour.png
+- launchApp:
+    clearState: true
+    clearKeychain: true
+- runFlow: parts/pair.yaml
+- evalScript: ${output.word = "Photo" + Date.now()}
+- tapOn:
+    id: "bot-.*"
+    index: 0
+- extendedWaitUntil:
+    visible:
+      id: "composer"
+    timeout: 30000
+- tapOn:
+    id: "composer-add"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Add photos and files.*|Fotoğraf ve dosya ekle.*"
+- waitForAnimationToEnd
+- takeScreenshot: photo-sources
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - runScript:
+          file: people.js
+          env:
+            ACTION: cut
+- tapOn:
+    text: "Photos and videos|Fotoğraflar ve videolar"
+# The system's own picker, newest picture first.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - extendedWaitUntil:
+          visible: "(Photo|Media).*taken.*|Photo.*20.*"
+          timeout: 20000
+      - takeScreenshot: photo-picker
+      - tapOn:
+          text: "(Photo|Media).*taken.*|Photo.*20.*"
+          index: 0
+      - waitForAnimationToEnd
+      - takeScreenshot: photo-picked
+      - tapOn: "Add.*|Done|Select.*"
+      - extendedWaitUntil:
+          visible:
+            id: "picked-retry"
+          timeout: 60000
+      - takeScreenshot: photo-cut
+      - runScript:
+          file: people.js
+          env:
+            ACTION: join
+      - extendedWaitUntil:
+          notVisible:
+            text: "You’re offline.*|Çevrimdışısın.*"
+          timeout: 40000
+      - tapOn:
+          id: "picked-retry"
+      - extendedWaitUntil:
+          notVisible:
+            id: "picked-retry"
+          timeout: 30000
+- tapOn:
+    id: "composer"
+- inputText: ${output.word}
+- tapOn:
+    id: "chat-send"
+- extendedWaitUntil:
+    visible:
+      text: "(?s).*Fake reply: .The user sent an image.*"
+    timeout: 60000
+- hideKeyboard
+- tapOn:
+    id: "push-later"
+    optional: true
+# The picture stands over the reply.
+- swipe:
+    start: "50%,35%"
+    end: "50%,55%"
+    duration: 600
+- assertVisible:
+    id: "picture"
+- waitForAnimationToEnd
+- takeScreenshot: photo-sent
+- assertNotVisible:
+    text: ".*can.t be shown here.*|.*burada gösterilemiyor.*"
+- runScript:
+    file: elsewhere.js
+    env:
+      DO: files
+      BOT: default
+      TEXT: ${output.word}
+- assertTrue: ${output.files === 1}

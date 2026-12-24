@@ -25,3 +25,8 @@ appId: com.novogent.bot
     visible:
       id: "roster"
     timeout: 20000
+# The list stands before its Bots do.
+- extendedWaitUntil:
+    visible:
+      id: "bot-.*"
+    timeout: 40000
