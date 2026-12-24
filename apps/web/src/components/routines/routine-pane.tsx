@@ -23,7 +23,7 @@ import { useNotificationChoices } from "@/components/notifications/use-choices";
 
 import { useRoutineToggle } from "./actions";
 import { EditRoutineSheet } from "./edit-routine-sheet";
-import { FailingNote } from "./parts";
+import { CheckerChoice, FailingNote, ReportNote } from "./parts";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -149,6 +149,8 @@ export function RoutinePane({
       {routine.failing && on ? (
         <FailingNote failing={routine.failing} botName={botName} className="mt-3" />
       ) : null}
+
+      {routine.report ? <ReportNote report={routine.report} /> : null}
 
       <div className="mt-4 flex flex-wrap gap-2">
         {routine.running ? (
@@ -295,6 +297,12 @@ export function RoutinePane({
             onChange={act.setResult}
             botName={botName}
             review={review}
+          />
+          <CheckerChoice
+            botId={botId}
+            botName={botName}
+            value={act.reportsTo}
+            onChange={act.setReportsTo}
           />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}

@@ -270,6 +270,8 @@ export const ACCESS_POLICIES: Policies<typeof appRouter> = {
     create: assign,
     update: assign,
     setCheck: owner,
+    setReportsTo: assign,
+    settleReport: assign,
     setOn: assign,
     runNow: assign,
     stop: assign,

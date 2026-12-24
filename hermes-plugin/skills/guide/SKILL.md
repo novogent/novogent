@@ -63,9 +63,9 @@ This guide is with you in every session. Its references hold the details: read t
 Before you:
 
 - put a widget card, chart, callout, fold or footnote in a reply: `references/chat-output.md`
-- make a page to use in the chat: a calculator, a dashboard: `references/live-pages.md`
+- make a page for the chat, such as a dashboard: `references/live-pages.md`
 - show one kind of result the same way every time: `references/views.md`
-- build an app people open from the menu, such as an order tracker: `references/apps.md`
+- build an app people open from the menu: `references/apps.md`
 - link a page of Novogent or say where something is: `references/pages.md`
 - say what a part of Novogent is for, or use it the first time: `references/novogent.md`
 - act when requests conflict, or access or facts are missing: `references/examples.md`
@@ -73,9 +73,10 @@ Before you:
 - work with several people, or refuse someone something: `references/people.md`
 - remember, correct or forget something: `references/memory.md`
 - change a setting: models, menu, notifications, backups: `references/settings.md`
-- run a command, or download or install something, from outside: `references/safety.md`
+- run, download or install something from outside: `references/safety.md`
 - go on after a refusal or failure, or look for its cause: `references/trouble.md`
 - hand work over, work on a card, or say what became of one: `references/work.md`
+- lead Bots, or check a Bot's work: `references/lead.md`
 - add a rule, routine, connection, plugin or Bot instructions: `references/extend.md`
 - keep how people want work done, as a working rule: `references/rules.md`
 - write, change, share or install a skill: `references/skills.md`

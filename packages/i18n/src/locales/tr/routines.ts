@@ -200,6 +200,14 @@ export const routines: Catalog["routines"] = {
       listNote:
         "Sohbete bir şey düşmez; sonuçlar Rutinler sayfasındaki Çalışmalar listesinde durur. Sık çalışan izlemeler için iyi.",
     },
+    checker: {
+      label: "Sonuçları kim denetlesin",
+      above: "Üstteki Bot, yalnızca sorun olunca",
+      aboveNote:
+        "Hata veren, başlamayan veya boş dönen çalışma {{name}} üzerindeki en yakın Bot’a gider; sorunu o çözer.",
+      everyNote:
+        "Her sonuç ona görev olarak gider; yanlış veya eksik olanı o tamamlar. Her denetim ücretlenir.",
+    },
     alsoOn: "{{channel}} üzerinden de gönder",
     notify: "Ne zaman bildirim gelsin",
     notifyChoice: {
@@ -280,6 +288,11 @@ export const routines: Catalog["routines"] = {
     runsFirstChanged:
       "Dosya ya da yanındaki bir dosya ayarlandıktan sonra değişti. Çalışma alanının bir sahibi yeniden kaydedene kadar çalışmaz.",
     routineId: "Rutin kimliği",
+    report: {
+      open: "{{name}} son çalışmayı inceliyor.",
+      following: "{{name}} bunu düzeltti. İşe yarayıp yaramadığını sonraki çalışma gösterecek.",
+      left: "{{name}}, iyi bir çalışma olana kadar bunu olduğu gibi bırakıyor.",
+    },
   },
   hook: {
     title: "Webhook ile başlat",

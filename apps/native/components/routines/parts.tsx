@@ -1,7 +1,9 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
+import { useBotOf } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
 import { Icon } from "@novogent/ui-native/components/icon";
+import { Select } from "@novogent/ui-native/components/select";
 import { Notice } from "@novogent/ui-native/components/states";
 import { Text } from "@novogent/ui-native/components/text";
 import {
@@ -19,6 +21,7 @@ import {
 } from "lucide-react-native";
 import { View } from "react-native";
 
+import { useBotOptions } from "@/components/bot-options";
 import { PausedNotice } from "@/components/company/pause";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
@@ -83,6 +86,63 @@ function RoutinesUnavailable({ ids }: { ids: string[] }) {
         ...(names.length ? [joinList(names, i18n.language)] : []),
       ].join("\n")}
     </Notice>
+  );
+}
+
+/** Where the check of a routine's last run stands, and what the Bot that checked it wrote. */
+export function ReportNote({ report }: { report: NonNullable<Routine["report"]> }) {
+  const { t } = useTranslation();
+  const { name } = useBotOf(report.by);
+  return (
+    <View
+      testID={`report-${report.status}`}
+      accessible
+      className="gap-0.5 rounded-xl bg-fill-1 px-3.5 py-3"
+    >
+      <Text size="footnote" strong>
+        {t(`routines.detail.report.${report.status}`, { name })}
+      </Text>
+      {report.note ? (
+        <Text size="footnote" tone="ink-2">
+          {report.note}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+/** Who checks a routine's results: the Bot above when something goes wrong, or one Bot every time. */
+export function CheckerChoice({
+  botId,
+  botName,
+  value,
+  onChange,
+}: {
+  botId: string;
+  botName: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  const others = useBotOptions(
+    roster.rows.flatMap((row) => (row.bot && row.id !== botId ? [row.bot] : [])),
+  );
+  return (
+    <View className="gap-1.5">
+      <Select
+        testID="routine-checker"
+        label={t("routines.form.checker.label")}
+        value={value ?? ""}
+        options={[{ value: "", label: t("routines.form.checker.above") }, ...others]}
+        onChange={(next) => onChange(next || null)}
+      />
+      <Text size="footnote" tone="ink-2">
+        {value
+          ? t("routines.form.checker.everyNote")
+          : t("routines.form.checker.aboveNote", { name: botName })}
+      </Text>
+    </View>
   );
 }
 

@@ -5,7 +5,15 @@ import { decision } from "@novogent/db/schema/company";
 import { createTestDatabase, type TestDatabase } from "@novogent/db/testing";
 
 import type { RoutineRun } from "../schemas/routines";
-import { forgetResult, readResults, resultOf, saveResult, withDecisions } from "./results";
+import {
+  forgetResult,
+  readResults,
+  reportOf,
+  resultOf,
+  saveReportsTo,
+  saveResult,
+  withDecisions,
+} from "./results";
 
 const ada = `b~${"a".repeat(32)}`;
 const bora = `b~${"b".repeat(32)}`;
@@ -30,7 +38,12 @@ test("a routine shows its results as cards unless Hermes hands them to the Bot o
 
   await saveResult(db, ada, "r1", "review");
   stored = await readResults(db);
-  assert.equal(stored.size, 0, "only a list routine keeps a row");
+  assert.equal(resultOf(stored, routine("r1", false)), "card");
+  await saveReportsTo(db, ada, "r1", bora);
+  await saveResult(db, ada, "r1", "list");
+  assert.equal(reportOf(await readResults(db), ada, "r1").reportsTo, bora, "one keeps the other");
+  await forgetResult(db, ada, "r1");
+  await forgetResult(db, ada, "r2");
 
   await saveResult(db, ada, "r4", "list");
   await forgetResult(db, ada, "r4");

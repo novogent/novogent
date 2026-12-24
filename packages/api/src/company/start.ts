@@ -20,6 +20,7 @@ import { goalDesk } from "./goals";
 import { organizationDesk, type OrganizationFile } from "./organization";
 import { heldSendsFile, readPolicy, renderConduct, renderPolicy } from "./policy";
 import { rewordReviews } from "./review-prompts";
+import { followRoutineReports } from "./routine-reports";
 import { followStandingWork } from "./standing-work";
 import type { TurnMoment } from "./turn";
 import { keepWorkPlace, publishWorkPlace } from "./work-place";
@@ -90,6 +91,7 @@ export interface CompanyLayer {
  * instructions naming the Bots' folders as they are, every Bot kept on the accounts connected in Novogent
  * rather than another program's login, and every Bot made outside Novogent given its plugin; the decision desk, which applies the deadlines
  * that passed while the server was away; the budget desk, which reads spend and keeps the stops;
+ * the look at every routine's newest run, which gives what went wrong to the Bot that answers for it;
  * the card desk, which shows postponed cards again when their time comes; and the watch that stops
  * work whose person may no longer give it. A Hermes that cannot be
  * reached leaves the channel closed; the plugin's tools then tell the Bot the server cannot be
@@ -140,6 +142,7 @@ export function startCompany(
       const hub = await options.hermes();
       const newBots = followNewBots(options, hub, { log: options.log });
       const lookForDepartures = followDepartures(options, options.log);
+      const lookAtRoutines = followRoutineReports(options, options.log);
       const writePrompts = async () => {
         const { policy } = await readPolicy(options.db);
         await writePromptFile(hub, "operating-policy.md", renderPolicy(policy));
@@ -257,6 +260,7 @@ export function startCompany(
             options.log("company: Hermes had lost the rule on where Bots work, and has it again");
           await newBots.look();
           await lookForDepartures();
+          await lookAtRoutines();
         },
         log: options.log,
       });

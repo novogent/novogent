@@ -4,7 +4,8 @@ import type { Actor } from "@novogent/db/audit";
 import { user } from "@novogent/db/schema/auth";
 import { botDeparture } from "@novogent/db/schema/departures";
 import { botBinding, hermesInstallation } from "@novogent/db/schema/installations";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { routineSetting } from "@novogent/db/schema/routines";
+import { and, asc, eq, isNotNull, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { recordAuthority, standingBehind, type Asker } from "../access/authority";
@@ -16,10 +17,10 @@ import { runRoutineAction } from "./ability-dispatch";
 import { assignCard, companyBoard, createCompanyCard } from "./company-board";
 import { handOver, NothingToHandOver } from "./handover";
 import { companyDirectory, type CompanySource } from "./installations";
-import { leadsOf, parseMember, reportingLines } from "./organization";
+import { botsAbove } from "./leads";
 import { runProfile } from "./profile-dispatch";
 import { holdsBotChat } from "./routine-results";
-import { readResults, saveResult } from "../routines/results";
+import { readResults, saveReportsTo, saveResult } from "../routines/results";
 
 // What a Bot that leaves was doing (ADR-024). The server knows for certain which routines, cards and
 // texts depended on it, so no model looks for them. It moves the work itself when the Bot that takes
@@ -116,19 +117,8 @@ export async function forgetDeparture(db: Database, botId: string): Promise<void
 }
 
 /** The nearest Bot above it in the chart, else the main Bot. */
-async function leadFor(source: CompanySource, botId: string): Promise<string | null> {
-  const { bots } = await companyDirectory(source);
-  const here = new Set(bots.map((bot) => bot.id));
-  for (const key of leadsOf(await reportingLines(source.db), `bot:${botId}`)) {
-    const { kind, ref } = parseMember(key);
-    if (kind === "bot" && ref !== botId && here.has(ref)) return ref;
-  }
-  const [main] = await source.db
-    .select({ botId: botBinding.botId })
-    .from(botBinding)
-    .where(and(eq(botBinding.main, true), isNull(botBinding.retiredAt)));
-  return main && main.botId !== botId ? main.botId : null;
-}
+const leadFor = async (source: CompanySource, botId: string): Promise<string | null> =>
+  (await botsAbove(source, botId))[0] ?? null;
 
 type Text = Mention & { text: string };
 
@@ -208,6 +198,8 @@ async function remake(source: CompanySource, to: string, { routine, asker }: Kep
   const { id } = made.value.job;
   await recordAuthority(source.db, { kind: "routine", botId: to, routineId: id }, asker);
   if (routine.result === "list") await saveResult(source.db, to, id, "list");
+  if (routine.reportsTo && routine.reportsTo !== to)
+    await saveReportsTo(source.db, to, id, routine.reportsTo);
   const left: string[] = [];
   if (routine.status === "paused")
     await runRoutineAction(source, to, { op: "setOn", routineId: id, on: false }).catch(() =>
@@ -295,6 +287,10 @@ async function move(
         left.push("Its team still reports to it; set whom each member reports to.");
     },
   );
+  await db
+    .update(routineSetting)
+    .set({ reportsTo: to })
+    .where(and(eq(routineSetting.reportsTo, botId), ne(routineSetting.botId, to)));
   let cards = 0;
   for (const card of openCardsOn(await companyBoard(source), botId)) {
     const behind = await standingBehind(db, { kind: "card", cardId: card.id });

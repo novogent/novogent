@@ -27,7 +27,7 @@ import { ModelSheet } from "@/components/model/model-sheet";
 import { go } from "@/lib/go";
 
 import { EditRoutineSheet } from "./edit-routine-sheet";
-import { FailingNote } from "./parts";
+import { CheckerChoice, FailingNote, ReportNote } from "./parts";
 import { RoutineHookSection } from "./routine-hook";
 import { RunHistory, RunStrip, Tile } from "./run-history";
 import { NotifyChoice, ResultChoice } from "./when-fields";
@@ -136,6 +136,7 @@ export function RoutinePane({
           <RunStrip routine={routine} botId={botId} fast={act.fast} />
         </View>
         {routine.failing && on ? <FailingNote failing={routine.failing} botName={botName} /> : null}
+        {routine.report ? <ReportNote report={routine.report} /> : null}
         <View className="flex-row flex-wrap gap-2">
           {routine.running ? (
             <Button
@@ -231,6 +232,12 @@ export function RoutinePane({
             onChange={act.setResult}
             botName={botName}
             review={review}
+          />
+          <CheckerChoice
+            botId={botId}
+            botName={botName}
+            value={act.reportsTo}
+            onChange={act.setReportsTo}
           />
           {/* A routine that also sends to a messaging app reaches the person there; its own result
               notifications would only repeat it. */}

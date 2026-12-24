@@ -115,6 +115,10 @@ export type RoutineResult = z.infer<typeof routineResultSchema>;
 export const routineNotifySchema = z.enum(["needs", "every"]);
 export type RoutineNotify = z.infer<typeof routineNotifySchema>;
 
+/** What a Bot decides on a run it checked: take it, or say how it is put right. */
+export const reportVerdictSchema = z.enum(["accept", "correct", "rerun", "hand_over", "escalate"]);
+export type ReportVerdict = z.infer<typeof reportVerdictSchema>;
+
 /** What a routine runs before its Bot: a file of the working folder, with its arguments. */
 export const routineCheckSchema = z.object({
   /** The file's path from the working folder's root, such as `company/bin/ops`. */
@@ -183,6 +187,23 @@ export const routineSchema = z.object({
    */
   delivery: z.object({ chat: z.boolean(), channels: z.array(z.string()) }),
   result: routineResultSchema,
+  /**
+   * The Bot that checks every result; null when only what goes wrong is checked, by the nearest Bot
+   * above this one in the chart, else the main Bot.
+   */
+  reportsTo: botIdSchema.nullable().default(null),
+  /**
+   * Where the check of a run stands: a Bot looks into it (`open`), it was corrected and the next run
+   * will tell (`following`), or it is left to people (`left`). Null when nothing is open.
+   */
+  report: z
+    .object({
+      status: z.enum(["open", "following", "left"]),
+      by: botIdSchema,
+      note: z.string().nullable(),
+    })
+    .nullable()
+    .default(null),
   /**
    * What runs before the Bot on each run. Its output is handed to the Bot, and when its last line
    * is `{"wakeAgent": false}` the Bot is not woken. `managed` is false for a script set outside
@@ -347,6 +368,16 @@ export const updateRoutineInputSchema = routineRefSchema.extend({
   check: z.null().optional(),
 });
 export type UpdateRoutineInput = z.input<typeof updateRoutineInputSchema>;
+
+export const setReportsToInputSchema = routineRefSchema.extend({
+  to: botIdSchema.nullable(),
+});
+
+export const settleReportInputSchema = routineRefSchema.extend({
+  verdict: reportVerdictSchema,
+  /** What was found and done. The next check of this routine reads it. */
+  note: z.string().trim().min(1).max(2000),
+});
 
 /** A check runs on the server itself, outside the Bot's own place for commands: an owner's to set. */
 export const setRoutineCheckInputSchema = routineRefSchema.extend({ check: routineCheckSchema });

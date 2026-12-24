@@ -329,6 +329,10 @@ export const ACTION_LINES: {
       update: "Change a routine: its instructions, schedule, time, model or where results go.",
       setCheck:
         "Set the check of a routine: a file of the working folder that runs before the Bot.",
+      setReportsTo:
+        "Set which Bot checks every result of a routine; null leaves only failures to the Bot above.",
+      settleReport:
+        "Give your verdict on a routine's run you were asked to check: accept, correct, rerun, hand over or escalate.",
       setOn: "Turn a routine on, or pause it.",
       runNow: "Run a routine now.",
       stop: "Stop a routine's run in progress; its schedule stays.",

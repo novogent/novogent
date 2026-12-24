@@ -268,6 +268,8 @@ const routine = (fields: Partial<Routine> = {}): Routine => ({
   failing: null,
   delivery: { chat: true, channels: [] },
   result: "review",
+  reportsTo: null,
+  report: null,
   check: null,
   watch: null,
   createdAt: 1,

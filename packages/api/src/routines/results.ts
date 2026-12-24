@@ -1,20 +1,45 @@
 import type { Database } from "@novogent/db";
 import { decision } from "@novogent/db/schema/company";
-import { routineSetting } from "@novogent/db/schema/routines";
-import { and, asc, eq, gte, inArray, isNull, lte } from "drizzle-orm";
+import { routineReport, routineSetting } from "@novogent/db/schema/routines";
+import { and, asc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
 
 import { sentAtOnce } from "../company/standing-permissions";
-import type { RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
+import type { Routine, RoutineResult, RoutineRun, RunDecision } from "../schemas/routines";
 
-/** How each routine that keeps its results out of its Bot's turns shows them, by Bot and routine. */
-export type StoredResults = ReadonlyMap<string, "card" | "list">;
+/** What Novogent keeps of a routine: how its results show, who checks them and where that stands. */
+interface Stored extends Pick<Routine, "reportsTo" | "report"> {
+  result: "card" | "list";
+}
+export type StoredResults = ReadonlyMap<string, Stored>;
 
+const DEFAULTS: Stored = { result: "card", reportsTo: null, report: null };
 const key = (botId: string, routineId: string) => `${botId}\n${routineId}`;
 
-/** Every stored choice; the table holds a row only for a routine shown in the list alone. */
+/** What is kept of every routine that is not on the defaults. */
 export async function readResults(db: Database): Promise<StoredResults> {
-  const rows = await db.select().from(routineSetting);
-  return new Map(rows.map((row) => [key(row.botId, row.routineId), row.result]));
+  const [settings, reports] = await Promise.all([
+    db.select().from(routineSetting),
+    db.select().from(routineReport).where(ne(routineReport.status, "clear")),
+  ]);
+  const stored = new Map<string, Stored>();
+  for (const { botId, routineId, result, reportsTo } of settings)
+    stored.set(key(botId, routineId), { ...DEFAULTS, result, reportsTo });
+  for (const { botId, routineId, status, reviewer, note } of reports) {
+    const at = key(botId, routineId);
+    if (status !== "clear" && reviewer)
+      stored.set(at, { ...(stored.get(at) ?? DEFAULTS), report: { status, by: reviewer, note } });
+  }
+  return stored;
+}
+
+/** Who checks a routine's results and where that stands. */
+export function reportOf(
+  stored: StoredResults,
+  botId: string,
+  routineId: string,
+): Pick<Routine, "reportsTo" | "report"> {
+  const { reportsTo, report } = stored.get(key(botId, routineId)) ?? DEFAULTS;
+  return { reportsTo, report };
 }
 
 /**
@@ -26,34 +51,45 @@ export function resultOf(
   routine: { botId: string; id: string; delivery: { chat: boolean } },
 ): RoutineResult {
   if (routine.delivery.chat) return "review";
-  return stored.get(key(routine.botId, routine.id)) ?? "card";
+  return (stored.get(key(routine.botId, routine.id)) ?? DEFAULTS).result;
 }
 
-/** Keeps a routine's result mode; only `list` needs a row, Hermes's delivery says the rest. */
+async function store(
+  db: Database,
+  botId: string,
+  routineId: string,
+  set: { result?: "card" | "list"; reportsTo?: string | null },
+) {
+  await db
+    .insert(routineSetting)
+    .values({ botId, routineId, result: "card", ...set })
+    .onConflictDoUpdate({ target: [routineSetting.botId, routineSetting.routineId], set });
+}
+
+/** Keeps a routine's result mode; Hermes's delivery says when its Bot reviews the results. */
 export async function saveResult(
   db: Database,
   botId: string,
   routineId: string,
   result: RoutineResult,
 ): Promise<void> {
-  if (result === "list") {
-    await db
-      .insert(routineSetting)
-      .values({ botId, routineId, result })
-      .onConflictDoUpdate({
-        target: [routineSetting.botId, routineSetting.routineId],
-        set: { result },
-      });
-    return;
-  }
-  await db
-    .delete(routineSetting)
-    .where(and(eq(routineSetting.botId, botId), eq(routineSetting.routineId, routineId)));
+  await store(db, botId, routineId, { result: result === "list" ? "list" : "card" });
 }
 
-/** Drops a deleted routine's choice. */
+/** Sets the Bot that checks every result of a routine; null leaves problems to the one above. */
+export async function saveReportsTo(
+  db: Database,
+  botId: string,
+  routineId: string,
+  reportsTo: string | null,
+): Promise<void> {
+  await store(db, botId, routineId, { reportsTo });
+}
+
+/** Drops what is kept of a deleted routine. */
 export async function forgetResult(db: Database, botId: string, routineId: string): Promise<void> {
-  await saveResult(db, botId, routineId, "card");
+  for (const table of [routineSetting, routineReport])
+    await db.delete(table).where(and(eq(table.botId, botId), eq(table.routineId, routineId)));
 }
 
 /** The kinds of decision a Bot brings to a person and waits on. */

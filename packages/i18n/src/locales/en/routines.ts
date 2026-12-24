@@ -199,6 +199,14 @@ export const routines = {
       listNote:
         "Nothing lands in the chat; results stay in the Runs list on the Routines page. Good for checks that run often.",
     },
+    checker: {
+      label: "Who checks the results",
+      above: "The Bot above, only when something goes wrong",
+      aboveNote:
+        "A run that fails, doesn’t start or comes back empty goes to the nearest Bot above {{name}}, which sorts it out.",
+      everyNote:
+        "It gets every result as a task and sorts out what is wrong or missing. Each check is paid for.",
+    },
     alsoOn: "Also send on {{channel}}",
     notify: "When to notify you",
     notifyChoice: {
@@ -279,6 +287,11 @@ export const routines = {
     runsFirstChanged:
       "The file, or one beside it, changed after it was set, so it doesn’t run until an owner saves it again.",
     routineId: "Routine id",
+    report: {
+      open: "{{name}} is looking into the last run.",
+      following: "{{name}} corrected this. The next run shows whether it worked.",
+      left: "{{name}} leaves this as it is until a run goes well.",
+    },
   },
   hook: {
     title: "Start from a webhook",

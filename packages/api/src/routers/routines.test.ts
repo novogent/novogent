@@ -209,8 +209,12 @@ test("results reach the chat through the Bot's own Bot Chat, and connected platf
   assert.equal(toRoutine(botId, job({ deliver: "local" })).result, "card");
   assert.equal(toRoutine(botId, job({ deliver: "bot-chat:ada,telegram" })).result, "review");
   assert.equal(
-    toRoutine(botId, job({ deliver: "local" }), null, new Map([[`${botId}\n${job().id}`, "list"]]))
-      .result,
+    toRoutine(
+      botId,
+      job({ deliver: "local" }),
+      null,
+      new Map([[`${botId}\n${job().id}`, { result: "list", reportsTo: null, report: null }]]),
+    ).result,
     "list",
   );
   assert.deepEqual(toRoutine(botId, job({ deliver: ["bot-chat", "discord"] })).delivery, {

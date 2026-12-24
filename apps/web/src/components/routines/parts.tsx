@@ -1,6 +1,9 @@
 import type { Routine, RoutineList } from "@novogent/api/schemas/routines";
 import type { GalleryKey } from "@novogent/core";
+import { useBotOf } from "@novogent/core/queries";
 import { joinList, useTranslation } from "@novogent/i18n";
+import { Field } from "@novogent/ui/components/field";
+import { Select } from "@novogent/ui/components/select";
 import { cn } from "@novogent/ui/lib/utils";
 import {
   AlarmClock,
@@ -18,6 +21,7 @@ import {
 
 import { BackButton } from "@/components/back-button";
 import { BotFace } from "@/components/bot-face";
+import { useBotOptions } from "@/components/bot-options";
 import { PausedNotice } from "@/components/company/pause";
 import { useBotMachines } from "@/components/roster/machines";
 import { useShell } from "@/components/shell/shell-context";
@@ -98,6 +102,61 @@ function SchedulerStopped() {
         <p className="mt-0.5 text-footnote text-ink-2">{t("routines.stopped.body")}</p>
       </Notice>
     </section>
+  );
+}
+
+/** Where the check of a routine's last run stands, and what the Bot that checked it wrote. */
+export function ReportNote({ report }: { report: NonNullable<Routine["report"]> }) {
+  const { t } = useTranslation();
+  const { name } = useBotOf(report.by);
+  return (
+    <div
+      data-report={report.status}
+      className="mt-3 rounded-xl bg-fill-1 px-3.5 py-3 text-footnote compact:text-subhead"
+    >
+      <p className="font-semibold">{t(`routines.detail.report.${report.status}`, { name })}</p>
+      {report.note ? <p className="mt-1 break-words text-ink-2">{report.note}</p> : null}
+    </div>
+  );
+}
+
+/** Who checks a routine's results: the Bot above when something goes wrong, or one Bot every time. */
+export function CheckerChoice({
+  botId,
+  botName,
+  value,
+  onChange,
+}: {
+  botId: string;
+  botName: string;
+  value: string | null;
+  onChange: (value: string | null) => void;
+}) {
+  const { t } = useTranslation();
+  const { roster } = useShell();
+  const others = useBotOptions(
+    roster.rows.flatMap((row) => (row.bot && row.id !== botId ? [row.bot] : [])),
+  );
+  return (
+    <Field
+      label={t("routines.form.checker.label")}
+      hint={
+        value
+          ? t("routines.form.checker.everyNote")
+          : t("routines.form.checker.aboveNote", { name: botName })
+      }
+    >
+      {({ id, describedBy }) => (
+        <Select
+          id={id}
+          name="routine-checker"
+          value={value ?? ""}
+          onValueChange={(next) => onChange(next || null)}
+          options={[{ value: "", label: t("routines.form.checker.above") }, ...others]}
+          aria-describedby={describedBy}
+        />
+      )}
+    </Field>
   );
 }
 

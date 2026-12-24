@@ -28,6 +28,7 @@ import {
   type RoutineResult as ActionResult,
 } from "../company/routine-actions";
 import { namedReview } from "../company/reports";
+import { CorrectedEnough, NoOpenReport, settleReport } from "../company/routine-reports";
 
 import type { Context } from "../context";
 import { protectedProcedure, superadminProcedure } from "../index";
@@ -37,7 +38,9 @@ import { forgetHookSecret, recordHookSecret } from "../routines/hook-secrets";
 import {
   forgetResult,
   readResults,
+  reportOf,
   resultOf,
+  saveReportsTo,
   saveResult,
   withDecisions,
   type StoredResults,
@@ -58,7 +61,9 @@ import {
   saveHookInputSchema,
   savedHookSchema,
   tryHookInputSchema,
+  setReportsToInputSchema,
   setRoutineCheckInputSchema,
+  settleReportInputSchema,
   updateRoutineInputSchema,
   type ListedRun,
   type Preset,
@@ -217,6 +222,7 @@ export function toRoutine(
     failing,
     delivery,
     result: resultOf(stored, { botId, id: job.id, delivery }),
+    ...reportOf(stored, botId, job.id),
     check,
     watch: job.monitor_url || null,
     createdAt: ms(job.created_at),
@@ -337,6 +343,15 @@ export function toPreset(blueprint: Blueprint): Preset {
 
 const errors = {
   NOT_FOUND: {},
+  NOTHING_TO_SETTLE: {
+    status: 409,
+    message: "No check of this routine is open. Its newest run went well or was settled.",
+  },
+  CORRECTED_ENOUGH: {
+    status: 409,
+    message:
+      "This routine was corrected twice and still goes wrong. Bring it to a person with escalate, then settle it with the verdict escalate.",
+  },
   ROUTINE_REFUSED: { status: 422, data: z.object({ reason: z.string() }) },
 } as const;
 
@@ -672,6 +687,42 @@ export const routinesRouter = {
         signal,
       );
       return toRoutine(botId, value.job, value.check, await readResults(context.db));
+    }),
+
+  /**
+   * Sets the Bot that checks every result of this routine. Without one, the nearest Bot above its
+   * Bot hears only of a run that failed, never came or brought nothing.
+   */
+  setReportsTo: protectedProcedure
+    .input(setReportsToInputSchema)
+    .output(routineSchema)
+    .errors(errors)
+    .handler(async ({ context, input, signal }) => {
+      const { botId, routineId, to } = input;
+      if (to !== null) context.access.require(to, "assign");
+      if (context.bot && (await anothersRoutine(context, context.bot, botId, routineId)))
+        throw new ORPCError("ROUTINE_REFUSED", {
+          status: 422,
+          message: ANOTHERS,
+          data: { reason: ANOTHERS },
+        });
+      const { value } = await request(context, botId, { op: "get", routineId }, signal);
+      await saveReportsTo(context.db, botId, routineId, to === botId ? null : to);
+      return toRoutine(botId, value.job, value.check, await readResults(context.db));
+    }),
+
+  /** What the Bot that checked a run decided. The server watches whether the next run bears it out. */
+  settleReport: protectedProcedure
+    .input(settleReportInputSchema)
+    .output(z.object({ settled: z.literal(true) }))
+    .errors(errors)
+    .handler(async ({ context, input, errors: refuse }) => {
+      await settleReport(context.db, input).catch((error: unknown) => {
+        if (error instanceof NoOpenReport) throw refuse.NOTHING_TO_SETTLE();
+        if (error instanceof CorrectedEnough) throw refuse.CORRECTED_ENOUGH();
+        throw error;
+      });
+      return { settled: true };
     }),
 
   /** Turns a routine on (from now on) or pauses it. */

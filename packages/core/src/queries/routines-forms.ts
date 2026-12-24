@@ -93,6 +93,15 @@ export function useRoutineActions(
   const remove = useMutation(orpc.routines.remove.mutationOptions());
   const save = useMutation(orpc.routines.update.mutationOptions());
   const [picked, setPicked] = useState<RoutineResult | null>(null);
+  const saveChecker = useMutation(orpc.routines.setReportsTo.mutationOptions());
+  const saved = {
+    onSuccess: () => {
+      tell({ tone: "success", text: t("routines.saved") });
+      refresh();
+    },
+    onError: (error: unknown) =>
+      tell({ tone: "error", text: failureText(error, t("routines.saveFailed")) }),
+  };
 
   /** A run was started, by a press or by a trial call of the webhook. */
   const started = () => {
@@ -138,21 +147,18 @@ export function useRoutineActions(
       ),
     /** The picked way results arrive, shown while it is saved. */
     result: picked ?? routine.result,
-    saving: save.isPending,
+    /** The Bot that checks every result, the picked one while it is saved; null for the Bot above. */
+    reportsTo: saveChecker.isPending ? saveChecker.variables.to : routine.reportsTo,
+    setReportsTo: (to: string | null) => {
+      if (to !== routine.reportsTo) saveChecker.mutate({ botId, routineId, to }, saved);
+    },
+    saving: save.isPending || saveChecker.isPending,
     setResult: (next: RoutineResult) => {
       if (next === routine.result) return;
       setPicked(next);
       save.mutate(
         { botId, routineId, result: next },
-        {
-          onSuccess: () => {
-            tell({ tone: "success", text: t("routines.saved") });
-            refresh();
-          },
-          onError: (error) =>
-            tell({ tone: "error", text: failureText(error, t("routines.saveFailed")) }),
-          onSettled: () => setPicked(null),
-        },
+        { ...saved, onSettled: () => setPicked(null) },
       );
     },
   };
