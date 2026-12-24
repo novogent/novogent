@@ -138,7 +138,10 @@ export function syncedDrafts(
       local.write(chat, draft);
       writes.set(chat, (writes.get(chat) ?? 0) + 1);
       know(chat, { ...known(chat), unsaved: true });
-      later(chat);
+      // A message that was sent leaves the account at once: an app that closes within the pause
+      // would find it unsent again.
+      if (same(draft, NO_DRAFT)) void save(chat, account);
+      else later(chat);
     },
     /** What another device left in `chat`, or null while what stands here holds. */
     async pull(chat: string): Promise<DraftContent | null> {

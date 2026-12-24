@@ -150,6 +150,8 @@ export function useRoster({
   const rested = useRef<RestedAt>({});
   const endings = useRef<Record<string, number> | null>(null);
   const written = useRef<string | null>(null);
+  /** Whether the server's own roster came, and not only the copy this device keeps. */
+  const heard = useRef(false);
 
   // A roster that arrives after every filing landed carries them.
   useEffect(() => {
@@ -165,6 +167,7 @@ export function useRoster({
           setFailed(true);
         } else if (signal.type === "roster") {
           setFailed(false);
+          heard.current = true;
           const id = signal.roster.companyId;
           if (id && id !== scope.current) {
             scope.current = id;
@@ -186,8 +189,9 @@ export function useRoster({
   );
 
   // A reply that ended while the person watched smiles for a moment; the first roster only notes them.
+  // The device's own copy and a server still starting know no endings, so they are not that first one.
   useEffect(() => {
-    if (!roster) return;
+    if (!heard.current || roster?.status !== "ready") return;
     const seenEndings = endings.current;
     const next: Record<string, number> = {};
     const finished: string[] = [];
