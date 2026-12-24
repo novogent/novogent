@@ -97,7 +97,7 @@ interface PanelProps {
  * a reply links, opens over the tab at the panel's own width and goes back to it, focus on what opened it. It is a
  * white panel of its own on the island's grey ground, beside the chat's, and floats over the chat
  * where the window has no room for both. Its start edge sets
- * its width, kept with the person; docked it leaves the thread at least 22.5rem. Dragged nearly
+ * its width, kept with the person; docked it leaves the thread at least 25rem. Dragged nearly
  * shut, the panel folds away and closes when the pointer lets go.
  */
 export function ChatPanel(props: PanelProps) {
@@ -351,7 +351,7 @@ function PanelTabs({
       <div
         {...drag}
         className={cn(
-          "flex flex-none items-center gap-1",
+          "@container flex flex-none items-center gap-1",
           // Beside the chat it is as high as the chat's header, so the controls of both stand on
           // one line.
           drag
@@ -359,8 +359,8 @@ function PanelTabs({
             : "island-top:title-bar h-(--ng-bar-h) ps-3 pe-2",
         )}
       >
-        {/* Icons share the row evenly and the open one has its name beside it; a wide panel keeps
-            them together at its start. */}
+        {/* Icons share the row evenly and the open one has its name beside it where there is room; a
+            wide panel keeps them together at its start. */}
         <div
           role="tablist"
           aria-label={t("chat.panel.label")}
@@ -391,7 +391,7 @@ function PanelTabs({
                 className={cn(
                   "flex h-9 items-center justify-center gap-2 rounded-full text-footnote font-medium transition-colors duration-100 pointer-coarse:h-11 island-top:h-(--ng-bar-control)",
                   open
-                    ? "min-w-0 flex-initial bg-fill-2 px-4 text-ink"
+                    ? "min-w-7 flex-initial bg-fill-2 px-4 text-ink"
                     : cn(
                         "min-w-7 text-ink-2 hover:bg-fill-1 hover:text-ink",
                         // Beside the chat the gaps between them move the desktop app's window.
@@ -401,7 +401,7 @@ function PanelTabs({
               >
                 <Icon aria-hidden className="size-4.5 flex-none" strokeWidth={1.85} />
                 {open ? (
-                  <span aria-hidden className="truncate">
+                  <span aria-hidden className="truncate @max-sm:hidden">
                     {label[each]}
                   </span>
                 ) : null}

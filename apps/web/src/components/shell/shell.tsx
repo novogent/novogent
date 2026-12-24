@@ -365,7 +365,7 @@ export function Shell({ children }: { children: ReactNode }) {
                             : "[--ng-bar-h:4rem]")),
                     wide &&
                       chats &&
-                      "scheme-panel my-2 me-2 rounded-2xl [--ng-bar-h:3rem] min-[1200px]:min-w-90 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
+                      "scheme-panel my-2 me-2 rounded-2xl [--ng-bar-h:3rem] min-[1200px]:min-w-100 [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.5rem)]",
                     chats &&
                       islandTop &&
                       "mt-1 [--ng-bar-h:calc(var(--ng-titlebar-h)_-_1rem)] [--ng-pane-h:calc(100dvh_-_var(--ng-frame-top)_-_1.25rem)]",

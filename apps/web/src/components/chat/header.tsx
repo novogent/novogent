@@ -239,12 +239,19 @@ export function ChatHeader({
       className={cn(
         "flex min-w-0 items-center gap-1.5",
         // The name keeps its room; the status beside it gives way first.
-        wide && "shrink-[999]",
+        wide && "shrink-[99999]",
         wide ? "text-footnote" : "text-caption",
       )}
     >
       <span aria-hidden className={cn("size-1.75 flex-none rounded-full", STATUS_DOT[faceState])} />
-      <span className={cn("truncate", working ? "text-shimmer" : "text-ink-2")} aria-live="polite">
+      <span
+        className={cn(
+          "truncate",
+          wide && "@max-md:sr-only",
+          working ? "text-shimmer" : "text-ink-2",
+        )}
+        aria-live="polite"
+      >
         {line}
       </span>
     </span>
@@ -319,7 +326,8 @@ export function ChatHeader({
                   aria-label={t("chat.panel.routines")}
                   title={t("chat.panel.routines")}
                   onClick={() => details.onTab(details.tab === "routines" ? null : "routines")}
-                  className={TRACK_ITEM}
+                  // Beside an open panel there is no room for it, and the panel has a tab for it.
+                  className={cn(TRACK_ITEM, details.tab && "@max-md:hidden")}
                 >
                   <AlarmClock aria-hidden strokeWidth={1.85} />
                 </button>
